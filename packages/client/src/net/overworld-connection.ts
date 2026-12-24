@@ -1612,6 +1612,10 @@ export class OverworldConnection {
   }
   interactHorse(horseId: bigint): Promise<void> { return this.interactEntity('npc', horseId, 'use'); }
   jumpHorse(): Promise<void> { return this.reducer((c) => c.reducers.jumpHorse({})); }
+  /** The ropes on the walls near here. */
+  climbingRopes() { return this.gameplayReady ? this.connection?.db.climbingRope.iter() ?? [] : []; }
+  hangClimbingRope(): Promise<void> { return this.reducer((c) => c.reducers.hangClimbingRope({})); }
+  takeClimbingRope(rope: bigint): Promise<void> { return this.reducer((c) => c.reducers.takeClimbingRope({ rope })); }
   sendChatMessage(channelId: bigint, body: string): Promise<void> {
     return this.reducer((connection) => connection.reducers.sendChatMessage({ channelId, body }));
   }

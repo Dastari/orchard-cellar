@@ -6,9 +6,10 @@ import { pictureOutline } from './picture-outline.js';
 import { openCoverRoundPlayer } from './player-cover.js';
 import { compareWorldDepthItems, sortWorldDepthItems, type WorldDepthItem } from './renderer.js';
 import type { TerrainArray } from './terrain-array.js';
+import { terrainLaidMapY, terrainProjectedSortOffset } from './terrain-sampling.js';
 import { registerWebGLWorldBackend, unregisterWebGLWorldBackend } from './webgl/hooks.js';
 import type { WebGLWorldPassBackend } from './webgl/world-pass-webgl.js';
-import { enqueueWoodPictures, isWoodPicture, type WoodView } from './wood-pictures.js';
+import { enqueueWoodPictures, isWoodPicture, laidOnHills, type WoodView } from './wood-pictures.js';
 
 const tree = (x: number, y: number, w: number, h: number, foot: number, more: Partial<TerrainPicturePiece> = {}): TerrainPicturePiece => ({ layer: 'stand', level: 0, x, y, w, h, sheetX: x, sheetY: y, foot, ...more });
 const pictureOf = (pieces: readonly TerrainPicturePiece[], squareX = 0, squareY = 0, hash = 'own'): TerrainPicture =>
@@ -48,18 +49,44 @@ describe('painted forest in the painter order', () => {
     expect(drawn).toEqual([{ from: [80, 112, 48, 64], to: [32, 32, 96, 128] }]);
   });
 
+  /** A hill of height 2 on the map rows 4 to 15. */
+  const hill = (...pictures: readonly TerrainPicture[]): TerrainArray => { const land = landOf(...pictures); (land.elevations as Int16Array).fill(2, 4 * 32, 16 * 32); return land; };
+  /** The shade is drawn on the rows 3 to 10 of the screen, so it lies on the rows 5 to 12 of the map. */
+  const shade: TerrainPicturePiece = { ...tree(2, 3, 4, 8, 0), layer: 'foot', level: 3 };
+
+  /** The tiles of the screen a piece of shade covers. */
+  const tilesOf = (item: WorldDepthItem): readonly (readonly [number, number])[] => (laidOnHills.get(item)?.parts ?? []).flatMap(({ left, top, width, height }) => Array.from({ length: width * height / 256 }, (_, at) => [left / 16 + at % (width / 16), top / 16 + Math.floor(at / (width / 16))] as const));
+
   it('lays the shade of high ground over that ground, and gives trees the light of their height', () => {
     setGroundPictures({ image: () => here });
-    const items: WorldDepthItem[] = [], lit: number[] = [], { view } = viewOf({ light: { ground: (level, draw) => { lit.push(level); draw(); }, at: () => undefined } });
+    const items: WorldDepthItem[] = [], lit: number[] = [], land = hill(pictureOf([shade, tree(2, 1, 3, 4, 160, { level: 2 })])), { view } = viewOf({ light: { ground: (level, draw) => { lit.push(level); draw(); }, at: () => undefined } });
     registerWebGLWorldBackend(view.context, {} as WebGLWorldPassBackend);
-    enqueueWoodPictures(items, landOf(pictureOf([{ ...tree(2, 4, 4, 2, 0), layer: 'foot', level: 3 }, tree(2, 1, 3, 4, 160, { level: 2 })])), view);
-    items.push({ footY: 96, elevationLayer: 2, depthPhase: 'surface', tie: 'ground of the hill', draw: () => undefined });
-    const order = sortWorldDepthItems(items);
-    expect(order.map(({ elevationLayer, depthPhase }) => [elevationLayer, depthPhase])).toEqual([[2, 'surface'], [2, 'surface'], [2, 'entity']]);
-    expect(order[0]!.tie).toBe('ground of the hill');
-    for (const item of order) item.draw();
+    const trees = enqueueWoodPictures(items, land, view);
+    // The ground as the terrain renderer lays it, tile by tile.
+    for (let y = 5; y <= 12; y += 1) for (let x = 2; x < 6; x += 1) items.push({ footY: (y - 1) * 16, mapY: terrainLaidMapY(land, x, y, 2), depthOffset: terrainProjectedSortOffset(2), elevationLayer: 2, depthPhase: 'surface', tie: `ground:${x}:${y}`, draw: () => undefined });
+    const order = sortWorldDepthItems([...items]), covered: string[] = [];
+    for (const [at, item] of order.entries()) for (const [x, y] of tilesOf(item)) {
+      covered.push(`${x}:${y}`);
+      expect(at).toBeGreaterThan(order.findIndex(({ tie }) => tie === `ground:${x}:${y + 2}`));
+    }
+    // Every tile of it once.
+    expect(covered.sort()).toEqual(Array.from({ length: 32 }, (_, tile) => `${2 + tile % 4}:${3 + (tile >> 2)}`).sort());
+    for (const item of items) item.draw();
     unregisterWebGLWorldBackend(view.context);
-    expect(lit).toEqual([2, 2]);
+    expect(lit).toEqual(Array.from({ length: trees }, () => 2));
+  });
+
+  it('keeps the shade of a hill below everybody who stands in it, from the first row to the last', () => {
+    setGroundPictures({ image: () => here });
+    const land = hill(pictureOf([shade]));
+    for (let row = 5; row <= 12; row += 1) {
+      const items: WorldDepthItem[] = [], { view } = viewOf();
+      enqueueWoodPictures(items, land, view);
+      // Drawn two rows further north than they stand, with the feet at the back edge of the tile.
+      items.push({ footY: (row - 2) * 16 + 1, tie: 'somebody', elevationLayer: 2, depthPhase: 'entity', draw: () => undefined });
+      const order = sortWorldDepthItems(items), at = order.findIndex(({ tie }) => tie === 'somebody'), own = order.findIndex(item => tilesOf(item).some(([, y]) => y === row - 2));
+      expect(own).toBeGreaterThanOrEqual(0); expect(own).toBeLessThan(at);
+    }
   });
 
   it('shows nothing while a picture is on its way or cannot be had, and asks one square further than the view', () => {

@@ -8,7 +8,7 @@ import type { RgbColor } from './lighting.js';
 import type { PaintedCover } from './player-cover.js';
 import type { WorldDepthItem } from './renderer.js';
 import type { TerrainArray } from './terrain-array.js';
-import { terrainBaseDatum, terrainProjectedSortOffset, terrainVisualProjectionRowsPerLevel } from './terrain-sampling.js';
+import { terrainBaseDatum, terrainElevationCacheRevision, terrainLaidMapY, terrainProjectedSortOffset, terrainVisualProjectionRowsPerLevel } from './terrain-sampling.js';
 import { webglWorldBackend } from './webgl/hooks.js';
 import { NEAR, WHITE, WoodSheet, alike, blue, green, lampLight, red } from './wood-sheet.js';
 import { canvasDensity, markCanvasDensity } from './world-detail.js';
@@ -235,6 +235,39 @@ export function woodCover(row: WoodRow, pen: WoodPen): PaintedCover {
 /** What wood-join.ts has to know of a line of trees in the painter order. `rows`: everything of its square, by height, then from back to front. */
 export interface QueuedWood { readonly row: WoodRow; readonly rows: readonly WoodRow[]; readonly pen: WoodPen }
 export const queued = new WeakMap<WorldDepthItem, QueuedWood>();
+/** Shade on a hill comes between the lines of trees. This is all it covers. */
+export const laidOnHills = new WeakMap<WorldDepthItem, WoodRow>();
+
+/** Shade on a hill is laid like the ground there (`terrainLaidMapY`): over the ground of its own tile and below everybody on it. One piece of shade is up to
+ * sixteen rows deep, so it is cut into what takes the same place in the painter order. That place may be a little later, so that few cuts are enough. */
+const SHADE_STEP = 4 * SIZE;
+interface LaidShade { readonly terrain: TerrainArray; readonly revision: number; readonly strips: readonly { readonly row: WoodRow; readonly mapY: number }[] }
+const laidShades = new WeakMap<WoodRow, LaidShade>();
+export function woodShadeStrips(terrain: TerrainArray, row: WoodRow): LaidShade['strips'] {
+  const known = laidShades.get(row), revision = terrainElevationCacheRevision(terrain), height = row.level - 1;
+  if (known !== undefined && known.terrain === terrain && known.revision === revision) return known.strips;
+  const places = new Map<number, WoodPart[]>();
+  for (const part of row.parts) {
+    /** What the row above ended with, to go on downwards. */
+    let above: { left: number; right: number; mapY: number; top: number }[] = [];
+    const close = ({ left, right, mapY, top }: typeof above[number], bottom: number): void => { const list = places.get(mapY) ?? []; list.push(cutPart(part, left, top, right, bottom)); places.set(mapY, list); };
+    for (let y = part.top; y < part.bottom; y += SIZE) {
+      const runs: typeof above = [], tileY = y / SIZE + height;
+      for (let x = part.left; x < part.right; x += SIZE) {
+        const laid = terrainLaidMapY(terrain, x / SIZE, tileY, height), later = Math.ceil(laid / SHADE_STEP) * SHADE_STEP, mapY = later <= tileY * SIZE ? later : laid, last = runs.at(-1);
+        if (last?.mapY === mapY) last.right = x + SIZE; else runs.push({ left: x, right: x + SIZE, mapY, top: y });
+      }
+      const kept = runs.map(run => above.find(({ left, right, mapY }) => left === run.left && right === run.right && mapY === run.mapY) ?? run);
+      for (const run of above) if (!kept.includes(run)) close(run, y);
+      above = kept;
+    }
+    for (const run of above) close(run, part.bottom);
+  }
+  const strips = [...places].sort(([one], [other]) => one - other).map(([mapY, parts]) => ({ mapY, row: { ...row, tie: `${row.tie}:${mapY}`, parts,
+    left: Math.min(...parts.map(part => part.left)), top: Math.min(...parts.map(part => part.top)), right: Math.max(...parts.map(part => part.right)), bottom: Math.max(...parts.map(part => part.bottom)) } }));
+  laidShades.set(row, { terrain, revision, strips });
+  return strips;
+}
 
 /** Puts the forest in view into the painter order. Squares whose picture is still on its way stay empty. */
 export function enqueueWoodPictures(target: WorldDepthItem[], terrain: TerrainArray, view: WoodView): number {
@@ -251,7 +284,12 @@ export function enqueueWoodPictures(target: WorldDepthItem[], terrain: TerrainAr
       const draw = (): void => { pen.draw(row); }, height = row.level - 1;
       const cover = woodCover(row, pen);
       // Shade lies over all ground of its height. The lowest ground is not in this order, so its shade comes first of all, and rain keeps falling before the trees.
-      if (row.shade) target.push({ footY: height === 0 ? top : (squareY + 1) * square, depthOffset: terrainProjectedSortOffset(height + 1.5, true), elevationLayer: height, depthPhase: 'surface', tie: row.tie, draw });
+      if (row.shade && height === 0) target.push({ footY: top, depthOffset: terrainProjectedSortOffset(height + 1.5, true), elevationLayer: height, depthPhase: 'surface', tie: row.tie, draw });
+      else if (row.shade) for (const { row: strip, mapY } of woodShadeStrips(terrain, row)) {
+        if (strip.right <= left || strip.left >= right || strip.bottom <= top || strip.top >= bottom) continue;
+        const item: WorldDepthItem = { footY: (squareY + 1) * square, mapY, depthOffset: terrainProjectedSortOffset(height + 1.5, true), elevationLayer: height, depthPhase: 'surface', tie: strip.tie, draw: () => { pen.draw(strip); } };
+        laidOnHills.set(item, strip); target.push(item);
+      }
       else {
         const item: WorldDepthItem = { footY: row.footY, depthOffset: terrainProjectedSortOffset(row.level, true), elevationLayer: row.level, depthPhase: 'entity', tie: row.tie, cover: () => cover, place: { x: (row.left + row.right) / 2, projection: 0 }, draw };
         queued.set(item, { row, rows, pen }); target.push(item);

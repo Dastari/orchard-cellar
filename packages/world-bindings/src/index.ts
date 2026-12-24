@@ -142,6 +142,7 @@ import FulfillVillageOrderReducer from "./fulfill_village_order_reducer";
 import GatherHoneycombReducer from "./gather_honeycomb_reducer";
 import GatherWorldResourceReducer from "./gather_world_resource_reducer";
 import GrantContentEditorReducer from "./grant_content_editor_reducer";
+import HangClimbingRopeReducer from "./hang_climbing_rope_reducer";
 import HarvestCropTileReducer from "./harvest_crop_tile_reducer";
 import HeartbeatReducer from "./heartbeat_reducer";
 import InnOrderReducer from "./inn_order_reducer";
@@ -244,6 +245,7 @@ import SteerShipReducer from "./steer_ship_reducer";
 import StowCarriedContainerReducer from "./stow_carried_container_reducer";
 import StrikeForgingReducer from "./strike_forging_reducer";
 import SubmitStudioScriptReducer from "./submit_studio_script_reducer";
+import TakeClimbingRopeReducer from "./take_climbing_rope_reducer";
 import TakeStowedContainerReducer from "./take_stowed_container_reducer";
 import TakeTimeInSceneReducer from "./take_time_in_scene_reducer";
 import TendAnimalReducer from "./tend_animal_reducer";
@@ -305,6 +307,7 @@ import ActiveFarmUpgradesRow from "./active_farm_upgrades_table";
 import ActiveFishingCastsRow from "./active_fishing_casts_table";
 import ActiveRailwayRow from "./active_railway_table";
 import CellarExcavationRow from "./cellar_excavation_table";
+import ClimbingRopeRow from "./climbing_rope_table";
 import ContentDefinitionRow from "./content_definition_table";
 import ContentHeadRow from "./content_head_table";
 import DelveWinsRow from "./delve_wins_table";
@@ -463,6 +466,25 @@ const tablesSchema = __schema({
       { name: 'cellar_excavation_id_key', constraint: 'unique', columns: ['id'] },
     ],
   }, CellarExcavationRow),
+  climbingRope: __table({
+    name: 'climbing_rope',
+    indexes: [
+      { accessor: 'id', name: 'climbing_rope_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+      { accessor: 'by_owner', name: 'climbing_rope_owner_idx_btree', algorithm: 'btree', columns: [
+        'owner',
+      ] },
+      { accessor: 'by_place', name: 'climbing_rope_space_id_tile_x_tile_y_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+        'tileX',
+        'tileY',
+      ] },
+    ],
+    constraints: [
+      { name: 'climbing_rope_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, ClimbingRopeRow),
   contentDefinition: __table({
     name: 'content_definition',
     indexes: [
@@ -1974,6 +1996,7 @@ const reducersSchema = __reducers(
   __reducerSchema("gather_honeycomb", GatherHoneycombReducer),
   __reducerSchema("gather_world_resource", GatherWorldResourceReducer),
   __reducerSchema("grant_content_editor", GrantContentEditorReducer),
+  __reducerSchema("hang_climbing_rope", HangClimbingRopeReducer),
   __reducerSchema("harvest_crop_tile", HarvestCropTileReducer),
   __reducerSchema("heartbeat", HeartbeatReducer),
   __reducerSchema("inn_order", InnOrderReducer),
@@ -2076,6 +2099,7 @@ const reducersSchema = __reducers(
   __reducerSchema("stow_carried_container", StowCarriedContainerReducer),
   __reducerSchema("strike_forging", StrikeForgingReducer),
   __reducerSchema("submit_studio_script", SubmitStudioScriptReducer),
+  __reducerSchema("take_climbing_rope", TakeClimbingRopeReducer),
   __reducerSchema("take_stowed_container", TakeStowedContainerReducer),
   __reducerSchema("take_time_in_scene", TakeTimeInSceneReducer),
   __reducerSchema("tend_animal", TendAnimalReducer),
@@ -2138,6 +2162,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
   tables: typeof tablesSchema.schemaType.tables & {
     /** @deprecated Use `cellarExcavation` instead. This alias will be removed in the next major version. */
     readonly "cellar_excavation": Omit<typeof tablesSchema.schemaType.tables["cellarExcavation"], "accessorName"> & { readonly accessorName: "cellar_excavation" };
+    /** @deprecated Use `climbingRope` instead. This alias will be removed in the next major version. */
+    readonly "climbing_rope": Omit<typeof tablesSchema.schemaType.tables["climbingRope"], "accessorName"> & { readonly accessorName: "climbing_rope" };
     /** @deprecated Use `contentDefinition` instead. This alias will be removed in the next major version. */
     readonly "content_definition": Omit<typeof tablesSchema.schemaType.tables["contentDefinition"], "accessorName"> & { readonly accessorName: "content_definition" };
     /** @deprecated Use `contentHead` instead. This alias will be removed in the next major version. */
@@ -2247,6 +2273,7 @@ const REMOTE_MODULE = {
 
 const tableAccessorAliases = {
   "cellar_excavation": "cellarExcavation",
+  "climbing_rope": "climbingRope",
   "content_definition": "contentDefinition",
   "content_head": "contentHead",
   "delve_wins": "delveWins",
@@ -2316,6 +2343,8 @@ type __TablesBase = __QueryBuilder<typeof tablesSchema.schemaType>;
 export type Tables = __TablesBase & {
   /** @deprecated Use `cellarExcavation` instead. This alias will be removed in the next major version. */
   readonly "cellar_excavation": __TablesBase["cellarExcavation"];
+  /** @deprecated Use `climbingRope` instead. This alias will be removed in the next major version. */
+  readonly "climbing_rope": __TablesBase["climbingRope"];
   /** @deprecated Use `contentDefinition` instead. This alias will be removed in the next major version. */
   readonly "content_definition": __TablesBase["contentDefinition"];
   /** @deprecated Use `contentHead` instead. This alias will be removed in the next major version. */

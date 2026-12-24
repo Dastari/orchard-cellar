@@ -1432,6 +1432,33 @@
     ]
   },
   {
+    "id": "recipe:climbing_rope",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:climbing_rope",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:iron_bar",
+        null
+      ],
+      [
+        "item:rope",
+        null
+      ],
+      [
+        "item:rope",
+        "item:rope"
+      ]
+    ]
+  },
+  {
     "id": "recipe:clogs",
     "kind": "recipe",
     "schemaVersion": 1,

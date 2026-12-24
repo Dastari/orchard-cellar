@@ -1,4 +1,5 @@
-import { carriedInFront, wardrobeArt } from '@orchard/ui/wardrobe';
+import { wardrobeArt } from '@orchard/ui/wardrobe';
+import { HoldingMemory, isUse } from './gameplay-holding.js';
 import { dressedAppearance } from './gameplay-wardrobe.js';
 import {seatedFurnitureForPlayer,hearthSeatedFrame} from './hearth-seating.js';
 import {drawHearthSeatedGroup} from '@orchard/engine/hearth-seating-scene';
@@ -13,17 +14,19 @@ import { AUTHORITY_TICK_MS } from '@orchard/sim/net-timing';
 import { bowHeldAnimationFrame } from '@orchard/sim/ranged';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import { AvatarAnimationController } from './net/netcode.js';
-import { drawAuthoredOverworldObject, drawOverworldArcheryTarget, drawOverworldAvatar, drawOverworldChest, drawOverworldHorse, drawOverworldBoat, drawOverworldBoatMountedAction, drawOverworldMountedAction, actionVisualForDirection, avatarAnimationForDirection, horseJumpPose, heldLightAnimationForDirection } from '@orchard/engine/overworld-art';
+import { drawAuthoredOverworldObject, drawOverworldArcheryTarget, drawOverworldAvatar, drawOverworldChest, drawOverworldHorse, drawOverworldBoat, drawOverworldBoatMountedAction, drawOverworldMountedAction, actionVisualForDirection, avatarAnimationForDirection, heldLightAnimationForDirection } from '@orchard/engine/overworld-art';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { drawFishingLine, fishingRodTipOffset } from '@orchard/engine/fishing-line';
 import { playerLightPosition } from '@orchard/engine/lighting';
 import { deterministicFlameFlicker } from '@orchard/engine/light-sources';
+import { playerJumpPose } from '@orchard/engine/player-jump';
 import { terrainContactWorldYForPlayer } from '@orchard/engine/terrain-sampling';
 import { interpolateFixedPosition, presentationMoving } from './overworld-prediction.js';
 import { worldPlayerIsOffline } from './player-presence.js';
 import { withPlayerArt } from '@orchard/engine/player-figure';
 import type { CastStance } from './spell-bar.js';
 import { drawShip, shipArtOf } from './ship-view.js';
+import type { createGameplayPainter } from './gameplay-painter.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 
 function carriedObjectStateJson(
@@ -43,23 +46,29 @@ function carriedObjectStateJson(
 }
 
 type Inputs = Pick<GameplayPainterInputs,
-  'debugEntitiesHidden' | 'snapshot' | 'remoteDisplay' | 'previousRemoteDisplay' | 'alpha' |
+  'terrain' | 'debugEntitiesHidden' | 'snapshot' | 'remoteDisplay' | 'previousRemoteDisplay' | 'alpha' |
   'wildlifeProfile' | 'renderTickClock' | 'renderedLocal' | 'projectionAt' | 'renderedPlayerAnchors' |
   'equippedLightRow' | 'selectedItem' | 'liveItemContentDefinition' | 'lightPreviewKind' | 'collectLights' |
   'lightVisible' | 'visualTickClock' | 'pointLights' | 'projectedLight' | 'visible' |
   'targetableEntities' | 'predicted' | 'liveEquippedItemFacing' | 'cursorFacing' | 'previousPredicted' |
-  'nameplates' | 'profileName' | 'enqueueWorldDepth' | 'avatarAnimations' | 'bowChargeStartedAtMs' |
+  'nameplates' | 'profileName' | 'avatarAnimations' | 'bowChargeStartedAtMs' |
   'localActionPresentation' | 'authoredActionArt' | 'art' | 'unknownActionKinds' | 'currentBowChargeMs' |
   'context' | 'horseAnimationFrame' | 'cameraX' | 'cameraY' | 'scale' |
   'reducedMotionPreference' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'objectPresentations' | 'shipPose' | 'shipOnWater'
 > & {
+  /** The painter's own, which also takes somebody who hangs on a wall. */
+  enqueueWorldDepth: ReturnType<typeof createGameplayPainter>['enqueueWorldDepth'];
   passengerAt?: (local: boolean, x: number, y: number) => boolean;
   /** Drawn elsewhere now, as light: somebody who goes or comes by magic. */
   passing?: (playerId: string) => boolean;
   lanternWatchTiles?: number;
   /** A casting player: the staff or wand they draw in place of what they hold (its light still shines), and how they stand. */
   castStance?: (playerId: string) => CastStance | null;
+  /** Who has their thing in the hand. Without it everybody is as if they had just come into view. */
+  holding?: HoldingMemory;
 };
+/** The world marks a shot as an action from its start, but the bow was drawn before: the part of the action that is over then. */
+const DRAWN_ALREADY_MS = 450;
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
 function buildEnqueueGameplayPlayers(input: Inputs): void {
@@ -74,7 +83,9 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     context, horseAnimationFrame, cameraX, cameraY, scale,
     reducedMotionPreference, frameLightingModel, drawSouthFacingReceiver, objectPresentations, shipPose, shipOnWater,
   } = input;
+  const holding = input.holding ?? new HoldingMemory();
   if (!debugEntitiesHidden) {
+    holding.observeShots(snapshot.projectiles ?? []);
     let mountsByRider: Map<string, typeof snapshot.npcs extends Iterable<infer T> ? T : never> | undefined;
     const mountForRider = (riderHex: string) => {
       if (mountsByRider === undefined) {
@@ -100,14 +111,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
       ? null
       : interpolateFixedPosition(previousDisplay, display, alpha);
     const jumpState = snapshot.playerJumps.get(id);
-    const jumpPresentation = jumpState === undefined ? null : horseJumpPose(
-      jumpState?.fromX,
-      jumpState?.fromY,
-      player.x,
-      player.y,
-      jumpState?.untilTick,
-      renderTickClock.renderTick,
-    );
+    const jumpPresentation = playerJumpPose(input.terrain, jumpState, player, renderTickClock.renderTick), climb = jumpPresentation?.climb;
     const xFixed = seated ? seated.anchor.x*FIXED_UNITS_PER_PIXEL : player.actionKind==='sitting' ? player.x : jumpPresentation?.x
       ?? (local ? renderedLocal?.x ?? player.x : renderedRemote?.x ?? player.x);
     const yFixed = seated ? (seated.anchor.y+seated.placement.shape.seatPoseOffsetPixels!)*FIXED_UNITS_PER_PIXEL : player.actionKind==='sitting' ? player.y : jumpPresentation?.y
@@ -117,10 +121,10 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     const y = yFixed / FIXED_UNITS_PER_PIXEL;
     const footY = footYFixed / FIXED_UNITS_PER_PIXEL;
     const terrainContactY = seated?.anchor.y ?? terrainContactWorldYForPlayer(footY);
-    const playerProjection = projectionAt(x, terrainContactY);
+    const playerProjection = climb?.lift ?? projectionAt(x, terrainContactY);
     renderedPlayerAnchors.set(id, { x, y: y - playerProjection, lift: playerProjection });
     const inView = worldPointVisible(x, y, visible);
-    const inLightView = collectLights && !offline && player.actionKind !== 'sitting' && worldPointVisible(x, y, lightVisible);
+    const inLightView = collectLights && !offline && worldPointVisible(x, y, lightVisible);
     if (!inView && !inLightView) continue;
     const localOffHandLight = local ? equippedLightRow(snapshot) : null;
     const localSelectedKind = selectedItem(snapshot);
@@ -174,9 +178,10 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     const localEquipped = local ? selectedItem(snapshot) : player.equippedKind;
     const defending = player.actionKind === 'dodge' || player.actionKind === 'block';
     const stance = offline ? null : input.castStance?.(id) ?? null;
-    const facing = stance?.facing && mount === null ? stance.facing : local && !defending
-      ? liveEquippedItemFacing(snapshot, localEquipped, authoritativeFacing, cursorFacing())
-      : authoritativeFacing;
+    const facing = climb?.facing ?? (stance?.facing && mount === null ? stance.facing : local && !defending
+      ? liveEquippedItemFacing(snapshot, localEquipped, authoritativeFacing,
+        bowChargeStartedAtMs !== null || holding.out(id, equipped, renderTickClock.renderTick) ? cursorFacing() : null)
+      : authoritativeFacing);
     const mountFacing = mount === null ? facing : mount.facing as Direction;
     const displayedDx = local
       ? (renderedLocal?.x ?? player.x) - (previousPredicted?.position.x ?? renderedLocal?.x ?? player.x)
@@ -192,7 +197,14 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
       jumpPresentation !== null,
     );
     const focus = stance?.focus ?? null;
-    const shown = focus ?? equipped, shownLit = focus !== null || equippedLit;
+    const handsPlaceable = snapshot.placeables.find(
+      (placeable) => placeable.carriedBy?.toHexString() === id,
+    );
+    const handsChest = snapshot.chests.find((chest) => chest.carriedBy?.toHexString() === id) !== undefined;
+    const handsTarget = snapshot.combatTargets.find((target) => target.carriedBy?.toHexString() === id) !== undefined;
+    // What fills both arms comes before what is selected.
+    const armful = handsPlaceable?.kind ?? (handsChest ? 'chest' : handsTarget ? 'archery_target' : null);
+    const shown = focus ?? armful ?? equipped, shownLit = focus !== null || equippedLit;
     const appearance = dressedAppearance(snapshot, id, snapshot.appearances.get(id) ?? DEFAULT_PLAYER_APPEARANCE, shown, shownLit);
     nameplates.push({
       x,
@@ -203,16 +215,11 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     if(seated&&art.itemIcons[seated.placement.shape.id]&&actionVisualForDirection(art,'sitting','down')){
       const contact=seated.anchor;
       enqueueWorldDepth(contact.x,contact.y,{footY:contact.y,tie:`placeable:${seated.row.id}`,draw:()=>{
-        // Nobody eats with a sword in the hand.
-        const wardrobe={...appearance.wardrobe,held:undefined};
-        withPlayerArt(context,wardrobe,()=>drawHearthSeatedGroup(context,art,seated.placement,{...appearance,wardrobe},cameraX,cameraY,scale,
+        withPlayerArt(context,appearance.wardrobe,()=>drawHearthSeatedGroup(context,art,seated.placement,appearance,cameraX,cameraY,scale,
           hearthSeatedFrame(renderTickClock.renderTick,player.actionStartedTick,reducedMotionPreference.matches)));
       }},contact.y,'south');
       continue;
     }
-    const handsPlaceable = snapshot.placeables.find(
-      (placeable) => placeable.carriedBy?.toHexString() === id,
-    );
     const handsDefinition = handsPlaceable === undefined
       ? null
       : runtimeObjectDefinition(snapshot.content.registry, handsPlaceable);
@@ -248,11 +255,13 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
             ? 'ranged_weapon'
             : localAction?.kind ?? display?.actionKind ?? player.actionKind;
         const defenseKind = !offline && defending ? player.actionKind : null;
-        const actionKind = defenseKind !== null ? 'none' : presentedAction;
+        // Before an edge one stands, and a climber has both hands on the wall.
+        const actionKind = defenseKind !== null || climb !== undefined || presentedAction === 'edge' ? 'none' : presentedAction;
         const actionStartedTick = localAction?.startedTick ?? display?.actionStartedTick ?? player.actionStartedTick;
         const heldLightEquipped = focus === null && equippedLight !== undefined
           && equippedDefinition?.equip?.slot === 'off_hand';
-        const carriesInFront = heldLightEquipped || carriedInFront(appearance.wardrobe, wardrobeArt.wardrobe);
+        // The figure of the old atlas holds a light out in front, with a walk of its own.
+        const carriesInFront = heldLightEquipped && wardrobeArt.wardrobe === undefined;
         const walkAnimation = carriesInFront
           ? heldLightAnimationForDirection(facing, true)
           : avatarAnimationForDirection(facing);
@@ -270,43 +279,54 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
           ? 10
           : actionVisual.asset.metadata.animationMeta?.[actionVisual.toolAnimation]?.fps ?? 10;
         const locomotionAsset = carriesInFront ? art.playerRig.base.action : art.playerRig.base.standing;
+        const remoteDrawing = !local && !offline && holding.drawing(id, actionKind, actionStartedTick, renderTick);
+        const elapsedMs = localAction?.elapsedMs ?? (local || remoteDrawing || actionKind !== 'ranged_weapon' ? undefined
+          : (renderTick - Number(actionStartedTick)) * AUTHORITY_TICK_MS + DRAWN_ALREADY_MS);
         const animation = controller.update(
-          xFixed, yFixed, actionKind, actionStartedTick, renderTick,
+          xFixed, yFixed - (climb?.lift ?? 0) * FIXED_UNITS_PER_PIXEL, actionKind, actionStartedTick, renderTick,
           locomotionAsset.metadata.animations[walkAnimation]?.length ?? 6,
           locomotionAsset.metadata.animationMeta?.[walkAnimation]?.fps ?? 8,
           actionFrames,
           actionFps,
           actionVisual !== null,
-          localAction?.elapsedMs,
+          elapsedMs,
           localAction?.predictionToken,
         );
         if (!localBowCharging && animation.channel === 'locomotion' && localAction?.predictionToken !== undefined) {
           localActionPresentation.complete(localAction.predictionToken);
         }
         if (animation.fallback) unknownActionKinds.add(actionKind);
-        const chargedBowFrame = localBowCharging && actionVisual !== null
+        const drawing = localBowCharging || remoteDrawing;
+        const chargedBowFrame = drawing && actionVisual !== null
           ? bowHeldAnimationFrame(
-            currentBowChargeMs(),
+            localBowCharging ? currentBowChargeMs() : (renderTick - Number(actionStartedTick)) * AUTHORITY_TICK_MS,
             actionFrames,
           )
           : null;
+        const fishingCast = (local ? snapshot.fishingCast : null) ?? snapshot.fishingCasts.get(id) ?? null;
+        const fishing = fishingCast !== null && actionKind === 'fish_cast';
         const actionFrame = chargedBowFrame
-          ?? (animation.channel === 'action' && !animation.fallback ? animation.frame : null);
+          ?? (animation.channel === 'action' && !animation.fallback ? animation.frame
+            // Once cast, the rod stays over the water as long as the line is out.
+            : fishing && actionVisual !== null && !moving ? actionFrames - 1 : null);
+        const hold = offline ? 'rest' : holding.update(id, { kind: equipped, actionKind, startedTick: actionStartedTick,
+          acting: actionFrame !== null && isUse(actionKind), casting: stance !== null, tick: renderTick });
+        const held = { hold, ...(drawing ? { drawing } : {}) };
         const drawPlayer = (): void => {
           if (mount !== null) {
             if (runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'boat') {
               if (ship !== null && pose !== null) {
                 drawShip(context, ship, pose, x, y, cameraX, cameraY, scale, { ship: String(mount.id), water: false,
-                  helmsman: (feetX, feetY) => { drawOverworldAvatar(context, art, feetX, feetY, facing, false, 0, cameraX, cameraY, scale, actionFrame, actionVisual, appearance); } });
+                  helmsman: (feetX, feetY) => { drawOverworldAvatar(context, art, feetX, feetY, facing, false, 0, cameraX, cameraY, scale, actionFrame, actionVisual, appearance, undefined, undefined, undefined, undefined, undefined, held); } });
               } else if (actionKind === 'ranged_weapon' && actionFrame !== null && actionVisual !== null) {
                 drawOverworldBoatMountedAction(
                   context, art, x, y, mountFacing, facing, moving, horseAnimationFrame,
-                  cameraX, cameraY, scale, actionFrame, actionVisual, appearance,
+                  cameraX, cameraY, scale, actionFrame, actionVisual, appearance, held,
                 );
               } else {
                 drawOverworldBoat(
                   context, art, x, y, mountFacing, moving, horseAnimationFrame,
-                  cameraX, cameraY, scale, true, appearance, facing,
+                  cameraX, cameraY, scale, true, appearance, facing, held,
                 );
               }
               return;
@@ -314,20 +334,17 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
             if (actionKind === 'ranged_weapon' && actionFrame !== null && actionVisual !== null) {
               drawOverworldMountedAction(
                 context, art, x, y, mountFacing, facing, moving, horseAnimationFrame,
-                cameraX, cameraY, scale, actionFrame, actionVisual, appearance, mountVariant,
+                cameraX, cameraY, scale, actionFrame, actionVisual, appearance, mountVariant, held,
               );
             } else {
               drawOverworldHorse(
                 context, art, x, y, mountFacing, moving, horseAnimationFrame,
-                cameraX, cameraY, scale, true, appearance, mountVariant,
+                cameraX, cameraY, scale, true, appearance, mountVariant, undefined, held,
               );
             }
             return;
           }
-          const fishingCast = local
-            ? snapshot.fishingCast ?? snapshot.fishingCasts.get(id) ?? null
-            : snapshot.fishingCasts.get(id) ?? null;
-          if (fishingCast !== null && actionKind === 'fish_cast') {
+          if (fishing) {
             const tip = fishingRodTipOffset(facing, actionFrame ?? Number.MAX_SAFE_INTEGER);
             const targetX = fishingCast.targetTileX * 16 + 8;
             const targetY = fishingCast.targetTileY * 16 + 8;
@@ -357,17 +374,19 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
             cameraX, cameraY, scale, actionFrame, actionVisual, appearance, shown,
             reducedMotionPreference.matches && !heldLightEquipped ? 0 : horseAnimationFrame,
             shownLit,
-            offline ? 'stone' : 'normal', stance,
+            offline ? 'stone' : 'normal', stance, climb === undefined ? held : { ...held, climbing: true },
           );
           if (anchors !== undefined && !offline) {
             const project = (point: { x: number; y: number }) => ({ x: point.x, y: point.y - playerProjection });
             renderedPlayerAnchors.set(id, { x, y: y - playerProjection, lift: playerProjection, holding: anchors.holding,
               hand: project(anchors.hand), ...(anchors.tip ? { tip: project(anchors.tip) } : {}) });
           }
-          if (snapshot.chests.find((chest) => chest.carriedBy?.toHexString() === id)) {
+          // The figure has it in both arms; without the wardrobe it is drawn over the head, as before.
+          if (armful === null || focus === null && anchors?.holding) return;
+          if (handsChest) {
             drawOverworldChest(context, art, x, y - 17, cameraX, cameraY, scale);
           }
-          if (snapshot.combatTargets.find((target) => target.carriedBy?.toHexString() === id)) {
+          if (handsTarget) {
             drawOverworldArcheryTarget(context, art, x, y - 25, cameraX, cameraY, scale);
           }
           const handsSprite = handsPresentation?.authored === true
@@ -388,7 +407,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
       },
     }, terrainContactY, 'south', mount === null ? humanoidShadowContactY(footY) : footY,
       mount !== null && runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'horse'
-        ? horseShadowBody(art, mountVariant, mountFacing, true) : undefined);
+        ? horseShadowBody(art, mountVariant, mountFacing, true) : undefined, climb);
     }
   }
 }

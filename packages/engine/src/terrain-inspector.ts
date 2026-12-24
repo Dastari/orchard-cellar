@@ -8,6 +8,7 @@ import {
 import {
   raisedTerrainDepthEntries,
   raisedTerrainDepthLayers,
+  raisedTerrainLayerMapY,
   raisedTerrainStairFrameIndex,
   raisedTerrainWaterfallFrameIndex,
   terrainLedgePlanAt,
@@ -19,6 +20,7 @@ import {
   raisedCliffTileSetFor,
   terrainBaseDatum,
   terrainElevationAt,
+  terrainLaidMapY,
   terrainMaximumElevation,
   terrainMinimumElevation,
   terrainPlaneCollisionCellAt,
@@ -27,6 +29,7 @@ import {
   terrainVisualProjectionRowsPerLevel,
   type TerrainArray,
 } from './terrain-sampling.js';
+import { LAID_FIRST } from './painter-depth.js';
 
 export interface TerrainInspectorLayer {
   readonly asset: string;
@@ -36,6 +39,7 @@ export interface TerrainInspectorLayer {
   readonly tileX: number;
   readonly tileY: number;
   readonly elevationLayer: number;
+  readonly mapY: number;
   readonly depthPhase: NonNullable<WorldDepthItem['depthPhase']>;
   readonly footY: number;
   readonly depthOffset: number;
@@ -325,6 +329,7 @@ function stratumLayers(
     tileX: entry.tileX,
     tileY: entry.tileY,
     elevationLayer: depthLayer.elevationLayer,
+    mapY: raisedTerrainLayerMapY(terrain, entry, depthLayer),
     depthPhase: depthLayer.depthPhase,
     footY: entry.footY,
     depthOffset: entry.depthOffset,
@@ -435,6 +440,7 @@ export function inspectTerrainAtProjectedPoint(
     tileX: groundTileX,
     tileY: groundTileY,
     elevationLayer: 0,
+    mapY: LAID_FIRST,
     depthPhase: 'surface',
     footY: (groundTileY + 1) * TILE_SIZE_PIXELS,
     depthOffset: 0,
@@ -481,6 +487,7 @@ export function inspectTerrainAtProjectedPoint(
       tileX,
       tileY,
       elevationLayer: logicalElevation,
+      mapY: terrainLaidMapY(terrain, tileX, tileY, logicalElevation),
       depthPhase: 'surface',
       footY: (tileY + 1 - (logicalElevation - baseDatum) * projectionRows) * TILE_SIZE_PIXELS,
       depthOffset: 0,
@@ -495,6 +502,7 @@ export function inspectTerrainAtProjectedPoint(
       tileX,
       tileY,
       elevationLayer: logicalElevation,
+      mapY: (tileY + 1) * TILE_SIZE_PIXELS,
       depthPhase: 'boundary' as const,
       footY: (tileY + 1 - (logicalElevation - baseDatum) * projectionRows) * TILE_SIZE_PIXELS,
       depthOffset: 0,
