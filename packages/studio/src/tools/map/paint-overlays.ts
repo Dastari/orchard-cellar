@@ -1,7 +1,8 @@
-import { TILE_SIZE_PIXELS, type MapPoint } from '@orchard/sim';
+import { TILE_SIZE_PIXELS, type MapPoint, type SpaceContentDefinition } from '@orchard/sim';
+import type { RoomShape } from '@orchard/sim/room-plan';
 import { terrainElevationAt, terrainProjectedDepthForElevation, type TerrainArray } from '@orchard/engine';
 import type { UiRect } from '@orchard/ui/studio';
-import { PAINT_MARKS, REGION_COLOURS } from './spatial-colours.js';
+import { MAP_SPATIAL_COLOURS, PAINT_MARKS, REGION_COLOURS } from './spatial-colours.js';
 
 /** Marks that stand on the map while painting: what the hand covers, what stays, what no tile can draw. */
 export interface PaintView { readonly viewport: UiRect; readonly camera: { readonly x: number; readonly y: number; readonly zoom: number }; readonly terrain: TerrainArray | null }
@@ -80,4 +81,108 @@ export function drawPaintRegions(context: CanvasRenderingContext2D, view: PaintV
     context.lineWidth = wide; context.strokeStyle = ink; context.lineCap = 'square'; context.beginPath(); for (const [x0, y0, x1, y1] of lines) { context.moveTo(Math.round(x0), Math.round(y0)); context.lineTo(Math.round(x1), Math.round(y1)); } context.stroke();
   }
   context.restore();
+}
+
+export interface RoomOverlayMark {
+  readonly selectedRoom?: number;
+  readonly selectedThing?: number;
+  readonly selectedLamp?: number;
+  readonly selectedDoor?: number;
+  readonly draftShape?: RoomShape | null;
+  readonly unreachable?: readonly (readonly [x: number, y: number])[];
+  readonly showGuides?: boolean;
+}
+
+/** Spatial overlays for editing a `room_plan` space: room outlines, doorways, lamps, portals, and unreachable ground. */
+export function drawRoomPlanOverlay(
+  context: CanvasRenderingContext2D,
+  space: SpaceContentDefinition,
+  camera: { readonly x: number; readonly y: number; readonly zoom: number },
+  overlay: RoomOverlayMark,
+): void {
+  const plan = space.roomPlan;
+  if (!plan) return;
+  const sx = (x: number) => (x - camera.x) * camera.zoom;
+  const sy = (y: number) => (y - camera.y) * camera.zoom;
+  const drawShape = (shape: RoomShape, mark: PaintMark) => {
+    const look: Look = PAINT_MARKS[mark];
+    context.save();
+    context.strokeStyle = look.line;
+    context.fillStyle = look.fill;
+    context.lineWidth = 2;
+    context.beginPath();
+    if (shape.length === 3) {
+      context.arc(sx(shape[0]), sy(shape[1]), shape[2] * camera.zoom, 0, Math.PI * 2);
+    } else {
+      context.rect(sx(shape[0]), sy(shape[1]), (shape[2] - shape[0]) * camera.zoom, (shape[3] - shape[1]) * camera.zoom);
+    }
+    context.fill();
+    context.stroke();
+    context.restore();
+  };
+
+  if (overlay.unreachable && overlay.unreachable.length > 0) {
+    context.save();
+    context.fillStyle = PAINT_MARKS.bad.fill;
+    const size = Math.max(2, 4 * camera.zoom);
+    for (const [x, y] of overlay.unreachable) context.fillRect(sx(x), sy(y), size, size);
+    context.restore();
+  }
+
+  if (overlay.showGuides !== false) {
+    if (overlay.selectedRoom !== undefined) {
+      const room = plan.rooms[overlay.selectedRoom];
+      if (room) for (const shape of room.shapes) drawShape(shape, 'raise');
+    }
+    plan.doors.forEach((door, index) => {
+      drawShape(door.bounds, index === overlay.selectedDoor ? 'good' : 'held');
+    });
+    (plan.lamps ?? []).forEach((lamp, index) => {
+      const x = sx(lamp.at[0]), y = sy(lamp.at[1]);
+      context.save();
+      context.strokeStyle = index === overlay.selectedLamp ? PAINT_MARKS.raise.line : PAINT_MARKS.known.line;
+      context.lineWidth = index === overlay.selectedLamp ? 2 : 1;
+      context.setLineDash([4, 4]);
+      context.beginPath();
+      context.arc(x, y, lamp.radius * camera.zoom, 0, Math.PI * 2);
+      context.stroke();
+      context.setLineDash([]);
+      context.fillStyle = index === overlay.selectedLamp ? MAP_SPATIAL_COLOURS.selectedMarker : PAINT_MARKS.raise.line;
+      context.beginPath();
+      context.arc(x, y, 4, 0, Math.PI * 2);
+      context.fill();
+      context.restore();
+    });
+    if (overlay.selectedThing !== undefined) {
+      const thing = plan.things?.[overlay.selectedThing];
+      if (thing) {
+        const x = sx(thing.at[0]), y = sy(thing.at[1]);
+        context.save();
+        context.strokeStyle = PAINT_MARKS.good.line;
+        context.lineWidth = 2;
+        context.strokeRect(x - 8 * camera.zoom, y - 12 * camera.zoom, 16 * camera.zoom, 14 * camera.zoom);
+        context.restore();
+      }
+    }
+    const pin = (tileX: number, tileY: number, mark: PaintMark, letter: string) => {
+      const x = sx(tileX * 16), y = sy(tileY * 16), size = 16 * camera.zoom, look: Look = PAINT_MARKS[mark];
+      context.save();
+      context.fillStyle = look.fill;
+      context.strokeStyle = look.line;
+      context.lineWidth = 2;
+      context.fillRect(x, y, size, size);
+      context.strokeRect(x, y, size, size);
+      context.fillStyle = MAP_SPATIAL_COLOURS.selectedMarker;
+      context.font = 'bold 11px monospace';
+      context.fillText(letter, x + 4, y + 12);
+      context.restore();
+    };
+    pin(plan.arrival[0], plan.arrival[1], 'good', 'IN');
+    pin(plan.exit[0], plan.exit[1], 'known', 'EX');
+    for (const portal of space.portals ?? []) {
+      if (portal.fromSpace === space.id) pin(portal.fromTileX, portal.fromTileY, 'held', 'DO');
+    }
+  }
+
+  if (overlay.draftShape) drawShape(overlay.draftShape, 'good');
 }
