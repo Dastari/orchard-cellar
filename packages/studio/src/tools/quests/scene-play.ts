@@ -1,11 +1,11 @@
-import { questSceneAnswered, questSceneNext, questSceneShown, questWalkFacing, type QuestScene, type QuestSceneShown, type QuestShownFigure } from '@orchard/sim/quest-engine';
+import { questSceneAnswered, questSceneNext, questSceneScreen, questSceneShown, questWalkFacing, type QuestScene, type QuestSceneScreen, type QuestSceneShown, type QuestShownFigure } from '@orchard/sim/quest-engine';
 import { TRAVEL } from '@orchard/sim/travel';
 import { followed, SILENCE, type NamedScene, type SceneAnswers } from './scene-way.js';
 
 /** The scene as the game plays it, for the picture in the editor. Everything is worked out from the moment and the time that has passed in it, so any place in it can be looked at. */
 export interface SceneFigure { readonly entry: QuestShownFigure; readonly tileX: number; readonly tileY: number; readonly facing: string; readonly lit?: boolean; readonly open?: boolean; readonly moving: boolean }
 export interface SceneDoor { readonly id: string; readonly tileX: number; readonly tileY: number; /** Since when it stands, and in how long it is shut. */ readonly age: number; readonly left: number }
-export interface SceneStill { readonly figures: readonly SceneFigure[]; readonly doors: readonly SceneDoor[]; /** From 0 to 100. */ readonly light: number; readonly said: readonly { readonly who: string; readonly text: string }[]; readonly ask?: QuestSceneShown['ask']; readonly ticks: number }
+export interface SceneStill { readonly figures: readonly SceneFigure[]; readonly doors: readonly SceneDoor[]; /** From 0 to 100. */ readonly light: number; readonly said: readonly { readonly who: string; readonly text: string }[]; readonly ask?: QuestSceneShown['ask']; readonly ticks: number; readonly screen?: QuestSceneScreen; /** How long the moment has lasted. */ readonly tick?: number }
 /** How long a door folds up after the last one went through, as in the game. */
 const SHUTTING = TRAVEL.doorTicks + 16, STANDS = 10_000;
 const between = (from: number, to: number, part: number): number => from + (to - from) * Math.max(0, Math.min(1, part));
@@ -31,7 +31,7 @@ export function sceneStill(scene: QuestScene, path: readonly number[], tick: num
   return {
     figures: [...shown.figures.filter(({ entry }) => !gone.has(entry.id)).flatMap(figure => stand(figure, 0)), ...shown.coming.flatMap(figure => stand(figure, figure.entry.kind === 'person' && passes(figure) ? TRAVEL.doorTicks : 0))],
     doors: [...doors].filter(([, { closes }]) => now <= closes).map(([id, { tileX, tileY, opened, closes }]) => ({ id, tileX, tileY, age: now - opened, left: closes === Infinity ? STANDS : closes - now })),
-    light: to ? between(shown.light, to.level, part) : shown.light, said: shown.does.flatMap(move => move.kind === 'say' ? [{ who: move.who, text: move.body }] : []), ticks: shown.ticks, ...(shown.ask ? { ask: shown.ask } : {}),
+    light: to ? between(shown.light, to.level, part) : shown.light, said: shown.does.flatMap(move => move.kind === 'say' ? [{ who: move.who, text: move.body }] : []), ticks: shown.ticks, tick, screen: questSceneScreen(scene, path, tick), ...(shown.ask ? { ask: shown.ask } : {}),
   };
 }
 

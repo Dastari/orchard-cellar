@@ -1,6 +1,6 @@
 import { QUEST_TALK_MENU } from '../quest-engine/model.js';
 import { parseNpcOutfit } from './npc-definition.js';
-import { QUEST_SCENE_LIMITS, type QuestSceneAnswer, type QuestSceneAsk, type QuestSceneMove, type QuestSceneStep, type QuestSceneWritten } from './quest-scene.js';
+import { QUEST_SCENE_LIMITS, QUEST_SCENE_LOOKS, type QuestSceneAnswer, type QuestSceneAsk, type QuestSceneMove, type QuestSceneStep, type QuestSceneWritten } from './quest-scene.js';
 import { isQuestFigure, isQuestOwn, MAX_QUEST_SHOWN_PER_STAGE, type QuestPersonRef, type QuestShown, type QuestShownFigure, type QuestShownList, type QuestShownLook } from './quest-shown.js';
 import { readQuestMark } from './quest-mark.js';
 import { HEARTH_FURNISHING_CATEGORIES, type HearthFurnishingCategory } from '../hearth-furnishing-categories.js';
@@ -412,10 +412,16 @@ export function parseShownList(value: unknown, path = 'shows'): QuestShownList {
 }
 const FACINGS = ['up', 'down', 'left', 'right'] as const;
 function parseSceneMove(value: unknown, path: string): QuestSceneMove {
-  const source = new Reader(value, path), kind = source.one('kind', ['show', 'hide', 'walk', 'turn', 'set', 'say', 'light', 'door', 'sound']);
+  const source = new Reader(value, path), kind = source.one('kind', ['show', 'hide', 'walk', 'turn', 'set', 'say', 'light', 'door', 'sound', 'cover', 'look', 'flash', 'words', 'camera', 'hold']);
   const tile = () => ({ tileX: source.integer('tileX'), tileY: source.integer('tileY') });
   switch (kind) {
     case 'light': return source.end({ kind, level: source.integer('level') });
+    case 'cover': return source.end(source.flag('on') ? { kind, on: true, way: source.one('way', ['fade', 'iris', 'wipe']), colour: source.one('colour', ['black', 'white']), ...source.maybe('round', (key) => source.slug(key)) } : { kind, on: false });
+    case 'look': return source.end({ kind, look: source.one('look', QUEST_SCENE_LOOKS), level: source.integer('level') });
+    case 'flash': return source.end({ kind });
+    case 'words': return source.end({ kind, body: source.text('body') });
+    case 'camera': return source.end(source.raw('back') !== undefined ? { kind, back: source.flag('back') ? true as const : fail(source.at('back'), 'is true or not there') } : source.raw('to') !== undefined ? { kind, to: source.slug('to'), near: source.integer('near') } : { kind, ...tile(), near: source.integer('near') });
+    case 'hold': return source.end({ kind, on: source.flag('on') });
     case 'sound': return source.end({ kind, sound: source.slug('sound') });
     case 'door': { const id = source.slug('id'); return source.end(source.flag('open') ? { kind, id, open: true, ...tile() } : { kind, id, open: false }); }
     case 'show': case 'hide': return source.end({ kind, who: source.slug('who') });

@@ -68,7 +68,7 @@ export function swapMoments(scene: NamedScene, first: string, second: string): N
 }
 
 /** A person can only walk to one place in a moment, and it can only be as dark as one number says. */
-const only = (a: QuestSceneMove, b: QuestSceneMove): boolean => a.kind === b.kind && (a.kind === 'light' || a.kind === 'sound' || (a.kind === 'door' && b.kind === 'door' && a.id === b.id) || ('who' in a && 'who' in b && a.who === b.who));
+const only = (a: QuestSceneMove, b: QuestSceneMove): boolean => a.kind === b.kind && (a.kind === 'light' || a.kind === 'sound' || a.kind === 'cover' || a.kind === 'flash' || a.kind === 'words' || a.kind === 'camera' || a.kind === 'hold' || (a.kind === 'look' && b.kind === 'look' && a.look === b.look) || (a.kind === 'door' && b.kind === 'door' && a.id === b.id) || ('who' in a && 'who' in b && a.who === b.who));
 export function addMove(scene: NamedScene, id: string, move: QuestSceneMove): { readonly scene: NamedScene; readonly index: number } {
   const was = scene.steps.find(step => step.id === id)!.does, there = was.findIndex(entry => only(entry, move)), index = there < 0 ? was.length : there;
   return { index, scene: changeMoment(scene, id, step => ({ ...step, does: there < 0 ? [...step.does, move] : step.does.map((entry, at) => at === there ? move : entry) })) };
@@ -97,7 +97,7 @@ export const removeAnswer = (scene: NamedScene, id: string, answer: string): Nam
 export function addCast(scene: NamedScene, make: (id: string) => QuestShownFigure, person: boolean): { readonly scene: NamedScene; readonly id: string } { const id = free(scene.cast.map(entry => entry.id), person ? 'person_' : 'thing_'); return { id, scene: { ...scene, cast: [...scene.cast, make(id)] } }; }
 export const changeCast = (scene: NamedScene, id: string, make: Rewrite<QuestShownFigure>): NamedScene => ({ ...scene, cast: scene.cast.map(entry => entry.id === id ? tidy(make(entry)) : entry) });
 /** Somebody goes with all they do. Whoever asks something has to stay. */
-export const removeCast = (scene: NamedScene, id: string): NamedScene | null => scene.steps.some(({ ask }) => ask?.who === id) ? null : { ...scene, cast: scene.cast.filter(entry => entry.id !== id), steps: scene.steps.map(step => ({ ...step, does: step.does.filter(move => !('who' in move) || move.who !== id) })) };
+export const removeCast = (scene: NamedScene, id: string): NamedScene | null => scene.steps.some(({ ask }) => ask?.who === id) ? null : { ...scene, cast: scene.cast.filter(entry => entry.id !== id), steps: scene.steps.map(step => ({ ...step, does: step.does.filter(move => !(move.kind === 'camera' && 'to' in move && move.to === id)).filter(move => !('who' in move) || move.who !== id) })) };
 export const freeDoor = (scene: NamedScene): string => free(scene.steps.flatMap(({ does }) => does.flatMap(move => move.kind === 'door' ? [move.id] : [])), 'door_');
 /** The place of the scene moves with everybody and everything in it. */
 export function moveScene(scene: NamedScene, to: { readonly spaceId: number; readonly tileX: number; readonly tileY: number }): NamedScene {
