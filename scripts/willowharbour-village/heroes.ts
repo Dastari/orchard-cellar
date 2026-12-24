@@ -4,7 +4,7 @@
  * Whatever is swapped keeps its id, so doors, homes and an undo find it again.
  */
 import { createHash } from 'node:crypto';
-import { normalizeMapDocumentV3, objectBounds, type MapDocumentV3, type MapObjectInstance, type MapPrefabDocumentV2 } from '../../packages/sim/src/index.js';
+import { normalizeMapDocumentV3, objectBounds, PAVING_FAMILIES, type MapDocumentV3, type MapObjectInstance, type MapPrefabDocumentV2 } from '../../packages/sim/src/index.js';
 
 type Tile = readonly [x: number, y: number];
 export interface HeroFacts {
@@ -16,7 +16,7 @@ export interface HeroFacts {
   /** Rows of tiles that get another height, as grass. */
   readonly heights: readonly (readonly [y: number, from: number, to: number, level: number])[];
   readonly stairs: readonly { readonly level: number; readonly left: number; readonly width: number; readonly upper: number }[];
-  /** Rows of tiles with stone of a kind on them; `null` turns stone into grass. Later rows win. */
+  /** Rows of tiles with ground of a kind on them, stone, earth or a trodden way; `null` turns it into grass. Later rows win. */
   readonly paving: readonly (readonly [y: number, from: number, to: number, family: string | null])[];
   /** An old piece becomes a new one, on its tile or on another one. */
   readonly swaps: readonly { readonly was: string; readonly at: Tile; readonly art: string; readonly to?: Tile }[];
@@ -34,8 +34,8 @@ export interface HeroFacts {
 export interface HeroArt { readonly assetId: number; readonly name: string; readonly states: readonly string[]; readonly animations: Readonly<Record<string, unknown>>; readonly variants: Readonly<Record<string, unknown>> }
 export interface HeroChange { readonly document: MapDocumentV3; readonly cells: number; readonly swapped: number; readonly added: number; readonly gone: number; readonly moved: number; readonly lifted: number }
 
-/** Looks that lie on grass, not on stone. */
-const GREEN: ReadonlySet<string> = new Set(['village_mown', 'village_crag']);
+/** What a brush writes with a family: stone under paving, earth under a yard, grass under a trodden way. Heights stay green. */
+const under = (family: string | null, height: number) => { const kind = height > 0 ? undefined : PAVING_FAMILIES.find(({ id }) => id === family); return { surface: kind?.surface ?? 'grass', biome: kind?.biome ?? 'meadow' } as const; };
 const key = (x: number, y: number): string => `${x},${y}`;
 const row = ([y, from, to]: readonly [number, number, number, ...unknown[]]): Tile[] => Array.from({ length: to - from + 1 }, (_, i) => [from + i, y] as const);
 const sorted = (value: unknown): unknown => Array.isArray(value) ? value.map(sorted) : value !== null && typeof value === 'object' ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a < b ? -1 : 1).map(([name, inner]) => [name, sorted(inner)])) : value;
@@ -58,8 +58,10 @@ function prefabOf(art: HeroArt, assetRegistryRevision: string): MapPrefabDocumen
   };
 }
 
-/** Every new drawing a place needs. */
-export const heroPieces = ({ swaps, things }: Pick<HeroFacts, 'swaps' | 'things'>): readonly string[] => [...new Set([...swaps, ...things].map(({ art }) => art))];
+/** Every drawing a place puts somewhere. */
+const heroPieces = ({ swaps, things }: Pick<HeroFacts, 'swaps' | 'things'>): readonly string[] => [...new Set([...swaps, ...things].map(({ art }) => art))];
+/** Those that were drawn for the hero places. The content has to know them; a fence, a tree or a barrel of the village stands on the map already. */
+export const heroNews = (facts: Pick<HeroFacts, 'swaps' | 'things'>): readonly string[] => heroPieces(facts).filter(name => /^(?:building|prop)_willow_/u.test(name));
 
 export function buildHero(map: MapDocumentV3, facts: HeroFacts, art: readonly HeroArt[], assetRegistryRevision: string): HeroChange {
   const refuse = (why: string): never => { throw new Error(`${facts.label}: ${why}`); }, [minX, minY, maxX, maxY] = facts.window, inside = ([x, y]: Tile) => x >= minX && x <= maxX && y >= minY && y <= maxY;
@@ -71,15 +73,17 @@ export function buildHero(map: MapDocumentV3, facts: HeroFacts, art: readonly He
 
   const cells = { ...map.cells }, changed = new Set<string>(), level = (x: number, y: number) => cells[key(x, y)]?.elevation ?? 0;
   const write = (x: number, y: number, height: number, family: string | null) => {
-    const raised = height > 0 ? { elevation: height, cliffFamily: 'stone_1' as const } : {}, parts = family === null ? {} : { parts: [{ slot: 'surface' as const, family }] }, stone = family !== null && height === 0 && !GREEN.has(family);
-    cells[key(x, y)] = { ...raised, ...parts, surface: stone ? 'stone' : 'grass', biome: stone ? 'paving' : 'meadow' }; changed.add(key(x, y));
+    const raised = height > 0 ? { elevation: height, cliffFamily: 'stone_1' as const } : {}, parts = family === null ? {} : { parts: [{ slot: 'surface' as const, family }] };
+    cells[key(x, y)] = { ...raised, ...parts, ...under(family, height) }; changed.add(key(x, y));
   };
   const familyAt = (x: number, y: number) => cells[key(x, y)]?.parts?.find(part => part.slot === 'surface')?.family ?? null;
   for (const run of facts.heights) for (const [x, y] of row(run)) { if (cells[key(x, y)]?.surface === 'water') refuse(`${x},${y} is water and cannot rise`); write(x, y, run[3], familyAt(x, y)); }
   for (const run of facts.paving) for (const [x, y] of row(run)) write(x, y, level(x, y), run[3]);
   for (const run of facts.water ?? []) for (const [x, y] of row(run)) { if (level(x, y) !== 0) refuse(`${x},${y} lies too high for the sea`); cells[key(x, y)] = { surface: 'water', biome: 'water' }; changed.add(key(x, y)); }
 
-  const known = new Map(map.prefabs.map(prefab => [prefab.id, prefab])), shown = new Map(map.prefabs.filter(({ placements }) => placements.length === 1).map(prefab => [prefab.placements[0]!.assetName, prefab])), prefabs = new Map(pieces.map(name => { const old = shown.get(name); if (old !== undefined) return [name, old] as const; const entry = art.find(piece => piece.name === name) ?? refuse(`run \`npm run assets:build\` first, ${name} is missing`); return [name, prefabOf(entry, assetRegistryRevision)] as const; }));
+  const known = new Map(map.prefabs.map(prefab => [prefab.id, prefab])), single = map.prefabs.filter(({ placements }) => placements.length === 1);
+  // The map has some drawings in several kinds, with other feet: the kind that stands in this place already comes first.
+  const here = new Set(map.objects.filter(({ tileX, tileY }) => inside([tileX, tileY])).map(({ prefabId }) => prefabId)), shown = new Map([...single, ...single.filter(({ id }) => here.has(id))].map(prefab => [prefab.placements[0]!.assetName, prefab])), prefabs = new Map(pieces.map(name => { const old = shown.get(name); if (old !== undefined) return [name, old] as const; const entry = art.find(piece => piece.name === name) ?? refuse(`run \`npm run assets:build\` first, ${name} is missing`); return [name, prefabOf(entry, assetRegistryRevision)] as const; }));
   const objects = new Map(map.objects.map(object => [object.id, object])), touched = new Set<string>();
   const find = (was: string, [x, y]: Tile): MapObjectInstance => {
     const found = map.objects.filter(object => object.tileX === x && object.tileY === y && drawn.get(object.prefabId) === was); if (found.length !== 1) refuse(`${found.length} pieces ${was} stand at ${x},${y}, not one`);

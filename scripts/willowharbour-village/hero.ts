@@ -1,6 +1,6 @@
 /**
  * Builds one hero place of Willowharbour into the live map of the day. Offline: reads and writes files, talks to no server.
- *   npx tsx scripts/willowharbour-village/hero.ts <directory with live-state.json> --rows rows.json --place green | harbour | basin [--walkers-later]
+ *   npx tsx scripts/willowharbour-village/hero.ts <directory with live-state.json> --rows rows.json --place green | harbour | basin | works [--walkers-later]
  * Writes candidate-map.json, candidate-delta.json and way-back-map.json (the map as it was, for an undo) beside it.
  * `publish.ts --change willow-green` and `--change willow-harbour` run this against a world, with a dry run and an undo.
  * Refuses when the content does not know the pieces yet, when the ground or a piece is not as it was drawn, when the ground rules refuse the map or
@@ -14,7 +14,7 @@ import { boatFaultLine, boatReport } from '../boat-ways.js';
 import { boatLine, boatsUnderMapChange, solidTiles } from '../map-change-room.js';
 import { rowsUnderMapChange, type RowTables } from '../map-change-rows.js';
 import { createIslandWalker } from '../native-island-validation.js';
-import { buildHero, heroPieces, type HeroArt, type HeroFacts } from './heroes.js';
+import { buildHero, heroNews, type HeroArt, type HeroFacts } from './heroes.js';
 
 const words = process.argv.slice(2), directory = resolve(words[0] ?? ''), option = (name: string) => { const at = words.indexOf(name); if (at < 0 || words[at + 1] === undefined) throw new Error(`${name} is missing`); return words[at + 1]!; };
 const rowsAt = option('--rows'), place = option('--place'); if (!/^[a-z]+$/u.test(place)) throw new Error(`unknown place ${place}`);
@@ -22,7 +22,7 @@ const facts = JSON.parse(readFileSync(new URL(`./heroes/${place}.json`, import.m
 const state = JSON.parse(readFileSync(join(directory, 'live-state.json'), 'utf8')) as { mapRow: { revision: number | string; contentHash: string; documentJson: string }; contentRows: ContentDefinitionRow[] };
 const { tables } = JSON.parse(readFileSync(resolve(rowsAt), 'utf8')) as { tables: RowTables };
 const { registry, report } = buildContentRegistry([...state.contentRows]); if (!report.valid) throw new Error('the live content is not valid');
-const drawn = new Set([...registry.objects.values()].map(object => object.components.sprite?.asset)), absent = heroPieces(facts).filter(name => !drawn.has(name));
+const drawn = new Set([...registry.objects.values()].map(object => object.components.sprite?.asset)), absent = heroNews(facts).filter(name => !drawn.has(name));
 if (absent.length > 0) throw new Error(`publish the content of this release first: ${absent.length} pieces of ${facts.label} are unknown to the live world, such as ${absent.slice(0, 3).join(', ')}`);
 const art = JSON.parse(readFileSync(new URL('../../packages/assets/generated/asset-registry.json', import.meta.url), 'utf8')) as { revision: string; assets: HeroArt[] };
 const landmarks = activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID), base = parseMapDocumentV3(state.mapRow.documentJson, landmarks);
