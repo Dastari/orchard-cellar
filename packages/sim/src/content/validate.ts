@@ -1,6 +1,8 @@
 import { delveCompletionRewardError } from '../delve-keepsake.js';
 import { equipmentItemBudgetViolations, equipmentModifierAllowed } from '../equipment-budget.js';
+import { fillNamesIn, hasBraces, nameReferenceProblems, textsIn } from './name-references.js';
 import {
+  parseContentDefinition,
   type ItemContentDefinition,
   type ItemDefinitionId,
   type ProcessContentDefinition,
@@ -1581,6 +1583,19 @@ function validateNpcDialogueDefinition(
   return errors;
 }
 
+/** A name in a text points at a definition that has one, and the text still fits its place when the name stands in it. */
+function nameReferenceIssues(definitions: readonly SupportedContentDefinition[], byId: ReadonlyMap<string, SupportedContentDefinition>): readonly ContentValidationIssue[] {
+  return definitions.flatMap((definition) => {
+    if (!hasBraces(definition)) return [];
+    const issues = [...textsIn(definition)].flatMap(([path, text]) => nameReferenceProblems(text, byId).map((problem) => issue('error', 'unresolved_reference', problem, definition.id, path)));
+    const shown = issues.length === 0 ? fillNamesIn(definition, byId) : definition;
+    if (shown === definition) return issues;
+    try { parseContentDefinition(shown.kind, shown); return issues; } catch (error) {
+      return [issue('error', 'parse_error', `with its names filled in: ${error instanceof Error ? error.message : String(error)}`, definition.id)];
+    }
+  });
+}
+
 export function validateContentDefinitions(
   definitions: readonly SupportedContentDefinition[],
   options:ContentValidationOptions={},
@@ -1632,6 +1647,8 @@ export function validateContentDefinitions(
       `pack is ${packBytes} bytes; maximum is ${MAX_CONTENT_PACK_BYTES}`,
     ));
   }
+
+  errors.push(...nameReferenceIssues(definitions, byId));
 
   const items = new Map<string, ItemContentDefinition>();
   for (const definition of definitions) {

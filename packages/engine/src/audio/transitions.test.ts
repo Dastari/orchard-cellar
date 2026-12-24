@@ -15,6 +15,7 @@ it('plans a bounded handoff between every pair of scores, including mixed meters
     if (!(join.wait >= 0 && join.exit <= from.lengthSteps && (join.exit - start) % from.beatAt(start) === 0
       && to.barSteps.includes(join.entry) && join.entry < to.lengthSteps)) throw new Error(from.source.name + ' → ' + to.source.name);
     const link = bridge(join, to);
+    if (link?.channels.some(c => !c.sample)) throw new Error('Unsampled bridge');
     if (link && (!Number.isFinite(link.lengthSeconds) || link.notes.some(n => n.startSeconds + n.durationSeconds > link.lengthSeconds + 1e-7))) {
       throw new Error('Invalid bridge duration');
     }
@@ -50,7 +51,7 @@ it('rotates laments, shortens repeated losses, and gives movement two continuous
 it('adds a quiet first layer on the original bar grid without rewriting an area melody', () => {
   const day = cues.find(c => c.source.name === 'audition_day')!;
   const arranged = withTension(day);
-  expect(arranged.source.channels.at(-1)).toMatchObject({ patch: 'strings', layer: 1 });
+  expect(arranged.source.channels.at(-1)).toMatchObject({ patch: 'strings', sample: 'basses', layer: 1 });
   expect(arranged.notes.filter(note => note.channel < day.channels.length)).toEqual(day.notes);
   expect(arranged.notes.some(note => note.channel === day.channels.length)).toBe(true);
   expect(arranged.barSteps).toEqual(day.barSteps);

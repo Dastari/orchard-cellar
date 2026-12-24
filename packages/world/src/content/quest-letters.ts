@@ -1,5 +1,6 @@
 import { SenderError, table, t } from 'spacetimedb/server';
-import { sealQuestRows, type QuestWords } from '@orchard/sim/quest-engine';
+import { fillNames, nameReferenceProblems, parseQuestDefinition, type ContentRegistry } from '@orchard/sim';
+import { questSeals, sealQuestRows, type QuestWords } from '@orchard/sim/quest-engine';
 
 /**
  * The words of quests with talks of their own. Design: wiki `Roadmap/Quest System`, "Letters nobody can read ahead".
@@ -24,6 +25,27 @@ export const questWordsOf = (db: LettersRead): QuestWords => (seal) => {
   }
   return words;
 };
+
+/** The same words with the names of today in them. They are kept with references, so a new name reaches old letters as well. */
+export const shownQuestWords = (words: QuestWords, registry: Pick<ContentRegistry, 'definitions'>): QuestWords => (seal) => {
+  const written = words(seal);
+  if (written === undefined || !written.some((text) => text.includes('{'))) return written;
+  let known = shown.get(registry);
+  if (known === undefined) shown.set(registry, known = new Map());
+  let filled = known.get(seal);
+  if (filled === undefined) known.set(seal, filled = written.map((text) => fillNames(text, registry.definitions)));
+  return filled;
+};
+const shown = new WeakMap<object, Map<string, readonly string[]>>();
+
+/** The check of the content sees only marks, so the names in the words of these quests are looked up here. The answer names the quest and never a word of it. */
+export function questsWithLostNames(quests: readonly { readonly kind: string; readonly json: string }[], words: QuestWords, registry: Pick<ContentRegistry, 'definitions'>): readonly string[] {
+  return quests.flatMap(({ kind, json }) => {
+    if (kind !== 'quest' || !json.includes('✉')) return [];
+    const quest = parseQuestDefinition(json);
+    return questSeals(quest).some((seal) => words(seal)?.some((text) => nameReferenceProblems(text, registry.definitions).length > 0)) ? [quest.id] : [];
+  });
+}
 
 /** Takes the words out of the quests of a change set and keeps them. What cannot be read stays as it is, and the check of the whole content names it. */
 export function keepQuestLetters(db: Letters, upserts: string): string {

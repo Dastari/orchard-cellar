@@ -1,0 +1,1 @@
+- Studio: a view on the map that shows where people can walk, what blocks them and what only covers them, and a page for a single thing where its footprint and depth line are set by hand.

@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { createCanvas, GifEncoder } from '@napi-rs/canvas';
 import { bootstrapContentRegistry } from '@orchard/sim';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
@@ -8,6 +8,8 @@ import {
   npcLook,
   residentActivity,
   residentAside,
+  residentRemark,
+  residentRemarkVisible,
   warmResidentSheets,
 } from './gameplay-residents.js';
 
@@ -229,4 +231,23 @@ it('keeps all sixteen asides bounded and never displays private routine text', (
   })) {
     expect(npc(ids[0]!, residentActivity({ ...npcRow, residentAction }))?.dress.pose).toBe(pose);
   }
+});
+
+it('says a line once in a bubble, and keeps it out of the action hint', () => {
+  const line = '7:On my way.';
+  let remark = residentRemark(null, undefined, 0);
+  expect(residentRemarkVisible(remark, undefined, 0)).toBe(false);
+  remark = residentRemark(remark, line, 1_000);
+  expect(residentRemarkVisible(remark, line, 1_000)).toBe(true);
+  expect(residentRemarkVisible(remark, line, 7_000)).toBe(false);
+  // One step away and back: the same words are not said again at once.
+  remark = residentRemark(residentRemark(remark, undefined, 8_000), line, 9_000);
+  expect(residentRemarkVisible(remark, line, 9_000)).toBe(false);
+  // New words are said at once, old ones after a while.
+  const other = residentRemark(remark, '7:Zzz...', 9_000);
+  expect(residentRemarkVisible(other, '7:Zzz...', 9_000)).toBe(true);
+  expect(residentRemarkVisible(residentRemark(remark, line, 70_000), line, 70_000)).toBe(true);
+  const main = readFileSync(new URL('./overworld-main.ts', import.meta.url), 'utf8');
+  expect(main).toContain("feedbackSpeech.push({ id: `aside:");
+  expect(main).not.toMatch(/prompt:[^\n]*aside/);
 });

@@ -1,0 +1,132 @@
+{
+ "name": "air_rain_night_1",
+ "kind": "sting",
+ "loop": false,
+ "bpm": 75,
+ "beatsPerBar": 4,
+ "stepsPerBeat": 4,
+ "swing": 0,
+ "loopBars": 3,
+ "masterGainDb": -9,
+ "humanize": 0.42,
+ "sharedPulse": true,
+ "quotesMotif": "orchard_home",
+ "markers": {
+  "tonic": 2,
+  "minor": true,
+  "entryBar": 0,
+  "phraseBars": 2,
+  "exit": "calm"
+ },
+ "pedal": [
+  [
+   0,
+   "down"
+  ],
+  [
+   16,
+   "half"
+  ],
+  [
+   32,
+   "down"
+  ]
+ ],
+ "channels": [
+  {
+   "sample": "grand",
+   "patch": "pluck",
+   "pan": 0,
+   "vol": 0.76,
+   "sends": {
+    "reverb": 0.32,
+    "delay": 0,
+    "chorus": 0
+   },
+   "layer": 0,
+   "patterns": [
+    "line1"
+   ]
+  },
+  {
+   "sample": "cellos",
+   "patch": "strings",
+   "pan": -0.16,
+   "vol": 0.42,
+   "sends": {
+    "reverb": 0.3,
+    "delay": 0,
+    "chorus": 0
+   },
+   "layer": 0,
+   "patterns": [
+    "echo1"
+   ]
+  }
+ ],
+ "patterns": {
+  "line1": {
+   "steps": 48,
+   "notes": [
+    [
+     0,
+     "D4",
+     4,
+     0.48
+    ],
+    [
+     4,
+     "F4",
+     4,
+     0.51
+    ],
+    [
+     8,
+     "A4",
+     12,
+     0.57,
+     {
+      "delay": 0.075
+     }
+    ],
+    [
+     24,
+     "E4",
+     10,
+     0.45,
+     {
+      "delay": 0.075
+     }
+    ]
+   ]
+  },
+  "echo1": {
+   "steps": 48,
+   "notes": [
+    [
+     0,
+     "D3",
+     16,
+     0.37,
+     {
+      "endVolume": 0.48
+     }
+    ],
+    [
+     20,
+     "A3",
+     10,
+     0.393,
+     {
+      "endVolume": 0.48
+     }
+    ]
+   ]
+  }
+ },
+ "fragment": {
+  "zone": "rain_night",
+  "affinity": "rain_night",
+  "reply": 4
+ }
+}

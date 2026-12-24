@@ -10,11 +10,17 @@ export interface Thing { readonly prefab: MapPrefabDocumentV2; readonly name: st
 
 /** A name a person would say. Most things on the map only carry the name of their picture file. */
 export function thingTitle(title: string, asset: string): string {
-  if (!/_/u.test(title)) return title;
+  if (!/_/u.test(title)) return `${title[0]?.toUpperCase() ?? ''}${title.slice(1)}`;
   const words: string[] = asset.replace(/^(tile|prop|tree|nature|building|structure|scenery|sign|vehicle|wildlife|crop)_/u, '').split('_').filter(word => !['cf', 'village', 'hearth', 'willow', 'join', 'mature', 'camp', 'idle', 'cinder', 'summit', 'furniture', 'detail', 'flow', 'boundary'].includes(word) && !/^(\d+|[a-z])$/u.test(word));
   // A lamp of the yard is a yard lamp, and a spruce that is young a young spruce.
   const front = words.findIndex(word => ['young', 'large', 'small', 'tall', 'wide', 'big', 'little'].includes(word)); if (front > 0) words.unshift(...words.splice(front, 1)); if (words[0] === 'lamp' && words.length > 1) words.push(words.shift()!);
   const name = (words.join(' ') || asset.replaceAll('_', ' ')).trim(); return `${name[0]?.toUpperCase() ?? ''}${name.slice(1)}`;
+}
+/** A thing that is not on this map, by its picture: a machine, a chest, a tent somebody puts up. */
+export function drawnThing(asset: string): Thing {
+  const visual = { kind: 'animation', name: 'base' } as const;
+  return { name: thingTitle(asset, asset), kind: THING_KINDS.find(entry => entry.test.test(asset))!.id, count: 0, joins: false, prefab: { schemaVersion: 2, kind: 'map_prefab', id: asset, title: asset, width: 1, height: 1, tileSize: 16, pivot: { tileX: 0, tileY: 0 }, revision: 0, assetRegistryRevision: '', tags: [], collection: null, behaviors: [], cells: [],
+    placements: [{ id: asset, layer: 'objects', tileX: 0, tileY: 0, assetName: asset, visual, flipX: false, quarterTurns: 0 }] } as unknown as MapPrefabDocumentV2 };
 }
 /** Every thing the map knows, one entry a name, the most used first. */
 export function mapThings(document: Pick<MapDocumentV3, 'prefabs' | 'objects'>): Thing[] {

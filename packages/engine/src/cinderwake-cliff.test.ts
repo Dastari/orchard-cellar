@@ -198,6 +198,10 @@ describe('Cinderwake diagonal cliff rendering and collision preservation', () =>
     raisedCliffTileSetFor(full, 667, 194);
     const collisionAfter = compiledMapTerrainPlaneCollisionBytes(compiled);
     expect(collisionAfter).toEqual(collisionBefore);
+    // Worked out in squares, in any order, it is the same map.
+    let bytes: Uint8Array | null = null; const squares: [number, number][] = []; for (let y = 0; y < full.height; y += 64) for (let x = 0; x < full.width; x += 64) squares.unshift([x, y]);
+    for (const [left, top] of squares) bytes = compiledMapTerrainPlaneCollisionBytes(compiled, { left, top, right: left + 64, bottom: top + 64, into: bytes });
+    expect(bytes).toEqual(collisionBefore);
     expect(resolver.tileSetFor('volcanic')?.faceProfiles.tall?.rows[1]?.contributesHeight).toBe(false);
   });
 });
