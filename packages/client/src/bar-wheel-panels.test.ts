@@ -2,14 +2,13 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createCanvas } from '@napi-rs/canvas';
 import { bootstrapContentRegistry } from '@orchard/sim';
 import { ChatOverlay } from '../../ui/src/chat-overlay.js';
+import { GameHud } from '../../ui/src/game-host/hud.js';
 import { GameOnlinePlayers } from '../../ui/src/game-host/online-players.js';
 import { GameUiRuntime } from '../../ui/src/game-host/runtime.js';
 import { HomesteadBuildPalette } from '../../ui/src/homestead-build-palette.js';
 import type { UiKitArt } from '../../ui/src/kit/components/art.js';
 import { uiTestArt } from '../../ui/src/kit/lab/testing/art.js';
-import { uiFixed } from '../../ui/src/kit/layout/box.js';
-import { UiElement } from '../../ui/src/kit/runtime/element.js';
-import { UiRoot } from '../../ui/src/kit/runtime/root.js';
+import type { UiRoot } from '../../ui/src/kit/runtime/root.js';
 import { NpcInteractionUi } from '../../ui/src/npc-interaction-ui.js';
 import type { OverworldUiItemArt } from '../../ui/src/overworld-ui.js';
 import { QuestTracker } from '../../ui/src/quest-tracker.js';
@@ -73,11 +72,19 @@ describe('BUG-192: Ctrl and the wheel over a panel', () => {
   it.each(Object.keys(PANELS))('beside %s it turns the bar only while one can still play', id => {
     const { root, runtime, notch, blocking } = scene(id); expect(notch({ x: WIDTH / 2, y: HEIGHT - 2 }, 100)).toBe(blocking ? 'panel' : 1); runtime.dispose(); root.dispose();
   });
-  it('turns the bar over the bar itself and over the world, not over the other controls of the HUD', () => {
-    const runtime = new GameUiRuntime(), button = (id: string, left: number) => { const root = new UiRoot({ scale: 1 }); root.resize(WIDTH, HEIGHT);
-      root.mount(new UiElement({ style: { width: 'grow', height: 'grow', display: 'stack' }, children: [new UiElement({ pointerMode: 'capture', style: { position: 'absolute', inset: { left: uiFixed(left), top: uiFixed(0) }, width: uiFixed(20), height: uiFixed(20) } })] }));
-      runtime.register({ id, priority: 50, root, active: () => true, blocking: () => false }); };
-    button(BAR, 0); button('hud-zoneMinimap', 100); expect([5, 105, 200].map(x => runtime.panelAt({ x, y: 5 }, BAR))).toEqual([false, true, false]); runtime.dispose();
+  it('turns the bar over the bar itself and over the world, not over the round map', () => {
+    const runtime = new GameUiRuntime(), noop = vi.fn();
+    const hud = new GameHud(art, { selectHotbar: noop, toggleInventory: noop, toggleCrafting: noop, toggleBuild: noop, openSystem: noop, openOnlinePlayers: noop, openFieldMap: noop, clearTarget: noop, focusSurface: noop },
+      { itemLabel: stack => stack.itemKind, drawItem: noop, drawPlayerHead: noop, drawTargetPortrait: noop, drawMinimap: noop, drawMoon: noop, drawEffect: noop });
+    hud.resize(640, 360); hud.update({ sessionKey: 'self', zone: { title: 'Orchard', onlineCount: 1 }, minimapTrackingEnabled: true, instruments: { compass: true, fieldMap: true },
+      inventory: { hotbar: [], mainHand: null, selectedSlot: 0, balanceBronze: 0n }, player: { id: 'self', values: { health: 10, maxHealth: 10 } }, effects: [], ticksPerSecond: 20, controls: { build: true } });
+    for (const surface of ['zoneMinimap', 'hotbarVitals', 'targetEffects'] as const) runtime.register({ id: `hud-${surface}`, priority: 50, root: hud.roots[surface], active: () => true, blocking: () => false });
+    const middle = (surface: 'zoneMinimap' | 'hotbarVitals', id: string) => { hud.roots[surface].arrange(); const { clip } = hud.roots[surface].entries().find(({ element }) => element.id === id)!.element; return { x: clip.x + clip.width / 2, y: clip.y + clip.height / 2 }; };
+    const over = (point: { x: number; y: number }) => runtime.panelAt(point, BAR);
+    expect(over(middle('hotbarVitals', 'game.hud.hotbar.slot.2'))).toBe(false); expect(over(middle('zoneMinimap', 'hud.minimap'))).toBe(true);
+    // Nothing of the HUD lies unseen over the world.
+    for (let x = 20; x < 440; x += 60) for (let y = 20; y < 230; y += 30) expect(over({ x, y }), `${x},${y}`).toBe(false);
+    runtime.dispose(); hud.dispose();
   });
   it('a pinch over a panel still does nothing', () => {
     expect(new BarWheel().wheel({ deltaY: 50, deltaMode: 0, ctrlKey: true, metaKey: false, timeStamp: 0 }, true)).toBe('hold');
