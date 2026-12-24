@@ -46,6 +46,7 @@
     "./bridge-prefabs": "./src/bridge-prefabs.ts",
     "./bridge-set": "./src/bridge-set.ts",
     "./house-brush": "./src/house-brush.ts",
+    "./house-plans": "./src/house-plans.ts",
     "./house-prefabs": "./src/house-prefabs.ts",
     "./house-set": "./src/house-set.ts",
     "./map-houses": "./src/map-houses.ts",
