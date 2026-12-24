@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@orchard/sim": "*",
+    "@orchard/terrain-painter": "*",
     "@orchard/ui": "*"
   },
   "devDependencies": {

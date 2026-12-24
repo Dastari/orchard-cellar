@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FarmPainting } from './farm-paint.js';
+import type { FarmPainting, FarmSheet } from './farm-paint.js';
 import { FARM_PICTURE_CACHE, FarmPictureStore } from './farm-picture-store.js';
 import { createPwaServiceWorker } from '../pwa-service-worker.js';
 
@@ -13,7 +13,8 @@ class Shelf {
   async put(key: string, answer: Response) { const bytes = await answer.arrayBuffer(); this.rows.delete(this.#url(key)); this.rows.set(this.#url(key), bytes); }
   async delete(key: { readonly url: string }) { return this.rows.delete(this.#url(key)); }
 }
-const painting = (shade: number): FarmPainting => ({ pieces: [{ layer: 'cap', level: 2, x: 1, y: 2, w: 1, h: 1, sheetX: 0, sheetY: 0 }], width: 32, height: 32, data: new Uint8ClampedArray(32 * 32 * 4).map((_, at) => at % 4 === 3 ? at % 256 : shade) });
+const painting = (shade: number): FarmPainting => ({ painter: 'wall', fps: 5, pieces: [{ layer: 'cap', level: 2, x: 1, y: 2, w: 1, h: 1, sheetX: 0, sheetY: 0 }], sheets: [sheet(shade)] });
+const sheet = (shade: number, more: Partial<FarmSheet> = {}): FarmSheet => ({ width: 32, height: 32, data: new Uint8ClampedArray(32 * 32 * 4).map((_, at) => at % 4 === 3 ? at % 256 : shade), ...more });
 const names = (shelf: Shelf): string[] => [...shelf.rows.keys()].map(url => url.split('/').at(-1)!);
 
 describe('finished pictures of farms', () => {
@@ -22,7 +23,12 @@ describe('finished pictures of farms', () => {
     await new FarmPictureStore(shelf).write('ground-1-a', made);
     expect(await new FarmPictureStore(shelf).read('ground-1-a')).toEqual(made);
     expect(await new FarmPictureStore(shelf).read('ground-1-b')).toBeNull();
-    expect([...shelf.rows.values()][0]!.byteLength).toBeLessThan(made.data.length / 2);
+    expect([...shelf.rows.values()][0]!.byteLength).toBeLessThan(sheet(77).data.length / 2);
+  });
+  it('keep every sheet: light, what a tree covers, and the names of roofs that are not theirs', async () => {
+    const shelf = new Shelf(), made: FarmPainting = { painter: 'wood', pieces: painting(1).pieces, sheets: [sheet(5, { outline: 'AAAA' }), sheet(9, { glowOf: 0 }), { roof: 'pine' }] };
+    await new FarmPictureStore(shelf).write('wood-1-a', made);
+    expect(await new FarmPictureStore(shelf).read('wood-1-a')).toEqual(made);
   });
   it('lose the oldest first, and one that is used is young again', async () => {
     const shelf = new Shelf(), first = new FarmPictureStore(shelf, 16);

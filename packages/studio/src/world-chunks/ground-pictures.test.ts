@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SURVIVAL_BIOMES, type SurvivalBiome } from '@orchard/sim';
 import { terrainPictureRecord, type TerrainPicture } from '@orchard/sim/terrain-pictures';
-import { fitGroundPictures, groundPicture, groundSquareReader, groundSquares, type GroundSquare, type GroundTerrain } from './ground-pictures.js';
+import { fitGroundPictures, groundPicture, groundSquareReader, groundSquares, type GroundSquare, type GroundTerrain } from '@orchard/engine/map-painting/ground-pictures';
 import { mapPicturesIn, withMapPictures } from './map-pictures.js';
 import { groundSquareKey } from '@orchard/terrain-painter';
 import type { WorldChunkSnapshot } from './materialize.js';

@@ -7,9 +7,9 @@ import { repaint } from './repaint.js';
 import { squarePng } from './repaint-png.js';
 import { publishLiveMapWithChunks, type LiveMapPublicationPort } from './publication.js';
 import { fitMapPictures } from './map-pictures.js';
-import { seaPicture, seaSquares } from './sea-pictures.js';
-import type { WallTerrain } from './wall-pictures.js';
-import { woodSquares } from './wood-pictures.js';
+import { seaPicture, seaSquares } from '@orchard/engine/map-painting/sea-pictures';
+import type { WallTerrain } from '@orchard/engine/map-painting/wall-pictures';
+import { woodSquares } from '@orchard/engine/map-painting/wood-pictures';
 
 describe('private map publication', () => {
   it('keeps even translucent pixels in a browser-encoded PNG', () => {

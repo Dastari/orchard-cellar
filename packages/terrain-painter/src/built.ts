@@ -1,7 +1,7 @@
 import { fnv, wallSquare, type WallSquareInput } from './cliffs/square.mjs';
 import { fromSide, fromSouth, runOf, type BuiltKind, type PenTarget } from './built/stairs.mjs';
-import { paintWallSquare, wallSquareKey, WALL_PAINTER_VERSION, type PaintedWalls } from './index.js';
-import { packSquare, SQUARE_TILES, TILE_PIXELS, type PainterCell } from './pack.js';
+import { finishedWalls, paintWallSquare, wallSquareKey, type PaintedWalls } from './index.js';
+import { SQUARE_TILES, TILE_PIXELS, type PainterCell } from './pack.js';
 
 /**
  * Stairs somebody built into a cliff, painted over the walls of the wall painter. From the south they lie on the wall. From the side they are cut into the
@@ -128,7 +128,7 @@ export function paintBuiltSquare(input: BuiltSquareInput): PaintedWalls | null {
   const uncut = full === null ? null : new Tiles(full.cells, full.data);
   for (const stair of here) stairInto(tiles, uncut, stair, cut);
   const { cells, data } = tiles.sheet();
-  return cells.length === 0 ? null : { key, version: WALL_PAINTER_VERSION, ...packSquare(cells, data) };
+  return finishedWalls(input, key, cells, data);
 }
 
 function stairInto(tiles: Tiles, uncut: Tiles | null, stair: BuiltStair, input: WallSquareInput): void {

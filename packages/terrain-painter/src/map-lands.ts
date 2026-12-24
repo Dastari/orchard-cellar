@@ -36,6 +36,10 @@ export interface LandsOfMap {
   readonly originX?: number | undefined;
   readonly originY?: number | undefined;
   readonly cellParts?: ReadonlyMap<number, readonly LandPart[]> | undefined;
+  /** For a part of a larger map, such as a farm: the squares of islands with painted lands, by `squareName`, as the whole map has them. */
+  readonly landSquares?: ReadonlySet<string> | undefined;
+  /** The same for its fresh water, tile by tile. 1: painted through and through. 2: it moves. 0: not known. */
+  readonly stillWater?: Uint8Array | undefined;
 }
 /** What today's painter is told about single tiles. A tile outside the map is `water`. */
 export interface TilesOfMap extends Required<Pick<LandSquareInput, 'quiet' | 'level' | 'trail'>> {
@@ -67,7 +71,7 @@ export const landIsPaintable = (parts: readonly LandPart[]): boolean => landIsKn
 export function landTiles(terrain: LandsOfMap, { kind, quiet, level, trail, biome }: TilesOfMap): LandTiles | null {
   const { width, height, cellParts } = terrain, left = terrain.originX ?? 0, top = terrain.originY ?? 0;
   const painted = [...(cellParts ?? [])].filter(([, parts]) => landIsPaintable(parts));
-  const islands = new Set(paintedIslands(terrain, biome, painted.map(([i]) => i)).flat());
+  const islands = terrain.landSquares ?? new Set(paintedIslands(terrain, biome, painted.map(([i]) => i)).flat());
   if (islands.size === 0) return null;
   const at = (x: number, y: number): number => x < left || y < top || x >= left + width || y >= top + height ? -1 : (y - top) * width + x - left;
   const part = (x: number, y: number, slot: string): string | undefined => { const i = at(x, y); return i < 0 ? undefined : cellParts?.get(i)?.find(one => one.slot === slot)?.family; };
@@ -104,15 +108,16 @@ export function landTiles(terrain: LandsOfMap, { kind, quiet, level, trail, biom
    */
   const waters = new Uint8Array(width * height);
   const lookAt = (first: number): void => {
-    const body = [first]; let still = true; waters[first] = 1;
+    const body = [first]; let still = true, known = 0; waters[first] = 1;
     for (let next = 0; next < body.length; next += 1) {
-      const i = body[next]!, x = left + i % width, y = top + Math.floor(i / width); still &&= !CLEAR.has(wished(x, y));
+      const i = body[next]!, x = left + i % width, y = top + Math.floor(i / width); still &&= !CLEAR.has(wished(x, y)); known += [0, 1, -1][terrain.stillWater?.[i] ?? 0]!;
       for (let b = -1; b <= 1; b += 1) for (let a = -1; a <= 1; a += 1) {
         if (WATER[kind(x + a, y + b)] === 'sea') still = false;
         const to = at(x + a, y + b); if (to >= 0 && waters[to] === 0 && inland(x + a, y + b)) { waters[to] = 1; body.push(to); }
       }
     }
-    if (still) for (const i of body) waters[i] = 2;
+    // On a part of a map the rest of a lake may move although nothing here does. Ice closes tiles of moving water too, so the most tiles decide.
+    if (still && known >= 0) for (const i of body) waters[i] = 2;
   };
   const water = (x: number, y: number): string | null => {
     const today = WATER[kind(x, y)]; if (today === undefined) return null;

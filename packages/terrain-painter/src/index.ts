@@ -7,7 +7,7 @@
  */
 import { squareKey, VERSION as WALL_VERSION, wallSquare, type WallSquareInput } from './cliffs/square.mjs';
 import { STYLES } from './cliffs/styles.mjs';
-import { packSquare, type PackedSquare } from './pack.js';
+import { packSquare, type PackedSquare, type PainterCell } from './pack.js';
 import { glowing } from './volcano/square.mjs';
 
 export { packSquare, SQUARE_TILES, TILE_PIXELS, type PackedPiece, type PackedSquare, type PainterCell } from './pack.js';
@@ -52,10 +52,14 @@ const FIERY = new Set(['basalt']);
 export function paintWallSquare(input: WallSquareInput): PaintedWalls | null {
   const key = squareKey(input);
   if (key === null) return null;
-  const painted = wallSquare(input);
-  if (painted.cells.length === 0) return null;
-  const packed = packSquare(painted.cells, painted.data);
+  const { cells, data } = wallSquare(input);
+  return finishedWalls(input, key, cells, data);
+}
+/** Packs the tiles of a square of walls, with the light of its lava. Null for no tiles. */
+export function finishedWalls(input: WallSquareInput, key: string, cells: readonly PainterCell[], data: Uint8ClampedArray): PaintedWalls | null {
+  if (cells.length === 0) return null;
+  const packed = packSquare(cells, data);
   const { x0, y0, kind, falls = [] } = input, names = (x: number, y: number): readonly string[] => { const rock = kind(x, y); return typeof rock === 'string' ? [rock] : rock.map(({ land, rock: own }) => own ?? land); };
-  const fire = falls.some(({ water }) => water === 'lava') || painted.cells.some(({ x, y, level }) => names(x0 + x, y0 + y + level).some(name => FIERY.has(name))) ? glowing(packed.data, true) : null;
+  const fire = falls.some(({ water }) => water === 'lava') || cells.some(({ x, y, level }) => names(x0 + x, y0 + y + level).some(name => FIERY.has(name))) ? glowing(packed.data, true) : null;
   return { key, version: WALL_VERSION, ...packed, ...(fire === null ? {} : { glow: fire }) };
 }
