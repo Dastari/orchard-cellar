@@ -58,12 +58,30 @@ const TIE_PRIORITY: Readonly<Record<string, number>> = {
   lodestone: 16,
 };
 
-/** Where people gather to travel. Friends crowd round these, and a friend who stands closer must not turn the way into a trade. */
-const GATHERING_PLACES: ReadonlySet<string> = new Set(['lodestone', 'travel_portal']);
+/**
+ * Places and people of the world where players naturally crowd: doorsteps,
+ * ferries, lodestones, travel portals, chests, stashes, and NPCs to talk to.
+ * A nearby player standing closer must not hijack E into a trade request
+ * (BUG-216).
+ */
+const GATHERING_PLACES: ReadonlySet<string> = new Set([
+  'lodestone',
+  'travel_portal',
+  'portal',
+  'rogue_entrance',
+  'rogue_door',
+  'ferry',
+  'chest',
+  'hearth_stash',
+  'hearth_supply_cache',
+  'merchant',
+  'own-shown',
+]);
 
 /** Resolves the one target represented by the interaction prompt and E key.
  * Type priority is deliberately only a tie-breaker: a closer target of any
- * kind always wins. Only at a gathering place and before a free seat do people come last. */
+ * kind always wins. Only at a gathering place (doors, ferries, lodestones,
+ * chests, NPCs) and before a free seat do player trade candidates yield. */
 export function nearestInteractionCandidate<T extends InteractionCandidate>(
   playerX: number,
   playerY: number,

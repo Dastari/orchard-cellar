@@ -1705,6 +1705,9 @@ export class OverworldConnection {
   passedCasts() {
     return this.passedMagicCasts.take();
   }
+  peekPassedCasts() {
+    return this.passedMagicCasts.peek();
+  }
   spellStates() {
     return this.gameplayReady ? this.connection?.db.spellState.iter() ?? [] : [];
   }
