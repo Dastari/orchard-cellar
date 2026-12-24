@@ -1,6 +1,7 @@
 import { homesteadBiomeWith, SURVIVAL_BIOMES, survivalTreeKindWith, type SurvivalBiome, type SurvivalResourceRegistry, type SurvivalTreeKind } from '@orchard/sim';
 import { chunkBlobPath, validateRuntimeManifest, verifyRuntimeChunk } from '@orchard/sim/chunk-runtime';
 import { WORLD_CHUNK_HALO, WORLD_CHUNK_SIZE, WORLD_CHUNK_STRIDE, type WorldChunk, type WorldChunkManifest } from '@orchard/sim/world-chunk';
+import type { FarmChunkSource } from '@orchard/sim/farm-land-chunks';
 import type { SpaceTerrainGenerators } from '@orchard/engine/space-terrain';
 import type { ChunkBlobCache } from './chunk-shadow-cache.js';
 import { withDatabaseBlobFallback, type ChunkBlobFallback } from './chunk-shadow-loader.js';
@@ -26,6 +27,8 @@ export interface HomesteadIslandPatch {
   readonly key: string;
   biomeAt(tileX: number, tileY: number): SurvivalBiome;
   riverNear(tileX: number, tileY: number): boolean;
+  /** The pieces of the map themselves, for a farm on the land of the island. */
+  readonly source?: FarmChunkSource;
 }
 
 type Site = { readonly worldTileX: number; readonly worldTileY: number };
@@ -42,7 +45,7 @@ export function homesteadPatchChunks(site: Site, sizeTiles: number): { readonly 
 }
 
 /** The patch over decoded topside chunks (a chunk the manifest lacks reads as ocean). */
-export function homesteadIslandPatch(revision: number, site: Site, chunks: ReadonlyMap<string, WorldChunk>): HomesteadIslandPatch {
+export function homesteadIslandPatch(revision: number, site: Site, chunks: ReadonlyMap<string, WorldChunk>, manifest?: WorldChunkManifest): HomesteadIslandPatch {
   const water = SURVIVAL_BIOMES.indexOf('water');
   const code = (tileX: number, tileY: number): number => {
     const cx = Math.floor(tileX / WORLD_CHUNK_SIZE), cy = Math.floor(tileY / WORLD_CHUNK_SIZE);
@@ -55,6 +58,7 @@ export function homesteadIslandPatch(revision: number, site: Site, chunks: Reado
   return {
     key: `${revision}:${siteKey(site)}`,
     biomeAt,
+    ...(manifest === undefined ? {} : { source: { manifest, peekChunk: (cx: number, cy: number) => chunks.get(`${cx}:${cy}`) } }),
     riverNear: (tileX, tileY) => {
       for (let dy = -2; dy <= 2; dy += 1) for (let dx = -2; dx <= 2; dx += 1) {
         const biome = biomeAt(tileX + dx, tileY + dy);
@@ -110,7 +114,7 @@ export function ensureHomesteadIslandPatch(site: Site, sizeTiles: number, shadow
         }
         chunks.set(`${cx}:${cy}`, chunk);
       }
-      patches.set(siteKey(site), homesteadIslandPatch(shadow.revision, site, chunks));
+      patches.set(siteKey(site), homesteadIslandPatch(shadow.revision, site, chunks, manifest));
       failedAt.delete(key);
     })().catch(() => { failedAt.set(key, Date.now()); }).finally(() => loading.delete(key));
     loading.set(key, pending);

@@ -2,6 +2,7 @@ import { EDITOR_CAMP } from '../../../sim/src/developer-mode.js';
 import type { PlayerAppearanceSelection } from '@orchard/sim/appearance';
 import { atlasPackDeliveryEnabled, loadAtlasPacks } from '@orchard/ui';
 import { parseChunkRuntimeMode } from '@orchard/sim/chunk-runtime';
+import { FARM_SPACE_SIZE_TILES } from '@orchard/sim/spaces';
 import { ChunkRuntimeController, type ChunkAuthorityGate, type ChunkRuntimeSource, type ChunkView } from '../chunk-runtime-controller.js';
 import { spaceAdminFlagChunkAuthority } from '../chunk-authority-seam.js';
 import { browserChunkBlobCache, type ChunkBlobCache } from '../chunk-shadow-cache.js';
@@ -27,7 +28,7 @@ import type { HelmOrder } from '@orchard/sim/sailing';
 import type { WorkshopRows } from '../workshop-source.js';
 import { ensureOidcSession, localProfilesEnabled, oidcConfigured, readOidcSession } from '@orchard/auth';
 import type {
-  DelveRecord, ShipHold, VillageOrderQuote, OutdoorEnemyProfile, OutdoorRewardClaim, PlayerCombatState, EnemyAttack, CellarExcavation, CharacterProfile, ChatChannel, ChatMessage, ConnectionNotice, RuntimeContentDefinition, ContentHead, FishingCast, Homestead, HomesteadGuest, HomesteadLayout, HomesteadUpgrade, Membership, PlayerAppearance, PlayerCookingJob, PlayerEffect, PlayerJumpState, PlayerKnownRecipe, PlayerPosition, PlayerPredictionState, PlayerPublic, PlayerQuest, PlayerQuestBaseline as StoredPlayerQuestBaseline, PlayerQuestRun, PlayerSkillNode, PlayerSkillTrack, PlayerStatistic, PlayerStats, PlayerSurvival, PlayerThought, OwnSceneRecord, QuestOwnShown, QuestTalkShown, QuestWorldItem, RogueEnemyProfile, RogueRewardOffer, RogueRoomExit, RogueRun, RogueRunUpgrade, SessionChatNotice,
+  DelveRecord, FarmPlot, FarmStair, ShipHold, VillageOrderQuote, OutdoorEnemyProfile, OutdoorRewardClaim, PlayerCombatState, EnemyAttack, CellarExcavation, CharacterProfile, ChatChannel, ChatMessage, ConnectionNotice, RuntimeContentDefinition, ContentHead, FishingCast, Homestead, HomesteadGuest, HomesteadLayout, HomesteadUpgrade, Membership, PlayerAppearance, PlayerCookingJob, PlayerEffect, PlayerJumpState, PlayerKnownRecipe, PlayerPosition, PlayerPredictionState, PlayerPublic, PlayerQuest, PlayerQuestBaseline as StoredPlayerQuestBaseline, PlayerQuestRun, PlayerSkillNode, PlayerSkillTrack, PlayerStatistic, PlayerStats, PlayerSurvival, PlayerThought, OwnSceneRecord, QuestOwnShown, QuestTalkShown, QuestWorldItem, RogueEnemyProfile, RogueRewardOffer, RogueRoomExit, RogueRun, RogueRunUpgrade, SessionChatNotice,
   SpacePortal, WorldCampfireState, WorldChest, WorldClock, WorldCombatTarget, WorldCrop, WorldEnvironment, WorldHive, WorldItem, WorldMerchant, WorldNpc, PlaceableContainerCell, WorldPlaceable, StationFire, WorldProjectile, WorldResource, WorldSeed, WorldSoil, WorldSpeech, WorldWildlifeProfile, WorldWind,
   WorldSurface, HotWork,
 } from '@orchard/world-bindings/types';
@@ -152,6 +153,17 @@ export function outsideRegionCenterDeadband(
     || Math.abs(tileY - subscribedCenter[1]) > REGION_CENTER_DEADBAND_TILES;
 }
 
+/** The middle of a farm this many island tiles away can still lie on what one sees from a farm. */
+const FARM_NEXT_TILES = 15;
+/** The farms round a farm, and what stands on them. */
+function farmsNextDoorQueries({ worldTileX, worldTileY }: { readonly worldTileX: number; readonly worldTileY: number }) {
+  const minX = Math.max(0, worldTileX - FARM_NEXT_TILES), minY = Math.max(0, worldTileY - FARM_NEXT_TILES), maxX = worldTileX + FARM_NEXT_TILES, maxY = worldTileY + FARM_NEXT_TILES;
+  return [
+    tables.homestead.where((row) => row.overworldTileX.gte(minX)).where((row) => row.overworldTileX.lte(maxX)).where((row) => row.overworldTileY.gte(minY)).where((row) => row.overworldTileY.lte(maxY)),
+    tables.homesteadLayout.where((row) => row.overworldTileX.gte(minX)).where((row) => row.overworldTileX.lte(maxX)).where((row) => row.overworldTileY.gte(minY)).where((row) => row.overworldTileY.lte(maxY)),
+  ];
+}
+
 export function regionSubscriptionQueryCount(
   bounds: ReturnType<typeof subscriptionChunkBounds>,
   spaceId = TOPSIDE_SPACE_ID,
@@ -168,7 +180,7 @@ export function regionSubscriptionQueryCount(
     return topsideDynamicQueryCount(tileBounds) + TOPSIDE_STATIC_TOTAL_QUERIES;
   }
   return WORLD_REGION_RANGE_QUERIES
-    + (generator === 'cellar' ? 1 : 0);
+    + (generator === 'cellar' ? 1 : generator === 'homestead' ? 2 : 0);
 }
 
 export function rogueRunRequiresRegionRefresh(
@@ -882,6 +894,15 @@ export class OverworldConnection {
         spaceId: BigInt(head.spaceId), cx: head.cx, cy: head.cy, contentHash: head.contentHash }));
   }
 
+  /** The land of the farm the player is on, or null while it is on its way or on a farm of before. */
+  farmPlot(spaceId: number): FarmPlot | null {
+    for (const row of this.connection?.db.farmPlot.iter() ?? []) if (row.spaceId === spaceId) return row;
+    return null;
+  }
+
+  /** The stairs the owner of a farm built there. */
+  farmStairs(spaceId: number): FarmStair[] { return [...this.connection?.db.farmStair.iter() ?? []].filter((row) => row.spaceId === spaceId); }
+
   private releaseConnection(): void {
     this.enterpriseSubscription = undefined; this.helmSubscription = undefined; this.helmRow = null;
     const connection = this.connection;
@@ -1479,6 +1500,9 @@ export class OverworldConnection {
   chooseDialogueOption(choiceId: string): Promise<void> {
     return this.reducer((connection) => connection.reducers.chooseDialogueOption({ choiceId }));
   }
+  enterFarm(spaceId: number): Promise<void> {
+    return this.reducer((connection) => connection.reducers.enterFarm({ spaceId }));
+  }
   toggleHomesteadGate(): Promise<void> {
     return this.reducer((connection) => connection.reducers.toggleHomesteadGate({}));
   }
@@ -1520,6 +1544,14 @@ export class OverworldConnection {
   placeHomesteadBuildable(itemKind: string, tileX: number, tileY: number): Promise<void> {
     return this.reducer((connection) => connection.reducers.placeHomesteadBuildable({ itemKind, tileX, tileY }));
   }
+  buildFarmStair({ kind, climb, tileX, tileY }: Pick<FarmStair, 'kind' | 'climb' | 'tileX' | 'tileY'>): Promise<void> {
+    return this.reducer((connection) => connection.reducers.buildFarmStair({ kind, climb, tileX, tileY }));
+  }
+
+  removeFarmStair(stairId: number): Promise<void> {
+    return this.reducer((connection) => connection.reducers.removeFarmStair({ stairId }));
+  }
+
   removeHomesteadBuildable(placeableId: bigint): Promise<void> {
     return this.reducer((connection) => connection.reducers.removeHomesteadBuildable({ placeableId }));
   }
@@ -2017,9 +2049,12 @@ export class OverworldConnection {
       : [
           positions, playerJumps, resources, soil, crops, worldItems, projectiles, magicCasts, spellStates, travelCasts, travelPassages, travelPortals, combatTargets,
           placeables, npcs, wildlifeProfiles, enemyAttacks, hives, surfaces, ...discoveryQueries,
+          ...(definition?.generator === 'homestead' ? [tables.farmPlot.where((row) => row.spaceId.eq(spaceId)), tables.farmStair.where((row) => row.spaceId.eq(spaceId))] : []),
         ];
     const auxiliaryQueries = rogueInstance ? [] : [portals, campfires, fishingCasts];
-    const queryCount = regionSubscriptionQueryCount(bounds, spaceId, definition?.generator) + discoveryQueries.length;
+    // Seen from a farm on the land of the island.
+    const nextDoor = definition?.sizeTiles === FARM_SPACE_SIZE_TILES && definition.homesteadSite !== undefined ? farmsNextDoorQueries(definition.homesteadSite) : [];
+    const queryCount = regionSubscriptionQueryCount(bounds, spaceId, definition?.generator) + discoveryQueries.length + nextDoor.length;
     this.pendingRegionQueryCount = queryCount;
     const previous = this.regionSubscription;
     const previousAuxiliary = this.regionAuxiliarySubscription;
@@ -2027,7 +2062,7 @@ export class OverworldConnection {
       : connection.subscriptionBuilder().onError((context) => {
       if (!this.currentConnection(connection)) return;
           console.warn('[orchard] Regional metadata subscription failed; core world streaming remains active', context.event);
-        }).subscribe(auxiliaryQueries);
+        }).subscribe([...auxiliaryQueries, ...nextDoor]);
     this.regionAuxiliarySubscription = nextAuxiliary;
     let nextCore: SubscriptionHandle | null = null;
     nextCore = connection.subscriptionBuilder().onApplied(() => this.incoming(connection, () => {
@@ -2575,6 +2610,8 @@ export class OverworldConnection {
         || row.carriedBy?.toHexString() !== old.carriedBy?.toHexString()) this.resourceRevisionValue += 1;
     }));
     connection.db.worldCombatTarget.onDelete((context, row) => resource(context.event.id, () => this.combatTargets.delete(row.id)));
+    connection.db.farmStair.onInsert((context) => resource(context.event.id, () => undefined));
+    connection.db.farmStair.onDelete((context) => resource(context.event.id, () => undefined));
     connection.db.worldPlaceable.onInsert((context, row) => resource(context.event.id, () => {
       if (isUnifiedChest(this.content.state.registry, row)) {
         this.chestPlaceableSources.set(row.id, row);

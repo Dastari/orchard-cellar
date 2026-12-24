@@ -38,6 +38,8 @@ export interface SpaceDefinition {
   readonly residenceExpansionRank?: number;
   readonly residenceArchitectureJson?: string;
   readonly homesteadSite?: { readonly worldTileX: number; readonly worldTileY: number };
+  /** Where the door of the house is, on the exterior of a farm. */
+  readonly homesteadTent?: { readonly tileX: number; readonly tileY: number };
   readonly rogueRoom?: {
     readonly seed: number;
     readonly roomNumber: number;
@@ -61,6 +63,8 @@ export interface InstanceSpaceRow {
   readonly residenceArchitectureJson?: string | undefined;
   readonly overworldTileX?: number | undefined;
   readonly overworldTileY?: number | undefined;
+  readonly homeTileX?: number | undefined;
+  readonly homeTileY?: number | undefined;
 }
 
 export const TOPSIDE_SPACE_ID = 0;
@@ -94,7 +98,17 @@ export const CELLAR_ENTRY_TILE = { tileX: 512, tileY: 499 } as const;
 export const CELLAR_EXIT_TILE = { tileX: 512, tileY: 498 } as const;
 export type HomesteadBoundaryKind = 'fence' | 'gate';
 
-const HOMESTEAD_SIZE_TIERS = [HOMESTEAD_TERRAIN_SIZE_TILES, 144, 160, 176] as const;
+/** A farm on the land of the island (wiki: Roadmap/Farms From the Land) has this `sizeTier`. Its space holds five by five plots, the first one in the middle,
+ * so that it can grow on every side. Its house stands where the land has room for it, and it has no fence and no gate: one leaves over the line. */
+export const FARM_LAND_TIER = 4;
+export const FARM_SPACE_SIZE_TILES = 208;
+export const FARM_SPACE_FIRST_TILE = 80;
+export const FARM_SPACE_PLOT_TILES = 40;
+const HOMESTEAD_SIZE_TIERS = [HOMESTEAD_TERRAIN_SIZE_TILES, 144, 160, 176, FARM_SPACE_SIZE_TILES] as const;
+export const isFarmLand = (home: { readonly sizeTier?: number | undefined }): boolean => home.sizeTier === FARM_LAND_TIER;
+/** The tile of the door of a farm's house. Farms from before the land of the island all have it at the same place. */
+export const homesteadTentTile = (home: { readonly homeTileX?: number | undefined; readonly homeTileY?: number | undefined }): { readonly tileX: number; readonly tileY: number } =>
+  home.homeTileX && home.homeTileY ? { tileX: home.homeTileX, tileY: home.homeTileY } : HOMESTEAD_TENT_TILE;
 
 export const SPACES: readonly SpaceDefinition[] = BOOTSTRAP_COMPILED_CONTENT.spaces;
 
@@ -165,6 +179,7 @@ export function instanceSpaceDefinitionFor(
     audioBed: isCellar ? 'cave' : 'homestead',
     ...(isResidence?{residenceExpansionRank:validResidenceExpansionRank(instanceRow.residenceExpansionRank),
       ...(instanceRow.residenceArchitectureJson===undefined?{}:{residenceArchitectureJson:instanceRow.residenceArchitectureJson})}:{}),
+    ...(isExterior ? { homesteadTent: homesteadTentTile(instanceRow) } : {}),
     ...(!isExterior || instanceRow.overworldTileX === undefined || instanceRow.overworldTileY === undefined ? {} : {
       homesteadSite: { worldTileX: instanceRow.overworldTileX, worldTileY: instanceRow.overworldTileY },
     }),
@@ -290,7 +305,7 @@ export function cellarPlayableTile(tileX: number, tileY: number): boolean {
 
 export function homesteadPathTiles(sizeTiles = HOMESTEAD_SIZE_TILES): readonly { readonly tileX: number; readonly tileY: number }[] {
   const tiles: { tileX: number; tileY: number }[] = [];
-  void sizeTiles;
+  if (sizeTiles === FARM_SPACE_SIZE_TILES) return tiles;
   for (let tileY = HOMESTEAD_PLOT_MAX_TILE - 3; tileY <= HOMESTEAD_PLOT_MAX_TILE; tileY += 1) {
     for (let tileX = HOMESTEAD_EXIT_TILE.tileX - 1; tileX <= HOMESTEAD_EXIT_TILE.tileX + 1; tileX += 1) {
       tiles.push({ tileX, tileY });
@@ -308,10 +323,15 @@ export interface HomesteadPlotBounds {
 
 /** Land tiers grow north and equally east/west while keeping the established
  * southern gate, entry path, residence and every player-authored coordinate
- * fixed. The coordinate world's extra margin is scenery, not buildable land. */
+ * fixed. The coordinate world's extra margin is scenery, not buildable land.
+ * The bounds themselves carry the fence; on a farm on the land of the island they are the first tiles over the line. */
 export function homesteadPlotBounds(
   sizeTiles = HOMESTEAD_TERRAIN_SIZE_TILES,
 ): HomesteadPlotBounds {
+  if (sizeTiles === FARM_SPACE_SIZE_TILES) {
+    const first = FARM_SPACE_FIRST_TILE - 1, last = FARM_SPACE_FIRST_TILE + FARM_SPACE_PLOT_TILES;
+    return { minimumX: first, maximumX: last, minimumY: first, maximumY: last };
+  }
   const expansion = Math.max(0, sizeTiles - HOMESTEAD_TERRAIN_SIZE_TILES);
   const halfSideExpansion = Math.floor(expansion / 2);
   return {
@@ -327,6 +347,7 @@ export function homesteadPlotBounds(
 export function homesteadBoundaryTiles(
   sizeTiles = HOMESTEAD_TERRAIN_SIZE_TILES,
 ): readonly { readonly tileX: number; readonly tileY: number; readonly kind: HomesteadBoundaryKind }[] {
+  if (sizeTiles === FARM_SPACE_SIZE_TILES) return [];
   const bounds = homesteadPlotBounds(sizeTiles);
   const rows: { tileX: number; tileY: number; kind: HomesteadBoundaryKind }[] = [];
   for (let tileX = bounds.minimumX; tileX <= bounds.maximumX; tileX += 1) {

@@ -13,6 +13,10 @@ const KEEP = 64, KEEP_MS = 10_000;
 /** Waits after a failed try. After the last one the square keeps its tiles, and the picture is asked for again a little later. */
 const RETRY_MS = [1_000, 4_000] as const, GIVE_UP_MS = 60_000;
 
+/** Names of pictures that this game paints itself begin with this; no hash does. */
+export const MADE_PICTURE = 'made:';
+export interface MadePictures { image(name: string): CanvasImageSource | 'pending' | null }
+
 interface Entry { state: 'pending' | 'here' | 'failed'; image: CanvasImageSource | null; asked: number; until: number }
 export interface TerrainPictureSource {
   /** The bytes of a picture; rejects when there are none. */
@@ -20,6 +24,7 @@ export interface TerrainPictureSource {
   readonly decode: (bytes: Uint8Array) => Promise<CanvasImageSource>;
   readonly now?: () => number;
   readonly wait?: (ms: number) => Promise<void>;
+  readonly made?: MadePictures;
 }
 
 export class TerrainPictureLoader implements GroundPictureStore {
@@ -35,6 +40,7 @@ export class TerrainPictureLoader implements GroundPictureStore {
   get size(): number { return this.#entries.size; }
 
   image(hash: string): CanvasImageSource | 'pending' | null {
+    if (hash.startsWith(MADE_PICTURE)) return this.source.made?.image(hash) ?? null;
     const now = this.#now(), known = this.#entries.get(hash);
     if (known !== undefined && !(known.state === 'failed' && now >= known.until)) {
       known.asked = now;
@@ -100,10 +106,11 @@ export const SEA_PICTURES_KEY = 'orchard.sea-pictures';
 export const seaPicturesWanted = (build: string | undefined, storage: Pick<Storage, 'getItem'>): boolean => build !== 'off' && storage.getItem(SEA_PICTURES_KEY) !== 'off';
 export function startSeaPictures(wanted: boolean): void { setSeaPictures(wanted); }
 
-export function startGroundPictures(wanted: boolean, fromWorld: (hash: string) => Promise<Uint8Array>): void {
+export function startGroundPictures(wanted: boolean, fromWorld: (hash: string) => Promise<Uint8Array>, made?: MadePictures): void {
   setGroundPictures(wanted ? new TerrainPictureLoader({
     load: terrainPictureBytes(fromWorld),
     // Colours exactly as painted, whatever the screen's profile.
     decode: bytes => createImageBitmap(new Blob([bytes.slice()], { type: 'image/png' }), { colorSpaceConversion: 'none' }),
+    ...(made === undefined ? {} : { made }),
   }) : null);
 }

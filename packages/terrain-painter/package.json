@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./built": "./src/built.ts",
     "./wood": "./src/wood.ts",
     "./map-lands": "./src/map-lands.ts"
   },

@@ -1,7 +1,9 @@
 # Terrain painter
 
 Paints the picture of one map square of 16 x 16 tiles (512 px): bytes in, bytes out, the same bits in every
-browser and in Node. It runs where the map is made (Studio, the publisher), never in a player's game.
+browser and in Node. It runs where the map is made (Studio, the publisher). A player's game only loads the finished
+pictures, with one exception: the land of a farm is different for every place and every stair, so the game paints that
+itself, in a worker that starts with the first farm (`packages/client/src/farm-paint.ts`).
 
 - `src/cliffs/*.mjs` come unchanged from the art workshop. Fix a painter there, then copy the files again.
 - `src/index.ts` is the only door. A new painter gets its own folder, `.d.mts` types, golden squares and an export here.
@@ -13,6 +15,12 @@ Where lands meet, `kind` answers with shares instead of a name: `meetLands(...).
 `[{ land: 'green', share: 0.7, rock: 'layers' }, { land: 'snow', share: 0.3 }]`. Rim, foot and plants follow the ground
 through the same `tileLand`, so give the names of `LAND_TABLE`; the open wall changes block by block. No pair is
 mentioned anywhere. `rock-meets-*.test.ts` try every pair of rocks and some threes: a third of them on every pull request, the rest every night.
+
+## Built stairs
+
+`src/built.ts` (import `@orchard/terrain-painter/built`) paints stairs that people build: wood or cut stone, from the
+south, the east or the west, over any number of steps. It works on the finished tiles of the wall painter and changes
+nothing in `src/cliffs`. Its drawings are in `src/built/stairs.mjs`; raise `BUILT_VERSION` with every change of a pixel.
 
 ## Ground
 

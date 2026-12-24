@@ -64,6 +64,8 @@ describe('overworld regional subscriptions', () => {
     const bounds = subscriptionChunkBounds(1, 1, { x: 9, y: 9 }, 32);
     expect(bounds).toEqual({ minX: 0, minY: 0, maxX: 1, maxY: 1 });
     expect(regionSubscriptionQueryCount(bounds, 65_534)).toBe(22);
+    // The farm brings its land along.
+    expect(regionSubscriptionQueryCount(bounds, 10_000, 'homestead')).toBe(24);
     expect(regionSubscriptionQueryCount(bounds, 50_000, 'roguelike')).toBe(9);
   });
 
@@ -122,7 +124,7 @@ describe('overworld regional subscriptions', () => {
     expect(region.indexOf('.subscribe(auxiliaryQueries)'))
       .toBeLessThan(region.indexOf('.subscribe(coreQueries)'));
     expect(region).not.toContain('hydrateRegion');
-    expect(region.match(/row\.spaceId\.eq\(spaceId\)/g)).toHaveLength(22);
+    expect(region.match(/row\.spaceId\.eq\(spaceId\)/g)).toHaveLength(24);
     expect(region.indexOf('previous?.isActive()')).toBeGreaterThan(region.indexOf('.onApplied('));
     // Topside exploration fog isolates dynamic and static queries and removes rogue profiles from topside.
     expect(TOPSIDE_SIGHT_RADIUS_TILES).toBe(24);
