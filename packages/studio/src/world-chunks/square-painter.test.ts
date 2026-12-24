@@ -36,10 +36,10 @@ describe('single squares of a map that is being worked on', () => {
 
   it('come with their pixels, and leave the map they were painted from alone', () => {
     const terrain = island(), sent = mapToPaint(terrain), painter = new SquarePainter(); painter.take(sent);
-    const ground = painter.paint({ layer: 'ground', squareX: 1, squareY: 1 })!, wall = painter.paint({ layer: 'wall', squareX: 1, squareY: 1 })!, sea = painter.paint({ layer: 'sea', squareX: 0, squareY: 1 })!;
+    const ground = painter.make({ layer: 'ground', squareX: 1, squareY: 1 })!, wall = painter.make({ layer: 'wall', squareX: 1, squareY: 1 })!, sea = painter.make({ layer: 'sea', squareX: 0, squareY: 1 })!;
     expect([ground, wall, sea].map(({ picture }) => picture.painter)).toEqual(['ground', 'wall', 'sea']);
     for (const { picture, sheets, key } of [ground, wall, sea]) { expect(picture.key).toBe(key); expect(picture.images.map(({ width, height }) => width * height * 4)).toEqual(sheets.map(({ data }) => data.length)); }
-    expect(painter.paint({ layer: 'ground', squareX: 90, squareY: 90 })).toBeNull();
+    expect(painter.make({ layer: 'ground', squareX: 90, squareY: 90 })).toBeNull();
     painter.change({ ...tilesToPaint({ ...terrain, biomes: new Uint8Array(SIZE * SIZE) }, [1300]) }); expect(terrain.biomes[1300]).toBe(code('meadow'));
   });
 });

@@ -91,7 +91,7 @@ export class SquarePainter {
   /** The name of a square's picture, which names everything it shows. Null where it has none: the square then shows its tiles. */
   name({ layer, squareX, squareY }: SquareSpot): string | null { return this.#square(layer, squareX, squareY)?.key ?? null; }
   /** Null as well where a name turns out to stand for nothing, as beside a cliff that does not reach into the square. */
-  paint(spot: SquareSpot): SquarePainting | null {
+  make(spot: SquareSpot): SquarePainting | null {
     const { layer, squareX, squareY } = spot, readers = this.#read();
     if (layer === 'ground') { const square = readers.ground!(squareX, squareY); if (square === null) return null; const painted = paintGround(square); return this.#done(spot, square.key, [painted, painted.glow], images => groundPicture(square, painted, ...images)); }
     if (layer === 'sea') {
