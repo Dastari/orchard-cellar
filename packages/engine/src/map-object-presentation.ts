@@ -882,7 +882,8 @@ function mapLightingIndex(records: MapObjectRecords, registry: ContentRegistry):
         if (reachPx > index.maxEmitterReachPx) index.maxEmitterReachPx = reachPx;
       }
     }
-    if (!ground) index.casters.push({ object, prefab, animations: index.animations.slice(firstAnimation) });
+    // The walls of a bridge reach to the waist: the light of the lanterns on them falls over, and their shadow is part of the picture.
+    if (!ground && !prefab.tags.includes('bridge')) index.casters.push({ object, prefab, animations: index.animations.slice(firstAnimation) });
   }
   lightingIndexes.set(records, index);
   return index;
@@ -935,7 +936,9 @@ export function mapObjectPointLights(
     if (!light) continue;
     const [px, py] = rotateLight((component.offsetX ?? 0) * (placement.flipX ? -1 : 1), authored.offsetY ?? 0, placement.quarterTurns);
     const [dx, dy] = rotateLight(px * (object.flipX ? -scale : scale), py * scale, object.quarterTurns);
-    lights.push({ ...light, worldX: x + dx, worldY: y + dy, receiverDirectionWorldY: y, terrainContactX: x });
+    // A lamp lights what stands south of its foot. A lantern on the far wall of a bridge hangs over the way, and lights the near wall too.
+    const from = placement.assetName.startsWith('prop_bridge_lantern_') ? y + dy : y;
+    lights.push({ ...light, worldX: x + dx, worldY: y + dy, receiverDirectionWorldY: from, terrainContactX: x });
   }
   return lights;
 }
