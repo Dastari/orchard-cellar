@@ -1,0 +1,76 @@
+{
+  "name": "item_saddlers_bench",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "........5555....",
+        ".....6665gf5....",
+        "....6k665gf5....",
+        "...6h63335i5....",
+        "...6h3ccc8d3....",
+        "...3844418d3....",
+        "..34444118d83...",
+        "..34441118823...",
+        ".00441111122200.",
+        ".094l11112j29a0.",
+        "0791111122229770",
+        "0079110002229700",
+        ".0b913...322a70.",
+        ".0be0.....30a70.",
+        ".0be0......0a70.",
+        "..00........00.."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#260f1c",
+    "1": "#b85d35",
+    "2": "#8a3a29",
+    "3": "#260d1a",
+    "4": "#df8b4b",
+    "5": "#260a18",
+    "6": "#392a38",
+    "7": "#5a2726",
+    "8": "#33121f",
+    "9": "#331522",
+    "a": "#b06436",
+    "b": "#d68d49",
+    "c": "#f7bd78",
+    "d": "#7f98c0",
+    "e": "#86412b",
+    "f": "#963530",
+    "g": "#bf5238",
+    "h": "#e2cdb0",
+    "i": "#1d2140",
+    "j": "#8d7270",
+    "k": "#bfa28e",
+    "l": "#fffaee"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_saddlers_bench.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_saddlers_bench.hd2.png"
+}

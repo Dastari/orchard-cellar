@@ -1,7 +1,7 @@
 /* This file is generated from validated Orchard lifecycle source. Do not edit. */
 import { defineItemOnUse, defineItemOnUseHandlers, type AnyHandlerRegistration } from '@orchard/sim';
 
-export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "6ba8365ceff4fcbfba18f16abcaad5b2dc1ecc9ce9c8a2c9564b4c98d7362ce5" as const;
+export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "366fdf5185c4a963de141c0e9c2ca9d47c43a717921b663744c73bb18da4a9f2" as const;
 
 export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistration[] = Object.freeze([
   ...defineItemOnUseHandlers({
@@ -4144,6 +4144,23 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
     },
   }),
   ...defineItemOnUseHandlers({
+    itemId: "item:saddlers_bench",
+    id: "item:saddlers_bench.place",
+    prompt: "PLACE SADDLER'S BENCH",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:saddlers_bench', at: targetTile } });
+          context.item.consume();
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
     itemId: "item:sawbench",
     id: "item:sawbench.place",
     prompt: "PLACE SAWBENCH",
@@ -5676,6 +5693,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:red_pepper_seeds","event":"onUse","id":"item.red-pepper-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:rod_reel","event":"onUse","id":"item:rod_reel.on_use","prompt":"FISH","triggers":["useWith","useAt"]}),
   Object.freeze({"itemId":"item:sabre","event":"onUse","id":"item:sabre.on_use","prompt":"USE SABRE","triggers":["secondary","useWith"]}),
+  Object.freeze({"itemId":"item:saddlers_bench","event":"onUse","id":"item:saddlers_bench.place","prompt":"PLACE SADDLER'S BENCH","triggers":["place"]}),
   Object.freeze({"itemId":"item:sawbench","event":"onUse","id":"item:sawbench.place","prompt":"PLACE SAWBENCH","triggers":["place"]}),
   Object.freeze({"itemId":"item:scythe","event":"onUse","id":"item:scythe.on_use","prompt":"USE SCYTHE","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:shed","event":"onUse","id":"item:shed.place","prompt":"PLACE ESTATE SHED","triggers":["place"]}),

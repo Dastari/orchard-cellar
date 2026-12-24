@@ -24836,6 +24836,25 @@
     }
   },
   {
+    "id": "item:saddlers_bench",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Saddler's Bench",
+    "icon": {
+      "asset": "item_saddlers_bench"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.saddler"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
     "id": "item:sallet",
     "kind": "item",
     "schemaVersion": 1,
@@ -26271,6 +26290,32 @@
     "equip": {
       "slot": "hand",
       "itemLevel": 20
+    }
+  },
+  {
+    "id": "item:spell_pouch",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Spell Pouch",
+    "icon": {
+      "asset": "item_spell_pouch"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 20
+    },
+    "containerSize": "small",
+    "holds": {
+      "places": 12,
+      "columns": 4,
+      "words": "Spell ingredients",
+      "takes": [
+        "spell.ingredient"
+      ]
     }
   },
   {

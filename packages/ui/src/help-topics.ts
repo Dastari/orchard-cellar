@@ -155,6 +155,12 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Fine ones also need an Essence and glass, perfect ones a cut gem. Press E at the station to see everything you need and how much of it you have.',
     'Quartz hides in the walls of your cellar, far from the ladder. The mortar breaks one into 8 crystal shards.',
   ], illustrations: [{ itemKind: 'ore_mortar', caption: 'Ore Mortar: raw goods become refined ones.' }, { itemKind: 'cauldron', caption: 'Cauldron: refined, fine, perfect.' }] },
+  { title: 'Saddler\u2019s Bench and Spell Pouch', entries: [
+    'Build a Saddler\u2019s Bench at a workbench: a stick, a plank and a stick in the top row, three planks below, and a stone at the bottom.',
+    'Press E at it to sew a Spell Pouch from two leather and a string.',
+    'Open a Spell Pouch in your inventory to show its twelve slots beside your bag. It holds only made spell ingredients, up to 99 in each slot; raw herbs stay in your bag.',
+    'When you cast a spell, it opens an ingredient from a carried Spell Pouch first, then from your bag. The count on the spell bar includes what lies in your pouches.',
+  ], illustrations: [{ itemKind: 'saddlers_bench', caption: 'Saddler\u2019s Bench: sews leather goods.' }, { itemKind: 'spell_pouch', caption: 'Spell Pouch: holds made spell ingredients.' }] },
   { title: 'Cooking fires', entries: [
     'Campfires, cooking fires and the cooking range provide cooking slots. Press E nearby to open the station.',
     'Put suitable raw meat or fish in the input slot and planks, wood or coal in the fuel slot. Cooking starts automatically; take cooked food from the output when it is ready.',

@@ -17178,6 +17178,36 @@
     ]
   },
   {
+    "id": "recipe:saddlers_bench",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:saddlers_bench",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:stick",
+        "item:plank",
+        "item:stick"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        null,
+        "item:stone",
+        null
+      ]
+    ]
+  },
+  {
     "id": "recipe:sallet",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -18057,6 +18087,29 @@
         "item:coal",
         "item:leather"
       ]
+    ]
+  },
+  {
+    "id": "recipe:spell_pouch",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:spell_pouch",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.saddler"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:leather",
+        "count": 2
+      },
+      {
+        "item": "item:string",
+        "count": 1
+      }
     ]
   },
   {

@@ -466,6 +466,14 @@ export const DelveWins = __t.object("DelveWins", {
 });
 export type DelveWins = __Infer<typeof DelveWins>;
 
+export const EnemyAlarm = __t.object("EnemyAlarm", {
+  npcId: __t.u64(),
+  seenTick: __t.u64(),
+  x: __t.i32(),
+  y: __t.i32(),
+});
+export type EnemyAlarm = __Infer<typeof EnemyAlarm>;
+
 export const EnemyAttack = __t.object("EnemyAttack", {
   npcId: __t.u64(),
   targetIdentity: __t.identity(),
@@ -889,6 +897,8 @@ export const NpcDoubt = __t.object("NpcDoubt", {
   npcId: __t.u64(),
   seen: __t.bool(),
   dueTick: __t.u64(),
+  x: __t.i32(),
+  y: __t.i32(),
 });
 export type NpcDoubt = __Infer<typeof NpcDoubt>;
 
@@ -1398,6 +1408,8 @@ export const PlayerCover = __t.object("PlayerCover", {
   identity: __t.identity(),
   cover: __t.u8(),
   stillSince: __t.u64(),
+  plant: __t.u8(),
+  rustlesUntil: __t.u64(),
 });
 export type PlayerCover = __Infer<typeof PlayerCover>;
 

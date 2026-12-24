@@ -1,11 +1,11 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 951,
+    "bootstrapItemCount": 953,
     "lifecycleRevision": 33,
-    "lifecycleBundleSha256": "6ba8365ceff4fcbfba18f16abcaad5b2dc1ecc9ce9c8a2c9564b4c98d7362ce5",
-    "authoredCallbackCount": 248,
-    "inertItemCount": 235,
+    "lifecycleBundleSha256": "366fdf5185c4a963de141c0e9c2ca9d47c43a717921b663744c73bb18da4a9f2",
+    "authoredCallbackCount": 249,
+    "inertItemCount": 236,
     "dataGraphItemCount": 178,
     "transactionItemCount": 249
   },
@@ -386,6 +386,15 @@
         "item:work_gloves",
         "item:wrap_coat",
         "item:wrist_wraps"
+      ]
+    },
+    {
+      "classification": "inventory_pouches",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Opened as a small container beside the backpack; spells draw ingredients from carried pouches automatically.",
+      "itemIds": [
+        "item:spell_pouch"
       ]
     }
   ]
