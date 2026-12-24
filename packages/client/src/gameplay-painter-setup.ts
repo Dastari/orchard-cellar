@@ -18,7 +18,7 @@ import { underPaintedFall } from '@orchard/engine/wall-pictures';
 import { enqueueWoodPictures } from '@orchard/engine/wood-pictures';
 import { receiverColor } from '@orchard/engine/receiver-frame-source';
 import { type WindTreeSource } from '@orchard/engine/weather-effects';
-import { terrainElevationAtWorldFoot, terrainBaseDatum, terrainMaximumElevation, terrainMinimumElevation, terrainProjectedDepthAtFoot, terrainProjectedDepthForElevation, terrainProjectedElevationAtFoot, terrainProjectedSortOffset, terrainVisualProjectionRowsPerLevel } from '@orchard/engine/terrain-sampling';
+import { terrainElevationAtWorldFoot, terrainBaseDatum, terrainMaximumElevation, terrainMinimumElevation, terrainProjectedDepthAtFoot, terrainProjectedDepthForElevation, terrainProjectedElevationAtFoot, terrainProjectedSortOffset, terrainStandingMapY, terrainVisualProjectionRowsPerLevel } from '@orchard/engine/terrain-sampling';
 import { type TargetableWorldEntity } from './entity-targeting.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 
@@ -111,7 +111,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
       layers: terrainLevelsOver(terrain, localX, projectedLocalY, Math.ceil(Math.max(0, localCutawayElevation - 0.001))),
       depth: {
         footY: projectedLocalY,
-        mapY: projectedLocalY + projectionAt(localX, localTerrainContactY),
+        mapY: terrainStandingMapY(terrain, localX, projectedLocalY + projectionAt(localX, localTerrainContactY), localTerrainContactY),
         depthOffset: terrainProjectedSortOffset(localCutawayElevation),
         elevationLayer: Math.ceil(Math.max(0, localCutawayElevation - 0.001)),
         depthPhase: 'entity',
