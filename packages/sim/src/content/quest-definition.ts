@@ -383,11 +383,19 @@ function parseLook(value: unknown, path: string): QuestShownLook {
   return source.has('item') ? source.end({ item: source.id('item', 'item') }) : source.end({ object: source.id('object', 'object'), ...source.maybe('lit', (key) => source.flag(key)), ...source.maybe('open', (key) => source.flag(key)) });
 }
 function parseShown(value: unknown, path: string): QuestShown {
-  const source = new Reader(value, path), kind = source.one('kind', ['person', 'thing']), base = {
-    id: source.slug('id'), spaceId: source.integer('spaceId'), tileX: source.integer('tileX'), tileY: source.integer('tileY'), name: source.text('name'), ...source.maybe('until', (key) => source.one(key, ['quest', 'ever'])),
-  };
-  return source.end(kind === 'person' ? { ...base, kind, facing: source.one('facing', ['up', 'down', 'left', 'right']), outfit: parseNpcOutfit(source.raw('outfit')), ...source.maybe('greeting', (key) => source.text(key)) }
-    : { ...base, kind, look: parseLook(source.raw('look'), source.at('look')), ...source.maybe('line', (key) => source.text(key)), ...source.maybe('quiet', (key) => source.flag(key) ? true as const : fail(source.at(key), 'is true or not there')) });
+  const source = new Reader(value, path), kind = source.one('kind', ['person', 'thing', 'npc', 'object']);
+  const base = { id: source.slug('id'), ...source.maybe('until', (key) => source.one(key, ['quest', 'ever'])) };
+  const only = (key: string) => source.flag(key) ? true as const : fail(source.at(key), 'is true or not there'), greeting = () => source.maybe('greeting', (key) => source.text(key));
+  if (kind === 'npc') return source.end({ ...base, kind, npc: source.id('npc', 'npc'), ...source.maybe('gone', only), ...greeting() });
+  const at = { ...base, spaceId: source.integer('spaceId'), tileX: source.integer('tileX'), tileY: source.integer('tileY') };
+  if (kind === 'object') {
+    const look = parseLook(source.raw('look'), source.at('look'));
+    return source.end({ ...at, kind, object: source.id('object', 'object'), look: 'object' in look ? look : fail(source.at('look'), 'expected an object') });
+  }
+  const name = source.text('name');
+  return source.end(kind === 'person'
+    ? { ...at, name, kind, facing: source.one('facing', ['up', 'down', 'left', 'right']), outfit: parseNpcOutfit(source.raw('outfit')), ...greeting(), ...source.maybe('standsFor', (key) => source.id(key, 'npc')) }
+    : { ...at, name, kind, look: parseLook(source.raw('look'), source.at('look')), ...source.maybe('line', (key) => source.text(key)), ...source.maybe('quiet', only) });
 }
 /** The list as it is written, or the mark that stands in its place. */
 export function parseShownList(value: unknown, path = 'shows'): QuestShownList {

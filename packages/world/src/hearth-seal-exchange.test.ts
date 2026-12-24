@@ -42,14 +42,14 @@ function fixture() {
   } };
   const dependencies = { ...sim, SenderError: Error, contentRegistry: () => registry,
     requireAuthorizedSender: () => {}, requirePersistentInventoryAvailable: () => { if (locked) throw new Error('descent_inventory_locked'); },
-    npcWithinInteractionReach: () => reachable, advancePlayerStats: () => ({ healthCenti: alive ? 100 : 0 }),
+    questPersonSeen: () => ({ gone: false }), questServices: {}, npcWithinInteractionReach: () => reachable, advancePlayerStats: () => ({ healthCenti: alive ? 100 : 0 }),
     mountedNpcFor: () => mounted ? {} : null, handsOccupiedFor: () => hands,
     // Raw stored cells are covered by hearth-seal-inventory.test.ts; this fixture has no raw metadata to validate.
     loadPlayerInventory: () => ({ containers: inventory, builds: { hotbar: { cellsByIndex: new Map() }, backpack: { cellsByIndex: new Map() } } }),
     writePlayerInventory: (_ctx: unknown, _rows: unknown, _old: unknown, next: typeof inventory) => { inventory = next; writes.push('inventory'); },
     updateEquippedFromInventory: () => {}, refreshSenderQuestsFromInventory: () => {}, recordPlayerStatistic: () => {},
   };
-  const code = ts.transpileModule(['activeMerchantSession', 'unlockHearthLegendaryRecipe'].map(declaration).join('\n') + '\nreturn unlockHearthLegendaryRecipe;', { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+  const code = ts.transpileModule(['activeMerchantSession', 'personWithinReach', 'unlockHearthLegendaryRecipe'].map(declaration).join('\n') + '\nreturn unlockHearthLegendaryRecipe;', { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
   const unlock = new Function(...Object.keys(dependencies), code)(...Object.values(dependencies));
   const request = { recipeId: 'hearth_legendary_sword', expectedSeals: 3, expectedContentHash: registry.contentHash };
   return { active, known, writes, request, use: () => unlock(ctx, request), snapshot: () => structuredClone(inventory),
