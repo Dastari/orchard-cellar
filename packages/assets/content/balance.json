@@ -146,6 +146,15 @@
     }
   },
   {
+    "id": "balance:rest_after_fight_seconds",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "character",
+    "value": 10,
+    "unit": "count",
+    "description": "Seconds without a hit given or taken until a player rests again. Chapters in a book are only changed at rest."
+  },
+  {
     "id": "balance:shop_appetite_dishes",
     "kind": "balance",
     "schemaVersion": 1,
@@ -396,15 +405,6 @@
       "limit": 6,
       "percent": 110
     }
-  },
-  {
-    "id": "balance:rest_after_fight_seconds",
-    "kind": "balance",
-    "schemaVersion": 1,
-    "group": "character",
-    "value": 10,
-    "unit": "count",
-    "description": "Seconds without a hit given or taken until a player rests again. Chapters in a book are only changed at rest."
   },
   {
     "id": "balance:workshop_away_hours",
