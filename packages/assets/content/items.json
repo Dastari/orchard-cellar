@@ -24950,6 +24950,61 @@
     }
   },
   {
+    "id": "item:weather_glass",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Weather Glass",
+    "icon": {
+      "asset": "icon_craft_weather_glass"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 120
+    }
+  },
+  {
+    "id": "item:weather_glass_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Weather Glass Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 190,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:weather_glass"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:wheat",
     "kind": "item",
     "schemaVersion": 1,

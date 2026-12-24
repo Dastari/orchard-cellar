@@ -343,6 +343,8 @@ import {
   runtimeStarterHorseDefinition,
   isWindDirectionMode,
   isWeatherMode,
+  weatherModeAtTick,
+  weatherModeToStore,
   rainForWeatherMode,
   clickContainerSlot,
   quickCraftCursorStack,
@@ -15394,8 +15396,8 @@ export const setWorldWeather = spacetimedb.reducer(
     const environment = ctx.db.world_environment.id.find(0);
     const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
     const next = environment === null
-      ? { id: 0, calendarTick: authorityTick, weatherMode, cropCalendarOffset: 0n }
-      : { ...environment, weatherMode };
+      ? { id: 0, calendarTick: authorityTick, weatherMode: weatherModeToStore(weatherMode), cropCalendarOffset: 0n }
+      : { ...environment, weatherMode: weatherModeToStore(weatherMode, environment.weatherMode) };
     if (environment === null) ctx.db.world_environment.insert(next);
     else ctx.db.world_environment.id.update(next);
     insertLegacyAdminAudit(ctx, {
@@ -27094,6 +27096,11 @@ export const stepWorld = spacetimedb.reducer(
     const authorityTick = clock.authorityTick + 1n;
     ctx.db.world_clock.id.update({ ...clock, authorityTick });
     const calendarTick = authorityTick + calendarOffset;
+    if (environment.weatherMode === 'auto' && weatherModeAtTick('auto', calendarTick) !== 'auto') {
+      environment = ctx.db.world_environment.id.update({ ...environment, weatherMode: weatherModeAtTick('auto', calendarTick) });
+      recordObjectEnvironment(ctx);
+      recordTickRowTouch(updateCounters);
+    }
     if(authorityTick%20n===0n)settleTownStreetlamps(ctx,calendarTick,tickLiveMapRuntime);
     if (authorityTick % 20n === 0n) keepQuestTalksOnTime(ctx, contentRegistry(ctx), authorityTick, calendarOffset);
     recordTickRowTouch(updateCounters);

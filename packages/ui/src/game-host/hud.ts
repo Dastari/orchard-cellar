@@ -6,6 +6,7 @@ import type { UiKitArt } from '../kit/components/art.js';
 import { uiButton } from '../kit/components/button.js';
 import { paintUiHudPlaque, UI_HUD_INK } from '../kit/components/hud-game.js';
 import { drawOutlinedPixelText, fitPixelText, measurePixelText } from '../pixel-ui.js';
+import { forecastLabel } from '../kit/components/forecast-line.js';
 import { UI_ZONE_BANNER_HEIGHT, uiZoneHeader, uiMinimap, uiZoneFlagWidth, uiZoneHeaderHeight, type UiZoneHeaderElement, type UiMinimapElement, type UiZoneHeaderModel } from '../kit/components/hud-chrome.js';
 import { uiHotbar, type UiSlotStatus } from '../kit/components/inventory.js';
 import { paintUiTouchDisc, uiTouchDiscCentre } from '../kit/components/touch-game.js';
@@ -171,7 +172,7 @@ export class GameHud {
     this.zone = uiZoneHeader({ title: '', reserve: 26, get activateOn() { return activation(); }, onToggle: () => { if (this.compactTouchLayout) { this.showCompactPage('you'); return; } this.zoneCollapsed = !this.zoneCollapsed; this.sync(); this.focusVisibleZone(); }, onPlayers: () => this.callbacks.openOnlinePlayers() });
     this.zonePanel = scoped(uiTooltip(() => {
       const zone = this.model?.zone;
-      return [zone?.title, zone?.subtitle, zone?.description, zone?.watch && `${zone.watch.time} · ${zone.watch.date} · ${zone.watch.moon}`].filter(Boolean).join('\n');
+      return [zone?.title, zone?.subtitle, zone?.description, zone?.watch && `${zone.watch.time} · ${zone.watch.date} · ${zone.watch.moon}`, zone?.forecast && forecastLabel(zone.forecast)].filter(Boolean).join('\n');
     }, this.zone, { width: 'grow', height: 'grow' })); mount('zoneMinimap', this.zonePanel);
     this.map = uiMinimap({ ...(this.callbacks.openFieldMap && { onOpenMap: this.callbacks.openFieldMap }), zoom: 2, minZoom: 1, maxZoom: 4, get activateOn() { return activation(); }, onToggle: () => { if (this.compactTouchLayout) { this.showCompactPage('you'); return; } if (this.compactQuestLayout) this.compactMapExpanded = !this.compactMapExpanded;
       else this.mapCollapsed = !this.mapCollapsed; this.sync(); this.focusVisibleMap(); },

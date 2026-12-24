@@ -185,6 +185,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Furniture goes inside your home. Go in, select the piece, aim at a clear spot and press F. Wall pieces need a wall and small lamps need a tabletop.',
     'Press B or the hammer at home to furnish: place, move or pick up any piece from one list.',
     'A clock tells time, date and season to everyone in its room: the Wall Clock, the Grandfather Clock and the clocks in the houses of Willowharbour. A worn Watch does so everywhere.',
+    'A Weather Glass on the wall shows everyone in its room tomorrow\'s weather: the higher the water, the wetter the day, and the arrow points where the wind will blow. The rain days change every year. Ada in Willowharbour sells the plan.',
     'Your estate includes a garden, residence and cellar. Home improvements add useful space. Use the player list to manage the visitor roles available at your homestead.',
   ], illustrations: [{ itemKind: 'workbench', caption: 'Place stations where you can reach them and work nearby.' }] },
   { title: 'Workshop', entries: [

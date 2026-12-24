@@ -72,6 +72,8 @@
     "./terrain-tilesets": "./src/terrain-tilesets.ts",
     "./paving-ground": "./src/paving-ground.ts",
     "./time": "./src/time.ts",
+    "./weather": "./src/weather.ts",
+    "./weather-forecast": "./src/weather-forecast.ts",
     "./appearance": "./src/appearance.ts",
     "./character-animation": "./src/character-animation.ts",
     "./content/runtime": "./src/content/runtime.ts",

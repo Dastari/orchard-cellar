@@ -72,7 +72,7 @@ import {hearthConstructionToolEdits,hearthConstructionToolFootprint,planHearthAr
 import {facedHearthSeat} from './hearth-seating.js';
 import {hearthInteriorForSpace,hearthInteriorFurnitureObstacles,roomPlanCollisionForSpace} from '@orchard/sim';
 import { PLAYER_HITBOX_FOOT_OFFSET } from '@orchard/sim/movement';
-import { roomHasClock } from '@orchard/sim/room-clock';
+import { FORECAST_TAG, TIME_TAG, roomHasInstrument } from '@orchard/sim/room-clock';
 import { hearthFurnitureShapeForPlaceable, hearthFurniturePlacementFromRow, hearthFurnitureCells, hearthFurniturePresentationAnchor,
   hearthFurnitureDefinition,
   hearthFurnitureRevision,
@@ -151,6 +151,7 @@ import { objectHasAuthoredTag, objectSecondaryTarget, objectUseMetadata,
   objectUseWithinRadialReach } from './content/object-interaction.js';
 import { authoredSpacePortalPrompt } from './content/portal-interaction.js';
 import { readPlayerNameplates, writePlayerNameplates } from './player-ui-preferences.js';
+import { forecastForSnapshot } from './content/snapshot-forecast.js';
 import { calendarTickForSnapshot, cropCalendarOffsetForSnapshot, snapshotTimingClocks } from './content/timing-clock.js';
 import { activeObjectFrameId, activeObjectFrameState, processJobFrameState, processJobMatchesFrame } from './content/frame-presentation.js';
 import { WorkbenchCraftingWindow } from './content/workbench-crafting-window.js';
@@ -6310,6 +6311,11 @@ function renderFrame(alpha = 1): void {
   shownCargoId = shipHold?.id;
   const uiLayoutStartedAt = performance.now();
   readHomesteadMenus();
+  const instrumentInRoom = (tag: typeof TIME_TAG | typeof FORECAST_TAG): boolean => predicted !== null
+    && roomHasInstrument(snapshot.content.registry, activeSpaceDefinition, {
+      tileX: Math.floor(predicted.position.x / TILE_SIZE_FIXED),
+      tileY: Math.floor((predicted.position.y - PLAYER_HITBOX_FOOT_OFFSET - 1) / TILE_SIZE_FIXED),
+    }, snapshot.placeables, tag);
   overworldUi.update({
     homesteadMenus,
     trackedQuestCount: trackedQuests.length,
@@ -6405,10 +6411,8 @@ function renderFrame(alpha = 1): void {
     timeLabel: formatDayTime(simTickOfDayAtAuthorityTick(calendarTick), TICKS_PER_DAY),
     timeFraction: authorityDayProgress(calendarTick),
     moonPhase: lunarPhaseAtAuthorityTick(calendarTick),
-    clockInRoom: predicted !== null && roomHasClock(snapshot.content.registry, activeSpaceDefinition, {
-      tileX: Math.floor(predicted.position.x / TILE_SIZE_FIXED),
-      tileY: Math.floor((predicted.position.y - PLAYER_HITBOX_FOOT_OFFSET - 1) / TILE_SIZE_FIXED),
-    }, snapshot.placeables),
+    clockInRoom: instrumentInRoom(TIME_TAG),
+    ...(instrumentInRoom(FORECAST_TAG) ? { forecast: forecastForSnapshot(snapshot) } : {}),
     moonIlluminationPerMille: lunarIlluminationAtAuthorityTick(calendarTick),
     raining: rain.enabled,
     weatherMode,

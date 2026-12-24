@@ -19,6 +19,7 @@ export * from './cell-flags.js';
 export * from './tick.js';
 export * from './time.js';
 export * from './weather.js';
+export * from './weather-forecast.js';
 export * from './survival-world.js';
 export * from './account-characters.js';
 export * from './character-name.js';
