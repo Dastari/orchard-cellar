@@ -45,8 +45,14 @@ export function wallSquareReader(terrain: WallTerrain, ground: ReturnType<typeof
     // The common cliff of a high desert is sandstone, without the green rim.
     return rock === 'layers' && biome(x, y) === 'desert' ? 'desert' : rock;
   };
+  /** The stones at the foot of a slate cliff are slate too. Elsewhere what lies on low land is the common rock. */
+  const slate = new Set<string>();
+  terrain.elevations.forEach((from, at) => {
+    const x = (terrain.originX ?? 0) + at % terrain.width, y = (terrain.originY ?? 0) + Math.floor(at / terrain.width);
+    if (from > 0 && rockOf(x, y) === 'forest') for (let b = -2; b <= 2; b += 1) for (let a = -2; a <= 2; a += 1) slate.add(`${x + a},${y + b}`);
+  });
   /** The low sea ends somewhere in open water. A square that sees no land of fire is told nothing of it, so the end is never drawn as a step. */
-  const flat = (x: number, y: number): number => Math.max(0, levelOf(x, y)), layers = (x: number, y: number): string => (levelOf(x, y) > 0 ? rockOf(x, y) : 'layers');
+  const flat = (x: number, y: number): number => Math.max(0, levelOf(x, y)), layers = (x: number, y: number): string => (levelOf(x, y) > 0 ? rockOf(x, y) : slate.size > 0 && slate.has(`${x},${y}`) ? 'forest' : 'layers');
   /** No loose stone lies on a road or a quay. */
   const built = (x: number, y: number): boolean => quiet(x, y) || wayOf(x, y) !== null || terrain.masonryStamps?.[(y - (terrain.originY ?? 0)) * terrain.width + x - (terrain.originX ?? 0)] === 1;
   const crossings = (terrain.terrainTransitions ?? []).filter(({ kind }) => kind !== 'ladder');
