@@ -39,6 +39,12 @@ function sine(heading: number): number {
 function along(heading: number, distance: number): Vec2Fixed {
   return { x: Math.trunc(distance * sine(heading) / SINE_ONE) + 0, y: Math.trunc(distance * -sine(heading + QUARTER) / SINE_ONE) + 0 };
 }
+/** The heading of a way to the right and down. By halves, because browsers may differ in the last digit of Math.atan2. */
+export function headingOf(x: number, y: number): number {
+  let low = x >= 0 && y < 0 ? 0 : x > 0 ? QUARTER : y > 0 ? HALF : HALF + QUARTER, high = low + QUARTER;
+  while (high - low > 1) { const middle = (low + high) / 2; if (x * sine(middle + QUARTER) + y * sine(middle) >= 0) low = middle; else high = middle; }
+  return wrapHeading(low);
+}
 const COMPASS: readonly Direction[] = ['up', 'upRight', 'right', 'downRight', 'down', 'downLeft', 'left', 'upLeft'];
 /** Which of `pictures` drawings shows this heading: 0 looks north, then clockwise. */
 export const headingPicture = (heading: number, pictures: 8 | 16): number => Math.floor(wrapHeading(heading) * pictures / HEADING_TURN + .5) % pictures;
@@ -229,14 +235,31 @@ export const raiseAnchor = (state: Sailing, ship: Ship): Sailing => ship.anchor 
 export interface SailingWeather {
   /** Where the wind blows to. */ readonly wind: number;
   /** Ranks of Sea Legs and Sail Trim. */ readonly legs: number; readonly trim: number;
+  /** The wind streams of this sea (sea-streams.ts). Every step asks for its own place, so world and client agree also about steps that are done again. */
+  readonly streams?: (place: Vec2Fixed) => StreamWind | null;
 }
-/** Thousandths of the speed this heading gives in this wind, skills included. Sea Legs always helps; Sail Trim while the wind comes from the side. */
-export function sailingPermille(ship: Ship, heading: number, { wind, legs, trim }: SailingWeather): number {
+export interface StreamWind {
+  /** Where the stream blows to. */ readonly heading: number;
+  /** Thousandths: 1000 well inside, less near its edge. */ readonly part: number;
+}
+/** Thousandths of its speed that a ship gains at most, right in a stream and straight along it. */
+export const STREAM_GAIN = 300;
+/** The wind at a place. Coming into a stream it turns from the wind of the day to that of the stream, the shorter way round. */
+export function windAt({ wind, streams }: SailingWeather, place: Vec2Fixed): { readonly wind: number; readonly stream: StreamWind | null } {
+  const stream = streams?.(place) ?? null;
+  return { stream, wind: stream === null ? wind : wrapHeading(wind + Math.trunc(headingBetween(wind, stream.heading) * stream.part / 1_000)) };
+}
+/** Thousandths of the speed this heading gives in this wind, skills included. Sea Legs always helps; Sail Trim while the wind comes from the side.
+ * A stream helps as far as the ship goes with it. Engines care about neither. */
+export function sailingPermille(ship: Ship, heading: number, { wind, legs, trim }: Pick<SailingWeather, 'wind' | 'legs' | 'trim'>, stream: StreamWind | null = null): number {
   const skill = 1_000 + legs * SEA_LEGS_PERCENT * 10;
   if (ship.wind === null) return skill;
   const off = Math.abs(headingBetween(wind, heading)), part = HALF / 4, at = Math.min(3, Math.floor(off / part));
   const low = ship.wind[at]!, high = ship.wind[at + 1]!, base = low + Math.trunc((high - low) * (off - at * part) / part);
-  return Math.trunc(base * (skill + (off >= part && off <= 3 * part ? trim * SAIL_TRIM_PERCENT * 10 : 0)) / 1_000);
+  const alone = Math.trunc(base * (skill + (off >= part && off <= 3 * part ? trim * SAIL_TRIM_PERCENT * 10 : 0)) / 1_000);
+  if (stream === null) return alone;
+  const gain = Math.trunc(STREAM_GAIN * stream.part * Math.max(0, sine(headingBetween(stream.heading, heading) + QUARTER)) / (1_000 * SINE_ONE));
+  return Math.trunc(alone * (1_000 + gain) / 1_000);
 }
 
 const towards = (value: number, target: number, step: number): number => value < target ? Math.min(target, value + step) : Math.max(target, value - step);
@@ -252,7 +275,7 @@ export const TOUCHING_STEPS = 60;
 /** One sixtieth of a second. A ship moves along its keel, turns on the spot or slips aside, always in small parts, and the pole can do each of these
  * both ways, wriggling the hull a little when it meets something. That gets a ship out of nearly everything it sailed into; `workFree` does the rest. */
 export function stepSailing(state: Sailing, ship: Ship, water: CollisionMap, weather: SailingWeather): Sailing {
-  const { pole } = state;
+  const { pole } = state, { wind, stream } = windAt(weather, state);
   let { x, y, heading, partX, partY, speed, throttle, anchor, anchorSteps, touching } = state;
   const solids = solidsNear(water, state, hullReach(ship) + Math.ceil(Math.abs(speed) * LOOK_AHEAD / PARTS) + 4 * FIXED_UNITS_PER_PIXEL);
   let depth = overlap(ship, state, solids);
@@ -270,7 +293,7 @@ export function stepSailing(state: Sailing, ship: Ship, water: CollisionMap, wea
 
   // Turning.
   const rudder = towards(state.rudder, held ? 0 : state.steer * RUDDER, ship.rudderStep), pace = Math.abs(speed);
-  const turn = anchor === 'down' ? towards(0, headingBetween(heading, weather.wind + HALF), ship.anchor?.swing ?? 0)
+  const turn = anchor === 'down' ? towards(0, headingBetween(heading, wind + HALF), ship.anchor?.swing ?? 0)
     : Math.trunc(Math.max(ship.poleTurn, Math.floor(ship.turn * pace / (pace + ship.steeringSpeed))) * rudder / RUDDER);
   for (let left = Math.abs(turn); left > 0; left -= ship.poleTurn) {
     const turned = { x, y, heading: wrapHeading(heading + Math.sign(turn) * Math.min(left, ship.poleTurn)) };
@@ -279,7 +302,7 @@ export function stepSailing(state: Sailing, ship: Ship, water: CollisionMap, wea
 
   // Speed.
   const wanted = anchor !== 'up' ? 0 : throttle === ship.neutral ? pole * ship.poleSpeed
-    : Math.trunc(ship.topSpeed * ship.throttle[throttle]! / 1_000 * (ship.throttle[throttle]! < 0 ? 1_000 : sailingPermille(ship, heading, weather)) / 1_000);
+    : Math.trunc(ship.topSpeed * ship.throttle[throttle]! / 1_000 * (ship.throttle[throttle]! < 0 ? 1_000 : sailingPermille(ship, heading, { ...weather, wind }, stream)) / 1_000);
   speed = towards(speed, wanted, anchor === 'falling' ? ship.anchor!.brake : Math.abs(wanted) > pace && wanted * speed >= 0 ? ship.speedUp : ship.slowDown);
   if (Math.abs(speed) > ship.poleSpeed) {
     const ahead = along(heading, Math.trunc(speed * LOOK_AHEAD / PARTS)), there = overlap(ship, { x: x + ahead.x, y: y + ahead.y, heading }, solids);
