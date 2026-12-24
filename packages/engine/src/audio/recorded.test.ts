@@ -111,9 +111,10 @@ it('crossfades repeated weather and fire instead of accumulating whole recording
   try {
     for (const at of [1, 7]) {
       context.currentTime = at;
-      for (const recording of ['rain', 'coals'] as const) await sounds.play({ action: 'detail', recording });
+      for (const recording of ['rain', 'coals', 'roof_rain'] as const) await sounds.play({ action: 'detail', recording });
     }
-    expect(stop.mock.calls).toEqual([[7.55], [7.55]]);
+    expect(stop.mock.calls).toEqual([[7.55], [7.55], [7.55]]);
+    expect(ramp).toHaveBeenCalledWith(0, 7.5);
     expect(ramp).toHaveBeenCalledWith(1, 1.22);
     expect(ramp).toHaveBeenCalledWith(0, 9);
   } finally { vi.unstubAllGlobals(); }
@@ -132,7 +133,21 @@ function recordingRig() {
 
 it('matches the ground or moving object before falling back to foliage or metal', () => {
   expect(['desert', 'blacksand', 'stone_bridge', 'oak_bridge', 'boardwalk', 'snow', 'bogmoss', 'leaffloor']
-    .map(kind => soundFor({ action: 'step', kind }))).toEqual(['sand', 'sand', 'stone', 'wood_hit', 'wood_hit', 'snow', 'leaves', 'leaves']);
+    .map(kind => soundFor({ action: 'step', kind }))).toEqual(['sand', 'step_black_sand', 'step_slab', 'step_oak', 'step_board', 'snow', 'step_moss', 'leaves']);
   expect(soundFor({ action: 'machine', kind: 'bread_oven' })).toBe('coals');
   expect(soundFor({ action: 'idle', kind: 'butterfly' })).toBe('leaves');
+});
+
+it('routes the new physical sounds independently from panels and chests', () => {
+  for (const action of ['open', 'close'] as const) {
+    expect(soundMix({ action, kind: 'garden_gate' })).toMatchObject({ bus: 'sfx', clip: 'latch' });
+    expect(soundMix({ action, kind: 'door' })).toMatchObject({ bus: 'sfx', clip: 'door_heavy' });
+    expect(soundFor({ action, kind: 'chest' })).toBe(action === 'open' ? 'door' : 'shut');
+    expect(soundMix({ action, kind: 'inventory' }).bus).toBe('interface');
+  }
+  expect(soundFor({ action: 'step', kind: 'meadow' })).toBe('step_grass');
+  expect(soundFor({ action: 'machine', kind: 'machine:rope_drive' })).toBe('rope_drive');
+  expect(soundFor({ action: 'machine', kind: 'bucket_lift' })).toBe('bucket_lift');
+  expect(contactWindow('swing', 'spyglass', 1, 0.68).offset).toBe(0.36);
+  expect(contactWindow('swing', 'rope_pull', 2, 0.74)).toEqual({ offset: 0.23, length: 0.51 });
 });
