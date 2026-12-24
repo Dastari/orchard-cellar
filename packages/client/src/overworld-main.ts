@@ -289,7 +289,7 @@ import {
   selectedWoodcuttingUseWithAction,
 } from './selected-item-use.js';
 import { worldDetailScale } from '@orchard/engine/world-detail';
-import { FarmDeedGate } from './farm-deed-gate.js';
+import { drawChatAndDeed, FarmDeedGate } from './farm-deed-gate.js';
 import { homesteadOfRoster, homesteadOfSpace, homesteadRoleOn } from './homestead-members.js';
 import { drawFarmStairPreview, FARM_STAIR_ENTRIES, farmStairCounts, farmStairIcon, farmStairOfEntry, farmStairOver, farmStairPreview, farmStairsOf } from './farm-stairs-build.js';
 import { FARM_PICTURE_WAIT_MS, FarmArrival, farmPaintHands, FarmPictures, farmPaintWorker } from './farm-pictures.js';
@@ -7416,8 +7416,9 @@ function renderFrame(alpha = 1): void {
     if (far !== null && playerVitals !== null) drawSpyglassHealth(uiContext, 8, 8, playerVitals.health, playerVitals.maxHealth);
     delve.drawRun(uiContext);
     if (far === null) questTracker.draw(uiContext);
-    if (far === null) farmDeed.draw(uiContext, false);
-    if (far === null || chatOverlay.isOpen) chatOverlay.draw(uiContext);
+    drawChatAndDeed(uiContext, far !== null, chatOverlay.isOpen,
+      (context) => chatOverlay.draw(context),
+      (context, reading) => farmDeed.draw(context, reading));
     overworldUi.draw(uiContext, false);
     gameFeedback.roots.hud.drawInContext(uiContext, feedbackNow);
     if (feedbackNoticeAvailable() && gameFeedback.noticeVisible) gameFeedback.roots.notice.drawInContext(uiContext, feedbackNow);
