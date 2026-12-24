@@ -2965,24 +2965,24 @@ function update(): void {
       && displayedVigourCenti(playerVitals.vigour) >= sprintCost;
     const rogueMoveSpeed = mounted ? 0 : rogueMoveSpeedBonus(snapshot);
     const pathfinder = mounted || activeSpaceDefinition.spaceId !== TOPSIDE_SPACE_ID ? 0 : explorerSkills(snapshot).pathfinder;
-    const uprightSpeedPermille = pathfinderSpeedPermille(sprinting && playerVitals?.sprint != null
+    const movementSpeedPermille = pathfinderSpeedPermille(sprinting && playerVitals?.sprint != null
       ? Math.min(4_000, playerVitals.sprint.speedPermille + rogueMoveSpeed)
       : Math.min(2_000, 1_000 + rogueMoveSpeed), pathfinder, pathfinder === 0 ? undefined
       : terrainBiomeAt(renderTerrainFor(snapshot), Math.floor(predicted.position.x / TILE_SIZE_FIXED), Math.floor(predicted.position.y / TILE_SIZE_FIXED)));
-    const movementSpeedPermille = walksLow ? lowWalkSpeedPermille(uprightSpeedPermille) : uprightSpeedPermille;
+    const pacePermille = walksLow ? lowWalkSpeedPermille(movementSpeedPermille) : movementSpeedPermille;
     const boatPermille = medium === 'water' ? boatSpeedPermille(sailingSkills(snapshot), mount?.kind ?? '',
       windVectorForMode(worldWindDirection(), snapshot.clock?.authorityTick ?? 0n), direction === 'idle' ? null : direction) : 1_000;
     predicted = authoritative?.actionKind==='sitting' ? playerState(authoritative) : defending ? predicted : mounted
       ? movePlayerMounted(predicted, direction === 'idle' ? null : direction, movementCollision, mount?.kind, boatPermille)
-      : movementSpeedPermille !== 1_000
+      : pacePermille !== 1_000
         ? movePlayerAtSpeedPermille(
-          predicted, direction === 'idle' ? null : direction, walking, movementSpeedPermille,
+          predicted, direction === 'idle' ? null : direction, walking, pacePermille,
         )
         : movePlayer(predicted, direction === 'idle' ? null : direction, walking);
     network.recordPredictedStep(
       direction,
       predicted,
-      mounted ? mountedSpeed(mount?.kind) * boatPermille : movementSpeedPermille,
+      mounted ? mountedSpeed(mount?.kind) * boatPermille : pacePermille,
     );
   }
   previousPredicted = previous ?? predicted;
