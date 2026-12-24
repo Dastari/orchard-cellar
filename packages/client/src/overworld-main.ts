@@ -2,6 +2,9 @@ import { openCoverRoundPlayer } from '@orchard/engine/player-cover';
 import { bowAimFromCursor } from './bow-aim.js';
 import { hasFieldMap, openExplorationMap } from './exploration-map.js';
 import './exploration-map.css';
+import { RegionWalk } from './region-walk.js';
+import { worldChunkMapRegions, type MapRegion } from '@orchard/sim';
+import type { WorldChunkManifest } from '@orchard/sim/world-chunk';
 import { hasPreviewCamera, sightTileBounds } from './exploration-policy.js';
 import { type Exploration, type Sight, SightProjection, terrainSight, visibleGround, within } from './exploration.js';
 import { ExplorationJournal } from './exploration-storage.js';
@@ -71,6 +74,8 @@ import { lodestoneNetwork, lodestoneObstacles } from '@orchard/sim/travel';
 import {hearthConstructionToolEdits,hearthConstructionToolFootprint,planHearthArchitectureEdits,EMPTY_HEARTH_ARCHITECTURE_JSON} from '@orchard/sim';
 import {facedHearthSeat} from './hearth-seating.js';
 import {hearthInteriorForSpace,hearthInteriorFurnitureObstacles,roomPlanCollisionForSpace} from '@orchard/sim';
+import { PLAYER_HITBOX_FOOT_OFFSET } from '@orchard/sim/movement';
+import { roomHasClock } from '@orchard/sim/room-clock';
 import { hearthFurnitureShapeForPlaceable, hearthFurniturePlacementFromRow, hearthFurnitureCells, hearthFurniturePresentationAnchor,
   hearthFurnitureDefinition,
   hearthFurnitureRevision,
@@ -594,6 +599,14 @@ const sightProjection = new SightProjection();
 window.addEventListener('pagehide', () => journal.flush());
 document.addEventListener('visibilitychange', () => { if (document.hidden) journal.flush(); });
 let explored: Exploration | undefined;
+const regionWalk = new RegionWalk();
+/** The names of the land, as the served map carries them; the same list until another map arrives. */
+let namedLand: { readonly manifest: WorldChunkManifest; readonly regions: readonly MapRegion[] } | undefined;
+function landRegions(): readonly MapRegion[] {
+  const manifest = worldSource.servedWindow?.manifest;
+  if (manifest !== undefined && namedLand?.manifest !== manifest) namedLand = { manifest, regions: worldChunkMapRegions(manifest) };
+  return namedLand?.regions ?? [];
+}
 let chart: (ReturnType<typeof openExplorationMap> & { memory: Exploration; scope: string }) | undefined;
 
 function readChart() {
@@ -617,7 +630,7 @@ function readChart() {
   clearPointerPresentation();
   const position = { x: predicted.position.x / TILE_SIZE_FIXED, y: predicted.position.y / TILE_SIZE_FIXED };
   chart = { memory, scope: onlinePlayersScope(), ...openExplorationMap(memory, position,
-    () => { chart = undefined; canvas.focus(); }) };
+    () => { chart = undefined; canvas.focus(); }, landRegions()) };
 }
 let sight: Sight | undefined;
 function inSight(x: number, y: number) {
@@ -6311,6 +6324,11 @@ function renderFrame(alpha = 1): void {
   shownCargoId = shipHold?.id;
   const uiLayoutStartedAt = performance.now();
   readHomesteadMenus();
+  // Only the named land outdoors; a room keeps its own name, and coming out of one is no arrival.
+  const here = localAuthority?.spaceId === TOPSIDE_SPACE_ID && island ? (() => {
+    const tileX = Math.floor(localAuthority.x / TILE_SIZE_FIXED), tileY = Math.floor(localAuthority.y / TILE_SIZE_FIXED);
+    return regionWalk.step(landRegions(), tileX, tileY, () => terrainBiomeAt(terrain, tileX, tileY) === 'water', renderStarted);
+  })() : null;
   overworldUi.update({
     homesteadMenus,
     trackedQuestCount: trackedQuests.length,
@@ -6328,6 +6346,8 @@ function renderFrame(alpha = 1): void {
     dangerNotice: snapshot.rogueRun !== null || localAuthority === undefined ? null : hearthDangerNotice(resourceTargetPolicy, {
       spaceId: localAuthority.spaceId, tileX: localAuthority.x / TILE_SIZE_FIXED, tileY: localAuthority.y / TILE_SIZE_FIXED,
     }),
+    ...(here?.title === undefined ? {} : { landName: here.title }),
+    arrival: here?.arrival ?? null,
     zoneName: activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
       ? 'Overworld'
       : activeSpaceDefinition.rogueRoom !== undefined ? delvePlace(activeSpaceDefinition.rogueRoom.theme).name
@@ -6406,6 +6426,10 @@ function renderFrame(alpha = 1): void {
     timeLabel: formatDayTime(simTickOfDayAtAuthorityTick(calendarTick), TICKS_PER_DAY),
     timeFraction: authorityDayProgress(calendarTick),
     moonPhase: lunarPhaseAtAuthorityTick(calendarTick),
+    clockInRoom: predicted !== null && roomHasClock(snapshot.content.registry, activeSpaceDefinition, {
+      tileX: Math.floor(predicted.position.x / TILE_SIZE_FIXED),
+      tileY: Math.floor((predicted.position.y - PLAYER_HITBOX_FOOT_OFFSET - 1) / TILE_SIZE_FIXED),
+    }, snapshot.placeables),
     moonIlluminationPerMille: lunarIlluminationAtAuthorityTick(calendarTick),
     raining: rain.enabled,
     weatherMode,
