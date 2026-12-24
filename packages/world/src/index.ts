@@ -133,7 +133,7 @@ import {
   hearthFurnitureShapeForPlaceable, hearthFurnitureObstacle, hearthInteriorRescueTile, roomPlanRescueTile,
   hearthFurniturePlacementFromRow, hearthFurniturePlacementFailure, hearthFurnitureHasAttachments, hearthFurnitureShapeAt,
   hearthFurnitureStateWithSupport, type HearthFurniturePlacement,
-  hearthFurnitureDefinition, planHearthSeating,
+  hearthFurnitureDefinition, planHearthSeating, planOutdoorSeating, outdoorSeats, seatCustodyKey, seatCustodyOf, MAX_OBJECT_SEATS,
   hearthFurnitureRevision, hearthFurnitureStateWithRevision,
   damageOutdoorEncounter, parseEncounterRewardProfile, newOutdoorEncounter, type OutdoorEncounterState,
   runtimeHearthFerryNetwork, isHearthFerryDock, hearthFerryLanding,
@@ -198,7 +198,7 @@ import {
   CELLAR_ENTRY_TILE,
   CELLAR_EXIT_TILE,
   boundaryObstacles, hiveObstacles, homesteadTentObstacles, interiorFixtureObstacles,
-  placedObjectObstacles, spaceSurfaceObstacles, standingObjectObstacles, CHEST_ASSET, standingRoomRescue,
+  openedGate, placedJoinTiles, placedObjectObstacles, type PlacedObjectRow, spaceSurfaceObstacles, standingObjectObstacles, CHEST_ASSET, standingRoomRescue,
   homesteadTentFootprint,
   homesteadMarkerPlacementTiles,
   homesteadBlocksPortal,
@@ -571,7 +571,7 @@ import {
   type AdminJsonObject,
 } from '@orchard/sim';
 import { runtimeResourceObstacle, runtimeSpaceSurfaceDefinition } from '@orchard/sim';
-import { boatSpeedPermille, characterNumber, closesWayOut, cooperedBatch, movePlayerMounted, regionHasCoast, sailingSkillEffects, windVectorForMode, type CollisionObstacle, type ObjectContentReference, type SurvivalBiome } from '@orchard/sim';
+import { boatSpeedPermille, characterNumber, closesWayOut, cooperedBatch, movePlayerMounted, regionHasCoast, sailingSkillEffects, windVectorForMode, type CollisionObstacle, type SurvivalBiome } from '@orchard/sim';
 import { farmingSkillEffects, farmingCropDefinition, farmingHarvestReward, firstHarvestOfDay, runtimeSkillCapabilities, runtimeSkillNodeRank } from '@orchard/sim';
 import { authoredHookApproved, authoredHookRegistrations, type AuthoredHookAuthority } from '@orchard/sim';
 import {
@@ -4672,11 +4672,6 @@ interface PrefetchedSpaceCollisionRows {
   readonly chunkScope?: ReadonlySet<string>;
 }
 
-/** A gate: it only blocks while it is closed. */
-function canOpen(registry: ContentRegistry, reference: ObjectContentReference): boolean {
-  return placeableObjectDefinition(registry, reference)?.components.collision?.when !== undefined;
-}
-
 function collisionForSpace(
   ctx: WorldReducerContext,
   spaceId: number,
@@ -4688,6 +4683,8 @@ function collisionForSpace(
   excludeArchitecture = false,
   excludeMachines = false,
   gatesOpen = false,
+  /** One placed thing that does not count, such as the bench somebody sits on. */
+  withoutPlaceable?: bigint,
 ) {
   const registry = contentRegistry(ctx);
   const unifiedChestReads = chestMigrationReadsUsePlaceables(ctx);
@@ -4704,8 +4701,8 @@ function collisionForSpace(
     .filter((row) => row.carriedBy === undefined
       && (runtimeChestObjectDefinition(registry, row) === null || unifiedChestReads
         || ctx.db.chest_migration_mapping.placeableId.find(row.id) === null));
-  const standingRows = placeableRows.filter((row) => hearthFurnitureShapeForPlaceable(registry, row) === null
-    && !(gatesOpen && canOpen(registry, row)));
+  const standingRows = placeableRows.filter((row) => hearthFurnitureShapeForPlaceable(registry, row) === null && row.id !== withoutPlaceable)
+    .map((row) => gatesOpen ? openedGate(registry, row) ?? row : row);
   const standingObstacles = placedObjectObstacles(registry, standingRows);
   const placeables = standingRows.map((row, index) => ({
     tileX: row.tileX, tileY: row.tileY, obstacles: standingObstacles[index]!,
@@ -17630,7 +17627,7 @@ function writeAdminObjectPlan(ctx: WorldReducerContext, mutation: AdminObjectMut
     return;
   }
   const id = BigInt(before.entityId);
-  if(ctx.db.player_seat.placeableId.find(id)!==null)throw new SenderError('furniture_in_use');
+  if(takenPlaces(ctx,id).size>0)throw new SenderError('furniture_in_use');
   if (mutation.operation === 'despawn_entity') {
     const lifecycleTarget = resolvedBehaviourTarget(
       ctx,
@@ -21237,13 +21234,20 @@ function closesLastWayOut(ctx: WorldReducerContext, spaceId: number, added: read
 function requireWayOut(ctx: WorldReducerContext, spaceId: number, tileX: number, tileY: number, reference?: { readonly kind: string; readonly definitionId?: string }): void {
   if (spaceId < FIRST_HOMESTEAD_SPACE_ID) return;
   const registry = contentRegistry(ctx);
-  if (reference !== undefined && canOpen(registry, reference)) return;
-  // A fence joins its neighbours, so theirs are looked at again too.
-  const beside = reference === undefined ? [] : [...ctx.db.world_placeable.by_chunk.filter(spaceId)].filter((row) => row.carriedBy === undefined
-    && Math.max(Math.abs(row.tileX - tileX), Math.abs(row.tileY - tileY)) <= 2 && hearthFurnitureShapeForPlaceable(registry, row) === null && !canOpen(registry, row));
-  const added = reference === undefined ? standingObjectObstacles(CHEST_ASSET, tileX, tileY)
-    : placedObjectObstacles(registry, [...beside, { open: false, kind: reference.kind, tileX, tileY, ...(reference.definitionId === undefined ? {} : { definitionId: reference.definitionId }) }])
-      .filter((_, i) => i === beside.length || Math.max(Math.abs(beside[i]!.tileX - tileX), Math.abs(beside[i]!.tileY - tileY)) === 1).flat();
+  if (reference === undefined) {
+    if (closesLastWayOut(ctx, spaceId, standingObjectObstacles(CHEST_ASSET, tileX, tileY))) throw new SenderError('closes_way_out');
+    return;
+  }
+  const placed: PlacedObjectRow = { open: false, kind: reference.kind, tileX, tileY, ...(reference.definitionId === undefined ? {} : { definitionId: reference.definitionId }) };
+  // A gate counts as open: what stays then are its leaves and its piers, or nothing at all.
+  const opened = openedGate(registry, placed), standing = opened ?? placed;
+  if (opened !== null && placedObjectObstacles(registry, [opened]).flat().length === 0) return;
+  // A fence joins its neighbours, so theirs are looked at again too. A gate joins with its piers, some tiles from its middle.
+  const tiles = placedJoinTiles(registry, placed), away = (row: PlacedObjectRow) => Math.min(...placedJoinTiles(registry, row).flatMap((a) =>
+    tiles.map((b) => Math.max(Math.abs(a.tileX - b.tileX), Math.abs(a.tileY - b.tileY)))));
+  const beside = [...ctx.db.world_placeable.by_chunk.filter(spaceId)].filter((row) => row.carriedBy === undefined
+    && hearthFurnitureShapeForPlaceable(registry, row) === null && away(row) <= 2).map((row) => openedGate(registry, row) ?? row);
+  const added = placedObjectObstacles(registry, [...beside, standing]).filter((_, i) => i === beside.length || away(beside[i]!) === 1).flat();
   if (closesLastWayOut(ctx, spaceId, added)) throw new SenderError('closes_way_out');
 }
 
@@ -21872,6 +21876,19 @@ function resetHearthSeatMovement(ctx:WorldReducerContext,identity:WorldReducerCo
     creditStartedAtMicros:ctx.timestamp.microsSinceUnixEpoch,creditedSteps:0n});
 }
 
+/** Which places of a bench somebody sits on. */
+function takenPlaces(ctx:WorldReducerContext,placeableId:bigint):ReadonlySet<number>{
+  return new Set(Array.from({length:MAX_OBJECT_SEATS},(_,place)=>place).filter(place=>ctx.db.player_seat.placeableId.find(seatCustodyKey(placeableId,place))!==null));
+}
+/** The room round a bench on a farm, for sitting down and for getting up. */
+function planBenchSeating(ctx:WorldReducerContext,row:WorldPlaceableRow,actor:PlayerPositionRow,taken:ReadonlySet<number>){
+  const registry=contentRegistry(ctx);
+  return planOutdoorSeating({seats:outdoorSeats(placeableObjectDefinition(registry,row),row.tileX,row.tileY),taken,actor,
+    bench:placedObjectObstacles(registry,[row]).flat(),
+    collision:collisionForSpace(ctx,row.spaceId,undefined,undefined,undefined,false,undefined,false,false,false,row.id),
+    occupants:[...ctx.db.player_position.by_chunk.filter(row.spaceId)].filter(other=>!other.identity.isEqual(actor.identity))});
+}
+
 /** Standing recomputes current geometry; an old admission destination is never
  * trusted after another player has moved or furnished the room. */
 function standHearthSeat(ctx:WorldReducerContext,identity:WorldReducerContext['sender']):boolean{
@@ -21882,14 +21899,19 @@ function standHearthSeat(ctx:WorldReducerContext,identity:WorldReducerContext['s
   if(position===null||position.spaceId!==custody.spaceId||position.x!==custody.seatedX||position.y!==custody.seatedY){
     ctx.db.player_seat.identity.delete(identity);return true;
   }
-  const furniture=furnitureInResidence(ctx,position.spaceId),seat=furniture.find(item=>item.id===custody.placeableId.toString());
-  if(!seat){
+  const {placeableId,place}=seatCustodyOf(custody.placeableId),bench=ctx.db.world_placeable.id.find(placeableId);
+  const outdoors=bench!==null&&bench.carriedBy===undefined&&bench.spaceId===position.spaceId
+    &&placeableObjectDefinition(contentRegistry(ctx),bench)?.components.seats!==undefined;
+  const furniture=outdoors?[]:furnitureInResidence(ctx,position.spaceId),seat=furniture.find(item=>item.id===placeableId.toString());
+  if(!seat&&!outdoors){
     if(positionCollides(position,collisionForSpace(ctx,position.spaceId)))return false;
     ctx.db.player_seat.identity.delete(identity);
     ctx.db.player_position.identity.update({...position,actionKind:'none',moving:false});
     return true;
   }
-  const plan=planHearthSeating({seat,furniture,actor:position,seatOccupied:false,
+  // Getting up asks for this very place again: all others count as taken.
+  const plan=outdoors?planBenchSeating(ctx,bench,position,new Set(Array.from({length:MAX_OBJECT_SEATS},(_,at)=>at).filter(at=>at!==place)))
+    :planHearthSeating({seat:seat!,furniture,actor:position,seatOccupied:false,
     collision:collisionForSpace(ctx,position.spaceId,undefined,undefined,undefined,true),
     occupants:[...ctx.db.player_position.by_chunk.filter(position.spaceId)].filter(row=>!row.identity.isEqual(identity))});
   if(plan.failure!==null)return false;
@@ -21908,30 +21930,34 @@ export const sitHearthFurniture=spacetimedb.reducer({placeableId:t.u64()},(ctx,{
   if(ctx.db.player_seat.identity.find(ctx.sender)!==null)throw new SenderError('already_seated');
   if((ctx.db.player_stats.identity.find(ctx.sender)?.healthCenti??0)<=0)throw new SenderError('player_not_alive');
   if(mountedNpcFor(ctx,ctx.sender)!==null||handsOccupiedFor(ctx,ctx.sender))throw new SenderError('hands_occupied');
+  const row=ctx.db.world_placeable.id.find(placeableId);
+  if(row===null||row.spaceId!==position.spaceId||row.carriedBy!==undefined)throw new SenderError('not_a_seat');
+  const definition=authoredPlaceableDefinition(ctx,row),outdoors=definition?.components.seats!==undefined;
+  // Whoever may walk about on a farm may sit down there; a chair in a house is for whoever is asked in.
   const home=homesteadForSpace(ctx,position.spaceId);
-  if(home===null||home.residenceSpaceId!==position.spaceId||homesteadRoleFor(ctx,home,ctx.sender)===null)throw new SenderError('furniture_requires_residence');
+  if(!outdoors&&(home===null||home.residenceSpaceId!==position.spaceId||homesteadRoleFor(ctx,home,ctx.sender)===null))throw new SenderError('furniture_requires_residence');
   requireCombatActionReady(ctx,ctx.sender,ctx.db.world_clock.id.find(0)?.authorityTick??0n);
   if(ctx.db.player_jump_state.identity.find(ctx.sender)!==null||ctx.db.bow_charge.identity.find(ctx.sender)!==null)throw new SenderError('action_in_progress');
   const movementInput=ctx.db.player_input.identity.find(ctx.sender);
   if(movementInput!==null&&(movementInput.settleSteps>0||(movementInput.direction!=='idle'
     &&!inputIsStale(movementInput.updatedAtMicros,ctx.timestamp.microsSinceUnixEpoch))))throw new SenderError('stop_before_sitting');
-  const row=ctx.db.world_placeable.id.find(placeableId);
-  if(row===null||row.spaceId!==position.spaceId||row.carriedBy!==undefined)throw new SenderError('not_a_seat');
-  const definition=authoredPlaceableDefinition(ctx,row);
-  const eligible=hearthFurnitureDefinition(contentRegistry(ctx),definition?.components.placement?.item.slice(5)??'');
-  if(eligible===null||eligible.definition.id!==definition?.id
-    ||eligible.shape.seatPoseOffsetPixels===undefined)throw new SenderError('not_a_seat');
-  const furniture=furnitureInResidence(ctx,position.spaceId),seat=furniture.find(item=>item.id===row.id.toString());
-  if(!seat)throw new SenderError('not_a_seat');
-  const plan=planHearthSeating({seat,furniture,actor:position,
-    seatOccupied:ctx.db.player_seat.placeableId.find(placeableId)!==null,
-    collision:collisionForSpace(ctx,position.spaceId,undefined,undefined,undefined,true),
-    occupants:[...ctx.db.player_position.by_chunk.filter(position.spaceId)].filter(other=>!other.identity.isEqual(ctx.sender))});
+  const indoors=()=>{
+    const eligible=hearthFurnitureDefinition(contentRegistry(ctx),definition?.components.placement?.item.slice(5)??'');
+    if(eligible===null||eligible.definition.id!==definition?.id
+      ||eligible.shape.seatPoseOffsetPixels===undefined)throw new SenderError('not_a_seat');
+    const furniture=furnitureInResidence(ctx,position.spaceId),seat=furniture.find(item=>item.id===row.id.toString());
+    if(!seat)throw new SenderError('not_a_seat');
+    return {place:0,...planHearthSeating({seat,furniture,actor:position,
+      seatOccupied:ctx.db.player_seat.placeableId.find(placeableId)!==null,
+      collision:collisionForSpace(ctx,position.spaceId,undefined,undefined,undefined,true),
+      occupants:[...ctx.db.player_position.by_chunk.filter(position.spaceId)].filter(other=>!other.identity.isEqual(ctx.sender))})};
+  };
+  const plan=outdoors?planBenchSeating(ctx,row,position,takenPlaces(ctx,placeableId)):indoors();
   if(plan.failure!==null)throw new SenderError(plan.failure);
   const tick=ctx.db.world_clock.id.find(0)?.authorityTick??position.authorityTick;
   cancelFishingCastFor(ctx,ctx.sender,tick);
   resetHearthSeatMovement(ctx,ctx.sender);
-  ctx.db.player_seat.insert({identity:ctx.sender,placeableId,spaceId:position.spaceId,seatedX:plan.seated.x,seatedY:plan.seated.y});
+  ctx.db.player_seat.insert({identity:ctx.sender,placeableId:seatCustodyKey(placeableId,plan.place??0),spaceId:position.spaceId,seatedX:plan.seated.x,seatedY:plan.seated.y});
   ctx.db.player_position.identity.update({...position,x:plan.seated.x,y:plan.seated.y,chunkX:chunkAt(plan.seated.x),chunkY:chunkAt(plan.seated.y),
     facing:'down',moving:false,actionKind:'sitting',actionStartedTick:tick,authorityTick:tick});
 });
@@ -28241,7 +28267,7 @@ export const stepWorld = spacetimedb.reducer(
       const seated=ctx.db.player_seat.identity.find(presence.identity);
       if(seated!==null){
         const input=ctx.db.player_input.identity.find(presence.identity);
-        if(ctx.db.world_placeable.id.find(seated.placeableId)===null||player===null||player.actionKind!=='sitting'||player.spaceId!==seated.spaceId
+        if(ctx.db.world_placeable.id.find(seatCustodyOf(seated.placeableId).placeableId)===null||player===null||player.actionKind!=='sitting'||player.spaceId!==seated.spaceId
           ||player.x!==seated.seatedX||player.y!==seated.seatedY
           ||(input!==null&&(input.settleSteps>0||input.direction!=='idle')&&!inputIsStale(input.updatedAtMicros,ctx.timestamp.microsSinceUnixEpoch))){
           standHearthSeat(ctx,presence.identity);

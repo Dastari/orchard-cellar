@@ -17,10 +17,13 @@ export interface WardrobeLook {
   /** The clothes under everything else. A character always has these, so nobody is ever naked. */
   readonly shirt: string;
   readonly pants: string;
+  /** `none` = barefoot. */
   readonly shoes: string;
   readonly worn?: Readonly<Partial<Record<WornSlot, WornChoice>>>;
   readonly quiver?: WornChoice;
   readonly held?: HeldLook;
+  /** What they have in their hands while they work, eat or wash: a name of `tasks` in the wardrobe index. */
+  readonly task?: string;
 }
 
 export type StoredAppearance = StoredPlayerAppearance;

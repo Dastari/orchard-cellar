@@ -80,9 +80,9 @@ describe('the painted look of a map that is being worked on', () => {
     const old = map.lists.groundPictures.get('2,2')!, other = map.lists.groundPictures.get('3,2')!, count = painted().length;
     map.uncover([tile], () => 0); expect(map.lists.groundPictures.has('2,2')).toBe(false); expect(map.lists.groundPictures.get('3,2')).toBe(other);
     terrain.biomes[i] = code('freshwater'); map.change(terrain, [tile]); all();
-    expect(map.lists.groundPictures.get('2,2')!.key).not.toBe(old.key); expect(map.lists.groundPictures.get('3,2')).toBe(other); expect(painted()).toHaveLength(count + 1);
+    expect(map.lists.groundPictures.get('2,2')!.key).not.toBe(old.key); expect(map.lists.groundPictures.get('3,2')).toBe(other); expect(painted()).toHaveLength(count + 2);
     map.uncover([tile], () => 0); terrain.biomes[i] = code('meadow'); map.change(terrain, [tile]); all();
-    expect(map.lists.groundPictures.get('2,2')).toBe(old); expect(painted()).toHaveLength(count + 1);
+    expect(map.lists.groundPictures.get('2,2')).toBe(old); expect(painted()).toHaveLength(count + 2);
     // Put away by mistake: it comes back as soon as the map says that nothing has changed.
     map.uncover([tile], () => 0); map.change(terrain, [tile]); all(); expect(map.lists.groundPictures.get('2,2')).toBe(old);
   });

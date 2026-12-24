@@ -1,0 +1,88 @@
+{
+  "name": "prop_cinder_harbour_bollard",
+  "category": "props",
+  "size": [
+    18,
+    17
+  ],
+  "anchor": [
+    6,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "...222222.........",
+        "..29333392........",
+        ".2933333392.......",
+        ".2333333332.......",
+        ".2333333332.......",
+        "019333333180......",
+        "660000000055......",
+        "066677775550......",
+        "600677775005......",
+        "666000000555SS....",
+        ".2667777552SSSSS..",
+        ".23644445a2SSSSSS.",
+        "S2144444282SSSSSSS",
+        "SS13888888SSSSSSSS",
+        ".SS1a4448SSSSSSSS.",
+        "..SSSSSSSSSSSSSS..",
+        "....SSSSSSSSSS...."
+      ],
+      [
+        "...222222.........",
+        "..29111192........",
+        ".2911111192.......",
+        ".2111111112.......",
+        ".2111111112.......",
+        "029111111120......",
+        "660000000055......",
+        "066677775550......",
+        "600677775005......",
+        "666000000555SS....",
+        ".2667777552SSSSS..",
+        ".2164444582SSSSSS.",
+        "S2114444882SSSSSSS",
+        "SS11444488SSSSSSSS",
+        ".SS144448SSSSSSSS.",
+        "..SSSSSSSSSSSSSS..",
+        "....SSSSSSSSSS...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant"
+  },
+  "tags": [
+    "cinderwake"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#241c20",
+    "1": "#65677e",
+    "2": "#0d0c18",
+    "3": "#8b8fa0",
+    "4": "#46465e",
+    "5": "#4b3f3b",
+    "6": "#c9b795",
+    "7": "#776654",
+    "8": "#1b1a2b",
+    "9": "#bcc0c6",
+    "a": "#2e2d42",
+    "S": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_cinder_harbour_bollard.hd2.png",
+  "sourcePath": "packages/assets/detail/cinder/prop_cinder_harbour_bollard.hd2.png",
+  "bakedShadowColor": "#00000064"
+}
