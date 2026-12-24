@@ -28,9 +28,9 @@ export interface FarmLayoutRows {
   readonly machines: Iterable<Tile & { readonly kind: string; readonly direction: string }>;
   readonly rails: Iterable<Tile & { readonly links: readonly string[]; readonly branch: number }>;
 }
-export function farmLayout(registry: ContentRegistry, rows: FarmLayoutRows, tick: bigint): string {
+export function farmLayout(registry: ContentRegistry, rows: FarmLayoutRows, tick: bigint, onLand = false): string {
   const things: FarmSnapshotThing[] = [];
-  const put = (look: string, { tileX, tileY }: Tile): void => { const thing = farmSnapshotThing(look, tileX, tileY); if (thing !== null) things.push(thing); };
+  const put = (look: string, { tileX, tileY }: Tile): void => { const thing = farmSnapshotThing(look, tileX, tileY, onLand); if (thing !== null) things.push(thing); };
   for (const row of rows.soil) put('soil', row);
   for (const row of rows.crops) put(`crop:${row.cropKind}/${row.stage}`, row);
   for (const row of rows.placeables) {

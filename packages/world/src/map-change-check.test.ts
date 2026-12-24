@@ -79,6 +79,8 @@ describe('the tables of the world', () => {
   const ELSEWHERE = new Set(['player_jump_state', 'player_combat_state', 'fishing_cast', 'world_speech', 'world_projectile', 'enemy_attack', 'outdoor_enemy_profile', 'magic_cast', 'travel_cast', 'travel_passage', 'travel_portal',
     'player_seat', // the player who sits there is in player_position
     'homestead_layout', // stands where its homestead stands, and that row is checked
+    'farm_plot', // the same, with all its tiles
+    'farm_entry', // where somebody went in; the way out looks for free ground by itself
     'rogue_room_exit', 'cellar_excavation', 'cellar_dig_progress']);
   it('has no table with a place that the check does not know', () => {
     const found = new Set<string>();

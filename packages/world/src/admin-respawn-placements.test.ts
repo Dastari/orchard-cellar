@@ -34,7 +34,7 @@ function world(placements = PLACEMENTS, existing: readonly Row[] = []) {
     TOPSIDE_SPACE_ID, SURVIVAL_WORLD_SEED: 1, SenderError: Error,
     generateSurvivalResources: () => { throw new Error('the runtime supplies the resources'); },
     contentRegistry: () => ({ contentHash: 'content' }),
-    liveIslandCollisionRuntime: () => runtime,
+    liveIslandCollisionRuntime: () => runtime, islandFarmPlots: () => [], farmPlotOver: () => null,
     runtimeHearthResourceSite: () => null, runtimeHearthResourceRowMatchesSite: () => true,
     isPlantedFruitTreeId: () => false, isAuthoredHearthResourceSiteId: () => false,
     isMineableOreKind: () => false, isBreakableRockKind: () => false,

@@ -109,13 +109,14 @@ describe('when a farm is worked out', () => {
 describe('the wiring in the module', () => {
   const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
   const body = (name: string) => source.slice(source.indexOf(`function ${name}(`), source.indexOf('\n}\n', source.indexOf(`function ${name}(`)));
-  it('reads a farm by its four chunks and never through a view', () => {
+  it('reads a farm by its own chunks and never through a view', () => {
     expect(body('currentFarmLayout')).not.toMatch(/\.iter\(\)/u);
     expect(source.match(/currentFarmLayout\(/gu)).toHaveLength(2);
     expect(source).not.toMatch(/spacetimedb\.view\([^;]*homestead_layout/u);
   });
   it('moves the picture wherever the marker moves', () => {
     const moves = source.match(/homestead\.spaceId\.update\(\{ \.\.\.home, overworldTileX/gu)!.length;
-    expect(source.match(/farmMarkerMoved\(ctx\.db/gu)).toHaveLength(moves + 1);
+    // And once for each of the two ways to found a farm.
+    expect(source.match(/farmMarkerMoved\(ctx\.db/gu)).toHaveLength(moves + 2);
   });
 });

@@ -147,6 +147,9 @@ export interface HomesteadIslandBiomeSource {
   biomeAt(tileX: number, tileY: number): SurvivalBiome | undefined;
 }
 
+/** A farm on the land of the island brings its own ground, as it was stored on the day it was founded. */
+export interface FarmLandSource { collision(medium: MovementMedium): CollisionMap }
+
 export function terrainCollisionForSpace(
   registry: ContentRegistry,
   spaceId: number,
@@ -162,9 +165,11 @@ export function terrainCollisionForSpace(
     readonly roomNumber?: number | undefined;
     readonly roomKind?: string | undefined;
     readonly theme?: string | undefined;
+    readonly farmLand?: FarmLandSource | undefined;
   } | null,
   homesteadIsland?: HomesteadIslandBiomeSource,
 ): CollisionMap {
+  if (instanceRow?.farmLand !== undefined && instanceRow.spaceId === spaceId) return instanceRow.farmLand.collision(medium);
   const key = `${registry.contentHash}:${spaceId}:${medium}:${instanceRow?.sizeTier ?? 0}:${instanceRow?.seed ?? 0}:${instanceRow?.roomNumber ?? 0}:${instanceRow?.roomKind ?? ''}:${instanceRow?.theme ?? ''}:${instanceRow?.residenceExpansionRank??0}:${instanceRow?.residenceArchitectureJson??''}:${homesteadIsland?.key ?? ''}`;
   const cached = SPACE_TERRAIN_COLLISION.get(key);
   if (cached !== undefined) return cached;
@@ -343,6 +348,7 @@ export function createAuthoritySpaceCollisionMap(
     readonly roomNumber?: number | undefined;
     readonly roomKind?: string | undefined;
     readonly theme?: string | undefined;
+    readonly farmLand?: FarmLandSource | undefined;
   } | null,
   excavatedTiles: readonly AuthorityExcavatedTile[] = [],
   homesteadIsland?: HomesteadIslandBiomeSource,

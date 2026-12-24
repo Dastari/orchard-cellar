@@ -104,6 +104,7 @@ import DropInventoryCursorReducer from "../drop_inventory_cursor_reducer";
 import DropSelectedReducer from "../drop_selected_reducer";
 import EditResidenceArchitectureReducer from "../edit_residence_architecture_reducer";
 import EnterAsCharacterReducer from "../enter_as_character_reducer";
+import EnterFarmReducer from "../enter_farm_reducer";
 import EnterPortalReducer from "../enter_portal_reducer";
 import EnterpriseCommandReducer from "../enterprise_command_reducer";
 import FillCraftingRecipeReducer from "../fill_crafting_recipe_reducer";
@@ -319,6 +320,7 @@ export type DropInventoryCursorParams = __Infer<typeof DropInventoryCursorReduce
 export type DropSelectedParams = __Infer<typeof DropSelectedReducer>;
 export type EditResidenceArchitectureParams = __Infer<typeof EditResidenceArchitectureReducer>;
 export type EnterAsCharacterParams = __Infer<typeof EnterAsCharacterReducer>;
+export type EnterFarmParams = __Infer<typeof EnterFarmReducer>;
 export type EnterPortalParams = __Infer<typeof EnterPortalReducer>;
 export type EnterpriseCommandParams = __Infer<typeof EnterpriseCommandReducer>;
 export type FillCraftingRecipeParams = __Infer<typeof FillCraftingRecipeReducer>;
