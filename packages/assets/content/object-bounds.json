@@ -227,7 +227,7 @@
     "prop_isle_ruin_2": { "line": 0, "feet": [[-2, -10, 35, 0]] },
     "prop_isle_ruin_4": { "line": 0, "feet": [[0, -10, 58, 0]], "differs": "loose stones and grass lie before the wall" },
     "prop_isle_ruin_5": { "line": 0, "feet": [[4, -10, 80, 0]] },
-    "building_star_tower": { "line": 0, "height": [145, 109, 332, 232, 234, 348], "feet": [[-152, -24, -68, 1], [84, -24, 170, 1], [-38, -36, 54, -8], [-68, -36, -38, -12], [54, -36, 84, -12], [-23, -20, 41, 5]] },
+    "building_star_tower": { "line": 0, "height": [145, 109, 332, 232, 234, 348], "feet": [[-152, -24, -68, 1], [84, -24, 170, 1], [-38, -36, 54, -8], [-68, -36, -38, -12], [54, -36, 84, -12], [-23, -20, 41, 3]] },
     "prop_star_tower_lantern": { "line": 0, "height": 36, "feet": [[-4, -7, 4, 0]] },
     "prop_star_tower_banner": { "line": 0, "height": 49, "feet": [[-4, -7, 4, 0]] },
     "prop_star_tower_gate_pillar": { "line": 0, "height": 38, "feet": [[-9, -11, 9, 0]] },

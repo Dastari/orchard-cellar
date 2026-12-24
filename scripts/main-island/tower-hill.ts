@@ -71,7 +71,10 @@ export interface HillChange { readonly document: MapDocumentV3; readonly plan: G
 export function buildHill(map: MapDocumentV3, tables: RowTables, registry: ContentRegistry, art: readonly ArtEntry[], assetRegistryRevision: string): HillChange {
   if (map.objects.some(({ id }) => id.startsWith(MARK))) throw new Error('the hill of the tower is already there');
   const plan = new GroundPlan(map), inFrame = (x: number, y: number) => x >= X0 && x <= X1 && y >= Y0 && y <= Y1;
-  const owned = rowPlaces(tables).filter(({ table, tileX, tileY }) => table !== 'world_resource' && table !== 'world_npc' && table !== 'player_position' && table !== 'player_spawn' && inFrame(tileX, tileY)
+  const ownDoors = new Set([...registry.spaces.values()].flatMap(({ portals }) => portals ?? []).filter(({ portalKind }) => /^mage_tower_(?:enter|exit)$/u.test(portalKind)).map(({ runtimeId }) => String(runtimeId)));
+  const owned = rowPlaces(tables).filter(({ table, row, tileX, tileY }) => table !== 'world_resource' && table !== 'world_npc' && table !== 'player_position' && table !== 'player_spawn' && inFrame(tileX, tileY)
+    // The door of the tower comes with the content, and the content goes live before the map.
+    && !(table === 'space_portal' && ownDoors.has(String(row.id)))
     // The door of the delve is in the foot of this hill, before the map and after it.
     && !(table === 'space_portal' && hillLevel(tileX, tileY) === 0 && !hillWood(tileX, tileY)));
   if (owned.length > 0) throw new Error(`somebody has settled on the hill of the tower: ${owned.slice(0, 6).map(({ table, tileX, tileY }) => `${table} at ${tileX},${tileY}`).join('; ')}`);

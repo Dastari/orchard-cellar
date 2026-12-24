@@ -58,4 +58,10 @@ describe('the hill of the mage tower', () => {
     expect(() => buildHill(before, { world_chest: [{ id: 1, spaceId: 0, tileX: 470, tileY: 408 }] }, registry, art, 'test')).toThrow('somebody has settled on the hill');
     expect(() => buildHill(after, {}, registry, art, 'test')).toThrow('already there');
   });
+  it('knows its own door, which the content brings before the map, from the door of somebody else', () => {
+    const door = (id: unknown) => ({ space_portal: [{ id, fromSpace: 0, fromTileX: DOORSTEP[0], fromTileY: DOORSTEP[1] - 1, toSpace: 9, toTileX: 1, toTileY: 1 }] });
+    const own = [...registry.spaces.values()].flatMap(space => space.portals ?? []).find(({ portalKind }) => portalKind === 'mage_tower_enter')!;
+    expect(() => buildHill(before, door(BigInt(own.runtimeId)), registry, art, 'test')).not.toThrow();
+    expect(() => buildHill(before, door(12n), registry, art, 'test')).toThrow('somebody has settled on the hill');
+  });
 });
