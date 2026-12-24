@@ -1,5 +1,4 @@
-import { clearWildGrowth, type MapDocumentV3, type MapPoint } from '@orchard/sim';
-import { BRIDGE_WIDEST, bridgeStroke, bridgeUnder, withBridge, withoutBridge, type BridgeChoice, type BridgeStroke } from '@orchard/sim/bridge-brush';
+import { BRIDGE_WIDEST, bridgeStroke, bridgeUnder, clearWildGrowth, withBridge, withoutBridge, type BridgeChoice, type BridgeStroke, type MapDocumentV3, type MapPoint } from '@orchard/sim';
 import { BRIDGE_KINDS, BRIDGE_PLACES, type BridgeKind, type BridgePlace } from '@orchard/sim/bridge-set';
 import { loadGeneratedAssetRegistry, ui, uiFixed, type UiElement } from '@orchard/ui/studio';
 import type { MapScreen } from './map-screen.js';
