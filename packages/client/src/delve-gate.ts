@@ -4,7 +4,7 @@ import { UiRoot, type GameUiHost, type UiKitArt } from '@orchard/ui/game';
 type DelveKit = typeof import('@orchard/ui/delve');
 type Rect = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
 /** Where the game's own HUD lies, as `GameHud.places` says. */
-export interface DelveHudPlaces { readonly ribbon: Rect; readonly map: Rect; readonly effects: Rect | null; readonly bars: Rect; readonly target: Rect | null; readonly rest: readonly Rect[] }
+export interface DelveHudPlaces { readonly map: Rect; readonly effects: Rect | null; readonly bars: Rect; readonly target: Rect | null; readonly rest: readonly Rect[] }
 export interface DelveGateOptions extends Omit<DelveStageOptions, 'roots' | 'seen'> {
   readonly art: UiKitArt;
   /** Nothing of the Delve shows while this is false, and nothing of it can be pressed. */
@@ -24,8 +24,9 @@ const box = ({ x, y, width, height }: Rect): { readonly x: number; readonly y: n
 /** What the plate, the signs and the boons keep clear of, in units of the interface. */
 export function delveClearRoom(places: DelveHudPlaces | null, width: number, height: number, controls: readonly Rect[]): DelveStageModel['clear'] {
   if (places === null) return { ribbonRight: 0, ribbonBottom: 0, mapLeft: width, mapBottom: 0, bars: { x: 4, y: height - 60, w: 72, h: 29 }, chipsRight: width, taken: controls.map(box) };
-  const { ribbon, map, effects, bars, target, rest } = places;
-  return { ribbonRight: Math.max(ribbon.x + ribbon.width, effects === null ? 0 : effects.x + Math.min(effects.width, 60)), ribbonBottom: effects === null ? ribbon.y + ribbon.height : effects.y + effects.height,
+  const { map, effects, bars, target, rest } = places, side = width - map.x;
+  // Nothing stands in the top left corner but the effects of a phone. As much room is kept there as the map takes, so the plate lies in the middle.
+  return { ribbonRight: Math.max(side, effects === null ? 0 : effects.x + Math.min(effects.width, 60)), ribbonBottom: effects === null ? 0 : effects.y + effects.height,
     mapLeft: map.x, mapBottom: map.y + map.height, bars: box(bars), chipsRight: target === null ? width - 8 : target.x - 6, taken: [...rest, ...(target === null ? [] : [target]), ...controls].map(box) };
 }
 

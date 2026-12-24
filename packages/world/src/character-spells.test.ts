@@ -191,7 +191,7 @@ describe('placing a spell', () => {
     expect(() => w.place('fire', 0)).toThrow('spell_not_learned');
     w.learn();
     expect(() => w.place('meteor', 0)).toThrow('spell_not_learned');
-    for (const slot of [-2, 10, 33]) expect(() => w.place('fire', slot)).toThrow('index_out_of_capacity');
+    for (const slot of [-2, 10, 31, 42, 63, 106, 128, 32.5]) expect(() => w.place('fire', slot)).toThrow('index_out_of_capacity');
     expect(w.layout().spells).toEqual({ fire: 0, rain: 1, wisp: 2 });
   });
   it('moves, swaps with another spell and leaves the bar', () => {
@@ -225,6 +225,50 @@ describe('placing a spell', () => {
     const items = w.layout().items;
     expect(() => w.place('fire', 5)).toThrow('no_room_for_item');
     expect(w.layout().items).toEqual(items);
+  });
+});
+
+describe('the spell bars', () => {
+  const at = sim.barSlot;
+  it('hold a spell the item bar then has room for, and touch no item', () => {
+    const w = world(); w.learn();
+    w.put('hotbar', 4, 'axe', 1, 61);
+    const before = w.layout().items;
+    w.place('fire', at(1, 4)); w.place('rain', at(3, 9));
+    expect(w.layout()).toEqual({ items: before, spells: { fire: at(1, 4), rain: at(3, 9), wisp: 2 } });
+    expect(w.equipped).not.toHaveBeenCalled();
+    w.put('backpack', 0, 'apple', 2);
+    w.api['quickMoveMenuItem']!(w.ctx, { fromContainer: 'backpack', fromIndex: 0, toContainers: ['hotbar'] });
+    expect(w.layout().items['hotbar:0']).toBe('applex2');
+    expect(characterSpells.ownSpellRows(w.db as never, mage as never, BOOK).map(row => row.slot)).toEqual([at(1, 4), at(3, 9), 2]);
+  });
+  it('trade places between two spells, across bars too', () => {
+    const w = world(); w.learn();
+    w.place('fire', at(1, 0)); w.place('rain', at(2, 0));
+    w.place('rain', at(1, 0));
+    expect(w.layout().spells).toEqual({ fire: at(2, 0), rain: at(1, 0), wisp: 2 });
+    w.place('wisp', at(1, 0));
+    expect(w.layout().spells).toEqual({ fire: at(2, 0), rain: 2, wisp: at(1, 0) });
+    w.place('rain', -1); w.place('rain', at(1, 0));
+    expect(w.layout().spells).toEqual({ fire: at(2, 0), rain: at(1, 0), wisp: at(1, 1) });
+  });
+  it('give a spell back to the item bar, and the item there finds a cell of its own', () => {
+    const w = world(); w.learn(); w.place('fire', at(1, 0));
+    w.put('hotbar', 5, 'axe', 1, 61);
+    w.place('fire', 5);
+    expect(w.layout()).toEqual({ items: { 'hotbar:0': 'axex1' }, spells: { fire: 5, rain: 1, wisp: 2 } });
+  });
+  it('keep their spells when items fill the item bar', () => {
+    const w = world(); w.learn(); w.place('fire', at(1, 0));
+    for (let slot = 0; slot < 10; slot += 1) if (slot !== 1 && slot !== 2) w.put('hotbar', slot, 'axe', 1, 50);
+    w.put('backpack', 0, 'apple', 2);
+    w.click('backpack', 0); w.click('hotbar', 1);
+    expect(w.layout().spells).toEqual({ fire: at(1, 0), rain: -1, wisp: 2 });
+  });
+  it('belong to one character', () => {
+    const w = world(), second = person('a2'); w.learn(); w.learn(second);
+    w.place('fire', at(1, 3));
+    expect(w.layout(second).spells).toEqual({ fire: 0, rain: 1, wisp: 2 });
   });
 });
 
@@ -292,7 +336,7 @@ describe('items and spell cells', () => {
       const container = roll(2) ? 'hotbar' : 'backpack', index = roll(8);
       try {
         const action = roll(4);
-        if (action === 0) w.place(SPELLS[roll(SPELLS.length)]!, roll(11) - 1);
+        if (action === 0) w.place(SPELLS[roll(SPELLS.length)]!, roll(4) ? roll(11) - 1 : sim.barSlot(1 + roll(3), roll(3)));
         else if (action === 1) w.click(container, index);
         else if (action === 2) w.api['quickMoveMenuItem']!(w.ctx, { fromContainer: container, fromIndex: index, toContainers: [container === 'hotbar' ? 'backpack' : 'hotbar'] });
         else w.api['inventoryCursorSwapHotbar']!(w.ctx, { container, index, hotbarIndex: roll(10) });
