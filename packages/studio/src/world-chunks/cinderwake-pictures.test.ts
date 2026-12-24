@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SURVIVAL_BIOMES, cliffFamilyIndex, type SurvivalBiome } from '@orchard/sim';
 import { groundSquares, groundTiles } from './ground-pictures.js';
+import { paintSea, seaSquareReader } from './sea-pictures.js';
 import { wallPainter, wallSquareReader, wallSquares, type WallTerrain } from './wall-pictures.js';
 
 /**
@@ -38,6 +39,15 @@ describe('land of ash and fire', () => {
     expect(painted.pieces.filter(({ layer }) => layer === 'fall').every(({ frames }) => frames === 6)).toBe(true);
     expect(painted.pieces.some(({ layer }) => layer === 'fall')).toBe(true);
     expect(painted.glow?.some(value => value > 0)).toBe(true);
+  });
+
+  it('has a painted sea up to its cliffs, although the sea lies one step lower there', () => {
+    const { input } = seaSquareReader(island(), true)(2, 3)!, { sea } = paintSea({ input })!;
+    const wet = (x: number, y: number): boolean => sea.pieces.some(piece => x - 32 >= piece.x && x - 32 < piece.x + piece.w && y - 48 >= piece.y && y - 48 < piece.y + piece.h);
+    expect(input.own).toBeUndefined();
+    // The foot of the cliff hides the first row below the land. Then there is water, and none on the land itself.
+    expect([wet(40, 56), wet(40, 61), wet(33, 56)]).toEqual([false, true, true]);
+    expect([input.level!(33, 56), input.level!(40, 56), input.standing!(40, 60), input.standing!(40, 62)]).toEqual([0, 1, true, false]);
   });
 
   it('keeps loose stones off a quay and a road, which are laid out in stamps here', () => {
