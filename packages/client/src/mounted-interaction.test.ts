@@ -33,7 +33,7 @@ function boatFixture(kind: string) {
   }).outputText;
   const noSelection = () => null;
   const touchControls = { available: false };
-  const npc = { id: 100n, kind, x: 3 * TILE_SIZE_FIXED, y: 0, health: 3 };
+  const npc = { id: 100n, kind, x: (kind === 'orchard_sloop' ? 4 : 3) * TILE_SIZE_FIXED, y: 0, health: 3 };
   const snapshot = { content: { registry: bootstrapContentRegistry() }, npcs: [npc] };
   const localMount = vi.fn<() => typeof npc | null>(() => null);
   const { targetBoat, interactionPrompt } = new Function('predicted', 'localMount', 'runtimeNpcMount', 'isMountWithinReach',

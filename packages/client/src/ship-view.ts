@@ -1,0 +1,28 @@
+import { SLOOP_ART, drawShip, type SailSide, type ShipPose } from '@orchard/engine/ship-art';
+import { facingHeading, headingBetween, headingFacing, headingPicture, sailingShip, type Sailing } from '@orchard/sim/sailing';
+import type { Direction } from '@orchard/sim';
+
+export interface Boat { readonly id: bigint; readonly kind: string; readonly facing: string; readonly rider: unknown }
+/** What the world says about a ship that has been sailed; `pilot` is empty while nobody sails it. */
+export type SeenHelm = Pick<Sailing, 'heading' | 'throttle' | 'speed' | 'anchor'> & { readonly pilot?: unknown };
+/** This close to a wind from right ahead or right behind, the sails stay on the side they are on. */
+const NO_SIDE = 65_536 / 64;
+
+/** How each ship in sight looks: from its helm, or from the way it faces for a ship that is moved the old way. */
+export class ShipViews {
+  private readonly sides = new Map<bigint, SailSide>();
+  pose(boat: Boat, helm: SeenHelm | null, wind: number, old: { readonly facing: Direction; readonly moving: boolean }, loaded: boolean, seconds: number): ShipPose {
+    // The row stays behind when somebody moves the ship the old way.
+    const sailed = helm !== null && (helm.pilot != null || (boat.rider == null && headingFacing(helm.heading) === boat.facing)) ? helm : null;
+    const heading = sailed?.heading ?? facingHeading(old.facing), across = headingBetween(heading, wind);
+    let side = this.sides.get(boat.id) ?? 'starboard';
+    if (Math.abs(across) > NO_SIDE && Math.abs(across) < 32_768 - NO_SIDE) { side = across > 0 ? 'starboard' : 'port'; this.sides.set(boat.id, side); }
+    return {
+      heading: headingPicture(heading, 16), sails: (sailed?.throttle ?? (old.moving ? 2 : 0)) as ShipPose['sails'], side,
+      anchor: sailed?.anchor ?? 'up', moving: sailed === null ? old.moving : sailed.speed !== 0, loaded, seconds,
+    };
+  }
+}
+/** Ships that have a drawing for all their headings. Rowing boats are drawn elsewhere. */
+export const shipArtOf = (kind: string) => sailingShip(kind) === null ? null : SLOOP_ART;
+export { drawShip };
