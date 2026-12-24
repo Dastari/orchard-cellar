@@ -169,6 +169,19 @@ export const AnimalProduce = __t.object("AnimalProduce", {
 });
 export type AnimalProduce = __Infer<typeof AnimalProduce>;
 
+export const BookbindingJob = __t.object("BookbindingJob", {
+  placeableId: __t.u64(),
+  owner: __t.identity(),
+  kind: __t.string(),
+  trailSlug: __t.string(),
+  pageNumber: __t.u16(),
+  outputItemKind: __t.string(),
+  inputsJson: __t.string(),
+  startTick: __t.u64(),
+  endsTick: __t.u64(),
+});
+export type BookbindingJob = __Infer<typeof BookbindingJob>;
+
 export const BowCharge = __t.object("BowCharge", {
   identity: __t.identity(),
   startedTick: __t.u64(),
@@ -1033,6 +1046,20 @@ export type OwnAnimalFriends = __Infer<typeof OwnAnimalFriends>;
 export const OwnAnimalProduce = __t.object("OwnAnimalProduce", {});
 export type OwnAnimalProduce = __Infer<typeof OwnAnimalProduce>;
 
+export const OwnBookbindingJobRecord = __t.object("OwnBookbindingJobRecord", {
+  placeableId: __t.u64(),
+  kind: __t.string(),
+  trailSlug: __t.string(),
+  pageNumber: __t.u16(),
+  outputItemKind: __t.string(),
+  startTick: __t.u64(),
+  endsTick: __t.u64(),
+});
+export type OwnBookbindingJobRecord = __Infer<typeof OwnBookbindingJobRecord>;
+
+export const OwnBookbindingJobs = __t.object("OwnBookbindingJobs", {});
+export type OwnBookbindingJobs = __Infer<typeof OwnBookbindingJobs>;
+
 export const OwnCharacter = __t.object("OwnCharacter", {
   identity: __t.identity(),
   number: __t.u8(),
@@ -1133,6 +1160,19 @@ export type OwnFilledContainerCells = __Infer<typeof OwnFilledContainerCells>;
 
 export const OwnFishingCast = __t.object("OwnFishingCast", {});
 export type OwnFishingCast = __Infer<typeof OwnFishingCast>;
+
+export const OwnGrimoire = __t.object("OwnGrimoire", {});
+export type OwnGrimoire = __Infer<typeof OwnGrimoire>;
+
+export const OwnGrimoireRecord = __t.object("OwnGrimoireRecord", {
+  claimedSpots: __t.array(__t.string()),
+  foundPages: __t.array(__t.string()),
+  selfFoundPages: __t.array(__t.string()),
+  unsealedPages: __t.array(__t.string()),
+  boundChapters: __t.array(__t.string()),
+  followedTrail: __t.string(),
+});
+export type OwnGrimoireRecord = __Infer<typeof OwnGrimoireRecord>;
 
 export const OwnHearthStashSlots = __t.object("OwnHearthStashSlots", {});
 export type OwnHearthStashSlots = __Infer<typeof OwnHearthStashSlots>;
@@ -1443,6 +1483,17 @@ export const PlayerEquipmentPreferences = __t.object("PlayerEquipmentPreferences
   skillPriority: __t.array(__t.string()),
 });
 export type PlayerEquipmentPreferences = __Infer<typeof PlayerEquipmentPreferences>;
+
+export const PlayerGrimoire = __t.object("PlayerGrimoire", {
+  identity: __t.identity(),
+  claimedSpots: __t.array(__t.string()),
+  foundPages: __t.array(__t.string()),
+  selfFoundPages: __t.array(__t.string()),
+  unsealedPages: __t.array(__t.string()),
+  boundChapters: __t.array(__t.string()),
+  followedTrail: __t.string(),
+});
+export type PlayerGrimoire = __Infer<typeof PlayerGrimoire>;
 
 export const PlayerIndustry = __t.object("PlayerIndustry", {
   identity: __t.identity(),

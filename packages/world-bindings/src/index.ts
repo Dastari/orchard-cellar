@@ -109,6 +109,7 @@ import BringBackLiveMapReducer from "./bring_back_live_map_reducer";
 import BuildFarmStairReducer from "./build_farm_stair_reducer";
 import BuyMerchantCartReducer from "./buy_merchant_cart_reducer";
 import BuyMerchantItemReducer from "./buy_merchant_item_reducer";
+import CancelBookbindingJobReducer from "./cancel_bookbinding_job_reducer";
 import CancelTradeReducer from "./cancel_trade_reducer";
 import CastSpellReducer from "./cast_spell_reducer";
 import CastSpellAtReducer from "./cast_spell_at_reducer";
@@ -116,12 +117,14 @@ import ChooseDialogueOptionReducer from "./choose_dialogue_option_reducer";
 import ChooseRogueDoorReducer from "./choose_rogue_door_reducer";
 import ChooseRogueRewardReducer from "./choose_rogue_reward_reducer";
 import ClaimOutdoorRewardReducer from "./claim_outdoor_reward_reducer";
+import ClaimSpellPageReducer from "./claim_spell_page_reducer";
 import ClearContentDraftReducer from "./clear_content_draft_reducer";
 import CloseChestReducer from "./close_chest_reducer";
 import CloseCraftingReducer from "./close_crafting_reducer";
 import CloseHearthStashReducer from "./close_hearth_stash_reducer";
 import CloseNpcDialogueReducer from "./close_npc_dialogue_reducer";
 import ClosePlaceableReducer from "./close_placeable_reducer";
+import CollectBookbindingJobReducer from "./collect_bookbinding_job_reducer";
 import CombatDefenseReducer from "./combat_defense_reducer";
 import CraftInventoryRecipeReducer from "./craft_inventory_recipe_reducer";
 import CreateCharacterReducer from "./create_character_reducer";
@@ -224,6 +227,7 @@ import SetCharacterAppearanceReducer from "./set_character_appearance_reducer";
 import SetChunkAuthorityReducer from "./set_chunk_authority_reducer";
 import SetDeveloperModeReducer from "./set_developer_mode_reducer";
 import SetDisplayNameReducer from "./set_display_name_reducer";
+import SetFollowedSpellTrailReducer from "./set_followed_spell_trail_reducer";
 import SetHomesteadMemberRoleReducer from "./set_homestead_member_role_reducer";
 import SetInputReducer from "./set_input_reducer";
 import SetMessageOfDayReducer from "./set_message_of_day_reducer";
@@ -246,7 +250,9 @@ import StageTerrainPicturesReducer from "./stage_terrain_pictures_reducer";
 import StageTownReducer from "./stage_town_reducer";
 import StageWorldChunkBlobReducer from "./stage_world_chunk_blob_reducer";
 import StandHearthFurnitureReducer from "./stand_hearth_furniture_reducer";
+import StartChapterBindReducer from "./start_chapter_bind_reducer";
 import StartForgingReducer from "./start_forging_reducer";
+import StartPageMendReducer from "./start_page_mend_reducer";
 import StartRogueRunReducer from "./start_rogue_run_reducer";
 import SteerShipReducer from "./steer_ship_reducer";
 import StowCarriedContainerReducer from "./stow_carried_container_reducer";
@@ -264,6 +270,7 @@ import TouchLodestoneReducer from "./touch_lodestone_reducer";
 import TravelHearthFerryReducer from "./travel_hearth_ferry_reducer";
 import TravelLandReadyReducer from "./travel_land_ready_reducer";
 import UnlockHearthLegendaryRecipeReducer from "./unlock_hearth_legendary_recipe_reducer";
+import UnsealSpellPageReducer from "./unseal_spell_page_reducer";
 import UsePortalReducer from "./use_portal_reducer";
 import UseSelectedReducer from "./use_selected_reducer";
 import WorkshopActionReducer from "./workshop_action_reducer";
@@ -336,6 +343,7 @@ import OwnAdminMutationPreviewsRow from "./own_admin_mutation_previews_table";
 import OwnAdminWorldValidationReportsRow from "./own_admin_world_validation_reports_table";
 import OwnAnimalFriendsRow from "./own_animal_friends_table";
 import OwnAnimalProduceRow from "./own_animal_produce_table";
+import OwnBookbindingJobsRow from "./own_bookbinding_jobs_table";
 import OwnCharacterAppearancesRow from "./own_character_appearances_table";
 import OwnCharacterProfileRow from "./own_character_profile_table";
 import OwnCharacterSheetsRow from "./own_character_sheets_table";
@@ -355,6 +363,7 @@ import OwnEnterpriseRow from "./own_enterprise_table";
 import OwnEquipmentPreferencesRow from "./own_equipment_preferences_table";
 import OwnFilledContainerCellsRow from "./own_filled_container_cells_table";
 import OwnFishingCastRow from "./own_fishing_cast_table";
+import OwnGrimoireRow from "./own_grimoire_table";
 import OwnHearthStashSlotsRow from "./own_hearth_stash_slots_table";
 import OwnHomesteadMembersRow from "./own_homestead_members_table";
 import OwnHomesteadUpgradesRow from "./own_homestead_upgrades_table";
@@ -1372,6 +1381,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnAnimalProduceRow),
+  ownBookbindingJobs: __table({
+    name: 'own_bookbinding_jobs',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnBookbindingJobsRow),
   ownCharacterAppearances: __table({
     name: 'own_character_appearances',
     indexes: [
@@ -1505,6 +1521,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnFishingCastRow),
+  ownGrimoire: __table({
+    name: 'own_grimoire',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnGrimoireRow),
   ownHearthStashSlots: __table({
     name: 'own_hearth_stash_slots',
     indexes: [
@@ -2011,6 +2034,7 @@ const reducersSchema = __reducers(
   __reducerSchema("build_farm_stair", BuildFarmStairReducer),
   __reducerSchema("buy_merchant_cart", BuyMerchantCartReducer),
   __reducerSchema("buy_merchant_item", BuyMerchantItemReducer),
+  __reducerSchema("cancel_bookbinding_job", CancelBookbindingJobReducer),
   __reducerSchema("cancel_trade", CancelTradeReducer),
   __reducerSchema("cast_spell", CastSpellReducer),
   __reducerSchema("cast_spell_at", CastSpellAtReducer),
@@ -2018,12 +2042,14 @@ const reducersSchema = __reducers(
   __reducerSchema("choose_rogue_door", ChooseRogueDoorReducer),
   __reducerSchema("choose_rogue_reward", ChooseRogueRewardReducer),
   __reducerSchema("claim_outdoor_reward", ClaimOutdoorRewardReducer),
+  __reducerSchema("claim_spell_page", ClaimSpellPageReducer),
   __reducerSchema("clear_content_draft", ClearContentDraftReducer),
   __reducerSchema("close_chest", CloseChestReducer),
   __reducerSchema("close_crafting", CloseCraftingReducer),
   __reducerSchema("close_hearth_stash", CloseHearthStashReducer),
   __reducerSchema("close_npc_dialogue", CloseNpcDialogueReducer),
   __reducerSchema("close_placeable", ClosePlaceableReducer),
+  __reducerSchema("collect_bookbinding_job", CollectBookbindingJobReducer),
   __reducerSchema("combat_defense", CombatDefenseReducer),
   __reducerSchema("craft_inventory_recipe", CraftInventoryRecipeReducer),
   __reducerSchema("create_character", CreateCharacterReducer),
@@ -2126,6 +2152,7 @@ const reducersSchema = __reducers(
   __reducerSchema("set_chunk_authority", SetChunkAuthorityReducer),
   __reducerSchema("set_developer_mode", SetDeveloperModeReducer),
   __reducerSchema("set_display_name", SetDisplayNameReducer),
+  __reducerSchema("set_followed_spell_trail", SetFollowedSpellTrailReducer),
   __reducerSchema("set_homestead_member_role", SetHomesteadMemberRoleReducer),
   __reducerSchema("set_input", SetInputReducer),
   __reducerSchema("set_message_of_day", SetMessageOfDayReducer),
@@ -2148,7 +2175,9 @@ const reducersSchema = __reducers(
   __reducerSchema("stage_town", StageTownReducer),
   __reducerSchema("stage_world_chunk_blob", StageWorldChunkBlobReducer),
   __reducerSchema("stand_hearth_furniture", StandHearthFurnitureReducer),
+  __reducerSchema("start_chapter_bind", StartChapterBindReducer),
   __reducerSchema("start_forging", StartForgingReducer),
+  __reducerSchema("start_page_mend", StartPageMendReducer),
   __reducerSchema("start_rogue_run", StartRogueRunReducer),
   __reducerSchema("steer_ship", SteerShipReducer),
   __reducerSchema("stow_carried_container", StowCarriedContainerReducer),
@@ -2166,6 +2195,7 @@ const reducersSchema = __reducers(
   __reducerSchema("travel_hearth_ferry", TravelHearthFerryReducer),
   __reducerSchema("travel_land_ready", TravelLandReadyReducer),
   __reducerSchema("unlock_hearth_legendary_recipe", UnlockHearthLegendaryRecipeReducer),
+  __reducerSchema("unseal_spell_page", UnsealSpellPageReducer),
   __reducerSchema("use_portal", UsePortalReducer),
   __reducerSchema("use_selected", UseSelectedReducer),
   __reducerSchema("workshop_action", WorkshopActionReducer),

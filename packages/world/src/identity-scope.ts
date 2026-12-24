@@ -121,6 +121,8 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   farm_activity: { identity: 'character' },
   spell_book: { identity: 'character' },
   character_spell: { identity: 'character' },
+  player_grimoire: { identity: 'character' },
+  bookbinding_job: { owner: 'character' },
   magic_cast: { owner: 'character' },
   player_lodestone: { identity: 'character' },
   memory_mark: { owner: 'character' },

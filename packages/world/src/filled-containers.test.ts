@@ -71,6 +71,17 @@ describe('a pouch', () => {
     w.rest.now = true; w.call(alice, 'moveOpenMenuItem', move('pouch:backpack:5', 0, 'hotbar', 7));
     expect([w.db.container.all(), w.faults(), w.count()]).toEqual([[], [], before]);
   });
+  it('refuses trading a bound chapter or a grimoire holding a chapter, while allowing a grimoire with loose pages alone', () => {
+    const w = storageWorld({ content: registryWithBook(sim.bootstrapContentRegistry()) });
+    w.give(alice, 'hotbar', 0, { itemKind: 'test_chapter_ice' });
+    w.give(alice, 'hotbar', 1, w.filled('test_book', 1n, [{ itemKind: 'test_chapter_ice', quantity: 1 }]));
+    w.give(alice, 'hotbar', 2, w.filled('test_book', 2n, [{ itemKind: 'test_page_1', quantity: 1 }]));
+    expect(() => w.call(alice, 'setTradeOfferItem', { tradeId: 'trade', inventoryContainer: 'hotbar', inventoryIndex: 0, tradeSlot: 0, quantity: 1 })).toThrow('item_not_tradeable');
+    expect(() => w.call(alice, 'setTradeOfferItem', { tradeId: 'trade', inventoryContainer: 'hotbar', inventoryIndex: 1, tradeSlot: 0, quantity: 1 })).toThrow('grimoire_has_chapter');
+    w.call(alice, 'setTradeOfferItem', { tradeId: 'trade', inventoryContainer: 'hotbar', inventoryIndex: 2, tradeSlot: 0, quantity: 1 });
+    expect(w.db.player_trade_offer.all()).toHaveLength(1);
+    expect(w.faults()).toEqual([]);
+  });
   it('goes everywhere in one piece: chest, stash, worn slot, cursor, sorting, trade, custody', () => {
     const w = storageWorld(); w.open(alice, CHEST);
     w.give(alice, 'hotbar', 0, w.filled('quiver_hunter', 1n, [arrows(20)])); w.give(alice, 'hotbar', 1, { itemKind: 'quiver_hunter' });
