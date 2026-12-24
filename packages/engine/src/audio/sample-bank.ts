@@ -1,3 +1,4 @@
+import { releaseFile } from '@orchard/ui/release-file';
 import { decodeClip } from './decode.js';
 import type { CompiledSong, ScheduledVoice } from './sequencer.js';
 import { measurements } from './sample-measurements.js';
@@ -103,7 +104,7 @@ export class SampleBank {
       for (let file = queue.pop(); file; file = queue.pop()) {
         if (this.decoded.has(file)) continue;
         const key = file;
-        const pending = this.loading.get(key) ?? fetch(base + key, { signal: AbortSignal.timeout(12_000) }).then(async response => {
+        const pending = this.loading.get(key) ?? fetch(releaseFile(base + key), { signal: AbortSignal.timeout(12_000) }).then(async response => {
           if (!response.ok) throw new Error('Missing sample ' + key);
           const raw = await decodeClip(context, await response.arrayBuffer());
           const frames = (this.needed.get(key) ?? Infinity) * context.sampleRate;

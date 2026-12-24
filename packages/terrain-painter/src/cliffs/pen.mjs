@@ -3,4 +3,4 @@ export const px = (O, x, y, c, k = 1) => { x = Math.floor(x) - (O.ox ?? 0); y = 
 /** A small picture S with its top left corner at (x, y). */
 export const stick = (O, S, x, y, flip = false) => { const c = [0, 0, 0], D = S.data, w = S.width; for (let j = 0; j < S.height; j++) for (let i = 0; i < w; i++) { const p = (j * w + (flip ? w - 1 - i : i)) * 4, a = D[p + 3]; if (!a) continue; c[0] = D[p]; c[1] = D[p + 1]; c[2] = D[p + 2]; px(O, x + i, y + j, c, a / 255); } };
 /** On a sheet: draw f as one thing that stands with its foot at map px y on level l (people walk before and behind it). On a picture: just draw it. */
-export const standing = (O, layer, l, y, f) => { if (!O.mark) return f(); O.mode = { layer, level: l, foot: y - (O.oy ?? 0) }; f(); O.mode = null; };
+export const standing = (O, layer, l, y, f) => { if (!O.mark) return f(); O.mode = { layer, ...(l.least ? l : { level: l }), foot: y - (O.oy ?? 0) }; f(); O.mode = null; };
