@@ -7,6 +7,7 @@ import { LightCoordinateMapper } from './light-coordinate-mapper.js';
 import type { LightingReceiverClass } from './lighting-types.js';
 import type { TileLightmap } from './lighting.js';
 import type { PointLight } from './lighting.js';
+import { LitGround, type LitScene } from './lit-ground.js';
 import { ReceiverFrameCache, withWorldReceiverLight } from './receiver-frame-source.js';
 import type { ActorShadowStamp } from './actor-shadow-stamps.js';
 import { groundSourceContext, withGroundSpriteSource,type GroundSpriteBasis } from './ground-light-source.js';
@@ -41,6 +42,9 @@ export class WorldLightingRenderer {
   readonly mapper: LightCoordinateMapper;
   readonly scene: CelestialReceiverScene;
   readonly frames = new ReceiverFrameCache(undefined, undefined, 'compact');
+  /** Strips of ground that stand still, with their light on them. */
+  readonly litGround = new LitGround();
+  private readonly litScene: LitScene = { plane: (level) => this.plane(level), surface: (level, plane) => this.planeCanvas(level, plane), stamps: (level) => this.actorStamps(level) };
   private planes = new Map<number, Plane>();
   private stamps = new Map<number, readonly ActorShadowStamp[]>();
   private readonly stampSurfaces = new Map<ActorShadowStamp, StampSurface>();
@@ -87,7 +91,7 @@ export class WorldLightingRenderer {
       this.localRevision++; this.localSourceRevision = lightmap.receiverRevision;
     }
     this.lightmap = lightmap; this.cameraX = cameraX; this.cameraY = cameraY; this.width = width; this.height = height;
-    this.planes.clear(); this.stamps.clear(); this.frame++;
+    this.planes.clear(); this.stamps.clear(); this.frame++; this.litGround.begin();
     for (const [stamp, surface] of this.stampSurfaces) {
       if (this.frame - surface.used > 60) { surface.canvas.width = surface.canvas.height = 0; this.stampSurfaces.delete(stamp); }
     }
@@ -280,10 +284,12 @@ export class WorldLightingRenderer {
       const field = gpu.lightField(level, lightPlane(plane), this.actorStamps(level));
       return gpu.associateSource(source, { ground: { field, worldX: x, worldY: y, ...(basis ? { basis } : {}) } });
     }
+    const art = target === undefined ? null : denseSource(target, source.image, source.y, source.height), density = art?.density ?? 1;
+    const kept = this.litGround.source(this.litScene, source, x, y, level, basis, art);
+    if (kept !== null) return kept;
     const planeSurface = this.planeCanvas(level, plane);
     // Alternating strip widths used to reset the canvas twice per draw.
     // Retain only scratch storage, never pixels from mutable source images.
-    const art = target === undefined ? null : denseSource(target, source.image, source.y, source.height), density = art?.density ?? 1;
     const width = source.width * density, height = source.height * density;
     const key = width + 'x' + height + (density === 1 ? '' : '@' + density);
     let canvas = this.runCanvases.get(key);
@@ -339,7 +345,7 @@ export class WorldLightingRenderer {
   get bytes(): number {
     return this.frames.bytes + this.scene.retainedMaskBytes + this.scene.retainedCoverageBytes + this.scene.retainedRasterBytes
       + [...this.uploads.values()].reduce((sum, upload) => sum + upload.canvas.width * upload.canvas.height * 4 + (upload.image?.data.byteLength ?? 0), 0)
-      + this.runBytes
+      + this.runBytes + this.litGround.bytes
       + [...this.stampSurfaces.values()].reduce((sum, surface) => sum + surface.canvas.width * surface.canvas.height * 4 + (surface.image?.data.byteLength ?? 0), 0)
       + (this.flameGlow === null ? 0 : this.flameGlow.width * this.flameGlow.height * 4);
   }
@@ -351,7 +357,7 @@ export class WorldLightingRenderer {
     for (const { canvas } of this.uploads.values()) canvas.width = canvas.height = 0;
     this.uploads.clear();
     for (const canvas of this.runCanvases.values()) canvas.width = canvas.height = 0;
-    this.runCanvases.clear(); this.runBytes = 0; this.lightmap = null; this.levelLocalRevisions.clear();
+    this.runCanvases.clear(); this.runBytes = 0; this.litGround.reset(); this.lightmap = null; this.levelLocalRevisions.clear();
     if (this.flameGlow !== null) this.flameGlow.width = this.flameGlow.height = 0;
     this.flameGlow = null;
   }
