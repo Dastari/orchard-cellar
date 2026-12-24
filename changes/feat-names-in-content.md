@@ -1,0 +1,2 @@
+- The texts of the game no longer spell the names of people. They point at the person, so a new name for somebody shows in every talk, quest, letter and notice at once. Every text reads exactly as before. A check fails when somebody types a person's name into a text again.
+- Studio: you still see and type plain names. Studio keeps them as links when it saves. Somebody whose name has more than one word, such as Farmer Bob, has a field for what people call them.

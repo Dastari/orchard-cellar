@@ -96,6 +96,7 @@ describe('homestead build registry', () => {
       'garden_gate',
       'garden_low_wall',
       'garden_wall',
+      'hedge',
       'old_stone_low_wall',
       'old_stone_wall',
     ];

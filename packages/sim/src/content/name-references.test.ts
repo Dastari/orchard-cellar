@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { bootstrapContentDefinitions, bootstrapContentRows } from './bootstrap-registry.js';
 import { bootstrapDefinitionsOfKind } from './bootstrap-pack-loader.js';
 import type { ContentDefinitionRow, SupportedContentDefinition } from './definitions.js';
-import { fillNames, fillNamesIn, nameReferenceProblems, readNameReferences, writtenLength, writtenName } from './name-references.js';
+import { fillNames, fillNamesIn, linkNamesIn, hasBraces, nameReferenceProblems, readNameReferences, withName, writtenLength, writtenName } from './name-references.js';
 import { buildContentRegistry } from './registry.js';
 
 const made = (id: string, fields: object): SupportedContentDefinition => ({ id, kind: id.split(':')[0], schemaVersion: 1, ...fields }) as unknown as SupportedContentDefinition;
@@ -44,6 +44,42 @@ describe('names in texts', () => {
     expect(fillNamesIn(hidden, names).onUse).toBe(hidden.onUse); expect(Object.keys(fillNamesIn(hidden, names))).toEqual(['says']);
     expect(writtenLength('To {name:npc:sample_farmer}')).toBe(4); expect(readNameReferences('{first:npc:sample_cook}')).toEqual([{ form: 'first', id: 'npc:sample_cook' }]);
     expect(writtenName(names.get('npc:sample_long'), 'first')).toBeUndefined();
+  });
+});
+
+describe('writing with names', () => {
+  const talk = (...bodies: string[]) => made('dialogue:sample', { nodes: bodies.map((body, index) => ({ id: `n${index}`, speaker: '{name:npc:sample_farmer}', body })) });
+  const bodies = (definition: SupportedContentDefinition) => (definition as unknown as { nodes: { speaker: string; body: string }[] }).nodes.map(({ body }) => body);
+  const read = (definition: SupportedContentDefinition) => fillNamesIn(definition, names);
+
+  it('puts the references back into what was read, also when letters moved or were changed', () => {
+    const before = talk('{first:npc:sample_farmer} waits.', 'Bring {name:item:sample_seeds}.', 'No name here.'), shown = read(before);
+    expect(bodies(shown)).toEqual(['Sample waits.', 'Bring Sample’s Seeds.', 'No name here.']); expect(linkNamesIn(shown, before, names)).toEqual(before);
+    expect(bodies(linkNamesIn(talk('Bring Sample’s Seeds, please.', 'Sample waits.'), before, names))).toEqual(['Bring {name:item:sample_seeds}, please.', '{first:npc:sample_farmer} waits.']);
+  });
+
+  it('makes the name of a person that is typed into a talk a reference, and nothing else', () => {
+    const typed = made('dialogue:sample', { nodes: [{ id: 'a', speaker: 'Testina', body: 'Ask Farmer Sample, Sample or Testina. Samples are free, {first:npc:sample_cook}.' }] });
+    expect(linkNamesIn(typed, undefined, names)).toEqual(made('dialogue:sample', { nodes: [{ id: 'a', speaker: '{name:npc:sample_cook}', body: 'Ask {name:npc:sample_farmer}, {first:npc:sample_farmer} or {first:npc:sample_cook}. Samples are free, {first:npc:sample_cook}.' }] }));
+    const item = made('item:sample_pot', { displayName: 'Testina Pot' }); expect(linkNamesIn(item, undefined, names)).toBe(item);
+  });
+
+  it('leaves a name alone that two people have', () => {
+    const two = new Map([...names, ['npc:sample_other', made('npc:sample_other', { displayName: 'Testina' })] as const]), typed = talk('Testina waits.');
+    expect(bodies(linkNamesIn(typed, undefined, two))).toEqual(['Testina waits.']); expect(bodies(linkNamesIn(typed, talk('{first:npc:sample_cook} sings.'), two))).toEqual(['{first:npc:sample_cook} waits.']);
+  });
+
+  it('keeps every text in the game when it is read and written back', () => {
+    const all = bootstrapContentDefinitions(), byId = new Map(all.map((entry) => [entry.id, entry] as const));
+    for (const entry of all) if (hasBraces(entry)) expect(linkNamesIn(fillNamesIn(entry, byId), entry, byId), entry.id).toEqual(entry);
+  });
+});
+
+describe('a new name', () => {
+  it('brings along what people call somebody', () => {
+    const person = (displayName: string, shortName?: string) => ({ id: 'npc:x', displayName, ...(shortName === undefined ? {} : { shortName }) });
+    expect(withName(person('Farmer Bob', 'Bob'), 'Farmer Hob')).toEqual(person('Farmer Hob', 'Hob')); expect(withName(person('Farmer Bob', 'Bob'), 'Bob the Elder')).toEqual(person('Bob the Elder', 'Bob'));
+    expect(withName(person('Farmer Bob', 'Bob'), 'Hob')).toEqual(person('Hob')); expect(withName(person('Nell'), 'Tamsin Reed')).toEqual(person('Tamsin Reed', 'Tamsin')); expect(withName(person('Nell'), 'Tamsin')).toEqual(person('Tamsin'));
   });
 });
 

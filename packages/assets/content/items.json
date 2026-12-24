@@ -902,7 +902,7 @@
     "id": "item:bob_fast_strawberry_seeds",
     "kind": "item",
     "schemaVersion": 1,
-    "displayName": "Bob's Fast Strawberry Seeds",
+    "displayName": "{first:npc:farmer_bob}'s Fast Strawberry Seeds",
     "icon": {
       "asset": "item_cf_strawberry_seeds"
     },
@@ -4742,7 +4742,7 @@
     "id": "item:fishing_handbook",
     "kind": "item",
     "schemaVersion": 1,
-    "displayName": "Fin's Fish & Fire Handbook",
+    "displayName": "{first:npc:fisherman_fin}'s Fish & Fire Handbook",
     "icon": {
       "asset": "icon_cf_marlow_book"
     },
@@ -20637,7 +20637,7 @@
     "id": "item:marlow_book",
     "kind": "item",
     "schemaVersion": 1,
-    "displayName": "Marlow's Book",
+    "displayName": "{first:npc:marlow}'s Book",
     "icon": {
       "asset": "icon_cf_marlow_book"
     },
