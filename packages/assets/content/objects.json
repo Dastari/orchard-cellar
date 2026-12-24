@@ -18751,10 +18751,10 @@
           130,
           60
         ],
-        "radiusTiles": 2,
-        "intensityPerMille": 900,
+        "radiusTiles": 4,
+        "intensityPerMille": 2200,
         "profile": "flicker",
-        "offsetY": -10
+        "offsetY": 2
       },
       "lighting": {
         "receivesGlobal": true,
@@ -19841,6 +19841,40 @@
       },
       "sprite": {
         "asset": "prop_willow_smoke",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            0
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:willow_smoke_forge",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Forge Smoke",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_willow_smoke_forge",
         "animationByState": {
           "default": "base"
         }

@@ -48,7 +48,7 @@ describe('the hero places of Willowharbour', () => {
     // Smoke drifts over the way and must cost nothing but its picture: a moving thing that blocks light or throws a shadow has every lamp in view solved again.
     const smoke = document.objects.filter(({ prefabId }) => prefabId.includes('smoke')); expect(smoke).toHaveLength(3); for (const puff of smoke) expect(mapObjectCollisionObstacles(document, puff)).toEqual([]);
     expect(smoke.every(({ prefabId }) => document.prefabs.find(({ id }) => id === prefabId)!.placements[0]!.visual.kind === 'animation')).toBe(true);
-    for (const id of ['object:willow_smoke', 'object:willow_smoke_thin']) expect(bootstrapContentRegistry().objects.get(id)!.components).toMatchObject({ collision: { blocksMovement: false, occludesLight: false }, lighting: { castsShadow: 'none', occludesLight: false } });
+    for (const id of ['object:willow_smoke', 'object:willow_smoke_forge', 'object:willow_smoke_thin']) expect(bootstrapContentRegistry().objects.get(id)!.components).toMatchObject({ collision: { blocksMovement: false, occludesLight: false }, lighting: { castsShadow: 'none', occludesLight: false } });
     // A house changes its look and keeps its tile, and with it its door.
     expect(drawn.swaps.filter(({ was }) => was.startsWith('building_')).map(({ to }) => to)).toEqual([undefined, undefined, undefined]);
     const people = JSON.parse(readFileSync(new URL('./willowharbour-village/residents.json', import.meta.url), 'utf8')) as { x: number; y: number }[], taken = new Set([...drawn.things, ...drawn.moved.map(({ to }) => ({ at: to })), ...drawn.swaps.map(({ at: was, to = was }) => ({ at: to }))].map(({ at: tile }) => tile.join(',')));
