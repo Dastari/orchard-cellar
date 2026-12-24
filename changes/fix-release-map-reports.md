@@ -1,0 +1,1 @@
+- The undo of a release map in the folder of its publication brings the pictures back too; it stopped before them.
