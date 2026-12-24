@@ -23,8 +23,9 @@ function semanticFamily(asset: { readonly category: string; readonly name: strin
   if (category === 'props') {
     // The rooms of the mage tower: nobody else needs them.
     if (name.startsWith('prop_tower_')) return 'props-tower';
+    // A sailing ship is some twenty megabytes of drawings: each kind is fetched only where one is in view.
     family = stem.split('_')[0]!;
-    if (family === 'hearth' || family === 'willow') family += `-${stem.split('_')[1] ?? 'core'}`;
+    if (family === 'ship' || family === 'hearth' || family === 'willow') family += `-${stem.split('_')[1] ?? 'core'}`;
     return `props-${family}`;
   }
   return category;

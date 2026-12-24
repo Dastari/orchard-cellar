@@ -239,8 +239,8 @@
     "prop_village_bench_east": { "line": 0, "feet": [[-6, -22, 5, 0]] },
     "prop_village_bench_north": { "line": 0, "feet": [[-21, -12, 5, -1]] },
     "prop_village_bench_west": { "line": 0, "feet": [[-5, -22, 6, 0]] },
-    "prop_village_boat_ashore": { "line": 0, "feet": [[-28, -12, 22, -2]], "differs": "the hull curves up from its keel; the box takes the whole hull" },
-    "prop_village_boat_upturned": { "line": 0, "feet": [[-19, -12, 17, 0]] },
+    "prop_village_boat_ashore": { "line": 0, "feet": [[-19, -10, 19, 0]], "differs": "the hull curves up from its keel; the box takes the whole hull" },
+    "prop_village_boat_upturned": { "line": 0, "feet": [[-15, -10, 15, 0]] },
     "prop_village_bollard": { "line": 0, "feet": [[-5, -12, 5, 0]] },
     "prop_village_chopping_block": { "line": 0, "feet": [[-21, -12, 5, 0]] },
     "prop_village_driftwood": { "line": 0, "feet": [[-24, -12, 7, -1]] },
@@ -262,8 +262,8 @@
     "prop_village_net_rack": { "line": 0, "height": 27, "feet": [[-22, -7, 22, 0]] },
     "prop_village_notice_board": { "line": 0, "height": 32, "feet": [[-24, -7, 8, 0]] },
     "prop_village_picnic_table": { "line": 0, "feet": [[-21, -12, 21, -1]] },
-    "prop_village_rowboat_blue": { "line": 0, "feet": [[-28, -12, 22, -3]] },
-    "prop_village_rowboat_red": { "line": 0, "feet": [[-28, -12, 22, -3]] },
+    "prop_village_rowboat_blue": { "line": 0, "feet": [[-19, -12, 19, -2]] },
+    "prop_village_rowboat_red": { "line": 0, "feet": [[-19, -12, 19, -2]] },
     "prop_village_table_set": { "line": 0, "feet": [[-21, -12, 21, 0]] },
     "prop_village_washing_line": { "line": 0, "height": 29, "feet": [[-37, -7, -33, 0], [17, -7, 21, 0]] },
     "prop_village_woodpile": { "line": 0, "height": 25, "feet": [[-22, -12, 22, 0]] },
@@ -361,7 +361,7 @@
     "tree_cf_spruce_mature": { "line": 0, "height": 83, "feet": [[-4, -10, 4, -4]] },
     "tree_cf_spruce_sapling": { "line": 0, "height": 22, "feet": [[-4, -10, 4, -4]] },
     "tree_cf_spruce_young": { "line": 0, "height": 52, "feet": [[-4, -10, 4, -4]] },
-    "vehicle_cf_boat": { "line": 0, "feet": [[-20, -7, 21, 20]] }
+    "vehicle_cf_boat": { "line": 0, "feet": [[-19, -7, 19, 6]] }
   },
   "joins": {
     "wood_fence": { "rail": [-11, 0], "post": [-4, 4] },

@@ -18,13 +18,13 @@ describe('Audio Preview model', () => {
   it('constructs no playback system until the user explicitly plays a cue', async () => {
     const audio = fakeAudio(); const factory = vi.fn(() => audio); const model = new AudioPreviewModel(factory);
     expect(model.audioConstructed()).toBe(false); expect(factory).not.toHaveBeenCalled();
-    await model.playSong('theme_spring');
+    await model.playSong('audition_day');
     expect(factory).toHaveBeenCalledOnce(); expect(audio.unlock).toHaveBeenCalledBefore(audio.playSong);
   });
 
   it('lists every authored song and sound effect from the shared asset sources', () => {
-    expect(AUDIO_PREVIEW_SONGS[0]).toBe('theme_title');
-    expect(AUDIO_PREVIEW_SONGS).toEqual(expect.arrayContaining(['theme_night', 'theme_spring', 'piece_dew', 'combat_skirmish', 'sting_combat_start']));
+    expect(AUDIO_PREVIEW_SONGS[0]).toBe('audition_camp');
+    expect(AUDIO_PREVIEW_SONGS).toEqual(expect.arrayContaining(['the_well_star', 'audition_day', 'air_open_land_1', 'draft_pursuit', 'chairs_on_tables']));
     expect(AUDIO_PREVIEW_SFX).toContain('footstep_cellar'); expect(AUDIO_PREVIEW_SFX).toContain('wind_gust');
     expect(AUDIO_PREVIEW_SFX).toContain('tool_swing');
     for (const file of readdirSync(new URL('../../../../assets/sfx/recordings/', import.meta.url))) {

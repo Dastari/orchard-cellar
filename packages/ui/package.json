@@ -1,6 +1,6 @@
 {
   "name": "@orchard/ui",
-  "version": "0.68.0",
+  "version": "0.69.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -13,6 +13,7 @@
     "./wardrobe/testing": "./src/wardrobe/testing.ts",
     ".": "./src/index.ts",
     "./game": "./src/game-entry.ts",
+    "./release-file": "./src/release-file.ts",
     "./interface-size": "./src/interface-size.ts",
     "./camp": "./src/kit/camp/index.ts",
     "./delve": "./src/kit/delve/index.ts",
