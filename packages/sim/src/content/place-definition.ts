@@ -1,5 +1,6 @@
 import { TILE_SIZE_FIXED } from '../state.js';
 import type { SpaceContentDefinitionId } from './world-definition.js';
+import { writtenLength } from './name-references.js';
 import { ContentParseError } from './parse-contract.js';
 
 /**
@@ -39,7 +40,7 @@ function record(value: unknown, path: string, keys: readonly string[]): Record<s
   const extra = Object.keys(value).find((key) => !keys.includes(key));
   return extra === undefined ? value as Record<string, unknown> : fail(`${path}.${extra}`, 'unknown field');
 }
-const text = (value: unknown, path: string, most: number): string => typeof value === 'string' && value.trim() !== '' && value.length <= most ? value : fail(path, `expected 1 to ${most} characters`);
+const text = (value: unknown, path: string, most: number): string => typeof value === 'string' && value.trim() !== '' && writtenLength(value) <= most ? value : fail(path, `expected 1 to ${most} characters`);
 const whole = (value: unknown, path: string, least: number, most: number): number => typeof value === 'number' && Number.isInteger(value) && value >= least && value <= most ? value : fail(path, `expected a whole number from ${least} to ${most}`);
 function tile(value: unknown, path: string): PlaceTile { const source = record(value, path, ['tileX', 'tileY']); return { tileX: whole(source['tileX'], `${path}.tileX`, 0, 65_535), tileY: whole(source['tileY'], `${path}.tileY`, 0, 65_535) }; }
 

@@ -59,7 +59,8 @@ import {
 } from '@orchard/sim/railway';
 import { applyRailCommand, parseRailCommand, railSnapshot, receiptStatus } from './railway.js';
 import { ensureShipHold, pilotHold } from './ship-cargo.js';
-import { worldChunkHash, publicationBlobReader, type ChunkBlobReader } from '@orchard/sim/world-chunk';
+import { worldChunkHash, publicationBlobReader, type ChunkBlobReader, type WorldChunkManifest } from '@orchard/sim/world-chunk';
+import { mapRegionAt, worldChunkMapRegions, type MapRegion } from '@orchard/sim';
 import { QUEST_OWN_COUNTER, serializeMapDocumentV3ForTransport } from '@orchard/sim';
 import { RULE_MEDIA, advanceHazardDamage, movementPlanes, runtimeTraversalPolicy, runtimeActorCollision, runtimeCreatureDefinition, runtimeTraversalAbilities, traversalSolidGeometry, type RuntimeTraversalActor } from '@orchard/sim';
 import { planObjectStateSettlement } from './content/object-state-runtime.js';
@@ -84,7 +85,7 @@ import { placeableWorkedAt, placeableReach, runtimeObjectFootprintTiles } from '
 import { requireHomes, settlePeople } from './content/people-places.js';
 import {mapStreetlampPlans,streetlampState,STREETLAMP_DEFINITION} from '@orchard/sim';
 import { requireContentUnused } from './content/content-in-use.js';
-import { keepQuestLetters, quest_letters, questWordsOf } from './content/quest-letters.js';
+import { keepQuestLetters, quest_letters, questsWithLostNames, questWordsOf, shownQuestWords } from './content/quest-letters.js';
 import { requireNobodyHarmed, thingsOnTheIsland as readThingsOnTheIsland } from './map-change-check.js';
 import { mapWords, previousMaps } from './previous-maps.js';
 import { LIVE_MAP_MAX_DOCUMENT_CHARACTERS, prepareLiveMapPublication, publicationHeadReader } from './live-map-publication.js';
@@ -5859,7 +5860,7 @@ function expeditionPreparationFor(ctx:CarriedInventoryReadContext,identity:World
 
 /** What quests need from the rest of the world. The quests themselves are in `quest-runs.ts`. */
 const questServices: QuestServices = {
-  registry: contentRegistry, words: (ctx) => questWordsOf(ctx.db), calendarTick: cropCalendarTick,
+  registry: contentRegistry, words: (ctx) => shownQuestWords(questWordsOf(ctx.db), contentRegistry(ctx)), calendarTick: cropCalendarTick,
   statisticValue: (ctx, identity, kind, subject) => ctx.db.player_statistic.id.find(playerStatisticRowId(identity.toHexString(), kind, subject))?.value ?? 0n,
   counts: (ctx, identity) => {
     let items: Map<string, number> | undefined, furnishing: ReturnType<typeof residenceFurnishingFor> | undefined, equipment: ReturnType<typeof expeditionPreparationFor> | undefined;
@@ -9014,7 +9015,7 @@ export const ownCharacterSheets = spacetimedb.view(
   t.array(t.object('OwnCharacterSheet', {
     identity: t.identity(), health: t.u32(), healthMax: t.u32(), vigour: t.u32(), vigourMax: t.u32(),
     hunger: t.u32(), hungerMax: t.u32(), balanceBronze: t.u64(),
-    /** `farm`, or the name of the island or room. Empty when it has none. */
+    /** `farm`, or the name of the region, island or room. Empty when it has none. */
     place: t.string(),
     held: t.array(t.object('OwnCharacterSheetItem', { slot: t.u8(), itemKind: t.string(), quantity: t.u16() })),
     worn: t.array(t.object('OwnCharacterSheetPiece', { slot: t.u8(), itemKind: t.string() })),
@@ -9042,13 +9043,28 @@ export const ownCharacterSheets = spacetimedb.view(
   }),
 );
 
+/** The named regions players see, read once per publication. The manifest is large and only this list of it is kept. */
+let readMapRegions: { readonly publication: string; readonly regions: readonly MapRegion[] } | undefined;
+function publishedMapRegions(ctx: WorldReducerContext): readonly MapRegion[] {
+  const row = ctx.db.world_chunk_shadow.spaceId.find(BigInt(TOPSIDE_SPACE_ID));
+  if (row === null) return [];
+  const manifest = row.manifestJson;
+  const publication = `${row.revision}:${row.contentHash}:${manifest.length}`;
+  if (readMapRegions?.publication !== publication) {
+    readMapRegions = { publication, regions: worldChunkMapRegions(JSON.parse(manifest) as WorldChunkManifest) };
+  }
+  return readMapRegions.regions;
+}
+
 function characterPlace(ctx: WorldReducerContext, identity: Identity): string {
   const position = ctx.db.player_position.identity.find(identity);
   if (position === null) return '';
   const tileX = Math.floor(position.x / TILE_SIZE_FIXED), tileY = Math.floor(position.y / TILE_SIZE_FIXED);
   if (position.spaceId === TOPSIDE_SPACE_ID) {
-    return Object.values(HEARTH_ISLANDS).find((island) => tileX >= island.minX && tileX <= island.maxX
-      && tileY >= island.minY && tileY <= island.maxY)?.name ?? 'Orchard Island';
+    // The main island has no name of its own: without a region there is nothing to say.
+    return mapRegionAt(publishedMapRegions(ctx), tileX, tileY)?.name
+      ?? Object.values(HEARTH_ISLANDS).find((island) => tileX >= island.minX && tileX <= island.maxX
+        && tileY >= island.minY && tileY <= island.maxY)?.name ?? '';
   }
   const generator = activeSpaceDefinition(ctx, position.spaceId, instanceForSpace(ctx, position.spaceId));
   if (generator === null || generator === undefined) return '';
@@ -11102,6 +11118,8 @@ function commitContentPublication(
       ...plan.deletes.map(id => ctx.db.content_definition.id.find(id)?.kind ?? id.split(':')[0]!),
     ]);
   } catch (error) { throw new SenderError(error instanceof Error ? error.message : 'studio_scope_required'); }
+  // Going back to an older revision is never stopped by this: a name that is lost still reads as words.
+  if (auditAction === 'publish_content_change_set' && questsWithLostNames(plan.upserts, questWordsOf(ctx.db), plan.registry).length > 0) throw new SenderError('quest_name_reference_lost');
   const contentBefore = contentRegistry(ctx);
   // A definition stays as long as somebody has the thing (BUG-161), for a change and for taking one back.
   requireContentUnused(ctx.db, contentBefore, plan.registry, message => new SenderError(message));

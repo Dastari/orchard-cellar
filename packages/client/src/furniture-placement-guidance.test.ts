@@ -21,9 +21,9 @@ describe('held furniture guidance (BUG-015)', () => {
       expect(furniturePlacementPrompt(place, 'Rustic Bed', false)).not.toContain('[F]');
     }
     expect(furniturePlacementPrompt('outside', 'Rustic Bed', false)).toBe('Rustic Bed goes inside your home');
-    expect(furniturePlacementRefusal('outside', true)).toContain('Go in');
-    expect(furniturePlacementRefusal('outside', false)).toContain('Marlow');
-    expect(furniturePlacementRefusal('no_access', true)).toContain('builder');
+    expect(furniturePlacementRefusal('outside', true, 'Somebody')).toContain('Go in');
+    expect(furniturePlacementRefusal('outside', false, 'Somebody')).toContain('Somebody sells homestead deeds');
+    expect(furniturePlacementRefusal('no_access', true, 'Somebody')).toContain('builder');
   });
 
   it('places from the F key through the furnish-mode check, and explains itself only after every other action', () => {

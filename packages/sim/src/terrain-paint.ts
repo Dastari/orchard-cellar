@@ -9,7 +9,7 @@ import {
 import type { MapPoint } from './map-editing.js';
 import { mapObjectCollisionCells } from './map-object-records.js';
 import { PAVING_FAMILIES, pavingFamilyOf } from './paving-ground.js';
-import { northRampBanks, TERRAIN_ELEVATION_LIMIT } from './terrain-elevation.js';
+import { northRampBanks, TERRAIN_ELEVATION_LIMIT, TERRAIN_WALL_STEPS } from './terrain-elevation.js';
 import { surveyTerrain, terrainFaultMessage, type TerrainFaultKind, type TerrainSurveyBox } from './terrain-survey.js';
 import type { TerrainSurfaceFamilyId } from './terrain-tilesets.js';
 
@@ -48,8 +48,8 @@ const GRASSES: ReadonlySet<string> = new Set(GRASS);
 const FRESH: ReadonlySet<string> = new Set(['freshwater', 'waterfall', 'water']);
 /** Rows of the rocks a fall runs over, for every level it drops. */
 const FALL_ROWS = 2;
-/** The highest drop one waterfall takes. */
-const FALL_LEVELS = 3;
+/** The highest drop one waterfall takes: as high as a wall may be. */
+const FALL_LEVELS = TERRAIN_WALL_STEPS.highest;
 /** Sand between grass and the sea. */
 const COAST = 2;
 /** How far a painted tile can change another: two tiles all around, and down the rocks of a waterfall. */

@@ -3,8 +3,9 @@ import { IDS } from './ground/lands.mjs';
 import { BIOME_KIND, groundSquare, NEAR, SIDE, VERSION, type GroundSquareInput as PlainSquare } from './ground/square.mjs';
 import { once, ROUND, shown, takeTiles } from './near.js';
 import { packSquare, type PackedSquare } from './pack.js';
+import { squareTrail, type SquareTrail, type TrailInput } from './trail.js';
 
-export interface GroundSquareInput extends PlainSquare {
+export interface GroundSquareInput extends PlainSquare, TrailInput {
   /**
    * Height of a map tile. Each height is painted by itself, so that the sand below a grass hill does not run up over
    * its rim. The picture stays in map tiles; lifting them is up to whoever draws. Asked up to ten tiles round the square.
@@ -29,16 +30,17 @@ const WIDE = SIDE + NEAR * 2;
 /** What the painter gets to see: one name and one mark for each of the 26 x 26 tiles, row by row. */
 interface View { readonly kinds: readonly string[]; readonly quiets: readonly boolean[] }
 /** The views of a square, and for each of its 16 x 16 tiles the view it is painted from. */
-interface Seen { readonly views: readonly View[]; readonly from: readonly number[] }
+interface Seen { readonly views: readonly View[]; readonly from: readonly number[]; readonly trail: SquareTrail | null }
 
 /** Reads each tile once, so that name and picture cannot see two different maps. */
-function read({ x0, y0, kind, quiet, level }: GroundSquareInput): Seen {
+function read({ x0, y0, kind, quiet, level, trail: marks }: GroundSquareInput): Seen {
   const kindAt = once((x, y) => {
     const name = kind(x, y);
     if (!KNOWN.has(name)) throw new Error(`unknown_ground:${name}:${x},${y}`);
     return name;
   });
   const quietAt = once((x, y) => quiet?.(x, y) ?? false), levelAt = once((x, y) => level?.(x, y) ?? 0);
+  const trail = squareTrail(x0, y0, marks === undefined ? {} : { trail: marks }, SIDE, kindAt, levelAt);
   /** A tile of another height takes the ground of the nearest tile of this one. */
   const view = (height: number | null): View => {
     const kinds: string[] = [], quiets: boolean[] = [];
@@ -50,7 +52,7 @@ function read({ x0, y0, kind, quiet, level }: GroundSquareInput): Seen {
     return { kinds, quiets };
   };
   const plain = view(null), views: View[] = [], from: number[] = [], byHeight = new Map<number, number>();
-  if (!level) return { views: [plain], from: Array.from({ length: SIDE * SIDE }, () => 0) };
+  if (!level) return { views: [plain], from: Array.from({ length: SIDE * SIDE }, () => 0), trail };
   const same = (a: View, b: View): boolean => a.kinds.every((name, i) => name === b.kinds[i] && a.quiets[i] === b.quiets[i]);
   for (let at = 0; at < SIDE * SIDE; at++) {
     const height = levelAt(x0 + at % SIDE, y0 + Math.floor(at / SIDE));
@@ -60,14 +62,15 @@ function read({ x0, y0, kind, quiet, level }: GroundSquareInput): Seen {
     }
     from.push(byHeight.get(height)!);
   }
-  return { views, from };
+  return { views, from, trail };
 }
 
 /** A square whose heights all look alike has the name it would have on flat land. */
-const nameOf = (x0: number, y0: number, { views, from }: Seen, version = VERSION): string => fnv([
+const nameOf = (x0: number, y0: number, { views, from, trail }: Seen, version = VERSION): string => fnv([
   version, x0, y0,
   ...views.flatMap(view => view.kinds.flatMap((name, i) => [...[...name].map(letter => letter.charCodeAt(0)), view.quiets[i] ? 1 : 0])),
   ...(views.length > 1 ? from : []),
+  ...(trail?.name ?? []),
 ]);
 
 /** No land in the square, nor so near that a bank reaches into it. */
@@ -99,5 +102,6 @@ export function paintGroundSquare(input: GroundSquareInput): PaintedGround | nul
     groundSquare((x, y) => kinds[index(x, y)]!, x0, y0, input.quiet && ((x, y) => quiets[index(x, y)]!));
   const data = paint(seen.views[0]!);
   seen.views.slice(1).forEach((view, more) => takeTiles(data, paint(view), seen.from, more + 1));
+  seen.trail?.lay(data);
   return { key: nameOf(x0, y0, seen), version: VERSION, ...packSquare(shown(data), data) };
 }
