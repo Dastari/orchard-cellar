@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { climbFacing, climbPose, climbPush, climbTicks, CLIMB_PUSH_TICKS, findClimbDownLanding, isClimbDirection } from './climb.js';
+import { climbFacing, climbPose, climbPush, climbTicks, CLIMB_PUSH_TICKS, findClimbDownLanding, findClimbUpLanding, isClimbDirection } from './climb.js';
 import { movePlayer, PLAYER_HITBOX_FOOT_OFFSET as FOOT, terrainPlaneAtPosition } from './movement.js';
 import { TILE_SIZE_FIXED as TILE, type CollisionMap, type CollisionObstacle, type Direction, type PlayerState, type Vec2Fixed } from './state.js';
 import type { TerrainTransition } from './terrain-elevation.js';
@@ -71,6 +71,31 @@ describe('climbing down', () => {
   it('is not for rooms, whose walls are heights too', () => {
     const map = land(hill(3)), stands = push(middle(20, 20), 'down', map);
     expect(findClimbDownLanding(stands, 'down', { ...map, fixedTerrainPlane: 0 })).toBeNull();
+  });
+});
+
+describe('climbing up', () => {
+  const WALLS = [['up', 20, 36, '20,30', '20,29'], ['down', 20, 3, '20,9', '20,10'], ['left', 36, 20, '30,20', '29,20'], ['right', 3, 20, '9,20', '10,20']] as const;
+  it.each([1, 2, 3].flatMap(steps => WALLS.map(([direction, x, y, foot, top]) => ({ steps, direction, x, y, foot, top }))))('goes $direction a wall of $steps steps and back', ({ steps, direction, x, y, foot, top }) => {
+    const map = land(hill(steps)), stands = push(middle(x, y), direction, map);
+    expect(tileOf(stands)).toBe(foot);
+    expect(findClimbUpLanding(stands, direction, map, () => steps - 1)).toBeNull();
+    const landing = findClimbUpLanding(stands, direction, map, () => steps)!;
+    expect(tileOf(landing)).toBe(top);
+    expect(terrainPlaneAtPosition(landing, map)).toBe(steps);
+    expect(push(landing, direction, map)).not.toEqual(landing);
+    const back = findClimbDownLanding(push(landing, climbFacing(direction), map), climbFacing(direction), map)!;
+    expect(tileOf(back)).toBe(foot);
+  });
+  it('asks for the skill only before a wall, and needs room on top', () => {
+    let asked = 0; const steps = () => { asked += 1; return 3; }, map = land(hill(2));
+    expect(findClimbUpLanding(middle(20, 20), 'up', map, steps)).toBeNull();
+    expect(findClimbUpLanding(push(middle(20, 20), 'down', map), 'down', map, steps)).toBeNull();
+    expect(asked).toBe(0);
+    const tree = land(hill(2), { obstacles: [{ left: 19 * TILE, right: 22 * TILE, top: 27 * TILE, bottom: 30 * TILE - 1 }] });
+    expect(findClimbUpLanding(push(middle(20, 36), 'up', tree), 'up', tree, steps)).toBeNull();
+    const pond = land(hill(2), { water: (_, y) => y === 29 });
+    expect(findClimbUpLanding(push(middle(20, 36), 'up', pond), 'up', pond, steps)).toBeNull();
   });
 });
 

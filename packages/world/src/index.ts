@@ -324,6 +324,7 @@ import {
   climbFacing,
   climbTicks,
   findClimbDownLanding,
+  findClimbUpLanding,
   isClimbDirection,
   terrainPlaneAtPosition,
   BOAT_FIRST_NPC_ID,
@@ -27511,14 +27512,16 @@ export const stepWorld = spacetimedb.reducer(
       const jumpState = ctx.db.player_jump_state.identity.find(row.identity);
       const jumping = jumpState !== null && authorityTick <= jumpState.untilTick;
       if (jumpState !== null && !jumping) ctx.db.player_jump_state.identity.delete(row.identity);
-      // Whoever pushes against an edge for a while climbs down there; from then on it is a jump that takes longer.
+      // Whoever pushes against an edge or a wall for a while climbs there; from then on it is a jump that takes longer.
       const pushes = input !== null && !stale && !jumping && !mounted && defended === null && row.spaceId === TOPSIDE_SPACE_ID
         && isClimbDirection(input.direction) && ctx.db.fishing_cast.identity.find(row.identity) === null ? input.direction : null;
-      const climb = pushes !== null && climbPush(row, authorityTick) === 'go'
-        ? findClimbDownLanding(row, pushes, walking) : null;
+      // Down any wall, up only as far as the skill goes.
+      const landing = () => pushes === null ? null : findClimbDownLanding(row, pushes, walking)
+        ?? findClimbUpLanding(row, pushes, walking, () => runtimeSkillCapabilities(wildlifeRegistry, playerSkillRanks(ctx, row.identity)).maximumFootCliffLevels);
+      const climb = pushes !== null && climbPush(row, authorityTick) === 'go' ? landing() : null;
       if (climb !== null) startClimb(ctx, row, climb, authorityTick, walking);
       const jumpActive = jumping || climb !== null;
-      let player: PlayerState = climb !== null && pushes !== null ? { position: climb, facing: climbFacing(pushes), moving: false, location: 'estate' } : {
+      let player: PlayerState = climb !== null && pushes !== null ? { position: climb, facing: terrainPlaneAtPosition(climb, walking) < terrainPlaneAtPosition(row, walking) ? climbFacing(pushes) : pushes, moving: false, location: 'estate' } : {
         position: { x: defended?.x ?? row.x, y: defended?.y ?? row.y },
         facing: parseDirection(defended?.facing ?? row.facing) ?? 'down',
         moving: row.moving,
@@ -27669,7 +27672,7 @@ export const stepWorld = spacetimedb.reducer(
       if (fishingInterrupted) ctx.db.fishing_cast.identity.delete(row.identity);
       const atEdge = pushes !== null && climb === null && !moved && ctx.db.bow_charge.identity.find(row.identity) === null
         && climbPush(row, authorityTick) !== 'busy'
-        && findClimbDownLanding(row, pushes, walking) !== null;
+        && landing() !== null;
       const nextActionKind = atEdge ? 'edge' : defended !== null ? defended.actionKind
         : row.actionKind === 'dodge' || row.actionKind === 'block' || (row.actionKind === 'edge' && !jumpActive) ? 'none'
         : fishingInterrupted

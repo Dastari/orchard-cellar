@@ -1,7 +1,8 @@
 /**
  * Letting oneself down a wall (wiki: Decisions/World-D2, Roadmap/Fewer Stairs on the Main Island). Whoever pushes against an edge for half a second
  * turns round and climbs down, from any height and without harm, if the ground below is free and dry. The world decides where one lands, the game
- * draws the way there and the map check looks for places nobody gets out of: all three from here.
+ * draws the way there and the map check looks for places nobody gets out of: all three from here. Up a wall it goes the same way, as many steps as
+ * the skill allows.
  */
 import { collisionTileIsBlocked, movementPositionAllowed, PLAYER_HITBOX_FOOT_OFFSET, positionCollides, terrainPlaneAtPosition } from './movement.js';
 import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED, type CollisionMap, type Vec2Fixed } from './state.js';
@@ -28,9 +29,12 @@ export function climbPush(action: { readonly actionKind: string; readonly action
 const LANDING_REACH = 2 * TILE_SIZE_FIXED, LANDING_STEP = 2 * FIXED_UNITS_PER_PIXEL;
 const tileOf = ({ x, y }: Vec2Fixed): readonly [number, number] => [Math.floor(x / TILE_SIZE_FIXED), Math.floor((y - PLAYER_HITBOX_FOOT_OFFSET - 1) / TILE_SIZE_FIXED)];
 
+/** Rooms and caves use heights for their walls: nobody climbs those. */
+const hasHills = (map: CollisionMap): boolean => map.fixedTerrainPlane === undefined && map.elevations !== undefined && map.terrainTransitions !== undefined;
+
 /** Where somebody who pushes over an edge comes to stand below, or null where they stay. */
 export function findClimbDownLanding(from: Vec2Fixed, direction: string, map: CollisionMap): Vec2Fixed | null {
-  if (!isClimbDirection(direction) || map.fixedTerrainPlane !== undefined || map.elevations === undefined || map.terrainTransitions === undefined) return null;
+  if (!isClimbDirection(direction) || !hasHills(map)) return null;
   const [dx, dy] = AHEAD[direction], level = terrainPlaneAtPosition(from, map), [startX, startY] = tileOf(from);
   let lowest = level;
   for (let far = LANDING_STEP; far <= LANDING_REACH; far += LANDING_STEP) {
@@ -40,6 +44,24 @@ export function findClimbDownLanding(from: Vec2Fixed, direction: string, map: Co
     // The edge is right ahead, and behind it goes only down: nobody hops over a ditch, over water or over a wall.
     if (below >= level || below > lowest || collisionTileIsBlocked(map, tileX, tileY)) return null;
     lowest = below;
+    if (!positionCollides(at, map) && movementPositionAllowed(at, at, map)) return at;
+  }
+  return null;
+}
+
+/** Where somebody who pushes against a wall comes to stand on top of it. `steps` is asked only before a wall: the most it may be high. */
+export function findClimbUpLanding(from: Vec2Fixed, direction: string, map: CollisionMap, steps: () => number): Vec2Fixed | null {
+  if (!isClimbDirection(direction) || !hasHills(map)) return null;
+  const [dx, dy] = AHEAD[direction], level = terrainPlaneAtPosition(from, map), [startX, startY] = tileOf(from);
+  let top: number | null = null;
+  for (let far = LANDING_STEP; far <= LANDING_REACH; far += LANDING_STEP) {
+    const at = { x: from.x + dx * far, y: from.y + dy * far }, [tileX, tileY] = tileOf(at);
+    if (tileX === startX && tileY === startY) continue;
+    const above = terrainPlaneAtPosition(at, map);
+    // One wall at a time, and the hill has to be wide enough to stand on.
+    if (above <= level || (top !== null && above !== top) || collisionTileIsBlocked(map, tileX, tileY)) return null;
+    if (top === null && above - level > steps()) return null;
+    top = above;
     if (!positionCollides(at, map) && movementPositionAllowed(at, at, map)) return at;
   }
   return null;
