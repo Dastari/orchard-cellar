@@ -6,14 +6,14 @@ import { packSquare, paintWoodRoof, paintWoodSquare, readWoodSet, WOOD_REACH, WO
 
 const file = (name: string): URL => new URL(`./wood/data/${name}`, import.meta.url);
 const sets: Record<string, WoodSet> = {};
-let roof: WoodPicture;
+const roofs: Record<string, WoodPicture> = {};
 beforeAll(async () => {
   for (const kind of ['birch', 'pine', 'redwood']) sets[kind] = await readWoodSet(readFileSync(file(`${kind}.png`)), JSON.parse(readFileSync(file(`${kind}.json`), 'utf8')) as WoodSheet);
-  roof = paintWoodRoof(sets['pine']!);
+  for (const kind of ['pine', 'redwood']) roofs[kind] = paintWoodRoof(sets[kind]!);
 });
 const patch = (x: number, y: number): boolean => patches(x, y, 77, 0.3) === 1;
 const flat = (x0: number, y0: number, wood: WoodSquareInput['wood']): WoodSquareInput => ({ x0, y0, level: () => 0, wood });
-const paint = (input: WoodSquareInput): PaintedWood | null => paintWoodSquare(input, sets, { pine: roof });
+const paint = (input: WoodSquareInput): PaintedWood | null => paintWoodSquare(input, sets, roofs);
 
 describe('forest painter', () => {
   it('uses no function that browsers round in their own way', () => {
@@ -96,5 +96,12 @@ describe('forest painter', () => {
     // Row 13 of the hill shows map row 15, the last one with trunks. Further south the hill stands in front.
     expect(beside.some(([x, y]) => x > 7 && y > 13)).toBe(true);
     for (const [x, y, at] of beside) if (x > 7 && y > 13) expect(at).toBe(0);
+  });
+
+  it('names no foot north of the square, because a map record cannot hold one', () => {
+    // A winding way below the crowns and a glade; here a root crosses the top edge of the square.
+    const way = (x: number, y: number): boolean => Math.abs(y - 32 - Math.round(6 * Math.sin(x / 9))) <= 1, glade = (x: number, y: number): boolean => (x - 52) ** 2 / 60 + (y - 22) ** 2 / 26 < 1;
+    const { pieces } = paint(flat(48, 16, (x, y) => (glade(x, y) ? null : way(x, y) ? WOOD_WAY : 'redwood')))!;
+    expect(Math.min(...pieces.map(({ foot = 0 }) => foot))).toBe(0);
   });
 });

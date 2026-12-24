@@ -23,7 +23,7 @@ export const WOOD_WAY = 'under';
 
 /** How far a square reads, in tiles beyond its own: to the left and right, to the north and to the south. */
 export const WOOD_REACH = { side: 16, north: 14, south: 34 } as const;
-const HIGHEST = 15;
+const HIGHEST = 15, BOTH = 16;
 const KNOWN = new Set(WOOD_KINDS);
 
 interface Seen { readonly kinds: readonly string[]; readonly wood: (x: number, y: number) => string | null; readonly level: (x: number, y: number) => number; readonly wet: (x: number, y: number) => boolean; readonly name: string }
@@ -139,9 +139,12 @@ export function paintWoodSquare(input: WoodSquareInput, sets: Readonly<Record<st
   });
   const edges = painted.solid.map(({ x, y, rows }): WoodEdge => ({ x, y, solid: rows.map(row => parseInt([...row].map(quarter => (quarter === '#' ? 1 : 0)).join(''), 2).toString(16)).join('') }));
   if (painted.cells.length === 0 && edges.length === 0) return null;
-  const cells = painted.cells.map(cell => (cell.layer === 'stand' ? { ...cell, level: heightOf(cell, level, input.x0 + cell.x, input.y0) } : cell));
+  // Trees of two heights may meet on one tile and count to the same hill. While tiles are joined to pieces, a tile therefore carries both heights.
+  const cells = painted.cells.map(cell => (cell.layer === 'stand' ? { ...cell, level: heightOf(cell, level, input.x0 + cell.x, input.y0) * BOTH + cell.level } : { ...cell, level: cell.level * BOTH }));
   const packed = packSquare(cells.filter(({ roof }) => roof === undefined).map(({ x, y, layer, level: on, foot, at }) => ({ x, y, layer, level: on, at, ...(foot === undefined ? {} : { foot }) })), painted.data);
   const pieces = [...packed.pieces, ...roofPieces(cells.filter(({ roof }) => roof !== undefined))]
-    .sort((a, b) => (a.foot ?? -1) - (b.foot ?? -1) || a.level - b.level || a.y - b.y || a.x - b.x);
+    .sort((a, b) => (a.foot ?? -1e9) - (b.foot ?? -1e9) || a.level - b.level || a.y - b.y || a.x - b.x)
+    // Roots reach a little below the foot of their tree. At the top of a square that foot lies in the square above, and a map record knows no such line.
+    .map(piece => ({ ...piece, level: Math.floor(piece.level / BOTH), ...(piece.foot === undefined ? {} : { foot: Math.max(0, piece.foot) }) }));
   return { key: name, version: WOOD_PAINTER_VERSION, ...packed, pieces, edges };
 }
