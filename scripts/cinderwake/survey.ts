@@ -178,9 +178,12 @@ export function surveyCinderwake(map: MapDocumentV3, cliffSheet?: Parameters<typ
 
   // 7. Feet against the drawing.
   const collision = collisionMapForCompiledMapDocument(compileMapDocument(terrainDocumentForMapV3(map))), walker = createTileWalker(collision, liveMapObjectCollisionObstacles(map));
+  // A wood closes the ground its trunks stand on, and at its edge a part of the tiles beside them.
+  const treed = (x: number, y: number) => map.cells[key(x, y)]?.parts?.some(({ slot }) => slot === 'forest') === true;
+  const wooded = (x: number, y: number) => { const cell = map.cells[key(x, y)]; return treed(x, y) || cell?.collisionReason === 'forest' || cell?.parts?.some(({ slot }) => slot === 'solid') === true && AROUND.some(([dx, dy]) => treed(x + dx, y + dy)); };
   for (let y = ISLAND.minY; y <= ISLAND.maxY; y += 1) for (let x = ISLAND.minX; x <= ISLAND.maxX; x += 1) {
     const own = kind(x, y), stands = walker.stand(x, y);
-    if (own === 'ash' && !stands && !behindFort(x, y) && !stairs.has(key(x, y)) && walker.obstaclesOn(x, y).length === 0 && !AROUND.some(([dx, dy]) => walker.obstaclesOn(x + dx, y + dy).length > 0 || !['ash', 'other'].includes(kind(x + dx, y + dy)) || level(x + dx, y + dy) !== level(x, y))) mark('feet_stopped', 'open ash', x, y);
+    if (own === 'ash' && !stands && !behindFort(x, y) && !wooded(x, y) && !stairs.has(key(x, y)) && walker.obstaclesOn(x, y).length === 0 && !AROUND.some(([dx, dy]) => walker.obstaclesOn(x + dx, y + dy).length > 0 || !['ash', 'other'].includes(kind(x + dx, y + dy)) || level(x + dx, y + dy) !== level(x, y))) mark('feet_stopped', 'open ash', x, y);
     if (own === 'lava' && stands) mark('feet_too_free', 'on lava', x, y);
     if (own === 'sea' && stands && !laid(x, y).some(({ asset }) => asset.startsWith('tile_cf_quay') || asset === 'prop_cf_fishing_dock')) mark('feet_too_free', 'on the sea', x, y);
     for (const [dx, dy] of [[1, 0], [0, 1]] as const) if (level(x + dx, y + dy) !== level(x, y) && !stairs.has(key(x, y)) && !stairs.has(key(x + dx, y + dy)) && walker.walk(x, y, dx, dy)) mark('feet_too_free', 'over a cliff', x, y);
