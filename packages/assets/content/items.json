@@ -472,6 +472,7 @@
       "buy": 1500,
       "sell": 70
     },
+    "containerSize": "small",
     "equip": {
       "slot": "back",
       "inventoryCapacity": 20
@@ -566,7 +567,8 @@
     "economy": {
       "buy": 180,
       "sell": 8
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:basalt",
@@ -828,7 +830,8 @@
     "economy": {
       "buy": null,
       "sell": 5
-    }
+    },
+    "containerSize": "vehicle"
   },
   {
     "id": "item:bob_fast_strawberry_seeds",
@@ -2111,7 +2114,8 @@
     "economy": {
       "buy": 160,
       "sell": 6
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:chitin",
@@ -4888,7 +4892,8 @@
     "economy": {
       "buy": 170,
       "sell": 7
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:furniture_rustic_bookshelf_plan",
@@ -5168,7 +5173,8 @@
     "economy": {
       "buy": 210,
       "sell": 13
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:furniture_rustic_chest_plan",
@@ -5392,7 +5398,8 @@
     "economy": {
       "buy": 250,
       "sell": 14
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:furniture_rustic_cupboard_plan",
@@ -7640,7 +7647,8 @@
     "economy": {
       "buy": null,
       "sell": 19
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:furniture_tower_bookcase_narrow",
@@ -7660,7 +7668,8 @@
     "economy": {
       "buy": null,
       "sell": 21
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:furniture_tower_bottle_case",
@@ -7680,7 +7689,8 @@
     "economy": {
       "buy": null,
       "sell": 21
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:furniture_tower_brazier",
@@ -7748,7 +7758,7 @@
     "schemaVersion": 1,
     "displayName": "Hanging Chains",
     "icon": {
-      "asset": "prop_tower_chains"
+      "asset": "icon_tower_chains"
     },
     "maxStack": 16,
     "tags": [
@@ -8446,9 +8456,9 @@
     "id": "item:furniture_tower_raven",
     "kind": "item",
     "schemaVersion": 1,
-    "displayName": "Raven on a Skull",
+    "displayName": "Raven on a Perch",
     "icon": {
-      "asset": "prop_tower_raven"
+      "asset": "icon_tower_raven"
     },
     "maxStack": 16,
     "tags": [
@@ -8600,7 +8610,8 @@
     "economy": {
       "buy": null,
       "sell": 19
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:furniture_tower_shroud_statue",
@@ -8700,7 +8711,8 @@
     "economy": {
       "buy": null,
       "sell": 13
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:furniture_tower_star_chart",
@@ -8848,7 +8860,7 @@
     "schemaVersion": 1,
     "displayName": "Roots in the Wall",
     "icon": {
-      "asset": "prop_tower_wall_roots"
+      "asset": "icon_tower_wall_roots"
     },
     "maxStack": 16,
     "tags": [
@@ -9184,7 +9196,8 @@
     "economy": {
       "buy": 270,
       "sell": 7
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:furniture_townhouse_bookcase_plan",
@@ -9240,7 +9253,8 @@
     "economy": {
       "buy": 290,
       "sell": 21
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:furniture_townhouse_cabinet_plan",
@@ -11704,7 +11718,8 @@
     "economy": {
       "buy": 350,
       "sell": 21
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:furniture_townhouse_wardrobe_plan",
@@ -18237,7 +18252,8 @@
     "economy": {
       "buy": null,
       "sell": 5
-    }
+    },
+    "containerSize": "vehicle"
   },
   {
     "id": "item:orchard_tea",
@@ -20677,6 +20693,7 @@
       "buy": null,
       "sell": 32
     },
+    "containerSize": "small",
     "equip": {
       "slot": "off_hand",
       "itemLevel": 4
@@ -20716,6 +20733,7 @@
       "buy": null,
       "sell": 372
     },
+    "containerSize": "small",
     "equip": {
       "slot": "off_hand",
       "itemLevel": 22
@@ -20747,6 +20765,7 @@
       "buy": null,
       "sell": 195
     },
+    "containerSize": "small",
     "equip": {
       "slot": "off_hand",
       "itemLevel": 14
@@ -24268,6 +24287,7 @@
       "buy": null,
       "sell": 185
     },
+    "containerSize": "small",
     "equip": {
       "slot": "back",
       "inventoryCapacity": 32

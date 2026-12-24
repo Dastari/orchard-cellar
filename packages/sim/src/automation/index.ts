@@ -1,4 +1,4 @@
-import { insertItemStack, type ContainerSnapshot } from '../item-containers.js';
+import { insertItemStack, isSingleCopy, type ContainerSnapshot } from '../item-containers.js';
 import { ENGINEER_BOOST_TICKS } from '../industry-skills.js';
 import type { MachineCatalogue, MachineSpec } from './catalogue.js';
 import { copyMachine as copy, fullProgress, jobOf, run, stroke } from './step.js';
@@ -85,7 +85,7 @@ function debit(bag: ContainerSnapshot, s: Stack) {
     if (
       !item ||
       item.itemKind !== s.kind ||
-      item.gear ||
+      isSingleCopy(item) ||
       item.lit !== undefined ||
       item.durability !== undefined ||
       bag.restrictions?.[i]?.readOnly

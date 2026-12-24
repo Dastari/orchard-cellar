@@ -15,7 +15,7 @@ export function audioCueNames(paths: readonly string[], suffix: '.song.json' | '
 // Title first, then the rest alphabetically: the order a composer usually auditions in.
 export const AUDIO_PREVIEW_SONGS: readonly string[] = audioCueNames(
   Object.keys(import.meta.glob('../../../../assets/music/*.song.json', { eager: true, import: 'name' })), '.song.json',
-).toSorted((left, right) => Number(right === 'theme_title') - Number(left === 'theme_title'));
+).toSorted((left, right) => Number(right === 'audition_camp') - Number(left === 'audition_camp'));
 const recordings = Object.entries(takes).flatMap(([name, count]) =>
   Array.from({ length: count }, (_, i) => 'recording:' + name + '_' + (i + 1)));
 export const AUDIO_PREVIEW_SFX: readonly string[] = [...audioCueNames(

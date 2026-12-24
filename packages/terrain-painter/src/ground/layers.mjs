@@ -4,7 +4,7 @@
  * At each px the grounds of the nine cells round it are tried from the top down. Each takes its share of what those above it left, and the lowest takes the rest: so there is never a hole, whatever meets at a corner.
  */
 import { round, leash, square, T, share, dist, depth, line, noise2, wob, mix, hash, clamp } from './fields.mjs';
-import { GROUNDS, P, cell, TURF, FLAT } from './grounds.mjs'; import { WATERS, steam } from './waters.mjs'; import { PATHS } from './paths.mjs'; import { SAND, DUNES } from './ramps.mjs';
+import { GROUNDS, P, cell, TURF, FLAT } from './grounds.mjs'; import { WATERS, steam } from './waters.mjs'; import { PATHS } from './paths.mjs'; import { planks } from './planks.mjs'; import { SAND, DUNES } from './ramps.mjs';
 const NIGHT = [20, 10, 30], COLD = [48, 62, 116], tuftLen = (x, s, a, b) => a + (b - a) * clamp(line(x, 9, s) * 1.6 - .35, 0, 1) * (.4 + .6 * hash(x >> 1, 7, s));
 /**
  * move(x, y, d): how the edge waves, in px. far: no wave needed further than this from the edge.
@@ -64,5 +64,6 @@ export function land(O, V, { bare = false, mask = null } = {}) {
   // ---- paths lie on whatever ground is there
   if (V.path) PATHS.paint({ ...ctx, L, each, w, h, tone: (i, j) => { const e = at(i, j); return e ? L[e - 1] : null; } });
   if (hot) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const a = x + x0, b = y + y0; if (!wet(x, y) || burns(x, y) || hash(a, b, 1306) < .42 || ![[0, -1], [1, 0], [0, 1], [-1, 0]].some(([p, q]) => burns(x + p, y + q))) continue; steam(O, a * T + 16, b * T + 12, Math.floor(hash(a, b, 1307) * 9999), X0, Y0, [KX, KY, KW, KH]); }
+  if (V.path) planks({ ...ctx, w, h, data: O.data });
   return { E, D, L, W, H, at, put, dw, each };
 }

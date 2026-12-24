@@ -33,6 +33,10 @@ const HEX = {
   SULPHUR: '4a3a14 7c641c b0922a d8be48 f0e08a',
   HOTPOOL: '0e3240 1a5a62 34888a 74bab0 c4e4c8',
   CHAR: '0e0c14 1c1820 2e2830 463e44 66595a 8e7e76',
+  // wood of boardwalks: bible/colours.mjs, and the grey boards of families/biomes/swamp by TanOrchid
+  OLDWOOD: '1f1620 3d2c33 5e4745 82675a a78a72 cbb092 ead6b6',
+  DRYWOOD: '3a2430 60403c 8a6450 b48c6c d8b890 f4deb8',
+  GREYWOOD: '1e1c22 38343a 5a5452 7e766e a2998c c4bcac e2dccc',
   // the wild lands: colours of families/biomes/ethereal/colours.mjs, by GrayWillow
   MOON: '1d2440 35405f 566685 8093ab afc0cf d9e5e8 f5faf8',
   SEAM: '0f2c34 1d4744 316752 548b68 88b487 bcd4a8',

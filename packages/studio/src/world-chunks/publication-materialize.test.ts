@@ -10,7 +10,8 @@ import { manifestCarriesAuthoredDocument } from '@orchard/sim/world-chunk-docume
 import { validateShadowPublication } from '../../../world/src/content/chunk-shadow-runtime.js';
 import type { LiveMapPublicationPhase } from './publication.js';
 import { materializeLiveMapPublication } from './publication-materialize.js';
-import { groundPicture, groundPicturesIn, groundSquares } from './ground-pictures.js';
+import { groundPicture, groundSquares } from './ground-pictures.js';
+import { mapPicturesIn } from './map-pictures.js';
 import { captureWorldChunkSnapshot, materializeWorldChunks } from './materialize.js';
 import { loadChunkMapHead } from './map-head.js';
 
@@ -47,7 +48,7 @@ describe('Studio chunk publication materialisation (static world S7b-3)', () => 
     expect(manifestCarriesAuthoredDocument(manifest)).toBe(true);
     const blobs = new Map(publication.blobs.map(blob => [blob.contentHash, blob.bytes]));
     const chunks = manifest.chunks.map(chunk => verifyRuntimeChunk(blobs.get(chunk.contentHash)!, manifest, chunk.cx, chunk.cy));
-    expect(groundPicturesIn(chunks).map(({ key }) => key).sort()).toEqual(pictures.map(({ key }) => key).sort());
+    expect(mapPicturesIn(chunks).map(({ key }) => key).sort()).toEqual(pictures.map(({ key }) => key).sort());
     expect(publication.stalePictures).toHaveLength(squares.length - 4);
     // S7b-4: Studio reads the published map back from exactly these chunks.
     const readBack = await loadChunkMapHead('live-island', publication.manifestJson, async entry => blobs.get(entry.contentHash)!);

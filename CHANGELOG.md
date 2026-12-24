@@ -4,11 +4,23 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 ## Unreleased
 
+- New piano and string pieces for dusk, night, rain, houses, the inn, cellars, the Delve lobby and the desert replace the last synth music. Short, quiet variations also reach home and the open land. The long pauses stay the same.
+
+## Root 0.105.0 / Game 0.77.0 / World 0.52.0 / Sim 0.55.0 / Engine 0.46.0 / Assets 0.44.0 / UI 0.69.0 / Studio 0.31.0 — New cliffs, painted ground, one rowing boat
+
+- The whole island gets new cliffs and painted ground, once its pictures are published: rock walls with their own face on every side, waterfalls that move, and grass, sand and water that run into each other without tile edges. The streets of Willowharbour follow later.
+- There is one rowing boat now. Yours, the ones moored at the quay, the one on the slip and the upturned one are the same boat at the same size. You sit inside it and row with calm strokes, and the oars lie in the boat when you leave it.
+- The two basins of Willowharbour's harbour open to the sea, once their map change is published: the pier no longer runs down to the stone pier, and the rocks and fish traps leave the fairway. Every moored boat gets out, and you can row in and tie up.
+- The village's handcart, hay cart, flower barrow, bird bath and bean rows are drawn anew, and so are the things on the quay: rowing boats, nets, lobster pots, anchor, net winch, lifebuoy, signs and crates.
+- Bob's farmhouse has light in its windows from six in the evening to six in the morning, and on your own farm the lantern of your barn burns at those hours.
 - The village's stalls, benches, tables, flower tubs, notice board, woodpile and lamps are drawn anew. Every stall shows what it sells.
 - Hedges, stone walls, the fences and gates of the village and the rose arch are drawn anew. Walls carry pillars only where they end, turn or meet; every join closes without a gap.
+- You can place furniture and hang things on the wall while you stand right at the wall. Before, the game said "Keep an escape route open" for no reason.
 - Fin's hut, his small dock and the mossy rocks of the camps are drawn anew.
 - Bob's farm is drawn anew: farmhouse, red barn, well, hay, scarecrow, trough, Jane's stone, flower pots, the wooden and white fences and the gate. The fences you build look the same way and meet without gaps.
+- The workbench tells how many recipes you know, also while you search the recipe book. Before, it counted only what the search found.
 - Marlow's and Fin's camps are drawn anew: both tents, the camp fire in its ring of stones with a flame that climbs and throws sparks, the cooking fire with a pot under a tripod, log bench, stump seat, stool, folding chair and fishing rod. The barrels everywhere look the same way.
+- Small fixes of the mage tower set: cobwebs end at the wall, the raven is called Raven on a Perch, and the raven, the chains and the roots are easy to see on the dark slots of the belt.
 - Houses, barns, boulders and boards block the ground they really stand on. You no longer walk into the back of the greenhouse, and no invisible wall stands behind the village barn. You can walk under the village bell.
 - 37 drawings for two new places on Cinderwake, a gate on the summit and a shore of ash: a keep, a stone arch over the sea, a wreck, half-buried houses, fire pillars and more. They are not on the map yet.
 
