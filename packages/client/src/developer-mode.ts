@@ -126,7 +126,10 @@ export function installDeveloperMode(game: Game, live?: MapModule & { connection
       if (event.repeat) return;
       if (session) { editor?.back(); return; }
       const connection = game.connection();
-      if (connection) void open(connection, event.shiftKey);
+      if (connection) {
+        const trying = [...connection.db.ownScene.iter()].some(({ tries }) => tries);
+        void open(connection, event.shiftKey || (trying && import.meta.env.VITE_DEVELOPER_MAP === 'true'));
+      }
     } else if (session && event.target !== editor?.input) {
       event.stopImmediatePropagation();
       if (editor?.key(event)) event.preventDefault();

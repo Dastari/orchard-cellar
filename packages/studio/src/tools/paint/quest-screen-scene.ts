@@ -81,7 +81,7 @@ export class QuestScenes {
   /** Back from a trial: the page lies open as it was. */
   again(): void {
     const { app } = this.host, kept = app.game?.drafts.getItem(TRIED); if (!app.game || !kept) return; app.game.drafts.removeItem(TRIED);
-    const { quest, stage, spot } = JSON.parse(kept) as { readonly quest: string; readonly stage: string; readonly spot: SceneSpot }; app.goTo('/author/quests'); app.quests.show(quest, 'scenes'); this.stageId = stage; this.#for = `${quest} ${stage}`; this.spot = spot;
+    const { quest, stage, spot } = JSON.parse(kept) as { readonly quest: string; readonly stage: string; readonly spot: SceneSpot }; app.goTo('/author/quests'); app.quests.show(quest, 'scenes'); this.stageId = stage; this.#for = `${quest} ${stage}`; this.spot = spot; app.refresh();
   }
   answer(id: string): void { if (this.#player?.answer(id, performance.now())) this.host.app.refresh(); }
 

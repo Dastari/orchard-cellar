@@ -210,6 +210,19 @@ describe('a scene that its writer tries', () => {
     begins(q); expect(q.seen()).toMatchObject({ step: 1, tries: false });
   });
 
+  it('plays cleanly even when a real quest scene was already called, and keeps others from interrupting before lookAtScene', () => {
+    const q = questWorld(); q.accept(); q.stand(HERE); q.run(10); expect(q.called()).toBe(true);
+    // The real quest scene is already called; starting a trial puts it back to waits and serves only the trial.
+    q.attempt([0], JSON.stringify(scene));
+    expect(() => refuseInScene(q.w.ctx, q.w.identity)).toThrow('player_is_busy');
+    expect(ownSceneRows(q.w.ctx, q.w.services)).toHaveLength(1);
+    expect(ownSceneRows(q.w.ctx, q.w.services)[0]!.tries).toBe(true);
+    q.look(); expect(q.seen()).toMatchObject({ step: 1, tries: true });
+    q.stop(); expect(q.tries()).toBe(false);
+    // Afterwards the real quest scene still plays cleanly.
+    q.run(10); q.look(); expect(q.seen()).toMatchObject({ step: 1, tries: false });
+  });
+
   it('refuses a scene that could hold somebody, and one whose place is not there', () => {
     const q = questWorld(), home = q.at(), refused = (text: string, path: readonly number[], error: string): void => { expect(() => q.attempt(path, text)).toThrow(error); expect(q.at()).toEqual(home); expect([q.tries(), q.rows()]).toEqual([false, []]); };
     refused('not a scene', [0], 'scene_not_finished'); refused('"@quest:lost:1"', [0], 'scene_not_finished'); refused(JSON.stringify({ ...scene, steps: scene.steps.slice(0, 3) }), [0], 'scene_not_finished'); refused(JSON.stringify(scene), [], 'scene_not_finished'); refused(JSON.stringify(scene), [0, 5], 'scene_not_finished');
@@ -225,7 +238,12 @@ describe('a scene that its writer tries', () => {
     const allowed = [...source.matchAll(/^export const (\w+) = spacetimedb\.reducer\((?:(?!^export const )[\s\S])*?whileTrying\(/gmu)].map(([, name]) => name).sort();
     expect(allowed).toEqual(['acknowledgeInventoryProtocol', 'answerScene', 'beginDeveloperMap', 'beginDeveloperMode', 'endDeveloperMode', 'heartbeat', 'lookAtScene', 'setInput', 'setMovement', 'takeTimeInScene', 'tryScene']);
     expect(source).toMatch(/playAsCharacters\(spacetimedb, ctx => \{ if \(triesScene\(.*\)\) throw new SenderError\('scene_trial_runs'\); \}\);/u);
-    for (const name of ['recordPlayerStatistic', 'discoverPlayerRegion', 'raisePlayerWalkOntoEvent', 'raisePlayerSystemLifecycleEvent']) expect(part(`function ${name}(`, '\n}\n'), name).toContain('triesScene(ctx, identity)');
+    for (const name of ['recordPlayerStatistic', 'discoverPlayerRegion', 'raisePlayerWalkOntoEvent', 'raisePlayerSystemLifecycleEvent', 'spendPlayerHunger']) expect(part(`function ${name}(`, '\n}\n'), name).toContain('triesScene(ctx, identity)');
+    expect(part('function teleportPlayer(', '\n}\n')).toContain('!triesScene(ctx, position.identity)');
+    expect(part('export const onDisconnect =', '\n});')).toContain('if (notice.kind === CAMP_NOTICE) endTrial(');
+    expect(part('const pushes = ', 'const jumpActive =')).toContain('!triesScene(ctx, row.identity)');
+    expect(part('if (sprintStatsRow !== null && sprintCostCenti > 0', 'const creditedThisTick')).toContain('!triesScene(ctx, row.identity)');
+    expect(part('for (const previousPlayer of flyingOn', 'const target = projectilePlayerTarget')).toContain('triesScene(ctx, player.identity)');
     expect(part('function beginEditing(', '\n}\n').indexOf('endTrial(')).toBeLessThan(part('function beginEditing(', '\n}\n').indexOf('requireCombatActionReady('));
   });
 });

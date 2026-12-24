@@ -457,7 +457,7 @@ network.onSentToCamp = () => returnToCamp('elsewhere');
 const developerGame: DeveloperGame = {
     canvas, art: kitArt, worldZoom: () => latestRenderedZoom, connection: network.editorConnection, view: () => network.view(),
     ready: () => worldClientReady() && !characterNamePrompt.isActive && !chatOverlay.isOpen
-      && !overworldUi.openWindow && !npcInteractionUi.active && !tradeUi.active && !delve.blocking,
+      && !overworldUi.openWindow && (!npcInteractionUi.active || latestSnapshot.ownScene?.tries === true) && !tradeUi.active && !delve.blocking,
     dialogueAt: event => {
       const [x, y] = pointerCanvasPosition(event);
       const target = entityTargetAtWorldPoint(latestCameraX + x / latestRenderedZoom,
@@ -5816,7 +5816,7 @@ function renderFrame(alpha = 1): void {
       const world = snapshot.worldSeed;
       explored = journal.open(JSON.stringify([explorationWorld, identity, world?.seed ?? seed, world?.version ?? SURVIVAL_WORLD_VERSION,
         TOPSIDE_SPACE_ID, size]), size, size);
-      if (records && terrainWindow?.terrain === terrain && renderedLocal && localAuthority?.spaceId === TOPSIDE_SPACE_ID) {
+      if (!snapshot.ownScene?.tries && records && terrainWindow?.terrain === terrain && renderedLocal && localAuthority?.spaceId === TOPSIDE_SPACE_ID) {
         // What one sees through the glass is only drawn on a map that one carries.
         if (far === null || carriedInstruments(snapshot).fieldMap) explored.observe(far === null ? sight : { ...sight, radius: SPYGLASS.radius },
           terrain, records, snapshot.homesteads, snapshot, terrainWindow.missing ? terrainWindow.present : undefined);
@@ -6746,7 +6746,7 @@ function renderFrame(alpha = 1): void {
   readHomesteadMenus();
   const instruments = carriedInstruments(snapshot);
   // Only the named land outdoors; a room keeps its own name, and coming out of one is no arrival.
-  const here = localAuthority?.spaceId === TOPSIDE_SPACE_ID && island ? (() => {
+  const here = !snapshot.ownScene?.tries && localAuthority?.spaceId === TOPSIDE_SPACE_ID && island ? (() => {
     const tileX = Math.floor(localAuthority.x / TILE_SIZE_FIXED), tileY = Math.floor(localAuthority.y / TILE_SIZE_FIXED);
     return regionWalk.step(landRegions(), tileX, tileY, () => terrainBiomeAt(terrain, tileX, tileY) === 'water', renderStarted);
   })() : null;

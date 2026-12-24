@@ -1,5 +1,6 @@
 import { questSceneIssues, type QuestContentDefinition, type QuestSceneMove, type QuestShownFigure, type QuestShownPerson } from '@orchard/sim/quest-engine';
 import { ui, uiFixed, type UiElement, type UiStudioPictureSource } from '@orchard/ui/studio';
+import { dressed, PLAIN_LOOKS, READY_OUTFITS } from '../paint/people-session.js';
 import type { Pick, QuestDesk } from './desk.js';
 import { push, row } from './desk.js';
 import { addAnswer, addCast, addMoment, addMove, addQuestion, canSwap, changeAnswer, changeAsk, changeCast, changeMoment, changeMove, endWith, freeDoor, leadTo, lineAfter, moveScene, removeAnswer, removeCast, removeMoment, removeMove, sceneOf, setScene, setSeconds, swapMoments } from './scene-edit.js';
@@ -132,7 +133,30 @@ export class QuestSceneDesk {
       ui.heading(does.length ? 'What they do' : 'They do nothing yet'), ...does.map(({ id, moment, label }) => ui.studio.row({ id: `scene.cast.does.${id}`, label, words: `Moment ${now.line.moments.findIndex(entry2 => entry2.id === moment) + 1}`, onPress: () => this.host.go({ at: 'move', step: moment, index: id.endsWith('.-1') ? -1 : Number(id.slice(id.lastIndexOf('.') + 1)) }) })),
       row([push(), desk.drop('scene.cast.away', 'Take out of the scene', () => { const less = removeCast(scene, who); if (!less) { this.host.say(`${entry.name} asks something. Let somebody else ask it first.`); return; } if (this.#set(now, 'taken out', less)) this.host.go({ at: 'scene' }); })])];
   }
-  #likes(pick: (outfit: QuestShownPerson['outfit']) => void): void { const { desk } = this.host, picking = desk.aPerson('Looks like whom?', id => { const npc = desk.words.registry.npcs.get(id as `npc:${string}`); if (npc?.outfit) pick(npc.outfit); }); desk.pick({ ...picking, all: picking.all.filter(({ id }) => desk.words.registry.npcs.get(id as `npc:${string}`)?.outfit) }); }
+  #likes(pick: (outfit: QuestShownPerson['outfit']) => void): void {
+    const { desk } = this.host;
+    const outfitOf = (id: string): QuestShownPerson['outfit'] | undefined => {
+      const draft = desk.host.content().get(id);
+      if (draft?.kind === 'npc' && draft.outfit) return draft.outfit;
+      return desk.words.registry.npcs.get(id as `npc:${string}`)?.outfit;
+    };
+    const ready = READY_OUTFITS.map(entry => ({ id: `@ready:${entry.name}`, name: entry.name, outfit: dressed({ looks: PLAIN_LOOKS }, entry) }));
+    const picking = desk.aPerson('Looks like whom?', id => {
+      const made = ready.find(entry => entry.id === id)?.outfit ?? outfitOf(id);
+      if (made) pick(made);
+    });
+    const people = picking.all.filter(({ id }) => outfitOf(id) !== undefined);
+    desk.pick({
+      ...picking,
+      all: [
+        ...people,
+        ...ready.map(({ id, name, outfit }) => ({
+          id, name, words: 'Ready clothes',
+          picture: this.host.face({ id: '', kind: 'person', name, spaceId: 0, tileX: 0, tileY: 0, facing: 'down', outfit }),
+        })),
+      ],
+    });
+  }
   #things(pick: (name: string, look: Extract<QuestShownFigure, { kind: 'thing' }>['look']) => void): void {
     const { desk } = this.host, live = desk.host.live(), of = (id: string) => ({ id: id as `object:${string}`, states: live.objects.get(id as `object:${string}`)!.components.states }), objects = [...live.objects.values()].filter(({ retired, components }) => retired !== true && components.sprite && (components.states?.['lit'] || components.states?.['open']));
     desk.pick({ title: 'Which thing?', all: [...objects.map(({ id, displayName }) => ({ id: id as string, name: displayName, words: 'It can change' })), ...[...live.items.values()].filter(({ retired }) => retired !== true).map(({ id, displayName }) => ({ id: id as string, name: displayName, picture: desk.host.item(id) }))].sort((a, b) => a.name.localeCompare(b.name, 'en')),

@@ -4423,7 +4423,7 @@ function teleportPlayer(
   ctx.db.player_seat.identity.delete(position.identity);
   // In the house and the cellar one is still on the farm. Everywhere else the place where one came in is forgotten.
   const entry = ctx.db.farm_entry.identity.find(position.identity);
-  if (entry !== null && homesteadForSpace(ctx, spaceId)?.spaceId !== entry.spaceId) ctx.db.farm_entry.identity.delete(position.identity);
+  if (entry !== null && !triesScene(ctx, position.identity) && homesteadForSpace(ctx, spaceId)?.spaceId !== entry.spaceId) ctx.db.farm_entry.identity.delete(position.identity);
   const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? position.authorityTick;
   const defense = ctx.db.player_combat_state.identity.find(position.identity);
   if (defense !== null) {
@@ -6442,6 +6442,7 @@ function spendPlayerHunger(
   identity: WorldReducerContext['sender'],
   amountCenti: number,
 ): void {
+  if (triesScene(ctx, identity)) return;
   const row = ctx.db.player_survival.identity.find(identity);
   if (row === null) throw new SenderError('player_not_ready');
   const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, registry = contentRegistry(ctx);
@@ -15471,6 +15472,7 @@ export const onDisconnect = spacetimedb.clientDisconnected((ctx) => {
   if (ctx.connectionId === null) return;
   const notice = ctx.db.connection_notice.connectionId.find(ctx.connectionId);
   if ((notice?.kind === 'content_recovery' || notice?.kind === CAMP_NOTICE) && sameAccount(notice.identity, ctx.sender)) {
+    if (notice.kind === CAMP_NOTICE) endTrial(ctx, magicServices, ctx.sender);
     ctx.db.inventory_protocol.connectionId.delete(ctx.connectionId);
     ctx.db.player_defense_input.connectionId.delete(ctx.connectionId);
     deleteSessionChatNoticesForConnection(ctx, ctx.connectionId);
@@ -28408,6 +28410,7 @@ export const stepWorld = spacetimedb.reducer(
       if (jumpState !== null && !jumping) ctx.db.player_jump_state.identity.delete(row.identity);
       // Whoever pushes against an edge or a wall for a while climbs there; from then on it is a jump that takes longer.
       const pushes = input !== null && !stale && !jumping && !mounted && defended === null && row.spaceId === TOPSIDE_SPACE_ID
+        && !triesScene(ctx, row.identity)
         && isClimbDirection(input.direction) && ctx.db.fishing_cast.identity.find(row.identity) === null ? input.direction : null;
       // Down any wall, up only as far as the skill goes or a rope hangs.
       const landing = () => pushes === null ? null : findClimbDownLanding(row, pushes, walking)
@@ -28528,7 +28531,7 @@ export const stepWorld = spacetimedb.reducer(
             sprintCostCenti = nextSprintCost;
           }
         }
-        if (sprintStatsRow !== null && sprintCostCenti > 0) {
+        if (sprintStatsRow !== null && sprintCostCenti > 0 && !triesScene(ctx, row.identity)) {
           ctx.db.player_stats.identity.update({
             ...sprintStatsRow,
             vigourCenti: sprintStatsRow.vigourCenti - sprintCostCenti,
@@ -28770,7 +28773,7 @@ export const stepWorld = spacetimedb.reducer(
       for (const previousPlayer of flyingOn ? [] : playersBySpace.get(projectile.spaceId) ?? []) {
         const player = ctx.db.player_position.identity.find(previousPlayer.identity);
         if (player === null || player.spaceId !== projectile.spaceId) continue;
-        if (player.identity.isEqual(projectile.owner)) continue;
+        if (player.identity.isEqual(projectile.owner) || triesScene(ctx, player.identity)) continue;
         const online = [
           ...ctx.db.connection_presence_v2.by_identity.filter(player.identity),
         ].length > 0;

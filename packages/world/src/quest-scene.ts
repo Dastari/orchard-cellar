@@ -168,18 +168,21 @@ function canGoOn(ctx: Context, s: TravelServices, q: QuestServices, row: Row, sc
 }
 /** The caller's screen shows the game, so nothing is missed: the scene that was called goes on. */
 export function lookAtScene(ctx: Context, s: TravelServices, q: QuestServices, tick: bigint): void {
-  const p = ctx.db.player_position.identity.find(ctx.sender), row = [...ctx.db.player_scene.by_identity.filter(ctx.sender)].find(({ state }) => state === 'called'), scene = row === undefined ? null : sceneOf(ctx, q, row);
+  const p = ctx.db.player_position.identity.find(ctx.sender), trying = triesScene(ctx, ctx.sender), row = [...ctx.db.player_scene.by_identity.filter(ctx.sender)].find(({ state, source }) => state === 'called' && (source === TRIAL) === trying), scene = row === undefined ? null : sceneOf(ctx, q, row);
   if (p !== null && row !== undefined && scene !== null && canGoOn(ctx, s, q, row, scene, p, tick)) run(ctx, s, q, row, scene, row.path, tick);
 }
 
 /** Whether a scene plays for somebody now. Nobody can trade with them or invite them until it is over. */
 export const inScene = (ctx: Pick<Context, 'db'>, identity: Identity): boolean => [...ctx.db.player_scene.by_identity.filter(identity)].some(({ state }) => state === 'plays');
-export function refuseInScene(ctx: Pick<Context, 'db'>, ...people: readonly Identity[]): void { if (people.some((identity) => inScene(ctx, identity))) throw new SenderError('player_is_busy'); }
+export function refuseInScene(ctx: Pick<Context, 'db'>, ...people: readonly Identity[]): void { if (people.some((identity) => inScene(ctx, identity) || triesScene(ctx, identity))) throw new SenderError('player_is_busy'); }
 
-export const ownSceneRows = (ctx: Context, c: SceneContent) => [...ctx.db.player_scene.by_identity.filter(ctx.sender)].flatMap((row) => {
-  const scene = row.state !== 'called' && row.state !== 'plays' ? null : sceneOf(ctx, c, row), shown = scene === null ? null : row.state === 'called' ? questSceneCalled(scene, row.path) : questSceneShown(scene, row.path);
-  return shown === null ? [] : [{ spaceId: row.spaceId, step: row.path.length, stepTick: row.stepTick, dueTick: row.dueTick, tries: row.source === TRIAL, shown: JSON.stringify(shown) }];
-});
+export const ownSceneRows = (ctx: Context, c: SceneContent) => {
+  const trying = triesScene(ctx, ctx.sender);
+  return [...ctx.db.player_scene.by_identity.filter(ctx.sender)].flatMap((row) => {
+    const scene = (row.source === TRIAL) !== trying || row.state !== 'called' && row.state !== 'plays' ? null : sceneOf(ctx, c, row), shown = scene === null ? null : row.state === 'called' ? questSceneCalled(scene, row.path) : questSceneShown(scene, row.path);
+    return shown === null ? [] : [{ spaceId: row.spaceId, step: row.path.length, stepTick: row.stepTick, dueTick: row.dueTick, tries: row.source === TRIAL, shown: JSON.stringify(shown) }];
+  });
+};
 
 /** The question that is open for the caller now. */
 function openQuestion(ctx: Context, c: SceneContent, step: number): { readonly row: Row; readonly scene: QuestScene } {
@@ -227,6 +230,7 @@ export function startTrial(ctx: Context, s: TravelServices, text: string, path: 
   if (spot === null) throw new SenderError('scene_place_blocked');
   // A second try from Studio still goes home to where the first one began.
   endTrial(ctx, s, ctx.sender);
+  for (const row of [...ctx.db.player_scene.by_identity.filter(ctx.sender)]) if (row.state === 'called') ctx.db.player_scene.id.update({ ...row, state: 'waits' });
   const home = ctx.db.player_position.identity.find(ctx.sender)!, foot = tileAnchor(spot.tileX, spot.tileY);
   ctx.db.scene_trial.insert({ identity: ctx.sender, spaceId: home.spaceId, x: home.x, y: home.y, facing: home.facing, scene: text, startedTick: tick });
   ctx.db.player_scene.insert({ id: rowId(ctx.sender, TRIAL), identity: ctx.sender, source: TRIAL, state: 'called', spaceId: scene.spaceId, tileX: scene.tileX, tileY: scene.tileY, path: [...path], stepTick: tick, dueTick: undefined, leftTick: tick });

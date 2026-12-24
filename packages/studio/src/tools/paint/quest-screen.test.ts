@@ -180,4 +180,17 @@ describe('the page for the scenes of a quest', () => {
     const broken = staged(); broken.inGame(); const quest = broken.quest(); broken.screen.desk.edit('shorter', { ...quest, stages: quest.stages.map((stage, index) => index ? stage : { ...stage, scene: { ...scene, steps: scene.steps.slice(0, 3) } }) }); broken.show(); await broken.scenes.try(); expect(broken.live.tryScene).not.toHaveBeenCalled(); expect(broken.screen.news!.words).toContain('It ends in the dark');
     const looks = staged(960, 540, 'read_only'); expect(looks.button('scene.try')!.disabled).toBe(true);
   });
+  it('offers ready clothes when adding somebody even if no NPC has an outfit yet', () => {
+    const { scenes, screen, show } = staged();
+    scenes.go({ at: 'scene' }); show();
+    const before = scenes.current()!.scene.cast.length;
+    scenes.panels.addSomebody(scenes.current()!);
+    const pick = screen.desk.picking;
+    expect(pick).not.toBeNull();
+    expect(pick!.all.length).toBeGreaterThan(0);
+    pick!.pick(pick!.all[0]!.id);
+    show();
+    expect(scenes.current()!.scene.cast.length).toBe(before + 1);
+    expect(scenes.current()!.scene.cast.at(-1)!.kind).toBe('person');
+  });
 });
