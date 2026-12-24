@@ -130,4 +130,27 @@ describe('painted walls of many steps', () => {
       expect(behind.rock.every((at) => at > behind.me), 'behind the hill').toBe(true);
     }
   });
+
+  it.each([2, 3, 4])('show a ramp of %i steps whole, over the ground of the notch it is cut into', (steps) => {
+    // The hill ends at row 26. The ramp stands in column 8 and takes one row of the map for each step.
+    const cut = (x: number, y: number) => x === 8 && y <= 26 && y > 26 - steps ? 27 - y : null, pieces: TerrainPicturePiece[] = [];
+    const transitions = Array.from({ length: steps }, (_, at): TerrainTransition => ({ contourLevel: at + 1, kind: 'slope', direction: 'up', lowerTileX: 8, lowerTileY: 27 - at, upperTileX: 8, upperTileY: 26 - at }));
+    const plain = terrainOf((x, y) => cut(x, y) ?? (x >= 4 && x < 13 && y >= 8 && y < 27 ? steps : 0), transitions);
+    const add = (layer: string, level: number, row: number) => pieces.push({ layer, level, x: 8, y: row - 16, w: 1, h: 1, sheetX: 8, sheetY: row - 16 });
+    // The painter gives a tile of the ramp the height of the highest wall that shows in it: on the ground of a step, the wall of the next one.
+    for (let step = 1; step <= steps; step += 1) { add('cap', step, 27 - 2 * step); add('stair', step, 28 - 2 * step); add('stair', Math.min(steps, step + 1), 27 - 2 * step); }
+    const picture: TerrainPicture = { squareX: 0, squareY: 1, painter: 'wall', version: 3, key: 'k', density: 32, images: [{ hash: 'a', byteLength: 1, width: 512, height: 512 }], pieces };
+    const terrain = { ...plain, wallPictures: new Map([['0,1', picture]]) } as TerrainArray;
+    const strips = queued(terrain).filter(({ tie }) => String(tie).startsWith('0-painted:'));
+    for (let step = 0; step <= steps; step += 1) {
+      const order = sortWorldDepthItems([...strips, somebody(terrain, 8, 27 - step)]), me = order.findIndex(({ tie }) => tie === 'somebody');
+      const at = (layer: string) => new Map(order.flatMap(({ tie }, place) => { const [, , kind, top, left] = String(tie).split(':'); return kind === layer ? [[`${left},${top}`, place] as const] : []; }));
+      const ground = at('cap'), ramp = at('stair');
+      expect(ground.size).toBe(steps); expect(ramp.size).toBe(2 * steps);
+      for (const [tile, place] of ground) expect(ramp.get(tile), `ground over the ramp at ${tile}`).toBeGreaterThan(place);
+      // Whoever climbs is drawn over every tile of the ramp up to their own height, or their feet would sink into it.
+      const foot = 27 - 2 * step;
+      for (const [tile, place] of ramp) if (Number(tile.split(',')[1]) / 16 >= foot - 1) expect(place, `feet on step ${step}, ramp at ${tile}`).toBeLessThan(me);
+    }
+  });
 });
