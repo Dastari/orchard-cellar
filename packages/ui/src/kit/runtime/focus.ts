@@ -28,7 +28,7 @@ export class UiFocus {
     // hold focus (BUG-064).
     // The automatic first focus is not keyboard focus: like the browser's :focus-visible, no ring is drawn until the
     // player uses the keyboard (Tab, arrows), which moves focus as keyboard focus.
-    if (modal && !this.current) this.set(this.candidates.find(node => !skipsAutoFocus(node)) ?? this.candidates[0] ?? null, 'pointer');
+    if (modal && !this.current) this.set(this.candidates.find(node => !skipsAutoFocus(node)) ?? this.candidates[0] ?? null, 'pointer', false);
     if (this.current?.props['revealRequested']) {
       this.current.setProps({ revealRequested: false }, false);
       this.reveal(this.current);

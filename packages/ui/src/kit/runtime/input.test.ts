@@ -237,4 +237,49 @@ describe('BUG-021 hit-scoped nonmodal pointer ownership', () => {
     expect(f.actions[2]).not.toHaveBeenCalled(); f.pointer('up', f.points[0], 1, primaryTouch);
     expect(f.actions[0]).toHaveBeenCalledOnce();
   });
+  it('allows multi-touch inside a multiPointer subtree of a singlePointer modal without weakening sibling controls', () => {
+    const root = new UiRoot({ scale: 1 }); roots.push(root); root.resize(400, 200);
+    const seen: string[] = [];
+    const siblingAction = vi.fn();
+    const area = new UiElement({
+      id: 'multi-area',
+      pointerMode: 'capture',
+      props: { multiPointer: true },
+      style: { position: 'absolute', inset: { left: uiFixed(10), top: uiFixed(10) }, width: uiFixed(160), height: uiFixed(120) },
+      onPointer(event) { seen.push(`${event.type}:${event.pointerId}`); if (event.type === 'down') event.capture(); if (event.type === 'up') event.release(); return true; },
+    });
+    const overlay = new UiElement({
+      id: 'decorative-rim',
+      pointerMode: 'passthrough',
+      style: { position: 'absolute', inset: { left: uiFixed(10), top: uiFixed(10) }, width: uiFixed(160), height: uiFixed(120) },
+      onPointer: () => false,
+    });
+    const sibling = uiButton({ id: 'sibling-btn', label: 'Sibling', onPress: siblingAction,
+      layout: { position: 'absolute', inset: { left: uiFixed(200), top: uiFixed(10) }, width: uiFixed(80), height: uiFixed(30) } });
+    const modal = new UiElement({
+      id: 'modal',
+      props: { singlePointer: true },
+      style: { position: 'absolute', inset: { left: 0, top: 0 }, width: uiFixed(320), height: uiFixed(180), zLayer: 'modal' },
+      children: [area, overlay, sibling],
+    });
+    root.mount(modal); root.arrange();
+    const send = (type: UiRootPointer['type'], point: { x: number; y: number }, pointerId: number, extra: Partial<UiRootPointer>) =>
+      root.pointer({ type, point, pointerId, button: 0, ...extra });
+
+    // Two touches inside the multiPointer area both arrive even under a passthrough overlay.
+    send('down', { x: 40, y: 40 }, 10, primaryTouch);
+    send('down', { x: 90, y: 40 }, 11, secondaryTouch);
+    send('up', { x: 40, y: 40 }, 10, primaryTouch);
+    send('up', { x: 90, y: 40 }, 11, secondaryTouch);
+    expect(seen).toEqual(['down:10', 'down:11', 'up:10', 'up:11']);
+
+    // While a sibling button in the singlePointer modal is held, a second finger in the multiPointer area is still blocked.
+    seen.length = 0;
+    send('down', { x: 220, y: 20 }, 20, primaryTouch);
+    send('down', { x: 40, y: 40 }, 21, secondaryTouch);
+    send('up', { x: 40, y: 40 }, 21, secondaryTouch);
+    send('up', { x: 220, y: 20 }, 20, primaryTouch);
+    expect(seen).toEqual([]);
+    expect(siblingAction).toHaveBeenCalledOnce();
+  });
 });

@@ -9,10 +9,11 @@ import { UiElement, type UiElementKey } from '../../runtime/element.js';
 import { UI_FRAME_SPECS } from '../../skin/frame-styles.js';
 import { UI_GROUNDS } from '../../skin/grounds.js';
 import { deskParts, type PageBox } from './desk.js';
+import { initialRoadPose, SkillRoadCamera, type SkillRoadBounds } from './camera.js';
 import { SkillMoments } from './moment.js';
 import { sidewaysParts, titlePart, uprightParts } from './phone.js';
 import { SkillLearner } from './plan.js';
-import { skillRoadPlaceOf, type SkillArtwork } from './road.js';
+import { skillRoadBackgroundWidth, skillRoadPlateBoxes, type SkillArtwork } from './road.js';
 import { placeSkillRoad, skillLanesOf, skillRoadIds, skillRoadOfLane, skillTrackLook, skillTracksOf, type SkillRoad } from './roads.js';
 import { SkillStage, type SkillPart } from './stage.js';
 import { nextSkillStep, readSkillTrack, skillNodesOf, skillsToLearn, validSkillPlan, type SkillPlan, type SkillTrackState, type SkillView } from './state.js';
@@ -57,8 +58,40 @@ const modelKey = (model: SkillTreeModel): string => [model.tracks.map(row => `${
 
 export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
   let { model } = options, bleed = false, sheet = false, more = false, asking = false, query = '', notice: string | null = null, textKey = pixelTextKey(), size = '', disposed = false;
-  let reveal: { readonly id: string } | null = null, marks: ReadonlyMap<string, number> = new Map(), shownRoad: { readonly w: number; readonly h: number } | null = null, current: SkillPageView | null = null;
+  let reveal: { readonly id: string; readonly glide?: boolean } | null = null, marks: ReadonlyMap<string, number> = new Map(), current: SkillPageView | null = null;
   const memory = options.memory ?? skillWindowMemory(), moments = new SkillMoments(), roads = new Map<string, SkillRoad>();
+  /** Each tree remembers its pan/zoom pose while the Skills window stays open. */
+  const roadCameras = new Map<string, SkillRoadCamera>();
+  let activeCamera: { readonly road: SkillRoad; readonly camera: SkillRoadCamera } | null = null;
+  const getActiveCamera = () => activeCamera;
+  let reducedMotion = false;
+  const roadCameraFor = (page: SkillPageView, viewSize: { readonly w: number; readonly h: number }): SkillRoadCamera => {
+    const road = page.road!;
+    const bounds: SkillRoadBounds = { viewW: viewSize.w, viewH: viewSize.h, bgW: skillRoadBackgroundWidth(road), bgH: road.height };
+    let camera = roadCameras.get(road.id);
+    if (!camera) {
+      camera = new SkillRoadCamera(bounds, initialRoadPose(road, page.state, page.chosen, bounds));
+      roadCameras.set(road.id, camera);
+    } else {
+      camera.resize(bounds);
+    }
+    activeCamera = { road, camera };
+    return camera;
+  };
+  const syncRoadCamera = (): void => {
+    if (!activeCamera) return;
+    const { road, camera } = activeCamera;
+    const area = stage.element('skills.road');
+    if (!area) return;
+    const s = camera.scrollTarget();
+    area.scroll.maxX = s.maxX;
+    area.scroll.maxY = s.maxY;
+    area.scroll.x = s.x;
+    area.scroll.y = s.y;
+    area.setProps({ zoom: camera.target.zoom }, false);
+    stage.syncLayout('skills.road', { w: s.pageW, h: s.pageH }, skillRoadPlateBoxes(road, camera.target.zoom));
+    area.invalidate();
+  };
   let nodes = skillNodesOf(model), key = modelKey(model), tracks = skillTracksOf(nodes);
   const first = () => tracks.includes(options.track ?? '') ? options.track! : tracks.includes(memory.track ?? '') ? memory.track! : tracks[0] ?? options.track ?? 'combat';
   let track = first() as string;
@@ -105,6 +138,7 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
     carry: spell => ({ take: () => options.spellBar?.take(spell), drop: point => options.spellBar?.dropAt(point), cancel: () => options.spellBar?.putDown() }),
     prioritize: id => { options.prioritize?.(id); }, list: () => { memory.listed = !memory.listed; const chosen = chosenOf(stateOf(track)); if (chosen) reveal = { id: chosen.id }; refresh(); }, more: () => { more = true; refresh(); },
     find: text => { if (text === query) return; query = text; if (!text) { const editor = searchField(); if (editor && editor.props['value'] !== '') editor.setProps({ value: '' }, false); } refresh(); },
+    resetRoad: () => { if (activeCamera && activeCamera.camera.reset(reducedMotion)) syncRoadCamera(); },
     close: () => options.onClose?.(),
   };
   const searchField = (): UiElement | undefined => { const find = (node: UiElement): UiElement | undefined => node.id === 'skills.find' ? node : node.children.map(find).find(found => found !== undefined); const field = stage.element('skills.search'); return field && find(field); };
@@ -117,14 +151,27 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
     const page = current = view(), frame = page.look.frame, spec = UI_FRAME_SPECS[frame], whole: PageBox = { x: 0, y: 0, w: width * 2, h: height * 2 }, focus = ['skills.add', 'skills.learn', 'skills.undo', 'skills.reset', 'skills.reset.yes', 'skills.reset.no'].find(part => deep(stage => stage.state(part)?.current)); let parts: readonly SkillPart[];
     if (element.props['ground'] !== page.ground) element.setProps({ ground: page.ground }, false);
     if (mode() === 'desk') {
-      const { inset, head } = spec, made = deskParts(page, { x: inset.left * 2 + 4, y: (head + inset.top) * 2 + 4, w: (width - inset.left - inset.right) * 2 - 8, h: (height - head - inset.top - inset.bottom) * 2 - 8 }), plaque = frame === 'window' ? 14 : 16, right = Math.max(0, spec.close.right - plaque - 4), top = Math.max(0, spec.close.top - 3);
-      marks = made.marks; shownRoad = made.road;
-      parts = [{ kind: 'spot', key: 'skills.frame', ...whole, paint: ({ context, art }) => { if (art) paintUiFrameStyle(context, art, frame, { x: 0, y: 0, width, height }); } }, titlePart(page, 'game.skills.title', 'Skills', whole.w), ...made.parts,
+      const { inset, head } = spec;
+      activeCamera = null;
+      const made = deskParts(page, { x: inset.left * 2 + 4, y: (head + inset.top) * 2 + 4, w: (width - inset.left - inset.right) * 2 - 8, h: (height - head - inset.top - inset.bottom) * 2 - 8 }, {
+        camera: viewSize => roadCameraFor(page, viewSize),
+        syncCamera: syncRoadCamera,
+        plateState: key => stage.stage('skills.road')?.state(key),
+      });
+      const plaque = frame === 'window' ? 14 : 16, right = Math.max(0, spec.close.right - plaque - 4), top = Math.max(0, spec.close.top - 3);
+      marks = made.marks;
+      parts = [{ kind: 'spot', key: 'skills.frame', ...whole, paint: ({ context, art, reducedMotion: rm }) => { reducedMotion = rm; if (art) paintUiFrameStyle(context, art, frame, { x: 0, y: 0, width, height }); } }, titlePart(page, 'game.skills.title', 'Skills', whole.w), ...made.parts,
         { kind: 'widget', key: 'game.skills.close', x: (width - 24 - right) * 2, y: top * 2, w: 48, h: 48, props: closeProps(frame), make: () => { const close = uiWindowClose({ id: 'game.skills.close', label: 'Close skills', onPress: actions.close }); close.setProps(closeProps(frame), false); return close; } }];
-    } else { const made = mode() === 'sideways' ? sidewaysParts(page, whole) : uprightParts(page, whole, bleed); parts = made.parts; marks = made.marks; shownRoad = null; }
+    } else { const made = mode() === 'sideways' ? sidewaysParts(page, whole) : uprightParts(page, whole, bleed); parts = made.parts; marks = made.marks; activeCamera = null; }
     stage.show(parts);
-    if (reveal) { const { id } = reveal; reveal = null; const list = stage.element('skills.list'), mark = marks.get(id), road = stage.element('skills.road'), place = page.road && shownRoad ? skillRoadPlaceOf(page.road, id, shownRoad.w, shownRoad.h) : null;
-      if (list && mark !== undefined) { list.scroll.y = Math.max(0, Math.round(mark / 2) - 40); list.invalidate(); } if (road && place) { road.scroll.x = place.x; road.scroll.y = place.y; road.invalidate(); } }
+    syncRoadCamera();
+    if (reveal) { const { id, glide = true } = reveal; reveal = null; const list = stage.element('skills.list'), mark = marks.get(id);
+      if (list && mark !== undefined) { list.scroll.y = Math.max(0, Math.round(mark / 2) - 40); list.invalidate(); }
+      const cam = getActiveCamera();
+      if (cam) {
+        const place = cam.road.places.get(id);
+        if (place && cam.camera.revealPlace(place, cam.road, { glide, reducedMotion })) syncRoadCamera();
+      } }
     if (focus) { const same = deep(stage => stage.element(focus)); if (!same || same.disabled) { const next = [deep(stage => stage.element('skills.learn')), stage.stage('skills.road')?.element(`skill:${page.chosen?.id}`)].find(entry => entry && !entry.disabled); next?.requestFocus(); } }
   }
   const closeProps = (frame: keyof typeof UI_FRAME_SPECS) => { const probe = new UiElement(); placeUiWindowClose(probe, frame); const { frameStyle, plaqueX, plaqueY } = probe.props; return { frameStyle, plaqueX, plaqueY }; };
@@ -136,7 +183,7 @@ export function uiSkills(options: UiSkillsOptions): UiSkillsElement {
     const plates = stage.stage('skills.road'), from = [...road.places.values()].find(place => plates?.state(`skill:${place.node.id}`)?.current) ?? (current?.chosen ? road.places.get(current.chosen.id) : undefined); if (!plates || !from) return false;
     let best: UiPoint & { readonly id: string } | null = null, least = Infinity;
     for (const place of road.places.values()) { const dx = place.x - from.x, dy = place.y - from.y, ahead = dx * step[0]! + dy * step[1]!, aside = Math.abs(dx * step[1]! + dy * step[0]!); if (place === from || ahead < 8 || aside > ahead * 3) continue; const far = ahead + aside * 1.6; if (far < least) { least = far; best = { id: place.node.id, x: place.x, y: place.y }; } }
-    if (best) { actions.choose(best.id); plates.element(`skill:${best.id}`)?.requestFocus(); } return true;
+    if (best) { actions.choose(best.id, true); plates.element(`skill:${best.id}`)?.requestFocus(); } return true;
   }
   const typing = () => { const field = searchField(); return field !== undefined && fieldFocused(field); };
   const fieldFocused = (field: UiElement) => field.hooks.animated === true;

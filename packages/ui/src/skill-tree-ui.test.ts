@@ -5,6 +5,7 @@ import { skillExperienceForLevel } from '@orchard/sim/skill-trees';
 import type { UiKitArt } from './kit/components/art.js';
 import { uiTestArt } from './kit/lab/testing/art.js';
 import { useSkillPictures } from './kit/components/skills/art.js';
+import { skillRoadRasterCount } from './kit/components/skills/road.js';
 import { SKILL_WAITS_FOR } from './kit/components/skills/state.js';
 import { skillWindowMode } from './kit/components/skills/window.js';
 import { setPixelTextDensity } from './pixel-ui.js';
@@ -214,5 +215,147 @@ describe.each(SIZES)('at %ix%i', (width, height) => {
     }
     expect(f.node('skills.add').clip).toEqual(f.node('skills.add').rect); f.tap('skills.add'); expect(f.purchase).not.toHaveBeenCalled(); f.paint(); expect(f.node('skills.learn').clip).toEqual(f.node('skills.learn').rect);
     f.tap('skills.learn'); expect(f.purchase).toHaveBeenCalledExactlyOnceWith('blade_training'); if (f.find('skills.sheet.close')) f.tap('skills.sheet.close'); f.tap('game.skills.close'); expect(f.close).toHaveBeenCalledOnce();
+  });
+});
+
+describe('pan and zoom on the skill road', () => {
+  it('zooms toward the pointer with the wheel, pans by drag without clicking a skill, and resets via double-click or the All button', () => {
+    const f = fixture(800, 500, model(12));
+    f.ui.root.reducedMotion = true;
+    f.paint();
+    const road = f.node('skills.road');
+    const minZoom = Number(road.props['zoom']);
+    expect(minZoom).toBeGreaterThanOrEqual(1);
+
+    // Wheel zoom in toward the right side of the road.
+    const pt = { x: road.rect.x + road.rect.width * 0.7, y: road.rect.y + road.rect.height * 0.5 };
+    expect(f.ui.root.wheel({ point: pt, deltaX: 0, deltaY: -120 })).toBe(true);
+    f.ui.root.arrange();
+    const zoomed = Number(road.props['zoom']);
+    expect(zoomed).toBeGreaterThan(minZoom);
+    expect(road.scroll.maxX).toBeGreaterThan(0);
+    expect(road.scroll.maxY).toBeGreaterThan(0);
+
+    // Drag starting on a visible skill plate pans without selecting/clicking it.
+    const targetPlate = f.node('skill:battle_hardened');
+    expect(targetPlate.props['selected']).toBe(false);
+    const start = f.point('skill:battle_hardened');
+    const beforeScroll = { x: road.scroll.x, y: road.scroll.y };
+    f.send('down', start);
+    f.send('move', { x: start.x - 45, y: start.y - 25 });
+    f.send('up', { x: start.x - 45, y: start.y - 25 });
+    expect(targetPlate.props['selected']).toBe(false);
+    expect(road.scroll.x !== beforeScroll.x || road.scroll.y !== beforeScroll.y).toBe(true);
+
+    // All button resets zoom back to showing everything.
+    f.press('skills.road.reset');
+    expect(Number(road.props['zoom'])).toBeCloseTo(minZoom, 4);
+
+    // Zoom in again, then double-click on empty road background to show everything again.
+    f.ui.root.wheel({ point: pt, deltaX: 0, deltaY: -120 });
+    f.ui.root.arrange();
+    expect(Number(road.props['zoom'])).toBeGreaterThan(minZoom);
+    const empty = { x: road.rect.x + 6, y: road.rect.y + 6 };
+    f.send('down', empty); f.send('up', empty);
+    f.send('down', empty); f.send('up', empty);
+    expect(Number(road.props['zoom'])).toBeCloseTo(minZoom, 4);
+  });
+
+  it('supports two-finger pinch zoom inside the road without clicking a skill', () => {
+    const f = fixture(800, 500, model(12));
+    f.ui.root.reducedMotion = true;
+    f.paint();
+    const road = f.node('skills.road');
+    const minZoom = Number(road.props['zoom']);
+    const plate = f.node('skill:critical_eye');
+    expect(plate.props['selected']).toBe(false);
+
+    // Finger 1 starts on a skill plate, finger 2 lands nearby, then fingers spread apart.
+    const p1 = f.point('skill:critical_eye');
+    const p2 = { x: p1.x + 30, y: p1.y };
+    f.send('down', p1, 10, { pointerType: 'touch', isPrimary: true });
+    f.send('down', p2, 11, { pointerType: 'touch', isPrimary: false });
+    f.send('move', { x: p1.x - 25, y: p1.y }, 10, { pointerType: 'touch', isPrimary: true });
+    f.send('move', { x: p2.x + 25, y: p2.y }, 11, { pointerType: 'touch', isPrimary: false });
+    f.send('up', { x: p1.x - 25, y: p1.y }, 10, { pointerType: 'touch', isPrimary: true });
+    f.send('up', { x: p2.x + 25, y: p2.y }, 11, { pointerType: 'touch', isPrimary: false });
+
+    expect(plate.props['selected']).toBe(false);
+    expect(Number(road.props['zoom'])).toBeGreaterThan(minZoom);
+
+    // After pinch finishes, tapping a skill plate still selects it normally.
+    const nextPoint = f.point('skill:critical_eye');
+    f.send('down', nextPoint, 12, { pointerType: 'touch', isPrimary: true });
+    f.send('up', nextPoint, 12, { pointerType: 'touch', isPrimary: true });
+    expect(plate.props['selected']).toBe(true);
+  });
+
+  it('brings the chosen skill into view when moving with arrow keys while zoomed in', () => {
+    const f = fixture(800, 500, model(12));
+    f.ui.root.reducedMotion = true;
+    f.paint();
+    const road = f.node('skills.road');
+    // Zoom in on the left side so right-side skills are off-screen.
+    f.ui.root.wheel({ point: { x: road.rect.x + 40, y: road.rect.y + 100 }, deltaX: 0, deltaY: -120 });
+    f.ui.root.arrange();
+    expect(road.scroll.maxX).toBeGreaterThan(0);
+
+    f.press('skill:archery_basics');
+    for (let step = 0; step < 5; step += 1) {
+      f.key('ArrowRight');
+      const current = f.ui.root.focus.current!;
+      expect(current.id).toMatch(/^skill:/);
+      // The newly chosen plate must be inside the visible road viewport.
+      expect(current.clip.width).toBeGreaterThan(0);
+      expect(current.clip.height).toBeGreaterThan(0);
+    }
+    expect(road.scroll.x).toBeGreaterThan(0);
+  });
+
+  it('remembers each tree camera pose while the window is open, and never re-rasters the tree while panning, zooming or gliding', () => {
+    const f = fixture(800, 500, model(12));
+    f.paint();
+    const road = f.node('skills.road');
+    const pt = { x: road.rect.x + 300, y: road.rect.y + 100 };
+
+    // Record raster count after initial paint.
+    const rastersBefore = skillRoadRasterCount();
+
+    // Wheel zoom (triggers calm glide when reducedMotion is false) + multiple glide frames + drag + reset.
+    f.ui.root.wheel({ point: pt, deltaX: 0, deltaY: -120 });
+    f.ui.root.arrange();
+    expect(road.hooks.animated).toBe(true);
+    const canvas = createCanvas(800, 500);
+    const ctx = canvas.getContext('2d') as unknown as CanvasRenderingContext2D;
+    f.ui.root.drawInContext(ctx, 100);
+    f.ui.root.drawInContext(ctx, 160);
+    f.ui.root.drawInContext(ctx, 300);
+    expect(road.hooks.animated).toBe(false);
+
+    // Drag pan while zoomed in.
+    f.send('down', pt);
+    f.send('move', { x: pt.x - 60, y: pt.y - 20 });
+    f.send('up', { x: pt.x - 60, y: pt.y - 20 });
+    f.ui.root.drawInContext(ctx, 350);
+
+    // ZERO re-rasters during zoom, glide frames and pan!
+    expect(skillRoadRasterCount()).toBe(rastersBefore);
+
+    const savedZoom = Number(road.props['zoom']);
+    const savedScrollX = road.scroll.x;
+    expect(savedZoom).toBeGreaterThan(1.1);
+
+    // Switch to Magic and back to Combat while open: Combat remembers its pan & zoom.
+    f.ui.selectTrack('magic');
+    expect(Number(f.node('skills.road').props['zoom'])).toBeLessThan(savedZoom);
+    f.ui.selectTrack('combat');
+    expect(Number(f.node('skills.road').props['zoom'])).toBeCloseTo(savedZoom, 4);
+    expect(f.node('skills.road').scroll.x).toBe(savedScrollX);
+
+    // Closing and reopening starts fresh at overview zoom.
+    f.ui.update(null);
+    f.ui.update(model(12));
+    f.place(800, 500);
+    expect(Number(f.node('skills.road').props['zoom'])).toBeLessThan(savedZoom);
   });
 });
