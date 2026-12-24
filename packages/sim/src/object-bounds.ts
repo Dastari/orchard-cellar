@@ -238,6 +238,12 @@ export function openedGate<Row extends PlacedObjectRow>(registry: ContentRegistr
   if (collision?.when?.state !== 'open' && !overrides.some(({ when, sprite }) => sprite !== undefined && when['open'] === true)) return null;
   return { ...row, open: true, stateJson: JSON.stringify({ ...storedState(row), open: true }) };
 }
+/** A gate as it stands when it is shut, or null for a thing that does not open to let people through. */
+export function closedGate<Row extends PlacedObjectRow>(registry: ContentRegistry, row: Row): Row | null {
+  const definition = placeableObjectDefinition(registry, row), { collision, overrides = [] } = definition?.components ?? {};
+  if (collision?.when?.state !== 'open' && !overrides.some(({ when, sprite }) => sprite !== undefined && when['open'] === true)) return null;
+  return { ...row, open: false, stateJson: JSON.stringify({ ...storedState(row), open: false }) };
+}
 /** What each placed object blocks. Pass every placed object that is standing in
  * the space: a fence takes its shape from the pieces beside it, as its drawing does. */
 export function placedObjectObstacles(registry: ContentRegistry, rows: readonly PlacedObjectRow[]): readonly (readonly CollisionObstacle[])[] {

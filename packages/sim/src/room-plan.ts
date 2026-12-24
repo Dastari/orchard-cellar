@@ -94,6 +94,8 @@ export interface RoomPlanDoor {
   readonly inlays?: readonly RoomInlay[];
 }
 export interface RoomPlan {
+  /** Its rooms stay dark for everybody until they have been in them; see `room-dark.ts`. */
+  readonly dark?: true;
   readonly arrival: readonly [tileX: number, tileY: number];
   readonly exit: readonly [tileX: number, tileY: number];
   /** Painted in this order, so a passage comes before the rooms it joins. */

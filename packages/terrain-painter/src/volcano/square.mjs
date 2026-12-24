@@ -1,7 +1,7 @@
 /** The one door for a map square with ash, cooled lava or fire in it: the layered grounds, with lava over them. 512 x 512 px, RGBA bytes, open water clear. */
 import { land } from '../ground/layers.mjs'; import { T } from '../ground/fields.mjs'; import { NEAR, SIDE } from '../ground/square.mjs'; import { lava } from './lava.mjs'; import { ways } from './ways.mjs';
 /** Names of this door. lava: a river of fire. lavalake: a wide pool that lies still. Both lie on cooled lava. */
-export const KINDS = ['ash', 'cinder', 'lavarock', 'sulphur', 'blacksand', 'lava', 'lavalake'];
+export const KINDS = ['ash', 'cinder', 'lavarock', 'sulphur', 'blacksand', 'blackbeach', 'lava', 'lavalake'];
 const FIRE = new Set(['lava', 'lavalake']), WET = new Set(['sea', 'fresh']), OTHER = { sand: 'beach', dsand: 'desert', path: 'dirt', field: 'dirt' };
 /** kindAt(x, y): a name of KINDS, or of square.mjs. Reads NEAR tiles round the square. */
 export function emberSquare(kindAt, x0, y0, quietAt, wayAt) {

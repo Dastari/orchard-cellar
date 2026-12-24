@@ -31,6 +31,7 @@ describe('one page for the new frame and the tools of before', () => {
   it('has the talks in the new frame, also when a tool of before asks for one', async () => {
     const { host, told, at, place, settle } = harness('/author/audio'); host.mount(); expect(told).toEqual(['tools /author/audio']); expect(place().leave('/author/dialogue')).toBe(true); settle(); await vi.waitFor(() => { expect(told).toContain('frame /author/dialogue'); }); expect(at()).toBe('/author/dialogue');
   });
+  it('has the names in the new frame', async () => { const { host, told, at } = harness('/author/names'); host.mount(); await vi.waitFor(() => { expect(told).toContain('frame /author/names'); }); expect(at()).toBe('/author/names'); });
   it('has the quests in the new frame', async () => { const { host, told, at } = harness('/author/quests'); host.mount(); await vi.waitFor(() => { expect(told).toContain('frame /author/quests'); }); expect(at()).toBe('/author/quests'); expect(told.some(word => word.startsWith('tools'))).toBe(false); });
   it('has the items in the new frame and the item editor of before beside them', async () => {
     const { host, told, at, place } = harness('/author/items'); host.mount(); await vi.waitFor(() => { expect(told).toContain('frame /author/items'); }); told.length = 0;

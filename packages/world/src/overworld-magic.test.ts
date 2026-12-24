@@ -48,6 +48,7 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
   const book = { learned: true, lastRequest: 0n };
   const offHand = { quantity: 0 };
   const bag: (typeof slot)[] = [];
+  const pouch: { itemKind: string; quantity: number }[] = [];
   /** A pile of each ingredient, in cells of its own. */
   const supplies: (typeof slot)[] = [...new Set([...registry.spells.values()].flatMap(({ price }) => price.ingredient?.item ?? []))]
     .map((item, index) => ({ itemKind: item.slice('item:'.length), container: 'supplies', index, quantity: 50, durability: 0 }));
@@ -155,6 +156,20 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
     equipmentInventorySlot: (_ctx: unknown, _id: unknown, index: number) =>
       index === 5 ? offHand : slot.container === 'equipment' ? slot : { quantity: 0 },
     hotbarAndBackpackCells: () => [...(slot.container === 'equipment' ? [] : [slot]), ...bag, ...supplies],
+    goodsInPouches: (_ctx: unknown, _id: unknown, itemKind?: string) => pouch
+      .filter((cell) => cell.quantity > 0 && (itemKind === undefined || cell.itemKind === itemKind))
+      .map((cell) => ({ pouch: slot, cell })),
+    takeFromPouches: (_ctx: unknown, _id: unknown, itemKind: string, amount: number) => {
+      let owed = amount;
+      for (const cell of pouch) {
+        if (owed === 0) break;
+        if (cell.itemKind !== itemKind || cell.quantity <= 0) continue;
+        const used = Math.min(owed, cell.quantity);
+        cell.quantity -= used;
+        owed -= used;
+      }
+      return owed;
+    },
     writeInventorySlot: (_ctx: unknown, row: typeof slot) => { if (row.container === 'supplies') supplies[row.index] = row; else wrote(row); },
     wearInventoryTool: (_ctx: unknown, row: typeof slot) => row.durability--,
     tradeForPlayer: () => null,
@@ -197,6 +212,7 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
     book,
     offHand,
     bag,
+    pouch,
     supplies,
     spellRows,
     ready: (spell: string) => spellRows.get('caster:' + spell)?.readyTick,
@@ -888,4 +904,46 @@ it('teaches only its own spell from a book, and never the spells of the primer',
   f.slot.itemKind = 'ash_wand'; f.slot.quantity = 1;
   f.step(12);
   expect(() => f.send('fire')).toThrow('You have not learned this spell');
+});
+
+it('takes a spell ingredient from a carried pouch before the bag, and falls back to the bag when the pouch is empty', () => {
+  const f = fixture(LATE);
+  f.stats.manaCenti = 20_000;
+  const bagIndex = f.supplies.findIndex((row) => row.itemKind === 'storm_glass');
+  f.supplies[bagIndex]!.quantity = 3;
+  f.pouch.push({ itemKind: 'storm_glass', quantity: 2 });
+
+  // First cast opens one Storm Glass from the pouch (19 casts left); the bag keeps all 3.
+  f.send('thunderclap');
+  f.step(60);
+  expect(f.pouch[0]!.quantity).toBe(1);
+  expect(f.supplies[bagIndex]!.quantity).toBe(3);
+  expect(f.spellRows.get('caster:thunderclap')?.castsLeft).toBe(19);
+
+  // Second cast uses the already-opened casts and touches neither pouch nor bag.
+  f.clock.authorityTick += 400n;
+  f.send('thunderclap');
+  f.step(Number(f.clock.authorityTick) + 60);
+  expect(f.pouch[0]!.quantity).toBe(1);
+  expect(f.supplies[bagIndex]!.quantity).toBe(3);
+  expect(f.spellRows.get('caster:thunderclap')?.castsLeft).toBe(18);
+
+  // When the pouch runs out and castsLeft hits 0, the next cast falls back to the bag.
+  f.pouch[0]!.quantity = 0;
+  f.spellRows.get('caster:thunderclap')!.castsLeft = 0;
+  f.clock.authorityTick += 400n;
+  f.send('thunderclap');
+  f.step(Number(f.clock.authorityTick) + 60);
+  expect(f.supplies[bagIndex]!.quantity).toBe(2);
+  expect(f.spellRows.get('caster:thunderclap')?.castsLeft).toBe(19);
+
+  // In a delve, neither pouch nor bag is touched even with 0 casts left.
+  f.pouch[0]!.quantity = 1;
+  f.spellRows.get('caster:thunderclap')!.castsLeft = 0;
+  f.delve.caster = { id: 1n };
+  f.clock.authorityTick += 400n;
+  f.send('thunderclap');
+  f.step(Number(f.clock.authorityTick) + 60);
+  expect(f.pouch[0]!.quantity).toBe(1);
+  expect(f.supplies[bagIndex]!.quantity).toBe(2);
 });

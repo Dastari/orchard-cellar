@@ -11,7 +11,9 @@ const SCENERY_LAMP_ASSETS:ReadonlySet<string>=new Set(['prop_village_lamp_quay',
  'prop_garden_wall_pier_lamp','prop_garden_wall_gate_pier',
  'prop_old_stone_wall_pier_lamp','prop_old_stone_gate_pier','prop_old_stone_gate_pier_bell',
  'prop_willow_street_lamp','prop_willow_quay_lamp','prop_willow_crook_lamp','prop_willow_fountain','prop_willow_old_willow','building_willow_lighthouse',
- 'building_willow_smithy','building_willow_workshop','building_willow_coal_shed','building_willow_brick_stack','building_willow_pole_hut','prop_willow_charcoal_mound']);
+ 'building_star_tower','prop_star_tower_lantern',
+ 'building_willow_smithy','building_willow_workshop','building_willow_coal_shed','building_willow_brick_stack','building_willow_pole_hut','prop_willow_charcoal_mound',
+ 'prop_bridge_lantern_far','prop_bridge_lantern_near','prop_bridge_lantern_side']);
 /** True for map art with a `base` and an `on` drawing that the time of day chooses between. */
 export const isClockLampAsset=(assetName:string):boolean=>assetName===STREETLAMP_ASSET||SCENERY_LAMP_ASSETS.has(assetName);
 export type StreetlampMode='auto'|'on'|'off';

@@ -299,7 +299,7 @@ function fieldSource(
 function generatedSurfaceForBiome(biome: MapBiomeId): MapSurfaceKind {
   if (biome === 'water' || biome === 'freshwater' || biome === 'waterfall'
     || biome === 'oasis_water') return 'water';
-  if (biome === 'beach' || biome === 'desert_shore') return 'sand';
+  if (biome === 'beach' || biome === 'desert_shore' || biome === 'black_beach') return 'sand';
   if (biome === 'highland' || biome === 'ridge' || biome === 'desert_ridge'
     || biome === 'coastal_cliff') return 'stone';
   if (biome === 'dirt_terrace' || biome === 'dirt_ridge') return 'dirt';

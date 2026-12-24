@@ -2,6 +2,7 @@ import {
   AUTHORITY_HZ,
   INPUT_REFRESH_STEPS,
   SIM_TICKS_PER_SECOND,
+  TILE_SIZE_FIXED,
   createPlaceholderCollisionMap,
   movePlayer,
   movePlayerAtSpeedPermille,
@@ -178,6 +179,20 @@ describe('remote interpolation', () => {
     const sampled = buffer.sample(13, obstacleCollision);
     expect(sampled?.x).toBeLessThan(10_900);
     expect(sampled?.x).toBeGreaterThanOrEqual(10_480);
+  });
+
+  it('holds the exact landing spot after a teleport jump instead of extrapolating past it (BUG-211)', () => {
+    const buffer = new RemoteSnapshotBuffer();
+    const base = { facing: 'left', actionKind: 'none', actionStartedTick: 0n, equippedKind: 'axe', equippedLit: false };
+    const startX = Math.round(86.5 * TILE_SIZE_FIXED);
+    const landedX = Math.round(83.5 * TILE_SIZE_FIXED);
+    const y = Math.round(10.5 * TILE_SIZE_FIXED);
+    buffer.push({ authorityTick: 100n, x: startX, y, ...base });
+    buffer.push({ authorityTick: 115n, x: landedX, y, ...base });
+    expect(buffer.sample(110)).toMatchObject({ x: startX, y, extrapolated: false });
+    expect(buffer.sample(115)).toMatchObject({ x: landedX, y, extrapolated: false });
+    expect(buffer.sample(117)).toMatchObject({ x: landedX, y, extrapolated: false });
+    expect(buffer.sample(200)).toMatchObject({ x: landedX, y, extrapolated: false });
   });
 
   it('smooths linear projectiles and holds their authoritative hit point', () => {

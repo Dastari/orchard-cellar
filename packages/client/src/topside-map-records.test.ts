@@ -49,7 +49,7 @@ vi.mock('@orchard/engine/light-occlusion', async (original) => ({
 // The farmhouse lights its windows in the evening since #701, long after this golden was taken. Here nobody does, so
 // that the golden still pins everything else; `lit-windows-painter.test.ts` looks at the windows.
 vi.mock('@orchard/engine/window-lights', async (original) => ({
-  ...await original<typeof import('@orchard/engine/window-lights')>(), windowsLitAt: () => false,
+  ...await original<typeof import('@orchard/engine/window-lights')>(), windowHour: () => 12, windowsLitAt: () => false,
 }));
 vi.mock('@orchard/engine/connected-objects', async (original) => ({
   ...await original<typeof import('@orchard/engine/connected-objects')>(),

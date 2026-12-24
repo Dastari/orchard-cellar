@@ -54,13 +54,17 @@ export interface OidcFrameHooks {
   readonly failed: (error: unknown) => void;
   readonly escape?: () => void;
 }
-export interface OidcFrame { readonly element: HTMLIFrameElement; /** Gives the keyboard to the first field. */ write(): void; again(): void; close(): void }
+export type OidcFormSmooth = 'off' | 'light' | 'full';
+export interface OidcFrame { readonly element: HTMLIFrameElement; /** Gives the keyboard to the first field. */ write(): void; /** Tells the framed sign-in form how letters should be smoothed. */ smooth(mode: OidcFormSmooth): void; again(): void; close(): void }
 
 /** Opens the form inside `host`. Whoever is still signed in on the account server never sees it: the answer comes at once. */
-export function openOidcFrame(host: HTMLElement, hooks: OidcFrameHooks, { storage = sessionStorage, hint }: { readonly storage?: Storage; /** Whose name the form begins with. */ readonly hint?: string } = {}): OidcFrame {
+export function openOidcFrame(host: HTMLElement, hooks: OidcFrameHooks, { storage = sessionStorage, hint, smooth }: { readonly storage?: Storage; /** Whose name the form begins with. */ readonly hint?: string; readonly smooth?: () => OidcFormSmooth } = {}): OidcFrame {
   const element = makeFrame('Sign in'), account = issuerOrigin(), low = (): boolean => window.innerHeight < LOW;
   if (low()) element.name = 'orchard-account-low';
-  const turned = (): void => { element.contentWindow?.postMessage({ type: `${OIDC_FORM_MESSAGE}room`, low: low() }, account); };
+  const sendRoom = (mode = smooth?.()): void => {
+    element.contentWindow?.postMessage(mode === undefined ? { type: `${OIDC_FORM_MESSAGE}room`, low: low() } : { type: `${OIDC_FORM_MESSAGE}room`, low: low(), smooth: mode }, account);
+  };
+  const turned = (): void => sendRoom();
   let pending: OidcPending | null = null, closed = false, spoke = false, restarts = 0, shown = '', timer: ReturnType<typeof setTimeout> | undefined;
   const wait = (ms: number): void => { clearTimeout(timer); timer = setTimeout(() => { if (!closed && !spoke) hooks.failed(new Error('The sign-in form did not open.')); }, ms); };
   const start = (): void => {
@@ -94,6 +98,7 @@ export function openOidcFrame(host: HTMLElement, hooks: OidcFrameHooks, { storag
   return {
     element, again: start,
     write: () => { element.focus({ preventScroll: true }); element.contentWindow?.postMessage({ type: `${OIDC_FORM_MESSAGE}write` }, account); },
+    smooth: mode => sendRoom(mode),
     close: () => { if (closed) return; closed = true; clearTimeout(timer); window.removeEventListener('message', heard); window.removeEventListener('resize', turned); element.remove(); },
   };
 }

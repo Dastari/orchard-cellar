@@ -4,7 +4,7 @@
     "kind": "quest",
     "schemaVersion": 1,
     "title": "Strawberries for Jane",
-    "summary": "Plant all six of Bob's unusually vigorous strawberry seeds outside his protected farm. Any clear overworld ground elsewhere is fine. Water them once, harvest all six plants, and bring three strawberries back for Jane.",
+    "summary": "Plant all six of {first:npc:farmer_bob}'s unusually vigorous strawberry seeds outside his protected farm. Any clear overworld ground elsewhere is fine. Water them once, harvest all six plants, and bring three strawberries back for Jane.",
     "giver": "npc:farmer_bob",
     "start": "goals",
     "onStart": [
@@ -35,7 +35,7 @@
         "goals": [
           {
             "id": "grow_strawberries",
-            "label": "Harvest Bob's fast strawberries",
+            "label": "Harvest {first:npc:farmer_bob}'s fast strawberries",
             "kind": "statistic",
             "statisticKind": "crops_harvested",
             "subjectKind": "strawberry",
@@ -43,7 +43,7 @@
           },
           {
             "id": "bring_strawberries",
-            "label": "Bring 3 Strawberries to Farmer Bob",
+            "label": "Bring 3 Strawberries to {name:npc:farmer_bob}",
             "kind": "collect",
             "items": [
               {
@@ -116,8 +116,8 @@
     "id": "quest:fisherman_first_catch",
     "kind": "quest",
     "schemaVersion": 1,
-    "title": "Fin's First Catch",
-    "summary": "Use Fin's spare rod at the teaching pool beside his dock and catch exactly three fish.",
+    "title": "{first:npc:fisherman_fin}'s First Catch",
+    "summary": "Use {first:npc:fisherman_fin}'s spare rod at the teaching pool beside his dock and catch exactly three fish.",
     "giver": "npc:fisherman_fin",
     "start": "goals",
     "onStart": [
@@ -137,7 +137,7 @@
         "goals": [
           {
             "id": "catch_tutorial_fish",
-            "label": "Catch fish from Fin's teaching pool",
+            "label": "Catch fish from {first:npc:fisherman_fin}'s teaching pool",
             "kind": "statistic",
             "statisticKind": "fish_caught",
             "subjectKind": "raw_fish",
@@ -190,7 +190,7 @@
     "kind": "quest",
     "schemaVersion": 1,
     "title": "An Opening on the Ash Shore",
-    "summary": "After accepting, help defeat both ember slimes at the Ash Shore camp east of Cinderwake landing. Earn an eligible encounter reward. Collect your Expedition Reward and keep two basalt for Iona.",
+    "summary": "After accepting, help defeat both ember slimes at the Ash Shore camp east of Cinderwake landing. Earn an eligible encounter reward. Collect your Expedition Reward and keep two basalt for {first:npc:willow_archivist}.",
     "giver": "npc:willow_archivist",
     "prerequisites": [
       "quest:hearth_prepare_expedition"
@@ -236,7 +236,7 @@
     "kind": "quest",
     "schemaVersion": 1,
     "title": "A Corner to Call Home",
-    "summary": "Place a seat, table, lamp and rug inside the original room of your own residence. Existing furniture counts, including pieces placed by your builders. Keep them placed until Rowan signs off; nothing is consumed.",
+    "summary": "Place a seat, table, lamp and rug inside the original room of your own residence. Existing furniture counts, including pieces placed by your builders. Keep them placed until {first:npc:willow_carpenter} signs off; nothing is consumed.",
     "giver": "npc:willow_carpenter",
     "prerequisites": [
       "quest:hearth_meet_carpenter"
@@ -299,7 +299,7 @@
     "kind": "quest",
     "schemaVersion": 1,
     "title": "Measure Twice",
-    "summary": "Meet Rowan in Willowharbour's carpenter workshop. Ask about furniture plans and room building. Rowan or Pip can complete the introduction.",
+    "summary": "Meet {first:npc:willow_carpenter} in Willowharbour's carpenter workshop. Ask about furniture plans and room building. {first:npc:willow_carpenter} or {first:npc:willow_harbour_guide} can complete the introduction.",
     "giver": "npc:willow_harbour_guide",
     "prerequisites": [
       "quest:hearth_willowharbour_arrival"
@@ -311,7 +311,7 @@
         "goals": [
           {
             "id": "meet_rowan",
-            "label": "Speak with Rowan in the carpenter workshop",
+            "label": "Speak with {first:npc:willow_carpenter} in the carpenter workshop",
             "kind": "talk",
             "npcs": [
               "npc:willow_carpenter"
@@ -347,7 +347,7 @@
     "kind": "quest",
     "schemaVersion": 1,
     "title": "Ready for the Ash Shore",
-    "summary": "Equip a usable weapon in Main Hand and armor in Body. Bows need ten matching shots in your hotbar or active backpack. Bram or Iona can inspect your current equipment; nothing is consumed.",
+    "summary": "Equip a usable weapon in Main Hand and armor in Body. Bows need ten matching shots in your hotbar or active backpack. {first:npc:willow_smith} or {first:npc:willow_archivist} can inspect your current equipment; nothing is consumed.",
     "giver": "npc:willow_smith",
     "prerequisites": [
       "quest:hearth_willowharbour_arrival"
@@ -398,7 +398,7 @@
     "kind": "quest",
     "schemaVersion": 1,
     "title": "Stone from the Cinder Shore",
-    "summary": "Bring Iona two basalt from your expedition. Already-carried basalt counts. The two stones are consumed only when you complete this delivery; collect your reserved Expedition Reward if needed.",
+    "summary": "Bring {first:npc:willow_archivist} two basalt from your expedition. Already-carried basalt counts. The two stones are consumed only when you complete this delivery; collect your reserved Expedition Reward if needed.",
     "giver": "npc:willow_archivist",
     "prerequisites": [
       "quest:hearth_clear_ash_shore"
@@ -410,7 +410,7 @@
         "goals": [
           {
             "id": "deliver_basalt",
-            "label": "Deliver two basalt to Iona",
+            "label": "Deliver two basalt to {first:npc:willow_archivist}",
             "kind": "collect",
             "items": [
               {
@@ -459,7 +459,7 @@
     "kind": "quest",
     "schemaVersion": 1,
     "title": "A Place Across the Water",
-    "summary": "Take the free ferry beside Fisherman Fin to Willowharbour. Visit the landing and speak with Pip, just north of it. Pip or Fin can sign off your arrival.",
+    "summary": "Take the free ferry beside {name:npc:fisherman_fin} to Willowharbour. Visit the landing and speak with {first:npc:willow_harbour_guide}, just north of it. {first:npc:willow_harbour_guide} or {first:npc:fisherman_fin} can sign off your arrival.",
     "giver": "npc:fisherman_fin",
     "start": "goals",
     "stages": [
@@ -468,13 +468,13 @@
         "goals": [
           {
             "id": "reach_harbour",
-            "label": "Visit the Willowharbour landing",
+            "label": "Visit the {name:place:willowharbour_landing}",
             "kind": "location",
             "place": "place:willowharbour_landing"
           },
           {
             "id": "meet_pip",
-            "label": "Speak with Pip at Willowharbour",
+            "label": "Speak with {first:npc:willow_harbour_guide} at Willowharbour",
             "kind": "talk",
             "npcs": [
               "npc:willow_harbour_guide"
@@ -530,7 +530,7 @@
           },
           {
             "id": "age_bottle",
-            "label": "Age 1 Bottle in a Fermentation Cask",
+            "label": "Age 1 Bottle in a {name:item:fermentation_cask}",
             "kind": "statistic",
             "statisticKind": "bottles_produced",
             "subjectKind": "",
@@ -538,7 +538,7 @@
           },
           {
             "id": "sell_bottle",
-            "label": "Sell 1 Bottle to a buyer such as Marlow",
+            "label": "Sell 1 Bottle to a buyer such as {first:npc:marlow}",
             "kind": "statistic",
             "statisticKind": "items_sold",
             "subjectKind": "bottles",
@@ -578,7 +578,7 @@
     "kind": "quest",
     "schemaVersion": 1,
     "title": "A Very Important Book",
-    "summary": "Fetch the very important book from the table inside Marlow's tent.",
+    "summary": "Fetch the very important book from the table inside {first:npc:marlow}'s tent.",
     "giver": "npc:marlow",
     "start": "goals",
     "onStart": [
@@ -607,7 +607,7 @@
         "goals": [
           {
             "id": "recover_book",
-            "label": "Pick up the book from Marlow's table",
+            "label": "Pick up the book from {first:npc:marlow}'s table",
             "kind": "collect",
             "items": [
               {

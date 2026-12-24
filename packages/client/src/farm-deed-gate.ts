@@ -24,6 +24,20 @@ const AGAIN_MS = 4_000;
 /** A deed that was just granted stays so long, if nobody puts it away before. */
 export const FARM_DEED_GRANTED_MS = 3_200;
 
+/** Draws passive chat behind the open left-edge deed so fading chat and world
+ * messages never cover its text, while an actively opened chat box stays readable (BUG-209). */
+export function drawChatAndDeed(
+  context: CanvasRenderingContext2D,
+  spyglassOpen: boolean,
+  chatOpen: boolean,
+  drawChat: (context: CanvasRenderingContext2D) => void,
+  drawDeed: (context: CanvasRenderingContext2D, reading: boolean) => void,
+): void {
+  if (!spyglassOpen && !chatOpen) drawChat(context);
+  if (!spyglassOpen) drawDeed(context, false);
+  if (chatOpen) drawChat(context);
+}
+
 /** Holds the place of the deed in the game and fetches the sheet when a deed is first held, so the start of the game does not carry it. */
 export class FarmDeedGate {
   readonly root: UiRoot;

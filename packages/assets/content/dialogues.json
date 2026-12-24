@@ -8,7 +8,7 @@
     "nodes": [
       {
         "id": "greeting",
-        "speaker": "Orrin",
+        "speaker": "{name:npc:delve_quartermaster}",
         "body": "Arrows, lamplight, and something to eat. Check your pack before you take the northern door. The stone is patient; you can take your time.",
         "mode": "dialogue",
         "choices": [
@@ -31,7 +31,7 @@
       },
       {
         "id": "shop",
-        "speaker": "Orrin",
+        "speaker": "{name:npc:delve_quartermaster}",
         "body": "A few essentials for the road. Buy what you need; the practice target is free to use.",
         "mode": "shop",
         "frameId": "frame:shop",
@@ -50,7 +50,7 @@
       },
       {
         "id": "advice",
-        "speaker": "Orrin",
+        "speaker": "{name:npc:delve_quartermaster}",
         "body": "Use the northern doorway and choose Go down when you are ready. Not now leaves you here. Your equipment stays fixed during the run. The target in the east bay is for practice; it never starts a descent.",
         "mode": "dialogue",
         "choices": [
@@ -77,7 +77,7 @@
     "nodes": [
       {
         "id": "greeting",
-        "speaker": "Farmer Bob",
+        "speaker": "{name:npc:farmer_bob}",
         "body": "Morning! Or afternoon. Jane says I lose track when the watering starts. What can I do for you?",
         "mode": "dialogue",
         "choices": [
@@ -170,7 +170,7 @@
       },
       {
         "id": "strawberry_request",
-        "speaker": "Farmer Bob",
+        "speaker": "{name:npc:farmer_bob}",
         "body": "Jane loves strawberries. I promised her some before supper, but the ordinary seeds take a good quarter of an hour and she has never been patient. Take these six special packets. My farm is protected, so till clear grass elsewhere in the overworld, plant all six, then water them once. They should be ready in about thirty seconds—even in winter.",
         "mode": "dialogue",
         "choices": [
@@ -200,7 +200,7 @@
       },
       {
         "id": "strawberry_tools",
-        "speaker": "Farmer Bob",
+        "speaker": "{name:npc:farmer_bob}",
         "body": "I sell hoes, shovels, watering cans, and every ordinary seed I can get into a paper packet. These special strawberry seeds are for the job, though. Jane says selling miracles by the sack would ruin the market.",
         "mode": "dialogue",
         "choices": [
@@ -229,7 +229,7 @@
       },
       {
         "id": "strawberry_accepted",
-        "speaker": "Farmer Bob",
+        "speaker": "{name:npc:farmer_bob}",
         "body": "Good! Find clear overworld ground outside my fence, then till, plant all six, water once, and keep an eye on them. Bring me three strawberries. Jane will be delighted. She has been awfully quiet today.",
         "mode": "dialogue",
         "choices": [
@@ -242,7 +242,7 @@
       },
       {
         "id": "strawberry_reminder",
-        "speaker": "Farmer Bob",
+        "speaker": "{name:npc:farmer_bob}",
         "body": "Find clear overworld grass outside my protected farm—anywhere else on the overworld is fine. Till it with a hoe, plant all six special packets, and water once. Thirty seconds or so, in any season. Then bring three strawberries back. Do not worry if Jane does not come out to greet you. She rests a lot these days.",
         "mode": "dialogue",
         "choices": [
@@ -260,21 +260,21 @@
       },
       {
         "id": "strawberry_rewarded",
-        "speaker": "Farmer Bob",
+        "speaker": "{name:npc:farmer_bob}",
         "body": "Thanks, my wife will love these. Here was one of her favourite books on gardening. I am sure she will not mind; I have not seen her reading it much lately. It has her notes for presses, barrels, and cellar casks too.",
         "mode": "dialogue",
         "choices": [
           {
             "id": "goodbye",
-            "label": "Thank you, Bob.",
+            "label": "Thank you, {first:npc:farmer_bob}.",
             "nextNodeId": null
           }
         ]
       },
       {
         "id": "bottle_request",
-        "speaker": "Farmer Bob",
-        "body": "Jane wrote the whole chain down. Pick three apples, pears, peaches, cherries or grapes. A ripe tree gives two. Strawberries will not press; she tried. Turn the fruit into Must in a Fruit Press, age three Must in a Fermentation Cask, then sell the finished Bottle. Do that and I will help mark out more room at your homestead.",
+        "speaker": "{name:npc:farmer_bob}",
+        "body": "Jane wrote the whole chain down. Pick three apples, pears, peaches, cherries or grapes. A ripe tree gives two. Strawberries will not press; she tried. Turn the fruit into Must in a {name:item:fruit_press}, age three Must in a {name:item:fermentation_cask}, then sell the finished Bottle. Do that and I will help mark out more room at your homestead.",
         "mode": "dialogue",
         "choices": [
           {
@@ -298,8 +298,8 @@
       },
       {
         "id": "bottle_accepted",
-        "speaker": "Farmer Bob",
-        "body": "Fruit Press first, Fermentation Cask second, a buyer last. Marlow will take it, or Mara at the inn over in Willowharbour. Jane never trusted Marlow around an unpriced bottle.",
+        "speaker": "{name:npc:farmer_bob}",
+        "body": "{name:item:fruit_press} first, {name:item:fermentation_cask} second, a buyer last. {first:npc:marlow} will take it, or {first:npc:willow_innkeeper} at the inn over in Willowharbour. Jane never trusted {first:npc:marlow} around an unpriced bottle.",
         "mode": "dialogue",
         "choices": [
           {
@@ -311,8 +311,8 @@
       },
       {
         "id": "bottle_reminder",
-        "speaker": "Farmer Bob",
-        "body": "Press three apples, pears, peaches, cherries or grapes. Age the three Must into one Bottle, then sell it to Marlow, or fill Mara's order at the Willowharbour inn. Jane's journal contains the station recipes if you read it from your inventory.",
+        "speaker": "{name:npc:farmer_bob}",
+        "body": "Press three apples, pears, peaches, cherries or grapes. Age the three Must into one Bottle, then sell it to {first:npc:marlow}, or fill {first:npc:willow_innkeeper}'s order at the Willowharbour inn. Jane's journal contains the station recipes if you read it from your inventory.",
         "mode": "dialogue",
         "choices": [
           {
@@ -324,20 +324,20 @@
       },
       {
         "id": "bottle_rewarded",
-        "speaker": "Farmer Bob",
+        "speaker": "{name:npc:farmer_bob}",
         "body": "A proper first vintage! Jane would say not to drink the profits. Here is five gold for the trouble. She would have liked that too.",
         "mode": "dialogue",
         "choices": [
           {
             "id": "goodbye",
-            "label": "Thank you, Bob.",
+            "label": "Thank you, {first:npc:farmer_bob}.",
             "nextNodeId": null
           }
         ]
       },
       {
         "id": "about_jane",
-        "speaker": "Farmer Bob",
+        "speaker": "{name:npc:farmer_bob}",
         "body": "Best gardener on the island. She could shame a seed into sprouting. I still set out two mugs at breakfast. Habit is just love with nowhere urgent to be.",
         "mode": "dialogue",
         "choices": [
@@ -348,14 +348,14 @@
           },
           {
             "id": "goodbye",
-            "label": "Take care, Bob.",
+            "label": "Take care, {first:npc:farmer_bob}.",
             "nextNodeId": null
           }
         ]
       },
       {
         "id": "about_farm",
-        "speaker": "Farmer Bob",
+        "speaker": "{name:npc:farmer_bob}",
         "body": "Fence keeps the cows in, gate lets good sense out. I rotate the plots, water at the roots, and talk to the pumpkins. Jane says the pumpkins are the only ones listening properly.",
         "mode": "dialogue",
         "choices": [
@@ -373,7 +373,7 @@
       },
       {
         "id": "about_grave",
-        "speaker": "Farmer Bob",
+        "speaker": "{name:npc:farmer_bob}",
         "body": "Jane picked that spot herself. Said the morning sun was lovely under those trees. I keep the flowers fresh so she has something cheerful to look at while she rests.",
         "mode": "dialogue",
         "choices": [
@@ -384,14 +384,14 @@
           },
           {
             "id": "goodbye",
-            "label": "Goodbye, Bob.",
+            "label": "Goodbye, {first:npc:farmer_bob}.",
             "nextNodeId": null
           }
         ]
       },
       {
         "id": "shop",
-        "speaker": "Farmer Bob",
+        "speaker": "{name:npc:farmer_bob}",
         "body": "Seeds in dry packets, tools by the handle. Jane did the labels. Mine always looked like frightened worms.",
         "mode": "shop",
         "frameId": "frame:shop",
@@ -418,13 +418,13 @@
     "nodes": [
       {
         "id": "greeting",
-        "speaker": "Fisherman Fin",
-        "body": "Quiet water, steady hands. I am Fin. If you have come to learn the lake, I can spare a rod and a little patience.",
+        "speaker": "{name:npc:fisherman_fin}",
+        "body": "Quiet water, steady hands. I am {first:npc:fisherman_fin}. If you have come to learn the lake, I can spare a rod and a little patience.",
         "mode": "dialogue",
         "choices": [
           {
             "id": "hearth_arrival_complete",
-            "label": "Finish: A Place Across the Water",
+            "label": "Finish: {name:quest:hearth_willowharbour_arrival}",
             "nextNodeId": "hearth_arrival_rewarded",
             "questMarker": "complete",
             "quest": {
@@ -435,7 +435,7 @@
           },
           {
             "id": "hearth_arrival_offer",
-            "label": "A Place Across the Water",
+            "label": "{name:quest:hearth_willowharbour_arrival}",
             "nextNodeId": "hearth_arrival_request",
             "questMarker": "offer",
             "quest": {
@@ -445,7 +445,7 @@
           },
           {
             "id": "hearth_arrival_active",
-            "label": "Remind me: A Place Across the Water",
+            "label": "Remind me: {name:quest:hearth_willowharbour_arrival}",
             "nextNodeId": "hearth_arrival_reminder",
             "quest": {
               "quest": "quest:hearth_willowharbour_arrival",
@@ -496,7 +496,7 @@
       },
       {
         "id": "tutorial_request",
-        "speaker": "Fisherman Fin",
+        "speaker": "{name:npc:fisherman_fin}",
         "body": "Take my spare rod. A small school will gather beside the dock while you learn. Select the rod, face the shadow in the water, and cast. Give the line four seconds, then it will reel. Bring me exactly three fish and the school will move on.",
         "mode": "dialogue",
         "choices": [
@@ -521,7 +521,7 @@
       },
       {
         "id": "tutorial_accepted",
-        "speaker": "Fisherman Fin",
+        "speaker": "{name:npc:fisherman_fin}",
         "body": "There—the fish shadow beside the end of the dock. The planks are sound, so walk right out. Three casts, three fish. No need to rush the water.",
         "mode": "dialogue",
         "choices": [
@@ -534,7 +534,7 @@
       },
       {
         "id": "tutorial_reminder",
-        "speaker": "Fisherman Fin",
+        "speaker": "{name:npc:fisherman_fin}",
         "body": "Equip the spare rod and aim at the fish shadow beside the dock. Cast once for each fish and wait for the reel. The school leaves after your third catch.",
         "mode": "dialogue",
         "choices": [
@@ -547,20 +547,20 @@
       },
       {
         "id": "tutorial_rewarded",
-        "speaker": "Fisherman Fin",
+        "speaker": "{name:npc:fisherman_fin}",
         "body": "Good work. Keep the rod. Take my Fish & Fire Handbook too—it records the rod pattern and how to cook a catch at a campfire. Read it from your inventory to add the shortcuts to your recipe guide.",
         "mode": "dialogue",
         "choices": [
           {
             "id": "goodbye",
-            "label": "Thank you, Fin.",
+            "label": "Thank you, {first:npc:fisherman_fin}.",
             "nextNodeId": null
           }
         ]
       },
       {
         "id": "about_fishing",
-        "speaker": "Fisherman Fin",
+        "speaker": "{name:npc:fisherman_fin}",
         "body": "Look for a moving shadow in deep water. Pools hold only so many catches and later settle elsewhere. Dexterity helps you land a better haul, but even the finest angler cannot fish an empty pool.",
         "mode": "dialogue",
         "choices": [
@@ -578,8 +578,8 @@
       },
       {
         "id": "hearth_arrival_request",
-        "speaker": "Fisherman Fin",
-        "body": "The ferry beside me goes to Willowharbour for free. Visit the landing and speak with Pip just north of it. Either of us can sign off your arrival for 150 bronze.",
+        "speaker": "{name:npc:fisherman_fin}",
+        "body": "The ferry beside me goes to Willowharbour for free. Visit the landing and speak with {first:npc:willow_harbour_guide} just north of it. Either of us can sign off your arrival for 150 bronze.",
         "mode": "dialogue",
         "choices": [
           {
@@ -602,8 +602,8 @@
       },
       {
         "id": "hearth_arrival_accepted",
-        "speaker": "Fisherman Fin",
-        "body": "Use the ferry beside this dock. Speak with Pip just north of the Willowharbour landing; you can finish with Pip without returning here.",
+        "speaker": "{name:npc:fisherman_fin}",
+        "body": "Use the ferry beside this dock. Speak with {first:npc:willow_harbour_guide} just north of the {name:place:willowharbour_landing}; you can finish with {first:npc:willow_harbour_guide} without returning here.",
         "mode": "dialogue",
         "choices": [
           {
@@ -625,8 +625,8 @@
       },
       {
         "id": "hearth_arrival_reminder",
-        "speaker": "Fisherman Fin",
-        "body": "Visit the landing and speak with Pip just north of it. The harbour square and shops are west of the landing. The return ferry is free.",
+        "speaker": "{name:npc:fisherman_fin}",
+        "body": "Visit the landing and speak with {first:npc:willow_harbour_guide} just north of it. The harbour square and shops are west of the landing. The return ferry is free.",
         "mode": "dialogue",
         "choices": [
           {
@@ -638,8 +638,8 @@
       },
       {
         "id": "hearth_arrival_rewarded",
-        "speaker": "Fisherman Fin",
-        "body": "Arrival registered. Here is your 150 bronze. Pip can introduce you to Rowan, the village carpenter.",
+        "speaker": "{name:npc:fisherman_fin}",
+        "body": "Arrival registered. Here is your 150 bronze. {first:npc:willow_harbour_guide} can introduce you to {first:npc:willow_carpenter}, the village carpenter.",
         "mode": "dialogue",
         "choices": [
           {
@@ -660,7 +660,7 @@
     "nodes": [
       {
         "id": "greeting",
-        "speaker": "Marlow",
+        "speaker": "{name:npc:marlow}",
         "body": "Well met, traveller. Tools wear out, supplies wander off, and I make sure neither keeps you down for long.",
         "mode": "dialogue",
         "choices": [
@@ -718,7 +718,7 @@
       },
       {
         "id": "quest_request",
-        "speaker": "Marlow",
+        "speaker": "{name:npc:marlow}",
         "body": "There's a very important book I need, and I am far too old to take the journey to fetch it. Will you help an old man out?",
         "mode": "dialogue",
         "choices": [
@@ -748,7 +748,7 @@
       },
       {
         "id": "quest_where",
-        "speaker": "Marlow",
+        "speaker": "{name:npc:marlow}",
         "body": "It's just in the tent over there, on the table in the corner.",
         "mode": "dialogue",
         "choices": [
@@ -778,7 +778,7 @@
       },
       {
         "id": "quest_insists",
-        "speaker": "Marlow",
+        "speaker": "{name:npc:marlow}",
         "body": "Yes, just there. But it is an exceptionally important journey, and I have an exceptionally important fire to watch.",
         "mode": "dialogue",
         "choices": [
@@ -803,7 +803,7 @@
       },
       {
         "id": "quest_accepted",
-        "speaker": "Marlow",
+        "speaker": "{name:npc:marlow}",
         "body": "Splendid. You'll find it on the table inside my tent. Mind the dimensional threshold.",
         "mode": "dialogue",
         "choices": [
@@ -816,7 +816,7 @@
       },
       {
         "id": "quest_declined",
-        "speaker": "Marlow",
+        "speaker": "{name:npc:marlow}",
         "body": "Fair enough then. The tent is not getting any farther away.",
         "mode": "dialogue",
         "choices": [
@@ -834,7 +834,7 @@
       },
       {
         "id": "quest_reminder",
-        "speaker": "Marlow",
+        "speaker": "{name:npc:marlow}",
         "body": "The book is on the table in my tent. Yes, that tent. The one right over there.",
         "mode": "dialogue",
         "choices": [
@@ -847,21 +847,21 @@
       },
       {
         "id": "quest_rewarded",
-        "speaker": "Marlow",
+        "speaker": "{name:npc:marlow}",
         "body": "Thanks... Oh, wait, I've already read this one. Here, you keep it. Take 1 gold for the trouble, too.",
         "mode": "dialogue",
         "choices": [
           {
             "id": "goodbye",
-            "label": "Thanks, Marlow.",
+            "label": "Thanks, {first:npc:marlow}.",
             "nextNodeId": null
           }
         ]
       },
       {
         "id": "bottle_request",
-        "speaker": "Marlow",
-        "body": "A working estate needs a product worth returning for. Press three pieces of fruit into Must, age that Must in a Fermentation Cask, then sell me the finished Bottle. You can use any stations you already own. There is five gold in it for you when you return.",
+        "speaker": "{name:npc:marlow}",
+        "body": "A working estate needs a product worth returning for. Press three pieces of fruit into Must, age that Must in a {name:item:fermentation_cask}, then sell me the finished Bottle. You can use any stations you already own. There is five gold in it for you when you return.",
         "mode": "dialogue",
         "choices": [
           {
@@ -885,8 +885,8 @@
       },
       {
         "id": "bottle_accepted",
-        "speaker": "Marlow",
-        "body": "Good. Fruit Press to make Must and Pomace. Three Must go into the Fermentation Cask. Bring the Bottle to my shop when it is ready.",
+        "speaker": "{name:npc:marlow}",
+        "body": "Good. {name:item:fruit_press} to make Must and {name:item:pomace}. Three Must go into the {name:item:fermentation_cask}. Bring the Bottle to my shop when it is ready.",
         "mode": "dialogue",
         "choices": [
           {
@@ -898,8 +898,8 @@
       },
       {
         "id": "bottle_reminder",
-        "speaker": "Marlow",
-        "body": "Press three Fruit, age the three Must into one Bottle, then sell the Bottle here. The Pomace is yours to reinvest elsewhere.",
+        "speaker": "{name:npc:marlow}",
+        "body": "Press three Fruit, age the three Must into one Bottle, then sell the Bottle here. The {name:item:pomace} is yours to reinvest elsewhere.",
         "mode": "dialogue",
         "choices": [
           {
@@ -911,7 +911,7 @@
       },
       {
         "id": "bottle_rewarded",
-        "speaker": "Marlow",
+        "speaker": "{name:npc:marlow}",
         "body": "There it is: fruit into craft, craft into coin, coin into the estate. Five gold, as promised. Spend it wisely.",
         "mode": "dialogue",
         "choices": [
@@ -924,7 +924,7 @@
       },
       {
         "id": "about_trade",
-        "speaker": "Marlow",
+        "speaker": "{name:npc:marlow}",
         "body": "Tools, lights, arrows, and honest coin for anything useful you bring me. Gold, silver, and bronze stay safely in your purse.",
         "mode": "dialogue",
         "choices": [
@@ -952,8 +952,8 @@
       },
       {
         "id": "about_island",
-        "speaker": "Marlow",
-        "body": "I follow the safer paths, but even those change. Farmer Bob keeps a little holding to the south-east, around 382 east, 378 south. He knows more about soil than I ever will. Keep a lantern close after sunset and never trust a quiet cliff edge.",
+        "speaker": "{name:npc:marlow}",
+        "body": "I follow the safer paths, but even those change. {name:npc:farmer_bob} keeps a little holding to the south-east, around 382 east, 378 south. He knows more about soil than I ever will. Keep a lantern close after sunset and never trust a quiet cliff edge.",
         "mode": "dialogue",
         "choices": [
           {
@@ -975,7 +975,7 @@
       },
       {
         "id": "about_deeds",
-        "speaker": "Marlow",
+        "speaker": "{name:npc:marlow}",
         "body": "Buy a deed here, hold it, and point at the land you want. The deed tells you what the land is good for. Then press F and it is yours, cliffs and water and all. Press E on your land to enter the farm, and walk out over any side of it to come back.",
         "mode": "dialogue",
         "choices": [
@@ -998,7 +998,7 @@
       },
       {
         "id": "shop",
-        "speaker": "Marlow",
+        "speaker": "{name:npc:marlow}",
         "body": "Take your time. I buy useful goods as readily as I sell them.",
         "mode": "shop",
         "frameId": "frame:shop",
@@ -1026,8 +1026,8 @@
     "nodes": [
       {
         "id": "greeting",
-        "speaker": "Iona",
-        "body": "Welcome to the Wayfarers Archive. A good expedition begins with a question and a little preparation.",
+        "speaker": "{name:npc:willow_archivist}",
+        "body": "Welcome to the {name:space:willow_guild}. A good expedition begins with a question and a little preparation.",
         "mode": "dialogue",
         "choices": [
           {
@@ -1037,7 +1037,7 @@
           },
           {
             "id": "hearth_basalt_complete",
-            "label": "Finish: Stone from the Cinder Shore",
+            "label": "Finish: {name:quest:hearth_return_basalt}",
             "nextNodeId": "hearth_basalt_rewarded",
             "questMarker": "complete",
             "quest": {
@@ -1048,7 +1048,7 @@
           },
           {
             "id": "hearth_basalt_offer",
-            "label": "Stone from the Cinder Shore",
+            "label": "{name:quest:hearth_return_basalt}",
             "nextNodeId": "hearth_basalt_request",
             "questMarker": "offer",
             "quest": {
@@ -1058,7 +1058,7 @@
           },
           {
             "id": "hearth_basalt_active",
-            "label": "Remind me: Stone from the Cinder Shore",
+            "label": "Remind me: {name:quest:hearth_return_basalt}",
             "nextNodeId": "hearth_basalt_reminder",
             "quest": {
               "quest": "quest:hearth_return_basalt",
@@ -1067,7 +1067,7 @@
           },
           {
             "id": "hearth_outpost_complete",
-            "label": "Finish: An Opening on the Ash Shore",
+            "label": "Finish: {name:quest:hearth_clear_ash_shore}",
             "nextNodeId": "hearth_outpost_rewarded",
             "questMarker": "complete",
             "quest": {
@@ -1078,7 +1078,7 @@
           },
           {
             "id": "hearth_outpost_offer",
-            "label": "An Opening on the Ash Shore",
+            "label": "{name:quest:hearth_clear_ash_shore}",
             "nextNodeId": "hearth_outpost_request",
             "questMarker": "offer",
             "quest": {
@@ -1088,7 +1088,7 @@
           },
           {
             "id": "hearth_outpost_active",
-            "label": "Remind me: An Opening on the Ash Shore",
+            "label": "Remind me: {name:quest:hearth_clear_ash_shore}",
             "nextNodeId": "hearth_outpost_reminder",
             "quest": {
               "quest": "quest:hearth_clear_ash_shore",
@@ -1097,7 +1097,7 @@
           },
           {
             "id": "hearth_prepare_complete",
-            "label": "Finish: Ready for the Ash Shore",
+            "label": "Finish: {name:quest:hearth_prepare_expedition}",
             "nextNodeId": "hearth_prepare_rewarded",
             "questMarker": "complete",
             "quest": {
@@ -1108,7 +1108,7 @@
           },
           {
             "id": "hearth_prepare_offer",
-            "label": "Ready for the Ash Shore",
+            "label": "{name:quest:hearth_prepare_expedition}",
             "nextNodeId": "hearth_prepare_request",
             "questMarker": "offer",
             "quest": {
@@ -1118,7 +1118,7 @@
           },
           {
             "id": "hearth_prepare_active",
-            "label": "Remind me: Ready for the Ash Shore",
+            "label": "Remind me: {name:quest:hearth_prepare_expedition}",
             "nextNodeId": "hearth_prepare_reminder",
             "quest": {
               "quest": "quest:hearth_prepare_expedition",
@@ -1139,7 +1139,7 @@
       },
       {
         "id": "advice",
-        "speaker": "Iona",
+        "speaker": "{name:npc:willow_archivist}",
         "body": "Train a skill node before relying on equipment to improve it. Eligible epic and legendary gear can exceed a trained node cap, within the equipment bonus limits. Changing gear never spends your skill points.",
         "mode": "dialogue",
         "choices": [
@@ -1157,7 +1157,7 @@
       },
       {
         "id": "hearth_prepare_request",
-        "speaker": "Iona",
+        "speaker": "{name:npc:willow_archivist}",
         "body": "Equip a usable weapon in Main Hand and armor in Body. Bows need ten matching shots in your hotbar or backpack. I will pay you 200 bronze when ready.",
         "mode": "dialogue",
         "choices": [
@@ -1181,8 +1181,8 @@
       },
       {
         "id": "hearth_prepare_accepted",
-        "speaker": "Iona",
-        "body": "Your current equipment counts. Bram sells starter gear. Open your inventory to equip Main Hand and Body; bows need ten carried shots. Return for inspection.",
+        "speaker": "{name:npc:willow_archivist}",
+        "body": "Your current equipment counts. {first:npc:willow_smith} sells starter gear. Open your inventory to equip Main Hand and Body; bows need ten carried shots. Return for inspection.",
         "mode": "dialogue",
         "choices": [
           {
@@ -1204,7 +1204,7 @@
       },
       {
         "id": "hearth_prepare_reminder",
-        "speaker": "Iona",
+        "speaker": "{name:npc:willow_archivist}",
         "body": "Keep your weapon and body armor equipped for inspection. A broken weapon does not count. Bows need ten shots in your hotbar or active backpack.",
         "mode": "dialogue",
         "choices": [
@@ -1217,8 +1217,8 @@
       },
       {
         "id": "hearth_prepare_rewarded",
-        "speaker": "Iona",
-        "body": "Here is 200 bronze. Iona has a first expedition contract. Read enemy tells and keep an escape route; this inspection is only a starting point.",
+        "speaker": "{name:npc:willow_archivist}",
+        "body": "Here is 200 bronze. {first:npc:willow_archivist} has a first expedition contract. Read enemy tells and keep an escape route; this inspection is only a starting point.",
         "mode": "dialogue",
         "choices": [
           {
@@ -1230,7 +1230,7 @@
       },
       {
         "id": "hearth_outpost_request",
-        "speaker": "Iona",
+        "speaker": "{name:npc:willow_archivist}",
         "body": "Take the free ferry to Cinderwake. Help clear the two ember slimes east of landing at Ash Shore. Earn an eligible camp reward, then return for 300 bronze.",
         "mode": "dialogue",
         "choices": [
@@ -1254,7 +1254,7 @@
       },
       {
         "id": "hearth_outpost_accepted",
-        "speaker": "Iona",
+        "speaker": "{name:npc:willow_archivist}",
         "body": "Accept first, then clear Ash Shore. Keep two basalt: collect your Expedition Reward [O] before returning. Full bags leave the loot reserved; clear credit is separate.",
         "mode": "dialogue",
         "choices": [
@@ -1277,7 +1277,7 @@
       },
       {
         "id": "hearth_outpost_reminder",
-        "speaker": "Iona",
+        "speaker": "{name:npc:willow_archivist}",
         "body": "Ash Shore is east of Cinderwake landing. Help defeat both slimes and earn a camp reward. Collect Expedition Reward [O] and keep two basalt for me.",
         "mode": "dialogue",
         "choices": [
@@ -1290,7 +1290,7 @@
       },
       {
         "id": "hearth_outpost_rewarded",
-        "speaker": "Iona",
+        "speaker": "{name:npc:willow_archivist}",
         "body": "Here is 300 bronze. Keep your two basalt from the camp reward. I have a short delivery contract for those stones; already-carried basalt counts.",
         "mode": "dialogue",
         "choices": [
@@ -1303,7 +1303,7 @@
       },
       {
         "id": "hearth_basalt_request",
-        "speaker": "Iona",
+        "speaker": "{name:npc:willow_archivist}",
         "body": "Bring me two basalt for the archive and earn 200 bronze. Your Ash Shore reward contains them. Stones you already carry count; I take them only on completion.",
         "mode": "dialogue",
         "choices": [
@@ -1327,7 +1327,7 @@
       },
       {
         "id": "hearth_basalt_accepted",
-        "speaker": "Iona",
+        "speaker": "{name:npc:willow_archivist}",
         "body": "If you already carry two basalt, complete the delivery below. Otherwise collect your reserved Expedition Reward [O]. Leave room in your bags, then return.",
         "mode": "dialogue",
         "choices": [
@@ -1350,7 +1350,7 @@
       },
       {
         "id": "hearth_basalt_reminder",
-        "speaker": "Iona",
+        "speaker": "{name:npc:willow_archivist}",
         "body": "I need two basalt. Check your reserved Expedition Reward [O] from Ash Shore. Bring them in your inventory; this delivery consumes two stones.",
         "mode": "dialogue",
         "choices": [
@@ -1363,7 +1363,7 @@
       },
       {
         "id": "hearth_basalt_rewarded",
-        "speaker": "Iona",
+        "speaker": "{name:npc:willow_archivist}",
         "body": "Two stones for the archive, and 200 bronze for you. That finishes the first expedition introductions. The higher terraces can wait until you are ready.",
         "mode": "dialogue",
         "choices": [
@@ -1376,7 +1376,7 @@
       },
       {
         "id": "shop",
-        "speaker": "Iona",
+        "speaker": "{name:npc:willow_archivist}",
         "body": "These plans suit a peaceful trade. Each pendant uses iron, wood and fibre; no volcanic materials are needed.",
         "mode": "shop",
         "frameId": "frame:shop",
@@ -1399,13 +1399,13 @@
     "nodes": [
       {
         "id": "greeting",
-        "speaker": "Rowan",
+        "speaker": "{name:npc:willow_carpenter}",
         "body": "Measure twice, then give the wood a chance. I keep timber and the essentials for a working estate.",
         "mode": "dialogue",
         "choices": [
           {
             "id": "hearth_furnish_complete",
-            "label": "Finish: A Corner to Call Home",
+            "label": "Finish: {name:quest:hearth_furnish_room}",
             "nextNodeId": "hearth_furnish_rewarded",
             "questMarker": "complete",
             "quest": {
@@ -1416,7 +1416,7 @@
           },
           {
             "id": "hearth_furnish_offer",
-            "label": "A Corner to Call Home",
+            "label": "{name:quest:hearth_furnish_room}",
             "nextNodeId": "hearth_furnish_request",
             "questMarker": "offer",
             "quest": {
@@ -1426,7 +1426,7 @@
           },
           {
             "id": "hearth_furnish_active",
-            "label": "Remind me: A Corner to Call Home",
+            "label": "Remind me: {name:quest:hearth_furnish_room}",
             "nextNodeId": "hearth_furnish_reminder",
             "quest": {
               "quest": "quest:hearth_furnish_room",
@@ -1435,7 +1435,7 @@
           },
           {
             "id": "hearth_carpenter_complete",
-            "label": "Finish: Measure Twice",
+            "label": "Finish: {name:quest:hearth_meet_carpenter}",
             "nextNodeId": "hearth_carpenter_rewarded",
             "questMarker": "complete",
             "quest": {
@@ -1446,7 +1446,7 @@
           },
           {
             "id": "hearth_carpenter_offer",
-            "label": "Measure Twice",
+            "label": "{name:quest:hearth_meet_carpenter}",
             "nextNodeId": "hearth_carpenter_request",
             "questMarker": "offer",
             "quest": {
@@ -1456,7 +1456,7 @@
           },
           {
             "id": "hearth_carpenter_active",
-            "label": "Remind me: Measure Twice",
+            "label": "Remind me: {name:quest:hearth_meet_carpenter}",
             "nextNodeId": "hearth_carpenter_reminder",
             "quest": {
               "quest": "quest:hearth_meet_carpenter",
@@ -1482,7 +1482,7 @@
       },
       {
         "id": "advice",
-        "speaker": "Rowan",
+        "speaker": "{name:npc:willow_carpenter}",
         "body": "Your estate is the place to build. Public streets and shop floors belong to the village.",
         "mode": "dialogue",
         "choices": [
@@ -1500,7 +1500,7 @@
       },
       {
         "id": "shop",
-        "speaker": "Rowan",
+        "speaker": "{name:npc:willow_carpenter}",
         "body": "Take your time. Prices are in bronze, with change kept in your purse.",
         "mode": "shop",
         "frameId": "frame:shop",
@@ -1519,8 +1519,8 @@
       },
       {
         "id": "hearth_carpenter_request",
-        "speaker": "Rowan",
-        "body": "I am Rowan, the carpenter. Let us start with an introduction to furniture plans and room building. There is 150 bronze toward your first project.",
+        "speaker": "{name:npc:willow_carpenter}",
+        "body": "I am {first:npc:willow_carpenter}, the carpenter. Let us start with an introduction to furniture plans and room building. There is 150 bronze toward your first project.",
         "mode": "dialogue",
         "choices": [
           {
@@ -1543,7 +1543,7 @@
       },
       {
         "id": "hearth_carpenter_accepted",
-        "speaker": "Rowan",
+        "speaker": "{name:npc:willow_carpenter}",
         "body": "We have met, so the introduction is ready to complete below. You can buy finished furniture or reusable plans, then build inside your residence.",
         "mode": "dialogue",
         "choices": [
@@ -1566,8 +1566,8 @@
       },
       {
         "id": "hearth_carpenter_reminder",
-        "speaker": "Rowan",
-        "body": "Meet Rowan inside the carpenter workshop. Finished furniture and reusable plans lead to the same pieces. Construction stays inside your purchased residence rooms.",
+        "speaker": "{name:npc:willow_carpenter}",
+        "body": "Meet {first:npc:willow_carpenter} inside the carpenter workshop. Finished furniture and reusable plans lead to the same pieces. Construction stays inside your purchased residence rooms.",
         "mode": "dialogue",
         "choices": [
           {
@@ -1579,7 +1579,7 @@
       },
       {
         "id": "hearth_carpenter_rewarded",
-        "speaker": "Rowan",
+        "speaker": "{name:npc:willow_carpenter}",
         "body": "Here is your 150 bronze. Keep space around your doors, and start with a few useful pieces. Furniture plans are reusable; room expansions add building space.",
         "mode": "dialogue",
         "choices": [
@@ -1592,7 +1592,7 @@
       },
       {
         "id": "hearth_furnish_request",
-        "speaker": "Rowan",
+        "speaker": "{name:npc:willow_carpenter}",
         "body": "Place a seat, table, lamp and rug in your own residence's original room. Buy pieces or craft from reusable plans. Keep all four placed to earn 350 bronze.",
         "mode": "dialogue",
         "choices": [
@@ -1616,7 +1616,7 @@
       },
       {
         "id": "hearth_furnish_accepted",
-        "speaker": "Rowan",
+        "speaker": "{name:npc:willow_carpenter}",
         "body": "Existing pieces count. Use B inside your residence to furnish the original room. Table lamps need support. Return here when the seat, table, lamp and rug are placed.",
         "mode": "dialogue",
         "choices": [
@@ -1639,7 +1639,7 @@
       },
       {
         "id": "hearth_furnish_reminder",
-        "speaker": "Rowan",
+        "speaker": "{name:npc:willow_carpenter}",
         "body": "Keep a seat, table, lamp and rug in the original room. Rugs fit under furniture. Floor lamps and supported table lamps count, even unlit. Your builders can help.",
         "mode": "dialogue",
         "choices": [
@@ -1652,7 +1652,7 @@
       },
       {
         "id": "hearth_furnish_rewarded",
-        "speaker": "Rowan",
+        "speaker": "{name:npc:willow_carpenter}",
         "body": "Here is your 350 bronze. Your furniture stays in your home; this contract pays once. A place to rest makes the next journey easier.",
         "mode": "dialogue",
         "choices": [
@@ -1674,7 +1674,7 @@
     "nodes": [
       {
         "id": "greeting",
-        "speaker": "Nell",
+        "speaker": "{name:npc:willow_cook}",
         "body": "A hot meal makes a better travelling companion than an empty stomach. What can I prepare for you?",
         "mode": "dialogue",
         "choices": [
@@ -1697,7 +1697,7 @@
       },
       {
         "id": "advice",
-        "speaker": "Nell",
+        "speaker": "{name:npc:willow_cook}",
         "body": "Cooked food restores hunger. Pack a meal before the crossing; it is easier to prepare here than in the ash.",
         "mode": "dialogue",
         "choices": [
@@ -1715,7 +1715,7 @@
       },
       {
         "id": "shop",
-        "speaker": "Nell",
+        "speaker": "{name:npc:willow_cook}",
         "body": "Take your time. Prices are in bronze, with change kept in your purse.",
         "mode": "shop",
         "frameId": "frame:shop",
@@ -1743,7 +1743,7 @@
     "nodes": [
       {
         "id": "greeting",
-        "speaker": "Ada",
+        "speaker": "{name:npc:willow_furnisher}",
         "body": "A room should feel lived in. Start with somewhere to keep your things and a little light.",
         "mode": "dialogue",
         "choices": [
@@ -1766,7 +1766,7 @@
       },
       {
         "id": "advice",
-        "speaker": "Ada",
+        "speaker": "{name:npc:willow_furnisher}",
         "body": "Ready-made furnishings and crafted pieces should fit the same room. Check the space you have before you buy.",
         "mode": "dialogue",
         "choices": [
@@ -1784,7 +1784,7 @@
       },
       {
         "id": "shop",
-        "speaker": "Ada",
+        "speaker": "{name:npc:willow_furnisher}",
         "body": "Take your time. Prices are in bronze, with change kept in your purse.",
         "mode": "shop",
         "frameId": "frame:shop",
@@ -1811,13 +1811,13 @@
     "nodes": [
       {
         "id": "greeting",
-        "speaker": "Pip",
+        "speaker": "{name:npc:willow_harbour_guide}",
         "body": "Willowharbour, safely ashore. The square and shops are just west of the landing.",
         "mode": "dialogue",
         "choices": [
           {
             "id": "hearth_carpenter_complete",
-            "label": "Finish: Measure Twice",
+            "label": "Finish: {name:quest:hearth_meet_carpenter}",
             "nextNodeId": "hearth_carpenter_rewarded",
             "questMarker": "complete",
             "quest": {
@@ -1828,7 +1828,7 @@
           },
           {
             "id": "hearth_carpenter_offer",
-            "label": "Measure Twice",
+            "label": "{name:quest:hearth_meet_carpenter}",
             "nextNodeId": "hearth_carpenter_request",
             "questMarker": "offer",
             "quest": {
@@ -1838,7 +1838,7 @@
           },
           {
             "id": "hearth_carpenter_active",
-            "label": "Remind me: Measure Twice",
+            "label": "Remind me: {name:quest:hearth_meet_carpenter}",
             "nextNodeId": "hearth_carpenter_reminder",
             "quest": {
               "quest": "quest:hearth_meet_carpenter",
@@ -1847,7 +1847,7 @@
           },
           {
             "id": "hearth_arrival_complete",
-            "label": "Finish: A Place Across the Water",
+            "label": "Finish: {name:quest:hearth_willowharbour_arrival}",
             "nextNodeId": "hearth_arrival_rewarded",
             "questMarker": "complete",
             "quest": {
@@ -1858,7 +1858,7 @@
           },
           {
             "id": "hearth_arrival_offer",
-            "label": "A Place Across the Water",
+            "label": "{name:quest:hearth_willowharbour_arrival}",
             "nextNodeId": "hearth_arrival_request",
             "questMarker": "offer",
             "quest": {
@@ -1868,7 +1868,7 @@
           },
           {
             "id": "hearth_arrival_active",
-            "label": "Remind me: A Place Across the Water",
+            "label": "Remind me: {name:quest:hearth_willowharbour_arrival}",
             "nextNodeId": "hearth_arrival_reminder",
             "quest": {
               "quest": "quest:hearth_willowharbour_arrival",
@@ -1889,7 +1889,7 @@
       },
       {
         "id": "advice",
-        "speaker": "Pip",
+        "speaker": "{name:npc:willow_harbour_guide}",
         "body": "Use the ferry dock to choose Bell Lake or Cinderwake. Passage is free, including the trip home. Cinderwake has dangerous enemies beyond its protected landing. The Delve cave is in the Watchwood.",
         "mode": "dialogue",
         "choices": [
@@ -1907,7 +1907,7 @@
       },
       {
         "id": "hearth_arrival_request",
-        "speaker": "Pip",
+        "speaker": "{name:npc:willow_harbour_guide}",
         "body": "Welcome to Willowharbour. I can register your arrival and introduce you to the village. There is 150 bronze to help you settle in.",
         "mode": "dialogue",
         "choices": [
@@ -1931,7 +1931,7 @@
       },
       {
         "id": "hearth_arrival_accepted",
-        "speaker": "Pip",
+        "speaker": "{name:npc:willow_harbour_guide}",
         "body": "You are here, and we have met. Your arrival is ready to sign off; choose Complete the introduction below.",
         "mode": "dialogue",
         "choices": [
@@ -1954,8 +1954,8 @@
       },
       {
         "id": "hearth_arrival_reminder",
-        "speaker": "Pip",
-        "body": "Visit the landing and speak with Pip just north of it. The harbour square and shops are west of the landing. The return ferry is free.",
+        "speaker": "{name:npc:willow_harbour_guide}",
+        "body": "Visit the landing and speak with {first:npc:willow_harbour_guide} just north of it. The harbour square and shops are west of the landing. The return ferry is free.",
         "mode": "dialogue",
         "choices": [
           {
@@ -1967,8 +1967,8 @@
       },
       {
         "id": "hearth_arrival_rewarded",
-        "speaker": "Pip",
-        "body": "Arrival registered. Here is your 150 bronze. Pip can introduce you to Rowan, the village carpenter.",
+        "speaker": "{name:npc:willow_harbour_guide}",
+        "body": "Arrival registered. Here is your 150 bronze. {first:npc:willow_harbour_guide} can introduce you to {first:npc:willow_carpenter}, the village carpenter.",
         "mode": "dialogue",
         "choices": [
           {
@@ -1980,8 +1980,8 @@
       },
       {
         "id": "hearth_carpenter_request",
-        "speaker": "Pip",
-        "body": "Rowan runs the carpenter workshop west of the harbour, around the village square. Meet Rowan and ask about plans and room building. Rowan or I can finish the introduction for 150 bronze.",
+        "speaker": "{name:npc:willow_harbour_guide}",
+        "body": "{first:npc:willow_carpenter} runs the carpenter workshop west of the harbour, around the village square. Meet {first:npc:willow_carpenter} and ask about plans and room building. {first:npc:willow_carpenter} or I can finish the introduction for 150 bronze.",
         "mode": "dialogue",
         "choices": [
           {
@@ -2004,8 +2004,8 @@
       },
       {
         "id": "hearth_carpenter_accepted",
-        "speaker": "Pip",
-        "body": "Find Rowan inside the carpenter workshop. Rowan can finish the introduction there; you do not need to walk back here.",
+        "speaker": "{name:npc:willow_harbour_guide}",
+        "body": "Find {first:npc:willow_carpenter} inside the carpenter workshop. {first:npc:willow_carpenter} can finish the introduction there; you do not need to walk back here.",
         "mode": "dialogue",
         "choices": [
           {
@@ -2027,8 +2027,8 @@
       },
       {
         "id": "hearth_carpenter_reminder",
-        "speaker": "Pip",
-        "body": "Meet Rowan inside the carpenter workshop. Finished furniture and reusable plans lead to the same pieces. Construction stays inside your purchased residence rooms.",
+        "speaker": "{name:npc:willow_harbour_guide}",
+        "body": "Meet {first:npc:willow_carpenter} inside the carpenter workshop. Finished furniture and reusable plans lead to the same pieces. Construction stays inside your purchased residence rooms.",
         "mode": "dialogue",
         "choices": [
           {
@@ -2040,7 +2040,7 @@
       },
       {
         "id": "hearth_carpenter_rewarded",
-        "speaker": "Pip",
+        "speaker": "{name:npc:willow_harbour_guide}",
         "body": "Here is your 150 bronze. Keep space around your doors, and start with a few useful pieces. Furniture plans are reusable; room expansions add building space.",
         "mode": "dialogue",
         "choices": [
@@ -2062,7 +2062,7 @@
     "nodes": [
       {
         "id": "greeting",
-        "speaker": "Mara",
+        "speaker": "{name:npc:willow_innkeeper}",
         "body": "Welcome to the Willow Lantern. Mind the window seat, would you? I've set a bowl there for a very particular guest.",
         "mode": "dialogue",
         "choices": [
@@ -2090,8 +2090,8 @@
       },
       {
         "id": "advice",
-        "speaker": "Mara",
-        "body": "Nell tends the kitchen in the rear of the inn. The shops around the square are open whenever you need them.",
+        "speaker": "{name:npc:willow_innkeeper}",
+        "body": "{first:npc:willow_cook} tends the kitchen in the rear of the inn. The shops around the square are open whenever you need them.",
         "mode": "dialogue",
         "choices": [
           {
@@ -2108,8 +2108,8 @@
       },
       {
         "id": "window",
-        "speaker": "Mara",
-        "body": "Every evening, just as Nell puts the soup on, there's a knock at that window. Three taps. Never two.",
+        "speaker": "{name:npc:willow_innkeeper}",
+        "body": "Every evening, just as {first:npc:willow_cook} puts the soup on, there's a knock at that window. Three taps. Never two.",
         "mode": "dialogue",
         "choices": [
           {
@@ -2126,7 +2126,7 @@
       },
       {
         "id": "open_window",
-        "speaker": "Mara",
+        "speaker": "{name:npc:willow_innkeeper}",
         "body": "I did, once. In he came, straight across the tables, and off with half a smoked fish.",
         "mode": "dialogue",
         "choices": [
@@ -2139,7 +2139,7 @@
       },
       {
         "id": "guess_guest",
-        "speaker": "Mara",
+        "speaker": "{name:npc:willow_innkeeper}",
         "body": "A fine sailor. Crosses the harbour in a gale, sleeps on the pier and never pays a copper.",
         "mode": "dialogue",
         "choices": [
@@ -2152,7 +2152,7 @@
       },
       {
         "id": "gull",
-        "speaker": "Mara",
+        "speaker": "{name:npc:willow_innkeeper}",
         "body": "A gull with one grey stocking. Now he gets his own bowl, and I get to keep the rest of the fish.",
         "mode": "dialogue",
         "choices": [
@@ -2175,7 +2175,7 @@
       },
       {
         "id": "shop",
-        "speaker": "Mara",
+        "speaker": "{name:npc:willow_innkeeper}",
         "body": "Take your time. Prices are in bronze, with change kept in your purse.",
         "mode": "shop",
         "frameId": "frame:shop",
@@ -2202,7 +2202,7 @@
     "nodes": [
       {
         "id": "greeting",
-        "speaker": "Otto",
+        "speaker": "{name:npc:willow_resident_farmer}",
         "body": "There is always another job in the yard. I am taking a moment before I remember the next one.",
         "mode": "dialogue",
         "choices": [
@@ -2220,7 +2220,7 @@
       },
       {
         "id": "advice",
-        "speaker": "Otto",
+        "speaker": "{name:npc:willow_resident_farmer}",
         "body": "You can make your living growing and trading. The volcanic island is there when you want an expedition, not a toll on village life.",
         "mode": "dialogue",
         "choices": [
@@ -2246,7 +2246,7 @@
     "nodes": [
       {
         "id": "greeting",
-        "speaker": "Fern",
+        "speaker": "{name:npc:willow_resident_gardener}",
         "body": "These little gardens keep me busy. I like a village that leaves room for things to grow.",
         "mode": "dialogue",
         "choices": [
@@ -2264,7 +2264,7 @@
       },
       {
         "id": "advice",
-        "speaker": "Fern",
+        "speaker": "{name:npc:willow_resident_gardener}",
         "body": "The greenhouse and farmyards lie to the south. A few useful plants can make an ordinary patch of ground feel like home.",
         "mode": "dialogue",
         "choices": [
@@ -2290,7 +2290,7 @@
     "nodes": [
       {
         "id": "greeting",
-        "speaker": "Wren",
+        "speaker": "{name:npc:willow_resident_orchard}",
         "body": "I came for a season and stayed for the orchard. You can probably guess how that happened.",
         "mode": "dialogue",
         "choices": [
@@ -2308,7 +2308,7 @@
       },
       {
         "id": "advice",
-        "speaker": "Wren",
+        "speaker": "{name:npc:willow_resident_orchard}",
         "body": "The paths lead back to the square. Follow them east if you are looking for the workshops.",
         "mode": "dialogue",
         "choices": [
@@ -2334,8 +2334,8 @@
     "nodes": [
       {
         "id": "greeting",
-        "speaker": "Ellis",
-        "body": "Iona lent me another book. I only meant to stop for an hour.",
+        "speaker": "{name:npc:willow_resident_reader}",
+        "body": "{first:npc:willow_archivist} lent me another book. I only meant to stop for an hour.",
         "mode": "dialogue",
         "choices": [
           {
@@ -2352,7 +2352,7 @@
       },
       {
         "id": "advice",
-        "speaker": "Ellis",
+        "speaker": "{name:npc:willow_resident_reader}",
         "body": "The archive is north of the square. Ask about equipment before paying for a piece you do not understand.",
         "mode": "dialogue",
         "choices": [
@@ -2379,13 +2379,13 @@
     "nodes": [
       {
         "id": "greeting",
-        "speaker": "Bram",
+        "speaker": "{name:npc:willow_smith}",
         "body": "Shorehand gear is a sound beginning. Try the fit before you take it across to Cinderwake.",
         "mode": "dialogue",
         "choices": [
           {
             "id": "hearth_prepare_complete",
-            "label": "Finish: Ready for the Ash Shore",
+            "label": "Finish: {name:quest:hearth_prepare_expedition}",
             "nextNodeId": "hearth_prepare_rewarded",
             "questMarker": "complete",
             "quest": {
@@ -2396,7 +2396,7 @@
           },
           {
             "id": "hearth_prepare_offer",
-            "label": "Ready for the Ash Shore",
+            "label": "{name:quest:hearth_prepare_expedition}",
             "nextNodeId": "hearth_prepare_request",
             "questMarker": "offer",
             "quest": {
@@ -2406,7 +2406,7 @@
           },
           {
             "id": "hearth_prepare_active",
-            "label": "Remind me: Ready for the Ash Shore",
+            "label": "Remind me: {name:quest:hearth_prepare_expedition}",
             "nextNodeId": "hearth_prepare_reminder",
             "quest": {
               "quest": "quest:hearth_prepare_expedition",
@@ -2432,7 +2432,7 @@
       },
       {
         "id": "advice",
-        "speaker": "Bram",
+        "speaker": "{name:npc:willow_smith}",
         "body": "Equipment can add stats and selected skill ranks. It does not grant earned levels, skill points, prerequisites, or tool knowledge. Higher-quality pieces belong to later work and expeditions.",
         "mode": "dialogue",
         "choices": [
@@ -2450,7 +2450,7 @@
       },
       {
         "id": "shop",
-        "speaker": "Bram",
+        "speaker": "{name:npc:willow_smith}",
         "body": "Take your time. Prices are in bronze, with change kept in your purse.",
         "mode": "shop",
         "frameId": "frame:shop",
@@ -2469,7 +2469,7 @@
       },
       {
         "id": "hearth_prepare_request",
-        "speaker": "Bram",
+        "speaker": "{name:npc:willow_smith}",
         "body": "Equip a usable weapon in Main Hand and armor in Body. Bows need ten matching shots in your hotbar or backpack. I will pay you 200 bronze when ready.",
         "mode": "dialogue",
         "choices": [
@@ -2493,8 +2493,8 @@
       },
       {
         "id": "hearth_prepare_accepted",
-        "speaker": "Bram",
-        "body": "Your current equipment counts. Bram sells starter gear. Open your inventory to equip Main Hand and Body; bows need ten carried shots. Return for inspection.",
+        "speaker": "{name:npc:willow_smith}",
+        "body": "Your current equipment counts. {first:npc:willow_smith} sells starter gear. Open your inventory to equip Main Hand and Body; bows need ten carried shots. Return for inspection.",
         "mode": "dialogue",
         "choices": [
           {
@@ -2516,7 +2516,7 @@
       },
       {
         "id": "hearth_prepare_reminder",
-        "speaker": "Bram",
+        "speaker": "{name:npc:willow_smith}",
         "body": "Keep your weapon and body armor equipped for inspection. A broken weapon does not count. Bows need ten shots in your hotbar or active backpack.",
         "mode": "dialogue",
         "choices": [
@@ -2529,8 +2529,8 @@
       },
       {
         "id": "hearth_prepare_rewarded",
-        "speaker": "Bram",
-        "body": "Here is 200 bronze. Iona has a first expedition contract. Read enemy tells and keep an escape route; this inspection is only a starting point.",
+        "speaker": "{name:npc:willow_smith}",
+        "body": "Here is 200 bronze. {first:npc:willow_archivist} has a first expedition contract. Read enemy tells and keep an escape route; this inspection is only a starting point.",
         "mode": "dialogue",
         "choices": [
           {
@@ -2551,7 +2551,7 @@
     "nodes": [
       {
         "id": "greeting",
-        "speaker": "Tavi",
+        "speaker": "{name:npc:willow_storekeeper}",
         "body": "Seeds, everyday tools, and the little things that never seem to stay in a pack. What are you short of?",
         "mode": "dialogue",
         "choices": [
@@ -2574,7 +2574,7 @@
       },
       {
         "id": "advice",
-        "speaker": "Tavi",
+        "speaker": "{name:npc:willow_storekeeper}",
         "body": "A quiet season in the fields can pay for a comfortable home. You do not need to fight to trade here.",
         "mode": "dialogue",
         "choices": [
@@ -2592,7 +2592,7 @@
       },
       {
         "id": "shop",
-        "speaker": "Tavi",
+        "speaker": "{name:npc:willow_storekeeper}",
         "body": "Take your time. Prices are in bronze, with change kept in your purse.",
         "mode": "shop",
         "frameId": "frame:shop",

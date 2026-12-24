@@ -2389,12 +2389,38 @@ describe('overworld inventory and system menu', () => {
       raining: false, weatherMode: 'auto' as const, prompt: null, toast: null,
     };
     ui.update(model);
-    expect(kitCraftResult(ui).hover()).toBe('Learn this recipe first');
+    expect(kitCraftResult(ui).hover()).toBe("Read Marlow's Book first");
     kitCraftResult(ui).press();
     expect(handlers.craftInventoryRecipe).not.toHaveBeenCalled();
     ui.update({ ...model, knownRecipeIds:['planks'] });
     kitCraftResult(ui).press();
     expect(handlers.craftInventoryRecipe).toHaveBeenCalledWith('planks', false);
+  });
+
+  it('names the plan book and seller on locked furniture recipes at the workbench', () => {
+    const registry = buildContentRegistry(bootstrapContentRows()).registry;
+    const handlers = callbacks();
+    const ui = new OverworldUi({} as UiSkin, {} as PixelUi, {} as OverworldUiItemArt, handlers);
+    ui.openWindow = 'crafting';
+    const model = {
+      width: 480, height: 270, connected: true, playerCount: 1, selectedSlot: 0,
+      contentRegistry: registry, knownRecipeIds: [] as string[], nearbyCraftingStations: ['workbench'] as const,
+      inventory: [
+        ...[0, 1, 2, 3, 4, 5].map((index) => ({ container: 'crafting' as const, index, itemKind: 'plank', quantity: 1 })),
+        { container: 'crafting' as const, index: 6, itemKind: 'stick', quantity: 1 },
+        { container: 'crafting' as const, index: 8, itemKind: 'stick', quantity: 1 },
+      ], hasBackpack: false,
+      audioVolumes: { master: 1, music: 1, sfx: 1 }, canAdministerWorld: false,
+      dateLabel: 'Spring 1', timeLabel: '06:00', timeFraction: 0,
+      raining: false, weatherMode: 'auto' as const, prompt: null, toast: null,
+    };
+    ui.update(model);
+    expect(kitCraftResult(ui).hover()).toBe('Read Timber Dining Table Plan (sold by Ada)');
+    kitCraftResult(ui).press();
+    expect(handlers.craftInventoryRecipe).not.toHaveBeenCalled();
+    ui.update({ ...model, knownRecipeIds: ['furniture_rustic_dining_table'] });
+    kitCraftResult(ui).press();
+    expect(handlers.craftInventoryRecipe).toHaveBeenCalledWith('furniture_rustic_dining_table', false);
   });
 
   it('keeps an authored skill-gated result locked until the required rank arrives', () => {

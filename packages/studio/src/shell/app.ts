@@ -119,7 +119,7 @@ type LabMount = Awaited<ReturnType<typeof loadLabModule>>;
 export class StudioShellApp {
   readonly #shortcuts = new StudioShortcutMap();
   readonly #notices = new CanvasNotifications();
-  readonly #root = new UiRoot({ scale: 2, label: 'Orchard Studio', onInvalidate: () => this.schedule() });
+  readonly #root = new UiRoot({ scale: 2, label: 'Vespertine Studio', onInvalidate: () => this.schedule() });
   readonly #abort = new AbortController();
   #bridge: UiTextBridge | null = null;
   #observer: ResizeObserver | null = null;
@@ -236,7 +236,12 @@ export class StudioShellApp {
     // Portrait phones (320×568, 390×844) have enough vertical space for the inspector's
     // own schema-form scroll area without wrapping it in a second outer scroll container.
     const shortInspector = height < 420;
-    const route = this.controller.activeRoute(), key = JSON.stringify([route.path,route.access,this.controller.session.snapshot().role,this.controller.session.snapshot().phase,this.controller.session.snapshot().mapRevision,this.controller.liveAdapter()?.view().mapDocument?.contentHash,this.controller.liveAdapter()?.view().synchronizing,studioMapLoadError(this.controller.liveAdapter()?.view()),this.controller.session.snapshot().error,this.#layoutState.splitOpen,this.#layoutState.direction,this.#layoutState.secondaryPath,this.#activeDrawer,this.#workspaceView]);
+    const session = this.controller.session.snapshot();
+    const route = this.controller.activeRoute();
+    if (route.path !== this.#layoutRoute && (session.environment === 'sandbox' || session.phase === 'connected')) {
+      this.restoreLayoutSession(route.path);
+    }
+    const key = JSON.stringify([route.path,route.access,session.role,session.phase,session.mapRevision,this.controller.liveAdapter()?.view().mapDocument?.contentHash,this.controller.liveAdapter()?.view().synchronizing,studioMapLoadError(this.controller.liveAdapter()?.view()),session.error,this.#layoutState.splitOpen,this.#layoutState.direction,this.#layoutState.secondaryPath,this.#activeDrawer,this.#workspaceView]);
     const layout = JSON.stringify([short, shortInspector, compact]);
     // Keep the native editor and its selection alive while a phone keyboard
     // or rotation changes breakpoints. Route and session changes still win.
@@ -267,7 +272,7 @@ export class StudioShellApp {
     this.canvas.dataset['canvasSplit'] = this.#layoutState.splitOpen ? this.#layoutState.direction : 'closed'; this.canvas.dataset['canvasSplitRatio'] = this.#layoutState.ratio.toFixed(3);
     this.canvas.dataset['canvasSecondaryRoute'] = this.#layoutState.secondaryPath ?? ''; this.canvas.dataset['canvasPalette'] = this.#palette?.dialog.visible ? 'open' : 'closed';
     this.canvas.dataset['canvasWorkspaceView'] = this.#workspaceView;
-    this.canvas.setAttribute('aria-label', `Orchard Studio${this.#root.focus.current ? `: ${this.#root.focus.current.label}` : ''}`);
+    this.canvas.setAttribute('aria-label', `Vespertine Studio${this.#root.focus.current ? `: ${this.#root.focus.current.label}` : ''}`);
     if (notice) this.canvas.setAttribute('aria-description', notice);
     else this.canvas.removeAttribute('aria-description');
     // Persistent notices have no countdown to animate.

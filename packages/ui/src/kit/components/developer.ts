@@ -46,8 +46,8 @@ export function uiDeveloper(options: UiDeveloperOptions): UiDeveloperElement {
   const page=(children:readonly UiElement[])=>uiScrollArea({gap:8},children);
   const pages:Record<UiDeveloperTab,UiElement>={
     world:page([uiFlex({direction:'row',wrap:true,width:'grow',gap:4},[previous,next]),uiText('Time of day'),time,weather,wind,date]),
-    player:page([uiText('Player administration has moved to Orchard Studio.',{wrap:true})]),
-    quests:page([uiText('Quest administration has moved to Orchard Studio.',{wrap:true})]),
+    player:page([uiText('Player administration has moved to Vespertine Studio.',{wrap:true})]),
+    quests:page([uiText('Quest administration has moved to Vespertine Studio.',{wrap:true})]),
     render:page([lighting,ore,protocol,...['Collision bounds','Pathfinding overlay'].map(label=>uiSwitch({label,value:false,disabled:true,layout:{width:'grow',shrink:0}}))]),
   };
   const tabs=uiTabs({id:'developer.pages',label:'Developer pages',value:selected,tabs:available.map(id=>({id,label:sentenceCase(id),content:pages[id]})),onChange:id=>{selected=id as UiDeveloperTab;options.onTab?.(selected);}});
