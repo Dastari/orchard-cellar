@@ -22,13 +22,17 @@ export interface PlaceFacts {
   readonly falls: readonly Run[];
   /** The row of a brook that planks lie across, from bank to bank: one walks there, and the water is drawn running through under them. */
   readonly planks: readonly Run[];
+  /** Walkable timber pier over water: paved with `village_deck` and trimmed with quay caps and pilings along every water edge. */
+  readonly deck?: readonly Run[];
   /** Bare earth that turns green. */
   readonly grass: readonly Run[];
   readonly paths: readonly Run[];
   /** Where the closed wood will come. Until then the trees that leave the clearing stand there. */
   readonly wood: readonly Run[];
-  /** `ground` lies flat; `open` stands, and people walk through it. `look` is the picture of a thing that has several. */
-  readonly things: readonly { readonly art: string; readonly at: readonly [number, number]; readonly ground?: boolean; readonly open?: boolean; readonly look?: string }[];
+  /** `ground` lies flat; `open` stands, and people walk through it; `water` stands in or on water. `look` is the picture of a thing that has several. */
+  readonly things: readonly { readonly art: string; readonly at: readonly [number, number]; readonly ground?: boolean; readonly open?: boolean; readonly water?: boolean; readonly look?: string }[];
+  /** Earlier authored map objects that lie in the way of a new path or yard. */
+  readonly objectsGone?: readonly string[];
   readonly landmarksGone: readonly number[];
   readonly landmarksMoved: readonly (readonly [id: number, x: number, y: number])[];
   /** Trees with a place of their own in the picture. A map moves trees and makes none, so one that does not grow near names the tile it is fetched `from`. */
@@ -54,7 +58,7 @@ function prefabOf(art: ArtEntry, ground: boolean, open: boolean, look: string, a
   return {
     schemaVersion: 2, kind: 'map_prefab', id: `isle-${art.name.replaceAll('_', '-')}`, title: art.name, width: right - left + 1, height: up + 1, tileSize: 16, pivot, revision: 1, assetRegistryRevision, tags: ['authored.scenery'],
     collection: { id: 'main-island', label: 'Main island', color: '#5fa8d3' }, behaviors: [{ kind: 'static' }],
-    placements: [{ id: 'visual', assetId: art.assetId, assetName: art.name, visual: { kind: 'state', name: look, frameIndex: 0 }, ...pivot, elevation: 0, layer: ground ? 'ground' : 'object', quarterTurns: 0, flipX: false }],
+    placements: [{ id: 'visual', assetId: art.assetId, assetName: art.name, visual: { kind: art.animations?.[look] !== undefined ? 'animation' : 'state', name: look, frameIndex: 0 }, ...pivot, elevation: 0, layer: ground ? 'ground' : 'object', quarterTurns: 0, flipX: false }],
     cells: [...touched].map(tile => { const [tileX, tileY] = tile.split(',').map(Number) as [number, number]; return { id: `solid-${tileX}-${tileY}`, tileX, tileY, elevation: 0, collisionMask: 65535 }; }),
   };
 }
@@ -100,10 +104,13 @@ export function buildPlace(map: MapDocumentV3, facts: PlaceFacts, tables: RowTab
   for (const [x, y] of tilesOf(facts.water)) plan.set(x, y, 'freshwater');
   for (const [x, y] of tilesOf(facts.falls)) plan.set(x, y, 'waterfall');
   for (const [x, y] of tilesOf(facts.planks)) plan.set(x, y, 'paving');
+  const deckTiles = tilesOf(facts.deck ?? []), deckSet = new Set(deckTiles.map(tile => key(...tile)));
+  for (const [x, y] of deckTiles) plan.set(x, y, 'paving', 0);
   plan.transitions = [...map.transitions, ...facts.stairs.flatMap(({ level, left, width, upper }) => Array.from({ length: width }, (_, i) => ({ contourLevel: level, kind: 'slope' as const, direction: 'up' as const, lowerTileX: left + i, lowerTileY: upper + 1, upperTileX: left + i, upperTileY: upper })))];
-  for (const [x, y] of tilesOf(facts.paths)) if (plan.ground(x, y) === 'grass' && plan.level(x, y) === 0) plan.set(x, y, 'dirt_terrace');
+  for (const [x, y] of tilesOf(facts.paths)) if (plan.ground(x, y) === 'grass') plan.become(x, y, 'dirt');
   const ground = plan.document(), cells = { ...ground.cells };
   for (const [x, y] of tilesOf(facts.planks)) cells[key(x, y)] = { ...cells[key(x, y)], surface: 'stone' };
+  for (const [x, y] of deckTiles) cells[key(x, y)] = { ...cells[key(x, y)], surface: 'stone', biome: 'paving', parts: [{ slot: 'surface', family: 'village_deck' }] };
   // Planks are land to the ground rules, which would draw a bank of grass above and below them. The brook has its banks left and right only.
   for (const [y, from, to] of facts.planks) for (const row of [y - 1, y, y + 1]) for (let x = from; x <= to; x += 1) if (row === y || plan.biome(x, row) === 'freshwater') cells[key(x, row)] = { ...cells[key(x, row)], parts: [{ slot: 'water', exact: { frame: x === from ? RUNNING.west : x === to ? RUNNING.east : RUNNING.middle } }] };
 
@@ -114,10 +121,35 @@ export function buildPlace(map: MapDocumentV3, facts: PlaceFacts, tables: RowTab
   const known = new Map(map.prefabs.map(prefab => [prefab.id, prefab])), objects = facts.things.map(({ art: name, at: [tileX, tileY], ground: flat }): MapObjectInstance => {
     const prefab = prefabs.get(name)!; return { id: `${mark}${name.replace(/^prop_(isle|cf)_/u, '').replaceAll('_', '-')}-${tileX}-${tileY}`, prefabId: prefab.id, prefabRevision: known.get(prefab.id)?.revision ?? prefab.revision, tileX, tileY, elevation: plan.level(tileX, tileY), layer: flat === true ? 'ground' : 'objects', quarterTurns: 0, flipX: false, enabled: true };
   });
+  // Timber quay caps and pilings along every water-facing edge of a deck, matching Willowharbour's walkable piers.
+  const deckPrefabs = new Map<string, MapPrefabDocumentV2>(), isWater = (x: number, y: number) => plan.ground(x, y) === 'fresh_water' || plan.ground(x, y) === 'sea';
+  if (deckTiles.length > 0) {
+    const capArt = art.find(({ name }) => name === 'tile_village_quay_cap'), frontArt = art.find(({ name }) => name === 'tile_village_quay_front');
+    const tilePrefab = (id: string, entry: ArtEntry, visual: MapPrefabDocumentV2['placements'][number]['visual']): MapPrefabDocumentV2 => ({
+      schemaVersion: 2, kind: 'map_prefab', id, title: entry.name, width: 1, height: 1, tileSize: 16, pivot: { tileX: 0, tileY: 0 }, revision: 1, assetRegistryRevision, tags: ['authored.scenery'],
+      collection: { id: 'main-island', label: 'Main island', color: '#5fa8d3' }, behaviors: [{ kind: 'static' }], cells: [],
+      placements: [{ id: 'visual', assetId: entry.assetId, assetName: entry.name, visual, tileX: 0, tileY: 0, elevation: 0, layer: 'ground', quarterTurns: 0, flipX: false }],
+    });
+    for (const [x, y] of deckTiles) {
+      const mask = (isWater(x, y - 1) ? 1 : 0) + (isWater(x + 1, y) ? 2 : 0) + (isWater(x, y + 1) ? 4 : 0) + (isWater(x - 1, y) ? 8 : 0);
+      if (mask > 0 && capArt !== undefined) {
+        const id = `village-tile-quay-cap-timber-${mask}`;
+        if (!known.has(id) && !deckPrefabs.has(id)) deckPrefabs.set(id, tilePrefab(id, capArt, { kind: 'variant', name: 'timber', frameIndex: mask }));
+        objects.push({ id: `${mark}quay-cap-${x}-${y}`, prefabId: id, prefabRevision: known.get(id)?.revision ?? 1, tileX: x, tileY: y, elevation: 0, layer: 'ground', quarterTurns: 0, flipX: false, enabled: true });
+      }
+      if ((mask & 4) !== 0 && frontArt !== undefined) {
+        const edge = (d: number) => deckSet.has(key(x + d, y)) && isWater(x + d, y + 1);
+        const side = `${edge(-1) ? '' : 'l'}${edge(1) ? '' : 'r'}`, look = side === '' ? 'timber' : `timber_${side}`, id = `village-tile-quay-front-${look.replaceAll('_', '-')}`;
+        if (!known.has(id) && !deckPrefabs.has(id)) deckPrefabs.set(id, tilePrefab(id, frontArt, { kind: 'animation', name: look, frameIndex: 0 }));
+        objects.push({ id: `${mark}quay-front-${x}-${y + 1}`, prefabId: id, prefabRevision: known.get(id)?.revision ?? 1, tileX: x, tileY: y + 1, elevation: 0, layer: 'ground', quarterTurns: 0, flipX: false, enabled: true });
+      }
+    }
+  }
+  const goneObjects = new Set(facts.objectsGone ?? []);
   const gone = new Set(facts.landmarksGone.map(id => `landmark-${id}`)), away = new Map(facts.landmarksMoved.map(([id, tileX, tileY]) => [`landmark-${id}`, { tileX, tileY }])), missing = [...gone, ...away.keys()].filter(id => !map.landmarks.some(landmark => landmark.id === id));
   if (missing.length > 0) throw new Error(`${facts.label} is not as it was drawn: ${missing.join(', ')} is missing`);
   const landmarks = map.landmarks.map(landmark => gone.has(landmark.id) ? { ...landmark, enabled: false } : { ...landmark, ...away.get(landmark.id) });
-  const bare: MapDocumentV3 = { ...ground, cells, prefabs: [...map.prefabs, ...[...prefabs.values()].filter(({ id }) => !known.has(id))], objects: [...map.objects, ...objects], landmarks };
+  const bare: MapDocumentV3 = { ...ground, cells, prefabs: [...map.prefabs, ...[...prefabs.values(), ...deckPrefabs.values()].filter(({ id }) => !known.has(id))], objects: [...map.objects.filter(object => !goneObjects.has(object.id)), ...objects], landmarks };
 
   const moved = plantTrees(facts, plan, bare, tables), earlier = new Map((map.resourcePlacements ?? []).map(placement => [placement.id, placement])), placements = new Map<string, MapResourcePlacement>(earlier);
   for (const { id, from, to } of moved) { const first = earlier.get(id); placements.set(id, { id, originTileX: first?.originTileX ?? from[0], originTileY: first?.originTileY ?? from[1], tileX: to[0], tileY: to[1] }); }

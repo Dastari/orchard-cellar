@@ -10,7 +10,7 @@ import { placeRocks } from './rocks.js';
 
 export const FALL_ART = 'prop_cf_cliff_waterfall';
 const FALL_PREFAB = 'main-island-cliff-waterfall', FALL_OBJECT = 'main-island-spring-fall';
-export interface ArtEntry { readonly assetId: number; readonly name: string }
+export interface ArtEntry { readonly assetId: number; readonly name: string; readonly animations?: Readonly<Record<string, unknown>> }
 export interface MovedTree { readonly id: string; readonly kind: string; readonly from: readonly [number, number]; readonly to: readonly [number, number] }
 /** What stays as it is besides the rows: single tiles, and whole areas such as a camp with its surroundings. */
 export interface Fixed { readonly tiles: readonly (readonly [number, number])[]; readonly areas: readonly { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number }[] }

@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { activeSurvivalLandmarks, bootstrapContentRegistry, createEmptyMapDocument, generateSurvivalLandmarkDecorations, mapDocumentSemanticHash, migrateMapDocumentV2, normalizeMapDocumentV3, objectBounds, resolvedMapBiomeAt, surveyMapDocument, terrainPlacementRefusal, TOPSIDE_SPACE_ID, type MapDocumentV3, type MapPrefabDocumentV2 } from '../packages/sim/src/index.js';
+import { activeSurvivalLandmarks, authoredMapObstacles, bootstrapContentRegistry, createEmptyMapDocument, generateSurvivalLandmarkDecorations, mapDocumentSemanticHash, migrateMapDocumentV2, normalizeMapDocumentV3, objectBounds, resolvedMapBiomeAt, surveyMapDocument, terrainPlacementRefusal, TOPSIDE_SPACE_ID, type MapDocumentV3, type MapPrefabDocumentV2 } from '../packages/sim/src/index.js';
 import { chunkMapRecordsReach } from '../packages/engine/src/chunk-map-records.js';
 import { planLiveMapResourceMoves } from '../packages/world/src/live-map-resource-placement.js';
 import { key } from './main-island/ground.js';
@@ -12,8 +12,20 @@ const folder = new URL('./main-island/places/', import.meta.url), PLACES = readd
 /** Grass with the camps of today on it, and one wild tree that an earlier map has already moved. */
 function today(): MapDocumentV3 {
   const empty = migrateMapDocumentV2(createEmptyMapDocument({ id: 'live-island', title: 'Places', width: 620, height: 620 }));
+  const cells: MapDocumentV3['cells'] = { ...empty.cells };
+  // Give Fin's lake freshwater matching the live island shoreline so the pier, quay edges and moored vessels sit over real water.
+  const finLake: readonly (readonly [number, number, number])[] = [
+    [306, 412, 425], [307, 411, 425], [308, 409, 426], [309, 409, 426], [310, 408, 426], [311, 407, 426],
+    [312, 407, 427], [313, 407, 427], [314, 407, 427], [315, 407, 428], [316, 407, 428], [317, 407, 428],
+    [318, 407, 427], [319, 407, 427], [320, 408, 427], [321, 408, 426], [322, 409, 426], [323, 409, 425],
+    [324, 410, 424], [325, 411, 422], [326, 412, 422], [327, 415, 421], [328, 418, 421], [329, 415, 421],
+    [330, 414, 421], [331, 414, 421], [332, 416, 421], [333, 415, 419], [334, 415, 418],
+  ];
+  for (const [y, left, right] of finLake) {
+    for (let x = left; x <= right; x += 1) cells[key(x, y)] = { surface: 'water', biome: 'freshwater', elevation: 0 };
+  }
   const landmarks = generateSurvivalLandmarkDecorations(activeSurvivalLandmarks(bootstrapContentRegistry(), TOPSIDE_SPACE_ID)).map(({ id, kind, tileX, tileY, groupId, layer }) => ({ id: `landmark-${id}`, sourceDecorationId: id, groupId, groupLabel: groupId, kind, tileX, tileY, elevation: 0, layer: layer ?? ('objects' as const), variant: 0, animationOffset: 0, quarterTurns: 0 as const, flipX: false, enabled: true }));
-  return normalizeMapDocumentV3({ ...empty, landmarks, generatedSuppressions: ['resource-9'], resourcePlacements: [{ id: '1', originTileX: 300, originTileY: 300, tileX: 334, tileY: 361 }] });
+  return normalizeMapDocumentV3({ ...empty, cells, landmarks, generatedSuppressions: ['resource-9'], resourcePlacements: [{ id: '1', originTileX: 300, originTileY: 300, tileX: 334, tileY: 361 }] });
 }
 
 describe.each(PLACES)('$label', facts => {
@@ -22,7 +34,7 @@ describe.each(PLACES)('$label', facts => {
   const kinds = ['tree_oak', 'tree_acacia', 'tree_birch'], world_resource: Row[] = [{ id: 1, kind: 'tree_oak', tileX: 334, tileY: 361, growthStage: 3, health: 2 }];
   for (let y = minY; y <= maxY; y += 4) for (let x = minX + (y >> 2) % 3; x <= maxX; x += 6) world_resource.push({ id: 100 + world_resource.length, kind: kinds[world_resource.length % 3]!, tileX: x, tileY: y, growthStage: world_resource.length % 4, health: 1 + world_resource.length % 2 });
   world_resource.push({ id: 50, kind: 'loose_stone', tileX: middle[0] + 1, tileY: maxY }, { id: 51, kind: 'ore_copper', tileX: minX, tileY: maxY }, { id: 52, kind: 'tree_oak', tileX: maxX + 3, tileY: minY });
-  const tables: RowTables = { world_resource, world_chest: [{ id: 9, tileX: 347, tileY: 355 }] }, art = [...new Set(facts.things.map(thing => thing.art))].map((name, index) => ({ assetId: index + 1, name }));
+  const tables: RowTables = { world_resource, world_chest: [{ id: 9, tileX: 347, tileY: 355 }] }, art = [...new Set([...facts.things.map(thing => thing.art), 'tile_village_quay_cap', 'tile_village_quay_front'])].map((name, index) => ({ assetId: index + 1, name }));
   let change: PlaceChange; beforeAll(() => { change = buildPlace(before, facts, tables, art, 'art'); }, 120_000);
 
   it('leaves no fault in the ground, and the ground rules allow the way there and back', () => {
@@ -74,9 +86,20 @@ describe.each(PLACES)('$label', facts => {
   });
 
   it('stands every thing on ground that carries it, and says where people are stopped', () => {
-    for (const { art: name, at: [x, y], ground = false, open = false } of facts.things) {
+    const waterBiomes = ['water', 'freshwater', 'waterfall'];
+    for (const { art: name, at: [x, y], ground = false, open = false, water = false } of facts.things) {
       expect(ground || open || objectBounds(name) !== null, name).toBe(true);
-      expect(['water', 'freshwater', 'waterfall'], `${name} at ${x},${y}`).not.toContain(resolvedMapBiomeAt(change.document, x, y));
+      if (water) expect(waterBiomes, `${name} at ${x},${y}`).toContain(resolvedMapBiomeAt(change.document, x, y));
+      else expect(waterBiomes, `${name} at ${x},${y}`).not.toContain(resolvedMapBiomeAt(change.document, x, y));
+    }
+    for (const [y, from, to] of facts.deck ?? []) for (let x = from; x <= to; x += 1) {
+      expect(resolvedMapBiomeAt(change.document, x, y), `deck ${x},${y}`).toBe('paving');
+      expect(change.document.cells[key(x, y)]?.parts, `deck ${x},${y}`).toEqual([{ slot: 'surface', family: 'village_deck' }]);
+    }
+    const waterBlockers = facts.things.filter(({ art: name }) => objectBounds(name)?.water === true);
+    if (waterBlockers.length > 0) {
+      const waterObstacles = authoredMapObstacles(change.document, 'water');
+      expect(waterObstacles.length).toBeGreaterThanOrEqual(waterBlockers.length);
     }
     const enabled = new Map(change.document.landmarks.map(landmark => [landmark.sourceDecorationId, landmark]));
     for (const id of facts.landmarksGone) expect(enabled.get(id)?.enabled).toBe(false);

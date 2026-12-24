@@ -5,8 +5,8 @@
 import { MAIN_PLACE } from '../main-island/ground.js';
 
 export const LANES = [
-  // Ground and cliff changes first; plants to stand in last so they keep clear of new walls, trails, shores and moved trees.
-  { island: 'the main island', place: MAIN_PLACE, steps: ['oases', 'quarry-wall', 'moor-wall', 'hides'] },
+  // Ground and cliff changes first; plants to stand in, then Bob's farm and Fin's dock.
+  { island: 'the main island', place: MAIN_PLACE, steps: ['oases', 'quarry-wall', 'moor-wall', 'hides', 'bob-farm', 'fin-dock'] },
 ] as const;
 export type ReleaseStep = typeof LANES[number]['steps'][number];
 export const RELEASE_STEPS: readonly ReleaseStep[] = LANES.flatMap(({ steps }) => [...steps]);
