@@ -142,7 +142,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Fireleaf grows by day and night. Wild Fireleaf stands in the calm places of Cinderwake.',
     'Moonwort grows only at night, from nine in the evening to five in the morning. One whole night is enough. Wild Moonwort stands in the forest in the south.',
     'Graveroot grows only without light. Till and water the floor of your cellar and plant it there. Wild Graveroot stands in the desert in the south-west.',
-    'Wild Moonwort and Graveroot open only at night. By day you cannot pick them. A picked herb grows back in a day.',
+    'Wild Moonwort and Graveroot open only at night. By day you cannot pick them. A picked night herb grows back in five minutes.',
   ], illustrations: [{ itemKind: 'fireleaf', caption: 'Fireleaf: any field.' }, { itemKind: 'moonwort', caption: 'Moonwort: only at night.' }, { itemKind: 'graveroot', caption: 'Graveroot: only in the cellar.' }] },
   { title: 'Crystal Bed', entries: [
     'Build a Crystal Bed at a workbench: a ruby piece in the middle of the top row, clay, a glass pane and clay below, and clay in the two lower corners.',
@@ -209,7 +209,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Furniture goes inside your home. Go in, select the piece, aim at a clear spot and press F. Wall pieces need a wall and small lamps need a tabletop.',
     'Press B or the hammer at home to furnish: place, move or pick up any piece from one list.',
     'A clock tells time, date and season to everyone in its room: the Wall Clock, the Grandfather Clock and the clocks in the houses of Willowharbour. A worn Watch does so everywhere.',
-    'A Weather Glass on the wall shows everyone in its room tomorrow\'s weather: the higher the water, the wetter the day, and the arrow points where the wind will blow. The rain days change every year. {first:npc:willow_furnisher} in Willowharbour sells the plan.',
+    'A Weather Glass on the wall shows everyone in its room tomorrow\'s weather: the higher the water, the wetter the day, and the arrows show where the wind will blow at six, two and ten. The rain days change every year. {first:npc:willow_furnisher} in Willowharbour sells the plan.',
     'With a clock in your room or a Watch on your hand you also see how long a machine still takes. Without one its words and its bar tell how far the work is.',
     'Your estate includes a garden, residence and cellar. Home improvements add useful space. Use the player list to manage the visitor roles available at your homestead.',
   ], illustrations: [{ itemKind: 'workbench', caption: 'Place stations where you can reach them and work nearby.' }] },
@@ -233,7 +233,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Neighbouring soil joins into larger plots, so leave room to tend the garden and reach every crop.',
   ], illustrations: [{ itemKind: 'hoe', caption: 'Prepare soil, plant, water and harvest.' }, { itemKind: 'watering_can', caption: 'Water your growing plots.' }] },
   { title: 'Orchard', entries: [
-    'Pick the fruit that hangs on a tree one by one, without chopping the tree down. A grown tree carries up to six, and two more ripen each day.',
+    'Pick the fruit that hangs on a tree one by one, without chopping the tree down. A grown tree carries up to six, and two more ripen every 15 minutes.',
     'Harvesting fruit can also yield a matching seed. Plant tree seeds on suitable grass or tilled ground and give the tree room to grow.',
     'An axe fells a tree for wood, and the fruit that still hangs on it falls to the ground. Keeping mature trees gives you a renewable orchard.',
     'Eat fruit, sell it, use it for requests, or take supported fruit to the press to begin cellar production.',
@@ -259,7 +259,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   ] },
   { title: 'Weather and time', entries: [
     'Days, nights and seasons pass as you play. The time and weather display helps you plan work and travel.',
-    'Rain waters crops and helps tree regrowth. Winter pauses ordinary crop growth, so plan supplies for the season.',
+    'Rain waters crops and helps tree regrowth. Each season lasts three days, and winter pauses ordinary crop growth, so plan supplies for the season.',
     'Daylight changes through the seasons. Wind moves trees, grass and leaves; clouds and rain can make the world darker.',
     'Carry a light for dark places. Equip a lantern or torch in the Off Hand slot and press F to switch it on or off.',
   ], illustrations: [{ itemKind: 'torch', caption: 'Carry light for nights, interiors and cellars.' }] },
@@ -392,14 +392,14 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Stronger spells use an ingredient as well as Mana, such as Charged Dust for Frost Shard. One is opened when the spell goes off and lasts for up to 20 casts; the number on the slot counts the casts you have left. A spell that is broken off uses nothing. Hover the slot to read what it needs.',
     'Firebolt, Summon Rain, Wisp Light, Kindle, Mend, Quicken Growth and Spark need only Mana. In a delve no spell uses an ingredient.',
     'Press F to read a Wisp Light Scroll. It works once and needs no staff, wand or training.',
-    'Earn Magic experience by damaging enemies, watering dry crops and using Wisp Light with a staff or wand. Practice has daily limits.',
+    'Earn Magic experience by damaging enemies, watering dry crops and using Wisp Light with a staff or wand. Practice counts once every 15 minutes per target.',
   ], touchEntries: [
     'Select Spark of Aether · Primer on the hotbar and tap F to read it. Your spells take free hotbar slots.',
     'Tap Firebolt, then an enemy. Tap Summon Rain, then dry crops. Wisp Light is cast at once. Tap the slot again to cancel.',
     'Carry an Ash Wand or Ash Staff anywhere on you. A staff also needs an empty off hand.',
     'Open the inventory and drag spells to and from the hotbar. Blue means too little Mana, a cross means no staff or wand, grey means its ingredient is missing. Magic only works outdoors.',
     'Stronger spells use an ingredient as well as Mana. The number on the slot counts the casts you have left. A spell that is broken off uses nothing.',
-    'Earn Magic experience from hits, watering dry crops and casting Wisp Light with a staff or wand. Practice has daily limits.',
+    'Earn Magic experience from hits, watering dry crops and casting Wisp Light with a staff or wand. Practice counts once every 15 minutes per target.',
   ] },
   { title: 'Delves', entries: [
     'A Delve is a private run of twelve rooms. Go down when you are ready, win the room, take a boon and pick the next door. The signs say what waits behind each door.',

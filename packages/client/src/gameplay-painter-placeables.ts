@@ -296,7 +296,7 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
               if (authoredSprite?.asset === null || authoredSprite?.asset === undefined) return;
               const crystalBed = authoredDefinition.components.farming?.crystalBed;
               drawAuthoredOverworldObject(
-                context, authoredSprite.asset, crystalBed === undefined ? litHousePicture(authoredSprite.asset.name, hour) ?? authoredSprite.animation
+                context, authoredSprite.asset, crystalBed === undefined ? litHousePicture(authoredSprite.asset.name, hour, calendarTick) ?? authoredSprite.animation
                   : crystalBedLook(crystalBed, placeable.processStartTick, snapshot.clock?.authorityTick ?? 0n),
                 authoredDefinition.components.sprite?.fenceJoin === true
                   ? fenceMask : Math.floor(performance.now() / 125),

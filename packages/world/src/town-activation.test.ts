@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { bootstrapContentRegistry, hearthInteriorCollision, runtimeHearthInteriorForSpace } from '@orchard/sim';
+import { AUTHORITY_TICKS_PER_DAY, bootstrapContentRegistry, hearthInteriorCollision, runtimeHearthInteriorForSpace } from '@orchard/sim';
 import { staffedTownCandidate, townKey, type TownPackage } from '@orchard/sim/living/towns';
 import type { WorldReducerContext } from './index.js';
 import * as navigation from './resident-route.js';
@@ -115,7 +115,9 @@ it('runs both kitchens once, keeping payroll, staffing hooks and shared role loo
   const current = changeTownActivation(registry, request, tx);
   const compiled = activeTownRoster(registry, current)!;
   const job = compiled[0]!.jobs[0]!;
-  const time = BigInt(job.job.start);
+  // Willowharbour's cook now works 07:00-21:00 with a midday break at 14:00-14:30;
+  // sample at 14:30 so both kitchens are simultaneously on duty.
+  const time = BigInt(job.job.start + Math.round(AUTHORITY_TICKS_PER_DAY / 48));
   const cook = residentRoster(registry).find((p) => p.role === 'cook')!;
   const extra = BigInt(runtimeId);
   const actors = new Map(

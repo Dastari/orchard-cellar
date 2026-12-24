@@ -232,8 +232,9 @@ export function residentStreetRows(
   };
 }
 
+const BREAK_TICKS = Math.round(day / 48);
 const tendsFire = (p: Plan) => p.stationRole === 'marlow' && p.start === 0;
-const onBreak = (p: Plan, time: number) => time >= p.pause && time < (tendsFire(p) ? at(15) : p.pause + 375);
+const onBreak = (p: Plan, time: number) => time >= p.pause && time < (tendsFire(p) ? at(15) : p.pause + BREAK_TICKS);
 const fishing = (p: Plan, activity: string) =>
   p.stationRole === 'fisherman_fin' &&
   ['fish_cast', 'fish_wait', 'fish_reel', 'fish_rest'].includes(activity);
@@ -357,8 +358,9 @@ export function residentStep(
       npc.spaceId !== plan.post.spaceId &&
       npc.spaceId !== home.position.spaceId &&
       !inHomestead);
-  // The calendar wraps at 06:00. Leave before dawn to reach the fire by 06:06.
-  const early = tendsFire(plan) && time >= at(3);
+  // The calendar wraps at 06:00. Leave ~2 real minutes before dawn (05:00 on the 46-minute day, matching the
+  // legacy 2,250-tick commute window) so Marlow reaches the fire before 06:06 without running down real-time needs.
+  const early = tendsFire(plan) && time >= at(5);
   const night = (time >= at(22) && !early) || (tendsFire(plan) && time >= at(11) && time < at(13));
   const p = state.person;
   const a = (state.autonomy ??= createAutonomy(p.seed));
@@ -406,6 +408,7 @@ export function residentStep(
     p.current = null;
   if (trip && (separated || obstructed))
     failed(a, p, trip.offer.activity, separated ? 'My neighbour left' : 'Destination blocked');
+  const behindCounter = plan.end - plan.start >= Math.round((day * 13) / 24);
   for (let i = Math.max(1, elapsed) - 1; i >= 0; i--)
     settleAttendance(
       p,
@@ -414,6 +417,7 @@ export function residentStep(
       tick - i,
       hooks,
       hooks.sheltered === undefined ? npc.spaceId === 0 : !hooks.sheltered,
+      behindCounter,
     );
   const coverage = (attending: boolean) => {
     const previous = a.station;
@@ -743,7 +747,7 @@ export function tickResidents(
       stable &&
       elapsed < 20 &&
       old.calendarTick + BigInt(elapsed) === calendar &&
-      ![0, plan.start - 600, plan.start, plan.pause, plan.pause + 375, plan.end, at(22)].includes(time) &&
+      ![0, plan.start - 600, plan.start, plan.pause, plan.pause + BREAK_TICKS, plan.end, at(22)].includes(time) &&
       (authority + plan.id) % 20n !== 0n
     )
       continue;

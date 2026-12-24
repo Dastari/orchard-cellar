@@ -139,7 +139,7 @@ it('pays ripe fruit and a seed roll when a fruit tree is felled, then wood only 
   actions.applyHarvestResourceLifecycle(ctx, 4n, false);
   expect(resource.health).toBe(3); expect(payouts).toEqual([]);
   let seeds = 0;
-  const harvest = registry.resources.get('resource:tree_apple')!.fruitHarvest!, full = 100n + 3n * BigInt(sim.AUTHORITY_TICKS_PER_DAY);
+  const harvest = registry.resources.get('resource:tree_apple')!.fruitHarvest!, full = 100n + 3n * BigInt(sim.REAL_QUARTER_TICKS);
   for (let felled = 0; felled < 50; felled++) {
     resource = { ...resource, health: 3, depleted: false, growthStage: 3, fruitReadyAtTick: 0n };
     const expected = sim.fruitYield(registry, resource, harvest, 6, { grafting: false, orchardSeedSaver: 3 }, 42).seed;

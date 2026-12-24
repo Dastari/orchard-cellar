@@ -7,7 +7,7 @@ import { playerCellDependencies } from './player-cells.fixture.js';
 
 const source = ts.createSourceFile('index.ts', readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
 const registry = sim.bootstrapContentRegistry();
-const HALF_DAY = BigInt(sim.AUTHORITY_TICKS_PER_DAY) / 2n;
+const HALF_DAY = BigInt(sim.REAL_QUARTER_TICKS) / 2n;
 function load(names: string[], dependencies: Record<string, unknown>) {
   const declarations = names.map(name => source.statements.find(node =>
     (ts.isFunctionDeclaration(node) && node.name?.text === name)

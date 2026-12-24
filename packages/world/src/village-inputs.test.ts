@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { bootstrapContentRegistry, AUTHORITY_TICKS_PER_DAY as day } from '@orchard/sim';
+import { bootstrapContentRegistry, REAL_QUARTER_TICKS as day } from '@orchard/sim';
 import { activateEconomy, household, transfer } from './economy.js';
 import {
   advanceEconomy,

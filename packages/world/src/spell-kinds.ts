@@ -241,7 +241,7 @@ function growing(moment: SpellMoment, apply: boolean): Refusal | readonly string
       s.cropAutomaticallyWatered(ctx, cast.spaceId, tileX, tileY), s.cropCalendarOffset(ctx), s.cropGreenhouseProtected(ctx, cast.spaceId));
     if (now.mature) continue;
     if (!now.watered) { why = 'The soil is dry. Water it first'; continue; }
-    if (!onceToday(`grow:${id}`, apply)) { why = 'It grew by magic today. Come back tomorrow'; continue; }
+    if (!onceToday(`grow:${id}`, apply)) { why = 'Not yet — it grew by magic recently'; continue; }
     grown.push(id);
     if (!apply) return grown;
     const stage = definition.growthTicks / BigInt(CROP_STAGE_COUNT), growthTicks = now.growthTicks + (stage > 0n ? stage : 1n);
@@ -249,7 +249,7 @@ function growing(moment: SpellMoment, apply: boolean): Refusal | readonly string
   }
   if (numbers.fruitTrees && grown.length < numbers.targets) for (const tree of fruitTreesNear(moment, middleX, middleY)) {
     if (grown.length >= numbers.targets) break;
-    if (!onceToday(`grow:tree:${tree.id}`, apply)) { why = 'It grew by magic today. Come back tomorrow'; continue; }
+    if (!onceToday(`grow:tree:${tree.id}`, apply)) { why = 'Not yet — it grew by magic recently'; continue; }
     grown.push(`tree:${tree.id}`);
     if (!apply) return grown;
     const young = tree.growthStage < TREE_GROWTH_STAGE_BIG, cooldown = s.fruitCooldownTicks(ctx, tree);

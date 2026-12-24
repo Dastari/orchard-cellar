@@ -1,12 +1,17 @@
 import { BOOTSTRAP_COMPILED_CONTENT } from './content/bootstrap-projection.js';
-import { AUTHORITY_TICKS_PER_DAY, DAYS_PER_SEASON } from './time.js';
+import {
+  AUTHORITY_TICKS_PER_DAY,
+  DAYS_PER_SEASON,
+  LEGACY_AUTHORITY_TICKS_PER_DAY,
+  LEGACY_DAYS_PER_SEASON,
+  REAL_QUARTER_TICKS,
+} from './time.js';
 
 export const CROP_STAGE_COUNT = 4;
-export const CROP_WATERING_TICKS = BigInt(AUTHORITY_TICKS_PER_DAY);
+export const CROP_WATERING_TICKS = BigInt(REAL_QUARTER_TICKS);
 export const EMPTY_TOPSIDE_SOIL_DECAY_DAYS = 7;
-export const EMPTY_TOPSIDE_SOIL_DECAY_TICKS = BigInt(
-  AUTHORITY_TICKS_PER_DAY * EMPTY_TOPSIDE_SOIL_DECAY_DAYS,
-);
+/** An hour and three quarters of real time (seven real quarters). */
+export const EMPTY_TOPSIDE_SOIL_DECAY_TICKS = BigInt(REAL_QUARTER_TICKS * EMPTY_TOPSIDE_SOIL_DECAY_DAYS);
 
 /** Crop identifiers are authored data. This deliberately remains a generic
  * string so adding a reviewed crop never requires rebuilding a literal union. */
@@ -151,6 +156,60 @@ export function cropSeasonalGrowthBetween(
     return nightOnly ? moonlitTicksBefore(active) : active;
   };
   return grown(toCalendarTick) - grown(fromCalendarTick);
+}
+
+const LEGACY_DAY_TICKS = BigInt(LEGACY_AUTHORITY_TICKS_PER_DAY);
+const LEGACY_ACTIVE_SEASON_TICKS = BigInt(LEGACY_AUTHORITY_TICKS_PER_DAY * LEGACY_DAYS_PER_SEASON * 3);
+const LEGACY_YEAR_TICKS = BigInt(LEGACY_AUTHORITY_TICKS_PER_DAY * LEGACY_DAYS_PER_SEASON * 4);
+const LEGACY_MOON_RISES = BigInt(LEGACY_AUTHORITY_TICKS_PER_DAY * 15 / 24);
+const LEGACY_MOON_SETS = BigInt(LEGACY_AUTHORITY_TICKS_PER_DAY * 23 / 24);
+const LEGACY_MOONLIT_TICKS_PER_DAY = LEGACY_MOON_SETS - LEGACY_MOON_RISES;
+
+function legacyActiveSeasonTicksBefore(tick: bigint): bigint {
+  const safe = tick > 0n ? tick : 0n;
+  const years = safe / LEGACY_YEAR_TICKS;
+  const withinYear = safe % LEGACY_YEAR_TICKS;
+  return years * LEGACY_ACTIVE_SEASON_TICKS
+    + (withinYear < LEGACY_ACTIVE_SEASON_TICKS ? withinYear : LEGACY_ACTIVE_SEASON_TICKS);
+}
+
+function legacyMoonlitTicksBefore(calendarTick: bigint): bigint {
+  const safe = calendarTick > 0n ? calendarTick : 0n;
+  const within = safe % LEGACY_DAY_TICKS;
+  return safe / LEGACY_DAY_TICKS * LEGACY_MOONLIT_TICKS_PER_DAY
+    + (within <= LEGACY_MOON_RISES ? 0n : (within < LEGACY_MOON_SETS ? within : LEGACY_MOON_SETS) - LEGACY_MOON_RISES);
+}
+
+/** Legacy 15-minute / 7-day-season growth settlement, used once at cutover so crops bank exact pre-World-D4 growth
+ * before the calendar switches to 46-minute days and 3-day seasons. */
+export function legacyCropGrowthAt(
+  definition: CropDefinition,
+  storedGrowthTicks: bigint,
+  growthUpdatedAtTick: bigint,
+  wateredAtTick: bigint,
+  currentTick: bigint,
+  hasBeenWatered = true,
+  automaticallyWatered = false,
+  calendarOffsetTicks = 0n,
+  greenhouseProtected = false,
+): bigint {
+  const growthStart = automaticallyWatered
+    ? growthUpdatedAtTick
+    : growthUpdatedAtTick > wateredAtTick ? growthUpdatedAtTick : wateredAtTick;
+  const wateredUntil = wateredAtTick + (definition.wateringTicks ?? CROP_WATERING_TICKS);
+  const growthEnd = automaticallyWatered
+    ? currentTick
+    : currentTick < wateredUntil ? currentTick : wateredUntil;
+  const seasonProtected = greenhouseProtected || definition.seasonless === true;
+  if (!(automaticallyWatered || hasBeenWatered) || growthEnd <= growthStart) {
+    return storedGrowthTicks < definition.growthTicks ? storedGrowthTicks : definition.growthTicks;
+  }
+  const grown = (tick: bigint) => {
+    const active = seasonProtected ? tick : legacyActiveSeasonTicksBefore(tick);
+    return definition.grows === 'night' ? legacyMoonlitTicksBefore(active) : active;
+  };
+  const accumulated = storedGrowthTicks + (grown(growthEnd + calendarOffsetTicks) - grown(growthStart + calendarOffsetTicks));
+  return accumulated < definition.growthTicks ? accumulated : definition.growthTicks;
 }
 
 /** Adds only the overlap between an observation interval and the current

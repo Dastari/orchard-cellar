@@ -1,4 +1,4 @@
-import { AUTHORITY_TICKS_PER_DAY as day } from '@orchard/sim';
+import { AUTHORITY_TICKS_PER_DAY as day, REAL_QUARTER_TICKS } from '@orchard/sim';
 import { createResident, type Opportunity, type Resident } from '../../sim/src/living/intentions.js';
 import {
   MAX_SOCIAL_CANDIDATES,
@@ -117,14 +117,15 @@ export function residentDialogueCue(
   });
 }
 
-function eventDay(tick: number): number {
-  return Math.floor(Math.max(0, tick) / day);
+/** What a player says or gives counts again after a real quarter of an hour, however long the day is. */
+function eventMark(tick: number): number {
+  return Math.floor(Math.max(0, tick) / REAL_QUARTER_TICKS);
 }
 
 /**
  * Apply a shared player dialogue or social favour event to a resident's routine
  * state in O(1) time. Preserves privacy boundaries, urgent needs, job focus,
- * per-day deduplication and bounded memory/relationship tables.
+ * deduplication and bounded memory/relationship tables.
  */
 export function recordPlayerDialogueEvent(
   state: RoutineStateLike,
@@ -135,9 +136,9 @@ export function recordPlayerDialogueEvent(
   const profile = residentPersonality(state.person.seed, a);
   const counterpartId = playerCounterpartId(event.playerId);
   // Keep memory expiry on the resident's own monotonic tick clock (used by settleAttendance),
-  // while deduplicating repeated player interactions by world calendar day (event.tick).
+  // while deduplicating repeated player interactions by the real quarter of an hour (event.tick).
   const residentTick = state.person.tick;
-  const currentDay = eventDay(event.tick);
+  const currentMark = eventMark(event.tick);
   const existing = a.relationships.find((r) => r.id === counterpartId);
   const priorStance = classifyRelationship(existing);
   const currentActivity = state.person.current?.offer.activity ?? a.trip?.offer.activity;
@@ -211,7 +212,7 @@ export function recordPlayerDialogueEvent(
     if (isPrivateActivity(interrupted)) {
       const sharp = profile.temperament === 'reserved' || profile.frankness >= 65;
       return commit({
-        key: ['player', 'intrusion', counterpartId, currentDay].join('/'),
+        key: ['player', 'intrusion', counterpartId, currentMark].join('/'),
         cause: 'privacy_interrupted',
         kind: 'intrusion',
         topic: 'privacy',
@@ -244,7 +245,7 @@ export function recordPlayerDialogueEvent(
     const guardedStranger = profile.temperament === 'reserved' && priorStance === 'stranger';
     const rivalOpen = priorStance === 'rival';
     return commit({
-      key: ['player', 'open', counterpartId, event.dialogueId, currentDay].join('/'),
+      key: ['player', 'open', counterpartId, event.dialogueId, currentMark].join('/'),
       cause: 'player_talk',
       kind: 'player_dialogue',
       topic: event.dialogueId,
@@ -269,7 +270,7 @@ export function recordPlayerDialogueEvent(
       event.dialogueId,
       event.nodeId,
       event.choiceId,
-      currentDay,
+      currentMark,
     ].join('/');
     if (event.questAction === 'turn_in') {
       return commit({
@@ -328,7 +329,7 @@ export function recordPlayerDialogueEvent(
 
   if (event.kind === 'player_favour') {
     const topic = event.topic ?? event.favour;
-    const key = ['player', 'favour', event.favour, counterpartId, topic, currentDay].join('/');
+    const key = ['player', 'favour', event.favour, counterpartId, topic, currentMark].join('/');
     if (event.favour === 'slight') {
       const sharp = profile.frankness >= 60 || profile.temperament === 'spirited';
       return commit({
@@ -390,7 +391,7 @@ export function recordPlayerDialogueEvent(
   // dialogue_close
   if (!event.completed && (profile.frankness >= 65 || profile.temperament === 'spirited')) {
     return commit({
-      key: ['player', 'close_abrupt', counterpartId, event.dialogueId, currentDay].join('/'),
+      key: ['player', 'close_abrupt', counterpartId, event.dialogueId, currentMark].join('/'),
       cause: 'dialogue_cut_short',
       kind: 'player_dialogue',
       topic: 'cut_short',
@@ -454,7 +455,7 @@ export function recordReciprocatedVisit(
   const a = (peerState.autonomy ??= createAutonomy(peerState.person.seed));
   const actorId = String(event.npcId);
   const residentTick = peerState.person.tick;
-  const key = ['visit', actorId, eventDay(event.tick)].join('/');
+  const key = ['visit', actorId, Math.floor(Math.max(0, event.tick) / day)].join('/');
   const memoryResult = recordSocialMemory(
     a.memories,
     {

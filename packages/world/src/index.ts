@@ -93,7 +93,22 @@ import { mapRegionAt, worldChunkMapRegions, type MapRegion } from '@orchard/sim'
 import { QUEST_OWN_COUNTER, serializeMapDocumentV3ForTransport } from '@orchard/sim';
 import { RULE_MEDIA, advanceHazardDamage, movementPlanes, runtimeTraversalPolicy, runtimeActorCollision, runtimeCreatureDefinition, runtimeTraversalAbilities, traversalSolidGeometry, type RuntimeTraversalActor } from '@orchard/sim';
 import { planObjectStateSettlement } from './content/object-state-runtime.js';
-import { objectEnvironmentIntervals, type ObjectEnvironmentEpoch, effectsResult, type AnyHandlerRegistration, type ExternalStateTransitionEvent } from '@orchard/sim';
+import {
+  legacyObjectEnvironmentIntervals,
+  objectEnvironmentIntervals,
+  type ObjectEnvironmentEpoch,
+  effectsResult,
+  type AnyHandlerRegistration,
+  type ExternalStateTransitionEvent,
+} from '@orchard/sim';
+import {
+  LONGER_DAY_MIGRATION_VERSION,
+  migrateEnterpriseStateForLongerDay,
+  migrateInnStateForLongerDay,
+  migrateRoutineStateForLongerDay,
+  migrateTownPackageForLongerDay,
+  migrateTownPayrollForLongerDay,
+} from './longer-day-migration.js';
 import {
   ChunkBlobReadLimiter, planChunkStage, shadowPublicationRefusalCode, validateShadowBlob, validateShadowPublication, ShadowChunkCollisionCache,
 } from './content/chunk-shadow-runtime.js';
@@ -177,6 +192,13 @@ import {
   CAMPFIRE_INTERACTION_REACH_FIXED,
   CHEST_STORAGE_CAPACITY,
   DAYS_PER_SEASON,
+  LEGACY_AUTHORITY_TICKS_PER_DAY,
+  LEGACY_DAYS_PER_SEASON,
+  REAL_QUARTER_TICKS,
+  SEASONS,
+  legacyCropGrowthAt,
+  legacyRainForWeatherMode,
+  mapLegacyCalendarTick,
   FIXED_UNITS_PER_PIXEL,
   HOTBAR_SLOT_COUNT,
   INVENTORY_SLOT_COUNT,
@@ -935,7 +957,7 @@ import { raiseSystemLifecycleEvent } from './behaviour/system-events.js';
 const DEFAULT_BACKPACK_CAPACITY = BASE_BACKPACK_CAPACITY;
 const STARTING_CURRENCY_BRONZE = BRONZE_PER_GOLD;
 const MAX_WORLD_CALENDAR_TICK = BigInt(AUTHORITY_TICKS_PER_DAY * DAYS_PER_SEASON * 4 * 999);
-const HIVE_PRODUCTION_INTERVAL_TICKS = BigInt(Math.max(1, Math.floor(AUTHORITY_TICKS_PER_DAY / 20)));
+const HIVE_PRODUCTION_INTERVAL_TICKS = BigInt(Math.max(1, Math.floor(REAL_QUARTER_TICKS / 20)));
 const WORLD_OCEAN_EXPANSION_VERSION = 22;
 const WORLD_OCEAN_SHIFT_FIXED = SURVIVAL_ISLAND_OFFSET_TILES * TILE_SIZE_FIXED;
 const DEBUG_PORTAL_TOPSIDE_TILE = { x: SURVIVAL_ISLAND_OFFSET_TILES + 20, y: SURVIVAL_ISLAND_OFFSET_TILES + 20 } as const;
@@ -3479,6 +3501,8 @@ const world_scalability_migration = table(
     privateStateVersion: t.u8().default(0),
     /** T11 one-shot cutover from the parallel farm/inventory prototype. */
     legacyFarmVersion: t.u8().default(0),
+    /** World-D4 one-shot cutover from 15-minute / 7-day-season days to 46-minute / 3-day-season days. */
+    longerDayVersion: t.u8().default(0),
   },
 );
 
@@ -5616,6 +5640,7 @@ function ensureSoilDecayTimers(ctx: WorldReducerContext, currentTick: bigint): v
     miningVersion: migration?.miningVersion ?? 0,
     privateStateVersion: migration?.privateStateVersion ?? 0,
     legacyFarmVersion: migration?.legacyFarmVersion ?? 0,
+    longerDayVersion: migration?.longerDayVersion ?? 0,
   };
   if (migration === null) ctx.db.world_scalability_migration.insert(nextMigration);
   else ctx.db.world_scalability_migration.id.update(nextMigration);
@@ -5955,6 +5980,7 @@ function recoverLegacyDismountHorses(ctx: WorldReducerContext, authorityTick: bi
     miningVersion: migration?.miningVersion ?? 0,
     privateStateVersion: migration?.privateStateVersion ?? 0,
     legacyFarmVersion: migration?.legacyFarmVersion ?? 0,
+    longerDayVersion: migration?.longerDayVersion ?? 0,
   };
   if (migration === null) ctx.db.world_scalability_migration.insert(nextMigration);
   else ctx.db.world_scalability_migration.id.update(nextMigration);
@@ -8365,6 +8391,7 @@ function ensureMiningMigration(ctx: WorldReducerContext): void {
     miningVersion: MINING_MIGRATION_VERSION,
     privateStateVersion: migration?.privateStateVersion ?? 0,
     legacyFarmVersion: migration?.legacyFarmVersion ?? 0,
+    longerDayVersion: migration?.longerDayVersion ?? 0,
   };
   if (migration === null) ctx.db.world_scalability_migration.insert(nextMigration);
   else ctx.db.world_scalability_migration.id.update(nextMigration);
@@ -8417,6 +8444,7 @@ function ensurePrivateStateMigration(ctx: WorldReducerContext): void {
     miningVersion: migration?.miningVersion ?? 0,
     privateStateVersion: PRIVATE_STATE_MIGRATION_VERSION,
     legacyFarmVersion: migration?.legacyFarmVersion ?? 0,
+    longerDayVersion: migration?.longerDayVersion ?? 0,
   };
   if (migration === null) ctx.db.world_scalability_migration.insert(nextMigration);
   else ctx.db.world_scalability_migration.id.update(nextMigration);
@@ -11792,9 +11820,11 @@ function objectGrowthTimeline(ctx: WorldReducerContext, definition: import('@orc
     if (!isWeatherMode(epoch.weatherMode)) throw new SenderError('object_environment_invalid');
     return { ...epoch, weatherMode: epoch.weatherMode };
   });
+  const safeNowCal = now + current.calendarOffset < 0n ? 0n : now + current.calendarOffset;
+  const seasonTicks = BigInt(AUTHORITY_TICKS_PER_DAY * DAYS_PER_SEASON);
   return { intervals: objectEnvironmentIntervals(epochs, from ?? now, now, local),
-    environment: { ...local, season: calendarAtTick(Number(now + current.calendarOffset)).season,
-      raining: rainForWeatherMode(current.weatherMode, now + current.calendarOffset) } };
+    environment: { ...local, season: SEASONS[Number((safeNowCal / seasonTicks) % BigInt(SEASONS.length))]!,
+      raining: rainForWeatherMode(current.weatherMode, safeNowCal) } };
 }
 
 /** Only the authority owns lifecycle anchors. Existing subscribed stateJson
@@ -14905,7 +14935,7 @@ export const init = spacetimedb.init((ctx) => {
   ensureContentRegistrySeed(ctx);
   ctx.db.world_clock.insert({ id: 0, authorityTick: 0n });
   ctx.db.world_environment.insert({
-    id: 0, calendarTick: 0n, weatherMode: 'auto', cropCalendarOffset: 0n,
+    id: 0, calendarTick: 0n, weatherMode: 'auto_short', cropCalendarOffset: 0n,
   });
   ensureLandmarkCampfireStates(ctx, 0n);
   ensureLandmarkPlaceables(ctx);
@@ -15113,6 +15143,7 @@ function prepareConnection(ctx: WorldReducerContext, waiting: boolean): void {
       miningVersion: scalabilityMigration?.miningVersion ?? 0,
       privateStateVersion: scalabilityMigration?.privateStateVersion ?? 0,
       legacyFarmVersion: scalabilityMigration?.legacyFarmVersion ?? 0,
+      longerDayVersion: scalabilityMigration?.longerDayVersion ?? 0,
     };
     if (scalabilityMigration === null) ctx.db.world_scalability_migration.insert(nextScalabilityMigration);
     else ctx.db.world_scalability_migration.id.update(nextScalabilityMigration);
@@ -23222,9 +23253,224 @@ function ensureLegacyFarmMigration(ctx: WorldReducerContext): void {
     miningVersion: migration?.miningVersion ?? 0,
     privateStateVersion: migration?.privateStateVersion ?? 0,
     legacyFarmVersion: LEGACY_FARM_MIGRATION_VERSION,
+    longerDayVersion: migration?.longerDayVersion ?? 0,
   };
   if (migration === null) ctx.db.world_scalability_migration.insert(nextMigration);
   else ctx.db.world_scalability_migration.id.update(nextMigration);
+}
+
+/** World-D4 one-shot cutover from 15-minute / 7-day-season days to 46-minute / 3-day-season days.
+ * Runs once before the first tick under the new length: settles crops and stateful growth under
+ * legacy calendar rules, maps the calendar to the same year/season/time-of-day, preserves weather
+ * until the next morning, scales contract shift hours and day watermarks, and clears stale trips. */
+function ensureLongerDayMigration(ctx: WorldReducerContext, authorityTick: bigint): void {
+  const migration = ctx.db.world_scalability_migration.id.find(0);
+  if ((migration?.longerDayVersion ?? 0) >= LONGER_DAY_MIGRATION_VERSION) return;
+  const markDone = () => {
+    const current = ctx.db.world_scalability_migration.id.find(0);
+    const next = {
+      id: 0,
+      wildlifeProfileChunkVersion: current?.wildlifeProfileChunkVersion ?? 1,
+      horseDismountRecoveryVersion: current?.horseDismountRecoveryVersion ?? 0,
+      soilDecayTimerVersion: current?.soilDecayTimerVersion ?? 0,
+      miningVersion: current?.miningVersion ?? 0,
+      privateStateVersion: current?.privateStateVersion ?? 0,
+      legacyFarmVersion: current?.legacyFarmVersion ?? 0,
+      longerDayVersion: LONGER_DAY_MIGRATION_VERSION,
+    };
+    if (current === null) ctx.db.world_scalability_migration.insert(next);
+    else ctx.db.world_scalability_migration.id.update(next);
+  };
+  const environment = ctx.db.world_environment.id.find(0);
+  if (environment === null || (authorityTick === 0n && environment.calendarTick === 0n && environment.weatherMode === 'auto_short')) {
+    markDone();
+    return;
+  }
+  const registry = contentRegistry(ctx);
+  const oldOffset = environment.cropCalendarOffset ?? environment.calendarTick - authorityTick;
+  const oldCalendarTick = authorityTick + oldOffset;
+  const weatherMode = isWeatherMode(environment.weatherMode) ? environment.weatherMode : 'auto' as const;
+
+  // 1. Settle all growing crops up to authorityTick by the old 15-min / 7-day rules.
+  const greenhouses = new Map<number, boolean>();
+  const irrigators = new Map<number, readonly WorldPlaceableRow[]>();
+  for (const crop of [...ctx.db.world_crop.iter()]) {
+    const soil = ctx.db.world_soil.id.find(crop.id);
+    if (soil === null) continue;
+    const definition = cropDefinitionForHomestead(ctx, soil.spaceId, crop.cropKind, crop.owner);
+    if (definition === null) continue;
+    let protectedSeasons = greenhouses.get(soil.spaceId);
+    if (protectedSeasons === undefined) {
+      protectedSeasons = cropGreenhouseProtected(ctx, soil.spaceId);
+      greenhouses.set(soil.spaceId, protectedSeasons);
+    }
+    let spaceIrrigators = irrigators.get(soil.spaceId);
+    if (spaceIrrigators === undefined) {
+      spaceIrrigators = [...ctx.db.world_placeable.by_chunk.filter(soil.spaceId)]
+        .filter((placeable) => placeable.carriedBy === undefined);
+      irrigators.set(soil.spaceId, spaceIrrigators);
+    }
+    const autoWatered = spaceIrrigators.some((placeable) =>
+      runtimeObjectIrrigatesTile(registry, placeable, crop.tileX, crop.tileY),
+    );
+    const settledGrowth = legacyCropGrowthAt(
+      definition,
+      crop.growthTicks,
+      crop.growthUpdatedAtTick,
+      soil.wateredAtTick,
+      authorityTick,
+      soil.watered,
+      autoWatered,
+      oldOffset,
+      protectedSeasons,
+    );
+    ctx.db.world_crop.id.update({
+      ...crop,
+      growthTicks: settledGrowth,
+      growthUpdatedAtTick: authorityTick,
+    });
+  }
+
+  // 2. Settle all stateful growing objects up to authorityTick under legacy epochs.
+  const legacyEpochs: ObjectEnvironmentEpoch[] = [...ctx.db.object_environment_epoch.iter()].map((epoch) => ({
+    atTick: epoch.atTick,
+    calendarOffset: epoch.calendarOffset,
+    weatherMode: isWeatherMode(epoch.weatherMode) ? epoch.weatherMode : 'auto' as const,
+  }));
+  if (legacyEpochs.length === 0) {
+    legacyEpochs.push({ atTick: 0n, calendarOffset: oldOffset, weatherMode });
+  }
+  const legacySeasonTicks = BigInt(LEGACY_AUTHORITY_TICKS_PER_DAY * LEGACY_DAYS_PER_SEASON);
+  const safeOldCal = oldCalendarTick < 0n ? 0n : oldCalendarTick;
+  const legacySeason = SEASONS[Number((safeOldCal / legacySeasonTicks) % BigInt(SEASONS.length))]!;
+  const legacyRaining = legacyRainForWeatherMode(weatherMode, safeOldCal);
+  for (const row of [...ctx.db.object_lifecycle_state.iter()]) {
+    const placeable = ctx.db.world_placeable.id.find(row.placeableId);
+    if (placeable === null) continue;
+    const resolved = resolvePlaceableObject(registry, placeable);
+    const definition = resolved.definition;
+    if (definition === null || !resolved.stateJsonValid || definition.components.growth === undefined
+      || (definition.components.transitions?.length ?? 0) === 0) continue;
+    const view = placeable.spaceId === TOPSIDE_SPACE_ID && definition.components.growth.modifiers?.preferredBiomes !== undefined
+      ? liveIslandCollisionRuntime(ctx)?.staticView : undefined;
+    const local = {
+      watered: resolved.state.watered === true,
+      fertilised: resolved.state.fertilised === true,
+      ...(view === undefined ? {} : { biome: view.biomeAt(placeable.tileX, placeable.tileY) ?? LIVE_ISLAND_OUTSIDE_MAP_BIOME }),
+    };
+    let settledAt = row.settledAtTick;
+    let storedJson = row.definitionId === definition.id ? row.lifecycleJson : null;
+    let latestState = resolved.state;
+    while (settledAt < authorityTick) {
+      const intervals = legacyObjectEnvironmentIntervals(legacyEpochs, settledAt, authorityTick, local, 512);
+      if (intervals.length === 0) break;
+      const plan = planObjectStateSettlement({
+        definition,
+        stored: storedJson,
+        view: timerBehaviourSnapshot(ctx, behaviourObjectSnapshot(ctx, placeable)),
+        now: authorityTick,
+        intervals,
+        environment: { ...local, season: legacySeason, raining: legacyRaining },
+        callbacks: AUTHORED_LIFECYCLE_HOOKS,
+        authority: authoredHookAuthority(ctx),
+        engineVersion: ctx.db.content_head.packId.find(LIVE_CONTENT_PACK_ID)?.engineVersion ?? CONTENT_ENGINE_VERSION,
+      });
+      storedJson = plan.stored;
+      latestState = plan.state.values;
+      if (plan.throughTick <= settledAt) break;
+      settledAt = plan.throughTick;
+    }
+    if (storedJson !== null) {
+      ctx.db.object_lifecycle_state.placeableId.update({
+        placeableId: row.placeableId,
+        definitionId: definition.id,
+        lifecycleJson: storedJson,
+        settledAtTick: authorityTick,
+      });
+      const statePlan = planPlaceableStateEffect(registry, placeable, { setState: latestState });
+      if (statePlan.stateJson !== placeable.stateJson || statePlan.definitionId !== placeable.definitionId) {
+        ctx.db.world_placeable.id.update({ ...placeable, ...statePlan });
+      }
+    }
+  }
+
+  // 3. Map the running calendar to the same year, season, and time of day.
+  const { calendarTick: newCalendarTick, oldTotalDay, newTotalDay } = mapLegacyCalendarTick(oldCalendarTick);
+  const newOffset = newCalendarTick - authorityTick;
+  ctx.db.world_environment.id.update({
+    ...environment,
+    calendarTick: newCalendarTick,
+    cropCalendarOffset: newOffset,
+  });
+
+  // 4. Open a fresh epoch at authorityTick without deleting history rows.
+  const freshEpoch = { atTick: authorityTick, calendarOffset: newOffset, weatherMode };
+  if (ctx.db.object_environment_epoch.atTick.find(authorityTick) === null) {
+    ctx.db.object_environment_epoch.insert(freshEpoch);
+  } else {
+    ctx.db.object_environment_epoch.atTick.update(freshEpoch);
+  }
+  if (ctx.db.object_environment_head.id.find(0) === null) {
+    ctx.db.object_environment_head.insert({ id: 0, ...freshEpoch });
+  } else {
+    ctx.db.object_environment_head.id.update({ id: 0, ...freshEpoch });
+  }
+
+  const cutover = { authorityTick, oldTotalDay, newTotalDay, newCalendarTick };
+
+  // 5. Migrate Willowharbour economy (payroll, farm shifts, inn meal service).
+  for (const row of [...ctx.db.inn_supply.iter()]) {
+    try {
+      const parsed = JSON.parse(row.snapshot) as import('./inn-orders.js').InnState;
+      const migrated = migrateInnStateForLongerDay(parsed, cutover);
+      ctx.db.inn_supply.town.update({ ...row, snapshot: JSON.stringify(migrated) });
+    } catch { /* keep unparseable row intact */ }
+  }
+
+  // 6. Migrate player workshop enterprise contracts (scale shift hours & day watermarks).
+  for (const row of [...ctx.db.workshop_enterprise.iter()]) {
+    try {
+      const parsed = JSON.parse(row.stateJson) as import('../../sim/src/living/enterprise.js').EnterpriseState;
+      const migrated = migrateEnterpriseStateForLongerDay(parsed, cutover);
+      ctx.db.workshop_enterprise.spaceId.update({ ...row, stateJson: JSON.stringify(migrated) });
+    } catch { /* keep unparseable row intact */ }
+  }
+
+  // 7. Migrate resident routines (scale energy remainder, align calendarTick, clear stale trips).
+  for (const row of [...ctx.db.town_routine.iter()]) {
+    ctx.db.town_routine.key.update({
+      ...row,
+      calendarTick: newCalendarTick,
+      state: migrateRoutineStateForLongerDay(row.state),
+    });
+  }
+  for (const row of [...ctx.db.resident_routine.iter()]) {
+    ctx.db.resident_routine.role.update({
+      ...row,
+      calendarTick: newCalendarTick,
+      state: migrateRoutineStateForLongerDay(row.state),
+    });
+  }
+
+  // 8. Migrate additional town definitions and their payroll rows.
+  const migratedRevisions = new Map<string, string>();
+  for (const row of [...ctx.db.staged_town.iter()]) {
+    const next = migrateTownPackageForLongerDay(row.raw);
+    ctx.db.staged_town.town.update({ ...row, raw: next.raw });
+  }
+  for (const row of [...ctx.db.active_town.iter()]) {
+    const next = migrateTownPackageForLongerDay(row.raw);
+    ctx.db.active_town.slot.update({ ...row, raw: next.raw });
+    if (next.revision !== undefined) migratedRevisions.set(row.town, next.revision);
+  }
+  for (const row of [...ctx.db.town_payroll.iter()]) {
+    ctx.db.town_payroll.town.update({
+      ...row,
+      state: migrateTownPayrollForLongerDay(row.state, cutover, migratedRevisions.get(row.town)),
+    });
+  }
+
+  markDone();
 }
 
 function cancelPlayerTrade(ctx: WorldReducerContext, trade: PlayerTradeSessionRow): void {
@@ -28274,12 +28520,14 @@ export const stepWorld = spacetimedb.reducer(
     ensurePrivateStateMigration(ctx);
     // T11 one-shot migration; its marker removes compatibility scans after cutover.
     ensureLegacyFarmMigration(ctx);
+    // World-D4 one-shot migration from 15-min / 7-day-season days to 46-min / 3-day-season days.
+    ensureLongerDayMigration(ctx, clock.authorityTick);
     let environment = ctx.db.world_environment.id.find(0);
     if (environment === null) {
       environment = ctx.db.world_environment.insert({
         id: 0,
         calendarTick: clock.authorityTick,
-        weatherMode: 'auto',
+        weatherMode: 'auto_short',
         cropCalendarOffset: 0n,
       });
     }
@@ -28350,8 +28598,9 @@ export const stepWorld = spacetimedb.reducer(
     const authorityTick = clock.authorityTick + 1n;
     ctx.db.world_clock.id.update({ ...clock, authorityTick });
     const calendarTick = authorityTick + calendarOffset;
-    if (environment.weatherMode === 'auto' && weatherModeAtTick('auto', calendarTick) !== 'auto') {
-      environment = ctx.db.world_environment.id.update({ ...environment, weatherMode: weatherModeAtTick('auto', calendarTick) });
+    if ((environment.weatherMode === 'auto' || environment.weatherMode === 'auto_varied')
+      && weatherModeAtTick(environment.weatherMode, calendarTick) !== environment.weatherMode) {
+      environment = ctx.db.world_environment.id.update({ ...environment, weatherMode: weatherModeAtTick(environment.weatherMode, calendarTick) });
       recordObjectEnvironment(ctx);
       recordTickRowTouch(updateCounters);
     }

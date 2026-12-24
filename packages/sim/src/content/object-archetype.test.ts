@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- tests mutate untyped JSON fixture copies to probe the parser. */
 import { describe, expect, it } from 'vitest';
 import appleTreeJson from './fixtures/object-archetype-apple-tree.json' with { type: 'json' };
-import { AUTHORITY_TICKS_PER_DAY } from '../time.js';
+import { REAL_QUARTER_TICKS } from '../time.js';
 import { bootstrapContentDefinitions } from './bootstrap-registry.js';
 import {
   contentDefinitionTransportValue,
@@ -24,7 +24,7 @@ import { buildContentRegistry } from './registry.js';
 import { ContentParseError } from './parse-contract.js';
 import { growthStageIndexForProgress } from '../growth.js';
 
-const HOUR = BigInt(AUTHORITY_TICKS_PER_DAY / 24);
+const HOUR = BigInt(REAL_QUARTER_TICKS / 24);
 
 function appleTree(): ObjectContentDefinition {
   return parseObjectDefinition(appleTreeJson);

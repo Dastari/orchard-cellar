@@ -2,18 +2,22 @@ import {
   AUTHORITY_TICKS_PER_DAY,
   DAYS_PER_SEASON,
   GAME_HOURS_PER_DAY,
+  LEGACY_AUTHORITY_TICKS_PER_DAY,
+  LEGACY_DAYS_PER_SEASON,
   authorityDayIndex,
   authorityDayProgress,
   dayProgressAtClockTime,
 } from './time.js';
 
 export const WEATHER_MODES = ['auto', 'rain', 'clear', 'cloudy', 'wind'] as const;
-/** What a world stores. `auto` is the first calendar, with the same rain days every year; `auto_varied` draws them anew
- * for each year. A world changes over at the start of a day (`weatherModeAtTick`), so nothing jumps in the middle of one,
- * and growth that is settled later still finds the days of the old calendar as they were. */
-export type WeatherMode = (typeof WEATHER_MODES)[number] | 'auto_varied';
+/** What a world stores. `auto` is the first 7-day fixed calendar; `auto_varied` is the 7-day varied calendar;
+ * `auto_short` is the 3-day-season varied calendar (5 rain days per 12-day year, World-D4). A world changes over at the
+ * start of a day (`weatherModeAtTick`), so nothing jumps in the middle of one. */
+export type WeatherMode = (typeof WEATHER_MODES)[number] | 'auto_varied' | 'auto_short';
 export const WIND_DIRECTION_MODES = ['auto', 'n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'] as const;
 export type WindDirectionMode = (typeof WIND_DIRECTION_MODES)[number];
+/** The wind turns three times each slow day: at 06:00, 14:00 and 22:00 (World-D4). */
+export const WIND_TURNS_PER_DAY = 3;
 
 export interface WeatherVisualState {
   readonly raining: boolean;
@@ -43,9 +47,18 @@ export function nextWindDirectionMode(mode: WindDirectionMode): WindDirectionMod
   return WIND_DIRECTION_MODES[(index + 1) % WIND_DIRECTION_MODES.length] ?? 'auto';
 }
 
+/** Eight-hour wind turn index (06:00, 14:00, 22:00). */
+export function windSlotAtTick(authorityTick: bigint): bigint {
+  const safe = authorityTick < 0n ? 0n : authorityTick;
+  const ticksPerDay = BigInt(AUTHORITY_TICKS_PER_DAY);
+  const day = safe / ticksPerDay;
+  const slotOfDay = ((safe % ticksPerDay) * BigInt(WIND_TURNS_PER_DAY)) / ticksPerDay;
+  return day * BigInt(WIND_TURNS_PER_DAY) + slotOfDay;
+}
+
 export function windVectorAtTick(authorityTick: bigint): readonly [number, number] {
   const automatic = WIND_DIRECTION_MODES[
-    1 + Number(authorityDayIndex(authorityTick) % BigInt(WIND_DIRECTION_MODES.length - 1))
+    1 + Number(windSlotAtTick(authorityTick) % BigInt(WIND_DIRECTION_MODES.length - 1))
   ] ?? 'e';
   return automatic === 'auto' ? WIND_VECTORS.e : WIND_VECTORS[automatic];
 }
@@ -58,23 +71,27 @@ export function windVectorForMode(
 }
 
 export function isWeatherMode(value: string): value is WeatherMode {
-  return value === 'auto_varied' || (WEATHER_MODES as readonly string[]).includes(value);
+  return value === 'auto_varied' || value === 'auto_short' || (WEATHER_MODES as readonly string[]).includes(value);
 }
 
-/** The name people see: both calendars are simply the weather of the day. */
+/** The name people see: all automatic calendars are simply the weather of the day. */
 export function weatherModeName(mode: string): string {
-  return mode === 'auto_varied' ? 'auto' : mode;
+  return mode === 'auto_varied' || mode === 'auto_short' ? 'auto' : mode;
 }
 
-/** What to store when somebody picks a weather by its name. A world that already has the first calendar keeps it until
+/** What to store when somebody picks a weather by its name. A world that already has an older calendar keeps it until
  * its next morning. */
 export function weatherModeToStore(mode: WeatherMode, stored?: string): WeatherMode {
-  return mode === 'auto' && stored !== 'auto' ? 'auto_varied' : mode;
+  if (mode !== 'auto') return mode;
+  return stored === 'auto' || stored === 'auto_varied' ? stored : 'auto_short';
 }
 
-/** The mode in force from this tick on. The first game hour is always dry in both calendars. */
+/** The mode in force from this tick on. The first game hour is always dry in every calendar. */
 export function weatherModeAtTick(mode: WeatherMode, authorityTick: bigint): WeatherMode {
-  return mode === 'auto' && authorityDayProgress(authorityTick) < 1 / GAME_HOURS_PER_DAY ? 'auto_varied' : mode;
+  return (mode === 'auto' || mode === 'auto_varied')
+    && authorityDayProgress(authorityTick) < 1 / GAME_HOURS_PER_DAY
+    ? 'auto_short'
+    : mode;
 }
 
 export function nextWeatherMode(mode: WeatherMode): WeatherMode {
@@ -82,10 +99,14 @@ export function nextWeatherMode(mode: WeatherMode): WeatherMode {
   return WEATHER_MODES[(index + 1) % WEATHER_MODES.length] ?? 'auto';
 }
 
-/** The rain days of each season in the first calendar, spring first, counted from 0. Later years have as many. */
+/** The rain days of each season in the first 7-day calendar, spring first, counted from 0. */
 const FIXED_RAIN_DAYS = [[1, 4], [3], [1, 5], [4]] as const;
-/** Two rain days of one season never follow each other. */
-const RAIN_DAY_PAIRS = Array.from({ length: DAYS_PER_SEASON }, (_, first) =>
+/** Two rain days of one 7-day season never follow each other. */
+const LEGACY_RAIN_DAY_PAIRS = Array.from({ length: LEGACY_DAYS_PER_SEASON }, (_, first) =>
+  Array.from({ length: LEGACY_DAYS_PER_SEASON }, (_, second) => [first, second] as const))
+  .flat().filter(([first, second]) => second - first > 1);
+/** Two rain days of one 3-day season never follow each other (only days 0 and 2). */
+const SHORT_RAIN_DAY_PAIRS = Array.from({ length: DAYS_PER_SEASON }, (_, first) =>
   Array.from({ length: DAYS_PER_SEASON }, (_, second) => [first, second] as const))
   .flat().filter(([first, second]) => second - first > 1);
 
@@ -97,19 +118,39 @@ function yearDraw(year: number, season: number): number {
   return (mixed ^ (mixed >>> 16)) >>> 0;
 }
 
-/** The rain days of one season of one year, counted from 0. */
+/** The rain days of one legacy 7-day season of one year, counted from 0. */
 export function variedRainDays(year: number, season: number): readonly number[] {
   const draw = yearDraw(year, season);
-  return FIXED_RAIN_DAYS[season]?.length === 2 ? RAIN_DAY_PAIRS[draw % RAIN_DAY_PAIRS.length]! : [draw % DAYS_PER_SEASON];
+  return FIXED_RAIN_DAYS[season]?.length === 2
+    ? LEGACY_RAIN_DAY_PAIRS[draw % LEGACY_RAIN_DAY_PAIRS.length]!
+    : [draw % LEGACY_DAYS_PER_SEASON];
 }
 
-export function scheduledRainAtTick(authorityTick: bigint, mode: 'auto' | 'auto_varied'): boolean {
+/** Five rain days per 12-day year (World-D4): spring and autumn share three (alternating 2 and 1 by year draw),
+ * summer gets one and winter gets one, keeping outdoor crops wet ~26% of the time with no adjacent rain days. */
+export function shortSeasonRainDays(year: number, season: number): readonly number[] {
+  const draw = yearDraw(year, season);
+  const wettestIsSpring = (yearDraw(year, 4) & 1) === 0;
+  const twoDays = (season === 0 && wettestIsSpring) || (season === 2 && !wettestIsSpring);
+  return twoDays ? SHORT_RAIN_DAY_PAIRS[draw % SHORT_RAIN_DAY_PAIRS.length]! : [draw % DAYS_PER_SEASON];
+}
+
+export function scheduledRainAtTick(
+  authorityTick: bigint,
+  mode: 'auto' | 'auto_varied' | 'auto_short',
+  seasonDays = DAYS_PER_SEASON,
+): boolean {
   const day = authorityDayIndex(authorityTick);
   const progress = authorityDayProgress(authorityTick);
-  const season = Number((day / BigInt(DAYS_PER_SEASON)) % 4n);
-  const dayOfSeason = Number(day % BigInt(DAYS_PER_SEASON));
-  const rainDays: readonly number[] = mode === 'auto' ? FIXED_RAIN_DAYS[season]!
-    : variedRainDays(Number(day / BigInt(DAYS_PER_SEASON * 4)), season);
+  const daysInSeason = BigInt(seasonDays);
+  const season = Number((day / daysInSeason) % 4n);
+  const dayOfSeason = Number(day % daysInSeason);
+  const year = Number(day / (daysInSeason * 4n));
+  const rainDays: readonly number[] = mode === 'auto'
+    ? FIXED_RAIN_DAYS[season]!
+    : mode === 'auto_varied'
+      ? variedRainDays(year, season)
+      : shortSeasonRainDays(year, season);
   const [begin, end] = season === 1
     ? [dayProgressAtClockTime(10, 24), dayProgressAtClockTime(15, 36)]
     : season === 3
@@ -120,6 +161,27 @@ export function scheduledRainAtTick(authorityTick: bigint, mode: 'auto' | 'auto_
 
 export function rainForWeatherMode(mode: WeatherMode, authorityTick: bigint): boolean {
   return weatherVisualState(mode, authorityTick).raining;
+}
+
+/** Legacy 15-minute / 7-day-season rain check, used solely when settling pre-World-D4 epochs during migration. */
+export function legacyRainForWeatherMode(mode: WeatherMode, authorityTick: bigint): boolean {
+  if (mode === 'rain') return true;
+  if (mode === 'clear' || mode === 'cloudy' || mode === 'wind') return false;
+  const safe = authorityTick < 0n ? 0n : authorityTick;
+  const oldDay = BigInt(LEGACY_AUTHORITY_TICKS_PER_DAY);
+  const day = safe / oldDay;
+  const progress = Number(safe % oldDay) / LEGACY_AUTHORITY_TICKS_PER_DAY;
+  const seasonDays = BigInt(LEGACY_DAYS_PER_SEASON);
+  const season = Number((day / seasonDays) % 4n);
+  const dayOfSeason = Number(day % seasonDays);
+  const year = Number(day / (seasonDays * 4n));
+  const rainDays: readonly number[] = mode === 'auto' ? FIXED_RAIN_DAYS[season]! : variedRainDays(year, season);
+  const [begin, end] = season === 1
+    ? [dayProgressAtClockTime(10, 24), dayProgressAtClockTime(15, 36)]
+    : season === 3
+      ? [dayProgressAtClockTime(9, 36), dayProgressAtClockTime(14, 24)]
+      : [dayProgressAtClockTime(9), dayProgressAtClockTime(17)];
+  return rainDays.includes(dayOfSeason) && progress >= begin && progress <= end;
 }
 
 function smoothStep(value: number): number {

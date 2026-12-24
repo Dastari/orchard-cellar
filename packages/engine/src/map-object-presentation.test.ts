@@ -745,7 +745,7 @@ it.each(['prop_village_lamp_quay', 'structure_village_lighthouse'])('%s shines a
   };
   // The age of the world says noon all the time; only the time of day moves.
   const lights = (hour: number) => mapObjectPointLights(records, registry, tick(12), true, undefined, tick(hour)).length;
-  for (const [hour, column, count] of [[12, 64, 0], [17, 64, 0], [18, 80, 1], [22, 80, 1], [5, 80, 1], [6, 64, 0]] as const) {
+  for (const [hour, column, count] of [[12, 64, 0], [19, 64, 0], [20, 80, 1], [22, 80, 1], [4, 80, 1], [7, 64, 0]] as const) {
     expect(drawn(hour), `${hour}:00`).toEqual([[column], [column]]);
     expect(lights(hour), `${hour}:00`).toBe(count);
   }

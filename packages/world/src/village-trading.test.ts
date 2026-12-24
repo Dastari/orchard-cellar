@@ -10,7 +10,8 @@ const registry = bootstrapContentRegistry();
 const roster = residentRoster(registry);
 const town = 'willowharbour';
 const kitchen = roster.find((p) => p.role === 'cook')!;
-const start = Math.ceil(kitchen.start / hz) * hz;
+const orchard = roster.find((p) => p.role === 'resident_orchard')!;
+const start = Math.ceil(Math.max(kitchen.start, orchard.start) / hz) * hz;
 
 // Controlled attendance isolates the cash cycle. No player restocks fruit,
 // chooses a wage recipient or tops up a household's balance.

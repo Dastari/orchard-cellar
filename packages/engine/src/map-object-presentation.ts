@@ -481,7 +481,7 @@ function resolveStampFrame(stamp: DrawStamp, options: MapObjectRenderOptions): S
   // keep timed animations and calendar-driven streetlamps live.
   const asset = loadedAsset(placement.assetName);
   if (asset === null) return null;
-  const windows = placement.visual.name !== 'base' ? null : litHousePicture(placement.assetName, windowHour(options.calendarTick ?? 0n));
+  const windows = placement.visual.name !== 'base' ? null : litHousePicture(placement.assetName, windowHour(options.calendarTick ?? 0n), options.calendarTick ?? 0n);
   const lamp = windows === null && isClockLampAsset(placement.assetName);
   if (options.materializedStreetlamps && placement.assetName === STREETLAMP_ASSET) return null;
   const visual = windows !== null
@@ -936,7 +936,7 @@ export function mapObjectPointLights(
   const lampsLit = streetlampState('{}', calendarTick).lit;
   for (const source of candidates) {
     if (source.schedule === 'window') {
-      if (litHousePicture(source.placement.assetName, hour) !== 'on') continue;
+      if (litHousePicture(source.placement.assetName, hour, calendarTick) !== 'on') continue;
     } else if (source.schedule === 'lamp' && (!lampsLit
       || (materializedStreetlamps && source.placement.assetName === STREETLAMP_ASSET))) continue;
     const { asset, visual, seed, kind, x, y, placement, object, scale } = source;

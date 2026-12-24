@@ -1,3 +1,4 @@
+import {daylightHoursAtTick} from './celestial-lighting.js';
 import {authorityDayProgress,clockMinutesAtDayProgress} from './time.js';
 import type {MapDocumentV3} from './map-document-v3.js';
 export const STREETLAMP_DEFINITION='object:hearth_streetlamp';
@@ -30,7 +31,9 @@ export function streetlampState(stateJson:string,calendarTick:bigint):{lit:boole
  const mode=state.mode??'auto';
  if(!['auto','on','off'].includes(String(mode)))throw new Error('Invalid streetlamp mode');
  const minutes=clockMinutesAtDayProgress(authorityDayProgress(calendarTick));
- const lit=mode==='on'||(mode==='auto'&&(minutes>=18*60||minutes<6*60));
+ const {sunrise,sunset}=daylightHoursAtTick(calendarTick);
+ const clockHours=minutes/60;
+ const lit=mode==='on'||(mode==='auto'&&(clockHours>=sunset||clockHours<sunrise));
  return {lit,stateJson:JSON.stringify({mode,lit})};
 }
 export interface StreetlampPlan {readonly id:bigint;readonly tileX:number;readonly tileY:number;readonly objectId:string}

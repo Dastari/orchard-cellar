@@ -243,12 +243,14 @@ describe('the herbs for spells', () => {
     const at = (hour: number) => (day * BigInt((hour + 18) % 24)) / 24n;
     expect([at(6), at(20), at(21), at(0), at(4), at(5)].map(moonIsUpAt)).toEqual([false, false, true, true, true, false]);
   });
-  it('lets Moonwort grow in moonlight only, one night from seed to harvest', () => {
+  it('lets Moonwort grow in moonlight only, ripening in 5 real minutes of night', () => {
     expect(grown('moonwort', 0n, day / 2n)).toMatchObject({ growthTicks: 0n, asleep: true, mature: false });
-    expect(grown('moonwort', 0n, day * 20n / 24n)).toMatchObject({ asleep: false, mature: false, stage: 2 });
-    expect(grown('moonwort', 0n, day)).toMatchObject({ mature: true });
-    // By day the same time brings a Fireleaf nearly to its harvest.
-    expect(grown('fireleaf', 0n, day / 2n).growthTicks).toBe(day / 2n);
+    // 21:00 is day * 15 / 24; 3.5 real minutes later (4200 ticks) it is 70% grown (stage 2).
+    const moonRise = (day * 15n) / 24n;
+    expect(grown('moonwort', 0n, moonRise + 4_200n)).toMatchObject({ asleep: false, mature: false, stage: 2 });
+    expect(grown('moonwort', 0n, moonRise + 6_000n)).toMatchObject({ mature: true });
+    // By day Fireleaf grows immediately up to its cap.
+    expect(grown('fireleaf', 0n, 6_000n).growthTicks).toBe(6_000n);
   });
   it.each([[0n, 1n], [0n, 6_000n], [0n, 6_001n], [day * 22n / 24n, 750n], [day * 22n / 24n, 751n], [day - 1n, 13_000n]])('finds the hour at which so much moonlight has passed (%s, %s)', (from, ticks) => {
     const wait = ticksUntilMoonlit(from, ticks);

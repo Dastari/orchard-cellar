@@ -26,6 +26,7 @@ import { townContention } from './town-contention.js';
 import { activitySites, needsRelief } from './resident-autonomy.js';
 import { runtimeHearthInteriorForSpace } from '@orchard/sim/hearth-interiors';
 const night = Math.round(dayProgressAtClockTime(22) * day);
+const BREAK_TICKS = Math.round(day / 48);
 type Context = WorldReducerContext;
 type MovementPlan = Parameters<typeof residentStep>[0];
 type Member = { town: string; id: bigint; legacyRole?: string };
@@ -154,7 +155,7 @@ export function compileTownRoster(registry: ContentRegistry, pkg: TownPackage) {
         .filter((j) => (!funded || funded.includes(j.key)) && time < j.job.end && time >= j.job.start - 600)
         .map((j) => {
           const pause = Math.floor((j.job.start + j.job.end) / 2);
-          const onBreak = time >= pause && time < pause + 375;
+          const onBreak = time >= pause && time < pause + BREAK_TICKS;
           const worker = j.workers.find(
             (id) => !assigned.has(id) && !(onBreak && id === j.job.resident) && available(BigInt(id)),
           );
@@ -175,7 +176,7 @@ export function compileTownRoster(registry: ContentRegistry, pkg: TownPackage) {
           post: assignment?.post ?? home.position,
           start: job?.start ?? -1,
           end: job?.end ?? -1,
-          pause: job?.resident === actor.runtimeId ? Math.floor((job.start + job.end) / 2) : -375,
+          pause: job?.resident === actor.runtimeId ? Math.floor((job.start + job.end) / 2) : -BREAK_TICKS,
         };
         return { member, household, plan, job: assignment?.key ?? null };
       });
@@ -301,7 +302,7 @@ type State = ReturnType<typeof newRoutine>;
 type SavedRoutine = { json: string; state: State };
 const lastRoutines = new WeakMap<ContentRegistry, Map<bigint, SavedRoutine>>();
 
-const onBreak = (plan: MovementPlan, time: number) => time >= plan.pause && time < plan.pause + 375;
+const onBreak = (plan: MovementPlan, time: number) => time >= plan.pause && time < plan.pause + BREAK_TICKS;
 
 // The two inn posts take priority over discretionary outdoor routines.
 // Keep identity, private furniture and the legacy save key with the worker.
@@ -310,6 +311,7 @@ function defaultRoster(
   time: number,
   available: Availability,
   cover: ResidentHooks['cover'],
+  delivering?: bigint,
 ) {
   const base = residentRoster(registry, cover);
   const plans = new Map<bigint, MovementPlan>(base.map((p) => [p.id, p]));
@@ -335,7 +337,8 @@ function defaultRoster(
         p.home?.position.spaceId === owner.post.spaceId &&
         !onBreak(p, time) &&
         available(p.id) &&
-        p.start < day,
+        p.start < day &&
+        p.id !== delivering,
     );
     if (!worker) continue;
     used.add(worker.id);
@@ -542,7 +545,7 @@ export function tickTownResidents(
           {
             compiled: null,
             hooks,
-            rows: defaultRoster(registry, time, availability(hooks), hooks.cover),
+            rows: defaultRoster(registry, time, availability(hooks), hooks.cover, hooks.delivering),
           },
         ]
       : []),
@@ -693,7 +696,7 @@ export function tickTownResidents(
             present(npc, plan.post) &&
             time >= plan.start &&
             time < plan.end &&
-            !(time >= plan.pause && time < plan.pause + 375)
+            !(time >= plan.pause && time < plan.pause + BREAK_TICKS)
           : !!(
               plan.home &&
               ['sleep', 'home'].includes(npc.wanderDirection) &&
@@ -712,7 +715,7 @@ export function tickTownResidents(
         stable &&
         elapsed < 20 &&
         old.calendarTick + BigInt(elapsed) === calendar &&
-        ![0, plan.start - 600, plan.start, plan.pause, plan.pause + 375, plan.end, night].includes(time) &&
+        ![0, plan.start - 600, plan.start, plan.pause, plan.pause + BREAK_TICKS, plan.end, night].includes(time) &&
         (authority + member.id) % 20n !== 0n
       )
         continue;

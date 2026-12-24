@@ -149,18 +149,18 @@ export interface EnterpriseWorkerTarget {
 }
 
 const ROLE_CRAFT_PROFILES: Readonly<Record<string, { readonly craftFit: number; readonly wageFloorBronze: number }>> = {
-  carpenter: { craftFit: 92, wageFloorBronze: 12 },
-  smith: { craftFit: 90, wageFloorBronze: 12 },
-  furnisher: { craftFit: 86, wageFloorBronze: 11 },
-  resident_orchard: { craftFit: 82, wageFloorBronze: 10 },
-  resident_farmer: { craftFit: 80, wageFloorBronze: 10 },
-  resident_gardener: { craftFit: 78, wageFloorBronze: 10 },
-  cook: { craftFit: 72, wageFloorBronze: 10 },
-  resident_reader: { craftFit: 68, wageFloorBronze: 9 },
-  harbour_guide: { craftFit: 70, wageFloorBronze: 10 },
-  archivist: { craftFit: 64, wageFloorBronze: 11 },
-  storekeeper: { craftFit: 66, wageFloorBronze: 11 },
-  innkeeper: { craftFit: 60, wageFloorBronze: 12 },
+  carpenter: { craftFit: 92, wageFloorBronze: 36 },
+  smith: { craftFit: 90, wageFloorBronze: 36 },
+  furnisher: { craftFit: 86, wageFloorBronze: 33 },
+  resident_orchard: { craftFit: 82, wageFloorBronze: 30 },
+  resident_farmer: { craftFit: 80, wageFloorBronze: 30 },
+  resident_gardener: { craftFit: 78, wageFloorBronze: 30 },
+  cook: { craftFit: 72, wageFloorBronze: 30 },
+  resident_reader: { craftFit: 68, wageFloorBronze: 27 },
+  harbour_guide: { craftFit: 70, wageFloorBronze: 30 },
+  archivist: { craftFit: 64, wageFloorBronze: 33 },
+  storekeeper: { craftFit: 66, wageFloorBronze: 33 },
+  innkeeper: { craftFit: 60, wageFloorBronze: 36 },
 };
 
 const MAX_STATE_JSON_BYTES = 131_072;
