@@ -2023,6 +2023,20 @@ export const SpellState = __t.object("SpellState", {
 });
 export type SpellState = __Infer<typeof SpellState>;
 
+export const SpyglassLook = __t.object("SpyglassLook", {
+  identity: __t.identity(),
+  spaceId: __t.u16(),
+  chunkX: __t.i16(),
+  chunkY: __t.i16(),
+  way: __t.u8(),
+  aboard: __t.bool(),
+  x: __t.i32(),
+  y: __t.i32(),
+  start: __t.u64(),
+  turned: __t.u64(),
+});
+export type SpyglassLook = __Infer<typeof SpyglassLook>;
+
 export const StagedTown = __t.object("StagedTown", {
   town: __t.string(),
   revision: __t.u32(),

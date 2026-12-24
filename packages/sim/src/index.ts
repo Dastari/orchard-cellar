@@ -174,6 +174,7 @@ export * from "./hearth-enemy-behavior.js";
 export * from './hearth-warden.js';
 export * from './hearth-travel.js';
 export * from './travel.js';
+export * from './spyglass.js';
 export * from './memory-stones.js';
 export * from './map-change.js';
 

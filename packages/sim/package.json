@@ -53,6 +53,7 @@
     "./hearth-architecture-state": "./src/hearth-architecture-state.ts",
     "./hearth-interiors": "./src/hearth-interiors.ts",
     "./room-clock": "./src/room-clock.ts",
+    "./spyglass": "./src/spyglass.ts",
     "./art-styles": "./src/art-styles.ts",
     "./room-plan": "./src/room-plan.ts",
     "./room-plan-space": "./src/room-plan-space.ts",

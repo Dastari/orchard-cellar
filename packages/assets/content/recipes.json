@@ -13704,6 +13704,41 @@
     ]
   },
   {
+    "id": "recipe:spyglass",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 12,
+    "output": {
+      "item": "item:spyglass",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:spyglass_plan"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:leather",
+        "item:glass_pane"
+      ],
+      [
+        "item:copper_pipe",
+        "item:bronze_bar",
+        "item:leather"
+      ],
+      [
+        "item:glass_pane",
+        "item:copper_pipe",
+        null
+      ]
+    ]
+  },
+  {
     "id": "recipe:staff_crook",
     "kind": "recipe",
     "schemaVersion": 1,
