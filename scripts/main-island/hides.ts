@@ -27,7 +27,8 @@ const STEPS: readonly (readonly [number, number])[] = [[5, 1], [-5, 1], [4, 4], 
 const ROOM = { left: -2, right: 2, up: -3, down: 1 } as const;
 /** Small growth that a bush may stand among. */
 const SMALL = /^nature_(grass|flower|flower_grass|mushroom)$/u;
-const MARK = 'isle-hide-';
+export const HIDE_MARK = 'isle-hide-';
+const MARK = HIDE_MARK;
 
 /** The same number for the same tile on every machine, spread evenly. */
 const chance = (x: number, y: number, salt: number): number => {

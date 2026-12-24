@@ -29,8 +29,10 @@ describe('the map of a release', () => {
   });
 
   it('can leave a step out, by its name', () => {
-    expect([...leftOutSteps('moor-wall,hides')]).toEqual(['moor-wall', 'hides']); expect(leftOutSteps(undefined).size).toBe(0);
+    expect([...leftOutSteps(RELEASE_STEPS.join())]).toEqual(RELEASE_STEPS); expect(leftOutSteps(undefined).size).toBe(0);
     expect(() => leftOutSteps('ramps')).toThrow('names no step of this release: ramps');
+    // Everything of 0.108 is live.
+    expect(() => leftOutSteps('woods')).toThrow('woods');
   });
 
   it('says before the release how full the chunk manifest is, warns early and refuses what the world refuses', () => {

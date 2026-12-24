@@ -1,0 +1,2 @@
+- The woods of the main island no longer hide wild trees, stones and herbs inside them: common trees that stood in the closed woods, on the hill of the tower and in the new walls are gone or stand beside the ways, and four moonworts can be picked again.
+- A map release keeps its sign-in fresh while it works, and stops when it can no longer read what stands in the world.
