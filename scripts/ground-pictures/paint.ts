@@ -4,7 +4,7 @@
  *
  *   WORLD_CHUNKS_TOKEN_FILE=FILE [WORLD_CHUNKS_TOKEN_LABEL=LABEL] \
  *   npx tsx scripts/ground-pictures/paint.ts --host URL --database NAME --origin URL --out <directory> [--list] [--jobs 2]
- *   npx tsx scripts/ground-pictures/paint.ts --map map.json --out <directory> [--content-rows rows.json] [--only x0,y0,x1,y1 (tiles)] [--cliffs] [--sea] [--close closed.json] [--list] [--jobs 2]
+ *   npx tsx scripts/ground-pictures/paint.ts --map map.json --out <directory> [--content-rows rows.json] [--only x0,y0,x1,y1 (tiles)] [--cliffs] [--sea] [--close closed.json] [--rows rows.json] [--list] [--jobs 2]
  *
  * The first form reads the published map of a world, and the pictures it shows already; it changes nothing there. The second reads a file.
  * Writes `<hash>.png` for each picture, `pictures.json`, the list of what the map has to say about them, and `painted.json`, everything painted into this
@@ -13,7 +13,9 @@
  * `npm run world:chunks:publish -- plan|publish … --ground-pictures <directory>` then puts them on the map.
  *
  * The ground under a forest is closed as its trunks are painted. `--close FILE` writes the map with that ground closed; without it the program only says how many
- * tiles are not. The world never closes them by itself.
+ * tiles are not. The world never closes them by itself. Wild trees and small growth that stand under the forest are not on the map it writes, and `standing.json`
+ * lists them. Whatever is neither is named one by one, stays, and needs a decision. `--rows FILE` hands it the trees and stones of the world of today, as
+ * `map-change-rows.ts --read` writes them; without it, it goes by those the island began with, which leaves out what players planted.
  *
  * `--list` paints nothing: it says which squares show tiles because no picture fits, as after a change of the map in Studio. Exit code 3 when there are any.
  */
@@ -32,6 +34,7 @@ import { hasSeaPictures, hasWallPictures, mapPicturesIn } from '../../packages/s
 import { paintSea, seaPicture, seaPictureAt, seaSquareReader, seaSquares } from '../../packages/studio/src/world-chunks/sea-pictures.js';
 import { WALL_PAINTER, wallPainter, wallPicture, wallSquareReader, wallSquares, type WallTerrain } from '../../packages/studio/src/world-chunks/wall-pictures.js';
 import { WOOD_PAINTER, woodSquares, type WoodSquare } from '../../packages/studio/src/world-chunks/wood-pictures.js';
+import { countKinds, makeWoodRoom, type WoodRoom, type WoodRow } from '../../packages/studio/src/world-chunks/wood-room.js';
 import { connectWorld, EXIT, httpOrigin, readPublishedChunks, readTokenFile } from '../world-chunks-publish.js';
 import { groundToClose, readEdges, withCells, woodKinds, woodSets, woodToFiles, writeEdges, type WoodEdges } from './forest.js';
 import { pictureBytes } from './png.js';
@@ -130,14 +133,24 @@ async function fromWorld(host: string, database: string, origin: string): Promis
 async function source(): Promise<Source> {
   const map = option('map'), host = option('host'), database = option('database'), origin = option('origin'), rows = option('content-rows');
   if (map !== undefined && host === undefined) return { map: JSON.parse(readFileSync(map, 'utf8')) as object, contentRows: rows === undefined ? null : JSON.parse(readFileSync(rows, 'utf8')) as ContentDefinitionRow[], shown: [] };
-  if (map !== undefined || host === undefined || database === undefined || origin === undefined) throw new Error('Usage: paint.ts (--map map.json [--content-rows rows.json] | --host URL --database NAME --origin URL) --out directory [--only x0,y0,x1,y1] [--cliffs] [--sea] [--close closed.json] [--list] [--jobs 2]');
+  if (map !== undefined || host === undefined || database === undefined || origin === undefined) throw new Error('Usage: paint.ts (--map map.json [--content-rows rows.json] | --host URL --database NAME --origin URL) --out directory [--only x0,y0,x1,y1] [--cliffs] [--sea] [--close closed.json] [--rows rows.json] [--list] [--jobs 2]');
   return fromWorld(host, database, origin);
 }
 
-/** Says which ground of a forest is open, or writes the map with it closed. */
-function closeGround(document: MapDocumentV3, terrain: TerrainArray, forest: readonly WoodSquare[], edges: WoodEdges, inBox: (square: SquarePlace) => boolean): void {
-  const to = option('close'), changes = groundToClose(document.cells, terrain, forest, edges, inBox);
-  if (to !== undefined) writeFileSync(resolve(to), serializeMapDocumentV3(withCells(document, changes)));
+/** What stands under the forest: how much of each kind goes, each thing that needs a decision, and all of it in `standing.json`. */
+function sayRoom({ gone, moves, left }: WoodRoom, out: string, taken: boolean): void {
+  if (gone.length + moves.length + left.length === 0) return;
+  writeFileSync(resolve(out, 'standing.json'), JSON.stringify({ gone, moves, left }, null, 1));
+  if (gone.length > 0) console.log(`${taken ? 'taken off the map' : 'has to come off the map'}: ${gone.length} (${countKinds(gone)})`);
+  if (moves.length > 0) console.log(`finds another place by itself: ${moves.length} (${countKinds(moves)})`);
+  for (const { kind, id, tileX, tileY } of left) console.log(`stands in the forest, needs a decision: ${kind} ${id} at ${tileX},${tileY}`);
+}
+/** Says which ground of a forest is open and what stands on it, or writes the map with it closed and cleared. */
+function closeGround(map: object, contentRows: readonly ContentDefinitionRow[] | null, out: string, terrain: TerrainArray, forest: readonly WoodSquare[], edges: WoodEdges, inBox: (square: SquarePlace) => boolean): void {
+  const document = documentOf(map, contentRows), to = option('close'), rows = option('rows'), changes = groundToClose(document.cells, terrain, forest, edges, inBox);
+  const room = makeWoodRoom(document, publicationRegistry(contentRows), rows === undefined ? undefined : (JSON.parse(readFileSync(rows, 'utf8')) as { tables: { world_resource: WoodRow[] } }).tables.world_resource);
+  sayRoom(room, out, to !== undefined);
+  if (to !== undefined) writeFileSync(resolve(to), serializeMapDocumentV3(withCells(room.document, changes)));
   if (changes.size > 0) console.log(JSON.stringify(to === undefined ? { notClosedAsPainted: changes.size } : { closed: changes.size, map: resolve(to) }));
 }
 
@@ -185,7 +198,7 @@ async function main(): Promise<void> {
   writeFileSync(nothing, JSON.stringify([...empty]));
   writeFileSync(list, JSON.stringify(pictures));
   if (missingWoods.length > 0) writeEdges(out, { ...edges, ...painted.edges });
-  closeGround(documentOf(map, contentRows), terrain, forest, { ...edges, ...painted.edges }, inBox);
+  closeGround(map, contentRows, out, terrain, forest, { ...edges, ...painted.edges }, inBox);
   console.log(JSON.stringify({ squares: ground.length, cliffs: land.filter(({ painter }) => painter === WALL_PAINTER).length, sea: seen.length, forest: land.filter(({ painter }) => painter === WOOD_PAINTER).length, painted: painted.pictures.length, pictures: bytes.size, bytes: [...bytes.values()].reduce((sum, size) => sum + size, 0), seconds: Math.round((Date.now() - started) / 100) / 10 }));
 }
 if (process.argv[2] === WORKER) {

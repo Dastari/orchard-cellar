@@ -60,7 +60,7 @@ describe('the cliffs of Cinderwake', () => {
 
   it('is published by its own word', () => {
     const words = ['out', '--host', 'http://127.0.0.1:38461', '--database', 'orchard-test', '--token-file', '/private/token', '--change'];
-    expect(parseOptions([...words, 'cinderwake'])).toMatchObject({ change: 'cinderwake', mode: 'publish' }); expect(() => parseOptions([...words, 'toString'])).toThrow('unknown change');
+    for (const change of ['cinderwake', 'cinder-gate', 'cinder-woods']) expect(parseOptions([...words, change])).toMatchObject({ change, mode: 'publish' }); expect(() => parseOptions([...words, 'toString'])).toThrow('unknown change');
   });
 });
 

@@ -1,6 +1,6 @@
 /** Where somebody on foot gets to from the landing, and the pockets nobody gets into. Pure: reads and writes nothing. */
 import { liveMapObjectCollisionObstacles } from '../../packages/engine/src/live-map-runtime.js';
-import { collisionMapForCompiledMapDocument, compileMapDocument, createTileWalker, terrainDocumentForMapV3, type EncounterContentDefinition, type MapDocumentV3 } from '../../packages/sim/src/index.js';
+import { collisionMapForCompiledMapDocument, compileMapDocument, createTileWalker, terrainDocumentForMapV3, TILE_SIZE_FIXED, type EncounterContentDefinition, type MapDocumentV3 } from '../../packages/sim/src/index.js';
 import { inIsland, ISLAND } from './ground.js';
 
 const STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
@@ -23,4 +23,10 @@ export function misplacedFights(fights: Iterable<Fight>, level: (x: number, y: n
     const heights = new Set([{ tileX, tileY }, ...members].map(at => level(at.tileX, at.tileY)));
     return heights.size === 1 && heights.has(elevation) ? [] : [`${id} needs elevation ${[...heights].join(' and ')}, not ${elevation}`];
   });
+}
+type Row = Readonly<Record<string, unknown>>;
+/** Guards of these fights that are not at home right now. New ground could cut them off from it, and then they never get back. */
+export function guardsAway(fights: Iterable<Fight>, npcs: readonly Row[]): string[] {
+  const homes = new Set([...fights].filter(({ tileX, tileY }) => inIsland(tileX, tileY)).flatMap(({ members }) => members.map(({ tileX, tileY }) => `${tileX},${tileY}`))), tile = (value: unknown) => Math.floor(Number(value) / TILE_SIZE_FIXED);
+  return npcs.filter(row => Number(row.spaceId ?? 0) === 0 && homes.has(`${tile(row.homeX)},${tile(row.homeY)}`) && (row.x !== row.homeX || row.y !== row.homeY)).map(row => `${String(row.displayName || row.kind)} is at ${tile(row.x)},${tile(row.y)}, at home at ${tile(row.homeX)},${tile(row.homeY)}`);
 }
