@@ -166,7 +166,7 @@ export class NamesScreen implements ContentPage {
       ui.heading(other ? texts.length === 0 ? 'No text changes' : `${count(texts.length, 'text reads', 'texts read')} so from then on` : texts.length === 0 ? 'No text names it' : `Stands in ${count(texts.length, 'text', 'texts')}`),
       ...(hand > 0 ? [studio.quiet(`${count(hand, 'more has', 'more have')} this word typed by hand and ${hand === 1 ? 'stays' : 'stay'} as ${hand === 1 ? 'it is' : 'they are'}.`, { layout: wide })] : []),
       ...(thing.kind === 'region' ? [studio.quiet('Players read it on the map and when they walk in.', { layout: wide })] : []),
-      ui.scrollArea({ width: 'grow', height: 'grow', gap: 2 }, [...(again.length > 0 ? [ui.text(`${count(again.length, 'text says', 'texts say')} he or she. Does it still fit ${thing.short ?? thing.name}? These words do not change by themselves.`, { wrap: true, layout: wide }), ...again, ui.studio.gap()] : []), ...rows.slice(0, TEXTS).map((text, index) => this.#text(names, text, index)), ...(rows.length > TEXTS ? [studio.quiet(`And ${rows.length - TEXTS} more.`, { layout: wide })] : [])]),
+      ui.scrollArea({ width: 'grow', height: 'grow', gap: 2 }, [...(again.length > 0 ? [ui.text(`${count(again.length, 'text says', 'texts say')} he or she. Does it still fit ${thing.short ?? thing.name}? These words do not change by themselves.`, { wrap: true, layout: wide }), ...again] : []), ...rows.slice(0, TEXTS).map((text, index) => this.#text(names, text, index)), ...(rows.length > TEXTS ? [studio.quiet(`And ${rows.length - TEXTS} more.`, { layout: wide })] : [])]),
     ]);
   }
   /** Texts to read again after a new name, because they say he or she. */
