@@ -30,7 +30,7 @@ interface SeasonSource {
 
 const seasonNames = ['spring', 'summer', 'autumn', 'winter'] as const;
 const outlineCharacters = new Set(['0', '1', '9', 'f', 'j', 'o', 't', 'y', 'D', 'Q', 'R', 'S']);
-const audioPatches = new Set(['flute', 'pad', 'pluck', 'bass', 'bells', 'strings', 'accordion', 'woodblock', 'shaker']);
+const audioPatches = new Set(['flute', 'pluck', 'strings']);
 const ambienceTimes = new Set(['dawn', 'day', 'dusk', 'night']);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -69,6 +69,7 @@ function validateSongs(songs: readonly unknown[], errors: string[]): void {
     if (!Array.isArray(value['channels']) || !isRecord(value['patterns'])) { errors.push(`${name}: channels/patterns missing`); continue; }
     for (const channel of value['channels']) {
       if (!isRecord(channel) || typeof channel['patch'] !== 'string' || !audioPatches.has(channel['patch'])) errors.push(`${name}: channel uses a patch outside the closed set`);
+      if (!isRecord(channel) || typeof channel['sample'] !== 'string') errors.push(`${name}: every music channel needs a sample`);
       if (!isRecord(channel) || !Array.isArray(channel['patterns'])) continue;
       if (channel['pan'] !== undefined && (typeof channel['pan'] !== 'number' || channel['pan'] < -1 || channel['pan'] > 1)) errors.push(`${name}: channel pan must be -1 to 1`);
       if (channel['sends'] !== undefined && (!isRecord(channel['sends'])

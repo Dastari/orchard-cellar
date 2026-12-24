@@ -1,0 +1,126 @@
+{
+ "name": "air_night_6",
+ "kind": "sting",
+ "loop": false,
+ "bpm": 72,
+ "beatsPerBar": 4,
+ "stepsPerBeat": 4,
+ "swing": 0,
+ "loopBars": 3,
+ "masterGainDb": -9,
+ "humanize": 0.42,
+ "sharedPulse": true,
+ "quotesMotif": "orchard_home",
+ "markers": {
+  "tonic": 4,
+  "minor": true,
+  "entryBar": 0,
+  "phraseBars": 2,
+  "exit": "calm"
+ },
+ "pedal": [
+  [
+   0,
+   "down"
+  ],
+  [
+   16,
+   "half"
+  ],
+  [
+   32,
+   "down"
+  ]
+ ],
+ "channels": [
+  {
+   "sample": "grand",
+   "patch": "pluck",
+   "pan": 0,
+   "vol": 0.76,
+   "sends": {
+    "reverb": 0.32,
+    "delay": 0,
+    "chorus": 0
+   },
+   "layer": 0,
+   "patterns": [
+    "line1"
+   ]
+  },
+  {
+   "sample": "harp",
+   "patch": "pluck",
+   "pan": -0.27,
+   "vol": 0.62,
+   "sends": {
+    "reverb": 0.3,
+    "delay": 0,
+    "chorus": 0
+   },
+   "layer": 0,
+   "patterns": [
+    "echo1"
+   ]
+  }
+ ],
+ "patterns": {
+  "line1": {
+   "steps": 48,
+   "notes": [
+    [
+     4,
+     "B4",
+     8,
+     0.48
+    ],
+    [
+     12,
+     "G4",
+     8,
+     0.51
+    ],
+    [
+     20,
+     "E4",
+     10,
+     0.57
+    ],
+    [
+     32,
+     "F#4",
+     10,
+     0.45
+    ]
+   ]
+  },
+  "echo1": {
+   "steps": 48,
+   "notes": [
+    [
+     0,
+     "G3",
+     5,
+     0.37
+    ],
+    [
+     16,
+     "B3",
+     5,
+     0.393
+    ],
+    [
+     26,
+     "E4",
+     5,
+     0.439
+    ]
+   ]
+  }
+ },
+ "fragment": {
+  "zone": "night",
+  "affinity": "night",
+  "reply": 3
+ }
+}

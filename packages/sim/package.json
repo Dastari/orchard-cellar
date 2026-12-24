@@ -1,6 +1,6 @@
 {
   "name": "@orchard/sim",
-  "version": "0.54.0",
+  "version": "0.55.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -118,6 +118,7 @@
     "./fruit-seeds": "./src/fruit-seeds.ts",
     "./spell-book": "./src/spell-book.ts",
     "./industry-skills": "./src/industry-skills.ts",
+    "./sailing": "./src/sailing.ts",
     "./sailing-skills": "./src/sailing-skills.ts",
     "./homestead-upgrades": "./src/homestead-upgrades.ts",
     "./content/object-capabilities": "./src/content/object-capabilities.ts",
