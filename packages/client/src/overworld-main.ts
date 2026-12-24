@@ -674,7 +674,6 @@ const characterNamePrompt = new CharacterNamePrompt(
   },
   {
     portrait: (context, rect) => drawPlayerPaperDoll(context, art, ownAppearanceSelection(latestSnapshot) ?? DEFAULT_PLAYER_APPEARANCE, 'down', rect),
-    cask: art.itemIcons['barrel'],
   },
 );
 let latestSnapshot = network.view();

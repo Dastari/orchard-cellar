@@ -98,7 +98,7 @@ export function uiGameSurface(options: UiGameSurfaceOptions): UiElement {
       children = [uiText('Container data is unavailable.'), action('Retry')]; break;
     case 'gateway': {
       if (options.gatewayLoading) return uiLoadingGateway({model:options.gatewayLoading,version:'0.2.3',layout:options.layout}).setProps({migrationSurface:options.id});
-      let model:UiGatewayModel=options.gateway??{localPreview:false,signedIn:false,profiles:[],selected:0,message:'Sign in to enter the orchard',busy:false};
+      let model:UiGatewayModel=options.gateway??{localPreview:false,signedIn:false,profiles:[],selected:0,message:'Sign in to play',busy:false};
       const gateway=uiGateway({model,layout:options.layout,
         onSelectProfile:index=>{model={...model,selected:index};gateway.updateGateway(model);invoke('select-profile',index);},
         onAction:(action,name)=>{

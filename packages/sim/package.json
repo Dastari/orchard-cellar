@@ -7,6 +7,7 @@
     "./living/freight": "./src/living/freight.ts",
     "./quest-engine": "./src/quest-engine/index.ts",
     ".": "./src/index.ts",
+    "./game-name": "./src/game-name.ts",
     "./railway": "./src/railway/index.ts",
     "./automation": "./src/automation/index.ts",
     "./industrial-layout": "./src/industrial-layout.ts",

@@ -30,7 +30,6 @@ export * from './character-screen.js';
 export * from './chat-command.js';
 export * from './chat-overlay.js';
 export * from './dom-panel-skin.js';
-export * from './gateway-frame.js';
 export * from './homestead-build-palette.js';
 export * from './npc-interaction-ui.js';
 export * from './orchard-backdrop.js';

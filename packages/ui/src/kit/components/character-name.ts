@@ -1,4 +1,3 @@
-import type { LoadedAsset } from '../../assets.js';
 import type { UiRect } from '../../geometry.js';
 import { UiElement } from '../runtime/element.js';
 import { CanvasTextEditor } from '../runtime/text-editor.js';
@@ -14,7 +13,6 @@ export interface UiCharacterNameOptions {
   readonly onSubmit: (name: string) => void; readonly onChange?: () => void;
   /** Paints the player's character, facing the viewer, into the preview beside the field. */
   readonly portrait?: (context: CanvasRenderingContext2D, bounds: UiRect) => void;
-  readonly cask?: LoadedAsset;
 }
 export interface UiCharacterNameElement extends UiElement {
   readonly editor: CanvasTextEditor;
@@ -42,7 +40,7 @@ export function uiCharacterName(options: UiCharacterNameOptions): UiCharacterNam
     uiFlex({ direction: 'row', justify: 'center', position: 'absolute', inset: { left: 0, right: 0, top: 16 } }, [uiLiveNameplate({ name: () => editor.snapshot().value.trim().replace(/\s+/gu, ' ') })]),
   ]) : null;
   const row = uiFlex({ direction: 'row', gap: PORTRAIT.gap, align: 'center', justify: 'center', width: 'grow', shrink: 0 }, [...(preview ? [preview] : []), column]);
-  const frame = uiTitleFrame({ id: 'game.character-name.frame', title: 'Name your character', reserveFooter: false, cask: options.cask, body: [row] });
+  const frame = uiTitleFrame({ id: 'game.character-name.frame', title: 'Name your character', reserveFooter: false, body: [row] });
   const clearName = () => { if (!model.busy) { editor.setValue(''); options.onChange?.(); input.requestFocus(); } };
   let fitted = '';
   const gate = new UiElement({ id: 'game.character-name', kind: 'character-name', label: 'Name your character',

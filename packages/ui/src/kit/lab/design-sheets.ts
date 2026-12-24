@@ -277,7 +277,7 @@ function feedbackSheet(ui: UiFactory): UiElement {
 
 function gatewayWindow(ui: UiFactory, state: 'signed-out' | 'error'): UiElement {
   const wide = (label: string, tone: 'primary' | 'success' | 'danger' | 'muted') => ui.button({ label, tone, onPress: () => {}, layout: { width: 'grow' } });
-  return uiWindow({ id: `design.gateway.${state}`, title: 'ORCHARD & CELLAR', layout: { direction: 'column', gap: 4, width: uiFixed(200), align: 'stretch' }, children: [
+  return uiWindow({ id: `design.gateway.${state}`, title: 'VESPERTINE', layout: { direction: 'column', gap: 4, width: uiFixed(200), align: 'stretch' }, children: [
     ui.text('Version 0.40.1', { role: 'caption', align: 'center', layout: { width: 'grow' } }),
     ...(state === 'error' ? [uiNotice({ text: 'Sign-in failed. Try again.', kind: 'error' })] : []),
     wide('Sign in', 'success'), wide('Create account', 'primary'), wide('Recover account', 'primary'),
@@ -297,7 +297,7 @@ function nameWindow(ui: UiFactory, mocks: UiLabMocks, taken: boolean): UiElement
 }
 function updateDialog(ui: UiFactory): UiElement {
   return uiWindow({ id: 'design.update', title: 'UPDATE READY', onClose: () => {}, layout: { direction: 'column', gap: 8, width: uiFixed(200) }, children: [
-    ui.text('A new version of Orchard & Cellar is ready. Reload to update; your progress is saved.', { wrap: true, layout: { width: 'grow' } }),
+    ui.text('A new version of Vespertine is ready. Reload to update; your progress is saved.', { wrap: true, layout: { width: 'grow' } }),
     ui.flex({ direction: 'row', gap: 4, justify: 'end', alignSelf: 'stretch' }, [ui.button({ label: 'Later', tone: 'primary', onPress: () => {} }), ui.button({ label: 'Reload', tone: 'success', onPress: () => {} })])] });
 }
 function buildPalette(ui: UiFactory, mocks: UiLabMocks): UiElement {
@@ -402,15 +402,15 @@ type TitleState = 'signed-out' | 'welcome' | 'loading' | 'error' | 'name';
  * sign-in, loading and welcome read as one continuous screen. */
 function titleScreen(ui: UiFactory, mocks: UiLabMocks, state: TitleState, viewport: DesignSheetViewport): UiElement {
   const compact = viewport === 'phone', width = compact ? 250 : 272;
-  const logo = uiGameLogo({ cask: mocks.assets?.get('prop_cf_barrel'), compact });
+  const logo = uiGameLogo({ size: compact ? 'small' : 'large' });
   const portrait = () => { const view = uiViewport({ label: 'Mara', render: (context, bounds) => paintUiCharacterPortrait(context, APPEARANCE, 'down', bounds, name => mocks.assets?.get(name)) }); view.setStyle({ width: uiFixed(64), height: uiFixed(80), shrink: 0 });
     return ui.stack({ width: uiFixed(64), height: uiFixed(80) }, [view, ui.flex({ direction: 'row', justify: 'center', position: 'absolute', inset: { left: 0, right: 0, top: 16 } }, [uiNameplate({ name: 'Mara', kind: 'self' })])]); };
   const links = (...items: readonly string[]) => ui.flex({ direction: 'row', gap: 12, justify: 'center' }, items.map(label => uiTextLink({ label, height: 32, onPress: () => {} })));
   const says = (text: string) => ui.text(text, { wrap: true, align: 'center', layout: { width: uiFixed(width - 56) } });
   const screens: Record<TitleState, { readonly title: string; readonly body: readonly UiElement[] }> = {
-    'signed-out': { title: 'WELCOME', body: [says('Tend the orchard, fill the cellar, share the island.'), uiHeroButton({ label: 'Sign in', onPress: () => {} }), links('Create account', 'Recover account')] },
+    'signed-out': { title: 'WELCOME', body: [uiHeroButton({ label: 'Sign in', onPress: () => {} }), links('Create account', 'Recover account')] },
     welcome: { title: 'WELCOME BACK', body: [ui.flex({ direction: 'row', gap: 12, align: 'center' }, [portrait(), ui.flex({ direction: 'column', gap: 2 }, [ui.text('Mara', { role: 'special-heading' }), ui.text('Level 12 Farmer', { role: 'caption' }), ui.flex({ height: uiFixed(4) }, []), uiHeroButton({ label: 'Enter the world', width: 140, onPress: () => {} })])]), links('Switch account', 'Sign out')] },
-    loading: { title: 'LOADING', body: [says('Growing the orchard...'), uiLoadingBar({ progress: () => .62, width: width - 64 }), ui.text('Tip: shift-click moves a whole stack between your pack and a chest.', { wrap: true, align: 'center', role: 'caption', layout: { width: uiFixed(width - 56) } })] },
+    loading: { title: 'LOADING', body: [uiLoadingBar({ progress: () => .62, width: width - 64 }), ui.text('Tip: shift-click moves a whole stack between your pack and a chest.', { wrap: true, align: 'center', role: 'caption', layout: { width: uiFixed(width - 56) } })] },
     error: { title: 'CONNECTION LOST', body: [uiNotice({ text: 'Could not reach the island.', kind: 'error' }), says('Your progress is safe on the server.'), uiHeroButton({ label: 'Try again', tone: 'primary', onPress: () => {} }), links('Sign out')] },
     name: { title: 'NAME YOUR CHARACTER', body: [ui.flex({ direction: 'row', gap: 12, align: 'center' }, [portrait(), ui.flex({ direction: 'column', gap: 6, width: uiFixed(compact ? 130 : 150) }, [
       ui.text('What should the island call you?', { wrap: true, layout: { width: 'grow' } }), ui.input({ label: 'Character name', value: 'Mara', maxLength: 16 }), uiHeroButton({ label: 'Begin', width: compact ? 130 : 150, onPress: () => {} })])])] },
