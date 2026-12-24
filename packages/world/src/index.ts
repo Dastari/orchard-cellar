@@ -657,6 +657,7 @@ import {
 import {
   accountOf, accountOnly, actAs, characterOf, playAsCharacters, playedCharacter, sameAccount, type ActiveCharacterDb,
 } from './account-characters.js';
+import { homesteadMembersFor } from './homestead-members.js';
 import { adminRoleCanMutate, adminRoleCanRead, resolveAdminEffectiveRole } from './admin/auth-policy.js';
 import {
   adminItemContentReference,
@@ -9188,11 +9189,9 @@ export const ownHomesteadMembers = spacetimedb.view(
   { name: 'own_homestead_members', public: true },
   t.array(homestead_guest.rowType),
   (ctx) => {
-    const owned = homesteadForOwner(ctx, ctx.sender);
-    // A guest is an account; show the character they play, whose name the owner knows.
-    if (owned !== null) return [...ctx.db.homestead_guest.by_space.filter(owned.spaceId)]
-      .map((member) => ({ ...member, guest: playedCharacter(ctx.db, member.guest) }));
-    return [...ctx.db.homestead_guest.by_guest.filter(accountOf(ctx.sender))];
+    // A guest is an account; an owner sees the character they play, whose name the owner knows.
+    return homesteadMembersFor(homesteadForOwner(ctx, ctx.sender)?.spaceId ?? null, (spaceId) => ctx.db.homestead_guest.by_space.filter(spaceId),
+      ctx.db.homestead_guest.by_guest.filter(accountOf(ctx.sender)), (account) => playedCharacter(ctx.db, account));
   },
 );
 
