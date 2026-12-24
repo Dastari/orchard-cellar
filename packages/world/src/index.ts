@@ -1,3 +1,5 @@
+import { canSwitchDeveloperMode, developerAudit, developerFlags, developerRefusal, mayReturnFromEditor } from './developer-mode.js';
+import { EDITOR_CAMP, developerModeEnabled } from '../../sim/src/developer-mode.js';
 import { STROKES_AT_ONCE, createWorks, footprint, groundAt, machineCatalogue, machineObstacles, nextStroke, writeWorks } from '@orchard/sim/automation';
 import { estateSiteCheck } from '@orchard/sim/industrial-layout';
 import { transferFreight, serviceFreightStops } from '@orchard/sim/industrial-transfer';
@@ -11010,12 +11012,15 @@ export const stageTown = spacetimedb.reducer(
 /** The words of quests for somebody who may write them. Players are only ever sent what they are being told. */
 export const readQuestLetters = spacetimedb.procedure(
   { seals: t.array(t.string()) }, t.array(quest_letters.rowType), (ctx, { seals }) => ctx.withTx(tx => {
+    requireCurrentEditor(tx);
+    requireAuthorizedSender(tx.senderAuth.jwt, tx.db.membership.identity.find(accountOf(tx.sender)));
     if (!scopesFor(tx).includes('narrative')) throw new SenderError('studio_scope_required:narrative');
     return seals.flatMap(seal => tx.db.quest_letters.seal.find(seal) ?? []);
   }),
 );
 
 function requireContentEditor(ctx: WorldReducerContext): void {
+  requireCurrentEditor(ctx);
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   if (!scopesFor(ctx).some(scope => CONTENT_SCOPES.includes(scope))) throw new SenderError('content_editor_required');
 }
@@ -19103,6 +19108,7 @@ export const publishLiveMapDocument = spacetimedb.reducer(
 
 /** Map publishers: the Studio map scope with an explicit map grant, or the world owner (admins). */
 function requireLiveMapPublisher(ctx: WorldReducerContext): void {
+  requireCurrentEditor(ctx);
   requireStudioScope(ctx, 'map');
   const mapGrant = ctx.db.studio_scope_grant.id.find(`${ctx.sender.toHexString()}:map`);
   if (mapGrant === null || mapGrant.revokedAt !== undefined) {
@@ -28553,9 +28559,7 @@ function withShadowPublicationRefusals<T>(run: () => T): T {
 // Shadow-only ingestion. Static serving is a separate guarded publication step.
 export const stageWorldChunkBlob = spacetimedb.reducer({ bytes: t.array(t.u8()) }, accountOnly((ctx, { bytes }) => {
   // S7b: map publishers stage the chunks of their own publications (publishLiveMapWithChunks).
-  const mapGrant = ctx.db.studio_scope_grant.id.find(`${ctx.sender.toHexString()}:map`);
-  if (mapGrant !== null && mapGrant.revokedAt === undefined) requireLiveMapPublisher(ctx);
-  else requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  requireLiveMapPublisher(ctx);
   const chunk = withShadowPublicationRefusals(() => validateShadowBlob(Uint8Array.from(bytes)));
   if (ctx.db.world_chunk_blob.contentHash.find(chunk.contentHash) !== null) return;
   // Review of #296: a sender's unreferenced staged bytes are bounded, and blobs no publication took up
@@ -28576,9 +28580,7 @@ export const stageWorldChunkBlob = spacetimedb.reducer({ bytes: t.array(t.u8()) 
 }));
 /** Pictures of painted terrain, handed in before the publication whose chunks name them. */
 export const stageTerrainPictures = spacetimedb.reducer({ pictures: t.array(t.array(t.u8())) }, accountOnly((ctx, { pictures }) => {
-  const mapGrant = ctx.db.studio_scope_grant.id.find(`${ctx.sender.toHexString()}:map`);
-  if (mapGrant !== null && mapGrant.revokedAt === undefined) requireLiveMapPublisher(ctx);
-  else requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  requireLiveMapPublisher(ctx);
   keepTerrainPictures(ctx, pictures);
 }));
 export const publishWorldChunkShadow = spacetimedb.reducer({ manifestJson: t.string(), mapId: t.string(), contentHash: t.string(), expectedRevision: t.u32() }, accountOnly((ctx, input) => {
@@ -28652,6 +28654,81 @@ function islandBeforePublication(ctx: WorldReducerContext): LiveIslandCollisionR
 function requireIslandHarmsNobody(ctx: WorldReducerContext, before: LiveIslandCollisionRuntime | null, after: LiveIslandCollisionRuntime): void {
   if (before !== null) requireNobodyHarmed(before, after, ctx.db, contentRegistry(ctx), message => new SenderError(message));
 }
+
+function editorEnabled(ctx: WorldReducerContext): boolean {
+  return developerModeEnabled(ctx.db.space_admin_flag.spaceId.find(TOPSIDE_SPACE_ID)?.flagsJson);
+}
+
+// Studio connections have their own grants. Recheck the world switch and admin
+// membership for an editing character even if a request was already in flight.
+function requireCurrentEditor(ctx: WorldReducerContext): void {
+  const notice = ctx.connectionId && ctx.db.connection_notice.connectionId.find(ctx.connectionId);
+  if (notice?.kind !== CAMP_NOTICE || !notice.body.startsWith(EDITOR_CAMP)) return;
+  requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  if (!editorEnabled(ctx)) throw new SenderError('developer_mode_disabled');
+}
+
+export const setDeveloperMode = spacetimedb.reducer({ enabled: t.bool() }, accountOnly((ctx, { enabled }) => {
+  const member = ctx.db.membership.identity.find(accountOf(ctx.sender));
+  requireAuthorizedSender(ctx.senderAuth.jwt, member);
+  if (!canSwitchDeveloperMode(member)) throw new SenderError('owner_required');
+  const table = ctx.db.space_admin_flag, current = table.spaceId.find(TOPSIDE_SPACE_ID);
+  const flagsJson = developerFlags(current?.flagsJson, enabled);
+  if (flagsJson === null) return;
+  const row = { spaceId: TOPSIDE_SPACE_ID, flagsJson, updatedBy: ctx.sender, updatedAt: ctx.timestamp };
+  if (current === null) table.insert(row); else table.spaceId.update(row);
+  ctx.db.world_admin_audit.insert({
+    id: 0n, actor: ctx.sender, action: 'set_developer_mode', value: String(enabled),
+    occurredAt: ctx.timestamp, occurredAtMicros: ctx.timestamp.microsSinceUnixEpoch,
+    targetKey: 'space:0', payload: developerAudit(enabled, ctx.timestamp.microsSinceUnixEpoch),
+  });
+}));
+
+export const beginDeveloperMode = spacetimedb.reducer({}, ctx => beginEditing(ctx, 'narrative'));
+export const beginDeveloperMap = spacetimedb.reducer({}, ctx => beginEditing(ctx, 'map'));
+
+function beginEditing(ctx: WorldReducerContext, tool: 'map' | 'narrative'): void {
+  if (!ctx.connectionId) throw new SenderError('developer_mode_disabled');
+  const member = ctx.db.membership.identity.find(accountOf(ctx.sender));
+  requireWorldOwner(ctx.senderAuth.jwt, member);
+  requireStudioScope(ctx, tool);
+  const id = ctx.connectionId, notice = ctx.db.connection_notice.connectionId.find(id);
+  const leases = [...ctx.db.connection_presence_v2.by_identity.filter(ctx.sender)];
+  if (notice?.kind !== 'motd') throw new SenderError('developer_mode_busy');
+  const position = ctx.db.player_position.identity.find(ctx.sender), policy = liveIslandCombatPolicy(ctx);
+  const tick = ctx.db.world_clock.id.find(0)!.authorityTick;
+  requireCombatActionReady(ctx, ctx.sender, tick);
+  const refusal = developerRefusal({
+    tool, enabled: editorEnabled(ctx), member, scopes: scopesFor(ctx),
+    soleConnection: leases.length === 1 && leases[0]!.connectionId.isEqual(id),
+    space: position?.spaceId, peaceful: !!position && !!policy && !outdoorHostileSegment(policy, position, position),
+    inDelve: !!rogueRunForIdentity(ctx, ctx.sender), mounted: !!mountedNpcFor(ctx, ctx.sender),
+    busy: !!(tradeForPlayer(ctx, ctx.sender) || ctx.db.player_jump_state.identity.find(ctx.sender)
+      || ctx.db.inventory_cursor.identity.find(ctx.sender)),
+  });
+  if (refusal) throw new SenderError(refusal);
+  const protocol = ctx.db.inventory_protocol.connectionId.find(id);
+  settleLeavingCharacter(ctx, id);
+  if (protocol) ctx.db.inventory_protocol.insert(protocol);
+  flushPlayerStatisticTime(ctx, ctx.sender, tick, true);
+  ctx.db.connection_presence_v2.connectionId.delete(id);
+  takeCharacterOutOfWorld(ctx, ctx.sender, tick, false);
+  // A camp connection can still edit. Its heartbeat cannot put a body back in the world.
+  ctx.db.connection_notice.connectionId.update({ ...notice, kind: CAMP_NOTICE, body: EDITOR_CAMP + ctx.sender.toHexString(), issuedAt: ctx.timestamp });
+}
+
+export const endDeveloperMode = spacetimedb.reducer({}, ctx => {
+  if (!ctx.connectionId) throw new SenderError('developer_mode_disabled');
+  // Losing the right to edit must not prevent returning to play.
+  const notice = ctx.db.connection_notice.connectionId.find(ctx.connectionId);
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  if (notice?.kind !== CAMP_NOTICE || !mayReturnFromEditor(notice.body, ctx.sender.toHexString(),
+    [...ctx.db.connection_presence_v2.by_identity.filter(ctx.sender)].length > 0,
+    ctx.db.account_character.identity.find(ctx.sender)?.deletedAt !== undefined))
+    throw new SenderError('developer_mode_session_changed');
+  ctx.db.connection_notice.connectionId.update({ ...notice, kind: 'motd', body: ctx.db.world_motd.id.find(0)?.body ?? '', issuedAt: ctx.timestamp });
+  enterWorld(ctx, { ...leaseConnection(ctx), firstLiveConnection: false });
+});
 
 /** Static-world S2a: owner-or-admin chunkAuthority switch (off | shadow | on),
  * stored in the public space 0 space_admin_flag row. Idempotent: setting the
