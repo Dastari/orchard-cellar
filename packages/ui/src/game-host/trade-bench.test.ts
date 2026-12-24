@@ -37,9 +37,29 @@ function bench(screen: typeof DESKTOP, first: TradeBenchFacts) {
 describe('what a trade bench offers', () => {
   it('shows needs, experience and the first piece bonus as the server counts them', () => {
     const sword = tradeBenchPieces(facts(GOODS)).find(({ id }) => id === 'arming_sword')!;
-    expect(sword).toMatchObject({ name: 'Arming Sword', group: 'Weapons', line: 'Smithing, level 10', quality: 'Plain', pieces: 2, experience: 175, firstBonus: 140 });
+    expect(sword).toMatchObject({ name: 'Arming Sword', group: 'Weapons', line: 'Smithing, level 10', quality: 'Plain', pieces: 2, experience: 175, firstBonus: 140, firstPieceFactor: 5 });
+    expect(sword.tradeBook).toMatchObject({ name: 'Smithing', made: 0 });
+    expect(sword.tradeBook!.total).toBeGreaterThan(30);
     expect(sword.needs).toEqual([{ itemKind: 'iron_bar', name: 'Iron Bar', needed: 3, carried: 6 }, { itemKind: 'leather', name: 'Leather', needed: 1, carried: 2 }, { itemKind: 'stick', name: 'Stick', needed: 1, carried: 4 }]);
-    expect(tradeBenchPieces(facts(GOODS, { made: new Set(['arming_sword']) })).find(({ id }) => id === 'arming_sword')).toMatchObject({ experience: 35, firstBonus: 0 });
+    const repeat = tradeBenchPieces(facts(GOODS, { made: new Set(['arming_sword']) })).find(({ id }) => id === 'arming_sword')!;
+    expect(repeat).toMatchObject({ experience: 35, firstBonus: 0, tradeBook: { name: 'Smithing', made: 1 } });
+    expect(repeat.firstPieceFactor).toBeUndefined();
+  });
+
+  it('follows tuned trade balance rows and omits trade books on non-trade benches', () => {
+    const scalar = (id: `balance:${string}`, value: number) => ({ id, kind: 'balance' as const, schemaVersion: 1 as const, group: 'trades', value, unit: 'count' as const, description: '' });
+    const tuned = {
+      ...registry,
+      balances: new Map([
+        ...registry.balances,
+        ['balance:trade_first_piece_factor', scalar('balance:trade_first_piece_factor', 3)],
+        ['balance:trade_bench_batch_maximum', scalar('balance:trade_bench_batch_maximum', 1)],
+      ]),
+    };
+    const sword = tradeBenchPieces(facts(GOODS, { registry: tuned })).find(({ id }) => id === 'arming_sword')!;
+    expect(sword).toMatchObject({ pieces: 1, experience: 105, firstBonus: 70, firstPieceFactor: 3 });
+    const dishes = tradeBenchPieces(facts([], { station: 'oven', title: 'Bread Oven' }));
+    for (const dish of dishes) expect(dish.tradeBook).toBeUndefined();
   });
 });
 

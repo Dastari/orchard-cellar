@@ -8,7 +8,7 @@ import { UpdateReadyUi } from './game-host/overlays.js';
 import { SystemMenus } from './game-host/system-menus.js';
 import type { Blow } from '@orchard/sim/smithing';
 import { TradeBenchWindow, type TradeBenchFacts } from './game-host/trade-bench.js';
-import { pieceResult } from '@orchard/sim/trades';
+import { pieceResult, tradeBalance } from '@orchard/sim/trades';
 import type { ShipCargo, StationFireView, TimingProjection } from '@orchard/sim';
 import { InventoryMenus, type InventoryMenuAuthority } from './game-host/inventory-menus.js';
 import { carriedPouches, openPouchAt, openStowedAt, pouchLines, type FilledCells, type OpenPouch, type PouchPlace } from './pouches.js';
@@ -1744,7 +1744,7 @@ export class OverworldUi {
         selected: this.selectedCraftingRecipeId, pattern: (pattern ?? []).map(stack => stack?.itemKind ?? null),
         output: this.recipeOutput(recipeId ?? ''),
         ...(needed ? { needs: recipeIngredientStacks(needed) } : {}),
-        experience: this.recipeExperience(recipeId ?? this.selectedCraftingRecipeId),
+        ...this.recipeExperiencePreview(recipeId ?? this.selectedCraftingRecipeId),
         byHand: !(this.model.nearbyCraftingStations ?? []).includes('workbench'),
         requirement: this.currentRecipeLocked() ? this.craftResultRequirement() ?? 'Recipe requirements not met' : undefined,
       } } : {}),
@@ -4648,9 +4648,13 @@ export class OverworldUi {
 
 
   /** What making the recipe once gives the Journeyman, with the extra for a first piece. */
-  private recipeExperience(recipeId: string | null): number {
-    const recipe = recipeId === null ? undefined : this.model.contentRegistry?.compiled.recipes[recipeId.replace(/^recipe:/u, '')];
-    return recipe === undefined ? 0 : pieceResult(recipe, 1, this.model.madeKinds ?? new Set()).experience;
+  private recipeExperiencePreview(recipeId: string | null): { readonly experience: number; readonly firstBonus?: number; readonly firstFactor?: number } {
+    const registry = this.model.contentRegistry;
+    const recipe = recipeId === null ? undefined : registry?.compiled.recipes[recipeId.replace(/^recipe:/u, '')];
+    if (recipe === undefined) return { experience: 0 };
+    const { firstPieceFactor } = tradeBalance(registry);
+    const { experience, firstBonus } = pieceResult(recipe, 1, this.model.madeKinds ?? new Set(), firstPieceFactor);
+    return firstBonus > 0 ? { experience, firstBonus, firstFactor: firstPieceFactor } : { experience };
   }
 
   private craftingStationLabel(station: CraftingStation): string {

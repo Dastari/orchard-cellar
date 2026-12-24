@@ -7091,7 +7091,7 @@ function loadPlaceableBuild(
   }));
 }
 
-const tradeDependencies: TradeDependencies = { grantSkillExperience };
+const tradeDependencies: TradeDependencies = { contentRegistry, grantSkillExperience };
 const industryDependencies: IndustryDependencies = { contentRegistry, ranks: playerSkillRanks, grantSkillExperience };
 
 function sailingSkills(ctx: WorldReducerContext, identity: WorldReducerContext['sender']) {

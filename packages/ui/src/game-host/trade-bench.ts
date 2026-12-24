@@ -3,7 +3,7 @@ import { itemDefinition } from '@orchard/sim/item-containers';
 import { runtimeRecipeSkillSatisfied } from '@orchard/sim/content/farming-runtime';
 import { recipeKnowledgeRequirementText } from '@orchard/sim/content/runtime';
 import { BLOW_TICKS, HEARTH_FUEL, hotWorkExperience, metalHeat, blowsLeft, RED_TICKS, type Blow, type HotPiece } from '@orchard/sim/smithing';
-import { BENCH_BATCH_MAXIMUM, benchNeeds, benchPieces, benchRecipes, pieceResult, TRADE_NAMES } from '@orchard/sim/trades';
+import { benchNeeds, benchPieces, benchRecipes, pieceResult, TRADE_NAMES, tradeBalance, tradeBookSummary, type TradeBookSummary } from '@orchard/sim/trades';
 import type { LoadedAsset } from '../assets.js';
 import { courseNote, equipmentModifierLabel } from '../equipment-description.js';
 import type { UiKitArt } from '../kit/components/art.js';
@@ -38,14 +38,22 @@ const GROUPS = ['Weapons', 'Worn', 'Tools', 'Dishes', 'Parts'];
 
 /** Everything that can be made at a station, worked out with the rules the server uses. */
 export function tradeBenchPieces({ registry, station, carried, made, known, ranks, hearth }: TradeBenchFacts): readonly UiTradeBenchPiece[] {
+  const { firstPieceFactor, benchBatchMaximum } = tradeBalance(registry);
+  const books = new Map<string, TradeBookSummary>();
+  const bookOf = (trade: NonNullable<ReturnType<typeof benchRecipes>[number]['trade']>) => {
+    let summary = books.get(trade);
+    if (summary === undefined) { summary = tradeBookSummary(registry, trade, made); books.set(trade, summary); }
+    return summary;
+  };
   return benchRecipes(registry, station).map((recipe): UiTradeBenchPiece => {
-    const item = registry.items.get(`item:${recipe.output.itemKind}`), needs = benchNeeds(recipe, carried), result = pieceResult(recipe, 1, made);
+    const item = registry.items.get(`item:${recipe.output.itemKind}`), needs = benchNeeds(recipe, carried), result = pieceResult(recipe, 1, made, firstPieceFactor);
     const name = (kind: string) => registry.items.get(`item:${kind}`)?.displayName ?? sentenceCase(kind.replaceAll('_', ' ')), level = item?.equip?.itemLevel;
     const locked = recipe.requiresKnowledge === true && !known.has(recipe.id)
       ? recipeKnowledgeRequirementText(registry, recipe.id, 'You do not know this yet')
       : runtimeRecipeSkillSatisfied(registry, recipe.id, ranks) ? undefined : 'You need a skill for this';
     const dish = courseNote(registry, recipe.output.itemKind)?.split('\n');
     const line = [recipe.trade === undefined ? '' : TRADE_NAMES[recipe.trade], level === undefined ? '' : `level ${level}`].filter(Boolean).join(', ');
+    const record = recipe.trade === undefined ? undefined : bookOf(recipe.trade);
     return {
       id: recipe.id, name: name(recipe.output.itemKind), output: recipe.output, group: groupOf(item?.tags ?? [], item?.equip?.slot), line: line || dish?.[0] || 'Goods',
       gives: [
@@ -55,9 +63,12 @@ export function tradeBenchPieces({ registry, station, carried, made, known, rank
         ...(item?.durability === undefined ? [] : [`Lasts ${item.durability.max} uses`]),
       ],
       quality: result.quality === 'common' ? 'Plain' : sentenceCase(result.quality),
-      needs: needs.map((need) => ({ ...need, name: name(need.itemKind) })), pieces: Math.min(BENCH_BATCH_MAXIMUM, benchPieces(needs)),
-      experience: result.experience, firstBonus: result.firstBonus, ...(locked === undefined ? {} : { locked }),
-      ...(recipe.blows === undefined ? {} : { forge: { near: hearth === true, experience: pieceResult({ ...recipe, experience: hotWorkExperience(recipe.experience ?? 0, 1) }, 1, made).experience } }),
+      needs: needs.map((need) => ({ ...need, name: name(need.itemKind) })), pieces: benchPieces(needs, benchBatchMaximum),
+      experience: result.experience, firstBonus: result.firstBonus,
+      ...(result.firstBonus > 0 ? { firstPieceFactor } : {}),
+      ...(record !== undefined && record.total > 0 ? { tradeBook: { name: record.name, made: record.made, total: record.total } } : {}),
+      ...(locked === undefined ? {} : { locked }),
+      ...(recipe.blows === undefined ? {} : { forge: { near: hearth === true, experience: pieceResult({ ...recipe, experience: hotWorkExperience(recipe.experience ?? 0, 1) }, 1, made, firstPieceFactor).experience } }),
     };
   }).sort((a, b) => GROUPS.indexOf(a.group) - GROUPS.indexOf(b.group));
 }

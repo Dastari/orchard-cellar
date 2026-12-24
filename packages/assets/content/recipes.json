@@ -423,6 +423,8 @@
     "id": "recipe:beam",
     "kind": "recipe",
     "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 3,
     "output": {
       "item": "item:beam",
       "count": 1
