@@ -1,0 +1,130 @@
+{
+ "name": "air_rain_day_2",
+ "kind": "sting",
+ "loop": false,
+ "bpm": 85,
+ "beatsPerBar": 3,
+ "stepsPerBeat": 4,
+ "swing": 0,
+ "loopBars": 4,
+ "masterGainDb": -9,
+ "humanize": 0.42,
+ "sharedPulse": true,
+ "quotesMotif": "orchard_home",
+ "markers": {
+  "tonic": 5,
+  "minor": false,
+  "entryBar": 0,
+  "phraseBars": 2,
+  "exit": "calm"
+ },
+ "pedal": [
+  [
+   0,
+   "down"
+  ],
+  [
+   12,
+   "half"
+  ],
+  [
+   24,
+   "down"
+  ],
+  [
+   36,
+   "down"
+  ]
+ ],
+ "channels": [
+  {
+   "sample": "grand",
+   "patch": "pluck",
+   "pan": 0,
+   "vol": 0.76,
+   "sends": {
+    "reverb": 0.32,
+    "delay": 0,
+    "chorus": 0
+   },
+   "layer": 0,
+   "patterns": [
+    "line1"
+   ]
+  },
+  {
+   "sample": "violas",
+   "patch": "strings",
+   "pan": -0.1,
+   "vol": 0.4,
+   "sends": {
+    "reverb": 0.3,
+    "delay": 0,
+    "chorus": 0
+   },
+   "layer": 0,
+   "patterns": [
+    "echo1"
+   ]
+  }
+ ],
+ "patterns": {
+  "line1": {
+   "steps": 48,
+   "notes": [
+    [
+     4,
+     "G4",
+     4,
+     0.48
+    ],
+    [
+     8,
+     "A4",
+     4,
+     0.51
+    ],
+    [
+     12,
+     "F4",
+     10,
+     0.57
+    ],
+    [
+     24,
+     "C4",
+     10,
+     0.45
+    ]
+   ]
+  },
+  "echo1": {
+   "steps": 48,
+   "notes": [
+    [
+     0,
+     "D3",
+     12,
+     0.37,
+     {
+      "endVolume": 0.48
+     }
+    ],
+    [
+     16,
+     "A3",
+     10,
+     0.393,
+     {
+      "endVolume": 0.48
+     }
+    ]
+   ]
+  }
+ },
+ "fragment": {
+  "zone": "rain_day",
+  "affinity": "rain_day",
+  "reply": 5
+ }
+}
