@@ -7,7 +7,7 @@ import {
   type InnServiceProjection,
 } from '../../sim/src/living/inn-service.js';
 import { boardAction, readWorkNotice, renderTownBoard } from './shortage-contracts.js';
-import { TILE_SIZE_FIXED } from '@orchard/sim';
+import { fillNames, TILE_SIZE_FIXED } from '@orchard/sim';
 import type { OverworldConnection } from './net/overworld-connection.js';
 
 function portLabel(id: string, label: string): string {
@@ -25,7 +25,7 @@ export function installInnOrders(network: OverworldConnection, visible: () => bo
   panel.hidden = true;
   panel.className = 'inn-orders';
   const title = document.createElement('summary');
-  title.textContent = 'Nell’s supper';
+  title.textContent = 'Supper & work';
   const notice = document.createElement('p');
   const controls = document.createElement('div');
   const feedback = document.createElement('div');
@@ -68,6 +68,7 @@ export function installInnOrders(network: OverworldConnection, visible: () => bo
     heading.textContent = label;
     controls.append(heading);
     for (const [action, name] of Object.entries(actions)) controls.append(button(name, action));
+    return heading;
   }
   panel.insertBefore(button('Check orders & timers', 'check'), work);
   group('Kitchen · inn at 165,390 · accept when staffed 14:00–18:00 · deliver within 10 minutes', {
@@ -86,7 +87,7 @@ export function installInnOrders(network: OverworldConnection, visible: () => bo
     'sell/apple': 'Sell 1 apple for 1 bronze',
     'sell/pear': 'Sell 1 pear for 1 bronze',
   });
-  group('Otto’s farm · 128,457', {
+  const farmHeading = group('Farm · 128,457', {
     plant: 'Plant 2 carrot seeds + 1 potato seed',
     harvest: 'Harvest & seal',
     open: 'Open barrel',
@@ -146,6 +147,8 @@ export function installInnOrders(network: OverworldConnection, visible: () => bo
     ]);
     if (last !== key) {
       last = key;
+      const named = (text: string) => fillNames(text, registry.definitions);
+      farmHeading.textContent = named('{first:npc:willow_resident_farmer}’s farm · 128,457');
       freight.replaceChildren();
       if (shipping) {
         const label = document.createElement('p');
@@ -207,8 +210,8 @@ export function installInnOrders(network: OverworldConnection, visible: () => bo
       }
       const sites: Record<string, string> = {
         landing: 'Ferry landing (204,400)',
-        kitchen: 'Nell’s kitchen (165,390)',
-        farm: 'Otto’s farm (128,457)',
+        kitchen: named('{first:npc:willow_cook}’s kitchen (165,390)'),
+        farm: named('{first:npc:willow_resident_farmer}’s farm (128,457)'),
         willowharbour: 'Willowharbour',
       };
       const name = (id: string) =>

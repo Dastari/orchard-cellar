@@ -188,7 +188,7 @@ import {
   type FullscreenControl,
 } from './fullscreen.js';
 import { titleMusic } from './title-music.js';
-import { isProtectedPlace } from '@orchard/sim';
+import { fillNames, isProtectedPlace } from '@orchard/sim';
 import { impactGround, spellAccent } from '@orchard/engine/audio/sound-palette';
 import { GameAudioEvents } from './game-audio.js';
 import { CombatMusicSignal, EncounterMusic, nearbyThreat, worldMusicContext } from './music-context.js';
@@ -1612,7 +1612,7 @@ function delveModel(snapshot: OverworldView, width: number, height: number, toSc
     clear: delveClearRoom(overworldUi.hudPlaces, width, height, thumbs === null ? [] : [thumbs.interactButton, thumbs.secondaryButton, thumbs.jumpButton, thumbs.dodgeButton, thumbs.blockButton,
       { x: thumbs.joystickCenter.x - thumbs.joystickRadius, y: thumbs.joystickCenter.y - thumbs.joystickRadius, width: thumbs.joystickRadius * 2, height: thumbs.joystickRadius * 2 }]),
     record, wins: snapshot.delveWins.get(snapshot.identityHex) ?? 0, recent: record !== null && tick - record.endedTick < DELVE_ENDING_TICKS,
-    goes: [...goes].slice(0, DELVE_GOODS), stays: [...stays].slice(0, DELVE_GOODS),
+    tentOf: fillNames('{first:npc:marlow}', registry.definitions), goes: [...goes].slice(0, DELVE_GOODS), stays: [...stays].slice(0, DELVE_GOODS),
     near: activeSpaceDefinition.generator === 'delve_lobby' || (activeSpaceDefinition.runEntrances ?? []).some(entry => near(entry.tileX, entry.tileY, entry.reachTiles + 6) !== null),
   };
 }
@@ -6346,8 +6346,9 @@ function renderFrame(alpha = 1): void {
     }),
     ...(here?.title === undefined ? {} : { landName: here.title }),
     arrival: here?.arrival ?? null,
+    // Outdoors only the land has a name (`landName`); without one the flag stays away.
     zoneName: activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
-      ? 'Overworld'
+      ? ''
       : activeSpaceDefinition.rogueRoom !== undefined ? delvePlace(activeSpaceDefinition.rogueRoom.theme).name
       : activeSpaceDefinition.name
         .split('_')
@@ -7910,7 +7911,8 @@ window.addEventListener('keydown', (event) => {
     }
     if (furniture !== null) {
       setToast(furniturePlacementRefusal(furniture.place,
-        [...snapshot.homesteads].some(home => home.owner.toHexString() === accountHexOf(snapshot.identityHex))), 'info', 180);
+        [...snapshot.homesteads].some(home => home.owner.toHexString() === accountHexOf(snapshot.identityHex)),
+        fillNames('{first:npc:marlow}', snapshot.content.registry.definitions)), 'info', 180);
       event.preventDefault();
       return;
     }
