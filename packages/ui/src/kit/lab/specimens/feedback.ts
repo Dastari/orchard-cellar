@@ -24,7 +24,7 @@ export const feedbackSpecimen: UiLabSpecimen = {
 
 /** The name of the land one walks into, over the world and without a plate. */
 export const arrivalSpecimen: UiLabSpecimen = {
-  id: 'hud-arrival', title: 'Name of the land', district: 'migration', size: { width: 320, height: 80 }, matrix: { above: [false, true] },
+  id: 'hud-arrival', title: 'Name of the land', district: 'playground', size: { width: 320, height: 80 }, matrix: { above: [false, true] },
   build(ui, props, mock) {
     let from = performance.now(), again = false;
     const name = ui.arrival({ arrival: () => ({ title: props['above'] ? 'The Quays' : 'The Home Meadows', ...(props['above'] ? { above: 'Willowharbour' } : {}), ...(again ? { at: from } : {}) }) });
