@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { createCanvas } from '@napi-rs/canvas';
 import { UiRoot } from '../runtime/root.js';
 import { uiVitals } from './vitals.js';
-import { UiElement } from '../runtime/element.js';
 describe('live resource affordances', () => {
   it('preserves focused meters across authority changes and renders denied vigour only when requested', () => {
     let values = { health: 25, maxHealth: 100 }, denied = false;

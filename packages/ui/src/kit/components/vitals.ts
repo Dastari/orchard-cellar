@@ -1,7 +1,6 @@
-import { drawArt } from '../../art-density.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
-import { paintUiSkin, uiSkinFrame } from './art.js';
+import { paintUiSkin } from './art.js';
 import type { UiControlSize } from '../tokens.js';
 import { uiMeter } from './meter.js';
 import { uiTooltip } from './tooltip.js';

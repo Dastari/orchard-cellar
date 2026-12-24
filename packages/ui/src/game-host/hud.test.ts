@@ -76,7 +76,7 @@ describe('production shared HUD compositions', () => {
   it('never moves the player\'s frame when a target or an effect comes and goes', () => {
     for (const [width, height, touch] of [[390, 844, true], [360, 740, true], [400, 300, false], [640, 360, false]] as const) {
       const f = fixture(width, height), base: GameHudModel = { ...model(), ...(touch ? { touchControls: { enabled: true, preferences: { swapped: false, bottomOffset: 0 } } } : {}) }; f.host.update(base);
-      const before = { ...f.node('hotbarVitals', 'game.hud.character').rect }, { target: _target, ...alone } = base; f.host.update({ ...alone, effects: [] });
+      const before = { ...f.node('hotbarVitals', 'game.hud.character').rect }, alone: { -readonly [K in keyof GameHudModel]: GameHudModel[K] } = { ...base, effects: [] }; delete alone.target; f.host.update(alone);
       expect(f.node('hotbarVitals', 'game.hud.character').rect, `${width}`).toEqual(before);
     }
   });
