@@ -109,6 +109,20 @@ describe('world rejoin snapshot normalization', () => {
       expect(compareWorldRejoinSnapshots(a, b)).toContainEqual(expect.objectContaining({ table: 'owner:ownShipment' }));
   });
 
+  it('accepts the first count of old bottles on upgrade, and later notices when it changes', () => {
+    const base = snapshot(), current = base.identities[0]!;
+    const legacy = { ...current.tables };
+    delete legacy['ownShopHunger']; delete legacy['ownShopSpared'];
+    const before = parseWorldRejoinSnapshot({ ...base, identities: [{ ...current, tables: legacy }] });
+    const counted = (quantity: number) => ({ ...base, identities: [{ ...current, tables: {
+      ...current.tables, ownShopSpared: [{ id: 'a:estate_bottles', account: 'identity-a', itemKind: 'estate_bottles', quantity }],
+    } }] });
+    expect(compareWorldRejoinSnapshots(before, counted(12))).toEqual([]);
+    expect(compareWorldRejoinSnapshots(counted(12), counted(12))).toEqual([]);
+    for (const [a, b] of [[counted(12), counted(11)], [counted(12), base]] as const)
+      expect(compareWorldRejoinSnapshots(a, b)).toContainEqual(expect.objectContaining({ table: 'owner:ownShopSpared' }));
+  });
+
   it('allows only empty new holds across the ship upgrade and requires the view on fresh captures', () => {
     const base = snapshot();
     const current = base.identities[0]!;
