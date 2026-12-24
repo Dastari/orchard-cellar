@@ -1,1 +1,0 @@
-- Fixed cliff-edge rocks being drawn over nearby tracks, minecarts, and belts on hills and beside cliff edges.

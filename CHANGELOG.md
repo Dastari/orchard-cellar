@@ -88,6 +88,14 @@ New entries go into a file of their own in [`changes/`](changes/README.md), not 
 - The undo of a release map in the folder of its publication brings the pictures back too; it stopped before them.
 - Publishing a map with new woods no longer stops at a wild tree that stands where a trunk at the edge of a wood is painted: that tree goes, like those inside the wood.
 
+### Found while playing on 25 December
+
+- The dark edge of what you can see glides with you while you walk. It used to jump in steps of twelve screen pixels.
+- Animals that notice you show no golden question mark any more. It looked like a quest to hand in. They still lift their heads and turn to you.
+- The names over people who stand together no longer cover each other. Your own name stays nearest to you.
+- Rocks on the edge of a cliff are no longer drawn over tracks, carts and belts beside them.
+- The light of the lamps on the terrace of the mage tower no longer ends in hard black edges at flowers and planters.
+
 ## Root 0.108.0 / Game 0.80.0 / World 0.55.0 / Sim 0.58.0 / Engine 0.49.0 / Assets 0.47.0 / UI 0.72.0 / Studio 0.34.0 — The mage tower, dense woods and black shores
 
 ### New places on the islands

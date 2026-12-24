@@ -1,1 +1,0 @@
-- Fixed lamp light on the mage tower terrace (and beside wildflowers or grass elsewhere) being cut off with hard black edges by walkable flowers and non-occluding planters.

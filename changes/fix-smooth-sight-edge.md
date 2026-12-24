@@ -1,1 +1,0 @@
-- The dark edge of what you can see glides with you while you walk. It used to jump in steps of twelve screen pixels.

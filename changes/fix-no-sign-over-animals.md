@@ -1,1 +1,0 @@
-- Animals that notice you show no golden question mark any more. It looked like a quest to hand in. They still lift their heads and turn to you.
