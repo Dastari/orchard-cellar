@@ -367,7 +367,13 @@ describe('36-game-day accelerated simulation (46-minute day, World-D4)', () => {
             if (!sleeping && wb.levels.hygiene <= 400) recovery.hygiene = routines.wash[1];
             if (!sleeping && wb.levels.belonging <= 500) recovery.belonging = routines.visit[1];
             if (!sleeping && wb.levels.enjoyment <= 500) recovery.enjoyment = routines.read[1];
-            wb = settleNeeds(wb, { sheltered: true }, sleeping, working, recovery);
+            wb = settleNeeds(
+              wb,
+              { sheltered: true, behindCounter: post.end - post.start >= Math.round((day * 13) / 24) },
+              sleeping,
+              working,
+              recovery,
+            );
             if (wb.levels.energy < minEnergy) minEnergy = wb.levels.energy;
             if (wb.levels.satiety < minSatiety) minSatiety = wb.levels.satiety;
             if (wb.levels.hydration < minHydration) minHydration = wb.levels.hydration;
@@ -457,13 +463,83 @@ describe('36-game-day accelerated simulation (46-minute day, World-D4)', () => {
     expect(cookedFishMeals).toBeGreaterThan(DAYS);
     expect(pantryLunchMeals).toBeGreaterThan(0);
     expect(orchardTeaDrinks).toBeGreaterThan(DAYS);
-    // 7. Residents sleep exactly once per game day, eat multiple times per day, and keep healthy energy/satiety/hydration.
+    // 7. Residents sleep exactly once per game day, eat multiple times per day, and keep healthy satiety/hydration.
+    // 14-hour shopkeepers stay well above urgent energy every evening (behindCounter).
     for (const role of archetypeRoles) {
       expect(wellbeingStats[role]!.sleepsPerDay).toBe(1);
       expect(wellbeingStats[role]!.minSatiety).toBeGreaterThan(150);
       expect(wellbeingStats[role]!.minHydration).toBeGreaterThan(150);
     }
+    expect(wellbeingStats.carpenter!.minEnergy).toBeGreaterThan(150);
     // 8. Real-time constant sanity: 36 slow days = 110.4 legacy 15-min days.
     expect((DAYS * day) / REAL_QUARTER_TICKS).toBeCloseTo(110.4, 5);
+  });
+
+  it('keeps 14-hour shopkeepers (07:00-21:00) above urgent energy every evening with full overnight recovery across 36 game days', () => {
+    const DAYS = 36;
+    const BREAK_TICKS = Math.round(day / 48); // 30 game minutes
+    const sleepStartTick = Math.round(dayProgressAtClockTime(22, 0) * day);
+    const shopkeeper = roster.find((p) => p.role === 'carpenter')!;
+    expect(shopkeeper.end - shopkeeper.start).toBeGreaterThanOrEqual(Math.round((day * 13) / 24));
+
+    let wb: Wellbeing = initialWellbeing();
+    let sleeps = 0;
+    let urgentEnergyTicks = 0;
+    let day0MinEnergy = 1000;
+    let steadyMinEnergy = 1000;
+    const morningEnergies: number[] = [];
+    const eveningEnergies: number[] = [];
+
+    for (let d = 0; d < DAYS; d++) {
+      let dayMinEnergy = 1000;
+      let wasSleeping = false;
+      for (let tod = 0; tod < day; tod++) {
+        const sleeping = tod >= sleepStartTick;
+        if (sleeping && !wasSleeping) {
+          sleeps++;
+          eveningEnergies.push(wb.levels.energy);
+        }
+        wasSleeping = sleeping;
+        const working =
+          !sleeping &&
+          tod >= shopkeeper.start &&
+          tod < shopkeeper.end &&
+          !(tod >= shopkeeper.pause && tod < shopkeeper.pause + BREAK_TICKS);
+        const recovery: Partial<Record<keyof Wellbeing['levels'], number>> = {};
+        if (!sleeping && wb.levels.satiety <= 450) recovery.satiety = routines.meal[1];
+        if (!sleeping && wb.levels.hydration <= 450) recovery.hydration = routines.drink[1];
+        if (!sleeping && wb.levels.toilet <= 200) recovery.toilet = routines.toilet[1];
+        if (!sleeping && wb.levels.hygiene <= 400) recovery.hygiene = routines.wash[1];
+        if (!sleeping && wb.levels.belonging <= 500) recovery.belonging = routines.visit[1];
+        if (!sleeping && wb.levels.enjoyment <= 500) recovery.enjoyment = routines.read[1];
+        wb = settleNeeds(wb, { sheltered: true, behindCounter: true }, sleeping, working, recovery);
+        if (wb.levels.energy < dayMinEnergy) dayMinEnergy = wb.levels.energy;
+        if (wb.urgent.includes('energy')) urgentEnergyTicks++;
+      }
+      morningEnergies.push(wb.levels.energy);
+      if (d === 0) day0MinEnergy = dayMinEnergy;
+      else if (dayMinEnergy < steadyMinEnergy) steadyMinEnergy = dayMinEnergy;
+    }
+
+    console.log(
+      'SHOPKEEPER_36D_ENERGY:',
+      JSON.stringify({
+        days: DAYS,
+        sleeps,
+        urgentEnergyTicks,
+        day0MinEnergy,
+        steadyMinEnergy,
+        minEveningEnergyAfterDay0: Math.min(...eveningEnergies.slice(1)),
+        minMorningEnergy: Math.min(...morningEnergies),
+        endMood: wb.mood,
+      }),
+    );
+
+    expect(sleeps).toBe(DAYS);
+    expect(urgentEnergyTicks).toBe(0);
+    expect(day0MinEnergy).toBeGreaterThan(150);
+    expect(steadyMinEnergy).toBeGreaterThan(350);
+    expect(Math.min(...morningEnergies)).toBe(1000);
+    expect(wb.mood).toBeGreaterThanOrEqual(60);
   });
 });

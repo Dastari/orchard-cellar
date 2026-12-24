@@ -48,6 +48,8 @@ export interface Circumstances {
   cold?: boolean;
   /** Omit for legacy callers. True only while physically under cover. */
   sheltered?: boolean;
+  /** Slower energy drain behind a shop/inn counter so 14-hour shifts (07:00-21:00) recover fully overnight. */
+  behindCounter?: boolean;
 }
 
 const bound = (value: number, max: number) => Math.max(0, Math.min(max, value));
@@ -64,7 +66,7 @@ export function settleNeeds(
   let total = 0;
   const rates: Needs = { ...awakePressure };
   if (working) {
-    rates.energy += 20;
+    rates.energy += context.behindCounter ? -12 : 20;
     rates.satiety += 10;
     rates.enjoyment += 10;
   }
@@ -82,7 +84,7 @@ export function settleNeeds(
           ? 125
           : 0
         : -rates[key];
-    const divisor = key === 'energy' ? calendarHourTicks : hourTicks;
+    const divisor = key === 'energy' || key === 'belonging' || key === 'enjoyment' ? calendarHourTicks : hourTicks;
     const numerator = remainder[key] + rate;
     const change = Math.trunc(numerator / divisor);
     const earned = key === 'warmth' && context.sheltered === false ? 0 : (recovery[key] ?? 0);

@@ -311,6 +311,7 @@ function defaultRoster(
   time: number,
   available: Availability,
   cover: ResidentHooks['cover'],
+  delivering?: bigint,
 ) {
   const base = residentRoster(registry, cover);
   const plans = new Map<bigint, MovementPlan>(base.map((p) => [p.id, p]));
@@ -336,7 +337,8 @@ function defaultRoster(
         p.home?.position.spaceId === owner.post.spaceId &&
         !onBreak(p, time) &&
         available(p.id) &&
-        p.start < day,
+        p.start < day &&
+        p.id !== delivering,
     );
     if (!worker) continue;
     used.add(worker.id);
@@ -543,7 +545,7 @@ export function tickTownResidents(
           {
             compiled: null,
             hooks,
-            rows: defaultRoster(registry, time, availability(hooks), hooks.cover),
+            rows: defaultRoster(registry, time, availability(hooks), hooks.cover, hooks.delivering),
           },
         ]
       : []),

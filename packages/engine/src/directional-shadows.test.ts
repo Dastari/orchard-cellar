@@ -95,7 +95,8 @@ describe('directional shadow geometry and receiver resolve', () => {
     const opaque = new Uint8Array(16 * 32);
     for (let y = 0; y < 32; y++) for (let x = 0; x < 16; x++) if (x < 4 || x >= 12) opaque[y * 16 + x] = 1;
     const body = { ...column, silhouette: { width: 16, height: 32, opaque, anchorX: 8, anchorY: 32 } };
-    const mask = projectDirectionalCaster(body, skyAt(12).sun, 0, 4)!;
+    // continuousDay 3.5 is mid-summer (5:00-21:00 daylight), so solar noon is 13:00.
+    const mask = projectDirectionalCaster(body, skyAt(13).sun, 0, 4)!;
     expect(new Set(mask.coverage).size).toBeGreaterThan(4);
     expect(mask.coverage).toContain(0); expect(Math.max(...mask.coverage)).toBeGreaterThan(144);
     expect(sampleDirectionalMask(mask, body, 100, 90)).toBe(0);

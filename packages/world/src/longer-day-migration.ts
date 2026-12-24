@@ -130,8 +130,12 @@ export function migrateRoutineStateForLongerDay(stateJson: string): string {
       autonomy?: { trip?: unknown; decision?: unknown; queue?: unknown };
     };
     if (!parsed || typeof parsed !== 'object') return stateJson;
-    if (parsed.person?.remainder && typeof parsed.person.remainder.energy === 'number') {
-      parsed.person.remainder.energy = Math.trunc((parsed.person.remainder.energy * calendarHourTicks) / hourTicks);
+    if (parsed.person?.remainder) {
+      for (const key of ['energy', 'belonging', 'enjoyment'] as const) {
+        if (typeof parsed.person.remainder[key] === 'number') {
+          parsed.person.remainder[key] = Math.trunc((parsed.person.remainder[key] * calendarHourTicks) / hourTicks);
+        }
+      }
     }
     if (parsed.person) parsed.person.current = null;
     if (Array.isArray(parsed.path)) parsed.path = [];
