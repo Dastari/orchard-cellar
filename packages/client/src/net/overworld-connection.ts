@@ -1736,6 +1736,9 @@ export class OverworldConnection {
   ownBookbindingJobs() {
     return this.gameplayReady ? [...(this.connection?.db.ownBookbindingJobs.iter() ?? [])] : [];
   }
+  ownNearbySpellPages() {
+    return this.gameplayReady ? [...(this.connection?.db.ownNearbySpellPages.iter() ?? [])] : [];
+  }
   claimSpellPage(trailSlug: string, spotId: string): Promise<void> {
     return this.reducer(connection => connection.reducers.claimSpellPage({ trailSlug, spotId }));
   }
@@ -1966,6 +1969,7 @@ export class OverworldConnection {
       tables.ownSpellCasts,
       tables.ownGrimoire,
       tables.ownBookbindingJobs,
+      tables.ownNearbySpellPages,
       tables.ownTravel,
       tables.ownOutdoorRewards,
       tables.ownPlayerSkillTracks,

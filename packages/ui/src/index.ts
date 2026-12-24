@@ -73,3 +73,10 @@ export * from './player-rig-assets.js';
 
 export { drawTimingPane, drawTimingTooltip, timingLabels, withoutTimeLeft } from './kit/components/timing-canvas.js';
 export { uiGamepadPagingKeys } from './kit/components/inventory-panel.js';
+export {
+  uiBookbinding, type UiBookbindingElement, type UiBookbindingJob, type UiBookbindingModel, type UiBookbindingOptions, type UiBookbindingPage, type UiBookbindingTrail,
+} from './kit/components/bookbinding.js';
+export {
+  uiGrimoireWindow, type UiGrimoireChapter, type UiGrimoirePageEntry, type UiGrimoirePageStatus, type UiGrimoirePocketTrail,
+  type UiGrimoireSelection, type UiGrimoireWindowElement, type UiGrimoireWindowModel, type UiGrimoireWindowOptions,
+} from './kit/components/grimoire-window.js';

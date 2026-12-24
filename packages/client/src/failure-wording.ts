@@ -105,6 +105,7 @@ export const KNOWN_FAILURES = [
   ['bookbinding_job_not_found', 'Nothing is being bound on this bench'],
   ['bookbinding_not_owner', 'Somebody else is using this bench'],
   ['bookbinding_not_ready', 'The binding is not finished yet'],
+  ['bench_too_small_for_chapter', 'This press can only bind smaller chapters'],
   ['stale_cast', 'That was too slow. Try again'],
   ['tool_skill_required', 'More specialization ranks are required for this tool'],
   ['descent_entrance_unavailable', 'Stand by the trapdoor and keep it clear'],

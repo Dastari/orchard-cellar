@@ -58,7 +58,18 @@ export class TradeBenchFactsMemo {
       .sort((left, right) => left.index - right.index)
       .map(({ index, itemKind, contents }) => dense(`pouch:${id}:${index}`, runtimeItemHolds(registry, itemKind)?.places ?? 0, filled?.get(contents!) ?? [])));
     const stationResolved = WORKS_FOR[station] ?? station;
-    const bookbindingRecord: CharacterGrimoireRecord = grimoire ?? EMPTY_GRIMOIRE_RECORD;
+    const bookbindingRecord: CharacterGrimoireRecord = grimoire === null
+      ? EMPTY_GRIMOIRE_RECORD
+      : {
+        claimedSpots: grimoire.claimedSpots,
+        foundPages: grimoire.foundPages,
+        selfFoundPages: grimoire.selfFoundPages,
+        unsealedPages: grimoire.unsealedPages,
+        boundChapters: grimoire.boundChapters,
+        followedTrail: grimoire.followedTrail,
+        earnedHints: Object.fromEntries(grimoire.earnedHints.map(({ key, hint }) => [key, hint])),
+        chapterBooks: Object.fromEntries(grimoire.chapterBooks.map(({ chapterKind, bookItemKind }) => [chapterKind, bookItemKind])),
+      };
     const bookbinding = stationResolved === 'bookbinding' && placeable.id !== undefined && grimoireSpellPagesEnabled(registry)
       ? {
         placeableId: placeable.id,

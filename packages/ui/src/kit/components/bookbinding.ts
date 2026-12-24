@@ -1,4 +1,5 @@
 import type { ItemStack } from '@orchard/sim';
+import { drawArt } from '../../art-density.js';
 import type { LoadedAsset } from '../../assets.js';
 import { drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js';
 import { UiElement } from '../runtime/element.js';
@@ -6,46 +7,51 @@ import { uiFixed, type UiStyle } from '../layout/box.js';
 import { UI_GROUNDS, UI_STATUS_TONES, type UiStatusState } from '../skin/grounds.js';
 import { uiElementGround } from './art.js';
 import { uiButton } from './button.js';
-import { uiList } from './collections.js';
 import { paintUiItemPicture, uiSlot } from './inventory.js';
-import { uiFlex, uiScrollArea } from './layout.js';
-import { paintUiKitIcon, paintUiRowWash, paintUiStrip, uiCard, uiFact, uiHeading, uiSunkFace } from './parts.js';
+import { uiFlex, uiScrollArea, uiSeparator } from './layout.js';
+import { paintUiBar, paintUiStrip, uiCard, uiHeading, uiSunkFace } from './parts.js';
 import { uiCountOf } from './machine/stations.js';
-import { uiScrollFade } from './scroll-fade.js';
 import { uiSlotArt } from './slot-art.js';
 import { uiText } from './text.js';
 import { uiWindow, type UiWindowElement } from './window.js';
 
-/** Plain data for one page slot inside the Bookbinder's Bench binding window. */
+/**
+ * Bookbinder's Bench binding window (approved mock-ups 07, 08, 09).
+ *
+ * Shows the selected spell trail, a skinned status strip (`needs` / `ready` / `working`),
+ * the Bookbinder's Bench sprite (`automation_bookbinders_bench` in `idle` / `run` / `done`),
+ * numbered page slots `1..N` ("in any order") with shadows and mend badges (`!`),
+ * required materials (`carried/needed`) + `>> Chapter`, and `Stop, lose nothing` / `Bind` / `Take it`.
+ */
+
 export interface UiBookbindingPage {
   readonly number: number;
   readonly itemKind: string;
   readonly status: 'missing' | 'half_only' | 'torn_ready' | 'faded' | 'sealed' | 'ready';
-  /** Margin hint shown when readable (or shadow hint for a missing page); seal clue when sealed. */
-  readonly hint: string;
+  /** Earned margin hint when readable, or seal/mend clue (never an unearned private hint). */
+  readonly hint: string | null;
   readonly canMend: boolean;
   readonly mendLabel?: string;
 }
 
-/** Plain data for one spell trail shown in the Bookbinder's Bench binding window. */
 export interface UiBookbindingTrail {
   readonly slug: string;
   readonly spellName: string;
   readonly road: string;
   readonly chapter: ItemStack;
   readonly chapterName: string;
+  /** Icon item representing loose pages of this trail. */
+  readonly looseIconItem?: ItemStack;
   readonly pageCount: number;
   readonly foundCount: number;
   readonly readyCount: number;
   readonly bound: boolean;
-  readonly needsMoreSelfFound: number;
   readonly bindSeconds: number;
   readonly pages: readonly UiBookbindingPage[];
   readonly materials: readonly { readonly itemKind: string; readonly name: string; readonly needed: number; readonly carried: number }[];
   readonly canBind: boolean;
 }
 
-/** Active mending or binding job currently running on this bench. */
 export interface UiBookbindingJob {
   readonly kind: 'mend' | 'bind';
   readonly label: string;
@@ -83,18 +89,6 @@ export interface UiBookbindingElement extends UiWindowElement {
   arrangeBookbinding(width: number, height: number, touch: boolean): void;
 }
 
-const LIST = 136, DETAIL = 184, GAP = 6, FRAME_WIDTH = 34, FRAME_HEIGHT = 48, BODY = 236;
-const ROW = 17, TOUCH_ROW = 21;
-
-const STATUS_WORDS: Readonly<Record<UiBookbindingPage['status'], string>> = {
-  missing: 'Missing',
-  half_only: 'One half',
-  torn_ready: 'Torn (ready to mend)',
-  faded: 'Faded (needs ink)',
-  sealed: 'Sealed',
-  ready: 'Ready',
-};
-
 function formatSpan(seconds: number): string {
   const s = Math.max(0, Math.ceil(seconds));
   if (s < 60) return `${s}s`;
@@ -102,265 +96,366 @@ function formatSpan(seconds: number): string {
   return m === 1 ? '1 min' : `${m} min`;
 }
 
-function trailStatus(model: UiBookbindingModel, trail: UiBookbindingTrail | null): { readonly state: UiStatusState; readonly text: string } {
+function bannerOf(model: UiBookbindingModel, trail: UiBookbindingTrail | null): {
+  readonly state: UiStatusState;
+  readonly title: string;
+  readonly subtitle: string;
+  readonly progress?: number;
+  readonly right?: string;
+} {
   if (model.job !== null) {
-    return model.job.ready
-      ? { state: 'ready', text: `${model.job.label} is ready` }
-      : { state: 'working', text: `${model.job.label} (${formatSpan(model.job.remainingSeconds)} left)` };
+    if (model.job.ready) {
+      return {
+        state: 'ready',
+        title: model.job.kind === 'bind' ? 'The chapter is bound' : 'The page is mended',
+        subtitle: model.job.kind === 'bind' ? 'Put it into your grimoire' : 'Ready to take from the bench',
+      };
+    }
+    return {
+      state: 'working',
+      title: model.job.label,
+      subtitle: 'You can leave. The bench goes on.',
+      progress: model.job.progress,
+      right: formatSpan(model.job.remainingSeconds),
+    };
   }
-  if (trail === null) return { state: 'needs', text: 'Find spell pages to bind a chapter' };
-  if (trail.needsMoreSelfFound > 0) {
-    return { state: 'locked', text: `Find ${trail.needsMoreSelfFound} more page${trail.needsMoreSelfFound === 1 ? '' : 's'} yourself` };
+  if (trail === null) {
+    return { state: 'needs', title: 'No spell trail yet', subtitle: 'Find spell pages in the world to mend or bind them here' };
   }
+  const mendable = trail.pages.find((p) => p.status === 'faded' || p.status === 'torn_ready');
   if (trail.readyCount < trail.pageCount) {
-    return { state: 'needs', text: `${trail.readyCount} of ${trail.pageCount} pages ready` };
+    return {
+      state: 'needs',
+      title: `${trail.readyCount} of ${trail.pageCount} pages ready`,
+      subtitle: mendable !== undefined
+        ? `Page ${mendable.number} needs mending (${mendable.mendLabel ?? 'mend'})`
+        : 'Missing pages appear as shadows with their number',
+    };
   }
   const short = trail.materials.find((m) => m.carried < m.needed);
-  if (short !== undefined) return { state: 'needs', text: `Missing ${uiCountOf(short.needed - short.carried, short.name)}` };
-  return { state: 'ready', text: `Ready to bind (${formatSpan(trail.bindSeconds)})` };
+  if (short !== undefined) {
+    return {
+      state: 'needs',
+      title: `Missing ${uiCountOf(short.needed - short.carried, short.name)}`,
+      subtitle: `All ${trail.pageCount} pages lie ready`,
+    };
+  }
+  return {
+    state: 'ready',
+    title: 'Everything is here',
+    subtitle: `Takes ${formatSpan(trail.bindSeconds)}`,
+  };
 }
 
-/** Plain UI-kit mending and binding view for the Bookbinder's Bench (reuses existing kit frames, slots, and controls
- * until the custom binding-press artwork from 07/08/09-binding-*.png is drawn). */
+/** Framed Bookbinder's Bench preview sprite (`idle`, `run`, or `done`) matching mock-ups 07/08/09. */
+function benchPreviewWell(
+  artwork: Readonly<Record<string, LoadedAsset>> | undefined,
+  pose: 'idle' | 'run' | 'done',
+  width: number,
+  height: number,
+): UiElement {
+  return new UiElement({
+    kind: 'bookbinding-bench-preview',
+    style: { width: uiFixed(width), height: uiFixed(height), shrink: 0 },
+    paint(element, { context, art }) {
+      const r = element.rect;
+      const ground = uiElementGround(element) ?? UI_GROUNDS.smoked;
+      context.fillStyle = uiSunkFace(ground);
+      context.fillRect(r.x, r.y, r.width, r.height);
+      context.strokeStyle = ground.line;
+      context.lineWidth = 1;
+      context.strokeRect(r.x + 0.5, r.y + 0.5, r.width - 1, r.height - 1);
+      const asset = artwork?.['automation_bookbinders_bench'];
+      const frameList = asset?.metadata.animations[pose] ?? asset?.metadata.animations['idle'];
+      const frame = frameList?.[0];
+      if (asset !== undefined && frame !== undefined) {
+        const scale = Math.min((r.width - 8) / frame.width, (r.height - 8) / frame.height);
+        const dw = Math.max(1, Math.round(frame.width * scale));
+        const dh = Math.max(1, Math.round(frame.height * scale));
+        const dx = r.x + Math.floor((r.width - dw) / 2);
+        const dy = r.y + Math.floor((r.height - dh) / 2);
+        drawArt(context, asset.image, frame.x, frame.y, frame.width, frame.height, dx, dy, dw, dh);
+      } else if (art) {
+        drawPixelText(context, art.pixel, 'Press', r.x + 12, r.y + Math.floor(r.height / 2) - 4, { color: ground.muted });
+      }
+    },
+  });
+}
+
+function statusBannerElement(info: ReturnType<typeof bannerOf>): UiElement {
+  const height = info.progress !== undefined ? 32 : 24;
+  return new UiElement({
+    kind: 'bookbinding-banner',
+    style: { width: 'grow', height: uiFixed(height), shrink: 0 },
+    paint(element, { context, art }) {
+      if (!art) return;
+      const r = element.rect;
+      const ground = uiElementGround(element) ?? UI_GROUNDS.smoked;
+      paintUiStrip(context, art, r, info.state, ground.dark);
+      const tone = UI_STATUS_TONES[info.state];
+      const titleColor = ground.dark ? tone.bright : tone.deep;
+      const textX = r.x + 20;
+      const rightW = info.right ? measurePixelText(info.right, 1, 'bold') + 8 : 0;
+      const titleW = Math.max(24, r.width - 24 - rightW);
+      drawPixelText(context, art.pixel, fitPixelText(info.title, titleW, 1, 'bold'), textX, r.y + 3, { font: 'bold', color: titleColor });
+      if (info.right) {
+        drawPixelText(context, art.pixel, info.right, r.x + r.width - rightW + 2, r.y + 3, { font: 'bold', color: titleColor });
+      }
+      drawPixelText(context, art.pixel, fitPixelText(info.subtitle, Math.max(24, r.width - 24)), textX, r.y + 13, { color: ground.text });
+      if (info.progress !== undefined) {
+        paintUiBar(context, art, { x: textX, y: r.y + 23, width: Math.max(12, r.width - 26), height: 5 }, info.progress, 'work');
+      }
+    },
+  });
+}
+
 export function uiBookbinding(options: UiBookbindingOptions): UiBookbindingElement {
-  let model = options.model, listKey = '', detailKey = '';
-  let room = { width: LIST + DETAIL + GAP + FRAME_WIDTH, height: BODY + FRAME_HEIGHT, touch: false }, wide = true;
-  const items = uiSlotArt({ artwork: options.artwork, iconAnimation: options.iconAnimation });
-  const chosen = () => model.trails.find((trail) => trail.slug === model.selected) ?? model.trails[0] ?? null;
+  let model = options.model;
+  let touch = false;
+  let viewport = { width: 480, height: 270 };
+  let hoveredPage: number | null = null;
+  const artwork = options.artwork;
+  const iconAnimation = options.iconAnimation;
+  const slotArt = uiSlotArt({ artwork, iconAnimation });
 
-  const trailRow = (trail: UiBookbindingTrail): UiElement => new UiElement({
-    kind: 'bookbinding-trail-row',
-    label: `${trail.spellName}, ${trail.readyCount} of ${trail.pageCount} pages`,
-    style: { width: 'grow', height: 'grow' },
-    paint(element, { context, art, hovered }) {
-      if (!art || art.missingArt) return;
-      const r = element.rect, ground = uiElementGround(element) ?? UI_GROUNDS.smoked, selected = trail.slug === chosen()?.slug;
-      paintUiRowWash(context, r, { selected, hovered }, ground);
-      const middle = r.y + Math.floor(r.height / 2), end = r.x + r.width - 3;
-      paintUiItemPicture(context, items, trail.chapter.itemKind, r.x + 3, middle - 8, 16, trail.canBind || selected ? {} : { dim: 0.6 });
-      const tally = `${trail.readyCount}/${trail.pageCount}`, tallyWidth = measurePixelText(tally);
-      drawPixelText(context, art.pixel, tally, end - tallyWidth, middle - 3, { color: trail.canBind ? ground.good : ground.muted });
-      drawPixelText(context, art.pixel, fitPixelText(trail.spellName, Math.max(0, end - tallyWidth - 6 - (r.x + 22)), 1, selected ? 'bold' : 'body'),
-        r.x + 22, middle - 3, { font: selected ? 'bold' : 'body', color: selected || trail.canBind ? ground.text : ground.muted });
-    },
-  });
-
-  let list: UiElement;
-  const rowsHeight = () => uiFixed(room.touch ? TOUCH_ROW : ROW);
-  const makeList = (scroll: number) => uiList<UiBookbindingTrail>({
-    id: `${model.id}.trails`,
-    label: 'Spell trails',
-    items: model.trails,
-    key: (trail) => trail.slug,
-    rowHeight: rowsHeight(),
-    rowPadding: 0,
-    selectionChrome: false,
-    selected: chosen() ? [chosen()!.slug] : [],
-    initialActive: Math.max(0, model.trails.findIndex((trail) => trail.slug === chosen()?.slug)),
-    initialScrollY: scroll,
-    render: trailRow,
-    onSelect: (_ids, trail) => choose(trail.slug),
-  });
-
-  const listHost = uiScrollFade({ area: () => list, face: uiSunkFace(UI_GROUNDS.smoked) }, []);
-  const emptyList = uiText('No spell pages found yet.', { wrap: true, align: 'center', layout: { alignSelf: 'stretch' } });
-  const listSide = uiCard({ kind: 'sunk', layout: { padding: { left: 2, right: 2, top: 2, bottom: 2 }, gap: 0, shrink: 0 }, children: [listHost] });
-
-  const needRow = (part: UiBookbindingTrail['materials'][number]): UiElement => new UiElement({
-    kind: 'bookbinding-need',
-    label: `${uiCountOf(part.needed, part.name)}, you have ${part.carried}`,
-    style: { height: uiFixed(17), alignSelf: 'stretch', shrink: 0 },
-    paint(element, { context, art }) {
-      if (!art || art.missingArt) return;
-      const r = element.rect, ground = uiElementGround(element) ?? UI_GROUNDS.smoked, enough = part.carried >= part.needed;
-      paintUiItemPicture(context, items, part.itemKind, r.x, r.y, 16, enough ? {} : { dim: 0.6 });
-      const have = `have ${part.carried}`, width = measurePixelText(have), end = r.x + r.width;
-      paintUiKitIcon(context, art, enough ? 'check' : 'warn', end - 10, r.y + 3, enough ? ground.good : ground.warn);
-      drawPixelText(context, art.pixel, have, end - 13 - width, r.y + 5, { color: enough ? ground.muted : ground.warn });
-      drawPixelText(context, art.pixel, fitPixelText(uiCountOf(part.needed, part.name), Math.max(0, end - 17 - width - r.x - 19), 1, 'body'),
-        r.x + 19, r.y + 5, { color: ground.text });
-    },
-  });
-
-  const about = uiScrollArea({ id: `${model.id}.detail`, label: 'Selected trail', gap: 4, padding: { right: 8 }, width: 'grow', grow: 1 });
-  const status = new UiElement({
-    kind: 'bookbinding-status',
-    style: { height: uiFixed(18), alignSelf: 'stretch', shrink: 0 },
-    paint(element, { context, art }) {
-      if (!art || art.missingArt) return;
-      const r = element.rect, { state, text } = trailStatus(model, chosen());
-      paintUiStrip(context, art, r, state, true);
-      drawPixelText(context, art.pixel, fitPixelText(text, r.width - 26, 1, 'bold'), r.x + 21, r.y + 6, {
-        font: 'bold', color: UI_STATUS_TONES[state].bright,
-      });
-    },
-  });
-
-  const compact: UiStyle = { padding: 0, minWidth: uiFixed(0), shrink: 0 };
-  const goodsButton = uiButton({
-    id: `${model.id}.goods`, label: 'Goods', size: 'sm', tone: 'neutral', layout: compact,
-    onPress: () => options.onShowGoods?.(),
-  });
-  const bindButton = uiButton({
-    id: `${model.id}.bind`, label: 'Bind chapter', icon: 'tools', size: 'sm', tone: 'success', layout: compact,
-    onPress: () => { const trail = chosen(); if (trail && trail.canBind && !model.job && !model.pending) options.onBind(trail.slug); },
-  });
-  const collectButton = uiButton({
-    id: `${model.id}.collect`, label: 'Collect', icon: 'collect', size: 'sm', tone: 'success', layout: compact,
-    onPress: () => { if (model.job?.ready && !model.pending) options.onCollect(); },
-  });
-  const cancelButton = uiButton({
-    id: `${model.id}.cancel`, label: 'Stop, lose nothing', size: 'sm', tone: 'primary', layout: compact,
-    onPress: () => { if (model.job && !model.pending) options.onCancel(); },
-  });
-  const controls = uiFlex({ direction: 'row', gap: 4, justify: 'end', align: 'center', alignSelf: 'stretch', shrink: 0 }, [
-    goodsButton, cancelButton, collectButton, bindButton,
-  ]);
-  const aboutHost = uiScrollFade({ area: () => about, face: UI_GROUNDS.smoked.face }, [about]);
-  const right = uiFlex({ direction: 'column', gap: 4, shrink: 0 }, [aboutHost, status, controls]);
-  const columns = uiFlex({ direction: 'row', gap: GAP, shrink: 0 }, [listSide, right]);
-
-  const quiet = (value: string, tone: 'muted' | 'good' | 'accent' = 'muted'): UiElement => {
-    const text = uiText(value, { wrap: true, layout: { alignSelf: 'stretch' } });
-    text.setProps({ ink: UI_GROUNDS.smoked[tone] });
-    return text;
-  };
-
-  const pageCard = (trail: UiBookbindingTrail, page: UiBookbindingPage): UiElement => {
-    const mend = page.canMend && model.job === null
-      ? [uiButton({
-        id: `${model.id}.mend.${trail.slug}.${page.number}`,
-        label: page.mendLabel ?? 'Mend',
-        size: 'sm',
-        tone: 'primary',
-        layout: compact,
-        onPress: () => { if (!model.pending) options.onMend(trail.slug, page.number); },
-      })]
-      : [];
-    return uiFlex({ direction: 'column', gap: 2, alignSelf: 'stretch', shrink: 0 }, [
-      uiFlex({ direction: 'row', gap: 4, align: 'center', alignSelf: 'stretch', shrink: 0 }, [
-        uiText(`Page ${page.number} · ${STATUS_WORDS[page.status]}`, {
-          role: 'label',
-          layout: { grow: 1, shrink: 1 },
-        }),
-        ...mend,
-      ]),
-      quiet(page.hint, page.status === 'ready' ? 'good' : 'muted'),
-    ]);
-  };
-
-  const detailChildren = (): UiElement[] => {
-    if (model.job !== null) {
-      const pic = uiSlot({ label: model.job.label, stack: { itemKind: model.job.outputItemKind, quantity: 1 }, artwork: options.artwork, iconAnimation: options.iconAnimation });
-      pic.focusable = false; pic.pointerMode = 'passthrough';
-      return [
-        uiFlex({ direction: 'row', gap: 6, align: 'center', alignSelf: 'stretch', shrink: 0 }, [
-          pic,
-          uiFlex({ direction: 'column', gap: 2, grow: 1, shrink: 1 }, [
-            uiText(model.job.label, { role: 'header', wrap: true, layout: { alignSelf: 'stretch' } }),
-            quiet(model.job.ready ? 'Ready to collect.' : `${Math.round(model.job.progress * 100)}% complete · ${formatSpan(model.job.remainingSeconds)} remaining`),
-          ]),
-        ]),
-        uiFact({ name: 'Progress', value: `${Math.round(model.job.progress * 100)}%`, tone: model.job.ready ? 'good' : 'text' }),
-        quiet('The bench works while you are away. Stopping returns every page and material.'),
-      ];
-    }
-    const trail = chosen();
-    if (trail === null) {
-      return [quiet('Find spell pages in the world, then bring them here to mend and bind into a chapter.')];
-    }
-    const pic = uiSlot({ label: trail.chapterName, stack: trail.chapter, artwork: options.artwork, iconAnimation: options.iconAnimation });
-    pic.focusable = false; pic.pointerMode = 'passthrough';
-    return [
-      uiFlex({ direction: 'row', gap: 6, align: 'center', alignSelf: 'stretch', shrink: 0 }, [
-        pic,
-        uiFlex({ direction: 'column', gap: 2, grow: 1, shrink: 1 }, [
-          uiText(trail.spellName, { role: 'header', wrap: true, layout: { alignSelf: 'stretch' } }),
-          quiet(`${trail.road} road · ${trail.foundCount} of ${trail.pageCount} found${trail.bound ? ' · bound' : ''}`),
-        ]),
-      ]),
-      uiHeading('Pages', { icon: 'list' }),
-      ...trail.pages.map((page) => pageCard(trail, page)),
-      uiHeading('Binding materials', { icon: 'tools' }),
-      ...trail.materials.map(needRow),
-      uiFact({ name: 'Time', value: formatSpan(trail.bindSeconds) }),
-    ];
-  };
-
-  const refresh = (force = false) => {
-    const nextListKey = JSON.stringify([model.trails.map((t) => [t.slug, t.readyCount, t.canBind]), chosen()?.slug, room.touch]);
-    if (force || nextListKey !== listKey) {
-      listKey = nextListKey;
-      const scroll = list?.scroll.y ?? 0;
-      for (const child of [...listHost.children]) if (child !== emptyList) child.dispose();
-      list = makeList(scroll);
-      listHost.replaceChildren(model.trails.length ? [list] : [emptyList]);
-    }
-    const nextDetailKey = JSON.stringify([chosen(), model.job, model.pending]);
-    if (force || nextDetailKey !== detailKey) {
-      detailKey = nextDetailKey;
-      const old = [...about.children];
-      about.replaceChildren(detailChildren());
-      for (const child of old) child.dispose();
-    }
-    const showGoods = options.onShowGoods !== undefined;
-    goodsButton.setStyle({ visible: showGoods, display: showGoods ? 'stack' : 'none' });
-    const hasJob = model.job !== null;
-    bindButton.setStyle({ visible: !hasJob, display: !hasJob ? 'stack' : 'none' }).setDisabled(hasJob || !chosen()?.canBind || model.pending === true);
-    collectButton.setStyle({ visible: hasJob, display: hasJob ? 'stack' : 'none' }).setDisabled(!model.job?.ready || model.pending === true);
-    cancelButton.setStyle({ visible: hasJob, display: hasJob ? 'stack' : 'none' }).setDisabled(!hasJob || model.pending === true);
-  };
-
-  const choose = (slug: string) => {
-    if (model.selected === slug) return;
-    model = { ...model, selected: slug };
-    options.onSelect(slug);
-    refresh();
-  };
-
-  const arrange = () => {
-    const innerWidth = Math.max(180, Math.min(LIST + DETAIL + GAP, room.width - FRAME_WIDTH));
-    const innerHeight = Math.max(130, Math.min(BODY, room.height - FRAME_HEIGHT));
-    const btnHeight = uiFixed(room.touch ? 22 : 16);
-    goodsButton.setStyle({ height: btnHeight });
-    bindButton.setStyle({ height: btnHeight });
-    collectButton.setStyle({ height: btnHeight });
-    cancelButton.setStyle({ height: btnHeight });
-    wide = innerWidth >= LIST + DETAIL + GAP;
-    columns.setStyle({ direction: wide ? 'row' : 'column', width: uiFixed(innerWidth), height: uiFixed(innerHeight) });
-    if (wide) {
-      listSide.setStyle({ width: uiFixed(LIST), height: uiFixed(innerHeight) });
-      right.setStyle({ width: uiFixed(innerWidth - LIST - GAP), height: uiFixed(innerHeight) });
-    } else {
-      const top = Math.min(82, Math.floor(innerHeight * 0.36));
-      listSide.setStyle({ width: uiFixed(innerWidth), height: uiFixed(top) });
-      right.setStyle({ width: uiFixed(innerWidth), height: uiFixed(innerHeight - top - GAP) });
-    }
-  };
-
-  list = makeList(0);
-  const window = uiWindow({
+  const body = uiFlex({ direction: 'column', gap: 4, width: 'grow', height: 'fit' });
+  const footer = uiFlex({ direction: 'row', gap: 6, justify: 'space_between', align: 'center', width: 'grow' });
+  const win = uiWindow({
     id: model.id,
     title: model.title,
     frame: 'workshop',
-    ...(options.onClose === undefined ? {} : { onClose: options.onClose }),
-    children: [columns],
+    children: [body],
+    footer,
+    onClose: options.onClose,
   });
 
-  arrange();
-  refresh(true);
+  const rebuild = () => {
+    for (const child of [...body.children]) child.dispose();
+    for (const child of [...footer.children]) child.dispose();
+    const compact = touch || viewport.width < 340;
+    const trail = model.trails.find((t) => t.slug === model.selected) ?? model.trails[0] ?? null;
+    const job = model.job;
+    const pose: 'idle' | 'run' | 'done' = job === null ? 'idle' : job.ready ? 'done' : 'run';
 
-  return Object.assign(window, {
+    // 1. Header: selected trail + switcher + Goods toggle.
+    const headerChildren: UiElement[] = [];
+    if (trail !== null) {
+      headerChildren.push(
+        uiSlot({ stack: trail.looseIconItem ?? trail.chapter, art: slotArt, layout: { width: uiFixed(22), height: uiFixed(22) } }),
+        uiFlex({ direction: 'column', gap: 2, width: 'grow', minWidth: uiFixed(0) }, [
+          uiText(trail.spellName, { role: 'header', overflow: 'ellipsis', layout: { width: 'grow' } }),
+          uiText(`${trail.road} · Chapter of ${trail.pageCount} pages`, { role: 'caption', overflow: 'ellipsis', layout: { width: 'grow' } }),
+        ]),
+      );
+    } else {
+      headerChildren.push(uiText('Bookbinding', { role: 'header', layout: { width: 'grow' } }));
+    }
+    if (options.onShowGoods !== undefined) {
+      headerChildren.push(uiButton({
+        id: 'bookbinding.goods',
+        label: 'Goods',
+        size: 'sm',
+        disabled: job !== null,
+        onPress: options.onShowGoods,
+      }));
+    }
+    body.append(uiFlex({ direction: 'row', gap: 4, align: 'center', width: 'grow' }, headerChildren));
+
+    // Optional trail selector pills when more than one trail has been started.
+    if (model.trails.length > 1) {
+      body.append(uiFlex({ direction: 'row', gap: 4, wrap: true, width: 'grow' }, model.trails.map((entry) => uiButton({
+        id: `bookbinding.trail.${entry.slug}`,
+        label: `${entry.spellName} (${entry.readyCount}/${entry.pageCount})`,
+        size: 'sm',
+        tone: entry.slug === trail?.slug ? 'info' : 'neutral',
+        disabled: job !== null,
+        onPress: () => options.onSelect(entry.slug),
+      }))));
+    }
+
+    // 2. Status banner (`08-binding-states.png`).
+    body.append(statusBannerElement(bannerOf(model, trail)));
+
+    // 3. Pages grid (`in any order`) + bench illustration.
+    const pageGridItems: UiElement[] = trail === null ? [] : trail.pages.map((page) => {
+      const held = page.status === 'ready' || page.status === 'faded' || page.status === 'torn_ready' || page.status === 'sealed' || page.status === 'half_only';
+      const showShadow = !held || (job?.kind === 'bind' && job.ready);
+      const badge = page.canMend ? '!' : String(page.number);
+      const slot = uiSlot({
+        id: `bookbinding.page.${page.number}`,
+        stack: showShadow ? null : { itemKind: page.itemKind, quantity: 1 },
+        art: slotArt,
+        layout: { width: uiFixed(24), height: uiFixed(24) },
+        hotkey: badge,
+        ...(hoveredPage === page.number ? { state: { selected: true } } : {}),
+        ...(showShadow ? { status: () => ({ lack: 'book' as const }) } : {}),
+      });
+      return new UiElement({
+        id: `bookbinding.pagecell.${page.number}`,
+        kind: 'bookbinding-page-cell',
+        pointerMode: 'capture',
+        style: { width: uiFixed(24), height: uiFixed(24), shrink: 0 },
+        onPointer(event) {
+          if (event.type === 'move' && hoveredPage !== page.number) { hoveredPage = page.number; rebuild(); return false; }
+          if (event.type === 'down' && event.button === 0 && page.canMend && job === null) {
+            options.onMend(trail.slug, page.number);
+            return true;
+          }
+          return false;
+        },
+        children: [slot],
+      });
+    });
+
+    const activePage = trail?.pages.find((p) => p.number === hoveredPage)
+      ?? trail?.pages.find((p) => p.canMend)
+      ?? trail?.pages.find((p) => p.status !== 'ready')
+      ?? trail?.pages[0]
+      ?? null;
+    const caption = job?.kind === 'bind' && job.ready
+      ? 'Every page has become part of the chapter.'
+      : job !== null
+        ? 'The pages are sewn, one after the other.'
+        : activePage?.hint
+          ? `Page ${activePage.number}: ${activePage.hint}`
+          : trail !== null && trail.readyCount === trail.pageCount
+            ? `All ${trail.pageCount} pages lie ready.`
+            : 'Shadows show what is missing. Mend faded or torn pages here.';
+
+    const mendButtons: UiElement[] = trail === null || job !== null ? [] : trail.pages
+      .filter((page) => page.status === 'faded' || page.status === 'torn_ready')
+      .map((page) => uiButton({
+        id: `bookbinding.mend.${page.number}`,
+        label: `Mend p.${page.number}${page.mendLabel ? ` (${page.mendLabel})` : ''}`,
+        size: 'sm',
+        tone: 'warning',
+        disabled: !page.canMend || model.pending === true,
+        onPress: () => options.onMend(trail.slug, page.number),
+      }));
+
+    const pagesPane = uiFlex({ direction: 'column', gap: 4, width: 'grow', minWidth: uiFixed(0) }, [
+      uiHeading('Pages', { right: 'in any order' }),
+      uiFlex({ direction: 'row', gap: 4, wrap: true, width: 'grow' }, pageGridItems),
+      uiText(caption, { role: 'caption', wrap: true, layout: { width: 'grow' } }),
+      ...(mendButtons.length > 0 ? [uiFlex({ direction: 'row', gap: 4, wrap: true, width: 'grow' }, mendButtons)] : []),
+    ]);
+
+    // 4. Materials row (`You also need · ready in …` + `>> Chapter`).
+    const materialsSection = trail === null ? null : uiFlex({ direction: 'column', gap: 4, width: 'grow' }, [
+      uiHeading('You also need', { right: `ready in ${formatSpan(trail.bindSeconds)}` }),
+      uiFlex({ direction: 'row', gap: 4, align: 'center', wrap: true, width: 'grow' }, [
+        ...trail.materials.map((mat) => {
+          const ok = mat.carried >= mat.needed;
+          return uiFlex({ direction: 'column', align: 'center', gap: 2, shrink: 0 }, [
+            uiSlot({
+              stack: { itemKind: mat.itemKind, quantity: 1 },
+              art: slotArt,
+              layout: { width: uiFixed(22), height: uiFixed(22) },
+              ...(ok ? {} : { status: () => ({ lack: 'item' as const }) }),
+            }),
+            uiText(`${mat.carried}/${mat.needed}`, { role: 'caption' }),
+          ]);
+        }),
+        uiText('>>', { role: 'caption' }),
+        uiFlex({ direction: 'column', align: 'center', gap: 2, shrink: 0 }, [
+          uiSlot({
+            stack: trail.chapter,
+            art: slotArt,
+            layout: { width: uiFixed(24), height: uiFixed(24) },
+            ...(job?.kind === 'bind' && job.ready ? { state: { selected: true } } : { status: () => ({ lack: 'book' as const }) }),
+          }),
+          uiText('Chapter', { role: 'caption' }),
+        ]),
+      ]),
+    ]);
+
+    // 5. Footer action row (`Stop, lose nothing` / `Bind` / `Take it`).
+    if (job !== null) {
+      if (!job.ready) {
+        footer.append(uiButton({
+          id: 'bookbinding.cancel',
+          label: compact ? 'Stop' : 'Stop, lose nothing',
+          size: 'sm',
+          tone: 'warning',
+          disabled: model.pending === true,
+          onPress: options.onCancel,
+        }));
+        footer.append(uiButton({
+          id: 'bookbinding.collect',
+          label: 'Working…',
+          size: 'sm',
+          tone: 'neutral',
+          disabled: true,
+          onPress: options.onCollect,
+        }));
+      } else {
+        footer.append(uiFlex({ width: 'grow' }, []));
+        footer.append(uiButton({
+          id: 'bookbinding.collect',
+          label: 'Take it',
+          size: 'sm',
+          tone: 'success',
+          disabled: model.pending === true,
+          onPress: options.onCollect,
+        }));
+      }
+    } else if (trail !== null) {
+      footer.append(uiFlex({ width: 'grow' }, []));
+      footer.append(uiButton({
+        id: 'bookbinding.bind',
+        label: 'Bind',
+        size: 'sm',
+        tone: 'success',
+        disabled: !trail.canBind || model.pending === true,
+        onPress: () => options.onBind(trail.slug),
+      }));
+    }
+
+    if (compact) {
+      // Phone layout (`09-binding-phone.png`): Pages -> Materials -> Bench illustration; footer stays pinned at bottom.
+      const scroll = uiScrollArea({ width: 'grow', height: 'grow', gap: 4 }, [
+        pagesPane,
+        ...(materialsSection ? [uiSeparator(), materialsSection] : []),
+        uiFlex({ width: 'grow', justify: 'center' }, [benchPreviewWell(artwork, pose, 128, 72)]),
+      ]);
+      body.append(scroll);
+      const w = Math.min(232, Math.max(190, viewport.width - 28));
+      body.setStyle({ width: uiFixed(w), height: uiFixed(Math.min(264, Math.max(196, viewport.height - 76))) });
+      footer.setStyle({ width: uiFixed(w) });
+    } else {
+      // Desktop layout (`07-binding-desktop.png` & `08-binding-states.png`): Bench illustration left, Pages right, Materials below; footer pinned.
+      const middle = uiFlex({ direction: 'row', gap: 8, width: 'grow', height: 'fit', align: 'start' }, [
+        benchPreviewWell(artwork, pose, 74, 88),
+        pagesPane,
+      ]);
+      body.append(middle);
+      if (materialsSection !== null) {
+        body.append(uiSeparator());
+        body.append(materialsSection);
+      }
+      const w = Math.min(352, Math.max(296, viewport.width - 36));
+      body.setStyle({ width: uiFixed(w), height: 'fit' });
+      footer.setStyle({ width: uiFixed(w) });
+    }
+  };
+
+  rebuild();
+
+  return Object.assign(win, {
     updateBookbinding(next: UiBookbindingModel) {
       model = next;
-      window.setWindowTitle(next.title);
-      refresh();
+      rebuild();
     },
-    arrangeBookbinding(width: number, height: number, touch: boolean) {
-      if (room.width === width && room.height === height && room.touch === touch) return;
-      room = { width, height, touch };
-      arrange();
-      refresh(true);
+    arrangeBookbinding(width: number, height: number, isTouch: boolean) {
+      const changed = touch !== isTouch || viewport.width !== width || viewport.height !== height;
+      touch = isTouch;
+      viewport = { width, height };
+      if (changed) rebuild();
     },
   });
 }
+
+// Re-export helpers for UI lab and screenshot rendering.
+export const bookbindingPaintItem = paintUiItemPicture;
+export const bookbindingCard = uiCard;
+export type BookbindingStyle = UiStyle;

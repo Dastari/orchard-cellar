@@ -1,6 +1,7 @@
 import type { CarriedContainers, CharacterGrimoireRecord, ContentRegistry } from '@orchard/sim';
 import {
-  AUTHORITY_HZ, EMPTY_GRIMOIRE_RECORD, grimoireCatalogue, grimoireSpellPagesEnabled, spellTrailProgress,
+  AUTHORITY_HZ, EMPTY_GRIMOIRE_RECORD, grimoireCatalogue, grimoireSpellPagesEnabled,
+  pageMendMaterials, spellTrailProgress, trailBindTicks,
 } from '@orchard/sim';
 import { itemDefinition } from '@orchard/sim/item-containers';
 import { runtimeRecipeSkillSatisfied } from '@orchard/sim/content/farming-runtime';
@@ -238,33 +239,56 @@ export class TradeBenchWindow {
       if (!anySeen) continue;
       const spell = registry.spells.get(trail.spell);
       const chapterKind = trail.chapter.slice('item:'.length);
+      const road = spell?.road ?? 'fire';
       trails.push({
         slug,
         spellName: spell?.name ?? sentenceCase(slug.replaceAll('_', ' ')),
-        road: sentenceCase(spell?.road ?? 'magic'),
+        road: sentenceCase(road),
         chapter: { itemKind: chapterKind, quantity: 1 },
         chapterName: nameOf(chapterKind),
+        looseIconItem: { itemKind: trail.pages[0]!.item.slice('item:'.length), quantity: progress.foundCount },
         pageCount: trail.pageCount,
         foundCount: progress.foundCount,
         readyCount: progress.readyCount,
         bound: progress.bound,
-        needsMoreSelfFound: progress.needsMoreSelfFound,
-        bindSeconds: trail.binding.ticks / AUTHORITY_HZ,
-        pages: progress.pages.map((entry) => ({
-          number: entry.page.number,
-          itemKind: entry.page.item.slice('item:'.length),
-          status: entry.status,
-          hint: entry.status === 'sealed' && !entry.readable
+        bindSeconds: trailBindTicks(trail) / AUTHORITY_HZ,
+        pages: progress.pages.map((entry) => {
+          const itemKind = entry.status === 'ready'
+            ? entry.page.item.slice('item:'.length)
+            : entry.status === 'faded' && entry.page.fadedItem !== undefined
+              ? entry.page.fadedItem.slice('item:'.length)
+              : entry.status === 'sealed' && entry.page.sealedItem !== undefined
+                ? entry.page.sealedItem.slice('item:'.length)
+                : (entry.status === 'half_only' || entry.status === 'torn_ready') && entry.page.halves !== undefined
+                  ? entry.page.halves[0].slice('item:'.length)
+                  : entry.page.item.slice('item:'.length);
+          const mendMat = pageMendMaterials(entry.page)[0];
+          const hint = entry.status === 'sealed' && !entry.readable
             ? entry.page.seal?.kind === 'road'
               ? `Sealed with ${entry.page.seal.road} wax. Cast a spell of that road nearby.`
               : entry.page.seal?.kind === 'flame'
                 ? 'Sealed with flame wax. Hold close to a lamp or fire.'
                 : 'Sealed with moon wax. Open under the night sky.'
-            : entry.page.hint,
-          canMend: entry.canMend,
-          mendLabel: entry.page.state === 'torn' ? 'Join halves' : 'Restore ink',
-        })),
-        materials: progress.missingMaterials.map((m) => ({ ...m, name: nameOf(m.itemKind) })),
+            : entry.status === 'faded'
+              ? `Faded: restore with ${mendMat ? `${mendMat.count} ${nameOf(mendMat.item.slice('item:'.length))}` : '1 Ink'}`
+              : entry.status === 'half_only'
+                ? 'One half of a torn page — find the other half.'
+                : entry.status === 'torn_ready'
+                  ? `Torn halves ready — join with ${mendMat ? `${mendMat.count} ${nameOf(mendMat.item.slice('item:'.length))}` : '1 Glue'}`
+                  : entry.earnedHint;
+          return {
+            number: entry.page.number,
+            itemKind,
+            status: entry.status,
+            hint,
+            canMend: entry.canMend,
+            mendLabel: entry.page.state === 'torn' ? 'Join halves' : 'Restore ink',
+          };
+        }),
+        materials: trail.binding.materials.map(({ item, count }) => {
+          const itemKind = item.slice('item:'.length);
+          return { itemKind, name: nameOf(itemKind), needed: count, carried: countOf(itemKind) };
+        }),
         canBind: progress.canBind,
       });
     }

@@ -128,6 +128,7 @@ import { enqueueGameplayNpcs } from './gameplay-painter-npcs.js';
 import { SAY_NOTHING, SceneStage } from './scene-stage.js';
 import { OwnPictures } from './own-pictures.js';
 import { drawOwnGlints, enqueueOwnShown, ownArtReady, ownFigure, ownShownInteractions } from './gameplay-own-shown.js';
+import { spellPageInteractions, WorldSpellPages } from './gameplay-spell-pages.js';
 import { enqueueGameplayPlayers } from './gameplay-painter-players.js';
 import type { PendingBowProjectile, RuntimeSurvivalDecoration, RenderWorldResource } from './gameplay-painter-inputs.js';
 import { gameplayProtocolLighting } from './gameplay-protocol-lighting.js';
@@ -571,7 +572,11 @@ function ownSpellEntries(snapshot: OverworldView): SpellBarEntry[] {
     const trailsBySpell = new Map([...catalogue.bySpell].map(([spell, entry]) => [
       spell, { trailSlug: entry.trailSlug, chapterItemKind: entry.trail.chapter.slice('item:'.length) },
     ]));
-    return { enabled: true, trailsBySpell, boundTrails: new Set(ownGrimoire.boundChapters), carriedChapters };
+    const stowedChapters = new Map(ownGrimoire.chapterBooks.map(({ chapterKind, bookItemKind }) => [
+      chapterKind,
+      { bookName: registry.items.get(`item:${bookItemKind}`)?.displayName ?? 'grimoire' },
+    ]));
+    return { enabled: true, trailsBySpell, boundTrails: new Set(ownGrimoire.boundChapters), carriedChapters, stowedChapters };
   })();
   return spellBarEntries(network.ownSpells(), {
     tick: snapshot.clock?.authorityTick ?? 0n, manaCenti: snapshot.stats?.manaCenti ?? 0,
@@ -4951,9 +4956,13 @@ worldInteractions.register('lodestone', snapshot => predicted === null || localM
   : travel.interactions(travelView(snapshot, Number(snapshot.clock?.authorityTick ?? 0n)), predicted.position));
 worldInteractions.register('climbing-rope', snapshot => predicted === null || localMount(snapshot) !== null ? []
   : climbingRopes.interactions(snapshot.identityHex, activeSpaceDefinition.spaceId, predicted.position));
+const worldSpellPages = new WorldSpellPages();
 worldInteractions.register('own-shown', snapshot => localMount(snapshot) !== null ? [] : ownShownInteractions(snapshot.ownShown, activeSpaceDefinition.spaceId, row => {
   overworldUi.openWindow = null;
   showResult(network.interactNpc(row.npcId), null);
+}));
+worldInteractions.register('spell-pages', () => spellPageInteractions(network.ownNearbySpellPages(), spot => {
+  showResult(network.claimSpellPage(spot.trailSlug, spot.spotId), 'Picked up a spell page');
 }));
 worldInteractions.register('workshop', snapshot => localMount(snapshot) !== null ? [] : industry.interactions(loadInArms(snapshot)));
 worldInteractions.register('ship-loading', snapshot => predicted === null || localMount(snapshot) !== null ? [] : shipLoading({
@@ -6091,6 +6100,14 @@ function renderFrame(alpha = 1): void {
   enqueueGameplayNpcs(painterContext);
   const ownRows = [...ownPicture.rows, ...sceneStage.rows];
   if (ownRows.length > 0) enqueueOwnShown({ ...painterContext, spaceId: activeSpaceDefinition.spaceId, rows: ownRows });
+  const nearbySpellPages = network.ownNearbySpellPages();
+  if (nearbySpellPages.length > 0) {
+    worldSpellPages.enqueue(nearbySpellPages, {
+      ...painterContext,
+      nowMs: performance.now(),
+      still: reducedMotionPreference.matches || readReducedFlashes(),
+    });
+  }
   // While a scene plays, nobody else walks through it.
   enqueueGameplayPlayers({ ...painterContext, passengerAt: industry.passengerAt, passing: id => travel.passing(id) || sceneStage.playing && id !== snapshot.identityHex,
     lanternWatchTiles: sailing(snapshot) ? sailingSkills(snapshot).lantern * LANTERN_WATCH_TILES : 0,
