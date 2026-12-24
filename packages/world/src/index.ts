@@ -17584,7 +17584,7 @@ function writeAdminObjectPlan(ctx: WorldReducerContext, mutation: AdminObjectMut
   if (mutation.operation === 'spawn_entity') {
     const entity = plan.after.entities.find((candidate) => !plan.before.entities.includes(candidate))!;
     const spaceId = adminObjectSpaceId(entity.spaceId);
-    const owner = entity.ownerIdentity === null ? ctx.sender : parseAdminIdentity(entity.ownerIdentity);
+    const owner = entity.ownerIdentity === null ? ctx.databaseIdentity : parseAdminIdentity(entity.ownerIdentity);
     // It is not lost: somebody has packed it, and it still has its goods.
     if (ctx.db.container.number.find(BigInt(entity.entityId)) !== null) throw new SenderError('container_number_taken');
     {
