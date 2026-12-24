@@ -22,6 +22,7 @@ import { loadingScreen, startScreen } from './start-screen.js';
 import { ItemScreen } from './item-screen.js';
 import { PeopleScreen } from './people-screen.js';
 import { RoomPictures } from './room-picture.js';
+import { NamesScreen } from './names-screen.js';
 import { QuestScreen } from './quest-screen.js';
 import { TalkScreen } from './talk-screen.js';
 import { studioTopBand } from './top-band.js';
@@ -29,8 +30,8 @@ import { forestLook, paintedLook } from './painted-look.js';
 
 /** The Studio frame. Every tool stands in it the same way: a strip on top, the jobs on the left, a shelf at the foot, and all the
  * room that is left for the thing being made. */
-export type StudioScreen = 'start' | 'map' | 'items' | 'talk' | 'people' | 'quests';
-const PATHS = { start: '/', map: '/build/map', items: '/author/items', talk: '/author/dialogue', people: '/author/npcs', quests: '/author/quests' } as const;
+export type StudioScreen = 'start' | 'map' | 'items' | 'talk' | 'people' | 'quests' | 'names';
+const PATHS = { start: '/', map: '/build/map', items: '/author/items', talk: '/author/dialogue', people: '/author/npcs', quests: '/author/quests', names: '/author/names' } as const;
 
 /** The game owns the canvas, input, verified catalogue and frame loop in this host. */
 export interface GameMapFrame {
@@ -47,7 +48,7 @@ export interface GameMapFrame {
 export class StudioFrameApp {
   readonly root: UiRoot; readonly pictures: StudioPictures; readonly rooms: RoomPictures;
   screen: StudioScreen = 'start'; art: StudioSpatialArt | null = null; registry: ContentRegistry | null = null;
-  map: MapScreen | null = null; readonly items: ItemScreen; readonly talk: TalkScreen; readonly people: PeopleScreen; readonly quests: QuestScreen; readonly finder: StudioFinder;
+  map: MapScreen | null = null; readonly items: ItemScreen; readonly talk: TalkScreen; readonly people: PeopleScreen; readonly quests: QuestScreen; readonly names: NamesScreen; readonly finder: StudioFinder;
   /** Whether the last frame was drawn with everything it wanted: pictures for the owner wait for this. */
   get settled(): boolean { return this.#awake && this.#mounted !== null && !this.#stale && this.pictures.pending === 0 && this.map !== null && liveMapObjectAssetsReady(this.map.session.document); }
   readonly #gone = new AbortController(); #bound = new AbortController(); #awake = false; #pressing = false; #clock: ReturnType<typeof setTimeout> | null = null;
@@ -57,17 +58,17 @@ export class StudioFrameApp {
     this.root = new UiRoot({ scale: scale ?? (window.innerHeight >= 1500 ? 3 : 2), label: 'Vespertine Studio' });
     this.pictures = new StudioPictures(() => this.refresh(), () => this.root.invalidate(), () => this.art && this.map ? this.map.session.renderer.terrainArt(this.art) : null, () => this.items.registry());
     this.rooms = new RoomPictures(() => this.art && this.map ? this.map.session.renderer.terrainArt(this.art) : null, () => this.registry, name => this.pictures.asset(name));
-    this.items = new ItemScreen(this); this.talk = new TalkScreen(this); this.people = new PeopleScreen(this); this.quests = new QuestScreen(this); this.finder = new StudioFinder(this);
+    this.items = new ItemScreen(this); this.talk = new TalkScreen(this); this.people = new PeopleScreen(this); this.quests = new QuestScreen(this); this.names = new NamesScreen(this); this.finder = new StudioFinder(this);
     if (game) {
       this.root.art = game.kit; this.art = game.spatial; this.registry = game.registry; this.#contentKey = game.hash;
     } else void Promise.all([loadUiKitArt(), loadStudioSpatialArt()]).then(([art, spatial]) => { if (this.#disposed) return; this.root.art = art; this.art = spatial; this.#bind(); });
     this.controller.notifications.subscribe(() => this.root.invalidate(), this.#gone.signal);
   }
   /** The page of content that is open. */
-  get content(): ContentPage | null { return this.screen === 'items' ? this.items : this.screen === 'talk' ? this.talk : this.screen === 'people' ? this.people : this.screen === 'quests' ? this.quests : null; }
+  get content(): ContentPage | null { return this.screen === 'items' ? this.items : this.screen === 'talk' ? this.talk : this.screen === 'people' ? this.people : this.screen === 'quests' ? this.quests : this.screen === 'names' ? this.names : null; }
   /** A tool of the old frame asked for one thing: show it when its draft is there. */
   #asked(): void {
-    if (!this.content?.session) return; const id = consumeStudioDefinition(this.controller, kind => this.screen === 'items' ? kind === 'item' || kind === 'recipe' : kind === (this.screen === 'talk' ? 'dialogue' : this.screen === 'people' ? 'npc' : 'quest')); if (id === null) return;
+    if (this.screen === 'names' || !this.content?.session) return; const id = consumeStudioDefinition(this.controller, kind => this.screen === 'items' ? kind === 'item' || kind === 'recipe' : kind === (this.screen === 'talk' ? 'dialogue' : this.screen === 'people' ? 'npc' : 'quest')); if (id === null) return;
     if (this.screen === 'talk') { this.talk.showTalk(id); return; } if (this.screen === 'people') { this.people.show(id); return; } if (this.screen === 'quests') { this.quests.show(id); return; } const found = this.items.session?.definitions.get(id); if (found?.kind === 'recipe') this.items.show(found.output.item, 'recipe'); else this.items.show(id);
   }
   /** Takes the canvas and shows the page of this address. */
@@ -100,7 +101,7 @@ export class StudioFrameApp {
     if (!this.game || view?.contentHead) {
       if (gameCanOpen(this, PATHS.items)) this.items.live();
       if (gameCanOpen(this, PATHS.talk) || gameCanOpen(this, PATHS.people)) { this.talk.live(); this.people.live(); }
-      if (!this.game) this.quests.live();
+      if (!this.game) { this.quests.live(); this.names.live(); }
       this.#asked();
     }
     // The world moves all the time; the page is only built anew when something it says has changed.

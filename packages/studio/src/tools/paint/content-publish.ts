@@ -15,7 +15,7 @@ export const contentRefusal = (error: unknown): string => { const said = error i
   return held !== undefined ? `Players still have it. ${held}.` : homeless !== undefined ? `${homeless}. Give them another bed under Day.` : REFUSED.find(([code]) => code.test(said))?.[1] ?? said; };
 
 /** What a change is about: the thing or the person itself, or what a recipe makes and a talk belongs to. */
-export function changeSubject(session: ContentSession, diff: DefinitionDiff): { readonly id: string; readonly kind: 'item' | 'person' | 'other'; readonly name: string } {
+export function changeSubject(session: ContentSession, diff: Pick<DefinitionDiff, 'id' | 'before' | 'after'>): { readonly id: string; readonly kind: 'item' | 'person' | 'other'; readonly name: string } {
   const what = diff.after ?? diff.before, people = () => [...session.definitions.values()].flatMap(entry => entry.kind === 'npc' ? [entry] : []), other = (id: string, name: string) => ({ id, kind: 'other' as const, name });
   switch (what?.kind) {
     case 'item': return { id: what.id, kind: 'item', name: what.displayName };

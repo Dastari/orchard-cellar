@@ -65,7 +65,7 @@ export class ContentSession {
 /** "station.workbench" and "item:iron_bar" the way a person says them. */
 export const plainName = (words: string): string => { const name = words.replace(/^[a-z_]+[:.]/u, '').replaceAll(/[_.]/gu, ' ').trim(); return `${name[0]?.toUpperCase() ?? ''}${name.slice(1)}`; };
 export const definitionName = (definition: Definition | undefined, id: string): string => {
-  const said = definition as { displayName?: unknown; title?: unknown } | undefined; return typeof said?.displayName === 'string' ? said.displayName : typeof said?.title === 'string' ? said.title : plainName(id);
+  const said = definition as { displayName?: unknown; title?: unknown; name?: unknown } | undefined; return typeof said?.displayName === 'string' ? said.displayName : typeof said?.title === 'string' ? said.title : typeof said?.name === 'string' ? said.name : plainName(id);
 };
 /** A short code word from what a person typed, that nothing else has. */
 export function freshWord(name: string, taken: (word: string) => boolean, before = ''): string {
@@ -73,7 +73,7 @@ export function freshWord(name: string, taken: (word: string) => boolean, before
   for (let more = 2; taken(word); more++) word = `${first}_${more}`; return `${before}${word}`;
 }
 const FACTS: Readonly<Record<string, string>> = {
-  displayName: 'Name', quality: 'Rarity', maxStack: 'Stack', 'economy.buy': 'Price', 'economy.sell': 'Pays', 'durability.max': 'Uses', 'vigour.costCenti': 'Strength', 'tool.tier': 'Quality',
+  displayName: 'Name', name: 'Name', quality: 'Rarity', maxStack: 'Stack', 'economy.buy': 'Price', 'economy.sell': 'Pays', 'durability.max': 'Uses', 'vigour.costCenti': 'Strength', 'tool.tier': 'Quality',
   'combat.baseDamageCenti': 'Harm', 'food.restoreCenti': 'Food', 'fuel.smelts': 'Fuel', 'equip.itemLevel': 'Level', 'equip.inventoryCapacity': 'Room', 'light.radiusTiles': 'Light', pattern: 'Things on the grid', inputs: 'Things on the grid', recipeKind: 'Places',
   'output.count': 'How many', 'stationRequirement.objectTag': 'Where', trade: 'Trade', experience: 'Points', offers: 'What is sold', food: 'Food', fuel: 'Fuel', stationRequirement: 'Where', droppable: 'Dropping',
 };
@@ -88,8 +88,8 @@ function talkWords(before: DialogueContentDefinition, after: DialogueContentDefi
 }
 /** What is different about a person: "Another name. Other looks. Works 7:00 to 15:00". */
 function personWords(before: NpcContentDefinition, after: NpcContentDefinition): string {
-  const other = (pick: (person: NpcContentDefinition) => unknown) => JSON.stringify(pick(before)) !== JSON.stringify(pick(after)), hours = after.day?.hours, known = ['displayName', 'actorAsset', 'outfit', 'home', 'facing', 'day', 'ai', 'shop'];
-  const words = [...(other(({ displayName }) => displayName) ? [`Name ${after.displayName}, was ${before.displayName}`] : []), ...(other(({ actorAsset, outfit }) => [actorAsset, outfit]) ? ['Other looks'] : []), ...(other(({ home }) => home) ? ['Another place'] : []), ...(other(({ facing }) => facing) ? ['Turned round'] : []),
+  const other = (pick: (person: NpcContentDefinition) => unknown) => JSON.stringify(pick(before)) !== JSON.stringify(pick(after)), hours = after.day?.hours, known = ['displayName', 'shortName', 'actorAsset', 'outfit', 'home', 'facing', 'day', 'ai', 'shop'];
+  const words = [...(other(({ displayName }) => displayName) ? [`Name ${after.displayName}, was ${before.displayName}`] : []), ...(other(({ shortName }) => shortName) && after.shortName !== undefined ? [`Called ${after.shortName}`] : []), ...(other(({ actorAsset, outfit }) => [actorAsset, outfit]) ? ['Other looks'] : []), ...(other(({ home }) => home) ? ['Another place'] : []), ...(other(({ facing }) => facing) ? ['Turned round'] : []),
     ...(other(({ day }) => day?.hours) ? [hours ? `Works ${hours.from}:00 to ${hours.to}:00` : 'The usual hours'] : []), ...(other(({ day }) => day?.bed) ? ['Another bed'] : []), ...(other(({ ai }) => ai) ? ['Other work'] : []), ...(other(({ shop }) => shop) ? ['Another shop'] : []), ...(other(person => without(person, ...known)) ? ['Other facts'] : [])];
   return words.join('. ') || 'Another order';
 }

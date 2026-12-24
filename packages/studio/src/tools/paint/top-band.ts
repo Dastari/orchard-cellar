@@ -16,8 +16,8 @@ function contentWork(app: StudioFrameApp): Work | null {
   const { content: page } = app, session = page?.session; if (!page || !session) return null; const { headRevision, conflict, validation } = session.model.snapshot(), many = session.changes.length, stuck = many > 0 && validation.errors.length === 0 ? page.unready?.().length ?? 0 : 0;
   return { undoName: session.undoName, redoName: session.redoName, undo: () => { page.settle(); session.undo(); }, redo: () => session.redo(), many, sending: page.goLive.sending, overtaken: conflict !== null, live: `Live: change ${headRevision}`, short: `Live ${headRevision}`, before: page.panel === 'before', wrong: many > 0 ? validation.errors.length + stuck : 0, showWrong: () => { page.panel = null; page.toggle('publish'); }, open: panel => page.toggle(panel) };
 }
-const TOOLS: readonly { readonly id: StudioScreen; readonly name: string }[] = [{ id: 'map', name: 'Map' }, { id: 'items', name: 'Items' }, { id: 'talk', name: 'Talk' }, { id: 'people', name: 'People' }, { id: 'quests', name: 'Quests' }];
-const RIGHTS: Readonly<Partial<Record<StudioScreen, string>>> = { items: '/author/items', talk: '/author/dialogue', people: '/author/npcs', quests: '/author/quests' };
+const TOOLS: readonly { readonly id: StudioScreen; readonly name: string }[] = [{ id: 'map', name: 'Map' }, { id: 'items', name: 'Items' }, { id: 'talk', name: 'Talk' }, { id: 'people', name: 'People' }, { id: 'quests', name: 'Quests' }, { id: 'names', name: 'Names' }];
+const RIGHTS: Readonly<Partial<Record<StudioScreen, string>>> = { items: '/author/items', talk: '/author/dialogue', people: '/author/npcs', quests: '/author/quests', names: '/author/names' };
 /** Where you are, what you want, what you did last and what waits to go live: the same strip over every tool. */
 export function studioTopBand(app: StudioFrameApp): UiElement {
   const { studio } = ui, width = app.root.viewport.width, small = width < 700, work = contentWork(app) ?? mapWork(app), { undoName: undo, wrong, many } = work;
