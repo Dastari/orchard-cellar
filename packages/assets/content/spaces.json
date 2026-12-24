@@ -357,14 +357,14 @@
         {
           "object": "object:furniture_old_house_coat_stand",
           "at": [
-            108,
-            242
+            101,
+            252
           ]
         },
         {
           "object": "object:furniture_old_house_stick_stand",
           "at": [
-            122,
+            116,
             252
           ]
         },
@@ -814,10 +814,10 @@
           ]
         },
         {
-          "object": "object:furniture_tower_globe",
+          "object": "object:furniture_old_house_bookcase_narrow",
           "at": [
-            142,
-            174
+            144,
+            178
           ]
         },
         {
@@ -828,10 +828,10 @@
           ]
         },
         {
-          "object": "object:furniture_old_house_bookcase_narrow",
+          "object": "object:furniture_tower_globe",
           "at": [
-            146,
-            250
+            142,
+            248
           ]
         }
       ],
@@ -964,29 +964,29 @@
         {
           "object": "object:furniture_old_house_chair_up",
           "at": [
-            164,
-            220
+            170,
+            218
           ]
         },
         {
           "object": "object:furniture_old_house_chair_up",
           "at": [
-            164,
-            242
-          ]
-        },
-        {
-          "object": "object:furniture_old_house_chair_up",
-          "at": [
-            204,
-            220
+            170,
+            238
           ]
         },
         {
           "object": "object:furniture_old_house_chair_up",
           "at": [
             204,
-            242
+            218
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_chair_up",
+          "at": [
+            204,
+            238
           ]
         },
         {
@@ -1006,8 +1006,8 @@
         {
           "object": "object:furniture_old_house_bookcase_narrow",
           "at": [
-            146,
-            268
+            144,
+            254
           ]
         }
       ],
