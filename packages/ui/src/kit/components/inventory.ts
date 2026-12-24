@@ -1,3 +1,4 @@
+import { paintUiSpellSlotFace, type UiBarFace } from './bar-switch.js';
 import { artDetailVersion, artSurfaceDensity, drawArt } from '../../art-density.js';
 import type { ContentRegistry, ItemStack } from '@orchard/sim';
 import { EQUIPMENT_SLOTS, HOTBAR_SLOT_COUNT } from '@orchard/sim/inventory-layout';
@@ -82,7 +83,9 @@ export interface UiSlotOptions {
   /** Presentation only: a preview never becomes an inventory stack. */
   readonly ghost?: () => ItemStack | null;
   readonly controller?: UiInventoryController; readonly binding?: UiInventorySlotRef;
-  readonly tone?: UiTone; readonly hotkey?: string; readonly placeholder?: UiSlotPlaceholderSource;
+  /** A slot of a spell bar has the same shape in another material. */
+  readonly face?: () => UiBarFace;
+  readonly tone?: UiTone; readonly hotkey?: string | (() => string | undefined); readonly placeholder?: UiSlotPlaceholderSource;
   readonly disabled?: boolean; readonly selected?: boolean; readonly layout?: UiStyle; readonly onPress?: (event: UiButtonModifiers) => void;
   readonly allowSecondary?: boolean; readonly activateOn?: 'down' | 'up';
   /** How a slot disabled by `disabled` or `setDisabled` looks. `grey` (the default) is the approved disabled face.
@@ -200,7 +203,7 @@ function paintUiSlotRefusedFlash(context: CanvasRenderingContext2D, art: UiKitAr
 }
 interface UiSlotBody {
   readonly item: ItemStack | null | undefined; readonly ghost?: boolean; readonly disabled?: boolean; readonly locked?: boolean;
-  readonly slotArt: UiSlotArt; readonly renderContent?: UiSlotOptions['renderContent']; readonly placeholder?: UiSlotPlaceholderSource;
+  readonly slotArt: UiSlotArt; readonly face?: UiBarFace; readonly renderContent?: UiSlotOptions['renderContent']; readonly placeholder?: UiSlotPlaceholderSource;
   readonly hotkey?: string; readonly cooldown?: UiSlotCooldown | null; readonly lack?: UiSlotLack | null; readonly uses?: number | null;
 }
 /** The one slot face: quality (or grey) face, item icon, count, wear bar, placeholder, hotkey, blocked mark and
@@ -208,7 +211,8 @@ interface UiSlotBody {
 function paintUiSlotBody(context: CanvasRenderingContext2D, art: UiKitArt, r: UiRect, body: UiSlotBody): void {
   const unusable = body.lack === 'tool' && Boolean(body.item), unpaid = body.lack === 'item' && Boolean(body.item);
   const { item, ghost = false, slotArt } = body, disabled = body.disabled === true || unusable || unpaid, locked = body.locked === true || unusable, rarity = uiInventorySlotTone(item?.itemKind);
-  paintUiSkin(context, art.skin.slot, disabled ? 'slot.disabled.0' : `slot.${rarity === 'common' ? 'idle' : rarity}.0`, r);
+  if (body.face === 'spell' && !disabled) paintUiSpellSlotFace(context, art.skin.slot, r, !item);
+  else paintUiSkin(context, art.skin.slot, disabled ? 'slot.disabled.0' : `slot.${rarity === 'common' ? 'idle' : rarity}.0`, r);
   const scale = Math.max(1, Math.floor(Math.min(r.width / 28, r.height / 31)));
   if (item) {
     // One slot look everywhere (the classic hotbar): the icon in a 16px well, then the stack count,
@@ -387,10 +391,10 @@ export function uiSlot(options: UiSlotOptions): UiElement {
       // stays clear and shows its corners; disabled and busy slots keep their own look.
       const refuser = !hovered && !disabled && !busy && carried() !== null && dropTarget() === 'refuse';
       context.save(); if (refuser) context.globalAlpha *= UI_SLOT_REFUSER_ALPHA;
-      const status = options.status?.();
-      paintUiSlotBody(context, art, r, { item: actual ?? ghost, ghost: Boolean(ghost), disabled, locked, slotArt,
+      const status = options.status?.(), hotkey = typeof options.hotkey === 'function' ? options.hotkey() : options.hotkey;
+      paintUiSlotBody(context, art, r, { item: actual ?? ghost, ghost: Boolean(ghost), disabled, locked, slotArt, ...(options.face ? { face: options.face() } : {}),
         ...(options.renderContent ? { renderContent: options.renderContent } : {}), ...(placeholder ? { placeholder } : {}),
-        ...(options.hotkey ? { hotkey: options.hotkey } : {}), cooldown: status?.cooldown ?? options.cooldown?.() ?? null, lack: status?.lack ?? null, uses: status?.uses ?? null });
+        ...(hotkey ? { hotkey } : {}), cooldown: status?.cooldown ?? options.cooldown?.() ?? null, lack: status?.lack ?? null, uses: status?.uses ?? null });
       context.restore();
       // Authored corner selectors: green marks the selected hotbar slot or an accepting drop, red a refused drop or a
       // locked slot under the pointer, white a spread target, hover and keyboard focus. A refused drop flashes red.
@@ -521,7 +525,7 @@ export interface UiInventoryGridOptions {
   readonly fixedColumns?: boolean;
   /** Snap a 10-slot hotbar from 6–9 narrow columns to a balanced 5×2 grid instead of orphan slots. */
   readonly balancedWrap?: boolean;
-  readonly controller?: UiInventoryController; readonly artwork?: UiSlotOptions['artwork']; readonly layout?: UiStyle; readonly hotkeys?: boolean;
+  readonly controller?: UiInventoryController; readonly artwork?: UiSlotOptions['artwork']; readonly layout?: UiStyle; readonly hotkeys?: boolean | (() => boolean);
   /** Item art for every cell; preferred over artwork, iconAnimation and contentRegistry. */
   readonly art?: UiSlotArt;
   /** Read-only HUD snapshots do not own an inventory transfer controller. */
@@ -530,6 +534,8 @@ export interface UiInventoryGridOptions {
   readonly onActivate?: (index: number, event: UiButtonModifiers) => void;
   readonly allowSecondary?: boolean; readonly activateOn?: UiSlotOptions['activateOn'];
   readonly iconAnimation?: UiSlotOptions['iconAnimation']; readonly contentRegistry?: UiSlotOptions['contentRegistry'];
+  /** The material of every cell; see UiSlotOptions.face. */
+  readonly face?: () => UiBarFace;
   /** Icon only, in the slot's icon well; see UiSlotOptions.renderContent. */
   readonly renderContent?: (context: CanvasRenderingContext2D, bounds: UiRect, item: ItemStack, index: number, state: { readonly ghost: boolean }) => void;
   /** A key a cell doesn't handle itself, with the index of the cell it shows (a panel's paging). */
@@ -549,6 +555,7 @@ const gridCellBinders = new WeakMap<UiElement, (cell: UiInventoryCell) => void>(
 export function uiBindGridCell(slot: UiElement, cell: UiInventoryCell): void {
   const bind = gridCellBinders.get(slot); if (!bind) throw new Error('uiBindGridCell needs a slot made by uiInventoryGrid'); bind(cell);
 }
+const gridCellHotkey = (shown: boolean | (() => boolean), digit: string): string | (() => string | undefined) => typeof shown === 'function' ? () => shown() ? digit : undefined : digit;
 function gridCellSlot(options: UiInventoryGridOptions, cell: UiInventoryCell, position: number): UiElement {
   // The index this slot shows; a virtualised panel moves it (uiBindGridCell) and every callback reads it.
   const at = { index: cell.index ?? position };
@@ -562,7 +569,7 @@ function gridCellSlot(options: UiInventoryGridOptions, cell: UiInventoryCell, po
     disabled: cell.disabled, ...(options.onCellKey ? { onKey: (event: UiElementKey) => options.onCellKey!(at.index, event) } : {}),
     ...(options.onCellFocus ? { onFocus: (focused: boolean) => options.onCellFocus!(slot, focused) } : {}),
     ...(options.cellIntercept ? { intercept: options.cellIntercept(() => at.index) } : {}),
-    ...cellSlotOptions(cell, options.art), ...(cell.state ?? options.cellState?.(at.index) ? { state: cell.state ?? options.cellState!(at.index) } : {}), ...(options.hotkeys ? { hotkey: String((position + 1) % 10) } : {}) });
+    ...cellSlotOptions(cell, options.art), ...(cell.state ?? options.cellState?.(at.index) ? { state: cell.state ?? options.cellState!(at.index) } : {}), ...(options.hotkeys ? { hotkey: gridCellHotkey(options.hotkeys, String((position + 1) % 10)) } : {}), ...(options.face ? { face: options.face } : {}) });
   let icon = cell.icon;
   gridCellBinders.set(slot, next => {
     const index = next.index ?? at.index; at.index = index;
@@ -607,7 +614,7 @@ export function uiInventoryGrid(options: UiInventoryGridOptions): UiElement {
   }); return grid;
 }
 export function uiHotbar(options: UiInventoryGridOptions & { readonly selected?: number | (() => number); readonly digitKeys?: boolean; readonly onSelect?: (index: number) => void }): UiElement {
-  const base = uiInventoryGrid({ ...options, count: options.count ?? HOTBAR_SLOT_COUNT, columns: options.columns ?? options.count ?? HOTBAR_SLOT_COUNT, hotkeys: true, activateOn: options.activateOn ?? 'down',
+  const base = uiInventoryGrid({ ...options, count: options.count ?? HOTBAR_SLOT_COUNT, columns: options.columns ?? options.count ?? HOTBAR_SLOT_COUNT, hotkeys: options.hotkeys ?? true, activateOn: options.activateOn ?? 'down',
     // Without a controller a press selects, unless the window gives the press its own action (trade offers the item).
     onActivate: options.controller ? options.onActivate : options.onActivate ?? (index => select(index)) });
   const controlled = typeof options.selected === 'function' ? options.selected : undefined;
