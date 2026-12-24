@@ -15,7 +15,7 @@ describe.each(studies)('the test room %s', file => {
     for (const { object } of roomPlan.things ?? []) expect(registry.objects.has(object as never), object).toBe(true);
   });
   it('has no slit where somebody would get caught', () => {
-    const space = { id: 'space:study', spaceId: 64_999, sizeTiles, ambient, roomPlan }, own = { ...registry, spaces: new Map([...registry.spaces, [space.id, space]]) } as unknown as ContentRegistry;
+    const space = { id: 'space:study', spaceId: 64_999, sizeTiles, ambient, roomPlan }, own = { ...registry, spaces: new Map<string, unknown>([...registry.spaces, [space.id, space]]) } as unknown as ContentRegistry;
     expect(roomCheck(own, space.spaceId, new SpritePixels()).slits).toEqual([]);
   });
 });
