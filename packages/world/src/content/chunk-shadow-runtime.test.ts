@@ -1,5 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {expect,it} from 'vitest';
+import {CHUNK_MANIFEST_MAX_LENGTH} from '@orchard/sim/chunk-runtime';
 import {runtimeChunkFixture} from '@orchard/sim/chunk-runtime-fixture';
 import {SHADOW_PUBLICATION_REFUSAL_CODES,shadowPublicationRefusalCode,validateShadowBlob,validateShadowPublication,ShadowChunkCollisionCache} from './chunk-shadow-runtime.js';
 it('publishes only complete verified data at the exact map/content/CAS revision',()=>{
@@ -65,4 +66,17 @@ it('shares verified decodes only within a publication and still checks each head
   const next = publicationBlobReader(read);
   expect(verifyRuntimeChunk(next(head.contentHash)!, manifest, head.cx, head.cy, next)).not.toBe(chunk);
   expect(reads).toBe(2);
+});
+
+it('takes a manifest up to the one shared limit and refuses one character more',()=>{
+ const {manifest,blobs}=runtimeChunkFixture(),json=JSON.stringify(manifest);
+ const current={mapRevision:3,mapHash:'map-3',contentHash:'content-1',shadowRevision:0};
+ const publish=(length:number)=>validateShadowPublication({manifestJson:json+' '.repeat(length-json.length),contentHash:'content-1',expectedRevision:0},current,()=>blobs[0]);
+ expect(publish(1024*1024+1)).toEqual(manifest); // The map of 0.108 was the first one above the old limit.
+ expect(publish(CHUNK_MANIFEST_MAX_LENGTH)).toEqual(manifest);
+ expect(()=>publish(CHUNK_MANIFEST_MAX_LENGTH+1)).toThrow('chunk_manifest_too_large');
+ // Both reducers ask the shared constant, no number of their own.
+ const index=readFileSync(new URL('../index.ts',import.meta.url),'utf8');
+ expect(index.match(/manifestJson\.length > CHUNK_MANIFEST_MAX_LENGTH/gu)).toHaveLength(2);
+ expect(index).not.toMatch(/manifestJson\.length > \d/u);
 });
