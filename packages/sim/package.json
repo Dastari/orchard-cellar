@@ -113,6 +113,7 @@
     "./tree-regrowth": "./src/tree-regrowth.ts",
     "./content/payload-hash": "./src/content/payload-hash.ts",
     "./content/registry": "./src/content/registry.ts",
+    "./content/name-references": "./src/content/name-references.ts",
     "./content/world-definition": "./src/content/world-definition.ts",
     "./behaviour/handlers/processors": "./src/behaviour/handlers/processors.ts",
     "./content/processor-authority": "./src/content/processor-authority.ts",
