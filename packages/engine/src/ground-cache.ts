@@ -1241,8 +1241,8 @@ export class GroundChunkCache {
           drawnExact?.add('surface');
         } else if (!exactSlot('surface', base)) drawGroundAsset(context, base, localX, localY, baseFrame);
         if (interiorFloor) continue;
-        // Quay stones and planks lie on ground of their own, drawn just now; the sea goes round them.
-        const onSea = sea !== null && biome !== 'paving' && sea.has(localX, localY);
+        // Quay stones and planks lie on ground of their own, drawn just now; the sea goes round them. A brook runs on under its planks.
+        const onSea = sea !== null && (biome !== 'paving' || exactParts?.has('water') === true) && sea.has(localX, localY);
 
         let exactFarmlandInset = false;
         if (!onPicture) {

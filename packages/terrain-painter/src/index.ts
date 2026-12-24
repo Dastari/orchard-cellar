@@ -23,7 +23,7 @@ export {
 export { waySample } from './volcano/ways.mjs';
 export { soil as emberSoil, REACH as EMBER_REACH } from './volcano/soil.mjs';
 export {
-  paintSeaSquare, sameSeaShape, SEA_CLIMATES, SEA_PAINTER_VERSION, seaOfMap, seaSquareKey, type PaintedSea, type SeaFields, type SeaMap, type SeaSquareInput,
+  CURRENT_CELLS, paintSeaSquare, sameSeaShape, SEA_CLIMATES, SEA_PAINTER_VERSION, seaOfMap, seaSquareKey, type PaintedSea, type SeaFields, type SeaMap, type SeaSquareInput,
 } from './sea.js';
 /** The one table of lands, and the rule by which two of them meet: a belt in which each thins out into the other. */
 export { LAND_NAMES, TABLE as LAND_TABLE, type LandRow } from './ground/table.mjs';

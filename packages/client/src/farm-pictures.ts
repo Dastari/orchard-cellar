@@ -207,12 +207,13 @@ const plain = ({ width, height, biomes, elevations, cliffFamilies, cliffFamilyId
   ({ width, height, biomes, elevations, dirtTerraces, landSquares, stillWater, ...(cliffFamilies === undefined ? {} : { cliffFamilies }), ...(cliffFamilyIds === undefined ? {} : { cliffFamilyIds }), ...(terrainTransitions === undefined ? {} : { terrainTransitions }), ...(cellParts === undefined ? {} : { cellParts }) });
 const noMaps = (): Record<FarmPaintLayer, Map<string, TerrainPicture>> => ({ ground: new Map(), sea: new Map(), wall: new Map(), wood: new Map() });
 const roofName = (kind: string): string => `${MADE_PICTURE}roof:${kind}`;
-const SEA = SURVIVAL_BIOMES.indexOf('water');
+/** Water that the painter of the sea paints: the sea itself, lakes and rivers. */
+const WET: ReadonlySet<number> = new Set((['water', 'freshwater', 'oasis_water', 'waterfall'] as const).map(biome => SURVIVAL_BIOMES.indexOf(biome)));
 /** Squares that may hold something of a layer. Every square may have ground and walls; sea and forest are asked for only where there are some. */
 function squaresOf({ width, height, biomes, elevations, cellParts }: Land): (layer: FarmPaintLayer, squareX: number, squareY: number) => boolean {
   const found = { sea: new Set<string>(), wood: new Set<string>() };
   const mark = (into: Set<string>, left: number, top: number, right: number, bottom: number): void => { for (let y = Math.floor(top / SQUARE); y <= Math.floor(bottom / SQUARE); y += 1) for (let x = Math.floor(left / SQUARE); x <= Math.floor(right / SQUARE); x += 1) into.add(`${x},${y}`); };
-  if (seaPicturesOn()) for (let at = 0; at < width * height; at += 1) if (biomes[at] === SEA) { const x = at % width, y = Math.floor(at / width); mark(found.sea, x - 1, y - 1, x + 1, y + 1); }
+  if (seaPicturesOn()) for (let at = 0; at < width * height; at += 1) if (WET.has(biomes[at]!)) { const x = at % width, y = Math.floor(at / width); mark(found.sea, x - 1, y - 1, x + 1, y + 1); }
   for (const [at, parts] of cellParts ?? []) if (parts.some(({ slot, family }) => slot === 'forest' && family !== 'under')) { const x = at % width, y = Math.floor(at / width) - Math.max(0, elevations[at]!); mark(found.wood, x - CROWN.side, y - CROWN.north, x + CROWN.side, y + CROWN.south); }
   return (layer, squareX, squareY) => layer === 'ground' || layer === 'wall' || found[layer].has(`${squareX},${squareY}`);
 }
