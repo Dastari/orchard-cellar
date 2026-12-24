@@ -109,6 +109,7 @@ function engineModel(facts: UiPoweredMachineFacts): UiMachineModel {
       case 'needs_input': return { state: 'needs', title: missing.length && missing.length < 3 ? `Waiting for ${list(missing)}` : 'Waiting for goods', text: view.inputs.some(goods => goods.links.length) ? 'Nothing comes along the belt.' : 'Put some in, or lead a belt here.', ...progress, ...green(load) };
       case 'no_power': return { state: 'trouble', icon: 'turn', title: 'No turning power', text: `It needs ${round(power?.need ?? 0)}. Lead a shaft here from an engine or a wheel.`, ...progress };
       case 'low_power': return { state: 'trouble', icon: 'turn', title: 'Not enough turning power', text: `${lead}, so it works slower.`, ...progress, ...time };
+      case 'overloaded': return { state: 'trouble', icon: 'turn', title: 'Too much for it', text: 'What stands behind it needs more turning power than it can carry.' };
       case 'no_fuel': return { state: 'trouble', icon: 'flame', title: burns ? `Out of ${low(burns)}` : 'The fire is out', text: fuel?.links.length ? 'Nothing comes along the belt.' : 'It burns nothing until you add some.', ...progress, ...green(addFuel) };
       case 'no_water': return { state: 'trouble', icon: 'drop', title: 'No water', text: view.type === 'wheel' ? 'Its back has to stand in water.' : 'It has to stand beside water.' };
       case 'no_charge': return { state: 'needs', icon: 'turn', title: 'The jar is empty', text: 'Cast Charge at it, or let a Thunderhead stand over it.' };

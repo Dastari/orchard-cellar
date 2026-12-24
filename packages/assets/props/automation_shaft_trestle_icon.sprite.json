@@ -1,0 +1,78 @@
+{
+  "name": "automation_shaft_trestle_icon",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "..22........22..",
+        ".533255gg552335.",
+        "5000009ii9000005",
+        "5000009ee9000005",
+        "5000009ee9000005",
+        "5444449hh9444445",
+        "5444449dd9444445",
+        "2333333dd3333332",
+        "2jbb7773377777b2",
+        "2233a222222a3322",
+        ".177211111127b1.",
+        "16776cccccc6bb61",
+        "16aa6ff88886aa61",
+        "1866688888f66681",
+        ".11111111111111."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#8b91a1",
+    "1": "#140f36",
+    "2": "#260f1c",
+    "3": "#331522",
+    "4": "#2b2c46",
+    "5": "#120f1f",
+    "6": "#1c1a52",
+    "7": "#b06436",
+    "8": "#1c8cf0",
+    "9": "#17162a",
+    "a": "#5a2726",
+    "b": "#86412b",
+    "c": "#f0fdff",
+    "d": "#d9690c",
+    "e": "#ffec86",
+    "f": "#9be9ff",
+    "g": "#3a1018",
+    "h": "#f99c1c",
+    "i": "#fffbe0",
+    "j": "#d68d49"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "automation_shaft_trestle_icon.hd2.png",
+  "sourcePath": "packages/assets/detail/machines/automation_shaft_trestle_icon.hd2.png"
+}

@@ -26,7 +26,7 @@ function look(places: readonly Place[], kind: string, steps: number, carried: Re
 const WHEEL: readonly Place[] = [['waterwheel', 0, 0], ['shaft', 1, 0], ['mill', 2, 0, { input: some('wood', 20) }]];
 /** With the backpack of somebody who works here. */
 const bagged = (facts: UiPoweredMachineFacts): UiPoweredMachineFacts => ({ ...facts, bag: UI_LAB_BAG });
-const CRUSHERS: readonly Place[] = [['crusher', 5, 0, { input: some('stone', 20) }], ['crusher', 7, 0, { input: some('stone', 20) }]];
+const CRUSHERS: readonly Place[] = [['crusher', 5, 0, { input: some('stone', 20) }], ['crusher', 7, 0, { input: some('stone', 20) }], ['crusher', 9, 0, { input: some('stone', 20) }]];
 /** Every state a powered window can be in, as the simulation reaches it. */
 export const UI_LAB_WORKS = {
   sawmill: { working: () => look(LINE, 'sawmill', 155), 'needs-power': () => look([...without('belt_straight', 'bin', 'hopper'), ...CRUSHERS].map(place => place[0] === 'sawmill' ? ['sawmill', 2, 0, { input: some('wood', 12) }] as Place : place), 'sawmill', 40),

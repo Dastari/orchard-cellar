@@ -15,7 +15,9 @@ import {
   type Vehicle,
   type Stop,
 } from '@orchard/sim/railway';
-import { drawRail, drawCar, interpolate, type DrawRider } from './rail-render.js';
+import type { LandHeights } from '@orchard/sim/automation';
+import { drawRail, drawCar, drawRailGround, interpolate, railDepthItems, type DrawRider, type RailPart } from './rail-render.js';
+import { seenTile } from './workshop-cliff.js';
 import { loadGeneratedAsset, selectAtlasFrame, type LoadedAsset } from '@orchard/ui';
 import type { GameDockModel, GameDockPart, GameDockTile } from '@orchard/ui/game';
 import mapping from '../../assets/props/rail_mapping.json';
@@ -130,12 +132,13 @@ export function railPresentation({ state, terrain, actor }: RailSnapshot) {
   return { view: { rails: state.rails, cars }, network, trains, occupied };
 }
 const carKey = (c: Car) => c.train + ':' + c.index;
-export function snap(x: number, y: number, camera: Camera, spaceId: number): Tile {
-  return {
+/** `heights`: null or left out where all land is flat. */
+export function snap(x: number, y: number, camera: Camera, spaceId: number, heights?: LandHeights | null): Tile {
+  return seenTile({
     spaceId,
     tileX: Math.floor((x + Math.round(camera.x)) / 16),
     tileY: Math.floor((y + Math.round(camera.y)) / 16),
-  };
+  }, heights);
 }
 /** What one of these costs, as the world takes it. */
 export function railwayToolCost(tool: Tool): Stack[] {
@@ -164,6 +167,10 @@ function toolPicture(tool: Exclude<Tool, 'inspect'>, loaded: () => void): GameDo
 }
 /** One step through a list, round its ends. */
 const step = <T>(list: readonly T[], now: T, by: number): T => list[(list.indexOf(now) + by + list.length) % list.length]!;
+/** What it says where the land rises or falls beside a track. */
+const NO_CLIFF = 'A track cannot cross the edge of a hill.', NOT_JOINED = 'It does not join the track at the other height.';
+/** Lines on the map, from the top of a tile, or from the middle of a car: over the ground of the next row, and rails under trains. */
+const RAIL_LINE = 16.1, PLAN_LINE = 16.2, CAR_LINE = 24.3;
 /** The world counts ten of them in a second. */
 const DWELL_TICKS = 10, LONGEST_DWELL = 60 * DWELL_TICKS;
 
@@ -184,6 +191,8 @@ export class RailwayClient {
   private station = '';
   private message = '';
   private opened = false;
+  /** How high the land here lies. Null where all of it is flat. */
+  heights: LandHeights | null = null;
   get active() {
     return this.opened && !!this.snapshot;
   }
@@ -284,7 +293,7 @@ export class RailwayClient {
       await this.send({ commandJson });
       return null;
     } catch (e) {
-      const words = e instanceof Error ? railRefusal(e.message) : 'Railway action rejected';
+      const words = e instanceof Error ? railRefusal(e.message, action.op) : 'Railway action rejected';
       this.reject(words);
       return words;
     }
@@ -307,14 +316,17 @@ export class RailwayClient {
     if (!this.active || !this.snapshot) return false;
     const { spaceId } = this.snapshot;
     const state = this.rail!;
-    const p = snap(x, y, camera, spaceId);
+    const p = snap(x, y, camera, spaceId, this.heights);
     this.point = { x, y };
     const r = state.network[key(p)];
     const plan = this.preview(p);
     const tool = this.tool;
     if (plan) {
-      if (!plan.ok) this.reject('Cannot build here · ' + plan.reason);
-      else void this.issue({ ...p, op: 'place', fixture: tool as Fixture });
+      if (!plan.ok) this.reject(plan.reason === 'cliff' ? NO_CLIFF : 'Cannot build here · ' + plan.reason);
+      else {
+        void this.issue({ ...p, op: 'place', fixture: tool as Fixture });
+        if (plan.apart) this.reject(NOT_JOINED);
+      }
     } else if (tool === 'inspect') {
       const car = this.view.cars.find(
         (c) => c.spaceId === spaceId && Math.floor(c.x) === p.tileX && Math.floor(c.y) === p.tileY,
@@ -342,17 +354,24 @@ export class RailwayClient {
     }
     return true;
   }
-  draw(ctx: CanvasRenderingContext2D, camera: Camera, now: number, rider: DrawRider) {
-    if (!this.snapshot) return;
+  /** Everything of the railway here, from below: rails, what is about to be built, trains. */
+  private parts(camera: Camera, now: number, rider: DrawRider): RailPart[] {
+    if (!this.snapshot) return [];
     const { spaceId } = this.snapshot;
     const state = this.rail!;
-    for (const r of this.view.rails) if (r.spaceId === spaceId) drawRail(ctx, r, camera);
+    const on = (at: { tileX: number; tileY: number }, line: number, draw: RailPart['draw']): RailPart =>
+      ({ line: at.tileY * 16 + line, level: this.heights?.level(at) ?? 0, draw });
+    const parts = this.view.rails.filter((r) => r.spaceId === spaceId).map((r) => on(r, RAIL_LINE, (ctx, from) => drawRail(ctx, r, from)));
     if (this.active && this.point && this.tool !== 'inspect') {
-      const p = snap(this.point.x, this.point.y, camera, spaceId);
+      const p = snap(this.point.x, this.point.y, camera, spaceId, this.heights);
       const plan = this.preview(p);
-      ctx.save();
-      ctx.globalAlpha = 0.65;
-      if (plan?.ok) for (const r of plan.changes) drawRail(ctx, r, camera);
+      const faint = (draw: RailPart['draw']): RailPart['draw'] => (ctx, from) => {
+        ctx.save();
+        ctx.globalAlpha = 0.65;
+        draw(ctx, from);
+        ctx.restore();
+      };
+      if (plan?.ok) for (const r of plan.changes) parts.push(on(r, PLAN_LINE, faint((ctx, from) => drawRail(ctx, r, from))));
       let valid = plan?.ok ?? false;
       if (!plan) {
         const engine = this.tool === 'minecart' || this.tool === 'locomotive';
@@ -363,35 +382,33 @@ export class RailwayClient {
         valid = !!facing && !!state.network[key(p)]?.links.includes(facing) && !state.occupied(p);
         if (valid && facing) {
           const pos = { x: p.tileX + 0.5, y: p.tileY + 0.5 };
-          drawCar(
-            ctx,
-            { ...pos, spaceId, visual: this.tool as Vehicle, train: '', index: 0, facing, seats: [] },
-            pos,
-            camera,
-            0,
-            false,
-            rider,
-          );
+          const car: Car = { ...pos, spaceId, visual: this.tool as Vehicle, train: '', index: 0, facing, seats: [] };
+          parts.push(on(p, PLAN_LINE, faint((ctx, from) => drawCar(ctx, car, pos, from, 0, false, rider))));
         }
       }
-      ctx.strokeStyle = valid ? '#adff86' : '#ff5656';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(p.tileX * 16 - Math.round(camera.x) + 0.5, p.tileY * 16 - Math.round(camera.y) + 0.5, 15, 15);
-      ctx.restore();
+      parts.push(on(p, PLAN_LINE, faint((ctx, from) => {
+        ctx.strokeStyle = valid ? '#adff86' : '#ff5656';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(p.tileX * 16 - Math.round(from.x) + 0.5, p.tileY * 16 - Math.round(from.y) + 0.5, 15, 15);
+      })));
     }
     const cars = this.view.cars.filter((c) => c.spaceId === spaceId).map((c) => ({ c, p: this.position(c, now) }));
     for (const { c, p } of cars.sort((a, b) => a.p.y - b.p.y)) {
       const t = state.trains.find((t) => t.id === c.train)!;
-      drawCar(
-        ctx,
-        c,
-        p,
-        camera,
-        t.running || t.status === 'braking' || c.visual === 'locomotive' ? Math.floor(now * 0.006) : 0,
-        !!t.cars[c.index]!.cargo.stacks.length,
-        rider,
-      );
+      const phase = t.running || t.status === 'braking' || c.visual === 'locomotive' ? Math.floor(now * 0.006) : 0;
+      const tileY = Math.floor(p.y);
+      parts.push(on({ tileX: Math.floor(p.x), tileY }, (p.y - tileY) * 16 + CAR_LINE,
+        (ctx, from) => drawCar(ctx, c, p, from, phase, !!t.cars[c.index]!.cargo.stacks.length, rider)));
     }
+    return parts;
+  }
+  /** What lies on level ground, under everybody. The context is scaled already. */
+  draw(ctx: CanvasRenderingContext2D, camera: Camera, now: number, rider: DrawRider) {
+    drawRailGround(ctx, this.parts(camera, now, rider), camera);
+  }
+  /** What lies on a hill, for the world's painter. */
+  depthItems(camera: Camera & { scale: number }, now: number, rider: DrawRider) {
+    return this.heights ? railDepthItems(this.parts(camera, now, rider), camera) : [];
   }
   private stations() {
     return this.view.rails.filter((r) => r.spaceId === this.snapshot?.spaceId && r.fixture === 'station');

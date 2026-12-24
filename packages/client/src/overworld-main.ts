@@ -5964,7 +5964,7 @@ function renderFrame(alpha = 1): void {
   }
   if (!debugEntitiesHidden) {
     industry.draw(context, snapshot, art, renderStarted);
-    for (const item of industry.depthItems(art, renderStarted)) worldDepthItems.push({ ...item, draw: () => item.draw(context) });
+    for (const item of industry.depthItems(snapshot, art, renderStarted)) worldDepthItems.push({ ...item, draw: () => item.draw(context) });
   }
   const painterSortStartedAt = performance.now();
   const sortedWorldDepthItems = sortGameplayWorldDepthItems(worldDepthItems);
