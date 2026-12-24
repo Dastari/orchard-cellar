@@ -10,7 +10,7 @@ export function testScene(spaceId: number, tileX: number, tileY: number): QuestS
   return {
     spaceId, tileX, tileY, withinTiles: 6,
     cast: [
-      { id: 'lamp', kind: 'thing', name: 'A test lamp', spaceId, ...lamp, look: { object: 'object:standing_torch', lit: true } },
+      { id: 'lamp', kind: 'thing', name: 'A test lamp', spaceId, ...lamp, look: { object: 'object:village_lamp_garden', lit: true } },
       {
         id: 'tester', kind: 'person', name: 'A test figure', spaceId, ...door, facing: 'left',
         outfit: { looks: { hairKind: 'mop', shirtKind: 'farmer_green', pantsKind: 'farmer_blue', shoesKind: 'red', hairColour: 'brown', skin: 'light', eyes: 'brown', beard: 'none' } },

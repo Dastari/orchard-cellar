@@ -4564,7 +4564,8 @@ function collectLegacyInteractions(snapshot: OverworldView): EInteractionTarget[
   });
   for (const player of snapshot.players) {
     const id = player.identity.toHexString();
-    if (id === snapshot.identityHex || player.spaceId !== activeSpaceDefinition.spaceId
+    // In a scene nobody else is there to trade with.
+    if (sceneStage.playing || id === snapshot.identityHex || player.spaceId !== activeSpaceDefinition.spaceId
       || snapshot.profiles.get(id)?.online !== true) continue;
     const dx = player.x - predicted.position.x;
     const dy = player.y - predicted.position.y;
