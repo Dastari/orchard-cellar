@@ -22,7 +22,7 @@ const row = (y: number, from: number, to: number): Tile[] => Array.from({ length
 const column = (x: number, from: number, to: number): Tile[] => Array.from({ length: to - from + 1 }, (_, i) => [x, from + i]);
 
 /** The trail climbs the end of the hill sideways: level ground before and behind the step, two tiles deep. */
-export const TRAIL_STEP: readonly TerrainTransition[] = [346, 345].map(y => ({ contourLevel: 1, kind: 'slope', direction: 'right', look: 'trail', lowerTileX: 155, lowerTileY: y, upperTileX: 156, upperTileY: y }));
+export const TRAIL_STEP: readonly TerrainTransition[] = [345, 346].map(y => ({ contourLevel: 1, kind: 'slope', direction: 'right', look: 'trail', lowerTileX: 155, lowerTileY: y, upperTileX: 156, upperTileY: y }));
 /** Where feet have worn the grass: from the shore, up the step and on into the hill. */
 export const TRODDEN: readonly Tile[] = [...column(151, 343, 344), ...row(345, 151, 161), ...column(161, 346, 349)];
 /** Ground that changes its height, and the height it has today. The slivers of beach go up to the hill they lie under and turn green like it: on this coast the hills stand in the sea. */
