@@ -77,7 +77,9 @@ const COUNTRY: readonly (readonly [from: readonly number[], to: readonly number[
 const countryColours = new Map(COUNTRY.flatMap(([from, to]) => from.map((colour, index) => [colour, to[index]!] as const)));
 const maps: Partial<Record<ArtStyle, StyleMap>> = { tower: same, country: colour => countryColours.get(colour) ?? colour };
 export const artStyleMap = (style: ArtStyle = 'tower'): StyleMap => maps[style] ??= styleMap(STYLES[style as keyof typeof STYLES]);
-const SHINING = new Set(Object.values(LIGHTS).flat());
+/** The flames of the old house: candles and the fire on its hearths. */
+const HOUSE_FLAMES = list('e0781e f6a42c ffcc4e ffea9a fff8d8');
+const SHINING = new Set([...Object.values(LIGHTS).flat(), ...HOUSE_FLAMES]);
 /** Whether a colour of the set, before it is turned into a style, shines by itself. */
 export const shines = (colour: number): boolean => SHINING.has(colour);
 type RoomLight = RoomLamp['light'];
