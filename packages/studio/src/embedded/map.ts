@@ -1,3 +1,5 @@
+import { DEVELOPER_MAP_PUBLISHING } from '../../../sim/src/developer-mode.js';
+import type { StudioLiveAdapter } from '../shell/studio-connection.js';
 import { openAuthoring } from './authoring.js';
 import { loadStudioSpatialArt, UiTextBridge } from '@orchard/ui/studio';
 import type { EmbeddedTool, MapHost } from '@orchard/engine/developer-mode';
@@ -18,6 +20,13 @@ export function mapDrafts(connection: LiveGame['connection']): GameMapFrame['dra
   };
 }
 
+/** Hold writes here as well as on the world so a draft never starts a repaint or upload. */
+export function gameMapAdapter(adapter: StudioLiveAdapter): StudioLiveAdapter {
+  if (DEVELOPER_MAP_PUBLISHING) return adapter;
+  const paused = async () => { throw new Error('Map publishing is paused in Developer Mode.'); };
+  return { ...adapter, publishMap: paused, bringBackMap: paused, nameMap: paused };
+}
+
 /** Mount the actual Studio frame. Its map, brushes, drafts, checks, comparison and history
  * are the same classes that run on the separate site. Only the canvas and transport differ. */
 export async function openMap(host: MapHost<LiveGame['connection']>, production = false): Promise<EmbeddedTool> {
@@ -28,7 +37,7 @@ export async function openMap(host: MapHost<LiveGame['connection']>, production 
   let live: ReturnType<typeof liveMap>, disposed = false, awake = false;
   const shell = new StudioShellController(async (_, changed) => {
     live = liveMap(host, changed, author, production);
-    return live.adapter;
+    return gameMapAdapter(live.adapter);
   }, undefined, () => { if (!disposed) app.render(); });
   const back = () => {
     // After a successful commit the re-read can fail. It must still be possible
