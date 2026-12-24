@@ -56,8 +56,9 @@ describe('the small picture on the plot', () => {
     expect(drawImage).toHaveBeenCalledWith(picture.canvas, PLOT_BLOCK_WIDTH / 2, PLOT_BLOCK_HEIGHT / 2, PLOT_BLOCK_WIDTH / 2, PLOT_BLOCK_HEIGHT / 2, 72 - PLOT_ROOM.side, 128 - PLOT_ROOM.head, PLOT_BLOCK_WIDTH, PLOT_BLOCK_HEIGHT);
   });
   it('shows the house at its door and the wood from the first day, without a fence', () => {
-    const registry = bootstrapContentRegistry(), plan = farmMiniaturePlan('resource:tree_oak/mature 11D0;soil 9k', registry, { x: 17, y: 13 })!;
+    const registry = bootstrapContentRegistry(), plan = farmMiniaturePlan('resource:rock_basalt/mature 34;resource:rock_large/mature 55;resource:tree_oak/mature 11D0;soil 9k', registry, { x: 17, y: 13 })!;
     expect(plan.pieces.filter(({ role }) => role === 'tree').map(({ x, y }) => [x, y])).toEqual([[39, 0], [1, 1]]);
+    expect(plan.pieces.filter(({ role }) => role === 'thing').map(({ asset }) => asset)).toEqual(['resource_cf_hearth_basalt', 'prop_cf_poi_rock_small']);
     expect(plan.pieces.some(({ role }) => role === 'fence')).toBe(false);
     expect(plan.pieces.find(({ role }) => role === 'building')).toMatchObject({ x: 17, y: 12 });
     expect([...plan.soil]).toEqual([20 * 40 + 9]); expect(plan.lights[0]).toEqual({ x: 17, y: 13 });

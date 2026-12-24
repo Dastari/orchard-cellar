@@ -6,6 +6,7 @@ import { decodeFarmSnapshot } from '@orchard/sim/farm-snapshot';
 import type { ResourceVisualState } from '@orchard/sim/resource-visual-state';
 import type { Rail } from '@orchard/sim/railway';
 import { PLOT_TILES, type MiniatureRole } from '@orchard/engine/farm-miniature-pixels';
+import { LEGACY_LANDMARK_ASSET_NAMES } from '@orchard/engine/legacy-landmark-assets';
 import { treeArtName } from '@orchard/engine/tree-art';
 import machineMapping from '../../assets/props/automation_mapping.json' with { type: 'json' };
 import { trackGroup } from './rail-render.js';
@@ -28,6 +29,8 @@ export interface FarmPlan {
 }
 export const FARM_TILES = 32, FARM_GATE_X = 16, FARM_TENT = { x: 16, y: 7 } as const;
 const MOST_LIGHTS = 3;
+/** The loose stones that lie on the land, by the name in the content. */
+const ROCKS: Readonly<Record<string, string>> = { poi_rock_small: LEGACY_LANDMARK_ASSET_NAMES.poi_rock_small, rock_basalt: 'resource_cf_hearth_basalt' };
 const FRUIT = new Set(['tree_apple', 'tree_pear', 'tree_peach', 'tree_cherry']);
 interface MachineArt { readonly asset: string; readonly idle: string; readonly rootCenter: readonly number[] }
 const MACHINES: Readonly<Record<string, Readonly<Record<string, MachineArt>>>> = machineMapping;
@@ -66,7 +69,8 @@ export function farmMiniaturePlan(layout: string, registry: ContentRegistry, hou
     } else if (kind === 'resource') {
       const visual = registry.resources.get(`resource:${name}`)?.visual;
       if (visual === undefined) continue;
-      if (house !== undefined && (visual.kind === 'ore' || visual.kind === 'rock')) pieces.push({ asset: visual.asset, animation: 'base', frame: 0, role: 'thing', x, y });
+      const rock = ROCKS[visual.asset];
+      if (house !== undefined && rock !== undefined) pieces.push({ asset: rock, animation: 'base', frame: 0, role: 'thing', x, y });
       if (visual.kind === 'tree') pieces.push({ asset: treeAsset(visual.asset, state as ResourceVisualState), animation: 'base', frame: 0, role: 'tree', x, y });
     } else if (kind === 'machine') {
       const own = machines.machines.get(name)?.definition.look, art = MACHINES[name]?.[state];
