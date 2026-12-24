@@ -211,8 +211,8 @@ describe('resource-only discovery subscriptions', () => {
       await vi.advanceTimersByTimeAsync(5);
 
       expect(handles).toHaveLength(9);
-      // Both active (29) and pending dynamic replacement (18: 16 core + 1 fishing aux + 1 fish discovery) are counted.
-      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(29 + 18);
+      // Both active (30) and pending dynamic replacement (19: 17 core + 1 fishing aux + 1 fish discovery) are counted.
+      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(30 + 19);
       expect(handles[6]!.closed).toBe(false);
       handles[7]!.apply();
       handles[8]!.apply();
