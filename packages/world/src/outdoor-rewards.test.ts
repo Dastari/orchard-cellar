@@ -88,6 +88,7 @@ function fixture(contentMode:'active'|'missing'|'retired'='active',before=false)
     loadPlayerInventory:()=>({containers,builds:{}}),activeItemContainerContent:()=>sim.itemContainerContentResolver(registry),
     writePlayerInventory:(_ctx:unknown,_rows:unknown,_old:unknown,next:typeof containers)=>{containers=next;},
     updateEquippedForIdentity:()=>{},noteFight:()=>{},stashOverflow:()=>{throw new Error('unexpected_overflow');},
+    grantEnemySpellPageDrops:()=>[],grimoireServices:{},
   });
   return {ctx,api,doubts,alarms,statistics,sender,other,encounters,contributions,completions,claims,xp,xpTracks,player,collision,npcs,profiles,
     spawn:(id:bigint,health:number)=>{

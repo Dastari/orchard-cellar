@@ -2,8 +2,10 @@ import {
   buildDenseContainer,
   containerCellStack,
   diffDenseContainer,
+  GRIMOIRE_CHAPTER_TAG,
   isVacantCellStack,
   runtimeItemContainerSize,
+  runtimeItemDefinition,
   runtimeItemHolds,
   runtimeStoredStackCodec,
   type ContainerCellRow,
@@ -236,6 +238,19 @@ export function pouchGoods<Row extends { readonly itemKind: string; readonly con
     for (const cell of cells) if ((itemKind === undefined || cell.itemKind === itemKind) && cell.quantity > 0) goods.push({ pouch, cell });
   }
   return goods;
+}
+
+/** True when a filled pouch/grimoire holds any bound chapter (`spell.chapter`): it cannot be traded until taken out. */
+export function containerHoldsSpellChapter(
+  db: Pick<Db, 'placeable_container_cell'>, registry: ContentRegistry, contents: bigint | undefined,
+): boolean {
+  if (contents === undefined) return false;
+  for (const cell of db.placeable_container_cell.by_placeable.filter(contents)) {
+    if (cell.quantity > 0 && runtimeItemDefinition(registry, cell.itemKind)?.tags.includes(GRIMOIRE_CHAPTER_TAG) === true) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /** Uses up some of the goods in a pouch. True when that was the last of them: then the number is gone, and the caller

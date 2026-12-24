@@ -46,6 +46,7 @@ const FILE_BY_KIND = {
   gear: 'gear.json',
   machine: 'machines.json',
   spell: 'spells.json',
+  spell_trail: 'spell-trails.json',
   place: 'places.json',
   land_rules: 'land-rules.json',
   guild: 'guilds.json',

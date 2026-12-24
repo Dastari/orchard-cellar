@@ -49,8 +49,16 @@ import { vesselAtPort } from '@orchard/sim/living/freight';
 import { resolvePortBerth, moveFreight, reserveFreight, vehicleAt, withFreightCollision } from './freight.js';
 import { freightFrame, parked } from '@orchard/sim/living/freight';
 import {
-  character_spell, ensureLearnedSpells, learnSpells, ownSpellCastsRow, ownSpellCastsRows, ownSpellRow, ownSpellRows, placeSpell, settleSpellSlots, spellRow, spellSlotRestrictions,
+  character_spell, ensureBoundSpellRow, ensureLearnedSpells, learnSpells, ownSpellCastsRow, ownSpellCastsRows, ownSpellRow, ownSpellRows, placeSpell, settleSpellSlots, spellRow, spellSlotRestrictions,
 } from './character-spells.js';
+import {
+  bookbinding_job, cancelBookbinding, claimSpellPageSpot, collectBookbinding, deleteTrailSecret,
+  grantEnemySpellPageDrops, grimoireCastCheck, ownBookbindingJobRow, ownBookbindingJobRows,
+  ownGrimoireRow, ownGrimoireRows, ownNearbySpellPageRow, ownNearbySpellPageRows,
+  player_grimoire, setFollowedTrail, spell_page_spot, spell_trail_secret, startBookbindingChapter, startBookbindingMend,
+  studioSpellTrailSecretRows, syncCarriedGrimoireState, unsealSpellPage as unsealOwnSpellPage, upsertTrailSecret,
+  type GrimoireServices,
+} from './grimoire.js';
 import { learnRecipesAddedToReadBooks } from './read-books.js';
 import { abandonQuest as abandonOwnQuest, acceptQuest, countQuestWork, creditQuestSpeaker, openQuestGoal, ownQuestResource, player_quest_run, questGoalRowId, questMoment, questRefusal, questRowId, refreshQuests, turnInQuest, visitQuestPlaces, type QuestServices } from './quest-runs.js';
 import {
@@ -84,7 +92,7 @@ import {
 import { applyRailCommand, parseRailCommand, railSnapshot, receiptStatus } from './railway.js';
 import { ensureShipHold, ownHold, pilotHold } from './ship-cargo.js';
 import {
-  containerClaims, filledCellsInSight, loadPouch, packObject, pouchAddress, pouchPlace, pouchGoods, readHoldCells, settlePouches, stowInWagon, takeFromWagon, useFromPouch, type SightDb,
+  containerClaims, containerHoldsSpellChapter, filledCellsInSight, loadPouch, newContainer, packObject, pouchAddress, pouchPlace, pouchGoods, readHoldCells, settlePouches, stowInWagon, takeFromWagon, useFromPouch, type SightDb,
   unpackObject, writeHold, type OpenPouch,
 } from './filled-containers.js';
 import { boatToTakeUp, forgetOuting, mayBoard, ship_boat, stowBoatCargo, waitsForCrew } from './ship-boat.js';
@@ -282,6 +290,14 @@ import {
   runtimeTaggedLootTotals,
   runtimeIsRecoverableProjectileItem,
   restAfterFightSeconds,
+  GRIMOIRE_BOOK_TAG,
+  GRIMOIRE_CHAPTER_TAG,
+  GRIMOIRE_PAGE_TAG,
+  grimoireCatalogue,
+  grimoirePartRanges,
+  grimoireSpellPagesEnabled,
+  isGrimoireRecipeOutput,
+  runtimeItemHolds,
   runtimeItemContainerSize,
   runtimeItemInventoryCapacity,
   contentsOf,
@@ -3822,7 +3838,7 @@ const spacetimedb = schema({
   world_soil,
   world_crop,
   world_item,
-  magic_cast, spell_book, magic_practice, character_spell, spell_state, player_cover, npc_doubt, enemy_alarm,
+  magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, enemy_alarm,
   player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope, spyglass_look,
   world_projectile,
   projectile_charge,
@@ -8947,6 +8963,26 @@ export const ownSpells = spacetimedb.view(
 export const ownSpellCasts = spacetimedb.view(
   { name: 'own_spell_casts', public: true }, t.array(ownSpellCastsRow),
   (ctx) => ownSpellCastsRows(ctx.db, ctx.sender),
+);
+
+export const ownGrimoire = spacetimedb.view(
+  { name: 'own_grimoire', public: true }, t.array(ownGrimoireRow),
+  (ctx) => ownGrimoireRows(ctx.db, ctx.sender),
+);
+
+export const ownBookbindingJobs = spacetimedb.view(
+  { name: 'own_bookbinding_jobs', public: true }, t.array(ownBookbindingJobRow),
+  (ctx) => ownBookbindingJobRows(ctx.db, ctx.sender),
+);
+
+export const ownNearbySpellPages = spacetimedb.view(
+  { name: 'own_nearby_spell_pages', public: true }, t.array(ownNearbySpellPageRow),
+  (ctx) => ownNearbySpellPageRows(ctx.db, ctx.sender),
+);
+
+export const studioSpellTrailSecrets = spacetimedb.view(
+  { name: 'studio_spell_trail_secrets', public: true }, t.array(spell_trail_secret.rowType),
+  accountOnly((ctx) => studioSpellTrailSecretRows(ctx.db, scopesFor(ctx).includes('world_rules'))),
 );
 
 export const ownTravel = spacetimedb.view(
@@ -21304,6 +21340,9 @@ export const distributeInventoryItem = spacetimedb.reducer(
 
 /** What a recipe asks besides its goods: knowledge, a skill, and the station it is made at within reach. */
 function requireRecipeAllowed(ctx: WorldReducerContext, registry: ContentRegistry, recipe: RecipeDefinition): void {
+  if (!grimoireSpellPagesEnabled(registry) && isGrimoireRecipeOutput(registry, recipe.output.itemKind)) {
+    throw new SenderError('grimoire_disabled');
+  }
   if (recipe.requiresKnowledge === true
     && ctx.db.player_known_recipe.id.find(`${ctx.sender.toHexString()}:${recipe.id}`) === null) {
     throw new SenderError('recipe_knowledge_required');
@@ -23815,7 +23854,11 @@ export const setTradeOfferItem = spacetimedb.reducer(
     if (definition === null
       || runtimeItemHasTag(contentRegistry(ctx), source.itemKind, UNIQUE_QUEST_ITEM_TAG)
       || runtimeItemPurchaseGrant(contentRegistry(ctx), source.itemKind) !== null
-      || definition.tags.includes('container.backpack')) throw new SenderError('item_not_tradeable');
+      || definition.tags.includes('container.backpack')
+      || definition.tags.includes(GRIMOIRE_CHAPTER_TAG)) throw new SenderError('item_not_tradeable');
+    if (hasContents(source) && containerHoldsSpellChapter(ctx.db, contentRegistry(ctx), source.contents)) {
+      throw new SenderError('grimoire_has_chapter');
+    }
     if (definition.tags.includes('magic.marked_stone')) throw new SenderError('Wipe the memory stone at a lodestone first');
     const id = tradeOfferId(trade.id, ctx.sender.toHexString(), tradeSlot);
     if (ctx.db.player_trade_offer.id.find(id) !== null) throw new SenderError('trade_offer_slot_occupied');
@@ -23971,6 +24014,7 @@ function updateEquippedForIdentity(
       contentRegistry(ctx), selected.itemKind, 'gear.off_hand',
     ) ? undefined : selected);
   const equippedKind = visibleEquipment?.itemKind ?? 'empty';
+  syncCarriedGrimoireState(ctx.db, contentRegistry(ctx), identity, cellsInReach(ctx, identity));
   const equippedLit = storedLit(equippedKind, visibleEquipment?.lit);
   if (position.equippedKind === equippedKind && position.equippedLit === equippedLit) return;
   ctx.db.player_position.identity.update({
@@ -26177,8 +26221,13 @@ function damageOutdoorEnemy(ctx:WorldReducerContext,npc:WorldNpcRow,attacker:Wor
   }
   noteFight(ctx,attacker,tick);
   recordPlayerStatistic(ctx,attacker,'damage_dealt',BigInt(applied*100),tick,profile.enemyKind);
-  if(health===0)recordDefeat(ctx,attacker,[...ctx.db.outdoor_encounter_contribution.by_encounter.filter(profile.encounterId)]
-    .filter(row=>row.generation===profile.generation&&row.damageCenti+row.supportCenti>0&&tick-row.lastUsefulTick<=RECENT_HELP_TICKS).map(row=>row.identity),profile.enemyKind,tick);
+  if(health===0){
+    const helpers=[...ctx.db.outdoor_encounter_contribution.by_encounter.filter(profile.encounterId)]
+      .filter(row=>row.generation===profile.generation&&row.damageCenti+row.supportCenti>0&&tick-row.lastUsefulTick<=RECENT_HELP_TICKS).map(row=>row.identity);
+    recordDefeat(ctx,attacker,helpers,profile.enemyKind,tick);
+    const recipients=[attacker,...helpers.filter(who=>!who.isEqual(attacker))];
+    for(const who of recipients)grantEnemySpellPageDrops(ctx,grimoireServices,who,`enemy:${profile.enemyKind}`);
+  }
   return applied;
 }
 
@@ -30493,6 +30542,8 @@ const magicServices = {
     return [...chunks].map(chunk => chunk.split(':').map(Number) as [number, number]).flatMap(([x, y]) => [...ctx.db.world_resource.by_chunk.filter([spaceId, x, y])])
       .filter(row => Math.abs(row.tileX - tileX) <= radius && Math.abs(row.tileY - tileY) <= radius);
   },
+  grimoireCastCheck: (ctx: WorldReducerContext, identity: WorldReducerContext['sender'], spell: string) =>
+    grimoireCastCheck(ctx, grimoireServices, identity, spell),
 };
 export type MagicServices = typeof magicServices;
 export type TravelServices = MagicServices;
@@ -30610,8 +30661,179 @@ export const castSpellAt = spacetimedb.reducer(
 
 const spellBarServices = {
   loadPlayerInventory, writePlayerInventory, updateEquippedForIdentity, activeItemContainerContent, contentRegistry, playerSkillRanks,
+  hasBoundSpell: (ctx: WorldReducerContext, identity: WorldReducerContext['sender'], spell: string) => {
+    const registry = contentRegistry(ctx);
+    if (!grimoireSpellPagesEnabled(registry)) return false;
+    const entry = grimoireCatalogue(registry).bySpell.get(spell);
+    if (entry === undefined) return false;
+    return ctx.db.player_grimoire?.identity.find(identity)?.boundChapters.includes(entry.trailSlug) === true;
+  },
 };
 export type SpellBarServices = typeof spellBarServices;
+
+/** Puts a loose `spell.page` item into a carried grimoire's loose-page pocket if one has room. */
+function insertIntoCarriedGrimoirePocket(
+  ctx: WorldReducerContext, identity: WorldReducerContext['sender'], itemKind: string, quantity: number,
+): boolean {
+  const registry = contentRegistry(ctx);
+  if (!runtimeItemHasTag(registry, itemKind, GRIMOIRE_PAGE_TAG)) return false;
+  const maxStack = runtimeMaxStack(registry, itemKind) ?? 1;
+  for (const pouch of cellsInReach(ctx, identity)) {
+    if (pouch.quantity !== 1 || runtimeItemContainerSize(registry, pouch.itemKind) !== 'small') continue;
+    if (!runtimeItemHasTag(registry, pouch.itemKind, GRIMOIRE_BOOK_TAG)) continue;
+    const holds = runtimeItemHolds(registry, pouch.itemKind);
+    if (holds === null) continue;
+    const ranges = grimoirePartRanges(holds, GRIMOIRE_PAGE_TAG);
+    if (ranges.length === 0) continue;
+    const cells = pouch.contents === undefined ? [] : placeableCellRows(ctx.db, pouch.contents);
+    const byIndex = new Map(cells.map((cell) => [cell.index, cell] as const));
+    // Prefer stacking onto an existing matching page slot, then first empty slot in the pocket part.
+    let targetIndex: number | null = null;
+    for (const { first, end } of ranges) {
+      for (let index = first; index < end; index += 1) {
+        const existing = byIndex.get(index);
+        if (existing !== undefined && existing.itemKind === itemKind && existing.quantity + quantity <= maxStack) {
+          targetIndex = index;
+          break;
+        }
+      }
+      if (targetIndex !== null) break;
+    }
+    if (targetIndex === null) {
+      for (const { first, end } of ranges) {
+        for (let index = first; index < end; index += 1) {
+          if (!byIndex.has(index)) { targetIndex = index; break; }
+        }
+        if (targetIndex !== null) break;
+      }
+    }
+    if (targetIndex === null) continue;
+    const number = pouch.contents ?? withSenderErrors(() => newContainer(ctx.db, 'pouch', pouch.itemKind, identity));
+    if (pouch.contents === undefined) putInventoryCell(ctx, { ...pouch, contents: number });
+    const existing = byIndex.get(targetIndex);
+    putPlaceableCell(ctx.db, number, targetIndex, {
+      itemKind,
+      quantity: (existing?.quantity ?? 0) + quantity,
+      durability: existing?.durability ?? 0,
+      lit: existing?.lit ?? true,
+    });
+    return true;
+  }
+  return false;
+}
+
+const grimoireServices: GrimoireServices = {
+  contentRegistry,
+  skillLevel: (ctx, identity, track) => magicServices.skillLevel(ctx, identity, track),
+  cellsInReach: (ctx, identity) => cellsInReach(ctx, identity),
+  insertPageOrCarried: (ctx, identity, itemKind, quantity) =>
+    insertIntoCarriedGrimoirePocket(ctx, identity, itemKind, quantity)
+    || insertPlayerCarriedItem(ctx, itemKind, quantity, {}, identity),
+  insertCarriedOrOverflow: (ctx, identity, itemKind, quantity, preferPocket) => {
+    if (preferPocket && insertIntoCarriedGrimoirePocket(ctx, identity, itemKind, quantity)) return;
+    if (insertPlayerCarriedItem(ctx, itemKind, quantity, {}, identity)) return;
+    stashOverflow(ctx, identity, { itemKind, quantity });
+    drainPlayerOverflowSafely(ctx, identity);
+  },
+  consumeCarriedAndPouches: (ctx, identity, items) => {
+    const looseRows = [...hotbarAndBackpackCells(ctx, identity)].filter((row) => !hasContents(row));
+    for (const { itemKind, quantity } of items) {
+      const loose = looseRows.reduce((sum, row) => sum + (row.itemKind === itemKind ? row.quantity : 0), 0);
+      const inPouches = goodsInPouches(ctx, identity, itemKind).reduce((sum, { cell }) => sum + cell.quantity, 0);
+      if (loose + inPouches < quantity) return false;
+    }
+    for (const { itemKind, quantity } of items) {
+      let owed = quantity;
+      for (const row of [...hotbarAndBackpackCells(ctx, identity)].filter((cell) => !hasContents(cell) && cell.itemKind === itemKind && cell.quantity > 0)) {
+        const take = Math.min(owed, row.quantity);
+        if (take <= 0) break;
+        putInventoryCell(ctx, {
+          ...row,
+          itemKind: row.quantity === take ? 'empty' : row.itemKind,
+          quantity: row.quantity - take,
+          durability: row.quantity === take ? 0 : row.durability,
+          lit: row.quantity === take ? true : row.lit,
+        });
+        owed -= take;
+      }
+      if (owed > 0) takeFromPouches(ctx, identity, itemKind, owed);
+    }
+    updateEquippedForIdentity(ctx, identity);
+    return true;
+  },
+  bookbindingBenchInReach: (ctx, identity, placeableId) => {
+    const position = ctx.db.player_position.identity.find(identity);
+    const row = ctx.db.world_placeable.id.find(placeableId);
+    if (position === null || row === null || row.carriedBy !== undefined || row.spaceId !== position.spaceId) return null;
+    if (runtimePlaceableDefinition(contentRegistry(ctx), row)?.station !== 'bookbinding') return null;
+    const player = { spaceId: position.spaceId, tileX: Math.floor(position.x / TILE_SIZE_FIXED), tileY: Math.floor(position.y / TILE_SIZE_FIXED) };
+    return craftingStationWithinReach(player, row, activeWorldPolicyBalance(ctx).craftingStationReachTiles) ? row : null;
+  },
+  benchMaxBindPages: (ctx, bench) => runtimeObjectDefinition(contentRegistry(ctx), bench)?.maxBindPages,
+  moonIsUp: (ctx) => magicServices.moonIsUp(ctx),
+  rainFallsIn: (ctx, spaceId) => magicServices.rainFallsIn(ctx, spaceId),
+  spaceIsOutdoor: (ctx, spaceId) => activeSpaceDefinition(ctx, spaceId, instanceForSpace(ctx, spaceId))?.environment === 'outdoor',
+  flameNear: (ctx, identity, position) => {
+    const registry = contentRegistry(ctx);
+    const carriedLit = cellsInReach(ctx, identity).some((cell) => cell.quantity > 0 && cell.lit !== false
+      && runtimeItemHasTag(registry, cell.itemKind, 'emits.light'));
+    if (carriedLit) return true;
+    const player = { spaceId: position.spaceId, tileX: Math.floor(position.x / TILE_SIZE_FIXED), tileY: Math.floor(position.y / TILE_SIZE_FIXED) };
+    return [...ctx.db.world_placeable.by_chunk.filter(position.spaceId)].some((row) => row.carriedBy === undefined
+      && row.lit && runtimeObjectDefinition(registry, row)?.components.identity?.tags.includes('emits.light') === true
+      && craftingStationWithinReach(player, row, 3));
+  },
+  ensureBoundSpellSlot: (ctx, identity, spell) => ensureBoundSpellRow(ctx.db, identity, spell),
+};
+
+function grimoireReducer(ctx: WorldReducerContext, run: () => void): void {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  requirePersistentInventoryAvailable(ctx, ctx.sender);
+  run();
+}
+
+export const claimSpellPage = spacetimedb.reducer(
+  { trailSlug: t.string(), spotId: t.string() },
+  (ctx, { trailSlug, spotId }) => grimoireReducer(ctx, () => claimSpellPageSpot(ctx, grimoireServices, trailSlug, spotId)),
+);
+export const unsealSpellPage = spacetimedb.reducer(
+  { trailSlug: t.string(), pageNumber: t.u16() },
+  (ctx, { trailSlug, pageNumber }) => grimoireReducer(ctx, () => unsealOwnSpellPage(ctx, grimoireServices, trailSlug, pageNumber)),
+);
+export const setFollowedSpellTrail = spacetimedb.reducer(
+  { trailSlug: t.string() },
+  (ctx, { trailSlug }) => grimoireReducer(ctx, () => setFollowedTrail(ctx, grimoireServices, trailSlug)),
+);
+export const startPageMend = spacetimedb.reducer(
+  { placeableId: t.u64(), trailSlug: t.string(), pageNumber: t.u16() },
+  (ctx, { placeableId, trailSlug, pageNumber }) => grimoireReducer(ctx, () => startBookbindingMend(ctx, grimoireServices, placeableId, trailSlug, pageNumber)),
+);
+export const startChapterBind = spacetimedb.reducer(
+  { placeableId: t.u64(), trailSlug: t.string() },
+  (ctx, { placeableId, trailSlug }) => grimoireReducer(ctx, () => startBookbindingChapter(ctx, grimoireServices, placeableId, trailSlug)),
+);
+export const cancelBookbindingJob = spacetimedb.reducer(
+  { placeableId: t.u64() },
+  (ctx, { placeableId }) => grimoireReducer(ctx, () => cancelBookbinding(ctx, grimoireServices, placeableId)),
+);
+export const collectBookbindingJob = spacetimedb.reducer(
+  { placeableId: t.u64() },
+  (ctx, { placeableId }) => grimoireReducer(ctx, () => collectBookbinding(ctx, grimoireServices, placeableId)),
+);
+export const upsertSpellTrailSecret = spacetimedb.reducer(
+  { trailId: t.string(), secretJson: t.string() },
+  (ctx, { trailId, secretJson }) => {
+    requireStudioScope(ctx, 'world_rules');
+    upsertTrailSecret(ctx, contentRegistry(ctx), accountOf(ctx.sender), trailId, secretJson);
+  },
+);
+export const deleteSpellTrailSecret = spacetimedb.reducer(
+  { trailId: t.string() },
+  (ctx, { trailId }) => {
+    requireStudioScope(ctx, 'world_rules');
+    deleteTrailSecret(ctx, trailId);
+  },
+);
 
 /** Puts a learned spell on a hotbar slot, or takes it off the bar with slot -1. */
 export const setSpellSlot = spacetimedb.reducer(

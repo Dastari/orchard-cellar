@@ -124,6 +124,15 @@
     "description": "Vigour for each step climbed up a wall with Dexterity and Constitution at 10. Twice as much of either halves it."
   },
   {
+    "id": "balance:grimoire_spell_pages_enabled",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "magic",
+    "value": 0,
+    "unit": "count",
+    "description": "Switches spell page trails, finding, mending, binding, and grimoire casting on (1) or off (0) for players."
+  },
+  {
     "id": "balance:residence_construction_v1",
     "kind": "balance",
     "schemaVersion": 1,

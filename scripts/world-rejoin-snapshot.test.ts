@@ -279,7 +279,7 @@ describe('world rejoin snapshot normalization', () => {
       'worldChest', 'ownActiveChest', 'ownOpenChestSlots',
       'ownActivePlaceable', 'ownOpenPlaceableSlots', 'ownOpenPlaceableContainerCells', 'visibleWorldSpeech', 'observer statistics', 'ownInnBoard',
       'activeRailway', 'ownWorkshop', 'ownOpenStationFire',
-      'visitedWorkshop', 'visitedMachine', 'ownQuestTalk', 'ownShown', 'ownScene',
+      'visitedWorkshop', 'visitedMachine', 'ownQuestTalk', 'ownShown', 'ownScene', 'ownNearbySpellPages',
     ]);
     const tables = rawTables();
     tables['ownPlayerStatistics'] = [
@@ -376,7 +376,7 @@ describe('world rejoin snapshot normalization', () => {
     const current = snapshot();
     const previous = { ...current, exclusions: PRE_INDUSTRY_REJOIN_EXCLUSIONS };
     expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot(previous), current)).toEqual([]);
-    expect(() => parseWorldRejoinSnapshot({ ...current, exclusions: WORLD_REJOIN_EXCLUSIONS.slice(0, -4) }))
+    expect(() => parseWorldRejoinSnapshot({ ...current, exclusions: WORLD_REJOIN_EXCLUSIONS.slice(0, -5) }))
       .toThrow('invalid_world_rejoin_snapshot');
   });
 

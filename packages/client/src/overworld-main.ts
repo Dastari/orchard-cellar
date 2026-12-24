@@ -46,7 +46,7 @@ import { HUD_SHORTCUTS, hudHotbarSize, touchControlLayout, touchControlsUseCompa
 import type { OverworldUiItemArt, UiRect } from '@orchard/ui';
 import { lazyArtStandInReads, warmLazyArt } from '@orchard/engine/lazy-art';
 import { GrowthTimingHoverIndex, projectResourceTiming } from './content/growth-timing.js';
-import { projectTiming, rainForWeatherMode } from '@orchard/sim';
+import { chaptersInGrimoires, grimoireCatalogue, grimoireSpellPagesEnabled, projectTiming, rainForWeatherMode } from '@orchard/sim';
 import { TimingHoverIndex } from './content/timing-hover.js';
 import { nearestStation, stationLine, tilesAway } from './content/station-labels.js';
 import { cachedProcessorRuntime, projectProcessorTiming, projectStationFire, type ProcessorTimingContext } from './content/processor-timing.js';
@@ -130,6 +130,7 @@ import { enqueueGameplayNpcs } from './gameplay-painter-npcs.js';
 import { SAY_NOTHING, SceneStage } from './scene-stage.js';
 import { OwnPictures } from './own-pictures.js';
 import { drawOwnGlints, enqueueOwnShown, ownArtReady, ownFigure, ownShownInteractions } from './gameplay-own-shown.js';
+import { spellPageInteractions, WorldSpellPages } from './gameplay-spell-pages.js';
 import { enqueueGameplayPlayers } from './gameplay-painter-players.js';
 import type { PendingBowProjectile, RuntimeSurvivalDecoration, RenderWorldResource } from './gameplay-painter-inputs.js';
 import { gameplayProtocolLighting } from './gameplay-protocol-lighting.js';
@@ -566,13 +567,30 @@ function sendMagic(spell: string, at = { x: 0, y: 0, target: 0n, subject: '' }, 
 }
 function ownSpellEntries(snapshot: OverworldView): SpellBarEntry[] {
   const debug = snapshot.survival?.debugBackpackSlots ?? 0, pockets = explorerSkills(snapshot).deepPockets;
+  const registry = snapshot.content.registry, carried = snapshot.playerCells.carried();
+  const grimoireOn = grimoireSpellPagesEnabled(registry), ownGrimoire = grimoireOn ? network.ownGrimoire() : undefined;
+  const grimoire = !grimoireOn || ownGrimoire === undefined ? undefined : (() => {
+    const catalogue = grimoireCatalogue(registry);
+    const cellsOf = (contents: bigint) => snapshot.filledCells?.get(contents) ?? [];
+    const carriedBooks = carried.filter((cell) => cell.container === 'hotbar' || cell.container === 'backpack' || cell.container === 'equipment');
+    const carriedChapters = chaptersInGrimoires(registry, carriedBooks, cellsOf);
+    const trailsBySpell = new Map([...catalogue.bySpell].map(([spell, entry]) => [
+      spell, { trailSlug: entry.trailSlug, chapterItemKind: entry.trail.chapter.slice('item:'.length) },
+    ]));
+    const stowedChapters = new Map(ownGrimoire.chapterBooks.map(({ chapterKind, bookItemKind }) => [
+      chapterKind,
+      { bookName: registry.items.get(`item:${bookItemKind}`)?.displayName ?? 'grimoire' },
+    ]));
+    return { enabled: true, trailsBySpell, boundTrails: new Set(ownGrimoire.boundChapters), carriedChapters, stowedChapters };
+  })();
   return spellBarEntries(network.ownSpells(), {
     tick: snapshot.clock?.authorityTick ?? 0n, manaCenti: snapshot.stats?.manaCenti ?? 0,
-    trained: trainedSkillCapabilities(snapshot.content.registry, trainedSkillRanks(snapshot)), carried: snapshot.playerCells.carried(),
-    pouchGoods: pouchesInReach(snapshot.content.registry, snapshot.playerCells.carried(), snapshot.filledCells, debug, pockets).flatMap(({ goods }) => goods),
+    trained: trainedSkillCapabilities(registry, trainedSkillRanks(snapshot)), carried,
+    pouchGoods: pouchesInReach(registry, carried, snapshot.filledCells, debug, pockets).flatMap(({ goods }) => goods),
     offHand: snapshot.playerCells.get({ container: 'equipment', index: OFF_HAND_EQUIPMENT_INDEX }),
     opened: network.ownSpellCasts(), delve: snapshot.rogueRun !== null, itemName: kind => liveItemLabel(snapshot, kind),
-  }, spellBook(snapshot.content.registry));
+    ...(grimoire === undefined ? {} : { grimoire }),
+  }, spellBook(registry));
 }
 const spellCaster = new SpellCaster({
   cast: castSpellAtPointer, cancel: () => sendMagic('cancel'),
@@ -1309,6 +1327,7 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   toggleMenu: (menu) => (menu === 'workshop' ? industry.toggleWorkshop() : industry.toggleRailway()),
   selectHotbar: (slot) => pressHotbarSlot(slot), pressSpellSlot,
   placeSpell: (spell, slot) => network.setSpellSlot(spell, slot).catch((error: unknown) => { setFailureToast(error); throw error; }),
+  setFollowedSpellTrail: (trailSlug) => showResult(network.setFollowedSpellTrail(trailSlug), trailSlug ? 'Following spell trail' : 'Stopped following trail'),
   clearTarget: id => { if (selectedEntityTarget && targetKey(selectedEntityTarget) === id) selectedEntityTarget = null; },
   setTimeFraction: (fraction) => sendOwnerWorldUpdate(
     network.setWorldTime(authorityTickAtDayProgress(worldCalendarTick(), fraction)),
@@ -1414,6 +1433,12 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
       onResult: (pending, successMessage) => showResult(pending, successMessage, undefined, BENCH_FAILURES),
     }),
     putDown: () => showResult(network.putDownForging(), null, undefined, BENCH_FAILURES),
+  },
+  bookbinding: {
+    mendPage: (placeableId, trailSlug, pageNumber) => showResult(network.startPageMend(placeableId, trailSlug, pageNumber), 'Mending started', undefined, BENCH_FAILURES),
+    bindChapter: (placeableId, trailSlug) => showResult(network.startChapterBind(placeableId, trailSlug), 'Binding started', undefined, BENCH_FAILURES),
+    collect: (placeableId) => showResult(network.collectBookbindingJob(placeableId), 'Collected from bench', undefined, BENCH_FAILURES),
+    cancel: (placeableId) => showResult(network.cancelBookbindingJob(placeableId), 'Stopped; everything returned', undefined, BENCH_FAILURES),
   },
   ghostFillCraftingRecipe: (recipeId) => showPredictedInventoryResult(
     network.fillCraftingRecipe(recipeId), 'Recipe pattern loaded', RECIPE_PLACE_FAILURES,
@@ -5085,9 +5110,13 @@ worldInteractions.register('lodestone', snapshot => predicted === null || localM
   : travel.interactions(travelView(snapshot, Number(snapshot.clock?.authorityTick ?? 0n)), predicted.position));
 worldInteractions.register('climbing-rope', snapshot => predicted === null || localMount(snapshot) !== null ? []
   : climbingRopes.interactions(snapshot.identityHex, activeSpaceDefinition.spaceId, predicted.position));
+const worldSpellPages = new WorldSpellPages();
 worldInteractions.register('own-shown', snapshot => localMount(snapshot) !== null ? [] : ownShownInteractions(snapshot.ownShown, activeSpaceDefinition.spaceId, row => {
   overworldUi.openWindow = null;
   showResult(network.interactNpc(row.npcId), null);
+}));
+worldInteractions.register('spell-pages', () => spellPageInteractions(network.ownNearbySpellPages(), spot => {
+  showResult(network.claimSpellPage(spot.trailSlug, spot.spotId), 'Picked up a spell page');
 }));
 worldInteractions.register('workshop', snapshot => localMount(snapshot) !== null ? [] : industry.interactions(loadInArms(snapshot)));
 worldInteractions.register('ship-loading', snapshot => predicted === null || localMount(snapshot) !== null ? [] : shipLoading({
@@ -6242,6 +6271,14 @@ function renderFrame(alpha = 1): void {
   enqueueGameplayNpcs(painterContext);
   const ownRows = [...ownPicture.rows, ...sceneStage.rows];
   if (ownRows.length > 0) enqueueOwnShown({ ...painterContext, spaceId: activeSpaceDefinition.spaceId, rows: ownRows });
+  const nearbySpellPages = network.ownNearbySpellPages();
+  if (nearbySpellPages.length > 0) {
+    worldSpellPages.enqueue(nearbySpellPages, {
+      ...painterContext,
+      nowMs: performance.now(),
+      still: reducedMotionPreference.matches || readReducedFlashes(),
+    });
+  }
   // While a scene plays, nobody else walks through it.
   enqueueGameplayPlayers({ ...painterContext, passengerAt: industry.passengerAt, passing: id => travel.passing(id) || sceneStage.playing && id !== snapshot.identityHex,
     lanternWatchTiles: sailing(snapshot) ? sailingSkills(snapshot).lantern * LANTERN_WATCH_TILES : 0,
@@ -7086,8 +7123,28 @@ function renderFrame(alpha = 1): void {
       registry: snapshot.content.registry, placeable: snapshot.activePlaceable, cells: snapshot.playerCells, ...(snapshot.filledCells ? { filled: snapshot.filledCells } : {}),
       backpackSlots: backpackSlotCapacity, record: network.madeRecord, knownRecipes: snapshot.knownRecipes, ranks: trainedRanks,
       near: hotWorkStations(snapshot), hotWork: network.hotWork,
+      grimoire: network.ownGrimoire() ?? null,
+      bookbindingJob: network.ownBookbindingJobs().find((job) => job.placeableId === snapshot.activePlaceable?.id) ?? null,
     }),
     authorityTick,
+    grimoire: (() => {
+      const own = network.ownGrimoire();
+      return own === undefined ? null : {
+        claimedSpots: own.claimedSpots,
+        foundPages: own.foundPages,
+        selfFoundPages: own.selfFoundPages,
+        unsealedPages: own.unsealedPages,
+        boundChapters: own.boundChapters,
+        followedTrail: own.followedTrail,
+        earnedHints: Object.fromEntries(own.earnedHints.map(({ key, hint }) => [key, hint])),
+        chapterBooks: Object.fromEntries(own.chapterBooks.map(({ chapterKind, bookItemKind }) => [chapterKind, bookItemKind])),
+      };
+    })(),
+    resting: (() => {
+      const fightReady = network.ownTravel()?.fightReady ?? 0n;
+      const activeCast = [...network.magicCasts()].some((c) => c.owner.toHexString() === snapshot.identityHex && c.release > authorityTick);
+      return authorityTick >= fightReady && !activeCast;
+    })(),
     minimapTrackingEnabled: skillCapabilities.minimapPlayerTracking,
     instruments, indoors: activeSpaceDefinition.environment !== 'outdoor',
     ...(instruments.compass ? { mapMarks: compassMarksNow(snapshot, quests) } : {}),

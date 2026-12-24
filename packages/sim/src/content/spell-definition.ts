@@ -295,6 +295,7 @@ export interface SpellDefinitionIssue { readonly id: SpellDefinitionId; readonly
 export function spellDefinitionIssues(
   spells: readonly SpellContentDefinition[],
   nodes: readonly { readonly id: string; readonly maxRank: number; readonly capabilities?: readonly string[] | undefined }[],
+  trailSpells: ReadonlySet<SpellDefinitionId> = new Set(),
 ): readonly SpellDefinitionIssue[] {
   const issues: SpellDefinitionIssue[] = [], active = spells.filter((spell) => spell.retired !== true);
   const add = (spell: SpellContentDefinition, path: string, message: string) => { issues.push({ id: spell.id, path, message }); };
@@ -305,7 +306,9 @@ export function spellDefinitionIssues(
     // The emblem of a skill, or one of its own when it shares the skill that teaches it with another spell.
     if (!byId.has(spell.icon) && spell.icon !== `magic_${spell.road}_${spell.id.slice('spell:'.length)}`) add(spell, 'icon', `no skill ${spell.icon}`);
     if (spell.learn.skill !== undefined && !byId.has(spell.learn.skill)) add(spell, 'learn.skill', `no skill ${spell.learn.skill}`);
-    if (spell.learn.skill === undefined && spell.learn.primer === undefined && spell.scroll === undefined) add(spell, 'learn', 'nobody can learn or read it');
+    if (spell.learn.skill === undefined && spell.learn.primer === undefined && spell.scroll === undefined && !trailSpells.has(spell.id)) {
+      add(spell, 'learn', 'nobody can learn or read it');
+    }
     spell.training.forEach(({ capability }, index) => {
       if (!capabilities.has(capability)) add(spell, `training[${index}].capability`, `no skill gives ${capability}`);
     });

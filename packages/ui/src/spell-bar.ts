@@ -10,12 +10,14 @@ export interface SpellBarEntry {
   readonly row: SpellContentDefinition;
   readonly slot: number;
   readonly cooldown?: UiSlotCooldown | null;
-  /** What is missing to cast it: too little Mana, no staff or wand (`tool`), or none of its ingredient (`item`). */
+  /** What is missing to cast it: too little Mana, no staff or wand (`tool`), none of its ingredient (`item`), or its grimoire is not carried (`book`). */
   readonly lack?: UiSlotLack | null;
   /** Casts the opened ingredient and those carried are good for. Null for a spell that costs only Mana. */
   readonly uses?: number | null;
   /** The name of its ingredient. */
   readonly ingredient?: string;
+  /** The name of the grimoire holding this chapter when the book is not carried (e.g. `"Field Grimoire"`). */
+  readonly book?: string;
 }
 
 export const OFF_BAR = -1;
@@ -33,9 +35,9 @@ export function spellOfKind(itemKind: string | undefined): Spell | null {
   return itemKind?.startsWith(PREFIX) ? itemKind.slice(PREFIX.length) : null;
 }
 /** The slot label of a spell. */
-export function spellLabel({ name, price }: SpellContentDefinition, ingredient?: string): string {
+export function spellLabel({ name, price }: SpellContentDefinition, ingredient?: string, book?: string): string {
   const casts = price.ingredient?.casts ?? 1;
-  return `${name} · ${price.manaCenti / 100} Mana${ingredient === undefined ? '' : ` · 1 ${ingredient}${casts === 1 ? '' : ` for ${casts} casts`}`}`;
+  return `${name} · ${price.manaCenti / 100} Mana${ingredient === undefined ? '' : ` · 1 ${ingredient}${casts === 1 ? '' : ` for ${casts} casts`}`}${book === undefined ? '' : ` · in your ${book}`}`;
 }
 
 /**

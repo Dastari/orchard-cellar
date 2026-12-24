@@ -275,6 +275,8 @@ export * from './land-rules.js';
 export * from './content/gear-definition.js';
 export * from './content/machine-definition.js';
 export * from './content/spell-definition.js';
+export * from './content/spell-trail-definition.js';
+export * from './grimoire.js';
 export * from './content/place-definition.js';
 export * from './content/guild-definition.js';
 export * from './guilds.js';
