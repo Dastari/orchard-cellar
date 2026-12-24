@@ -1,4 +1,3 @@
-import { residentSheets } from './packages/client/src/gameplay-resident-build.js';
 import { defineConfig } from 'vitest/config';
 import { TimedSequencer } from './scripts/test-schedule.js';
 import { LICENSED_ART_TESTS, testSuite } from './scripts/test-suites.js';
@@ -6,7 +5,6 @@ import { LICENSED_ART_TESTS, testSuite } from './scripts/test-suites.js';
 const suite = testSuite();
 
 export default defineConfig({
-  plugins: [residentSheets()],
   test: {
     include: [...suite.include],
     setupFiles: ['packages/world/src/account-characters.setup.ts'],

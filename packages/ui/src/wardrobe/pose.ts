@@ -28,7 +28,11 @@ export interface ActorMotion {
   readonly climbing?: boolean;
   /** They walk or stand low. Heavy work is still done upright. */
   readonly low?: boolean;
+  /** What somebody of the village does on the spot. Only their own clothes have drawings for work, meals and washing. */
+  readonly task?: 'work' | 'eat' | 'wash' | 'sit' | 'lie';
 }
+/** Somebody who sits changes a little every third step of the clock. */
+const SIT_STEPS = 3;
 /** `thrust`: the staff is gathered and then points at the target, for what is thrown. `call`: both arms go up, for what is called. */
 export type CastGesture = 'thrust' | 'call';
 /** The upper body in each frame of a jump: down for the leap, up in the air. */
@@ -58,6 +62,10 @@ export function actorPose(look: WardrobeLook, motion: ActorMotion, wardrobe: War
   const carry = carryClass(look, wardrobe), hand = handPose(look, wardrobe, carry, motion.facing), jump = action?.kind === 'jump';
   // There is no picture of a climber who looks at us: that side of a hill is never seen.
   if (motion.climbing && wardrobe?.sheets.get('base')?.groups.has(`climb_${face}`)) return { group: `climb_${face}`, index: frame % 6 };
+  if (motion.task === 'sit') return { group: `sitting_${face}`, index: Math.floor(frame / SIT_STEPS) % 2 };
+  if (motion.task === 'lie') return { group: 'lying_right', index: Math.floor(frame / SIT_STEPS) % 2 };
+  // The legs stand still, so that they are those of every other pair of trousers.
+  if (motion.task) return { group: `${motion.task}_${face}`, index: frame % 6, stride: { group: `idle_${face}`, index: 0, bob: 0 } };
   const low = motion.low && !jump ? lowStride(face, moving, frame) : undefined;
   const stride = jump ? jumpStride(face, action.frame) : low ?? (moving ? { group: `walk_${face}`, index: frame % 6, bob: strideBob(frame) } : undefined);
   // The arms of somebody who walks low stay above the knee, and what they hold off the ground.

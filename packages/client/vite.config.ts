@@ -1,6 +1,5 @@
 import { developerBuild } from './developer-build.js';
 import { fileURLToPath } from 'node:url';
-import { residentSheets } from './src/gameplay-resident-build.js';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { CHUNK_RUNTIME_ACTIVATION_ENV, CHUNK_RUNTIME_PREVIEW_BUILD_MODE, chunkRuntimeBuildAudit, clientBuildOutDir } from './src/chunk-shadow-build-gate.js';
 import clientPackage from './package.json' with { type: 'json' };
@@ -105,7 +104,6 @@ export default defineConfig(({ command, mode }) => {
     include: ['base64-js', 'safe-stable-stringify'],
   },
   plugins: [
-    residentSheets(),
     clientStudioBoundary(),
     developerBuild(pwaBuildId),
     // /world/<space>/<hash>.bin from ORCHARD_WORLD_CHUNK_DIR (never dist): see ops/orchard-runtime/README.md.
