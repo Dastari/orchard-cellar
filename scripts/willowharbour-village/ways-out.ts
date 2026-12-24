@@ -22,17 +22,17 @@ const row = (y: number, from: number, to: number): Tile[] => Array.from({ length
 const column = (x: number, from: number, to: number): Tile[] => Array.from({ length: to - from + 1 }, (_, i) => [x, from + i]);
 
 /** The trail climbs the end of the hill sideways: level ground before and behind the step, two tiles deep. */
-export const TRAIL_STEP: readonly TerrainTransition[] = [345, 344].map(y => ({ contourLevel: 1, kind: 'slope', direction: 'right', look: 'trail', lowerTileX: 155, lowerTileY: y, upperTileX: 156, upperTileY: y }));
+export const TRAIL_STEP: readonly TerrainTransition[] = [346, 345].map(y => ({ contourLevel: 1, kind: 'slope', direction: 'right', look: 'trail', lowerTileX: 155, lowerTileY: y, upperTileX: 156, upperTileY: y }));
 /** Where feet have worn the grass: from the shore, up the step and on into the hill. */
 export const TRODDEN: readonly Tile[] = [...column(151, 343, 344), ...row(345, 151, 161), ...column(161, 346, 349)];
 /** Ground that changes its height, and the height it has today. The slivers of beach go up to the hill they lie under and turn green like it: on this coast the hills stand in the sea. */
 export const GROUND: readonly { readonly tiles: readonly Tile[]; readonly from: number; readonly to: number }[] = [
-  { tiles: row(344, 156, 158), from: 0, to: 1 }, { tiles: row(346, 154, 155), from: 1, to: 0 },
+  { tiles: [...row(346, 154, 155), ...row(347, 151, 155)], from: 1, to: 0 },
   { tiles: [...row(337, 194, 196), ...row(338, 193, 197), ...row(339, 196, 197)], from: 0, to: 1 },
   { tiles: column(218, 379, 380), from: 0, to: 2 }, { tiles: [...column(218, 381, 382), ...column(217, 383, 384)], from: 0, to: 1 }, { tiles: [[212, 372]], from: 0, to: 2 },
 ];
-/** One tile of the long shore; whoever gets here gets everywhere on it. */
-export const SHORE: Tile = [145, 341];
+/** The two halves of the long shore: whoever gets to both gets everywhere on it. */
+export const SHORES: readonly Tile[] = [[145, 341], [175, 341]];
 const HILL = { surface: 'grass', cliffFamily: 'stone_1', biome: 'meadow' } as const, key = ([x, y]: Tile): string => `${x},${y}`;
 
 export function openShores(map: MapDocumentV3): MapDocumentV3 {
@@ -69,7 +69,7 @@ export function main(words: readonly string[]): void {
     for (const [x, y] of queue) for (const [a, b] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) { const next = `${x + a},${y + b}`; if (seen.has(next) || x + a < minX || x + a > maxX || y + b < minY || y + b > maxY || !walk(x, y, a, b) || !walk(x + a, y + b, -a, -b)) continue; seen.add(next); queue.push([x + a, y + b]); }
     return seen;
   };
-  const walkedBefore = reach(base), walked = reach(target), solid = solidTiles(target); if (!walked.has(key(SHORE))) throw new Error(`nobody can walk to the shore at ${key(SHORE)}`);
+  const walkedBefore = reach(base), walked = reach(target), solid = solidTiles(target), far = SHORES.filter(tile => !walked.has(key(tile))); if (far.length > 0) throw new Error(`nobody can walk to the shore at ${far.map(key).join(' and ')}`);
   const cut = [...walkedBefore].filter(tile => { const [x, y] = tile.split(',').map(Number) as [number, number]; return !walked.has(tile) && !solid(x, y); }); if (cut.length > 0) throw new Error(`${cut.length} open tiles can no longer be reached, such as ${cut.slice(0, 40).join('; ')}`);
 
   const lost = rowsUnderMapChange(base, target, tables, { minX, minY, maxX, maxY }, [arrival.tileX, arrival.tileY]).rows.filter(({ fate, table }) => fate !== 'stays' && !(words.includes('--walkers-later') && (table === 'player_position' || table === 'world_npc')));
