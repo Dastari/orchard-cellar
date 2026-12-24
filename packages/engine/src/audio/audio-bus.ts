@@ -1,4 +1,5 @@
 import { dayProgressAtClockTime, type Season } from '@orchard/sim';
+import { releaseFile } from '@orchard/ui/release-file';
 import {
   DEFAULT_MUSIC_CONTEXT,
   MusicDirector,
@@ -16,7 +17,7 @@ import type { AmbienceTime, SfxSource, SongSource } from './types.js';
 
 const AUDIO_SETTINGS_KEY = 'orchard-cellar.audio';
 const MUSIC_PLAYBACK_KEY = 'orchard-cellar.music-playback';
-const AUDIO_ASSIGNMENT_URL = '/generated/music/audio-assignment.json';
+const AUDIO_ASSIGNMENT_URL = releaseFile('/generated/music/audio-assignment.json');
 const AMBIENCE_NAMES = ['bird_chirp_1', 'bird_chirp_2', 'bird_chirp_3', 'wind_gust'] as const;
 const MUSIC_FIRST_FADE_SECONDS = 2.5;
 const MUSIC_NAVIGATION_FADE_SECONDS = 0.65;
@@ -28,7 +29,7 @@ const SONG_NAME_PATTERN = /^[a-z][a-z0-9_]{0,63}$/u;
 
 export function songUrl(name: string): string {
   if (!SONG_NAME_PATTERN.test(name)) throw new Error(`Invalid song name ${name}`);
-  return `/generated/music/${name}.song.json`;
+  return releaseFile(`/generated/music/${name}.song.json`);
 }
 
 /**
@@ -365,9 +366,8 @@ export class AudioBus implements GameAudio {
   }
 
   private async playPeak(theme: string, controller: AbortController, playback: SongPlayback, context: AudioContext, destination: GainNode) {
-    const root = '/generated/music/guardians/' + theme + '/';
     const read = async (file: string) => {
-      const response = await fetch(root + file, { signal: controller.signal });
+      const response = await fetch(releaseFile('/generated/music/guardians/' + theme + '/' + file), { signal: controller.signal });
       if (!response.ok) throw new Error('Guardian audio unavailable');
       return response;
     };
@@ -687,7 +687,21 @@ export class AudioBus implements GameAudio {
     if (!this.context || !this.mixer) return;
     this.pausedMusic = null;
     const generation = ++this.musicTransitionGeneration;
-    const cue = await this.relatedCue(song, tonic).catch((error: unknown) => {
+    let compiled: CompiledSong;
+    let pickup: CompiledSong | null = null;
+    try {
+      const cue = await this.relatedCue(song, tonic);
+      if (generation !== this.musicTransitionGeneration || !this.context || !this.mixer) return;
+      compiled = rule && rule !== 'title' ? withTension(cue) : cue;
+      const previous = this.activePlayback;
+      // The bridge's notes depend on the two keys, not the exit time. Decode
+      // first, then choose the actual downbeat from the running audio clock.
+      if (previous && (rule !== null || this.lament)) {
+        pickup = bridge(planJoin(previous.deck.song, compiled, 0, rule === 'combat' ? 'combat' : markers(compiled).exit), compiled);
+      }
+      if (compiled !== cue) await this.mixer.samples.prepare(this.context, compiled);
+      if (pickup) await this.mixer.samples.prepare(this.context, pickup);
+    } catch (error) {
       // A failed zone must release its director slot, even on a looping rule.
       // Ignore stale requests so they cannot end a newer successful transition.
       if (rule && generation === this.musicTransitionGeneration) {
@@ -696,8 +710,7 @@ export class AudioBus implements GameAudio {
         this.activePlayback = null;
       }
       throw error;
-    });
-    const compiled = rule && rule !== 'title' ? withTension(cue) : cue;
+    }
     if (generation !== this.musicTransitionGeneration || !this.context || !this.mixer) return;
     const previous = this.activePlayback;
     const playback = new SongPlayback(this.context, this.mixer, song, compiled, loop, rule);
@@ -711,7 +724,6 @@ export class AudioBus implements GameAudio {
       if (previous.rule && markers(from).exit === 'calm') {
         this.bookmarks.set(previous.song, join.exit >= from.lengthSteps ? 0 : join.exit);
       }
-      const pickup = bridge(join, compiled);
       if (pickup) {
         const link = new SongPlayback(this.context, this.mixer, pickup.source.name, pickup, false, null);
         this.retiringPlaybacks.add(link);
@@ -771,7 +783,7 @@ export class AudioBus implements GameAudio {
   private loadSfx(name: string): Promise<SfxSource> {
     let promise = this.sfxCache.get(name);
     if (!promise) {
-      promise = loadJson<SfxSource>(`/generated/sfx/${name}.sfx.json`);
+      promise = loadJson<SfxSource>(releaseFile(`/generated/sfx/${name}.sfx.json`));
       promise.catch(() => this.sfxCache.delete(name));
       this.sfxCache.set(name, promise);
     }
