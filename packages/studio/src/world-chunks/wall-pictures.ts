@@ -36,9 +36,14 @@ export const sameWalls = (picture: Pick<TerrainPicture, 'key'>, square: Pick<Wal
 
 /** Reads single squares. Null where there is no wall near, and beside cliffs or ground with a look of their own. */
 export function wallSquareReader(terrain: WallTerrain, ground: ReturnType<typeof groundTiles> = groundTiles(terrain, true)): (squareX: number, squareY: number) => WallSquare | null {
-  const { kind: soilOf, quiet, level: levelOf, trail, crest, ember } = ground, engine = terrain as TerrainArray, lands = landTiles(terrain, ground);
+  const { kind: soilOf, quiet, level: levelOf, trail, crest, biome, ember } = ground, engine = terrain as TerrainArray, lands = landTiles(terrain, ground);
   /** Low land has rock of its own only where it stands over a lower sea. */
-  const rockOf = (x: number, y: number): string => (levelOf(x, y) > 0 ? ROCK[terrainCliffFamilyAt(engine, x, y)] : ember?.near(x, y) ? 'basalt' : undefined) ?? 'layers';
+  const rockOf = (x: number, y: number): string => {
+    if (levelOf(x, y) <= 0) return ember?.near(x, y) ? 'basalt' : 'layers';
+    const rock = ROCK[terrainCliffFamilyAt(engine, x, y)] ?? 'layers';
+    // The common cliff of a high desert is sandstone, without the green rim.
+    return rock === 'layers' && biome(x, y) === 'desert' ? 'desert' : rock;
+  };
   /** The low sea ends somewhere in open water. A square that sees no land of fire is told nothing of it, so the end is never drawn as a step. */
   const flat = (x: number, y: number): number => Math.max(0, levelOf(x, y)), layers = (x: number, y: number): string => (levelOf(x, y) > 0 ? rockOf(x, y) : 'layers');
   /** No loose stone lies on a road or a quay. */

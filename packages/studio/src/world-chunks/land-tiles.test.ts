@@ -112,6 +112,13 @@ describe('lands that are painted on a map', () => {
     expect(other(snowy)).toEqual(other(islands)); expect(other(islands).length).toBeGreaterThan(0);
   });
 
+  it('builds a high desert from desert rock without any painted land', () => {
+    const hill = (biome: SurvivalBiome) => wallSquareReader(islands(at => { box(38, 24, 46, 32, (x, y) => { at.level(x, y, 1); if (x < 43) at.biome(x, y, biome); }); }))(2, 1)!, desert = hill('desert'), green = hill('meadow');
+    expect([40, 45].map(x => desert.input.kind(x, 28))).toEqual(['desert', 'layers']); expect([40, 45].map(x => green.input.kind(x, 28))).toEqual(['layers', 'layers']); expect(desert.key).not.toBe(green.key);
+    // Low desert is no cliff.
+    expect(desert.input.kind(30, 28)).toBe('layers');
+  });
+
   it('leaves an island of ash and fire to its own painter until all of its ash is painted', () => {
     const ash = (parts: Parts | null) => snowy(at => { box(14, 14, 28, 28, (x, y) => { at.biome(x, y, 'volcanic_ash'); if (parts) at.parts(x, y, parts); }); });
     expect(landTiles(ash(null), groundTiles(ash(null), true))).toBeNull();
