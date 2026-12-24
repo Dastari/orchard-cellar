@@ -90,6 +90,8 @@ New entries go into a file of their own in [`changes/`](changes/README.md), not 
 
 ### Found while playing on 25 December
 
+- Arrows and sling stones are as dark at night as the ground around them, and lamps light them. You can lose them in the dark now. A burning arrow still glows.
+- An arrow leaves the bow once and flies in one smooth line to where it lands. It no longer jumps back to the bow and starts again.
 - The dark edge of what you can see glides with you while you walk. It used to jump in steps of twelve screen pixels.
 - Animals that notice you show no golden question mark any more. It looked like a quest to hand in. They still lift their heads and turn to you.
 - The names over people who stand together no longer cover each other. Your own name stays nearest to you.
