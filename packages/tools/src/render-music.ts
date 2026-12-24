@@ -1,10 +1,10 @@
 /**
  * Offline listening renders for tracker songs. Runs every `packages/assets/music/*.song.json`
- * (or the names given as arguments) through the runtime synth in headless Chrome's
+ * (or the names given as arguments) through the game tracker in headless Chrome's
  * OfflineAudioContext, writes 16-bit stereo WAVs to `output/music-renders/`
  * (git-ignored — never commit them) and prints peak/RMS/clipping statistics.
  *
- * Run: npm run music:render [-- theme_title theme_night] [--passes=2] [--stems]
+ * Run: npm run music:render [-- audition_camp the_well_star] [--passes=2] [--stems]
  * `--stems` also renders every channel solo (reported, WAVs as <song>~<index>-<patch>.wav)
  * so channel balance can be judged by numbers as well as by ear.
  * Requires a Chrome/Chromium executable (CHROME_BIN, default /usr/bin/google-chrome).
