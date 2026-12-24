@@ -63,6 +63,12 @@ it('uses current painter projections and preserves character/roster/target comma
   const player = point(f.roots.hotbarVitals, 'game.hud.character');
   f.runtime.pointer({ type:'down', point:player, pointerId:3, button:0 }); expect(f.ui.openWindow).toBe('character');
 });
+it('puts the name of the region under the round map, and no name where the land has none', () => {
+  const f = fixture(), name = () => { f.roots.zoneMinimap.arrange(); return f.roots.zoneMinimap.entries().find(({ element }) => element.id === 'hud.zone')?.element.label; };
+  f.update({ zoneName: '', landName: 'Willowharbour' }); expect(name()).toBe('Fold the map: Willowharbour');
+  f.update({ zoneName: '', landName: '' }); expect(name()).toBeUndefined();
+  expect(f.roots.zoneMinimap.entries().some(({ element }) => element.label.includes('Overworld'))).toBe(false);
+});
 it('cancels HUD focus and gestures across connection or modal changes while keeping ordinary world points free', () => {
   const f = fixture(); expect(f.runtime.pointer({ type:'down', point:{x:180,y:55}, pointerId:4, button:0 })).toBe(false);
   const p = point(f.roots.zoneMinimap, 'hud.online-players');
