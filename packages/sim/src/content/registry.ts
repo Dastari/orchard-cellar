@@ -3,6 +3,7 @@ import type { WorldRulesContentDefinition } from './world-rules-definition.js';
 import type { MachineContentDefinition } from './machine-definition.js';
 import type { PlaceContentDefinition } from './place-definition.js';
 import type { SpellContentDefinition } from './spell-definition.js';
+import type { SpellTrailContentDefinition } from './spell-trail-definition.js';
 import type { GearContentDefinition } from './gear-definition.js';
 import { fillNamesIn } from './name-references.js';
 import { naturalObjectProjections } from './natural-object.js';
@@ -109,6 +110,8 @@ export interface ContentRegistry {
   readonly machines: ReadonlyMap<string, MachineContentDefinition>;
   /** `spellBook` (spell-book.ts) is the view the game reads. */
   readonly spells: ReadonlyMap<string, SpellContentDefinition>;
+  /** Found-spell page trails (`grimoireCatalogue` compiles these). */
+  readonly spellTrails: ReadonlyMap<string, SpellTrailContentDefinition>;
   /** Named places: `placeAreas` (place-definition.ts) measures them. */
   readonly places: ReadonlyMap<string, PlaceContentDefinition>;
   readonly contentHash: string;
@@ -220,6 +223,7 @@ export function buildContentRegistry(
   const gear = shown.filter((definition): definition is GearContentDefinition => definition.kind === 'gear');
   const machines = shown.filter((definition): definition is MachineContentDefinition => definition.kind === 'machine');
   const spells = shown.filter((definition): definition is SpellContentDefinition => definition.kind === 'spell');
+  const spellTrails = shown.filter((definition): definition is SpellTrailContentDefinition => definition.kind === 'spell_trail');
   const places = shown.filter((definition): definition is PlaceContentDefinition => definition.kind === 'place');
   const registry: ContentRegistry = Object.freeze({
     definitions: new ImmutableMap(sorted.map((definition) => [definition.id, definition] as const)),
@@ -253,6 +257,7 @@ export function buildContentRegistry(
     gear: new ImmutableMap(gear.map(definition => [definition.id, definition] as const)),
     machines: new ImmutableMap(machines.map(definition => [definition.id, definition] as const)),
     spells: new ImmutableMap(spells.map(definition => [definition.id, definition] as const)),
+    spellTrails: new ImmutableMap(spellTrails.map(definition => [definition.id, definition] as const)),
     places: new ImmutableMap(places.map(definition => [definition.id, definition] as const)),
     contentHash: contentDefinitionsHash(sorted),
     compiled: compiledProjection(items, recipes, processes, shops, crops, creatures, spawns, spaces,

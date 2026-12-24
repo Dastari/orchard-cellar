@@ -4360,6 +4360,46 @@
     }
   },
   {
+    "id": "item:field_grimoire",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Field Grimoire",
+    "icon": {
+      "asset": "icon_wardrobe_spell_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "spell.grimoire"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 25
+    },
+    "containerSize": "small",
+    "holds": {
+      "parts": [
+        {
+          "places": 3,
+          "columns": 3,
+          "words": "Chapters",
+          "takes": [
+            "spell.chapter"
+          ],
+          "resting": true
+        },
+        {
+          "places": 12,
+          "columns": 4,
+          "words": "Loose pages",
+          "takes": [
+            "spell.page"
+          ]
+        }
+      ]
+    }
+  },
+  {
     "id": "item:field_map",
     "kind": "item",
     "schemaVersion": 1,

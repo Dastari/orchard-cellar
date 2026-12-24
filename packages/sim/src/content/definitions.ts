@@ -1,6 +1,7 @@
 import { parseGearDefinition, type GearContentDefinition, type GearDefinitionId } from './gear-definition.js';
 import { parsePlaceFields, type PlaceContentDefinition, type PlaceDefinitionId } from './place-definition.js';
 import { parseSpellFields, type SpellContentDefinition, type SpellDefinitionId } from './spell-definition.js';
+import { parseSpellTrailFields, type SpellTrailContentDefinition, type SpellTrailDefinitionId } from './spell-trail-definition.js';
 import { parseMachineFields, type MachineContentDefinition, type MachineDefinitionId } from './machine-definition.js';
 import { parseWorldRulesDefinition, type WorldRulesContentDefinition, type WorldRulesDefinitionId } from './world-rules-definition.js';
 import { parseRuleCatalogue, type RuleCatalogue } from '../rule-catalogue.js';
@@ -108,7 +109,7 @@ export const SUPPORTED_CONTENT_KINDS = [
   'npc', 'dialogue', 'quest', 'balance', 'progression',
   'crop', 'creature', 'spawn', 'space', 'skill_tree', 'effect', 'statistic',
   'upgrade', 'balance_group', 'resource',
-  'loadout', 'enemy', 'encounter', 'world_rules', 'gear', 'machine', 'spell', 'place',
+  'loadout', 'enemy', 'encounter', 'world_rules', 'gear', 'machine', 'spell', 'spell_trail', 'place',
 ] as const;
 export type SupportedContentKind = typeof SUPPORTED_CONTENT_KINDS[number];
 
@@ -148,6 +149,7 @@ export type ContentDefinitionId =
   | GearDefinitionId
   | MachineDefinitionId
   | SpellDefinitionId
+  | SpellTrailDefinitionId
   | PlaceDefinitionId;
 
 export interface ContentDefinitionRow {
@@ -470,6 +472,7 @@ export type SupportedContentDefinition =
   | GearContentDefinition
   | MachineContentDefinition
   | SpellContentDefinition
+  | SpellTrailContentDefinition
   | PlaceContentDefinition;
 
 /** Canonical durable/wire shape. Parser defaults remain enumerable in the
@@ -961,6 +964,11 @@ export function parseSpellDefinition(json: string | unknown): SpellContentDefini
   return Object.freeze({ ...base(source, 'spell'), ...parseSpellFields(source) }) as SpellContentDefinition;
 }
 
+export function parseSpellTrailDefinition(json: string | unknown): SpellTrailContentDefinition {
+  const source = definitionRecord(json, 'spell_trail');
+  return Object.freeze({ ...base(source, 'spell_trail'), ...parseSpellTrailFields(source) }) as SpellTrailContentDefinition;
+}
+
 export function parsePlaceDefinition(json: string | unknown): PlaceContentDefinition {
   const source = definitionRecord(json, 'place');
   return Object.freeze({ ...base(source, 'place'), ...parsePlaceFields(source) }) as PlaceContentDefinition;
@@ -1399,6 +1407,7 @@ export function parseContentDefinition(kind: string, json: string | unknown): Su
     case 'gear': return parseGearDefinition(json);
     case 'machine': return parseMachineDefinition(json);
     case 'spell': return parseSpellDefinition(json);
+    case 'spell_trail': return parseSpellTrailDefinition(json);
     case 'place': return parsePlaceDefinition(json);
     default: return fail('kind_mismatch', '$.kind', `unsupported definition kind ${kind}`);
   }

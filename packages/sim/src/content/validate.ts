@@ -25,6 +25,7 @@ import { gearCatalogueIssues } from './gear-catalogue.js';
 import { machineDefinitionIssues } from './machine-definition.js';
 import { placeDefinitionIssues } from './place-definition.js';
 import { spellDefinitionIssues } from './spell-definition.js';
+import { spellTrailDefinitionIssues } from './spell-trail-definition.js';
 import { questContentEffects, questContentGoals, questContentRewards } from './quest-definition.js';
 import { questDefinitionIssues } from './quest-check.js';
 import { roomPlanProblems } from '../room-plan.js';
@@ -71,6 +72,7 @@ export const CONTENT_VALIDATION_ERROR_CODES = [
   'invalid_gear_definition',
   'invalid_machine_definition',
   'invalid_spell_definition',
+  'invalid_spell_trail_definition',
   'invalid_place_definition',
 ] as const;
 
@@ -1697,10 +1699,23 @@ export function validateContentDefinitions(
   for (const { id, path, message } of machineDefinitionIssues(
     definitions.filter(definition => definition.kind === 'machine'), machineProcesses,
   )) errors.push(issue('error', 'invalid_machine_definition', message, id, path));
+  const spellTrails = definitions.filter(
+    (definition): definition is Extract<SupportedContentDefinition, { readonly kind: 'spell_trail' }> => definition.kind === 'spell_trail',
+  );
+  const activeTrailSpells = new Set(spellTrails.filter((trail) => trail.retired !== true).map((trail) => trail.spell));
   for (const { id, path, message } of spellDefinitionIssues(
     definitions.filter(definition => definition.kind === 'spell'),
     definitions.flatMap(definition => definition.kind === 'skill_tree' && definition.retired !== true ? definition.nodes : []),
+    activeTrailSpells,
   )) errors.push(issue('error', 'invalid_spell_definition', message, id, path));
+  for (const { id, path, message } of spellTrailDefinitionIssues(
+    spellTrails,
+    {
+      spells: new Map(definitions.filter((definition) => definition.kind === 'spell').map((spell) => [spell.id, spell] as const)),
+      items: new Map(definitions.filter((definition) => definition.kind === 'item').map((item) => [item.id, item] as const)),
+      enemies: new Map(definitions.filter((definition) => definition.kind === 'enemy').map((enemy) => [enemy.id, enemy] as const)),
+    },
+  )) errors.push(issue('error', 'invalid_spell_trail_definition', message, id, path));
   for (const place of definitions) {
     if (place.kind !== 'place') continue;
     const space = byId.get(place.space);
