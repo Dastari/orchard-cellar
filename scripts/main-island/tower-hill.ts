@@ -45,7 +45,7 @@ const inWood = (x: number, y: number): boolean => letter(facts.wood, x, y) !== '
 export const STAIRS = facts.stairs;
 /** The tile the tower stands on with its foot line, and the one before its door. The middle of the tower is the east edge of this tile. */
 export const TOWER: Tile = [474, 399], DOORSTEP: Tile = [474, 401];
-/** Paving, lawn and steps are flat pictures. The tile below the middle of each. */
+/** Paving, lawn and steps are flat pictures. The tile west of the middle of each, as with the tower. */
 const FLAT: readonly (readonly [art: string, at: Tile])[] = [
   ['prop_star_tower_terrace', [474, 402]], ['prop_star_tower_yard', [474, 414]], ['prop_star_tower_road', [474, 419]], ['prop_star_tower_steps', [474, 404]], ['prop_star_tower_steps_lower', [474, 416]],
 ];
