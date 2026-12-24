@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createLiveIslandMapDocument, type MapDocumentV3 } from '../packages/sim/src/index.js';
+import { bootstrapContentRows, buildContentRegistry, createLiveIslandMapDocument, type MapDocumentV3 } from '../packages/sim/src/index.js';
 import { WOOD_KINDS } from '@orchard/terrain-painter/wood';
 import { GroundPlan, key } from './main-island/ground.js';
-import { bent, GLADES, LEFT_OUT, planWoods, WAYS, WOODS, withWoods, type WoodPlan } from './main-island/woods.js';
+import { bent, GLADES, LEFT_OUT, plantWoods, planWoods, WAYS, WOODS, withWoods, type WoodPlan } from './main-island/woods.js';
 
 /** The island as it began. A tent stands in the middle of the eastern wood, and a chest beside its western edge. */
 const TENT = [512, 418] as const, CHEST = [360, 446] as const;
@@ -48,4 +48,25 @@ describe('the first woods of the main island', () => {
     const { cells } = withWoods(map, plan.cells);
     for (const { x, y, kind } of tiles()) expect(cells[key(x, y)]?.collision).toBe(kind === 'under' ? map.cells[key(x, y)]?.collision : 'force_block');
   });
+
+  it('leaves the open ways of the south-east at least three tiles wide', () => {
+    for (const { line, room } of WAYS) if (room === 'open') for (const [x, y] of bent(line)) for (const b of [-1, 0, 1]) for (const a of [-1, 0, 1]) expect(is(Math.floor(x + .5) + a, Math.floor(y + .5) + b), `${x},${y}`).toBeUndefined();
+  });
+
+  it('puts lower trees where somebody walks close behind the old ones, and leaves no hole in the closed wood', () => {
+    const lower = new Map(WOODS.flatMap(wood => 'lower' in wood ? wood.kinds.map(kind => [kind, wood.lower] as const) : []));
+    for (const { x, y, kind } of trees()) if (lower.has(kind)) for (let b = 1; b <= 8; b += 1) expect(is(x, y - b), `${x},${y}`).toBeDefined();
+    // The coast of the island as it began runs closer to it than today's.
+    for (let y = 484; y <= 498; y += 1) for (let x = 512; x <= 528; x += 1) expect(is(x, y), `${x},${y}`).toBeDefined();
+  });
+
+  it('moves wild trees off the open ways and takes those off that a wood closes', () => {
+    const { registry } = buildContentRegistry([...bootstrapContentRows()]), row = (id: string, kind: string, tileX: number, tileY: number) => ({ id, kind, tileX, tileY, spaceId: 0 });
+    const { document, room } = plantWoods(map, { world_resource: [row('77001', 'tree_oak', 516, 471), row('77002', 'tree_oak', 520, 492), row('77003', 'tree_apple', 519, 471), row('77004', 'rock_large', 530, 491)] }, registry);
+    const moved = document.resourcePlacements!.find(({ id }) => id === '77001')!;
+    expect(moved).toMatchObject({ originTileX: 516, originTileY: 471 }); expect(Math.hypot(moved.tileX - 516, moved.tileY - 471)).toBeGreaterThan(2);
+    expect(document.cells[key(moved.tileX, moved.tileY)]?.collisionReason).toBeUndefined();
+    expect(document.generatedSuppressions).toEqual(expect.arrayContaining(['resource-77002', 'resource-77004']));
+    expect(document.generatedSuppressions).not.toContain('resource-77003'); expect(document.resourcePlacements!.some(({ id }) => id === '77003')).toBe(false); expect(room.left).toEqual([]);
+  }, 240_000);
 });
