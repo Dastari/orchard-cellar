@@ -77,6 +77,7 @@ export * from './terrain-elevation.js';
 export * from './way-up.js';
 export * from './terrain-survey.js';
 export * from './terrain-paint.js';
+export { landIsWritten, landOfCell, LAND_BELT_WIDEST, LAND_PARTS, type LandPaint, type LandPart, type LandUsual } from './land-paint.js';
 export { clearWildGrowth, wildKindOf, type ClearedGround, type ClosedGround, type WildKind, type WildRow } from './wild-growth.js';
 export * from './terrain-placement.js';
 export * from './map-document.js';
