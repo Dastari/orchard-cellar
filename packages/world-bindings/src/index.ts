@@ -53,6 +53,7 @@ import AdminGlobalNoticeReducer from "./admin_global_notice_reducer";
 import AdminGrantContentEditorReducer from "./admin_grant_content_editor_reducer";
 import AdminGrantSkillPointsReducer from "./admin_grant_skill_points_reducer";
 import AdminGrantSupportReducer from "./admin_grant_support_reducer";
+import AdminGuildActionReducer from "./admin_guild_action_reducer";
 import AdminInspectLegacyFarmRetirementReducer from "./admin_inspect_legacy_farm_retirement_reducer";
 import AdminKickReducer from "./admin_kick_reducer";
 import AdminMoveEntityReducer from "./admin_move_entity_reducer";
@@ -80,6 +81,7 @@ import AdminSetChestMigrationPhaseReducer from "./admin_set_chest_migration_phas
 import AdminSetContainerSlotReducer from "./admin_set_container_slot_reducer";
 import AdminSetDisplayNameReducer from "./admin_set_display_name_reducer";
 import AdminSetEntityStateReducer from "./admin_set_entity_state_reducer";
+import AdminSetGuildClockOffsetReducer from "./admin_set_guild_clock_offset_reducer";
 import AdminSetLegacyFarmRetirementPhaseReducer from "./admin_set_legacy_farm_retirement_phase_reducer";
 import AdminSetMotdReducer from "./admin_set_motd_reducer";
 import AdminSetQuestStateReducer from "./admin_set_quest_state_reducer";
@@ -166,6 +168,7 @@ import InviteToPartyReducer from "./invite_to_party_reducer";
 import JoinChatChannelReducer from "./join_chat_channel_reducer";
 import JumpHorseReducer from "./jump_horse_reducer";
 import LeaveChatChannelReducer from "./leave_chat_channel_reducer";
+import LeaveGuildReducer from "./leave_guild_reducer";
 import LeaveLodestoneReducer from "./leave_lodestone_reducer";
 import LeavePartyReducer from "./leave_party_reducer";
 import LookAtSceneReducer from "./look_at_scene_reducer";
@@ -246,6 +249,7 @@ import SetWorldWindDirectionReducer from "./set_world_wind_direction_reducer";
 import ShipFreightReducer from "./ship_freight_reducer";
 import SitHearthFurnitureReducer from "./sit_hearth_furniture_reducer";
 import SkipRogueRewardReducer from "./skip_rogue_reward_reducer";
+import SkipSceneReducer from "./skip_scene_reducer";
 import SortMenuContainerReducer from "./sort_menu_container_reducer";
 import StageTerrainPicturesReducer from "./stage_terrain_pictures_reducer";
 import StageTownReducer from "./stage_town_reducer";
@@ -270,6 +274,7 @@ import ToggleHomesteadGateReducer from "./toggle_homestead_gate_reducer";
 import TouchLodestoneReducer from "./touch_lodestone_reducer";
 import TravelHearthFerryReducer from "./travel_hearth_ferry_reducer";
 import TravelLandReadyReducer from "./travel_land_ready_reducer";
+import TrySceneReducer from "./try_scene_reducer";
 import UnlockHearthLegendaryRecipeReducer from "./unlock_hearth_legendary_recipe_reducer";
 import UnsealSpellPageReducer from "./unseal_spell_page_reducer";
 import UpsertSpellTrailSecretReducer from "./upsert_spell_trail_secret_reducer";
@@ -366,6 +371,7 @@ import OwnEquipmentPreferencesRow from "./own_equipment_preferences_table";
 import OwnFilledContainerCellsRow from "./own_filled_container_cells_table";
 import OwnFishingCastRow from "./own_fishing_cast_table";
 import OwnGrimoireRow from "./own_grimoire_table";
+import OwnGuildsRow from "./own_guilds_table";
 import OwnHearthStashSlotsRow from "./own_hearth_stash_slots_table";
 import OwnHomesteadMembersRow from "./own_homestead_members_table";
 import OwnHomesteadUpgradesRow from "./own_homestead_upgrades_table";
@@ -1532,6 +1538,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnGrimoireRow),
+  ownGuilds: __table({
+    name: 'own_guilds',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnGuildsRow),
   ownHearthStashSlots: __table({
     name: 'own_hearth_stash_slots',
     indexes: [
@@ -1996,6 +2009,7 @@ const reducersSchema = __reducers(
   __reducerSchema("admin_grant_content_editor", AdminGrantContentEditorReducer),
   __reducerSchema("admin_grant_skill_points", AdminGrantSkillPointsReducer),
   __reducerSchema("admin_grant_support", AdminGrantSupportReducer),
+  __reducerSchema("admin_guild_action", AdminGuildActionReducer),
   __reducerSchema("admin_inspect_legacy_farm_retirement", AdminInspectLegacyFarmRetirementReducer),
   __reducerSchema("admin_kick", AdminKickReducer),
   __reducerSchema("admin_move_entity", AdminMoveEntityReducer),
@@ -2023,6 +2037,7 @@ const reducersSchema = __reducers(
   __reducerSchema("admin_set_container_slot", AdminSetContainerSlotReducer),
   __reducerSchema("admin_set_display_name", AdminSetDisplayNameReducer),
   __reducerSchema("admin_set_entity_state", AdminSetEntityStateReducer),
+  __reducerSchema("admin_set_guild_clock_offset", AdminSetGuildClockOffsetReducer),
   __reducerSchema("admin_set_legacy_farm_retirement_phase", AdminSetLegacyFarmRetirementPhaseReducer),
   __reducerSchema("admin_set_motd", AdminSetMotdReducer),
   __reducerSchema("admin_set_quest_state", AdminSetQuestStateReducer),
@@ -2109,6 +2124,7 @@ const reducersSchema = __reducers(
   __reducerSchema("join_chat_channel", JoinChatChannelReducer),
   __reducerSchema("jump_horse", JumpHorseReducer),
   __reducerSchema("leave_chat_channel", LeaveChatChannelReducer),
+  __reducerSchema("leave_guild", LeaveGuildReducer),
   __reducerSchema("leave_lodestone", LeaveLodestoneReducer),
   __reducerSchema("leave_party", LeavePartyReducer),
   __reducerSchema("look_at_scene", LookAtSceneReducer),
@@ -2189,6 +2205,7 @@ const reducersSchema = __reducers(
   __reducerSchema("ship_freight", ShipFreightReducer),
   __reducerSchema("sit_hearth_furniture", SitHearthFurnitureReducer),
   __reducerSchema("skip_rogue_reward", SkipRogueRewardReducer),
+  __reducerSchema("skip_scene", SkipSceneReducer),
   __reducerSchema("sort_menu_container", SortMenuContainerReducer),
   __reducerSchema("stage_terrain_pictures", StageTerrainPicturesReducer),
   __reducerSchema("stage_town", StageTownReducer),
@@ -2213,6 +2230,7 @@ const reducersSchema = __reducers(
   __reducerSchema("touch_lodestone", TouchLodestoneReducer),
   __reducerSchema("travel_hearth_ferry", TravelHearthFerryReducer),
   __reducerSchema("travel_land_ready", TravelLandReadyReducer),
+  __reducerSchema("try_scene", TrySceneReducer),
   __reducerSchema("unlock_hearth_legendary_recipe", UnlockHearthLegendaryRecipeReducer),
   __reducerSchema("unseal_spell_page", UnsealSpellPageReducer),
   __reducerSchema("upsert_spell_trail_secret", UpsertSpellTrailSecretReducer),

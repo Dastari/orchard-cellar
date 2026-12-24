@@ -120,3 +120,39 @@ it('uses the production provider and E handler to resolve fresh state before act
   expect(open).toHaveBeenCalledOnce();
   expect(activate).toHaveBeenCalledOnce();
 });
+
+it('resolves the same doorstep, ferry, bench, chest, or NPC for both prompt and E with two players in reach (BUG-216)', () => {
+  const scenarios = [
+    { kind: 'portal', stableId: 'portal:inn', prompt: '[E] Enter The Inn' },
+    { kind: 'ferry', stableId: 'ferry:dock', prompt: '[E] Choose ferry destination' },
+    { kind: 'placeable', stableId: 'placeable:bench', prompt: '[E] Sit', beforePeople: true },
+    { kind: 'chest', stableId: 'chest:9', prompt: '[E] Open chest' },
+    { kind: 'merchant', stableId: 'merchant:4', prompt: '[E] Talk to Mara' },
+    { kind: 'own-shown', stableId: 'own:7', prompt: '[E] Talk to Rowan' },
+  ] as const;
+
+  for (const scenario of scenarios) {
+    const registry = new WorldInteractionRegistry<void>();
+    const activated: string[] = [];
+    registry.register('players', () => [
+      { kind: 'player', stableId: 'player:alice', x: 2, y: 0, reachFixed: 48, prompt: '[E] Trade with Alice', activate: () => activated.push('player:alice') },
+      { kind: 'player', stableId: 'player:bob', x: 4, y: 0, reachFixed: 48, prompt: '[E] Trade with Bob', activate: () => activated.push('player:bob') },
+    ]);
+    registry.register('world', () => [{
+      kind: scenario.kind,
+      stableId: scenario.stableId,
+      x: 20,
+      y: 0,
+      reachFixed: 48,
+      ...('beforePeople' in scenario ? { beforePeople: scenario.beforePeople } : {}),
+      prompt: scenario.prompt,
+      activate: () => activated.push(scenario.stableId),
+    }]);
+    const shown = registry.resolve(undefined, 0, 0);
+    expect(shown?.prompt, scenario.kind).toBe(scenario.prompt);
+    const pressed = registry.resolve(undefined, 0, 0);
+    expect(pressed?.stableId, scenario.kind).toBe(shown?.stableId);
+    pressed!.activate();
+    expect(activated, scenario.kind).toEqual([scenario.stableId]);
+  }
+});

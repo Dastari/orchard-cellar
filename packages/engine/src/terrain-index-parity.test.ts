@@ -283,7 +283,7 @@ describe('terrain index parity (static world S4b)', () => {
       dungeonResolvers: resolvers(dungeon),
     }).toMatchInlineSnapshot(`
       {
-        "dungeonDraw": "11493:3b6fada61be58c67be15527bacca9738",
+        "dungeonDraw": "11493:5d803b5142c9323fd0d28ff94294ab99",
         "dungeonResolvers": "22f2bd747b28fcc2eb2e484690ce753b",
         "stoneDraw": "4889:f971bcc5dd67bb787d933eb6217dbc7a",
         "stoneLight": "c6ae488f008d52074b85aee07b163098",
@@ -318,13 +318,13 @@ describe('terrain index parity (static world S4b)', () => {
     }
     expect(result).toMatchInlineSnapshot(`
       {
-        "caveDraw": "4699:6748fd86fad9675699bf2817ed7d2793",
+        "caveDraw": "4699:679f44cc2d175003486fca8e027b731b",
         "caveLight": "682a6cb5669d63bf05bd1d1c2fc1c954",
         "caveResolvers": "2d572595e34cb8b5a58ab53c587fef55",
         "dungeonDraw": "1777:a8bb8a35f92b963b1d882905eff80dba",
         "dungeonLight": "682a6cb5669d63bf05bd1d1c2fc1c954",
         "dungeonResolvers": "2d572595e34cb8b5a58ab53c587fef55",
-        "excavatedDraw": "4659:2bec6d71683128da220e781df50e13c4",
+        "excavatedDraw": "4659:8717fd48235ae7fbbc921278a6822ba2",
         "excavatedLight": "1d1ae533dcf9342934b5a3ad46deb294",
         "excavatedResolvers": "14982b86ac23ae5d5105e4ce025ccf78",
         "lobbyDraw": "2221:7890b8b897a7f41a93e56592dd545b14",
@@ -336,7 +336,7 @@ describe('terrain index parity (static world S4b)', () => {
         "residenceDraw": "236:5d9d839b908798110e142419cd5d6605",
         "residenceLight": "56e32ae59b56b0a1fccffa9dbd96cdbd",
         "residenceResolvers": "a70d1c1b70cfed5e05f9fd7c54552c1f",
-        "rogueCaveDraw": "2279:1d3e8012c4a9939a63b195127f9bbb32",
+        "rogueCaveDraw": "2279:1a6524293e59502553dc8aa50dc0be0f",
         "rogueCaveLight": "682a6cb5669d63bf05bd1d1c2fc1c954",
         "rogueCaveResolvers": "2d572595e34cb8b5a58ab53c587fef55",
         "villageDraw": "1417:15ca32df1ed2b11096246a7de7935a24",

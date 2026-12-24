@@ -27,6 +27,7 @@ export interface UiSettingsModel {
   readonly audioBackground?: { readonly music: boolean; readonly sounds: boolean };
   readonly nameplatesVisible?: boolean;
   readonly reducedFlashes?: boolean;
+  readonly reducedMotion?: boolean;
   readonly unhurriedAnswers?: boolean;
   readonly shipSteering?: boolean;
   /** The item bar and a spell bar show at the same time. */ readonly twoBars?: boolean;
@@ -50,6 +51,7 @@ export interface UiSettingsOptions {
   readonly onBackground: (bus: 'music' | 'sounds', value: boolean) => void;
   readonly onNameplates: (visible: boolean) => void;
   readonly onReducedFlashes?: (reduced: boolean) => void;
+  readonly onReducedMotion?: (reduced: boolean) => void;
   readonly onUnhurriedAnswers?: (unhurried: boolean) => void;
   readonly onShipSteering?: (wanted: boolean) => void;
   readonly onTwoBars?: (value: boolean) => void;
@@ -117,6 +119,7 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
     onChange: value => { if (value === 'off' || value === 'light' || value === 'full') options.onSmoothLetters?.(value); } });
   const smoothSample = uiText('Waves over Willowharbour · 0123456789', { id: 'settings.smooth-letters.sample', wrap: true, layout: { alignSelf: 'stretch' } }).setProps({ ink: UI_SETTINGS_INKS.label });
   const flashes = toggle('settings.reduced-flashes', 'Reduced flashes', options.onReducedFlashes, options.onReducedFlashes === undefined);
+  const motion = toggle('settings.reduced-motion', 'Reduced motion', options.onReducedMotion, options.onReducedMotion === undefined);
   const unhurried = toggle('settings.unhurried-answers', 'Answers without a time limit', options.onUnhurriedAnswers, options.onUnhurriedAnswers === undefined);
   const steering = toggle('settings.ship-steering', 'New ship steering (trial)', options.onShipSteering, options.onShipSteering === undefined);
   const display = uiText('');
@@ -176,7 +179,7 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
       caption('Metal 4×12 by Darwin’s Cat. Cabinet responses trimmed and applied to guitars. darwinscat.com/audio-tools/guitar-cab-builder')]),
     // A phone has room for one bar.
     interface: page([selectRow('Smooth letters', smoothLetters), smoothSample, ...(touchMode ? [] : [row('Item and spell bar together', twoBars, 'One spell bar stands above the items')]), ...reserved([['HUD visibility', 'Full'], ['Minimap', 'Expanded'], ['Chat timestamps', 'Off'], ['Tooltip delay', 'Short'], ['Item labels', 'On'], ['UI safe area', 'Auto']]), later()]),
-    accessibility: page([row('Reduced flashes', flashes, touchMode ? undefined : 'Spells and hits glow instead of flashing'), row('Answers without a time limit', unhurried, touchMode ? undefined : 'Questions in a scene wait for you'), ...reserved([['Reduced motion', 'As on your device'], ['High contrast', 'Off'], ['Chat text size', 'Normal'], ['Colour filter', 'None'], ['Hold assist', 'Off']]), later()]),
+    accessibility: page([row('Reduced motion', motion, touchMode ? undefined : 'No shaking, flashing or camera sweeps'), row('Reduced flashes', flashes, touchMode ? undefined : 'Spells and hits glow instead of flashing'), row('Answers without a time limit', unhurried, touchMode ? undefined : 'Questions in a scene wait for you'), ...reserved([['High contrast', 'Off'], ['Chat text size', 'Normal'], ['Colour filter', 'None'], ['Hold assist', 'Off']]), later()]),
   };
   const heading = uiFlex({ alignSelf: 'stretch', shrink: 0 });
   // The page reserves its wood scroll rail only when its rows overflow.
@@ -264,7 +267,7 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
     for(const [bus,control] of volumes){const value=model.audioVolumes[bus] ?? .35;control.slider.setProps({value},false);control.value.setProps({text:`${Math.round(value*100)}%`});control.mute.setProps({label:value<=.001?'Unmute':'Mute',tone:value<=.001?'danger':'success'});control.mute.label=`${value<=.001?'Unmute':'Mute'} ${audioLabels[bus]}`;control.mute.invalidate();}
     const smooth = model.smoothLetters ?? DEFAULT_SMOOTH_LETTERS;
     smoothLetters.children[0]!.setProps({ value: smooth, label: sentenceCase(smooth) });
-    music.setProps({value:model.audioBackground?.music??false},false);sounds.setProps({value:model.audioBackground?.sounds??false},false);nameplates.setProps({value:model.nameplatesVisible??true},false);steering.setProps({value:model.shipSteering??false},false);flashes.setProps({value:model.reducedFlashes??false},false);twoBars.setProps({value:model.twoBars??false},false);unhurried.setProps({value:model.unhurriedAnswers??false},false);
+    music.setProps({value:model.audioBackground?.music??false},false);sounds.setProps({value:model.audioBackground?.sounds??false},false);nameplates.setProps({value:model.nameplatesVisible??true},false);steering.setProps({value:model.shipSteering??false},false);flashes.setProps({value:model.reducedFlashes??false},false);motion.setProps({value:model.reducedMotion??false},false);twoBars.setProps({value:model.twoBars??false},false);unhurried.setProps({value:model.unhurriedAnswers??false},false);
     display.setProps({text:`Display mode: ${model.fullscreen?'fullscreen':'windowed'}`, ink: UI_SETTINGS_INKS.label});
     const value=model.lightingModel??'classic';lighting.children[0]!.setProps({value,label:value==='classic'?'Classic':'Unified V2'});
   };

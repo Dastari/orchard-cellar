@@ -49,9 +49,18 @@ export function actAs(ctx: { sender: Identity; readonly senderAuth: unknown }, i
   ctx.sender = identity;
 }
 
-function asCharacter(action: Action, frozen: boolean): Action {
+const trialActions = new WeakSet<Action>();
+/** Declares an action that somebody may use while they only try a scene (`quest-scene.ts`): to walk, to answer, to go
+ * back to Studio. Every other one is refused then, also those that nobody has written yet. */
+export function whileTrying<F extends Action>(action: F): F {
+  trialActions.add(action);
+  return action;
+}
+
+function asCharacter(action: Action, frozen: boolean, refuse?: (ctx: CallContext) => void): Action {
   if (accountActions.has(action)) return action;
-  const run = action as (ctx: CallContext, ...rest: unknown[]) => unknown;
+  const act = action as (ctx: CallContext, ...rest: unknown[]) => unknown;
+  const run: typeof act = refuse === undefined || trialActions.has(action) ? act : (ctx, ...rest) => { refuse(ctx); return act(ctx, ...rest); };
   return ((ctx: CallContext, ...rest: unknown[]) => {
     const identity = playedCharacter(ctx.db, ctx.sender);
     if (identity === ctx.sender || identity.isEqual(ctx.sender)) return run(ctx, ...rest);
@@ -62,11 +71,11 @@ function asCharacter(action: Action, frozen: boolean): Action {
 }
 
 /** Makes every reducer and view declared on the schema afterwards run as the character being played. Procedures are
- * administration only and keep the account. */
-export function playAsCharacters(schema: object): void {
+ * administration only and keep the account. `refuse` throws for a character who may do nothing now. */
+export function playAsCharacters(schema: object, refuse?: (ctx: CallContext) => void): void {
   const target = schema as Record<string, (...args: unknown[]) => unknown>;
   for (const [kind, frozen] of [['reducer', false], ['clientConnected', false], ['clientDisconnected', false], ['view', true]] as const) {
     const declare = target[kind]!.bind(schema);
-    target[kind] = (...args) => declare(...args.slice(0, -1), asCharacter(args.at(-1) as Action, frozen));
+    target[kind] = (...args) => declare(...args.slice(0, -1), asCharacter(args.at(-1) as Action, frozen, kind === 'reducer' ? refuse : undefined));
   }
 }

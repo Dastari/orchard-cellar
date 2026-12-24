@@ -60,8 +60,9 @@ describe('shared growth projection', () => {
     const definition = runtimeCropDefinition(bootstrapContentRegistry(), 'moonwort')!;
     const source: CropTimingSource = { kind: 'crop', definition, storedGrowthTicks: 0n, growthUpdatedAtTick: 0n, wateredAtTick: 0n, watered: true,
       automaticallyWatered: true, calendarOffsetTicks: 0n, greenhouseProtected: false };
-    expect(projectTiming(source, 1_000n)).toMatchObject({ status: 'paused', reason: 'daylight', remainingActiveTicks: 16_250n });
-    expect(projectTiming(source, 12_000n)).toMatchObject({ status: 'running', reason: 'active-growth', remainingActiveTicks: 5_250n, nextTransitionTick: 12_750n, confidence: 'exact' });
+    // Night growth window opens at 21:00 (tick 34,500 on the 46-min day); moonwort takes 6,000 real ticks (5 min).
+    expect(projectTiming(source, 1_000n)).toMatchObject({ status: 'paused', reason: 'daylight', remainingActiveTicks: 39_500n });
+    expect(projectTiming(source, 35_250n)).toMatchObject({ status: 'running', reason: 'active-growth', remainingActiveTicks: 5_250n, nextTransitionTick: 36_000n, confidence: 'exact' });
   });
   it('preserves runtime fractional credit in a supplied settled timing checkpoint', () => {
     const components: StatefulComponentSet = { growth: { maxProgress: 5, sweepTicks: 10,

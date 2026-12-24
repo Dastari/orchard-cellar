@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { DbConnection } from '@orchard/world-bindings';
 import { bootstrapContentRows, contentDefinitionRowsHash } from '@orchard/sim';
+import { sealQuestRows, testScene } from '@orchard/sim/quest-engine';
 import { openAuthoring } from '../packages/studio/src/embedded/authoring.js';
 import { mapDrafts } from '../packages/studio/src/embedded/map.js';
 import { liveMap } from '../packages/studio/src/embedded/map-live.js';
@@ -9,8 +10,9 @@ import { studioItemsModel, studioPeopleModel } from '../packages/studio/src/tool
 import { gameCanOpen } from '../packages/studio/src/tools/paint/embedded-tools.js';
 import type { StudioFrameApp } from '../packages/studio/src/tools/paint/app.js';
 
-function fixture() {
-  const data = bootstrapContentRows().map(({ id, kind, json }) => ({ id, kind, json }));
+const ROWS = bootstrapContentRows().map(({ id, kind, json }) => ({ id, kind, json }));
+function fixture(more: readonly { id: string; kind: string; json: string }[] = []) {
+  const letters = sealQuestRows([...ROWS, ...more], () => undefined), data = letters.rows.map(row => ({ ...row }));
   const hash = contentDefinitionRowsHash(data);
   let revision = 1n;
   const overrides: { scope: string; revokedAt: bigint }[] = [];
@@ -33,7 +35,8 @@ function fixture() {
       playerPublic: empty, playerAppearance: empty, worldWildlifeProfile: empty, worldPlaceable: empty,
       worldCombatTarget: empty, worldResource: empty, worldSurface: empty, worldNpc: empty, playerPosition: empty, homestead: empty,
     },
-    reducers: { publishContentChangeSet: vi.fn(), restoreContentRevision: vi.fn() },
+    reducers: { publishContentChangeSet: vi.fn(), restoreContentRevision: vi.fn(), tryScene: vi.fn() },
+    procedures: { readQuestLetters: vi.fn(async ({ seals }: { seals: string[] }) => letters.letters.filter(({ seal }) => seals.includes(seal))) },
   } as unknown as DbConnection;
   return { game: { connection, role: 'admin' as const, hash, current: () => true }, data, overrides,
     next: () => { revision++; }, unsubscribe, subscribe: subscription.subscribe };
@@ -50,7 +53,7 @@ describe('developer authoring', () => {
     controller.chooseEnvironment('local');
     await controller.connectExplicit();
     const app = { controller, game: {} } as StudioFrameApp;
-    for (const path of ['/author/items', '/author/npcs', '/author/dialogue', '/build/map']) expect(gameCanOpen(app, path)).toBe(true);
+    for (const path of ['/author/items', '/author/npcs', '/author/dialogue', '/author/quests', '/build/map']) expect(gameCanOpen(app, path)).toBe(true);
     expect(gameCanOpen(app, '/operate/membership')).toBe(false);
     const people = studioPeopleModel(controller, 'write'), items = studioItemsModel(controller, 'write');
     expect(people.snapshot().definitions.some(row => row.kind === 'npc')).toBe(true);
@@ -85,5 +88,25 @@ describe('developer authoring', () => {
     data.pop();
     await expect(openAuthoring(game, mapDrafts(game.connection))).rejects.toThrow('content_changed');
     expect(unsubscribe).toHaveBeenCalledTimes(2);
+  });
+
+  it('puts the words back into a sealed quest for somebody who may write quests, and for nobody else', async () => {
+    const sample = { id: 'quest:sample_scene', kind: 'quest', json: JSON.stringify({ id: 'quest:sample_scene', kind: 'quest', schemaVersion: 1, title: 'A sample', summary: 'Find the bread.', giver: 'npc:marlow', start: 'look',
+      stages: [{ id: 'look', title: 'Look', goals: [], scene: testScene(0, 20, 30), lines: [{ id: 'over', to: 'won', trigger: { kind: 'scene' } }] }], endings: [{ id: 'won', outcome: 'success' }] }) };
+    const { game, data } = fixture([sample]), changed = vi.fn(), quest = (author: Awaited<ReturnType<typeof openAuthoring>>) => author.view().contentDefinitions.find(({ id }) => id === sample.id)!.json;
+    expect(data.find(({ id }) => id === sample.id)!.json).not.toContain('This is a test');
+    const author = await openAuthoring(game, mapDrafts(game.connection), changed);
+    await vi.waitFor(() => expect(changed).toHaveBeenCalledOnce()); expect(quest(author)).toContain('This is a test');
+    // What is shown has a proof of its own. What was sent is still known, so the map can tell that nothing changed.
+    expect(contentDefinitionRowsHash(author.view().contentDefinitions)).toBe(author.view().contentHead!.contentHash); expect(author.sent()).toBe(game.hash);
+    const other = fixture([sample]); other.overrides.push({ scope: 'narrative', revokedAt: 1n });
+    const reader = await openAuthoring(other.game, mapDrafts(other.game.connection)); expect(other.game.connection.procedures.readQuestLetters).not.toHaveBeenCalled(); expect(quest(reader)).not.toContain('This is a test');
+  });
+
+  it('sends a scene to be tried over the socket of the game, and only while Studio is open there', async () => {
+    const { game } = fixture(), live = liveMap(game, () => {}, await openAuthoring(game, mapDrafts(game.connection)));
+    await expect(live.adapter.tryScene!('{}', [0])).rejects.toThrow('not_connected');
+    live.adapter.connect(); await live.adapter.tryScene!('{"a":1}', [0, 2]);
+    expect(game.connection.reducers.tryScene).toHaveBeenCalledWith({ scene: '{"a":1}', path: [0, 2] });
   });
 });

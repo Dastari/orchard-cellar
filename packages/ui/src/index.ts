@@ -41,6 +41,7 @@ export { changeInterfaceSize, createAutoInterfaceScale, interfacePercent, interf
 export { changeSmoothLetters, DEFAULT_SMOOTH_LETTERS, onSmoothLetters, readSmoothLetters, SMOOTH_LETTERS_KEY, SMOOTH_LETTERS_MODES, type SmoothLetters } from './smooth-letters-setting.js';
 export { changeTwoBars, readTwoBars } from './bars-setting.js';
 export { changeReducedFlashes, readReducedFlashes } from './reduced-flashes-setting.js';
+export { changeReducedMotion, readReducedMotion } from './reduced-motion-setting.js';
 export { changeUnhurriedAnswers, readUnhurriedAnswers } from './unhurried-answers-setting.js';
 export { changeShipSteering, readShipSteering } from './ship-steering-setting.js';
 export * from './player-cells.js';

@@ -2,7 +2,7 @@ import { equipmentMilestoneMultiplier, repeatCost, treeMilestoneMultiplier } fro
 import type { LegacyEconomyCatalog, TreeBalance, TreeSpeciesId } from './economy-catalog.js';
 import type { EconomyAction, EconomyState, OrchardTreeState } from './economy-state.js';
 import { SIM_TICKS_PER_SECOND } from './state.js';
-import { calendarAtTick, nextDayTick, TICKS_PER_DAY, type Season } from './time.js';
+import { calendarAtTick, nextDayTick, REAL_QUARTER_SIM_TICKS, type Season } from './time.js';
 
 const MICRO = 1_000_000;
 const MAX_VIGOUR = 10_000;
@@ -92,7 +92,7 @@ function decrementCare(catalog: LegacyEconomyCatalog, tree: OrchardTreeState,
   const care = Math.max(0, tree.care - 1) as OrchardTreeState['care'];
   const decayUpgrade = enabledUpgrade(catalog, economy, 'care_decay_days')[0];
   const decayDays = decayUpgrade === undefined ? catalog.careDecayDays : upgradeMechanicValue(decayUpgrade);
-  return { ...tree, care, nextCareDecayTick: care === 0 ? 0 : tree.nextCareDecayTick + decayDays * TICKS_PER_DAY };
+  return { ...tree, care, nextCareDecayTick: care === 0 ? 0 : tree.nextCareDecayTick + decayDays * REAL_QUARTER_SIM_TICKS };
 }
 
 function advanceTree(catalog: LegacyEconomyCatalog, tree: OrchardTreeState, economy: EconomyState,
@@ -101,8 +101,8 @@ function advanceTree(catalog: LegacyEconomyCatalog, tree: OrchardTreeState, econ
   let cursor = startTick;
   while (cursor < endTick) {
     const growthMultiplier = (season === 'spring' ? catalog.springGrowthMultiplier : 1) * efficiency;
-    const threshold = current.stage === 'sapling' ? catalog.saplingGrowthDays * TICKS_PER_DAY
-      : current.stage === 'young' ? catalog.youngGrowthDays * TICKS_PER_DAY : Number.POSITIVE_INFINITY;
+    const threshold = current.stage === 'sapling' ? catalog.saplingGrowthDays * REAL_QUARTER_SIM_TICKS
+      : current.stage === 'young' ? catalog.youngGrowthDays * REAL_QUARTER_SIM_TICKS : Number.POSITIVE_INFINITY;
     const growthTicks = Number.isFinite(threshold) ? Math.ceil((threshold - current.stageAgeTicks) / growthMultiplier) : Number.POSITIVE_INFINITY;
     const growthBoundary = cursor + Math.max(1, growthTicks);
     const careBoundary = current.nextCareDecayTick > cursor ? current.nextCareDecayTick : Number.POSITIVE_INFINITY;
@@ -253,7 +253,7 @@ function applyTend(catalog: LegacyEconomyCatalog, economy: EconomyState,
   const care = (raisesCare ? Math.min(3, tree.care + 1) : tree.care) as OrchardTreeState['care'];
   const decayUpgrade = enabledUpgrade(catalog, economy, 'care_decay_days')[0];
   const decayDays = decayUpgrade === undefined ? catalog.careDecayDays : upgradeMechanicValue(decayUpgrade);
-  const tended = { ...tree, care, nextCareDecayTick: raisesCare ? tick + decayDays * TICKS_PER_DAY : tree.nextCareDecayTick };
+  const tended = { ...tree, care, nextCareDecayTick: raisesCare ? tick + decayDays * REAL_QUARTER_SIM_TICKS : tree.nextCareDecayTick };
   const next = replaceTree(economy, tended);
   return {
     ...next,
@@ -391,12 +391,12 @@ export function applyEconomyAction(catalog: LegacyEconomyCatalog, economy: Econo
       const tree = economy.trees.find((candidate) => candidate.id === action.treeId);
       if (!tree || tick < tree.mulchUntilTick
         || economy.resources.pomace < catalog.mulchPomaceCost) return economy;
-      const mulchUntilTick = tick + catalog.mulchHoldDays * TICKS_PER_DAY;
+      const mulchUntilTick = tick + catalog.mulchHoldDays * REAL_QUARTER_SIM_TICKS;
       const mulched = {
         ...tree,
         mulchUntilTick,
         nextCareDecayTick: Math.max(tree.nextCareDecayTick,
-          mulchUntilTick + catalog.careDecayDays * TICKS_PER_DAY),
+          mulchUntilTick + catalog.careDecayDays * REAL_QUARTER_SIM_TICKS),
       };
       const next = replaceTree(economy, mulched);
       return { ...next, resources: {

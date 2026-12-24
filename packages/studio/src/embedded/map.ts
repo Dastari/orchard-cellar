@@ -33,8 +33,8 @@ export async function openMap(host: MapHost<LiveGame['connection']>, production 
   const spatial = await loadStudioSpatialArt();
   if (!host.current()) throw new Error('not_connected');
   const drafts = mapDrafts(host.connection);
-  const author = await openAuthoring(host, drafts);
   let live: ReturnType<typeof liveMap>, disposed = false, awake = false;
+  const author = await openAuthoring(host, drafts, () => { if (!disposed && awake) app.render(); });
   const shell = new StudioShellController(async (_, changed) => {
     live = liveMap(host, changed, author, production);
     return gameMapAdapter(live.adapter);
@@ -88,6 +88,8 @@ export async function openMap(host: MapHost<LiveGame['connection']>, production 
       if (!awake && root.viewport.width >= 80 && root.viewport.height > 0) {
         awake = true;
         app.wake('/build/map');
+        // Whoever comes back from trying a scene finds it open as they left it.
+        app.quests.scenes.again();
       }
       root.drawInContext(context); bridge.sync();
     },

@@ -1269,7 +1269,7 @@
         "iconAsset": "icon_skill_harvest_festival",
         "track": "farming",
         "name": "Harvest Festival",
-        "description": "Double the yield of your first successful crop harvest each game day.",
+        "description": "Double the yield of your first successful crop harvest every 15 minutes.",
         "position": [
           -230,
           310
@@ -1649,7 +1649,7 @@
         "iconAsset": "icon_skill_herd_keeper",
         "track": "farming",
         "name": "Herd Keeper",
-        "description": "Gather wool from sheep and feathers from birds without harming them. Each animal gives 1 per rank once a day.",
+        "description": "Gather wool from sheep and feathers from birds without harming them. Each animal gives 1 per rank every 15 minutes.",
         "position": [
           40,
           260
@@ -2293,7 +2293,7 @@
         "iconAsset": "icon_skill_ind_engineer",
         "track": "industry",
         "name": "Master Engineer",
-        "description": "Once a day, one workshop machine of your choice runs at double speed for 10 minutes.",
+        "description": "Every 15 minutes, one workshop machine of your choice runs at double speed for 10 minutes.",
         "position": [
           1058,
           -125
@@ -2712,7 +2712,7 @@
         "iconAsset": "icon_skill_magic_rain_quicken",
         "track": "magic",
         "name": "Quicken Growth",
-        "description": "A crop on wet soil grows one stage, once a day. 3 crops at rank 2, 5 crops and fruit trees at rank 3.",
+        "description": "A crop on wet soil grows one stage, once every 15 minutes. 3 crops at rank 2, 5 crops and fruit trees at rank 3.",
         "position": [
           65,
           -210

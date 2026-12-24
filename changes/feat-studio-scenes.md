@@ -1,0 +1,3 @@
+- Studio: a page for the scenes of a quest. The real place, a line of moments under it, and everything about what is chosen beside it. Scenes play in Studio with every answer and with silence.
+- Studio inside the game (F4) has the Quests page. "Try it in the game" plays a scene at its real place from the chosen moment, only for whoever wrote it, and brings them back to where they stood. Nothing of a trial counts.
+- A stage of a quest can have a scene. It begins when its player comes near, and each way it ends can lead the quest somewhere else.

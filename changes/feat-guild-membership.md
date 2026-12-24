@@ -1,0 +1,1 @@
+- Added the server-side guild membership, rank, standing, and quest-engine foundation (currently inactive until guilds are published).

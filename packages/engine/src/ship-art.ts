@@ -23,6 +23,8 @@ export interface ShipPose {
   readonly moving: boolean;
   /** Freight on deck. */
   readonly loaded: boolean;
+  /** Rowing boat stowed on deck. Drawn when the ship's sheet defines a `boat` layer. */
+  readonly boat?: boolean;
   /** Any running clock; the flag, the water and the rings round the chain follow it. */
   readonly seconds: number;
 }
@@ -69,6 +71,7 @@ export function shipLayers(ship: ShipArt, pose: ShipPose, water = true): readonl
     else if (part === 'water') { if (water) put(pose.moving ? 'water_wake' : 'water_rest'); }
     else if (part === 'far' || part === 'near') put(`hull_${part}`);
     else if (part === 'cargo') { if (pose.loaded) put('cargo'); }
+    else if (part === 'boat') { if (pose.boat) put('boat'); }
     else if (part === 'flag') put('flag');
     else if (part === 'anchor') { if (onChain) put('chain_rings'); put(onChain ? 'anchor_down' : 'anchor_up'); }
     else put(set === 'furled' ? `${part}_furled` : `${part}_${set}_${pose.side}`);

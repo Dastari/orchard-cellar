@@ -1,4 +1,4 @@
-import { AUTHORITY_TICKS_PER_DAY as day, type ContentRegistry } from '@orchard/sim';
+import { REAL_QUARTER_TICKS, type ContentRegistry } from '@orchard/sim';
 import { household, transfer, type Economy } from './economy.js';
 import type { InnState } from './inn-orders.js';
 
@@ -24,7 +24,7 @@ export function tendProvisions(e: Economy, registry: ContentRegistry, tick: numb
     meal: 128,
     drink: 160,
     harvest: tick + duration,
-    draw: tick + day / 2,
+    draw: tick + REAL_QUARTER_TICKS / 2,
     sold: 0,
   });
   if (tick >= stock.harvest && stock.meal < 128) {
@@ -33,7 +33,7 @@ export function tendProvisions(e: Economy, registry: ContentRegistry, tick: numb
   }
   if (tick >= stock.draw && stock.drink < 160) {
     stock.drink = Math.min(160, stock.drink + 80);
-    stock.draw = tick + day / 2;
+    stock.draw = tick + REAL_QUARTER_TICKS / 2;
   }
 }
 

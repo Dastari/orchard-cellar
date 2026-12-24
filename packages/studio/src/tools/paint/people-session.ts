@@ -142,7 +142,7 @@ export function colourRows(outfit: Outfit, part: LookPart, wardrobe: Wardrobe): 
   });
 }
 
-const PLAIN_LOOKS: Looks = { hairKind: 'curly_short', shirtKind: 'farmer_white_brown', pantsKind: 'farmer_white_brown', shoesKind: 'brown', hairColour: 'brown', skin: 'fair', eyes: 'natural', beard: 'none' };
+export const PLAIN_LOOKS: Looks = { hairKind: 'curly_short', shirtKind: 'farmer_white_brown', pantsKind: 'farmer_white_brown', shoesKind: 'brown', hairColour: 'brown', skin: 'fair', eyes: 'natural', beard: 'none' };
 /** The first outfit of somebody who had a drawing: plain clothes, with choices that this wardrobe has. */
 export function plainOutfit(wardrobe: Wardrobe): Outfit {
   const one = (wanted: string, all: readonly string[]) => all.includes(wanted) ? wanted : all[0]!, { starters } = wardrobe;

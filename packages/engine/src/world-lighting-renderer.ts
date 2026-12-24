@@ -308,6 +308,8 @@ export class WorldLightingRenderer {
     if (context === null) throw new Error('world_ground_surface_unavailable');
     context.clearRect(0, 0, canvas.width, canvas.height);
     context.globalCompositeOperation = 'source-over'; context.imageSmoothingEnabled = false;
+    // On black, so that a see-through shadow stays dark: multiplying where nothing lies under it would fill it with the light itself.
+    context.fillStyle = '#000'; context.fillRect(0, 0, canvas.width, canvas.height);
     copyArt(context, source, art, source.width, source.height, 0, 0, density);
     context.globalCompositeOperation = 'multiply'; context.imageSmoothingEnabled = true;
     context.save();

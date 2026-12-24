@@ -13,7 +13,9 @@ const without = (id: string): ContentRegistry => ({ ...registry, npcs: new Map([
 const planOf = (content: ContentRegistry, id: string) => residentRoster(content).find(({ definition }) => definition === id)!;
 const bedOf = (id: string) => { const { interior, bed, storage } = homes.assignments.find(({ actor }) => actor.id === id)!; return { spaceId: interior.spaceId, tileX: bed.tileX, tileY: bed.tileY, cupboard: { tileX: storage.tileX, tileY: storage.tileY } }; };
 const free = homes.interiors.flatMap((house) => house.furniture.filter((thing) => thing.kind.endsWith('_bed') && !homes.assignments.some(({ bed }) => bed === thing)).map((bed) => ({ spaceId: house.spaceId, tileX: bed.tileX, tileY: bed.tileY })))[0]!;
-const tobit: NpcContentDefinition = { ...person('npc:willow_archivist'), id: 'npc:tobit_inkle', runtimeId: '77001', displayName: 'Tobit Inkle' };
+const archivistBase = { ...person('npc:willow_archivist') };
+delete (archivistBase as { shop?: unknown }).shop;
+const tobit: NpcContentDefinition = { ...archivistBase, id: 'npc:tobit_inkle', runtimeId: '77001', displayName: 'Tobit Inkle' };
 const collision = (space: number) => hearthInteriorCollision(registry, space);
 const portals = runtimeSpacePortalPlans(registry);
 const lookup = (id: number) => { const row = portals.find((portal) => portal.runtimeId === id); return row ? { ...row, fromSpace: row.fromSpaceId, toSpace: row.toSpaceId } : null; };

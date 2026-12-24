@@ -159,6 +159,7 @@
     "./grimoire": "./src/grimoire.ts",
     "./grimoire-fixture": "./src/grimoire.fixture.ts",
     "./industry-skills": "./src/industry-skills.ts",
+    "./landing": "./src/landing.ts",
     "./sailing": "./src/sailing.ts",
     "./sailing-skills": "./src/sailing-skills.ts",
     "./homestead-upgrades": "./src/homestead-upgrades.ts",

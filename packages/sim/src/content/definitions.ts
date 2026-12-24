@@ -1,9 +1,11 @@
 import { parseGearDefinition, type GearContentDefinition, type GearDefinitionId } from './gear-definition.js';
 import { parsePlaceFields, type PlaceContentDefinition, type PlaceDefinitionId } from './place-definition.js';
+import { parseGuildFields, type GuildContentDefinition, type GuildDefinitionId } from './guild-definition.js';
 import { parseSpellFields, type SpellContentDefinition, type SpellDefinitionId } from './spell-definition.js';
 import { parseSpellTrailFields, type SpellTrailContentDefinition, type SpellTrailDefinitionId } from './spell-trail-definition.js';
 import { parseMachineFields, type MachineContentDefinition, type MachineDefinitionId } from './machine-definition.js';
 import { parseWorldRulesDefinition, type WorldRulesContentDefinition, type WorldRulesDefinitionId } from './world-rules-definition.js';
+import { parseLandRulesDefinition, type LandRulesContentDefinition, type LandRulesDefinitionId } from './land-rules-definition.js';
 import { parseRuleCatalogue, type RuleCatalogue } from '../rule-catalogue.js';
 import { BALANCE_FIELD_METADATA, balanceTupleFields } from './balance-fields.js';
 import { parseProgressionDefinition, type ProgressionContentDefinition, type ProgressionDefinitionId } from './progression-definition.js';
@@ -109,7 +111,7 @@ export const SUPPORTED_CONTENT_KINDS = [
   'npc', 'dialogue', 'quest', 'balance', 'progression',
   'crop', 'creature', 'spawn', 'space', 'skill_tree', 'effect', 'statistic',
   'upgrade', 'balance_group', 'resource',
-  'loadout', 'enemy', 'encounter', 'world_rules', 'gear', 'machine', 'spell', 'spell_trail', 'place',
+  'loadout', 'enemy', 'encounter', 'world_rules', 'gear', 'machine', 'spell', 'spell_trail', 'place', 'land_rules', 'guild',
 ] as const;
 export type SupportedContentKind = typeof SUPPORTED_CONTENT_KINDS[number];
 
@@ -150,7 +152,9 @@ export type ContentDefinitionId =
   | MachineDefinitionId
   | SpellDefinitionId
   | SpellTrailDefinitionId
-  | PlaceDefinitionId;
+  | PlaceDefinitionId
+  | LandRulesDefinitionId
+  | GuildDefinitionId;
 
 export interface ContentDefinitionRow {
   readonly id: string;
@@ -473,7 +477,9 @@ export type SupportedContentDefinition =
   | MachineContentDefinition
   | SpellContentDefinition
   | SpellTrailContentDefinition
-  | PlaceContentDefinition;
+  | PlaceContentDefinition
+  | LandRulesContentDefinition
+  | GuildContentDefinition;
 
 /** Canonical durable/wire shape. Parser defaults remain enumerable in the
  * runtime model; only redundant default-equal source bytes are omitted. */
@@ -974,6 +980,11 @@ export function parsePlaceDefinition(json: string | unknown): PlaceContentDefini
   return Object.freeze({ ...base(source, 'place'), ...parsePlaceFields(source) }) as PlaceContentDefinition;
 }
 
+export function parseGuildDefinition(json: string | unknown): GuildContentDefinition {
+  const source = definitionRecord(json, 'guild');
+  return Object.freeze({ ...base(source, 'guild'), ...parseGuildFields(source) }) as GuildContentDefinition;
+}
+
 export function parseShopDefinition(json: string | unknown): ShopContentDefinition {
   const source = definitionRecord(json, 'shop');
   const currency = record(source.currency, '$.currency');
@@ -1409,6 +1420,8 @@ export function parseContentDefinition(kind: string, json: string | unknown): Su
     case 'spell': return parseSpellDefinition(json);
     case 'spell_trail': return parseSpellTrailDefinition(json);
     case 'place': return parsePlaceDefinition(json);
+    case 'land_rules': return parseLandRulesDefinition(json);
+    case 'guild': return parseGuildDefinition(json);
     default: return fail('kind_mismatch', '$.kind', `unsupported definition kind ${kind}`);
   }
 }
@@ -1522,6 +1535,14 @@ export {
   type UpgradeDefinitionId,
   type WorldContentDefinition,
 } from './world-definition.js';
+
+export {
+  type GuildContentDefinition,
+  type GuildDefinitionId,
+  type GuildRankDefinition,
+  type GuildReentryPriceKind,
+  type GuildReentryRule,
+} from './guild-definition.js';
 
 // Authoring schemas derive from the types parsed by this module.
 export * from './field-schema.js';

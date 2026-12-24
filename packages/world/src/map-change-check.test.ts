@@ -76,7 +76,7 @@ describe('the world before it takes a map', () => {
 
 describe('the tables of the world', () => {
   /** Places that are gone in a moment, or that are never on the island. */
-  const ELSEWHERE = new Set(['player_jump_state', 'player_combat_state', 'fishing_cast', 'world_speech', 'world_projectile', 'enemy_attack', 'outdoor_enemy_profile', 'magic_cast', 'travel_cast', 'travel_passage', 'travel_portal', 'player_scene',
+  const ELSEWHERE = new Set(['player_jump_state', 'player_combat_state', 'fishing_cast', 'world_speech', 'world_projectile', 'enemy_attack', 'outdoor_enemy_profile', 'magic_cast', 'travel_cast', 'travel_passage', 'travel_portal', 'player_scene', 'scene_trial',
     'spyglass_look', // any step lowers it, and the player who looks is in player_position
     'player_seat', // the player who sits there is in player_position
     'ship_helm', // the ship lies where its boat in world_npc is

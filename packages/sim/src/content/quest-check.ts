@@ -24,7 +24,18 @@ export function questCheckWorld(byId: Content): QuestCheckWorld {
       // The content has no list of these yet.
       if (kind === 'skill') return true;
       if (kind === 'npc') return people.has(id);
+      if (kind === 'guild') return byId.get(id)?.kind === 'guild';
       return byId.has(kind === 'item' || kind === 'quest' ? `${kind}:${id}` : id);
+    },
+    guildRank: (guildId, rank) => {
+      const guild = byId.get(guildId);
+      return guild?.kind === 'guild' && guild.ranks.some(({ id }) => id === rank);
+    },
+    guildRankTrial: (guildId, rank) => {
+      const guild = byId.get(guildId);
+      if (guild?.kind !== 'guild') return undefined;
+      const found = guild.ranks.find(({ id }) => id === rank);
+      return found === undefined ? undefined : found.trialQuest === undefined ? null : found.trialQuest.slice('quest:'.length);
     },
     countable: ({ statisticKind, subjectKind }) => statisticKind === 'quest_actions' ? actions.has(subjectKind) : !QUEST_COUNTERS_ASLEEP.has(statisticKind) && byId.get(`statistic:${statisticKind}`)?.kind === 'statistic',
     // What a person says to everybody can take a quest and hand it in, and knows no other answer.
@@ -100,6 +111,18 @@ export function questDefinitionIssues(quest: QuestContentDefinition, byId: Conte
       if (entry.kind === 'object') { unresolved(entry.object, 'object', `${path}.object`); unresolved(entry.look.object, 'object', `${path}.look.object`); }
       if (entry.kind === 'thing') { if ('item' in entry.look) unresolved(entry.look.item, 'item', `${path}.look.item`); else unresolved(entry.look.object, 'object', `${path}.look.object`); }
     });
+  });
+  quest.stages.forEach(({ scene }, s) => {
+    if (scene === undefined || typeof scene === 'string') return;
+    const space = spaces.find(({ spaceId }) => spaceId === scene.spaceId), inside = ({ tileX, tileY }: { readonly tileX: number; readonly tileY: number }) => space === undefined || tileX < space.sizeTiles && tileY < space.sizeTiles;
+    if (space === undefined) add('unresolved_reference', `space id does not resolve: ${scene.spaceId}`, `stages[${s}].scene.spaceId`);
+    if (!inside(scene)) add('invalid_world_definition', 'a scene must play inside its space', `stages[${s}].scene`);
+    scene.cast.forEach((entry, index) => {
+      const path = `stages[${s}].scene.cast[${index}]`;
+      if (!inside(entry)) add('invalid_world_definition', `${entry.name} must stand inside the space`, path);
+      if (entry.kind === 'thing') { if ('item' in entry.look) unresolved(entry.look.item, 'item', `${path}.look.item`); else unresolved(entry.look.object, 'object', `${path}.look.object`); }
+    });
+    scene.steps.forEach(({ does }, step) => does.forEach((move, index) => { if ((move.kind === 'walk' || move.kind === 'door' && move.open) && !inside(move)) add('invalid_world_definition', 'a scene must stay inside its space', `stages[${s}].scene.steps[${step}].does[${index}]`); }));
   });
   quest.stages.forEach((stage, s) => stage.moments?.forEach((moment, m) => {
     if (byId.get(`crop:${moment.subjectKind}`)?.kind !== 'crop') add('unresolved_reference', `crop trigger subject does not resolve: ${moment.subjectKind}`, `stages[${s}].moments[${m}].subjectKind`);

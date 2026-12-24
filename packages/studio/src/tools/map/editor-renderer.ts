@@ -26,6 +26,7 @@ import {
   isWildlifeSpecies,
   mapLandmarkDecoration,
   mapObjectCollisionObstacles,
+  runtimeCreaturePresentation,
   treeGrowthStageName,
   runtimeResourceDefinition,
   type CollisionObstacle,
@@ -923,6 +924,7 @@ export class MapEditorRenderer {
         : selection.kind === 'entity' && live.entityKind === selection.entityKind
           && live.id === selection.id && live.spaceId === selection.spaceId;
       if ((!wantsObjectSprites && !selectedAtOverview && !mapEditorOverviewLiveMarkerVisible(live))
+        || (artworkVisible && this.liveMarkerHidden(live))
         || !model.isLayerVisible(live.layer)
         || live.tileX < range.minimumX || live.tileX >= range.maximumX
         || live.tileY < range.minimumY || live.tileY >= range.maximumY) continue;
@@ -1465,13 +1467,18 @@ export class MapEditorRenderer {
     return path;
   }
 
+  private liveMarkerHidden(marker: MapEditorLiveMarker): boolean {
+    if (marker.entityKind !== 'npc' || marker.species === undefined || marker.activity === undefined) return false;
+    if (marker.species === 'bee' && marker.activity === 'inside_hive') return true;
+    const presentation = this.#liveRegistry === null ? null
+      : runtimeCreaturePresentation(this.#liveRegistry, marker.species);
+    return presentation?.hiddenActivities.includes(marker.activity) === true;
+  }
+
   private liveMarkerHasArtwork(marker: MapEditorLiveMarker): boolean {
     if(marker.entityKind==='resource'&&this.#liveRegistry!==null)return runtimeResourceDefinition(this.#liveRegistry,marker)!==null;
     if (marker.entityKind !== 'placeable' && marker.entityKind !== 'chest'
       && marker.entityKind !== 'combat-target' && marker.entityKind !== 'npc') return true;
-    if (marker.entityKind === 'npc' && marker.species === 'bee' && marker.activity === 'inside_hive') {
-      return false;
-    }
     const presentation = resolveStudioLiveMarkerPresentation(this.#liveRegistry, marker);
     if (presentation.kind === 'neutral') return false;
     if (presentation.kind === 'object') {
@@ -1577,7 +1584,7 @@ export class MapEditorRenderer {
     animationFrameBase: number,
     connection?: {family:NonNullable<ReturnType<typeof connectedObjectDefinitionFamily>>;mask:number},
   ): void {
-    if (!this.liveMarkerHasArtwork(marker)) return;
+    if (this.liveMarkerHidden(marker) || !this.liveMarkerHasArtwork(marker)) return;
     const presentation = resolveStudioLiveMarkerPresentation(this.#liveRegistry, marker);
     const animationFrame = animationFrameBase + (marker.animationPhase ?? marker.id.length % 19);
     const draw = (): void => {

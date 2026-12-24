@@ -17,7 +17,8 @@ function authority(names: readonly string[], dependencies: Record<string, unknow
       if (!ts.isVariableStatement(statement)) continue;
       const declaration=statement.declarationList.declarations.find(node=>node.name.getText(source)===name);
       if (!declaration?.initializer || !ts.isCallExpression(declaration.initializer)) continue;
-      const callback=declaration.initializer.arguments.find(ts.isArrowFunction);
+      // The callback may stand in a `whileTrying(…)` of its own.
+      const callback=declaration.initializer.arguments.flatMap(node=>ts.isCallExpression(node)?[...node.arguments]:[node]).find(ts.isArrowFunction);
       if (callback) return `const ${name} = ${callback.getText(source)};`;
     }
     throw new Error(`Missing authority ${name}`);
@@ -96,7 +97,7 @@ function fixture(ranks:Record<string,number>={}) {
     playerInventoryCursor:()=>null,parseDirection:(value:string)=>value,isUniqueQuestItemKind:()=>false,
     dropWorldItemStack:(_ctx:unknown,drop:Record<string,unknown>)=>state.drops.push(drop),
     throughWard:(_db:unknown,_identity:unknown,damage:number)=>Math.max(0,damage-state.ward),
-    chunkAt:()=>0,wearInventoryTool:()=>{},DEFAULT_BACKPACK_CAPACITY:sim.BASE_BACKPACK_CAPACITY,
+    chunkAt:()=>0,wearInventoryTool:()=>{},DEFAULT_BACKPACK_CAPACITY:sim.BASE_BACKPACK_CAPACITY,heldInScene:()=>false,protectedInScene:()=>false,sceneTick:()=>0n,questServices:{},
     syncCarriedGrimoireState:()=>{},grimoireServices:{},
   });
   return {ctx,api,state,inventory,stats,bow,position,survival,input,clock,protocol,modifiers};

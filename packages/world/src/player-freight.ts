@@ -67,6 +67,13 @@ export function checkManifest(
   const remaining = cells.reduce((n, c) => (c.itemKind === lot.itemKind ? n + c.quantity : n), 0);
   if (remaining < lot.quantity) throw new SenderError('Unload the freight at its destination first.');
 }
+/** The goods of a shipment went from the boat of a ship into its hold: the shipment goes on from there. If they did not all find room, it ends as with a lost boat. */
+export function moveManifest(db: CommercialFreightDb, fromBoat: bigint, toShip: bigint, cells: readonly { itemKind: string; quantity: number }[]) {
+  const hold = db.ship_hold.boatId.find(toShip), lot = hold && shipmentFor(db, hold.owner)?.lot;
+  if (!hold || !lot || lot.status !== 'aboard_ship' || lot.boatId !== String(fromBoat)) return;
+  if (cells.reduce((sum, cell) => (cell.itemKind === lot.itemKind ? sum + cell.quantity : sum), 0) < lot.quantity) return;
+  db.freight_lot.id.update({ id: lot.lotId, ledger: JSON.stringify({ ...lot, boatId: String(toShip), holdId: String(hold.id) }) });
+}
 export function recoverManifest(db: CommercialFreightDb, boatId: bigint, tick: bigint) {
   const hold = db.ship_hold.boatId.find(boatId);
   if (!hold) return;

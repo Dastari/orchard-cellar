@@ -1,5 +1,6 @@
 import progressionJson from '../../../assets/content/progression.json' with { type: 'json' };
 import worldRulesJson from '../../../assets/content/world-rules.json' with { type: 'json' };
+import landRulesJson from '../../../assets/content/land-rules.json' with { type: 'json' };
 import balanceGroupsJson from '../../../assets/content/balance-groups.json' with { type: 'json' };
 import balanceJson from '../../../assets/content/balance.json' with { type: 'json' };
 import creaturesJson from '../../../assets/content/creatures.json' with { type: 'json' };
@@ -23,6 +24,7 @@ import resourcesJson from '../../../assets/content/resources.json' with { type: 
 import shopsJson from '../../../assets/content/shops.json' with { type: 'json' };
 import skillTreesJson from '../../../assets/content/skill-trees.json' with { type: 'json' };
 import placesJson from '../../../assets/content/places.json' with { type: 'json' };
+import guildsJson from '../../../assets/content/guilds.json' with { type: 'json' };
 import spellsJson from '../../../assets/content/spells.json' with { type: 'json' };
 import spellTrailsJson from '../../../assets/content/spell-trails.json' with { type: 'json' };
 import spacesJson from '../../../assets/content/spaces.json' with { type: 'json' };
@@ -40,10 +42,10 @@ import {
 
 const BOOTSTRAP_PACK_FILES: readonly unknown[] = Object.freeze([
   progressionJson, balanceGroupsJson, balanceJson, creaturesJson, cropsJson, dialoguesJson,
-  effectsJson, enemiesJson, encountersJson, framesJson, gearJson, itemsJson, lootJson, loadoutsJson, machinesJson, npcsJson, placesJson, processesJson,
+  effectsJson, enemiesJson, encountersJson, framesJson, gearJson, guildsJson, itemsJson, lootJson, loadoutsJson, machinesJson, npcsJson, placesJson, processesJson,
   objectsJson,
   questsJson, recipesJson, resourcesJson, shopsJson, skillTreesJson, spacesJson, spawnsJson, spellsJson, spellTrailsJson,
-  statisticsJson, tilesetsJson, upgradesJson, worldRulesJson,
+  statisticsJson, tilesetsJson, upgradesJson, worldRulesJson, landRulesJson,
 ]);
 
 let cachedDefinitions: readonly SupportedContentDefinition[] | undefined;

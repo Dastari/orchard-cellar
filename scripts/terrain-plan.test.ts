@@ -85,8 +85,8 @@ describe('planTerrain golden draw lists (static world S4b)', () => {
     }).toMatchInlineSnapshot(`
       {
         "basic": "170:0d30d0318fe4d01ea48d64b6845d2991",
-        "cave": "346:6ae775435300e36deb4e9e6144bad3c9",
-        "dungeon": "399:a4fb7cabff6e97125e583e71052d3bbf",
+        "cave": "346:b6c4fa6f4f94899b44962beefed71a3f",
+        "dungeon": "399:82a6effcfddc5e9a4f5d5f54bb7cdd61",
         "mixed": "197:12c76f229b6fec94cc5eaed7d9a739d6",
         "stone": "194:7ad0615a2b88b3e158e3a7846fe812b1",
       }

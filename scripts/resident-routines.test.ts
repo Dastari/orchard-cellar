@@ -149,7 +149,7 @@ it(
         true,
       );
       // Extremes of the fire's 06:30/18:30 schedule with ±24 minutes of jitter.
-      if ([75, 675, 9075, 9675].includes(tick % day))
+      if ([230, 2070, 27830, 29670].includes(tick % day))
         expect(residentAttending(ctx, registry, marlow.id, time), 'Marlow at tick ' + tick).toBe(true);
       if (tick % day === day - 1) {
         expect(saves.size).toBe(16);

@@ -22,6 +22,7 @@ const COUNTDOWN_MS = 250;
 
 /** Opens the camp with the characters of the account, or of the local profile the address names. */
 export async function openCharacterCamp(): Promise<void> {
+  titleMusic.setScreen('camp');
   const slot = localProfilesEnabled ? new URLSearchParams(location.search).get('slot') : null, session = readOidcSession(), account = slot ?? session?.displayName;
   document.title = GAME_NAME;
   setLoadingScreenStage({ title: 'Looking for your characters', detail: 'Asking the server', progress: 36 });
@@ -31,7 +32,7 @@ export async function openCharacterCamp(): Promise<void> {
   const world = new CampConnection(slot, () => { desk.worldChanged(); count(); });
   /** The account server wants the player again: the card comes to the fire, and the camp stays. */
   const again = new SignInAgain({
-    canvas, version: `Version ${import.meta.env.VITE_CLIENT_VERSION}`, changed: () => stage.refresh(), pressed: () => titleMusic.wake(),
+    canvas, version: `Version ${import.meta.env.VITE_CLIENT_VERSION}`, changed: () => stage.refresh(), pressed: () => titleMusic.wake('camp'),
     leave: () => { void beginOidcLogin('login').catch(signInFailed); }, go: () => world.signedIn(), other: () => location.assign('/'),
   });
   again.know(session);
@@ -98,9 +99,9 @@ export async function openCharacterCamp(): Promise<void> {
     again.close();
     return desk.screen(back);
   });
-  await takeCamp({ onKey: () => titleMusic.wake(), onPress: () => titleMusic.wake() });
+  await takeCamp({ onKey: () => titleMusic.wake('camp'), onPress: () => titleMusic.wake('camp') });
   canvas.setAttribute('aria-label', `${GAME_NAME}, your characters`);
-  titleMusic.wake();
+  titleMusic.wake('camp');
   // the way into the world, and the fire that burns low when the connection is lost: it cannot be fetched then
   void stage.prepare(...size, { hour: 'dawn' }).then(() => stage.prepare(...size, { hour: 'night', low: true }));
 }

@@ -72,4 +72,31 @@ describe('gameplay page transitions', () => {
     expect(() => renderWithGameplayLightingFallback(1, () => { throw new Error('unrelated'); }, () => false, fail)).toThrow('unrelated');
     warning.mockRestore();
   });
+  it('stages dynamic pre-warm work across preparing frames before flipping from Basic to Dynamic (BUG-013)', async () => {
+    const input = pendingPages(), presentation = new GameplayLightingPresentation(input.pages);
+    const quality = new LightingQualityState('basic');
+    let stage = 0;
+    const prewarm = vi.fn(() => {
+      if (stage < 2) { stage += 1; return false; }
+      return true;
+    });
+    quality.request('dynamic');
+    // Atlas pages finish immediately, yet presentation stays on Basic while staged pre-warm runs 1 step per frame.
+    presentation.prepare(quality, 'unified', null, prewarm);
+    input.complete(); await Promise.resolve();
+    expect(quality.effective).toBe('basic');
+    expect(quality.reason).toBe('preparing');
+    expect(stage).toBe(1);
+
+    presentation.prepare(quality, 'unified', null, prewarm);
+    expect(quality.effective).toBe('basic');
+    expect(quality.reason).toBe('preparing');
+    expect(stage).toBe(2);
+
+    // Next frame: pre-warm is already warm, so activation flips to Dynamic without running occlusion builds.
+    presentation.prepare(quality, 'unified', null, prewarm);
+    expect(quality.effective).toBe('dynamic');
+    expect(quality.reason).toBeNull();
+    expect(input.commit).toHaveBeenCalledOnce();
+  });
 });

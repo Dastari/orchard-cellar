@@ -48,7 +48,7 @@ describe('machine labels', () => {
   });
 
   it('puts a refused double speed in plain words and leaves other answers alone', () => {
-    expect(refusal('Workshop boost failed: engineer_used_today')).toBe('You have used your double speed for today. It is back tomorrow.');
+    expect(refusal('Workshop boost failed: engineer_used_today')).toBe('Not yet — your double speed is still cooling down.');
     expect(refusal('Workshop boost failed: engineer_untrained')).toBe('Learn Master Engineer first.');
     expect(refusal('Workshop withdraw failed: rights')).toBe('Only the people who work here may do that.');
     expect(refusal('Workshop place failed: closes_way_out')).toBe('That would close somebody in.');

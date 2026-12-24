@@ -1,10 +1,10 @@
-/** Art direction for the game's 28-day year, independent of real-world latitude. */
+/** Art direction for the game's 12-day year, independent of real-world latitude. */
 export const CELESTIAL_PRESET = {
   seasons: [
-    { sunrise: 6, sunset: 18, sunAltitude: 50, moonAltitude: 50 },
+    { sunrise: 5, sunset: 20, sunAltitude: 50, moonAltitude: 50 },
     { sunrise: 5, sunset: 21, sunAltitude: 75, moonAltitude: 35 },
-    { sunrise: 6, sunset: 18, sunAltitude: 50, moonAltitude: 50 },
-    { sunrise: 8, sunset: 16, sunAltitude: 25, moonAltitude: 65 },
+    { sunrise: 5, sunset: 20, sunAltitude: 50, moonAltitude: 50 },
+    { sunrise: 7, sunset: 19, sunAltitude: 25, moonAltitude: 65 },
   ],
   twilightHours: 0.75,
   nightFloor: { r: 20, g: 20, b: 32 },

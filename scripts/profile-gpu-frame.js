@@ -84,6 +84,12 @@ import { openCoverRoundPlayer } from '../packages/engine/src/player-cover.js';
 import { Exploration, sightCircle, visibleGround } from '../packages/client/src/exploration.js';
 import { installRenderCanvasProbe } from '../packages/client/src/render-canvas-probe.js';
 import { buildSpaceScene, SPACE_SCENES } from './world-detail-scenes.js';
+import { receiverColor } from '../packages/engine/src/receiver-frame-source.js';
+import { windowHour } from '../packages/engine/src/window-lights.js';
+import { enqueueWoodPictures, isWoodPicture } from '../packages/engine/src/wood-pictures.js';
+import { runtimeResourceDefinition } from '../packages/sim/src/content/runtime.js';
+import { resourceVisualState } from '../packages/sim/src/resource-visual-state.js';
+import { drawKeptGround, enqueueKeptThings, keptLights, keptThings } from './willowharbour-village/kept-things.js';
 import { createNativeIslandRenderer } from './native-island-preview/core.js';
 import { cinderwakeDesign, willowharbourDesign } from './native-island-scenes.js';
 
@@ -167,7 +173,7 @@ async function loadMapPictures() {
     images.set(hash, await createImageBitmap(await (await fetch(`/pictures/${hash}.png`)).blob(), { colorSpaceConversion: 'none' }));
   }));
   const only = (test) => new Map(list.filter(test).map((picture) => [terrainPictureKey(picture.squareX, picture.squareY), picture]));
-  mapPictures = { store: { image: (hash) => images.get(hash) ?? null }, maps: { groundPictures: only(isGroundPicture), wallPictures: only(isWallPicture), seaPictures: only(isSeaPicture) } };
+  mapPictures = { store: { image: (hash) => images.get(hash) ?? null }, maps: { groundPictures: only(isGroundPicture), wallPictures: only(isWallPicture), seaPictures: only(isSeaPicture), woodPictures: only(isWoodPicture) } };
   return mapPictures;
 }
 
@@ -338,6 +344,9 @@ window.setupIsland = async function ({
   pictures = false,
   sea = true,
   wind = { x: 0, y: 1, strength: 0.35 },
+  /** Also draw the woods and what the game keeps outside the map objects: fences, crops, wild trees. `rows` are the wild trees and the soil of a world. */
+  kept = false,
+  rows = null,
   /** Finish the drawing of the ground inside its own time, for measuring it. */
   flushGround = false,
 }) {
@@ -353,7 +362,7 @@ window.setupIsland = async function ({
 
   if (at) activeFixture = { ...activeFixture, anchorX: at[0] * 16, anchorY: at[1] * 16 };
   if (pictures) {
-    const { store, maps } = await loadMapPictures();
+    const { store, maps: { woodPictures, ...drawn } } = await loadMapPictures(), maps = kept ? { ...drawn, woodPictures } : drawn;
     setSeaPictures(sea); setGroundPictures(store); groundPictureArrived();
     activeFixture = { ...activeFixture, terrain: { ...activeFixture.terrain, ...maps } };
   }
@@ -364,6 +373,7 @@ window.setupIsland = async function ({
   }
   const basicLight = new BasicObjectLight();
   const { records, terrain, projectionMeta, fallbackEmitters } = activeFixture;
+  const things = kept ? keptThings(records, registry, resourceVisualState, runtimeResourceDefinition, rows) : null;
   const groundCache = new GroundChunkCache();
   const seaWaves = new SeaWaves();
   const lightmap = new TileLightmap();
@@ -513,6 +523,7 @@ window.setupIsland = async function ({
       },
     );
     if (activeFixture.pointLights) lights.push(...activeFixture.pointLights(art, calendarTick));
+    if (things) lights.push(...keptLights(things).filter((light) => worldPointVisible(light.worldX, light.worldY, lightVisible)).map((light) => projectPointLightToTerrain(light, terrain, projectionAt, light.receiverDirectionWorldY)));
     const lightsAndOcclusionMs = performance.now() - tLightsStart;
 
     // 3. TileLightmap solve (bounded guard-band flooding & occlusion raster)
@@ -601,6 +612,7 @@ window.setupIsland = async function ({
           wind.strength,
           wind.x,
         );
+        if (things) drawKeptGround(things, { context: ctx, art, cameraX: cropLeft, cameraY: cropTop, scale, width: cropWidth, height: cropHeight });
       }
     } finally {
       if (sightCrop) ctx.restore();
@@ -655,6 +667,13 @@ window.setupIsland = async function ({
       sightCrop ? visibleWorldBounds(cropLeft, cropTop, cropWidth, cropHeight, scale, 0) : undefined,
       visibleCircle,
     );
+    if (things) {
+      enqueueWoodPictures(painter.worldDepthItems, terrain, { context: ctx, cameraX, cameraY, scale, visible, circle: visibleCircle,
+        light: { ground: (level, draw) => drawReceiver(0, 0, level, 'flat', draw),
+          at: (x, y, level) => { let colour; drawReceiver(x, y, level, 'south', () => { colour = receiverColor(ctx); }); return colour; } } });
+      enqueueKeptThings(things, { context: ctx, art, cameraX, cameraY, scale, hour: windowHour(calendarTick), visible: (x, y) => worldPointVisible(x, y, visible),
+        enqueue: (worldX, worldFootY, item) => painter.enqueueWorldDepth(worldX, worldFootY, item) });
+    }
     const mapObjectItems = enqueueMapObjects(records, {
       connectionDocument: records,
       context: ctx,

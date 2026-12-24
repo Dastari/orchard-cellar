@@ -1,7 +1,7 @@
 import { drawArt } from '../../art-density.js';
 import { FANTASY_ICON_FAMILIES } from '../../design-system/fantasy-controls.js';
 import type { UiTone } from '../tokens.js';
-import { uiElementTextContrast, paintUiMissingArt } from './art.js';
+import { uiElementTextContrast, paintUiMissingArt, paintUiSkin } from './art.js';
 import type { LoadedAsset } from '../../assets.js';
 import { atlasFrames, selectAtlasFrame } from '../../sprite.js';
 import type { UiIconName } from '../../skin.js';
@@ -117,22 +117,46 @@ export interface UiDeferredImageSource {
 }
 export interface UiDeferredImageOptions extends UiImageOptions {
   /** Painted until the source resolves. Defaults to the Cute Fantasy gift
-   * symbol; `null` leaves the cell empty until the pixels arrive. */
-  readonly fallback?: UiIconSource | null;
+   * symbol; `'spinner'` paints the kit loading spinner; `null` leaves the
+   * cell empty until the pixels arrive. */
+  readonly fallback?: UiIconSource | 'spinner' | null;
+  /** Optional live load state so a failed load paints distinctly from loading. */
+  readonly state?: () => 'loading' | 'failed';
+  /** Painted when `state?.() === 'failed'`. Defaults to the kit missing-art plate. */
+  readonly failedFallback?: UiIconSource | null;
 }
 /** An image whose pixels arrive after the tree is built. The resolver runs at
  * paint time, so a completed load repaints without rebuilding the host tree,
  * losing scroll position or dismissing an open popover. */
 export function uiDeferredImage(resolve: () => UiDeferredImageSource | undefined, options: UiDeferredImageOptions): UiElement {
-  const fallback = options.fallback === null ? undefined : uiIcon(options.fallback ?? { cf: 'gift' }, { layout: { width: 'grow', height: 'grow' } });
+  const spinner = options.fallback === 'spinner';
+  const fallback = options.fallback === null || spinner ? undefined : uiIcon(options.fallback ?? { cf: 'gift' }, { layout: { width: 'grow', height: 'grow' } });
+  const failed = options.failedFallback === null || options.failedFallback === undefined ? undefined : uiIcon(options.failedFallback, { layout: { width: 'grow', height: 'grow' } });
   const { layout, id, label, integerScale, fit, quarterTurns, flipX } = options;
   const imageOptions = { label, integerScale, fit, quarterTurns, flipX };
   let previous: UiDeferredImageSource | undefined, picture: UiElement | undefined;
   resolve(); // Start loading as soon as the node exists.
   return new UiElement({ id, kind: 'deferred-image', label: options.label, style: { width: 'grow', height: 'grow', ...layout },
+    get animated() { return spinner && previous === undefined && options.state?.() !== 'failed'; },
     paint(element, paint) {
       const ready = resolve();
-      if (ready === undefined) { fallback?.hooks.paint?.(element, paint); return; }
+      if (ready === undefined) {
+        if (options.state?.() === 'failed') {
+          if (failed) failed.hooks.paint?.(element, paint);
+          else if (options.failedFallback !== null && paint.art) paintUiMissingArt(paint.context, element.rect, paint.art);
+          return;
+        }
+        if (spinner) {
+          if (paint.art) {
+            const r = element.rect, size = Math.min(16, r.width, r.height);
+            const rect = { x: r.x + Math.floor((r.width - size) / 2), y: r.y + Math.floor((r.height - size) / 2), width: size, height: size };
+            paintUiSkin(paint.context, paint.art.skin.cursor, `kit_loading_spinner.idle.${paint.reducedMotion ? 0 : Math.floor(paint.now * 12 / 1000) % 8}`, rect);
+          }
+          return;
+        }
+        fallback?.hooks.paint?.(element, paint);
+        return;
+      }
       if (picture === undefined || ready.image !== previous?.image || ready.frame !== previous?.frame) {
         picture?.dispose();
         picture = uiImage(ready.image, ready.frame, { ...imageOptions, fit: fit ?? 'contain' });
@@ -140,7 +164,7 @@ export function uiDeferredImage(resolve: () => UiDeferredImageSource | undefined
       }
       picture.hooks.paint?.(element, paint);
     },
-    onDispose() { fallback?.dispose(); picture?.dispose(); },
+    onDispose() { fallback?.dispose(); failed?.dispose(); picture?.dispose(); },
   });
 }
 const urlImages = new Map<string, HTMLImageElement>();

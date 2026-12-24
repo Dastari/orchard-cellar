@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { editorShortcut } from './developer-gate.js';
 import type { Game } from './developer-mode.js';
@@ -72,5 +73,11 @@ describe('game shortcut', () => {
     await vi.waitFor(() => expect(test.frame.active).toBe(false));
     expect(test.callReducer.mock.calls.map(([name]) => name)).toEqual(['begin_developer_map', 'end_developer_mode']);
     expect(test.start).not.toHaveBeenCalled();
+  });
+  it('lets F4 stop a scene trial even during its question, and never records fog or region arrivals during a trial', () => {
+    const overworld = readFileSync(new URL('./overworld-main.ts', import.meta.url), 'utf8');
+    expect(overworld).toContain('(!npcInteractionUi.active || latestSnapshot.ownScene?.tries === true)');
+    expect(overworld).toContain('if (!snapshot.ownScene?.tries && records && terrainWindow?.terrain === terrain');
+    expect(overworld).toContain('const here = !snapshot.ownScene?.tries && localAuthority?.spaceId === TOPSIDE_SPACE_ID');
   });
 });

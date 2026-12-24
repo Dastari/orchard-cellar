@@ -6,6 +6,7 @@ const jobs = [
   { id: 'things', label: 'Things', path: '/build/map' },
   { id: 'people', label: 'People', path: '/author/npcs' },
   { id: 'talk', label: 'Talk', path: '/author/dialogue' },
+  { id: 'quests', label: 'Quests', path: '/author/quests' },
   { id: 'items', label: 'Items', path: '/author/items' },
 ] as const;
 

@@ -1,8 +1,9 @@
 import { serializeContentDefinitionForTransport } from './definitions.js';
 import { readQuestMark } from './quest-mark.js';
 import { questOwnIssues } from './quest-own.js';
+import type { QuestSceneWritten } from './quest-scene.js';
 import type { QuestShownList } from './quest-shown.js';
-import { parseQuestDefinition, parseShownList, type QuestContentDefinition, type QuestEffectContent, type QuestTalkContent } from './quest-definition.js';
+import { parseQuestDefinition, parseQuestScene, parseShownList, type QuestContentDefinition, type QuestEffectContent, type QuestTalkContent } from './quest-definition.js';
 
 export { readQuestMark };
 
@@ -40,6 +41,11 @@ function shown(list: QuestShownList, word: (text: string) => string): QuestShown
   const text = word(typeof list === 'string' ? list : JSON.stringify(list));
   return readQuestMark(text) === null ? parseShownList(JSON.parse(text)) : text;
 }
+/** A scene is kept back whole too: nobody can read ahead. */
+function scene(written: QuestSceneWritten, word: (text: string) => string): QuestSceneWritten {
+  const text = word(typeof written === 'string' ? written : JSON.stringify(written));
+  return readQuestMark(text) === null ? parseQuestScene(JSON.parse(text)) : text;
+}
 
 /** The same quest with other words, asked for in a fixed order. The title, the summary and the goals stay: everybody sees them in the log. */
 function withWords(quest: QuestContentDefinition, word: (text: string) => string): QuestContentDefinition {
@@ -51,6 +57,7 @@ function withWords(quest: QuestContentDefinition, word: (text: string) => string
       ...titled(stage), ...(stage.onEnter === undefined ? {} : { onEnter: effects(stage.onEnter, word) }),
       ...(stage.moments === undefined ? {} : { moments: stage.moments.map((moment) => ({ ...moment, effects: effects(moment.effects, word) })) }),
       ...(stage.talks === undefined ? {} : { talks: stage.talks.map((entry) => talk(entry, word)) }), ...(stage.shows === undefined ? {} : { shows: shown(stage.shows, word) }),
+      ...(stage.scene === undefined ? {} : { scene: scene(stage.scene, word) }),
       lines: stage.lines.map((line) => line.effects === undefined ? line : { ...line, effects: effects(line.effects, word) }),
     })),
     endings: quest.endings.map((ending) => ({ ...titled(ending), ...(ending.effects === undefined ? {} : { effects: effects(ending.effects, word) }) })),
@@ -58,7 +65,7 @@ function withWords(quest: QuestContentDefinition, word: (text: string) => string
 }
 
 /** Quests from before talks of their own have nothing that is not said in the open already. */
-export const questHasLetters = (quest: QuestContentDefinition): boolean => quest.offer !== undefined || quest.stages.some(({ talks, shows }) => (talks !== undefined && talks.length > 0) || shows !== undefined);
+export const questHasLetters = (quest: QuestContentDefinition): boolean => quest.offer !== undefined || quest.stages.some(({ talks, shows, scene: plays }) => (talks !== undefined && talks.length > 0) || shows !== undefined || plays !== undefined);
 
 /** Every text of a quest that is kept back, as it is written: words or marks. */
 export function questWords(quest: QuestContentDefinition): readonly string[] {

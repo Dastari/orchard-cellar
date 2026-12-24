@@ -34,6 +34,7 @@ import {
 } from '@orchard/sim/living/ledger';
 import { farmProduction, type ProductionState } from '@orchard/sim/living/production';
 import { cookSupper } from '@orchard/sim/living/supper';
+import { innMealTitle } from '../../sim/src/living/inn-service.js';
 import {
   bindAttendancePosition,
   innServiceBoardSuffix,
@@ -460,7 +461,7 @@ export function innBoard(s: InnState, actor: string, includeService = true, name
   };
   const last = s.last;
   return [
-    fillNames('{first:npc:willow_cook}’s supper · 30 bronze · ', names) + line(s.fish),
+    fillNames(`{first:npc:willow_cook}’s ${innMealTitle(s.service?.meal).toLowerCase()} · 30 bronze · `, names) + line(s.fish),
     teaNotice(s),
     careNotice(s),
     residentPayrollStatus(s),

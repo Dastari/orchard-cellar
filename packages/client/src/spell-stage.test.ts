@@ -8,7 +8,7 @@ import { WALL_TILES, WIDE_RAIN, writeStrikes } from '@orchard/sim/pixel-magic';
 import type { MagicCast, SpellState } from '@orchard/world-bindings/types';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { PassedCasts } from './net/passed-casts.js';
-import { MAX_STAGED_SPELLS, SpellStage, type MagicAnchor, type SpellSceneInput } from './spell-stage.js';
+import { MAX_STAGED_SPELLS, spellJumpImpactDelayMs, SpellStage, type MagicAnchor, type SpellSceneInput } from './spell-stage.js';
 
 beforeAll(() => { vi.stubGlobal('ImageData', ImageData); vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) }); });
 afterAll(() => vi.unstubAllGlobals());
@@ -184,4 +184,18 @@ it('flashes a ward when it takes a blow, and lets it end with a sound of its own
   show([], 90, { states: [{ ...state, amount: 500, since: 90n }] }, stage); expect(view!.hit).toBe(-1);
   show([], 95, {}, stage);
   expect(heard).toEqual(['spell_ward_hit', 'spell_ward_break']);
+});
+it('delays Chain Lightning damage numbers to match each jumped arc hop (BUG-167)', () => {
+  const book = spellBook(bootstrapContentRegistry());
+  const chain = { ...cast, spell: 'chain_lightning', target: 5n, subject: '5,7,8,9', impact: 20n, cells: 4 } as MagicCast;
+  expect(spellJumpImpactDelayMs([chain], book, 1, 5n, 20n)).toBe(0);
+  expect(spellJumpImpactDelayMs([chain], book, 1, 7n, 20n)).toBe(125);
+  expect(spellJumpImpactDelayMs([chain], book, 1, 8n, 20n)).toBe(250);
+  expect(spellJumpImpactDelayMs([chain], book, 1, 9n, 20n)).toBe(375);
+  expect(spellJumpImpactDelayMs([chain], book, 2, 7n, 20n)).toBe(0);
+  expect(spellJumpImpactDelayMs([chain], book, 1, 7n, 30n)).toBe(0);
+  const spark = { ...chain, spell: 'spark' } as MagicCast;
+  expect(spellJumpImpactDelayMs([spark], book, 1, 7n, 20n)).toBe(200);
+  const fire = { ...chain, spell: 'fire' } as MagicCast;
+  expect(spellJumpImpactDelayMs([fire], book, 1, 7n, 20n)).toBe(0);
 });

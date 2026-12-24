@@ -222,7 +222,9 @@ interface MapCanvasState {
   disposed: boolean;
   readonly previewAssets: Map<string, LoadedAsset>;
   readonly previewLoading: Set<string>;
-  readonly previewFailures: Set<string>;
+  readonly previewFailureAt: Map<string, number>;
+  readonly previewAttempts: Map<string, number>;
+  readonly previewRetryTimers: Map<string, ReturnType<typeof setTimeout>>;
   outlinerDocument: MapDocumentV3 | null;
   leftView: MapOutlinerView;
   outlinerOffset: number;
@@ -483,7 +485,9 @@ function createState(context: StudioCanvasToolContext, mapId: string): MapCanvas
     disposed: false,
     previewAssets: new Map(),
     previewLoading: new Set(),
-    previewFailures: new Set(),
+    previewFailureAt: new Map(),
+    previewAttempts: new Map(),
+    previewRetryTimers: new Map(),
     outlinerDocument: null,
     leftView: restored?.outlinerView ?? 'palette',
     outlinerOffset: 0,
@@ -1189,6 +1193,34 @@ function beginCatalogLoad(state: MapCanvasState, context: StudioCanvasToolContex
   });
 }
 
+const PREVIEW_RETRY_BASE_MS = 1_500;
+const PREVIEW_RETRY_MAX_MS = 10_000;
+
+export const MAP_OBJECT_FILTER_SAMPLES: Readonly<Record<Exclude<MapObjectFilter, 'all'>, string>> = Object.freeze({
+  plants: 'tree_cf_oak_mature',
+  fences: 'prop_cf_fence_horizontal',
+  buildings: 'building_cf_farmhouse',
+  prefabs: 'prop_cf_chest',
+  other: 'prop_cf_barrel',
+});
+
+function previewRetryDelayMs(attempts: number): number {
+  return Math.min(PREVIEW_RETRY_MAX_MS, PREVIEW_RETRY_BASE_MS * (2 ** Math.max(0, attempts - 1)));
+}
+
+function previewAssetState(state: MapCanvasState, assetName: string | undefined): 'loading' | 'failed' {
+  if (assetName === undefined) return 'loading';
+  return state.previewFailureAt.has(assetName) && !state.previewLoading.has(assetName) ? 'failed' : 'loading';
+}
+
+function retryPreviewAsset(state: MapCanvasState, context: StudioCanvasToolContext, assetName: string | undefined): void {
+  if (assetName === undefined || !state.previewFailureAt.has(assetName)) return;
+  const timer = state.previewRetryTimers.get(assetName);
+  if (timer !== undefined) { clearTimeout(timer); state.previewRetryTimers.delete(assetName); }
+  state.previewFailureAt.delete(assetName);
+  previewAsset(state, context, assetName);
+}
+
 function previewAsset(
   state: MapCanvasState,
   context: StudioCanvasToolContext,
@@ -1196,20 +1228,45 @@ function previewAsset(
 ): LoadedAsset | null {
   const loaded = state.previewAssets.get(assetName);
   if (loaded !== undefined) return loaded;
-  if (!state.previewLoading.has(assetName) && !state.previewFailures.has(assetName)) {
-    state.previewLoading.add(assetName);
-    void loadGeneratedAsset(assetName, 'summer').then((asset) => {
-      state.previewAssets.set(assetName, asset);
-    }).catch(() => {
-      // Optional thumbnail failure leaves the semantic tool or prefab usable;
-      // its authored UI-LAB glyph remains visible as the fallback.
-      state.previewFailures.add(assetName);
-    }).finally(() => {
-      state.previewLoading.delete(assetName);
-      context.invalidate();
-    });
+  if (state.previewLoading.has(assetName)) return null;
+  const failedAt = state.previewFailureAt.get(assetName);
+  if (failedAt !== undefined) {
+    const attempts = state.previewAttempts.get(assetName) ?? 1;
+    if (Date.now() - failedAt < previewRetryDelayMs(attempts)) return null;
+    state.previewFailureAt.delete(assetName);
   }
+  const existingTimer = state.previewRetryTimers.get(assetName);
+  if (existingTimer !== undefined) { clearTimeout(existingTimer); state.previewRetryTimers.delete(assetName); }
+  state.previewLoading.add(assetName);
+  void loadGeneratedAsset(assetName, 'summer').then((asset) => {
+    if (state.disposed) return;
+    state.previewAssets.set(assetName, asset);
+    state.previewFailureAt.delete(assetName);
+    state.previewAttempts.delete(assetName);
+  }).catch(() => {
+    if (state.disposed) return;
+    const attempts = (state.previewAttempts.get(assetName) ?? 0) + 1;
+    state.previewAttempts.set(assetName, attempts);
+    state.previewFailureAt.set(assetName, Date.now());
+    const timer = setTimeout(() => {
+      state.previewRetryTimers.delete(assetName);
+      if (state.disposed || state.previewAssets.has(assetName)) return;
+      context.invalidate();
+    }, previewRetryDelayMs(attempts));
+    state.previewRetryTimers.set(assetName, timer);
+  }).finally(() => {
+    state.previewLoading.delete(assetName);
+    if (!state.disposed) context.invalidate();
+  });
   return null;
+}
+
+function prefabPreviewAssetName(
+  prefab: ReturnType<MapEditorController['palette']>[number],
+  object?: MapObjectInstance,
+): string | undefined {
+  const base = prefab.placements[0];
+  return base === undefined ? undefined : resolveObjectAppearance(base, prefab.presentation, object?.state).placement.assetName;
 }
 
 function firstPreviewFrame(asset: LoadedAsset): AtlasFrame | null {
@@ -1407,18 +1464,18 @@ function exportMapDraft(state: MapCanvasState, context: StudioCanvasToolContext)
   context.invalidate();
 }
 
-interface MapKitPaletteChoice { readonly prefabId?:string; readonly id:string; readonly label:string; readonly apply:()=>void; readonly preview?:()=>{readonly image:CanvasImageSource;readonly frame:AtlasFrame}|undefined;readonly symbol?:UiIconName;readonly active?:boolean;readonly disabled?:boolean;readonly tone?:UiTone;readonly glyph?:string }
+interface MapKitPaletteChoice { readonly prefabId?:string; readonly id:string; readonly label:string; readonly apply:()=>void; readonly preview?:()=>{readonly image:CanvasImageSource;readonly frame:AtlasFrame}|undefined; readonly previewAssetName?:string; readonly symbol?:UiIconName;readonly active?:boolean;readonly disabled?:boolean;readonly tone?:UiTone;readonly glyph?:string }
 function mapKitPaletteChoices(state:MapCanvasState,context:StudioCanvasToolContext,query:string):{choices:MapKitPaletteChoice[];empty:string} {
   const interaction = state.interaction;
   if(interaction.editingTool()==='terrain'&&!interaction.automaticGeneration())return {choices:interaction.exactTileChoices(query).map(prefab=>({
     id:`map-exact-tile-${prefab.id}`,label:prefab.title,apply:()=>{interaction.selectExactTile(prefab.id);context.invalidate();},
-    preview:()=>prefabPreview(state,context,prefab),active:interaction.snapshot().selectedPrefabId===prefab.id,
+    preview:()=>prefabPreview(state,context,prefab),previewAssetName:prefabPreviewAssetName(prefab),active:interaction.snapshot().selectedPrefabId===prefab.id,
   })),empty:'No matching tile pieces'};
   if (interaction.editingTool() !== 'objects') return {
     choices: mapMaterialChoices(state.terrainPalette,query).filter(choice=>!interaction.automaticGeneration()||!['biome-plains','biome-meadow','biome-forest','biome-valley','biome-highland','biome-ridge','biome-water','biome-freshwater','biome-beach','biome-dirt_terrace','biome-oasis_water','biome-savanna'].includes(choice.id)).map(choice=>({
       id:`map-material-${choice.id}`, label:choice.label,
       apply:()=>{interaction.selectMaterial(choice.id,choice.label,choice.patch,choice.biome);context.invalidate();},
-      preview:()=>terrainChoicePreview(state,context,choice.preview),
+      preview:()=>terrainChoicePreview(state,context,choice.preview),previewAssetName:choice.preview.assetId,
       active:interaction.materialId()===choice.id, symbol:'landPlot', disabled:!interaction.terrainAuthoringAvailable(),
     })), empty:'No matching terrain',
   };
@@ -1426,7 +1483,7 @@ function mapKitPaletteChoices(state:MapCanvasState,context:StudioCanvasToolConte
     .filter(prefab=>state.objectFilter==='all'||mapObjectCategory(prefab)===state.objectFilter)
     .map(prefab=>({id:`map-prefab-${prefab.id}`,prefabId:prefab.id,label:prefab.title,
       apply:()=>{interaction.selectObjectChoice(prefab.id);context.invalidate();},
-      preview:()=>prefabPreview(state,context,prefab),symbol:'box',
+      preview:()=>prefabPreview(state,context,prefab),previewAssetName:prefabPreviewAssetName(prefab),symbol:'box',
       active:interaction.snapshot().selectedPrefabId===prefab.id,
     })),empty:state.catalogLoading?'Loading objects':'No matching objects'};
 }
@@ -1471,16 +1528,20 @@ function mapKitPalette(state:MapCanvasState,context:StudioCanvasToolContext):UiE
         },
       }));
     } else {
-      const samples:Partial<Record<MapObjectFilter,string>>={plants:'tree_cf_oak_mature',fences:'prop_cf_fence_horizontal',buildings:'building_cf_farmhouse',prefabs:'prop_cf_chest'};
       children.push(kit.frame({id:'map-filter-frame',style:'thin',layout:{width:'grow',shrink:0,padding:4},children:[
         kit.flex({direction:'row',gap:2,height:uiFixed(24)},MAP_OBJECT_FILTERS.map(filter=>{
-          const asset=samples[filter]?previewAsset(state,context,samples[filter]!):undefined;
-          const frame=asset&&(selectAtlasFrame(asset.metadata,'base',0)??selectAtlasFrame(asset.metadata,'idle',0));
+          const sample = filter === 'all' ? undefined : MAP_OBJECT_FILTER_SAMPLES[filter];
+          const child = sample === undefined
+            ? kit.icon({ cf: 'backpack' }, { layout: { width: 'grow', height: 'grow' } })
+            : kit.deferredImage(() => {
+              const asset = previewAsset(state, context, sample);
+              const frame = asset && (selectAtlasFrame(asset.metadata, 'base', 0) ?? selectAtlasFrame(asset.metadata, 'idle', 0) ?? firstPreviewFrame(asset));
+              return asset && frame ? { image: asset.image, frame } : undefined;
+            }, { label: filter, fallback: 'spinner', state: () => previewAssetState(state, sample) });
           return kit.tooltip(filter[0]!.toUpperCase()+filter.slice(1),kit.button({id:`map-filter-${filter}`,label:'',ariaLabel:`Filter ${filter}`,
             tone:state.objectFilter===filter?'success':'primary',layout:{width:uiFixed(24),height:uiFixed(24),padding:2},
-            children:[asset&&frame?kit.image(asset.image,frame,{label:filter,fit:'contain',layout:{width:'grow',height:'grow'}})
-              :kit.icon({cf:filter==='all'?'backpack':'gift'},{layout:{width:'grow',height:'grow'}})],
-            onPress:()=>applyFilter(filter)}),{width:uiFixed(24),height:uiFixed(24)});
+            children:[child],
+            onPress:()=>{ retryPreviewAsset(state, context, sample); applyFilter(filter); }}),{width:uiFixed(24),height:uiFixed(24)});
         }))]}));
     }
   }
@@ -1494,9 +1555,9 @@ function mapKitPalette(state:MapCanvasState,context:StudioCanvasToolContext):UiE
     onArrange:element=>{const next=mapPaletteColumns(element.contentRect.width);if(next!==columns){columns=next;element.setProps({items:rows()},false);}},
     render:row=>kit.grid({columns,columnWidth:uiFixed(46),rowHeight:uiFixed(46),gap:0,width:'grow',height:uiFixed(46)},row.map(choice=>{
       const control=kit.button({id:choice.id,label:'',ariaLabel:choice.label,disabled:choice.disabled,size:'md',
-        layout:{width:uiFixed(40),height:uiFixed(40),padding:4},onPress:()=>{state.panMode=false;choice.apply();},
+        layout:{width:uiFixed(40),height:uiFixed(40),padding:4},onPress:()=>{state.panMode=false;retryPreviewAsset(state,context,choice.previewAssetName);choice.apply();},
         ...(choice.prefabId?{drag:paletteObjectDrag(choice.prefabId,state,context)}:{}),
-        children:[kit.deferredImage(()=>choice.preview?.(),{label:choice.label})]});
+        children:[kit.deferredImage(()=>choice.preview?.(),{label:choice.label,fallback:'spinner',state:()=>previewAssetState(state,choice.previewAssetName)})]});
       return kit.tooltip(choice.label,kit.stack({width:uiFixed(46),height:uiFixed(46),padding:2},[
         control,...(choice.active?[kit.selectionReticle({inset:2,outset:1})]:[])]),{width:uiFixed(46),height:uiFixed(46)});
     })),
@@ -2232,6 +2293,23 @@ export function buildMapCanvasTool(context: StudioCanvasToolContext): StudioCanv
   }
   const parts: MapCanvasParts = { kit: {} };
   parts.kit.overlays = kit.stack({ width: 'grow', height: 'grow' });
+  state.interaction.setLiveObjectDragHandler({
+    canDrag: (marker) => marker.ownership === 'world'
+      && marker.mapMaterialized !== true
+      && !state.runtimeObjectCommitting
+      && currentRuntimeObjectAvailability(state, context, mapId, marker).allowed,
+    onDrop: (marker, target) => {
+      if (!currentRuntimeObjectAvailability(state, context, mapId, marker).allowed) return;
+      resetLiveSpawn(state);
+      state.resizeMode = false;
+      cancelMapResize(state);
+      resetRuntimeObjectAction(state);
+      state.runtimeObjectMarker = marker;
+      requestRuntimeObjectPreview(state, context, mapId, {
+        operation: 'move_entity', tileX: target.tileX, tileY: target.tileY,
+      }, target);
+    },
+  });
   appendLeftDrawer(state, context, parts, mapId);
   appendRightDrawer(state, context, parts);
   appendWorldOverlayControls(state, context, parts);
@@ -2488,6 +2566,8 @@ export function buildMapCanvasTool(context: StudioCanvasToolContext): StudioCanv
       dispose: () => {
         if (!context.controller.releaseToolState(stateKey, state)) return;
         state.disposed = true;
+        for (const timer of state.previewRetryTimers.values()) clearTimeout(timer);
+        state.previewRetryTimers.clear();
         resetLiveSpawn(state);
         resetRuntimeObjectAction(state);
         resetNpcLocationAction(state);

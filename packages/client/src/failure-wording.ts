@@ -1,3 +1,4 @@
+import { landRuleReason } from '@orchard/sim';
 import { sentenceCase } from '@orchard/ui';
 
 /** Player-facing wording for authority rejections. The HUD toast shows the whole message, wrapping
@@ -66,7 +67,7 @@ export const KNOWN_FAILURES = [
   ['cellar_only', 'It grows only in the dark. Put it in your cellar'],
   ['crystals_not_ready', 'No crystals yet. They are still growing.'],
   ['honeycomb_not_ready', 'No honeycomb yet. The bees are still filling the combs.'],
-  ['animal_not_ready', 'This animal has nothing to give yet. Come back tomorrow.'],
+  ['animal_not_ready', 'Not yet — this animal has nothing to give.'],
   ['animal_following_other', 'This animal is following someone else'],
   ['beekeeping_required', 'Learn Beekeeping in Farming first'],
   ['animal_skill_required', 'Learn Animal Friend or Herd Keeper first'],
@@ -115,6 +116,28 @@ export const KNOWN_FAILURES = [
   ['descent_door_out_of_range', 'Go closer to the door'],
   ['descent_inventory_locked', 'Your bag waits above until you leave the Delve'],
   ['equipment_light_required', 'Equip a switchable light in your Off Hand slot'],
+  ['guild_not_found', 'That guild is not available'],
+  ['guild_already_member', 'You already belong to a guild'],
+  ['guild_not_member', 'You do not belong to that guild'],
+  ['guild_expelled', 'You cannot rejoin that guild'],
+  ['guild_join_cooldown', 'Wait one real day before joining another guild'],
+  ['guild_rank_not_found', 'That guild rank is not available'],
+  ['guild_rank_order_required', 'Earn the earlier rank first'],
+  ['guild_rank_required', 'Reach the top rank first'],
+  ['guild_level_required', 'Your skill level is too low for that rank'],
+  ['guild_standing_required', 'You need more standing for that rank'],
+  ['guild_trial_required', 'Finish the rank trial first'],
+  ['guild_invalid_standing', 'That standing change is not valid'],
+  ['homestead_owner_required', landRuleReason(null, 'homestead_owner_required')],
+  ['homestead_builder_required', landRuleReason(null, 'homestead_builder_required')],
+  ['space_build_disabled', landRuleReason(null, 'space_build_disabled')],
+  ['furniture_requires_residence', landRuleReason(null, 'furniture_requires_residence')],
+  ['homestead_topside_only', landRuleReason(null, 'homestead_topside_only')],
+  ['homestead_gate_owner_only', landRuleReason(null, 'homestead_gate_owner_only')],
+  ['island_placement_camp_only', landRuleReason(null, 'island_placement_camp_only')],
+  ['island_crops_camp_only', landRuleReason(null, 'island_crops_camp_only')],
+  ['starting_island_deeds_closed', landRuleReason(null, 'starting_island_deeds_closed')],
+  ['action_not_allowed_here', landRuleReason(null, 'action_not_allowed_here')],
 ] as const satisfies FailureWording;
 
 export function failureToastText(error: unknown, overrides: FailureWording = []): string {

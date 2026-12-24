@@ -5,8 +5,10 @@ export interface WeatherForecast {
   readonly sky: 'dry' | 'clouds' | 'rain';
   /** Full hours of the clock between which it rains; null when it stays dry or rains all day. */
   readonly rain: readonly [from: number, until: number] | null;
-  /** The compass point the wind blows to, clockwise from north in eighths of a turn. */
+  /** The compass point the wind blows to at dawn (06:00), clockwise from north in eighths of a turn. */
   readonly wind: number;
+  /** The three wind turns of tomorrow: at 06:00, 14:00 and 22:00 (World-D4). */
+  readonly winds: readonly [morning: number, afternoon: number, night: number];
 }
 
 /** The weather changes only on these steps, twelve game minutes long. */
@@ -26,11 +28,19 @@ function forecastForDay(mode: WeatherMode, day: bigint, windDirection: WindDirec
     last = step;
     wet += 1;
   }
-  const [x, y] = windVectorForMode(windDirection, dayStart);
-  const wind = (Math.round(Math.atan2(x, -y) / (Math.PI / 4)) + 8) % 8;
-  if (wet === 0) return { sky: clouds >= CLOUDY ? 'clouds' : 'dry', rain: null, wind };
+  const compassAt = (at: bigint) => {
+    const [x, y] = windVectorForMode(windDirection, at);
+    return (Math.round(Math.atan2(x, -y) / (Math.PI / 4)) + 8) % 8;
+  };
+  const winds: readonly [number, number, number] = [
+    compassAt(dayStart),
+    compassAt(dayStart + ticks / 3n),
+    compassAt(dayStart + (ticks * 2n) / 3n),
+  ];
+  const wind = winds[0];
+  if (wet === 0) return { sky: clouds >= CLOUDY ? 'clouds' : 'dry', rain: null, wind, winds };
   const hour = (step: number) => clockMinutesAtDayProgress(step / STEPS) / 60;
-  return { sky: 'rain', rain: wet === STEPS ? null : [Math.floor(hour(first)), Math.ceil(hour(last))], wind };
+  return { sky: 'rain', rain: wet === STEPS ? null : [Math.floor(hour(first)), Math.ceil(hour(last))], wind, winds };
 }
 
 let latest: { readonly key: string; readonly forecast: WeatherForecast } | null = null;

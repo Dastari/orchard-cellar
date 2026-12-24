@@ -1,0 +1,4 @@
+- You get off a boat only where a boat can land: at a beach, a flat bank or a dock right beside it. Nobody climbs from a boat onto rocks or cliffs any more. Before you press E the game shows whether you can get off, and if not, why.
+- Large ships land people at docks. Everywhere else you drop anchor and press E: the ship puts out its rowing boat and waits for you. Row back to it and press E to climb aboard. Nobody else can take the ship or the boat while you are ashore.
+- A boat goes into the water from a landing too, if you can walk to one. If your boat sinks, you come ashore at the nearest landing. If it was the boat of your ship, you are pulled back aboard.
+- The map editor shows landings in green in the collision view.

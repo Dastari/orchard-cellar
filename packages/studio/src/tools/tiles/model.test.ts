@@ -31,6 +31,11 @@ describe('Tile Editor', () => {
     ]);
     expect(state.fixtures.find(({ id }) => id === 'minimum_raised')?.layers)
       .toEqual(expect.arrayContaining([expect.objectContaining({ semanticRole: 'contour.edge.bottom_right', assetId: expect.any(String) })]));
+    for (const fixture of state.fixtures) {
+      expect(fixture.layers.some((layer) => typeof layer.assetId === 'string' && typeof layer.frame === 'number')).toBe(true);
+    }
+    expect(state.fixtures.find(({ id }) => id === 'donut_hole')?.layers)
+      .toEqual(expect.arrayContaining([expect.objectContaining({ semanticRole: 'contour.face.foot.middle', assetId: expect.any(String), frame: expect.any(Number) })]));
   });
 
   it('clones a stable family, edits projection and role assets, and validates coverage continuously', () => {

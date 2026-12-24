@@ -277,7 +277,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
       if (glow !== null && worldPointVisible(glow.worldX, glow.worldY, lightVisible)) pointLights.push(projectedLight(glow));
     }
     if (light === null) {
-      for (const glow of litHouseLights(presentation.sprite?.asset?.name, coarseX, coarseY, hour)) pointLights.push(projectedLight(glow, coarseY));
+      for (const glow of litHouseLights(presentation.sprite?.asset?.name, coarseX, coarseY, hour, false, calendarTick)) pointLights.push(projectedLight(glow, coarseY));
       continue;
     }
     let contactY: number | undefined;
@@ -326,7 +326,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
     if (activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
       && survivalDecorationResource(decoration, snapshot.content.registry) !== null) continue;
     if (collectLights && !decoration.landmark?.quarterTurns) {
-      for (const glow of litLandmarkLights(decoration.kind, decorationX, decorationY, hour, decoration.landmark?.flipX)) {
+      for (const glow of litLandmarkLights(decoration.kind, decorationX, decorationY, hour, decoration.landmark?.flipX, calendarTick)) {
         pointLights.push(projectedLight(glow, decorationY));
       }
     }

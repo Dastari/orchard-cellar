@@ -12,3 +12,6 @@
 
 The head of `run.sh` names the variables. A stopped run goes on with the same words. `<folder>/times.tsv` keeps the times.
 Copy `<folder>/pictures` of the rehearsal to the folder of the day: then only what changed since is painted.
+
+After `undo`, take a new folder for the next `live`: the old one remembers that its map was published. The undo waits for everybody who stands on
+ground that is taken back, players who are away too. Those never walk on: move them with the admin teleport.

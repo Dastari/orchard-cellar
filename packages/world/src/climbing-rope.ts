@@ -1,7 +1,7 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
-  CLIMBING_ROPE_ITEM, findRopePlace, reachesRope, ropeAhead, ropesAtOnce, TOPSIDE_SPACE_ID,
-  TILE_SIZE_FIXED, type ClimbDirection, type CollisionMap, type Vec2Fixed,
+  checkSpaceLandAction, CLIMBING_ROPE_ITEM, findRopePlace, reachesRope, ropeAhead, ropesAtOnce,
+  TILE_SIZE_FIXED, type ClimbDirection, type CollisionMap, type ContentRegistry, type Vec2Fixed,
 } from '@orchard/sim';
 import { chunkAt } from './world-rules.js';
 import type { WorldReducerContext as Context } from './index.js';
@@ -29,6 +29,8 @@ export const climbing_rope = table(
 
 /** What the world lends to this file. */
 export interface RopeServices {
+  /** Optional content registry for the land rules table; defaults to today's rules when omitted. */
+  readonly registry?: (ctx: Context) => ContentRegistry;
   /** Refuses whoever may not change anything now. */ readonly requireReady: (ctx: Context, position: Position) => void;
   readonly busyHands: (ctx: Context) => boolean;
   readonly collision: (ctx: Context, spaceId: number) => CollisionMap;
@@ -44,7 +46,12 @@ type Db = Pick<Context['db'], 'climbing_rope'>;
 function ready(ctx: Context, services: RopeServices): Position {
   const position = ctx.db.player_position.identity.find(ctx.sender);
   if (position === null) throw new SenderError('player_not_ready');
-  if (position.spaceId !== TOPSIDE_SPACE_ID) throw new SenderError('rope_outdoors_only');
+  const decision = checkSpaceLandAction(services.registry?.(ctx), {
+    spaceId: position.spaceId,
+    role: 'visitor',
+    action: 'hang_rope',
+  });
+  if (!decision.allowed) throw new SenderError(decision.code);
   services.requireReady(ctx, position);
   if (services.busyHands(ctx)) throw new SenderError('hands_occupied');
   return position;

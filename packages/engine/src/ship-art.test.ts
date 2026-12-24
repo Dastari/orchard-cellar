@@ -67,6 +67,21 @@ it('steers with the numbers of the sailing model', () => {
   expect([16, -1, 33].map(picture => shipHeading(SLOOP_ART, picture).asset)).toEqual(['ship_sloop_n', 'ship_sloop_nnw', 'ship_sloop_nne']);
 });
 
+it('supports a deck rowing-boat layer hook when ship art defines one', () => {
+  const deckLayer: ShipLayer = [0, 0, 12, 8, -6, -4];
+  const heading = SLOOP_ART.headings[0]!;
+  const withDeckBoat = {
+    kind: SLOOP_ART.kind,
+    headings: SLOOP_ART.headings.map(entry => entry === heading ? {
+      ...entry,
+      order: { ...entry.order, furled: [...entry.order.furled, 'boat'] },
+      layers: { ...entry.layers, boat: [deckLayer] },
+    } : entry),
+  };
+  expect(shipLayers(withDeckBoat, { ...pose, boat: true })).toContainEqual(deckLayer);
+  expect(shipLayers(withDeckBoat, { ...pose, boat: false })).not.toContainEqual(deckLayer);
+});
+
 it.each(all)('$name: sails, their side, anchor, freight and speed can all be seen', ({ heading }) => {
   const look = (change: Partial<ShipPose>): string => pixels(render({ ...pose, heading, ...change })).toString('base64');
   const looks = [look({}), look({ sails: 1 }), look({ sails: 2 }), look({ sails: 2, side: 'starboard' }), look({ anchor: 'down' }), look({ loaded: true }), look({ moving: true })];
