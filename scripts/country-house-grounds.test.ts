@@ -125,7 +125,7 @@ describe('country house grounds map step', () => {
 
   it('shuts no animal into its wood: a clearing around the home of a herd, and a way out below the crowns', () => {
     const middle = (tile: number) => (tile + 0.5) * TILE_SIZE_FIXED, animal = (id: number, kind: string, home: readonly [number, number], at = home) => ({ id, kind, spaceId: 0, x: middle(at[0]), y: middle(at[1]), homeX: middle(home[0]), homeY: middle(home[1]) });
-    const world_npc = [animal(1, 'camel', [467, 461]), animal(2, 'pig', [455, 471]), animal(3, 'mouse', [484, 473], [488, 470]), animal(4, 'horse', [446, 489], [430, 463])];
+    const world_npc = [animal(1, 'camel', [467, 461]), animal(2, 'pig', [455, 471]), animal(3, 'mouse', [484, 473], [488, 470]), animal(4, 'horse', [446, 489], [430, 463]), animal(5, 'camel', [482, 484])];
     for (const { homeX, homeY } of world_npc.slice(0, 3)) expect(isEstateWood(homeX / TILE_SIZE_FIXED - 0.5, homeY / TILE_SIZE_FIXED - 0.5)).toBe(true);
     const base = parse(JSON.stringify(createLiveIslandMapDocument())), { document } = buildCountryHouseGrounds(base, { world_npc }, registry, art.assets, art.revision), { open, under } = estateClearings({ world_npc });
     const { blocked, width } = mapCollision(document), walks = (x: number, y: number) => blocked[y * width + x] !== 1;
@@ -133,6 +133,7 @@ describe('country house grounds map step', () => {
     const seen = new Set([COUNTRY_HOUSE_DOOR.join()]), queue: (readonly [number, number])[] = [COUNTRY_HOUSE_DOOR];
     for (const [x, y] of queue) for (const [a, b] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) if (insideGrounds(x + a, y + b) && walks(x + a, y + b) && !seen.has([x + a, y + b].join())) { seen.add([x + a, y + b].join()); queue.push([x + a, y + b]); }
     for (const { kind, x, y, homeX, homeY } of world_npc) for (const at of [[x, y], [homeX, homeY]].map(([a, b]) => [Math.floor(a! / TILE_SIZE_FIXED), Math.floor(b! / TILE_SIZE_FIXED)] as const)) if (insideGrounds(...at)) expect(seen.has(at.join()), `${kind} ${at.join()}`).toBe(true);
+    expect(document.objects.some(({ id }) => id.endsWith('isle-bush-482-484'))).toBe(false); expect(document.objects.some(({ id }) => id.endsWith('isle-bush-446-462'))).toBe(true);
     expect(open.size).toBeGreaterThan(20); expect(under.size).toBeGreaterThan(0); expect(estateClearings({})).toEqual({ open: new Set(), under: new Set() });
   });
 
