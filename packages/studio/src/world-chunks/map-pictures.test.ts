@@ -38,6 +38,21 @@ describe('painted cliffs of a map', () => {
     expect(read(ramp).key).not.toBe(read(steps).key);
   });
 
+  it('gives the painter every step of a winding way as one slope, in both directions', () => {
+    // Two terraces: the left half of the hill lies one step lower than its right half, or the other way round.
+    const trail = (dir: 1 | -1, rows: readonly number[], more: Partial<TerrainTransition> = {}): WallTerrain => ({ ...hill(({ level }) => { for (let y = 37; y < 43; y += 1) for (let x = 36; x < 46; x += 1) if (dir === 1 ? x > 40 : x < 41) level(x, y, 2); }),
+      terrainTransitions: rows.map((y): TerrainTransition => ({ contourLevel: 2, kind: 'slope', look: 'trail', direction: dir === 1 ? 'right' : 'left', lowerTileX: dir === 1 ? 40 : 41, upperTileX: dir === 1 ? 41 : 40, lowerTileY: y, upperTileY: y, ...more })) });
+    const read = (terrain: WallTerrain) => wallSquareReader(terrain)(2, 2)!, right = trail(1, [40, 42, 41]);
+    expect(read(right).input).toMatchObject({ stairs: [], ways: [{ kind: 'side', x: 41, y: 42, deep: 3, level: 1, dir: 1, long: 4 }] });
+    expect(read(trail(-1, [42, 41], { long: 2 })).input.ways).toEqual([{ kind: 'side', x: 41, y: 42, deep: 2, level: 1, dir: -1, long: 2 }]);
+    expect(read(trail(1, [42, 40])).input.ways).toHaveLength(2);
+    const pictures = [right, trail(1, []), trail(1, [42, 41]), trail(1, [40, 41, 42], { long: 6 })].map(read);
+    expect(new Set(pictures.map(({ key }) => key)).size).toBe(4);
+    // And the painter makes something of it.
+    const paint = wallPainter(right), [way, sheer] = pictures.slice(0, 2).map(square => Buffer.from(paint(square)!.data));
+    expect(way!.equals(sheer!)).toBe(false);
+  });
+
   it('leaves cliffs and ground with a look of their own alone, and steps the painter does not have', () => {
     expect(wallSquareReader(hill(({ family }) => { family(40, 40, 'volcanic'); }))(2, 2)).toBeNull();
     // On flat ground the name of a cliff says nothing.
