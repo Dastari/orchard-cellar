@@ -65,6 +65,20 @@ describe('painting terrain', () => {
     expect(picture(stroke(made.finish(), LOWER, box(4, 4, 16, 8)), 8, 10, 6, 4)).toEqual(['0b~~b0', '0b~~b0', '0b~~b0', '0b~~b0']);
   });
 
+  it.each([3, 5, 8])('lets a river fall over a sheer wall of %i steps, as wide as its water', (steps) => {
+    const hill = painted(field(40), { kind: 'level', elevation: steps }, box(4, 4, 16, 8)), made = stroke(hill, RIVER, box(10, 6, 2, 32));
+    const rows = picture(made, 8, 11, 6, 2 * steps + 3);
+    expect(rows.slice(0, 1)).toEqual([`${steps}FFFF${steps}`]);
+    expect(rows.slice(1, 1 + 2 * steps)).toEqual(Array.from({ length: 2 * steps }, () => '0FFFF0'));
+    expect(rows.slice(1 + 2 * steps)).toEqual(['0b~~b0', '0b~~b0']);
+    expect(faults(made)).toEqual([]);
+  });
+
+  it.each([4, 8])('clears what grew on the rocks below a new wall of %i steps, down to its foot', (steps) => {
+    const { closed } = stroke(field(40), { kind: 'level', elevation: steps }, box(10, 6, 6, 6)).closed(), rows = closed.filter(({ tileX }) => tileX === 12).map(({ tileY }) => tileY);
+    expect(Math.max(...rows)).toBe(11 + 2 * steps);
+  });
+
   it('names a river that runs over the side or the back of a hill, where no waterfall is drawn', () => {
     const hill = painted(field(), RAISE, box(8, 8, 8, 8));
     expect(faults(stroke(hill, RIVER, box(4, 11, 8, 2)))).toContain('water_drop_without_fall');
