@@ -69,7 +69,8 @@ import { hearthResourceTargetAllowed } from './hearth-resource-targeting.js';
 import {HearthConstructionRequest} from './hearth-construction-request.js';
 import { lightCasterPainterOrder } from './light-caster-painter-order.js';
 import { TravelClient, type TravelView } from './travel.js';
-import { ClimbingRopes } from './climbing-rope.js';
+import { ClimbingRopes, type ClimbStrength } from './climbing-rope.js';
+import { climbingBalance, climbStepCostCenti, throwSteps } from '@orchard/sim/climbing-strength';
 import { SOLES } from './travel-stage.js';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { lodestoneNetwork, lodestoneObstacles } from '@orchard/sim/travel';
@@ -3289,6 +3290,16 @@ function explorerSkills(snapshot: OverworldView) {
   return explorerSkillEffects(snapshot.content.registry, trainedSkillRanks(snapshot));
 }
 
+/** The land one climbs on; rooms and caves have no such walls. */
+const openLand = (): CollisionMap | null => activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? worldCollision : null;
+function climbStrength(snapshot: OverworldView): ClimbStrength | null {
+  const { registry } = snapshot.content, vitals = resolvedPlayerVitals(snapshot), usual = runtimeCharacterCombatBalance(registry)?.baseAttribute;
+  if (vitals === null || usual === undefined) return null;
+  const balance = climbingBalance(registry);
+  return { throwSteps: throwSteps(balance, vitals.attributes.dex), stepCostCenti: climbStepCostCenti(balance, vitals.attributes, usual),
+    vigourCenti: vitals.vigour, skill: runtimeSkillCapabilities(registry, trainedSkillRanks(snapshot)).maximumFootCliffLevels };
+}
+
 function sailingSkills(snapshot: OverworldView) {
   return sailingSkillEffects(snapshot.content.registry, trainedSkillRanks(snapshot));
 }
@@ -6175,7 +6186,7 @@ function renderFrame(alpha = 1): void {
   const selectedUsePrompt = selectedWorldTool ? null : selectedItemUsePrompt(
     selectedContentDefinition,
   ) ?? magicItemPrompt(selectedItem(snapshot), spellBook(snapshot.content.registry), selectedContentDefinition?.displayName)
-    ?? (localMount(snapshot) === null ? climbingRopes.prompt(selectedItem(snapshot), predicted, () => activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? worldCollision : null) : null);
+    ?? (localMount(snapshot) === null ? climbingRopes.prompt(selectedItem(snapshot), predicted, openLand, () => climbStrength(snapshot)) : null);
   const promptBase = basePrompt;
   const campfireAlreadyInPrompt = interaction?.payload?.kind === 'placeable'
     && nearbyCampfire?.targetKind === 'placeable'
@@ -6212,7 +6223,8 @@ function renderFrame(alpha = 1): void {
     : furniturePlacementPrompt(furniture.place, liveItemLabel(snapshot, furniture.itemKind), touchControls.available);
   // At home the held piece wins F, as in the key handler. Elsewhere it only explains itself when nothing else is on offer.
   const worldPrompt = furniture?.place === 'ready' ? worldActionPrompt(nearbyPrompt, furniturePrompt)
-    : contextualPrompt ?? furniturePrompt;
+    : contextualPrompt ?? furniturePrompt ?? (localMount(snapshot) === null && predicted !== null && !debugEntitiesHidden
+      ? climbingRopes.wallHint(activeSpaceDefinition.spaceId, predicted, openLand, () => climbStrength(snapshot)) : null);
   const armedSpell = spellCaster.armed === null ? undefined : spellBook(snapshot.content.registry).spells.get(spellCaster.armed);
   const prompt = armedSpell !== undefined ? spellTargetPrompt(armedSpell, touchControls.available)
     : homesteadBuildMode

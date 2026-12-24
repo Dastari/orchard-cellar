@@ -15,7 +15,7 @@ const person = (name: string) => { const one = { name, isEqual: (other: unknown)
 const hazel = person('hazel'), rowan = person('rowan');
 
 function world(steps = 5) {
-  const ropes: Row[] = [], places = new Map<object, Row>(), bags = new Map([[hazel, 3], [rowan, 0]]), state = { map: hill(steps), rank: 0, room: true, busy: false, ready: true };
+  const ropes: Row[] = [], places = new Map<object, Row>(), bags = new Map([[hazel, 3], [rowan, 0]]), state = { map: hill(steps), rank: 0, throws: 2, room: true, busy: false, ready: true };
   let next = 1n;
   const db = {
     world_clock: { id: { find: () => ({ authorityTick: 77n }) } }, player_position: { identity: { find: (who: object) => places.get(who) ?? null } },
@@ -28,7 +28,7 @@ function world(steps = 5) {
   };
   let who = hazel; const add = (by: number) => { bags.set(who, bags.get(who)! + by); };
   const services: RopeServices = {
-    requireReady: () => { if (!state.ready) throw new Error('combat_recovery'); }, busyHands: () => state.busy, collision: () => state.map, climberRank: () => state.rank,
+    requireReady: () => { if (!state.ready) throw new Error('combat_recovery'); }, busyHands: () => state.busy, collision: () => state.map, climberRank: () => state.rank, throwSteps: () => state.throws,
     take: () => { if (bags.get(who) === 0) throw new Error('build_item_missing'); add(-1); }, give: () => { if (state.room) add(1); return state.room; }, keep: () => add(1),
   };
   const as = (one: typeof hazel, x: number, y: number, facing: string, spaceId = 0) => { who = one; places.set(one, { identity: one, ...middle(x, y), facing, spaceId }); return { sender: one, db } as never; };
@@ -46,9 +46,10 @@ describe('hanging and taking a rope', () => {
     expect(ropeSteps(w.db, 0, middle(20, 30), 'up')).toBe(5);
     expect([ropeSteps(w.db, 0, middle(21, 30), 'up'), ropeSteps(w.db, 0, middle(20, 30), 'left'), ropeSteps(w.db, 4, middle(20, 30), 'up')]).toEqual([0, 0, 0]);
   });
-  it('is thrown up three steps and no more', () => {
-    const low = world(3); hangRope(low.as(hazel, 20, 30, 'up'), low.services); expect(low.ropes).toMatchObject([{ tileX: 20, tileY: 29, steps: 3 }]);
-    const high = world(4); expect(() => hangRope(high.as(hazel, 20, 30, 'up'), high.services)).toThrow('rope_no_wall');
+  it('is thrown as high as the arm is trained and no higher', () => {
+    const low = world(3); expect(() => hangRope(low.as(hazel, 20, 30, 'up'), low.services)).toThrow('rope_no_wall');
+    low.state.throws = 3; hangRope(low.as(hazel, 20, 30, 'up'), low.services); expect(low.ropes).toMatchObject([{ tileX: 20, tileY: 29, steps: 3 }]);
+    const high = world(9); high.state.throws = 20; expect(() => hangRope(high.as(hazel, 20, 30, 'up'), high.services)).toThrow('rope_no_wall');
     expect([high.ropes, high.bags.get(hazel)]).toEqual([[], 3]);
   });
   it('hangs one for each player and two for whoever can climb; the oldest comes back', () => {

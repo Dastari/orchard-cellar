@@ -2,8 +2,10 @@ import { terrainElevationAt, terrainVisualProjectionRowsPerLevel } from '@orchar
 import type { TerrainArray } from '@orchard/engine/terrain-array';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import { drawAuthoredOverworldObject } from '@orchard/engine/overworld-art';
-import { climbTile, isClimbDirection, type ClimbDirection } from '@orchard/sim/climb';
-import { CLIMBING_ROPE_ITEM, findRopePlace, reachesRope, ropeFoot, type RopePlace } from '@orchard/sim/climbing-rope';
+import { climbTile, findClimbUpLanding, isClimbDirection, type ClimbDirection } from '@orchard/sim/climb';
+import { CLIMBING_ROPE_ITEM, findRopePlace, reachesRope, ROPE_STEPS_FROM_ABOVE, ropeAhead, ropeFoot, type RopePlace } from '@orchard/sim/climbing-rope';
+import { climbOutcome } from '@orchard/sim/climbing-strength';
+import { terrainPlaneAtPosition } from '@orchard/sim/movement';
 import { TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE, type CollisionMap, type Vec2Fixed } from '@orchard/sim/state';
 import { loadGeneratedAsset, type LoadedAsset } from '@orchard/ui';
 import type { WorldInteraction } from './world-interactions.js';
@@ -44,6 +46,15 @@ export interface RopeScene {
   readonly cameraX: number; readonly cameraY: number; readonly scale: number;
   readonly visible: (x: number, y: number) => boolean;
   readonly enqueue: (x: number, footY: number, item: WorldDepthItem, sampleY: number, receiver: undefined, shadowY: undefined, shadow: undefined, hanging: { readonly level: number; readonly lift: number }) => void;
+}
+/** What somebody can do at a wall now. */
+export interface ClimbStrength { readonly throwSteps: number; readonly stepCostCenti: number; readonly vigourCenti: number; /** Steps they climb without a rope. */ readonly skill: number }
+interface Climber { readonly position: Vec2Fixed; readonly facing: string }
+const high = (steps: number): string => `${steps} ${steps === 1 ? 'step' : 'steps'} high`;
+/** Says beforehand whether the strength does for a wall. */
+function chance(steps: number, { vigourCenti, stepCostCenti }: ClimbStrength): string {
+  const { climbed, reaches } = climbOutcome(steps, vigourCenti, stepCostCenti);
+  return reaches ? '' : climbed === 0 ? '. You are too tired to climb it now' : `. You would tire after ${climbed}`;
 }
 interface Host { readonly rows: () => Iterable<RopeRow>; readonly hang: () => void; readonly take: (id: bigint) => void }
 
@@ -86,12 +97,28 @@ export class ClimbingRopes {
     return found;
   }
   /** What the rope in the hand can do here, or null. */
-  prompt(selected: string, player: { readonly position: Vec2Fixed; readonly facing: string } | null, map: () => CollisionMap | null): string | null {
+  prompt(selected: string, player: Climber | null, map: () => CollisionMap | null, strength: () => ClimbStrength | null): string | null {
     if (selected !== CLIMBING_ROPE_ITEM || player === null) return null;
-    const land = map(), place = land === null ? null : findRopePlace(player.position, player.facing, land);
+    const land = map(), able = land === null ? null : strength();
+    if (land === null || able === null) return null;
+    const place = findRopePlace(player.position, player.facing, land, ROPE_STEPS_FROM_ABOVE);
     if (place === null) return null;
     const [tileX, tileY] = climbTile(player.position);
-    return place.tileX === tileX && place.tileY === tileY ? '[F] Let the rope down' : '[F] Throw the rope up';
+    if (place.tileX === tileX && place.tileY === tileY) return `[F] Let the rope down, ${high(place.steps)}`;
+    return place.steps > able.throwSteps ? `This wall is ${high(place.steps)}. You can throw a rope ${able.throwSteps}` : `[F] Throw the rope up, ${high(place.steps)}${chance(place.steps, able)}`;
+  }
+  /** Before a wall one may climb, by a rope that hangs there or by skill: how high it is and whether the strength will do. */
+  wallHint(spaceId: number, player: Climber | null, map: () => CollisionMap | null, strength: () => ClimbStrength | null): string | null {
+    if (player === null || !isClimbDirection(player.facing)) return null;
+    const land = map(), able = land === null ? null : strength();
+    if (land === null || able === null) return null;
+    const { tileX, tileY, direction } = ropeAhead(player.position, player.facing);
+    let most = able.skill;
+    for (const row of this.host.rows()) if (row.spaceId === spaceId && row.tileX === tileX && row.tileY === tileY && row.direction === direction) most = Math.max(most, row.steps);
+    const top = most === 0 ? null : findClimbUpLanding(player.position, player.facing, land, () => most);
+    if (top === null) return null;
+    const steps = terrainPlaneAtPosition(top, land) - terrainPlaneAtPosition(player.position, land);
+    return `Push on to climb, ${high(steps)}${chance(steps, able)}`;
   }
   /** Uses the rope in the hand. False when something else is in it. */
   use(selected: string): boolean {

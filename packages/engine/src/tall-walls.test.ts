@@ -130,6 +130,12 @@ describe('somebody who climbs down', () => {
       expect(playerJumpPose(terrain, { fromX: from.x, fromY: from.y, untilTick: BigInt(until) }, to, until + 1)).toBeNull();
     }
   });
+  it('goes up a part of the wall and back to the foot when the strength does not last', () => {
+    const terrain = hill(4), foot = { ...fixed(12.5, 21), facing: 'up', actionStartedTick: 100n }, way = { fromX: foot.x, fromY: foot.y, untilTick: 150n };
+    const at = (tick: number) => playerJumpPose(terrain, way, foot, tick)?.climb, ground = at(100)!.level;
+    expect([110, 120, 140, 145, 150].map(tick => at(tick)!.level - ground)).toEqual([.5, 1, 2, 1, 0]);
+    expect(at(140)).toEqual({ level: ground + 2, facing: 'up', lift: (ground + 2) * 16 }); expect(at(151)).toBeUndefined();
+  });
   it('is no leap: that has an arc, stays on its height and lets the keys work', () => {
     const terrain = hill(3), from = fixed(12.5, 24), to = fixed(14.5, 24), leap = playerJumpPose(terrain, { fromX: from.x, fromY: from.y, untilTick: 20n }, to, 15)!;
     expect(leap.climb).toBeUndefined(); expect(leap.y).toBeLessThan(leap.footY);

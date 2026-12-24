@@ -33,6 +33,7 @@ export interface RopeServices {
   readonly busyHands: (ctx: Context) => boolean;
   readonly collision: (ctx: Context, spaceId: number) => CollisionMap;
   readonly climberRank: (ctx: Context) => number;
+  /** How many steps up they throw. */ readonly throwSteps: (ctx: Context) => number;
   /** Takes one out of the bag, or refuses. */ readonly take: (ctx: Context, itemKind: string) => void;
   /** Puts one in, or says that there is no room. */ readonly give: (ctx: Context, itemKind: string) => boolean;
   /** Puts one in, or keeps it until there is room. */ readonly keep: (ctx: Context, itemKind: string) => void;
@@ -51,7 +52,7 @@ function ready(ctx: Context, services: RopeServices): Position {
 
 /** Hangs a rope where the player stands and looks. The world finds the wall itself. */
 export function hangRope(ctx: Context, services: RopeServices): void {
-  const position = ready(ctx, services), place = findRopePlace(position, position.facing, services.collision(ctx, position.spaceId));
+  const position = ready(ctx, services), place = findRopePlace(position, position.facing, services.collision(ctx, position.spaceId), services.throwSteps(ctx));
   if (place === null) throw new SenderError('rope_no_wall');
   const { tileX, tileY, direction, steps } = place;
   for (const rope of ctx.db.climbing_rope.by_place.filter([position.spaceId, tileX, tileY])) if (rope.direction === direction) throw new SenderError('rope_hangs_here');

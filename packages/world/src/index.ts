@@ -325,6 +325,12 @@ import {
   climbPush,
   climbFacing,
   climbTicks,
+  climbingBalance,
+  climbOutcome,
+  climbOutcomeTicks,
+  climbStepCostCenti,
+  throwSteps,
+  type ClimbOutcome,
   findClimbDownLanding,
   findClimbUpLanding,
   isClimbDirection,
@@ -6280,6 +6286,8 @@ function activitySuppressesVigourRegen(
   const defense = ctx.db.player_combat_state.identity.find(identity);
   if (defense?.kind === 'block' || defense?.kind === 'dodge') return true;
   if (ctx.db.bow_charge.identity.find(identity) !== null) return true;
+  // Nobody rests while they hang on a wall.
+  if (climbsNow(ctx, identity, authorityTick)) return true;
   const input = ctx.db.player_input.identity.find(identity);
   if (input === null || !((input.sprinting && input.direction !== 'idle')
     || input.settleDirection.includes('!'))
@@ -19914,12 +19922,22 @@ function requireCombatActionReady(ctx: WorldReducerContext, identity: WorldReduc
   if (state !== null && (state.kind === 'block' || tick < state.readyTick)) throw new SenderError('combat_recovery');
 }
 
-/** The way down begins: the row says from where, the place itself is already the one below. */
-function startClimb(ctx: WorldReducerContext, from: PlayerPositionRow, to: { readonly x: number; readonly y: number }, tick: bigint, collision: CollisionMap): void {
-  const row = { identity: from.identity, fromX: from.x, fromY: from.y, untilTick: tick + BigInt(climbTicks(terrainPlaneAtPosition(from, collision), terrainPlaneAtPosition(to, collision))),
+/** The way begins: the row says from where, the place itself is already the one at its end. Whoever slides back ends where they began. */
+function startClimb(ctx: WorldReducerContext, from: PlayerPositionRow, to: { readonly x: number; readonly y: number }, tick: bigint, ticks: number): void {
+  const row = { identity: from.identity, fromX: from.x, fromY: from.y, untilTick: tick + BigInt(ticks),
     spaceId: from.spaceId, chunkX: chunkAt(to.x), chunkY: chunkAt(to.y) };
   if (ctx.db.player_jump_state.identity.find(from.identity) === null) ctx.db.player_jump_state.insert(row);
   else ctx.db.player_jump_state.identity.update(row);
+}
+
+/** Climbing up is paid for as a whole when it begins. Null for whoever has not even the strength for one step. */
+function payForClimb(ctx: WorldReducerContext, identity: WorldReducerContext['sender'], steps: number, tick: bigint): ClimbOutcome | null {
+  const stats = advancePlayerStats(ctx, identity, tick), { attributes } = resolvedStatsForRow(ctx, stats, identity, tick);
+  const way = climbOutcome(steps, stats.vigourCenti, climbStepCostCenti(climbingBalance(contentRegistry(ctx)), attributes, activeCharacterCombatBalance(ctx).baseAttribute));
+  if (way.climbed === 0) return null;
+  ctx.db.player_stats.identity.update({ ...stats, vigourCenti: stats.vigourCenti - way.costCenti, vigourRemainder: 0 });
+  spendPlayerHunger(ctx, identity, hungerCostForSprintVigour(way.costCenti));
+  return way;
 }
 
 /** Both hands are on the wall. A leap is over so soon that nobody has to wait for it. */
@@ -23324,7 +23342,7 @@ export const jumpHorse = spacetimedb.reducer((ctx) => {
   const facing = mountedHorse === null
     ? parseDirection(position.facing) ?? 'down'
     : parseNpcFacing(mountedHorse.npc.facing);
-  const landing = mountedHorse === null
+  const over = mountedHorse === null
     ? findPlayerJumpLanding(
         { x: position.x, y: position.y }, facing, collision,
         skillCapabilities.maximumFootGapTiles,
@@ -23338,9 +23356,13 @@ export const jumpHorse = spacetimedb.reducer((ctx) => {
     && skillCapabilities.maximumFootCliffLevels < 1) {
     throw new SenderError('surefooted_required');
   }
-  if (landing === null) throw new SenderError('jump_no_safe_landing');
-  // Over a gap one leaps; a wall takes its time, up as well as down.
-  const wallTicks = mountedHorse === null ? climbTicks(terrainPlaneAtPosition(position, collision), terrainPlaneAtPosition(landing, collision)) : 0;
+  if (over === null) throw new SenderError('jump_no_safe_landing');
+  // Over a gap one leaps; a wall takes its time, up as well as down. Up it also takes strength, as for everybody who climbs.
+  const steps = mountedHorse === null ? terrainPlaneAtPosition(over, collision) - terrainPlaneAtPosition(position, collision) : 0;
+  const strength = steps > 0 ? payForClimb(ctx, ctx.sender, steps, clock.authorityTick) : null;
+  if (steps > 0 && strength === null) throw new SenderError('climb_too_tired');
+  const landing = strength === null || strength.reaches ? over : { x: position.x, y: position.y };
+  const wallTicks = strength === null ? climbTicks(steps, 0) : climbOutcomeTicks(strength);
   const jumpUntilTick = clock.authorityTick + BigInt(
     mountedHorse === null ? wallTicks || PLAYER_JUMP_DURATION_TICKS : mountedHorse.mount.jump.durationTicks,
   );
@@ -27538,8 +27560,12 @@ export const stepWorld = spacetimedb.reducer(
       const landing = () => pushes === null ? null : findClimbDownLanding(row, pushes, walking)
         ?? findClimbUpLanding(row, pushes, walking, () => Math.max(ropeSteps(ctx.db, row.spaceId, row, pushes),
           runtimeSkillCapabilities(wildlifeRegistry, playerSkillRanks(ctx, row.identity)).maximumFootCliffLevels));
-      const climb = pushes !== null && climbPush(row, authorityTick) === 'go' ? landing() : null;
-      if (climb !== null) startClimb(ctx, row, climb, authorityTick, walking);
+      const over = pushes !== null && climbPush(row, authorityTick) === 'go' ? landing() : null;
+      const steps = over === null ? 0 : terrainPlaneAtPosition(over, walking) - terrainPlaneAtPosition(row, walking);
+      // Down is free. Up it costs Vigour, and whoever runs out of it slides back to the foot.
+      const strength = steps > 0 ? payForClimb(ctx, row.identity, steps, authorityTick) : null;
+      const climb = over === null || steps <= 0 ? over : strength === null ? null : strength.reaches ? over : { x: row.x, y: row.y };
+      if (climb !== null) startClimb(ctx, row, climb, authorityTick, strength === null ? climbTicks(steps, 0) : climbOutcomeTicks(strength));
       const jumpActive = jumping || climb !== null;
       let player: PlayerState = climb !== null && pushes !== null ? { position: climb, facing: terrainPlaneAtPosition(climb, walking) < terrainPlaneAtPosition(row, walking) ? climbFacing(pushes) : pushes, moving: false, location: 'estate' } : {
         position: { x: defended?.x ?? row.x, y: defended?.y ?? row.y },
@@ -28871,6 +28897,10 @@ const ropeServices: RopeServices = {
   },
   busyHands: ctx => handsOccupiedFor(ctx, ctx.sender),
   collision: (ctx, spaceId) => collisionForSpace(ctx, spaceId),
+  throwSteps: ctx => {
+    const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, stats = ensurePlayerStats(ctx, ctx.sender, tick);
+    return throwSteps(climbingBalance(contentRegistry(ctx)), resolvedStatsForRow(ctx, stats, ctx.sender, tick).attributes.dex);
+  },
   climberRank: ctx => runtimeSkillCapabilities(contentRegistry(ctx), playerSkillRanks(ctx, ctx.sender)).maximumFootCliffLevels,
   take: (ctx, itemKind) => { removePlayerBuildItem(ctx, itemKind); },
   give: (ctx, itemKind) => insertPlayerCarriedItem(ctx, itemKind, 1),

@@ -5,7 +5,7 @@ import type { OverworldArt } from '@orchard/engine/overworld-art';
 import { enqueueRaisedTerrainDepth } from '@orchard/engine/raised-terrain-depth';
 import type { TerrainArray } from '@orchard/engine/terrain-array';
 import type { LoadedAsset } from '@orchard/ui';
-import { ClimbingRopes, ropeOnWall, ropeParts, type RopeRow } from './climbing-rope.js';
+import { ClimbingRopes, ropeOnWall, ropeParts, type ClimbStrength, type RopeRow } from './climbing-rope.js';
 import { createGameplayPainter, sortGameplayWorldDepthItems } from './gameplay-painter.js';
 
 const SIZE = 32, me = { toHexString: () => 'me' }, other = { toHexString: () => 'other' };
@@ -75,6 +75,8 @@ describe('a rope among everything else', () => {
   });
 });
 
+/** A new player, well rested. */
+const NEW: ClimbStrength = { throwSteps: 2, stepCostCenti: 3500, vigourCenti: 10_000, skill: 0 };
 describe('the keys', () => {
   const make = (rows: readonly RopeRow[] = []) => { const host = { rows: () => rows, hang: vi.fn(), take: vi.fn() }; return { host, ropes: new ClimbingRopes(host, async () => ({}) as LoadedAsset) }; };
   it('E takes back what is one\'s own and in reach, at both ends', () => {
@@ -84,11 +86,22 @@ describe('the keys', () => {
     expect([ropes.interactions('me', 0, at(12, 23)), ropes.interactions('me', 3, at(12, 19)), ropes.interactions('other', 0, at(12, 19)), ropes.interactions(null, 0, at(12, 19))]).toEqual([[], [], [], []]);
     expect(make([row(12, 19, 'up', 4, other)]).ropes.interactions('me', 0, at(12, 19))).toEqual([]);
   });
+  it('says before a wall whether the strength will do, by the rope that hangs there or by skill', () => {
+    const says = (steps: number, able: Partial<ClimbStrength> = {}, rows: readonly RopeRow[] = [row(12, 19, 'up', steps)], x = 12, y = 20, facing = 'up') => make(rows).ropes.wallHint(0, { position: at(x, y), facing }, () => land(steps), () => ({ ...NEW, ...able }));
+    expect([says(2), says(4), says(4, { vigourCenti: 100 }), says(4, { stepCostCenti: 2000 })]).toEqual(['Push on to climb, 2 steps high', 'Push on to climb, 4 steps high. You would tire after 2',
+      'Push on to climb, 4 steps high. You are too tired to climb it now', 'Push on to climb, 4 steps high']);
+    // Without a rope only for whoever has the skill, and never beside the rope, at a slant or on top.
+    expect([says(2, {}, []), says(2, { skill: 1 }, []), says(2, { skill: 2 }, [])]).toEqual([null, null, 'Push on to climb, 2 steps high']);
+    expect([says(2, {}, undefined, 13), says(2, {}, undefined, 12, 20, 'upLeft'), says(2, {}, undefined, 12, 19, 'down'), says(2, {}, undefined, 12, 21)]).toEqual([null, null, null, null]);
+  });
   it('F says what the rope can do here, and does it', () => {
-    const { host, ropes } = make(), says = (selected: string, x: number, y: number, facing: string, steps = 3) => ropes.prompt(selected, { position: at(x, y), facing }, () => land(steps));
-    expect(says('climbing_rope', 12, 19, 'down')).toBe('[F] Let the rope down');
-    expect(says('climbing_rope', 12, 20, 'up')).toBe('[F] Throw the rope up');
-    expect([says('climbing_rope', 12, 20, 'up', 4), says('climbing_rope', 12, 16, 'down'), says('rope', 12, 19, 'down'), ropes.prompt('climbing_rope', null, () => land(3)), ropes.prompt('climbing_rope', { position: at(12, 19), facing: 'down' }, () => null)]).toEqual([null, null, null, null, null]);
+    const { host, ropes } = make(), says = (selected: string, x: number, y: number, facing: string, steps = 3, able: Partial<ClimbStrength> = {}) => ropes.prompt(selected, { position: at(x, y), facing }, () => land(steps), () => ({ ...NEW, ...able }));
+    expect(says('climbing_rope', 12, 19, 'down')).toBe('[F] Let the rope down, 3 steps high');
+    expect(says('climbing_rope', 12, 20, 'up', 1)).toBe('[F] Throw the rope up, 1 step high');
+    expect(says('climbing_rope', 12, 20, 'up')).toBe('This wall is 3 steps high. You can throw a rope 2');
+    expect(says('climbing_rope', 12, 20, 'up', 3, { throwSteps: 3 })).toBe('[F] Throw the rope up, 3 steps high. You would tire after 2');
+    expect(says('climbing_rope', 12, 20, 'up', 2, { vigourCenti: 3000 })).toBe('[F] Throw the rope up, 2 steps high. You are too tired to climb it now');
+    expect([says('climbing_rope', 12, 20, 'up', 9), says('climbing_rope', 12, 16, 'down'), says('rope', 12, 19, 'down'), ropes.prompt('climbing_rope', null, () => land(3), () => NEW), ropes.prompt('climbing_rope', { position: at(12, 19), facing: 'down' }, () => null, () => NEW)]).toEqual([null, null, null, null, null]);
     expect([ropes.use('axe'), host.hang.mock.calls.length, ropes.use('climbing_rope'), host.hang.mock.calls.length]).toEqual([false, 0, true, 1]);
   });
 });

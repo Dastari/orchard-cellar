@@ -1,6 +1,6 @@
 /**
  * The climbing rope (wiki: Roadmap/Fewer Stairs on the Main Island): a hook in the edge of a wall and a rope down to its foot. Thrown from below it
- * reaches three steps, let down from above eight. Everybody may climb it, and it hangs until its owner takes it back. Climbing itself is the same
+ * goes as high as the arm is trained (`climbing-strength.ts`), let down from above it reaches eight steps. Everybody may climb it, and it hangs until its owner takes it back. Climbing itself is the same
  * push against the wall as with the skill (`climb.ts`): a rope only says how high the wall may be.
  */
 import { climbAhead, climbFacing, climbTile, findClimbDownLanding, findClimbUpLanding, isClimbDirection, type ClimbDirection } from './climb.js';
@@ -8,7 +8,6 @@ import { terrainPlaneAtPosition } from './movement.js';
 import type { CollisionMap, Vec2Fixed } from './state.js';
 
 export const CLIMBING_ROPE_ITEM = 'climbing_rope';
-export const ROPE_STEPS_FROM_BELOW = 3;
 export const ROPE_STEPS_FROM_ABOVE = 8;
 /** How many ropes of one player may hang at a time. The next one brings the oldest back into the bag. */
 export const ropesAtOnce = (cliffClimberRank: number): number => cliffClimberRank > 0 ? 2 : 1;
@@ -29,12 +28,12 @@ function looks(facing: string): readonly ClimbDirection[] {
   return parts === null ? [] : [parts[1] as ClimbDirection, parts[2]!.toLowerCase() as ClimbDirection];
 }
 
-/** Where the rope comes to hang if somebody lets it down or throws it up here, or null where neither works. */
-export function findRopePlace(from: Vec2Fixed, facing: string, map: CollisionMap): RopePlace | null {
+/** Where the rope comes to hang if somebody lets it down or throws it up here, so many steps at most, or null where neither works. */
+export function findRopePlace(from: Vec2Fixed, facing: string, map: CollisionMap, thrownSteps: number): RopePlace | null {
   const [startX, startY] = climbTile(from), level = terrainPlaneAtPosition(from, map);
   for (const direction of looks(facing)) {
     const [dx, dy] = climbAhead(direction), down = findClimbDownLanding(from, direction, map);
-    const to = down ?? findClimbUpLanding(from, direction, map, () => ROPE_STEPS_FROM_BELOW);
+    const to = down ?? findClimbUpLanding(from, direction, map, () => Math.min(thrownSteps, ROPE_STEPS_FROM_ABOVE));
     if (to === null) continue;
     // The rope hangs straight: its other end is the next tile.
     const [endX, endY] = climbTile(to), steps = Math.abs(terrainPlaneAtPosition(to, map) - level);
