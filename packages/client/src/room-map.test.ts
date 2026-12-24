@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { spaceTerrain } from '@orchard/engine/space-terrain';
-import { spaceDefinitionFor, TOPSIDE_SPACE_ID, type SpaceDefinition } from '@orchard/sim';
+import { CELLAR_SIZE_TILES, spaceDefinitionFor, TOPSIDE_SPACE_ID, type SpaceDefinition } from '@orchard/sim';
 import { roomMap } from './room-map.js';
 import { delvePlace } from './delve-ground.js';
 
@@ -13,7 +13,7 @@ const colours = (space: SpaceDefinition) => {
 
 it('paints a home and a cellar as floor inside dark walls, with no sea around them', () => {
   const [home, cellar] = [room({ generator: 'residence', environment: 'indoor', sizeTiles: 16, residenceExpansionRank: 0 }),
-    room({ generator: 'cellar', environment: 'underground', sizeTiles: 32 })].map(colours);
+    room({ generator: 'cellar', environment: 'underground', sizeTiles: CELLAR_SIZE_TILES })].map(colours);
   for (const { map, at, terrain } of [home!, cellar!]) {
     const floor = new Set(at(false)), rock = new Set(at(true));
     expect([floor.size, rock.size]).toEqual([1, 1]);
