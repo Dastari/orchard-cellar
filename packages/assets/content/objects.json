@@ -16767,7 +16767,7 @@
         "radiusTiles": 5,
         "intensityPerMille": 2400,
         "profile": "steady",
-        "offsetY": -50
+        "offsetY": -48
       },
       "lighting": {
         "receivesGlobal": true,
@@ -16824,7 +16824,7 @@
         "radiusTiles": 5,
         "intensityPerMille": 2400,
         "profile": "steady",
-        "offsetY": -50
+        "offsetY": -48
       },
       "lighting": {
         "receivesGlobal": true,
