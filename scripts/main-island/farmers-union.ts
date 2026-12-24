@@ -33,7 +33,9 @@ type Tile = readonly [x: number, y: number];
 
 export const FARMERS_UNION_FRAME = { minX: 353, minY: 372, maxX: 398, maxY: 425 } as const;
 export const FARMERS_UNION_GATEWAY: Tile = [374, 409];
-export const FARMERS_UNION_DOORSTEP: Tile = [374, 410];
+/** The door is the open tile between the posts of the gateway. A door on the wall itself would be `something solid` to the release, which refuses such a map. */
+export const FARMERS_UNION_DOOR: Tile = [374, 410];
+export const FARMERS_UNION_DOORSTEP: Tile = [374, 411];
 export const FARMERS_UNION_WEIGHBRIDGE: Tile = [382, 413];
 export const FARMERS_UNION_GARDEN_GATE: readonly Tile[] = [[373, 415], [374, 415]];
 
@@ -90,6 +92,8 @@ const ROAD_CURVES: readonly (readonly (readonly [number, number])[])[] = [
 ];
 
 const ROAD_WIDTH = 1.28;
+/** From this row on the south road is only trodden grass and gets narrower: nothing is built further south yet, so it fades out in the meadow. */
+const ROAD_FADES = 420;
 const roadDistance = (x: number, y: number): number => Math.min(...ROAD_CURVES.map(curve => distanceToPoints(curve, x, y)));
 
 /** Irregular grey field-stone forecourt before the hall and around the weighbridge (`unionplace.mjs`). */
@@ -118,7 +122,7 @@ export const isUnionRoad = (x: number, y: number): boolean =>
   && !(x === 386 && y === 398) // Middle Stone foot
   && !(x === 385 && y === 393) && !(x === 387 && y === 394) // existing rocks
   && !(x === 391 && y === 412) // live roadside workbench
-  && roadDistance(x, y) <= ROAD_WIDTH;
+  && roadDistance(x, y) <= (y < ROAD_FADES ? ROAD_WIDTH : ROAD_WIDTH - 0.16 * (y - ROAD_FADES + 1));
 
 /** True when a road tile carries the grassy centre ridge between the two cart ruts. */
 export const isUnionRoadRutGrass = (x: number, y: number): boolean => {
@@ -145,7 +149,7 @@ const inUnionClearArea = (x: number, y: number): boolean =>
 
 /** Open meadow clearing around the Farmers' Union where cluttering wild trees make way for the seven framing trees. */
 const inUnionTreeClearing = (x: number, y: number): boolean =>
-  inUnionClearArea(x, y) || box(x, y, 362, 393, 394, 424);
+  inUnionClearArea(x, y) || box(x, y, 362, 393, 394, 424) || box(x, y, 391, 419, 396, 427); // the end of the south road
 
 /** Trial garden white picket fence perimeter (x 363..378, y 415..421), open at 373..374, 415. */
 export function trialGardenFenceCells(): readonly BoundaryCell[] {
@@ -211,6 +215,7 @@ export const FARMERS_UNION_PIECES: readonly string[] = [...new Set([
 
 /** Places every visitor must be able to walk to from the Middle Stone arrival and back. */
 export const FARMERS_UNION_GOALS: readonly Tile[] = [
+  FARMERS_UNION_DOOR,
   FARMERS_UNION_DOORSTEP,
   [371, 411], // before the slate of prices
   [376, 411], // before the side door
@@ -324,7 +329,7 @@ export function buildFarmersUnion(
         addParts(x, y, {}, [{ slot: 'ground', family: 'lawn' }]);
       } else if (isUnionRoad(x, y)) {
         if (plan.ground(x, y) === 'dirt') continue;
-        if (isUnionRoadRutGrass(x, y)) {
+        if (y >= ROAD_FADES || isUnionRoadRutGrass(x, y)) {
           addParts(x, y, {}, [TRODDEN]);
         } else {
           addParts(x, y, { surface: 'dirt' }, [{ slot: 'ground', family: 'path' }]);

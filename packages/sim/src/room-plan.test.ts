@@ -160,8 +160,8 @@ describe("the Farmers' Union hall", () => {
     expect(space.ownerOnly).not.toBe(true);
     const enter = space.portals?.find(portal => portal.portalKind === 'farmers_union_enter');
     const exit = space.portals?.find(portal => portal.portalKind === 'farmers_union_exit');
-    expect(enter).toMatchObject({ fromSpace: 'space:island', fromTileX: 374, fromTileY: 409, toSpace: 'space:farmers_union_hall', toTileX: 16, toTileY: 17 });
-    expect(exit).toMatchObject({ fromSpace: 'space:farmers_union_hall', fromTileX: 16, fromTileY: 18, toSpace: 'space:island', toTileX: 374, toTileY: 410 });
+    expect(enter).toMatchObject({ fromSpace: 'space:island', fromTileX: 374, fromTileY: 410, toSpace: 'space:farmers_union_hall', toTileX: 16, toTileY: 17 });
+    expect(exit).toMatchObject({ fromSpace: 'space:farmers_union_hall', fromTileX: 16, fromTileY: 18, toSpace: 'space:island', toTileX: 374, toTileY: 411 });
   });
 
   it('brings somebody saved inside a wall back to the hall arrival tile', () => {

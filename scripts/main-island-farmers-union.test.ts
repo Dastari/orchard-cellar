@@ -8,7 +8,7 @@ import {
 } from '../packages/sim/src/index.js';
 import { createIslandWalker } from '../packages/engine/src/island-walker.js';
 import {
-  buildFarmersUnion, FARMERS_UNION_DOORSTEP, FARMERS_UNION_FRAME,
+  buildFarmersUnion, FARMERS_UNION_DOOR, FARMERS_UNION_DOORSTEP, FARMERS_UNION_FRAME,
   FARMERS_UNION_GARDEN_GATE, FARMERS_UNION_GATEWAY, FARMERS_UNION_GOALS,
   FARMERS_UNION_PIECES, FARMERS_UNION_WEIGHBRIDGE, inUnionBuiltSite,
   trialGardenFenceCells,
@@ -56,6 +56,10 @@ describe('the Farmers\' Union map step', () => {
     expect(target.cells['374,412']?.parts).toEqual(expect.arrayContaining([{ slot: 'surface', family: 'village_worn' }, { slot: 'ground', family: 'shade' }]));
     expect(target.cells['370,418']?.parts).toEqual(expect.arrayContaining([{ slot: 'surface', family: 'village_yard' }, { slot: 'ground', family: 'lawn' }]));
     expect(target.cells['374,404']?.parts).toEqual(expect.arrayContaining([{ slot: 'ground', family: 'shade' }]));
+
+    // The south road fades out in the meadow: its last tiles are trodden grass, no longer earth.
+    expect([target.cells['387,416']?.surface, target.cells['393,423']?.surface]).toEqual(['dirt', base.cells['393,423']?.surface]);
+    expect(target.cells['393,423']?.parts).toEqual(expect.arrayContaining([{ slot: 'path:trodden', family: 'any' }]));
 
     // Gate tiles stay open (no picket fence on 373,415 or 374,415).
     for (const [gx, gy] of FARMERS_UNION_GARDEN_GATE) {
@@ -105,7 +109,7 @@ describe('the Farmers\' Union map step', () => {
     expect(['building_farmers_union_hall', 'prop_farmers_union_steelyard'].map(isClockLampAsset)).toEqual([true, true]);
   });
 
-  it('connects the doorway portal to the gateway and returns visitors to the doorstep', () => {
+  it('has its door on the open tile in the gateway, as a release demands, and returns visitors to the doorstep', () => {
     const hall = registry.spaces.get('space:farmers_union_hall');
     expect(hall?.name).toBe("The Farmers' Union");
     // The rooms of the country house keep 65500 to 65505.
@@ -113,7 +117,7 @@ describe('the Farmers\' Union map step', () => {
     expect([...registry.spaces.values()].filter(({ spaceId }) => spaceId === hall?.spaceId)).toHaveLength(1);
     const enter = hall?.portals?.find(portal => portal.portalKind === 'farmers_union_enter');
     const exit = hall?.portals?.find(portal => portal.portalKind === 'farmers_union_exit');
-    expect([enter?.fromTileX, enter?.fromTileY]).toEqual(FARMERS_UNION_GATEWAY);
+    expect([enter?.fromTileX, enter?.fromTileY]).toEqual(FARMERS_UNION_DOOR);
     expect([exit?.toTileX, exit?.toTileY]).toEqual(FARMERS_UNION_DOORSTEP);
   });
 

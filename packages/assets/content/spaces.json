@@ -658,7 +658,7 @@
         "portalKind": "farmers_union_enter",
         "fromSpace": "space:island",
         "fromTileX": 374,
-        "fromTileY": 409,
+        "fromTileY": 410,
         "toSpace": "space:farmers_union_hall",
         "toTileX": 16,
         "toTileY": 17
@@ -671,7 +671,7 @@
         "fromTileY": 18,
         "toSpace": "space:island",
         "toTileX": 374,
-        "toTileY": 410
+        "toTileY": 411
       }
     ]
   },

@@ -55,6 +55,13 @@ it('keeps a baseless animated silhouette, disables contact and tracks the exact 
   expect(liveMapObjectLightFrameKey(animated,registry,0)).toBe(liveMapObjectLightFrameKey(animated,registry,100));
   expect(liveMapObjectLightFrameKey(animated,registry,0)).not.toBe(liveMapObjectLightFrameKey(animated,registry,200));
 });
+it('lets no post of a picket fence shade the next post of its own side, and the front still throws a shadow',async()=>{
+  const document=fixture(),of=(assetName:string)=>({...document,prefabs:[{...document.prefabs[0]!,placements:[{...document.prefabs[0]!.placements[0]!,assetName}]}]});
+  const modes:[string,string|undefined,boolean|undefined][]=[];
+  for(const name of ['picket_5','picket_1','picket_10','stone_5']){const fence=of(`prop_cf_willow_boundary_${name}`);await preloadLiveMapObjectAssets(fence);
+    const [post]=liveMapObjectLightOccluders(fence,terrain,registry,0);modes.push([name,post?.shadowMode,post?.occludesLocalLight]);}
+  expect(modes).toEqual([['picket_5','none',true],['picket_1','silhouette',true],['picket_10','silhouette',true],['stone_5','silhouette',true]]);
+});
 it('uses the current bound lamp collision policy, including retired and rebound definitions',async()=>{
   const document=fixture();
   const lamp={...document,prefabs:[{...document.prefabs[0]!,placements:[{...document.prefabs[0]!.placements[0]!,assetName:'prop_cf_furniture_rustic_standing_lamp'}]}]};
