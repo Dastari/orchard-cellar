@@ -66,7 +66,7 @@ export const KNOWN_FAILURES = [
   ['cellar_only', 'It grows only in the dark. Put it in your cellar'],
   ['crystals_not_ready', 'No crystals yet. They are still growing.'],
   ['honeycomb_not_ready', 'No honeycomb yet. The bees are still filling the combs.'],
-  ['animal_not_ready', 'This animal has nothing to give yet. Come back tomorrow.'],
+  ['animal_not_ready', 'Not yet — this animal has nothing to give.'],
   ['animal_following_other', 'This animal is following someone else'],
   ['beekeeping_required', 'Learn Beekeeping in Farming first'],
   ['animal_skill_required', 'Learn Animal Friend or Herd Keeper first'],

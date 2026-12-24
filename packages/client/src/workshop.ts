@@ -60,7 +60,7 @@ export const reasons: Record<string, string> = {
   closes_way_out: 'That would close somebody in.',
   too_fast: 'Slower. One turn after the other.',
   engineer_untrained: 'Learn Master Engineer first.',
-  engineer_used_today: 'You have used your double speed for today. It is back tomorrow.',
+  engineer_used_today: 'Not yet — your double speed is still cooling down.',
 };
 
 /** What the world says when it refuses, in words where there are any. */

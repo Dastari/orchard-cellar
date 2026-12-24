@@ -2150,7 +2150,7 @@
           455
         ]
       ],
-      "regrowTicks": 18000,
+      "regrowTicks": 6000,
       "opens": "night"
     },
     "discovery": {
@@ -2264,7 +2264,7 @@
           506
         ]
       ],
-      "regrowTicks": 18000,
+      "regrowTicks": 6000,
       "opens": "night"
     },
     "discovery": {

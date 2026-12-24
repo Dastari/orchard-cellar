@@ -39,7 +39,7 @@ function paint(hour: number, over: object = {}) {
   return { lights: pointLights, house: drawn.landmark.mock.calls.filter(call => call[2] === 'farm_house').map(call => call.at(-1)), barn: drawn.building.mock.calls.map(call => call[2]) };
 }
 
-it.each([[12, false], [17, false], [18, true], [23, true], [5, true], [6, false]] as const)('at %i:00 the windows of the farmhouse and the lantern of a barn burn: %s', (hour, lit) => {
+it.each([[12, false], [19, false], [20, true], [23, true], [4, true], [7, false]] as const)('at %i:00 the windows of the farmhouse and the lantern of a barn burn: %s', (hour, lit) => {
   const picture = paint(hour);
   expect([picture.house, picture.barn]).toEqual([[lit], [lit ? 'on' : 'base']]);
   // Four lights for the farmhouse at 8,9 and one for the barn at 5,6; the front of each house takes them.
@@ -64,5 +64,6 @@ it('shows the night in the windows of a room in just the minutes in which the ho
     if (before !== undefined && night !== before) hours.push(`${minute / 60}:00 ${night ? 'night' : 'day'}`);
     before = night;
   }
-  expect(hours).toEqual(['6:00 day', '18:00 night']);
+  // Day 0 (early spring): daylight opens just after 05:00 and closes at 20:00 (World-D4).
+  expect(hours).toEqual(['5.25:00 day', '20:00 night']);
 });
