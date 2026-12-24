@@ -514,4 +514,24 @@ describe('player movement collision', () => {
     expect(travelled(1_250, 'right')).toBe(900 * 20);
     expect(movePlayerAtSpeedPermille(start, 'right', map, 1_020)).toEqual(movePlayerAtSpeedPermille(start, 'right', map, 1_020));
   });
+
+  it('walks slower than the usual pace for a low walk, and still stops at a wall', () => {
+    const blocked = new Uint8Array(400 * 400);
+    for (let y = 0; y < 400; y += 1) blocked[y * 400 + 60] = 1;
+    const map = { width: 400, height: 400, blocked };
+    const start = { position: { x: 3_333, y: 4_444 }, facing: 'right', moving: false, location: 'estate' } as const;
+    const travelled = (speed: number) => {
+      let player: PlayerState = start;
+      for (let step = 0; step < 600; step += 1) player = movePlayerAtSpeedPermille(player, 'right', map, speed);
+      return player.position.x - start.position.x;
+    };
+    for (const speed of [500, 625, 250]) {
+      expect(Math.abs(travelled(speed) / travelled(1_000) - speed / 1_000), `${speed}`).toBeLessThan(0.006);
+    }
+    expect(travelled(0)).toBe(travelled(250));
+    let player: PlayerState = { ...start, position: { x: 59 * TILE_SIZE_FIXED, y: 4_444 } };
+    for (let step = 0; step < 200; step += 1) player = movePlayerAtSpeedPermille(player, 'right', map, 500);
+    expect(player.position.x).toBeLessThan(60 * TILE_SIZE_FIXED);
+    expect(player.moving).toBe(false);
+  });
 });

@@ -10,6 +10,9 @@ const SHOWN = 5;
 const ANSWERS: readonly (readonly [code: string, words: string])[] = [
   ['map_change_unchecked', 'the world could not read the island as it is now, so it cannot say what this map would take away'],
   ['chunk_asset_revision_changed', 'the pictures of the game have changed. The island has to be released with them first'],
+  ['island_new_look_not_confirmed', 'a land you painted would change the look of the whole island, and nobody has said yes to that yet'],
+  ['island_new_look_not_painted', 'the island gets a new look, but its pictures are not painted yet'],
+  ['terrain_picture_missing_wood', 'something changed in or near a painted forest, and its trees have to be painted first'],
   ['revision_conflict', 'somebody else went live first. Nothing of yours is lost'],
   ['map_publish_role_required', 'you may look at the map, but not publish it'],
   ['not_connected', 'the connection to the world is gone. Your changes are kept here'],

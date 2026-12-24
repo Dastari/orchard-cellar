@@ -1,5 +1,5 @@
 import { QUEST_SCENE_LIMITS, type QuestScene, type QuestSceneAnswer, type QuestSceneAsk, type QuestSceneMove, type QuestSceneStep } from '../content/quest-scene.js';
-import type { QuestShown } from '../content/quest-shown.js';
+import type { QuestShown, QuestShownPerson, QuestShownThing } from '../content/quest-shown.js';
 
 /** Where a scene is: every step that was taken, the last one runs now. It is all that has to be kept. */
 export type QuestScenePath = readonly number[];
@@ -21,6 +21,8 @@ export function questSceneAnswered(scene: QuestScene, path: QuestScenePath, answ
   const step = at(scene, path), answer = step?.ask?.answers.find(({ id }) => id === answerId);
   return answer === undefined ? undefined : follow(scene, path, answer.to ?? step!.next);
 }
+/** Every way on from here: silence or the end of the step first, then each answer. */
+const ways = (scene: QuestScene, path: QuestScenePath): readonly (QuestScenePath | null)[] => [questSceneNext(scene, path), ...(at(scene, path)?.ask?.answers ?? []).map(({ id }) => questSceneAnswered(scene, path, id)!)];
 /** Whether the last step of this path is where only an answer leads, and not silence. */
 function spokenFor(scene: QuestScene, path: QuestScenePath): boolean {
   const before = path.slice(0, -1), ask = at(scene, before)?.ask, here = path.at(-1);
@@ -35,7 +37,9 @@ export function questSceneMark(scene: QuestScene, path: QuestScenePath): QuestSc
 
 export interface QuestSceneFigure { readonly entry: QuestShown; readonly tileX: number; readonly tileY: number; readonly facing: string; readonly lit?: boolean; readonly open?: boolean }
 export interface QuestSceneDoor { readonly id: string; readonly tileX: number; readonly tileY: number }
-/** What is seen of one step. Nothing in it tells what comes after. */
+/** How somebody or something looks: no name, no place and no word. */
+export type QuestSceneLook = Pick<QuestShownPerson, 'kind'> & { readonly look: QuestShownPerson['outfit'] } | Pick<QuestShownThing, 'kind' | 'look'>;
+/** What is seen of one step. Of what comes after it tells only which pictures will be needed in a moment. */
 export interface QuestSceneShown {
   readonly ticks: number;
   /** Who stands there and how it looks when the step begins. */
@@ -46,10 +50,53 @@ export interface QuestSceneShown {
   /** Who comes in with this step. */
   readonly coming: readonly QuestSceneFigure[];
   readonly ask?: Omit<QuestSceneAsk, 'answers' | 'silence'> & { readonly answers: readonly Pick<QuestSceneAnswer, 'id' | 'label'>[] };
+  readonly soon: readonly QuestSceneLook[];
 }
+/** What the game hears of a scene that waits until its player can see it. */
+export type QuestSceneCalled = Pick<QuestSceneShown, 'soon'>;
 const FULL_LIGHT = 100;
+/** Pictures are asked for this long before the step that needs them. A question counts for two seconds: an answer can come early. */
+const AHEAD_TICKS = 5 * 20, ANSWER_TICKS = 2 * 20;
+
+export function questSceneLook({ entry, lit, open }: QuestSceneFigure): QuestSceneLook {
+  if (entry.kind === 'person') return { kind: entry.kind, look: entry.outfit };
+  return { kind: entry.kind, look: 'object' in entry.look ? { ...entry.look, ...(lit === undefined ? {} : { lit }), ...(open === undefined ? {} : { open }) } : entry.look };
+}
+/** Every look that a step shows, by its text. */
+function looksIn(scene: QuestScene, path: QuestScenePath): Map<string, QuestSceneLook> {
+  const { figures, coming, does } = standing(scene, path)!, looks = new Map<string, QuestSceneLook>();
+  for (const figure of [...figures, ...coming]) {
+    let now = figure;
+    const see = (): void => { const look = questSceneLook(now); looks.set(JSON.stringify(look), look); };
+    see();
+    for (const move of does) if (move.kind === 'set' && move.who === figure.entry.id) { now = { ...now, ...(move.lit === undefined ? {} : { lit: move.lit }), ...(move.open === undefined ? {} : { open: move.open }) }; see(); }
+  }
+  return looks;
+}
+/** The looks that can be needed in the seconds after this step, whatever the answer is. */
+function looksAfter(scene: QuestScene, path: QuestScenePath): Map<string, QuestSceneLook> {
+  const looks = new Map<string, QuestSceneLook>();
+  const walk = (from: QuestScenePath, begins: number): void => {
+    for (const next of begins > AHEAD_TICKS ? [] : ways(scene, from)) {
+      if (next === null) continue;
+      for (const [text, look] of looksIn(scene, next)) looks.set(text, look);
+      const { ticks, ask } = at(scene, next)!;
+      walk(next, begins + (ask === undefined ? ticks : Math.min(ticks, ANSWER_TICKS)));
+    }
+  };
+  walk(path, 0);
+  return looks;
+}
+/** For a scene that goes on with this step as soon as its player looks. */
+export const questSceneCalled = (scene: QuestScene, path: QuestScenePath): QuestSceneCalled => ({ soon: [...new Map([...looksIn(scene, path), ...looksAfter(scene, path)]).values()] });
 /** The step that runs now, with everything that the steps before it have left standing. */
 export function questSceneShown(scene: QuestScene, path: QuestScenePath): QuestSceneShown | null {
+  const shown = standing(scene, path);
+  if (shown === null) return null;
+  const here = looksIn(scene, path);
+  return { ...shown, soon: [...looksAfter(scene, path)].flatMap(([text, look]) => here.has(text) ? [] : [look]) };
+}
+function standing(scene: QuestScene, path: QuestScenePath): Omit<QuestSceneShown, 'soon'> | null {
   const step = at(scene, path);
   if (step === undefined) return null;
   // Everybody keeps their place and their look while they are out of sight.
@@ -102,6 +149,7 @@ export function questSceneIssues(scene: QuestScene): readonly string[] {
     }
     if (step.ask !== undefined && !cast.has(step.ask.who)) issues.push(`${here}: nobody is called ${step.ask.who}`);
     if (step.ask?.answers.length === 0) issues.push(`${here} asks and has no answer`);
+    if (step.ask !== undefined && step.ask.silence === undefined) issues.push(`${here} asks and does not say what follows when nobody answers`);
     for (const to of [step.next, step.ask?.silence?.to, ...(step.ask?.answers ?? []).map((answer) => answer.to)]) if (typeof to === 'string' && !names.has(to)) issues.push(`${here} leads to ${to}, which is not there`);
   });
   if (issues.length > 0) return issues;
@@ -111,9 +159,9 @@ export function questSceneIssues(scene: QuestScene): readonly string[] {
     const step = at(scene, path)!, here = step.id ?? `step ${path.at(-1)! + 1}`, until = step.ask === undefined ? length + step.ticks : 0;
     if (path.indexOf(path.at(-1)!) !== path.length - 1) { issues.push(`${here} comes again and again`); return; }
     if (until > QUEST_SCENE_LIMITS.ticksWithoutQuestion) { issues.push(`${here} comes later than ${QUEST_SCENE_LIMITS.ticksWithoutQuestion / 20} seconds after the last question`); return; }
-    for (const next of [questSceneNext(scene, path), ...(step.ask?.answers ?? []).map(({ id }) => questSceneAnswered(scene, path, id)!)]) {
+    for (const next of ways(scene, path)) {
       if (next !== null) { walk(next, until); continue; }
-      const left = questSceneShown({ ...scene, steps: [...steps, { ticks: 1, does: [] }] }, [...path, steps.length])!;
+      const left = standing({ ...scene, steps: [...steps, { ticks: 1, does: [] }] }, [...path, steps.length])!;
       if (left.light !== FULL_LIGHT) issues.push(`the light does not come back after ${here}`);
       if (left.doors.length > 0) issues.push(`a door stays open after ${here}`);
     }

@@ -54,6 +54,8 @@ export interface TerrainTransition {
   readonly look?: TerrainWayLook;
   /** Trails only: tiles over which the step rises, TRAIL_LONG if left out. */
   readonly long?: number;
+  /** What an owner built this stair of on their farm. Such a stair may be one tile wide and may run sideways. */
+  readonly made?: 'wood' | 'stone';
 }
 
 export interface TerrainTransitionLane {
@@ -300,7 +302,7 @@ export function terrainTransitionLaneAt(
   const lanes = new Set(transitions.filter((candidate) => (
     candidate.contourLevel === transition.contourLevel
     && candidate.kind === transition.kind
-    && candidate.look === transition.look
+    && candidate.look === transition.look && candidate.made === transition.made
     && candidate.direction === transition.direction
     && candidate.lowerTileY === transition.lowerTileY
     && candidate.upperTileY === transition.upperTileY
@@ -310,8 +312,8 @@ export function terrainTransitionLaneAt(
   while (lanes.has(minimumX - 1)) minimumX -= 1;
   while (lanes.has(maximumX + 1)) maximumX += 1;
   const width = maximumX - minimumX + 1;
-  // Built stairs have no picture one tile wide; a ramp has.
-  if (width < 2 && transition.look !== 'ramp') return null;
+  // The stairs of a map have no picture one tile wide; a ramp and the stairs of an owner have.
+  if (width < 2 && transition.look !== 'ramp' && transition.made === undefined) return null;
   const laneIndex = transition.lowerTileX - minimumX;
   return {
     transition,

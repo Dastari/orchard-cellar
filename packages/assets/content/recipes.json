@@ -823,6 +823,36 @@
     ]
   },
   {
+    "id": "recipe:bread_oven",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:bread_oven",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:brick",
+        "item:brick",
+        "item:brick"
+      ],
+      [
+        "item:brick",
+        null,
+        "item:brick"
+      ],
+      [
+        "item:stone",
+        "item:iron_plate",
+        "item:stone"
+      ]
+    ]
+  },
+  {
     "id": "recipe:breeches",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -1429,6 +1459,33 @@
         "item": "item:cut_ruby",
         "count": 1
       }
+    ]
+  },
+  {
+    "id": "recipe:climbing_rope",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:climbing_rope",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:iron_bar",
+        null
+      ],
+      [
+        "item:rope",
+        null
+      ],
+      [
+        "item:rope",
+        "item:rope"
+      ]
     ]
   },
   {
@@ -2442,6 +2499,26 @@
     ]
   },
   {
+    "id": "recipe:dough",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:dough",
+      "count": 1
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:flour",
+        "count": 2
+      },
+      {
+        "item": "item:salt",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "recipe:dungarees",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -2730,6 +2807,41 @@
     ]
   },
   {
+    "id": "recipe:fish_pie",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:fish_pie",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.oven"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:dough",
+        "count": 1
+      },
+      {
+        "item": "item:cooked_fish",
+        "count": 2
+      },
+      {
+        "item": "item:potato",
+        "count": 1
+      },
+      {
+        "item": "item:parsley",
+        "count": 1
+      },
+      {
+        "item": "item:wood",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "recipe:fishing_rod",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -2877,6 +2989,22 @@
     ]
   },
   {
+    "id": "recipe:flour",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:flour",
+      "count": 1
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:wheat",
+        "count": 2
+      }
+    ]
+  },
+  {
     "id": "recipe:flower_garland",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -2967,6 +3095,41 @@
         null,
         "item:plank"
       ]
+    ]
+  },
+  {
+    "id": "recipe:fruit_tart",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:fruit_tart",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.oven"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:dough",
+        "count": 1
+      },
+      {
+        "item": "item:honeycomb",
+        "count": 1
+      },
+      {
+        "item": "item:strawberry",
+        "count": 2
+      },
+      {
+        "item": "item:grape",
+        "count": 2
+      },
+      {
+        "item": "item:wood",
+        "count": 1
+      }
     ]
   },
   {
@@ -12831,6 +12994,41 @@
     ]
   },
   {
+    "id": "recipe:hearty_stew",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:hearty_stew",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.oven"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:cooked_beef",
+        "count": 1
+      },
+      {
+        "item": "item:potato",
+        "count": 2
+      },
+      {
+        "item": "item:carrot",
+        "count": 2
+      },
+      {
+        "item": "item:onion",
+        "count": 1
+      },
+      {
+        "item": "item:wood",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "recipe:hedge",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -13987,6 +14185,41 @@
         "item:leather",
         "item:chain_links"
       ]
+    ]
+  },
+  {
+    "id": "recipe:meat_pie",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:meat_pie",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.oven"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:dough",
+        "count": 1
+      },
+      {
+        "item": "item:cooked_pork",
+        "count": 1
+      },
+      {
+        "item": "item:onion",
+        "count": 2
+      },
+      {
+        "item": "item:parsley",
+        "count": 1
+      },
+      {
+        "item": "item:wood",
+        "count": 1
+      }
     ]
   },
   {
@@ -15921,6 +16154,41 @@
     ]
   },
   {
+    "id": "recipe:spyglass",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 12,
+    "output": {
+      "item": "item:spyglass",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:spyglass_plan"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:leather",
+        "item:glass_pane"
+      ],
+      [
+        "item:copper_pipe",
+        "item:bronze_bar",
+        "item:leather"
+      ],
+      [
+        "item:glass_pane",
+        "item:copper_pipe",
+        null
+      ]
+    ]
+  },
+  {
     "id": "recipe:staff_crook",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -16935,6 +17203,41 @@
     ]
   },
   {
+    "id": "recipe:vegetable_pie",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:vegetable_pie",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.oven"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:dough",
+        "count": 1
+      },
+      {
+        "item": "item:leek",
+        "count": 2
+      },
+      {
+        "item": "item:tomato",
+        "count": 2
+      },
+      {
+        "item": "item:cabbage",
+        "count": 1
+      },
+      {
+        "item": "item:wood",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "recipe:vest",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -17186,6 +17489,41 @@
         null,
         "item:tin_bar",
         null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:weather_glass",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 9,
+    "output": {
+      "item": "item:weather_glass",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:weather_glass_plan"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:glass_tube",
+        "item:plank"
+      ],
+      [
+        "item:copper_plate",
+        "item:glass_tube",
+        "item:bronze_bar"
+      ],
+      [
+        "item:plank",
+        "item:glass_pane",
+        "item:plank"
       ]
     ]
   },

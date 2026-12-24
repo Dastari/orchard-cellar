@@ -1,3 +1,4 @@
+import { CALM_ACTIVITIES } from './watch-marks.js';
 import type { MusicContextUpdate } from '@orchard/engine/audio/audio-bus';
 import type { MusicZone } from '@orchard/engine/audio/music-director';
 import type { SpaceDefinition } from '@orchard/sim';
@@ -49,7 +50,7 @@ export interface HostileCandidate {
   readonly elite?: boolean;
 }
 
-/** Count living opponents in engagement range, ignoring unopened camps and other spaces. */
+/** Count living opponents in engagement range, ignoring unopened camps, whoever has noticed nobody, and other spaces. */
 export function nearbyThreat(
   enemies: Iterable<HostileCandidate>,
   player: { readonly x: number; readonly y: number },
@@ -60,7 +61,8 @@ export function nearbyThreat(
   let elite = false;
   const limit = radius * radius;
   for (const enemy of enemies) {
-    if (enemy.spaceId !== spaceId || enemy.health <= 0 || enemy.wanderDirection === 'dormant') continue;
+    if (enemy.spaceId !== spaceId || enemy.health <= 0 || enemy.wanderDirection === 'dormant'
+      || CALM_ACTIVITIES.has(enemy.wanderDirection)) continue;
     const dx = enemy.x - player.x;
     const dy = enemy.y - player.y;
     if (dx * dx + dy * dy > limit) continue;

@@ -1,0 +1,1 @@
+- The Warden of the caldera guards the yard of the Founders' gate and can be fought there.

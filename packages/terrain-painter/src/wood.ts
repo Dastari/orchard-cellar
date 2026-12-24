@@ -94,11 +94,16 @@ export const paintWoodRoof = (set: WoodSet): WoodPicture => roofOf(set);
 /**
  * The height a crown counts to. The game draws all of a height over all of the heights below it, so a crown in front of a hill counts to the hill, or
  * the hill would cut it off. Whoever stands up there behind the tree is covered as well, because the foot sorts within a height. A hill beside the
- * tree that reaches further south stands in front of it and does cut it off.
+ * tree that reaches further south stands in front of it and does cut it off. Turf hangs over a rim into the next tile, and stones and bushes on it rise up to two, so those count too.
  */
+const RIM = [[0, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [0, 2]] as const;
 function heightOf({ y, level: own, foot }: WoodCell, level: Seen['level'], x: number, y0: number): number {
   const south = Math.ceil(foot! / TILE_PIXELS) - 1 + y0 + own;
-  for (let at = HIGHEST; at > own; at -= 1) if (level(x, y0 + y + at) >= at) return y0 + y + at <= south ? at : own;
+  for (let at = HIGHEST; at > own; at -= 1) {
+    const row = y0 + y + at;
+    if (level(x, row) >= at) return row <= south ? at : own;
+    if (RIM.some(([dx, dy]) => row + Math.max(0, dy) <= south && level(x + dx, row + dy) >= at)) return at;
+  }
   return own;
 }
 

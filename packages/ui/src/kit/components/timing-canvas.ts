@@ -41,11 +41,17 @@ export function timingLabels(timing: TimingProjection): TimingLabels {
   return result;
 }
 
+/** The same for somebody without a watch or a clock: the words and the bar stay, the minutes go. */
+export function withoutTimeLeft(timing: TimingProjection): TimingProjection {
+  return { ...timing, remainingActiveTicks: null, ...(timing.fuel === undefined ? {} : { fuel: { ...timing.fuel, untimed: true } }) };
+}
+
 /** The burning piece as one line of text; empty for a station without fuel. */
 export function timingFuelLabel(timing: TimingProjection): string {
   if (timing.fuel === undefined) return '';
   const seconds = Math.ceil(timing.fuel.leftTicks / AUTHORITY_HZ);
   if (seconds <= 0) return 'Nothing is burning';
+  if (timing.fuel.untimed) return timing.fuel.burning ? 'Burning' : 'Embers';
   const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   return timing.fuel.burning ? `Burns ${time} more` : `Embers, ${time} left`;
 }

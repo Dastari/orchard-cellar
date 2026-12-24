@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { groundPictureArrivals } from '@orchard/engine/ground-pictures';
 import { chunkBlobPath } from '@orchard/sim/chunk-runtime';
 import { terrainPictureHash } from '@orchard/sim/terrain-pictures';
-import { GROUND_PICTURES_KEY, TerrainPictureLoader, groundPicturesWanted, terrainPictureBytes } from './terrain-picture-loader.js';
+import { SEA_PICTURES_KEY, seaPicturesWanted, GROUND_PICTURES_KEY, TerrainPictureLoader, groundPicturesWanted, terrainPictureBytes } from './terrain-picture-loader.js';
 
 /** Enough of a PNG for the name check: the sign, the size and some bytes that differ. */
 function png(mark: number): Uint8Array {
@@ -69,4 +69,9 @@ describe('pictures of painted ground', () => {
     const storage = (value: string | null) => ({ getItem: (key: string) => key === GROUND_PICTURES_KEY ? value : null });
     expect([groundPicturesWanted(undefined, storage(null)), groundPicturesWanted('off', storage(null)), groundPicturesWanted(undefined, storage('off'))]).toEqual([true, false, false]);
   });
+});
+
+it('has a switch for the painted sea alone', () => {
+  const storage = (value: string | null) => ({ getItem: (key: string) => key === SEA_PICTURES_KEY ? value : null });
+  expect([seaPicturesWanted(undefined, storage(null)), seaPicturesWanted('off', storage(null)), seaPicturesWanted(undefined, storage('off'))]).toEqual([true, false, false]);
 });

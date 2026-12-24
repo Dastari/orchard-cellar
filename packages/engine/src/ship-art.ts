@@ -54,8 +54,8 @@ export function shipHeading(ship: ShipArt, picture: number): ShipHeading {
 const LAYER_FPS: Readonly<Record<string, number>> = { water_rest: 1.5, water_wake: 4, flag: 6, chain_rings: 2 };
 const SAIL_SETS = ['furled', 'half', 'full'] as const;
 
-/** What is drawn, from back to front; `helm` is the place of whoever steers. */
-export function shipLayers(ship: ShipArt, pose: ShipPose): readonly (ShipLayer | 'helm')[] {
+/** What is drawn, from back to front; `helm` is the place of whoever steers. Without `water` the sheet's own foam and shade stay away. */
+export function shipLayers(ship: ShipArt, pose: ShipPose, water = true): readonly (ShipLayer | 'helm')[] {
   const heading = shipHeading(ship, pose.heading), result: (ShipLayer | 'helm')[] = [];
   const set = SAIL_SETS[pose.sails], onChain = pose.anchor !== 'up';
   const put = (name: string): void => {
@@ -66,7 +66,7 @@ export function shipLayers(ship: ShipArt, pose: ShipPose): readonly (ShipLayer |
   };
   for (const part of heading.order[set === 'furled' ? 'furled' : pose.side]) {
     if (part === 'helm') result.push('helm');
-    else if (part === 'water') put(pose.moving ? 'water_wake' : 'water_rest');
+    else if (part === 'water') { if (water) put(pose.moving ? 'water_wake' : 'water_rest'); }
     else if (part === 'far' || part === 'near') put(`hull_${part}`);
     else if (part === 'cargo') { if (pose.loaded) put('cargo'); }
     else if (part === 'flag') put('flag');
@@ -88,6 +88,7 @@ const lastDrawn = new Map<string, number>();
 export function drawShip(context: CanvasRenderingContext2D, art: ShipArt, pose: ShipPose,
   x: number, y: number, cameraX: number, cameraY: number, zoom: number,
   options: { readonly helmsman?: (x: number, y: number) => void; readonly ship?: string;
+    /** False where ship-water.ts draws the sea round the ship. */ readonly water?: boolean;
     readonly sheet?: (picture: number) => LoadedAsset | undefined } = {}): boolean {
   const load = options.sheet ?? ((picture: number) => shipSheet(art, picture).loaded);
   const { ship, helmsman } = options, earlier = ship === undefined ? undefined : lastDrawn.get(ship);
@@ -98,7 +99,7 @@ export function drawShip(context: CanvasRenderingContext2D, art: ShipArt, pose: 
   const frame = sheet === undefined ? null : selectAtlasFrame(sheet.metadata, 'sheet', 0);
   if (sheet === undefined || frame === null) return false;
   if (ship !== undefined) lastDrawn.set(ship, shown.heading);
-  for (const layer of shipLayers(art, shown)) {
+  for (const layer of shipLayers(art, shown, options.water)) {
     if (layer === 'helm') {
       const [helmX, helmY] = shipHeading(art, shown.heading).helm;
       helmsman?.(x + helmX, y + helmY);

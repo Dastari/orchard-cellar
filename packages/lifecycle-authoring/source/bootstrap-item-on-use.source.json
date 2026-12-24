@@ -1,7 +1,7 @@
 {
   "format": "orchard-lifecycle-source-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 30,
+  "revision": 31,
   "engineApiVersion": 1,
   "handlers": [
     {
@@ -216,6 +216,16 @@
         "aimedUse"
       ],
       "source": "if (context.event.type === 'useWith') {\n  if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)\n    || context.snapshot.target.definitionId !== 'object:anvil') context.pass();\n  else {\n    const maximum = context.item.snapshot.state?.repairMaximum;\n    const material = context.item.snapshot.state?.repairMaterial;\n    const cost = context.item.snapshot.state?.repairCostBronze;\n    const durability = context.item.snapshot.durability;\n    if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');\n    else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');\n    else {\n      context.player.consumeItem(material);\n      context.emit({ chargeBronze: cost });\n      context.item.repair();\n      context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });\n    }\n  }\n} else if (context.event.type === 'aimedUse') {\n  if (context.event.phase === 'begin') context.emit({ bowAction: { phase: 'begin' } });\n  else if (context.event.phase === 'cancel') {\n    context.emit({ bowAction: { phase: 'cancel', chargeMs: context.event.chargeMs } });\n  } else {\n    context.emit({ bowAction: {\n      phase: 'fire',\n      aimX: context.event.aimX,\n      aimY: context.event.aimY,\n      chargeMs: context.event.chargeMs,\n    } });\n  }\n} else context.pass();"
+    },
+    {
+      "itemId": "item:bread_oven",
+      "id": "item:bread_oven.place",
+      "event": "onUse",
+      "prompt": "PLACE BREAD OVEN",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:bread_oven', at: targetTile } });\n    context.item.consume();\n  }\n}"
     },
     {
       "itemId": "item:broadsword",

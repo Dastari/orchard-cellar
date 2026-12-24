@@ -1,7 +1,7 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import { anchorTile, TILE_SIZE_FIXED, TRAVEL } from '@orchard/sim';
 import {
-  QUEST_SCENE_BEGIN, QUEST_SCENE_LIMITS, questSceneAnswered, questSceneMark, questSceneNext, questSceneShown, testScene,
+  QUEST_SCENE_BEGIN, QUEST_SCENE_LIMITS, questSceneAnswered, questSceneCalled, questSceneMark, questSceneNext, questSceneShown, testScene,
   type QuestScene, type QuestScenePath,
 } from '@orchard/sim/quest-engine';
 import type { TravelServices, WorldReducerContext as Context } from './index.js';
@@ -11,7 +11,8 @@ import { refuseStanding, type Traveller } from './travel.js';
  * Scenes that only one player sees. Design: wiki `Roadmap/Private Scenes`, "Behind a curtain".
  *
  * The world keeps which step runs and since when, and does nothing in between: the game of that player draws the walks,
- * the light and the doors from it. Nothing of a scene is in the shared world, and only the step that runs is sent.
+ * the light and the doors from it. Nothing of a scene is in the shared world, and only the step that runs is sent,
+ * with the bare looks of those who come in the next seconds, so that their pictures are there when they are.
  */
 export const player_scene = table(
   {
@@ -31,15 +32,18 @@ export const player_scene = table(
     /** Since when nobody is there to see it. */ leftTick: t.option(t.u64()),
   },
 );
-/** The step that runs, and nothing of what follows. */
+/** The step that runs. Of what follows it says only which pictures to fetch. */
 export const ownSceneRow = t.object('OwnSceneRecord', {
   spaceId: t.u16(), /** How many steps were taken, so an answer that comes late is not taken for another question. */ step: t.u32(),
-  stepTick: t.u64(), dueTick: t.option(t.u64()), /** `QuestSceneShown` as JSON. Empty: a scene would go on here as soon as their screen shows the game. */ shown: t.string(),
+  stepTick: t.u64(), dueTick: t.option(t.u64()), /** `QuestSceneShown` as JSON, or `QuestSceneCalled`: a scene would go on here as soon as their screen shows the game. */ shown: t.string(),
 });
 
 type Identity = Context['sender'];
 type Row = NonNullable<ReturnType<Context['db']['player_scene']['id']['find']>>;
 const TEST = 'test', WAITING_LOOK_TICKS = 10n;
+/** When the time of a question is up, the game of the player says that they saw it and kept silent. Nothing heard for so
+ * long after it: they did not see it, because of a lost line or a loading screen, and are asked again later. */
+const SILENCE_HEARD_TICKS = 100n;
 const rowId = (identity: Identity, source: string): string => JSON.stringify([identity.toHexString(), source]);
 const sceneOf = (row: Row): QuestScene | null => row.source === TEST ? testScene(row.spaceId, row.tileX, row.tileY) : null;
 
@@ -83,7 +87,10 @@ export function stepScenes(ctx: Context, s: TravelServices, tick: bigint): void 
     // Nobody is there to see it, or something else needs their eyes: it goes on later from its last safe point.
     if (p === null || !near(p, row, QUEST_SCENE_LIMITS.awayTiles) || ctx.db.player_public.identity.find(row.identity)?.online !== true || fights(ctx, row.identity, tick)) {
       breakOff(ctx, row, scene, tick);
-    } else if (row.dueTick !== undefined && tick >= row.dueTick) run(ctx, row, scene, questSceneNext(scene, row.path), tick);
+    } else if (row.dueTick !== undefined && tick >= row.dueTick) {
+      if (scene.steps[row.path.at(-1)!]?.ask === undefined) run(ctx, row, scene, questSceneNext(scene, row.path), tick);
+      else if (tick >= row.dueTick + SILENCE_HEARD_TICKS) breakOff(ctx, row, scene, tick);
+    }
   }
   if (tick % WAITING_LOOK_TICKS !== 0n) return;
   for (const row of ['waits', 'called'].flatMap((state) => [...ctx.db.player_scene.by_state.filter(state)])) {
@@ -106,8 +113,7 @@ export const inScene = (ctx: Pick<Context, 'db'>, identity: Identity): boolean =
 export function refuseInScene(ctx: Pick<Context, 'db'>, ...people: readonly Identity[]): void { if (people.some((identity) => inScene(ctx, identity))) throw new SenderError('player_is_busy'); }
 
 export const ownSceneRows = (ctx: Context) => [...ctx.db.player_scene.by_identity.filter(ctx.sender)].flatMap((row) => {
-  if (row.state === 'called') return [{ spaceId: row.spaceId, step: row.path.length, stepTick: row.stepTick, dueTick: undefined, shown: '' }];
-  const scene = row.state === 'plays' ? sceneOf(row) : null, shown = scene === null ? null : questSceneShown(scene, row.path);
+  const scene = row.state === 'waits' ? null : sceneOf(row), shown = scene === null ? null : row.state === 'called' ? questSceneCalled(scene, row.path) : questSceneShown(scene, row.path);
   return shown === null ? [] : [{ spaceId: row.spaceId, step: row.path.length, stepTick: row.stepTick, dueTick: row.dueTick, shown: JSON.stringify(shown) }];
 });
 
@@ -119,7 +125,7 @@ function openQuestion(ctx: Context, step: number): { readonly row: Row; readonly
   }
   throw new SenderError('scene_question_over');
 }
-/** `''` is to say nothing, without waiting until the time is up. */
+/** `''` is to say nothing: the player chose it, or watched the time run out. */
 export function answerScene(ctx: Context, step: number, answerId: string, tick: bigint): void {
   const { row, scene } = openQuestion(ctx, step), path = answerId === '' ? questSceneNext(scene, row.path) : questSceneAnswered(scene, row.path, answerId);
   if (path === undefined) throw new SenderError('scene_answer_unknown');
@@ -128,7 +134,7 @@ export function answerScene(ctx: Context, step: number, answerId: string, tick: 
 /** For players who have switched off the time to answer. */
 export function waitForSceneAnswer(ctx: Context, step: number): void { const { row } = openQuestion(ctx, step); if (row.dueTick !== undefined) ctx.db.player_scene.id.update({ ...row, dueTick: undefined }); }
 
-/** Plays the test scene around the caller. Whoever calls it has shown that they may. */
+/** Plays the test scene around the caller, once their game has its pictures. Whoever calls it has shown that they may. */
 export function startTestScene(ctx: Context, s: TravelServices, tick: bigint): void {
   const p = ctx.db.player_position.identity.find(ctx.sender), id = rowId(ctx.sender, TEST);
   if (p === null) throw new SenderError('player_not_found');
@@ -136,6 +142,5 @@ export function startTestScene(ctx: Context, s: TravelServices, tick: bigint): v
   const refused = refuseScene(ctx, s, p, tick);
   if (refused !== null) throw new SenderError(refused);
   ctx.db.player_scene.id.delete(id);
-  const at = { spaceId: p.spaceId, ...anchorTile(p) }, scene = testScene(at.spaceId, at.tileX, at.tileY);
-  run(ctx, ctx.db.player_scene.insert({ id, identity: ctx.sender, source: TEST, state: 'waits', ...at, path: [...QUEST_SCENE_BEGIN], stepTick: tick, dueTick: undefined, leftTick: undefined }), scene, QUEST_SCENE_BEGIN, tick);
+  ctx.db.player_scene.insert({ id, identity: ctx.sender, source: TEST, state: 'called', spaceId: p.spaceId, ...anchorTile(p), path: [...QUEST_SCENE_BEGIN], stepTick: tick, dueTick: undefined, leftTick: tick });
 }

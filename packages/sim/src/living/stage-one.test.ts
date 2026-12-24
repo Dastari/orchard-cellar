@@ -8,15 +8,17 @@ const registry = bootstrapContentRegistry();
 describe('Living World supply evidence', () => {
   const graph = supplyGraph(registry);
   it('classifies the bootstrap catalogue without dropping residents or inventing sources', () => {
-    expect(graph.items).toHaveLength(798);
-    expect(graph.methods).toHaveLength(567);
+    expect(graph.items).toHaveLength(900);
+    expect(graph.methods).toHaveLength(661);
     expect(graph.residents).toHaveLength(16);
     expect(graph.residents.find(r => r.id === 'npc:fisherman_fin')?.routine).toBe('fishing_cycle');
-    expect(graph.items.filter(i => i.disposition === 'pending-source')).toHaveLength(13);
+    expect(graph.items.filter(i => i.disposition === 'pending-source')).toHaveLength(12);
     expect(graph.items.filter(i => i.disposition === 'dormant')).toHaveLength(7);
     expect(graph.items.find(i => i.id === 'item:homestead_deed')?.disposition).toBe('restricted');
     expect(materialGaps(graph, true)).not.toContain('item:field_map');
-    expect(materialGaps(graph, true).sort()).toEqual(['item:ink', 'item:silk_thread']);
+    // Ink and silk need goods that no creature drops yet; these six pieces of the old house wait for the ink.
+    const waiting = ['house_picture', 'portrait_black_coat', 'portrait_green_coat', 'portrait_red_coat', 'portrait_short_hair', 'writing_desk'].map(name => `item:furniture_old_house_${name}`);
+    expect(materialGaps(graph, true).sort()).toEqual([...waiting, 'item:ink', 'item:silk_thread']);
     expect(materialGaps(graph, false)).toContain('item:carrot_seeds');
   });
 

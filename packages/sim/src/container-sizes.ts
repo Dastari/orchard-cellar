@@ -31,11 +31,35 @@ export interface GoodsRule {
   /** Any one of these is enough. Missing: everything that is not refused. */
   readonly takes?: readonly string[];
   readonly refuses?: readonly string[];
+  /** A container with parts, such as a book with places for chapters and a pocket for pages. Its places are numbered
+   * through, part after part, and each part takes its own goods. What the whole container refuses, every part refuses. */
+  readonly parts?: readonly GoodsPart[];
 }
 
-export function goodsRuleAccepts(rule: GoodsRule, hasTag: (tag: string) => boolean): boolean {
+/** Some of the places of a container, with goods of their own. */
+export interface GoodsPart {
+  readonly places: number;
+  readonly takes: readonly string[];
+  readonly refuses?: readonly string[];
+}
+
+/** The part a place belongs to and the number of its first place, or null for a container without parts and for a place
+ * past the last one. */
+export function goodsPartAt<Part extends GoodsPart>(parts: readonly Part[] | undefined, index: number): { readonly part: Part; readonly first: number } | null {
+  let first = 0;
+  for (const part of parts ?? []) {
+    if (index < first + part.places) return { part, first };
+    first += part.places;
+  }
+  return null;
+}
+
+/** Without `index` the question is whether the goods go in anywhere. */
+export function goodsRuleAccepts(rule: GoodsRule, hasTag: (tag: string) => boolean, index?: number): boolean {
   if (rule.refuses?.some(hasTag) === true) return false;
-  return rule.takes === undefined || rule.takes.some(hasTag);
+  if (rule.parts === undefined) return rule.takes === undefined || rule.takes.some(hasTag);
+  const parts = index === undefined ? rule.parts : [goodsPartAt(rule.parts, index)?.part].filter(part => part !== undefined);
+  return parts.some(part => part.refuses?.some(hasTag) !== true && part.takes.some(hasTag));
 }
 
 /** Everything somebody has with them takes filled pouches, as a chest does, because a pouch only takes what its tags

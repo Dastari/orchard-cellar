@@ -167,9 +167,10 @@ describe('authored carried-placeable presentation', () => {
     expect(engine.drawOverworldAvatar).not.toHaveBeenCalled();
     queue[0]!.draw();
     expect(engine.drawOverworldAvatar).toHaveBeenCalledOnce();
-    expect(engine.drawOverworldAvatar.mock.calls[0]![12]).toMatchObject({ wardrobe: { shirt: 'farmer_green', worn: { head: { piece: 'head_hearth_rare' } }, held: { design: 'sword_iron' } } });
+    expect(engine.drawOverworldAvatar.mock.calls[0]![12]).toMatchObject({ wardrobe: { shirt: 'farmer_green', worn: { head: { piece: 'head_hearth_rare' } }, held: { thing: 'portable_beacon' } } });
     expect(anchors.get('abc')).toEqual(drawn ? { x: 2, y: -1, lift: 4, hand: { x: 1, y: -1 }, tip: { x: 5, y: -2 }, holding: true } : { x: 2, y: -1, lift: 4 });
-    expect(engine.drawAuthoredOverworldObject).toHaveBeenCalledOnce();
+    // It is in both arms of the figure; only without the wardrobe it is drawn over the head.
+    expect(engine.drawAuthoredOverworldObject).toHaveBeenCalledTimes(drawn ? 0 : 1);
   });
 
   it.each(['object:totally_unrelated_machine', ''])(

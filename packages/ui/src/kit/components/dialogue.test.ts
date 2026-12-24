@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { uiDialogue } from './dialogue.js';
+import type { UiElement } from '../runtime/element.js';
 import { UiRoot } from '../runtime/root.js';
 it('uses current choices for numbered and focused activation and preserves close behavior', () => {
     const choose = vi.fn(), close = vi.fn(), root = new UiRoot({ scale: 1 });
@@ -86,4 +87,21 @@ it('wraps long touch replies to their measured width and reflows on rotation', (
     }
     expect(choose).toHaveBeenCalledExactlyOnceWith('shop');
     root.dispose();
+});
+
+it('shows the time to answer as a line that gets shorter, without moving the answers', () => {
+    const root = new UiRoot({ scale: 1 }); root.resize(600, 400);
+    const model = { id: 'asks', speaker: 'Mara', body: 'Well?', choices: [{ id: 'yes', label: 'Yes' }] }, frame = uiDialogue({ model, choose: vi.fn(), onClose: vi.fn() });
+    root.mount(frame); root.arrange();
+    const find = (id: string) => { const look = (element: UiElement): UiElement | undefined => element.id === id ? element : element.children.map(look).find(Boolean); return look(frame)!; };
+    const line = find('dialogue.time'), answer = find('dialogue:yes').rect, context = { fillStyle: '', fillRect: vi.fn() };
+    const drawn = (time?: { left: number; hurry: boolean }) => { frame.updateDialogue({ ...model, ...(time === undefined ? {} : { time }) }); root.arrange(); context.fillRect.mockClear(); const colours: string[] = []; context.fillRect.mockImplementation(() => { colours.push(context.fillStyle); });
+        line.hooks.paint!(line, { context } as never); return { widths: context.fillRect.mock.calls.map((call: number[]) => call[2]), colours, label: line.label }; };
+    const { width } = line.rect;
+    expect(drawn()).toEqual({ widths: [], colours: [], label: '' });
+    expect(drawn({ left: 1, hurry: false })).toMatchObject({ widths: [width, width, width, width - 2, width - 2], label: 'Time to answer' });
+    const half = drawn({ left: .5, hurry: false }), late = drawn({ left: .25, hurry: true }); expect(half.widths[2]).toBe(Math.round(width / 2)); expect(late.widths[2]).toBe(Math.round(width / 4)); expect(late.colours[4]).not.toBe(half.colours[4]);
+    expect(drawn({ left: 0, hurry: true }).widths).toEqual([width, width]); expect(find('dialogue:yes').rect).toEqual(answer);
+    // Less than a pixel is not painted again.
+    drawn({ left: .5, hurry: false }); const set = vi.spyOn(line, 'setProps'); drawn({ left: .5 + .2 / width, hurry: false }); expect(set).not.toHaveBeenCalled(); root.dispose();
 });

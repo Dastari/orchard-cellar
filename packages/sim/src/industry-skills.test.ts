@@ -67,9 +67,9 @@ describe('workshop skills', () => {
       named(w, 'mill').input = [{ kind: 'wood', count: 32 }];
       return machineView(run(w, site, 1).works, 2, machines)!.power!;
     };
-    expect(at({})).toMatchObject({ need: 2, gives: 4 });
-    expect(at({ wind: 1, gears: 1 })).toMatchObject({ need: 1.92, gives: 4.2 });
-    expect(at({ wind: 3, gears: 3 })).toMatchObject({ need: 1.76, gives: 4.6, has: 1.76 });
+    expect(at({})).toMatchObject({ need: 8, gives: 16 });
+    expect(at({ wind: 1, gears: 1 })).toMatchObject({ need: 7.68, gives: 16.8 });
+    expect(at({ wind: 3, gears: 3 })).toMatchObject({ need: 7.04, gives: 18.4, has: 7.04 });
   });
 
   const steam = (skills: WorkshopRanks, coal: number) => {
@@ -159,7 +159,7 @@ describe('workshop skills', () => {
     const saved = readWorks(writeWorks({ ...w, skills: { 0: {}, 2: { gears: 3 } } }), machines, 0);
     expect(saved.skills).toEqual({ 0: {}, 2: { gears: 3 } });
     expect(named(saved, 'mill').by).toBe(2);
-    expect(machineView(run(saved, site, 1).works, 2, machines)!.power!.need).toBe(1.76);
+    expect(machineView(run(saved, site, 1).works, 2, machines)!.power!.need).toBe(7.04);
     expect(run(saved, site, 200).made).toEqual([{ by: 2, process: 'process:mill_planks', units: 4 }]);
   });
 });

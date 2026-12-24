@@ -1,4 +1,5 @@
 import type { WorldDepthItem } from '@orchard/engine/renderer';
+import { LAID_FIRST } from '@orchard/engine/painter-depth';
 import { delvePlanterMarks, FIXED_UNITS_PER_PIXEL } from '@orchard/sim';
 import type { WorldNpc } from '@orchard/world-bindings/types';
 import type { DelveGate } from './delve-gate.js';
@@ -39,7 +40,7 @@ export function delveGroundItems(gate: Pick<DelveGate, 'doorway' | 'guardianGrou
   const { rogueRun: run } = snapshot, items: WorldDepthItem[] = [];
   if (run === null) return items;
   const act = gate.actOf(run.theme), floor = (x: number, y: number, tie: string, part: Part): void => {
-    items.push({ footY: y - scene.projectionAt(x, y), elevationLayer: scene.elevationAt(x, y), depthPhase: 'surface', tie, draw: () => lay(scene, part, x, y - scene.projectionAt(x, y)) });
+    items.push({ footY: y - scene.projectionAt(x, y), mapY: LAID_FIRST, elevationLayer: scene.elevationAt(x, y), depthPhase: 'surface', tie, draw: () => lay(scene, part, x, y - scene.projectionAt(x, y)) });
   };
   for (const exit of snapshot.rogueRoomExits) {
     const side = exit.direction === 'east' || exit.direction === 'west' ? exit.direction : 'north', picture = gate.doorway(act, gate.kindOf(exit.destinationKind), side);
@@ -47,7 +48,7 @@ export function delveGroundItems(gate: Pick<DelveGate, 'doorway' | 'guardianGrou
     const x = exit.tileX * 16 + 8, y = exit.tileY * 16 + 8;
     floor(x, y, `delve-light:${exit.slot}`, picture.light);
     // Its foot is the upper edge of the tile, so whoever walks in stands before it.
-    items.push({ footY: y - 8 - scene.projectionAt(x, y), elevationLayer: scene.elevationAt(x, y), depthPhase: 'entity', tie: `delve-door:${exit.slot}`, draw: () => lay(scene, picture.gap, x, y - scene.projectionAt(x, y)) });
+    items.push({ footY: y - 8 - scene.projectionAt(x, y), mapY: y - 8, elevationLayer: scene.elevationAt(x, y), depthPhase: 'entity', tie: `delve-door:${exit.slot}`, draw: () => lay(scene, picture.gap, x, y - scene.projectionAt(x, y)) });
   }
   const guardian = delveGuardian(snapshot), ring = guardian === undefined ? null : gate.guardianGround(act);
   if (guardian !== undefined && ring !== null) { const at = scene.standing(guardian); floor(at.x / FIXED_UNITS_PER_PIXEL, at.y / FIXED_UNITS_PER_PIXEL, 'delve-guardian', ring); }
@@ -72,7 +73,7 @@ export function delvePlanterItems(snapshot: Snapshot, scene: DelveGroundScene): 
     const marks = delvePlanterMarks(snapshot.delveWins.get(planter.placedBy.toHexString()) ?? 0);
     if (marks === 0) continue;
     const x = planter.tileX * 16 + 8, y = (planter.tileY + 1) * 16, lift = scene.projectionAt(x, y);
-    items.push({ footY: y - lift + .01, elevationLayer: scene.elevationAt(x, y), depthPhase: 'entity', tie: `delve-planter:${planter.id}`, draw: () => studs(scene, marks, x, y - lift) });
+    items.push({ footY: y - lift + .01, mapY: y + .01, elevationLayer: scene.elevationAt(x, y), depthPhase: 'entity', tie: `delve-planter:${planter.id}`, draw: () => studs(scene, marks, x, y - lift) });
   }
   return items;
 }

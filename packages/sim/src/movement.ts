@@ -398,7 +398,7 @@ function roundedStep(thousandths: number, position: number): number {
   return Math.floor((thousandths + threshold) / 1_000);
 }
 
-/** Applies an integer per-mille movement scale without rounding 1.5x down to a
+/** Applies an integer per-mille movement scale, down to a quarter for a low walk, without rounding 1.5x down to a
  * whole repeated step. Fixed-point coordinates keep cardinal sprint speed exact
  * and both client prediction and authority call this same solver. */
 export function movePlayerAtSpeedPermille(
@@ -408,7 +408,7 @@ export function movePlayerAtSpeedPermille(
   speedPermille: number,
 ): PlayerState {
   if (direction === null) return { ...player, moving: false };
-  const scale = Math.max(1_000, Math.min(4_000, Math.floor(speedPermille)));
+  const scale = Math.max(250, Math.min(4_000, Math.floor(speedPermille)));
   const base = DIRECTION_VECTORS[direction];
   const vector = {
     x: scaledStep(base.x, scale, player.position.x),

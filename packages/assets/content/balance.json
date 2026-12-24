@@ -88,6 +88,42 @@
     }
   },
   {
+    "id": "balance:climb_dexterity_per_thrown_step",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "climbing",
+    "value": 5,
+    "unit": "count",
+    "description": "Points of Dexterity that throw a rope or a hook one step up a wall."
+  },
+  {
+    "id": "balance:climb_highest_throw",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "climbing",
+    "value": 8,
+    "unit": "count",
+    "description": "Most steps anybody throws a rope up a wall from its foot."
+  },
+  {
+    "id": "balance:climb_hunger_percent",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "climbing",
+    "value": 2,
+    "unit": "count",
+    "description": "Hunger for climbing up, in hundredths of the Vigour it takes. Running takes 2 as well; 0 for none."
+  },
+  {
+    "id": "balance:climb_vigour_per_step",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "climbing",
+    "value": 35,
+    "unit": "count",
+    "description": "Vigour for each step climbed up a wall with Dexterity and Constitution at 10. Twice as much of either halves it."
+  },
+  {
     "id": "balance:residence_construction_v1",
     "kind": "balance",
     "schemaVersion": 1,
@@ -107,6 +143,267 @@
       "doorwayWood": 4,
       "windowWood": 2,
       "windowCopper": 2
+    }
+  },
+  {
+    "id": "balance:rest_after_fight_seconds",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "character",
+    "value": 10,
+    "unit": "count",
+    "description": "Seconds without a hit given or taken until a player rests again. Chapters in a book are only changed at rest."
+  },
+  {
+    "id": "balance:shop_appetite_dishes",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "economy.shops",
+    "description": "How many of each good dish a player sells at the full price in a day.",
+    "profile": "shop_appetite",
+    "fields": {
+      "tags": [
+        "food.dish"
+      ],
+      "together": false,
+      "countBy": "items",
+      "step": [
+        3
+      ],
+      "percents": [
+        100,
+        50,
+        25
+      ],
+      "restPercent": 10,
+      "hours": 20
+    }
+  },
+  {
+    "id": "balance:shop_appetite_goods",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "economy.shops",
+    "description": "How much of each ordinary good a player sells at the full price in a day.",
+    "profile": "shop_appetite",
+    "fields": {
+      "tags": [],
+      "together": false,
+      "countBy": "bronze",
+      "step": [
+        30000
+      ],
+      "percents": [
+        100,
+        50,
+        25
+      ],
+      "restPercent": 10,
+      "hours": 20
+    }
+  },
+  {
+    "id": "balance:shop_appetite_wine",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "economy.shops",
+    "description": "How many bottles a player sells at the full price in a day, by Vintage rank. All wines and Estate Bottles fill the shops together.",
+    "profile": "shop_appetite",
+    "fields": {
+      "tags": [
+        "drink.wine",
+        "cellar.bottles"
+      ],
+      "together": true,
+      "countBy": "items",
+      "step": [
+        24,
+        20,
+        16,
+        12
+      ],
+      "percents": [
+        100,
+        50,
+        25
+      ],
+      "restPercent": 10,
+      "hours": 20,
+      "sparedItem": "item:bottles"
+    }
+  },
+  {
+    "id": "balance:shop_wish_inn_dish",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "economy.shops",
+    "description": "The dish Mara asks for today, for the guests of the inn.",
+    "profile": "shop_wish",
+    "fields": {
+      "npc": "npc:willow_innkeeper",
+      "choices": [
+        {
+          "items": [
+            "item:hearty_stew"
+          ]
+        },
+        {
+          "items": [
+            "item:fish_pie"
+          ]
+        },
+        {
+          "items": [
+            "item:meat_pie"
+          ]
+        },
+        {
+          "items": [
+            "item:fruit_tart"
+          ]
+        },
+        {
+          "items": [
+            "item:vegetable_pie"
+          ]
+        }
+      ],
+      "days": 1,
+      "limit": 2,
+      "percent": 125
+    }
+  },
+  {
+    "id": "balance:shop_wish_inn_wine",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "economy.shops",
+    "description": "The bottles Mara buys for the inn each day.",
+    "profile": "shop_wish",
+    "fields": {
+      "npc": "npc:willow_innkeeper",
+      "choices": [
+        {
+          "name": "bottles of wine",
+          "items": [
+            "item:cherry_wine",
+            "item:fine_cherry_wine",
+            "item:select_cherry_wine",
+            "item:peach_wine",
+            "item:fine_peach_wine",
+            "item:select_peach_wine",
+            "item:grape_wine",
+            "item:fine_grape_wine",
+            "item:select_grape_wine",
+            "item:apple_wine",
+            "item:fine_apple_wine",
+            "item:select_apple_wine",
+            "item:pear_wine",
+            "item:fine_pear_wine",
+            "item:select_pear_wine"
+          ]
+        }
+      ],
+      "days": 1,
+      "limit": 2,
+      "percent": 110
+    }
+  },
+  {
+    "id": "balance:shop_wish_kitchen_dish",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "economy.shops",
+    "description": "The dish Nell would rather not cook herself today.",
+    "profile": "shop_wish",
+    "fields": {
+      "npc": "npc:willow_cook",
+      "choices": [
+        {
+          "items": [
+            "item:fruit_tart"
+          ]
+        },
+        {
+          "items": [
+            "item:vegetable_pie"
+          ]
+        },
+        {
+          "items": [
+            "item:hearty_stew"
+          ]
+        },
+        {
+          "items": [
+            "item:fish_pie"
+          ]
+        },
+        {
+          "items": [
+            "item:meat_pie"
+          ]
+        }
+      ],
+      "days": 1,
+      "limit": 1,
+      "percent": 125
+    }
+  },
+  {
+    "id": "balance:shop_wish_ship_wine",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "economy.shops",
+    "description": "The wine Tavi buys this week for a ship from another land.",
+    "profile": "shop_wish",
+    "fields": {
+      "npc": "npc:willow_storekeeper",
+      "choices": [
+        {
+          "name": "cherry wines for a ship",
+          "items": [
+            "item:cherry_wine",
+            "item:fine_cherry_wine",
+            "item:select_cherry_wine"
+          ]
+        },
+        {
+          "name": "peach wines for a ship",
+          "items": [
+            "item:peach_wine",
+            "item:fine_peach_wine",
+            "item:select_peach_wine"
+          ]
+        },
+        {
+          "name": "grape wines for a ship",
+          "items": [
+            "item:grape_wine",
+            "item:fine_grape_wine",
+            "item:select_grape_wine"
+          ]
+        },
+        {
+          "name": "apple wines for a ship",
+          "items": [
+            "item:apple_wine",
+            "item:fine_apple_wine",
+            "item:select_apple_wine"
+          ]
+        },
+        {
+          "name": "pear wines for a ship",
+          "items": [
+            "item:pear_wine",
+            "item:fine_pear_wine",
+            "item:select_pear_wine"
+          ]
+        }
+      ],
+      "days": 7,
+      "limit": 6,
+      "percent": 110
     }
   },
   {

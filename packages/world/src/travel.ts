@@ -107,6 +107,12 @@ export function noteFight(ctx: Pick<Context, 'db'>, identity: Identity, tick: bi
   const row = stateOf(ctx.db, identity); if (row.fightTick !== 0n && tick < row.fightTick + 10n) return;
   save(ctx.db, { ...row, fightTick: tick });
 }
+/** Whether somebody rests: no hit given or taken for as long as the balance says, and no cast running. */
+export function isResting(ctx: Pick<Context, 'db'>, identity: Identity, tick: bigint, afterFightSeconds: number): boolean {
+  const fought = stateOf(ctx.db, identity).fightTick;
+  return (fought === 0n || tick >= fought + BigInt(afterFightSeconds * AUTHORITY_HZ))
+    && [...ctx.db.travel_cast.by_owner.filter(identity)].length === 0 && ![...ctx.db.magic_cast.by_owner.filter(identity)].some(({ release }) => release > tick);
+}
 export function findDelveEssence(ctx: Pick<Context, 'db'>, identity: Identity, npc: bigint, tick: bigint): void {
   if (statelessRoll(['undead_essence', npc.toString(), tick.toString()], 10_000) >= UNDEAD_ESSENCE_BASIS_POINTS) return;
   const found = ctx.db.delve_essence.identity.find(identity);

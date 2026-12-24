@@ -40,6 +40,17 @@ describe('atomic world omit-page cohorts', () => {
     expect(cohort.diagnostics()).toMatchObject({ pageCount: 2, decodedPageBytes: 262144, recoloredSurfaceBytes: 0 });
   });
 
+  it('lets art that came late take over the missing picture that stood in for it, before and after a commit', async () => {
+    const { loads, load } = loader(), cohort = new AtlasVariantCohort(load);
+    const standIn = asset('standIn'), late = asset('late'); await cohort.register(standIn, binding('missing.omit.png'));
+    const ready = cohort.prepare(); loads[0]!.resolve(); await ready; cohort.commit(); expect(cohort.source(standIn)).toBe(loads[0]!.image);
+    const registered = cohort.register(late, binding('late.omit.png')); await tick(); loads[1]!.resolve(); await registered;
+    const revision = cohort.revision; cohort.adopt(standIn, late);
+    expect(cohort.source(standIn)).toBe(loads[1]!.image); expect(cohort.revision).toBe(revision + 1);
+    const waiting = asset('waiting'), again = cohort.prepare([waiting]); await again; await cohort.register(asset('third'), binding('late.omit.png'));
+    expect(cohort.commit()).toBe(true); expect(cohort.source(standIn)).toBe(loads[1]!.image);
+  });
+
   it('ties detail art to a page without baked shadows, but never to a recoloured copy of it', async () => {
     const { loads, load } = loader(), cohort = new AtlasVariantCohort(load), detail = vi.fn(), recoloured = vi.fn();
     await cohort.register(asset('plain'), { ...binding('plain.omit.png'), detail });

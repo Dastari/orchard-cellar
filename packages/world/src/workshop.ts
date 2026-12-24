@@ -130,12 +130,15 @@ export function parseWorkshopCommand(json: string, spaceId: number) {
       firstAxis,
     };
   } else if (op === 'place') {
-    fields('kind', 'tileX', 'tileY', 'direction');
+    fields('kind', 'tileX', 'tileY', 'direction', 'endX', 'endY');
+    const { endX, endY } = v, single = endX === undefined && endY === undefined;
     requireValid(
       slug(kind) && member(directions, direction) && coordinate(tileX) && coordinate(tileY),
       'Invalid workshop placement',
     );
-    action = { op, plan: { spaceId, kind, tileX, tileY, direction } };
+    requireValid(single || (coordinate(endX) && coordinate(endY)), 'Invalid workshop placement');
+    // The second place of a rope or a trestle. Both are built together or not at all.
+    action = { op, plan: { spaceId, kind, tileX, tileY, direction, ...(coordinate(endX) && coordinate(endY) ? { end: [endX, endY] } : {}) } };
   } else {
     requireValid(uint(id) && id > 0, 'Invalid machine id');
     if (op === 'deposit' || op === 'withdraw') {
@@ -173,6 +176,7 @@ export function workshopSite({ site, spaceId, claim, machines }: WorkshopScope):
     loaded: (id) => id === spaceId && site.loaded(id),
     reachable: (t) => t.spaceId === spaceId && site.reachable(t),
     terrain: (t) => site.terrain(t),
+    ...(site.fall ? { fall: (t, side) => site.fall!(t, side) } : {}),
     claim: (t) => {
       const c = t.spaceId === spaceId ? site.claim(t) : null;
       return c && c.owner === claim.owner && c.type === claim.type && c.id === claim.id ? c : null;
@@ -185,8 +189,10 @@ function validMachine(m: Machine, spaceId: number) {
   const stacks = [m.input, m.output, m.fuel];
   return (
     uint(m.id) && m.id > 0 && m.spaceId === spaceId && coordinate(m.tileX) && coordinate(m.tileY) &&
+    (m.end === undefined || (Array.isArray(m.end) && m.end.length === 2 && m.end.every(coordinate))) &&
+    (m.drop === undefined || (uint(m.drop) && m.drop > 0)) &&
     slug(m.kind) && member(directions, m.direction) && uint(m.progress) && uint(m.cursor) && recipe(m.recipe) && recipe(m.making) &&
-    uint(m.by ?? 0) && (m.by ?? 0) <= 255 && uint(m.steam ?? 0) && uint(m.boostUntil ?? 0) &&
+    uint(m.by ?? 0) && (m.by ?? 0) <= 255 && uint(m.steam ?? 0) && (m.places ?? []).every(uint) && uint(m.boostUntil ?? 0) &&
     (m.burning === null || (record(m.burning) && slug(m.burning.kind) && uint(m.burning.left) && m.burning.left > 0)) &&
     stacks.every((held) => held.length <= 64 && held.every(stack))
   );
@@ -227,6 +233,8 @@ export function workshopVisuals(w: Works, machines: MachineCatalogue) {
       tileX,
       tileY,
       direction,
+      end,
+      drop,
       kind,
       enabled,
       power,
@@ -241,6 +249,8 @@ export function workshopVisuals(w: Works, machines: MachineCatalogue) {
       tileX,
       tileY,
       direction,
+      ...(end ? { end } : {}),
+      ...(drop ? { drop } : {}),
       kind,
       enabled,
       power,

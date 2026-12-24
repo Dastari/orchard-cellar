@@ -14,6 +14,8 @@ export interface RailWorld {
   // Resolve bounds, ownership and easements from authority data. Null outside them.
   land(actor: string, t: Tile): Land | null;
   clear(t: Tile): boolean;
+  /** How high the land lies there. Without it all of it is flat. */
+  level?(t: Tile): number;
   loaded(t: Tile): boolean;
   travel(actor: string, t: Tile): boolean;
   /** Whose trains an actor runs, when several characters share one farm. Without it everybody has their own. */
@@ -73,8 +75,9 @@ export function exit(r: Rail, entry: Direction) {
   return entry === stem ? (r.branch ? r.links.find((d) => !through.includes(d)) : through[1]) : stem;
 }
 export type Preview =
-  | { ok: false; reason: 'invalid' | 'blocked' | 'permission' | 'occupied' | 'junction' }
-  | { ok: true; changes: Rail[] };
+  | { ok: false; reason: 'invalid' | 'blocked' | 'permission' | 'occupied' | 'junction' | 'cliff' }
+  /** `apart`: beside it lies a track at another height, which it does not join. */
+  | { ok: true; changes: Rail[]; apart: boolean };
 export function preview(
   net: Network,
   w: RailWorld,
@@ -96,9 +99,16 @@ export function preview(
     red: false,
   };
   const changes = [rail];
+  const level = w.level?.(t) ?? 0;
+  let apart = false;
   for (const d of directions) {
     const n = net[key(step(t, d))];
     if (!n) continue;
+    // No track goes up or down a hill. One from before this rule keeps its links.
+    if ((w.level?.(n) ?? 0) !== level) {
+      apart = true;
+      continue;
+    }
     rail.links.push(d);
     changes.push({
       ...n,
@@ -106,11 +116,12 @@ export function preview(
       branch: 0,
     });
   }
+  if (apart && !rail.links.length) return { ok: false, reason: 'cliff' };
   for (const r of changes) {
     if (!allowed(w, actor, r)) return { ok: false, reason: 'permission' };
     if (!w.loaded(r) || busy(r)) return { ok: false, reason: 'occupied' };
     if (r.links.length > (r.fixture === 'buffer_stop' ? 1 : r.fixture === 'track' ? 3 : 2))
       return { ok: false, reason: 'junction' };
   }
-  return { ok: true, changes };
+  return { ok: true, changes, apart };
 }

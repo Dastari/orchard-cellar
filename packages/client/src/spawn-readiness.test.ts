@@ -31,6 +31,8 @@ describe('spawn readiness (static world S4f)', () => {
     gate.update(waiting, 0);
     expect(gate.update(waiting, SPAWN_READINESS_TIMEOUT_MS * 3)).toMatchObject({ ready: false, reason: 'awaiting_space_terrain' });
     expect(gate.update({ ...waiting, awaitingSpaceTerrain: false }, SPAWN_READINESS_TIMEOUT_MS * 3)).toMatchObject({ ready: true, reason: 'other_space' });
+    expect(gate.update({ ...waiting, awaitingSpaceTerrain: false, awaitingSpacePictures: true }, SPAWN_READINESS_TIMEOUT_MS * 3)).toMatchObject({ ready: false, reason: 'awaiting_space_pictures' });
+    expect(chunkSpawnReadiness(on({ awaitingSpacePictures: true }))).toMatchObject({ ready: true });
   });
 
   it('waits in `on` for a serving store while one is loading, and shows "world updating" when none will serve (S6)', () => {

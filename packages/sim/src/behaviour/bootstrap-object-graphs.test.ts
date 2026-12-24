@@ -64,7 +64,7 @@ describe('bootstrap authored object behaviour parity', () => {
     const rooms = objects.filter(({ components }) => components.identity?.tags.some(tag => tag === 'tower' || tag === 'old_house') && components.placement === undefined);
     expect(rooms.every(({ components }) => components.interactions === undefined && components.container === undefined)).toBe(true);
     expect(objects.filter((definition) => !scenery.includes(definition) && !rooms.includes(definition)).map(({ id }) => id)).toEqual([
-      'object:anvil', 'object:archery_target', 'object:barn', 'object:barrel', 'object:beehive',
+      'object:anvil', 'object:archery_target', 'object:barn', 'object:barrel', 'object:beehive', 'object:bread_oven',
       'object:camp_cooking_fire', 'object:campfire', 'object:cauldron',
       'object:chest', 'object:cooking_fire', 'object:coop', 'object:crucible', 'object:crystal_bed', 'object:farmer_jane_memorial',
       'object:fence', 'object:fence_gate',
@@ -79,10 +79,10 @@ describe('bootstrap authored object behaviour parity', () => {
       ...Object.keys(HEARTH_FURNITURE_SHAPES).map(id => `object:${id}`),
     ].sort());
     // Counted, so that a thing with a use cannot slip out of the batch above by the scenery tag. 77 before the hero places.
-    // The 23 pieces of Willowharbour (houses, lamps, quay goods), the 22 of Marlow's camp, the 37 of Cinderwake,
+    // The 34 pieces of Willowharbour (houses, lamps, quay goods, the works), the 22 of Marlow's camp, the 37 of Cinderwake,
     // the 23 of the country house and its garden and the 14 of the old stone walls that nobody can build have a picture, a foot and at most a light.
     const heroes = scenery.filter(({ id }) => /^object:(?:willow|isle|cinder|garden|country|old_stone)_/u.test(id));
-    expect(heroes).toHaveLength(23 + 22 + 37 + 23 + 14);
+    expect(heroes).toHaveLength(34 + 22 + 37 + 23 + 14);
     expect(scenery).toHaveLength(77 + heroes.length);
     const looks = new Set(['identity', 'sprite', 'collision', 'states', 'light', 'lighting']);
     expect(heroes.flatMap(({ id, components }) => Object.keys(components).filter(name => !looks.has(name)).map(name => `${id} ${name}`))).toEqual([]);
