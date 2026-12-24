@@ -357,6 +357,8 @@ import { collisionBootstrapReady } from './world-startup-readiness.js';
 import { WorldStaticProjectionCache } from './world-static-projection.js';
 import { ANCHOR_REFUSALS, ShipHelm, SteeringChoice, glideSeconds, helmHint, helmLine, helmModel, helmRow, seaWeather } from './ship-helm.js';
 import { headingFacing, keptOpen, sailingShip } from '@orchard/sim/sailing';
+import { dockTiles, type Shore } from '@orchard/sim/landing';
+import { BOAT_FAILURES, BoatLandings, boatStep, launchRefusal, shipToClimb, type BoatStep } from './boat-landing.js';
 import { ShipViews, shipHullOf, type Boat } from './ship-view.js';
 import { groundPicturesWanted, seaPicturesWanted, startGroundPictures, startSeaPictures } from './terrain-picture-loader.js';
 
@@ -1098,6 +1100,7 @@ const visualTickClock = new VisualTickClock();
 const weatherTickClock = new FrameVisualTickClock();
 const presentationCorrection = new PresentationCorrection();
 const steeringChoice = new SteeringChoice();
+const boatLandings = new BoatLandings();
 const shipHelm = new ShipHelm((boatId, sequence, order) => { void network.steerShip(boatId, sequence, order).catch(() => undefined); });
 /** The ship this player steers under sail, or null: on land, in a rowing boat, or with the new steering switched off. */
 function helmedShip(snapshot: OverworldView): WorldNpc | null {
@@ -3287,7 +3290,7 @@ function update(): void {
     setToast(helmHint(touchControls.available), 'info', 360);
   }
   if (vessel !== null && shipHelm.tiedUp()) {
-    showResult(network.interactEntity('npc', vessel.id, 'use'), 'Left boat', undefined, [['no_safe_dismount_position', 'Too far from land to step off here']]);
+    stepOffBoat(snapshot, vessel);
   }
   if (sailed?.corrected != null) {
     const { from, to } = sailed.corrected;
@@ -4198,6 +4201,21 @@ function placementTileBlocked(
     || (farm !== null && farmUseRefusal(farm, cells, 'build') !== null);
 }
 
+/** Land and water as somebody in a boat meets them (`landing.ts` in sim). */
+function shoreNow(snapshot: OverworldView): Shore {
+  const terrain = renderTerrainFor(snapshot), records = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? topsideMapRecords(snapshot) : null;
+  return { ground: worldCollision, water: boatCollision, docks: records === null ? undefined : dockTiles(records), biomeAt: (x, y) => terrainBiomeAt(terrain, x, y) };
+}
+function boatMayLaunch(snapshot: OverworldView, tile: { readonly tileX: number; readonly tileY: number }): boolean {
+  return predicted === null || boatLandings.mayLaunch(predicted.position, { x: (tile.tileX + .5) * TILE_SIZE_FIXED, y: (tile.tileY + .5) * TILE_SIZE_FIXED, kind: selectedItem(snapshot) }, shoreNow(snapshot));
+}
+/** What E does for the player in this boat. */
+function boatStepNow(snapshot: OverworldView, boat: WorldNpc): BoatStep & { readonly ship: WorldNpc | null } {
+  const position = predicted?.position ?? boat, helm = shipHelm.boat === boat.id ? shipHelm.state : null, ship = shipToClimb(snapshot.content.registry, snapshot.npcs, boat, position);
+  const facing = helm === null ? boat.facing as Direction : headingFacing(helm.heading);
+  return { ...boatStep(boatLandings.way({ x: position.x, y: position.y, kind: boat.kind }, facing, helm, shoreNow(snapshot), keptOpen(runtimeHearthFerryNetwork(snapshot.content.registry), activeSpaceDefinition.spaceId)), ship, sailingShip(boat.kind)), ship };
+}
+
 function boatPlacementTileBlocked(
   snapshot: OverworldView,
   tile: { readonly tileX: number; readonly tileY: number },
@@ -4207,7 +4225,7 @@ function boatPlacementTileBlocked(
     y: tile.tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
   };
   if (!predicted || !tileTargetInReach(predicted.position.x, predicted.position.y, tile)
-    || !boatPlacementClear(position, boatCollision, selectedItem(snapshot))) return true;
+    || !boatPlacementClear(position, boatCollision, selectedItem(snapshot)) || !boatMayLaunch(snapshot, tile)) return true;
   return [...snapshot.npcs].some((npc) => runtimeNpcMount(snapshot.content.registry, npc)?.adapter === 'boat'
     && Math.floor(npc.x / TILE_SIZE_FIXED) === tile.tileX
     && Math.floor(npc.y / TILE_SIZE_FIXED) === tile.tileY);
@@ -5110,8 +5128,8 @@ function interactionPrompt(target: EInteractionTarget, snapshot: OverworldView):
     case 'boat': {
       if (runtimeNpcMount(snapshot.content.registry, localMount(snapshot))?.adapter !== 'boat') return '[E] Board boat';
       const helm = shipHelm.state === null || shipHelm.ship === null || gameHelm.bounds !== null ? '' : `${helmLine(shipHelm.state, shipHelm.ship, helmWeather(snapshot), carriedInstruments(snapshot).compass)}  [R] Anchor  `;
-      if (!snapshot.shipHolds?.get(target.npc.id)) return `${helm}[E] Leave boat`;
-      return `${helm}${touchControls.available ? '[E] Leave boat  Tap purse for cargo' : '[E] Leave boat  [I] Cargo'}`;
+      const step = boatStepNow(snapshot, target.npc).prompt, cargo = snapshot.shipHolds?.get(target.npc.id) ? touchControls.available ? 'Tap purse for cargo' : '[I] Cargo' : null;
+      return `${helm}${[step, cargo].filter(part => part !== null).join('  ')}` || null;
     }
     case 'orchard': return orchardHarvestPrompt(snapshot.content.registry, target.resource, snapshot.clock?.authorityTick ?? 0n, timeKnown);
     case 'gatherable': return resourceIsOpen(snapshot.content.registry, target.resource, calendarTickForSnapshot(snapshot))
@@ -5132,6 +5150,12 @@ function interactionPrompt(target: EInteractionTarget, snapshot: OverworldView):
   }
 }
 
+/** Ashore, into the boat of the ship, or from it back aboard. */
+function stepOffBoat(snapshot: OverworldView, boat: WorldNpc): void {
+  const step = boatStepNow(snapshot, boat);
+  if (step.kind === 'none') { setToast(step.why, 'failure', 120); return; }
+  showResult(network.interactEntity('npc', step.kind === 'climb' ? step.ship!.id : boat.id, 'use'), step.done, undefined, BOAT_FAILURES);
+}
 function activateInteraction(target: EInteractionTarget, snapshot: OverworldView): void {
   switch (target.kind) {
     case 'hearth_stash':
@@ -5179,7 +5203,8 @@ function activateInteraction(target: EInteractionTarget, snapshot: OverworldView
     case 'boat': {
       const dismounting = runtimeNpcMount(snapshot.content.registry, localMount(snapshot))?.adapter === 'boat';
       if (dismounting && shipHelm.underWay()) { shipHelm.tieUp(); setToast('Lowering the sails to tie up'); return; }
-      showResult(network.interactEntity('npc', target.npc.id, 'use'), dismounting ? 'Left boat' : 'Boarded boat');
+      if (dismounting) stepOffBoat(snapshot, target.npc);
+      else showResult(network.interactEntity('npc', target.npc.id, 'use'), 'Boarded boat', undefined, BOAT_FAILURES);
       return;
     }
     case 'orchard':
@@ -6124,7 +6149,9 @@ function renderFrame(alpha = 1): void {
       return layout === undefined ? null : farmMiniatures.of(layout, snapshot.content.registry, worldDetailScale(context) > 1 ? 2 : 1);
     },
     shipPose: (boat: Boat, facing: Direction, moving: boolean) => shipViews.pose(boat, boat.id === shipHelm.boat ? shipHelm.state === null ? null : { ...shipHelm.state, pilot: true } : shipRow(boat.id), sea.wind,
-      { facing, moving }, Boolean(snapshot.shipHolds?.get(boat.id)?.cells.length), reducedMotionPreference.matches ? 0 : renderStarted / 1_000),
+      { facing, moving }, Boolean(snapshot.shipHolds?.get(boat.id)?.cells.length), reducedMotionPreference.matches ? 0 : renderStarted / 1_000,
+      // Hook for drawing the rowing boat on deck: once deck state is published, subtract ships whose boat is out.
+      sailingShip(boat.kind)?.boat != null),
     shipOnWater: (boat: Boat, pose: ShipPose, x: number, y: number) => { const hull = shipHullOf(boat.kind); if (hull !== null) shipWater.note({ id: String(boat.id), x, y, heading: pose.heading, sails: pose.sails, hull }, renderStarted); },
     farmNeighbours: farmNeighboursNow(farmSpaceNow(), snapshot), farmNeighbourArt: (name: string) => farmNeighbourArt.of(name),
     farmPlots, farmPlotPicture: ({ spaceId, house }: FarmPlotTarget) => farmMiniatures.plotOf(
@@ -8435,13 +8462,14 @@ window.addEventListener('keydown', (event) => {
       } else if (homestead && !FARM_LAND_OPEN && homesteadPlacementBlocked(snapshot, tile)) {
         setToast('Homestead cannot be placed there', 'failure', 90);
       } else if (boat && boatPlacementTileBlocked(snapshot, tile)) {
-        setToast('Boats can only be placed on open water', 'failure', 90);
+        setToast(boatMayLaunch(snapshot, tile) ? 'Boats can only be placed on open water' : launchRefusal(selectedItem(snapshot)), 'failure', 90);
       } else if (!homestead && !boat && placementTileBlocked(snapshot, tile, false, { kind: selectedItem(snapshot) })) {
         setToast('Placement blocked', 'failure', 90);
       } else showResult(
         network.useSelected('place', { tileX: tile.tileX, tileY: tile.tileY }).then(() => { if (FARM_LAND_OPEN && homestead) farmDeed.grant(snapshot.profiles.get(snapshot.identityHex ?? '')?.displayName ?? 'Farmer', performance.now()); }),
         homestead ? 'Homestead established' : boat ? 'Boat launched'
           : `${liveItemLabel(snapshot, selectedItem(snapshot))} placed`,
+        undefined, boat ? BOAT_FAILURES : [],
       );
       event.preventDefault();
       return;

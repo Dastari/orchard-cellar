@@ -1,6 +1,7 @@
 {
   "orchard_sloop": {
     "hull": { "length": 76, "beam": 25 },
+    "boat": "boat",
     "speed": 180,
     "neutral": 0,
     "throttle": [

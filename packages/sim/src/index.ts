@@ -113,6 +113,7 @@ export * from './homestead-upgrades.js';
 export * from './homestead-access.js';
 export * from './roguelike.js';
 export * from './boats.js';
+export * from './landing.js';
 export * from './ship-cargo.js';
 export * from './character-animation.js';
 export * from './admin/preview.js';
