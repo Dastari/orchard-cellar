@@ -871,6 +871,13 @@ export const MovementTimer = __t.object("MovementTimer", {
 });
 export type MovementTimer = __Infer<typeof MovementTimer>;
 
+export const NpcDoubt = __t.object("NpcDoubt", {
+  npcId: __t.u64(),
+  seen: __t.bool(),
+  dueTick: __t.u64(),
+});
+export type NpcDoubt = __Infer<typeof NpcDoubt>;
+
 export const ObjectEnvironmentEpoch = __t.object("ObjectEnvironmentEpoch", {
   atTick: __t.u64(),
   calendarOffset: __t.i64(),
@@ -1367,6 +1374,13 @@ export const PlayerCookingJob = __t.object("PlayerCookingJob", {
 });
 export type PlayerCookingJob = __Infer<typeof PlayerCookingJob>;
 
+export const PlayerCover = __t.object("PlayerCover", {
+  identity: __t.identity(),
+  cover: __t.u8(),
+  stillSince: __t.u64(),
+});
+export type PlayerCover = __Infer<typeof PlayerCover>;
+
 export const PlayerDefenseInput = __t.object("PlayerDefenseInput", {
   connectionId: __t.connectionId(),
   sequence: __t.u64(),
@@ -1411,6 +1425,7 @@ export const PlayerInput = __t.object("PlayerInput", {
   creditedSteps: __t.u64(),
   sprinting: __t.bool(),
   lastProcessedSequence: __t.u64(),
+  low: __t.bool(),
 });
 export type PlayerInput = __Infer<typeof PlayerInput>;
 
@@ -1483,6 +1498,8 @@ export const PlayerPosition = __t.object("PlayerPosition", {
   jumpUntilTick: __t.option(__t.u64()),
   spaceId: __t.u16(),
   equippedLit: __t.bool(),
+  low: __t.bool(),
+  shroud: __t.u8(),
 });
 export type PlayerPosition = __Infer<typeof PlayerPosition>;
 

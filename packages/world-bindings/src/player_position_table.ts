@@ -28,4 +28,6 @@ export default __t.row({
   jumpUntilTick: __t.option(__t.u64()).name("jump_until_tick"),
   spaceId: __t.u16().name("space_id"),
   equippedLit: __t.bool().name("equipped_lit"),
+  low: __t.bool(),
+  shroud: __t.u8(),
 });

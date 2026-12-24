@@ -116,7 +116,7 @@ describe('resource-only discovery subscriptions', () => {
         db: new Proxy({}, { get: (_target, key) => table(String(key)) }),
         reducers: {
           acknowledgeInventoryProtocol: vi.fn(async () => undefined),
-          setInput: vi.fn(async () => undefined),
+          setMovement: vi.fn(async () => undefined),
           heartbeat: vi.fn(async () => undefined),
         },
         disconnect: vi.fn(),

@@ -11,7 +11,7 @@ import { runtimeNpcMount } from '@orchard/sim/content/npc-runtime';
 import { objectSmelts, runtimeObjectDefinition } from '@orchard/sim/content/object-capabilities';
 import { AUTHORITY_TICK_MS } from '@orchard/sim/net-timing';
 import { bowHeldAnimationFrame } from '@orchard/sim/ranged';
-import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
+import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED } from '@orchard/sim/state';
 import { AvatarAnimationController } from './net/netcode.js';
 import { drawAuthoredOverworldObject, drawOverworldArcheryTarget, drawOverworldAvatar, drawOverworldChest, drawOverworldHorse, drawOverworldBoat, drawOverworldBoatMountedAction, drawOverworldMountedAction, actionVisualForDirection, avatarAnimationForDirection, horseJumpPose, heldLightAnimationForDirection } from '@orchard/engine/overworld-art';
 import { worldPointVisible } from '@orchard/engine/camera';
@@ -21,7 +21,8 @@ import { deterministicFlameFlicker } from '@orchard/engine/light-sources';
 import { terrainContactWorldYForPlayer } from '@orchard/engine/terrain-sampling';
 import { interpolateFixedPosition, presentationMoving } from './overworld-prediction.js';
 import { worldPlayerIsOffline } from './player-presence.js';
-import { withPlayerArt } from '@orchard/engine/player-figure';
+import { withFigureGuise, withPlayerArt } from '@orchard/engine/player-figure';
+import { shroudFinish, shroudSolid, shroudStepOf } from '@orchard/engine/shroud';
 import type { CastStance } from './spell-bar.js';
 import { drawShip, shipArtOf } from './ship-view.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
@@ -59,6 +60,8 @@ type Inputs = Pick<GameplayPainterInputs,
   lanternWatchTiles?: number;
   /** A casting player: the staff or wand they draw in place of what they hold (its light still shines), and how they stand. */
   castStance?: (playerId: string) => CastStance | null;
+  /** Friends of this player, who see them whole and with their name however well they hide. Nobody yet: the game has no friends list. */
+  knows?: (playerId: string) => boolean;
 };
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
@@ -194,7 +197,11 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     const focus = stance?.focus ?? null;
     const shown = focus ?? equipped, shownLit = focus !== null || equippedLit;
     const appearance = dressedAppearance(snapshot, id, snapshot.appearances.get(id) ?? DEFAULT_PLAYER_APPEARANCE, shown, shownLit);
-    nameplates.push({
+    // Only a look: whether a watcher sees somebody is decided by the world, never here.
+    const shroud = offline || mount !== null ? 0 : shroudStepOf(player.shroud), whole = local || input.knows?.(id) === true;
+    const solid = shroudSolid(shroud, whole, renderedLocal == null ? 0
+      : Math.hypot(xFixed - renderedLocal.x, yFixed - renderedLocal.y) / TILE_SIZE_FIXED);
+    if (shroud === 0 || whole) nameplates.push({
       x,
       y: y - playerProjection,
       name: profileName(snapshot.profiles, id),
@@ -381,10 +388,10 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
             );
           }
         };
-        withPlayerArt(context, appearance.wardrobe, () => {
+        withPlayerArt(context, appearance.wardrobe, () => withFigureGuise(shroudFinish(shroud), solid, () => {
           if (frameLightingModel === 'unified') drawSouthFacingReceiver(x, terrainContactY, drawPlayer);
           else drawPlayer();
-        });
+        }));
       },
     }, terrainContactY, 'south', mount === null ? humanoidShadowContactY(footY) : footY,
       mount !== null && runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'horse'

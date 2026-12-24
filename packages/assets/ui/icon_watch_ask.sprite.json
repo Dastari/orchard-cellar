@@ -1,0 +1,55 @@
+{
+  "name": "icon_watch_ask",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    8
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        ".....00000......",
+        "....0111110.....",
+        "...011222110....",
+        "...011001110....",
+        "....00.01110....",
+        "......01110.....",
+        "......0110......",
+        ".......00.......",
+        "......0110......",
+        "......0110......",
+        ".......00.......",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#120910",
+    "1": "#f0a020",
+    "2": "#ffe48a"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "uiSizing": "fixed",
+  "tags": [
+    "ui.icon",
+    "watch.suspicious"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  },
+  "importedFrom": "icon_watch_ask.png",
+  "sourcePath": "art/custom/watch/icon_watch_ask.png"
+}

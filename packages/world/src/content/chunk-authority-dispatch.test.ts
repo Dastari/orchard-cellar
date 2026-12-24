@@ -543,7 +543,7 @@ describe('index.ts collision dispatcher wiring (static world S3-final: chunks on
         'topsideLiveMapRuntime?.combatPolicy', 'tickLiveMapRuntime?.combatPolicy']));
       const tick = text.slice(text.indexOf('export const stepWorld ='));
       expect(tick).toContain('if(authorityTick%20n===0n)settleTownStreetlamps(ctx,calendarTick,tickLiveMapRuntime);');
-      expect(tick).toContain('stepOutdoorEncounters(ctx, authorityTick, outdoorPlayers, tickLiveMapRuntime?.combatPolicy);');
+      expect(tick).toContain('stepOutdoorEncounters(ctx, authorityTick, outdoorPlayers, tickLiveMapRuntime?.combatPolicy, watch);');
       expect(tick).not.toContain('liveIslandCombatPolicy(ctx)');
       expect(tick).not.toContain('sampleRuntime(');
     });

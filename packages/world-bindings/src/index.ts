@@ -220,6 +220,7 @@ import SetDisplayNameReducer from "./set_display_name_reducer";
 import SetHomesteadMemberRoleReducer from "./set_homestead_member_role_reducer";
 import SetInputReducer from "./set_input_reducer";
 import SetMessageOfDayReducer from "./set_message_of_day_reducer";
+import SetMovementReducer from "./set_movement_reducer";
 import SetQuestPinnedReducer from "./set_quest_pinned_reducer";
 import SetSpellSlotReducer from "./set_spell_slot_reducer";
 import SetStudioScopeReducer from "./set_studio_scope_reducer";
@@ -2052,6 +2053,7 @@ const reducersSchema = __reducers(
   __reducerSchema("set_homestead_member_role", SetHomesteadMemberRoleReducer),
   __reducerSchema("set_input", SetInputReducer),
   __reducerSchema("set_message_of_day", SetMessageOfDayReducer),
+  __reducerSchema("set_movement", SetMovementReducer),
   __reducerSchema("set_quest_pinned", SetQuestPinnedReducer),
   __reducerSchema("set_spell_slot", SetSpellSlotReducer),
   __reducerSchema("set_studio_scope", SetStudioScopeReducer),

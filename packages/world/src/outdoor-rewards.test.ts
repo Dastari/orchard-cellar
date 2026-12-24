@@ -1,11 +1,13 @@
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
-import {describe,it,expect} from 'vitest';
+import {describe,it,expect,vi} from 'vitest';
 import {Identity} from 'spacetimedb';
 import * as sim from '@orchard/sim';
+import * as enemyWatch from './enemy-watch.js';
+vi.mock('spacetimedb/server',()=>({table:()=>({}),t:new Proxy({},{get:()=>()=>({primaryKey:()=>({})})})}));
 import {currentContainerLayout,playerCellDependencies} from './player-cells.fixture.js';
 const source=ts.createSourceFile('index.ts',readFileSync(new URL('./index.ts',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true);
-function production(dependencies:Record<string,unknown>,names:readonly string[]=['clearOutdoorAdds','outdoorInsideCamp','combatElevationAt','outdoorEnemyDamageAllowed','recordWhenKnown','recordDefeat','damageOutdoorEnemy','outdoorProjectileSegmentAllowed','persistOutdoorEncounterDamage','claimOutdoorReward','insertEscrowStacksIntoInventory','tradeStack','storedStack']){
+function production(dependencies:Record<string,unknown>,names:readonly string[]=['clearOutdoorAdds','outdoorInsideCamp','combatElevationAt','outdoorEnemyDamageAllowed','recordWhenKnown','recordDefeat','campWatchers','damageOutdoorEnemy','outdoorProjectileSegmentAllowed','persistOutdoorEncounterDamage','claimOutdoorReward','insertEscrowStacksIntoInventory','tradeStack','storedStack']){
   const definitions=names.map(name=>{
     const fn=source.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text===name);
     if(fn)return fn.getText(source);
@@ -50,21 +52,23 @@ function fixture(contentMode:'active'|'missing'|'retired'='active',before=false)
   const statistics:Array<{identity:string;kind:string;value:bigint;subject:string}>=[];
   const xpTracks=new Map<string,string>();
   const xp=new Map<string,bigint>();let locked=false;let recoveryAvailable=true;
-  type Npc={id:bigint;kind:string;spaceId:number;health:number;x:number;y:number;moving:boolean;wanderDirection:string;authorityTick:bigint;lastHitCritical:boolean};
+  type Npc={id:bigint;kind:string;spaceId:number;health:number;x:number;y:number;facing:string;moving:boolean;wanderDirection:string;authorityTick:bigint;lastHitCritical:boolean};
   const npcs=new Map<bigint,Npc>();
-  const profiles=new Map<bigint,{npcId:bigint;encounterId:string;generation:bigint;enemyKind:string;role?:string;summonState?:string}>();
+  const profiles=new Map<bigint,{npcId:bigint;encounterId:string;generation:bigint;enemyKind:string;maximumHealth?:number;role?:string;summonState?:string}>();
   const unit=sim.TILE_SIZE_FIXED;
   const player={spaceId:sim.TOPSIDE_SPACE_ID,x:unit*3,y:unit*4};
   const collision={width:32,height:32,blocked:new Uint8Array(1024),elevations:Array(1024).fill(0),obstacles:[]};
   const policy=new sim.CombatRegionPolicy([{id:'island',spaceId:sim.TOPSIDE_SPACE_ID,minX:0,minY:0,maxX:31,maxY:31,policy:'hostile'}]);
 
+  const byNpc=()=>{const rows=new Map<bigint,{npcId:bigint}>();const save=(row:{npcId:bigint})=>rows.set(row.npcId,row);
+    return {rows,insert:save,npcId:{find:(id:bigint)=>rows.get(id)??null,update:save,delete:(id:bigint)=>rows.delete(id)}};},doubts=byNpc(),alarms=byNpc();
   let containers:Readonly<Record<string,sim.ContainerSnapshot>>=Object.fromEntries(['hotbar','backpack','equipment','crafting'].map(id=>[id,{id,capacity:1,slots:[null]}]));
   const ctx={sender,senderAuth:{jwt:{}},db:{membership:{identity:{find:()=>({})}},
     outdoor_encounter:encounters,outdoor_encounter_contribution:{...contributions,by_encounter:{filter:(id:string)=>[...contributions.rows.values()].filter(row=>row.encounterId===id)}},
     outdoor_encounter_completion:completions,outdoor_reward_claim:claims,
     world_npc:{id:{find:(id:bigint)=>npcs.get(id)??null,delete:(id:bigint)=>npcs.delete(id)}},
     outdoor_enemy_profile:{by_encounter:{filter:(id:string)=>[...profiles.values()].filter(row=>row.encounterId===id)},npcId:{find:(id:bigint)=>profiles.get(id)??null,delete:(id:bigint)=>profiles.delete(id),update:(row:NonNullable<ReturnType<typeof profiles.get>>)=>profiles.set(row.npcId,row)}},player_position:{identity:{find:()=>player}},
-    enemy_attack:{npcId:{delete:()=>{}}},world_clock:{id:{find:()=>({authorityTick:101n})}},inventory_migration:currentContainerLayout()}};
+    enemy_attack:{npcId:{delete:()=>{}}},npc_doubt:doubts,enemy_alarm:alarms,world_clock:{id:{find:()=>({authorityTick:101n})}},inventory_migration:currentContainerLayout()}};
   const campDefinition={id:'encounter:test_camp',kind:'encounter',schemaVersion:1,
       runtimeId:'camp',runtimeIndex:99,tileX:4,tileY:4,radiusTiles:6,elevation:0,activation:'proximity',
       respawnDelayTicks:6000,roles:[],members:[{enemy:'enemy:ember_slime',tileX:4,tileY:4}],
@@ -73,7 +77,7 @@ function fixture(contentMode:'active'|'missing'|'retired'='active',before=false)
   // The content of before 0.103: the module is always a moment ahead of it.
   const registry=sim.buildContentRegistry([...sim.bootstrapContentRows().map(row=>before&&row.id==='statistic:enemies_defeated'?{...row,json:{...(typeof row.json==='string'?JSON.parse(row.json):row.json) as object,reserved:true}}:row),
     ...(contentMode==='missing'?[]:[{id:campDefinition.id,kind:campDefinition.kind,json:campDefinition}])]).registry;
-  const api=production({...sim,...playerCellDependencies,Identity,SenderError:Error,RECENT_HELP_TICKS:600n,OUTDOOR_RETURN_PATHS:new Map(),HEARTH_ENCOUNTERS:[{id:'camp',tileX:4,tileY:4,radiusTiles:6,elevation:0}],
+  const api=production({...sim,...enemyWatch,...playerCellDependencies,Identity,SenderError:Error,RECENT_HELP_TICKS:600n,OUTDOOR_RETURN_PATHS:new Map(),HEARTH_ENCOUNTERS:[{id:'camp',tileX:4,tileY:4,radiusTiles:6,elevation:0}],
     liveIslandCombatPolicy:()=>policy,collisionForSpace:()=>collision,outdoorCollisionMap:()=>collision,outdoorRecoveryPosition:()=>recoveryAvailable?{x:0,y:0}:null,
     updateWorldNpc:(_ctx:unknown,npc:Npc)=>npcs.set(npc.id,npc),recordPlayerStatistic:(_ctx:unknown,identity:Identity,kind:string,value:bigint,_tick:bigint,subject:string)=>statistics.push({identity:identity.toHexString(),kind,value,subject}),requireAuthorizedSender:()=>{},
     requirePersistentInventoryAvailable:()=>{if(locked)throw new Error('descent_inventory_locked');},contentRegistry:()=>registry,
@@ -85,11 +89,11 @@ function fixture(contentMode:'active'|'missing'|'retired'='active',before=false)
     writePlayerInventory:(_ctx:unknown,_rows:unknown,_old:unknown,next:typeof containers)=>{containers=next;},
     updateEquippedForIdentity:()=>{},noteFight:()=>{},stashOverflow:()=>{throw new Error('unexpected_overflow');},
   });
-  return {ctx,api,statistics,sender,other,encounters,contributions,completions,claims,xp,xpTracks,player,collision,npcs,profiles,
+  return {ctx,api,doubts,alarms,statistics,sender,other,encounters,contributions,completions,claims,xp,xpTracks,player,collision,npcs,profiles,
     spawn:(id:bigint,health:number)=>{
       const npc:Npc={id,kind:'slime_small_red',spaceId:sim.TOPSIDE_SPACE_ID,health,x:unit*4,y:unit*4,
-        moving:false,wanderDirection:'idle',authorityTick:100n,lastHitCritical:false};
-      npcs.set(id,npc);profiles.set(id,{npcId:id,encounterId:'camp',generation:1n,enemyKind:'ember_slime'});return npc;
+        facing:'down',moving:false,wanderDirection:'idle',authorityTick:100n,lastHitCritical:false};
+      npcs.set(id,npc);profiles.set(id,{npcId:id,encounterId:'camp',generation:1n,enemyKind:'ember_slime',maximumHealth:health});return npc;
     },
     blockRecovery:()=>{recoveryAvailable=false;},lock:()=>{locked=true;},inventory:()=>containers,fill:()=>{containers={...containers,
       hotbar:{id:'hotbar',capacity:1,slots:[{itemKind:'wood',quantity:99}]},backpack:{id:'backpack',capacity:1,slots:[{itemKind:'wood',quantity:99}]}};},
@@ -275,5 +279,36 @@ describe('outdoor completion and reserved item authority',()=>{
     expect(()=>f.api.claimOutdoorReward(f.ctx,{claimId:claim.id})).toThrow('reward_not_found');
     f.ctx.sender=f.sender;f.lock();expect(()=>f.api.claimOutdoorReward(f.ctx,{claimId:claim.id})).toThrow('descent_inventory_locked');
     expect(f.claims.id.find(claim.id)).toEqual(claim);
+  });
+});
+describe('the first blow',()=>{
+  const low=(f:ReturnType<typeof fixture>,y:number,more:object={})=>Object.assign(f.player,{x:f.npcs.get(1n)!.x,y:f.npcs.get(1n)!.y+y*sim.TILE_SIZE_FIXED,low:true,shroud:0,...more});
+  it('from behind is worth three, and the others only hear something fall',()=>{
+    const f=fixture();f.spawn(1n,30);f.spawn(2n,30);f.encounters.id.update({...f.encounters.id.find('camp')!,maximumHealthCenti:6000,healthCenti:6000});
+    low(f,-1);
+    expect(f.api.damageOutdoorEnemy(f.ctx,f.npcs.get(1n),f.sender,1000,false,101n)).toBe(30);
+    expect(f.alarms.rows.size).toBe(0);expect([...f.doubts.rows.keys()]).toEqual([2n]);
+    expect(f.npcs.get(1n)).toMatchObject({health:0,wanderDirection:'defeated',lastHitCritical:true});
+  });
+  it('wakes the camp when it does not kill, and the second blow is like any other',()=>{
+    const f=fixture();f.spawn(1n,60);f.spawn(2n,40);f.encounters.id.update({...f.encounters.id.find('camp')!,maximumHealthCenti:10000,healthCenti:10000});
+    low(f,-1);
+    expect(f.api.damageOutdoorEnemy(f.ctx,f.npcs.get(1n),f.sender,1500,true,101n)).toBe(30);
+    expect([...f.alarms.rows.keys()].sort()).toEqual([1n,2n]);
+    expect(f.api.damageOutdoorEnemy(f.ctx,f.npcs.get(1n),f.sender,1000,false,110n)).toBe(10);
+  });
+  it.each([['upright',-1,{low:false}],['in front',1,{}]] as const)('is a plain blow %s, and a kill is heard',(_name,y,more)=>{
+    const f=fixture();f.spawn(1n,10);f.spawn(2n,40);f.encounters.id.update({...f.encounters.id.find('camp')!,maximumHealthCenti:5000,healthCenti:5000});
+    low(f,y,more);
+    expect(f.api.damageOutdoorEnemy(f.ctx,f.npcs.get(1n),f.sender,500,false,101n)).toBe(5);
+    f.api.damageOutdoorEnemy(f.ctx,f.npcs.get(1n),f.sender,500,false,110n);
+    expect([...f.alarms.rows.keys()]).toEqual([2n]);
+  });
+  it('from hiding makes an arrow half as strong again, and never a spell',()=>{
+    const f=fixture();f.spawn(1n,60);f.encounters.id.update({...f.encounters.id.find('camp')!,maximumHealthCenti:6000,healthCenti:6000});
+    low(f,2,{shroud:1});const from={x:f.player.x,y:f.player.y};
+    expect(f.api.damageOutdoorEnemy(f.ctx,f.npcs.get(1n),f.sender,1000,false,101n,from)).toBe(15);
+    const g=fixture();g.spawn(1n,60);g.encounters.id.update({...g.encounters.id.find('camp')!,maximumHealthCenti:6000,healthCenti:6000});low(g,-1,{shroud:3});
+    expect(g.api.damageOutdoorEnemy(g.ctx,g.npcs.get(1n),g.sender,1000,false,101n,{x:g.player.x,y:g.player.y},'magic')).toBe(10);
   });
 });
