@@ -65,6 +65,15 @@ export class AtlasVariantCohort {
       }
     }
   }
+  /** `shown` now shows the art of `asset`, which has been registered: it takes over that asset's pages at once. */
+  adopt(shown: LoadedAsset, asset: LoadedAsset): void {
+    const binding = this.bindings.get(asset);
+    if (binding === undefined) return;
+    this.bindings.set(shown, binding); this.registered.add(new WeakRef(shown));
+    const waiting = this.candidate, source = waiting?.sources.get(asset), active = this.activeSources?.get(asset);
+    if (waiting !== null && source !== undefined) { waiting.assets.add(shown); waiting.sources.set(shown, source); }
+    if (active !== undefined) { this.activeSources!.set(shown, active); this.revisionValue++; }
+  }
   /** Includes weakly registered affected-page assets so unmarked neighbors use
    * the same page source and can never be published outside the atomic cohort. */
   prepare(assets: readonly LoadedAsset[] = []): Promise<boolean> {

@@ -71,6 +71,7 @@ import {
   type WorldDepthItem,
 } from '@orchard/engine';
 import { authoredNpcArt, loadAuthoredNpcArt } from '@orchard/engine/authored-npc-art';
+import { watchWorldArt, withRedrawnArt } from '@orchard/engine/world-detail';
 import {
   STUDIO_SKIN_TOKENS,
   loadGeneratedAsset,
@@ -398,6 +399,7 @@ function drawMapGameplayAnchorMarkers(
 export const MAX_EDITOR_DETAILED_TILES = 20_000;
 export const EDITOR_ART_RETRY_INITIAL_MS = 1_000;
 export const EDITOR_ART_RETRY_MAXIMUM_MS = 60_000;
+const REDRAWN_ART_AGAIN_MS = 2_000;
 
 /** Keep tree/resource markers visible at overview zoom; only flat surfaces collapse. */
 export function mapEditorOverviewLiveMarkerVisible(
@@ -509,6 +511,8 @@ export class MapEditorRenderer {
   #liveNpcArtRequest = 0;
   #prefabAssetDocument: MapDocumentV3 | null = null;
   #disposed = false;
+  #redrawnTimer: ReturnType<typeof setTimeout> | null = null;
+  readonly #stopWatchingArt: () => void;
   readonly #terrainLoader = new MapEditorTerrainLoader();
   readonly #overlayCache: MapEditorOverlayCache;
   readonly #overviewCache: IncrementalMapOverviewCache<HTMLCanvasElement>;
@@ -521,6 +525,10 @@ export class MapEditorRenderer {
     terrainPalette: TerrainAuthoringPalette = OFFLINE_TERRAIN_AUTHORING_PALETTE,
   ) {
     this.#terrainPalette = terrainPalette;
+    // The game draws again every frame and so finds art that has arrived by itself; this view is drawn only when asked.
+    this.#stopWatchingArt = watchWorldArt(() => { if (this.#art !== null) this.invalidate(); }, () => {
+      this.#groundCache = new GroundChunkCache(); this.#generatedBaseGroundCache = new GroundChunkCache(); this.invalidate();
+    });
     this.#overlayCache = new MapEditorOverlayCache(
       (width, height) => this.overlayImage(width, height),
       invalidate,
@@ -590,6 +598,9 @@ export class MapEditorRenderer {
   dispose(): void {
     if (this.#disposed) return;
     this.#disposed = true;
+    this.#stopWatchingArt();
+    if (this.#redrawnTimer !== null) clearTimeout(this.#redrawnTimer);
+    this.#redrawnTimer = null;
     this.#painted?.stop();
     this.#terrainLoader.dispose();
     this.#overlayCache.dispose();
@@ -767,7 +778,7 @@ export class MapEditorRenderer {
     const prefabArtworkVisible = artworkVisible && liveMapObjectAssetsReady(document);
     if (artworkVisible && !prefabArtworkVisible) this.preloadPrefabAssets(document);
     if (art !== null && terrain !== null && (terrainMode === 'detail' || artworkVisible)) {
-      this.drawDetailed(
+      this.withRedrawnArt(context, camera.zoom, () => { this.drawDetailed(
         context,
         art,
         terrain,
@@ -779,7 +790,7 @@ export class MapEditorRenderer {
         detailedTerrain,
         prefabArtworkVisible,
         artworkVisible,
-      );
+      ); });
     }
 
     if (gridVisible && TILE_SIZE_PIXELS * camera.zoom >= 5) {
@@ -1155,6 +1166,13 @@ export class MapEditorRenderer {
     });
   }
 
+  /** The map is shown in the same redrawn art as in the game, at every zoom. */
+  private withRedrawnArt(context: CanvasRenderingContext2D, zoom: number, draw: () => void): void {
+    const missing = withRedrawnArt(context, zoom, draw);
+    // An arrival asks for a new picture by itself. Art that found no room in memory does not, so look again after a while.
+    if (missing && this.#redrawnTimer === null) this.#redrawnTimer = setTimeout(() => { this.#redrawnTimer = null; if (!this.#disposed) this.invalidate(); }, REDRAWN_ART_AGAIN_MS);
+  }
+
   private drawDetailed(
     context: CanvasRenderingContext2D,
     art: OverworldArt,
@@ -1447,7 +1465,7 @@ export class MapEditorRenderer {
     if(canvas.height!==Math.ceil(viewport.height))canvas.height=Math.ceil(viewport.height);
     const mask=canvas.getContext('2d');if(!mask)return;
     mask.clearRect(0,0,canvas.width,canvas.height);mask.imageSmoothingEnabled=false;
-    const enqueue=(x:number,y:number,item:WorldDepthItem)=>{mask.save();mask.translate(0,-terrainProjectedDepthAtFoot(terrain,x,y)*camera.zoom);item.draw();mask.restore();};
+    const enqueue=(x:number,y:number,item:WorldDepthItem)=>{mask.save();mask.translate(0,-terrainProjectedDepthAtFoot(terrain,x,y)*camera.zoom);this.withRedrawnArt(mask,camera.zoom,item.draw);mask.restore();};
     const lamps = resolveMapLampPresentation(document, model.publishedDocument(), interaction.liveMarkers());
     const object=selection.kind==='entity'&&selection.entityKind==='map-object'?document.objects.find(value=>value.id===selection.id):undefined;
     const landmark=selection.kind==='entity'&&selection.entityKind==='map-object'?document.landmarks.find(value=>value.id===selection.id):undefined;
@@ -1466,7 +1484,7 @@ export class MapEditorRenderer {
       const sx=Math.round((x-camera.x)*camera.zoom),sy=Math.round((y-camera.y)*camera.zoom);
       mask.save();mask.translate(0,-terrainProjectedDepthAtFoot(terrain,x,y)*camera.zoom);mask.translate(sx,sy);mask.rotate(landmark.quarterTurns*Math.PI/2);
       mask.scale((landmark.flipX?-1:1)*(landmark.scale??1),landmark.scale??1);mask.translate(-sx,-sy);
-      drawOverworldPoiDecoration(mask,this.#art,landmark.kind,x,y,camera.x,camera.y,camera.zoom,landmark.variant,0);mask.restore();
+      const art=this.#art;this.withRedrawnArt(mask,camera.zoom,()=>{drawOverworldPoiDecoration(mask,art,landmark.kind,x,y,camera.x,camera.y,camera.zoom,landmark.variant,0);});mask.restore();
     } else {
       const marker=[...lamps.liveMarkers,...lamps.replacements.values()].find(value=>selection.kind==='player'?value.entityKind==='player'&&value.id===selection.identity:value.entityKind===selection.entityKind&&value.id===selection.id&&value.spaceId===selection.spaceId);
       if(marker&&model.isLayerVisible(marker.layer))this.enqueueLiveMarker(enqueue,mask,this.#art,marker,marker.worldX,marker.worldY,camera,Math.floor(performance.now()/125));
