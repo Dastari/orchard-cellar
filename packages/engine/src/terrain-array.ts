@@ -64,6 +64,8 @@ export interface TerrainArray {
   readonly cellParts?: ReadonlyMap<number, readonly import('@orchard/sim').CellPart[]>;
   /** Finished pictures of the ground, one for each painted square of 16 x 16 tiles, by `terrainPictureKey` (ground-pictures.ts). */
   readonly groundPictures?: ReadonlyMap<string, import('@orchard/sim/terrain-pictures').TerrainPicture>;
+  /** 1 on tiles with a road or quay that is laid out in stamps, for the painter of the cliffs. Only a whole map has it, never a window of chunks. */
+  readonly masonryStamps?: Uint8Array;
   /** Finished pictures of the cliffs, by square of the screen grid: height l is drawn l rows further north (wall-pictures.ts). */
   readonly wallPictures?: ReadonlyMap<string, import('@orchard/sim/terrain-pictures').TerrainPicture>;
   /** Visual-only authored farmland from MapDocument features. This dry mask is

@@ -5788,6 +5788,14 @@ function renderFrame(alpha = 1): void {
   drawGround();
   if (seasonalDynamic) {
     celestialPass.renderer!.compositeGround(context, scale);
+    // Out of sight there is no ground to shine.
+    const { left = 0, top = 0, width = frame.layout.width, height = frame.layout.height } = sightCrop || {};
+    if (width && height) {
+      context.save();
+      context.translate(left, top);
+      renderItems += groundCache.drawGlow(context, terrain, cameraX + left / scale, cameraY + top / scale, scale, width, height);
+      context.restore();
+    }
     celestialPass.renderer!.compositeFlameGlows(context, pointLights, scale);
   }
   if (!debugEntitiesHidden) {
