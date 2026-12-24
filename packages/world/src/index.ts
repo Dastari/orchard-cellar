@@ -301,6 +301,7 @@ import {
   estateVintageTier,
   planMerchantPurchase,
   planMerchantSale,
+  planShopSale,
   MAX_MERCHANT_CART_LINES,
   type MerchantCartLine,
   type MerchantContentResolver,
@@ -316,6 +317,8 @@ import {
   runtimeCreatureIsHuntable,
   runtimeCreatureCombatExperience,
   runtimeCreatureRespawnTicks,
+  DELVE_COURSE_SHARE,
+  effectsReplacedBy,
   modifiersForEffects,
   findHorseDismountPosition,
   findHorseJumpLanding,
@@ -576,6 +579,7 @@ import {
   sprintIntentSuppressesVigourRegen,
   type HomesteadIslandBiomeSource,
 } from './world-rules.js';
+import { countSparedGoods, shopSaleState, storeShopSale } from './shop-appetite.js';
 import {
   collisionWithinChunkScope,
   tickCollisionChunkScope,
@@ -1487,6 +1491,24 @@ const player_effect = table(
     appliedTick: t.u64(),
     expiresTick: t.u64(),
   },
+);
+
+/** How full the shops are of one group of goods for one account (Farm-D5, `shop-appetite.ts`). All its characters share it. */
+const shop_hunger = table(
+  { name: 'shop_hunger', indexes: [{ accessor: 'by_account', algorithm: 'btree', columns: ['account'] }] },
+  {
+    id: t.string().primaryKey(),
+    account: t.identity(),
+    group: t.string(),
+    sold: t.u64(),
+    sinceMicros: t.i64(),
+  },
+);
+
+/** Goods an account had before shops got full. Counted once, also when there were none; they always sell at the full price. */
+const shop_spared = table(
+  { name: 'shop_spared', indexes: [{ accessor: 'by_account', algorithm: 'btree', columns: ['account'] }] },
+  { id: t.string().primaryKey(), account: t.identity(), itemKind: t.string(), quantity: t.u32() },
 );
 
 /** Parties are intentionally small, durable authority records. Mining is the
@@ -3505,6 +3527,8 @@ const spacetimedb = schema({
   delve_record,
   delve_wins,
   player_effect,
+  shop_hunger,
+  shop_spared,
   stats_migration,
   player_statistic,
   player_statistic_milestone,
@@ -6123,6 +6147,8 @@ function applyOrRefreshPlayerEffect(
     appliedTick: existing.appliedTick,
     expiresTick: existing.expiresTick,
   }, effectKind, authorityTick, definition, existing?.id, appliedStacks);
+  for (const ended of effectsReplacedBy([...ctx.db.player_effect.by_identity.filter(identity)], effectKind,
+    (kind) => runtimeEffectDefinition(registry, kind))) ctx.db.player_effect.id.delete(ended.id);
   if (existing === null) ctx.db.player_effect.insert({ ...refreshed, identity });
   else ctx.db.player_effect.id.update({ ...existing, ...refreshed });
 }
@@ -6158,7 +6184,7 @@ function activePlayerModifiers(
     ...hungerModifiers,
     ...modifiersForEffects(effects, authorityTick, (effectKind) => (
       runtimeEffectDefinition(registry, effectKind)
-    )),
+    ), run === null ? 1 : DELVE_COURSE_SHARE),
     ...rogueModifiers,
   ];
 }
@@ -8443,6 +8469,18 @@ export const ownWallet = spacetimedb.view(
   { name: 'own_wallet', public: true },
   t.option(player_wallet.rowType),
   (ctx) => ctx.db.player_wallet.identity.find(ctx.sender) ?? undefined,
+);
+
+export const ownShopHunger = spacetimedb.view(
+  { name: 'own_shop_hunger', public: true },
+  t.array(shop_hunger.rowType),
+  (ctx) => [...ctx.db.shop_hunger.by_account.filter(accountOf(ctx.sender))],
+);
+
+export const ownShopSpared = spacetimedb.view(
+  { name: 'own_shop_spared', public: true },
+  t.array(shop_spared.rowType),
+  (ctx) => [...ctx.db.shop_spared.by_account.filter(accountOf(ctx.sender))],
 );
 
 export const ownTradeSession = spacetimedb.view(
@@ -14663,6 +14701,7 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
   // character below keeps them, and its loadout never overwrites a moved item. A refused move refuses the connect and
   // leaves the legacy rows as they were.
   if (!enteringSurvivalWorld || hasUnmovedLegacyStorage(ctx.db, ctx.sender)) migrateLegacyPlayerStorage(ctx, ctx.sender);
+  countSparedGoods(ctx, contentRegistry(ctx), accountOf(ctx.sender));
   if (survival === null) {
     if (!newPlayerLoadout.apply) throw new SenderError('loadout_unavailable');
     const occupiedSpawnTiles = new Set<string>();
@@ -22609,30 +22648,26 @@ function sellMerchantCartTransaction(ctx: WorldReducerContext, lines: readonly M
   const home = homesteadForOwner(ctx, ctx.sender);
   const registry = contentRegistry(ctx);
   const estateVintageRank = home === null ? 0 : homesteadUpgradeRank(ctx, home.spaceId, 'vintage');
-  // The cart has already applied each authored base price. A policy-selected
-  // premium contributes only its delta; wallet arithmetic stays in this reducer.
-  let vintagePremium = 0n;
-  for (const line of lines) {
-    if (runtimeItemSalePremium(registry, line.itemKind) !== 'estate_vintage') continue;
+  // The cart checked that every line can be sold. What it pays depends on the player's cellar and on how full the shops are.
+  const account = accountOf(ctx.sender);
+  countSparedGoods(ctx, registry, account);
+  const sale = planShopSale(registry, lines.map((line) => {
     const basePrice = runtimeItemEconomy(registry, line.itemKind)?.sellPriceBronze;
     if (basePrice === undefined) throw new SenderError('item_not_sellable');
+    if (runtimeItemSalePremium(registry, line.itemKind) !== 'estate_vintage') return { ...line, unitPriceBronze: basePrice };
     const fermentationTicks = [...registry.processes.values()].find((process) => (
       process.adapter === 'fermentation'
       && process.outputs.some(({ item }) => item === `item:${line.itemKind}`)
     ))?.ticksPerUnit;
     if (fermentationTicks === undefined) throw new SenderError('item_processor_missing');
-    const vintage = estateVintageTier(
-      estateVintageRank,
-      BigInt(fermentationTicks),
-      basePrice,
-    );
-    vintagePremium += BigInt(line.quantity * (vintage.sellPriceBronze - basePrice));
-  }
-  const saleTotal = planned.totalBronze + vintagePremium;
+    return { ...line, unitPriceBronze: estateVintageTier(estateVintageRank, BigInt(fermentationTicks), basePrice).sellPriceBronze };
+  }), { ...shopSaleState(ctx.db, account), vintageRank: estateVintageRank, nowMicros: ctx.timestamp.microsSinceUnixEpoch });
+  const saleTotal = sale.totalBronze;
   const nextBalance = wallet.balanceBronze + saleTotal;
   if (nextBalance > (1n << 64n) - 1n) throw new SenderError('wallet_full');
   writePlayerInventory(ctx, inventory, inventory.containers, planned.containers);
   ctx.db.player_wallet.identity.update({ ...wallet, balanceBronze: nextBalance });
+  storeShopSale(ctx, registry, account, sale);
   updateEquippedFromInventory(ctx, planned.containers);
   refreshSenderQuestsFromInventory(ctx);
   const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;

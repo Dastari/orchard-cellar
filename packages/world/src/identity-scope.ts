@@ -61,6 +61,10 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
     barrelSealedBy: 'character', cookStartedBy: 'character', processStartedBy: 'character',
   },
 
+  // All characters of a person sell to the same shops.
+  shop_hunger: { account: 'account' },
+  shop_spared: { account: 'account' },
+
   // The character.
   player_public: { identity: 'character' },
   character_profile: { identity: 'character' },
