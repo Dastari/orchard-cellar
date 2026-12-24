@@ -16,6 +16,7 @@ import { Identity } from 'spacetimedb';
 import { assertSoakTarget } from '../chunk-authority-live-rows.js';
 import { OwnerWorld, type AcceptanceOptions } from '../chunk-runtime-browser-acceptance.js';
 import { createIslandWalker } from '../native-island-validation.js';
+import { captureRowsSnapshot } from './play-helpers.js';
 
 const state = resolve(process.argv[2]!), steps = process.argv.slice(3), target = JSON.parse(readFileSync(join(state, 'target.json'), 'utf8')) as { host: string; database: string; client: string };
 assertSoakTarget(target);
@@ -77,7 +78,11 @@ async function player(kind: 'desktop' | 'phone', slot: string) {
 }
 
 /** Streets as corner points; `walk` drives the keys along them the way a player would. */
-const { walk: open } = createIslandWalker(parseMapDocumentV3(readFileSync(join(maps, 'candidate-map.json'), 'utf8'), landmarks));
+let cachedWalk: ReturnType<typeof createIslandWalker>['walk'] | null = null;
+function open(x: number, y: number, dx: number, dy: number): boolean {
+  cachedWalk ??= createIslandWalker(parseMapDocumentV3(readFileSync(join(maps, 'candidate-map.json'), 'utf8'), landmarks)).walk;
+  return cachedWalk(x, y, dx, dy);
+}
 function path(from: [number, number], to: [number, number]): [number, number][] {
   const seen = new Map<string, string | null>([[from.join(), null]]), queue = [from];
   for (const [x, y] of queue) { if (x === to[0] && y === to[1]) break; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) { const k = `${x + dx},${y + dy}`; if (seen.has(k) || Math.abs(x + dx - from[0]) > 90 || Math.abs(y + dy - from[1]) > 90 || !open(x, y, dx, dy)) continue; seen.set(k, `${x},${y}`); queue.push([x + dx, y + dy]); } }
@@ -103,7 +108,11 @@ for (const step of steps) {
   if (step === 'old') await publish(serializeMapDocumentV3(parseMapDocumentV3(live(), landmarks)));
   else if (step === 'new') await publish(applyMapDocumentDelta(parseMapDocumentV3(live(), landmarks), parseMapDocumentDelta(JSON.parse(readFileSync(join(maps, 'candidate-delta.json'), 'utf8')))));
   else if (step === 'seed') for (const [x, y] of JSON.parse(process.env.VILLAGE_CHESTS ?? '[[172,402],[150,379],[123,411],[166,360],[205,402]]') as [number, number][]) await spawn('object:chest', x, y).then(() => say('chest at', x, y), error => say('no chest at', x, y, String(error)));
-  else if (step === 'rows') { const { stdout } = await promisify(execFile)('npx', ['tsx', 'scripts/map-change-rows.ts', '--read', target.host, '--database', target.database, '--out', join(state, 'rows.json'), '--token-file', options.tokenFile]); say(stdout); }
+  else if (step === 'rows') {
+    const { tables, refused } = await captureRowsSnapshot({ host: target.host, database: target.database, tokenFile: options.tokenFile, outPath: join(state, 'rows.json') });
+    for (const [table, rows] of Object.entries(tables)) say(`${table}: ${rows.length} rows`);
+    if (refused.length > 0) say(`not readable with this token: ${refused.join(', ')}`);
+  }
   else if (step === 'doors') { await clock(12); const me = await player('desktop', 'doors');
     const doors = [...registry.spaces.values()].flatMap(space => (space.portals ?? []).filter(p => p.toSpace === space.id && p.fromTileX >= 64 && p.fromTileX <= 223 && p.fromTileY >= 320 && p.fromTileY <= 479 && (!process.env.VILLAGE_DOORS || process.env.VILLAGE_DOORS.split(' ').includes(`${p.fromTileX},${p.fromTileY}`))).map(p => ({ space, x: p.fromTileX, y: p.fromTileY })));
     for (const { space, x, y } of doors) { try { await me.go(x, y + 1); await me.until('inside', async () => { await me.page.keyboard.press('KeyE'); await sleep(1200); const at = await me.look(); return at?.spaceId === space.spaceId; }, 15_000); await me.shot(`inside-${space.id.split(':')[1]}`, 1800);
