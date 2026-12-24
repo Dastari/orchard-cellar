@@ -1,6 +1,6 @@
 import type { WorldDepthItem } from './renderer.js';
 import { webglWorldBackend } from './webgl/hooks.js';
-import { queued, woodCover, type QueuedWood, type WoodRow } from './wood-pictures.js';
+import { laidOnHills, queued, woodCover, type QueuedWood, type WoodRow } from './wood-pictures.js';
 import { finished, WoodSheet } from './wood-sheet.js';
 import { canvasDensity } from './world-detail.js';
 
@@ -105,12 +105,14 @@ export function joinWoodPictures(items: WorldDepthItem[]): void {
     const wood = queued.get(item);
     if (wood === undefined) {
       if (open.size === 0) continue;
-      const reach = reachOf(item);
+      const reach = laidOnHills.get(item) ?? reachOf(item);
       for (const stand of open.keys()) if (reach === null || meet(reach, stand.box)) open.delete(stand);
       continue;
     }
     if (groups.length === 0 && webglWorldBackend(wood.pen.view.context) !== undefined) return;
     const stand = standOf(wood), line = stand.lines.indexOf(wood.row), known = open.get(stand);
+    // On a hill they go by their row on the map, so trees of two heights take turns where they cover each other.
+    for (const other of open.keys()) if (other !== stand && meet(wood.row, other.box)) open.delete(other);
     if (known !== undefined) { known.last = line; continue; }
     const group: Group = { wood, stand, at, first: line, last: line }, before = latest.get(stand);
     if (before !== undefined) next.set(before, group);
