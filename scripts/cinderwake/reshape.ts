@@ -51,7 +51,7 @@ export function reshape(before: MapDocumentV3, change: GroundChange, art: readon
     const [x, y] = tileOf(at), cell = cells[at]; if (!inIsland(x, y) || cell === undefined) throw new Error(`${at} is not on Cinderwake`);
     const same = kind(x, y) === ground.kind(x, y) && level(x, y) === ground.level(x, y), shut = open === true && cell.collision !== undefined && !lava(x, y); touched.add(at); if (same && !shut) continue;
     const next = { ...cell, elevation: level(x, y) }; if (shut) { delete next.collision; delete next.collisionReason; }
-    if (to !== undefined && to !== ground.kind(x, y)) { delete next.collision; delete next.collisionReason; Object.assign(next, to === 'sea' ? { surface: 'water', biome: 'water', elevation: 0 } : to === 'lava' ? { surface: 'stone', biome: 'lava', collision: 'force_block', collisionReason: 'lava' } : { surface: 'stone', biome: 'volcanic_ash' }); }
+    if (to !== undefined && to !== ground.kind(x, y)) { delete next.collision; delete next.collisionReason; Object.assign(next, to === 'sea' ? { surface: 'water', biome: 'water', elevation: 0 } : to === 'sand' ? { surface: 'sand', biome: 'black_beach', elevation: 0 } : to === 'lava' ? { surface: 'stone', biome: 'lava', collision: 'force_block', collisionReason: 'lava' } : { surface: 'stone', biome: 'volcanic_ash' }); }
     cells[at] = next; changed += 1;
   }
   for (const at of [...steps, ...oldSteps]) if (steps.has(at) !== oldSteps.has(at)) touched.add(at);

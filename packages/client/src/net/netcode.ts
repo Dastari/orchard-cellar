@@ -208,11 +208,17 @@ export class RemoteSnapshotBuffer {
     }
     const after = this.snapshots.find((entry) => Number(entry.authorityTick) >= renderTick);
     if (after !== undefined && after.authorityTick !== before.authorityTick) {
+      const dx = after.x - before.x;
+      const dy = after.y - before.y;
+      if (dx * dx + dy * dy > HARD_SNAP_DISTANCE_SQUARED) {
+        const chosen = renderTick >= Number(after.authorityTick) ? after : before;
+        return { ...chosen, extrapolated: false };
+      }
       const span = Number(after.authorityTick - before.authorityTick);
       const alpha = Math.max(0, Math.min(1, (renderTick - Number(before.authorityTick)) / span));
       return {
-        x: before.x + (after.x - before.x) * alpha,
-        y: before.y + (after.y - before.y) * alpha,
+        x: before.x + dx * alpha,
+        y: before.y + dy * alpha,
         facing: alpha < 0.5 ? before.facing : after.facing,
         actionKind: alpha < 0.5 ? before.actionKind : after.actionKind,
         actionStartedTick: alpha < 0.5 ? before.actionStartedTick : after.actionStartedTick,
@@ -224,35 +230,43 @@ export class RemoteSnapshotBuffer {
     const tickDelta = Math.max(0, Math.min(2, renderTick - Number(last.authorityTick)));
     let x = last.x;
     let y = last.y;
+    let extrapolated = false;
     if (tickDelta > 0) {
       const previous = this.snapshots.at(-2);
       if (previous !== undefined) {
-        const tickSpan = Math.max(1, Number(last.authorityTick - previous.authorityTick));
-        const candidate = {
-          x: last.x + (last.x - previous.x) / tickSpan * tickDelta,
-          y: last.y + (last.y - previous.y) / tickSpan * tickDelta,
-        };
-        if (collision === undefined) {
-          x = candidate.x;
-          y = candidate.y;
-        } else {
-          // Check the whole extrapolated segment. An endpoint-only test can skip
-          // across a one-tile obstacle when snapshots are sparse.
-          const distance = Math.max(Math.abs(candidate.x - last.x), Math.abs(candidate.y - last.y));
-          const steps = Math.max(1, Math.ceil(distance / FIXED_UNITS_PER_PIXEL));
-          for (let step = 1; step <= steps; step += 1) {
-            const sample = {
-              x: last.x + (candidate.x - last.x) * step / steps,
-              y: last.y + (candidate.y - last.y) * step / steps,
-            };
-            if (positionCollides(sample, collision)) break;
-            x = sample.x;
-            y = sample.y;
+        const dx = last.x - previous.x;
+        const dy = last.y - previous.y;
+        // A teleport or jump discontinuity (> 2 tiles) is not continuous velocity;
+        // hold the landing spot instead of extrapolating past it (BUG-211).
+        if (dx * dx + dy * dy <= HARD_SNAP_DISTANCE_SQUARED) {
+          extrapolated = true;
+          const tickSpan = Math.max(1, Number(last.authorityTick - previous.authorityTick));
+          const candidate = {
+            x: last.x + dx / tickSpan * tickDelta,
+            y: last.y + dy / tickSpan * tickDelta,
+          };
+          if (collision === undefined) {
+            x = candidate.x;
+            y = candidate.y;
+          } else {
+            // Check the whole extrapolated segment. An endpoint-only test can skip
+            // across a one-tile obstacle when snapshots are sparse.
+            const distance = Math.max(Math.abs(candidate.x - last.x), Math.abs(candidate.y - last.y));
+            const steps = Math.max(1, Math.ceil(distance / FIXED_UNITS_PER_PIXEL));
+            for (let step = 1; step <= steps; step += 1) {
+              const sample = {
+                x: last.x + (candidate.x - last.x) * step / steps,
+                y: last.y + (candidate.y - last.y) * step / steps,
+              };
+              if (positionCollides(sample, collision)) break;
+              x = sample.x;
+              y = sample.y;
+            }
           }
         }
       }
     }
-    return { ...last, x, y, extrapolated: tickDelta > 0 };
+    return { ...last, x, y, extrapolated };
   }
 }
 

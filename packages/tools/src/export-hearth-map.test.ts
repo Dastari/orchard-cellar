@@ -24,7 +24,9 @@ it('writes a review manifest and complete candidate without replacing input or e
   expect(await readFile(join(output,'COMPLETE'),'utf8')).toBe(manifest.mapSha256+'\n');
   const map=await readFile(join(output,'map.json'),'utf8');
   expect(await readFile(input,'utf8')).toBe(bytes);
-  await expect(exportHearthMap(input,output)).rejects.toThrow();
+  vi.mocked(loadAssets).mockClear();
+  await expect(exportHearthMap(input,output)).rejects.toThrow('output_already_exists');
+  expect(loadAssets).not.toHaveBeenCalled();
   expect(await readFile(join(output,'map.json'),'utf8')).toBe(map);
 });
 it('rejects silently discarded input fields before creating output',async()=>{

@@ -19,7 +19,7 @@ export function startScreen(app: StudioFrameApp): UiElement {
   let asked = false; const again = () => { if (asked) return; asked = true; setTimeout(() => { if (app.screen === 'start') app.refresh(); }, 700); };
   const tall = height > 420, first = Math.round((wide - 8) * .58), second = wide - first - 8;
   const wrong = map.wrong, tools = studioTools(app), tool = (path: string) => tools.find(entry => entry.path === path);
-  const go = (entry: StudioToolEntry) => () => { if (entry.path === '/author/items') app.go('items'); else if (entry.path === '/author/dialogue') app.go('talk'); else if (entry.path === '/author/npcs') app.go('people'); else if (entry.path === '/author/quests') app.go('quests'); else app.goTo(entry.path); };
+  const go = (entry: StudioToolEntry) => () => { if (entry.path === '/author/items') app.go('items'); else if (entry.path === '/author/dialogue') app.go('talk'); else if (entry.path === '/author/npcs') app.go('people'); else if (entry.path === '/author/quests') app.go('quests'); else if (entry.path === '/author/names') app.go('names'); else app.goTo(entry.path); };
   const cards = ['/author/items', '/author/dialogue'].flatMap(path => tool(path) ?? []), rows = [...['/author/npcs', '/author/quests', '/author/world-tables', '/operate/players'].flatMap(path => tool(path) ?? []), ...tools.filter(({ path }) => path.startsWith('/operate/') || path.startsWith('/observe/'))].filter((entry, index, all) => all.indexOf(entry) === index).slice(0, tall ? 3 : 2);
   const note = goLive.overtaken ? { state: 'needs' as const, title: 'Somebody else went live first', words: 'Your changes are safe. Open the map and press Publish to put them on top.' }
     : wrong > 0 ? { state: 'needs' as const, title: `${wrong} ${wrong === 1 ? 'place is' : 'places are'} not right yet`, words: 'Open the map: each place says what is missing and offers a way out.' }
@@ -45,7 +45,7 @@ export function startScreen(app: StudioFrameApp): UiElement {
 /** While the island comes in, which takes a moment: how far it is, and the tools that need no map. */
 export function loadingScreen(app: StudioFrameApp, words: string): UiElement {
   const view = app.controller.liveAdapter()?.view(), load = () => app.controller.liveAdapter()?.view().mapLoadProgress, error = view?.mapError ?? null, wide = Math.min(app.root.viewport.width - 64, 300), tools = app.game ? [] : studioTools(app).filter(({ path }) => path.startsWith('/author/') || path.startsWith('/operate/')).slice(0, app.root.viewport.height > 420 ? 6 : 4);
-  return ui.flex({ width: 'grow', height: 'grow', align: 'center', justify: 'center' }, [ui.window({ id: 'loading', title: 'Cellar Studio', frame: 'hearth', layout: { width: uiFixed(wide), gap: 6 }, children: [
+  return ui.flex({ width: 'grow', height: 'grow', align: 'center', justify: 'center' }, [ui.window({ id: 'loading', title: 'Vespertine Studio', frame: 'hearth', layout: { width: uiFixed(wide), gap: 6 }, children: [
     ui.heading('Fetching the island'), ui.progressBar({ id: 'loading.way', label: 'How far it is', value: () => { const now = load(); return now && now.totalChunks > 0 ? now.verifiedChunks / now.totalChunks : 0; }, layout: { width: 'grow' } }),
     ui.text(error ?? (view?.mapDocument ? words : 'It is read once, then everything is quick.'), { wrap: true, layout: { width: 'grow' } }),
     ...(error || view?.mapDocument ? [ui.button({ id: 'loading.again', label: 'Try again', icon: 'turn', size: 'md', onPress: () => { void app.controller.connectExplicit().catch(() => undefined); } })] : []),

@@ -1,5 +1,5 @@
 import {
-  BENCH_BATCH_MAXIMUM, firstPieceKey, itemContainerContentResolver, madeItemKinds, makePiece, pieceResult,
+  firstPieceKey, itemContainerContentResolver, madeItemKinds, makePiece, pieceResult, tradeBalance,
   type CarriedContainers, type ContentRegistry, type RecipeDefinition, type SkillTrack,
 } from '@orchard/sim';
 import { SenderError } from 'spacetimedb/server';
@@ -10,6 +10,7 @@ import type { WorldReducerContext } from './index.js';
 
 type Actor = WorldReducerContext['sender'];
 export interface TradeDependencies {
+  readonly contentRegistry?: (ctx: WorldReducerContext) => Pick<ContentRegistry, 'balances'>;
   readonly grantSkillExperience: (ctx: WorldReducerContext, identity: Actor, track: SkillTrack, amount: bigint) => void;
 }
 
@@ -18,7 +19,7 @@ export interface TradeDependencies {
 export function makePieces(
   registry: ContentRegistry, containers: CarriedContainers, recipe: RecipeDefinition, count: number,
 ): { readonly containers: CarriedContainers; readonly pieces: number } {
-  if (count < 1 || count > BENCH_BATCH_MAXIMUM) throw new SenderError('invalid_quantity');
+  if (count < 1 || count > tradeBalance(registry).benchBatchMaximum) throw new SenderError('invalid_quantity');
   const content = itemContainerContentResolver(registry);
   let pieces = 0, carried = containers;
   while (pieces < count) {
@@ -38,13 +39,14 @@ export function makePieces(
 export function creditCrafted(
   deps: TradeDependencies, ctx: WorldReducerContext, identity: Actor, recipe: RecipeDefinition, pieces: number,
 ): void {
-  if (recipe.experience === undefined || pieces < 1) return;
+  if (recipe.experience === undefined || recipe.experience <= 0 || pieces < 1) return;
   const row = ctx.db.player_industry.identity.find(identity), record = row?.machineKinds ?? [];
-  const { itemKind, experience, firstBonus } = pieceResult(recipe, pieces, madeItemKinds(record));
-  if (firstBonus > 0) {
+  const made = madeItemKinds(record), { firstPieceFactor } = tradeBalance(deps.contentRegistry?.(ctx));
+  const { itemKind, experience } = pieceResult(recipe, pieces, made, firstPieceFactor);
+  if (!made.has(itemKind)) {
     const machineKinds = [...record, firstPieceKey(itemKind)];
     if (row === null) ctx.db.player_industry.insert({ identity, machineKinds, boostTick: undefined });
     else ctx.db.player_industry.identity.update({ ...row, machineKinds });
   }
-  deps.grantSkillExperience(ctx, identity, 'explorer', BigInt(experience));
+  if (experience > 0) deps.grantSkillExperience(ctx, identity, 'explorer', BigInt(experience));
 }

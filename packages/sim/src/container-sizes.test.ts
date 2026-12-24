@@ -111,6 +111,25 @@ describe('the goods a container takes', () => {
     // Content that is live already still loads.
     expect(problems({ holds: { places: 4 } }, new Set())).toMatchObject([[], [expect.any(String)]]);
   });
+
+  it('lets a Spell Pouch hold all twelve made spell ingredients, and refuses raw herbs and containers', () => {
+    expect(runtimeItemContainerSize(registry, 'spell_pouch')).toBe('small');
+    const holds = runtimeItemHolds(registry, 'spell_pouch')!;
+    expect(holds).toEqual({ places: 12, columns: 4, words: 'Spell ingredients', takes: ['spell.ingredient'] });
+    const pouch = () => place('pouch', 'small', Array.from({ length: holds.places! }, () => null), { goods: holds });
+    const allowed = [
+      'fire_salt', 'ember_phial', 'cinder_heart',
+      'charged_dust', 'storm_glass', 'bottled_storm',
+      'moon_powder', 'moon_oil', 'full_moon_draught',
+      'grave_dust', 'ichor_vial', 'black_candle',
+    ];
+    for (const itemKind of allowed) {
+      expect(insertItemStack(pouch(), { itemKind, quantity: 99 }).ok, itemKind).toBe(true);
+    }
+    for (const refused of ['fireleaf', 'moonwort', 'graveroot', 'crystal_shard', 'arrow', 'spell_pouch', 'quiver_hunter', 'chest']) {
+      expect(insertItemStack(pouch(), { itemKind: refused, quantity: 1 }).ok, refused).toBe(false);
+    }
+  });
 });
 
 describe('a container with parts', () => {

@@ -11,6 +11,7 @@ import {
 } from '@orchard/sim';
 import { describe, expect, it } from 'vitest';
 import {
+  facedGatherableResource,
   facedResource,
   facedInteractionTile,
   interactionTileAtProjectedWorldPoint,
@@ -136,6 +137,37 @@ describe('survival controls', () => {
     const southTree = { ...tree, tileX: 10, tileY: 11 };
     const southPlayerY = 10 * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2;
     expect(facedResource(x, southPlayerY, 'down', [southTree], reach, offset)).toEqual(southTree);
+  });
+
+  it('offers gatherable resources only within tile-center pickup reach (BUG-206)', () => {
+    const pebble = { id: 7n, kind: 'pebble', tileX: 426, tileY: 349, depleted: false };
+    // Exact BUG-206 coordinates: 27.5px from tile center (> 24px world pickup reach).
+    expect(facedGatherableResource(
+      427.5 * TILE_SIZE_FIXED,
+      350.9 * TILE_SIZE_FIXED,
+      'up',
+      [pebble],
+    )).toBeNull();
+    // Stepping inside the 24px radius around the tile center offers the pebble.
+    expect(facedGatherableResource(
+      427.0 * TILE_SIZE_FIXED,
+      350.4 * TILE_SIZE_FIXED,
+      'up',
+      [pebble],
+    )).toEqual(pebble);
+    // Facing away still ignores it, while standing directly on the center still offers it.
+    expect(facedGatherableResource(
+      427.0 * TILE_SIZE_FIXED,
+      350.4 * TILE_SIZE_FIXED,
+      'down',
+      [pebble],
+    )).toBeNull();
+    expect(facedGatherableResource(
+      426.5 * TILE_SIZE_FIXED,
+      349.5 * TILE_SIZE_FIXED,
+      'down',
+      [pebble],
+    )).toEqual(pebble);
   });
 
   it('maps both number rows to ten persisted hotbar slots', () => {
