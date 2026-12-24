@@ -21,7 +21,7 @@ import type { SpellBarEntry } from '@orchard/ui';
 import { frozenPaths, SpellStage } from './spell-stage.js';
 import { clientErrorReporter } from './client-error-reporter.js';
 import { accountHexOf, campUrl, rememberedHero, rememberPlaying, worldTookOver, type CampArrival } from './camp-session.js';
-import { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope, GameOnlinePlayers, type OnlinePlayerManagementRequest, GameUiRuntime, UiTextBridge, gameHudCharacterTop, loadUiKitArt, setUiFailureReporter } from '@orchard/ui/game';
+import { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope, GameOnlinePlayers, type OnlinePlayerManagementRequest, GameUiRuntime, UiTextBridge, gameHudFramesTop, loadUiKitArt, setUiFailureReporter } from '@orchard/ui/game';
 import { RetainedUiPointers, retainedUiClientRect } from './retained-ui-input.js';
 import { runtimeProgression } from '@orchard/sim';
 import { cellFlagsWhere } from '@orchard/sim/cell-flags';
@@ -93,6 +93,7 @@ import {runtimeHearthFerryNetwork,type HearthFerryDock} from '@orchard/sim';
 import { OutdoorRewardsModel } from './outdoor-rewards-model.js';
 import {outdoorEnemyPresentation,outdoorWardenDisplayName} from './outdoor-enemy-presentation.js';
 import { DefenseHoldInput } from './defense-input.js';
+import { targetKind } from './target-kind.js';
 import { DelveGate, delveClearRoom, type DelveGateModel } from './delve-gate.js';
 import { delveGroundItems, delveGuardian, delvePlace, delvePlanterItems, shadeAboveRoom, type DelveGroundScene } from './delve-ground.js';
 import { drawSkillGlint, PerfectGuardWatch, powerSwingGlintSize } from './skill-presentation.js';
@@ -414,9 +415,9 @@ const industry = industryHud(network, () => {
   clearPointerPresentation();
   network.setMovementIntent('idle', false);
 }, () => {
-  // On a desktop the menus of the workshop and the railway stand on the player's card.
+  // On a desktop the menus of the workshop and the railway stand on the player's frame.
   const scale = currentUiScale(), height = innerHeight / scale;
-  return (height - gameHudCharacterTop(innerWidth / scale, height) + 4) * scale;
+  return (height - gameHudFramesTop(innerWidth / scale, height) + 4) * scale;
 });
 /** The buttons that a homestead adds to the row of shortcuts. The thumb controls make room for them. */
 let homesteadMenus = industry.menus, addedShortcuts = 0;
@@ -4148,7 +4149,7 @@ function selectedTargetVitals(snapshot: OverworldView): OverworldUiTargetVitals 
       targetId: targetKey(target), displayName,
       // Exact remote player vitals remain private until the combat-era public
       // percentage projection can be added through the world migration gate.
-      health: 100, maxHealth: 100,
+      kind: 'person', doing: 'Player', health: 100, maxHealth: 100, healthHidden: true,
       portrait: { kind: 'player', playerId: target.id },
     };
   }
@@ -4160,7 +4161,7 @@ function selectedTargetVitals(snapshot: OverworldView): OverworldUiTargetVitals 
       || definition === null || damageable === null) return undefined;
     return {
       targetId: targetKey(target),
-      displayName: definition.displayName,
+      displayName: definition.displayName, kind: 'thing',
       health: Math.ceil(combatTarget.healthCenti / 100),
       maxHealth: Math.max(1, Math.ceil(combatTarget.maxHealthCenti / 100)),
       portrait: { kind: 'combat_target' },
@@ -4170,7 +4171,7 @@ function selectedTargetVitals(snapshot: OverworldView): OverworldUiTargetVitals 
   if (npc === undefined || npc.health === 0 || npc.rider !== undefined || npc.wanderDirection === 'inside_hive') return undefined;
   const profile = wildlifeProfile(snapshot, npc.id);
   const rogueProfile = snapshot.rogueEnemyProfiles.get(npc.id);
-  const authoredHealth = runtimeNpcDefinition(snapshot.content.registry, npc)?.health;
+  const authored = runtimeNpcDefinition(snapshot.content.registry, npc), authoredHealth = authored?.health;
   const outdoorProfile = snapshot.outdoorEnemyProfiles?.get(npc.id);
   const outdoorPresentation=outdoorProfile===undefined?null
     :outdoorEnemyPresentation(snapshot.content.registry,outdoorProfile.enemyKind);
@@ -4186,11 +4187,14 @@ function selectedTargetVitals(snapshot: OverworldView): OverworldUiTargetVitals 
     : profile === null
     ? Math.max(1, npc.health, 100)
     : Math.ceil(wildlifeStats!.maxHealthCenti / 100);
+  const displayName = outdoorProfile!==undefined&&outdoorPresentation?.warden===true
+    ? outdoorWardenDisplayName(outdoorPresentation,outdoorProfile.wardenPhase)
+    : npc.displayName.trim() || sentenceCase((profile?.species ?? npc.kind).replaceAll('_', ' '));
   return {
     targetId: targetKey(target),
-    displayName: outdoorProfile!==undefined&&outdoorPresentation?.warden===true
-      ? outdoorWardenDisplayName(outdoorPresentation,outdoorProfile.wardenPhase)
-      : npc.displayName.trim() || profile?.species.replaceAll('_', ' ') || npc.kind.replaceAll('_', ' '),
+    displayName,
+    ...targetKind({ name: displayName, species: profile?.species, mount: authored?.mount?.adapter,
+      ...(outdoorProfile === undefined && rogueProfile === undefined ? {} : { enemy: { warden: outdoorPresentation?.warden === true } }) }),
     health: npc.health,
     maxHealth: maximumHealth,
     portrait: {
@@ -6279,6 +6283,7 @@ function renderFrame(alpha = 1): void {
         effectKind: effect.effectKind,
         name: definition.name,
         stacks: effect.stacks,
+        harmful: definition.modifiers.length > 0 && definition.modifiers.every(({ value }) => value < 0),
         remainingTicks,
         durationTicks: definition.durationTicks,
       };
@@ -6363,7 +6368,7 @@ function renderFrame(alpha = 1): void {
     inventory: snapshot.playerCells.carried(),
     cursorStack: snapshot.inventoryCursor,
     ...(playerVitals === null ? {} : { vitals: {
-      playerId: snapshot.identityHex ?? 'local',
+      playerId: snapshot.identityHex ?? 'local', ...(ownProfile ? { name: ownProfile.displayName } : {}),
       ...playerVitals,
       vigour: displayedVigourCenti(playerVitals.vigour),
     } }),
@@ -6634,6 +6639,7 @@ function renderFrame(alpha = 1): void {
     replyPlayerName: latestIncomingWhisper(snapshot)?.senderDisplayName ?? null,
     touchControls: touchControls.available,
     keyboardInset: softwareKeyboardInset(uiScale),
+    framesTop: overworldUi.touchFramesTop,
     interactionBlocked: chatInteractionBlocked(),
     messages: [
       ...(snapshot.motd === null ? [] : [{
