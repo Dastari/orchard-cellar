@@ -57,9 +57,13 @@ export const GLADES: readonly (readonly [x: number, y: number, halfWidth: number
   [521, 414, 5, 4], [444, 394, 3, 3], [506, 407, 3, 3], [366, 309, 4, 3], [459, 326, 3, 3], [350, 438, 3, 3], [366, 516, 5, 4], [393, 518, 4, 3],
   // At the edge, room for something to look at.
   [432, 411, 2, 2], [427, 377, 2, 2], [524, 392, 2, 2], [381, 497, 2, 2], [379, 511, 3, 3], [382, 533, 2, 2], [350, 505, 2, 2], [396, 487, 3, 3], [376, 297, 2, 2], [343, 300, 3, 3],
+  // A bay round the mossy boulder.
+  [361, 502, 2, 5],
 ];
 /** Ground that other plans are drawn for. No wood of this change goes there. */
-export const LEFT_OUT: readonly { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number }[] = [{ minX: 411, minY: 430, maxX: 495, maxY: 500 }, { minX: 440, minY: 455, maxX: 575, maxY: 575 }];
+export const LEFT_OUT: readonly { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number }[] = [{ minX: 411, minY: 430, maxX: 495, maxY: 500 }, { minX: 440, minY: 455, maxX: 575, maxY: 575 },
+  // The head of the moor wall.
+  { minX: 451, minY: 334, maxX: 478, maxY: 352 }];
 const ROOM = { road: 4.5, path: 2.6, thin: .9 } as const, TENT_ROOM = 9, ROW_ROOM = 4, PLACE_ROOM = 7, BUILT_ROOM = 2, STONE_ROOM = 1, SHORE = 2;
 /** Stones and herbs of the world: a map cannot move them, and nobody should lose them. */
 const STAYS: ReadonlySet<string> = new Set(['rock_large', 'loose_stone', 'fallen_branch', 'wild_graveroot', 'wild_moonwort', 'cactus', 'fish_pool']);
