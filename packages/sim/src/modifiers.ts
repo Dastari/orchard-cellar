@@ -16,7 +16,7 @@ export type StatTarget = typeof STAT_TARGETS[number];
 
 export const MODIFIER_LAYERS = ['flat', 'pctAdd', 'pctMult', 'override'] as const;
 export type ModifierLayer = typeof MODIFIER_LAYERS[number];
-export type ModifierSource = 'equipment' | 'effect' | 'skill' | 'environment';
+export type ModifierSource = 'equipment' | 'effect' | 'skill' | 'environment' | 'guild';
 
 export interface Modifier {
   readonly id: string;

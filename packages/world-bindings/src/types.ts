@@ -573,6 +573,12 @@ export const FreightLot = __t.object("FreightLot", {
 });
 export type FreightLot = __Infer<typeof FreightLot>;
 
+export const GuildClock = __t.object("GuildClock", {
+  id: __t.u8(),
+  offsetMicros: __t.i64(),
+});
+export type GuildClock = __Infer<typeof GuildClock>;
+
 export const HearthResourceDepletion = __t.object("HearthResourceDepletion", {
   resourceId: __t.u64(),
   activationOrdinal: __t.u32(),
@@ -1134,6 +1140,25 @@ export type OwnFilledContainerCells = __Infer<typeof OwnFilledContainerCells>;
 export const OwnFishingCast = __t.object("OwnFishingCast", {});
 export type OwnFishingCast = __Infer<typeof OwnFishingCast>;
 
+export const OwnGuildRecord = __t.object("OwnGuildRecord", {
+  identity: __t.identity(),
+  guildId: __t.string(),
+  state: __t.string(),
+  rank: __t.u8(),
+  standing: __t.i32(),
+  timesJoined: __t.u32(),
+  timesLeft: __t.u32(),
+  joinedAtMicros: __t.option(__t.u64()),
+  leftAtMicros: __t.option(__t.u64()),
+  finishedAtMicros: __t.option(__t.u64()),
+  dutyDay: __t.u32(),
+  dutyStandingCount: __t.u16(),
+});
+export type OwnGuildRecord = __Infer<typeof OwnGuildRecord>;
+
+export const OwnGuilds = __t.object("OwnGuilds", {});
+export type OwnGuilds = __Infer<typeof OwnGuilds>;
+
 export const OwnHearthStashSlots = __t.object("OwnHearthStashSlots", {});
 export type OwnHearthStashSlots = __Infer<typeof OwnHearthStashSlots>;
 
@@ -1446,6 +1471,23 @@ export const PlayerEquipmentPreferences = __t.object("PlayerEquipmentPreferences
 });
 export type PlayerEquipmentPreferences = __Infer<typeof PlayerEquipmentPreferences>;
 
+export const PlayerGuild = __t.object("PlayerGuild", {
+  id: __t.string(),
+  identity: __t.identity(),
+  guildId: __t.string(),
+  state: __t.string(),
+  rank: __t.u8(),
+  standing: __t.i32(),
+  timesJoined: __t.u32(),
+  timesLeft: __t.u32(),
+  joinedAtMicros: __t.option(__t.u64()),
+  leftAtMicros: __t.option(__t.u64()),
+  finishedAtMicros: __t.option(__t.u64()),
+  dutyDay: __t.u32(),
+  dutyStandingCount: __t.u16(),
+});
+export type PlayerGuild = __Infer<typeof PlayerGuild>;
+
 export const PlayerIndustry = __t.object("PlayerIndustry", {
   identity: __t.identity(),
   machineKinds: __t.array(__t.string()),
@@ -1679,6 +1721,14 @@ export const PlayerScene = __t.object("PlayerScene", {
   leftTick: __t.option(__t.u64()),
 });
 export type PlayerScene = __Infer<typeof PlayerScene>;
+
+export const PlayerSceneSeen = __t.object("PlayerSceneSeen", {
+  id: __t.string(),
+  identity: __t.identity(),
+  sceneKey: __t.string(),
+  seenAtTick: __t.u64(),
+});
+export type PlayerSceneSeen = __Infer<typeof PlayerSceneSeen>;
 
 export const PlayerSeat = __t.object("PlayerSeat", {
   identity: __t.identity(),
@@ -2116,6 +2166,13 @@ export const SessionChatNotice = __t.object("SessionChatNotice", {
   issuedAt: __t.timestamp(),
 });
 export type SessionChatNotice = __Infer<typeof SessionChatNotice>;
+
+export const ShipBoat = __t.object("ShipBoat", {
+  boatId: __t.u64(),
+  shipId: __t.u64(),
+  crew: __t.identity(),
+});
+export type ShipBoat = __Infer<typeof ShipBoat>;
 
 export const ShipCargoCell = __t.object("ShipCargoCell", {
   index: __t.u16(),
@@ -2854,6 +2911,7 @@ export const WorldScalabilityMigration = __t.object("WorldScalabilityMigration",
   miningVersion: __t.u8(),
   privateStateVersion: __t.u8(),
   legacyFarmVersion: __t.u8(),
+  longerDayVersion: __t.u8(),
 });
 export type WorldScalabilityMigration = __Infer<typeof WorldScalabilityMigration>;
 

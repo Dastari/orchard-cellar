@@ -24,6 +24,7 @@ import type { SupportCapCapability } from './balance-definition.js';
 import { gearCatalogueIssues } from './gear-catalogue.js';
 import { machineDefinitionIssues } from './machine-definition.js';
 import { placeDefinitionIssues } from './place-definition.js';
+import { guildDefinitionIssues } from './guild-definition.js';
 import { spellDefinitionIssues } from './spell-definition.js';
 import { questContentEffects, questContentGoals, questContentRewards } from './quest-definition.js';
 import { questDefinitionIssues } from './quest-check.js';
@@ -72,6 +73,7 @@ export const CONTENT_VALIDATION_ERROR_CODES = [
   'invalid_machine_definition',
   'invalid_spell_definition',
   'invalid_place_definition',
+  'invalid_guild_definition',
 ] as const;
 
 export type ContentValidationCode = typeof CONTENT_VALIDATION_ERROR_CODES[number];
@@ -1711,6 +1713,24 @@ export function validateContentDefinitions(
     const space = byId.get(place.space);
     if (space?.kind !== 'space') errors.push(issue('error', 'unresolved_reference', `space reference does not resolve: ${place.space}`, place.id, 'space'));
     for (const { path, message } of placeDefinitionIssues(place, space?.kind === 'space' ? space.sizeTiles : undefined)) errors.push(issue('error', 'invalid_place_definition', message, place.id, path));
+  }
+  for (const guild of definitions) {
+    if (guild.kind !== 'guild') continue;
+    if (guild.retired === true && guild.replacement === undefined) {
+      errors.push(issue('error', 'missing_retirement_replacement', 'retired guild definitions require a replacement', guild.id, 'replacement'));
+    }
+    for (const { path, message } of guildDefinitionIssues(guild)) {
+      errors.push(issue('error', 'invalid_guild_definition', message, guild.id, path));
+    }
+    guild.ranks.forEach((rank, index) => {
+      if (rank.trialQuest === undefined) return;
+      const target = byId.get(rank.trialQuest);
+      if (target?.kind !== 'quest') {
+        errors.push(issue('error', 'unresolved_reference', `quest reference does not resolve: ${rank.trialQuest}`, guild.id, `ranks[${index}].trialQuest`));
+      } else if (guild.retired !== true && target.retired === true) {
+        errors.push(issue('error', 'retired_reference', `live guild references retired quest ${rank.trialQuest}`, guild.id, `ranks[${index}].trialQuest`));
+      }
+    });
   }
   const skillNodeOwners = new Map<string, string>();
   for (const definition of definitions) {

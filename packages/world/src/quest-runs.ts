@@ -73,6 +73,12 @@ export interface QuestServices {
   /** A quest has moved to another stage, or is gone: other scenes wait for this character now. */
   readonly staged: (ctx: Context, identity: Identity, tick: bigint) => void;
   readonly think: (ctx: Context, identity: Identity, thought: { readonly body: string; readonly tone: string; readonly durationTicks: number }, tick: bigint) => void;
+  readonly guildFacts: (ctx: Context, identity: Identity) => Pick<QuestFacts, 'guildMembership' | 'guildRankAtLeast' | 'guildTimesLeft' | 'inAnyGuild' | 'standing'>;
+  readonly joinGuild: (ctx: Context, identity: Identity, guildId: string, tick: bigint, throwOnRefusal: boolean) => void;
+  readonly leaveGuild: (ctx: Context, identity: Identity, guildId: string, tick: bigint, throwOnRefusal: boolean) => void;
+  readonly setGuildRank: (ctx: Context, identity: Identity, guildId: string, rank: string, tick: bigint, throwOnRefusal: boolean) => void;
+  readonly finishGuild: (ctx: Context, identity: Identity, guildId: string, tick: bigint, throwOnRefusal: boolean) => void;
+  readonly changeStanding: (ctx: Context, identity: Identity, holder: string, amount: number, duty: boolean, throwOnRefusal: boolean) => void;
 }
 
 /** A text of a quest as the player reads it. */
@@ -150,6 +156,7 @@ export function questFacts(ctx: Context, s: QuestServices, identity: Identity): 
     questState: stateOf, questEnding: (questId) => ctx.db.player_quest_run.id.find(questRowId(identity, questId))?.ending,
     ...(bronze === undefined ? {} : { bronze }),
     skillRank: (skill) => s.skillRank(ctx, identity, skill), knowsSpell: (spell) => s.knowsSpell(ctx, identity, spell), knowsRecipe: (recipe) => s.knowsRecipe(ctx, identity, recipe),
+    ...s.guildFacts(ctx, identity),
     get minuteOfDay() { return calendar().hour * 60 + calendar().minute; }, get season() { return calendar().season; }, inPlace,
   };
 }
@@ -192,6 +199,11 @@ function carryOut(ctx: Context, s: QuestServices, { identity, graph, tick, asked
     case 'say': s.think(ctx, identity, { ...effect, body: questText(ctx, s, effect.body) }, tick); return;
     case 'learnSpell': s.learnSpell(ctx, identity, effect.spellId); return;
     case 'learnRecipe': s.learnRecipe(ctx, identity, effect.recipeId, tick); return;
+    case 'joinGuild': s.joinGuild(ctx, identity, effect.guildId, tick, asked !== undefined); return;
+    case 'leaveGuild': s.leaveGuild(ctx, identity, effect.guildId, tick, asked !== undefined); return;
+    case 'setGuildRank': s.setGuildRank(ctx, identity, effect.guildId, effect.rank, tick, asked !== undefined); return;
+    case 'finishGuild': s.finishGuild(ctx, identity, effect.guildId, tick, asked !== undefined); return;
+    case 'changeStanding': s.changeStanding(ctx, identity, effect.with, effect.amount, effect.duty === true, asked !== undefined); return;
     // `questBeyondToday` keeps these out of the content until the world has a place for them.
     default: console.warn(`quest ${graph.id}: the world cannot do ${effect.kind} yet`);
   }

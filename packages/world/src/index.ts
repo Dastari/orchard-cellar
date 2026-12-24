@@ -53,6 +53,9 @@ import {
 } from './character-spells.js';
 import { learnRecipesAddedToReadBooks } from './read-books.js';
 import { abandonQuest as abandonOwnQuest, acceptQuest, countQuestWork, creditQuestSpeaker, openQuestGoal, ownQuestResource, player_quest_run, questGoalRowId, questMoment, questRefusal, questRowId, refreshQuests, turnInQuest, visitQuestPlaces, type QuestServices } from './quest-runs.js';
+import {
+  advancePlayerGuildRank, changePlayerGuildStanding, finishPlayerGuild, guild_clock, joinPlayerGuild, leavePlayerGuild, ownGuildRow, ownGuildRows, player_guild, playerGuildFacts, playerGuildModifiers, setGuildClockOffset,
+} from './guilds.js';
 import { answerScene as answerOwnScene, endTrial, heldInScene, lookAtScene as lookAtOwnScene, offerScenes, ownSceneRow, ownSceneRows, pauseScenes, pauseScenesFor, player_scene, player_scene_seen, protectedInScene, refuseInScene, scene_trial, skipScene as skipOwnScene, startTestScene, startTrial, stepScenes, triesScene, waitForSceneAnswer } from './quest-scene.js';
 import { ownRoomsSeenRow, ownRoomsSeenRows, player_rooms_seen, rememberRoom } from './rooms-seen.js';
 import { openOwnTalk, QUEST_OWN_DIALOGUE, QUEST_OWN_GOODBYE, QUEST_OWN_MENU, questPersonSeen, questShownGreets, questShownRow, questShownRows, questShownTo, questStandsFor } from './quest-shown.js';
@@ -3791,6 +3794,8 @@ const spacetimedb = schema({
   player_quest,
   player_quest_baseline,
   player_quest_run,
+  player_guild,
+  guild_clock,
   inn_supply,
   player_village_order_receipt,
   player_village_order_progress,
@@ -6313,6 +6318,42 @@ const questServices: QuestServices = {
     if (ctx.db.player_thought.identity.find(identity) === null) ctx.db.player_thought.insert(thought);
     else ctx.db.player_thought.identity.update(thought);
   },
+  guildFacts: (ctx, identity) => playerGuildFacts(ctx, contentRegistry(ctx), identity),
+  joinGuild: (ctx, identity, guildId, tick, throwOnRefusal) => {
+    if (joinPlayerGuild(ctx, contentRegistry(ctx), identity, guildId, throwOnRefusal)
+      && ctx.db.player_stats.identity.find(identity) !== null) {
+      advancePlayerStats(ctx, identity, tick);
+    }
+  },
+  leaveGuild: (ctx, identity, guildId, tick, throwOnRefusal) => {
+    if (leavePlayerGuild(ctx, identity, guildId, throwOnRefusal)
+      && ctx.db.player_stats.identity.find(identity) !== null) {
+      advancePlayerStats(ctx, identity, tick);
+    }
+  },
+  setGuildRank: (ctx, identity, guildId, rank, tick, throwOnRefusal) => {
+    const registry = contentRegistry(ctx);
+    const guild = registry.guilds.get(guildId);
+    const trackExp = guild === undefined
+      ? 0n
+      : ctx.db.player_skill_track.id.find(playerSkillTrackId(identity.toHexString(), guild.skillTrack))?.experience ?? 0n;
+    const skillLevel = skillLevelForExperience(trackExp, runtimeProgression(registry));
+    if (advancePlayerGuildRank(ctx, registry, identity, guildId, rank, {
+      skillLevel,
+      trialQuestDone: (questId) => ctx.db.player_quest.id.find(questRowId(identity, questId.replace(/^quest:/u, '')))?.state === 'turned_in',
+    }, throwOnRefusal) && ctx.db.player_stats.identity.find(identity) !== null) {
+      advancePlayerStats(ctx, identity, tick);
+    }
+  },
+  finishGuild: (ctx, identity, guildId, tick, throwOnRefusal) => {
+    if (finishPlayerGuild(ctx, contentRegistry(ctx), identity, guildId, throwOnRefusal)
+      && ctx.db.player_stats.identity.find(identity) !== null) {
+      advancePlayerStats(ctx, identity, tick);
+    }
+  },
+  changeStanding: (ctx, identity, holder, amount, duty, throwOnRefusal) => {
+    changePlayerGuildStanding(ctx, contentRegistry(ctx), identity, holder, amount, { duty, throwOnRefusal });
+  },
 };
 
 /** With `count`, only quests that may move because of it are looked at. */
@@ -6598,6 +6639,7 @@ function activePlayerModifiers(
       runtimeEffectDefinition(registry, effectKind)
     ), run === null ? 1 : DELVE_COURSE_SHARE),
     ...rogueModifiers,
+    ...playerGuildModifiers(ctx, registry, identity),
   ];
 }
 
@@ -9249,6 +9291,13 @@ export const ownPlayerQuestRuns = spacetimedb.view(
   { name: 'own_player_quest_runs', public: true },
   t.array(player_quest_run.rowType),
   (ctx) => [...ctx.db.player_quest_run.by_identity.filter(ctx.sender)],
+);
+
+/** Guild memberships the calling character already has a record for, never a list of all guilds. */
+export const ownGuilds = spacetimedb.view(
+  { name: 'own_guilds', public: true },
+  t.array(ownGuildRow),
+  (view) => ownGuildRows(view as unknown as WorldReducerContext),
 );
 
 function villageOrderVintageRank(ctx:{readonly db:{
@@ -20230,6 +20279,76 @@ export const abandonQuest = spacetimedb.reducer(
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     abandonOwnQuest(ctx, questServices, questId, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
   },
+);
+
+/** Any guild member may leave their current guild at any moment. Rank and standing stay on the books. */
+export const leaveGuild = spacetimedb.reducer(
+  { guildId: t.string() },
+  (ctx, { guildId }) => {
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+    const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+    leavePlayerGuild(ctx, ctx.sender, guildId, true);
+    if (ctx.db.player_stats.identity.find(ctx.sender) !== null) advancePlayerStats(ctx, ctx.sender, tick);
+  },
+);
+
+/** Authorised server-side guild management call. Joining, rank advancement, finishing, and standing cannot be forged by players. */
+export const adminGuildAction = spacetimedb.reducer(
+  {
+    action: t.string(),
+    targetIdentityHex: t.string(),
+    guildId: t.string(),
+    rank: t.string(),
+    amount: t.i32(),
+  },
+  accountOnly((ctx, { action, targetIdentityHex, guildId, rank, amount }) => {
+    requireStudioScope(ctx, 'operate.players');
+    let target: Identity;
+    try { target = Identity.fromString(targetIdentityHex); } catch { throw new SenderError('admin_payload_invalid'); }
+    const registry = contentRegistry(ctx);
+    const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+    switch (action) {
+      case 'join':
+        joinPlayerGuild(ctx, registry, target, guildId, true);
+        break;
+      case 'leave':
+        leavePlayerGuild(ctx, target, guildId, true);
+        break;
+      case 'set_rank': {
+        const guild = registry.guilds.get(guildId);
+        const trackExp = guild === undefined
+          ? 0n
+          : ctx.db.player_skill_track.id.find(playerSkillTrackId(target.toHexString(), guild.skillTrack))?.experience ?? 0n;
+        const skillLevel = skillLevelForExperience(trackExp, runtimeProgression(registry));
+        advancePlayerGuildRank(ctx, registry, target, guildId, rank, {
+          skillLevel,
+          trialQuestDone: (questId) => ctx.db.player_quest.id.find(questRowId(target, questId.replace(/^quest:/u, '')))?.state === 'turned_in',
+        }, true);
+        break;
+      }
+      case 'finish':
+        finishPlayerGuild(ctx, registry, target, guildId, true);
+        break;
+      case 'change_standing':
+        changePlayerGuildStanding(ctx, registry, target, guildId, amount, { duty: false, throwOnRefusal: true });
+        return;
+      case 'duty_standing':
+        changePlayerGuildStanding(ctx, registry, target, guildId, amount, { duty: true, throwOnRefusal: true });
+        return;
+      default:
+        throw new SenderError('admin_payload_invalid');
+    }
+    if (ctx.db.player_stats.identity.find(target) !== null) advancePlayerStats(ctx, target, tick);
+  }),
+);
+
+/** Authorised world-admin offset for real-day guild timers. Remains 0 on live worlds. */
+export const adminSetGuildClockOffset = spacetimedb.reducer(
+  { offsetMicros: t.i64() },
+  accountOnly((ctx, { offsetMicros }) => {
+    requireStudioScope(ctx, 'operate.world');
+    setGuildClockOffset(ctx, offsetMicros);
+  }),
 );
 
 
