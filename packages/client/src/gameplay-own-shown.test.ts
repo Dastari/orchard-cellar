@@ -1,12 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import { TILE_SIZE_FIXED } from '@orchard/sim';
+import { LiveContentRegistry } from './content/live-content.js';
+import { LiveObjectPresentationCache } from './content/object-presentation.js';
 import { drawOwnGlints, enqueueOwnShown, GLINT_TILES, glintSize, ownFigure, ownShownInteractions } from './gameplay-own-shown.js';
 import { WorldInteractionRegistry } from './world-interactions.js';
 
 const looks = { hairKind: 'short', shirtKind: 'farmer_green', pantsKind: 'farmer_blue', shoesKind: 'red', hairColour: 'brown', skin: 'light', eyes: 'brown', beard: 'none' };
 const row = (more: object) => ({ npcId: 1n, kind: 'thing', spaceId: 0, tileX: 10, tileY: 12, facing: 'down', name: 'A sample crate', line: 'Open the crate' as string | undefined, look: '{"item":"item:wood"}', answers: true, glint: true, ...more });
 const helper = row({ npcId: 2n, kind: 'person', name: 'Sample Helper', line: undefined, look: JSON.stringify({ looks }), tileX: 11, glint: false }), lamp = row({ npcId: 3n, look: '{"object":"object:lamp","lit":true}', tileX: 12, answers: false, glint: false });
+const content = { registry: { objects: new Map([['object:lamp', { components: { states: { lit: { type: 'bool', default: false } } } }]]) } };
 const rows = [row({}), helper, lamp, row({ npcId: 4n, spaceId: 7 })];
 
 describe('what only one player sees', () => {
@@ -14,14 +17,25 @@ describe('what only one player sees', () => {
     const queued: string[] = [], nameplates: { name: string }[] = [], questMarkerAnchors: unknown[] = [], pointLights: unknown[] = [];
     const resolve = vi.fn(() => ({ sprite: { asset: { name: 'lamp' }, animation: 'on', scale: 1 }, light: null }));
     const input = {
-      debugEntitiesHidden: false, rows, snapshot: { content: {}, clock: null }, visible: { left: 0, top: 0, right: 400, bottom: 400 }, lightVisible: { left: 0, top: 0, right: 400, bottom: 400 }, collectLights: true, pointLights, projectedLight: (light: unknown) => light,
+      debugEntitiesHidden: false, rows, snapshot: { content, clock: null }, visible: { left: 0, top: 0, right: 400, bottom: 400 }, lightVisible: { left: 0, top: 0, right: 400, bottom: 400 }, collectLights: true, pointLights, projectedLight: (light: unknown) => light,
       questMarkerForNpc: (_: unknown, id: bigint) => id === 2n ? 'complete' : null, questMarkerAnchors, projectedWorldY: (_: number, y: number) => y, nameplates, objectPresentations: { resolve },
       enqueueWorldDepth: (_x: number, _y: number, item: WorldDepthItem) => { queued.push(String(item.tie)); }, context: {}, art: {}, horseAnimationFrame: 0, cameraX: 0, cameraY: 0, scale: 1, drawSouthFacingReceiver: () => undefined, spaceId: 0,
     } as unknown as Parameters<typeof enqueueOwnShown>[0];
     enqueueOwnShown(input);
     expect(queued).toEqual(['own:1', 'own:2', 'own:3']); expect(nameplates.map(({ name }) => name)).toEqual(['Sample Helper']); expect(questMarkerAnchors).toEqual([{ x: 184, y: 208, kind: 'complete' }]);
-    expect(resolve).toHaveBeenCalledExactlyOnceWith({}, expect.objectContaining({ definitionId: 'object:lamp', lit: true, open: false }));
+    expect(resolve).toHaveBeenCalledExactlyOnceWith(content, expect.objectContaining({ definitionId: 'object:lamp', lit: true, open: false, stateJson: '{"lit":true}' }));
     enqueueOwnShown({ ...input, debugEntitiesHidden: true }); enqueueOwnShown({ ...input, visible: { left: 900, top: 900, right: 999, bottom: 999 }, lightVisible: { left: 900, top: 900, right: 999, bottom: 999 } } as typeof input); expect(queued).toHaveLength(3);
+  });
+
+  it('shows a thing as the quest says, whatever it is like in the world', () => {
+    const content = new LiveContentRegistry('own-shown', null).state, cache = new LiveObjectPresentationCache(() => undefined, () => Promise.reject(new Error('no art here')));
+    const burns = (object: string, lit?: boolean): boolean | undefined => {
+      let seen: boolean | undefined;
+      const resolve = (...args: Parameters<LiveObjectPresentationCache['resolve']>) => { const it = cache.resolve(...args); seen = it.light?.enabled; return it; };
+      enqueueOwnShown({ spaceId: 0, rows: [row({ look: JSON.stringify({ object, ...(lit === undefined ? {} : { lit }) }) })], snapshot: { content, clock: null }, visible: { left: 0, top: 0, right: 400, bottom: 400 }, lightVisible: { left: 0, top: 0, right: 400, bottom: 400 }, collectLights: false, pointLights: [], objectPresentations: { resolve } } as unknown as Parameters<typeof enqueueOwnShown>[0]);
+      return seen;
+    };
+    expect([burns('object:standing_torch'), burns('object:standing_torch', false), burns('object:village_lamp_garden'), burns('object:village_lamp_garden', true)]).toEqual([true, false, false, true]);
   });
 
   it('answers the key within three tiles, and says that nobody else sees it', () => {

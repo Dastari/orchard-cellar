@@ -78,7 +78,9 @@ function buildEnqueueOwnShown(input: Inputs): void {
       if (worldPointVisible(x, y, visible)) enqueueWorldDepth(x, y, { footY: y, tie, draw: () => { drawOverworldItem(context, art, look.item.slice('item:'.length), x, y - 4, 0, cameraX, cameraY, scale); } });
       continue;
     }
-    const kind = look.object.slice('object:'.length), object = { id: row.npcId, kind, definitionId: look.object, open: look.open === true, lit: look.lit === true, stateJson: '{}' };
+    // What the quest says of the thing counts, and for the rest its own states: a torch burns unless it is said to be out.
+    const states = snapshot.content.registry.objects.get(look.object)?.components.states, says = Object.fromEntries((['open', 'lit'] as const).flatMap((name) => look[name] === undefined || states?.[name] === undefined ? [] : [[name, look[name]]]));
+    const kind = look.object.slice('object:'.length), object = { id: row.npcId, kind, definitionId: look.object, open: look.open === true, lit: look.lit === true, stateJson: JSON.stringify(says) };
     const inLight = collectLights && worldPointVisible(x, y, lightVisible);
     if (!inLight && !worldPointVisible(x, y, visible)) continue;
     const { sprite, light: emits } = objectPresentations.resolve(snapshot.content, object);
