@@ -14,7 +14,7 @@ export { tradeBenchPieces, TradeBenchWindow, type TradeBenchFacts } from './game
 export { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope } from './game-host/feedback.js';
 export { showMemoryStones, type MemoryStoneView } from './item-durability.js';
 export { FAR_LANDS, GameLodestoneWindow, type GameMemoryStone, type FarLandLook, type GameLodestoneModel, type GameLodestoneRow } from './game-host/lodestone-window.js';
-export { gameHudCharacterTop } from './game-host/hud.js';
+export { gameHudFramesTop } from './game-host/hud.js';
 export { GameDockMenu, type GameDockModel, type GameDockPart, type GameDockPrice, type GameDockTile } from './game-host/dock-menu.js';
 export { CAR_CARRIER, lookInside, type LookInside } from './pouches.js';
 export { GameMachineWindow, UI_FREIGHT_SORT, UI_LOOK_ACTIONS, uiFreightSorts, UI_POWERED_ACTIONS, gameFreightPane, gameMachinePane, uiFreightCommand, uiPoweredCommand, type GameLookInside, type GameMachinePane, type UiFreightCommand, type UiFreightFacts, type UiMachineWorldPicture, type UiPoweredMachineFacts } from './game-host/machine-window.js';

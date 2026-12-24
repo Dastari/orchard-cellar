@@ -126,6 +126,8 @@ export class GameFeedback {
       inset: fishing ? { left: uiFixed(fishing.x - 12), top: uiFixed(fishing.y) } : undefined });
     this.fishing.setProps({ value: fishing?.progress ?? 0 }, false);
     for (const kind of ['prompt', 'toast', 'tooltip'] as const) this.labels[kind].update(model.hud[kind]);
+    // A prompt of two lines reaches up to the toast, which then stands on the prompt.
+    this.labels.toast.standOn(model.hud.prompt && model.hud.toast ? this.labels.prompt : null);
     const notice = model.hud.notice;
     const rewards = !notice && this.callbacks.onOpenRewards ? model.hud.touchRewards ?? 0 : 0;
     const { width, height } = this.roots.notice.viewport;
@@ -234,7 +236,7 @@ export function balancedToastWidth(text: string, width: number, chrome: number, 
 }
 /** Shared frame/text composition; no legacy pixel painter or pointer handlers. */
 function feedbackLabel(kind: string) {
-  let model: GameFeedbackLabel | null = null;
+  let model: GameFeedbackLabel | null = null, top: number | null = null, support: { top(): number | null } | null = null;
   const style = () => NOTICE_STYLE[tone] ?? { frame: 'tooltip_dark.neutral', ink: UI_ITEM_INKS.body, glyph: kind === 'toast' ? 'notice.info' : undefined };
   const textNode = () => uiText('', { id: `game.feedback.${kind}.text`, wrap: true, align: kind === 'tooltip' ? 'left' : 'center', layout: { width: 'grow' },
     ...(kind === 'toast' ? { maxLines: GAME_TOAST_MAX_LINES, lastLineEllipsis: true } : {}) }).setProps({ ink: style().ink });
@@ -270,7 +272,7 @@ function feedbackLabel(kind: string) {
     measure(_element, available) {
       const value = model;
       const visible = value !== null && value.text.length > 0 && Number.isFinite(value.anchor.x + value.anchor.y);
-      frame.setStyle({ visible });
+      frame.setStyle({ visible }); top = null;
       if (visible) {
         const [title = '', ...rest] = kind === 'tooltip' ? value.text.split('\n') : [value.text];
         text.setProps({ text: title });
@@ -293,15 +295,18 @@ function feedbackLabel(kind: string) {
         const roomAbove = Math.max(0, Math.floor(value.anchor.y)), roomBelow = value.below === undefined ? -1 : Math.max(0, available.height - value.below);
         const hang = value.below !== undefined && wanted > roomAbove && roomBelow > roomAbove;
         const height = value.below === undefined ? wanted : Math.min(wanted, hang ? roomBelow : roomAbove);
+        const under = support?.top() ?? null, above = under === null ? value.anchor.y : Math.min(value.anchor.y, under - 4);
+        top = hang ? value.below! : Math.max(0, Math.min(available.height - height, above - height));
         frame.setStyle({ height: uiFixed(height), inset: {
           left: uiFixed(Math.max(0, Math.min(available.width - width, value.anchor.x - width / 2))),
-          top: uiFixed(hang ? value.below! : Math.max(0, Math.min(available.height - height, value.anchor.y - height))),
+          top: uiFixed(top),
         } });
       }
       return { min: { width: 0, height: 0 }, preferred: available };
     },
   });
-  return Object.assign(element, { bounds: () => frame.visible ? frame.rect : null, update(next: GameFeedbackLabel | null) {
+  return Object.assign(element, { bounds: () => frame.visible ? frame.rect : null, top: () => top,
+    standOn(next: { top(): number | null } | null) { support = next; }, update(next: GameFeedbackLabel | null) {
     const nextTone = next?.tone ?? 'primary';
     if (nextTone !== tone) { frame.dispose(); tone = nextTone; text = textNode(); detail = detailNode(); frame = makeFrame(); element.append(frame); }
     model = next; element.invalidate();

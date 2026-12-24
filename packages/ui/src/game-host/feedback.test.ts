@@ -89,6 +89,15 @@ describe('production feedback compositions', () => {
     expect(frame.rect.y + frame.rect.height).toBeLessThanOrEqual(54);
     expect(frame.rect).toEqual(frame.clip);
   });
+  it('lifts the toast over a prompt that takes more lines, and lets it down again', async () => {
+    const f = await fixture(), m = model(), toast = { text: 'Not enough space', tone: 'danger' as const, anchor: { x: 150, y: 120 } };
+    const frame = (kind: string) => f.host.roots.hud.entries().find(row => row.element.id === `game.feedback.${kind}.frame`)!.element.rect;
+    const show = (text: string | null) => f.host.update({ ...m, hud: { ...m.hud, tooltip: null, notice: null, toast, prompt: text === null ? null : { text, anchor: { x: 150, y: 146 } } } });
+    show('[E] Talk'); expect(frame('toast').y + frame('toast').height).toBe(120);
+    show('[E] Talk to the farmer about the orchard and everything that grows in it this season');
+    expect(frame('prompt').y).toBeLessThan(120); expect(frame('toast').y + frame('toast').height).toBe(frame('prompt').y - 4);
+    show(null); expect(frame('toast').y + frame('toast').height).toBe(120);
+  });
   it.each([[106,60,48], [320,180,55], [800,600,506]])('keeps simultaneous toast and notice separated at %ix%i', async (width, height, bottom) => {
     const f = await fixture(), m = model();
     f.host.setBounds({ worldWidth: width, worldHeight: height, hudWidth: width, hudHeight: height });

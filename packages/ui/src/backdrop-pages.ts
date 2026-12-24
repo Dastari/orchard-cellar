@@ -1,5 +1,6 @@
 import { assertAtlasPageImage } from './atlas-page-format.js';
 import { loadAtlasPage } from './atlas-page-loader.js';
+import { releaseFile } from './release-file.js';
 
 export interface BackdropPage {
   readonly filename: string;
@@ -35,7 +36,7 @@ export function parseBackdropManifest(value: unknown): BackdropManifest {
   return manifest;
 }
 export async function loadBackdropPages(): Promise<BackdropPages> {
-  const response = await fetch('/generated/backdrop.meta.json');
+  const response = await fetch(releaseFile('/generated/backdrop.meta.json'));
   if (!response.ok) throw new Error('Unable to load backdrop metadata');
   const manifest = parseBackdropManifest(await response.json());
   const images = await Promise.all(manifest.pages.map((page) => loadAtlasPage(page.filename, manifest.revision,
