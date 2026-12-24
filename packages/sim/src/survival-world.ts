@@ -2179,6 +2179,17 @@ function rareOreLayout(seed: number, registry: SurvivalResourceRegistry): RareOr
   return generated;
 }
 
+/** How a map says that no ore stands or comes back on a tile people have built on, a paved yard for one: among its `generatedSuppressions`, by this name. */
+export const oreFreeTile = (tileX: number, tileY: number): string => `ore-at-${tileX}-${tileY}`;
+/** The names for all ground where `built` says so, to add to a map. Only places where ore can be are named. */
+export function oreFreeTiles(
+  built: (tileX: number, tileY: number) => boolean,
+  seed = SURVIVAL_WORLD_SEED,
+  registry: SurvivalResourceRegistry = BOOTSTRAP_SURVIVAL_REGISTRY,
+): readonly string[] {
+  return generateSurfaceOreSpawnSites(seed, registry).filter(({ tileX, tileY }) => built(tileX, tileY)).map(({ tileX, tileY }) => oreFreeTile(tileX, tileY));
+}
+
 export function generateSurfaceOreSpawnSites(
   seed = SURVIVAL_WORLD_SEED,
   registry: SurvivalResourceRegistry = BOOTSTRAP_SURVIVAL_REGISTRY,

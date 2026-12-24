@@ -1,13 +1,13 @@
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {validateRuntimeManifest,verifyRuntimeChunk} from '../packages/sim/src/chunk-runtime.js';
+import {CHUNK_MANIFEST_MAX_LENGTH,validateRuntimeManifest,verifyRuntimeChunk} from '../packages/sim/src/chunk-runtime.js';
 import {gzipSync,brotliCompressSync} from 'node:zlib';
 /** Offline preparation only. Does not contact an authority or install live files. */
 export async function prepareChunkShadow(inputDirectory:string,outputDirectory:string,contentHash:string,expectedRevision:number) {
  if(!/^(?:[a-f0-9]{8}|[a-f0-9]{64})$/u.test(contentHash)||!Number.isSafeInteger(expectedRevision)||expectedRevision<0||expectedRevision>=0xffffffff)throw new Error('invalid_shadow_publication_input');
  const source=await readFile(resolve(inputDirectory,'manifest.json'),'utf8');
- if(source.length>1024*1024)throw new Error('chunk_manifest_too_large');
+ if(source.length>CHUNK_MANIFEST_MAX_LENGTH)throw new Error('chunk_manifest_too_large');
  const manifest=validateRuntimeManifest(JSON.parse(source));
  // Verify all inputs before emitting a publication request.
  const blobs=[];let total=0;

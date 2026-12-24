@@ -86,6 +86,7 @@ import {
 } from './filled-containers.js';
 import { keepCourse, layUpShip, mannedHelm, orderHelm, sailHelm, steersTheOldWay } from './ship-helm.js';
 import { headingFacing, keptOpen, sailingShip, windHeading, type Helm } from '@orchard/sim/sailing';
+import { CHUNK_MANIFEST_MAX_LENGTH } from '@orchard/sim/chunk-runtime';
 import { worldChunkHash, publicationBlobReader, type ChunkBlobReader, type WorldChunkManifest } from '@orchard/sim/world-chunk';
 import { mapRegionAt, worldChunkMapRegions, type MapRegion } from '@orchard/sim';
 import { QUEST_OWN_COUNTER, serializeMapDocumentV3ForTransport } from '@orchard/sim';
@@ -458,6 +459,7 @@ import {
   hungerCostAfterMeal,
   resolveFishingLoot,
   statelessRoll,
+  oreFreeTile,
   surfaceOreRespawnCandidates,
   surfaceOreResourceAtSite,
   fishPoolRespawnCandidates,
@@ -8529,15 +8531,17 @@ function stepHearthResourceRespawns(ctx: WorldReducerContext, tick: bigint, play
 }
 
 /** Surface ore comes back at another of its places, and only where the published island (`ground`) has open ground. Ore
- * whose ground a new map has closed, under a painted wood for one, moves at once. Without a verified island it waits. */
-function respawnMiningResources(ctx: WorldReducerContext, authorityTick: bigint, ground: CollisionMap | undefined): void {
+ * whose ground a new map has closed, under a painted wood for one, moves at once, and so does ore on a tile the map keeps
+ * free of it (`oreFreeTile` among its suppressions: a paved yard). Without a verified island it waits. */
+function respawnMiningResources(ctx: WorldReducerContext, authorityTick: bigint, ground: CollisionMap | undefined,
+  suppressions: ReadonlySet<string> = new Set()): void {
   if (authorityTick % MINING_RESPAWN_SWEEP_TICKS !== 0n) return;
   const seed = ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED;
   const registry = contentRegistry(ctx);
   const standingSurfaceOres = [...ctx.db.world_resource.by_chunk.filter(TOPSIDE_SPACE_ID)]
     .filter((resource) => legacySurfaceOreSlot(resource, registry) !== null && !resource.depleted);
   const buriedSurfaceOres = new Set(ground === undefined ? []
-    : standingSurfaceOres.filter((ore) => !oreGroundOpen(ground, ore.tileX, ore.tileY)));
+    : standingSurfaceOres.filter((ore) => suppressions.has(oreFreeTile(ore.tileX, ore.tileY)) || !oreGroundOpen(ground, ore.tileX, ore.tileY)));
   const activeSurfaceOres = standingSurfaceOres.filter((ore) => !buriedSurfaceOres.has(ore));
   const activeFishPools = [...ctx.db.world_resource.by_chunk.filter(TOPSIDE_SPACE_ID)]
     .filter((resource) => runtimeResourceDefinition(registry, resource)?.respawn?.profile === 'fishing_pool'
@@ -8604,6 +8608,7 @@ function respawnMiningResources(ctx: WorldReducerContext, authorityTick: bigint,
           candidate.tileX, candidate.tileY, activeSurfaceOres, occupiedSurfaceTiles,
         )
         && oreGroundOpen(ground, candidate.tileX, candidate.tileY)
+        && !suppressions.has(oreFreeTile(candidate.tileX, candidate.tileY))
       ));
       if (site === undefined) continue;
       const generated = surfaceOreResourceAtSite(site, slot, activationOrdinal);
@@ -18342,7 +18347,7 @@ export const backfillLiveMapChunkHistory = spacetimedb.reducer(
     requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const row = ctx.db.live_map_revision.id.find(input.revisionId);
     if (row === null || row.mapId !== LIVE_ISLAND_MAP_ID) throw new SenderError('live_map_revision_not_found');
-    if (input.manifestJson.length > 1024 * 1024) throw new SenderError('chunk_manifest_too_large');
+    if (input.manifestJson.length > CHUNK_MANIFEST_MAX_LENGTH) throw new SenderError('chunk_manifest_too_large');
     const previous = ctx.db.live_map_chunk_revision.id.find(row.id);
     if (previous?.manifestJson === input.manifestJson && previous.registryContentHash === input.registryContentHash && row.documentJson.length === 0) return;
     const previousHash = previous === null ? '' : worldChunkHash(new TextEncoder().encode(previous.manifestJson));
@@ -28085,7 +28090,7 @@ export const stepWorld = spacetimedb.reducer(
     if(authorityTick%20n===0n)settleTownStreetlamps(ctx,calendarTick,tickLiveMapRuntime);
     if (authorityTick % 20n === 0n) keepQuestTalksOnTime(ctx, contentRegistry(ctx), authorityTick, calendarOffset);
     recordTickRowTouch(updateCounters);
-    respawnMiningResources(ctx, authorityTick, tickLiveMapRuntime?.ground);
+    respawnMiningResources(ctx, authorityTick, tickLiveMapRuntime?.ground, tickLiveMapRuntime?.generatedSuppressions);
     stepWildPlants(ctx, authorityTick, tickLiveMapRuntime?.ground, contentRegistry(ctx), generatedWorldResourceRow);
     if (authorityTick % BigInt(TREE_REGROWTH_SWEEP_TICKS) === 0n) {
       const weatherMode = isWeatherMode(environment.weatherMode) ? environment.weatherMode : 'auto';
@@ -29642,7 +29647,7 @@ function commitWorldChunkShadow(ctx: WorldReducerContext,
   input: { readonly blobs?: ChunkBlobReader; readonly manifestJson: string; readonly mapId: string; readonly contentHash: string; readonly expectedRevision: number }): void {
   const map = ctx.db.live_map_document.mapId.find(input.mapId);
   if (map === null) throw new SenderError('chunk_shadow_map_missing');
-  if (input.manifestJson.length > 1024 * 1024) throw new SenderError('chunk_manifest_too_large');
+  if (input.manifestJson.length > CHUNK_MANIFEST_MAX_LENGTH) throw new SenderError('chunk_manifest_too_large');
   const raw = JSON.parse(input.manifestJson) as { spaceId?: number } | null;
   if (!Number.isSafeInteger(raw?.spaceId) || raw?.spaceId !== TOPSIDE_SPACE_ID || input.mapId !== LIVE_ISLAND_MAP_ID) throw new SenderError('chunk_shadow_space_not_supported');
   const spaceId = BigInt(raw.spaceId);
