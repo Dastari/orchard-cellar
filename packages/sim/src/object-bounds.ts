@@ -235,8 +235,9 @@ export function placedObjectObstacles(registry: ContentRegistry, rows: readonly 
       const feet = joinFeet(cell.family, mask(cell) | (gate ? FENCE_JOIN_EAST | FENCE_JOIN_WEST : 0));
       if (feet !== null) return footObstacles(feet, row.tileX, row.tileY, !connectedObjectIsTall(cell.family));
     }
-    const asset = definitions[index]?.components.sprite?.asset, bounds = asset === undefined ? null : objectBounds(asset);
-    if (bounds !== null) return footObstacles(bounds.feet, row.tileX, row.tileY, LOW_OBJECTS.has(asset!));
+    const sprite = definitions[index]?.components.sprite, asset = sprite?.asset, bounds = asset === undefined ? null : objectBounds(asset);
+    if (bounds !== null) return [...footObstacles(bounds.feet, row.tileX, row.tileY, LOW_OBJECTS.has(asset!)),
+      ...(sprite!.parts ?? []).flatMap(part => part.flat === true ? [] : footObstacles(objectBounds(part.asset)?.feet ?? [], row.tileX, row.tileY - (part.rowsBack ?? 0)))];
     // Unavailable content stays solid rather than opening a passage.
     if (definitions[index] === null) return [tileObstacle(row.tileX, row.tileY)];
     return runtimeObjectFootprintTiles(registry, row).map(tile => tileObstacle(tile.tileX, tile.tileY));

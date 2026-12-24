@@ -20,7 +20,7 @@ import { regionShelf, regionsPanel } from './regions-panel.js';
 import { isPaintJob, JOB_SAMPLES, MAP_JOB_KEYS, MAP_JOBS, PAINT_SHAPES, paintSet, paintSetsOf, STEPS_SAMPLE, type MapJob } from './sets.js';
 import { drawnThing, mapThings, THING_KINDS, type Thing, type ThingKind } from './things.js';
 import { ThingPage } from './thing-page.js';
-import { paintedLook } from './painted-look.js';
+import { forestLook, paintedLook } from './painted-look.js';
 
 export type MapPanel = 'layers' | 'publish' | 'before' | 'things' | 'sets' | null;
 /** The parts of the map in the words of the people who work on it. */
@@ -245,7 +245,7 @@ export class MapScreen {
   }
   #renderLive(context: CanvasRenderingContext2D, bounds: UiRect): void {
     const { session, app } = this, published = this.goLive.beside?.document ?? session.model.publishedDocument(); if (!published || !app.art || this.curtain === null) return;
-    if (this.#liveSide?.document !== published && (this.goLive.beside !== null || this.#liveSide?.document.revision !== published.revision)) { this.#liveSide?.renderer.dispose(); const renderer = new MapEditorRenderer(() => app.root.invalidate(), this.palette), identity = {}; renderer.setLiveContent('compare', app.registry); renderer.showPainted(paintedLook(1)); renderer.asLive(app.controller.liveAdapter()?.view().mapDocument); renderer.startFrom(session.renderer); renderer.prepareInspectionTerrain(published, identity); this.#liveSide = { document: published, renderer, model: this.#modelOf(() => published, identity) }; }
+    if (this.#liveSide?.document !== published && (this.goLive.beside !== null || this.#liveSide?.document.revision !== published.revision)) { this.#liveSide?.renderer.dispose(); const renderer = new MapEditorRenderer(() => app.root.invalidate(), this.palette), identity = {}; renderer.setLiveContent('compare', app.registry); renderer.showPainted(paintedLook(1)); renderer.showForest(forestLook(() => app.controller.liveAdapter())); renderer.asLive(app.controller.liveAdapter()?.view().mapDocument); renderer.startFrom(session.renderer); renderer.prepareInspectionTerrain(published, identity); this.#liveSide = { document: published, renderer, model: this.#modelOf(() => published, identity) }; }
     const side = this.#liveSide!, at = this.curtain * bounds.width; if (!side.renderer.inspectionTerrain(side.model.terrainIdentity())) { app.root.invalidate(); return; } clipPaintSide(context, { ...bounds, width: at }, () => { side.renderer.draw(context, side.model, session.controller, this.grid, app.art!); }); drawPaintCurtain(context, bounds, bounds.x + at);
   }
   /** The real map as a still picture, for the start page and lists. */

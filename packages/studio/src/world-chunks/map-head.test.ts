@@ -30,17 +30,18 @@ describe('Studio map head from chunks (static world S7b-4)', () => {
     expect(read).not.toHaveBeenCalled();
   });
 
-  it('tells which layers the players see painted', async () => {
+  it('tells which squares the players see painted, and brings the pictures of the forests', async () => {
     const fixture = twoChunkFixture(), picture = (painter: string, squareX: number) => terrainPictureRecord({ squareX, squareY: 0, painter, version: 1, key: 'a'.repeat(64), density: 32, images: [{ hash: 'b'.repeat(64), byteLength: 10, width: 512, height: 512 }],
       pieces: [{ layer: 'ground', level: 0, x: 0, y: 0, w: 16, h: 16, sheetX: 0, sheetY: 0 }] }, squareX);
     const flower = { id: 9, kind: 'nature_flower', tileX: 70, tileY: 3, variant: 1, animationOffset: 2 };
     const read = async (head: { contentHash: string }) => fixture.blobs.get(head.contentHash)!;
-    expect((await loadChunkMapHead('live-island', fixture.manifestJson, read)).painted).toEqual([]);
+    expect((await loadChunkMapHead('live-island', fixture.manifestJson, read)).painted).toEqual({ ground: new Set(), wall: new Set(), sea: new Set() });
     const manifest = JSON.parse(fixture.manifestJson) as { chunks: { cx: number; contentHash: string; byteLength: number }[] }, second = manifest.chunks.find(({ cx }) => cx === 1)!;
     const chunk = decodeWorldChunk(fixture.blobs.get(second.contentHash)!), bytes = encodeWorldChunk({ ...chunk, records: [{ kind: 'decoration', ordinal: 0, tileX: 70, tileY: 3, value: flower }, picture('sea', 4), picture('land', 5), picture('wood', 6)] });
     second.contentHash = decodeWorldChunk(bytes).contentHash; second.byteLength = bytes.byteLength; fixture.blobs.set(second.contentHash, bytes);
-    expect((await loadChunkMapHead('live-island', canonicalChunkJson(manifest as never), read)).painted).toEqual(['ground', 'sea']);
-    expect((await loadChunkMapHead('live-island', canonicalChunkJson(manifest as never), read)).plants).toEqual([flower]);
+    const head = await loadChunkMapHead('live-island', canonicalChunkJson(manifest as never), read);
+    expect(head.painted).toEqual({ ground: new Set(['5,0']), wall: new Set(), sea: new Set(['4,0']) });
+    expect(head.forest.map(({ painter, squareX }) => [painter, squareX])).toEqual([['wood', 6]]); expect(head.plants).toEqual([flower]);
   });
 
   it('aborts sibling reads after a transient reader rejection so the same head can be retried', async () => {

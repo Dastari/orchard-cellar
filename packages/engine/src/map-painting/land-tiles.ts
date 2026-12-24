@@ -54,7 +54,8 @@ export function assertLooksWanted(live: () => GroundTerrain | null, next: Ground
 }
 const biomeIn = ({ width, height, originX: left = 0, originY: top = 0, biomes }: GroundTerrain) => (x: number, y: number): string => (x < left || y < top || x >= left + width || y >= top + height ? 'water' : SURVIVAL_BIOMES[biomes[(y - top) * width + x - left]!] ?? 'water');
 const islandsOf = (terrain: GroundTerrain): readonly (readonly string[])[] => paintedIslands(terrain, biomeIn(terrain), [...(terrain.cellParts ?? [])].filter(([, parts]) => landIsPaintable(parts)).map(([i]) => i));
-const landSquares = (terrain: GroundTerrain): ReadonlySet<string> => new Set(islandsOf(terrain).flat());
+/** Squares of the islands that have a painted land somewhere: they are painted by the painter of lands as a whole. */
+export const landSquares = (terrain: GroundTerrain): ReadonlySet<string> => new Set(islandsOf(terrain).flat());
 const squareNamed = (name: string): SquarePlace => { const [squareX, squareY] = name.split(',').map(Number) as [number, number]; return { squareX, squareY }; };
 function squaresWithLand(terrain: GroundTerrain): ReadonlySet<string> {
   const { width, height, originX: left = 0, originY: top = 0 } = terrain, biome = biomeIn(terrain), found = new Set<string>();

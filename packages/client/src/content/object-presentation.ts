@@ -33,6 +33,8 @@ export interface ObjectPresentation {
   readonly stateJsonValid: boolean;
   readonly state: Readonly<Record<string, StateValue>>;
   readonly sprite: AuthoredObjectSprite | null;
+  /** Further pictures of the same thing at other foot lines. */
+  readonly parts?: readonly { readonly asset: LoadedAsset | null; readonly rowsBack: number; readonly flat: boolean }[];
   readonly appearance?: ResolvedObjectAppearance;
   readonly lightingAuthored?: boolean;
   readonly light: ResolvedObjectLight | null;
@@ -168,6 +170,8 @@ export class LiveObjectPresentationCache {
     const appearance = resolveObjectDefinitionAppearance(definition, state);
     const spriteDefinition = appearance.sprite;
     if (spriteDefinition !== null) this.#ensureAsset(spriteDefinition.asset);
+    const parts = definition.components.sprite?.parts;
+    for (const part of parts ?? []) this.#ensureAsset(part.asset);
     const presentation = Object.freeze({
       definitionId: definition.id,
       authored: true,
@@ -181,6 +185,7 @@ export class LiveObjectPresentationCache {
         animation: spriteDefinition.animation,
         scale: spriteDefinition.scale,
       }),
+      ...(parts === undefined ? {} : { parts: parts.map(part => ({ asset: this.#assets.get(part.asset) ?? null, rowsBack: part.rowsBack ?? 0, flat: part.flat === true })) }),
       light: appearance.light === null
         ? definition.components.light !== undefined
           ? { ...resolveObjectLight(definition.components.light, state), enabled: false }
