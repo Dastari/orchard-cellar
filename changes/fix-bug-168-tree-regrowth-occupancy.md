@@ -1,0 +1,1 @@
+- Felled tree stumps now wait to grow back while a chest, furniture, field, beehive, stairs, machinery, or player occupies their tile, and sprout once the tile is clear.
