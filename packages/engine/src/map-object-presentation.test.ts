@@ -584,6 +584,18 @@ it('a tall wall covers people with the picture it takes from its neighbours, a f
   expect(mapObjectLightOccluders(map, { version: 1 } as TerrainArray, directSampler, registry, 0)).toHaveLength(2);
 });
 
+it('the lanterns of a bridge burn at night, and its walls let their light over', async () => {
+  const of = (id: string, asset: string, tags: readonly string[]) => prefab(id, { tags, placements: [placement('visual', asset, { kind: 'state', name: 'base' })] });
+  const at = (prefabId: string, tileX: number): MapObjectInstance => ({ id: `${prefabId}-${tileX}`, prefabId, prefabRevision: 0, tileX, tileY: 1, elevation: 0, layer: 'objects', quarterTurns: 0, flipX: false, enabled: true });
+  const map = (tags: readonly string[]): MapObjectRecords => ({ id: 'bridge', layers: [{ id: 'objects', order: 0 }], prefabs: [of('wall', 'prop_bridge_stone_village_back', tags), of('lamp', 'prop_bridge_lantern_far', tags)], objects: [at('wall', 1), at('lamp', 1)] });
+  const bridge = map(['bridge']), wall = map([]); await preloadMapObjectAssets(bridge);
+  const occluders = (records: MapObjectRecords) => mapObjectLightOccluders(records, { version: 1 } as TerrainArray, directSampler, registry, 0);
+  expect(occluders(bridge)).toEqual([]); expect(occluders(wall)).toHaveLength(1);
+  // The light lies in front of the near wall of a way of two tiles: it falls on the way and on both walls.
+  expect(mapObjectPointLights(bridge, registry, tick(22), false, undefined, tick(22))).toMatchObject([{ radiusTiles: 5, worldY: 32 + 48, receiverDirectionWorldY: 32 + 48 }]);
+  expect(mapObjectPointLights(bridge, registry, tick(12), false, undefined, tick(12))).toEqual([]);
+});
+
 it('a slanted wall is drawn in columns, each sorted by where the wall stands in it, and a gate pier over the wall beside it', async () => {
   const of = (id: string, asset: string) => prefab(id, { placements: [placement('visual', asset, { kind: 'state', name: 'base' })] });
   const at = (prefabId: string, tileX: number, tileY: number): MapObjectInstance => ({ id: `${prefabId}-${tileX}`, prefabId, prefabRevision: 0, tileX, tileY, elevation: 0, layer: 'objects', quarterTurns: 0, flipX: false, enabled: true });

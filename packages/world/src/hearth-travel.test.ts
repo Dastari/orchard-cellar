@@ -58,7 +58,7 @@ describe('authoritative ferry departure',()=>{
       combatRecovery:(_ctx:unknown,_id:unknown,_tick:unknown,readyTick:bigint)=>{defense={readyTick};},
       spendPlayerHunger:()=>{hungerSpends++;},updateEquippedForIdentity:()=>{equipmentRefreshes++;},
       cancelFishingCastFor:()=>{},chunkAt:(value:number)=>Math.floor(value/(16*unit)),syncLegacyChestGenericMirror:()=>{},
-      clearActivePlaceable:()=>{},questServices:{},visitQuestPlaces:()=>{},
+      clearActivePlaceable:()=>{},questServices:{},visitQuestPlaces:()=>{},rememberRoom:()=>{},
     },['clearBowCharge','authorityBowChargeMs','usePortalRow','teleportPlayer']);
     travel(ctx,{fromDock:'orchard',toDock:'willowharbour'});
     expect(charge).toBeNull();expect(stats.vigourCenti).toBeLessThan(10000);expect(hungerSpends).toBe(1);expect(equipmentRefreshes).toBe(1);

@@ -1,0 +1,3 @@
+- The river of Willowharbour has real bridges now: stone where the brick road and the cobbled road cross, oak on the two dirt roads. They reach from bank to bank, have railings on both sides, and their lanterns light up at night.
+- The map tool has a new job, Bridges: draw from bank to bank, or press once on the river, and a stone or oak bridge fits itself between the banks. The stone matches the place, the width follows the road, and lanterns can be left out.
+- The quay arm of Willowharbour that was made of old bridge pieces is a timber jetty now, like the ones beside it: piles in front, a lamp at the end and two posts for boats.
