@@ -237,6 +237,7 @@ import SetWorldWindDirectionReducer from "./set_world_wind_direction_reducer";
 import ShipFreightReducer from "./ship_freight_reducer";
 import SitHearthFurnitureReducer from "./sit_hearth_furniture_reducer";
 import SkipRogueRewardReducer from "./skip_rogue_reward_reducer";
+import SkipSceneReducer from "./skip_scene_reducer";
 import SortMenuContainerReducer from "./sort_menu_container_reducer";
 import StageTerrainPicturesReducer from "./stage_terrain_pictures_reducer";
 import StageTownReducer from "./stage_town_reducer";
@@ -2128,6 +2129,7 @@ const reducersSchema = __reducers(
   __reducerSchema("ship_freight", ShipFreightReducer),
   __reducerSchema("sit_hearth_furniture", SitHearthFurnitureReducer),
   __reducerSchema("skip_rogue_reward", SkipRogueRewardReducer),
+  __reducerSchema("skip_scene", SkipSceneReducer),
   __reducerSchema("sort_menu_container", SortMenuContainerReducer),
   __reducerSchema("stage_terrain_pictures", StageTerrainPicturesReducer),
   __reducerSchema("stage_town", StageTownReducer),

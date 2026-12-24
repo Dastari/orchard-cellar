@@ -1241,6 +1241,7 @@ export const OwnSceneRecord = __t.object("OwnSceneRecord", {
   stepTick: __t.u64(),
   dueTick: __t.option(__t.u64()),
   tries: __t.bool(),
+  canSkip: __t.bool(),
   shown: __t.string(),
 });
 export type OwnSceneRecord = __Infer<typeof OwnSceneRecord>;

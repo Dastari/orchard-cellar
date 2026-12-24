@@ -24,6 +24,7 @@ export interface SystemMenuCommands {
   readonly background: UiSettingsOptions['onBackground'];
   readonly nameplates: UiSettingsOptions['onNameplates'];
   readonly reducedFlashes: NonNullable<UiSettingsOptions['onReducedFlashes']>;
+  readonly reducedMotion: NonNullable<UiSettingsOptions['onReducedMotion']>;
   readonly unhurriedAnswers: NonNullable<UiSettingsOptions['onUnhurriedAnswers']>;
   readonly shipSteering: NonNullable<UiSettingsOptions['onShipSteering']>;
   readonly twoBars: NonNullable<UiSettingsOptions['onTwoBars']>;
@@ -72,7 +73,7 @@ export class SystemMenus {
       else if (window === 'settings') this.view = uiSettings({ model, tab: this.settingsTab,
         onTab: tab => { this.settingsTab = tab; }, onBack: this.commands.back,
         onVolume: this.commands.volume, onMute: this.commands.mute, onBackground: this.commands.background,
-        onNameplates: this.commands.nameplates, onReducedFlashes: this.commands.reducedFlashes, onShipSteering: this.commands.shipSteering, onUnhurriedAnswers: this.commands.unhurriedAnswers, onTwoBars: this.commands.twoBars, onInterfaceSize: this.commands.interfaceSize, onLighting: mode => this.commands.lighting(mode === 'unified' ? 'dynamic' : 'classic'),
+        onNameplates: this.commands.nameplates, onReducedFlashes: this.commands.reducedFlashes, onReducedMotion: this.commands.reducedMotion, onShipSteering: this.commands.shipSteering, onUnhurriedAnswers: this.commands.unhurriedAnswers, onTwoBars: this.commands.twoBars, onInterfaceSize: this.commands.interfaceSize, onLighting: mode => this.commands.lighting(mode === 'unified' ? 'dynamic' : 'classic'),
         onLightingMode: this.commands.lighting, onWorldScale: this.commands.worldScale,
         onPresentationCap: this.commands.presentationCap, onExperimentalWebGL: this.commands.experimentalWebGL,
         onTouchPreferences: this.commands.touch });

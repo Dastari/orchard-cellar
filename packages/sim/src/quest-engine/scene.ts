@@ -1,5 +1,5 @@
 import { QUEST_SCENE_LIMITS, type QuestScene, type QuestSceneAnswer, type QuestSceneAsk, type QuestSceneMove, type QuestSceneStep } from '../content/quest-scene.js';
-import { questSceneScreenFault, questSceneScreenLeft } from './scene-screen.js';
+import { questSceneScreenFault, questSceneScreenLeft, questSceneScreenStanding, questSceneScreenStandingEmpty, type QuestSceneScreenStanding } from './scene-screen.js';
 import type { QuestShownFigure, QuestShownPerson, QuestShownThing } from '../content/quest-shown.js';
 
 /** Where a scene is: every step that was taken, the last one runs now. It is all that has to be kept. */
@@ -50,6 +50,8 @@ export interface QuestSceneShown {
   readonly figures: readonly QuestSceneFigure[];
   readonly doors: readonly QuestSceneDoor[];
   readonly light: number;
+  /** Screen effects, camera and hold left standing by earlier steps. Omitted when none stand. */
+  readonly screen?: QuestSceneScreenStanding;
   readonly does: readonly QuestSceneMove[];
   /** Who comes in with this step. */
   readonly coming: readonly QuestSceneFigure[];
@@ -121,9 +123,10 @@ function standing(scene: QuestScene, path: QuestScenePath): Omit<QuestSceneShown
     case 'door': if (move.open) doors.set(move.id, { id: move.id, tileX: move.tileX, tileY: move.tileY }); else doors.delete(move.id); break;
     default: break;
   }
-  const { ask } = step;
+  const { ask } = step, screen = questSceneScreenStanding(scene, path.slice(0, -1));
   return {
-    ticks: step.ticks, figures: [...seen].flatMap((who) => cast.get(who) ?? []), doors: [...doors.values()], light, does: step.does,
+    ticks: step.ticks, figures: [...seen].flatMap((who) => cast.get(who) ?? []), doors: [...doors.values()], light,
+    ...(questSceneScreenStandingEmpty(screen) ? {} : { screen }), does: step.does,
     coming: step.does.flatMap((move) => move.kind === 'show' && !seen.has(move.who) ? cast.get(move.who) ?? [] : []),
     ...(ask === undefined ? {} : { ask: { who: ask.who, body: ask.body, answers: ask.answers.map(({ id, label }) => ({ id, label })) } }),
   };
@@ -171,19 +174,23 @@ export function questSceneIssues(scene: QuestScene): readonly string[] {
   });
   if (issues.length > 0) return issues;
   // Every way must come to an end, with the light back and the doors shut, and none may be longer than a player will watch.
-  const walk = (path: QuestScenePath, length: number): void => {
+  const walk = (path: QuestScenePath, length: number, heldLength: number, wasHeld: boolean): void => {
     if (issues.length > 0) return;
     const step = at(scene, path)!, here = step.id ?? `step ${path.at(-1)! + 1}`, until = step.ask === undefined ? length + step.ticks : 0;
     if (path.indexOf(path.at(-1)!) !== path.length - 1) { issues.push(`${here} comes again and again`); return; }
     if (until > QUEST_SCENE_LIMITS.ticksWithoutQuestion) { issues.push(`${here} comes later than ${QUEST_SCENE_LIMITS.ticksWithoutQuestion / 20} seconds after the last question`); return; }
+    let endHeld = wasHeld;
+    for (const move of step.does) if (move.kind === 'hold') endHeld = move.on;
+    const heldNow = wasHeld || endHeld, nextHeld = step.ask !== undefined ? 0 : heldNow ? heldLength + step.ticks : 0;
+    if (nextHeld > QUEST_SCENE_LIMITS.holdTicksWithoutQuestion) { issues.push(`${here} holds the player for more than ${QUEST_SCENE_LIMITS.holdTicksWithoutQuestion / 20} seconds without a question`); return; }
     for (const next of ways(scene, path)) {
-      if (next !== null) { walk(next, until); continue; }
+      if (next !== null) { walk(next, until, nextHeld, endHeld); continue; }
       const left = standing({ ...scene, steps: [...steps, { ticks: 1, does: [] }] }, [...path, steps.length])!;
       if (left.light !== FULL_LIGHT) issues.push(`the light does not come back after ${here}`);
       if (left.doors.length > 0) issues.push(`a door stays open after ${here}`);
       for (const fault of questSceneScreenLeft(scene, path)) issues.push(`${fault} after ${here}`);
     }
   };
-  walk(QUEST_SCENE_BEGIN, 0);
+  walk(QUEST_SCENE_BEGIN, 0, 0, false);
   return issues;
 }

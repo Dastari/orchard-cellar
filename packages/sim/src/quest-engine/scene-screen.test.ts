@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { QUEST_SCENE_LOOKS, type QuestScene, type QuestSceneMove } from '../content/quest-scene.js';
-import { questSceneIssues } from './scene.js';
+import { questSceneIssues, questSceneShown } from './scene.js';
 import { readQuestScene } from './scene-content.js';
 import { testScene } from './test-scene.js';
-import { questSceneScreen, questSceneScreenLeft } from './scene-screen.js';
+import { questSceneCoversOrHolds, questSceneHeldTicksBefore, questSceneScreen, questSceneScreenLeft, questSceneStepScreen } from './scene-screen.js';
 
 const person = testScene(0, 3, 4).cast.find(({ id }) => id === 'tester')!;
 /** One step for each list of moves, 20 ticks long, one after the other. */
@@ -52,5 +52,33 @@ describe('nobody is left behind the screen', () => {
   it('is read as it was written, and nothing else is', () => {
     const all = scene([...begun, { kind: 'flash' }, { kind: 'words', body: 'A test' }, { kind: 'camera', tileX: 1, tileY: 2, near: 100 }], [open, { kind: 'camera', back: true }, { kind: 'hold', on: false }]); expect(readQuestScene(JSON.stringify(all))).toEqual(all);
     for (const wrong of [{ kind: 'cover', on: true, way: 'spin', colour: 'black' }, { kind: 'cover', on: true, way: 'fade', colour: 'red' }, { kind: 'cover', on: false, way: 'fade' }, { kind: 'look', look: 'fire', level: 10 }, { kind: 'camera', back: false }, { kind: 'camera', to: 'tester', near: 1.5 }, { kind: 'camera', to: 'tester', tileX: 1, tileY: 2, near: 100 }, { kind: 'flash', times: 9 }]) expect(() => readQuestScene(JSON.stringify(scene([wrong as unknown as QuestSceneMove]))), JSON.stringify(wrong)).toThrow();
+  });
+  it('refuses holding the player for more than 30 seconds without a question, and resets at a question', () => {
+    const heldFor = (first: number, second: number): QuestScene => ({
+      spaceId: 0, tileX: 3, tileY: 4, withinTiles: 4, cast: [person],
+      steps: [{ ticks: first, does: [{ kind: 'hold', on: true }] }, { ticks: second, does: [{ kind: 'hold', on: false }] }],
+    });
+    expect(questSceneIssues(heldFor(400, 200))).toEqual([]);
+    expect(questSceneIssues(heldFor(400, 201)).join()).toContain('holds the player for more than 30 seconds');
+    const withQuestion: QuestScene = {
+      spaceId: 0, tileX: 3, tileY: 4, withinTiles: 4, cast: [person],
+      steps: [
+        { id: 'a', ticks: 500, does: [{ kind: 'hold', on: true }] },
+        { id: 'q', ticks: 200, does: [], ask: { who: 'tester', body: 'Ready?', answers: [{ id: 'y', label: 'Yes', to: 'b' }], silence: { to: 'b' } } },
+        { id: 'b', ticks: 500, does: [{ kind: 'hold', on: false }], next: null },
+      ],
+    };
+    expect(questSceneIssues(withQuestion)).toEqual([]);
+    expect(questSceneHeldTicksBefore(heldFor(400, 200), [0, 1])).toBe(400);
+    expect(questSceneHeldTicksBefore(withQuestion, [0, 1, 2])).toBe(0);
+  });
+  it('sends standing screen state step by step so client screen matches preview', () => {
+    const played = scene([cover, { kind: 'look', look: 'bars', level: 100 }, { kind: 'hold', on: true }], [{ kind: 'words', body: 'Later' }], [open, { kind: 'look', look: 'bars', level: 0 }, { kind: 'hold', on: false }]);
+    for (const steps of [1, 2, 3]) {
+      const p = path(steps), shown = questSceneShown(played, p)!;
+      for (const tick of [0, 10, 20]) expect(questSceneStepScreen(shown.screen, shown, tick)).toEqual(questSceneScreen(played, p, tick));
+    }
+    expect(questSceneCoversOrHolds(played)).toBe(true);
+    expect(questSceneCoversOrHolds(scene([{ kind: 'look', look: 'cold', level: 50 }], [{ kind: 'look', look: 'cold', level: 0 }]))).toBe(false);
   });
 });

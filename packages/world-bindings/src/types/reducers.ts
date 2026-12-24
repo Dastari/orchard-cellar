@@ -209,6 +209,7 @@ import SetWorldWindDirectionReducer from "../set_world_wind_direction_reducer";
 import ShipFreightReducer from "../ship_freight_reducer";
 import SitHearthFurnitureReducer from "../sit_hearth_furniture_reducer";
 import SkipRogueRewardReducer from "../skip_rogue_reward_reducer";
+import SkipSceneReducer from "../skip_scene_reducer";
 import SortMenuContainerReducer from "../sort_menu_container_reducer";
 import StageTerrainPicturesReducer from "../stage_terrain_pictures_reducer";
 import StageTownReducer from "../stage_town_reducer";
@@ -440,6 +441,7 @@ export type SetWorldWindDirectionParams = __Infer<typeof SetWorldWindDirectionRe
 export type ShipFreightParams = __Infer<typeof ShipFreightReducer>;
 export type SitHearthFurnitureParams = __Infer<typeof SitHearthFurnitureReducer>;
 export type SkipRogueRewardParams = __Infer<typeof SkipRogueRewardReducer>;
+export type SkipSceneParams = __Infer<typeof SkipSceneReducer>;
 export type SortMenuContainerParams = __Infer<typeof SortMenuContainerReducer>;
 export type StageTerrainPicturesParams = __Infer<typeof StageTerrainPicturesReducer>;
 export type StageTownParams = __Infer<typeof StageTownReducer>;

@@ -41,6 +41,7 @@ import type { ContainerSnapshot, ContentRegistry, ItemContainerContentResolver, 
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
 import { primerNote, spellBook, type Spell } from '@orchard/sim/spell-book';
 import { changeReducedFlashes, readReducedFlashes } from './reduced-flashes-setting.js';
+import { changeReducedMotion, readReducedMotion } from './reduced-motion-setting.js';
 import { changeUnhurriedAnswers, readUnhurriedAnswers } from './unhurried-answers-setting.js';
 import { changeShipSteering, readShipSteering } from './ship-steering-setting.js';
 import { changeInterfaceSize, interfacePercent, type InterfaceSizeModel } from './interface-size.js';
@@ -379,6 +380,8 @@ export interface OverworldUiModel {
   readonly forecast?: UiForecast;
   /** One looks through a spyglass: only the minimap stays, everything else on the screen would lie over the round. */
   readonly lookingFar?: boolean;
+  /** A scene holds the player, darkens the screen or shows bars: map, hotbar and health hide until it ends. */
+  readonly sceneHidesHud?: boolean;
   readonly moonIlluminationPerMille?: number;
   readonly raining: boolean;
   readonly weatherMode: WeatherMode;
@@ -1415,7 +1418,7 @@ export class OverworldUi {
       ...(vitals ? { player: { id: vitals.playerId, ...(vitals.name ? { name: vitals.name } : {}), values: vitals, hunger: model.hunger, vigourDenied: model.vigourDenied } } : {}),
       ...(target ? { target: { id: target.targetId, name: target.displayName, values: target, ...(target.kind ? { kind: target.kind } : {}), ...(target.doing ? { doing: target.doing } : {}), healthHidden: target.healthHidden === true } } : {}),
       effects: (model.effects ?? []).map(effect => ({ ...effect, id: effect.effectKind, ...(effect.harmful ? { tone: 'danger' as const } : {}) })), ticksPerSecond: 20,
-      visible: { zoneMinimap: true, hotbarVitals: !model.lookingFar && !this.isInventoryWindow(this.openWindowValue), targetEffects: !model.lookingFar && !this.isInventoryWindow(this.openWindowValue) },
+      visible: { zoneMinimap: !model.sceneHidesHud, hotbarVitals: !model.lookingFar && !model.sceneHidesHud && !this.isInventoryWindow(this.openWindowValue), targetEffects: !model.lookingFar && !model.sceneHidesHud && !this.isInventoryWindow(this.openWindowValue) },
       controls: { weapon: this.openWindowValue === null && mainHandRow(model.inventory) !== undefined,
         crafting: this.openWindowValue === null, build: this.openWindowValue === null && Boolean(this.callbacks.toggleBuild), system: this.openWindowValue === null,
         ...(this.openWindowValue === null ? model.homesteadMenus : {}) },
@@ -1451,7 +1454,7 @@ export class OverworldUi {
       volume: (bus, value) => this.callbacks.setAudioVolume(bus, value), mute: bus => this.toggleAudioMute(bus),
       background: (bus, value) => this.callbacks.setAudioBackground(bus, value),
       nameplates: value => this.callbacks.setNameplatesVisible?.(value),
-      lighting: mode => this.selectLightingMode(mode), worldScale: changeWorldScale, reducedFlashes: changeReducedFlashes, shipSteering: changeShipSteering, unhurriedAnswers: changeUnhurriedAnswers, twoBars: changeTwoBars, interfaceSize: changeInterfaceSize,
+      lighting: mode => this.selectLightingMode(mode), worldScale: changeWorldScale, reducedFlashes: changeReducedFlashes, reducedMotion: changeReducedMotion, shipSteering: changeShipSteering, unhurriedAnswers: changeUnhurriedAnswers, twoBars: changeTwoBars, interfaceSize: changeInterfaceSize,
       presentationCap: changePresentationCap, experimentalWebGL: changeExperimentalWebGL,
       touch: value => this.callbacks.setTouchControlPreferences?.(value),
       time: value => { if (this.model.canAdministerWorld) this.callbacks.setTimeFraction(value); },
@@ -1487,7 +1490,7 @@ export class OverworldUi {
       frame: window === 'settings' ? this.layout.settingsWindow : window === 'developer' ? this.layout.developerWindow : this.layout.systemWindow,
       outdoorRewardCount: this.model.outdoorRewards?.length ?? 0,
       lightingMode: lightingSettingsMode(this.model), dynamicLighting: lightingSettingsMode(this.model) === 'dynamic',
-      worldScale: readWorldScale(), presentationCap: readPresentationCap(), experimentalWebGL: readExperimentalWebGL(), reducedFlashes: readReducedFlashes(), shipSteering: readShipSteering(), unhurriedAnswers: readUnhurriedAnswers(), twoBars: readTwoBars(),
+      worldScale: readWorldScale(), presentationCap: readPresentationCap(), experimentalWebGL: readExperimentalWebGL(), reducedFlashes: readReducedFlashes(), reducedMotion: readReducedMotion(), shipSteering: readShipSteering(), unhurriedAnswers: readUnhurriedAnswers(), twoBars: readTwoBars(),
       touchPreferences: this.model.touchControlPreferences ?? DEFAULT_TOUCH_CONTROL_PREFERENCES,
       renderProtocolLabel: renderProtocolAction.label,
     });
@@ -4505,7 +4508,7 @@ export class OverworldUi {
       ['Item labels', 'On'],
       ['UI safe area', 'Auto'],
     ] as const : [
-      ['Reduced motion', 'As on your device'],
+      ['Reduced motion', readReducedMotion() ? 'On' : 'Off'],
       ['Reduced flashes', readReducedFlashes() ? 'On' : 'Off'],
       ['Answers without a time limit', readUnhurriedAnswers() ? 'On' : 'Off'],
       ['High contrast', 'Off'],

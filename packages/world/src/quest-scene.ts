@@ -1,8 +1,8 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import { anchorTile, tileAnchor, TILE_SIZE_FIXED, TRAVEL, travelLanding } from '@orchard/sim';
 import {
-  openQuestScene, QUEST_SCENE_BEGIN, QUEST_SCENE_LIMITS, questSceneAnswered, questSceneCalled, questSceneIssues, questSceneLeads, questSceneMark, questSceneMayBegin, questSceneNext, questSceneShown, questStage,
-  readQuestScene, runtimeQuestGraph, testScene, type QuestGraph, type QuestScene, type QuestScenePath,
+  openQuestScene, QUEST_SCENE_BEGIN, QUEST_SCENE_LIMITS, questSceneAnswered, questSceneCalled, questSceneCoversOrHolds, questSceneHeldTicksBefore, questSceneIssues, questSceneLeads, questSceneMark, questSceneMayBegin, questSceneNext, questSceneScreen, questSceneShown, questStage,
+  readQuestScene, runtimeQuestGraph, testScene, type QuestGraph, type QuestScene, type QuestScenePath, type QuestSceneShown,
 } from '@orchard/sim/quest-engine';
 import type { TravelServices, WorldReducerContext as Context } from './index.js';
 import { endQuestScene, questFacts, running, type QuestServices } from './quest-runs.js';
@@ -39,10 +39,20 @@ export const scene_trial = table(
   { name: 'scene_trial' },
   { identity: t.identity().primaryKey(), spaceId: t.u16(), x: t.i32(), y: t.i32(), facing: t.string(), scene: t.string(), startedTick: t.u64() },
 );
+/** Scenes this character has finished at least once, so they may skip them on a second viewing. Never written for trials. */
+export const player_scene_seen = table(
+  {
+    name: 'player_scene_seen',
+    indexes: [{ accessor: 'by_identity', algorithm: 'btree', columns: ['identity'] }],
+  },
+  { id: t.string().primaryKey(), identity: t.identity(), sceneKey: t.string(), seenAtTick: t.u64() },
+);
 /** The step that runs. Of what follows it says only which pictures to fetch. */
 export const ownSceneRow = t.object('OwnSceneRecord', {
   spaceId: t.u16(), /** How many steps were taken, so an answer that comes late is not taken for another question. */ step: t.u32(),
-  stepTick: t.u64(), dueTick: t.option(t.u64()), /** Whether they only try it, from Studio. */ tries: t.bool(), /** `QuestSceneShown` as JSON, or `QuestSceneCalled`: a scene would go on here as soon as their screen shows the game. */ shown: t.string(),
+  stepTick: t.u64(), dueTick: t.option(t.u64()), /** Whether they only try it, from Studio. */ tries: t.bool(),
+  /** Whether the player has seen this scene before and may skip it now. */ canSkip: t.bool(),
+  /** `QuestSceneShown` as JSON, or `QuestSceneCalled`: a scene would go on here as soon as their screen shows the game. */ shown: t.string(),
 });
 
 type Identity = Context['sender'];
@@ -65,6 +75,22 @@ function readQuestSource(source: string): QuestSource | null {
   if (!source.startsWith('[')) return null;
   const [questId, stage, run] = JSON.parse(source) as [string, string, number];
   return { questId, stage, run };
+}
+/** Stable key for remembering a finished scene across runs. Null for a trial so nothing of a trial is remembered. */
+function seenKey(source: string): string | null {
+  if (source === TRIAL) return null;
+  const from = readQuestSource(source);
+  return from === null ? source : JSON.stringify([from.questId, from.stage]);
+}
+function hasSeenScene(ctx: Pick<Context, 'db'>, identity: Identity, source: string): boolean {
+  const key = seenKey(source), tableRef = ctx.db.player_scene_seen;
+  return key !== null && tableRef !== undefined && tableRef.id.find(rowId(identity, key)) !== null;
+}
+function markSceneSeen(ctx: Pick<Context, 'db'>, identity: Identity, source: string, tick: bigint): void {
+  const key = seenKey(source), tableRef = ctx.db.player_scene_seen;
+  if (key === null || tableRef === undefined) return;
+  const id = rowId(identity, key);
+  if (tableRef.id.find(id) === null) tableRef.insert({ id, identity, sceneKey: key, seenAtTick: tick });
 }
 function sceneOf(ctx: Context, c: SceneContent, row: Row): QuestScene | null {
   if (row.source === TEST) return testScene(row.spaceId, row.tileX, row.tileY);
@@ -101,6 +127,7 @@ function run(ctx: Context, s: TravelServices, q: QuestServices, row: Row, scene:
 function finish(ctx: Context, s: TravelServices, q: QuestServices, row: Row, ends: string | undefined, tick: bigint): void {
   const from = readQuestSource(row.source);
   if (row.source === TRIAL) { endTrial(ctx, s, row.identity); return; }
+  markSceneSeen(ctx, row.identity, row.source, tick);
   if (from === null) { ctx.db.player_scene.id.delete(row.id); return; }
   // Before the quest moves on: what it does next may look at the scenes of this player.
   ctx.db.player_scene.id.update({ ...row, state: 'over', dueTick: undefined, leftTick: undefined });
@@ -108,15 +135,19 @@ function finish(ctx: Context, s: TravelServices, q: QuestServices, row: Row, end
 }
 /** Goes back to the last safe point, and waits there. A trial does not wait: its tester goes home. */
 const breakOff = (ctx: Context, s: TravelServices, row: Row, scene: QuestScene, tick: bigint): void => { if (row.source === TRIAL) { endTrial(ctx, s, row.identity); return; } ctx.db.player_scene.id.update({ ...row, state: 'waits', path: [...questSceneMark(scene, row.path)], stepTick: tick, dueTick: undefined, leftTick: tick }); };
-/** The caller's connection has ended or is new. They count as online for a while after they have gone, and must not miss
- * what plays meanwhile. */
-export function pauseScenes(ctx: Context, s: TravelServices, q: SceneContent, tick: bigint, leaves: boolean): void {
-  for (const row of [...ctx.db.player_scene.by_identity.filter(ctx.sender)]) {
+/** Breaks off any running scene for `identity` (on disconnect, knockout, or delve exit). */
+export function pauseScenesFor(ctx: Context, s: TravelServices, q: SceneContent, identity: Identity, tick: bigint, leaves = true): void {
+  for (const row of [...ctx.db.player_scene.by_identity.filter(identity)]) {
     // The tester comes back from Studio into a trial that is called already.
     if (leaves && row.source === TRIAL) { endTrial(ctx, s, row.identity); continue; }
     const scene = row.state === 'plays' ? sceneOf(ctx, q, row) : null;
     if (scene !== null) breakOff(ctx, s, row, scene, tick);
   }
+}
+/** The caller's connection has ended or is new. They count as online for a while after they have gone, and must not miss
+ * what plays meanwhile. */
+export function pauseScenes(ctx: Context, s: TravelServices, q: SceneContent, tick: bigint, leaves: boolean): void {
+  pauseScenesFor(ctx, s, q, ctx.sender, tick, leaves);
 }
 
 /** Every running quest whose stage has a scene waits for its player to come by. What belongs to a stage that is over goes. */
@@ -136,7 +167,7 @@ export function stepScenes(ctx: Context, s: TravelServices, q: QuestServices, ti
     const scene = sceneOf(ctx, q, row), p = ctx.db.player_position.identity.find(row.identity);
     if (scene === null) { forget(ctx, s, row); continue; }
     // Nobody is there to see it, or something else needs their eyes: it goes on later from its last safe point.
-    if (p === null || !near(p, row, QUEST_SCENE_LIMITS.awayTiles) || ctx.db.player_public.identity.find(row.identity)?.online !== true || fights(ctx, row.identity, tick)) {
+    if (p === null || !near(p, row, QUEST_SCENE_LIMITS.awayTiles) || ctx.db.player_public.identity.find(row.identity)?.online !== true || fights(ctx, row.identity, tick) || ctx.db.player_stats?.identity.find(row.identity)?.healthCenti === 0) {
       breakOff(ctx, s, row, scene, tick);
     } else if (row.dueTick !== undefined && tick >= row.dueTick) {
       if (scene.steps[row.path.at(-1)!]?.ask === undefined) run(ctx, s, q, row, scene, questSceneNext(scene, row.path), tick);
@@ -161,8 +192,24 @@ export function stepScenes(ctx: Context, s: TravelServices, q: QuestServices, ti
 }
 /** The scene itself is gone: the quest was changed, or its words are lost. */
 function forget(ctx: Context, s: TravelServices, row: Row): void { if (row.source === TRIAL) endTrial(ctx, s, row.identity); else ctx.db.player_scene.id.delete(row.id); }
+/** Whether any live hostile enemy stands within scene range of `p`. */
+function enemyNear(ctx: Context, p: Traveller): boolean {
+  const npcs = ctx.db.world_npc;
+  if (npcs === undefined) return false;
+  const maxDistSq = (QUEST_SCENE_LIMITS.awayTiles * TILE_SIZE_FIXED) ** 2;
+  const check = (npcId: bigint): boolean => {
+    const npc = npcs.id.find(npcId);
+    if (npc === null || npc.health <= 0 || npc.spaceId !== p.spaceId) return false;
+    const dx = npc.x - p.x, dy = npc.y - p.y;
+    return dx * dx + dy * dy <= maxDistSq;
+  };
+  for (const profile of ctx.db.outdoor_enemy_profile?.iter() ?? []) if (check(profile.npcId)) return true;
+  for (const profile of ctx.db.rogue_enemy_profile?.iter() ?? []) if (check(profile.npcId)) return true;
+  return false;
+}
 function canGoOn(ctx: Context, s: TravelServices, q: QuestServices, row: Row, scene: QuestScene, p: Traveller, tick: bigint): boolean {
   return near(p, row, scene.withinTiles) && !inScene(ctx, row.identity) && (row.source === TRIAL) === triesScene(ctx, row.identity) && refuseScene(ctx, s, p, tick) === null
+    && (row.source === TRIAL || !questSceneCoversOrHolds(scene) || !enemyNear(ctx, p))
     // At night, in autumn: asked before it begins, never in the middle. Whoever tries a scene has no need to wait.
     && (row.source === TRIAL || row.path.length > 1 || scene.when === undefined || questSceneMayBegin(scene, questFacts(ctx, q, row.identity)));
 }
@@ -176,13 +223,66 @@ export function lookAtScene(ctx: Context, s: TravelServices, q: QuestServices, t
 export const inScene = (ctx: Pick<Context, 'db'>, identity: Identity): boolean => [...ctx.db.player_scene.by_identity.filter(identity)].some(({ state }) => state === 'plays');
 export function refuseInScene(ctx: Pick<Context, 'db'>, ...people: readonly Identity[]): void { if (people.some((identity) => inScene(ctx, identity) || triesScene(ctx, identity))) throw new SenderError('player_is_busy'); }
 
+function playingScene(ctx: Context, c: SceneContent, identity: Identity): { readonly row: Row; readonly scene: QuestScene } | null {
+  const trying = triesScene(ctx, identity);
+  for (const row of ctx.db.player_scene.by_identity.filter(identity)) {
+    if (row.state !== 'plays' || (row.source === TRIAL) !== trying) continue;
+    const scene = sceneOf(ctx, c, row);
+    if (scene !== null) return { row, scene };
+  }
+  return null;
+}
+/** Whether a scene currently holds `identity` still. The server never holds longer than 30 seconds without a question. */
+export function heldInScene(ctx: Context, c: SceneContent, identity: Identity, tick: bigint): boolean {
+  const active = playingScene(ctx, c, identity);
+  if (active === null) return false;
+  const { row, scene } = active, step = scene.steps[row.path.at(-1) ?? -1];
+  const elapsed = tick > row.stepTick ? Number(tick - row.stepTick) : 0;
+  if (!questSceneScreen(scene, row.path, elapsed).held) return false;
+  if (step?.ask !== undefined) return true;
+  return questSceneHeldTicksBefore(scene, row.path) + elapsed <= QUEST_SCENE_LIMITS.holdTicksWithoutQuestion;
+}
+/** Whether `identity` is held or behind a dark/covered screen in a scene, so nothing in the world can hurt them. */
+export function protectedInScene(ctx: Context, c: SceneContent, identity: Identity, tick: bigint): boolean {
+  if (heldInScene(ctx, c, identity, tick)) return true;
+  const active = playingScene(ctx, c, identity);
+  if (active === null) return false;
+  const elapsed = tick > active.row.stepTick ? Number(tick - active.row.stepTick) : 0;
+  return (questSceneScreen(active.scene, active.row.path, elapsed).cover?.level ?? 0) > 0;
+}
+
+/** Strips hold from `shown` if a bypassed scene already exceeded the 30-second hold limit without a question. */
+function capShownHold(scene: QuestScene, path: QuestScenePath, shown: QuestSceneShown): QuestSceneShown {
+  const step = scene.steps[path.at(-1) ?? -1];
+  if (step?.ask !== undefined || questSceneHeldTicksBefore(scene, path) < QUEST_SCENE_LIMITS.holdTicksWithoutQuestion) return shown;
+  const does = shown.does.filter((move) => move.kind !== 'hold' || !move.on);
+  const screen = shown.screen === undefined ? undefined : { ...shown.screen, held: false };
+  return { ...shown, does, ...(screen === undefined ? {} : { screen }) };
+}
+
 export const ownSceneRows = (ctx: Context, c: SceneContent) => {
   const trying = triesScene(ctx, ctx.sender);
   return [...ctx.db.player_scene.by_identity.filter(ctx.sender)].flatMap((row) => {
-    const scene = (row.source === TRIAL) !== trying || row.state !== 'called' && row.state !== 'plays' ? null : sceneOf(ctx, c, row), shown = scene === null ? null : row.state === 'called' ? questSceneCalled(scene, row.path) : questSceneShown(scene, row.path);
-    return shown === null ? [] : [{ spaceId: row.spaceId, step: row.path.length, stepTick: row.stepTick, dueTick: row.dueTick, tries: row.source === TRIAL, shown: JSON.stringify(shown) }];
+    const scene = (row.source === TRIAL) !== trying || row.state !== 'called' && row.state !== 'plays' ? null : sceneOf(ctx, c, row);
+    const shown = scene === null ? null : row.state === 'called' ? questSceneCalled(scene, row.path) : capShownHold(scene, row.path, questSceneShown(scene, row.path)!);
+    return shown === null ? [] : [{ spaceId: row.spaceId, step: row.path.length, stepTick: row.stepTick, dueTick: row.dueTick, tries: row.source === TRIAL, canSkip: row.state === 'plays' && hasSeenScene(ctx, row.identity, row.source), shown: JSON.stringify(shown) }];
   });
 };
+
+/** Skips a playing scene to its end. Refused on the first viewing; always allowed from the second viewing on. */
+export function skipScene(ctx: Context, s: TravelServices, q: QuestServices, tick: bigint): void {
+  const active = playingScene(ctx, q, ctx.sender);
+  if (active === null) throw new SenderError('scene_not_playing');
+  const { row, scene } = active;
+  if (!hasSeenScene(ctx, row.identity, row.source)) throw new SenderError('scene_cannot_skip');
+  let path: QuestScenePath = row.path;
+  for (let steps = 0; steps <= scene.steps.length; steps += 1) {
+    const next = questSceneNext(scene, path);
+    if (next === null) break;
+    path = next;
+  }
+  finish(ctx, s, q, row, scene.steps[path.at(-1)!]?.ends, tick);
+}
 
 /** The question that is open for the caller now. */
 function openQuestion(ctx: Context, c: SceneContent, step: number): { readonly row: Row; readonly scene: QuestScene } {

@@ -1,7 +1,8 @@
 import type { CelestialLighting } from '@orchard/engine/celestial-lighting';
 import type { RgbColor } from '@orchard/engine/lighting';
+import { calmSceneScreen, sceneEase, type ScenePoint, type SceneScreen } from '@orchard/engine/scene-screen';
 import { TRAVEL } from '@orchard/sim/travel';
-import { questOwnNpcId, questSceneLook, questWalkFacing, type QuestSceneCalled, type QuestSceneFigure, type QuestSceneLook, type QuestSceneShown } from '@orchard/sim/quest-engine';
+import { questOwnNpcId, questSceneLook, questSceneStepScreen, questWalkFacing, type QuestSceneAim, type QuestSceneCalled, type QuestSceneFigure, type QuestSceneLook, type QuestSceneScreen, type QuestSceneShown } from '@orchard/sim/quest-engine';
 import type { NpcQuestTalk } from '@orchard/ui';
 import type { OwnSceneRecord } from '@orchard/world-bindings/types';
 import type { OwnRow } from './gameplay-own-shown.js';
@@ -61,7 +62,7 @@ export class SceneStage {
   private step: Step | null = null;
   private readonly coming: OwnSceneRecord[] = [];
   private readonly doorsById = new Map<string, Door>();
-  private light = FULL; private tick = 0; private shows = 0; private looked = -LOOK_AGAIN_TICKS;
+  private light = FULL; private tick = 0; private shows = 0; private looked = -LOOK_AGAIN_TICKS; private calm = false;
   /** What the world has told last, since when, and the pictures of it that are still missing. */
   private told: string | undefined; private toldAt = 0; private called = false; private missing: readonly QuestSceneLook[] = [];
   /** The question that the player wanted to close, and when the world was told of silence. */ private closed = 0; private timed = -LOOK_AGAIN_TICKS;
@@ -71,9 +72,17 @@ export class SceneStage {
   get playing(): boolean { return this.step !== null; }
   /** How bright the world is for this player, from 0 to 1. */
   get brightness(): number { return this.light / FULL; }
+  /** Whether the scene currently holds the player still. Derived purely from the active step so nothing lingers when it ends. */
+  get held(): boolean { return this.screen().held; }
+  /** Map, tool bar and health hide while a scene holds the player, darkens the screen or shows black bars, and return by themselves. */
+  get hidesHud(): boolean { const s = this.screen(); return s.held || (s.cover?.level ?? 0) > 0 || (s.looks.bars ?? 0) > 0; }
+  /** Whether the player has finished this scene before and may skip it now. */
+  get canSkip(): boolean { return this.step !== null && this.step.row.canSkip === true; }
+  /** Whether the player already pressed Escape once on the current open question. */
+  get questionClosed(): boolean { return this.step !== null && this.closed === this.step.row.step; }
 
   update(told: OwnSceneRecord | null, { tick, spaceId, calm }: SceneInput): void {
-    const row = told?.spaceId === spaceId ? told : null, passed = Math.max(0, tick - this.tick); this.tick = tick;
+    const row = told?.spaceId === spaceId ? told : null, passed = Math.max(0, tick - this.tick); this.tick = tick; this.calm = calm;
     // Only pictures of the game come here, none of a loading screen, so a scene never goes on behind one.
     if (passed > SETTLED_TICKS / 2) this.shows = tick;
     if (row?.shown !== this.told) this.hear(row);
@@ -163,6 +172,61 @@ export class SceneStage {
       const row = move.kind === 'say' ? this.rows.find(({ npcId }) => npcId === npcIdOf(move.who)) : undefined;
       return move.kind !== 'say' || row === undefined ? [] : [{ id: `scene:${step.row.stepTick}:${index}`, text: move.body, ...footOf(row) }];
     });
+  }
+  /** Screen effects, camera and hold for the current step and tick. Always empty when no step runs. */
+  screen(): QuestSceneScreen {
+    const { step } = this;
+    return step === null ? { looks: {}, flash: 0, held: false } : questSceneStepScreen(step.shown.screen, step.shown, Math.max(0, this.tick - step.begins));
+  }
+  /** Where the scene camera looks in world pixels (with elevation subtracted), or null when following the player. */
+  camera(playerX: number, playerY: number, elevationAt: (x: number, y: number) => number): ScenePoint | null {
+    const { camera } = this.screen();
+    if (camera === undefined) return null;
+    const placeOf = (aim: QuestSceneAim | undefined): ScenePoint => {
+      if (aim === undefined) return { x: playerX, y: playerY };
+      if (aim.to !== undefined) {
+        const row = this.rows.find(({ npcId }) => npcId === npcIdOf(aim.to!));
+        if (row !== undefined) { const { x, y } = footOf(row); return { x, y: y - 16 - elevationAt(x, y) }; }
+      }
+      if (aim.at !== undefined) { const { x, y } = footOf(aim.at); return { x, y: y - 16 - elevationAt(x, y) }; }
+      return { x: playerX, y: playerY };
+    };
+    const part = sceneEase(camera.level), from = placeOf(camera.from), to = placeOf(camera);
+    return { x: between(from.x, to.x, part), y: between(from.y, to.y, part) };
+  }
+  /** Screen effect state ready for `SceneScreenPainter.draw`, or null when nothing lies over the picture. */
+  screenState(width: number, height: number, project: (worldX: number, worldY: number) => ScenePoint): SceneScreen | null {
+    const s = this.screen(), { looks } = s;
+    const tone = (['cold', 'sepia', 'faded'] as const).find((kind) => (looks[kind] ?? 0) > 0);
+    const middle = { x: width / 2, y: height / 2 };
+    const roundAt = (who: string | undefined): ScenePoint => {
+      if (who === undefined) return middle;
+      const row = this.rows.find(({ npcId }) => npcId === npcIdOf(who));
+      if (row === undefined) return middle;
+      const { x, y } = footOf(row);
+      return project(x, y - 10);
+    };
+    const aims = s.camera, begins = aims?.from?.times ?? 1, times = aims ? begins + (aims.times - begins) * sceneEase(aims.level) : 1;
+    const raw: SceneScreen = {
+      ...(s.cover ? { cover: { way: s.cover.way, colour: s.cover.colour, level: s.cover.level, leaves: s.cover.leaves, at: roundAt(s.cover.round) } } : {}),
+      ...(tone ? { tone: { kind: tone, level: looks[tone]! } } : {}),
+      ...(looks.edges ? { edges: looks.edges } : {}),
+      ...(looks.blur ? { blur: looks.blur } : {}),
+      ...(looks.bars ? { bars: looks.bars } : {}),
+      ...(s.flash > 0 ? { flash: s.flash * .6 } : {}),
+      ...(looks.shake ? { shake: { level: looks.shake, time: this.tick / 20 } } : {}),
+      ...(times > 1 ? { near: { times, at: middle } } : {}),
+    };
+    const state = this.calm ? calmSceneScreen(raw) : raw;
+    const hasAny = state.cover !== undefined || state.tone !== undefined || (state.edges ?? 0) > 0
+      || (state.blur ?? 0) > 0 || (state.bars ?? 0) > 0 || (state.flash ?? 0) > 0
+      || state.shake !== undefined || state.near !== undefined;
+    return hasAny ? state : null;
+  }
+  /** Words to draw in the middle of the screen, or null when none are shown. */
+  words(): { readonly body: string; readonly level: number; readonly on: 'black' | 'white' } | null {
+    const s = this.screen();
+    return s.words === undefined || s.words.level <= 0 ? null : { ...s.words, on: s.cover?.colour ?? 'black' };
   }
   /** Tells the world, until it has heard, that this question may wait, or that its time ran out before the player's eyes. */
   private keepTime(): void {

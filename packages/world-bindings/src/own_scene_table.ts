@@ -16,5 +16,6 @@ export default __t.row({
   stepTick: __t.u64().name("step_tick"),
   dueTick: __t.option(__t.u64()).name("due_tick"),
   tries: __t.bool(),
+  canSkip: __t.bool().name("can_skip"),
   shown: __t.string(),
 });

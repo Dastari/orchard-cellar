@@ -8,7 +8,7 @@ import type { TravelServices, WorldReducerContext } from './index.js';
 import type { QuestServices } from './quest-runs.js';
 import { abandonQuest, acceptQuest, visitQuestPlaces } from './quest-runs.js';
 import { QuestWorld } from './quest-runs.fixture.js';
-import { answerScene, endTrial, lookAtScene, offerScenes, ownSceneRows, pauseScenes, refuseInScene, startTestScene, startTrial, stepScenes, triesScene, waitForSceneAnswer } from './quest-scene.js';
+import { answerScene, endTrial, heldInScene, lookAtScene, offerScenes, ownSceneRows, pauseScenes, pauseScenesFor, protectedInScene, refuseInScene, skipScene, startTestScene, startTrial, stepScenes, triesScene, waitForSceneAnswer } from './quest-scene.js';
 
 type Row = Record<string, unknown>;
 /** A table in memory with one key and the indexes that scenes use. */
@@ -22,8 +22,9 @@ const person = (name: string) => ({ toHexString: () => name });
 function world() {
   const me = person('me'), other = person('other'), state = { tick: 5000n, trade: null as object | null, mount: null as object | null, delve: false, health: 100 };
   const db = { player_position: table('identity'), player_public: table('identity'), player_travel: table('identity'), player_seat: table('identity'), rail_rider: table('identity'), bow_charge: table('identity'), fishing_cast: table('identity'), active_dialogue: table('identity'),
-    travel_cast: table('id', { by_owner: 'owner' }), player_scene: table('id', { by_identity: 'identity', by_state: 'state' }), scene_trial: table('identity') };
-  for (const identity of [me, other]) { db.player_position.insert({ identity, ...tileAnchor(20, 30), spaceId: 0, moving: false }); db.player_public.insert({ identity, online: true }); }
+    player_stats: table('identity'), world_npc: table('id'), outdoor_enemy_profile: table('npcId'), rogue_enemy_profile: table('npcId'),
+    travel_cast: table('id', { by_owner: 'owner' }), player_scene: table('id', { by_identity: 'identity', by_state: 'state' }), player_scene_seen: table('id', { by_identity: 'identity' }), scene_trial: table('identity') };
+  for (const identity of [me, other]) { db.player_position.insert({ identity, ...tileAnchor(20, 30), spaceId: 0, moving: false }); db.player_public.insert({ identity, online: true }); db.player_stats.insert({ identity, healthCenti: 10_000 }); }
   const services = { advancePlayerStats: () => ({ healthCenti: state.health }), tradeForPlayer: () => state.trade, mountedNpcFor: () => state.mount, handsOccupiedFor: () => false, rogueRunForIdentity: () => null, spaceIsDelve: () => state.delve } as unknown as TravelServices;
   const q = {} as QuestServices;
   const ctx = (sender: unknown) => ({ db, sender }) as unknown as WorldReducerContext, set = (name: 'player_position' | 'player_public', change: Row): void => { const rows = db[name]; (rows['identity'] as { update(row: Row): void }).update({ ...rows.all().find((row) => row['identity'] === me)!, ...change }); };
@@ -126,10 +127,15 @@ const sample = (played: QuestScene = { ...scene, steps: scene.steps.map((step) =
 function questWorld(quest = sample(), letters: ReadonlyMap<string, readonly string[]> = new Map()) {
   const w = new QuestWorld({ ...registry, quests: new Map([[quest.id, quest]]) } as typeof registry), { me, ctx } = w, state = { health: 100, blocked: false };
   for (const [seal, words] of letters) w.letters.set(seal, words);
-  for (const name of ['player_public', 'player_travel', 'player_seat', 'rail_rider', 'bow_charge', 'fishing_cast', 'active_dialogue'] as const) (w.db as Record<string, unknown>)[name] = table('identity');
+  for (const name of ['player_public', 'player_travel', 'player_seat', 'rail_rider', 'bow_charge', 'fishing_cast', 'active_dialogue', 'player_stats'] as const) (w.db as Record<string, unknown>)[name] = table('identity');
   (w.db as Record<string, unknown>)['travel_cast'] = table('id', { by_owner: 'owner' });
+  (w.db as Record<string, unknown>)['player_scene_seen'] = table('id', { by_identity: 'identity' });
+  (w.db as Record<string, unknown>)['world_npc'] = table('id');
+  (w.db as Record<string, unknown>)['outdoor_enemy_profile'] = table('npcId');
+  (w.db as Record<string, unknown>)['rogue_enemy_profile'] = table('npcId');
   const db = w.db as unknown as Record<string, ReturnType<typeof table>>, put = (name: string, row: Row): void => (db[name]!['identity'] as { update(row: Row): void }).update(row), at = () => w.db['player_position']!.identity.find(me)!;
   db['player_public']!.insert({ identity: me, online: true });
+  db['player_stats']!.insert({ identity: me, healthCenti: 10_000 });
   const stand = (place: { readonly tileX: number; readonly tileY: number }, spaceId = 0): void => put('player_position', { ...at(), identity: me, spaceId, ...tileAnchor(place.tileX, place.tileY), moving: false, facing: 'up' });
   const services = { advancePlayerStats: () => ({ healthCenti: state.health }), tradeForPlayer: () => null, mountedNpcFor: () => null, handsOccupiedFor: () => false, rogueRunForIdentity: () => null, spaceIsDelve: () => false,
     instanceForSpace: () => null, activeSpaceDefinition: (_: unknown, spaceId: number) => spaceId < 2 ? {} : null, collisionForSpace: () => ({ width: 64, height: 64, blocked: new Uint8Array(64 * 64).fill(state.blocked ? 1 : 0) }),
@@ -140,7 +146,8 @@ function questWorld(quest = sample(), letters: ReadonlyMap<string, readonly stri
   stand({ tileX: 40, tileY: 40 });
   return { w, state, db, stand, at, rows, seen, run, look, accept: () => acceptQuest(ctx, q, 'sample_scene', w.tick), abandon: () => abandonQuest(ctx, q, 'sample_scene', w.tick), offer: () => offerScenes(ctx, q, w.identity, w.tick),
     called: () => rows().some((row) => row['state'] === 'called'), answer: (answer: string) => answerScene(ctx, services, q, seen()!.step, answer, w.tick), pause: (leaves: boolean) => pauseScenes(ctx, services, q, w.tick, leaves), stage: () => w.run('sample_scene')?.['stage'], ending: () => w.run('sample_scene')?.['ending'],
-    tries: () => triesScene(ctx, w.identity), stop: () => endTrial(ctx, services, w.identity), attempt: (path: readonly number[] = [0], text = JSON.stringify(scene)) => startTrial(ctx, services, text, path, w.tick), online: (online: boolean) => put('player_public', { identity: me, online }), fight: () => db['player_travel']!.insert({ identity: me, fightTick: w.tick }), visit: () => visitQuestPlaces(ctx, q, at() as never, w.tick) };
+    tries: () => triesScene(ctx, w.identity), stop: () => endTrial(ctx, services, w.identity), attempt: (path: readonly number[] = [0], text = JSON.stringify(scene)) => startTrial(ctx, services, text, path, w.tick), online: (online: boolean) => put('player_public', { identity: me, online }), fight: () => db['player_travel']!.insert({ identity: me, fightTick: w.tick }), visit: () => visitQuestPlaces(ctx, q, at() as never, w.tick),
+    skip: () => skipScene(ctx, services, q, w.tick), held: () => heldInScene(ctx, q, w.identity, w.tick), safe: () => protectedInScene(ctx, q, w.identity, w.tick), pauseFor: () => pauseScenesFor(ctx, services, q, w.identity, w.tick) };
 }
 const plain = (value: unknown): string => JSON.stringify(value, (_key, part: unknown) => typeof part === 'bigint' ? `${part}n` : part);
 /** Comes to the scene and lets it begin. */
@@ -236,7 +243,7 @@ describe('a scene that its writer tries', () => {
 
   it('lets its tester only walk, answer and go back, and lets nothing they do count', () => {
     const allowed = [...source.matchAll(/^export const (\w+) = spacetimedb\.reducer\((?:(?!^export const )[\s\S])*?whileTrying\(/gmu)].map(([, name]) => name).sort();
-    expect(allowed).toEqual(['acknowledgeInventoryProtocol', 'answerScene', 'beginDeveloperMap', 'beginDeveloperMode', 'endDeveloperMode', 'heartbeat', 'lookAtScene', 'setInput', 'setMovement', 'takeTimeInScene', 'tryScene']);
+    expect(allowed).toEqual(['acknowledgeInventoryProtocol', 'answerScene', 'beginDeveloperMap', 'beginDeveloperMode', 'endDeveloperMode', 'heartbeat', 'lookAtScene', 'setInput', 'setMovement', 'skipScene', 'takeTimeInScene', 'tryScene']);
     expect(source).toMatch(/playAsCharacters\(spacetimedb, ctx => \{ if \(triesScene\(.*\)\) throw new SenderError\('scene_trial_runs'\); \}\);/u);
     for (const name of ['recordPlayerStatistic', 'discoverPlayerRegion', 'raisePlayerWalkOntoEvent', 'raisePlayerSystemLifecycleEvent', 'spendPlayerHunger']) expect(part(`function ${name}(`, '\n}\n'), name).toContain('triesScene(ctx, identity)');
     expect(part('function teleportPlayer(', '\n}\n')).toContain('!triesScene(ctx, position.identity)');
@@ -245,5 +252,94 @@ describe('a scene that its writer tries', () => {
     expect(part('if (sprintStatsRow !== null && sprintCostCenti > 0', 'const creditedThisTick')).toContain('!triesScene(ctx, row.identity)');
     expect(part('for (const previousPlayer of flyingOn', 'const target = projectilePlayerTarget')).toContain('triesScene(ctx, player.identity)');
     expect(part('function beginEditing(', '\n}\n').indexOf('endTrial(')).toBeLessThan(part('function beginEditing(', '\n}\n').indexOf('requireCombatActionReady('));
+  });
+});
+
+describe('screen effects, holds, safety and skipping', () => {
+  const heldScene: QuestScene = {
+    spaceId: 0, tileX: 20, tileY: 30, withinTiles: 6,
+    cast: testScene(0, 20, 30).cast,
+    steps: [
+      { id: 'dark', ticks: 40, does: [{ kind: 'hold', on: true }, { kind: 'cover', on: true, way: 'fade', colour: 'black' }] },
+      { id: 'open', ticks: 40, does: [{ kind: 'cover', on: false }, { kind: 'hold', on: false }], ends: 'one', next: null },
+    ],
+  };
+
+  it('cannot be skipped the first time, always the second, and trials are never remembered', () => {
+    const q = questWorld(sample(heldScene));
+    // Trial never records player_scene_seen.
+    q.attempt([0], JSON.stringify(heldScene));
+    q.look(); q.run(80);
+    expect(q.db['player_scene_seen']!.all()).toEqual([]);
+
+    // 1st real viewing: canSkip is false and skipScene is refused.
+    q.accept(); begins(q);
+    expect(q.seen()).toMatchObject({ canSkip: false });
+    expect(() => q.skip()).toThrow('scene_cannot_skip');
+    expect(q.held()).toBe(true);
+    expect(q.safe()).toBe(true);
+    // Finish 1st viewing -> remembered in player_scene_seen.
+    q.run(80);
+    expect(q.seen()).toBeUndefined();
+    expect(q.db['player_scene_seen']!.all()).toHaveLength(1);
+    expect(q.stage()).toBe('after');
+
+    // 2nd real viewing (after abandoning & retaking): canSkip is true and skipScene finishes immediately.
+    q.abandon(); q.accept(); begins(q);
+    expect(q.seen()).toMatchObject({ canSkip: true });
+    q.skip();
+    expect(q.seen()).toBeUndefined();
+    expect(q.held()).toBe(false);
+    expect(q.safe()).toBe(false);
+    expect(q.stage()).toBe('after');
+  });
+
+  it('enforces the 30-second hold limit on the server even if published data exceeded it', () => {
+    const tooLong: QuestScene = {
+      spaceId: 0, tileX: 20, tileY: 30, withinTiles: 6, cast: testScene(0, 20, 30).cast,
+      steps: [{ ticks: 700, does: [{ kind: 'hold', on: true }] }, { ticks: 40, does: [{ kind: 'hold', on: false }], ends: 'one', next: null }],
+    };
+    const q = questWorld(sample(tooLong));
+    q.accept(); begins(q);
+    q.run(599); expect(q.held()).toBe(true);
+    q.run(2); expect(q.held()).toBe(false);
+  });
+
+  it('blocks starting a dark or held scene while an enemy is near, and breaks off on death or disconnect', () => {
+    const q = questWorld(sample(heldScene));
+    q.db['world_npc']!.insert({ id: 77n, spaceId: 0, ...tileAnchor(22, 30), health: 50 });
+    q.db['outdoor_enemy_profile']!.insert({ npcId: 77n });
+    q.accept(); q.stand(HERE); q.run(10);
+    // Enemy within 14 tiles blocks dark/held scene from being called.
+    expect(q.seen()).toBeUndefined();
+    // Once the enemy is defeated, the scene starts and protects the player.
+    (q.db['world_npc']!['id'] as { update(row: Row): void }).update({ id: 77n, spaceId: 0, ...tileAnchor(22, 30), health: 0 });
+    q.run(10); q.look();
+    expect(q.seen()).toBeDefined();
+    expect(q.safe()).toBe(true);
+    // Knockout (healthCenti === 0) immediately breaks the scene off on the next tick.
+    (q.db['player_stats']!['identity'] as { update(row: Row): void }).update({ identity: q.w.me, healthCenti: 0 });
+    q.run(1);
+    expect(q.seen()).toBeUndefined();
+    expect(q.held()).toBe(false);
+    expect(q.safe()).toBe(false);
+    // Revive, resume, and verify pauseScenesFor (knockout/delve exit) clears cleanly.
+    (q.db['player_stats']!['identity'] as { update(row: Row): void }).update({ identity: q.w.me, healthCenti: 10_000 });
+    q.run(10); q.look();
+    expect(q.seen()).toBeDefined();
+    q.pauseFor();
+    expect(q.seen()).toBeUndefined();
+    expect(q.held()).toBe(false);
+  });
+
+  it('wires heldInScene, protectedInScene, and knockout cleanup into world/index.ts', () => {
+    const src = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
+    const slice = (from: string, until: string) => { const at = src.indexOf(from); expect(at, from).toBeGreaterThan(0); return src.slice(at, src.indexOf(until, at)); };
+    expect(slice('function acceptMovementIntent(', '\n}\n')).toContain('heldInScene(');
+    expect(slice('function spendPlayerHunger(', '\n}\n')).toContain('heldInScene(');
+    expect(slice('function recoverOutdoorKnockout(', '\n}\n')).toContain('pauseScenesFor(');
+    expect(slice('function finishRogueRun(', '\n}\n')).toContain('pauseScenesFor(');
+    expect(slice('const outdoorPlayers =', 'const watch =')).toContain('protectedInScene(');
+    expect(slice('stepTraversalHazards(ctx, authorityTick,', 'finishWonRogueRuns')).toContain('protectedInScene(');
   });
 });

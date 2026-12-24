@@ -91,4 +91,4 @@ export const questSceneTexts = ({ cast, steps }: QuestScene): readonly string[] 
 ])];
 
 /** First values, from the wiki page. */
-export const QUEST_SCENE_LIMITS = Object.freeze({ steps: 60, cast: 12, ticksWithoutQuestion: 90 * 20, awayTiles: 14, forgottenAfterTicks: 10 * 60 * 20 });
+export const QUEST_SCENE_LIMITS = Object.freeze({ steps: 60, cast: 12, ticksWithoutQuestion: 90 * 20, holdTicksWithoutQuestion: 30 * 20, awayTiles: 14, forgottenAfterTicks: 10 * 60 * 20 });

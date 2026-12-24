@@ -29,6 +29,8 @@ describe('one way through a scene', () => {
   it('says what is wrong in the words of an author, and where', () => {
     const faults = (made: NamedScene) => questSceneIssues(made).map(message => sceneFault(message, made)), dark = { ...scene, steps: scene.steps.slice(0, 3) };
     expect(faults(dark)).toEqual([{ words: expect.stringContaining('It ends in the dark after moment 3'), step: scene.steps[2]!.id }, { words: expect.stringContaining('A door'), step: scene.steps[2]!.id }]);
+    const longHold: NamedScene = { ...scene, steps: [{ id: 'h1', ticks: 700, does: [{ kind: 'hold', on: true }] }, { id: 'h2', ticks: 20, does: [{ kind: 'hold', on: false }] }] };
+    expect(faults(longHold)[0]!.words).toContain('Thirty seconds are the most');
     for (const made of [{ ...scene, withinTiles: 14 }, { ...scene, cast: scene.cast.slice(0, 1) }, { ...scene, steps: scene.steps.map(step => ({ ...step, ticks: 600 })) }]) for (const { words } of faults(made)) expect(words).not.toMatch(/ticks|step|undefined|who\b.*:/u);
   });
 });
