@@ -28,6 +28,7 @@ export interface FarmPlan {
   readonly lights: readonly { readonly x: number; readonly y: number }[];
 }
 export const FARM_TILES = 32, FARM_GATE_X = 16, FARM_TENT = { x: 16, y: 7 } as const;
+export const FARM_TENT_ASSET = 'prop_cf_homestead_tent_large';
 const MOST_LIGHTS = 3;
 /** The loose stones that lie on the land, by the name in the content. */
 const ROCKS: Readonly<Record<string, string>> = { poi_rock_small: LEGACY_LANDMARK_ASSET_NAMES.poi_rock_small, rock_basalt: 'resource_cf_hearth_basalt' };
@@ -86,7 +87,7 @@ export function farmMiniaturePlan(layout: string, registry: ContentRegistry, hou
     const frame = connectedObjectResolvedFrame(at.family, mask(at), catalogue);
     if (frame !== null) pieces.push({ asset: frame.assetId, animation: 'base', frame: frame.frame, role: /fence|wall|hedge/u.test(at.definition?.id ?? '') ? 'fence' : 'flat', x: at.tileX, y: at.tileY });
   }
-  pieces.push({ asset: 'prop_cf_homestead_tent_large', animation: 'base', frame: 0, role: 'building', x: tent.x, y: tent.y - 1 });
+  pieces.push({ asset: FARM_TENT_ASSET, animation: 'base', frame: 0, role: 'building', x: tent.x, y: tent.y - 1 });
   // What lies on the ground first, then from the back to the front.
   pieces.sort((a, b) => Number(b.role === 'flat') - Number(a.role === 'flat') || a.y - b.y || a.x - b.x);
   lights.sort((a, b) => b.strength - a.strength);

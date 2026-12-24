@@ -79,15 +79,20 @@ function biomeOf(kind: string): number {
 function beyondTheLine(spaceId: number, wide: FarmLand, shift: { readonly x: number; readonly y: number }, registry: ContentRegistry): readonly RenderWorldResource[] {
   const taken = new Set<number>();
   return [...wide.trees.map(({ kind, x, y, stage }) => ({ kind, x, y, growthStage: STAGE[stage] })), ...wide.things.map(({ kind, x, y }) => ({ kind, x, y, growthStage: 3 as const }))].flatMap(({ kind, x, y, growthStage }) => {
-    const tileX = x - shift.x, tileY = y - shift.y, at = tileY * SPACE + tileX, definition = runtimeResourceDefinition(registry, kind);
-    if (near(tileX, tileY) || taken.has(at) || definition === null) return [];
+    const tileX = x - shift.x, tileY = y - shift.y, at = tileY * SPACE + tileX, row = near(tileX, tileY) || taken.has(at) ? null : seenResource(spaceId, kind, tileX, tileY, growthStage, registry);
+    if (row === null) return [];
     taken.add(at);
-    return [{
-      id: 8_000_000_000n + BigInt(at), kind, tileX, tileY, chunkX: Math.floor(tileX / 16), chunkY: Math.floor(tileY / 16), health: survivalResourceInitialHealth(kind, growthStage, registry), depleted: false,
-      spaceId, growthStage, regrowthProgress: 24, miningClass: '', richness: 0, maximumRichness: 0, yieldProgress: 0, yieldsProduced: 0, producedOre: false, spawnSiteId: 0n, activationOrdinal: 0, respawnAtTick: 0n,
-      miningClaimedBy: undefined, miningPartyId: undefined, miningClaimUntilTick: 0n, definitionId: definition.id, fruitReadyAtTick: 0n, ambientOnly: true,
-    }];
+    return [row];
   });
+}
+/** A tree or stone beyond the line, as a row that is only looked at. */
+export function seenResource(spaceId: number, kind: string, tileX: number, tileY: number, growthStage: number, registry: ContentRegistry, depleted = false): RenderWorldResource | null {
+  const definition = runtimeResourceDefinition(registry, kind);
+  return definition === null ? null : {
+    id: 8_000_000_000n + BigInt(tileY * SPACE + tileX), kind, tileX, tileY, chunkX: Math.floor(tileX / 16), chunkY: Math.floor(tileY / 16), health: depleted ? 0 : survivalResourceInitialHealth(kind, growthStage, registry), depleted,
+    spaceId, growthStage, regrowthProgress: 24, miningClass: '', richness: 0, maximumRichness: 0, yieldProgress: 0, yieldsProduced: 0, producedOre: false, spawnSiteId: 0n, activationOrdinal: 0, respawnAtTick: 0n,
+    miningClaimedBy: undefined, miningPartyId: undefined, miningClaimUntilTick: 0n, definitionId: definition.id, fruitReadyAtTick: 0n, ambientOnly: true,
+  };
 }
 /** Grass and flowers beyond the line, where plants grow. */
 function flowersOf(wide: FarmLand, shift: { readonly x: number; readonly y: number }): readonly GeneratedSurvivalDecoration[] {

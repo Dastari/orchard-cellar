@@ -15,6 +15,8 @@ import type { LiveObjectPresentationCache } from './content/object-presentation.
 import type { AuthoredActionArt } from './content/action-art.js';
 import type { FarmMiniature, FarmPlotPicture } from './farm-miniature.js';
 import type { FarmPlotTarget } from './farm-plot.js';
+import type { FarmNeighbours } from './farm-neighbours.js';
+import type { LoadedAsset } from '@orchard/ui';
 import type { TopsideMapRecords } from '@orchard/engine/chunk-map-records';
 
 export interface PendingBowProjectile extends LocalProjectilePrediction {
@@ -64,6 +66,9 @@ export interface GameplayPainterInputs {
   readonly farmMiniature: (spaceId: number) => FarmMiniature | null;
   /** Farms that lie on the land of the island, and the small picture of each when it is ready. */
   readonly farmPlots?: readonly FarmPlotTarget[];
+  /** What stands on the farms next door, seen from a farm on the land of the island. */
+  readonly farmNeighbours?: FarmNeighbours;
+  readonly farmNeighbourArt?: (name: string) => LoadedAsset | null;
   readonly farmPlotPicture?: (target: FarmPlotTarget) => FarmPlotPicture | null;
   readonly lightVisible: import("@orchard/engine/camera").VisibleWorldBounds;
   readonly pointLights: PointLight[];

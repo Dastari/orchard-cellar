@@ -266,6 +266,7 @@ import { FARM_LAND_OPEN } from '@orchard/sim/farm-land-plots';
 import { farmPlotsOf, farmUseRefusal, openFarmPlots } from '@orchard/sim/farm-site';
 import { FARM_SPACE_SIZE_TILES, isFarmLand } from '@orchard/sim/spaces';
 import { FarmMiniatures } from './farm-miniature.js';
+import { FarmNeighbourArt, farmNeighbours, NO_FARM_NEIGHBOURS, type FarmNeighbours } from './farm-neighbours.js';
 import { clearFarmPlots, farmLandDoor, farmPlotTargets, farmUnder, openFarmPlotCover, type FarmPlotTarget } from './farm-plot.js';
 import { homesteadPreviewBlocked, homesteadTentPresentationTargets } from './homestead-presentation.js';
 
@@ -2238,17 +2239,28 @@ function farmSpaceNow(): FarmSpace | null {
     latestSnapshot.worldSeed?.version ?? SURVIVAL_WORLD_VERSION, latestSnapshot.content.registry);
 }
 
+let farmNextDoor = NO_FARM_NEIGHBOURS;
+const farmNeighbourArt = new FarmNeighbourArt();
+/** What stands on the farms round the one the player is on. */
+function farmNeighboursNow(farm: FarmSpace | null, snapshot: OverworldView = latestSnapshot): FarmNeighbours {
+  return farmNextDoor = farm === null ? NO_FARM_NEIGHBOURS : farmNeighbours(activeSpaceDefinition.spaceId, farm.plot, snapshot.homesteads, id => snapshot.homesteadLayouts.get(id), snapshot.content.registry, farmNextDoor);
+}
+
 function ensureHomesteadSurroundings(seed: number): void {
   const site = activeSpaceDefinition.homesteadSite;
   const registry = latestSnapshot.content.registry;
   const island = homesteadIslandKey();
   const key = site === undefined ? ''
-    : `${activeSpaceDefinition.spaceId}:${activeSpaceDefinition.sizeTiles}:${site.worldTileX}:${site.worldTileY}:${seed}:${registry.contentHash}:${island}`;
+    : `${activeSpaceDefinition.spaceId}:${activeSpaceDefinition.sizeTiles}:${site.worldTileX}:${site.worldTileY}:${seed}:${registry.contentHash}:${island}:${farmNeighboursNow(farmSpaceNow()).key}`;
   if (key === homesteadSurroundingsKey) return;
   homesteadSurroundingsKey = key;
   if (island === 'awaiting') { cachedHomesteadResources = []; cachedHomesteadDecorations = []; return; }
   const farm = farmSpaceNow();
-  if (farm !== null) { cachedHomesteadResources = farm.beyond; cachedHomesteadDecorations = farm.flowers; return; }
+  if (farm !== null) {
+    const next = farmNeighboursNow(farm), free = <T extends { readonly tileX: number; readonly tileY: number }>(rows: readonly T[]): readonly T[] => rows.filter(({ tileX, tileY }) => !next.holds(tileX, tileY));
+    cachedHomesteadResources = [...free(farm.beyond), ...next.resources]; cachedHomesteadDecorations = free(farm.flowers);
+    return;
+  }
   cachedHomesteadResources = buildHomesteadSurroundingResources(seed, registry);
   cachedHomesteadDecorations = buildHomesteadSurroundingDecorations(seed, registry);
 }
@@ -5644,6 +5656,7 @@ function renderFrame(alpha = 1): void {
           art.farmlandGrassInset,
           [
             ...authoredFarmerSoil,
+            ...farmNeighboursNow(farmSpaceNow(), snapshot).soil,
             ...[...snapshot.soil].map((soil) => ({
               ...soil,
               watered: soil.watered && renderAuthorityTick < soil.wateredAtTick + CROP_WATERING_TICKS * BigInt(4 + Math.min(3, estateFarmingSkills(snapshot).tenderHand)) / 4n,
@@ -5688,6 +5701,7 @@ function renderFrame(alpha = 1): void {
       const layout = snapshot.homesteadLayouts.get(spaceId);
       return layout === undefined ? null : farmMiniatures.of(layout, snapshot.content.registry, worldDetailScale(context) > 1 ? 2 : 1);
     },
+    farmNeighbours: farmNeighboursNow(farmSpaceNow(), snapshot), farmNeighbourArt: (name: string) => farmNeighbourArt.of(name),
     farmPlots, farmPlotPicture: ({ spaceId, house }: FarmPlotTarget) => farmMiniatures.plotOf(
       snapshot.homesteadLayouts.get(spaceId) ?? { spaceId, revision: -1, layout: '' }, snapshot.content.registry, worldDetailScale(context) > 1 ? 2 : 1, house),
     objectPresentations, homesteadSurroundingDecorations, seed, topsideDecorations, topsideMapRecords: topsideMapRecords(snapshot), visualTickClock,

@@ -1,6 +1,7 @@
 import type { PlayerAppearanceSelection } from '@orchard/sim/appearance';
 import { atlasPackDeliveryEnabled, loadAtlasPacks } from '@orchard/ui';
 import { parseChunkRuntimeMode } from '@orchard/sim/chunk-runtime';
+import { FARM_SPACE_SIZE_TILES } from '@orchard/sim/spaces';
 import { ChunkRuntimeController, type ChunkAuthorityGate, type ChunkRuntimeSource, type ChunkView } from '../chunk-runtime-controller.js';
 import { spaceAdminFlagChunkAuthority } from '../chunk-authority-seam.js';
 import { browserChunkBlobCache, type ChunkBlobCache } from '../chunk-shadow-cache.js';
@@ -145,6 +146,17 @@ export function outsideRegionCenterDeadband(
   return subscribedCenter === null
     || Math.abs(tileX - subscribedCenter[0]) > REGION_CENTER_DEADBAND_TILES
     || Math.abs(tileY - subscribedCenter[1]) > REGION_CENTER_DEADBAND_TILES;
+}
+
+/** The middle of a farm this many island tiles away can still lie on what one sees from a farm. */
+const FARM_NEXT_TILES = 15;
+/** The farms round a farm, and what stands on them. */
+function farmsNextDoorQueries({ worldTileX, worldTileY }: { readonly worldTileX: number; readonly worldTileY: number }) {
+  const minX = Math.max(0, worldTileX - FARM_NEXT_TILES), minY = Math.max(0, worldTileY - FARM_NEXT_TILES), maxX = worldTileX + FARM_NEXT_TILES, maxY = worldTileY + FARM_NEXT_TILES;
+  return [
+    tables.homestead.where((row) => row.overworldTileX.gte(minX)).where((row) => row.overworldTileX.lte(maxX)).where((row) => row.overworldTileY.gte(minY)).where((row) => row.overworldTileY.lte(maxY)),
+    tables.homesteadLayout.where((row) => row.overworldTileX.gte(minX)).where((row) => row.overworldTileX.lte(maxX)).where((row) => row.overworldTileY.gte(minY)).where((row) => row.overworldTileY.lte(maxY)),
+  ];
 }
 
 export function regionSubscriptionQueryCount(
@@ -1973,7 +1985,9 @@ export class OverworldConnection {
           ...(definition?.generator === 'homestead' ? [tables.farmPlot.where((row) => row.spaceId.eq(spaceId))] : []),
         ];
     const auxiliaryQueries = rogueInstance ? [] : [portals, campfires, fishingCasts];
-    const queryCount = regionSubscriptionQueryCount(bounds, spaceId, definition?.generator) + discoveryQueries.length;
+    // Seen from a farm on the land of the island.
+    const nextDoor = definition?.sizeTiles === FARM_SPACE_SIZE_TILES && definition.homesteadSite !== undefined ? farmsNextDoorQueries(definition.homesteadSite) : [];
+    const queryCount = regionSubscriptionQueryCount(bounds, spaceId, definition?.generator) + discoveryQueries.length + nextDoor.length;
     this.pendingRegionQueryCount = queryCount;
     const previous = this.regionSubscription;
     const previousAuxiliary = this.regionAuxiliarySubscription;
@@ -1981,7 +1995,7 @@ export class OverworldConnection {
       : connection.subscriptionBuilder().onError((context) => {
       if (!this.currentConnection(connection)) return;
           console.warn('[orchard] Regional metadata subscription failed; core world streaming remains active', context.event);
-        }).subscribe(auxiliaryQueries);
+        }).subscribe([...auxiliaryQueries, ...nextDoor]);
     this.regionAuxiliarySubscription = nextAuxiliary;
     let nextCore: SubscriptionHandle | null = null;
     nextCore = connection.subscriptionBuilder().onApplied(() => this.incoming(connection, () => {
