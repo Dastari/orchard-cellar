@@ -1,0 +1,4 @@
+- Farmer Bob's farmstead on the main island is rebuilt with its farmhouse, barn on the raised northern shelf, fenced orchard and garden, root cellar, well, hen house, beehives, washing line, mug table, milk cart and timber entrance gate.
+- Fisherman Fin's camp by the lake gets its timber dock stretching out over the water with bollards and quay lamps, Fin's hut and lake finds, fish racks, upturned boat, ferry bell and moored ferry, a terraced ruin overlooking the lake with its bell frame, lily pads and cattails, and the ruined tower out in the lake.
+- Dense woods stand behind Bob's farm, beside its road and around Fin's lake, up to the beach. Nobody walks through them; the roads and the way behind the lake stay open.
+- Carts have worn their tracks into the roads to the farm and the dock, old stones lie under the water of the lake, and at night the farmhouse and the barn light the ground before their doors.

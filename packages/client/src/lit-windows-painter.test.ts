@@ -39,7 +39,7 @@ function paint(hour: number, over: object = {}) {
   return { lights: pointLights, house: drawn.landmark.mock.calls.filter(call => call[2] === 'farm_house').map(call => call.at(-1)), barn: drawn.building.mock.calls.map(call => call[2]) };
 }
 
-it.each([[12, false], [17, false], [18, true], [23, true], [5, true], [6, false]] as const)('at %i:00 the windows of the farmhouse and the lantern of a barn burn: %s', (hour, lit) => {
+it.each([[12, false], [19, false], [20, true], [23, true], [4, true], [7, false]] as const)('at %i:00 the windows of the farmhouse and the lantern of a barn burn: %s', (hour, lit) => {
   const picture = paint(hour);
   expect(picture.house).toHaveLength(1); expect(picture.house[0]).toBeCloseTo(hour, 1); expect(picture.barn).toEqual([lit ? 'on' : 'base']);
   // Four lights for the farmhouse at 8,9 and one for the barn at 5,6; the front of each house takes them.
@@ -61,11 +61,12 @@ it('shows the night in the windows of a room in just the minutes in which the ho
       snapshot: { content: { registry }, placeables: [], homesteads: [], portals: [], clock: { authorityTick: tick(12) }, environment: { calendarTick } } } as unknown as Parameters<typeof enqueueGameplayDecorations>[0]);
     expect(drawn.room).toHaveBeenCalledTimes(1);
     const { night } = drawn.room.mock.calls[0]![2];
-    expect(night, `${minute} minutes`).toBe(litHousePicture('building_cf_farmhouse', windowHour(calendarTick)) === 'on');
+    expect(night, `${minute} minutes`).toBe(litHousePicture('building_cf_farmhouse', windowHour(calendarTick), calendarTick) === 'on');
     if (before !== undefined && night !== before) hours.push(`${minute / 60}:00 ${night ? 'night' : 'day'}`);
     before = night;
   }
-  expect(hours).toEqual(['6:00 day', '18:00 night']);
+  // Day 0 (early spring): daylight opens just after 05:00 and closes at 20:00 (World-D4).
+  expect(hours).toEqual(['5.25:00 day', '20:00 night']);
 });
 
 it('draws of a dark house only the rooms that are known', () => {

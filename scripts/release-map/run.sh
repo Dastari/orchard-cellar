@@ -46,14 +46,17 @@ W=(--host "$RELEASE_MAP_HOST" --database "$RELEASE_MAP_DATABASE") T=("${W[@]}" -
 fresh() { [[ -z ${WORLD_REJOIN_TOKENS_FILE:-} ]] || WORLD_REJOIN_REQUIRE_REFRESH=1 npm run -s world:rejoin-smoke -- refresh | tail -n 1 | cut -c1-200; }
 publish() { fresh || return; "${H[@]}" npx tsx scripts/willowharbour-village/publish.ts "$F/day" --change release-map "${W[@]}" --token-file "$WORLD_CHUNKS_TOKEN_FILE" ${WORLD_CHUNKS_TOKEN_LABEL:+--token-label "$WORLD_CHUNKS_TOKEN_LABEL"} --tries 20 "$@"; }
 chunks() { local command=$1; shift; fresh || return; ts scripts/world-chunks-publish.ts "$command" "${T[@]}" "$@"; }
+# The tool writes no report over an old one. A second pass, such as the pictures of `undo` after `live`, keeps the earlier one beside it.
+aside() { local report; for report in "$@"; do [[ ! -e $report ]] || mv "$report" "${report%.json}-$(date -u -r "$report" +%Y%m%dT%H%M%S)-$$.json" || return; done; }
 install() { chunks install --chunk-dir "$ORCHARD_WORLD_CHUNK_DIR"; }
 rowsOf() { node -e 'const f=require("fs"),s=JSON.parse(f.readFileSync(process.argv[1]));f.writeFileSync(process.argv[2],JSON.stringify(s.contentRows),{mode:0o600})' "$F/day/live-state.json" "$F/day/content-rows.json"; }
 pictures() { # what the map of the world asks for and the folder lacks, then all of it on the map
   fresh || return; "${H[@]}" npx tsx scripts/ground-pictures/paint.ts "${T[@]}" --out "$P" --cliffs --sea --jobs "${RELEASE_MAP_JOBS:-3}" || return
+  aside "$F/pictures-plan.json" "$F/pictures-publish.json" || return
   chunks plan --chunk-dir "$ORCHARD_WORLD_CHUNK_DIR" --ground-pictures "$P" --report "$F/pictures-plan.json" || return
   node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1])).pictures;console.log(JSON.stringify({squares:r.squares,older:r.older,files:r.files,bytes:r.bytes,stale:r.stale.length}));process.exit(r.stale.length===0?0:4)' "$F/pictures-plan.json" || { echo "some squares have no picture: not published" >&2; return 4; }
   WORLD_CHUNKS_PUBLISH_CONFIRM=$(node -p 'JSON.parse(require("fs").readFileSync(process.argv[1])).confirmation' "$F/pictures-plan.json") chunks publish --chunk-dir "$ORCHARD_WORLD_CHUNK_DIR" --ground-pictures "$P" --report "$F/pictures-publish.json"; }
-look() { chunks check --report "$F/check.json" || return; fresh || return; "${H[@]}" npx tsx scripts/ground-pictures/paint.ts "${T[@]}" --out "$P" --cliffs --sea --list | tail -n 1; }
+look() { aside "$F/check.json" || return; chunks check --report "$F/check.json" || return; fresh || return; "${H[@]}" npx tsx scripts/ground-pictures/paint.ts "${T[@]}" --out "$P" --cliffs --sea --list | tail -n 1; }
 ready() { part "map, dry" publish --dry-run; rowsOf; part "pictures, ahead" paint "$F/day/candidate-map.json" "$F/day/content-rows.json"; }
 case $mode in
   dry) ready ;;

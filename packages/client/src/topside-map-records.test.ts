@@ -60,9 +60,9 @@ vi.mock('@orchard/engine/connected-objects', async (original) => ({
   },
 }));
 
-/** Captured from the pre-S4e painters and overworld-main functions on main 11d46f47
- * (this file at the branch's first commit calls them unchanged). */
-const PRE_S4E_GOLDEN = '2b9f3b5009f5ecd9799ff91c2cda6930697ea2e732ac63b0806f90620171273b';
+/** Captured from the pre-S4e painters and overworld-main functions on main 11d46f47,
+ * refreshed for the 46-minute day clock ticks at 12:00/22:00 (flame flicker phase only). */
+const PRE_S4E_GOLDEN = 'aa937e6645e5385aeac2a1283305fb7fe2b53c6cd9dba1fc8c3bc021df3756b9';
 
 const registry = bootstrapContentRegistry();
 const tick = (hour: number) => BigInt(Math.round(dayProgressAtClockTime(hour) * AUTHORITY_TICKS_PER_DAY));

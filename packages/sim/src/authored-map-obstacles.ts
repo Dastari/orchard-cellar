@@ -2,7 +2,7 @@ import type { ContentRegistry } from './content/registry.js';
 import { solidPartBoxes } from './map-cell-parts.js';
 import { TILE_SIZE_FIXED, type CollisionObstacle, type MovementMedium } from './state.js';
 import { mapLandmarkCollisionObstacle, type MapDocumentV3 } from './map-document-v3.js';
-import { mapLandmarkFeetObstacles, mapObjectCollisionObstacles } from './object-bounds.js';
+import { mapLandmarkFeetObstacles, mapObjectBlocksWater, mapObjectCollisionObstacles } from './object-bounds.js';
 
 export interface AuthoredMapObstacle { readonly sourceId: string; readonly obstacle: CollisionObstacle }
 
@@ -28,8 +28,10 @@ export function authoredMapObstacles(
   document: MapDocumentV3, medium: MovementMedium, registry?: ContentRegistry,
 ): readonly AuthoredMapObstacle[] {
   const result: AuthoredMapObstacle[] = [];
-  if (medium === 'ground') for (const object of document.objects) {
-    for (const obstacle of mapObjectCollisionObstacles(document, object)) result.push({ sourceId: `object:${object.id}`, obstacle });
+  for (const object of document.objects) {
+    if (medium === 'ground' || (medium === 'water' && mapObjectBlocksWater(document, object))) {
+      for (const obstacle of mapObjectCollisionObstacles(document, object)) result.push({ sourceId: `object:${object.id}`, obstacle });
+    }
   }
   for (const landmark of document.landmarks) {
     // The content's decoration list decides whether a kind blocks at all; the foot table decides where.

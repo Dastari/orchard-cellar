@@ -63,6 +63,7 @@ function fixture() {
     spellRow: (_db: unknown, id: typeof identity, spell: string) => known.has(`${id.toHexString()}:${spell}`) ? { learned: true } : null,
     dropWorldItemStack: (_ctx: unknown, row: Row) => { dropped.push(row); },
     clearRogueRoomRows: () => { cleaned++; }, takeDelveEssence: () => essence, stashOverflow: (_ctx: unknown, id: typeof identity, stack: { itemKind: string; quantity: number }) => { kept.push([id.toHexString(), stack.itemKind, stack.quantity]); },
+    pauseScenesFor: () => {}, magicServices: {}, questServices: {},
     teleportPlayer: (_ctx: unknown, row: { identity: typeof identity; facing: string }, spaceId: number) => positions.set(row.identity.toHexString(), { ...row, spaceId }),
     recordPlayerStatistic: (_ctx: unknown, id: typeof identity, kind: string, delta: bigint) => {
       const key = JSON.stringify([id.toHexString(), kind, '']);

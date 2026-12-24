@@ -2,7 +2,7 @@ import type { StateValue } from '../behaviour/effects.js';
 import { questCounterKey, type QuestItemRequirement } from '../quests.js';
 import type { QuestRoad } from './check.js';
 import type { QuestFacts } from './conditions.js';
-import { chooseInQuest, handInQuest, refreshQuest, settleQuest, startQuest, type QuestRun, type QuestStep } from './engine.js';
+import { chooseInQuest, endSceneInQuest, handInQuest, refreshQuest, settleQuest, startQuest, type QuestRun, type QuestStep } from './engine.js';
 import { questEnding, questStage, type QuestCondition, type QuestEffect, type QuestGoal, type QuestGraph, type QuestGuildMembership, type QuestLine } from './model.js';
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
@@ -134,6 +134,10 @@ export function playQuestRoad(graph: QuestGraph, road: QuestRoad, option?: strin
       const answer = trigger.kind === 'handIn' ? handInQuest(graph, run, player.facts, tick, choice) : chooseInQuest(graph, run, trigger.choiceId, player.facts, tick, choice);
       if (!answer.ok) return { player, run, stuckAt: id };
       run = settle(answer.step);
+    } else if (trigger.kind === 'scene') {
+      const over = endSceneInQuest(graph, run, trigger.ends, player.facts, tick);
+      if (over === null) return { player, run, stuckAt: id };
+      run = settle(over);
     } else run = settle(refreshQuest(graph, run, player.facts, tick += 1n));
     if (run.road.at(-1) !== id) return { player, run, stuckAt: id };
   }

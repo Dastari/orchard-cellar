@@ -157,6 +157,7 @@
     "./fruit-seeds": "./src/fruit-seeds.ts",
     "./spell-book": "./src/spell-book.ts",
     "./industry-skills": "./src/industry-skills.ts",
+    "./landing": "./src/landing.ts",
     "./sailing": "./src/sailing.ts",
     "./sailing-skills": "./src/sailing-skills.ts",
     "./homestead-upgrades": "./src/homestead-upgrades.ts",

@@ -23,12 +23,26 @@ export class GameplayLightingPresentation {
     if (this.started || this.pages.active || this.pages.pending) this.pages.reset();
     this.started = false; this.prepared = false; this.failureValue = null;
   }
-  prepare(quality: LightingQualityState, requestedModel: LightingModel, failure: string | null): void {
+  prepare(
+    quality: LightingQualityState,
+    requestedModel: LightingModel,
+    failure: string | null,
+    prewarm?: () => boolean,
+  ): void {
     const previous = this.model;
-    if (quality.requested === 'basic' || requestedModel === 'classic') {
+    if (quality.requested === 'basic') {
       if (this.started || this.pages.active || this.pages.pending || this.failure !== null) this.reset();
       this.model = requestedModel;
-      quality.commit(quality.generation, quality.requested !== 'basic');
+      quality.commit(quality.generation, false);
+    } else if (requestedModel === 'classic') {
+      if (this.started || this.pages.active || this.pages.pending || this.failure !== null) this.reset();
+      if (quality.effective === 'basic' && prewarm !== undefined && !prewarm()) {
+        quality.reason = 'preparing';
+        quality.fallback(quality.generation, 'preparing');
+      } else {
+        this.model = requestedModel;
+        quality.commit(quality.generation, true);
+      }
     } else {
       const reason = failure ?? this.failure;
       if (reason !== null) {
@@ -47,12 +61,13 @@ export class GameplayLightingPresentation {
             if (generation === this.generation) this.failureValue = error instanceof Error ? error.message : String(error);
           });
         }
-        if (this.prepared && this.pages.commit()) {
+        const prewarmed = prewarm === undefined ? true : prewarm();
+        if (this.prepared && prewarmed && this.pages.commit()) {
           this.model = requestedModel;
           quality.commit(quality.generation, true);
         } else {
           // Preserve an already complete Classic or Dynamic frame until the
-          // new cohort is ready. Initial entry stays on complete Basic artwork.
+          // new cohort and staged occlusion pre-warm are ready.
           quality.reason = 'preparing';
           if (quality.effective === 'basic') quality.fallback(quality.generation, 'preparing');
         }

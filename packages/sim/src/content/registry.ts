@@ -1,5 +1,6 @@
 import type { ProgressionContentDefinition } from './progression-definition.js';
 import type { WorldRulesContentDefinition } from './world-rules-definition.js';
+import type { LandRulesContentDefinition } from './land-rules-definition.js';
 import type { MachineContentDefinition } from './machine-definition.js';
 import type { PlaceContentDefinition } from './place-definition.js';
 import type { GuildContentDefinition } from './guild-definition.js';
@@ -112,6 +113,8 @@ export interface ContentRegistry {
   readonly spells: ReadonlyMap<string, SpellContentDefinition>;
   /** Named places: `placeAreas` (place-definition.ts) measures them. */
   readonly places: ReadonlyMap<string, PlaceContentDefinition>;
+  /** Action permissions by land and role: `checkLandAction` (land-rules.ts) reads them. */
+  readonly landRules: ReadonlyMap<string, LandRulesContentDefinition>;
   /** Authored guild definitions. */
   readonly guilds: ReadonlyMap<string, GuildContentDefinition>;
   readonly contentHash: string;
@@ -224,6 +227,7 @@ export function buildContentRegistry(
   const machines = shown.filter((definition): definition is MachineContentDefinition => definition.kind === 'machine');
   const spells = shown.filter((definition): definition is SpellContentDefinition => definition.kind === 'spell');
   const places = shown.filter((definition): definition is PlaceContentDefinition => definition.kind === 'place');
+  const landRules = shown.filter((definition): definition is LandRulesContentDefinition => definition.kind === 'land_rules');
   const guilds = shown.filter((definition): definition is GuildContentDefinition => definition.kind === 'guild');
   const registry: ContentRegistry = Object.freeze({
     definitions: new ImmutableMap(sorted.map((definition) => [definition.id, definition] as const)),
@@ -258,6 +262,7 @@ export function buildContentRegistry(
     machines: new ImmutableMap(machines.map(definition => [definition.id, definition] as const)),
     spells: new ImmutableMap(spells.map(definition => [definition.id, definition] as const)),
     places: new ImmutableMap(places.map(definition => [definition.id, definition] as const)),
+    landRules: new ImmutableMap(landRules.map(definition => [definition.id, definition] as const)),
     guilds: new ImmutableMap(guilds.map(definition => [definition.id, definition] as const)),
     contentHash: contentDefinitionsHash(sorted),
     compiled: compiledProjection(items, recipes, processes, shops, crops, creatures, spawns, spaces,

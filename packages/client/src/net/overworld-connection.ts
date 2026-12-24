@@ -1551,6 +1551,7 @@ export class OverworldConnection {
   }
   answerScene(step: number, answer: string): Promise<void> { return this.reducer((connection) => connection.reducers.answerScene({ step, answer })); }
   lookAtScene(): Promise<void> { return this.reducer((connection) => connection.reducers.lookAtScene({})); }
+  skipScene(): Promise<void> { return this.reducer((connection) => connection.reducers.skipScene({})); }
   takeTimeInScene(step: number): Promise<void> { return this.reducer((connection) => connection.reducers.takeTimeInScene({ step })); }
   playTestScene(): Promise<void> { return this.reducer((connection) => connection.reducers.playTestScene({})); }
   closeNpcDialogue(): Promise<void> { return this.reducer((connection) => connection.reducers.closeNpcDialogue({})); }
@@ -1705,6 +1706,9 @@ export class OverworldConnection {
   /** Casts that ended since they were asked for last. */
   passedCasts() {
     return this.passedMagicCasts.take();
+  }
+  peekPassedCasts() {
+    return this.passedMagicCasts.peek();
   }
   spellStates() {
     return this.gameplayReady ? this.connection?.db.spellState.iter() ?? [] : [];

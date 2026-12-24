@@ -14,7 +14,7 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { activeSurvivalLandmarks, bootstrapContentRows, buildContentRegistry, parseMapDocumentV3, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, wildKindOf, type CellPart, type ContentDefinitionRow, type ContentRegistry, type MapDocumentV3 } from '../../packages/sim/src/index.js';
+import { activeSurvivalLandmarks, bootstrapContentRows, buildContentRegistry, isPlantedFruitTreeId, parseMapDocumentV3, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, wildKindOf, type CellPart, type ContentDefinitionRow, type ContentRegistry, type MapDocumentV3 } from '../../packages/sim/src/index.js';
 import { WOOD_REASON } from '../../packages/studio/src/world-chunks/wood-ground.js';
 import { woodPainter, woodSquares } from '@orchard/engine/map-painting/wood-pictures';
 import { countKinds, makeWoodRoom, type WoodRoom, type WoodRow } from '../../packages/studio/src/world-chunks/wood-room.js';
@@ -22,13 +22,13 @@ import { groundToClose, readEdges, withCells, woodKinds, woodSets, writeEdges } 
 import { terrainOf } from '../ground-pictures/paint.js';
 import { makeMapChange } from '../map-change-make.js';
 import { isBoat, isWildAnimal, NEEDS_NO_GROUND, rowPlaces, solidTiles } from '../map-change-room.js';
-import type { RowTables } from '../map-change-rows.js';
+import { rowsUnderMapChange, type RowTables } from '../map-change-rows.js';
 import { createIslandWalker } from '../native-island-validation.js';
 import { GroundPlan, inMainIsland, key, MAIN_PLACE } from './ground.js';
 import { FRAME as TOWER_HILL } from './tower-hill.js';
 
 type Tile = readonly [x: number, y: number];
-export interface Wood { readonly name: string; /** Kinds of trees; several of them take turns in large patches. */ readonly kinds: readonly string[]; /** A lower kind, where open ground lies close behind the trees: they would hide it. */ readonly lower?: string; /** Nothing keeps a hole open in it: small stones and rocks go. */ readonly closed?: true; readonly outline: readonly Tile[] }
+export interface Wood { readonly name: string; /** Kinds of trees; several of them take turns in large patches. */ readonly kinds: readonly string[]; /** A lower kind, where open ground lies close behind the trees: they would hide it. */ readonly lower?: string; /** Nothing keeps a hole open in it: small stones and rocks go. */ readonly closed?: true; /** How far its edge wanders, in tiles; 5 when it does not say. A narrow belt wanders less, or it would have gaps. */ readonly fray?: number; readonly outline: readonly Tile[] }
 /** Old giants, and dark pines beside the ways. */
 const OLD = { kinds: ['pine_old'], lower: 'pine' } as const;
 export const WOODS: readonly Wood[] = [
@@ -46,7 +46,8 @@ export const WOODS: readonly Wood[] = [
   { name: 'old trees below the southern hill', ...OLD, outline: [[452, 502], [463, 502], [470, 507], [466, 514], [458, 511], [448, 505]] },
 ];
 /** Lines people walk, or will. A thin path runs below the crowns; beside the wider ones the wood stands back. */
-export const WAYS: readonly { readonly room: 'road' | 'open' | 'path' | 'thin'; /** No wild tree on it, nor on so many rows south of it, where a crown would hide it. */ readonly clear?: number; readonly line: readonly Tile[] }[] = [
+export interface Way { readonly room: 'road' | 'open' | 'path' | 'thin'; /** No wild tree on it, nor on so many rows south of it, where a crown would hide it. */ readonly clear?: number; readonly line: readonly Tile[] }
+export const WAYS: readonly Way[] = [
   { room: 'road', line: [[386, 400], [392, 401], [398, 402], [406, 402], [416, 405], [426, 412], [440, 415], [454, 420], [466, 421], [475, 419], [475, 416]] },
   { room: 'road', line: [[386, 400], [386, 408], [391, 418], [400, 430], [402, 442], [399, 456], [396, 468], [394, 480], [396, 492], [401, 500], [404, 502]] },
   { room: 'path', line: [[405, 324], [400, 321], [396, 316], [394, 308], [395, 302], [400, 300]] },
@@ -93,8 +94,16 @@ export const LEFT_OUT: readonly { readonly minX: number; readonly minY: number; 
   { minX: 451, minY: 334, maxX: 478, maxY: 352 },
   // The hill of the mage tower.
   TOWER_HILL];
-const leftOut = (x: number, y: number): boolean => LEFT_OUT.some(area => x >= area.minX && x <= area.maxX && y >= area.minY && y <= area.maxY);
-const ROOM = { road: 4.5, open: 3.4, path: 2.6, thin: .9 } as const, TENT_ROOM = 9, ROW_ROOM = 4, PLACE_ROOM = 7, BUILT_ROOM = 2, STONE_ROOM = 1, HERD_ROOM = 4, SHORE = 2;
+/** One planting: its woods, and what they keep open. `shore`: tiles between the trees and a beach. */
+export interface WoodScheme {
+  readonly woods: readonly Wood[]; readonly ways: readonly Way[]; readonly glades: typeof GLADES; readonly rocks: typeof ROCKS; readonly leftOut: typeof LEFT_OUT; readonly shore: number;
+  /** What the line of the report calls it. */ readonly label: string;
+}
+/** Tiles between the trees and the water. */
+const SHORE = 2;
+export const FIRST_WOODS: WoodScheme = { woods: WOODS, ways: WAYS, glades: GLADES, rocks: ROCKS, leftOut: LEFT_OUT, shore: SHORE, label: 'the woods' };
+const isLeftOut = ({ leftOut }: WoodScheme, x: number, y: number): boolean => leftOut.some(area => x >= area.minX && x <= area.maxX && y >= area.minY && y <= area.maxY);
+const ROOM = { road: 4.5, open: 3.4, path: 2.6, thin: .9 } as const, TENT_ROOM = 9, ROW_ROOM = 4, PLACE_ROOM = 7, BUILT_ROOM = 2, STONE_ROOM = 1, HERD_ROOM = 4;
 /** Animals that keep together around their home. */
 const HERDS: ReadonlySet<string> = new Set(['pig', 'cow', 'sheep', 'capybara', 'chicken', 'rooster']);
 /** Stones and herbs of the world: a map cannot move them, and nobody should lose them. */
@@ -112,7 +121,7 @@ const noise = (px: number, py: number, size: number, s: number): number => {
   return mix(mix(hash(a, b, s), hash(a + 1, b, s), ease(x - a)), mix(hash(a, b + 1, s), hash(a + 1, b + 1, s), ease(x - a)), ease(y - b));
 };
 const inside = (outline: readonly Tile[], x: number, y: number): boolean => outline.reduce((is, [ax, ay], i) => { const [bx, by] = outline.at(i - 1)!; return ay > y !== by > y && x < (bx - ax) * (y - ay) / (by - ay) + ax ? !is : is; }, false);
-const inClosed = (x: number, y: number): boolean => WOODS.some(({ closed, outline }) => closed === true && inside(outline, x + .5, y + .5));
+const isInClosed = ({ woods }: WoodScheme, x: number, y: number): boolean => woods.some(({ closed, outline }) => closed === true && inside(outline, x + .5, y + .5));
 /** Points along a softly bent line, one each half tile. */
 export function bent(line: readonly Tile[]): readonly Tile[] {
   return line.slice(0, -1).flatMap((b, i) => {
@@ -125,12 +134,12 @@ export interface WoodPlan {
   /** Every tile of the woods: its kind of trees, or `under` for a path below the crowns. */ readonly cells: ReadonlyMap<string, string>;
   /** Tiles nobody could have walked to any more, now wood. */ readonly pockets: number;
 }
-export function planWoods(map: MapDocumentV3, tables: RowTables): WoodPlan {
-  const plan = new GroundPlan(map);
+export function planWoods(map: MapDocumentV3, tables: RowTables, scheme: WoodScheme = FIRST_WOODS): WoodPlan {
+  const plan = new GroundPlan(map), { woods, ways, glades, shore } = scheme, inClosed = (x: number, y: number) => isInClosed(scheme, x, y), leftOut = (x: number, y: number) => isLeftOut(scheme, x, y);
   const free = new Set<string>(), under = new Set<string>();
   const round = (x: number, y: number, room: number, into = free): void => { for (let b = Math.floor(y - room); b <= y + room; b += 1) for (let a = Math.floor(x - room); a <= x + room; a += 1) if (Math.hypot(a + .5 - x, b + .5 - y) <= room + .3) into.add(key(a, b)); };
-  for (const { room, line } of WAYS) for (const [x, y] of bent(line)) round(x + .5, y + .5, ROOM[room], room === 'thin' ? under : free);
-  for (const [x, y, w, h] of GLADES) for (let b = y - h; b <= y + h; b += 1) for (let a = x - w; a <= x + w; a += 1) if (((a - x) / (w + .4)) ** 2 + ((b - y) / (h + .4)) ** 2 <= 1) free.add(key(a, b));
+  for (const { room, line } of ways) for (const [x, y] of bent(line)) round(x + .5, y + .5, ROOM[room], room === 'thin' ? under : free);
+  for (const [x, y, w, h] of glades) for (let b = y - h; b <= y + h; b += 1) for (let a = x - w; a <= x + w; a += 1) if (((a - x) / (w + .4)) ** 2 + ((b - y) / (h + .4)) ** 2 <= 1) free.add(key(a, b));
   // What belongs to somebody, and what somebody built.
   for (const { table, row, tileX, tileY } of rowPlaces(tables)) {
     if (table === 'world_resource') { if (STAYS.has(String(row.kind)) && !(TAKES.has(String(row.kind)) && inClosed(tileX, tileY))) round(tileX + .5, tileY + .5, String(row.kind).startsWith('tree_') ? 0 : STONE_ROOM); } else if (table !== 'world_npc' && table !== 'player_position') round(tileX + .5, tileY + .5, table === 'homestead' ? TENT_ROOM : ROW_ROOM);
@@ -147,8 +156,8 @@ export function planWoods(map: MapDocumentV3, tables: RowTables): WoodPlan {
   const near = (x: number, y: number, is: (a: number, b: number) => boolean, reach: number, up = reach, down = reach) => { for (let b = -up; b <= down; b += 1) for (let a = -reach; a <= reach; a += 1) if (is(x + a, y + b)) return true; return false; };
   /** Level green ground, away from water, from the foot of a wall and from its edge, where nothing keeps the wood off. */
   const known = new Map<string, boolean>(), fits = (x: number, y: number): boolean => { const at = key(x, y); let is = known.get(at); if (is === undefined) { const level = plan.level(x, y);
-    is = !free.has(at) && ['grass', 'dry_grass'].includes(plan.ground(x, y)) && !near(x, y, (a, b) => wet(a, b) || plan.ground(a, b) === 'beach', SHORE) && !near(x, y, (a, b) => plan.level(a, b) !== level, 1, 2, 1) && !leftOut(x, y); known.set(at, is); } return is; };
-  const kindAt = (x: number, y: number): string | undefined => { const a = x + .5 + (noise(x, y, 5, 3) - .5) * 5, b = y + .5 + (noise(x, y, 5, 4) - .5) * 5, wood = WOODS.find(({ outline }) => inside(outline, a, b)); return wood?.kinds[Math.min(wood.kinds.length - 1, Math.floor(noise(x, y, 8, 13) * wood.kinds.length))]; };
+    is = !free.has(at) && ['grass', 'dry_grass'].includes(plan.ground(x, y)) && !near(x, y, wet, SHORE) && !near(x, y, (a, b) => plan.ground(a, b) === 'beach', shore) && !near(x, y, (a, b) => plan.level(a, b) !== level, 1, 2, 1) && !leftOut(x, y); known.set(at, is); } return is; };
+  const kindAt = (x: number, y: number): string | undefined => { const a = noise(x, y, 5, 3) - .5, b = noise(x, y, 5, 4) - .5, wood = woods.find(({ outline, fray = 5 }) => inside(outline, x + .5 + a * fray, y + .5 + b * fray)); return wood?.kinds[Math.min(wood.kinds.length - 1, Math.floor(noise(x, y, 8, 13) * wood.kinds.length))]; };
   /** No map may wall a living thing in. Herds keep a clearing around their home, and a trail leads out of it, and out from under whoever stands deep in a
    * wood to be. The closed wood stays closed: there the publication waits until they have gone. */
   const wooded = (x: number, y: number) => fits(x, y) && !under.has(key(x, y)) && kindAt(x, y) !== undefined;
@@ -169,7 +178,7 @@ export function planWoods(map: MapDocumentV3, tables: RowTables): WoodPlan {
   // A wild animal with an open tile beside it goes there by itself.
   for (const { row, tileX, tileY } of living) if (wooded(tileX, tileY) && !inClosed(tileX, tileY)) trail([tileX, tileY], new Set(), isWildAnimal(row) ? 2 : 0);
 
-  const cells = new Map<string, string>(), box = WOODS.flatMap(({ outline }) => outline), xs = box.map(([x]) => x), ys = box.map(([, y]) => y), all: Tile[] = [];
+  const cells = new Map<string, string>(), box = woods.flatMap(({ outline }) => outline), xs = box.map(([x]) => x), ys = box.map(([, y]) => y), all: Tile[] = [];
   for (let y = Math.min(...ys) - 4; y <= Math.max(...ys) + 4; y += 1) for (let x = Math.min(...xs) - 4; x <= Math.max(...xs) + 4; x += 1) all.push([x, y]);
   const at = (x: number, y: number) => cells.get(key(x, y)), tree = (x: number, y: number) => { const kind = at(x, y); return kind !== undefined && kind !== 'under'; };
   for (const [x, y] of all) { const kind = fits(x, y) && !under.has(key(x, y)) ? kindAt(x, y) : undefined; if (kind !== undefined) cells.set(key(x, y), kind); }
@@ -180,7 +189,7 @@ export function planWoods(map: MapDocumentV3, tables: RowTables): WoodPlan {
   }
   // Lower trees where somebody walks close behind them, or beside them.
   const behind = [...Array.from({ length: 8 }, (_, i) => [-2, -1, 0, 1, 2].map((a): Tile => [a, -i - 1])).flat(), [-2, 0], [-1, 0], [1, 0], [2, 0]] as const;
-  for (const [tile, kind] of [...cells].filter(([tile, kind]) => { const lower = WOODS.find(({ kinds }) => kinds.includes(kind))?.lower; const [x, y] = tile.split(',').map(Number) as [number, number]; return lower !== undefined && behind.some(([a, b]) => at(x + a, y + b) === undefined); })) cells.set(tile, WOODS.find(({ kinds }) => kinds.includes(kind))!.lower!);
+  for (const [tile, kind] of [...cells].filter(([tile, kind]) => { const lower = woods.find(({ kinds }) => kinds.includes(kind))?.lower; const [x, y] = tile.split(',').map(Number) as [number, number]; return lower !== undefined && behind.some(([a, b]) => at(x + a, y + b) === undefined); })) cells.set(tile, woods.find(({ kinds }) => kinds.includes(kind))!.lower!);
   // A corner that the wood shuts off becomes wood.
   const reach = (closed: boolean): ReadonlySet<string> => {
     const { walk } = createIslandWalker(closed ? withWoods(map, cells) : map), { minX, minY, maxX, maxY, arrival } = MAIN_PLACE, seen = new Set([key(arrival.tileX, arrival.tileY)]), queue: Tile[] = [[arrival.tileX, arrival.tileY]];
@@ -195,7 +204,7 @@ export function planWoods(map: MapDocumentV3, tables: RowTables): WoodPlan {
       const first = lost.values().next().value!, pocket: Tile[] = [first.split(',').map(Number) as unknown as Tile]; lost.delete(first);
       for (const [x, y] of pocket) for (const [a, b] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) if (lost.delete(key(x + a, y + b))) pocket.push([x + a, y + b]);
       if (pocket.length > POCKET) throw new Error(`the woods shut off ${pocket.length} tiles around ${pocket[0]!.join()}`);
-      for (const [x, y] of pocket) { cells.set(key(x, y), [[0, -1], [-1, 0], [1, 0], [0, 1]].map(([a, b]) => at(x + a!, y + b!)).find(kind => kind !== undefined && kind !== 'under') ?? WOODS[0]!.kinds[0]!); filled += 1; }
+      for (const [x, y] of pocket) { cells.set(key(x, y), [[0, -1], [-1, 0], [1, 0], [0, 1]].map(([a, b]) => at(x + a!, y + b!)).find(kind => kind !== undefined && kind !== 'under') ?? woods[0]!.kinds[0]!); filled += 1; }
     }
     pockets += filled;
   }
@@ -213,14 +222,14 @@ export function withWoods(map: MapDocumentV3, woods: ReadonlyMap<string, string>
 /** Wild trees on the open ways step aside, up to this many tiles; where no place is free they go. */
 const ASIDE = 16;
 interface Planted { readonly document: MapDocumentV3; readonly plan: WoodPlan; readonly room: WoodRoom; /** Wild trees that found a place beside a way. */ readonly aside: number; /** Plants to stand in that went. */ readonly hides: number }
-export function plantWoods(map: MapDocumentV3, tables: RowTables, registry: ContentRegistry): Planted {
-  const plan = planWoods(map, tables), placed = new Map((map.resourcePlacements ?? []).map(entry => [entry.id, entry])), ground = new GroundPlan(map), solid = solidTiles(map);
+export function plantWoods(map: MapDocumentV3, tables: RowTables, registry: ContentRegistry, scheme: WoodScheme = FIRST_WOODS): Planted {
+  const { ways, rocks } = scheme, inClosed = (x: number, y: number) => isInClosed(scheme, x, y), leftOut = (x: number, y: number) => isLeftOut(scheme, x, y), plan = planWoods(map, tables, scheme), placed = new Map((map.resourcePlacements ?? []).map(entry => [entry.id, entry])), ground = new GroundPlan(map), solid = solidTiles(map);
   const rows = ((tables.world_resource ?? []) as unknown as readonly WoodRow[]).map(row => { const to = placed.get(String(row.id)); return to === undefined ? row : { ...row, kind: to.kind ?? row.kind, tileX: to.tileX, tileY: to.tileY }; });
   const closed = (x: number, y: number) => { const kind = plan.cells.get(key(x, y)); return kind !== undefined && kind !== 'under'; };
   const hidePrefabs = new Set(map.prefabs.filter(({ placements }) => HIDE.test(placements[0]?.assetName ?? '')).map(({ id }) => id)), kept = map.objects.filter(({ prefabId, tileX, tileY }) => !hidePrefabs.has(prefabId) || ![-1, 0, 1].some(b => [-1, 0, 1].some(a => closed(tileX + a, tileY + b))));
-  const room = makeWoodRoom({ ...withWoods(map, plan.cells), objects: kept.map(object => { const to = ROCKS[object.id]; return to === undefined ? object : { ...object, tileX: to[0], tileY: to[1] }; }) }, registry, rows);
+  const room = makeWoodRoom({ ...withWoods(map, plan.cells), objects: kept.map(object => { const to = rocks[object.id]; return to === undefined ? object : { ...object, tileX: to[0], tileY: to[1] }; }) }, registry, rows);
   const taken = room.left.filter(({ of, kind, tileX, tileY }) => of === 'world' && TAKES.has(kind) && inClosed(tileX, tileY)), hidden = new Set([...room.document.generatedSuppressions, ...taken.map(({ id }) => `resource-${id}`)]);
-  const clear = new Set<string>(); for (const { clear: south, room: wide, line } of WAYS) if (south !== undefined) for (const [x, y] of bent(line)) { const half = wide === 'path' ? 1.6 : 2.6; for (let b = Math.floor(y - half); b <= y + half + south; b += 1) for (let a = Math.floor(x - half); a <= x + half; a += 1) if (Math.hypot(a - x, b > y ? Math.max(0, b - y - south) : y - b) <= half) clear.add(key(a, b)); }
+  const clear = new Set<string>(); for (const { clear: south, room: wide, line } of ways) if (south !== undefined) for (const [x, y] of bent(line)) { const half = wide === 'path' ? 1.6 : 2.6; for (let b = Math.floor(y - half); b <= y + half + south; b += 1) for (let a = Math.floor(x - half); a <= x + half; a += 1) if (Math.hypot(a - x, b > y ? Math.max(0, b - y - south) : y - b) <= half) clear.add(key(a, b)); }
   // Room for a tree: level green ground, nothing beside it.
   const full = new Set<string>(), fill = (x: number, y: number, by: number) => { for (let b = -by; b <= by; b += 1) for (let a = -by; a <= by; a += 1) full.add(key(x + a, y + b)); };
   for (const { table, tileX, tileY } of rowPlaces(tables)) if (table !== 'world_resource') fill(tileX, tileY, 3);
@@ -241,27 +250,43 @@ export function plantWoods(map: MapDocumentV3, tables: RowTables, registry: Cont
 }
 
 /** The ground of the island closed as the painter paints the trunks. `directory` keeps what the painter said. */
-export async function closeAsPainted(map: MapDocumentV3, contentRows: readonly ContentDefinitionRow[] | null, directory: string): Promise<MapDocumentV3> {
-  const { minX, minY, maxX, maxY } = MAIN_PLACE, here = ({ squareX, squareY }: { readonly squareX: number; readonly squareY: number }) => squareX * 16 + 16 > minX && squareX * 16 <= maxX && squareY * 16 + 16 > minY - 16 && squareY * 16 <= maxY;
+export async function closeAsPainted(map: MapDocumentV3, contentRows: readonly ContentDefinitionRow[] | null, directory: string, { woods }: WoodScheme = FIRST_WOODS): Promise<MapDocumentV3> {
+  // Only the squares its trees reach: the ground of the other woods is closed already.
+  const xs = woods.flatMap(({ outline }) => outline.map(([x]) => x)), ys = woods.flatMap(({ outline }) => outline.map(([, y]) => y)), REACH = 16;
+  const minX = Math.max(MAIN_PLACE.minX, Math.min(...xs) - REACH), minY = Math.max(MAIN_PLACE.minY, Math.min(...ys) - REACH), maxX = Math.min(MAIN_PLACE.maxX, Math.max(...xs) + REACH), maxY = Math.min(MAIN_PLACE.maxY, Math.max(...ys) + REACH), here = ({ squareX, squareY }: { readonly squareX: number; readonly squareY: number }) => squareX * 16 + 16 > minX && squareX * 16 <= maxX && squareY * 16 + 16 > minY - 16 && squareY * 16 <= maxY;
   const terrain = terrainOf(map, contentRows === null ? null : [...contentRows]), squares = woodSquares(terrain), edges = { ...readEdges(directory) }, missing = squares.filter(square => here(square) && edges[square.key] === undefined);
   if (missing.length > 0) { const { square: paint } = woodPainter(await woodSets(woodKinds(terrain))); for (const square of missing) edges[square.key] = paint(square)?.edges ?? []; writeEdges(directory, edges); }
   return withCells(map, groundToClose(map.cells, terrain, squares, edges, here));
 }
 
-export async function main(words: readonly string[]): Promise<void> {
+/** The painter draws trunks past the edge of the plan. A wild tree whose tile such a trunk closes goes too, like those inside the wood; anything else
+ * that is blocked stays for somebody to decide. */
+export function takeTreesUnderTrunks(before: MapDocumentV3, map: MapDocumentV3, tables: RowTables): { readonly document: MapDocumentV3; readonly gone: WoodRoom['gone'] } {
+  const { minX, minY, maxX, maxY, arrival } = MAIN_PLACE, kinds = new Map((tables.world_resource ?? []).map(row => [String(row.id), String(row.kind)]));
+  const gone = rowsUnderMapChange(before, map, { world_resource: tables.world_resource ?? [] }, { minX, minY, maxX, maxY }, [arrival.tileX, arrival.tileY]).rows.flatMap(({ key: id, fate, tileX, tileY }) => {
+    // Closed whole, or only the quarters that the trunk fills.
+    const kind = kinds.get(id) ?? '', cell = map.cells[key(tileX, tileY)], closed = cell?.collisionReason === WOOD_REASON || cell?.parts?.some(({ slot }) => slot === 'solid') === true;
+    return fate === 'blocked' && closed && /^tree_/u.test(kind) && !STAYS.has(kind) && !isPlantedFruitTreeId(BigInt(id)) ? [{ of: 'world' as const, id, kind, tileX, tileY }] : []; });
+  if (gone.length === 0) return { document: map, gone };
+  const ids = new Set(gone.map(({ id }) => id));
+  return { gone, document: { ...map, generatedSuppressions: [...map.generatedSuppressions, ...gone.map(({ id }) => `resource-${id}`)].sort(), resourcePlacements: (map.resourcePlacements ?? []).filter(({ id }) => !ids.has(id)) } };
+}
+
+export async function main(words: readonly string[], scheme: WoodScheme = FIRST_WOODS): Promise<void> {
   const directory = resolve(words[0] ?? ''), rows = words.indexOf('--rows'); if (rows < 0 || words[rows + 1] === undefined) throw new Error('--rows is missing');
   const { contentRows, mapRow } = JSON.parse(readFileSync(join(directory, 'live-state.json'), 'utf8')) as { contentRows: ContentDefinitionRow[] | null; mapRow: { documentJson: string } }, { registry } = buildContentRegistry([...contentRows ?? bootstrapContentRows()]);
   const { tables } = JSON.parse(readFileSync(resolve(words[rows + 1]!), 'utf8')) as { tables: RowTables }, landmarks = activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID);
-  const { document, plan: { cells, pockets }, room: { gone, moves, left }, aside, hides } = plantWoods(parseMapDocumentV3(mapRow.documentJson, landmarks), tables, registry), target = await closeAsPainted(parseMapDocumentV3(JSON.stringify(document), landmarks), contentRows, directory);
-  const xs = WOODS.flatMap(({ outline }) => outline.map(([x]) => x)), ys = WOODS.flatMap(({ outline }) => outline.map(([, y]) => y)), trees = [...cells].filter(([, kind]) => kind !== 'under');
+  const base = parseMapDocumentV3(mapRow.documentJson, landmarks), { document, plan: { cells, pockets }, room: { gone: inside, moves, left }, aside, hides } = plantWoods(base, tables, registry, scheme);
+  const { document: target, gone: edge } = takeTreesUnderTrunks(base, await closeAsPainted(parseMapDocumentV3(JSON.stringify(document), landmarks), contentRows, directory, scheme), tables), gone = [...inside, ...edge];
+  const xs = scheme.woods.flatMap(({ outline }) => outline.map(([x]) => x)), ys = scheme.woods.flatMap(({ outline }) => outline.map(([, y]) => y)), trees = [...cells].filter(([, kind]) => kind !== 'under');
   makeMapChange(words, { island: MAIN_PLACE, survey: { minX: Math.min(...xs) - 8, minY: Math.min(...ys) - 8, maxX: Math.max(...xs) + 8, maxY: Math.max(...ys) + 8 }, change: () => target,
     // Every glade in the middle of a wood can be reached. Behind a trunk a corner may stay open that nobody gets to.
-    reaches: GLADES.filter(([, , width, height]) => width > 2 && height > 2).map(([x, y]) => [x, y]), closes: () => trees.map(([at]) => at.split(',').map(Number) as unknown as Tile),
+    reaches: scheme.glades.filter(([, , width, height]) => width > 2 && height > 2).map(([x, y]) => [x, y]), closes: () => trees.map(([at]) => at.split(',').map(Number) as unknown as Tile),
     says: () => {
       const hidden = new Set((JSON.parse(mapRow.documentJson) as MapDocumentV3).generatedSuppressions);
       const all = (tables.world_resource ?? []).filter(row => Number(row.spaceId ?? 0) === 0 && /^tree_/u.test(String(row.kind)) && inMainIsland(Number(row.tileX), Number(row.tileY)) && !hidden.has(`resource-${String(row.id)}`)).length, felled = gone.filter(({ of, kind }) => of === 'world' && kind.startsWith('tree_')).length;
-      return [`the woods: ${trees.length} tiles with trees (${countKinds(trees.map(([, kind]) => ({ kind })))}), ${cells.size - trees.length} tiles of path below the crowns; ${pockets} of the trees fill corners that would have been shut off`,
-        `wild trees that can be felled on the island before: ${all}, after: ${all - felled}; ${aside} of them step aside from the open ways`,
+      return [`${scheme.label}: ${trees.length} tiles with trees (${countKinds(trees.map(([, kind]) => ({ kind })))}), ${cells.size - trees.length} tiles of path below the crowns; ${pockets} of the trees fill corners that would have been shut off`,
+        `wild trees that can be felled on the island before: ${all}, after: ${all - felled}; ${aside} of them step aside from the open ways, ${edge.length} stood where a trunk at the edge is painted`,
         `off the map: ${countKinds(gone.filter(({ of }) => of === 'world'))}; drawn or small growth ${gone.filter(({ of }) => of !== 'world').length}; plants to stand in ${hides}`, `ore that finds another place: ${countKinds(moves) || 'none'}`,
         ...left.map(({ kind, tileX, tileY }) => `NEEDS A DECISION: ${kind} at ${tileX},${tileY}`)].join('\n');
     } });

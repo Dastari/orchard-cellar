@@ -32,5 +32,6 @@ Vespertine was formerly called Orchard & Cellar.
   by [Lars Muldjord](http://www.muldjord.com/), mapped by kinwie, and speaker cabinet impulse responses by **[Darwin's Cat](https://darwinscat.com/)**,
   both used and mixed into our own recordings under
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). All other instrument samples and recorded sounds are
-  CC0; every file is listed in `packages/assets/music/samples.json`, `packages/assets/music/guardians/credits.json`
+  CC0; recorded music performances made for Vespertine are listed in `packages/assets/music/recordings/rights.json`,
+  and all other audio files are listed in `packages/assets/music/samples.json`, `packages/assets/music/guardians/credits.json`
   and `packages/assets/sfx/recordings/rights.json`.

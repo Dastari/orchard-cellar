@@ -10,7 +10,7 @@ function implementation(name:string){
   const declaration=source.statements.filter(ts.isVariableStatement).flatMap(node=>node.declarationList.declarations).find(node=>node.name.getText(source)===name)!;
   const init=declaration.initializer;
   if(!init||!ts.isCallExpression(init))throw new Error(name);
-  return `const ${name}=${init.arguments.find(ts.isArrowFunction)!.getText(source)};`;
+  return `const ${name}=${init.arguments.flatMap(node=>ts.isCallExpression(node)?[...node.arguments]:[node]).find(ts.isArrowFunction)!.getText(source)};`;
 }
 function fixture(bench=false){
   const identity={isEqual:(other:unknown)=>other===identity};
@@ -30,7 +30,7 @@ function fixture(bench=false){
   const deps={...sim,...rules,advancePlayerStats:()=>{},SenderError:Error,requireAuthorizedSender:()=>{},requirePersistentInventoryAvailable:()=>{},mountedNpcFor:()=>null,handsOccupiedFor:()=>false,
     homesteadForSpace:()=>bench?null:({residenceSpaceId:2}),homesteadRoleFor:()=>role,requireCombatActionReady:()=>{},contentRegistry:()=>registry,
     authoredPlaceableDefinition:()=>registry.objects.get(chair.definitionId),furnitureInResidence:()=>missing||bench?[]:[sim.hearthFurniturePlacementFromRow(chair)!],
-    collisionForSpace:()=>collision,chunkAt:(value:number)=>Math.floor(value/(16*sim.TILE_SIZE_FIXED)),cancelFishingCastFor:()=>{},steersBlind:()=>false};
+    collisionForSpace:()=>collision,chunkAt:(value:number)=>Math.floor(value/(16*sim.TILE_SIZE_FIXED)),cancelFishingCastFor:()=>{},steersBlind:()=>false,heldInScene:()=>false,sceneTick:()=>0n,questServices:{}};
   const code=ts.transpileModule(`${implementation('parseDirection')}\n${implementation('resetHearthSeatMovement')}\n${implementation('takenPlaces')}\n${implementation('planBenchSeating')}\n${implementation('standHearthSeat')}\n${implementation('sitHearthFurniture')}\n${implementation('acceptMovementIntent')}\n${implementation('setInput')}\nreturn {sitHearthFurniture,standHearthSeat,setInput};`,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
   const run=new Function(...Object.keys(deps),code)(...Object.values(deps));
   return {writes,collision,sit:()=>run.sitHearthFurniture(ctx,{placeableId:1n}),stand:()=>run.standHearthSeat(ctx,identity),

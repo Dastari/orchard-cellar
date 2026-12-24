@@ -15,10 +15,11 @@ it('reads the hour from the time of day', () => {
   for (const hour of [0, 5, 12, 17.5, 23]) expect(windowHour(tick(hour))).toBeCloseTo(hour, 1);
 });
 
-it('lights the windows of a farm and country house from six in the evening to six in the morning, like the town lamps', () => {
-  for (const [hour, picture, lit] of [[6, 'base', false], [12, 'base', false], [17, 'base', false], [18, 'on', true], [22, 'on', true], [0, 'on', true], [5, 'on', true]] as const) {
+it('lights the windows of a farm and country house from dusk to dawn, following seasonal daylight like the town lamps', () => {
+  // Day 0 (early spring): daylight ~05:00..20:00 -> lit at 20:00..04:00, off at 07:00..19:00.
+  for (const [hour, picture, lit] of [[7, 'base', false], [12, 'base', false], [19, 'base', false], [20, 'on', true], [22, 'on', true], [0, 'on', true], [4, 'on', true]] as const) {
     expect(windowsLitAt(tick(hour)), `${hour}:00`).toBe(lit);
-    for (const name of TOWN_CLOCK_HOUSES) expect(litHousePicture(name, hour), `${name} ${hour}:00`).toBe(picture);
+    for (const name of TOWN_CLOCK_HOUSES) expect(litHousePicture(name, hour, tick(hour)), `${name} ${hour}:00`).toBe(picture);
   }
   expect(litHouseLights('building_cf_farmhouse', 100, 200, 12)).toEqual([]);
 });

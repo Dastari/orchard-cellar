@@ -6,7 +6,7 @@ import * as rules from '@orchard/sim';
 import * as characters from './account-characters.js';
 import { IDENTITY_SCOPE } from './identity-scope.js';
 
-const { accountOf, accountOnly, characterOf, playAsCharacters, playedCharacter, sameAccount } = characters;
+const { accountOf, accountOnly, characterOf, playAsCharacters, playedCharacter, sameAccount, whileTrying } = characters;
 const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
 const ACCOUNT = new Identity(0xc200n << 240n | 7n), STRANGER = new Identity(0xc200n << 240n | 8n);
 const SECOND = characterOf(ACCOUNT, 1);
@@ -43,6 +43,16 @@ describe('who acts', () => {
     schema.reducer({}, accountOnly(who)); schema.view({}, {}, accountOnly(who));
     expect(declared['reducer']!(context())).toBe(ACCOUNT);
     expect(declared['view']!(Object.freeze({ db: played(SECOND), sender: ACCOUNT }))).toBe(ACCOUNT);
+  });
+
+  it('refuses every action of a character who may do nothing now, except those that say otherwise', () => {
+    const declared: Record<string, (ctx: unknown) => unknown> = {}, declare = (kind: string) => (...args: unknown[]) => { declared[kind] = args.at(-1) as (ctx: unknown) => unknown; };
+    const schema = { reducer: declare('reducer'), view: declare('view'), clientConnected: declare('connect'), clientDisconnected: declare('disconnect') }, who = (ctx: { sender: Identity }) => ctx.sender, context = () => ({ db: played(SECOND), senderAuth: {}, sender: ACCOUNT });
+    // It is asked about the character, not about the account.
+    playAsCharacters(schema, (ctx) => { if (ctx.sender.isEqual(SECOND)) throw new Error('not now'); });
+    schema.reducer({}, who); schema.view({}, {}, who); schema.clientConnected(who); schema.clientDisconnected(who); expect(() => declared['reducer']!(context())).toThrow('not now');
+    for (const kind of ['view', 'connect', 'disconnect']) expect(declared[kind]!(context())).toBe(SECOND);
+    schema.reducer({}, whileTrying((ctx: { sender: Identity }) => ctx.sender)); expect(declared['reducer']!(context())).toBe(SECOND); schema.reducer({}, accountOnly((ctx: { sender: Identity }) => ctx.sender)); expect(declared['reducer']!(context())).toBe(ACCOUNT);
   });
 });
 

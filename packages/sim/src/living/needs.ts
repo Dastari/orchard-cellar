@@ -1,5 +1,10 @@
+import { AUTHORITY_TICKS_PER_DAY, REAL_QUARTER_TICKS } from '../time.js';
+
 // Offline tuning from Living World / Residents and Homes. 20 authority ticks/s.
-export const hourTicks = 750;
+/** Real-time hour (37.5 real seconds): hunger, thirst, washing and other bodily needs stay on real time (World-D4). */
+export const hourTicks = REAL_QUARTER_TICKS / 24;
+/** Calendar hour (1/24 of the slow day): sleep and tiredness follow the sun (World-D4). */
+export const calendarHourTicks = AUTHORITY_TICKS_PER_DAY / 24;
 export const awakePressure = {
   satiety: 42,
   hydration: 65,
@@ -43,6 +48,8 @@ export interface Circumstances {
   cold?: boolean;
   /** Omit for legacy callers. True only while physically under cover. */
   sheltered?: boolean;
+  /** Slower energy drain behind a shop/inn counter so 14-hour shifts (07:00-21:00) recover fully overnight. */
+  behindCounter?: boolean;
 }
 
 const bound = (value: number, max: number) => Math.max(0, Math.min(max, value));
@@ -59,7 +66,7 @@ export function settleNeeds(
   let total = 0;
   const rates: Needs = { ...awakePressure };
   if (working) {
-    rates.energy += 20;
+    rates.energy += context.behindCounter ? -12 : 20;
     rates.satiety += 10;
     rates.enjoyment += 10;
   }
@@ -77,13 +84,14 @@ export function settleNeeds(
           ? 125
           : 0
         : -rates[key];
+    const divisor = key === 'energy' || key === 'belonging' || key === 'enjoyment' ? calendarHourTicks : hourTicks;
     const numerator = remainder[key] + rate;
-    const change = Math.trunc(numerator / hourTicks);
+    const change = Math.trunc(numerator / divisor);
     const earned = key === 'warmth' && context.sheltered === false ? 0 : (recovery[key] ?? 0);
     const value = levels[key] + change + (context.events?.[key] ?? 0) + earned;
     levels[key] = bound(value, 1000);
     remainder[key] =
-      (value <= 0 && numerator < 0) || (value >= 1000 && numerator > 0) ? 0 : numerator % hourTicks;
+      (value <= 0 && numerator < 0) || (value >= 1000 && numerator > 0) ? 0 : numerator % divisor;
     total += levels[key];
   }
   const urgent = needs.filter(

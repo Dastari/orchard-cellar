@@ -25,7 +25,7 @@ it('sets the water and the arrow of a weather glass by the forecast', () => {
   const source = JSON.parse(readFileSync(new URL('../../assets/props/prop_weather_glass.sprite.json', import.meta.url), 'utf8')) as { frames: Record<string, readonly unknown[]> };
   const faces = source.frames[FORECAST_FACES]!, glass = { metadata: { animations: {}, states: {}, variants: { [FORECAST_FACES]: faces } } } as unknown as LoadedAsset;
   expect(faces).toHaveLength(24);
-  expect(forecastFace(glass, { sky: 'dry', rain: null, wind: 0 })?.frame).toBe(0);
-  expect(forecastFace(glass, { sky: 'rain', rain: [9, 17], wind: 3 })?.frame).toBe(19);
-  expect(forecastFace(clock(24), { sky: 'dry', rain: null, wind: 0 })).toBeNull();
+  expect(forecastFace(glass, { sky: 'dry', rain: null, wind: 0, winds: [0, 0, 0] })?.frame).toBe(0);
+  expect(forecastFace(glass, { sky: 'rain', rain: [9, 17], wind: 3, winds: [3, 3, 3] })?.frame).toBe(19);
+  expect(forecastFace(clock(24), { sky: 'dry', rain: null, wind: 0, winds: [0, 0, 0] })).toBeNull();
 });

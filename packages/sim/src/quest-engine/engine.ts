@@ -257,6 +257,16 @@ export const chooseInQuest = (graph: QuestGraph, run: QuestRun, choiceId: string
 export const handInQuest = (graph: QuestGraph, run: QuestRun, facts: QuestFacts, tick: bigint, option?: string): QuestAnswer =>
   answer(graph, run, facts, tick, (line) => line.trigger.kind === 'handIn', option);
 
+/**
+ * The scene of the stage is over. `ends` is what its last step says, if it says anything. Goals are not asked for. Null:
+ * no way of the stage listens for this end, so the quest stays where it is.
+ */
+export function endSceneInQuest(graph: QuestGraph, run: QuestRun, ends: string | undefined, facts: QuestFacts, tick: bigint): QuestStep | null {
+  const seen = run.ending === undefined ? look(graph, run, facts, tick) : null;
+  const line = seen?.stage.lines.find(({ trigger, conditions }) => trigger.kind === 'scene' && (trigger.ends === undefined || trigger.ends === ends) && questConditionsMet(conditions, facts));
+  return seen === null || line === undefined ? null : take(graph, seen.next, line, facts, tick, seen.changes);
+}
+
 /** What dropping a quest gives back. The run itself is thrown away by the authority. */
 export const abandonQuestEffects = (graph: QuestGraph): readonly QuestEffect[] => graph.onAbandon ?? [];
 

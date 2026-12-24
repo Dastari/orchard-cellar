@@ -260,7 +260,7 @@ function itemReferences(definition: SupportedContentDefinition): readonly ItemDe
         : 'profile' in definition && definition.profile === 'shop_wish' ? definition.fields.choices.flatMap(({ items }) => items) : [];
     case 'dialogue': case 'creature': case 'spawn':
     case 'space': case 'skill_tree': case 'effect': case 'statistic': case 'upgrade':
-    case 'balance_group': case 'enemy': case 'progression': case 'place': return [];
+    case 'balance_group': case 'enemy': case 'progression': case 'place': case 'land_rules': return [];
     case 'quest': return [
       ...questContentGoals(definition).flatMap(({ goal }) => goal.kind === 'collect' ? goal.items.map(({ item }) => item) : goal.kind === 'give' ? [goal.item]
         : goal.kind === 'statistic' && goal.ownResource !== undefined ? [goal.ownResource.item] : []),
@@ -1641,6 +1641,11 @@ export function validateContentDefinitions(
     && definition.profile === 'traversal' && definition.retired !== true);
   if (traversalPolicies.length > 1) for (const definition of traversalPolicies) {
     errors.push(issue('error', 'invalid_world_definition', 'traversal profile requires one active owner', definition.id, 'profile'));
+  }
+  const activeLandRules = definitions.filter(definition => definition.kind === 'land_rules'
+    && definition.active && definition.retired !== true);
+  if (activeLandRules.length > 1) for (const definition of activeLandRules) {
+    errors.push(issue('error', 'invalid_world_definition', 'land_rules allows at most one active ruleset', definition.id, 'active'));
   }
 
   if (definitions.length > MAX_CONTENT_DEFINITION_COUNT) {

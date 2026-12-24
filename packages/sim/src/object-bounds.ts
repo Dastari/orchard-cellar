@@ -45,6 +45,8 @@ export interface ObjectBounds {
   readonly flat?: boolean;
   /** Stops actors even where the map prefab carries no collision cells. */
   readonly solid?: boolean;
+  /** Also stops boats on water (a moored ferry or a tower rising out of a lake). */
+  readonly water?: boolean;
   /** Why the area differs from the lowest rows of the drawing, when it was reviewed and is meant to. */
   readonly differs?: string;
   /** Spans a player must be able to stand against. */
@@ -166,6 +168,11 @@ function prefabFeet(prefab: MapPrefabDocumentV2, object: MapObjectInstance, soli
   return feet;
 }
 const QUARTER = TILE_SIZE_FIXED / 4;
+/** True when one enabled map object also blocks boats on water (e.g. a ferry or a stone tower in a lake). */
+export function mapObjectBlocksWater(document: MapObjectConnectionRecords, object: MapObjectInstance): boolean {
+  const prefab = object.enabled ? mapObjectPrefab(document, object) : null;
+  return prefab !== null && prefab.placements.some(placement => objectBounds(placement.assetName)?.water === true);
+}
 /** What one enabled map object blocks on the ground, in the order every producer lists it. */
 export function mapObjectCollisionObstacles(document: MapObjectConnectionRecords, object: MapObjectInstance): readonly CollisionObstacle[] {
   const prefab = object.enabled ? mapObjectPrefab(document, object) : null;

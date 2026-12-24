@@ -106,6 +106,8 @@ export interface ResidentHooks {
   peerPersonality?: (npcId: bigint) => ResidentPersonality | undefined;
   /** Optional notification when a resident-to-resident encounter finishes. */
   onSocialEncounter?: (event: SocialEncounterEvent) => void;
+  /** Optional resident currently dispatched on a freight/farm delivery so inn relief does not preempt them. */
+  delivering?: bigint;
 }
 
 type Goal = Desire & {
@@ -304,6 +306,7 @@ export function settleAttendance(
   tick: number,
   hooks: ResidentHooks,
   outside: boolean,
+  behindCounter = false,
 ) {
   const now = p.tick + 1;
   a.memories = a.memories.filter((m) => m.expiresTick > now);
@@ -418,6 +421,7 @@ export function settleAttendance(
       hot: outside && !!hooks.hot,
       cold: outside && !!hooks.cold,
       ...(hooks.sheltered === undefined ? {} : { sheltered: hooks.sheltered }),
+      ...(behindCounter ? { behindCounter: true } : {}),
       experiences: experienceScore(a.memories, now),
       relationships: relationshipWellbeingScore(a.relationships),
       goals: 50 + a.desires.filter((g) => g.status === 'fulfilled').length * 15,
@@ -429,11 +433,18 @@ export function settleAttendance(
   Object.assign(p, wellbeing, { tick: now });
 }
 
+const SLEEP_DEPRIVATION_STEP = Math.round(day / (24 * 30));
+
 function healthChange(p: Resident, sleeping: boolean) {
-  if ((p.tick + 1) % 25 !== 0) return 0;
   const { satiety, hydration, warmth, hygiene, health } = p.levels;
   const distress = [satiety, hydration, warmth, hygiene].filter((level) => level < 150).length;
-  if (distress) return -distress;
+  if (distress) {
+    // Sustained deprivation costs 30 health per real hour while awake, and 30 health per calendar hour
+    // while locked in an 8-calendar-hour night of sleep (so a single unmet need overnight never drains 800->0).
+    const step = sleeping ? SLEEP_DEPRIVATION_STEP : 25;
+    return (p.tick + 1) % step === 0 ? -distress : 0;
+  }
+  if ((p.tick + 1) % 25 !== 0) return 0;
   return sleeping && health < 800 ? 1 : 0;
 }
 

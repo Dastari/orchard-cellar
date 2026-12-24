@@ -7,8 +7,8 @@ import { MAIN_PLACE } from '../main-island/ground.js';
 
 export const LANES = [
   { island: 'Willowharbour', place: HEARTH_ISLANDS.willowharbour, steps: ['willow-bridges', 'willow-jetty'] },
-  // Ground and cliff changes first, then the woods, which leave the ground of the tower hill free, then the hill with its own pines; plants to stand in last so they keep clear of new walls, trails, shores and moved trees.
-  { island: 'the main island', place: MAIN_PLACE, steps: ['oases', 'quarry-wall', 'moor-wall', 'red-wall', 'north-jetty', 'woods', 'tower', 'hides'] },
+  // Ground and cliff changes first, then the woods, which leave the ground of the tower hill free, then the hill with its own pines; plants to stand in last so they keep clear of new walls, trails, shores and moved trees. Bob's farm and Fin's dock take their own plants away, and their woods follow them. The Farmers' Union and the country house take the plants on their ground away.
+  { island: 'the main island', place: MAIN_PLACE, steps: ['oases', 'quarry-wall', 'moor-wall', 'red-wall', 'north-jetty', 'woods', 'tower', 'hides', 'bob-farm', 'fin-dock', 'place-woods', 'farmers-union', 'country-house'] },
   { island: 'Cinderwake', place: HEARTH_ISLANDS.cinderwake, steps: ['cinder-shores', 'cinder-stacks'] },
 ] as const;
 export type ReleaseStep = typeof LANES[number]['steps'][number];

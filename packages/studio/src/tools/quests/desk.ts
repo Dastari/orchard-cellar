@@ -60,8 +60,8 @@ export class QuestDesk {
   pickButton(id: string, name: string, value: string, picking: () => Picking): UiElement { return row([ui.text(name, { layout: { width: uiFixed(58) } }), ui.button({ id, label: value, ariaLabel: `${name}: ${value}`, icon: 'swap', size: 'md', disabled: !this.host.writable(), layout: wide, onPress: () => this.pick(picking()) })]); }
   add(id: string, label: string, picking: () => Picking): UiElement { return ui.button({ id, label, icon: 'plus', size: 'sm', disabled: !this.host.writable(), layout: wide, onPress: () => this.pick(picking()) }); }
   drop(id: string, label: string, take: () => void, disabled = false): UiElement { return ui.button({ id, label, icon: 'cross', size: 'sm', disabled: disabled || !this.host.writable(), onPress: take }); }
-  /** Stays where it was pulled to when the page is built anew. */
-  scroll(key: string, children: UiElement[]): UiElement { return ui.scrollArea({ id: key, width: 'grow', height: 'grow', gap: 4, initialScrollY: this.#scrolls.get(key) ?? 0, onScroll: area => { this.#scrolls.set(key, area.scroll.y); } }, children); }
+  /** Stays where it was pulled to when the page is built anew. `most`: only as tall as what is in it, and never taller than this. */
+  scroll(key: string, children: UiElement[], most?: number): UiElement { return ui.scrollArea({ id: key, width: 'grow', ...(most === undefined ? { height: 'grow' as const } : { height: 'fit' as const, maxHeight: uiFixed(most) }), gap: 4, initialScrollY: this.#scrolls.get(key) ?? 0, onScroll: area => { this.#scrolls.set(key, area.scroll.y); } }, children); }
   /** A line of a list that opens to its fields when it is pressed. */
   part(id: string, said: Said, fields: () => UiElement[], after?: string): UiElement[] {
     const lies = this.open === id; return [ui.studio.row({ id, label: said.text, picture: { icon: said.icon }, chosen: lies, after: after ?? (lies ? 'Close' : 'Change'), onPress: () => { this.open = lies ? null : id; this.host.refresh(); } }), ...(lies ? [ui.flex({ width: 'grow', gap: 4, shrink: 0, padding: { left: 12, right: 2, bottom: 4 } }, fields())] : [])];

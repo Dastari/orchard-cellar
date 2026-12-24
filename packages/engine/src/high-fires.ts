@@ -8,6 +8,8 @@ export interface HighFires {
   readonly lights: readonly (readonly [x: number, y: number, radiusTiles: number])[];
 }
 const HIGH_FIRES: Readonly<Record<string, HighFires>> = {
+  // The Farmers' Union hall: cart gateway, right door and window, left window and slate, and the seed loft hatch.
+  building_farmers_union_hall: { lights: [[0, -14, 5], [44, -14, 3], [-52, -14, 3], [0, -54, 2.5]] },
   // The round library, the glass house, the two sides of the porch, the stair windows, the lookout and the ring of light.
   building_star_tower: { lights: [[-110, -28, 5], [127, -40, 6], [-46, -28, 3], [66, -28, 3], [8, -130, 4], [8, -208, 5]] },
   prop_cinder_founders_keep: { lights: [[0, -240, 6], [-118, -180, 3], [118, -180, 3]] },

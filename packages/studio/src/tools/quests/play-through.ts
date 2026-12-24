@@ -6,6 +6,8 @@ import {
 } from '@orchard/sim/quest-engine';
 import { ASKED } from './board.js';
 import { answersOf } from './own-talk.js';
+import { sceneOf } from './scene-edit.js';
+import { sceneFault } from './scene-way.js';
 import { talkGaps } from './talk.js';
 import { plain, stageTitle, type QuestWords } from './words.js';
 
@@ -25,7 +27,7 @@ function supplies(registry: ContentRegistry): ReadonlySet<string> {
 }
 const MARKS: Readonly<Record<QuestIssueCode, string>> = {
   too_many: 'Too much', duplicate_id: 'Twice', missing_start: 'No start', missing_target: 'Leads nowhere', unreachable: 'Not reached', dead_end: 'Dead end', no_way_out: 'No way out', may_stick: 'May stop here', no_good_ending: 'No good ending', endless_loop: 'Goes round',
-  never_tried: 'Never used', impossible_goal: 'Cannot be done', bad_clock: 'Clock', missing_reference: 'Not there', choice_not_offered: 'Not in the talk', choice_unknown: 'Not used', memory_never_written: 'Never happens', invalid_goal: 'Not finished', invalid_reward: 'Reward', invalid_guild: 'Guild',
+  never_tried: 'Never used', impossible_goal: 'Cannot be done', bad_clock: 'Clock', missing_reference: 'Not there', choice_not_offered: 'Not in the talk', choice_unknown: 'Not used', memory_never_written: 'Never happens', invalid_goal: 'Not finished', invalid_reward: 'Reward', bad_scene: 'Scene', invalid_guild: 'Guild',
 };
 /** What an issue means for the person who writes the quest, and what to do about it. */
 function said(issue: QuestIssue, quest: QuestContentDefinition, words: QuestWords): string {
@@ -54,6 +56,7 @@ function said(issue: QuestIssue, quest: QuestContentDefinition, words: QuestWord
     case 'invalid_goal': return goal ? `This goal is not finished: ${words.goal(goal).text}.` : 'A goal is not finished.';
     case 'too_many': return 'There is too much in one place. Make two stages of it.';
     case 'missing_reference': return 'It names something that is not in the game.';
+    case 'bad_scene': return sceneFault(issue.message, sceneOf(stage)).words;
     case 'invalid_reward': return 'A choice of rewards needs two to four.';
     default: return `${issue.message[0]!.toUpperCase()}${issue.message.slice(1)}.`;
   }

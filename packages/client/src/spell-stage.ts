@@ -5,7 +5,7 @@ import { SpellLights } from '@orchard/engine/spell-lights';
 import { terrainProjectedSortOffset } from '@orchard/engine/terrain-sampling';
 import type { PointLight, RgbColor } from '@orchard/engine/lighting';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
-import { FIXED_UNITS_PER_PIXEL as U, TILE_SIZE_FIXED, type SpellBook, type SpellContentDefinition, type SpellSoundPhase } from '@orchard/sim';
+import { AUTHORITY_TICK_MS, FIXED_UNITS_PER_PIXEL as U, TILE_SIZE_FIXED, type SpellBook, type SpellContentDefinition, type SpellSoundPhase } from '@orchard/sim';
 import { readIce } from '@orchard/sim/spell-ice';
 import { focuses, readStrikes, wallPlaces, WIDE_RAIN, type Point } from '@orchard/sim/pixel-magic';
 import type { MagicCast, SpellState } from '@orchard/world-bindings/types';
@@ -341,4 +341,35 @@ export function frozenPaths(states: Iterable<{ readonly kind: string; readonly s
   const paths: string[] = [];
   for (const row of states) if (row.kind === 'ice' && row.spaceId === space && row.until > tick) paths.push(row.subject.slice('ice:'.length));
   return paths;
+}
+
+/**
+ * Delay in milliseconds before a jumping spell's arc reaches `targetId`,
+ * matching `SpellPainter`'s arc `hop` cadence so damage numbers and hit
+ * feedback appear as each lightning jump arrives instead of all on tick 0.
+ */
+export function spellJumpImpactDelayMs(
+  rows: Iterable<MagicCast>,
+  book: SpellBook,
+  spaceId: number,
+  targetId: bigint,
+  authorityTick?: bigint,
+  effects: ReadonlyMap<string, SpellEffect> = SPELL_EFFECTS,
+): number {
+  const targetKey = targetId.toString();
+  let delayMs = 0;
+  for (const row of rows) {
+    if (row.spaceId !== spaceId || row.impact <= 0n || row.subject === '') continue;
+    if (authorityTick !== undefined && Math.abs(Number(row.impact - authorityTick)) > 4) continue;
+    const spell = book.spells.get(row.spell);
+    const effect = spell === undefined ? undefined : effects.get(spell.effect);
+    if (effect?.jumps !== true) continue;
+    const arc = effect.layers.find((layer) => layer.kind === 'arc' && layer.hop !== undefined);
+    if (arc === undefined || arc.kind !== 'arc' || arc.hop === undefined) continue;
+    const jumpIndex = row.subject.split(',').slice(1).indexOf(targetKey);
+    if (jumpIndex < 0) continue;
+    const candidateMs = Math.round(((arc.from ?? 0) + (jumpIndex + 1) * arc.hop) * AUTHORITY_TICK_MS);
+    if (candidateMs > delayMs) delayMs = candidateMs;
+  }
+  return delayMs;
 }

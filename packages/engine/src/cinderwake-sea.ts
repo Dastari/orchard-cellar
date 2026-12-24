@@ -69,22 +69,36 @@ export function cinderwakeSeaField(records: MapObjectConnectionRecords): Uint8Ar
 export function drawCinderwakeSea(
   field: Uint8Array, context: CanvasRenderingContext2D, source: AssetFrameSource, size: number,
   worldX: number, worldY: number, left: number, top: number, scale: number,
+  origin?: { readonly x: number; readonly y: number; readonly screenX: number; readonly screenY: number },
 ): void {
   const sx = (worldX + left) / 8 - minX * 2;
   const sy = (worldY + top) / 8 - minY * 2;
+  const edgeX = (localX: number): number => origin
+    ? Math.round((worldX + localX - origin.x) * scale) - origin.screenX
+    : Math.round(localX * scale);
+  const edgeY = (localY: number): number => origin
+    ? Math.round((worldY + localY - origin.y) * scale) - origin.screenY
+    : Math.round(localY * scale);
   if (sx < 0 || sy < 0 || sx + size / 8 > width || sy + size / 8 > width) {
-    context.drawImage(source.image, source.x, source.y, size, size, left * scale, top * scale, size * scale, size * scale);
+    const x0 = edgeX(left), y0 = edgeY(top), x1 = edgeX(left + size), y1 = edgeY(top + size);
+    if (x1 > x0 && y1 > y0) {
+      context.drawImage(source.image, source.x, source.y, size, size, x0, y0, x1 - x0, y1 - y0);
+    }
     return;
   }
   const alpha = context.globalAlpha;
   const step = scale >= 0.5 ? 8 : 16;
   for (let y = 0; y < size; y += step) {
+    const y0 = edgeY(top + y), y1 = edgeY(top + y + step);
+    if (y1 <= y0) continue;
     for (let x = 0; x < size; x += step) {
       const opacity = field[(sy + y / 8) * width + sx + x / 8]! / 255;
       if (opacity === 0) continue;
+      const x0 = edgeX(left + x), x1 = edgeX(left + x + step);
+      if (x1 <= x0) continue;
       context.globalAlpha = alpha * opacity;
       context.drawImage(source.image, source.x + x, source.y + y, step, step,
-        (left + x) * scale, (top + y) * scale, step * scale, step * scale);
+        x0, y0, x1 - x0, y1 - y0);
     }
   }
   context.globalAlpha = alpha;

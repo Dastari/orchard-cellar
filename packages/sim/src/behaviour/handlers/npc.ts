@@ -3,6 +3,7 @@ import type {
   DialogueContentDefinition,
   NpcContentDefinition,
 } from '../../content/npc-definition.js';
+import { sailingShip } from '../../sailing.js';
 import { blockedResult, effectsResult } from '../handler.js';
 import {
   createHandlerRegistry,
@@ -51,8 +52,9 @@ function mountHandler(npc: NpcContentDefinition): AnyHandlerRegistration {
       if (view.actor === undefined || view.target === undefined
         || !('entityType' in view.target) || view.target.entityType !== 'npc') return blockedResult('player_not_ready');
       if (view.actor.mountedEntityId !== undefined) {
-        return view.actor.mountedEntityId === view.target.id
-          ? effectsResult([{ dismount: true }]) : blockedResult('mounted_action_forbidden');
+        if (view.actor.mountedEntityId === view.target.id) return effectsResult([{ dismount: true }]);
+        // From a rowing boat one climbs aboard a ship. The world knows which of the two the actor sits in.
+        if (sailingShip(npc.runtimeKind ?? '') === null) return blockedResult('mounted_action_forbidden');
       }
       return effectsResult([{ mount: { npcId: view.target.id } }]);
     },

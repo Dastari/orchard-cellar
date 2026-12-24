@@ -1,3 +1,4 @@
+import { named, sceneEnds } from './scene-way.js';
 import type { ContentRegistry } from '@orchard/sim';
 import type { QuestConditionContent, QuestContentDefinition, QuestEffectContent, QuestGoalContent, QuestItemAmountContent, QuestLineContent, QuestRewardContent } from '@orchard/sim/quest-engine';
 import type { UiStudioBoardCard } from '@orchard/ui/studio';
@@ -119,9 +120,14 @@ export class QuestWords {
   /** What makes a player go this way, or nothing when it is simply the way on. */
   way(line: QuestLineContent, quest?: QuestContentDefinition): string | undefined {
     const { trigger } = line, asks = line.conditions?.map(part => this.condition(part)).join(', and ');
-    const said = trigger.kind === 'handIn' ? 'Handed in' : trigger.kind === 'choice' ? spoken(line, quest) ?? plain(trigger.choice) : trigger.kind === 'timeout' ? 'Too late' : trigger.kind === 'event' ? plain(trigger.counter.statisticKind) : undefined;
+    const said = trigger.kind === 'handIn' ? 'Handed in' : trigger.kind === 'choice' ? spoken(line, quest) ?? plain(trigger.choice) : trigger.kind === 'timeout' ? 'Too late' : trigger.kind === 'scene' ? sceneEnd(trigger.ends, quest, line) : trigger.kind === 'event' ? plain(trigger.counter.statisticKind) : undefined;
     return asks ? said === undefined ? `${asks[0]!.toUpperCase()}${asks.slice(1)}` : `${said}, if ${asks}` : said;
   }
+}
+/** What was answered in the scene to come to this end, or only that it is over. */
+function sceneEnd(ends: string | undefined, quest: QuestContentDefinition | undefined, line: QuestLineContent): string {
+  const scene = quest?.stages.find(({ lines }) => lines.some(({ id }) => id === line.id))?.scene, said = ends === undefined || scene === undefined || typeof scene === 'string' ? [] : sceneEnds(named(scene)).filter(entry => entry.ends === ends).map(({ after }) => after);
+  return said.length === 0 || said.includes('') ? 'After the scene' : said.join(' or ');
 }
 export const stageTitle = (quest: QuestContentDefinition, id: string): string => {
   const stage = quest.stages.find(entry => entry.id === id), ending = quest.endings.find(entry => entry.id === id);

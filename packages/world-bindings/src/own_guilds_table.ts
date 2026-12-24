@@ -11,6 +11,7 @@ import {
 } from "spacetimedb";
 
 export default __t.row({
+  identity: __t.identity(),
   guildId: __t.string().name("guild_id"),
   state: __t.string(),
   rank: __t.u8(),

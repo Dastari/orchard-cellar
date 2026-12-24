@@ -481,7 +481,7 @@ function resolveStampFrame(stamp: DrawStamp, options: MapObjectRenderOptions): S
   // keep timed animations and calendar-driven streetlamps live.
   const asset = loadedAsset(placement.assetName);
   if (asset === null) return null;
-  const windows = placement.visual.name !== 'base' ? null : litHousePicture(placement.assetName, windowHour(options.calendarTick ?? 0n));
+  const windows = placement.visual.name !== 'base' ? null : litHousePicture(placement.assetName, windowHour(options.calendarTick ?? 0n), options.calendarTick ?? 0n);
   const lamp = windows === null && isClockLampAsset(placement.assetName);
   if (options.materializedStreetlamps && placement.assetName === STREETLAMP_ASSET) return null;
   const visual = windows !== null
@@ -642,7 +642,8 @@ export function enqueueMapObjects(
         : worldAssetFrameSource(options.context, asset, frame, receivesGlobal ? groundTransform : undefined, receivesGlobal)!;
       if (seaSize) {
         drawCinderwakeSea(cinderwakeSeaField(options.connectionDocument ?? records), options.context, source, seaSize, worldX, worldFootY,
-          -asset.anchor[0], -asset.anchor[1] + groundTopOffset, options.scale);
+          -asset.anchor[0], -asset.anchor[1] + groundTopOffset, options.scale,
+          aligned ? { x: options.cameraX, y: options.cameraY, screenX, screenY } : undefined);
       } else options.context.drawImage(
         source.image,
         source.x,
@@ -935,7 +936,7 @@ export function mapObjectPointLights(
   const lampsLit = streetlampState('{}', calendarTick).lit;
   for (const source of candidates) {
     if (source.schedule === 'window') {
-      if (litHousePicture(source.placement.assetName, hour) !== 'on') continue;
+      if (litHousePicture(source.placement.assetName, hour, calendarTick) !== 'on') continue;
     } else if (source.schedule === 'lamp' && (!lampsLit
       || (materializedStreetlamps && source.placement.assetName === STREETLAMP_ASSET))) continue;
     const { asset, visual, seed, kind, x, y, placement, object, scale } = source;
@@ -1046,7 +1047,7 @@ export function mapObjectLightOccluders<Terrain extends MapObjectTerrain>(record
       result.push({footX:x,footY:y-projection,elevationLayer:level,
         receiver:{...mask,top:mask.top-projection,elevationLayer:level},
         obstacle:{...base,top:base.top-projection*FIXED_UNITS_PER_PIXEL,bottom:base.bottom-projection*FIXED_UNITS_PER_PIXEL},
-        contactEnabled:contact!==undefined,receiverFacing:'south',shadowMode:bridgePost?'none':visual.appearance?.lighting.castsShadow==='none'?'none':column?'column':'silhouette',
+        contactEnabled:contact!==undefined,receiverFacing:'south',shadowMode:bridgePost||isFenceRunSouth(placement.assetName)?'none':visual.appearance?.lighting.castsShadow==='none'?'none':column?'column':'silhouette',
         occludesLocalLight:bridgePost?false:visual.explicitLighting?visual.appearance?.lighting.occludesLight??true:true,
         painterOrder:{footY:y-projection,depthOffset:sampler.projectedSortOffset(sortElevation),
           elevationLayer:Math.ceil(Math.max(0,sortElevation-.001)),depthPhase:'entity',tie}});
@@ -1055,6 +1056,10 @@ export function mapObjectLightOccluders<Terrain extends MapObjectTerrain>(record
   }
   return result;
 }
+
+/** A post of a white picket fence that goes on to the south (bit 4 of its number). Its shadow would fall on nothing but the next post
+ * of the same fence, which turned every side of a fence grey beside its white front. It still stands in the way of lamp light. */
+export const isFenceRunSouth=(assetName:string):boolean=>(Number(/^prop_cf_willow_boundary_picket_(\d+)$/u.exec(assetName)?.[1]??0)&4)!==0;
 
 // A colour-only animation must not invalidate the whole window's lighting.
 // Compare each frame with its animation's first frame once, using the same

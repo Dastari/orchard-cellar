@@ -101,7 +101,8 @@ export class StudioFrameApp {
     if (!this.game || view?.contentHead) {
       if (gameCanOpen(this, PATHS.items)) this.items.live();
       if (gameCanOpen(this, PATHS.talk) || gameCanOpen(this, PATHS.people)) { this.talk.live(); this.people.live(); }
-      if (!this.game) { this.quests.live(); this.names.live(); }
+      if (gameCanOpen(this, PATHS.quests)) this.quests.live();
+      if (!this.game) this.names.live();
       this.#asked();
     }
     // The world moves all the time; the page is only built anew when something it says has changed.

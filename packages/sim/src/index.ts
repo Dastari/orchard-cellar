@@ -113,6 +113,7 @@ export * from './homestead-upgrades.js';
 export * from './homestead-access.js';
 export * from './roguelike.js';
 export * from './boats.js';
+export * from './landing.js';
 export * from './ship-cargo.js';
 export * from './character-animation.js';
 export * from './admin/preview.js';
@@ -269,6 +270,8 @@ export * from './terrain-rule-catalogue.js';
 export * from './traversal.js';
 export * from './traversal-medium.js';
 export * from './content/world-rules-definition.js';
+export * from './content/land-rules-definition.js';
+export * from './land-rules.js';
 export * from './content/gear-definition.js';
 export * from './content/machine-definition.js';
 export * from './content/spell-definition.js';
@@ -282,7 +285,7 @@ export * from './map-traversal.js';
 export * from './traversal-hazards.js';
 export { encodeObjectLifecycle, restoreObjectLifecycle } from './object-lifecycle-storage.js';
 export { isNaturalObjectProjection, NATURAL_OBJECT_ASSET_ALIASES, naturalObjectId, resourceObjectDefinition, cropObjectDefinition, naturalObjectProjections } from './content/natural-object.js';
-export { objectEnvironmentIntervals, type ObjectEnvironmentEpoch, type ObjectEnvironmentInterval } from './object-lifecycle-environment.js';
+export { legacyObjectEnvironmentIntervals, objectEnvironmentIntervals, type ObjectEnvironmentEpoch, type ObjectEnvironmentInterval } from './object-lifecycle-environment.js';
 
 
 export * from './timing.js';

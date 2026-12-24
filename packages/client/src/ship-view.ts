@@ -13,7 +13,8 @@ const NO_SIDE = 65_536 / 64;
 /** How each ship in sight looks: from its helm, or from the way it faces for a ship that is moved the old way. */
 export class ShipViews {
   private readonly sides = new Map<bigint, SailSide>();
-  pose(boat: Boat, helm: SeenHelm | null, wind: number, old: { readonly facing: Direction; readonly moving: boolean }, loaded: boolean, seconds: number): ShipPose {
+  pose(boat: Boat, helm: SeenHelm | null, wind: number, old: { readonly facing: Direction; readonly moving: boolean }, loaded: boolean, seconds: number,
+    boatAboard: boolean = sailingShip(boat.kind)?.boat != null): ShipPose {
     // The row stays behind when somebody moves the ship the old way.
     const sailed = helm !== null && (helm.pilot != null || (boat.rider == null && headingFacing(helm.heading) === boat.facing)) ? helm : null;
     const heading = sailed?.heading ?? facingHeading(old.facing), across = headingBetween(heading, wind);
@@ -21,7 +22,7 @@ export class ShipViews {
     if (Math.abs(across) > NO_SIDE && Math.abs(across) < 32_768 - NO_SIDE) { side = across > 0 ? 'starboard' : 'port'; this.sides.set(boat.id, side); }
     return {
       heading: headingPicture(heading, 16), sails: (sailed?.throttle ?? (old.moving ? 2 : 0)) as ShipPose['sails'], side,
-      anchor: sailed?.anchor ?? 'up', moving: sailed === null ? old.moving : sailed.speed !== 0, loaded, seconds,
+      anchor: sailed?.anchor ?? 'up', moving: sailed === null ? old.moving : sailed.speed !== 0, loaded, boat: boatAboard, seconds,
     };
   }
 }

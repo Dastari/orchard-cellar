@@ -331,6 +331,17 @@ function applyMutation(
   }
 }
 
+function fingerprintProgressionDocument(state: AdminProgressionState): AdminJsonObject {
+  return {
+    ...adminProgressionDocument(state),
+    quests: state.quests.map(({ questId, state: questState, pinned }) => ({
+      questId,
+      state: questState,
+      pinned,
+    })),
+  };
+}
+
 function mutationFingerprint(
   mutation: AdminProgressionMutation,
   baseVersion: string,
@@ -339,7 +350,7 @@ function mutationFingerprint(
   return `preview:${fingerprint({
     mutation: { ...mutation, dryRun: false, reason: String(mutation.reason).trim() },
     baseVersion,
-    after: adminProgressionDocument(after),
+    after: fingerprintProgressionDocument(after),
   })}`;
 }
 

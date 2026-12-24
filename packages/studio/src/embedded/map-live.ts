@@ -30,7 +30,7 @@ export function liveMap(game: LiveGame, changed: () => void, author?: Awaited<Re
   function active() {
     if (!connected || !game.current()) throw new Error('not_connected');
     if (author && (!author.valid() || author.failed())) throw new Error('access_changed');
-    if (db.contentHead.packId.find('live')?.contentHash !== (author?.view().contentHead?.contentHash ?? game.hash)) throw new Error('Content changed. Reopen the map.');
+    if (db.contentHead.packId.find('live')?.contentHash !== (author?.sent() ?? game.hash)) throw new Error('Content changed. Reopen the map.');
     return connection;
   }
 
@@ -63,6 +63,7 @@ export function liveMap(game: LiveGame, changed: () => void, author?: Awaited<Re
       contentDrafts: author.contentDrafts,
       publishContentChangeSet: async request => active().reducers.publishContentChangeSet(request),
       restoreContentRevision: async request => active().reducers.restoreContentRevision(request),
+      tryScene: async (scene, path) => { active(); await connection.reducers.tryScene({ scene, path: [...path] }); },
     }),
     connect() { connected = true; rows.refresh(db); sync(); changed(); },
     disconnect() { author?.close(); connected = false; load?.abort(); target = null; verifiedBlobs.clear(); },

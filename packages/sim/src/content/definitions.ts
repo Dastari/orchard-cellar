@@ -4,6 +4,7 @@ import { parseGuildFields, type GuildContentDefinition, type GuildDefinitionId }
 import { parseSpellFields, type SpellContentDefinition, type SpellDefinitionId } from './spell-definition.js';
 import { parseMachineFields, type MachineContentDefinition, type MachineDefinitionId } from './machine-definition.js';
 import { parseWorldRulesDefinition, type WorldRulesContentDefinition, type WorldRulesDefinitionId } from './world-rules-definition.js';
+import { parseLandRulesDefinition, type LandRulesContentDefinition, type LandRulesDefinitionId } from './land-rules-definition.js';
 import { parseRuleCatalogue, type RuleCatalogue } from '../rule-catalogue.js';
 import { BALANCE_FIELD_METADATA, balanceTupleFields } from './balance-fields.js';
 import { parseProgressionDefinition, type ProgressionContentDefinition, type ProgressionDefinitionId } from './progression-definition.js';
@@ -109,7 +110,7 @@ export const SUPPORTED_CONTENT_KINDS = [
   'npc', 'dialogue', 'quest', 'balance', 'progression',
   'crop', 'creature', 'spawn', 'space', 'skill_tree', 'effect', 'statistic',
   'upgrade', 'balance_group', 'resource',
-  'loadout', 'enemy', 'encounter', 'world_rules', 'gear', 'machine', 'spell', 'place', 'guild',
+  'loadout', 'enemy', 'encounter', 'world_rules', 'gear', 'machine', 'spell', 'place', 'land_rules', 'guild',
 ] as const;
 export type SupportedContentKind = typeof SUPPORTED_CONTENT_KINDS[number];
 
@@ -150,6 +151,7 @@ export type ContentDefinitionId =
   | MachineDefinitionId
   | SpellDefinitionId
   | PlaceDefinitionId
+  | LandRulesDefinitionId
   | GuildDefinitionId;
 
 export interface ContentDefinitionRow {
@@ -473,6 +475,7 @@ export type SupportedContentDefinition =
   | MachineContentDefinition
   | SpellContentDefinition
   | PlaceContentDefinition
+  | LandRulesContentDefinition
   | GuildContentDefinition;
 
 /** Canonical durable/wire shape. Parser defaults remain enumerable in the
@@ -1408,6 +1411,7 @@ export function parseContentDefinition(kind: string, json: string | unknown): Su
     case 'machine': return parseMachineDefinition(json);
     case 'spell': return parseSpellDefinition(json);
     case 'place': return parsePlaceDefinition(json);
+    case 'land_rules': return parseLandRulesDefinition(json);
     case 'guild': return parseGuildDefinition(json);
     default: return fail('kind_mismatch', '$.kind', `unsupported definition kind ${kind}`);
   }

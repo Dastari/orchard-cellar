@@ -1141,6 +1141,7 @@ export const OwnFishingCast = __t.object("OwnFishingCast", {});
 export type OwnFishingCast = __Infer<typeof OwnFishingCast>;
 
 export const OwnGuildRecord = __t.object("OwnGuildRecord", {
+  identity: __t.identity(),
   guildId: __t.string(),
   state: __t.string(),
   rank: __t.u8(),
@@ -1283,6 +1284,8 @@ export const OwnSceneRecord = __t.object("OwnSceneRecord", {
   step: __t.u32(),
   stepTick: __t.u64(),
   dueTick: __t.option(__t.u64()),
+  tries: __t.bool(),
+  canSkip: __t.bool(),
   shown: __t.string(),
 });
 export type OwnSceneRecord = __Infer<typeof OwnSceneRecord>;
@@ -1719,6 +1722,14 @@ export const PlayerScene = __t.object("PlayerScene", {
 });
 export type PlayerScene = __Infer<typeof PlayerScene>;
 
+export const PlayerSceneSeen = __t.object("PlayerSceneSeen", {
+  id: __t.string(),
+  identity: __t.identity(),
+  sceneKey: __t.string(),
+  seenAtTick: __t.u64(),
+});
+export type PlayerSceneSeen = __Infer<typeof PlayerSceneSeen>;
+
 export const PlayerSeat = __t.object("PlayerSeat", {
   identity: __t.identity(),
   placeableId: __t.u64(),
@@ -2135,6 +2146,17 @@ export type RuntimeContentDefinition = __Infer<typeof RuntimeContentDefinition>;
 export const RuntimeContentDefinitions = __t.object("RuntimeContentDefinitions", {});
 export type RuntimeContentDefinitions = __Infer<typeof RuntimeContentDefinitions>;
 
+export const SceneTrial = __t.object("SceneTrial", {
+  identity: __t.identity(),
+  spaceId: __t.u16(),
+  x: __t.i32(),
+  y: __t.i32(),
+  facing: __t.string(),
+  scene: __t.string(),
+  startedTick: __t.u64(),
+});
+export type SceneTrial = __Infer<typeof SceneTrial>;
+
 export const SessionChatNotice = __t.object("SessionChatNotice", {
   id: __t.u64(),
   recipientIdentity: __t.identity(),
@@ -2144,6 +2166,13 @@ export const SessionChatNotice = __t.object("SessionChatNotice", {
   issuedAt: __t.timestamp(),
 });
 export type SessionChatNotice = __Infer<typeof SessionChatNotice>;
+
+export const ShipBoat = __t.object("ShipBoat", {
+  boatId: __t.u64(),
+  shipId: __t.u64(),
+  crew: __t.identity(),
+});
+export type ShipBoat = __Infer<typeof ShipBoat>;
 
 export const ShipCargoCell = __t.object("ShipCargoCell", {
   index: __t.u16(),
@@ -2882,6 +2911,7 @@ export const WorldScalabilityMigration = __t.object("WorldScalabilityMigration",
   miningVersion: __t.u8(),
   privateStateVersion: __t.u8(),
   legacyFarmVersion: __t.u8(),
+  longerDayVersion: __t.u8(),
 });
 export type WorldScalabilityMigration = __Infer<typeof WorldScalabilityMigration>;
 

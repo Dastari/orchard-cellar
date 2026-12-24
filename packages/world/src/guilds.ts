@@ -56,6 +56,7 @@ export const guild_clock = table(
 );
 
 export const ownGuildRow = t.object('OwnGuildRecord', {
+  identity: t.identity(),
   guildId: t.string(),
   state: t.string(),
   rank: t.u8(),
@@ -137,10 +138,10 @@ export function ownGuildRows(ctx: Pick<Context, 'db' | 'sender'>) {
   return [...ctx.db.player_guild.by_identity.filter(ctx.sender)]
     .filter(({ state }) => state !== 'none')
     .map(({
-      guildId, state, rank, standing, timesJoined, timesLeft,
+      identity, guildId, state, rank, standing, timesJoined, timesLeft,
       joinedAtMicros, leftAtMicros, finishedAtMicros, dutyDay, dutyStandingCount,
     }) => ({
-      guildId, state, rank, standing, timesJoined, timesLeft,
+      identity, guildId, state, rank, standing, timesJoined, timesLeft,
       joinedAtMicros, leftAtMicros, finishedAtMicros, dutyDay, dutyStandingCount,
     }));
 }
