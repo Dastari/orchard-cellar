@@ -257,7 +257,10 @@ export async function main(argv: readonly string[]): Promise<void> {
         const landmarks = activeSurvivalLandmarks(theirs, TOPSIDE_SPACE_ID), base = parseMapDocumentV3(live.mapRow.documentJson, landmarks); await sleep(50); // The world wants an answer now and then.
         const back = withoutGoneTrees(base, parseMapDocumentV3(await wayBack(), landmarks), (await readJson<{ tables: RowTables }>(at('rows.json'))).tables);
         await save(join(work, 'candidate-map.json'), back); await save(join(work, 'candidate-delta.json'), createMapDocumentDelta(base, back));
-      } else say((await must(maker[0]!, directory, '--rows', at('rows.json'), ...maker.slice(1), '--walkers-later')).trim());
+      } else {
+        say((await must(maker[0]!, directory, '--rows', at('rows.json'), ...maker.slice(1), '--walkers-later')).trim());
+        say((await must('scripts/resident-ways.ts', '--before', join(work, 'live-state.json'), join(work, 'candidate-map.json'))).trim()); // Bed, work, meals: a wall in the way of a resident stops the step (BUG-205).
+      }
       await must('scripts/native-island-publication.ts', work);
       const manifest = await readJson<{ chunks: { contentHash: string }[] }>(join(work, 'candidate-manifest.json'));
       changed = [...new Set(manifest.chunks.map(head => head.contentHash))].filter(hash => !known.has(hash)); say(`${changed.length} of ${manifest.chunks.length} chunks change`);
