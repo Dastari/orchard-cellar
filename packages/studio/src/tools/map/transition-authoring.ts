@@ -30,6 +30,7 @@ export type MapEditorTransitionError =
   | 'transition_bank_width_unavailable'
   | 'transition_stair_art_unavailable'
   | 'transition_ladder_runtime_unavailable'
+  | 'transition_trail_art_unavailable'
   | 'transition_kind_runtime_unavailable'
   | 'transition_endpoint_height_mismatch'
   | 'transition_stair_off_straight_cliff';
@@ -264,6 +265,7 @@ export function mapEditorTransitionErrorLabel(error: MapEditorTransitionError | 
   if (error === 'transition_bank_width_unavailable') return 'SLOPE BANKS REQUIRE AT LEAST TWO LANES';
   if (error === 'transition_stair_art_unavailable') return 'DEDICATED STAIR ART IS NOT REGISTERED';
   if (error === 'transition_ladder_runtime_unavailable') return 'LADDER TRAVERSAL AND DIRECTIONAL ART ARE NOT AVAILABLE';
+  if (error === 'transition_trail_art_unavailable') return 'THIS KIND OF CLIFF HAS NO TRAILS ALONG ITS WALL';
   if (error === 'transition_kind_runtime_unavailable') return 'TRANSITION KIND HAS NO RUNTIME ART CONTRACT';
   if (error === 'transition_stair_off_straight_cliff') return 'STAIRS NEED A STRAIGHT CLIFF EDGE: NO CORNER, END, NOTCH OR CORRIDOR BESIDE THEM';
   return 'EVERY LANE MUST JOIN MATCHING CONTOUR ENDPOINTS';
