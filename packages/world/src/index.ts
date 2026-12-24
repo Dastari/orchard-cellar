@@ -87,6 +87,7 @@ import {
 import { boatToTakeUp, forgetOuting, mayBoard, ship_boat, stowBoatCargo, waitsForCrew } from './ship-boat.js';
 import { keepCourse, layUpShip, mannedHelm, orderHelm, sailHelm, sailingOf, steersTheOldWay } from './ship-helm.js';
 import { headingFacing, keptOpen, sailingShip, windHeading, type Helm } from '@orchard/sim/sailing';
+import { CHUNK_MANIFEST_MAX_LENGTH } from '@orchard/sim/chunk-runtime';
 import { worldChunkHash, publicationBlobReader, type ChunkBlobReader, type WorldChunkManifest } from '@orchard/sim/world-chunk';
 import { mapRegionAt, worldChunkMapRegions, type MapRegion } from '@orchard/sim';
 import { QUEST_OWN_COUNTER, serializeMapDocumentV3ForTransport } from '@orchard/sim';
@@ -18396,7 +18397,7 @@ export const backfillLiveMapChunkHistory = spacetimedb.reducer(
     requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const row = ctx.db.live_map_revision.id.find(input.revisionId);
     if (row === null || row.mapId !== LIVE_ISLAND_MAP_ID) throw new SenderError('live_map_revision_not_found');
-    if (input.manifestJson.length > 1024 * 1024) throw new SenderError('chunk_manifest_too_large');
+    if (input.manifestJson.length > CHUNK_MANIFEST_MAX_LENGTH) throw new SenderError('chunk_manifest_too_large');
     const previous = ctx.db.live_map_chunk_revision.id.find(row.id);
     if (previous?.manifestJson === input.manifestJson && previous.registryContentHash === input.registryContentHash && row.documentJson.length === 0) return;
     const previousHash = previous === null ? '' : worldChunkHash(new TextEncoder().encode(previous.manifestJson));
@@ -29724,7 +29725,7 @@ function commitWorldChunkShadow(ctx: WorldReducerContext,
   input: { readonly blobs?: ChunkBlobReader; readonly manifestJson: string; readonly mapId: string; readonly contentHash: string; readonly expectedRevision: number }): void {
   const map = ctx.db.live_map_document.mapId.find(input.mapId);
   if (map === null) throw new SenderError('chunk_shadow_map_missing');
-  if (input.manifestJson.length > 1024 * 1024) throw new SenderError('chunk_manifest_too_large');
+  if (input.manifestJson.length > CHUNK_MANIFEST_MAX_LENGTH) throw new SenderError('chunk_manifest_too_large');
   const raw = JSON.parse(input.manifestJson) as { spaceId?: number } | null;
   if (!Number.isSafeInteger(raw?.spaceId) || raw?.spaceId !== TOPSIDE_SPACE_ID || input.mapId !== LIVE_ISLAND_MAP_ID) throw new SenderError('chunk_shadow_space_not_supported');
   const spaceId = BigInt(raw.spaceId);
