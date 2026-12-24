@@ -18,6 +18,7 @@ import { uiBookBar, uiGameBook, uiLedgerRow, uiPageLabel, type UiGameBookChapter
 import { uiText } from './text.js';
 import { uiPaperDoll, type UiSlotOptions } from './inventory.js';
 import { uiViewport } from './viewport.js';
+import { personLook, prefetchLook, wardrobeArt, wornItemLook } from '../../wardrobe/index.js';
 export interface UiCharacterOptions {
   readonly onKey?: (key: string, repeat: boolean) => boolean;
   readonly model: CharacterScreenModel; readonly asset?: (name:string)=>LoadedAsset|undefined; readonly artwork?: UiSlotOptions['artwork'];
@@ -36,6 +37,7 @@ export interface UiCharacterElement extends UiElement { updateCharacter(model:Ch
 const TRACKS = [['farming', 'Farming', 'Farmer'], ['explorer', 'Journeyman', 'Explorer'], ['combat', 'Combat', 'Fighter'], ['magic', 'Magic', 'Mage'], ['industry', 'Industry', 'Engineer']] as const;
 const ATTRIBUTE_NAMES = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intellect', wis: 'Wisdom', cha: 'Charisma' } as const;
 const WARDROBE = [['hairKind', 'Hair'], ['hairColour', 'Hair colour'], ['skin', 'Skin'], ['eyes', 'Eyes'], ['beard', 'Beard'], ['shirtKind', 'Chest'], ['pantsKind', 'Legs'], ['shoesKind', 'Boots']] as const;
+const SHEET_AXES: readonly (keyof PlayerAppearanceSelection)[] = ['hairKind', 'beard', 'shirtKind', 'pantsKind', 'shoesKind'];
 const INK = '#3f2832', MUTED = '#7a4632';
 function wardrobeLabel(value: string): string { return sentenceCase(value.replace(/^farmer_/, '')); }
 /** A wardrobe value in a stepper: its part in small muted letters over the current choice. The element's label is the choice. */
@@ -52,9 +54,21 @@ function wardrobeValue(caption: string, short = caption): UiElement {
 /** Character chapter of the player's book: name, level and paper doll with turn and wardrobe on the left leaf;
  * attributes, vitals, professions and effects on the right. */
 export function uiCharacter(options:UiCharacterOptions):UiCharacterElement {
-  let model=options.model, preview=model.appearance, facing=0, detailsKey='';
+  let model=options.model, preview=model.appearance, facing=0, detailsKey='', prefetchKey='';
   let request = 0, live = true;
-  let pending: { generation: number; appearance: PlayerAppearanceSelection; baseline: PlayerAppearanceSelection; settled: boolean } | null = null;
+  let pending: { generation: number; appearance: PlayerAppearanceSelection; baselines: PlayerAppearanceSelection[]; settled: boolean } | null = null;
+  const prefetchNeighbours = (): void => {
+    if (wardrobeArt.wardrobe === undefined) return;
+    const wornEntries = model.equipment.flatMap(item => { const look = wornItemLook(item.itemKind); return look ? [look] : []; });
+    const key = `${preview.hairKind}|${preview.beard}|${preview.shirtKind}|${preview.pantsKind}|${preview.shoesKind}|${wornEntries.map(([s, w]) => `${s}:${w.piece}`).join(',')}`;
+    if (key === prefetchKey) return;
+    prefetchKey = key;
+    const worn = Object.fromEntries(wornEntries);
+    for (const axis of SHEET_AXES) for (const step of [-1, 1] as const) {
+      const next = cycleAppearanceValue(preview, model.appearanceCatalog, axis, step);
+      if (next[axis] !== preview[axis]) prefetchLook({ ...personLook(next), worn }, wardrobeArt);
+    }
+  };
   const facings:readonly Direction[]=['down','right','up','left'];
   const topTrack = (next: CharacterScreenModel) => TRACKS.map(([track, , title]) => ({ title, level: skillLevelForExperience(next.tracks.find(entry => entry.track === track)?.experience ?? 0n, next.progression) }))
     .reduce((best, entry) => entry.level > best.level ? entry : best);
@@ -67,15 +81,18 @@ export function uiCharacter(options:UiCharacterOptions):UiCharacterElement {
       paintUiHeadingRule(context, r.x + 8, r.y + r.height - 3, r.width - 16);
     } });
   const details=uiFlex({direction:'column',gap:4,alignSelf:'stretch'});
-  const portrait=uiViewport({label:'Character preview',render:(context,bounds)=>{if(options.renderPortrait)options.renderPortrait(context,preview,facings[facing]!,bounds);else if(options.asset)paintUiCharacterPortrait(context,preview,facings[facing]!,bounds,options.asset);}});
+  const portrait=uiViewport({label:'Character preview',render:(context,bounds)=>{if(options.renderPortrait)options.renderPortrait(context,preview,facings[facing]!,bounds);else if(options.asset)paintUiCharacterPortrait(context,preview,facings[facing]!,bounds,options.asset,`character:${model.playerId}`);}});
   const labels=new Map<keyof PlayerAppearanceSelection,UiElement>();
-  const refreshAppearance=()=>{for(const [kind,node] of labels) { node.label=wardrobeLabel(preview[kind]); node.invalidate(); } portrait.invalidate();};
+  const refreshAppearance=()=>{for(const [kind,node] of labels) { node.label=wardrobeLabel(preview[kind]); node.invalidate(); } portrait.invalidate(); prefetchNeighbours();};
   const stepper=([kind,label]:(typeof WARDROBE)[number])=>{
     const value=wardrobeValue(label,kind==='hairColour'?'Colour':label);labels.set(kind,value);
     const cycle=(step:-1|1)=>{
+      const previous = preview;
       preview=cycleAppearanceValue(preview,model.appearanceCatalog,kind,step);refreshAppearance();
       const generation = ++request;
-      pending = { generation, appearance: preview, baseline: model.appearance, settled: false };
+      const baselines = pending ? [...pending.baselines] : [model.appearance];
+      if (!baselines.some(seen => sameAppearance(seen, previous))) baselines.push(previous);
+      pending = { generation, appearance: preview, baselines, settled: false };
       const reject = () => { if (live && pending?.generation === generation) { pending = null; preview = model.appearance; refreshAppearance(); } };
       const accept = () => { if (live && pending?.generation === generation) pending.settled = true; };
       try { const result = options.onAppearance(preview); if (result) void result.then(accept, reject); } catch { reject(); }
@@ -109,9 +126,12 @@ export function uiCharacter(options:UiCharacterOptions):UiCharacterElement {
     onKeyCapture(event) { if (options.onKey?.(event.key, event.repeat === true)) return true; if (event.key !== 'Escape') return false; if (!event.repeat) options.onClose?.(); return true; },
     onDispose() { live = false; request++; } });
   const updateCharacter=(next:CharacterScreenModel):void=>{
-    if (next.playerId !== model.playerId) { request++; facing = 0; pending = null; }
+    if (next.playerId !== model.playerId) { request++; facing = 0; pending = null; prefetchKey = ''; }
+    if (pending && !pending.settled && !pending.baselines.some(seen => sameAppearance(seen, next.appearance))) {
+      pending.baselines.push(next.appearance);
+    }
     if (!pending || sameAppearance(next.appearance, pending.appearance)
-      || (pending.settled && !sameAppearance(next.appearance, pending.baseline))) {
+      || (pending.settled && !pending.baselines.some(seen => sameAppearance(seen, next.appearance)))) {
       pending = null; preview = next.appearance;
     }
     model=next;heading.label=next.displayName;heading.invalidate();refreshAppearance();equipment.invalidate();
