@@ -2,13 +2,14 @@
  * Puts the new Willowharbour on a live world, or takes it off again, in one command.
  *
  *   npx tsx scripts/willowharbour-village/publish.ts <directory> --host URL --database NAME --token-file FILE [--token-label LABEL]
- *     [--change village | main-island | cinderwake | willow-green | willow-harbour | willow-basin | willow-shores | marlow | plants | regions] [--dry-run | --undo] [--revision N] [--content HASH] [--tries N]
+ *     [--change village | main-island | cinderwake | willow-green | willow-harbour | willow-basin | willow-shores | willow-ramps | ramps | marlow | plants | regions] [--dry-run | --undo] [--revision N] [--content HASH] [--tries N]
  *
  * `--change main-island` does the same with the mended terrain of the main island (scripts/main-island/apply.ts),
  * `--change cinderwake` with the mended cliffs, coasts and rivers of Cinderwake (scripts/cinderwake/apply.ts),
  * `--change willow-green` and `--change willow-harbour` with one hero place of the village each (scripts/willowharbour-village/hero.ts), in any order,
  * `--change willow-basin` opens the basins of the harbour, after `willow-harbour`, so that every boat gets out,
  * `--change willow-shores` gives the low shores that lie shut in below a hill a way out (scripts/willowharbour-village/ways-out.ts), in any order with the others,
+ * `--change ramps` and `--change willow-ramps` turn built stairs on open hills into natural ramps (scripts/main-island/ramps.ts), in any order with the others,
  * `--change marlow` with Marlow's camp, the first place of the story of the main island (scripts/main-island/place.ts),
  * `--change plants` without the wild grass and flowers that stand in water since the coasts and rivers were mended (scripts/main-island/plants.ts),
  * `--change regions` with the names of the land (scripts/map-regions/apply.ts); it moves no tile and no thing, and a world before the named regions does not know it.
@@ -41,16 +42,14 @@ import { savePublishedChunks } from '../ground-pictures/published.js';
 import { boatLine, boatsIn, isBoat, isWildAnimal, solidTiles, takenTiles, type HarmedBoat, type RoomReport } from '../map-change-room.js';
 import { readRows, type MapChangeReport, type RowReport, type RowTables } from '../map-change-rows.js';
 import { WATER_BIRDS } from '../main-island/change.js';
-import { MAIN_ISLAND } from '../main-island/ground.js';
+import { MAIN_PLACE } from '../main-island/ground.js';
 import { heroPieces, type HeroFacts } from './heroes.js';
 import { PRODUCTION_DATABASE, PRODUCTION_HOST, PRODUCTION_ORIGIN, readTokenFile, redact } from '../world-chunks-publish.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url)), WAIT_MS = 15_000;
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
-type Change = 'village' | 'main-island' | 'cinderwake' | 'willow-green' | 'willow-harbour' | 'willow-basin' | 'willow-shores' | 'marlow' | 'plants' | 'regions';
-// Everybody on the main island arrives below the travel stone at 386,398.
-const MAIN_PLACE = { ...MAIN_ISLAND, arrival: { tileX: 386, tileY: 400 } };
+type Change = 'village' | 'main-island' | 'cinderwake' | 'willow-green' | 'willow-harbour' | 'willow-basin' | 'willow-shores' | 'willow-ramps' | 'ramps' | 'marlow' | 'plants' | 'regions';
 /** A place of the main island as a change of its own, with the pieces it stands on. */
 const storyPlace = (id: string) => ({ make: ['scripts/main-island/place.ts', '--place', id], mutation: id, pieces: async () => new Set((JSON.parse(await readFile(new URL(`../main-island/places/${id}.json`, import.meta.url), 'utf8')) as { things: { art: string }[] }).things.map(({ art }) => art).filter(art => art.startsWith('prop_isle_'))) });
 interface Place { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number; readonly arrival: { readonly tileX: number; readonly tileY: number } }
@@ -68,6 +67,8 @@ export const CHANGES: Readonly<Record<Change, ChangeFacts>> = {
   'willow-harbour': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/hero.ts', '--place', 'harbour'], mutation: 'willow-harbour', pieces: piecesOf('harbour') },
   'willow-basin': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/hero.ts', '--place', 'basin'], mutation: 'willow-basin', pieces: piecesOf('basin') },
   'willow-shores': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/ways-out.ts'], mutation: 'willow-shores', pieces: async () => new Set() },
+  'willow-ramps': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/main-island/ramps.ts', '--island', 'willow'], mutation: 'willow-ramps', pieces: async () => new Set() },
+  ramps: { place: MAIN_PLACE, make: ['scripts/main-island/ramps.ts', '--island', 'main'], mutation: 'ramps', pieces: async () => new Set() },
   marlow: { place: MAIN_PLACE, ...storyPlace('marlow') },
   plants: { place: MAIN_PLACE, make: ['scripts/main-island/plants.ts'], mutation: 'plants', pieces: async () => new Set() },
   regions: { place: MAIN_PLACE, make: ['scripts/map-regions/apply.ts'], mutation: 'regions', pieces: async () => new Set() },

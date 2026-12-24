@@ -20,7 +20,7 @@ describe('publishing the village', () => {
   it('reads its words, and names the live world only at its own address', () => {
     expect(parseOptions(words)).toMatchObject({ mode: 'publish', host: 'http://127.0.0.1:38461', database: 'orchard-test', tries: 8 });
     expect(parseOptions([...words, '--dry-run']).mode).toBe('dry-run');
-    expect(parseOptions([...words, '--change', 'marlow']).change).toBe('marlow'); expect(parseOptions([...words, '--change', 'plants']).change).toBe('plants'); expect(parseOptions([...words, '--change', 'regions']).change).toBe('regions'); expect(parseOptions([...words, '--change', 'willow-shores']).change).toBe('willow-shores'); expect(() => parseOptions([...words, '--change', 'moon'])).toThrow('unknown change');
+    expect(parseOptions([...words, '--change', 'marlow']).change).toBe('marlow'); expect(parseOptions([...words, '--change', 'plants']).change).toBe('plants'); expect(parseOptions([...words, '--change', 'regions']).change).toBe('regions'); expect(parseOptions([...words, '--change', 'willow-shores']).change).toBe('willow-shores'); expect(parseOptions([...words, '--change', 'willow-ramps']).change).toBe('willow-ramps'); expect(parseOptions([...words, '--change', 'ramps']).change).toBe('ramps'); expect(() => parseOptions([...words, '--change', 'moon'])).toThrow('unknown change');
     expect(() => parseOptions([...words, '--dry-run', '--undo'])).toThrow('do not go together');
     expect(() => parseOptions([...words, '--force'])).toThrow('unknown option');
     expect(() => parseOptions(words.slice(0, 5))).toThrow('--token-file is missing');
