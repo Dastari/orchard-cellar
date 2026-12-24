@@ -1066,8 +1066,9 @@ export function enqueueRaisedTerrainDepth(
           depthPhase: strip.depthPhase,
           tie: `0-painted:${level}:${layer}:${stripTop}:${stripLeft}`,
         };
-        // Lying things take the light of the ground they lie on; rock and stones that of the place they stand on, as one colour.
-        const lying = layer === 'foot' || layer === 'cap' || layer === 'stair', litLevel = Math.max(lowest, layer === 'cap' ? level : strip.elevationLayer);
+        // Lying things take the light of the ground they lie on; rock and stones that of the place they stand on, as one colour. Steps climb the face of the
+        // hill and are lit like the rock beside them: the low ground they lead up from is inside the hill there, and no lamp reaches it.
+        const lying = layer === 'foot' || layer === 'cap', litLevel = Math.max(lowest, layer === 'cap' ? level : strip.elevationLayer);
         const lightY = layer === 'stand' ? strip.footY + level * TILE_SIZE_PIXELS : stripTop + level * TILE_SIZE_PIXELS + TILE_SIZE_PIXELS / 2;
         target.push({
           ...receiver,
