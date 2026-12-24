@@ -54,9 +54,12 @@ describe('publishing the village', () => {
     expect(withoutGoneTrees(live, map, { world_resource: [{ id: 1 }, { id: 2 }] })).toBe(map);
     expect(withoutGoneTrees(live, map, { world_resource: [{ id: 1 }] }).resourcePlacements).toEqual([tree('2')]);
     // Somebody who is away stands where the first tree would go back to, or put a chest there: it stays where it is.
-    const both = [{ id: 1, kind: 'tree_oak', tileX: 302, tileY: 301 }, { id: 2, kind: 'tree_oak', tileX: 302, tileY: 302 }], ground = { ...map, cells: { ...map.cells, ...Object.fromEntries([301, 302].map(y => [`302,${y}`, { elevation: 0, surface: 'grass' as const, biome: 'meadow' as const }])) }, objects: [] };
+    const both = [{ id: 1, kind: 'tree_oak', tileX: 302, tileY: 301 }, { id: 2, kind: 'tree_oak', tileX: 302, tileY: 302 }], ground = { ...map, cells: { ...map.cells, ...Object.fromEntries(['300,301', '300,302', '302,301', '302,302'].map(at => [at, { elevation: 0, surface: 'grass' as const, biome: 'meadow' as const }])) }, objects: [] };
     for (const rows of [{ player_position: [{ x: 300 * TILE_SIZE_FIXED + 20, y: 301 * TILE_SIZE_FIXED + 128, spaceId: 0 }] }, { world_chest: [{ id: 9, tileX: 300, tileY: 301, spaceId: 0 }] }])
       expect(withoutGoneTrees(live, ground, { world_resource: both, ...rows }).resourcePlacements).toEqual([tree('1')]);
+    // The old ground is shut where the first tree had grown: the world would refuse it there.
+    const shut = { ...ground, cells: { ...ground.cells, '300,301': { ...ground.cells['300,301'], collision: 'force_block' as const } } };
+    expect(withoutGoneTrees(live, shut, { world_resource: both }).resourcePlacements).toEqual([tree('1')]);
     expect(withoutGoneTrees(live, ground, { world_resource: both, player_position: [{ x: 300 * TILE_SIZE_FIXED, y: 310 * TILE_SIZE_FIXED, spaceId: 0 }] })).toBe(ground);
   });
 

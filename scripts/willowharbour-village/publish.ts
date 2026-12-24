@@ -180,11 +180,12 @@ export function sameMap(one: string, other: string, registry: ContentRegistry): 
   const landmarks = activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID); return mapDocumentSemanticHash(parseMapDocumentV3(one, landmarks)) === mapDocumentSemanticHash(parseMapDocumentV3(other, landmarks));
 }
 /** The map of an undo, but for trees that cannot go back. The world moves no row that it lacks, so the map keeps naming the last place of trees that are gone.
- * And it plants none where a player stands or something was put down since: that tree stays where it is now, if the old ground has room for it there. */
+ * And it plants none where a player stands, where something was put down since, or on ground that is shut (a wild tree may have grown there before a map shut it): that tree stays where it is now, if the old ground has room for it there. */
 export function withoutGoneTrees(live: MapDocumentV3, back: MapDocumentV3, tables: RowTables): MapDocumentV3 {
   const there = new Set((tables.world_resource ?? []).map(row => String(row.id))), placed = live.resourcePlacements ?? [], later = new Map((back.resourcePlacements ?? []).map(placement => [placement.id, placement]));
   const goal = (tree: (typeof placed)[number]) => { const to = later.get(tree.id); return to === undefined ? `${tree.originTileX},${tree.originTileY}` : `${to.tileX},${to.tileY}`; };
-  const goals = new Set(placed.map(goal)), taken = takenTiles(tables, new Set(placed.map(({ id }) => id))), stuck = placed.filter(tree => taken.has(goal(tree))), solid = stuck.length > 0 ? solidTiles(back) : () => true;
+  const goals = new Set(placed.map(goal)), taken = takenTiles(tables, new Set(placed.map(({ id }) => id))), solid = placed.length > 0 ? solidTiles(back) : () => true;
+  const stuck = placed.filter(tree => { const to = goal(tree), [x, y] = to.split(',').map(Number) as [number, number]; return taken.has(to) || solid(x, y); });
   const stay = new Set(stuck.filter(({ tileX, tileY }) => !goals.has(`${tileX},${tileY}`) && !taken.has(`${tileX},${tileY}`) && !solid(tileX, tileY)).map(({ id }) => id)), gone = placed.filter(({ id }) => !there.has(id) || stay.has(id));
   if (gone.length === 0) return back;
   const ids = new Set(gone.map(({ id }) => id));
