@@ -479,6 +479,12 @@ export const DelveWins = __t.object("DelveWins", {
 });
 export type DelveWins = __Infer<typeof DelveWins>;
 
+export const EarnedSpellHint = __t.object("EarnedSpellHint", {
+  key: __t.string(),
+  hint: __t.string(),
+});
+export type EarnedSpellHint = __Infer<typeof EarnedSpellHint>;
+
 export const EnemyAlarm = __t.object("EnemyAlarm", {
   npcId: __t.u64(),
   seenTick: __t.u64(),
@@ -585,6 +591,12 @@ export const FreightLot = __t.object("FreightLot", {
   ledger: __t.string(),
 });
 export type FreightLot = __Infer<typeof FreightLot>;
+
+export const GrimoireChapterBook = __t.object("GrimoireChapterBook", {
+  chapterKind: __t.string(),
+  bookItemKind: __t.string(),
+});
+export type GrimoireChapterBook = __Infer<typeof GrimoireChapterBook>;
 
 export const HearthResourceDepletion = __t.object("HearthResourceDepletion", {
   resourceId: __t.u64(),
@@ -1171,6 +1183,12 @@ export const OwnGrimoireRecord = __t.object("OwnGrimoireRecord", {
   unsealedPages: __t.array(__t.string()),
   boundChapters: __t.array(__t.string()),
   followedTrail: __t.string(),
+  get earnedHints() {
+    return __t.array(EarnedSpellHint);
+  },
+  get chapterBooks() {
+    return __t.array(GrimoireChapterBook);
+  },
 });
 export type OwnGrimoireRecord = __Infer<typeof OwnGrimoireRecord>;
 
@@ -1203,6 +1221,20 @@ export type OwnKnownRecipes = __Infer<typeof OwnKnownRecipes>;
 
 export const OwnMembership = __t.object("OwnMembership", {});
 export type OwnMembership = __Infer<typeof OwnMembership>;
+
+export const OwnNearbySpellPage = __t.object("OwnNearbySpellPage", {
+  trailSlug: __t.string(),
+  spotId: __t.string(),
+  road: __t.string(),
+  kind: __t.string(),
+  tileX: __t.i32(),
+  tileY: __t.i32(),
+  reachTiles: __t.u16(),
+});
+export type OwnNearbySpellPage = __Infer<typeof OwnNearbySpellPage>;
+
+export const OwnNearbySpellPages = __t.object("OwnNearbySpellPages", {});
+export type OwnNearbySpellPages = __Infer<typeof OwnNearbySpellPages>;
 
 export const OwnOpenChestSlots = __t.object("OwnOpenChestSlots", {});
 export type OwnOpenChestSlots = __Infer<typeof OwnOpenChestSlots>;
@@ -1492,6 +1524,8 @@ export const PlayerGrimoire = __t.object("PlayerGrimoire", {
   unsealedPages: __t.array(__t.string()),
   boundChapters: __t.array(__t.string()),
   followedTrail: __t.string(),
+  earnedHintsJson: __t.string(),
+  chapterBooksJson: __t.string(),
 });
 export type PlayerGrimoire = __Infer<typeof PlayerGrimoire>;
 
@@ -2270,6 +2304,26 @@ export const SpellBook = __t.object("SpellBook", {
 });
 export type SpellBook = __Infer<typeof SpellBook>;
 
+export const SpellPageSpot = __t.object("SpellPageSpot", {
+  key: __t.string(),
+  trailId: __t.string(),
+  trailSlug: __t.string(),
+  spotId: __t.string(),
+  pageNumber: __t.u16(),
+  kind: __t.string(),
+  itemKind: __t.string(),
+  road: __t.string(),
+  spaceId: __t.u16(),
+  chunkX: __t.i32(),
+  chunkY: __t.i32(),
+  tileX: __t.i32(),
+  tileY: __t.i32(),
+  reachTiles: __t.u16(),
+  enemyDefId: __t.string(),
+  requires: __t.string(),
+});
+export type SpellPageSpot = __Infer<typeof SpellPageSpot>;
+
 export const SpellState = __t.object("SpellState", {
   id: __t.string(),
   spaceId: __t.u16(),
@@ -2281,6 +2335,16 @@ export const SpellState = __t.object("SpellState", {
   owner: __t.identity(),
 });
 export type SpellState = __Infer<typeof SpellState>;
+
+export const SpellTrailSecret = __t.object("SpellTrailSecret", {
+  trailId: __t.string(),
+  minSelfFound: __t.u16(),
+  pageHintsJson: __t.string(),
+  spotsJson: __t.string(),
+  updatedBy: __t.identity(),
+  updatedAt: __t.timestamp(),
+});
+export type SpellTrailSecret = __Infer<typeof SpellTrailSecret>;
 
 export const SpyglassLook = __t.object("SpyglassLook", {
   identity: __t.identity(),
@@ -2355,6 +2419,9 @@ export const StudioScriptReview = __t.object("StudioScriptReview", {
   reason: __t.string(),
 });
 export type StudioScriptReview = __Infer<typeof StudioScriptReview>;
+
+export const StudioSpellTrailSecrets = __t.object("StudioSpellTrailSecrets", {});
+export type StudioSpellTrailSecrets = __Infer<typeof StudioSpellTrailSecrets>;
 
 export const SupportGrant = __t.object("SupportGrant", {
   identity: __t.identity(),

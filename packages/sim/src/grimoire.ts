@@ -1,7 +1,11 @@
 import type { ItemHolds, ItemQuantity } from './content/definitions.js';
 import type { ContentRegistry } from './content/registry.js';
 import { runtimeItemContainerSize, runtimeItemDefinition, runtimeItemHolds } from './content/runtime.js';
-import type { SpellPageDefinition, SpellPageSpot, SpellTrailContentDefinition } from './content/spell-trail-definition.js';
+import type {
+  SpellPageCount,
+  SpellPageDefinition,
+  SpellTrailContentDefinition,
+} from './content/spell-trail-definition.js';
 import type { Spell } from './spell-book.js';
 
 /**
@@ -12,8 +16,14 @@ import type { Spell } from './spell-book.js';
 /** One balance row switches the entire spell-page & grimoire loop on (1) or off (0) for players. */
 export const GRIMOIRE_SPELL_PAGES_BALANCE_ID = 'balance:grimoire_spell_pages_enabled' as const;
 
-/** Default mending time at the Bookbinder's Bench (~40 real seconds at 20 Hz, one game hour). */
+/** Default real-time durations at the Bookbinder's Bench (20 ticks/sec, approved table):
+ * 40s mend; 7.5 min (3 pages), 15 min (6 pages), 45 min (12 pages) chapter binding. */
 export const DEFAULT_PAGE_MEND_TICKS = 800;
+export const DEFAULT_BIND_TICKS_BY_PAGE_COUNT: Readonly<Record<SpellPageCount, number>> = Object.freeze({
+  3: 9_000,
+  6: 18_000,
+  12: 54_000,
+});
 
 export const GRIMOIRE_BOOK_TAG = 'spell.grimoire';
 export const GRIMOIRE_CHAPTER_TAG = 'spell.chapter';
@@ -45,10 +55,15 @@ export function pageMendTicks(page: Pick<SpellPageDefinition, 'mendTicks'>): num
   return page.mendTicks ?? DEFAULT_PAGE_MEND_TICKS;
 }
 
-/** Stable key stored in `player_grimoire.claimedSpots`. */
+/** Authority ticks required to bind a chapter at the Bookbinder's Bench (real-time table defaults). */
+export function trailBindTicks(trail: Pick<SpellTrailContentDefinition, 'pageCount' | 'binding'>): number {
+  return trail.binding.ticks ?? DEFAULT_BIND_TICKS_BY_PAGE_COUNT[trail.pageCount];
+}
+
+/** Stable key stored in `player_grimoire.claimedSpots` and `spell_page_spot.key`. */
 export const pageSpotKey = (trailSlug: string, spotId: string): string => `${trailSlug}:${spotId}`;
 
-/** Stable key stored in `player_grimoire.foundPages`, `selfFoundPages`, and `unsealedPages`. */
+/** Stable key stored in `player_grimoire.foundPages`, `selfFoundPages`, `unsealedPages`, and `earnedHints`. */
 export const pageFoundKey = (trailSlug: string, pageNumber: number): string => `${trailSlug}:${pageNumber}`;
 
 export type SpellPageItemRole = 'whole' | 'faded' | 'sealed' | 'half_a' | 'half_b';
@@ -60,27 +75,17 @@ export interface SpellPageItemEntry {
   readonly role: SpellPageItemRole;
 }
 
-export interface SpellPageSpotEntry {
-  readonly trailSlug: string;
-  readonly trail: SpellTrailContentDefinition;
-  readonly page: SpellPageDefinition;
-  readonly spot: SpellPageSpot;
-}
-
-/** Compiled view of all active `spell_trail` definitions in a ContentRegistry. */
+/** Compiled public view of all active `spell_trail` definitions in a ContentRegistry.
+ * Holds zero places, enemy drops, or unearned hints. */
 export interface GrimoireCatalogue {
   /** Active trails by slug (e.g. `test_prism_spark`). */
   readonly trails: ReadonlyMap<string, SpellTrailContentDefinition>;
-  /** Active trail by spell slug (`fire`, `flame_wall`, ...). */
+  /** Active trail by spell slug (`fire`, `test_prism_spark`, ...). */
   readonly bySpell: ReadonlyMap<Spell, { readonly trailSlug: string; readonly trail: SpellTrailContentDefinition }>;
   /** Active trail by chapter item kind (e.g. `test_prism_chapter`). */
   readonly byChapterItem: ReadonlyMap<string, { readonly trailSlug: string; readonly trail: SpellTrailContentDefinition }>;
   /** Every loose page item (whole, faded, sealed, or half) mapped to its trail and role. */
   readonly byPageItem: ReadonlyMap<string, SpellPageItemEntry>;
-  /** Discovery spot by `${trailSlug}:${spotId}`. */
-  readonly bySpotKey: ReadonlyMap<string, SpellPageSpotEntry>;
-  /** Enemy drop spots by enemy definition id (`enemy:...`). */
-  readonly byEnemy: ReadonlyMap<string, readonly SpellPageSpotEntry[]>;
 }
 
 const catalogueCache = new WeakMap<ContentRegistry, GrimoireCatalogue>();
@@ -92,8 +97,6 @@ export function grimoireCatalogue(registry: ContentRegistry): GrimoireCatalogue 
   const bySpell = new Map<Spell, { readonly trailSlug: string; readonly trail: SpellTrailContentDefinition }>();
   const byChapterItem = new Map<string, { readonly trailSlug: string; readonly trail: SpellTrailContentDefinition }>();
   const byPageItem = new Map<string, SpellPageItemEntry>();
-  const bySpotKey = new Map<string, SpellPageSpotEntry>();
-  const byEnemy = new Map<string, SpellPageSpotEntry[]>();
 
   for (const trail of registry.spellTrails.values()) {
     if (trail.retired === true) continue;
@@ -109,18 +112,9 @@ export function grimoireCatalogue(registry: ContentRegistry): GrimoireCatalogue 
         byPageItem.set(slugOf(page.halves[0]), { trailSlug, trail, page, role: 'half_a' });
         byPageItem.set(slugOf(page.halves[1]), { trailSlug, trail, page, role: 'half_b' });
       }
-      for (const spot of page.spots ?? []) {
-        const entry: SpellPageSpotEntry = { trailSlug, trail, page, spot };
-        bySpotKey.set(pageSpotKey(trailSlug, spot.id), entry);
-        if (spot.kind === 'enemy_drop' && spot.enemy !== undefined) {
-          const list = byEnemy.get(spot.enemy) ?? [];
-          list.push(entry);
-          byEnemy.set(spot.enemy, list);
-        }
-      }
     }
   }
-  const built: GrimoireCatalogue = Object.freeze({ trails, bySpell, byChapterItem, byPageItem, bySpotKey, byEnemy });
+  const built: GrimoireCatalogue = Object.freeze({ trails, bySpell, byChapterItem, byPageItem });
   catalogueCache.set(registry, built);
   return built;
 }
@@ -178,6 +172,44 @@ export function chaptersInGrimoires(
   return found;
 }
 
+/** Groups loose pages inside a grimoire pocket so all pages of one spell show as a single entry with a count. */
+export interface GroupedPocketTrail {
+  readonly trailSlug: string;
+  readonly trail: SpellTrailContentDefinition;
+  readonly pageSlots: readonly number[];
+  readonly totalItems: number;
+  readonly pageNumbers: readonly number[];
+}
+
+export function groupedPocketPages(
+  registry: ContentRegistry,
+  holds: ItemHolds,
+  cells: Iterable<{ readonly index: number; readonly itemKind: string; readonly quantity: number }>,
+): readonly GroupedPocketTrail[] {
+  const catalogue = grimoireCatalogue(registry);
+  const byTrail = new Map<string, { trail: SpellTrailContentDefinition; slots: number[]; total: number; numbers: Set<number> }>();
+  for (const cell of cells) {
+    if (cell.quantity <= 0 || !indexInGrimoirePart(holds, GRIMOIRE_PAGE_TAG, cell.index)) continue;
+    const match = catalogue.byPageItem.get(cell.itemKind);
+    if (match === undefined) continue;
+    let bucket = byTrail.get(match.trailSlug);
+    if (bucket === undefined) {
+      bucket = { trail: match.trail, slots: [], total: 0, numbers: new Set() };
+      byTrail.set(match.trailSlug, bucket);
+    }
+    bucket.slots.push(cell.index);
+    bucket.total += cell.quantity;
+    bucket.numbers.add(match.page.number);
+  }
+  return [...byTrail].map(([trailSlug, bucket]) => ({
+    trailSlug,
+    trail: bucket.trail,
+    pageSlots: bucket.slots.sort((a, b) => a - b),
+    totalItems: bucket.total,
+    pageNumbers: [...bucket.numbers].sort((a, b) => a - b),
+  }));
+}
+
 export interface CharacterGrimoireRecord {
   readonly claimedSpots: readonly string[];
   readonly foundPages: readonly string[];
@@ -185,6 +217,10 @@ export interface CharacterGrimoireRecord {
   readonly unsealedPages: readonly string[];
   readonly boundChapters: readonly string[];
   readonly followedTrail: string;
+  /** Margin hints earned by finding/mending/unsealing pages, keyed by `${trailSlug}:${pageNumber}`. */
+  readonly earnedHints?: Readonly<Record<string, string>>;
+  /** Last grimoire `itemKind` that held each bound chapter, keyed by `chapterItemKind`. */
+  readonly chapterBooks?: Readonly<Record<string, string>>;
 }
 
 export const EMPTY_GRIMOIRE_RECORD: CharacterGrimoireRecord = Object.freeze({
@@ -194,6 +230,8 @@ export const EMPTY_GRIMOIRE_RECORD: CharacterGrimoireRecord = Object.freeze({
   unsealedPages: [],
   boundChapters: [],
   followedTrail: '',
+  earnedHints: {},
+  chapterBooks: {},
 });
 
 export type PageProgressState = 'missing' | 'half_only' | 'torn_ready' | 'faded' | 'sealed' | 'ready';
@@ -207,6 +245,8 @@ export interface SpellPageProgress {
   readonly selfFound: boolean;
   /** Whether the hero can read this page's margin hint right now. */
   readonly readable: boolean;
+  /** Earned margin hint text for this page (only present once earned on the server). */
+  readonly earnedHint: string | null;
   /** Whether the player carries the whole page right now (loose or in a grimoire pocket). */
   readonly carriedWhole: boolean;
   /** Whether this page can be mended at the bench with current carried items. */
@@ -221,7 +261,6 @@ export interface SpellTrailProgress {
   readonly selfFoundCount: number;
   readonly readyCount: number;
   readonly bound: boolean;
-  readonly needsMoreSelfFound: number;
   readonly missingMaterials: readonly { readonly itemKind: string; readonly needed: number; readonly carried: number }[];
   readonly canBind: boolean;
 }
@@ -236,6 +275,7 @@ export function spellTrailProgress(
   const foundSet = new Set(record.foundPages);
   const selfFoundSet = new Set(record.selfFoundPages);
   const unsealedSet = new Set(record.unsealedPages);
+  const earnedHints = record.earnedHints ?? {};
   const bound = record.boundChapters.includes(trailSlug);
 
   const pages: SpellPageProgress[] = trail.pages.map((page) => {
@@ -281,22 +321,28 @@ export function spellTrailProgress(
       readable = found;
     }
 
-    return { page, status, found, selfFound, readable, carriedWhole, canMend };
+    const earnedHint = earnedHints[key] ?? null;
+    return { page, status, found, selfFound, readable, earnedHint, carriedWhole, canMend };
   });
 
-  const foundCount = pages.filter((p) => p.found).length;
-  const selfFoundCount = pages.filter((p) => p.selfFound).length;
-  const readyCount = pages.filter((p) => p.carriedWhole).length;
-  const minSelf = trail.minSelfFound ?? 0;
-  const needsMoreSelfFound = Math.max(0, minSelf - selfFoundCount);
+  const foundCount = pages.filter((entry) => entry.found).length;
+  const selfFoundCount = pages.filter((entry) => entry.selfFound).length;
+  const readyCount = pages.filter((entry) => entry.carriedWhole).length;
   const missingMaterials = trail.binding.materials.map(({ item, count }) => {
     const itemKind = slugOf(item);
     return { itemKind, needed: count, carried: carriedCount(itemKind) };
-  });
-  const materialsReady = missingMaterials.every(({ carried, needed }) => carried >= needed);
-  const canBind = readyCount === trail.pageCount && needsMoreSelfFound === 0 && materialsReady;
+  }).filter((entry) => entry.carried < entry.needed);
 
+  const canBind = readyCount === trail.pageCount && missingMaterials.length === 0;
   return {
-    trailSlug, trail, pages, foundCount, selfFoundCount, readyCount, bound, needsMoreSelfFound, missingMaterials, canBind,
+    trailSlug,
+    trail,
+    pages,
+    foundCount,
+    selfFoundCount,
+    readyCount,
+    bound,
+    missingMaterials,
+    canBind,
   };
 }

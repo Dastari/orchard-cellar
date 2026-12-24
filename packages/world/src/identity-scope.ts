@@ -123,6 +123,7 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   character_spell: { identity: 'character' },
   player_grimoire: { identity: 'character' },
   bookbinding_job: { owner: 'character' },
+  spell_trail_secret: { updatedBy: 'account' },
   magic_cast: { owner: 'character' },
   player_lodestone: { identity: 'character' },
   memory_mark: { owner: 'character' },

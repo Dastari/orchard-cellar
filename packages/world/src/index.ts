@@ -52,10 +52,12 @@ import {
   character_spell, ensureBoundSpellRow, ensureLearnedSpells, learnSpells, ownSpellCastsRow, ownSpellCastsRows, ownSpellRow, ownSpellRows, placeSpell, settleSpellSlots, spellRow, spellSlotRestrictions,
 } from './character-spells.js';
 import {
-  bookbinding_job, cancelBookbinding, claimSpellPageSpot, collectBookbinding,
+  bookbinding_job, cancelBookbinding, claimSpellPageSpot, collectBookbinding, deleteTrailSecret,
   grantEnemySpellPageDrops, grimoireCastCheck, ownBookbindingJobRow, ownBookbindingJobRows,
-  ownGrimoireRow, ownGrimoireRows, player_grimoire, setFollowedTrail, startBookbindingChapter, startBookbindingMend,
-  unsealSpellPage as unsealOwnSpellPage, type GrimoireServices,
+  ownGrimoireRow, ownGrimoireRows, ownNearbySpellPageRow, ownNearbySpellPageRows,
+  player_grimoire, setFollowedTrail, spell_page_spot, spell_trail_secret, startBookbindingChapter, startBookbindingMend,
+  studioSpellTrailSecretRows, syncCarriedGrimoireState, unsealSpellPage as unsealOwnSpellPage, upsertTrailSecret,
+  type GrimoireServices,
 } from './grimoire.js';
 import { learnRecipesAddedToReadBooks } from './read-books.js';
 import { abandonQuest as abandonOwnQuest, acceptQuest, countQuestWork, creditQuestSpeaker, openQuestGoal, ownQuestResource, player_quest_run, questGoalRowId, questMoment, questRefusal, questRowId, refreshQuests, turnInQuest, visitQuestPlaces, type QuestServices } from './quest-runs.js';
@@ -3795,7 +3797,7 @@ const spacetimedb = schema({
   world_soil,
   world_crop,
   world_item,
-  magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_state, player_cover, npc_doubt, enemy_alarm,
+  magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, enemy_alarm,
   player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope, spyglass_look,
   world_projectile,
   projectile_charge,
@@ -8789,6 +8791,16 @@ export const ownGrimoire = spacetimedb.view(
 export const ownBookbindingJobs = spacetimedb.view(
   { name: 'own_bookbinding_jobs', public: true }, t.array(ownBookbindingJobRow),
   (ctx) => ownBookbindingJobRows(ctx.db, ctx.sender),
+);
+
+export const ownNearbySpellPages = spacetimedb.view(
+  { name: 'own_nearby_spell_pages', public: true }, t.array(ownNearbySpellPageRow),
+  (ctx) => ownNearbySpellPageRows(ctx.db, ctx.sender),
+);
+
+export const studioSpellTrailSecrets = spacetimedb.view(
+  { name: 'studio_spell_trail_secrets', public: true }, t.array(spell_trail_secret.rowType),
+  accountOnly((ctx) => studioSpellTrailSecretRows(ctx.db, scopesFor(ctx).includes('world_rules'))),
 );
 
 export const ownTravel = spacetimedb.view(
@@ -23453,6 +23465,7 @@ function updateEquippedForIdentity(
       contentRegistry(ctx), selected.itemKind, 'gear.off_hand',
     ) ? undefined : selected);
   const equippedKind = visibleEquipment?.itemKind ?? 'empty';
+  syncCarriedGrimoireState(ctx.db, contentRegistry(ctx), identity, cellsInReach(ctx, identity));
   const equippedLit = storedLit(equippedKind, visibleEquipment?.lit);
   if (position.equippedKind === equippedKind && position.equippedLit === equippedLit) return;
   ctx.db.player_position.identity.update({
@@ -30073,6 +30086,7 @@ const grimoireServices: GrimoireServices = {
     const player = { spaceId: position.spaceId, tileX: Math.floor(position.x / TILE_SIZE_FIXED), tileY: Math.floor(position.y / TILE_SIZE_FIXED) };
     return craftingStationWithinReach(player, row, activeWorldPolicyBalance(ctx).craftingStationReachTiles) ? row : null;
   },
+  benchMaxBindPages: (ctx, bench) => runtimeObjectDefinition(contentRegistry(ctx), bench)?.maxBindPages,
   moonIsUp: (ctx) => magicServices.moonIsUp(ctx),
   rainFallsIn: (ctx, spaceId) => magicServices.rainFallsIn(ctx, spaceId),
   spaceIsOutdoor: (ctx, spaceId) => activeSpaceDefinition(ctx, spaceId, instanceForSpace(ctx, spaceId))?.environment === 'outdoor',
@@ -30122,6 +30136,20 @@ export const cancelBookbindingJob = spacetimedb.reducer(
 export const collectBookbindingJob = spacetimedb.reducer(
   { placeableId: t.u64() },
   (ctx, { placeableId }) => grimoireReducer(ctx, () => collectBookbinding(ctx, grimoireServices, placeableId)),
+);
+export const upsertSpellTrailSecret = spacetimedb.reducer(
+  { trailId: t.string(), secretJson: t.string() },
+  (ctx, { trailId, secretJson }) => {
+    requireStudioScope(ctx, 'world_rules');
+    upsertTrailSecret(ctx, contentRegistry(ctx), accountOf(ctx.sender), trailId, secretJson);
+  },
+);
+export const deleteSpellTrailSecret = spacetimedb.reducer(
+  { trailId: t.string() },
+  (ctx, { trailId }) => {
+    requireStudioScope(ctx, 'world_rules');
+    deleteTrailSecret(ctx, trailId);
+  },
 );
 
 /** Puts a learned spell on a hotbar slot, or takes it off the bar with slot -1. */

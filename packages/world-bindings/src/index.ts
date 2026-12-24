@@ -132,6 +132,7 @@ import CreateChatChannelReducer from "./create_chat_channel_reducer";
 import CreatePartyReducer from "./create_party_reducer";
 import DeclineTradeReducer from "./decline_trade_reducer";
 import DeleteCharacterReducer from "./delete_character_reducer";
+import DeleteSpellTrailSecretReducer from "./delete_spell_trail_secret_reducer";
 import DistributeChestItemReducer from "./distribute_chest_item_reducer";
 import DistributeInventoryItemReducer from "./distribute_inventory_item_reducer";
 import DonateWillowApplesReducer from "./donate_willow_apples_reducer";
@@ -271,6 +272,7 @@ import TravelHearthFerryReducer from "./travel_hearth_ferry_reducer";
 import TravelLandReadyReducer from "./travel_land_ready_reducer";
 import UnlockHearthLegendaryRecipeReducer from "./unlock_hearth_legendary_recipe_reducer";
 import UnsealSpellPageReducer from "./unseal_spell_page_reducer";
+import UpsertSpellTrailSecretReducer from "./upsert_spell_trail_secret_reducer";
 import UsePortalReducer from "./use_portal_reducer";
 import UseSelectedReducer from "./use_selected_reducer";
 import WorkshopActionReducer from "./workshop_action_reducer";
@@ -374,6 +376,7 @@ import OwnInventoryOverflowRow from "./own_inventory_overflow_table";
 import OwnInventorySlotsRow from "./own_inventory_slots_table";
 import OwnKnownRecipesRow from "./own_known_recipes_table";
 import OwnMembershipRow from "./own_membership_table";
+import OwnNearbySpellPagesRow from "./own_nearby_spell_pages_table";
 import OwnOpenChestSlotsRow from "./own_open_chest_slots_table";
 import OwnOpenPlaceableContainerCellsRow from "./own_open_placeable_container_cells_table";
 import OwnOpenPlaceableSlotsRow from "./own_open_placeable_slots_table";
@@ -433,6 +436,7 @@ import SpaceAdminFlagRow from "./space_admin_flag_table";
 import SpacePortalRow from "./space_portal_table";
 import SpellStateRow from "./spell_state_table";
 import SpyglassLookRow from "./spyglass_look_table";
+import StudioSpellTrailSecretsRow from "./studio_spell_trail_secrets_table";
 import TravelCastRow from "./travel_cast_table";
 import TravelPassageRow from "./travel_passage_table";
 import TravelPortalRow from "./travel_portal_table";
@@ -1598,6 +1602,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnMembershipRow),
+  ownNearbySpellPages: __table({
+    name: 'own_nearby_spell_pages',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnNearbySpellPagesRow),
   ownOpenChestSlots: __table({
     name: 'own_open_chest_slots',
     indexes: [
@@ -1927,6 +1938,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, RuntimeContentDefinitionsRow),
+  studioSpellTrailSecrets: __table({
+    name: 'studio_spell_trail_secrets',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, StudioSpellTrailSecretsRow),
   visibleChatMessages: __table({
     name: 'visible_chat_messages',
     indexes: [
@@ -2057,6 +2075,7 @@ const reducersSchema = __reducers(
   __reducerSchema("create_party", CreatePartyReducer),
   __reducerSchema("decline_trade", DeclineTradeReducer),
   __reducerSchema("delete_character", DeleteCharacterReducer),
+  __reducerSchema("delete_spell_trail_secret", DeleteSpellTrailSecretReducer),
   __reducerSchema("distribute_chest_item", DistributeChestItemReducer),
   __reducerSchema("distribute_inventory_item", DistributeInventoryItemReducer),
   __reducerSchema("donate_willow_apples", DonateWillowApplesReducer),
@@ -2196,6 +2215,7 @@ const reducersSchema = __reducers(
   __reducerSchema("travel_land_ready", TravelLandReadyReducer),
   __reducerSchema("unlock_hearth_legendary_recipe", UnlockHearthLegendaryRecipeReducer),
   __reducerSchema("unseal_spell_page", UnsealSpellPageReducer),
+  __reducerSchema("upsert_spell_trail_secret", UpsertSpellTrailSecretReducer),
   __reducerSchema("use_portal", UsePortalReducer),
   __reducerSchema("use_selected", UseSelectedReducer),
   __reducerSchema("workshop_action", WorkshopActionReducer),

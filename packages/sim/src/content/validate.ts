@@ -1713,7 +1713,6 @@ export function validateContentDefinitions(
     {
       spells: new Map(definitions.filter((definition) => definition.kind === 'spell').map((spell) => [spell.id, spell] as const)),
       items: new Map(definitions.filter((definition) => definition.kind === 'item').map((item) => [item.id, item] as const)),
-      enemies: new Map(definitions.filter((definition) => definition.kind === 'enemy').map((enemy) => [enemy.id, enemy] as const)),
     },
   )) errors.push(issue('error', 'invalid_spell_trail_definition', message, id, path));
   for (const place of definitions) {

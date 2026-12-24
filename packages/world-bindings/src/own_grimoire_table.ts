@@ -9,6 +9,11 @@ import {
   type AlgebraicTypeType as __AlgebraicTypeType,
   type Infer as __Infer,
 } from "spacetimedb";
+import {
+  EarnedSpellHint,
+  GrimoireChapterBook,
+} from "./types";
+
 
 export default __t.row({
   claimedSpots: __t.array(__t.string()).name("claimed_spots"),
@@ -17,4 +22,10 @@ export default __t.row({
   unsealedPages: __t.array(__t.string()).name("unsealed_pages"),
   boundChapters: __t.array(__t.string()).name("bound_chapters"),
   followedTrail: __t.string().name("followed_trail"),
+  get earnedHints() {
+    return __t.array(EarnedSpellHint).name("earned_hints");
+  },
+  get chapterBooks() {
+    return __t.array(GrimoireChapterBook).name("chapter_books");
+  },
 });

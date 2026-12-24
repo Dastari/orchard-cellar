@@ -276,6 +276,8 @@ export interface ObjectContentDefinition {
   readonly schemaVersion: typeof CONTENT_SCHEMA_VERSION;
   readonly displayName: string;
   readonly components: ObjectContentComponents;
+  /** Optional cap on spell-trail page count that a `station.bookbinding` bench can bind (e.g. 3 for an apprentice press). */
+  readonly maxBindPages?: number;
   readonly retired?: boolean;
   readonly replacement?: ObjectDefinitionId;
 }
@@ -1297,6 +1299,7 @@ export function parseObjectDefinition(value: string | unknown): ObjectContentDef
           item: itemId(carry.item, '$.components.carry.item'),
         } }),
     },
+    ...(source.maxBindPages === undefined ? {} : { maxBindPages: integer(source.maxBindPages, '$.maxBindPages', 1, 12) }),
     ...(source.retired === undefined ? {} : { retired: booleanValue(source.retired, '$.retired') }),
     ...(source.replacement === undefined ? {} : { replacement: (() => {
       const replacement = stringValue(source.replacement, '$.replacement');

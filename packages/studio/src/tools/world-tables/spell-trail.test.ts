@@ -28,13 +28,10 @@ describe('Studio ordinary world-tables editing for spell_trail', () => {
     expect(trail.kind).toBe('spell_trail');
     if (trail.kind !== 'spell_trail') throw new Error('expected spell_trail');
 
-    // Editing a page hint through the ordinary table model validates and marks a clean diff.
+    // Editing a binding duration through the ordinary table model validates and marks a clean diff.
     model.upsert({
       ...trail,
-      pages: [
-        { ...trail.pages[0]!, hint: 'Updated test margin hint for page one.' },
-        ...trail.pages.slice(1),
-      ],
+      binding: { ...trail.binding, ticks: 9000 },
     });
     const afterEdit = model.snapshot();
     expect(afterEdit.dirty).toBe(true);
