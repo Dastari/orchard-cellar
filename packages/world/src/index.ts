@@ -43,7 +43,7 @@ import { visibleGear } from './resident-projection.js';
 import { residentClimate, type ResidentLocation } from './resident-climate.js';
 import { residentAttending, residentStreetRows } from './residents.js';
 import { fishingActivity, tickResidentEconomy } from './resident-economy.js';
-import { checkManifest, freightAction, recoverManifest, shipmentFor, shipmentNotice } from './player-freight.js';
+import { checkManifest, freightAction, moveManifest, recoverManifest, shipmentFor, shipmentNotice } from './player-freight.js';
 import { vesselAtPort } from '@orchard/sim/living/freight';
 import { resolvePortBerth, moveFreight, reserveFreight, vehicleAt, withFreightCollision } from './freight.js';
 import { freightFrame, parked } from '@orchard/sim/living/freight';
@@ -4866,7 +4866,7 @@ function takeUpShipBoat(ctx: WorldReducerContext, shipId: bigint, authorityTick:
   const boatId = boatToTakeUp(ctx.db, shipId, ctx.sender);
   if (boatId === 'out') return false;
   if (boatId === null) return true;
-  withSenderErrors(() => stowBoatCargo(ctx.db, boatId, shipId));
+  moveManifest(ctx.db, boatId, shipId, withSenderErrors(() => stowBoatCargo(ctx.db, boatId, shipId)));
   recoverManifest(ctx.db, boatId, authorityTick);
   forgetOuting(ctx.db, boatId);
   ctx.db.world_npc.id.delete(boatId);

@@ -34,13 +34,14 @@ export function boatToTakeUp(db: ShipBoatDb, shipId: bigint, actor: Identity): b
   return rider === undefined || rider.isEqual(actor) ? out.boatId : 'out';
 }
 
-/** What lay in the boat goes into the hold of the ship, as far as there is room and both belong to one person. The rest stays in the boat. */
-export function stowBoatCargo(db: CargoDb, boatId: bigint, shipId: bigint): void {
+/** What lay in the boat goes into the hold of the ship, as far as there is room and both belong to one person. The rest stays in the boat. Returns what went over. */
+export function stowBoatCargo(db: CargoDb, boatId: bigint, shipId: bigint): readonly { readonly itemKind: string; readonly quantity: number }[] {
   const from = db.ship_hold.boatId.find(boatId), to = db.ship_hold.boatId.find(shipId);
-  if (from === null || to === null || !from.owner.isEqual(to.owner)) return;
+  if (from === null || to === null || !from.owner.isEqual(to.owner)) return [];
   const boat = openHold(db, from), ship = openHold(db, to), used = new Set(ship.cells.map(({ index }) => index));
   const free = Array.from({ length: ship.capacity }, (_, index) => index).filter(index => !used.has(index)), moved = boat.cells.slice(0, free.length);
-  if (moved.length === 0) return;
+  if (moved.length === 0) return [];
   writeHold(db, boat, boat.cells.slice(moved.length));
   writeHold(db, ship, [...ship.cells, ...moved.map((cell, at) => ({ ...cell, index: free[at]! }))].sort((a, b) => a.index - b.index));
+  return moved;
 }
