@@ -63,12 +63,13 @@ function styleMap({ own, lights, keep, dark, tint }: StyleColours): StyleMap {
     return answer;
   };
 }
-/** The old house in pale colours: walnut for old oak, honey stone for dark stone, rose and sage for the cloths. Outline first. */
+/** The old house in pale colours: walnut for old oak, honey stone for dark stone, grey blue and sage for the cloths. Outline first. */
 const COUNTRY: readonly (readonly [from: readonly number[], to: readonly number[]])[] = [
   [list('090508 0e080c 1c1014 2e1a1a 452a24 624034 86614c b08f74'), list('10070d 160b12 2c161b 472627 653a33 865343 aa7558 cf9f7c')],
   [list('0b0b14 13121c 252430 393843 524f59 706b70 928b89 b9b0a4'), list('1c121e 2a1c2a 4d3a42 75605d 9c8779 c1ae95 e0d1b3 f6ecd2')],
   [list('10121c 1b1d28 2f323e 474c57 636a71 82877f a2a394 c6c1ae'), list('1e1a2a 332c3e 575062 807a88 aaa4aa cdc6c2 e8e2d6 fbf7ea')],
-  [list('0e050a 14080f 280f1a 421a27 5c2835 794049 9a6466 bf9a92'), list('1e0a16 2c0f1e 57203a 8a3650 b85a6c d98a90 f0b8b4 fbe2d8')],
+  [list('0e050a 14080f 280f1a 421a27 5c2835 794049 9a6466 bf9a92'), list('12141e 1a1d2a 303848 4a566a 6c7a8c 95a2ac c0c8c8 e4e6de')],
+  [list('150810 290f1b 431a28 5d2836 7a404a 9b6467 c09a93'), list('341a1a 5c3028 86483a a8664e c48a6a dcb090 f0d8ba')],
   [list('080f10 0a1416 122424 1e3834 2e5046 446a58 6a8c70 a0b494'), list('0c1c22 10262c 1f4442 34635a 528370 7da48a b0c8a6 dfe8c8')],
   [list('181218 241c22 40343a 645450 8a786a ab9a84 c8b99e e4d9c0'), list('322634 5a4650 8a7272 b8a294 d9c8b0 eee2c8 f9f2de fffdf4')],
   [list('0a1012 0e1618 1a2828 2a3e3a 3e564e 587264 7c947e a8b89c'), list('0c1c22 10262c 1f4442 34635a 528370 7da48a b0c8a6 dfe8c8')],
