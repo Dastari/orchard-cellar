@@ -65,13 +65,24 @@ function run(ctx: Context, row: Row, scene: QuestScene, path: QuestScenePath | n
   ctx.db.player_scene.id.update({ ...row, state: 'plays', path: [...path], stepTick: tick, dueTick: tick + BigInt(step.ticks), leftTick: undefined });
 }
 
+/** Goes back to the last safe point, and waits there. */
+const breakOff = (ctx: Context, row: Row, scene: QuestScene, tick: bigint): void => { ctx.db.player_scene.id.update({ ...row, state: 'waits', path: [...questSceneMark(scene, row.path)], stepTick: tick, dueTick: undefined, leftTick: tick }); };
+/** The caller's connection has ended or is new. They count as online for a while after they have gone, and must not miss
+ * what plays meanwhile. */
+export function pauseScenes(ctx: Context, tick: bigint): void {
+  for (const row of [...ctx.db.player_scene.by_identity.filter(ctx.sender)]) {
+    const scene = row.state === 'plays' ? sceneOf(row) : null;
+    if (scene !== null) breakOff(ctx, row, scene, tick);
+  }
+}
+
 export function stepScenes(ctx: Context, s: TravelServices, tick: bigint): void {
   for (const row of [...ctx.db.player_scene.by_state.filter('plays')]) {
     const scene = sceneOf(row), p = ctx.db.player_position.identity.find(row.identity);
     if (scene === null) { ctx.db.player_scene.id.delete(row.id); continue; }
     // Nobody is there to see it, or something else needs their eyes: it goes on later from its last safe point.
     if (p === null || !near(p, row, QUEST_SCENE_LIMITS.awayTiles) || ctx.db.player_public.identity.find(row.identity)?.online !== true || fights(ctx, row.identity, tick)) {
-      ctx.db.player_scene.id.update({ ...row, state: 'waits', path: [...questSceneMark(scene, row.path)], stepTick: tick, dueTick: undefined, leftTick: tick });
+      breakOff(ctx, row, scene, tick);
     } else if (row.dueTick !== undefined && tick >= row.dueTick) run(ctx, row, scene, questSceneNext(scene, row.path), tick);
   }
   if (tick % WAITING_LOOK_TICKS !== 0n) return;

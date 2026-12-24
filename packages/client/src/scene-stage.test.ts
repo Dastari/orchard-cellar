@@ -58,7 +58,10 @@ describe('a scene only this player sees', () => {
 
   it('tells the world that somebody is looking, now and then until the scene goes on', () => {
     const called: OwnSceneRecord = { ...rows[4]!, dueTick: undefined, shown: '' }, look = (tick: number, row = called, spaceId = 0) => { stage.update(row, { tick, spaceId, calm: false }); return host.look.mock.calls.length; };
-    expect(look(1200, called, 7)).toBe(0); expect([look(1200), look(1201), look(1239)]).toEqual([1, 1, 1]); expect(stage.playing).toBe(false); expect(look(1240)).toBe(2);
-    expect(look(1241, rows[4]!)).toBe(2); expect(stage.playing).toBe(true);
+    expect(look(1200)).toBe(0);
+    // One picture, and the loading screen is back.
+    expect(look(1300)).toBe(0); const pictures = (from: number, to: number, spaceId = 0): number => { for (let tick = from; tick < to; tick += 2) look(tick, called, spaceId); return host.look.mock.calls.length; };
+    expect(pictures(1302, 1320)).toBe(0); expect(pictures(1320, 1360)).toBe(1); expect(stage.playing).toBe(false); expect(pictures(1360, 1362)).toBe(2); expect(pictures(1362, 1500, 7)).toBe(2);
+    expect(look(1501, rows[4]!)).toBe(2); expect(stage.playing).toBe(true);
   });
 });

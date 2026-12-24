@@ -41,7 +41,7 @@ import {
   character_spell, ensureLearnedSpells, learnSpells, ownSpellCastsRow, ownSpellCastsRows, ownSpellRow, ownSpellRows, placeSpell, settleSpellSlots, spellRow, spellSlotRestrictions,
 } from './character-spells.js';
 import { abandonQuest as abandonOwnQuest, acceptQuest, countQuestWork, creditQuestSpeaker, openQuestGoal, ownQuestResource, player_quest_run, questGoalRowId, questMoment, questRefusal, questRowId, refreshQuests, turnInQuest, visitQuestPlaces, type QuestServices } from './quest-runs.js';
-import { answerScene as answerOwnScene, lookAtScene as lookAtOwnScene, ownSceneRow, ownSceneRows, player_scene, refuseInScene, startTestScene, stepScenes, waitForSceneAnswer } from './quest-scene.js';
+import { answerScene as answerOwnScene, lookAtScene as lookAtOwnScene, ownSceneRow, ownSceneRows, pauseScenes, player_scene, refuseInScene, startTestScene, stepScenes, waitForSceneAnswer } from './quest-scene.js';
 import { openOwnTalk, QUEST_OWN_DIALOGUE, QUEST_OWN_GOODBYE, QUEST_OWN_MENU, questShownGreets, questShownRow, questShownRows, questShownTo } from './quest-shown.js';
 import { chooseInQuestTalk, keepQuestTalksOnTime, questTalkRow, questTalkShown } from './quest-talk.js';
 import { isQuestOwnNpcId, readQuestTalkNode, runtimeQuestGraph } from '@orchard/sim/quest-engine';
@@ -14679,6 +14679,8 @@ export const onConnect = spacetimedb.clientConnected((ctx) => {
 /** Puts the character `ctx.sender` into the world on this connection, making its body and first belongings if it has
  * never been there. Used on connecting and when an account changes character. */
 function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnection, firstStatisticSession }: WorldEntry): void {
+  // The world may not have noticed yet that an earlier connection is dead.
+  pauseScenes(ctx, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
   const accountCharacter = ctx.db.account_character.identity.find(ctx.sender);
   if (accountCharacter !== null) ctx.db.account_character.identity.update({ ...accountCharacter, lastEnteredAt: ctx.timestamp });
   let survival = ctx.db.player_survival.identity.find(ctx.sender);
@@ -15017,6 +15019,7 @@ function settleLeavingCharacter(ctx: WorldReducerContext, connectionId: WorldCon
   }
   interruptMagic(ctx);
   interruptTravel(ctx);
+  pauseScenes(ctx, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
   clearBowCharge(ctx, ctx.sender);
   updateEquippedForIdentity(ctx, ctx.sender);
   cancelFishingCastFor(ctx, ctx.sender);

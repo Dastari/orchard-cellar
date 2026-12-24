@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { tileAnchor, TILE_SIZE_FIXED } from '@orchard/sim';
 import type { QuestSceneShown } from '@orchard/sim/quest-engine';
 import type { TravelServices, WorldReducerContext } from './index.js';
-import { answerScene, lookAtScene, ownSceneRows, refuseInScene, startTestScene, stepScenes, waitForSceneAnswer } from './quest-scene.js';
+import { answerScene, lookAtScene, ownSceneRows, pauseScenes, refuseInScene, startTestScene, stepScenes, waitForSceneAnswer } from './quest-scene.js';
 
 type Row = Record<string, unknown>;
 /** A table in memory with one key and the indexes that scenes use. */
@@ -26,7 +26,7 @@ function world() {
   return { db, state, me, other, seen, start: () => startTestScene(ctx(me), services, state.tick),
     run: (ticks: number) => { for (let i = 0; i < ticks; i += 1) { state.tick += 1n; stepScenes(ctx(me), services, state.tick); } },
     walk: (tiles: number) => set('player_position', { x: tileAnchor(20, 30).x + tiles * TILE_SIZE_FIXED }), online: (online: boolean) => set('player_public', { online }), fight: () => db.player_travel.insert({ identity: me, fightTick: state.tick }),
-    look: () => lookAtScene(ctx(me), services, state.tick), called: () => ownSceneRows(ctx(me))[0]?.shown === '',
+    pause: () => pauseScenes(ctx(me), state.tick), look: () => lookAtScene(ctx(me), services, state.tick), called: () => ownSceneRows(ctx(me))[0]?.shown === '',
     answer: (answer: string, step = seen()?.step ?? 0) => answerScene(ctx(me), step, answer, state.tick), wait: () => waitForSceneAnswer(ctx(me), seen()!.step),
     said: () => seen()?.shown.does.flatMap((move) => move.kind === 'say' ? [move.body] : []), asks: () => seen()?.shown.ask !== undefined, refuse: (...people: unknown[]) => refuseInScene(ctx(me), ...people as never[]) };
 }
@@ -62,6 +62,13 @@ describe('a scene behind a curtain', () => {
     w.online(true); w.run(10); expect(w.called()).toBe(true); w.run(400); expect(w.seen()).toMatchObject({ step: 5, dueTick: undefined, shown: null }); w.refuse(w.me);
     w.look(); expect(w.said()).toEqual(['This is a test.']); w.run(30); w.look(); expect(w.seen()).toMatchObject({ step: 5, stepTick: w.state.tick - 30n });
     w.online(false); w.run(1); w.online(true); w.run(20); w.walk(15); w.look(); expect(w.called()).toBe(true); w.run(10); expect(w.seen()).toBeUndefined();
+  });
+
+  it('stops the moment a connection ends or a new one comes, though they still count as online', () => {
+    w.start(); w.run(QUESTION); w.pause(); expect(w.seen()).toBeUndefined(); w.run(400); expect(w.called()).toBe(true); w.pause(); expect(w.called()).toBe(true);
+    w.look(); expect(w.said()).toEqual(['This is a test.']);
+    const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
+    for (const name of ['settleLeavingCharacter', 'enterWorld']) { const from = source.indexOf(`function ${name}(`); expect(source.slice(from, source.indexOf('\n}\n', from)), name).toContain('pauseScenes(ctx, '); }
   });
 
   it('keeps the answer of somebody who then walks away', () => {

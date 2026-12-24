@@ -39,6 +39,8 @@ const LONG_AGO = 1_000;
 const SHUTTING_TICKS = TRAVEL.doorTicks + 16;
 /** How long a door is said to stand while nobody knows when it shuts. */
 const DOOR_LIFE = 2_400, DOOR_WARNING = 400;
+/** The game shows for this long before the world hears of it: a loading screen can come back after the first picture. */
+const SETTLED_TICKS = 20;
 /** How long the world may take to go on before it is told again that somebody is looking. */
 const LOOK_AGAIN_TICKS = 40;
 /** Doors of the game are counted by their tile, so these begin after the last tile there is. */
@@ -51,7 +53,7 @@ export class SceneStage {
   private step: Step | null = null;
   private readonly coming: OwnSceneRecord[] = [];
   private readonly doorsById = new Map<string, Door>();
-  private light = FULL; private tick = 0; private looked = -LOOK_AGAIN_TICKS;
+  private light = FULL; private tick = 0; private shows = 0; private looked = -LOOK_AGAIN_TICKS;
   /** Who stands there now, drawn like everybody else that only this player sees. */ rows: readonly OwnRow[] = [];
   constructor(private readonly host: SceneHost) {}
 
@@ -61,8 +63,9 @@ export class SceneStage {
 
   update(row: OwnSceneRecord | null, { tick, spaceId, calm }: SceneInput): void {
     const passed = Math.max(0, tick - this.tick); this.tick = tick;
-    // Only a picture of the game asks for this, so a scene never goes on behind a loading screen.
-    if (row?.shown === '' && row.spaceId === spaceId && Math.abs(tick - this.looked) >= LOOK_AGAIN_TICKS) { this.looked = tick; this.host.look(); }
+    // Only pictures of the game come here, none of a loading screen, so a scene never goes on behind one.
+    if (passed > SETTLED_TICKS / 2) this.shows = tick;
+    if (row?.shown === '' && row.spaceId === spaceId && tick - this.shows >= SETTLED_TICKS && Math.abs(tick - this.looked) >= LOOK_AGAIN_TICKS) { this.looked = tick; this.host.look(); }
     if (row === null || row.shown === '' || row.spaceId !== spaceId) { this.step = null; this.coming.length = 0; this.doorsById.clear(); this.rows = []; }
     else {
       const last = this.coming.at(-1) ?? this.step?.row;
