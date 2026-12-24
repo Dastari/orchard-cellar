@@ -81,4 +81,20 @@ describe('forest painter', () => {
     // No trunk stands further south than the marked ground; feet are sorted in steps of 8 px.
     expect(Math.max(...feet)).toBeLessThanOrEqual(8 * 32 + 8);
   });
+
+  it('counts a crown to the hill behind it, and not to a hill beside it that reaches further south', () => {
+    // A forest in rows 10 to 15, and a hill of two levels: behind it, up to row 9, or beside it, up to row 20.
+    const wood = (x: number, y: number): string | null => (y > 9 && y < 16 && x < 8 ? 'pine' : null);
+    const levels = (level: WoodSquareInput['level']): readonly (readonly [number, number, number])[] => paint({ x0: 0, y0: 0, level, wood })!.pieces
+      .filter(({ layer }) => layer === 'stand').flatMap(({ x, y, w, h, level: at }) => Array.from({ length: w * h }, (_, i) => [x + i % w, y + Math.floor(i / w), at] as const));
+    // Map rows up to 9 on level 2 show in rows up to 7. Below are two rows of wall, which count to the heights 1 and 0.
+    const behind = levels((_, y) => (y < 10 ? 2 : 0));
+    expect(behind.some(([, y]) => y < 8)).toBe(true);
+    for (const [, y, at] of behind) expect(at).toBe(y < 8 ? 2 : y === 8 ? 1 : 0);
+    const beside = levels((x, y) => (x > 7 && y < 21 ? 2 : 0));
+    expect(beside.some(([x]) => x > 7)).toBe(true);
+    // Row 13 of the hill shows map row 15, the last one with trunks. Further south the hill stands in front.
+    expect(beside.some(([x, y]) => x > 7 && y > 13)).toBe(true);
+    for (const [x, y, at] of beside) if (x > 7 && y > 13) expect(at).toBe(0);
+  });
 });

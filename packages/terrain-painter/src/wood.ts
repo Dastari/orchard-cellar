@@ -1,7 +1,7 @@
 import { fnv } from './cliffs/square.mjs';
 import { roofOf, VERSION, woodSquare, type WoodCell, type WoodPicture, type WoodSet } from './wood/woodsquare.mjs';
 import { once } from './near.js';
-import { packSquare, SQUARE_TILES, type PackedPiece, type PackedSquare } from './pack.js';
+import { packSquare, SQUARE_TILES, TILE_PIXELS, type PackedPiece, type PackedSquare } from './pack.js';
 
 /** Goes up with every change of a pixel, and is part of a picture's name. */
 export const WOOD_PAINTER_VERSION: number = VERSION;
@@ -87,6 +87,17 @@ export interface PaintedWood extends Omit<PackedSquare, 'pieces'> {
 /** One closed roof for each kind, 32 x 32 tiles. All squares cut their insides from it, so a large forest costs one picture. */
 export const paintWoodRoof = (set: WoodSet): WoodPicture => roofOf(set);
 
+/**
+ * The height a crown counts to. The game draws all of a height over all of the heights below it, so a crown in front of a hill counts to the hill, or
+ * the hill would cut it off. Whoever stands up there behind the tree is covered as well, because the foot sorts within a height. A hill beside the
+ * tree that reaches further south stands in front of it and does cut it off.
+ */
+function heightOf({ y, level: own, foot }: WoodCell, level: Seen['level'], x: number, y0: number): number {
+  const south = Math.ceil(foot! / TILE_PIXELS) - 1 + y0 + own;
+  for (let at = HIGHEST; at > own; at -= 1) if (level(x, y0 + y + at) >= at) return y0 + y + at <= south ? at : own;
+  return own;
+}
+
 const ROOF_TILES = 32;
 /** Roof tiles side by side come from places side by side in the roof, so they join to rectangles without being copied. */
 function roofPieces(cells: readonly WoodCell[]): WoodPiece[] {
@@ -128,8 +139,9 @@ export function paintWoodSquare(input: WoodSquareInput, sets: Readonly<Record<st
   });
   const edges = painted.solid.map(({ x, y, rows }): WoodEdge => ({ x, y, solid: rows.map(row => parseInt([...row].map(quarter => (quarter === '#' ? 1 : 0)).join(''), 2).toString(16)).join('') }));
   if (painted.cells.length === 0 && edges.length === 0) return null;
-  const packed = packSquare(painted.cells.filter(({ roof }) => roof === undefined).map(({ x, y, layer, level: on, foot, at }) => ({ x, y, layer, level: on, at, ...(foot === undefined ? {} : { foot }) })), painted.data);
-  const pieces = [...packed.pieces, ...roofPieces(painted.cells.filter(({ roof }) => roof !== undefined))]
+  const cells = painted.cells.map(cell => (cell.layer === 'stand' ? { ...cell, level: heightOf(cell, level, input.x0 + cell.x, input.y0) } : cell));
+  const packed = packSquare(cells.filter(({ roof }) => roof === undefined).map(({ x, y, layer, level: on, foot, at }) => ({ x, y, layer, level: on, at, ...(foot === undefined ? {} : { foot }) })), painted.data);
+  const pieces = [...packed.pieces, ...roofPieces(cells.filter(({ roof }) => roof !== undefined))]
     .sort((a, b) => (a.foot ?? -1) - (b.foot ?? -1) || a.level - b.level || a.y - b.y || a.x - b.x);
   return { key: name, version: WOOD_PAINTER_VERSION, ...packed, pieces, edges };
 }
