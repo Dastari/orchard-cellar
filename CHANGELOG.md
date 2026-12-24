@@ -9,6 +9,12 @@ One heading per game version, newest first. Parallel branches that bumped to the
 - Goods get over cliffs on your farm. A chute slides them down by itself. A bucket lift takes them up, and needs as much turning power at its foot as a mill. Point at the edge of a cliff or at the ground below it, one click is enough; Rotate picks another side on a corner. Both cost more the higher the cliff is. Machines, belts and ropes also stand at the right height on a hill.
 - The numbers of turning power are four times what they were, so that weaker and stronger shafts have room between them. A water wheel gives 16, a steam engine 32 and a storm jar 8; a mill, sawmill and press need 8. The crusher asks for only 10, so more of them run on one engine. No workshop gets slower.
 - Turning power crosses water now. A shaft trestle carries it over a brook of up to four tiles, and a rowing boat passes below. A Rope Drive carries it up to 24 tiles at any angle, over rivers, paths and fields. Choose one end and then the other.
+- New piano and string pieces for dusk, night, rain, houses, the inn, cellars, the Delve lobby and the desert replace the last synth music. Short, quiet variations also reach home and the open land. The long pauses stay the same.
+
+## Root 0.105.0 / Game 0.77.0 / World 0.52.0 / Sim 0.55.0 / Engine 0.46.0 / Assets 0.44.0 / UI 0.69.0 / Studio 0.31.0 — New cliffs, painted ground, one rowing boat
+
+- The whole island gets new cliffs and painted ground, once its pictures are published: rock walls with their own face on every side, waterfalls that move, and grass, sand and water that run into each other without tile edges. The streets of Willowharbour follow later.
+- There is one rowing boat now. Yours, the ones moored at the quay, the one on the slip and the upturned one are the same boat at the same size. You sit inside it and row with calm strokes, and the oars lie in the boat when you leave it.
 - The two basins of Willowharbour's harbour open to the sea, once their map change is published: the pier no longer runs down to the stone pier, and the rocks and fish traps leave the fairway. Every moored boat gets out, and you can row in and tie up.
 - The village's handcart, hay cart, flower barrow, bird bath and bean rows are drawn anew, and so are the things on the quay: rowing boats, nets, lobster pots, anchor, net winch, lifebuoy, signs and crates.
 - Bob's farmhouse has light in its windows from six in the evening to six in the morning, and on your own farm the lantern of your barn burns at those hours.

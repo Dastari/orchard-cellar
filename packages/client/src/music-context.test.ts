@@ -16,6 +16,10 @@ describe('music context from game state', () => {
 
   it('only reports the biome outdoors and translates rain', () => {
     const indoors = worldMusicContext({ space: { generator: 'village_interior', environment: 'indoor', audioBed: 'homestead' }, biome: 'lava', raining: true, combat: false });
+    expect(indoors.tags).toEqual([]);
+    const inn = worldMusicContext({ space: { generator: 'village_interior', environment: 'indoor', audioBed: 'homestead' },
+      inn: true, biome: null, raining: false, combat: false });
+    expect(inn).toMatchObject({ zone: 'interior', tags: ['room:inn'] });
     expect(indoors).toMatchObject({ scene: 'world', zone: 'interior', biome: null, weather: 'rain', combat: false });
     const outdoors = worldMusicContext({ space: { generator: 'island', environment: 'outdoor', audioBed: 'estate' }, biome: 'volcanic_ash', raining: false, combat: true });
     expect(outdoors).toMatchObject({ zone: 'overworld', biome: 'volcanic_ash', weather: 'clear', combat: true });

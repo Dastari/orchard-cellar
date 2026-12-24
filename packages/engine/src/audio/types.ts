@@ -1,6 +1,6 @@
 import type { Season } from '@orchard/sim';
 
-export type PatchName = 'flute' | 'pad' | 'pluck' | 'bass' | 'bells' | 'strings' | 'accordion' | 'woodblock' | 'shaker';
+export type PatchName = 'flute' | 'pluck' | 'strings';
 export type AmbienceTime = 'dawn' | 'day' | 'dusk' | 'night';
 
 /** Oscillator waveforms available to instruments (custom PeriodicWaves are not authored). */

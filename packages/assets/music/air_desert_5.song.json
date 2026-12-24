@@ -1,0 +1,120 @@
+{
+ "name": "air_desert_5",
+ "kind": "sting",
+ "loop": false,
+ "bpm": 84,
+ "beatsPerBar": 4,
+ "stepsPerBeat": 4,
+ "swing": 0,
+ "loopBars": 3,
+ "masterGainDb": -9,
+ "humanize": 0.42,
+ "sharedPulse": true,
+ "quotesMotif": "orchard_home",
+ "markers": {
+  "tonic": 9,
+  "minor": true,
+  "entryBar": 0,
+  "phraseBars": 2,
+  "exit": "calm"
+ },
+ "pedal": [
+  [
+   0,
+   "down"
+  ],
+  [
+   16,
+   "half"
+  ],
+  [
+   32,
+   "down"
+  ]
+ ],
+ "channels": [
+  {
+   "sample": "grand",
+   "patch": "pluck",
+   "pan": 0,
+   "vol": 0.76,
+   "sends": {
+    "reverb": 0.32,
+    "delay": 0,
+    "chorus": 0
+   },
+   "layer": 0,
+   "patterns": [
+    "line1"
+   ]
+  },
+  {
+   "sample": "harp",
+   "patch": "pluck",
+   "pan": -0.27,
+   "vol": 0.62,
+   "sends": {
+    "reverb": 0.3,
+    "delay": 0,
+    "chorus": 0
+   },
+   "layer": 0,
+   "patterns": [
+    "echo1"
+   ]
+  }
+ ],
+ "patterns": {
+  "line1": {
+   "steps": 48,
+   "notes": [
+    [
+     8,
+     "B4",
+     4,
+     0.48
+    ],
+    [
+     12,
+     "C5",
+     4,
+     0.51
+    ],
+    [
+     16,
+     "A4",
+     14,
+     0.57
+    ]
+   ]
+  },
+  "echo1": {
+   "steps": 48,
+   "notes": [
+    [
+     0,
+     "A3",
+     5,
+     0.37
+    ],
+    [
+     16,
+     "E4",
+     5,
+     0.393
+    ],
+    [
+     28,
+     "C4",
+     5,
+     0.439
+    ]
+   ]
+  }
+ },
+ "fragment": {
+  "zone": "desert",
+  "affinity": "desert",
+  "reply": 2
+ }
+}

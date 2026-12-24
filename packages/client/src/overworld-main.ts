@@ -2051,7 +2051,10 @@ function updateMusicContext(snapshot: OverworldView, raining: boolean): boolean 
   if (live.defeated) musicCombat.reset();
   const harbour = player && activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID && isProtectedPlace(
     snapshot.content.registry, TOPSIDE_SPACE_ID, Math.floor(player.x / TILE_SIZE_FIXED), Math.floor(player.y / TILE_SIZE_FIXED));
-  const context = worldMusicContext({ space: activeSpaceDefinition, biome, raining, combat: live.level >= 2 });
+  const context = worldMusicContext({
+    space: activeSpaceDefinition, biome, raining, combat: live.level >= 2,
+    inn: activeSpaceDefinition.spaceId === snapshot.content.registry.spaces.get('space:willow_inn')?.spaceId,
+  });
   audio.observeEncounter(live);
   audio.setMusicContext({ ...context, tags: [...context.tags ?? [], ...live.tags, ...(harbour ? ['willowharbour'] : [])] });
   return live.active;
