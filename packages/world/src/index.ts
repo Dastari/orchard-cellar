@@ -41,6 +41,7 @@ import {
   character_spell, ensureLearnedSpells, learnSpells, ownSpellCastsRow, ownSpellCastsRows, ownSpellRow, ownSpellRows, placeSpell, settleSpellSlots, spellRow, spellSlotRestrictions,
 } from './character-spells.js';
 import { abandonQuest as abandonOwnQuest, acceptQuest, countQuestWork, creditQuestSpeaker, openQuestGoal, ownQuestResource, player_quest_run, questGoalRowId, questMoment, questRefusal, questRowId, refreshQuests, turnInQuest, visitQuestPlaces, type QuestServices } from './quest-runs.js';
+import { answerScene as answerOwnScene, ownSceneRow, ownSceneRows, player_scene, refuseInScene, startTestScene, stepScenes, waitForSceneAnswer } from './quest-scene.js';
 import { openOwnTalk, QUEST_OWN_DIALOGUE, QUEST_OWN_GOODBYE, QUEST_OWN_MENU, questShownGreets, questShownRow, questShownRows, questShownTo } from './quest-shown.js';
 import { chooseInQuestTalk, keepQuestTalksOnTime, questTalkRow, questTalkShown } from './quest-talk.js';
 import { isQuestOwnNpcId, readQuestTalkNode, runtimeQuestGraph } from '@orchard/sim/quest-engine';
@@ -3587,6 +3588,7 @@ const spacetimedb = schema({
   quest_world_item,
   player_quest_reach_presence,
   player_quest_flag,
+  player_scene,
   player_thought,
   world_resource,
   hearth_resource_depletion,
@@ -8727,7 +8729,12 @@ export const ownQuestTalk = spacetimedb.view(
 /** People and things of a player's quests that nobody else sees. */
 export const ownShown = spacetimedb.view(
   { name: 'own_shown', public: true }, t.array(questShownRow),
-  (view) => questShownRows(view as unknown as WorldReducerContext, questServices),
+  (view) => questShownRows(view as unknown as WorldReducerContext, { registry: contentRegistry, words: ({ db }) => questWordsOf(db) }),
+);
+/** The step of the scene that plays for this player. One row while it plays. */
+export const ownScene = spacetimedb.view(
+  { name: 'own_scene', public: true }, t.array(ownSceneRow),
+  (view) => ownSceneRows(view as unknown as WorldReducerContext),
 );
 
 /** In which stage each quest is, and the road there. */
@@ -22231,6 +22238,7 @@ export const inviteToParty = spacetimedb.reducer(
     if (clock === null || party === null) throw new SenderError('party_not_ready');
     if (!party.leader.isEqual(ctx.sender)) throw new SenderError('party_leader_required');
     if (invitee.isEqual(ctx.sender)) throw new SenderError('party_invite_invalid');
+    refuseInScene(ctx, invitee);
     if (ctx.db.player_public.identity.find(invitee) === null) throw new SenderError('player_not_found');
     if (ctx.db.player_party_member.identity.find(invitee) !== null) throw new SenderError('already_in_party');
     if ([...ctx.db.player_party_member.by_party.filter(party.id)].length >= PARTY_MAX_MEMBERS) {
@@ -22326,6 +22334,7 @@ export const requestTrade = spacetimedb.reducer(
     if (tradeForPlayer(ctx, ctx.sender) !== null || tradeForPlayer(ctx, target) !== null) {
       throw new SenderError('player_already_trading');
     }
+    refuseInScene(ctx, ctx.sender, target);
     const requester = ctx.db.player_position.identity.find(ctx.sender);
     const recipient = ctx.db.player_position.identity.find(target);
     if (requester === null || recipient === null
@@ -27776,6 +27785,7 @@ export const stepWorld = spacetimedb.reducer(
 
     stepMagic(ctx,magicServices,authorityTick);
     stepTravel(ctx,magicServices,authorityTick);
+    stepScenes(ctx,magicServices,authorityTick);
     tickStageTiming(telemetryTimingSample, 'projectiles');
     const outdoorProjectilePolicy=topsideLiveMapRuntime?.combatPolicy;
     const occupiedProjectiles = [...projectilesBySpace.values()].flat();
@@ -28848,6 +28858,23 @@ export const enterPortal = spacetimedb.reducer({ portal: t.u64() }, (ctx, { port
   enterDoor(ctx, magicServices, portal);
 });
 export const leaveLodestone = spacetimedb.reducer({}, ctx => interruptTravel(ctx));
+
+const sceneTick = (ctx: WorldReducerContext): bigint => ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+/** Answers the question of the scene that plays for the caller. */
+export const answerScene = spacetimedb.reducer({ step: t.u32(), answer: t.string() }, (ctx, { step, answer }) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  answerOwnScene(ctx, step, answer, sceneTick(ctx));
+});
+/** Takes the time limit off that question. */
+export const takeTimeInScene = spacetimedb.reducer({ step: t.u32() }, (ctx, { step }) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  waitForSceneAnswer(ctx, step);
+});
+/** Only for people who test the game. */
+export const playTestScene = spacetimedb.reducer({}, (ctx) => {
+  requireStudioScope(ctx, 'operate.players');
+  startTestScene(ctx, magicServices, sceneTick(ctx));
+});
 /** The traveller's screen has the far land, so nobody comes out into an empty world. */
 export const travelLandReady = spacetimedb.reducer({ cast: t.u64() }, (ctx, { cast }) => travelReady(ctx, cast));
 

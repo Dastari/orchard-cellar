@@ -37,6 +37,7 @@ import type { ContainerSnapshot, ContentRegistry, ItemContainerContentResolver, 
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
 import { primerNote, spellBook, type Spell } from '@orchard/sim/spell-book';
 import { changeReducedFlashes, readReducedFlashes } from './reduced-flashes-setting.js';
+import { changeUnhurriedAnswers, readUnhurriedAnswers } from './unhurried-answers-setting.js';
 import { changeInterfaceSize, interfacePercent, type InterfaceSizeModel } from './interface-size.js';
 import { SpellHand, spellLabel, spellOfKind, spellSlots, type SpellBarEntry } from './spell-bar.js';
 import { paintUiItemPicture, type UiSlotStatus } from './kit/components/inventory.js';
@@ -1394,7 +1395,7 @@ export class OverworldUi {
       volume: (bus, value) => this.callbacks.setAudioVolume(bus, value), mute: bus => this.toggleAudioMute(bus),
       background: (bus, value) => this.callbacks.setAudioBackground(bus, value),
       nameplates: value => this.callbacks.setNameplatesVisible?.(value),
-      lighting: mode => this.selectLightingMode(mode), worldScale: changeWorldScale, reducedFlashes: changeReducedFlashes, interfaceSize: changeInterfaceSize,
+      lighting: mode => this.selectLightingMode(mode), worldScale: changeWorldScale, reducedFlashes: changeReducedFlashes, unhurriedAnswers: changeUnhurriedAnswers, interfaceSize: changeInterfaceSize,
       presentationCap: changePresentationCap, experimentalWebGL: changeExperimentalWebGL,
       touch: value => this.callbacks.setTouchControlPreferences?.(value),
       time: value => { if (this.model.canAdministerWorld) this.callbacks.setTimeFraction(value); },
@@ -1430,7 +1431,7 @@ export class OverworldUi {
       frame: window === 'settings' ? this.layout.settingsWindow : window === 'developer' ? this.layout.developerWindow : this.layout.systemWindow,
       outdoorRewardCount: this.model.outdoorRewards?.length ?? 0,
       lightingMode: lightingSettingsMode(this.model), dynamicLighting: lightingSettingsMode(this.model) === 'dynamic',
-      worldScale: readWorldScale(), presentationCap: readPresentationCap(), experimentalWebGL: readExperimentalWebGL(), reducedFlashes: readReducedFlashes(),
+      worldScale: readWorldScale(), presentationCap: readPresentationCap(), experimentalWebGL: readExperimentalWebGL(), reducedFlashes: readReducedFlashes(), unhurriedAnswers: readUnhurriedAnswers(),
       touchPreferences: this.model.touchControlPreferences ?? DEFAULT_TOUCH_CONTROL_PREFERENCES,
       renderProtocolLabel: renderProtocolAction.label,
     });
@@ -4375,6 +4376,7 @@ export class OverworldUi {
     ] as const : [
       ['Reduced motion', 'As on your device'],
       ['Reduced flashes', readReducedFlashes() ? 'On' : 'Off'],
+      ['Answers without a time limit', readUnhurriedAnswers() ? 'On' : 'Off'],
       ['High contrast', 'Off'],
       ['Chat text size', 'Normal'],
       ['Colour filter', 'None'],

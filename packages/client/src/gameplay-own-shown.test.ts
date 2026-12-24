@@ -14,7 +14,7 @@ describe('what only one player sees', () => {
     const queued: string[] = [], nameplates: { name: string }[] = [], questMarkerAnchors: unknown[] = [], pointLights: unknown[] = [];
     const resolve = vi.fn(() => ({ sprite: { asset: { name: 'lamp' }, animation: 'on', scale: 1 }, light: null }));
     const input = {
-      debugEntitiesHidden: false, snapshot: { ownShown: rows, content: {}, clock: null }, visible: { left: 0, top: 0, right: 400, bottom: 400 }, lightVisible: { left: 0, top: 0, right: 400, bottom: 400 }, collectLights: true, pointLights, projectedLight: (light: unknown) => light,
+      debugEntitiesHidden: false, rows, snapshot: { content: {}, clock: null }, visible: { left: 0, top: 0, right: 400, bottom: 400 }, lightVisible: { left: 0, top: 0, right: 400, bottom: 400 }, collectLights: true, pointLights, projectedLight: (light: unknown) => light,
       questMarkerForNpc: (_: unknown, id: bigint) => id === 2n ? 'complete' : null, questMarkerAnchors, projectedWorldY: (_: number, y: number) => y, nameplates, objectPresentations: { resolve },
       enqueueWorldDepth: (_x: number, _y: number, item: WorldDepthItem) => { queued.push(String(item.tie)); }, context: {}, art: {}, horseAnimationFrame: 0, cameraX: 0, cameraY: 0, scale: 1, drawSouthFacingReceiver: () => undefined, spaceId: 0,
     } as unknown as Parameters<typeof enqueueOwnShown>[0];

@@ -33,7 +33,9 @@ export const QUEST_OWN_MENU = 'menu';
 export const QUEST_OWN_GOODBYE = 'goodbye';
 
 export interface OwnShown { readonly graph: QuestGraph; readonly run: QuestRun; readonly entry: QuestShown; readonly npcId: bigint }
-function* shownTo(ctx: Context, s: QuestServices): Generator<{ readonly graph: QuestGraph; readonly run: QuestRun; readonly shown: readonly QuestShown[] }> {
+/** What is needed to see who is there. Not the clock: a view that could read it would run again on every tick. */
+type ShownServices = Pick<QuestServices, 'registry' | 'words'>;
+function* shownTo(ctx: Context, s: ShownServices): Generator<{ readonly graph: QuestGraph; readonly run: QuestRun; readonly shown: readonly QuestShown[] }> {
   const registry = s.registry(ctx);
   // Finished quests are looked at too: some of it stays.
   for (const { questId } of [...ctx.db.player_quest_run.by_identity.filter(ctx.sender)]) {
@@ -43,7 +45,7 @@ function* shownTo(ctx: Context, s: QuestServices): Generator<{ readonly graph: Q
     if (run !== null) yield { graph, run, shown: questShownNow(graph, run, s.words(ctx)) };
   }
 }
-export const questShownRows = (ctx: Context, s: QuestServices) => [...shownTo(ctx, s)].flatMap(({ graph, run, shown }) => shown.map((entry) => { const answers = questShownAnswers(graph, run, entry); return {
+export const questShownRows = (ctx: Context, s: ShownServices) => [...shownTo(ctx, s)].flatMap(({ graph, run, shown }) => shown.map((entry) => { const answers = questShownAnswers(graph, run, entry); return {
   npcId: questOwnNpcId(graph.id, entry.id), kind: entry.kind, spaceId: entry.spaceId, tileX: entry.tileX, tileY: entry.tileY, name: entry.name,
   facing: entry.kind === 'person' ? entry.facing : 'down', line: entry.kind === 'thing' ? entry.line : undefined,
   look: JSON.stringify(entry.kind === 'person' ? entry.outfit : entry.look), answers,

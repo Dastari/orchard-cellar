@@ -1,0 +1,2 @@
+- Behind the scenes: the game can now play small scenes that only one player sees, with people who walk and talk, a light that sinks and comes back, a door of light and a question. No quest uses it yet. People who test the game can type `/testscene`.
+- New setting under Accessibility: answers without a time limit.

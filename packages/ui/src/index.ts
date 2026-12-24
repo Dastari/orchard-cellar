@@ -38,6 +38,7 @@ export * from './overworld-ui.js';
 export * from './spell-bar.js';
 export { changeInterfaceSize, interfacePercent, interfaceScale, interfaceSizeModel, readInterfaceSize, type InterfaceSizeModel } from './interface-size.js';
 export { changeReducedFlashes, readReducedFlashes } from './reduced-flashes-setting.js';
+export { changeUnhurriedAnswers, readUnhurriedAnswers } from './unhurried-answers-setting.js';
 export * from './player-cells.js';
 export * from './progress-bar.js';
 export * from './progression-tabs.js';

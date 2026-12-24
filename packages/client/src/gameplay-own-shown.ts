@@ -15,7 +15,7 @@ import type { WorldInteraction } from './world-interactions.js';
  * People and things of a quest that only this player sees. Design: wiki `Roadmap/Private Scenes`, "Behind a curtain".
  * They are drawn like everybody else and never block the way: other players walk through them, so this one can too.
  */
-type OwnRow = Pick<QuestOwnShown, 'npcId' | 'kind' | 'spaceId' | 'tileX' | 'tileY' | 'facing' | 'name' | 'line' | 'look' | 'answers' | 'glint'>;
+export type OwnRow = Pick<QuestOwnShown, 'npcId' | 'kind' | 'spaceId' | 'tileX' | 'tileY' | 'facing' | 'name' | 'line' | 'look' | 'answers' | 'glint'> & { /** Only somebody in a scene walks. */ readonly moving?: boolean };
 const REACH = 3 * TILE_SIZE_FIXED;
 /** How far a glint shows. */
 export const GLINT_TILES = 10;
@@ -52,14 +52,14 @@ export function glintSize(nowMs: number, still: boolean): number {
 type Inputs = Pick<GameplayPainterInputs,
   'debugEntitiesHidden' | 'snapshot' | 'visible' | 'lightVisible' | 'collectLights' | 'pointLights' | 'projectedLight' | 'questMarkerForNpc' | 'questMarkerAnchors' | 'projectedWorldY' | 'enqueueWorldDepth' |
   'context' | 'art' | 'horseAnimationFrame' | 'cameraX' | 'cameraY' | 'scale' | 'nameplates' | 'drawSouthFacingReceiver' | 'objectPresentations'
-> & { readonly spaceId: number };
+> & { readonly spaceId: number; readonly rows: readonly OwnRow[] };
 function buildEnqueueOwnShown(input: Inputs): void {
   const {
     debugEntitiesHidden, snapshot, visible, lightVisible, collectLights, pointLights, projectedLight, questMarkerForNpc, questMarkerAnchors, projectedWorldY, enqueueWorldDepth,
-    context, art, horseAnimationFrame, cameraX, cameraY, scale, nameplates, drawSouthFacingReceiver, objectPresentations, spaceId,
+    context, art, horseAnimationFrame, cameraX, cameraY, scale, nameplates, drawSouthFacingReceiver, objectPresentations, spaceId, rows,
   } = input;
   if (debugEntitiesHidden) return;
-  for (const row of snapshot.ownShown) {
+  for (const row of rows) {
     if (row.spaceId !== spaceId) continue;
     const { x, y } = footOf(row), tie = `own:${row.npcId}`;
     if (row.kind === 'person') {
@@ -69,7 +69,7 @@ function buildEnqueueOwnShown(input: Inputs): void {
       nameplates.push({ x, y: projectedWorldY(x, y), name: row.name });
       enqueueWorldDepth(x, y, {
         footY: y, tie,
-        draw: () => drawSouthFacingReceiver(x, y, () => { drawWorldResident(context, figure, x, y, row.facing as Direction, false, horseAnimationFrame + Number(row.npcId % 19n), cameraX, cameraY, scale); }),
+        draw: () => drawSouthFacingReceiver(x, y, () => { drawWorldResident(context, figure, x, y, row.facing as Direction, row.moving === true, horseAnimationFrame + Number(row.npcId % 19n), cameraX, cameraY, scale); }),
       }, y, 'south', humanoidShadowContactY(y));
       continue;
     }

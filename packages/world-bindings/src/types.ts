@@ -1166,6 +1166,18 @@ export type OwnRogueRun = __Infer<typeof OwnRogueRun>;
 export const OwnRogueRunUpgrades = __t.object("OwnRogueRunUpgrades", {});
 export type OwnRogueRunUpgrades = __Infer<typeof OwnRogueRunUpgrades>;
 
+export const OwnScene = __t.object("OwnScene", {});
+export type OwnScene = __Infer<typeof OwnScene>;
+
+export const OwnSceneRecord = __t.object("OwnSceneRecord", {
+  spaceId: __t.u16(),
+  step: __t.u32(),
+  stepTick: __t.u64(),
+  dueTick: __t.option(__t.u64()),
+  shown: __t.string(),
+});
+export type OwnSceneRecord = __Infer<typeof OwnSceneRecord>;
+
 export const OwnSessionChatNotices = __t.object("OwnSessionChatNotices", {});
 export type OwnSessionChatNotices = __Infer<typeof OwnSessionChatNotices>;
 
@@ -1537,6 +1549,21 @@ export const PlayerRegionDiscovery = __t.object("PlayerRegionDiscovery", {
   regions: __t.byteArray(),
 });
 export type PlayerRegionDiscovery = __Infer<typeof PlayerRegionDiscovery>;
+
+export const PlayerScene = __t.object("PlayerScene", {
+  id: __t.string(),
+  identity: __t.identity(),
+  source: __t.string(),
+  state: __t.string(),
+  spaceId: __t.u16(),
+  tileX: __t.i32(),
+  tileY: __t.i32(),
+  path: __t.array(__t.u16()),
+  stepTick: __t.u64(),
+  dueTick: __t.option(__t.u64()),
+  leftTick: __t.option(__t.u64()),
+});
+export type PlayerScene = __Infer<typeof PlayerScene>;
 
 export const PlayerSeat = __t.object("PlayerSeat", {
   identity: __t.identity(),
