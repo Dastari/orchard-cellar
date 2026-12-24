@@ -371,6 +371,7 @@ import OwnRogueRunUpgradesRow from "./own_rogue_run_upgrades_table";
 import OwnSessionChatNoticesRow from "./own_session_chat_notices_table";
 import OwnShipHoldsRow from "./own_ship_holds_table";
 import OwnShipmentRow from "./own_shipment_table";
+import OwnShownRow from "./own_shown_table";
 import OwnSpellCastsRow from "./own_spell_casts_table";
 import OwnSpellsRow from "./own_spells_table";
 import OwnStatsRow from "./own_stats_table";
@@ -1662,6 +1663,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnShipmentRow),
+  ownShown: __table({
+    name: 'own_shown',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnShownRow),
   ownSpellCasts: __table({
     name: 'own_spell_casts',
     indexes: [

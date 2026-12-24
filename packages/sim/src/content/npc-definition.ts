@@ -258,7 +258,7 @@ const outfitPiece = (value: unknown, path: string): NpcOutfitPieceContentDefinit
   if (way !== undefined && !COLOUR_WAY.test(way)) throw new Error(`${path}.way: expected four colours`);
   return { piece: stableName(source.piece, `${path}.piece`), ...(way === undefined ? {} : { way }) };
 };
-const outfit = (value: unknown): NpcOutfitContentDefinition => {
+export const parseNpcOutfit = (value: unknown): NpcOutfitContentDefinition => {
   const source = object(value, '$.outfit');
   const looks = object(source.looks, '$.outfit.looks');
   const wears = source.wears === undefined ? undefined : object(source.wears, '$.outfit.wears');
@@ -478,7 +478,7 @@ export function parseNpcDefinition(value: string | unknown): NpcContentDefinitio
       ...(recipeExchange === undefined ? {} : { recipeExchange }),
     } }),
     ...(source.day === undefined ? {} : { day: personDay(source.day) }),
-    ...(source.outfit === undefined ? {} : { outfit: outfit(source.outfit) }),
+    ...(source.outfit === undefined ? {} : { outfit: parseNpcOutfit(source.outfit) }),
   };
 }
 

@@ -1175,6 +1175,9 @@ export type OwnShipHolds = __Infer<typeof OwnShipHolds>;
 export const OwnShipment = __t.object("OwnShipment", {});
 export type OwnShipment = __Infer<typeof OwnShipment>;
 
+export const OwnShown = __t.object("OwnShown", {});
+export type OwnShown = __Infer<typeof OwnShown>;
+
 export const OwnSpell = __t.object("OwnSpell", {
   spell: __t.string(),
   learned: __t.bool(),
@@ -1720,6 +1723,21 @@ export const QuestLetters = __t.object("QuestLetters", {
   words: __t.array(__t.string()),
 });
 export type QuestLetters = __Infer<typeof QuestLetters>;
+
+export const QuestOwnShown = __t.object("QuestOwnShown", {
+  npcId: __t.u64(),
+  kind: __t.string(),
+  spaceId: __t.u32(),
+  tileX: __t.u32(),
+  tileY: __t.u32(),
+  facing: __t.string(),
+  name: __t.string(),
+  line: __t.option(__t.string()),
+  look: __t.string(),
+  answers: __t.bool(),
+  glint: __t.bool(),
+});
+export type QuestOwnShown = __Infer<typeof QuestOwnShown>;
 
 export const QuestRunDays = __t.object("QuestRunDays", {
   count: __t.u32(),

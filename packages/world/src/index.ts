@@ -41,8 +41,9 @@ import {
   character_spell, ensureLearnedSpells, learnSpells, ownSpellCastsRow, ownSpellCastsRows, ownSpellRow, ownSpellRows, placeSpell, settleSpellSlots, spellRow, spellSlotRestrictions,
 } from './character-spells.js';
 import { abandonQuest as abandonOwnQuest, acceptQuest, countQuestWork, creditQuestSpeaker, openQuestGoal, ownQuestResource, player_quest_run, questGoalRowId, questMoment, questRefusal, questRowId, refreshQuests, turnInQuest, visitQuestPlaces, type QuestServices } from './quest-runs.js';
+import { openOwnTalk, QUEST_OWN_DIALOGUE, QUEST_OWN_GOODBYE, QUEST_OWN_MENU, questShownGreets, questShownRow, questShownRows, questShownTo } from './quest-shown.js';
 import { chooseInQuestTalk, keepQuestTalksOnTime, questTalkRow, questTalkShown } from './quest-talk.js';
-import { readQuestTalkNode, runtimeQuestGraph } from '@orchard/sim/quest-engine';
+import { isQuestOwnNpcId, readQuestTalkNode, runtimeQuestGraph } from '@orchard/sim/quest-engine';
 import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, noteFight, ownTravelRow, ownTravelSnapshot, memory_mark, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
 import { tendMemoryStone as tendStone } from './memory-stones.js';
 import { oreGroundOpen } from './content/ore-ground.js';
@@ -8717,10 +8718,16 @@ export const ownQuestTalk = spacetimedb.view(
   (view) => {
     const active = view.db.active_dialogue.identity.find(view.sender), ctx = view as unknown as WorldReducerContext;
     if (active === null) return [];
-    const inMenu = runtimeDialogueDefinition(contentRegistry(ctx), active.dialogueId)?.initialNodeId === active.nodeId;
+    const inMenu = active.dialogueId === QUEST_OWN_DIALOGUE ? active.nodeId === QUEST_OWN_MENU : runtimeDialogueDefinition(contentRegistry(ctx), active.dialogueId)?.initialNodeId === active.nodeId;
     const offset = ctx.db.world_environment.id.find(0)?.cropCalendarOffset ?? 0n;
     return [questTalkShown(ctx, { ...questServices, calendarTick: () => active.judgedTick + offset }, active, inMenu, () => active.judgedTick)];
   },
+);
+
+/** People and things of a player's quests that nobody else sees. */
+export const ownShown = spacetimedb.view(
+  { name: 'own_shown', public: true }, t.array(questShownRow),
+  (view) => questShownRows(view as unknown as WorldReducerContext, questServices),
 );
 
 /** In which stage each quest is, and the road there. */
@@ -21763,12 +21770,44 @@ function raiseAuthoredNpcTickEvent(
   return authoredNpcTickLifecyclePlan(definition, result.effects);
 }
 
+/** Somebody whom only this player sees, close enough to speak with. They are in no table, so nothing else in the world knows them. */
+type ActiveDialogueRow = NonNullable<ReturnType<WorldReducerContext['db']['active_dialogue']['identity']['find']>>;
+function ownShownWithinReach(ctx: WorldReducerContext, npcId: bigint) {
+  const position = ctx.db.player_position.identity.find(ctx.sender), own = questShownTo(ctx, questServices, npcId);
+  if (position === null || own === null || own.entry.spaceId !== position.spaceId) throw new SenderError('npc_not_interactable');
+  if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
+  const x = own.entry.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2, y = (own.entry.tileY + 1) * TILE_SIZE_FIXED;
+  if (!npcWithinInteractionReach(position, { x, y })) throw new SenderError('npc_out_of_range');
+  return own;
+}
+function interactWithOwn(ctx: WorldReducerContext, npcId: bigint): void {
+  const own = ownShownWithinReach(ctx, npcId), authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+  const next = { identity: ctx.sender, npcId, dialogueId: QUEST_OWN_DIALOGUE, nodeId: openOwnTalk(ctx, questServices, own), socialGreeting: '', judgedTick: authorityTick };
+  clearActiveHearthStash(ctx, ctx.sender);
+  if (ctx.db.active_dialogue.identity.find(ctx.sender) === null) ctx.db.active_dialogue.insert(next);
+  else ctx.db.active_dialogue.identity.update(next);
+  recordPlayerStatistic(ctx, ctx.sender, 'quest_npc_talks', 1n, authorityTick, npcId.toString());
+}
+function chooseWithOwn(ctx: WorldReducerContext, active: ActiveDialogueRow, choiceId: string): void {
+  const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+  // Somebody who left because of an answer is still heard out.
+  if (readQuestTalkNode(active.nodeId) === null || questShownTo(ctx, questServices, active.npcId) !== null) ownShownWithinReach(ctx, active.npcId);
+  refreshPlayerQuests(ctx, ctx.sender, authorityTick);
+  const said = active.nodeId === QUEST_OWN_MENU && choiceId === QUEST_OWN_GOODBYE ? null : chooseInQuestTalk(ctx, questServices, active, QUEST_OWN_MENU, choiceId, authorityTick).nodeId;
+  // After an answer they may be gone, and a thing has no greeting to go back to.
+  const own = questShownTo(ctx, questServices, active.npcId), nodeId = said === QUEST_OWN_MENU && (own === null || questShownGreets(own) === undefined) ? null : said;
+  if (nodeId === null) ctx.db.active_dialogue.identity.delete(ctx.sender);
+  else ctx.db.active_dialogue.identity.update({ ...active, nodeId, socialGreeting: '', judgedTick: authorityTick });
+  recordPlayerStatistic(ctx, ctx.sender, 'dialogue_choices', 1n, authorityTick);
+}
+
 /** E starts an authority-backed conversation. The active row is private to the
  * caller, while the reusable dialogue definition determines available nodes. */
 export const interactNpc = spacetimedb.reducer(
   { npcId: t.u64() },
   (ctx, { npcId }) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+    if (isQuestOwnNpcId(npcId)) { interactWithOwn(ctx, npcId); return; }
     const position = ctx.db.player_position.identity.find(ctx.sender);
     const npc = ctx.db.world_npc.id.find(npcId);
     const merchant = ctx.db.world_merchant.npcId.find(npcId);
@@ -21828,6 +21867,8 @@ export const chooseDialogueOption = spacetimedb.reducer(
   { choiceId: t.string() },
   (ctx, { choiceId }) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+    const own = ctx.db.active_dialogue.identity.find(ctx.sender);
+    if (own !== null && isQuestOwnNpcId(own.npcId)) { chooseWithOwn(ctx, own, choiceId); return; }
     const { active } = activeMerchantSession(ctx, false);
     const definition = runtimeDialogueDefinition(contentRegistry(ctx), active.dialogueId);
     if (definition === null) throw new SenderError('npc_dialogue_unavailable');

@@ -102,6 +102,7 @@ import { enqueueGameplayResources, resourceListSelector } from './gameplay-paint
 import { enqueueGameplayProjectiles } from './gameplay-painter-projectiles.js';
 import { enqueueGameplayPlaceables } from './gameplay-painter-placeables.js';
 import { enqueueGameplayNpcs } from './gameplay-painter-npcs.js';
+import { drawOwnGlints, enqueueOwnShown, ownFigure, ownShownInteractions } from './gameplay-own-shown.js';
 import { enqueueGameplayPlayers } from './gameplay-painter-players.js';
 import type { PendingBowProjectile, RuntimeSurvivalDecoration, RenderWorldResource } from './gameplay-painter-inputs.js';
 import { gameplayProtocolLighting } from './gameplay-protocol-lighting.js';
@@ -1420,6 +1421,8 @@ const npcInteractionUi = new NpcInteractionUi(kitArt, itemArt, {
   buy: (lines) => showReportedResult(network.buyMerchantCart(lines), 'Purchase complete'),
   sell: (lines) => showReportedResult(network.sellMerchantCart(lines), 'Sale complete'),
 }, (context, npcId, rect) => {
+  const own = latestSnapshot.ownShown.find(row => row.npcId === npcId);
+  if (own !== undefined) { drawResidentPortrait(context, ownFigure(own), rect); return; }
   const npc = latestSnapshot.npcs.get(npcId);
   if (npc === undefined) return;
   const profile = latestSnapshot.wildlifeProfiles.get(npcId);
@@ -4609,6 +4612,10 @@ worldInteractions.register('existing-world-entities', snapshot => {
 worldInteractions.register('lodestone', snapshot => predicted === null || localMount(snapshot) !== null ? []
   : travel.interactions(travelView(snapshot, Number(snapshot.clock?.authorityTick ?? 0n)), predicted.position));
 worldInteractions.register('workshop', snapshot => localMount(snapshot) !== null ? [] : industry.interactions());
+worldInteractions.register('own-shown', snapshot => localMount(snapshot) !== null ? [] : ownShownInteractions(snapshot.ownShown, activeSpaceDefinition.spaceId, row => {
+  overworldUi.openWindow = null;
+  showResult(network.interactNpc(row.npcId), null);
+}));
 worldInteractions.register('farm-life', snapshot => {
   if (predicted === null || localMount(snapshot) !== null) return [];
   return farmLifeInteractions({
@@ -5657,6 +5664,7 @@ function renderFrame(alpha = 1): void {
   chestAnimationStartedAtMs = painterPlaceables.chestAnimationStartedAtMs;
   painterContext.horseAnimationFrame = painterPlaceables.horseAnimationFrame;
   enqueueGameplayNpcs(painterContext);
+  if (snapshot.ownShown.length > 0) enqueueOwnShown({ ...painterContext, spaceId: activeSpaceDefinition.spaceId });
   enqueueGameplayPlayers({ ...painterContext, passengerAt: industry.passengerAt, passing: id => travel.passing(id),
     lanternWatchTiles: sailing(snapshot) ? sailingSkills(snapshot).lantern * LANTERN_WATCH_TILES : 0,
     castStance: id => castStance(network.magicCasts(), id, renderAuthorityTick, spellBook(snapshot.content.registry)) });
@@ -5981,6 +5989,10 @@ function renderFrame(alpha = 1): void {
       renderItems += 1;
     }
   }
+  if (!interfaceHidden && !debugEntitiesHidden) renderItems += drawOwnGlints(context, snapshot.ownShown, {
+    spaceId: activeSpaceDefinition.spaceId, x: localX, y: localTerrainContactY, nowMs: performance.now(), still: reducedMotionPreference.matches || readReducedFlashes(),
+    cameraX, cameraY, scale, projectedWorldY: (x, y) => y - projectionAt(x, y),
+  });
   if (!interfaceHidden && !debugEntitiesHidden) for (const { npcId, untilTick } of network.animalFriends) {
     const npc = untilTick > (snapshot.clock?.authorityTick ?? 0n) ? snapshot.npcs.get(npcId) : undefined;
     if (npc === undefined || npc.spaceId !== activeSpaceDefinition.spaceId || npc.health === 0) continue;
