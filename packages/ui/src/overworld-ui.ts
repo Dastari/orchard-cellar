@@ -1556,7 +1556,8 @@ export class OverworldUi {
         drop: id => this.callbacks.abandonQuest(id),
       }, () => { this.openWindow = null; }, page => { this.openWindow = page; });
       this.helpBook = new HelpBook(art, () => { this.openWindow = 'system'; }, undefined, uiSlotArt({ artwork: () => this.ensureRetainedArtwork(),
-        contentRegistry: () => this.model.contentRegistry, iconAnimation: item => itemIconAnimation(item.itemKind, this.model.contentRegistry) }));
+        contentRegistry: () => this.model.contentRegistry, iconAnimation: item => itemIconAnimation(item.itemKind, this.model.contentRegistry) }),
+        () => this.model.contentRegistry?.definitions);
       for (const root of [this.questLog.root, this.helpBook.root]) {
         for (const { element } of root.entries()) if (element.id === 'game.quests' || element.id === 'game.help.frame') {
           element.setProps({ touchScroll: true, singlePointer: true });
