@@ -1,3 +1,0 @@
-- New frames for you and your target: a round portrait with the bars beside it and numbers on the health bar. Vigour runs round your portrait and hunger is a small bowl at its foot. The rim and a small sign tell an enemy, a guardian, a friend, an animal and a thing apart.
-- Your effects stand above your frame and show the time they have left. A good one has a golden rim, a harmful one a red rim.
-- The frame of another player no longer shows a full health bar: the game does not know their health.

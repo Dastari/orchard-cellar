@@ -1,1 +1,0 @@
-- The quarry hill on the main island can get its cut wall, as a map change of its own: one sheer face, four steps high and thirteen tiles long. The built stairs still lead up in the west, and three ramps with a trodden trail wind on to the top.

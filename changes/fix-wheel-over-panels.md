@@ -1,1 +1,0 @@
-- Holding Ctrl and turning the wheel over a trade, a talk or shop, the list of players, the build list, the chat or your followed quests now scrolls that list. The bar turns only over the world and over the bar itself.

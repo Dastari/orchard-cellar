@@ -111,11 +111,13 @@ export class PwaClient {
   private async register(): Promise<void> {
     this.setStatus('checking');
     try {
-      this.registration = await navigator.serviceWorker.register('/service-worker.js', {
+      const registration = await navigator.serviceWorker.register('/service-worker.js', {
         scope: '/',
         updateViaCache: 'none',
       });
-      this.observeRegistration(this.registration);
+      // A browser that blocks workers may answer with nothing: this throws, and nothing is kept to ask later.
+      this.observeRegistration(registration);
+      this.registration = registration;
       const controllerAtStart = navigator.serviceWorker.controller;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (this.reloadForUpdate) {

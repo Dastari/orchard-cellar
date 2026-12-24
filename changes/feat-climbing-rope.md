@@ -1,1 +1,0 @@
-- New: the climbing rope, made at the workbench from three ropes and an iron bar. Throw it up a wall of up to three steps, or let it down from an edge up to eight steps high (F). Everybody may climb it. It hangs until you take it back (E). You can have one hanging, or two with one rank of Cliff Climber; hanging another brings the oldest back into your bag.

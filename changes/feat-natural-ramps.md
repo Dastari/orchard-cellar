@@ -1,1 +1,0 @@
-- Ten built stairs on open hills can become natural ramps, one or two tiles wide, on the main island and Willowharbour, as two map changes of their own. Trodden trails lead over those of the main island. No hill changes its height and every way up stays where it is.
