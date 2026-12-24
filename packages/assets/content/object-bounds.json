@@ -37,7 +37,7 @@
     "building_cf_greenhouse": { "line": 0, "height": 47, "feet": [[-34, -80, 34, -11]], "use": [["south", -8, 8]] },
     "building_cf_hearth_barn": { "line": 0, "height": 69, "feet": [[-48, -43, 48, 0]], "use": [["south", -8, 8]] },
     "building_cf_hearth_carpenter": { "line": 0, "height": [62, 30], "feet": [[-24, -48, 41, 0], [-72, -60, -24, -11]], "use": [["south", -8, 8]] },
-    "building_cf_hearth_furnisher": { "line": 0, "height": 30, "feet": [[-24, -44, 56, 5]], "use": [["south", -8, 8]] },
+    "building_cf_hearth_furnisher": { "line": 0, "height": 30, "feet": [[-24, -44, 56, 3]], "use": [["south", -8, 8]] },
     "building_cf_hearth_garden_cottage": { "line": 0, "height": 62, "feet": [[-24, -48, 41, 0]], "use": [["south", -8, 8]] },
     "building_cf_hearth_general_store": { "line": 0, "height": [62, 30], "feet": [[-24, -48, 41, 0], [41, -60, 88, -11]], "use": [["south", -8, 8]] },
     "building_cf_hearth_greenhouse": { "line": 0, "height": 47, "feet": [[-34, -64, 34, 5]], "use": [["south", -8, 8]] },
