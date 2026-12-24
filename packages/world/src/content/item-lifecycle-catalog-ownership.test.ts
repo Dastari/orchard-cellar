@@ -117,12 +117,12 @@ describe('bootstrap item lifecycle catalog ownership', () => {
 
     expect(inertManifest.format).toBe('orchard-reviewed-inert-items-v1');
     expect(lifecycleSource.revision).toBe(31);
-    expect(items).toHaveLength(903);
+    expect(items).toHaveLength(945);
     expect(callbackIds).toHaveLength(244);
     expect(inertIds).toHaveLength(233);
     expect(inertManifest.reviewedAgainst).toEqual({
-      bootstrapItemCount: 903,
-      dataGraphItemCount: 177,
+      bootstrapItemCount: 945,
+      dataGraphItemCount: 178,
       transactionItemCount: 249,
       lifecycleRevision: 31,
       lifecycleBundleSha256: AUTHORED_LIFECYCLE_BUNDLE_SHA256,
@@ -199,8 +199,8 @@ it('proves the additional action owners against the actual registry and resolved
   const code = createHandlerRegistry(AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS);
   const runtime = objectGraphRegistryForContent(code, {key:'four-owner-audit',revision:1n,contentHash:built.registry.contentHash,registry:built.registry},1);
   expect(actionOwners.format).toBe('orchard-reviewed-item-action-owners-v1');
-  expect(actionOwners.dataGraph.itemIds).toHaveLength(177);
-  expect(actionOwners.furnitureTransactions.itemIds).toHaveLength(237);
+  expect(actionOwners.dataGraph.itemIds).toHaveLength(178);
+  expect(actionOwners.furnitureTransactions.itemIds).toHaveLength(278);
   // Gem dust gives a piece of furniture another style; the plans for the mage tower and the old house teach a whole room at once.
   const styles: Readonly<Record<string, string>> = {'item:topaz_dust':'tower','item:emerald_dust':'grave','item:sapphire_dust':'frost','item:amethyst_dust':'country'};
   const setRecipes=[...built.registry.recipes.values()].filter(({id,unlockHint})=>/^recipe:furniture_(?:tower|old_house)_/u.test(id)||unlockHint?.book==='item:garden_plans').map(({id})=>id as string), learned: string[]=[];
@@ -223,7 +223,7 @@ it('proves the additional action owners against the actual registry and resolved
     expect(result,id).toEqual({effects:[styles[id]!==undefined?{setState:{style:styles[id]}}:{learnRecipes:plans.length>0?plans:[`recipe:${id.slice(5,-5)}`]},{consumeSelected:1}]});
   }
   // Every piece of the two sets and of the garden can be learned, from one book only.
-  expect(learned.sort()).toEqual(setRecipes.sort()); expect(learned).toHaveLength(75 + 59 + 9);
+  expect(learned.sort()).toEqual(setRecipes.sort()); expect(learned).toHaveLength(75 + 100 + 9);
   const world=readFileSync(new URL('../index.ts',import.meta.url),'utf8');
   expect(actionOwners.spellTransactions.reducers).toEqual(['castSpell', 'castSpellAt', 'tendMemoryStone']);
   for (const reducer of actionOwners.spellTransactions.reducers) expect(world).toContain(`export const ${reducer} = spacetimedb.reducer`);
