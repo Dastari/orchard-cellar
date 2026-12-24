@@ -107,11 +107,13 @@ export function changeMainIsland(map: MapDocumentV3, tables: RowTables, fixed: F
   return { document: withTrees(map, ground, moved), plan, moved, rocks: rocks.length, faultsBefore, faultsAfter: plan.faults(FALL) };
 }
 
-/** Any other change of the ground, with the wild trees that have to make room for it. */
-export function changeGround(map: MapDocumentV3, tables: RowTables, change: (plan: GroundPlan) => void): { readonly document: MapDocumentV3; readonly plan: GroundPlan; readonly moved: readonly MovedTree[] } {
+/** Any other change of the ground, with the wild trees that have to make room for it. `closed`: raised ground that nobody gets to. Its rim is blocked, so that nobody climbs there either, up or down. */
+export function changeGround(map: MapDocumentV3, tables: RowTables, change: (plan: GroundPlan) => void, closed: readonly (readonly [number, number])[] = []): { readonly document: MapDocumentV3; readonly plan: GroundPlan; readonly moved: readonly MovedTree[] } {
   const plan = new GroundPlan(map); change(plan);
-  const ground = plan.document(), moved = moveTrees(map, ground, plan, tables);
-  return { document: withTrees(map, ground, moved), plan, moved };
+  const raised = plan.document(), block = (tiles: typeof closed): MapDocumentV3 => ({ ...raised, cells: { ...raised.cells, ...Object.fromEntries(tiles.map(([x, y]) => [key(x, y), { ...raised.cells[key(x, y)], collision: 'force_block' as const }])) } });
+  const rim = closed.filter(([x, y]) => AREA.slice(0, 5).some(([dx, dy]) => plan.level(x + dx, y + dy) < plan.level(x, y)));
+  const moved = moveTrees(map, block(closed), plan, tables);
+  return { document: withTrees(map, block(rim), moved), plan, moved };
 }
 
 /** The shores of the two oases, a change of its own: it works on the mended island as well as on the old one. Whatever is not a wild tree stays where it
