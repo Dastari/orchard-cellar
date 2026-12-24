@@ -81,16 +81,29 @@ describe('publishing the village', () => {
     expect(thingsKey({ ...tables, world_chest: [{ id: 2, tileX: minX + 9, tileY: minY, spaceId: 0 }] })).not.toBe(key);
   });
 
-  it('leads a resting horse aside, and nobody else', () => {
-    const at = (id: number, kind: string, x: number, y: number, rider: unknown = [1, []]) => ({ id, kind, x: x * TILE_SIZE_FIXED + 5, y: y * TILE_SIZE_FIXED + 5, spaceId: 0, rider });
+  it('leads resting mounts and wild land animals aside when their place or home closes, and leaves boats, riders, swimmers, and villagers alone', () => {
+    const at = (id: number, kind: string, x: number, y: number, rider: unknown = [1, []], home: readonly [number, number] = [x, y]) => ({
+      id, kind, x: x * TILE_SIZE_FIXED + 5, y: y * TILE_SIZE_FIXED + 5,
+      homeX: home[0] * TILE_SIZE_FIXED + 5, homeY: home[1] * TILE_SIZE_FIXED + 5, spaceId: 0, rider,
+    });
     const shut = new Set(['300,300', '301,300']), open = (x: number, y: number) => y >= 300 && x !== 300;
     // North is closed today, and right beside the new wall it would stand in the way of the next step: two tiles to the west.
     expect(leadAside({ world_npc: [at(1, 'horse', 300, 300)] }, shut, open)).toEqual([{ id: '1', kind: 'horse', from: [300, 300], to: [298, 300] }]);
+    // A pig on a shut tile and a snail on dry ground whose home closes are both led to dry tiles (and home moves with adminRelocateNpc).
+    expect(leadAside({ world_npc: [at(3, 'pig', 300, 300), at(5, 'snail', 310, 310, [1, []], [300, 300])] }, shut, open)).toEqual([
+      { id: '3', kind: 'pig', from: [300, 300], to: [298, 300] },
+      { id: '5', kind: 'snail', from: [310, 310], to: [310, 310] },
+    ]);
     // Somebody stands there already, and two of them do not go to one tile.
     const two = leadAside({ player_position: [{ ...at(0, '', 298, 300), kind: undefined }], world_npc: [at(1, 'horse', 300, 300), at(2, 'camel', 301, 300)] }, shut, open).map(({ to }) => to.join());
     expect(new Set([...two, '298,300']).size).toBe(3);
-    // One with a rider, one on open ground, a pig, one in a room; and one that has nowhere to go.
-    expect(leadAside({ world_npc: [at(1, 'horse', 300, 300, [0, ['x']]), at(2, 'horse', 310, 310), at(3, 'pig', 300, 300), { ...at(4, 'horse', 300, 300), spaceId: 9 }] }, shut, open)).toEqual([]);
+    // One with a rider, one on open ground, swimmers, fliers, boats, villagers, one in a room; and one that has nowhere to go.
+    expect(leadAside({ world_npc: [
+      at(1, 'horse', 300, 300, [0, ['x']]), at(2, 'horse', 310, 310),
+      at(3, 'duck', 300, 300), at(4, 'frog', 300, 300), at(5, 'capybara', 300, 300), at(6, 'butterfly', 300, 300),
+      at(7, 'boat', 300, 300), at(8, 'fisherman_fin', 300, 300),
+      { ...at(9, 'horse', 300, 300), spaceId: 9 },
+    ] }, shut, open)).toEqual([]);
     expect(leadAside({ world_npc: [at(1, 'horse', 300, 300)] }, shut, () => false)).toEqual([]);
   });
 });

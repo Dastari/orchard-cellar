@@ -25,8 +25,14 @@ export const isWildAnimal = (row: Row): boolean => WILD.has(String(row.kind));
 const MOUNTS: ReadonlySet<string> = new Set(['horse', 'camel']);
 /** A horse or camel that nobody rides. The database writes "nobody" as `[1, []]`. */
 export const isFreeMount = ({ kind, rider }: Row): boolean => MOUNTS.has(String(kind)) && (Array.isArray(rider) ? rider[0] !== 0 : rider === undefined || rider === null);
-/** Birds that live on the water, and what flutters: the world asks no ground for them either (packages/world/src/map-change-check.ts). */
-export const NEEDS_NO_GROUND: ReadonlySet<string> = new Set(['duck', 'goose', 'swan', 'butterfly']);
+/** Birds that live on the water, swimmers, and what flutters: the world asks no dry ground for them (BUG-224, packages/world/src/map-change-check.ts). */
+export const NEEDS_NO_GROUND: ReadonlySet<string> = new Set(['duck', 'goose', 'swan', 'capybara', 'frog', 'butterfly', 'bee']);
+/** Wild land animals that must stand on and keep their home on open dry ground. */
+export const isLandAnimal = (row: Row): boolean => isWildAnimal(row) && !NEEDS_NO_GROUND.has(String(row.kind));
+/** Resting mounts and wild land animals that map release leads aside when a step covers their place or home. */
+export const isLedAnimal = (row: Row): boolean => isFreeMount(row) || isLandAnimal(row);
+export const homeTileOf = (row: Row): readonly [number, number] | null => row.homeX === undefined || row.homeY === undefined
+  ? null : [Math.floor(Number(row.homeX) / TILE_SIZE_FIXED), Math.floor(Number(row.homeY) / TILE_SIZE_FIXED)];
 export interface StandingRow { readonly table: MapChangeTable; readonly row: Row; readonly tileX: number; readonly tileY: number }
 /** Every row with its tile in the open world, by the columns the check of the world reads. */
 export function rowPlaces(tables: RowTables): readonly StandingRow[] {

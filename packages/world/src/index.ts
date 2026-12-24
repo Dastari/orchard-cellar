@@ -96,6 +96,13 @@ import {
   unpackObject, writeHold, type OpenPouch,
 } from './filled-containers.js';
 import { boatToTakeUp, forgetOuting, mayBoard, ship_boat, stowBoatCargo, waitsForCrew } from './ship-boat.js';
+import {
+  buildObstacleBuckets,
+  DEFAULT_ANIMAL_RESCUE_RADIUS_TILES,
+  isLandAnimalNeedingDryGround,
+  localCollisionFor,
+  planAnimalGroundRescue,
+} from './animal-ground-rescue.js';
 import { keepCourse, layUpShip, mannedHelm, orderHelm, sailHelm, sailingOf, steersTheOldWay } from './ship-helm.js';
 import { headingFacing, keptOpen, sailingShip, windHeading, type Helm } from '@orchard/sim/sailing';
 import { CHUNK_MANIFEST_MAX_LENGTH } from '@orchard/sim/chunk-runtime';
@@ -19953,6 +19960,7 @@ export const publishLiveMapWithChunks = spacetimedb.reducer(
     } catch (error) {
       // The transaction rolls back, but module caches do not: never keep a runtime assembled from it.
       chunkAuthorityDispatcher.release();
+      rescuedTopsideAnimalsKey = null;
       throw error;
     }
   }),
@@ -29851,6 +29859,11 @@ export const stepWorld = spacetimedb.reducer(
       },
     );
     tickSupper(ctx, activeContentRegistry, authorityTick, calendarTick);
+    if (tickLiveMapRuntime !== null && rescuedTopsideAnimalsKey !== tickLiveMapRuntime.key) {
+      const rescueExcluded = new Set<bigint>(residents);
+      for (const id of additional.owned) rescueExcluded.add(id);
+      rescueTopsideLandAnimalsOnce(ctx, tickLiveMapRuntime, authorityTick, collisionBySpace.get(TOPSIDE_SPACE_ID), rescueExcluded, updateCounters);
+    }
     const authoredDuty = (npc: WorldNpcRow, resident: boolean) => {
       // Fin is an authored worker, not a wanderer. His persisted activity and
       // deadline keep every client on the same cast -> wait -> reel -> rest
@@ -30389,6 +30402,54 @@ function islandBeforePublication(ctx: WorldReducerContext): LiveIslandCollisionR
   // Without the ground as it is, nobody can say what a map takes away. The release lane (`publishWorldChunkShadow`) mends the island first.
   if (runtime === null) throw new SenderError('map_change_unchecked');
   return runtime;
+}
+
+let rescuedTopsideAnimalsKey: string | null = null;
+
+/** Leads any topside land animal or resting mount standing on (or homed on) a closed/water
+ * tile to the nearest open dry tile of the same land. Keyed by live map runtime so it runs
+ * once on boot and once after each map publication, never searching 300 animals every tick (BUG-224). */
+function rescueTopsideLandAnimalsOnce(
+  ctx: WorldReducerContext,
+  runtime: LiveIslandCollisionRuntime,
+  authorityTick: bigint,
+  cachedGround: CollisionMap | undefined,
+  extraExcluded: ReadonlySet<bigint>,
+  updateCounters?: TickUpdateCounters,
+): void {
+  if (rescuedTopsideAnimalsKey === runtime.key) return;
+  const registry = contentRegistry(ctx);
+  const excluded = new Set<bigint>(extraExcluded);
+  for (const enemy of ctx.db.outdoor_enemy_profile.iter()) excluded.add(enemy.npcId);
+  for (const rogue of ctx.db.rogue_enemy_profile.iter()) excluded.add(rogue.npcId);
+  const ground = cachedGround ?? collisionForSpace(ctx, TOPSIDE_SPACE_ID, undefined, undefined, runtime);
+  const buckets = buildObstacleBuckets(ground.obstacles ?? []);
+  const biomeAt = (tileX: number, tileY: number) => runtime.staticView.biomeAt(tileX, tileY);
+  for (const npc of ctx.db.world_npc.by_chunk.filter(TOPSIDE_SPACE_ID)) {
+    const species = ctx.db.world_wildlife_profile.npcId.find(npc.id)?.species;
+    if (!isLandAnimalNeedingDryGround(npc, registry, species, excluded)) continue;
+    const localGround = localCollisionFor(
+      ground,
+      buckets,
+      [{ x: npc.x, y: npc.y }, { x: npc.homeX, y: npc.homeY }],
+      DEFAULT_ANIMAL_RESCUE_RADIUS_TILES + 2,
+    );
+    const plan = planAnimalGroundRescue(npc, localGround, biomeAt, DEFAULT_ANIMAL_RESCUE_RADIUS_TILES);
+    if (plan === null) continue;
+    updateWorldNpc(ctx, {
+      ...npc,
+      x: plan.x,
+      y: plan.y,
+      homeX: plan.homeX,
+      homeY: plan.homeY,
+      chunkX: chunkAt(plan.x),
+      chunkY: chunkAt(plan.y),
+      ...(plan.movedPosition ? { moving: false, wanderDirection: 'rest', nextDecisionTick: authorityTick } : {}),
+      authorityTick,
+    });
+    if (updateCounters !== undefined) recordTickRowTouch(updateCounters, 'npcUpdates');
+  }
+  rescuedTopsideAnimalsKey = runtime.key;
 }
 
 /** The hard gate (Decisions/Studio-D1): a map never puts a player, or anything a player owns, under water, into a wall or out of reach. */
