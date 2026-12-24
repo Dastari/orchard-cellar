@@ -1,5 +1,4 @@
-import { assetRequestQueue } from './asset-request-queue.js';
-import { loadHtmlImage } from './html-image.js';
+import { loadArtImage } from './art-image.js';
 import { assertAtlasPageDescriptor, assertAtlasPageImage, type AtlasPageDescriptor } from './atlas-page-format.js';
 
 const imagePromises = new Map<string, Promise<HTMLImageElement>>();
@@ -15,7 +14,7 @@ export function atlasPageDiagnostics() {
     decodedBytes: loaded.reduce((sum, page) => sum + page.decodedBytes, 0),
     largestDecodedBytes: loaded.reduce((maximum, page) => Math.max(maximum, page.decodedBytes), 0),
     summedReadyMs: loaded.reduce((sum, page) => sum + page.readyMs, 0),
-    timingScope: 'Image request through onload readiness; overlapping loads are summed. Not decoder-only CPU time.',
+    timingScope: 'Image request, its turn in the queue included, through onload readiness; overlapping loads are summed. Not decoder-only CPU time.',
     pages: loaded };
 }
 function validatePageImage(image: HTMLImageElement, filename: string, page?: AtlasPageDescriptor): HTMLImageElement {
@@ -32,13 +31,13 @@ export async function loadAtlasPage(filename: string, revision: string, page?: A
   const url = atlasImageUrl(filename, revision);
   const existing = imagePromises.get(url);
   if (existing !== undefined) return validatePageImage(await existing, filename, page);
-  const promise = assetRequestQueue.run(async () => {
+  const promise = (async () => {
     const started = performance.now();
-    const image = await loadHtmlImage(url, `atlas image ${filename}`);
+    const image = await loadArtImage(url, `atlas image ${filename}`);
     validatePageImage(image, filename, page);
     pages.set(url, { width: image.naturalWidth, height: image.naturalHeight, readyMs: performance.now() - started });
     return image;
-  });
+  })();
   imagePromises.set(url, promise);
   try { return await promise; }
   catch (error) { imagePromises.delete(url); throw error; }

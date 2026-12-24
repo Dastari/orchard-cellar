@@ -4,6 +4,8 @@ export { atlasPageKey, parseCompactAssetRegistry } from './atlas-page-format.js'
 import { parseBakedShadow, type BuiltBakedShadow } from './baked-shadow.js';
 import type { AtlasFrame, AtlasMetadata } from './sprite.js';
 import { assetRequestQueue } from './asset-request-queue.js';
+import { announceArt } from './art-density.js';
+import { askAgain } from './art-image.js';
 import { loadAtlasPage } from './atlas-page-loader.js';
 import { attachAtlasDetail } from './atlas-detail.js';
 import { releaseFile } from './release-file.js';
@@ -363,8 +365,30 @@ export async function loadGeneratedAsset(
       warnedMissingAssets.add(name);
       console.warn(`Generated asset failed to load: ${name}; using ${placeholderName}`, error);
     }
-    return await loadRecord(manifest, name, placeholder, season, {});
+    const standIn = await loadRecord(manifest, name, placeholder, season, {});
+    mend(standIn, () => loadRecord(manifest, name, record, season, markerOverrides));
+    return standIn;
   }
+}
+
+const mendedListeners = new Set<() => void>();
+/** Called when art that showed as the missing picture has arrived after all. Whoever painted it into a picture of its own paints again. */
+export function onArtMended(listener: () => void): () => void {
+  mendedListeners.add(listener); return () => { mendedListeners.delete(listener); };
+}
+/** A page that did not load must not leave the missing picture for good. Everybody holds on to the asset they were given, so the real
+ * art is put into that same object when it arrives. */
+function mend(standIn: LoadedAsset, load: () => Promise<LoadedAsset>): void {
+  const holder = new WeakRef(standIn);
+  void askAgain(load, () => holder.deref() !== undefined).then(asset => {
+    const shown = holder.deref();
+    if (asset === undefined || shown === undefined) return;
+    worldAtlasVariants.adopt(shown, asset);
+    Object.assign(shown, asset);
+    if (shown.bakedShadow !== undefined) shadowAssets.add(holder);
+    for (const listener of mendedListeners) listener();
+    announceArt();
+  });
 }
 
 // Weak references let streamed/recoloured assets retire with their owners.

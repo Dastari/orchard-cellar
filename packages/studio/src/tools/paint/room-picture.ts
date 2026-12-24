@@ -2,6 +2,7 @@ import { drawAuthoredOverworldObject, GroundChunkCache, sortWorldDepthItems, ter
 import { enqueueHearthInteriorFurniture } from '@orchard/engine/hearth-interior-scene';
 import { enqueueHearthLobbyFurniture } from '@orchard/engine/hearth-lobby-scene';
 import { drawPlayerFigure } from '@orchard/engine/player-figure';
+import { withRedrawnArt } from '@orchard/engine/world-detail';
 import { FIXED_UNITS_PER_PIXEL, PLAYER_HITBOX_FOOT_OFFSET, TILE_SIZE_PIXELS, type ContentRegistry, type Direction, type MapPoint, type NpcContentDefinition, type SpaceContentDefinition } from '@orchard/sim';
 import { hearthInteriorForSpace } from '@orchard/sim/hearth-interiors';
 import { selectAtlasFrame, type LoadedAsset, type UiRect } from '@orchard/ui/studio';
@@ -15,7 +16,10 @@ export type RoomCamera = PaintView['camera'];
 export interface PersonStanding { readonly person: Pick<NpcContentDefinition, 'actorAsset' | 'outfit'>; readonly facing: Direction; readonly at: MapPoint; readonly key: string }
 
 /** One person as the game shows them, with their feet on this point of the world. False: their art is still on its way. */
-export function drawPersonStanding(context: CanvasRenderingContext2D, assets: (name: string) => LoadedAsset | undefined, { person, facing, at }: PersonStanding, camera: RoomCamera): boolean {
+export function drawPersonStanding(context: CanvasRenderingContext2D, assets: (name: string) => LoadedAsset | undefined, standing: PersonStanding, camera: RoomCamera): boolean {
+  let drawn = false; withRedrawnArt(context, camera.zoom, () => { drawn = standPerson(context, assets, standing, camera); }); return drawn;
+}
+function standPerson(context: CanvasRenderingContext2D, assets: (name: string) => LoadedAsset | undefined, { person, facing, at }: PersonStanding, camera: RoomCamera): boolean {
   const x = (at.tileX + .5) * TILE_SIZE_PIXELS, y = at.tileY * TILE_SIZE_PIXELS + FEET, left = facesLeft(facing);
   if (person.outfit) { const look = outfitLook(person.outfit); return drawPlayerFigure(context, look, actorPose(look, { facing, moving: false, frame: 0 }, wardrobeArt.wardrobe), left, { x, y, cameraX: camera.x, cameraY: camera.y, zoom: camera.zoom }) !== undefined; }
   const asset = assets(person.actorAsset); if (!asset) return false;
@@ -59,13 +63,13 @@ export class RoomPictures {
   draw(context: CanvasRenderingContext2D, viewport: UiRect, spaceId: number, camera: RoomCamera, people: readonly PersonStanding[] = []): boolean {
     const art = this.art(), room = this.#room(spaceId); drawPaintDusk(context, viewport, 1); if (!art || !room) return false;
     let ready = true; const items: WorldDepthItem[] = [], add = (_x: number, _y: number, item: WorldDepthItem) => { items.push(item); };
-    clipPaintSide(context, viewport, () => {
+    clipPaintSide(context, viewport, () => { withRedrawnArt(context, camera.zoom, () => {
       context.translate(viewport.x, viewport.y);
       room.ground.draw(context, art, room.terrain, camera.x, camera.y, camera.zoom, viewport.width, viewport.height);
       if (room.space.hearthLobby) enqueueHearthLobbyFurniture(context, art, room.registry, camera.x, camera.y, camera.zoom, add); else enqueueHearthInteriorFurniture(context, art, room.registry, spaceId, camera.x, camera.y, camera.zoom, add);
       for (const standing of people) items.push({ footY: standing.at.tileY * TILE_SIZE_PIXELS + FEET, elevationLayer: 0, depthPhase: 'entity', tie: standing.key, draw: () => { if (!drawPersonStanding(context, this.assets, standing, camera)) ready = false; } });
       for (const item of sortWorldDepthItems(items)) item.draw();
-    });
+    }); });
     return ready;
   }
   /** What marks need to stand on this room. */
