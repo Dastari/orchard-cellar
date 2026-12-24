@@ -454,8 +454,9 @@ async function run(): Promise<void> {
   );
 
   // Both destinations must be reachable, even when sailing just one route.
-  const orchardRoute = planSloopRouteToPort(waterCollision, { tileX: 221, tileY: 403 }, orchardPort);
-  const cinderwakeProbe = planSloopRouteToPort(waterCollision, { tileX: 221, tileY: 403 }, cinderwakePort);
+  // From the first of the places for the launch below where the hull floats free.
+  const routeTo = (port: typeof orchardPort) => planSloopRouteToPort(waterCollision, { tileX: 221, tileY: 403 }, port) ?? planSloopRouteToPort(waterCollision, { tileX: 222, tileY: 401 }, port);
+  const orchardRoute = routeTo(orchardPort), cinderwakeProbe = routeTo(cinderwakePort);
   assert(orchardRoute, 'Expected an open-sea route to orchard:quay');
   assert(vesselAtPort({ ...orchardMooring, spaceId: TOPSIDE_SPACE_ID }, orchardPort));
   const landing = findBoatDismountPosition(
@@ -464,7 +465,7 @@ async function run(): Promise<void> {
   assert(landing, 'Expected a walkable Orchard landing within boarding distance');
   assert.deepEqual(tileOfFixed(landing), { tileX: orchardPort.tileX, tileY: orchardPort.tileY });
   assert(cinderwakeProbe && cinderwakeProbe.length > 100, 'Expected open-sea sloop route to cinderwake:quay');
-  console.log('Open-sea route diagnostics from Willowharbour (221,403):', {
+  console.log('Open-sea route diagnostics from Willowharbour:', {
     orchardQuaySteps: orchardRoute.length,
     cinderwakeQuaySteps: cinderwakeProbe.length,
     cinderwakeBerthTile: cinderwakeProbe[cinderwakeProbe.length - 1],

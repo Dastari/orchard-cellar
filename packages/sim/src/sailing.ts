@@ -225,6 +225,25 @@ export const lowerAnchor = (state: Sailing, ship: Ship): Sailing => ship.anchor 
 export const raiseAnchor = (state: Sailing, ship: Ship): Sailing => ship.anchor === null || (state.anchor !== 'falling' && state.anchor !== 'down') ? state
   : { ...state, anchor: 'raising', anchorSteps: ship.anchor.raiseSteps };
 
+// ---- orders --------------------------------------------------------------------------------------------------------------
+/** What a helmsman sends. Sail, rudder and pole are wishes that stay; the anchor is asked for once: 1 lets it go, -1 hauls it up. */
+export interface HelmOrder { readonly throttle: number; readonly steer: Helm; readonly pole: Helm; readonly anchor: Helm }
+/** The world and the prediction take an order in the same way. What is not possible here is left out. */
+export function takeOrder(state: Sailing, ship: Ship, order: HelmOrder, water: CollisionMap, keepOpen: readonly NoAnchor[]): Sailing {
+  const anchored = order.anchor === 0 ? state : order.anchor < 0 ? raiseAnchor(state, ship)
+    : anchorRefusal(state, ship, water, keepOpen) === null ? lowerAnchor(state, ship) : state;
+  return orderPole(orderSteer(orderThrottle(anchored, ship, order.throttle), order.steer), ship, order.pole);
+}
+/** For a ship that nobody will move from now on: it lies still, and an anchor on its way down is down. */
+export const layUp = (state: Sailing, ship: Ship): Sailing => ({
+  ...leaveHelm(state, ship), speed: 0, rudder: 0, partX: 0, partY: 0, touching: 0, anchor: state.anchor === 'falling' ? 'down' : state.anchor,
+});
+/** Ferries need this much water round their landings, in tiles. At Willowharbour that covers the mouth of the harbour too. */
+export const FERRY_WATER_TILES = 6;
+export function keptOpen(ferry: { readonly spaceId: number; readonly destinations: readonly { readonly threshold: { readonly tileX: number; readonly tileY: number } }[] } | null, spaceId: number): readonly NoAnchor[] {
+  return ferry?.spaceId !== spaceId ? [] : ferry.destinations.map(({ threshold }) => ({ why: 'ferry', ...threshold, radius: FERRY_WATER_TILES }));
+}
+
 // ---- one step ------------------------------------------------------------------------------------------------------------
 export interface SailingWeather {
   /** Where the wind blows to. */ readonly wind: number;
