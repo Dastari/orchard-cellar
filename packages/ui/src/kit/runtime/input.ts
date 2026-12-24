@@ -199,6 +199,10 @@ export class UiInput {
     }
     return uiTopModal(this.entries()) !== null;
   }
+  /** Whether a control or something that scrolls lies here, whichever way it can still go. A modal takes the whole screen. */
+  panelAt(point: UiPoint): boolean {
+    return uiTopModal(this.entries()) !== null || this.hits(point).some(node => node.pointerMode === 'capture' || node.hooks.onWheel !== undefined || node.scroll.maxX > 0 || node.scroll.maxY > 0);
+  }
   key(event: UiElementKey): boolean {
     this.focus.update(this.entries());
     const current = this.focus.current;

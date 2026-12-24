@@ -59,6 +59,8 @@ import {
 } from '@orchard/sim/railway';
 import { applyRailCommand, parseRailCommand, railSnapshot, receiptStatus } from './railway.js';
 import { ensureShipHold, pilotHold } from './ship-cargo.js';
+import { layUpShip, mannedHelm, orderHelm, sailHelm, steersTheOldWay } from './ship-helm.js';
+import { headingFacing, keptOpen, sailingShip, windHeading, type Helm } from '@orchard/sim/sailing';
 import { worldChunkHash, publicationBlobReader, type ChunkBlobReader, type WorldChunkManifest } from '@orchard/sim/world-chunk';
 import { mapRegionAt, worldChunkMapRegions, type MapRegion } from '@orchard/sim';
 import { QUEST_OWN_COUNTER, serializeMapDocumentV3ForTransport } from '@orchard/sim';
@@ -3088,6 +3090,17 @@ const ship_hold = table(
   },
 );
 
+// How a ship lies and moves (Ship-D1), for everybody to draw. Only ships that somebody has steered have a row.
+const ship_helm = table(
+  { name: 'ship_helm', public: true, indexes: [{ accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] }] },
+  {
+    boatId: t.u64().primaryKey(), pilot: t.option(t.identity()), spaceId: t.u16(), chunkX: t.i16(), chunkY: t.i16(),
+    x: t.i32(), y: t.i32(), heading: t.u16(), partX: t.i32(), partY: t.i32(), speed: t.i32(), rudder: t.i16(), steer: t.i8(), throttle: t.u8(), pole: t.i8(),
+    anchor: t.string(), anchorSteps: t.u16(), touching: t.u16(), openX: t.i32(), openY: t.i32(),
+    sequence: t.u32(), orderTick: t.u64(), authorityTick: t.u64(), heardAtMicros: t.i64(),
+  },
+);
+
 const town_routine = table({ name: 'town_routine' }, {
   key: t.string().primaryKey(), town: t.string(), npcId: t.u64(), lastTick: t.u64(), calendarTick: t.u64(), state: t.string(),
 });
@@ -3626,6 +3639,7 @@ const spacetimedb = schema({
   town_payroll,
   world_npc,
   ship_hold,
+  ship_helm,
   world_wildlife_profile,
   rogue_enemy_profile,
   outdoor_encounter,
@@ -4652,6 +4666,7 @@ function sinkBoat(
     }
   }
   recoverManifest(ctx.db, boat.id, authorityTick);
+  ctx.db.ship_helm.boatId.delete(boat.id);
   ctx.db.world_npc.id.delete(boat.id);
 }
 
@@ -23212,6 +23227,24 @@ export const distributeChestItem = spacetimedb.reducer(
   },
 );
 
+/** Orders for a ship under sail: more or less sail, the rudder, the pole and the anchor. The first one takes the helm; rowing boats have none.
+ * A client that never calls this steers its boat the old way. */
+export const steerShip = spacetimedb.reducer(
+  { boatId: t.u64(), sequence: t.u32(), throttle: t.u8(), steer: t.i8(), pole: t.i8(), anchor: t.i8() },
+  (ctx, { boatId, sequence, throttle, steer, pole, anchor }) => {
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+    const boat = mountedNpcFor(ctx, ctx.sender), ship = boat?.id === boatId ? sailingShip(boat.kind) : null;
+    const position = ctx.db.player_position.identity.find(ctx.sender), clock = ctx.db.world_clock.id.find(0);
+    // An order that was on its way while the pilot stepped off is no mistake.
+    if (boat === null || ship === null || position === null || clock === null) return;
+    const registry = contentRegistry(ctx);
+    orderHelm(ctx.db, boat, ctx.sender, ship, { x: position.x, y: position.y, facing: parseDirection(boat.facing) ?? 'right', spaceId: position.spaceId }, sequence,
+      { throttle, steer: Math.sign(steer) as Helm, pole: Math.sign(pole) as Helm, anchor: Math.sign(anchor) as Helm },
+      waterCollisionForSpace(ctx, position.spaceId), keptOpen(runtimeHearthFerryNetwork(registry), position.spaceId),
+      clock.authorityTick, ctx.timestamp.microsSinceUnixEpoch);
+  },
+);
+
 function applyMountLifecycle(
   ctx: WorldReducerContext,
   npcId: bigint,
@@ -23246,6 +23279,8 @@ function applyMountLifecycle(
     if (currentMount?.id !== npc.id || npc.rider?.isEqual(ctx.sender) !== true) {
       throw new SenderError('mount_not_owned');
     }
+    const helm = mannedHelm(ctx.db, npc, ctx.sender), ship = sailingShip(npc.kind);
+    if (helm !== null && ship !== null && Math.abs(helm.speed) > ship.poleSpeed) throw new SenderError('ship_under_way');
     const ground = collisionForSpace(ctx, position.spaceId);
     const collision = runtimeActorCollision(registry, ground, { kind: 'player',
       effects: [...ctx.db.player_effect.by_identity.filter(position.identity)] }, clock.authorityTick,
@@ -23263,6 +23298,7 @@ function applyMountLifecycle(
   if (mount.adapter === 'boat' && action === 'mount') {
     ensureShipHold(ctx.db, npc.id, npc.kind, ctx.sender, sailingSkills(ctx, ctx.sender).stowage);
   }
+  if (action === 'dismount') layUpShip(ctx.db, npc.id, sailingShip(npc.kind), clock.authorityTick);
   const plan = vehicleCustodyPlan(npc, position, {
     actor: ctx.sender, action, adapter: mount.adapter, tick: clock.authorityTick, landing,
   });
@@ -26944,6 +26980,7 @@ function takeCharacterOutOfWorld(ctx: WorldReducerContext, identity: Identity, a
     // mount instead of leaving the player stranded in water. Horses still
     // dismount normally so their ambient lifecycle can resume.
     if (runtimeNpcMount(contentRegistry(ctx), npc)?.adapter === 'boat') {
+      layUpShip(ctx.db, npc.id, sailingShip(npc.kind), authorityTick);
       updateWorldNpc(ctx, {
         ...npc,
         moving: false,
@@ -27528,7 +27565,19 @@ export const stepWorld = spacetimedb.reducer(
       };
       const startedX = row.x;
       const startedY = row.y;
-      if (input !== null && !stale && !jumpActive && defended === null) {
+      let helm = mannedHelm(ctx.db, mount, row.identity);
+      if (helm !== null && mount !== null && steersTheOldWay(helm, stale ? undefined : input?.direction)) { layUpShip(ctx.db, mount.id, sailingShip(mount.kind), authorityTick); helm = null; }
+      const ship = helm === null || mount === null ? null : sailingShip(mount.kind);
+      if (helm !== null && ship !== null) {
+        // The ship sails on by itself; what the pilot's hands or feet do has no part in it.
+        const skills = sailingSkillEffects(wildlifeRegistry, playerSkillRanks(ctx, row.identity)), direction = ctx.db.world_wind.id.find(0)?.direction ?? 'auto';
+        const wind = windHeading(windVectorForMode(isWindDirectionMode(direction) ? direction : 'auto', authorityTick));
+        const state = sailHelm(ctx.db, helm, ship, { x: row.x, y: row.y, facing: player.facing, spaceId: row.spaceId }, bare,
+          { wind, legs: skills.legs, trim: skills.trim }, authorityTick, ctx.timestamp.microsSinceUnixEpoch);
+        player = { ...player, position: { x: state.x, y: state.y }, 
+          // On a ship that lies still the pilot may look and aim where they like.
+          facing: defended === null && (state.speed !== 0 || state.heading !== helm.heading) ? headingFacing(state.heading) : player.facing };
+      } else if (input !== null && !stale && !jumpActive && defended === null) {
         const available = movementCreditAvailable(
           input.creditStartedAtMicros,
           input.creditedSteps,
@@ -27642,7 +27691,7 @@ export const stepWorld = spacetimedb.reducer(
           lastProcessedSequence: acknowledgement.settledSequence,
         });
       }
-      if (input !== null && (jumpActive || defended !== null)) {
+      if (input !== null && (jumpActive || defended !== null || (helm !== null && input.lastProcessedSequence !== input.sequence))) {
         ctx.db.player_input.identity.update({
           ...input,
           appliedSteps: 0n,
@@ -28267,7 +28316,8 @@ export const stepWorld = spacetimedb.reducer(
           continue;
         }
         const riderFacing = parseDirection(rider.facing) ?? 'down';
-        const facing = npcMount?.adapter === 'boat'
+        const helm = mannedHelm(ctx.db, npc, npc.rider);
+        const facing = helm !== null ? headingFacing(helm.heading) : npcMount?.adapter === 'boat'
           ? boatFacingForDirection(riderFacing)
           : mountedHorseFacing(parseDirection(npc.facing) ?? 'down', riderFacing, rider.moving);
         const nextNpc = {
