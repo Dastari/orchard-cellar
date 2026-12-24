@@ -15,7 +15,7 @@ function portLabel(id: string, label: string): string {
   return label + ' (' + tileX + ',' + tileY + ')';
 }
 const pier = portLabel('willowharbour:freight_quay', 'Willowharbour pier');
-const orchard = portLabel('orchard:quay', 'Orchard north coast');
+const orchard = portLabel('orchard:quay', 'Bell Lake north coast');
 const cinderwake = portLabel('cinderwake:quay', 'Cinderwake');
 
 // The three hints only affect discoverability. The reducer resolves the
@@ -173,7 +173,7 @@ export function installInnOrders(network: OverworldConnection, visible: () => bo
         };
         if (!shipment || ['collected', 'recovered'].includes(shipment.status)) {
           label.textContent = 'Ship two apples by cart and boat. Choose the receiving port.';
-          freightButton('Orchard', 'orchard');
+          freightButton('Bell Lake', 'orchard');
           freightButton('Cinderwake', 'cinderwake');
         } else {
           const destination = shipment.destination === 'orchard' ? orchard : cinderwake;
