@@ -9,7 +9,7 @@ export const REGION_QUIET_MS = 60_000;
 
 /** A name to show: the land one has walked into, and above it what it belongs to. */
 export interface RegionArrival { readonly id: string; readonly title: string; readonly above?: string; readonly at: number }
-export interface RegionHere { /** What the place is called on the screen; nothing while the map has no names. */ readonly title?: string; readonly arrival: RegionArrival | null }
+export interface RegionHere { /** What the place is called on the screen; nothing where the land has no name. */ readonly title?: string; readonly arrival: RegionArrival | null }
 
 interface Land { readonly region: MapRegion | null; readonly place: MapRegion | null }
 
@@ -44,6 +44,6 @@ export class RegionWalk {
     const above = regions.find(({ id }) => id === entered.parentId)?.name; this.#arrival = { id: entered.id, title: entered.name, at: now, ...(above ? { above } : {}) };
   }
   #settle(regions: readonly MapRegion[], land: Land, water: () => boolean): void {
-    this.#regions = regions; this.#land = land; this.#steps = 0; this.#title = land.place?.name ?? land.region?.name ?? (water() ? 'The sea' : 'Unnamed land');
+    this.#regions = regions; this.#land = land; this.#steps = 0; this.#title = land.place?.name ?? land.region?.name ?? (water() ? 'The sea' : undefined);
   }
 }

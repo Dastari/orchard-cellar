@@ -9,17 +9,19 @@ export interface HelpTopic {
   readonly illustrations?: readonly HelpIllustration[];
 }
 
-/** Player instructions only. Patterns and ingredient lists belong in the recipe book. */
+/** Player instructions only. Patterns and ingredient lists belong in the recipe book. People are written as references, which the book fills in. */
 export const HELP_TOPICS: readonly HelpTopic[] = [
   { title: 'Movement', touchEntries: [
     'Drag the thumb pad to move. Lift to stop.',
     'Pinch the world with two fingers to zoom.',
     'Tap a hotbar slot to select an item or use a spell.',
+    'Once you know a spell, tap the arrows beside the bar to turn to your spell bars.',
     'Tap the gear, then Settings to swap sides or raise the controls.',
   ], entries: [
     'WASD or arrows: move in eight directions. On touch devices, drag the left thumb pad.',
     'Hold Shift while moving to sprint. Sprinting spends Vigour; pause to recover when you run low.',
     '1-0: select the item or use the spell on that hotbar slot; 0 is the tenth slot.',
+    'Once you know a spell, three spell bars stand behind the hotbar. Click the arrows beside it, hold Ctrl and turn the wheel, or press the key left of 1. The number keys work on the bar you see.',
     '- / + or the world mouse wheel: change world zoom. Shift - / + changes interface scale.',
     'Use Settings to adjust sound, display and touch controls. The menu offers full screen on supported browsers.',
   ] },
@@ -178,7 +180,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Read the station buttons before collecting or cancelling a batch. Make pack space for finished goods and do not mix incompatible inputs.',
   ], illustrations: [{ itemKind: 'barrel', caption: 'Preserving barrel: load a supported batch, start it, then collect the result.' }] },
   { title: 'Building and homesteads', entries: [
-    'Buy a homestead deed from Marlow. Each farmer can claim one; deeds cannot be dropped or sold.',
+    'Buy a homestead deed from {first:npc:marlow}. Each farmer can claim one; deeds cannot be dropped or sold.',
     'On the overworld, select the homestead deed, aim at a clear grass site and press F. A white footprint is valid; red means the site is blocked.',
     'The deed is used only when founding succeeds. Enter through your homestead marker and use its exit to return.',
     'Select a placeable from your pack, aim at a valid highlighted tile and press F. Buildings and stations need room and suitable ground.',

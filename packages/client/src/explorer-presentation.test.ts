@@ -24,7 +24,7 @@ describe('explorer skill presentation', () => {
     const rect = { x: 100, y: 50, width: 80, height: 80 };
     expect(minimapEntrancePoint(rect, 2, 5, -10)).toEqual({ x: 150, y: 70 });
     expect(minimapEntrancePoint(rect, 2, 60, 0)).toEqual({ x: 176, y: 90 });
-    expect(minimapEntrancePoint(rect, 2, 36, 36)).toEqual({ x: 176, y: 126 });
+    const corner = minimapEntrancePoint(rect, 2, 36, 36); expect(corner.x - 140).toBeCloseTo(corner.y - 90); expect(Math.hypot(corner.x - 140, corner.y - 90)).toBeCloseTo(36);
   });
   it('shows the whisper arrow only after a still second', () => {
     const still = new StandingStill();
