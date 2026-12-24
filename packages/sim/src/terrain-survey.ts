@@ -302,6 +302,11 @@ function soughtOnMap(document: MapDocumentV3, transitions: readonly TerrainTrans
 export function surveyMapDocument(document: MapDocumentV3, box?: TerrainSurveyBox, registry?: ContentRegistry): TerrainFault[] {
   return surveyTerrain(surveyInputOf(document, registry), box);
 }
+/** Ground that a painted forest closes. A trunk may take a tile beside its own, so its neighbours count; without any tree in sight the ground is shut for nothing. */
+function belowTrees({ cells }: MapDocumentV3, tileX: number, tileY: number): boolean {
+  if (cells[`${tileX},${tileY}`]?.collisionReason !== 'forest') return false;
+  return [[0, 0], ...AROUND].some(([dx, dy]) => cells[`${tileX + dx!},${tileY + dy!}`]?.parts?.some(({ slot, family }) => slot === 'forest' && family !== 'under') === true);
+}
 function surveyInputOf(document: MapDocumentV3, registry?: ContentRegistry): TerrainSurveyInput {
   const compiled = compileMapDocument(terrainDocumentForMapV3(document));
   const cliffs = compiled.tilesets?.tileSetFor(compiled.defaultCliffFamily) ?? terrainCliffTileSet(compiled.defaultCliffFamily);
@@ -312,7 +317,7 @@ function surveyInputOf(document: MapDocumentV3, registry?: ContentRegistry): Ter
     width: document.width, height: document.height, transitions: compiled.transitions,
     biomeAt: (x, y) => resolvedMapBiomeAt(document, x, y),
     elevationAt: (x, y) => compiledMapElevationAt(compiled, x, y),
-    blockedAt: (x, y) => compiled.blocked[y * document.width + x] === 1,
+    blockedAt: (x, y) => compiled.blocked[y * document.width + x] === 1 && !belowTrees(document, x, y),
     rocks: document.objects.flatMap(({ prefabId, tileX, tileY, enabled }) => { const wet = rocks.get(prefabId); return !enabled || wet === undefined ? [] : [{ tileX, tileY, wet }]; }),
     fallObjectAt: (x, y) => crests.has(`${x},${y}`),
     sought: soughtOnMap(document, compiled.transitions, registry), rowsPerLevel: cliffs === null ? 0 : raisedTerrainProjectionRowsPerLevel(cliffs),
