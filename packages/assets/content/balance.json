@@ -106,6 +106,15 @@
     "description": "Most steps anybody throws a rope up a wall from its foot."
   },
   {
+    "id": "balance:climb_hunger_percent",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "climbing",
+    "value": 2,
+    "unit": "count",
+    "description": "Hunger for climbing up, in hundredths of the Vigour it takes. Running takes 2 as well; 0 for none."
+  },
+  {
     "id": "balance:climb_vigour_per_step",
     "kind": "balance",
     "schemaVersion": 1,

@@ -325,6 +325,7 @@ import {
   climbPush,
   climbFacing,
   climbTicks,
+  climbHungerCenti,
   climbingBalance,
   climbOutcome,
   climbOutcomeTicks,
@@ -19933,10 +19934,10 @@ function startClimb(ctx: WorldReducerContext, from: PlayerPositionRow, to: { rea
 /** Climbing up is paid for as a whole when it begins. Null for whoever has not even the strength for one step. */
 function payForClimb(ctx: WorldReducerContext, identity: WorldReducerContext['sender'], steps: number, tick: bigint): ClimbOutcome | null {
   const stats = advancePlayerStats(ctx, identity, tick), { attributes } = resolvedStatsForRow(ctx, stats, identity, tick);
-  const way = climbOutcome(steps, stats.vigourCenti, climbStepCostCenti(climbingBalance(contentRegistry(ctx)), attributes, activeCharacterCombatBalance(ctx).baseAttribute));
+  const balance = climbingBalance(contentRegistry(ctx)), way = climbOutcome(steps, stats.vigourCenti, climbStepCostCenti(balance, attributes, activeCharacterCombatBalance(ctx).baseAttribute));
   if (way.climbed === 0) return null;
   ctx.db.player_stats.identity.update({ ...stats, vigourCenti: stats.vigourCenti - way.costCenti, vigourRemainder: 0 });
-  spendPlayerHunger(ctx, identity, hungerCostForSprintVigour(way.costCenti));
+  spendPlayerHunger(ctx, identity, climbHungerCenti(balance, way.costCenti));
   return way;
 }
 

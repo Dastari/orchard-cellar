@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { climbingBalance, climbOutcome, climbOutcomeTicks, climbStepCostCenti, slipHeight, throwSteps } from './climbing-strength.js';
+import { climbHungerCenti, climbingBalance, climbOutcome, climbOutcomeTicks, climbStepCostCenti, slipHeight, throwSteps } from './climbing-strength.js';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
+import { hungerCostForSprintVigour } from './food.js';
 import { resolveStats, createBaseAttributes } from './stats.js';
 
 const balance = climbingBalance(bootstrapContentRegistry());
@@ -12,15 +13,20 @@ const rested = (dex: number, con: number) => {
 
 describe('the strength for climbing', () => {
   it('has its numbers in the content', () => {
-    expect(balance).toEqual({ vigourPerStep: 35, dexterityPerStep: 5, highestThrow: 8 });
-    const row = (value: number, retired = false) => ({ value, retired }), balances = new Map([['balance:climb_vigour_per_step', row(20)], ['balance:climb_highest_throw', row(3, true)]]);
-    expect(climbingBalance({ balances } as never)).toEqual({ vigourPerStep: 20, dexterityPerStep: 5, highestThrow: 8 });
+    expect(balance).toEqual({ vigourPerStep: 35, dexterityPerStep: 5, highestThrow: 8, hungerPercent: 2 });
+    const row = (value: number, retired = false) => ({ value, retired }), balances = new Map([['balance:climb_vigour_per_step', row(20)], ['balance:climb_highest_throw', row(3, true)], ['balance:climb_hunger_percent', row(0)]]);
+    expect(climbingBalance({ balances } as never)).toEqual({ vigourPerStep: 20, dexterityPerStep: 5, highestThrow: 8, hungerPercent: 0 });
   });
   it('lets a new player throw and climb two steps, and the best up any wall', () => {
     expect(rested(10, 10)).toEqual([2, 3500, 2]);
     expect(rested(14, 12)).toEqual([2, 2084, 5]);
     expect(rested(22, 12)).toEqual([4, 1326, 9]);
-    expect(rested(30, 20)).toEqual([6, 584, 34]);
+    // No wall is higher than eight steps, and nobody is meant to have much more Dexterity than 22.
+    expect(rested(20, 12)).toEqual([4, 1459, 8]);
+  });
+  it('makes hungry like running, unless the content says otherwise', () => {
+    expect([climbHungerCenti(balance, 7000), hungerCostForSprintVigour(7000)]).toEqual([140, 140]);
+    expect(climbHungerCenti({ ...balance, hungerPercent: 0 }, 7000)).toBe(0);
   });
   it('never makes a throw less than one step or more than the highest', () => {
     expect([1, 5, 9, 10, 15, 40, 200].map(dex => throwSteps(balance, dex))).toEqual([1, 1, 1, 2, 3, 8, 8]);

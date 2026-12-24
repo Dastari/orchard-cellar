@@ -11,16 +11,17 @@ export interface ClimbingBalance {
   /** Vigour for one step, for whoever has every attribute at its ordinary value. */ readonly vigourPerStep: number;
   /** This many points of Dexterity throw one step high. */ readonly dexterityPerStep: number;
   readonly highestThrow: number;
+  /** So much of the spent Vigour is hunger as well; 0 for none. */ readonly hungerPercent: number;
 }
-const USUAL: ClimbingBalance = { vigourPerStep: 35, dexterityPerStep: 5, highestThrow: 8 };
+const USUAL: ClimbingBalance = { vigourPerStep: 35, dexterityPerStep: 5, highestThrow: 8, hungerPercent: 2 };
 
 export function climbingBalance(registry: Pick<ContentRegistry, 'balances'>): ClimbingBalance {
-  const read = (id: string, usual: number): number => {
+  const read = (id: string, usual: number, least = 1): number => {
     const row = registry.balances.get(`balance:${id}`), value = row !== undefined && row.retired !== true && 'value' in row ? row.value : undefined;
-    return typeof value === 'number' && value > 0 ? value : usual;
+    return typeof value === 'number' && value >= least ? value : usual;
   };
   return { vigourPerStep: read('climb_vigour_per_step', USUAL.vigourPerStep), dexterityPerStep: read('climb_dexterity_per_thrown_step', USUAL.dexterityPerStep),
-    highestThrow: read('climb_highest_throw', USUAL.highestThrow) };
+    highestThrow: read('climb_highest_throw', USUAL.highestThrow), hungerPercent: read('climb_hunger_percent', USUAL.hungerPercent, 0) };
 }
 
 /** How many steps up somebody throws from the foot of a wall. The smallest wall is never too high. */
@@ -30,6 +31,9 @@ export const throwSteps = (balance: ClimbingBalance, dexterity: number): number 
 /** Vigour for each step up, in hundredths. Twice the Dexterity halves it, and so does twice the Constitution. */
 export const climbStepCostCenti = (balance: ClimbingBalance, { dex, con }: Pick<Attributes, 'dex' | 'con'>, usual: number): number =>
   Math.ceil(balance.vigourPerStep * 100 * usual * usual / (Math.max(1, dex) * Math.max(1, con)));
+
+/** Hunger for the Vigour a climb took, in hundredths. */
+export const climbHungerCenti = (balance: ClimbingBalance, vigourCenti: number): number => Math.ceil(vigourCenti * balance.hungerPercent / 100);
 
 export interface ClimbOutcome {
   /** Whole steps before the strength is gone; 0 when it does not even do for the first. */ readonly climbed: number;
