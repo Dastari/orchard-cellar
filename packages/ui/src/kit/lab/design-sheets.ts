@@ -20,6 +20,7 @@ import { uiHintPanel } from '../components/tooltip.js';
 import { uiItemTooltip } from '../components/item-tooltip.js';
 import { uiChoiceButton, uiDialogueBody } from '../components/social.js';
 import { uiTouchAction, uiTouchPad } from '../components/touch-game.js';
+import { uiHelm, uiTouchHelmAction, uiTouchTiller, type UiHelmModel } from '../components/helm-game.js';
 import { uiGameLogo, uiHeroButton, uiLoadingBar, uiTextLink, uiTitleBackdrop } from '../components/gateway-game.js';
 import { uiChatPanel, uiNameplate, uiNotice, uiToastCard, uiWorldHover } from '../components/feedback-game.js';
 import { uiMerchant } from '../components/merchant.js';
@@ -321,7 +322,7 @@ function targetFrame(ui: UiFactory, mocks: UiLabMocks): UiElement {
   const effects = ui.flex({ direction: 'row', gap: 2 }, ['chapter.skills', 'touch.block', 'notice.info'].map(icon => uiHudAction({ id: `effect.${icon}`, label: 'Effect', icon, onPress: () => {} })));
   return ui.flex({ direction: 'column', gap: 4, align: 'center' }, [card, effects]);
 }
-function touchHud(ui: UiFactory, mocks: UiLabMocks, landscape = false): UiElement {
+function touchHud(ui: UiFactory, mocks: UiLabMocks, landscape = false, thumbs = true): UiElement {
   const place = (child: UiElement, inset: Record<string, number>) => child.setStyle({ position: 'absolute', inset: Object.fromEntries(Object.entries(inset).map(([k, v]) => [k, uiFixed(v)])) });
   const actions = ui.stack({ width: uiFixed(128), height: uiFixed(120) }, [
     place(uiTouchAction({ label: 'Interact', key: 'E', icon: 'touch.hand', tone: 'success', size: 44 }), { right: 0, bottom: 0 }),
@@ -339,10 +340,32 @@ function touchHud(ui: UiFactory, mocks: UiLabMocks, landscape = false): UiElemen
       place(uiHudMinimap({ render: (context, bounds) => paintMiniMap(context, bounds), zoom: () => 2, onZoom: () => {} }), { right: 6, top: 6 }),
       place(uiHudQuestTracker({ quests: () => QUESTS, collapsed: () => true, onToggle: () => {}, onOpen: () => {} }), { right: 8, top: 124 }),
       place(ui.flex({ direction: 'row', justify: 'center' }, [uiHotbar({ container: 'hotbar', count: HOTBAR_SLOT_COUNT, controller, artwork, selected: 2, layout: { width: 'fit', shrink: 0 } })]), { left: 0, right: 0, bottom: 8 }),
-      place(uiTouchPad({ knob: { x: .35, y: -.2 } }), { left: 14, bottom: 12 }), place(actions, { right: 8, bottom: 8 })]);
+      ...(thumbs ? [place(uiTouchPad({ knob: { x: .35, y: -.2 } }), { left: 14, bottom: 12 }), place(actions, { right: 8, bottom: 8 })] : [])]);
   }
   return ui.flex({ width: 'grow', height: 'grow' }, [hudSheet(ui, mocks, 'phone').setStyle({ position: 'absolute', inset: { left: 0, top: 0, right: 0, bottom: 0 } }),
     place(uiTouchPad({ knob: { x: .35, y: -.2 } }), { left: 14, bottom: 176 }), place(actions, { right: 8, bottom: 168 })]);
+}
+/** The helm of a ship in the moments a player meets: running before the wind, beating against it, turning, and at anchor. */
+const HELMS: Readonly<Record<'fair' | 'foul' | 'turning' | 'anchor', UiHelmModel>> = {
+  fair: { heading: 4 / 16, sail: 2, windFrom: 12.6 / 16, steer: 0, anchor: 'up', words: 'Full sail, wind from behind', compass: true },
+  foul: { heading: 2 / 16, sail: 2, windFrom: 2.4 / 16, steer: 0, anchor: 'up', words: 'Full sail, wind from ahead', compass: true },
+  turning: { heading: 7 / 16, sail: 1, windFrom: 3 / 16, steer: 1, anchor: 'up', words: 'Half sail, wind from the side', compass: true },
+  anchor: { heading: 10 / 16, sail: 0, windFrom: 6 / 16, steer: 0, anchor: 'down', words: 'At anchor', compass: true },
+};
+function helmSheet(ui: UiFactory, mocks: UiLabMocks, viewport: DesignSheetViewport, helm: UiHelmModel): UiElement {
+  const place = (child: UiElement, inset: Record<string, number>) => child.setStyle({ position: 'absolute', inset: Object.fromEntries(Object.entries(inset).map(([k, v]) => [k, uiFixed(v)])) });
+  const model = () => helm, full = { left: 0, top: 0, right: 0, bottom: 0 };
+  if (viewport === 'desktop') return ui.flex({ width: 'grow', height: 'grow' }, [place(hudSheet(ui, mocks, viewport), full),
+    place(ui.flex({ direction: 'row', justify: 'center' }, [uiHelm({ model })]), { left: 0, right: 0, bottom: 44 })]);
+  const wide = viewport === 'phone-landscape', foot = wide ? 8 : 168;
+  const thumbs = ui.stack({ width: uiFixed(128), height: uiFixed(120) }, [
+    place(uiTouchHelmAction({ label: 'Tie up', what: 'leave', model, size: 44 }), { right: 0, bottom: 0 }),
+    place(uiTouchHelmAction({ label: 'Less sail', what: 'less', model, size: 42 }), { right: 50, bottom: 0 }),
+    place(uiTouchHelmAction({ label: 'More sail', what: 'more', model, size: 42 }), { right: 50, bottom: 48 }),
+    place(uiTouchHelmAction({ label: 'Anchor', what: 'anchor', model, size: 38 }), { right: 4, bottom: 52 })]);
+  return ui.flex({ width: 'grow', height: 'grow' }, [place(wide ? touchHud(ui, mocks, true, false) : hudSheet(ui, mocks, 'phone'), full),
+    place(uiTouchTiller({ pull: () => helm.steer * .9 }), { left: 14, bottom: wide ? 16 : 186 }), place(thumbs, { right: 8, bottom: foot }),
+    place(ui.flex({ direction: 'row', justify: 'center' }, [uiHelm({ model, touch: true })]), wide ? { left: 0, right: 0, bottom: 44 } : { left: 116, right: 134, bottom: 182 })]);
 }
 function helpBook(ui: UiFactory, mocks: UiLabMocks, viewport: DesignSheetViewport): UiElement {
   const { width, height } = DESIGN_VIEWPORTS[viewport];
@@ -462,6 +485,8 @@ export const DESIGN_SHEETS: readonly DesignSheet[] = [
   { id: 'b4-build', viewports: ['desktop', 'phone'], build: (ui, mocks) => centred(ui, buildPalette(ui, mocks)) },
   { id: 'b4-online-target', viewports: ['desktop'], build: (ui, mocks) => centred(ui, ui.flex({ direction: 'row', gap: 24, align: 'center' }, [onlinePlayers(ui), targetFrame(ui, mocks)])) },
   { id: 'b4-touch', viewports: ['phone', 'phone-landscape'], build: (ui, mocks, viewport) => touchHud(ui, mocks, viewport === 'phone-landscape') },
+  ...(Object.keys(HELMS) as (keyof typeof HELMS)[]).flatMap((moment): DesignSheet[] => [true, false].map(compass => ({ id: `helm-${moment}${compass ? '' : '-no-compass'}`, viewports: ['desktop', 'phone', 'phone-landscape'],
+    build: (ui, mocks, viewport) => helmSheet(ui, mocks, viewport, { ...HELMS[moment], compass }) }))),
   { id: 'b4-help', viewports: ['desktop', 'phone', 'phone-landscape'], build: helpBook },
   { id: 'game-crafting-closed', viewports: ['desktop', 'phone'], build: (ui, mocks) => gameCrafting(ui, mocks, false) },
   { id: 'game-crafting-hands', viewports: ['desktop', 'phone'], build: (ui, mocks) => gameCrafting(ui, mocks, false, true) },

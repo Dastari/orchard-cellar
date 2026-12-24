@@ -472,7 +472,6 @@
       "buy": 1500,
       "sell": 70
     },
-    "containerSize": "small",
     "equip": {
       "slot": "back",
       "inventoryCapacity": 20
@@ -2193,6 +2192,23 @@
     "economy": {
       "buy": 4,
       "sell": 1
+    }
+  },
+  {
+    "id": "item:climbing_rope",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Climbing Rope",
+    "icon": {
+      "asset": "icon_climbing_rope"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
     }
   },
   {
@@ -20694,6 +20710,15 @@
       "sell": 32
     },
     "containerSize": "small",
+    "holds": {
+      "places": 4,
+      "columns": 2,
+      "words": "Arrows, bolts",
+      "takes": [
+        "ammo.arrow",
+        "ammo.bolt"
+      ]
+    },
     "equip": {
       "slot": "off_hand",
       "itemLevel": 4
@@ -20734,6 +20759,15 @@
       "sell": 372
     },
     "containerSize": "small",
+    "holds": {
+      "places": 8,
+      "columns": 4,
+      "words": "Arrows, bolts",
+      "takes": [
+        "ammo.arrow",
+        "ammo.bolt"
+      ]
+    },
     "equip": {
       "slot": "off_hand",
       "itemLevel": 22
@@ -20766,6 +20800,15 @@
       "sell": 195
     },
     "containerSize": "small",
+    "holds": {
+      "places": 6,
+      "columns": 3,
+      "words": "Arrows, bolts",
+      "takes": [
+        "ammo.arrow",
+        "ammo.bolt"
+      ]
+    },
     "equip": {
       "slot": "off_hand",
       "itemLevel": 14
@@ -24287,7 +24330,6 @@
       "buy": null,
       "sell": 185
     },
-    "containerSize": "small",
     "equip": {
       "slot": "back",
       "inventoryCapacity": 32

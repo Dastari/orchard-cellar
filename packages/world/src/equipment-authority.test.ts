@@ -77,11 +77,11 @@ function fixture(ranks:Record<string,number>={}) {
     'clearBowCharge','updateEquippedForIdentity','writeInventorySlot','playerCanAffordSprintStep','spendToolVigour','validateToolVigourSpend',
     'authorityBowChargeMs','applyBowBeginLifecycle','applyBowCancelLifecycle','applyBowFireLifecycle','selectHotbar','dropSelected',
     'projectilePlayerTarget','combatElevationAt','attackCommitmentFromRow','stepCommittedRogueAttack',
-    'setInput','brokenGuardTicks','requireCombatActionReady','combatRecovery','hasActiveShield','combatDefense','stepPlayerDefense','resolveDefendedPlayerHit','resolveUnwardedPlayerHit',
+    'setInput','brokenGuardTicks','requireCombatActionReady','climbsNow','combatRecovery','hasActiveShield','combatDefense','stepPlayerDefense','resolveDefendedPlayerHit','resolveUnwardedPlayerHit',
     'requireInventoryProtocol','requirePersistentInventoryAvailable','loadOpenMenuInventory','inventoryCursorClick','inventoryCursorQuickCraft',
     'inventoryCursorPickupAll','inventoryCursorSwapHotbar','sortMenuContainer','closeCrafting',
     'inventoryContainerCapacity','accessibleInventoryContainerCapacity','equippedInventoryCapacity','deepPocketsRank','carriedInventoryFor',
-    'carriedAmmunitionRows','expeditionPreparationFor',...PLAYER_CELL_HELPER_NAMES];
+    'carriedAmmunitionRows','cellsInReach','goodsInPouches','takeFromPouches','spendAmmunition','expeditionPreparationFor',...PLAYER_CELL_HELPER_NAMES];
   const api=authority(names,{
     ...sim,...playerCellDependencies,visibleGear,settleMovementRun,queueMovementAcknowledgement,toolSpendResult,sprintIntentSuppressesVigourRegen,nextActionStartedTick,itemDropPosition,SenderError:Error,requireAuthorizedSender:()=>{},ensurePlayerStats:()=>stats.identity.find(),
     activePlayerModifiers:modifiers,contentRegistry:sim.bootstrapContentRegistry,
@@ -442,6 +442,16 @@ describe('combat skills through production authority',()=>{
   it('Piercing Shot is frozen on the arrow when it leaves the bow',()=>{
     expect(shoot({}).charges[0]!.piercing).toBe(false);
     expect(shoot({archery_basics:1,steady_draw:1,piercing_shot:1}).charges[0]!.piercing).toBe(true);
+  });
+  it('nobody shoots with both hands on a wall, and a leap keeps nobody waiting',()=>{
+    const f=fixture(),start=f.clock.authorityTick,player=f.position.identity.find()!;
+    f.position.identity.update({...player,actionKind:'jump',actionStartedTick:start});
+    const way=(ticks:bigint)=>({identity:f.ctx.sender,fromX:player.x,fromY:player.y,untilTick:start+ticks,spaceId:0,chunkX:0,chunkY:0});
+    f.ctx.db.player_jump_state.insert(way(60n));
+    expect(()=>f.api.applyBowBeginLifecycle(f.ctx)).toThrow('action_in_progress');
+    f.clock.authorityTick=start+61n;expect(()=>f.api.applyBowBeginLifecycle(f.ctx)).not.toThrow();
+    const leap=fixture();leap.position.identity.update({...player,actionKind:'jump',actionStartedTick:start});
+    leap.ctx.db.player_jump_state.insert(way(10n));expect(()=>leap.api.applyBowBeginLifecycle(leap.ctx)).not.toThrow();
   });
   const guard=(ranks:Record<string,number>)=>{
     const f=fixture(ranks);

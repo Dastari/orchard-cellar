@@ -126,6 +126,13 @@ const posOf = (i: number) => db(i).playerPosition.identity.find(clients[i]!.iden
 const npc = (i: number) => db(i).worldNpc.id.find(carpenterId);
 const enterpriseRows = (i: number) => [...db(i).ownEnterprise.iter()];
 const workshopRows = (i: number) => [...db(i).ownWorkshop.iter()];
+/** What the machines of a workshop hold. The staff view does not carry this. */
+const machinesOf = (i: number, spaceId: number) =>
+  (
+    JSON.parse(workshopRows(i).find((row) => row.spaceId === spaceId)!.stateJson) as {
+      machines: { id: number; input: { kind: string; count: number }[]; output: { kind: string; count: number }[] }[];
+    }
+  ).machines;
 const clockTick = () => db(0).worldClock.id.find(0)!.authorityTick;
 const calendarOffset = () => db(0).worldEnvironment.id.find(0)!.cropCalendarOffset ?? 0n;
 const calendarTickNow = () => clockTick() + calendarOffset();
@@ -451,7 +458,7 @@ async function setupHandMill(i: number, spaceId: number) {
       revision: number;
       machines: { id: number; input: { kind: string; count: number }[] }[];
     };
-    return works.revision === 2 && works.machines[0]?.input.some((s) => s.kind === 'wood' && s.count === 4);
+    return works.revision === 2 && works.machines[0]?.input.some((s) => s.kind === 'wood' && s.count === 4) === true;
   });
 }
 
@@ -750,7 +757,7 @@ async function runShiftPhase() {
   const householdAfterShift = await readHousehold(carpenterHousehold);
   console.log('Household immediately after settlement:', householdAfterShift);
 
-  const mill = settledSnap.works.machines.find((m) => m.id === 1)!;
+  const mill = machinesOf(0, homeA.spaceId).find((m) => m.id === 1)!;
   assert.deepEqual(mill.input, [{ kind: 'wood', count: 2 }], 'Expected 2 wood consumed from 4 wood');
   assert.deepEqual(mill.output, [{ kind: 'plank', count: 8 }], 'Expected 8 real planks produced');
 
@@ -816,7 +823,7 @@ async function runShiftPhase() {
   assert.equal(afterReconnect.state.operatingBronze, withdrawnSnap.state.operatingBronze);
   assert.equal(afterReconnect.state.spentBronze, SHIFT_WAGE_BRONZE);
   assert.equal(householdAfterReconnect.earned, householdAfterShift.earned);
-  assert.deepEqual(afterReconnect.works.machines[0]!.output, [{ kind: 'plank', count: 8 }]);
+  assert.deepEqual(machinesOf(0, homeA.spaceId)[0]!.output, [{ kind: 'plank', count: 8 }]);
   console.log('PASS two-client reconnect preserved enterprise state and zero duplicate settlement');
 
   const persisted: PersistedShiftState = {
@@ -845,7 +852,7 @@ async function runRestartPhase() {
   assert.equal(restoredA.state.operatingBronze, persisted.operatingAfterMidWithdraw);
   assert.equal(restoredA.state.spentBronze, SHIFT_WAGE_BRONZE);
   assert.equal(wallet(0).toString(10), persisted.walletAfterMidWithdrawA);
-  assert.deepEqual(restoredA.works.machines[0]!.output, [{ kind: 'plank', count: 8 }]);
+  assert.deepEqual(machinesOf(0, persisted.spaceIdA)[0]!.output, [{ kind: 'plank', count: 8 }]);
   assert.equal(
     restoredB.candidates.find((c) => c.residentId === String(carpenterId))?.alreadyEmployedElsewhere,
     true,

@@ -1,5 +1,5 @@
 import type { AssetFrameSource } from '@orchard/ui';
-import { figureAnchors, footColumn, FIGURE_FOOT, FIGURE_SIZE, heldItemLook, lookSheets, personLook, wardrobeArt, wardrobeFigures, wardrobeGpuFigures,
+import { carriedLook, figureAnchors, footColumn, FIGURE_FOOT, FIGURE_SIZE, lookSheets, personLook, wardrobeArt, wardrobeFigures, wardrobeGpuFigures,
   type FigureAnchor, type FigureFinish, type FigurePose, type StoredAppearance, type WardrobeLook } from '@orchard/ui/wardrobe';
 import { groundSpriteSource } from './ground-light-source.js';
 import { restoreSpriteTransform, saveSpriteTransform } from './painter-context.js';
@@ -17,7 +17,7 @@ const people = new WeakMap<object, WardrobeLook>();
 export function appearanceLook(appearance: FigureAppearance, heldKind = 'empty', lit = true): WardrobeLook {
   if (appearance.wardrobe !== undefined) return appearance.wardrobe;
   let person = people.get(appearance); if (person === undefined) people.set(appearance, person = personLook(appearance));
-  const held = heldItemLook(heldKind); return held === undefined ? person : { ...person, held: { ...held, lit } };
+  const held = carriedLook(heldKind, lit); return held === undefined ? person : { ...person, held };
 }
 
 export interface FigurePlace { readonly x: number; readonly y: number; readonly cameraX: number; readonly cameraY: number; readonly zoom: number }
@@ -60,6 +60,6 @@ export function drawPlayerFigure(context: CanvasRenderingContext2D, look: Wardro
     restoreSpriteTransform(context, saved);
   } else context.drawImage(source.image, source.x, source.y, source.width, source.height, screenX, screenY, side, side);
   if (!holding && !behind) options.drawTool?.();
-  const anchors = figureAnchors(pose, flip, figure.tip), world = (point: FigureAnchor): FigureAnchor => ({ x: left + point.x, y: top + point.y });
+  const anchors = figureAnchors(pose, flip, wardrobeArt.wardrobe?.hands ?? {}, figure.tip), world = (point: FigureAnchor): FigureAnchor => ({ x: left + point.x, y: top + point.y });
   return { hand: world(anchors.hand), holding, ...(anchors.tip ? { tip: world(anchors.tip) } : {}) };
 }

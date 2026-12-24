@@ -1,3 +1,4 @@
+import { LAID_FIRST } from '@orchard/engine/painter-depth';
 import { patchMapEditorTerrain, writableMapEditorTerrain, writeMapEditorTerrainCells } from './editor-terrain-patch.js';
 import { invalidateTerrainElevationCaches } from '@orchard/engine/terrain';
 import { drawStudioLiveGroundPaths } from './live-ground-paths.js';
@@ -54,6 +55,7 @@ import {
   overworldPoiDecorationDepthY,
   preloadLiveMapObjectAssets,
   sortWorldDepthItems,
+  terrainLyingMapY,
   terrainProjectedDepthAtFoot,
   terrainElevationAtWorldFoot,
   terrainProjectedDepthForElevation,
@@ -1230,6 +1232,7 @@ export class MapEditorRenderer {
       queue.push({
         ...item,
         footY: item.footY - projection,
+        mapY: item.mapY ?? (item.depthPhase !== 'surface' ? item.footY : elevation > 0 ? terrainLyingMapY(terrain, worldX, item.footY) : LAID_FIRST),
         depthOffset: item.depthOffset ?? terrainProjectedSortOffset(elevation),
         elevationLayer: item.elevationLayer ?? Math.ceil(Math.max(0, elevation - 0.001)),
         draw: () => {

@@ -278,6 +278,23 @@ describe('authenticated OverworldConnection recovery', () => {
     }
   });
 
+  it('reads what lies in a pouch anew on every connection', async () => {
+    const network = create(); await flush();
+    const cell = { id: 71n, placeableId: 7n, index: 0, itemKind: 'arrow', quantity: 40, durability: 0, lit: true };
+    for (const index of [0, 1]) {
+      const connection = connections[index]!;
+      await hydrate(connection); applyTopsideCore(connection); await flush();
+      const table = connection.table('ownFilledContainerCells');
+      table.inserted[0]!({ event: { id: 'in' } }, cell); await flush();
+      expect(network.view().filledCells?.get(7n)).toEqual([cell]);
+      if (index === 0) {
+        connection.disconnected(connection, new Error('socket_closed'));
+        expect(network.view().filledCells?.get(7n)).toBeUndefined();
+        await vi.advanceTimersByTimeAsync(501);
+      }
+    }
+  });
+
   it('reconnects the same account at unchanged coordinates with fresh subscriptions, idle input and preserved inventory', async () => {
     const network = create(); await flush();
     const first = connections[0]!;

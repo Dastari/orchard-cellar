@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Railway, key, type RailWorld, type Transfer, type Stock } from './index.js';
+import { Railway, key, tidy, type RailWorld, type Transfer, type Stock } from './index.js';
 const p = (tileX: number, tileY = 0, spaceId = 0) => ({ tileX, tileY, spaceId });
 const yes = () => true;
 function setup(end = 5) {
@@ -181,4 +181,14 @@ describe('light railway', () => {
     ticks(r, 20);
     expect(t.cars[0]!.at.tileX).toBeLessThan(160);
   });
+});
+
+it('puts the goods of a car in order without losing a piece', () => {
+  const names: Record<string, string> = { wood: 'Log', plank: 'Board', coal: 'Coal' };
+  const stock: Stock = { slots: 8, stacks: [{ kind: 'wood', count: 60 }, { kind: 'coal', count: 7 }, { kind: 'plank', count: 1 }, { kind: 'wood', count: 60 }, { kind: 'coal', count: 2 }] };
+  expect(tidy(stock, (kind) => names[kind]!)).toBe(true);
+  expect(stock).toEqual({ slots: 8, stacks: [{ kind: 'plank', count: 1 }, { kind: 'coal', count: 9 }, { kind: 'wood', count: 99 }, { kind: 'wood', count: 21 }] });
+  const odd: Stock = { slots: 8, stacks: [{ kind: 'wood', count: 2 }, { kind: 'nothing_known', count: 1 }] }, before = structuredClone(odd);
+  expect(tidy(odd, (kind) => kind)).toBe(false);
+  expect(odd).toEqual(before);
 });

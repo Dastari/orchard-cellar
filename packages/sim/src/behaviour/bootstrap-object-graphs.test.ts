@@ -76,9 +76,10 @@ describe('bootstrap authored object behaviour parity', () => {
       ...Object.keys(HEARTH_FURNITURE_SHAPES).map(id => `object:${id}`),
     ].sort());
     // Counted, so that a thing with a use cannot slip out of the batch above by the scenery tag. 77 before the hero places.
-    // The 23 pieces of Willowharbour (houses, lamps, quay goods), the 22 of Marlow's camp and the 37 of Cinderwake have a picture, a foot and at most a light.
-    const heroes = scenery.filter(({ id }) => /^object:(?:willow|isle|cinder)_/u.test(id));
-    expect(heroes).toHaveLength(23 + 22 + 37);
+    // The 23 pieces of Willowharbour (houses, lamps, quay goods), the 22 of Marlow's camp, the 37 of Cinderwake,
+    // the 30 of the country house and its garden and the 15 of the old stone walls have a picture, a foot and at most a light.
+    const heroes = scenery.filter(({ id }) => /^object:(?:willow|isle|cinder|garden|country|old_stone)_/u.test(id));
+    expect(heroes).toHaveLength(23 + 22 + 37 + 30 + 15);
     expect(scenery).toHaveLength(77 + heroes.length);
     const looks = new Set(['identity', 'sprite', 'collision', 'states', 'light', 'lighting']);
     expect(heroes.flatMap(({ id, components }) => Object.keys(components).filter(name => !looks.has(name)).map(name => `${id} ${name}`))).toEqual([]);

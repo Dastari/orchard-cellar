@@ -160,7 +160,7 @@ export class TradeBenchWindow {
     const facts = this.facts, hot = facts?.hot; if (!facts || !hot) return null;
     const recipe = facts.registry.compiled.recipes[hot.piece.recipeId], piece = this.pieces.find(({ id }) => id === hot.piece.recipeId);
     if (recipe?.blows === undefined || recipe.station !== facts.station || piece === undefined) return null;
-    const burns = (['backpack', 'hotbar'] as const).some((id) => facts.carried[id].slots.some((stack) => HEARTH_FUEL.some(({ itemKind }) => itemKind === stack?.itemKind)));
+    const burns = [facts.carried.backpack, facts.carried.hotbar, ...(facts.carried.pouches ?? [])].some(({ slots }) => slots.some((stack) => HEARTH_FUEL.some(({ itemKind }) => itemKind === stack?.itemKind)));
     return { id: 'trade-bench', title: facts.title, name: piece.name, line: piece.line, output: piece.output,
       heat: metalHeat(hot.piece, this.clock.at(this.now())).heat, pumps: hot.piece.pumps, heats: hot.piece.heats, needed: recipe.blows, done: hot.piece.done,
       noFuel: hot.fuelHeats === 0 && !burns, hearth: facts.hearth === true, trough: facts.trough === true, experience: piece.experience, cleanExperience: piece.forge?.experience ?? piece.experience };

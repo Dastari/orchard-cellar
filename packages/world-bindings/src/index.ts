@@ -99,6 +99,7 @@ import AdminUndoPlayerReducer from "./admin_undo_player_reducer";
 import AdminUnstickReducer from "./admin_unstick_reducer";
 import AdminVerifyLegacyChestsReducer from "./admin_verify_legacy_chests_reducer";
 import AdminVerifyLegacyFarmRetirementReducer from "./admin_verify_legacy_farm_retirement_reducer";
+import AnswerSceneReducer from "./answer_scene_reducer";
 import ApproveMemberReducer from "./approve_member_reducer";
 import ApproveStudioScriptReducer from "./approve_studio_script_reducer";
 import BackfillLiveMapChunkHistoryReducer from "./backfill_live_map_chunk_history_reducer";
@@ -139,6 +140,7 @@ import FulfillVillageOrderReducer from "./fulfill_village_order_reducer";
 import GatherHoneycombReducer from "./gather_honeycomb_reducer";
 import GatherWorldResourceReducer from "./gather_world_resource_reducer";
 import GrantContentEditorReducer from "./grant_content_editor_reducer";
+import HangClimbingRopeReducer from "./hang_climbing_rope_reducer";
 import HarvestCropTileReducer from "./harvest_crop_tile_reducer";
 import HeartbeatReducer from "./heartbeat_reducer";
 import InnOrderReducer from "./inn_order_reducer";
@@ -157,6 +159,7 @@ import JumpHorseReducer from "./jump_horse_reducer";
 import LeaveChatChannelReducer from "./leave_chat_channel_reducer";
 import LeaveLodestoneReducer from "./leave_lodestone_reducer";
 import LeavePartyReducer from "./leave_party_reducer";
+import LookAtSceneReducer from "./look_at_scene_reducer";
 import MakeAtStationReducer from "./make_at_station_reducer";
 import MoveChestItemReducer from "./move_chest_item_reducer";
 import MoveHearthFurnitureReducer from "./move_hearth_furniture_reducer";
@@ -171,6 +174,7 @@ import PickupQuestWorldItemReducer from "./pickup_quest_world_item_reducer";
 import PickupWorldItemReducer from "./pickup_world_item_reducer";
 import PlaceHearthFurnitureReducer from "./place_hearth_furniture_reducer";
 import PlaceHomesteadBuildableReducer from "./place_homestead_buildable_reducer";
+import PlayTestSceneReducer from "./play_test_scene_reducer";
 import PrioritizeEquipmentSkillReducer from "./prioritize_equipment_skill_reducer";
 import PublishContentChangeSetReducer from "./publish_content_change_set_reducer";
 import PublishLiveMapDocumentReducer from "./publish_live_map_document_reducer";
@@ -234,8 +238,13 @@ import StageWorldChunkBlobReducer from "./stage_world_chunk_blob_reducer";
 import StandHearthFurnitureReducer from "./stand_hearth_furniture_reducer";
 import StartForgingReducer from "./start_forging_reducer";
 import StartRogueRunReducer from "./start_rogue_run_reducer";
+import SteerShipReducer from "./steer_ship_reducer";
+import StowCarriedContainerReducer from "./stow_carried_container_reducer";
 import StrikeForgingReducer from "./strike_forging_reducer";
 import SubmitStudioScriptReducer from "./submit_studio_script_reducer";
+import TakeClimbingRopeReducer from "./take_climbing_rope_reducer";
+import TakeStowedContainerReducer from "./take_stowed_container_reducer";
+import TakeTimeInSceneReducer from "./take_time_in_scene_reducer";
 import TendAnimalReducer from "./tend_animal_reducer";
 import TendMemoryStoneReducer from "./tend_memory_stone_reducer";
 import TendTreeReducer from "./tend_tree_reducer";
@@ -295,6 +304,7 @@ import ActiveFarmUpgradesRow from "./active_farm_upgrades_table";
 import ActiveFishingCastsRow from "./active_fishing_casts_table";
 import ActiveRailwayRow from "./active_railway_table";
 import CellarExcavationRow from "./cellar_excavation_table";
+import ClimbingRopeRow from "./climbing_rope_table";
 import ContentDefinitionRow from "./content_definition_table";
 import ContentHeadRow from "./content_head_table";
 import DelveWinsRow from "./delve_wins_table";
@@ -331,6 +341,7 @@ import OwnDelveRecordRow from "./own_delve_record_table";
 import OwnEffectsRow from "./own_effects_table";
 import OwnEnterpriseRow from "./own_enterprise_table";
 import OwnEquipmentPreferencesRow from "./own_equipment_preferences_table";
+import OwnFilledContainerCellsRow from "./own_filled_container_cells_table";
 import OwnFishingCastRow from "./own_fishing_cast_table";
 import OwnHearthStashSlotsRow from "./own_hearth_stash_slots_table";
 import OwnHomesteadMembersRow from "./own_homestead_members_table";
@@ -368,9 +379,11 @@ import OwnRogueRewardOffersRow from "./own_rogue_reward_offers_table";
 import OwnRogueRoomExitsRow from "./own_rogue_room_exits_table";
 import OwnRogueRunRow from "./own_rogue_run_table";
 import OwnRogueRunUpgradesRow from "./own_rogue_run_upgrades_table";
+import OwnSceneRow from "./own_scene_table";
 import OwnSessionChatNoticesRow from "./own_session_chat_notices_table";
 import OwnShipHoldsRow from "./own_ship_holds_table";
 import OwnShipmentRow from "./own_shipment_table";
+import OwnShownRow from "./own_shown_table";
 import OwnSpellCastsRow from "./own_spell_casts_table";
 import OwnSpellsRow from "./own_spells_table";
 import OwnStatsRow from "./own_stats_table";
@@ -391,6 +404,7 @@ import PlayerPositionRow from "./player_position_table";
 import PlayerPublicRow from "./player_public_table";
 import RogueEnemyProfileRow from "./rogue_enemy_profile_table";
 import RuntimeContentDefinitionsRow from "./runtime_content_definitions_table";
+import ShipHelmRow from "./ship_helm_table";
 import SpaceAdminFlagRow from "./space_admin_flag_table";
 import SpacePortalRow from "./space_portal_table";
 import SpellStateRow from "./spell_state_table";
@@ -447,6 +461,25 @@ const tablesSchema = __schema({
       { name: 'cellar_excavation_id_key', constraint: 'unique', columns: ['id'] },
     ],
   }, CellarExcavationRow),
+  climbingRope: __table({
+    name: 'climbing_rope',
+    indexes: [
+      { accessor: 'id', name: 'climbing_rope_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+      { accessor: 'by_owner', name: 'climbing_rope_owner_idx_btree', algorithm: 'btree', columns: [
+        'owner',
+      ] },
+      { accessor: 'by_place', name: 'climbing_rope_space_id_tile_x_tile_y_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+        'tileX',
+        'tileY',
+      ] },
+    ],
+    constraints: [
+      { name: 'climbing_rope_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, ClimbingRopeRow),
   contentDefinition: __table({
     name: 'content_definition',
     indexes: [
@@ -680,6 +713,22 @@ const tablesSchema = __schema({
       { name: 'rogue_enemy_profile_npc_id_key', constraint: 'unique', columns: ['npcId'] },
     ],
   }, RogueEnemyProfileRow),
+  shipHelm: __table({
+    name: 'ship_helm',
+    indexes: [
+      { accessor: 'boatId', name: 'ship_helm_boat_id_idx_btree', algorithm: 'btree', columns: [
+        'boatId',
+      ] },
+      { accessor: 'by_chunk', name: 'ship_helm_space_id_chunk_x_chunk_y_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+        'chunkX',
+        'chunkY',
+      ] },
+    ],
+    constraints: [
+      { name: 'ship_helm_boat_id_key', constraint: 'unique', columns: ['boatId'] },
+    ],
+  }, ShipHelmRow),
   spaceAdminFlag: __table({
     name: 'space_admin_flag',
     indexes: [
@@ -1382,6 +1431,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnEquipmentPreferencesRow),
+  ownFilledContainerCells: __table({
+    name: 'own_filled_container_cells',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnFilledContainerCellsRow),
   ownFishingCast: __table({
     name: 'own_fishing_cast',
     indexes: [
@@ -1641,6 +1697,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnRogueRunUpgradesRow),
+  ownScene: __table({
+    name: 'own_scene',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnSceneRow),
   ownSessionChatNotices: __table({
     name: 'own_session_chat_notices',
     indexes: [
@@ -1662,6 +1725,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnShipmentRow),
+  ownShown: __table({
+    name: 'own_shown',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnShownRow),
   ownSpellCasts: __table({
     name: 'own_spell_casts',
     indexes: [
@@ -1850,6 +1920,7 @@ const reducersSchema = __reducers(
   __reducerSchema("admin_unstick", AdminUnstickReducer),
   __reducerSchema("admin_verify_legacy_chests", AdminVerifyLegacyChestsReducer),
   __reducerSchema("admin_verify_legacy_farm_retirement", AdminVerifyLegacyFarmRetirementReducer),
+  __reducerSchema("answer_scene", AnswerSceneReducer),
   __reducerSchema("approve_member", ApproveMemberReducer),
   __reducerSchema("approve_studio_script", ApproveStudioScriptReducer),
   __reducerSchema("backfill_live_map_chunk_history", BackfillLiveMapChunkHistoryReducer),
@@ -1890,6 +1961,7 @@ const reducersSchema = __reducers(
   __reducerSchema("gather_honeycomb", GatherHoneycombReducer),
   __reducerSchema("gather_world_resource", GatherWorldResourceReducer),
   __reducerSchema("grant_content_editor", GrantContentEditorReducer),
+  __reducerSchema("hang_climbing_rope", HangClimbingRopeReducer),
   __reducerSchema("harvest_crop_tile", HarvestCropTileReducer),
   __reducerSchema("heartbeat", HeartbeatReducer),
   __reducerSchema("inn_order", InnOrderReducer),
@@ -1908,6 +1980,7 @@ const reducersSchema = __reducers(
   __reducerSchema("leave_chat_channel", LeaveChatChannelReducer),
   __reducerSchema("leave_lodestone", LeaveLodestoneReducer),
   __reducerSchema("leave_party", LeavePartyReducer),
+  __reducerSchema("look_at_scene", LookAtSceneReducer),
   __reducerSchema("make_at_station", MakeAtStationReducer),
   __reducerSchema("move_chest_item", MoveChestItemReducer),
   __reducerSchema("move_hearth_furniture", MoveHearthFurnitureReducer),
@@ -1922,6 +1995,7 @@ const reducersSchema = __reducers(
   __reducerSchema("pickup_world_item", PickupWorldItemReducer),
   __reducerSchema("place_hearth_furniture", PlaceHearthFurnitureReducer),
   __reducerSchema("place_homestead_buildable", PlaceHomesteadBuildableReducer),
+  __reducerSchema("play_test_scene", PlayTestSceneReducer),
   __reducerSchema("prioritize_equipment_skill", PrioritizeEquipmentSkillReducer),
   __reducerSchema("publish_content_change_set", PublishContentChangeSetReducer),
   __reducerSchema("publish_live_map_document", PublishLiveMapDocumentReducer),
@@ -1985,8 +2059,13 @@ const reducersSchema = __reducers(
   __reducerSchema("stand_hearth_furniture", StandHearthFurnitureReducer),
   __reducerSchema("start_forging", StartForgingReducer),
   __reducerSchema("start_rogue_run", StartRogueRunReducer),
+  __reducerSchema("steer_ship", SteerShipReducer),
+  __reducerSchema("stow_carried_container", StowCarriedContainerReducer),
   __reducerSchema("strike_forging", StrikeForgingReducer),
   __reducerSchema("submit_studio_script", SubmitStudioScriptReducer),
+  __reducerSchema("take_climbing_rope", TakeClimbingRopeReducer),
+  __reducerSchema("take_stowed_container", TakeStowedContainerReducer),
+  __reducerSchema("take_time_in_scene", TakeTimeInSceneReducer),
   __reducerSchema("tend_animal", TendAnimalReducer),
   __reducerSchema("tend_memory_stone", TendMemoryStoneReducer),
   __reducerSchema("tend_tree", TendTreeReducer),
@@ -2047,6 +2126,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
   tables: typeof tablesSchema.schemaType.tables & {
     /** @deprecated Use `cellarExcavation` instead. This alias will be removed in the next major version. */
     readonly "cellar_excavation": Omit<typeof tablesSchema.schemaType.tables["cellarExcavation"], "accessorName"> & { readonly accessorName: "cellar_excavation" };
+    /** @deprecated Use `climbingRope` instead. This alias will be removed in the next major version. */
+    readonly "climbing_rope": Omit<typeof tablesSchema.schemaType.tables["climbingRope"], "accessorName"> & { readonly accessorName: "climbing_rope" };
     /** @deprecated Use `contentDefinition` instead. This alias will be removed in the next major version. */
     readonly "content_definition": Omit<typeof tablesSchema.schemaType.tables["contentDefinition"], "accessorName"> & { readonly accessorName: "content_definition" };
     /** @deprecated Use `contentHead` instead. This alias will be removed in the next major version. */
@@ -2075,6 +2156,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "player_public": Omit<typeof tablesSchema.schemaType.tables["playerPublic"], "accessorName"> & { readonly accessorName: "player_public" };
     /** @deprecated Use `rogueEnemyProfile` instead. This alias will be removed in the next major version. */
     readonly "rogue_enemy_profile": Omit<typeof tablesSchema.schemaType.tables["rogueEnemyProfile"], "accessorName"> & { readonly accessorName: "rogue_enemy_profile" };
+    /** @deprecated Use `shipHelm` instead. This alias will be removed in the next major version. */
+    readonly "ship_helm": Omit<typeof tablesSchema.schemaType.tables["shipHelm"], "accessorName"> & { readonly accessorName: "ship_helm" };
     /** @deprecated Use `spaceAdminFlag` instead. This alias will be removed in the next major version. */
     readonly "space_admin_flag": Omit<typeof tablesSchema.schemaType.tables["spaceAdminFlag"], "accessorName"> & { readonly accessorName: "space_admin_flag" };
     /** @deprecated Use `spacePortal` instead. This alias will be removed in the next major version. */
@@ -2150,6 +2233,7 @@ const REMOTE_MODULE = {
 
 const tableAccessorAliases = {
   "cellar_excavation": "cellarExcavation",
+  "climbing_rope": "climbingRope",
   "content_definition": "contentDefinition",
   "content_head": "contentHead",
   "delve_wins": "delveWins",
@@ -2164,6 +2248,7 @@ const tableAccessorAliases = {
   "player_position": "playerPosition",
   "player_public": "playerPublic",
   "rogue_enemy_profile": "rogueEnemyProfile",
+  "ship_helm": "shipHelm",
   "space_admin_flag": "spaceAdminFlag",
   "space_portal": "spacePortal",
   "spell_state": "spellState",
@@ -2216,6 +2301,8 @@ type __TablesBase = __QueryBuilder<typeof tablesSchema.schemaType>;
 export type Tables = __TablesBase & {
   /** @deprecated Use `cellarExcavation` instead. This alias will be removed in the next major version. */
   readonly "cellar_excavation": __TablesBase["cellarExcavation"];
+  /** @deprecated Use `climbingRope` instead. This alias will be removed in the next major version. */
+  readonly "climbing_rope": __TablesBase["climbingRope"];
   /** @deprecated Use `contentDefinition` instead. This alias will be removed in the next major version. */
   readonly "content_definition": __TablesBase["contentDefinition"];
   /** @deprecated Use `contentHead` instead. This alias will be removed in the next major version. */
@@ -2244,6 +2331,8 @@ export type Tables = __TablesBase & {
   readonly "player_public": __TablesBase["playerPublic"];
   /** @deprecated Use `rogueEnemyProfile` instead. This alias will be removed in the next major version. */
   readonly "rogue_enemy_profile": __TablesBase["rogueEnemyProfile"];
+  /** @deprecated Use `shipHelm` instead. This alias will be removed in the next major version. */
+  readonly "ship_helm": __TablesBase["shipHelm"];
   /** @deprecated Use `spaceAdminFlag` instead. This alias will be removed in the next major version. */
   readonly "space_admin_flag": __TablesBase["spaceAdminFlag"];
   /** @deprecated Use `spacePortal` instead. This alias will be removed in the next major version. */

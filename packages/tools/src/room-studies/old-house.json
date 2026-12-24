@@ -1,0 +1,28 @@
+{
+  "sizeTiles": 32,
+  "ambient": {"r": 204, "g": 196, "b": 206},
+  "roomPlan": {
+    "arrival": [5, 13], "exit": [5, 15],
+    "rooms": [
+      {"id": "hall", "shapes": [[32, 96, 208, 224]], "height": 64, "wall": "old_high_oak", "floor": "old_two_stones", "inlays": [{"look": "old_runner", "shape": [80, 104, 112, 220]}, {"look": "old_rug", "shape": [128, 136, 200, 184]}]},
+      {"id": "bedroom", "shapes": [[240, 128, 336, 224]], "height": 48, "wall": "old_red_cloth", "floor": "old_laid_wood", "inlays": [{"look": "old_carpet", "shape": [256, 160, 320, 208]}]}
+    ],
+    "doors": [
+      {"bounds": [208, 176, 240, 208], "floor": "old_boards", "posts": "side"},
+      {"bounds": [76, 224, 116, 256], "floor": "old_two_stones", "posts": "front"}
+    ],
+    "things": [
+      {"object": "object:furniture_townhouse_longcase_clock", "at": [132, 106]},
+      {"object": "object:furniture_tower_bookcase", "at": [172, 108]},
+      {"object": "object:furniture_townhouse_red_armchair", "at": [142, 158]},
+      {"object": "object:furniture_townhouse_red_armchair", "at": [186, 158]},
+      {"object": "object:furniture_tower_candelabrum", "at": [46, 116]},
+      {"object": "object:furniture_townhouse_piano", "at": [288, 144]},
+      {"object": "object:furniture_tower_candelabrum", "at": [324, 146]}
+    ],
+    "lamps": [
+      {"at": [46, 88], "radius": 72, "light": "warm"},
+      {"at": [324, 118], "radius": 72, "light": "warm"}
+    ]
+  }
+}
