@@ -705,7 +705,9 @@ export function validateMapDocument(
   for (const finding of rampPlacementFindings(compiled.transitions, (x, y) => compiledMapElevationAt(compiled, x, y))) {
     issues.push({
       severity: 'warning', code: `transition_${finding.issue}`,
-      message: `L${finding.contourLevel} ${finding.width}-lane stair at ${finding.tileX},${finding.tileY} is not on a straight cliff edge (${finding.issue.replace(/_/g, ' ')})`,
+      message: finding.issue.startsWith('trail')
+        ? `L${finding.contourLevel} trail at ${finding.tileX},${finding.tileY} needs level ground on both sides of the step and room for two (${finding.issue.replace(/_/g, ' ')})`
+        : `L${finding.contourLevel} ${finding.width}-lane stair at ${finding.tileX},${finding.tileY} is not on a straight cliff edge (${finding.issue.replace(/_/g, ' ')})`,
       tileX: finding.tileX, tileY: finding.tileY,
     });
   }
@@ -756,6 +758,7 @@ export function validateMapDocument(
         direction: transition.direction,
         familyId,
         width,
+        ...(transition.look === undefined ? {} : { look: transition.look }),
         ...(tilesets === undefined ? {} : { tilesets }),
       });
       if (capability.supported) continue;

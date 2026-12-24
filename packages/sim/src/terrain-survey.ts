@@ -18,7 +18,7 @@ import { terrainCliffTileSet } from './terrain-tilesets.js';
  * Pure and by neighbourhood only, so the survey script, Studio's map check and a test on the live map share one set of rules.
  */
 export const TERRAIN_FAULT_KINDS = [
-  'stair_off_straight_cliff', 'water_closed_by_banks', 'water_pinched', 'water_drop_without_fall', 'fall_without_cliff',
+  'stair_off_straight_cliff', 'trail_off_its_ledge', 'water_closed_by_banks', 'water_pinched', 'water_drop_without_fall', 'fall_without_cliff',
   'fall_off_river', 'cliff_too_thin', 'ground_too_thin', 'ground_border_missing', 'ground_on_cliff_rim', 'unseen_wall',
   'coast_too_thin', 'coast_too_regular', 'rock_off_its_ground', 'hidden_by_hill',
 ] as const;
@@ -60,6 +60,7 @@ export interface TerrainSurveyBox { readonly minX: number; readonly minY: number
 
 const FACTS: Readonly<Record<TerrainFaultKind, { readonly source: TerrainFaultSource; readonly message: string }>> = {
   stair_off_straight_cliff: { source: 'map', message: 'Stairs need a straight cliff edge with two clear cells on both sides' },
+  trail_off_its_ledge: { source: 'map', message: 'A trail needs level ground before and behind each step, and room for two' },
   water_closed_by_banks: { source: 'map', message: 'Water less than two tiles wide shows only its banks' },
   water_pinched: { source: 'map', message: 'Water that meets over one tile is cut in two by its banks; let two tiles overlap' },
   water_drop_without_fall: { source: 'map', message: 'Water changes level without a waterfall' },
@@ -176,9 +177,11 @@ export function surveyTerrain(input: TerrainSurveyInput, box: TerrainSurveyBox =
 
   for (const { issue, tileX, tileY, width } of rampPlacementFindings(input.transitions, input.elevationAt)) {
     if (tileX < minX || tileX > maxX || tileY < minY || tileY > maxY) continue;
-    add('stair_off_straight_cliff', issue, Array.from({ length: width }, (_, i) => [tileX + i, tileY] as const));
+    add(issue.startsWith('trail') ? 'trail_off_its_ledge' : 'stair_off_straight_cliff', issue, Array.from({ length: width }, (_, i) => [tileX + i, tileY] as const));
   }
 
+  // A ramp one tile wide cuts a notch one tile wide, and the painter knows it.
+  const notch = new Set(input.transitions.flatMap(({ look, lowerTileX, lowerTileY, upperTileX, upperTileY }) => look === 'ramp' ? [`${lowerTileX},${lowerTileY}`, `${upperTileX},${upperTileY}`] : []));
   const falls: Tile[] = [], coast = new Map<string, CoastSide[]>();
   for (let y = minY; y <= maxY; y += 1) for (let x = minX; x <= maxX; x += 1) {
     const own = ground(x, y), high = level(x, y);
@@ -214,7 +217,7 @@ export function surveyTerrain(input: TerrainSurveyInput, box: TerrainSurveyBox =
     for (let contour = high; contour > Math.min(level(x - 1, y), level(x + 1, y), level(x, y - 1), level(x, y + 1)); contour -= 1) {
       if (!inSquare(x, y, (i, j) => level(i, j) >= contour)) mark('cliff_too_thin', `ledge_of_level_${contour}`, x, y);
     }
-    for (let contour = high + 1; contour <= Math.max(level(x - 1, y), level(x + 1, y), level(x, y - 1), level(x, y + 1)); contour += 1) {
+    if (!notch.has(`${x},${y}`)) for (let contour = high + 1; contour <= Math.max(level(x - 1, y), level(x + 1, y), level(x, y - 1), level(x, y + 1)); contour += 1) {
       if (!inSquare(x, y, (i, j) => level(i, j) < contour)) mark('cliff_too_thin', `gap_in_level_${contour}`, x, y);
     }
   }

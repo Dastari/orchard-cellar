@@ -68,6 +68,7 @@
     "./raised-terrain-autotile": "./src/raised-terrain-autotile.ts",
     "./survival-tileset": "./src/survival-tileset.ts",
     "./terrain-elevation": "./src/terrain-elevation.ts",
+    "./way-up": "./src/way-up.ts",
     "./terrain-rule-catalogue": "./src/terrain-rule-catalogue.ts",
     "./terrain-tilesets": "./src/terrain-tilesets.ts",
     "./paving-ground": "./src/paving-ground.ts",
