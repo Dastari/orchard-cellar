@@ -10557,6 +10557,225 @@
     ]
   },
   {
+    "id": "recipe:garden_bench",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:garden_bench",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:garden_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:cut_stone",
+        "item:cut_stone",
+        "item:cut_stone"
+      ],
+      [
+        null,
+        "item:cut_stone",
+        null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:garden_bench_side",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:garden_bench_side",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:garden_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:cut_stone",
+        null
+      ],
+      [
+        "item:cut_stone",
+        "item:cut_stone"
+      ],
+      [
+        "item:cut_stone",
+        null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:garden_pavilion",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:garden_pavilion",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:garden_plans"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:cut_stone",
+        "count": 16
+      },
+      {
+        "item": "item:timber_frame",
+        "count": 6
+      },
+      {
+        "item": "item:plank",
+        "count": 8
+      },
+      {
+        "item": "item:nails",
+        "count": 12
+      }
+    ]
+  },
+  {
+    "id": "recipe:garden_rose_arch_red",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:garden_rose_arch_red",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:garden_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:stick",
+        "item:rope",
+        "item:stick"
+      ],
+      [
+        "item:iron_rod",
+        null,
+        "item:iron_rod"
+      ],
+      [
+        "item:stick",
+        null,
+        "item:stick"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:garden_rose_arch_white",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:garden_rose_arch_white",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:garden_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:iron_rod",
+        "item:rope",
+        "item:iron_rod"
+      ],
+      [
+        "item:stick",
+        null,
+        "item:stick"
+      ],
+      [
+        "item:stick",
+        null,
+        "item:stick"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:garden_urn",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:garden_urn",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:garden_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:clay",
+        null,
+        "item:clay"
+      ],
+      [
+        null,
+        "item:clay",
+        null
+      ],
+      [
+        null,
+        "item:cut_stone",
+        null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:garden_wall",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:garden_wall",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:garden_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:cut_stone",
+        "item:cut_stone",
+        "item:cut_stone"
+      ],
+      [
+        null,
+        "item:sand",
+        null
+      ]
+    ]
+  },
+  {
     "id": "recipe:gauntlets",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -12612,6 +12831,34 @@
     ]
   },
   {
+    "id": "recipe:hedge",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:hedge",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:garden_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:hedge_cutting",
+        null
+      ],
+      [
+        "item:stick",
+        "item:stick",
+        "item:stick"
+      ]
+    ]
+  },
+  {
     "id": "recipe:hoe",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -13923,6 +14170,39 @@
       ],
       [
         "item:iron_piece"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:old_stone_wall",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:old_stone_wall",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:garden_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:cut_stone",
+        "item:cut_stone",
+        "item:cut_stone"
+      ],
+      [
+        "item:sand",
+        null,
+        "item:sand"
+      ],
+      [
+        "item:cut_stone",
+        "item:cut_stone",
+        "item:cut_stone"
       ]
     ]
   },

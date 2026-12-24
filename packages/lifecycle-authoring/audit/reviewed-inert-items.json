@@ -1,17 +1,17 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 861,
-    "lifecycleRevision": 29,
-    "lifecycleBundleSha256": "31604dbbee3092da7b6a8fc4659e9250ed8f2b41f9fa622acbf1e6646ea3fc65",
-    "authoredCallbackCount": 234,
-    "inertItemCount": 228,
-    "dataGraphItemCount": 154,
+    "bootstrapItemCount": 872,
+    "lifecycleRevision": 30,
+    "lifecycleBundleSha256": "3068978239cca89fa90f69dcb01964bf81daf27cd6c7965ad0a18a5a5866ae8e",
+    "authoredCallbackCount": 243,
+    "inertItemCount": 229,
+    "dataGraphItemCount": 155,
     "transactionItemCount": 245
   },
   "reattestation": {
     "date": "2026-12-24",
-    "note": "The first pieces of Smithing: the Bronze Pickaxe uses the callback of its kind and the Crucible is placed as the furnace is; bolts, plates, pipes, rods and candles are goods to craft with. Hot work: the Forge Hearth and the Quench Trough are placed as the Crucible is, and Bellows are a part to craft with. The furniture of the old house: 59 pieces that are placed, four books of plans, and amethyst dust, which now gives furniture its pale colours."
+    "note": "The first pieces of Smithing: the Bronze Pickaxe uses the callback of its kind and the Crucible is placed as the furnace is; bolts, plates, pipes, rods and candles are goods to craft with. Hot work: the Forge Hearth and the Quench Trough are placed as the Crucible is, and Bellows are a part to craft with. The furniture of the old house: 59 pieces that are placed, four books of plans, and amethyst dust, which now gives furniture its pale colours. Garden pieces: walls, a hedge, benches, an urn, rose arches and a pavilion are placed as a sign is, hedge cuttings are a good to craft with, and one book of plans teaches them."
   },
   "groups": [
     {
@@ -86,6 +86,7 @@
         "item:grave_dust",
         "item:graveroot",
         "item:guardian_seal",
+        "item:hedge_cutting",
         "item:ink",
         "item:iron_fittings",
         "item:iron_plate",
