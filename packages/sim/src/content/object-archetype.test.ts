@@ -72,8 +72,8 @@ describe('object archetype schema', () => {
   it('keeps existing definitions byte-identical (additive schema)', () => {
     for (const definition of bootstrapContentDefinitions().filter((entry) => entry.kind === 'object')) {
       const object = definition as ObjectContentDefinition;
-      // Only the furniture of the mage tower has them: its lights have another colour in another style.
-      if (!object.id.startsWith('object:furniture_tower_')) expect(object.components.overrides).toBeUndefined();
+      // Only the furniture of the mage tower and the garden gate have them: lights in another colour, and an open gate.
+      if (!object.id.startsWith('object:furniture_tower_') && object.id !== 'object:garden_gate') expect(object.components.overrides).toBeUndefined();
       expect(parseObjectDefinition(JSON.parse(serializeContentDefinitionForTransport(object)))).toEqual(object);
     }
   });
