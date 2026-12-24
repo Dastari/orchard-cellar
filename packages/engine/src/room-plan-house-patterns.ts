@@ -12,8 +12,10 @@ export const HOUSE_RAMPS = {
   trim: ramp('1b1d28 2f323e 474c57 636a71 82877f a2a394 c6c1ae'), cloth: ramp('14080f 280f1a 421a27 5c2835 794049 9a6466 bf9a92'),
   moss: ramp('0a1416 122424 1e3834 2e5046 446a58 6a8c70 a0b494'), brass: ramp('1c120c 3a2617 5e4022 86602f ab8445 cfae6e ecd9a4'),
   plaster: ramp('241c22 40343a 645450 8a786a ab9a84 c8b99e e4d9c0'), paint: ramp('0e1618 1a2828 2a3e3a 3e564e 587264 7c947e a8b89c'),
+  // The red of the cloth but for a hair's breadth, so that a style can turn the cloth and leave the bricks red.
+  brick: ramp('150810 290f1b 431a28 5d2836 7a404a 9b6467 c09a93'),
 } as const;
-const { wood, stone, trim, cloth, moss, brass, plaster, paint } = HOUSE_RAMPS;
+const { wood, stone, trim, cloth, moss, brass, plaster, paint, brick } = HOUSE_RAMPS;
 
 /** Height of the panels in a common room, and in a room that is meant to be seen. */
 const RAIL = 24, HIGH_RAIL = 42;
@@ -131,7 +133,7 @@ const twoStones: FloorPattern = (x, y, foot) => {
 };
 const bricks: FloorPattern = (x, y, foot) => {
   const row = Math.floor(y / 8), X = x + mod(row, 2) * 8;
-  return tone(cloth, (mod(y, 8) < .7 || mod(X, 16) < .7 ? .1 : .46 + (hash(Math.floor(X / 16), row, 6) - .5) * .16 + (noise(x * .2, y * .2, 4) > .7 ? .06 : 0)) - under(foot));
+  return tone(brick, (mod(y, 8) < .7 || mod(X, 16) < .7 ? .1 : .46 + (hash(Math.floor(X / 16), row, 6) - .5) * .16 + (noise(x * .2, y * .2, 4) > .7 ? .06 : 0)) - under(foot));
 };
 /** Wide planks with a nail at each end. */
 const planks: FloorPattern = (x, y, foot) => {
@@ -181,6 +183,8 @@ export const HOUSE_INLAYS = { old_runner: runner, old_rug: lozenge, old_carpet: 
 
 /** The coping stones round a room and the posts of a doorway are cut from the stone of the house. */
 export const houseTrim = (look: RoomWall | RoomFloor): Ramp | undefined => look.startsWith('old_') ? trim : undefined;
+/** The strip under a door and between two floors is old brass there, duller than the tower's. */
+export const houseBrass = (look: RoomFloor): Ramp | undefined => look.startsWith('old_') ? brass : undefined;
 /** Whether a wall counts its pattern from the tile grid instead of the middle of the room. */
 export const onTileGrid = (look: RoomWall): boolean => look.startsWith('old_');
 export type HouseWall = keyof typeof HOUSE_WALLS;
