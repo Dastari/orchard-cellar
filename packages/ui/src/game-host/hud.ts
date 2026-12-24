@@ -5,18 +5,19 @@ import { containsPoint, type UiPoint, type UiRect } from '../geometry.js';
 import type { UiKitArt } from '../kit/components/art.js';
 import { uiButton } from '../kit/components/button.js';
 import { paintUiHudPlaque, UI_HUD_INK } from '../kit/components/hud-game.js';
-import { drawOutlinedPixelText, fitPixelText, measurePixelText } from '../pixel-ui.js';
+import { drawOutlinedPixelText, measurePixelText } from '../pixel-ui.js';
 import { UI_ARRIVAL_HEIGHT, UI_ZONE_BANNER_HEIGHT, uiArrival, type UiArrivalModel, uiZoneHeader, uiMinimap, uiZoneFlagWidth, uiZoneHeaderHeight, type UiZoneHeaderElement, type UiMinimapElement, type UiZoneHeaderModel } from '../kit/components/hud-chrome.js';
 import { uiHotbar, type UiSlotStatus } from '../kit/components/inventory.js';
 import { paintUiTouchDisc, uiTouchDiscCentre } from '../kit/components/touch-game.js';
 import { uiPurse, uiPurseWidth } from '../kit/components/purse.js';
-import { uiStatusEffects, type UiStatusEffect } from '../kit/components/status-effects.js';
+import { UI_STATUS_EFFECTS_EDGE, UI_STATUS_EFFECTS_HEIGHT, uiStatusEffects, uiStatusEffectsWidth, type UiStatusEffect } from '../kit/components/status-effects.js';
 import { uiTooltip } from '../kit/components/tooltip.js';
 import { uiScrollArea } from '../kit/components/layout.js';
 import { uiText } from '../kit/components/text.js';
 import { HUD_SHORTCUT, HUD_SHORTCUTS, hudHotbarSize, hudShortcutGrid, touchControlLayout, touchControlsUseCompactLayout, type TouchControlPreferences } from '../touch-control-layout.js';
 import { uiViewport } from '../kit/components/viewport.js';
-import { UI_CLASSIC_VITALS, uiVitals, uiVitalFraction, type UiVitalKind, type UiVitalValues } from '../kit/components/vitals.js';
+import { UI_UNIT_HEIGHT, UI_UNIT_MIN_WIDTH, UI_UNIT_REACH, uiUnitFrame, uiUnitWidth, type UiUnitFrameElement, type UiUnitKind, type UiUnitModel, type UiUnitPart, type UiUnitSize } from '../kit/components/unit-frame.js';
+import type { UiVitalValues } from '../kit/components/vitals.js';
 import { uiFixed } from '../kit/layout/box.js';
 import { scrollUiElement } from '../kit/layout/scroll.js';
 import { UiElement } from '../kit/runtime/element.js';
@@ -42,8 +43,9 @@ export interface GameHudModel {
     readonly mainHand: ItemStack | null;
     readonly selectedSlot: number; readonly balanceBronze: bigint;
   };
-  readonly player?: { readonly id: string; readonly values: UiVitalValues; readonly hunger?: { readonly current: number; readonly maximum: number }; readonly vigourDenied?: boolean };
-  readonly target?: { readonly id: string; readonly name: string; readonly values: UiVitalValues };
+  readonly player?: { readonly id: string; readonly name?: string; readonly values: UiVitalValues; readonly hunger?: { readonly current: number; readonly maximum: number }; readonly vigourDenied?: boolean };
+  readonly target?: { readonly id: string; readonly name: string; readonly values: UiVitalValues; readonly kind?: Exclude<UiUnitKind, 'player'>;
+    /** What it is, in a word or two. */ readonly doing?: string; /** The game does not know its health: no bar and no number. */ readonly healthHidden?: boolean };
   readonly effects: readonly GameHudEffect[];
   readonly ticksPerSecond: number;
   /** Drawing remains independent of the coordinator's runtime input eligibility. */
@@ -99,18 +101,44 @@ export type GameHudArrangement = 'row' | 'stacked';
 export function gameHudArrangement(width: number, touch: boolean): GameHudArrangement {
   return touch || width < HUD_ROW_WIDTH + 8 ? 'stacked' : 'row';
 }
-/** Top of the character card's hunger line in the non-touch HUD; chat sits above it. Both arrangements stand the
- * card directly on the hotbar (the shortcuts live in the bottom-left corner, never above the frames). */
-export function gameHudCharacterTop(width: number, height: number): number {
-  const barY = Math.max(0, height - 6 - hudHotbarSize(width).height);
-  return Math.max(0, barY - 4 - UI_CLASSIC_VITALS.height - 10);
+/** The frames are drawn full where two of them stand over a hotbar of one row; phones and narrow windows get the small ones. */
+export function gameHudFrameSize(width: number, touch: boolean): UiUnitSize { return gameHudArrangement(width, touch) === 'row' ? 'full' : 'small'; }
+/** Top of the player's frame in the non-touch HUD; it stands directly on the hotbar (the shortcuts live in the
+ * bottom-left corner, never above the frames). */
+export function gameHudFramesTop(width: number, height: number): number {
+  return Math.max(0, height - 6 - hudHotbarSize(width).height - 4 - UI_UNIT_HEIGHT[gameHudFrameSize(width, false)]);
 }
+/** The same with room for the player's effects above the frame. Chat keeps this clear at all times, so that it does not
+ * jump whenever an effect comes or goes. */
+export function gameHudCharacterTop(width: number, height: number): number { return Math.max(0, gameHudFramesTop(width, height) - EFFECTS_ABOVE); }
+/** The usual width of a message with a key and a few words. */
+const MESSAGE_WIDTH = 200;
+const EFFECTS_ABOVE = UI_STATUS_EFFECTS_HEIGHT + 2;
+/** Two small frames side by side. The player's place never moves when a target comes, goes or changes. */
+const SMALL_FRAMES_WIDTH = 214, FRAMES_GAP = 4;
 function scoped(node: UiElement): UiElement { node.setProps({ singlePointer: true }); return node; }
-function vitalLabel(kind: UiVitalKind, value: UiVitalValues | undefined, centi: boolean): string {
-  const current = value?.[kind], maximum = value?.[({ health: 'maxHealth', mana: 'maxMana', vigour: 'maxVigour' } as const)[kind]];
+const VITAL_MAXIMA = { health: 'maxHealth', mana: 'maxMana', vigour: 'maxVigour' } as const;
+function vitalLabel(kind: keyof typeof VITAL_MAXIMA, value: UiVitalValues, centi: boolean): string {
   const number = (n: number | undefined) => n === undefined ? '—' : centi ? (n / 100).toFixed(1) : String(Math.round(n));
-  return `${sentenceCase(kind)} ${number(current)} / ${number(maximum)}`;
+  return `${sentenceCase(kind)} ${number(value[kind])} / ${number(value[VITAL_MAXIMA[kind]])}`;
 }
+function vitalAmounts(values: UiVitalValues, unit: number): Pick<UiUnitModel, 'health' | 'mana' | 'vigour'> {
+  const { mana, maxMana, vigour, maxVigour } = values;
+  return { health: { now: values.health / unit, full: values.maxHealth / unit }, ...(mana === undefined || maxMana === undefined ? {} : { mana: { now: mana / unit, full: maxMana / unit } }),
+    ...(vigour === undefined || maxVigour === undefined ? {} : { vigour: { now: vigour / unit, full: maxVigour / unit } }) };
+}
+function playerUnit(player: NonNullable<GameHudModel['player']>): UiUnitModel {
+  return { name: player.name ?? '', kind: 'player', ...vitalAmounts(player.values, 100), vigourDenied: player.vigourDenied === true,
+    ...(player.hunger ? { hunger: { now: player.hunger.current / 100, full: player.hunger.maximum / 100 } } : {}) };
+}
+/** Holds the place of a frame that is not shown. */
+const NOBODY: UiUnitModel = { name: '', kind: 'player', health: { now: 1, full: 1 } };
+/** Friends and animals show their health only once they are hurt. */
+function targetUnit(target: NonNullable<GameHudModel['target']>): UiUnitModel {
+  const { kind = 'enemy', values } = target, peaceful = kind === 'person' || kind === 'animal';
+  return { name: target.name, kind, ...(target.doing ? { doing: target.doing } : {}), ...(target.healthHidden || (peaceful && values.health >= values.maxHealth) ? {} : vitalAmounts(values, 1)) };
+}
+/** `effects` only while they hang under the ribbon, as on a phone; above the frames they belong to `rest`. */
 export interface GameHudPlaces { readonly ribbon: UiRect; readonly map: UiRect; readonly effects: UiRect | null; readonly bars: UiRect; readonly target: UiRect | null; readonly rest: readonly UiRect[] }
 /** Three production compositions, sharing the host's snapshot and command transport.
  * No subscriptions, inventory controller, prediction, timers, DOM listeners or RAF. */
@@ -131,7 +159,7 @@ export class GameHud {
   private shownTipSlot: number | null = null;
   private hotbarTip: UiElement | null = null;
   private readonly player: UiElement;
-  private readonly hunger: UiElement;
+  private readonly playerFrame: UiUnitFrameElement;
   private readonly purse: UiElement;
   private readonly weapon: UiElement;
   private readonly crafting: UiElement;
@@ -139,8 +167,7 @@ export class GameHud {
   private readonly railway: UiElement;
   private readonly build: UiElement;
   private readonly system: UiElement;
-  private readonly target: UiElement;
-  private readonly targetName: UiElement;
+  private readonly target: UiUnitFrameElement;
   private readonly effects: UiElement;
   private readonly effectViewport: UiElement;
   private compactPage: 'you' | 'status' | 'zone' | 'map' = 'you';
@@ -208,13 +235,12 @@ export class GameHud {
       if (next !== this.hoveredSlot) { this.hoveredSlot = next; hotbarTip.invalidate(); }
     } });
     mount('hotbarVitals', this.hotbarPanel);
-    this.player = scoped(uiVitals({ id: 'game.hud.player', variant: 'classic', values: () => this.model?.player?.values,
-      tooltip: (kind, value) => vitalLabel(kind, value, true), vigourDenied: () => this.model?.player?.vigourDenied === true,
-      portrait: uiViewport({ label: 'Player portrait', render: (context, bounds) => { const player = this.model?.player; if (player) this.painters.drawPlayerHead(context, player.id, bounds); } }),
-    }));
+    this.playerFrame = uiUnitFrame({ id: 'game.hud.player', label: 'You', model: () => this.model?.player ? playerUnit(this.model.player) : null,
+      portrait: (context, bounds) => { const player = this.model?.player; if (player) this.painters.drawPlayerHead(context, player.id, bounds); },
+      tooltip: part => this.playerTip(part) });
     let characterPressed = false;
     this.player = scoped(new UiElement({ id: 'game.hud.character', label: 'Open character', focusable: true,
-      style: { display: 'stack' }, children: [this.player], pointerMode: 'capture',
+      style: { display: 'stack' }, children: [this.playerFrame], pointerMode: 'capture',
       onPointer: (event, element) => {
         if (event.type === 'cancel') { characterPressed = false; return true; }
         if (event.type === 'down' && event.button === 0) { characterPressed = true; event.capture(); if (!this.compactTouchLayout) this.callbacks.openCharacter?.(); return true; }
@@ -223,18 +249,6 @@ export class GameHud {
       },
       onKey: event => { if (!['Enter', ' '].includes(event.key)) return false; if (!event.repeat) this.callbacks.openCharacter?.(); return true; },
     })); mount('hotbarVitals', this.player);
-    const hungerFraction = () => uiVitalFraction(this.model?.player?.hunger?.current, this.model?.player?.hunger?.maximum);
-    this.hunger = uiTooltip(() => { const hunger = this.model?.player?.hunger; return hunger ? `Hunger ${(hunger.current / 100).toFixed(1)} / ${(hunger.maximum / 100).toFixed(1)}` : ''; },
-      new UiElement({ id: 'game.hud.hunger', kind: 'meter', label: 'Hunger', focusable: true, style: { width: 'grow', height: 'grow' },
-        paint: (element, { context, art, focused }) => {
-          // The classic hunger strip over the frame: a dark 7px bar filling amber (rust when starving) with
-          // the value right-aligned over it as outlined cream text.
-          if (!art) return; const r = element.rect, value = hungerFraction(), bar = { x: r.x, y: r.y + 1, width: r.width, height: 7 };
-          context.fillStyle = UI_HUD_INK.outline; context.fillRect(bar.x, bar.y, bar.width, bar.height);
-          context.fillStyle = value <= .25 ? '#d56a55' : '#e1ad52'; context.fillRect(bar.x + 1, bar.y + 1, Math.round((bar.width - 2) * value), 5);
-          const current = this.model?.player?.hunger?.current ?? 0;
-          drawOutlinedPixelText(context, art.pixel, `Hunger ${Math.ceil(current / 100)}`, r.x + r.width, r.y, { align: 'right', color: focused ? UI_HUD_INK.gold : '#fff1cf', outlineColor: UI_HUD_INK.outline });
-        } }), { width: 'grow', height: 'grow' }); mount('hotbarVitals', this.hunger);
     this.purse = scoped(uiPurse({ id: 'game.hud.purse', balance: 0n, get activateOn() { return activation(); }, onOpen: () => this.callbacks.toggleInventory() })); mount('hotbarVitals', this.purse);
     // Shortcuts are small round buttons in the thumb-control style: a symbol and no key letter (the hotkeys
     // stay in their tooltips). The main hand shows its equipped item, lit while it is selected.
@@ -262,23 +276,13 @@ export class GameHud {
       undefined, () => this.model?.controls?.[id]?.open === true);
     this.workshop = menu('workshop', 'hud.workshop'); this.railway = menu('railway', 'hud.railway');
     for (const node of [this.system, this.build, this.crafting, this.workshop, this.railway]) mount('hotbarVitals', node);
-    this.target = scoped(uiVitals({ id: 'game.hud.target', variant: 'classic', mirrored: true, values: () => this.model?.target?.values,
-      tooltip: (kind, value) => vitalLabel(kind, value, false), portrait: uiViewport({ label: 'Target portrait', render: (context, bounds) => {
-        const target = this.model?.target; if (target) this.painters.drawTargetPortrait(context, target.id, bounds);
-      } }),
-    })); mount('targetEffects', this.target);
-    // The target's name sits just above its frame, right-aligned, in outlined cream (18 characters at most);
-    // the full name is in the tooltip.
-    const targetLabel = new UiElement({ id: 'game.hud.target-name', kind: 'badge', label: ' ', focusable: true, style: { width: 'grow', height: 'grow' },
-      paint: (element, { context, art, focused }) => {
-        const name = this.model?.target?.name; if (!art || !name) return; const r = element.rect;
-        const text = name.length > 18 ? `${name.slice(0, 15)}...` : name;
-        drawOutlinedPixelText(context, art.pixel, fitPixelText(text, r.width - 2, 1, art.pixel.font), r.x + r.width - 1, r.y + 1, { align: 'right', color: focused ? UI_HUD_INK.gold : '#fff1cf', outlineColor: UI_HUD_INK.outline });
-      } });
-    this.targetName = uiTooltip(() => this.model?.target?.name ?? '', targetLabel); mount('targetEffects', this.targetName);
+    this.target = uiUnitFrame({ id: 'game.hud.target', label: 'Target', mirrored: true, reach: UI_UNIT_REACH, model: () => this.model?.target ? targetUnit(this.model.target) : null,
+      portrait: (context, bounds) => { const target = this.model?.target; if (target) this.painters.drawTargetPortrait(context, target.id, bounds); },
+      tooltip: part => { const target = this.model?.target; return !target || part === 'hunger' ? '' : part === 'name' ? [target.name, target.doing].filter(Boolean).join('\n') : vitalLabel(part, target.values, false); } });
+    scoped(this.target); mount('targetEffects', this.target);
     this.effects = uiStatusEffects({ id: 'game.hud.effects', effects: [], ticksPerSecond: 20,
       renderIcon: (context, bounds, effect) => { const actual = this.model?.effects.find(row => row.id === effect.id); if (actual) this.painters.drawEffect(context, bounds, actual.effectKind); },
-      layout: { width: 'fit', height: uiFixed(24), shrink: 0 },
+      layout: { width: 'fit', height: uiFixed(UI_STATUS_EFFECTS_HEIGHT), shrink: 0 },
     });
     let effectDrag: { pointerId: number; x: number; offset: number } | null = null;
     this.effectViewport = scoped(new UiElement({ id: 'game.hud.effect-scroll', pointerMode: 'capture', style: { display: 'stack', overflow: 'scroll-x' }, children: [this.effects],
@@ -316,6 +320,10 @@ export class GameHud {
     this.compactMap = scoped(uiButton({ id: 'game.hud.compact.toggle-map', label: 'Map', size: 'sm', face: compactTab, onPress: () => this.showCompactPage(this.compactPage === 'map' ? 'you' : 'map') }));
     mount('zoneMinimap', this.compactZone); mount('zoneMinimap', this.compactMap);
     this.sync();
+  }
+  private playerTip(part: UiUnitPart): string {
+    const player = this.model?.player; if (!player || part === 'name') return '';
+    return part !== 'hunger' ? vitalLabel(part, player.values, true) : player.hunger ? `Hunger ${(player.hunger.current / 100).toFixed(1)} / ${(player.hunger.maximum / 100).toFixed(1)}` : '';
   }
   private get compactTouchLayout(): boolean { return this.model?.touchControls?.enabled === true && touchControlsUseCompactLayout(this.width, this.height); }
   private showCompactPage(page: 'you' | 'status' | 'zone' | 'map'): void {
@@ -359,11 +367,21 @@ export class GameHud {
   get minimapBounds(): UiRect { return { ...this.map.rect }; }
   /** Where the HUD lies now, for what the Delve puts beside it. */
   get places(): GameHudPlaces {
-    const compact = this.compactTouchLayout, shown = (node: UiElement): boolean => node.style.visible !== false, rect = (node: UiElement): UiRect => ({ ...node.rect });
+    const compact = this.compactTouchLayout, underFlag = this.model?.touchControls?.enabled === true, shown = (node: UiElement): boolean => node.style.visible !== false, rect = (node: UiElement): UiRect => ({ ...node.rect });
     return { ribbon: rect(compact ? this.compactZone : this.zonePanel), map: rect(compact ? this.compactMap : this.map),
-      effects: !compact && shown(this.effectViewport) ? rect(this.effectViewport) : null, bars: rect(compact ? this.compactViews.you : this.player),
-      target: !compact && shown(this.target) ? rect(this.target) : null,
-      rest: [this.hotbarPanel, ...(compact ? this.compactTabs : [this.purse]), ...[this.system, this.build, this.crafting, this.weapon].filter(shown)].map(rect) };
+      effects: !compact && underFlag && shown(this.effectViewport) ? rect(this.effectViewport) : null, bars: rect(compact ? this.compactViews.you : this.player),
+      target: !compact && shown(this.target) ? this.target.frame : null,
+      rest: [this.hotbarPanel, ...(compact ? this.compactTabs : [this.purse]), ...[this.system, this.build, this.crafting, this.weapon, ...(underFlag ? [] : [this.effectViewport])].filter(shown)].map(rect) };
+  }
+  /** On touch: the top of the player's frame, which the chat keeps clear. Null while the frame stands on a page of the short phone, or is not shown. */
+  get touchFramesTop(): number | null {
+    return this.compactTouchLayout || this.model?.touchControls?.enabled !== true || !this.model.player || !this.isVisible('hotbarVitals') ? null : this.player.rect.y;
+  }
+  /** The lowest line for a message over the middle of the screen: it never lies on the frames, nor on the effects where they reach that far. */
+  get messageBottom(): number | null {
+    if (this.compactTouchLayout || !this.isVisible('hotbarVitals') || !this.model?.player) return null;
+    const { x, y, width } = this.effectViewport.rect, reaches = this.model.touchControls?.enabled !== true && this.model.effects.length > 0 && x + width > this.width / 2 - MESSAGE_WIDTH / 2;
+    return (reaches ? y : this.player.rect.y) - 4;
   }
   private get compactQuestLayout(): boolean { return this.height < 230 && (this.model?.trackedQuestCount ?? 0) > 0; }
   private get effectiveMapCollapsed(): boolean { return this.compactTouchLayout ? false : this.compactQuestLayout ? !this.compactMapExpanded : this.mapCollapsed; }
@@ -417,10 +435,8 @@ export class GameHud {
     this.purse.setProps({ balance: model.inventory.balanceBronze }); this.hotbar.invalidate();
     this.hotbar.children.forEach((slot, index) => { const item = this.stack(index); slot.label = `${(index + 1) % 10} · ${item ? this.painters.itemLabel(item) : 'Empty slot'}`; });
     this.weapon.invalidate();
-    this.targetName.children[0]?.setProps({ label: model.target?.name ?? '' });
     this.effects.setProps({ effects: model.effects });
-    this.player.setStyle({ visible: Boolean(model.player) }); this.hunger.setStyle({ visible: Boolean(model.player?.hunger) });
-    for (const node of [this.target, this.targetName]) node.setStyle({ visible: Boolean(model.target) });
+    this.player.setStyle({ visible: Boolean(model.player) }); this.target.setStyle({ visible: Boolean(model.target) });
     this.effectViewport.setStyle({ visible: model.effects.length > 0 });
     this.compactEmptyStatus.setStyle({ visible: !model.target && model.effects.length === 0 });
     this.weapon.setStyle({ visible: model.controls?.weapon !== false }); this.crafting.setStyle({ visible: model.controls?.crafting !== false });
@@ -438,7 +454,8 @@ export class GameHud {
       thumbLayout.blockButton, thumbLayout.dodgeButton, thumbLayout.interactButton, thumbLayout.jumpButton, thumbLayout.secondaryButton] : [];
     // Touch play keeps the one-row hotbar when it fits in the lane between the thumb banks.
     const arrangement = gameHudArrangement(width, false) === 'row' && barHeight === 31 && (!touch || barWidth + 16 <= lane.width) ? 'row' : 'stacked';
-    const card = { width: UI_CLASSIC_VITALS.width, height: UI_CLASSIC_VITALS.height }, cardY = barY - 4 - card.height;
+    const size: UiUnitSize = arrangement === 'row' && !touch ? 'full' : 'small', tall = UI_UNIT_HEIGHT[size], cardY = barY - 4 - tall;
+    const playerWidth = uiUnitWidth(size, model.player ? playerUnit(model.player) : NOBODY), targetWidth = uiUnitWidth(size, model.target ? targetUnit(model.target) : NOBODY);
     // The round shortcuts always sit in the bottom-left corner (one row when it clears the centred hotbar, else two
     // columns); the thumb controls, and their height preference, stand above them.
     const centredBar = Math.max(4, Math.floor((width - barWidth) / 2)), grid = hudShortcutGrid(width, shortcuts.length, this.compactTouchLayout);
@@ -448,28 +465,36 @@ export class GameHud {
     // The hotbar keeps clear of the shortcuts and of any left thumb control beside its rows.
     const besideThumbs = thumbs.filter(t => t.x + t.width / 2 < width / 2 && t.y < barY + barHeight && t.y + t.height > barY);
     const minX = Math.max(shortcuts.length && grid.docked ? grid.right + 6 : 4, ...besideThumbs.map(t => t.x + t.width + 4));
-    // The classic frames sit directly above the hotbar's ends: the player on the left under its hunger strip and
-    // the mirrored target on the right with its name just above it.
-    const frameRects: UiRect[] = [];
-    const frames = (hotbarX: number, targetRight: number) => {
-      const targetX = Math.max(hotbarX + card.width + 4, targetRight - card.width);
-      const name = Math.min(108, measurePixelText(model.target?.name ?? '') + 4, targetX - hotbarX);
-      const rects: [UiElement, UiRect][] = [[this.player, { x: hotbarX, y: cardY, ...card }], [this.hunger, { x: hotbarX + 4, y: cardY - 10, width: card.width - 8, height: 9 }],
-        [this.target, { x: targetX, y: cardY, ...card }], [this.targetName, { x: targetX + card.width - name, y: cardY - 10, width: name, height: 9 }]];
-      for (const [node, rect] of rects) { place(node, rect); frameRects.push(rect); }
+    // The player's frame stands above the hotbar's left end and the mirrored target above its right end. Small frames are
+    // wider than a hotbar of two rows, so they keep a lane of their own over its middle.
+    let effectsRight = width - 4;
+    // Only as wide as its tiles: beside them a click still reaches the world.
+    const effectsWide = uiStatusEffectsWidth(model.effects.length);
+    const frames = (left: number, right: number, playerY = cardY, targetY = cardY) => {
+      place(this.player, { x: left, y: playerY, width: playerWidth, height: tall }); this.playerFrame.fit({ x: 0, y: 0, width: playerWidth, height: tall });
+      const beside = targetY === playerY, wide = Math.max(UI_UNIT_MIN_WIDTH, Math.min(targetWidth, right - left - (beside ? playerWidth + FRAMES_GAP : 0)));
+      this.target.fit({ x: Math.max(beside ? left + playerWidth + FRAMES_GAP : left, right - wide), y: targetY, width: wide, height: tall });
+      place(this.effectViewport, { x: left - UI_STATUS_EFFECTS_EDGE, y: playerY - EFFECTS_ABOVE, width: Math.max(24, Math.min(effectsWide, Math.min(right, effectsRight) - left)), height: UI_STATUS_EFFECTS_HEIGHT });
     };
+    const overBar = (hotbarX: number, right = hotbarX + barWidth): [number, number] => {
+      if (size === 'full') return [hotbarX, right];
+      const wide = Math.min(SMALL_FRAMES_WIDTH, width - 8), left = Math.max(4, Math.min(width - 4 - wide, right - wide, Math.floor(hotbarX + (barWidth - wide) / 2)));
+      return [left, left + wide];
+    };
+    let lanes: [number, number];
     if (arrangement === 'row') {
       // Desktop: the hotbar centred along the bottom and the purse (also the bag button) in the bottom-right
-      // corner; the hotbar slides left of centre to make room for every coin, and the purse rises above its right
-      // end only when even that is too narrow (on touch it shortens its coins to stay in the corner).
+      // corner; the hotbar slides left of centre to make room for every coin, and the purse rises above the
+      // target only when even that is too narrow (on touch it shortens its coins to stay in the corner).
       const from = Math.max(minX, lane.x + 8);
       let plate = purseWidth, purseX = width - 8 - plate, purseBeside = barWidth + 8 <= purseX - 8 - from;
       if (!purseBeside && touch) { plate = Math.max(0, width - 8 - (from + barWidth) - 8); purseX = width - 8 - plate; purseBeside = true; }
       const centred = touch ? lane.x + Math.floor((lane.width - barWidth) / 2) : centredBar;
       const x0 = purseBeside ? Math.max(from, Math.min(centred, purseX - 8 - barWidth)) : Math.max(minX, centred);
       place(this.hotbarPanel, { x: x0, y: barY, width: barWidth, height: barHeight });
-      place(this.purse, { x: purseX, y: purseBeside ? height - 6 - 26 : barY - 6 - 26, width: plate, height: 26 });
-      frames(x0, Math.min(x0 + barWidth, purseBeside ? width : purseX - 6));
+      place(this.purse, { x: purseX, y: purseBeside ? height - 6 - 26 : cardY - 6 - 26, width: plate, height: 26 });
+      if (!purseBeside) effectsRight = purseX - 4;
+      frames(...(lanes = overBar(x0)));
     } else {
       // Narrow screens: the hotbar wraps to two rows of five at the bottom, the frames stand above its ends and
       // the purse sits beside its last row in the bottom-right corner (the hotbar slides to make room). Touch keeps
@@ -481,32 +506,29 @@ export class GameHud {
       if (!purseBeside) { const room = width - 6 - (hotbarX + barWidth + 4); if (room >= 64 || (touch && room >= 40)) { plate = Math.min(purseWidth, room); purseBeside = true; } }
       place(this.hotbarPanel, { x: hotbarX, y: barY, width: Math.min(barWidth, width - 8), height: barHeight });
       // Pushed aside by a longer row of shortcuts, the hotbar reaches under the right thumb; the frames stay beside it.
-      const right = Math.min(hotbarX + barWidth, ...(shortcuts.length > HUD_SHORTCUTS ? thumbs : []).filter(t => t.x > width / 2).map(t => t.x - 4));
-      const framesX = Math.min(hotbarX, right - 2 * card.width - 4);
-      frames(framesX, right);
-      place(this.purse, { x: width - 6 - plate, y: purseBeside ? height - 6 - 26 : cardY - 14 - 28, width: plate, height: 26 });
+      const right = Math.min(hotbarX + barWidth + SMALL_FRAMES_WIDTH, ...(shortcuts.length > HUD_SHORTCUTS ? thumbs : []).filter(t => t.x > width / 2).map(t => t.x - 4));
+      const purseX = width - 6 - plate; if (!purseBeside) effectsRight = purseX - 4;
+      frames(...(lanes = overBar(hotbarX, right)));
+      place(this.purse, { x: purseX, y: purseBeside ? height - 6 - 26 : cardY - 6 - 26, width: plate, height: 26 });
     }
     if (thumbs.length) {
       // Where a thumb bank reaches over the hotbar's ends, the frames move into the lane between the banks.
-      const blocked = frameRects.some(r => thumbs.some(t => r.x < t.x + t.width && t.x < r.x + r.width && r.y < t.y + t.height && t.y < r.y + r.height));
+      const blocked = thumbs.some(t => lanes[0] < t.x + t.width && t.x < lanes[1] && cardY < t.y + t.height && t.y < cardY + tall);
       if (blocked) {
-        const paired = lane.width >= 2 * card.width + 28, firstX = lane.x + Math.max(0, Math.floor((lane.width - (paired ? 2 * card.width + 4 : card.width)) / 2));
-        const top = Math.min(...thumbs.map(t => t.y)) - 8, targetY = Math.min(barY - 117, top - card.height), playerY = paired ? targetY : targetY - card.height - 18;
-        const targetX = paired ? firstX + card.width + 4 : firstX;
-        place(this.player, { x: firstX, y: playerY, ...card });
-        place(this.hunger, { x: firstX + 4, y: playerY - 10, width: card.width - 8, height: 9 });
-        place(this.target, { x: targetX, y: targetY, ...card });
-        place(this.targetName, { x: targetX, y: targetY - 10, width: card.width, height: 9 });
+        const paired = lane.width >= playerWidth + FRAMES_GAP + UI_UNIT_MIN_WIDTH, wide = paired ? Math.min(SMALL_FRAMES_WIDTH, lane.width) : Math.max(playerWidth, targetWidth);
+        const left = lane.x + Math.max(0, Math.floor((lane.width - wide) / 2)), top = Math.min(...thumbs.map(t => t.y)) - 8, targetY = Math.min(barY - 88, top) - tall;
+        frames(left, left + wide, paired ? targetY : targetY - tall - FRAMES_GAP, targetY);
       }
+      // Thumbs and quests need the middle of a phone, so the effects wait under the flag.
+      place(this.effectViewport, { x: 4 - UI_STATUS_EFFECTS_EDGE, y: zoneHeight + 8, width: Math.max(24, Math.min(effectsWide, height < 230 ? 104 : zoneWidth + 36, width - 140)), height: UI_STATUS_EFFECTS_HEIGHT });
     }
     place(this.zonePanel, { x: 4, y: 4, width: zoneWidth, height: zoneHeight });
     place(this.moon, { x: 4 + flagWidth + 3, y: 4 + Math.floor((UI_ZONE_BANNER_HEIGHT - 8 - 24) / 2) + 2, width: 24, height: 24 });
     this.moon.setStyle({ visible: Boolean(model.zone.moon) && !this.zoneCollapsed });
     const mapHeight = Math.min(touch ? 92 : 112, Math.max(56, barY - 70 - 8));
     place(this.map, { x: width - (this.effectiveMapCollapsed ? 28 : 128) - 4, y: 4, width: this.effectiveMapCollapsed ? 28 : 128, height: this.effectiveMapCollapsed ? 24 : mapHeight });
-    place(this.effectViewport, { x: 4, y: zoneHeight + 8, width: Math.max(24, Math.min(height < 230 ? 104 : zoneWidth + 36, width - 140)), height: 28 });
     // Below the flag and the effects, over the head of the player; on a phone between the pages and the thumbs.
-    const arrivalY = this.compactTouchLayout ? Math.round(height * .42) : Math.max(48, Math.round(height * .2), model.effects.length > 0 ? zoneHeight + 40 : 0);
+    const arrivalY = this.compactTouchLayout ? Math.round(height * .42) : Math.max(48, Math.round(height * .2), touch && model.effects.length > 0 ? zoneHeight + 40 : 0);
     place(this.arrival, { x: 0, y: arrivalY, width, height: UI_ARRIVAL_HEIGHT });
     this.layoutCompact();
     for (const root of Object.values(this.roots)) root.arrange();
@@ -516,8 +538,8 @@ export class GameHud {
   private layoutCompact(): void {
     const compact = this.compactTouchLayout;
     const { shortcuts } = this, shown = shortcuts.filter(node => node.style.visible !== false);
-    const groups = { you: [this.hunger, this.player, ...(this.shortcutsDocked ? [] : shortcuts), this.purse],
-      status: [this.target, this.targetName, this.effectViewport], zone: [this.zonePanel], map: [this.map] };
+    const groups = { you: [this.player, ...(this.shortcutsDocked ? [] : shortcuts), this.purse],
+      status: [this.target, this.effectViewport], zone: [this.zonePanel], map: [this.map] };
     if (compact !== this.compactMounted || (compact && this.shortcutsDocked !== this.shortcutsMountedDocked)) {
       for (const root of Object.values(this.roots)) root.input.cancelPointers();
       for (const page of ['you', 'status', 'zone', 'map'] as const) {
@@ -544,20 +566,19 @@ export class GameHud {
     this.moon.setStyle({ visible: Boolean(this.model?.zone.moon) });
     const contentWidth = Math.max(0, center.width - 16), zoneHeight = this.model ? uiZoneHeaderHeight({ ...this.model.zone, collapsed: false }) : UI_ZONE_BANNER_HEIGHT;
     place(this.compactEmptyStatus, { x: 0, y: 0, width: contentWidth, height: 24 });
-    // YOU: the hunger strip over the frame, the shortcuts when the corner has no room for them, then the purse.
-    place(this.hunger, { x: 4, y: 0, width: 64, height: 9 });
-    place(this.player, { x: 0, y: 11, width: 72, height: 29 });
+    // YOU: the frame, the shortcuts when the corner has no room for them, then the purse.
+    const { model } = this, tall = UI_UNIT_HEIGHT.small, playerWidth = uiUnitWidth('small', model?.player ? playerUnit(model.player) : NOBODY), targetWidth = uiUnitWidth('small', model?.target ? targetUnit(model.target) : NOBODY);
+    place(this.player, { x: 0, y: 2, width: playerWidth, height: tall }); this.playerFrame.fit({ x: 0, y: 0, width: playerWidth, height: tall });
     const perRow = Math.max(1, Math.floor((contentWidth + 2) / HUD_SHORTCUT.pitch)), more = this.shortcutsDocked ? 0 : (Math.max(1, Math.ceil(shown.length / perRow)) - 1) * HUD_SHORTCUT.rowPitch;
     if (!this.shortcutsDocked) shown.forEach((node, index) => place(node, { x: index % perRow * HUD_SHORTCUT.pitch, y: 44 + Math.floor(index / perRow) * HUD_SHORTCUT.rowPitch, width: HUD_SHORTCUT.width, height: HUD_SHORTCUT.height }));
     place(this.purse, { x: 0, y: this.shortcutsDocked ? 44 : 79 + more, width: Math.min(contentWidth, this.model ? uiPurseWidth(this.model.inventory.balanceBronze) : contentWidth), height: 26 });
-    // STATUS: the target's name just above its frame, then the effect strip.
-    place(this.targetName, { x: 0, y: 0, width: 72, height: 9 });
-    place(this.target, { x: 0, y: 11, width: 72, height: 29 });
-    place(this.effectViewport, { x: 0, y: 44, width: contentWidth, height: 28 });
+    // STATUS: the target, then the effects.
+    this.target.fit({ x: UI_UNIT_REACH, y: UI_UNIT_REACH, width: Math.min(targetWidth, contentWidth - 2 * UI_UNIT_REACH), height: tall });
+    place(this.effectViewport, { x: 0, y: tall + 2 * UI_UNIT_REACH, width: contentWidth, height: UI_STATUS_EFFECTS_HEIGHT });
     place(this.zonePanel, { x: 0, y: 0, width: contentWidth, height: zoneHeight });
     place(this.map, { x: 0, y: 0, width: Math.min(contentWidth, 128), height: 112 });
     this.compactBodies.you.setStyle({ height: uiFixed(this.shortcutsDocked ? 70 : 105 + more) });
-    this.compactBodies.status.setStyle({ height: uiFixed(72) });
+    this.compactBodies.status.setStyle({ height: uiFixed(tall + 2 * UI_UNIT_REACH + UI_STATUS_EFFECTS_HEIGHT) });
     this.compactBodies.zone.setStyle({ height: uiFixed(zoneHeight) });
     this.compactBodies.map.setStyle({ height: uiFixed(112) });
   }
