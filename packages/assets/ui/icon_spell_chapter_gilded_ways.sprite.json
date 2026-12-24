@@ -1,0 +1,64 @@
+{
+  "name": "icon_spell_chapter_gilded_ways",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..........222...",
+        "..222222224662..",
+        "..256864444882..",
+        ".1956600000b631.",
+        "..2554000000431.",
+        "..2554007700431.",
+        "..2544070700431.",
+        "..2554070000431.",
+        ".19544070000431.",
+        "..2554070000431.",
+        "..2554000000431.",
+        ".1956600000b631.",
+        "..25683aaa38831.",
+        "..2233333333331.",
+        "....1111111111..",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1b2650",
+    "1": "#3a1018",
+    "2": "#1c0b38",
+    "3": "#5a1a1c",
+    "4": "#7436c4",
+    "5": "#4a1f8c",
+    "6": "#2a1150",
+    "7": "#cf96ff",
+    "8": "#f0d6ff",
+    "9": "#ffec86",
+    "a": "#ffcb3a",
+    "b": "#10142e"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_spell_chapter_gilded_ways.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_spell_chapter_gilded_ways.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "source.orchard_original",
+    "spell.chapter"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "name": "icon_spell_chapter_gilded_storm",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..........444...",
+        "..444444443774..",
+        "..157623333661..",
+        ".1857200000a221.",
+        "..4553000000321.",
+        "..4553000000321.",
+        "..4533006000321.",
+        "..4553006600321.",
+        ".18533006000321.",
+        "..1553000000321.",
+        "..4553000000321.",
+        ".1857200000a221.",
+        "..1576299926621.",
+        "..4422222222221.",
+        "....1111111111..",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1b2650",
+    "1": "#3a1018",
+    "2": "#5a1a1c",
+    "3": "#d97d0a",
+    "4": "#3a1610",
+    "5": "#9a4a0c",
+    "6": "#fff2a0",
+    "7": "#5c2410",
+    "8": "#ffec86",
+    "9": "#ffcb3a",
+    "a": "#10142e"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_spell_chapter_gilded_storm.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_spell_chapter_gilded_storm.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "source.orchard_original",
+    "spell.chapter"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

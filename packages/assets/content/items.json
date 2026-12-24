@@ -4365,7 +4365,7 @@
     "schemaVersion": 1,
     "displayName": "Field Grimoire",
     "icon": {
-      "asset": "icon_wardrobe_spell_book"
+      "asset": "icon_grimoire_field"
     },
     "maxStack": 1,
     "tags": [

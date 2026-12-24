@@ -1,0 +1,64 @@
+{
+  "name": "icon_spell_chapter_gilded_fire",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..........222...",
+        "..222222224772..",
+        "..257674444662..",
+        ".1857700000a731.",
+        "..2554000000431.",
+        "..2554000600431.",
+        "..2544006600431.",
+        "..255406b600431.",
+        ".1854406b600431.",
+        "..2554000000431.",
+        "..2554000000431.",
+        ".1857700000a731.",
+        "..2576399936631.",
+        "..2233333333331.",
+        "....1111111111..",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1b2650",
+    "1": "#3a1018",
+    "2": "#300a18",
+    "3": "#5a1a1c",
+    "4": "#cf4313",
+    "5": "#8c1f18",
+    "6": "#ffdf6b",
+    "7": "#4a0f1c",
+    "8": "#ffec86",
+    "9": "#ffcb3a",
+    "a": "#10142e",
+    "b": "#fffbd6"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_spell_chapter_gilded_fire.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_spell_chapter_gilded_fire.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "source.orchard_original",
+    "spell.chapter"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
