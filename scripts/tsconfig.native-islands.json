@@ -55,6 +55,8 @@
     "main-island-moor-wall.test.ts",
     "main-island/red-wall.ts",
     "main-island-red-wall.test.ts",
+    "main-island/woods.ts",
+    "main-island-woods.test.ts",
     "willowharbour-village/ways-out.ts",
     "willowharbour-ways-out.test.ts",
     "cinderwake/apply.ts",
