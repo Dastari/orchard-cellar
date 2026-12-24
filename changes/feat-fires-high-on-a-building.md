@@ -1,0 +1,1 @@
+- A tall building can burn in several places at once, each fire with a flicker of its own. At night the crown and the towers of the keep on Cinderwake are alight, not only its door.
