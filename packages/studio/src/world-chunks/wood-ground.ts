@@ -46,8 +46,8 @@ export function woodCellChanges(cells: Readonly<Record<string, MapCellOverride>>
       const next = canonicalCell({ ...rest, parts: kept, ...(others || (!whole && !ours) ? { ...(collision === undefined ? {} : { collision }), ...(collisionReason === undefined ? {} : { collisionReason }) } : whole ? { collision: 'force_block', collisionReason: WOOD_REASON } : {}) });
       if (JSON.stringify(next) === JSON.stringify(canonicalCell(cell))) continue;
       // The kind of land is a field that `canonicalCell` does not know.
-      const { biome } = cell as MapDocumentV3CellOverride;
-      changes.set(key, biome === undefined ? next : { ...next, biome } satisfies MapDocumentV3CellOverride);
+      const { biome } = cell as MapDocumentV3CellOverride, found: MapDocumentV3CellOverride = biome === undefined ? next : { ...next, biome };
+      changes.set(key, found);
     }
   }
   return changes;

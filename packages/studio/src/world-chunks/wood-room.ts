@@ -18,9 +18,11 @@ export interface WoodRoom {
   readonly gone: readonly WoodThing[];
   /** Ore: the world gives it another place as soon as the ground is closed. */
   readonly moves: readonly WoodThing[];
-  /** Neither wild growth nor ore: a stone, a herb, a planted tree, a piece somebody built, the end of a stair. */
+  /** Neither wild growth nor ore: a rock, a herb, a planted tree, a piece somebody built, the end of a stair. */
   readonly left: readonly WoodThing[];
 }
+/** Lies about in a wood as small growth does. */
+const LITTER: ReadonlySet<string> = new Set(['loose_stone', 'fallen_branch']);
 /** A row of the world, as `world_resource` has it. */
 export interface WoodRow { readonly id: string | number | bigint; readonly kind: string; readonly tileX: number; readonly tileY: number; readonly spaceId?: number }
 
@@ -37,7 +39,7 @@ export function makeWoodRoom(document: MapDocumentV3, registry: ContentRegistry,
   for (const { id, kind, tileX, tileY, spaceId = TOPSIDE_SPACE_ID } of wild) {
     if (spaceId !== TOPSIDE_SPACE_ID || at(tileX, tileY) === undefined || hidden.has(`resource-${id}`)) continue;
     const thing: WoodThing = { of: 'world', id: String(id), kind, tileX, tileY }, tree = runtimeResourceDefinition(registry, { kind })?.visual.kind === 'tree';
-    if (tree && !isPlantedFruitTreeId(BigInt(id))) gone.push(thing); else if (legacySurfaceOreSlot({ id: BigInt(id), kind, spaceId }, registry) !== null) moves.push(thing); else left.push(thing);
+    if (tree && !isPlantedFruitTreeId(BigInt(id)) || LITTER.has(kind)) gone.push(thing); else if (legacySurfaceOreSlot({ id: BigInt(id), kind, spaceId }, registry) !== null) moves.push(thing); else left.push(thing);
   }
 
   // On a way below the crowns grass and flowers may stay.

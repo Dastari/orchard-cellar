@@ -16,8 +16,8 @@ describe('room for a painted forest', () => {
 
   it('takes wild trees off the map, lets ore go by itself, and names everything else', () => {
     const map = forest([[300, 300], [301, 300, 'under'], [302, 300], [303, 300], [304, 300]]);
-    const room = makeWoodRoom(map, registry, [row('11', 'tree_oak', 300, 300), row('12', 'tree_birch', 301, 300), row('2000000003', 'ore_iron', 302, 300), row('14', 'rock_large', 303, 300), row('15', 'tree_oak', 310, 300), row('16', 'tree_oak', 304, 300, 7)]);
-    expect(ids(room.gone.filter(({ of }) => of === 'world'))).toEqual(['11', '12']);
+    const room = makeWoodRoom(map, registry, [row('11', 'tree_oak', 300, 300), row('12', 'tree_birch', 301, 300), row('2000000003', 'ore_iron', 302, 300), row('14', 'rock_large', 303, 300), row('17', 'loose_stone', 300, 300), row('15', 'tree_oak', 310, 300), row('16', 'tree_oak', 304, 300, 7)]);
+    expect(ids(room.gone.filter(({ of }) => of === 'world'))).toEqual(['11', '12', '17']);
     expect(ids(room.moves)).toEqual(['2000000003']);
     expect(ids(room.left)).toEqual(['14']);
     expect(room.document.generatedSuppressions).toEqual(expect.arrayContaining(['resource-11', 'resource-12']));
