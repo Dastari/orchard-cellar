@@ -1,1 +1,1 @@
-- The Warden of the caldera guards the yard of the Founders' gate and can be fought there. Until the map is changed, the Warden stands still and cannot be hurt.
+- The Warden of the caldera guards the yard of the Founders' gate and can be fought there.
