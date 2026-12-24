@@ -1,6 +1,7 @@
 import { runtimeResourceDefinition, survivalResourceInitialHealth, type CollisionMap, type ContentRegistry, type GeneratedSurvivalDecoration } from '@orchard/sim';
 import { farmKindAt, farmLand, farmLevelAt, type FarmLand } from '@orchard/sim/farm-land';
 import { farmGroundFromChunks, type FarmChunkSource } from '@orchard/sim/farm-land-chunks';
+import { farmLook, farmLookFromChunks, type FarmLook } from '@orchard/sim/farm-land-look';
 import type { FarmPlotPlace } from '@orchard/sim/farm-land-plots';
 import { readFarmLand } from '@orchard/sim/farm-land-record';
 import { farmLandRule } from '@orchard/sim/farm-land-rules';
@@ -10,6 +11,7 @@ import { FARM_SPACE_FIRST_TILE as FIRST, FARM_SPACE_PLOT_TILES as SIDE, FARM_SPA
 import { SURVIVAL_BIOMES } from '@orchard/sim/survival-biomes';
 import type { TerrainTransition } from '@orchard/sim/terrain-elevation';
 import type { TerrainArray } from '@orchard/engine/terrain-array';
+import type { FarmMadePictures } from './farm-pictures.js';
 import type { RenderWorldResource } from './gameplay-painter-inputs.js';
 
 /**
@@ -20,7 +22,8 @@ export interface FarmPlotRow { readonly spaceId: number; readonly tileX: number;
 export interface FarmSpace {
   /** `land` with the stairs the owner built, `bare` without. */
   readonly plot: FarmPlotPlace; readonly land: FarmLand; readonly bare: FarmLand;
-  readonly terrain: TerrainArray;
+  /** With what the painters are told about the look of the land. */
+  readonly terrain: TerrainArray & Omit<FarmLook, 'cellParts'>;
   readonly ground: CollisionMap; readonly water: CollisionMap;
   /** Trees and stones beyond the line. They are seen, never felled. */
   readonly beyond: readonly RenderWorldResource[];
@@ -38,16 +41,19 @@ const STAGE = { mature: 3, young: 2, sapling: 1 } as const;
 /** The land of the farm the player is on, made once for each state of the island and of the content. */
 export class FarmSpaceKeeper {
   /** `pictures`: names the painted pictures of a new land, if this game paints any. */
-  constructor(private readonly pictures: ((terrain: TerrainArray) => Pick<TerrainArray, 'groundPictures' | 'wallPictures'>) | null = null) {}
+  constructor(private readonly pictures: ((terrain: FarmSpace['terrain']) => FarmMadePictures) | null = null) {}
   #key = '';
   #space: FarmSpace | null = null;
   #made = 0;
+  /** The look of the land, by the place of the farm and the state of the island. Stairs do not change it. */
+  #look: { readonly key: string; readonly look: FarmLook } | null = null;
   of(row: FarmPlotRow | null, patch: { readonly key: string; readonly source?: FarmChunkSource } | undefined, version: number, registry: ContentRegistry, stairs: readonly FarmStair[] = [], next: readonly FarmNextStairs[] = []): FarmSpace | null {
     if (row === null || patch?.source === undefined) return null;
-    const key = `${row.spaceId}:${row.tileX}:${row.tileY}:${patch.key}:${version}:${registry.contentHash}:${named(stairs)}:${next.map(({ plot, stairs: theirs }) => `${plot.tileX},${plot.tileY}=${named(theirs)}`).join(';')}`;
+    const place = `${row.spaceId}:${row.tileX}:${row.tileY}:${patch.key}:${version}`, key = `${place}:${registry.contentHash}:${named(stairs)}:${next.map(({ plot, stairs: theirs }) => `${plot.tileX},${plot.tileY}=${named(theirs)}`).join(';')}`;
     // Everything drawn from this land is kept under its version, so land with other stairs is another version.
     if (key !== this.#key) {
-      const space = farmSpace(row, patch.source, version * 1_000_003 + this.#made, registry, stairs, next);
+      const space = farmSpace(row, patch.source, version * 1_000_003 + this.#made, registry, stairs, next, this.#look?.key === place ? this.#look.look : null);
+      if (space !== null) { const { cellParts = new Map(), landSquares, stillWater } = space.terrain; this.#look = { key: place, look: { cellParts, ...(landSquares === undefined ? {} : { landSquares }), ...(stillWater === undefined ? {} : { stillWater }) } }; }
       this.#key = key; this.#made += 1;
       this.#space = space && { ...space, terrain: { ...space.terrain, ...this.pictures?.(space.terrain) } };
     }
@@ -60,11 +66,11 @@ const near = (tileX: number, tileY: number): boolean => tileX >= FIRST - 1 && ti
 const roll = (x: number, y: number): number => { const mixed = Math.imul(x, 0x27d4eb2d) ^ Math.imul(y, 0x165667b1); return ((mixed ^ mixed >>> 15) >>> 0) % 1_000; };
 
 /** Null while a piece of the map round the farm is not there yet. */
-export function farmSpace(row: FarmPlotRow, source: FarmChunkSource, version: number, registry: ContentRegistry, built: readonly FarmStair[] = [], next: readonly FarmNextStairs[] = []): FarmSpace | null {
+export function farmSpace(row: FarmPlotRow, source: FarmChunkSource, version: number, registry: ContentRegistry, built: readonly FarmStair[] = [], next: readonly FarmNextStairs[] = [], known: FarmLook | null = null): FarmSpace | null {
   const bare = readFarmLand(Uint8Array.from(row.ground));
   if (bare === null) throw new Error(`farm_land_unreadable:${row.spaceId}`);
-  const plot = { tileX: row.tileX, tileY: row.tileY }, shift = farmShift(plot), land = farmLandWithStairs(bare, plot, built), island = farmGroundFromChunks(source, plot, REACH);
-  if (island === null) return null;
+  const plot = { tileX: row.tileX, tileY: row.tileY }, shift = farmShift(plot), land = farmLandWithStairs(bare, plot, built), island = farmGroundFromChunks(source, plot, REACH), shown = known === null ? farmLookFromChunks(source, plot, REACH) : null;
+  if (island === null || (known === null && shown === null)) return null;
   const wide = next.reduce((all, { plot: place, stairs }) => {
     const { x, y } = farmShift(place), seen = (at: number, from: number): boolean => at - from >= HIGHEST && at - from < SPACE - HIGHEST;
     return farmLandWithStairs(all, place, stairs.filter(({ tileX, tileY }) => seen(tileX + x, shift.x) && seen(tileY + y, shift.y)));
@@ -81,13 +87,17 @@ export function farmSpace(row: FarmPlotRow, source: FarmChunkSource, version: nu
   // A stair belongs to the land its foot stands on, so none is there twice.
   const stairs = [...land.stairs, ...wide.stairs.filter(({ lowerTileX, lowerTileY }) => !own(lowerTileX, lowerTileY))].map(here);
   const ground = farmCollision(land, plot, 'ground'), water = farmCollision(land, plot, 'water');
-  const terrain: TerrainArray = {
+  // The farm's own land keeps its shape when the island changes, and looks like the island as it is: one look on both sides of the line.
+  const seen = (x: number, y: number): FarmLand => own(x, y) ? land : wide;
+  const look = known ?? farmLook(shown!, { x: shift.x, y: shift.y, width: SPACE, height: SPACE, kind: (x, y) => farmKindAt(seen(x, y), x, y), level: (x, y) => farmLevelAt(seen(x, y), x, y), clear: (x, y) => near(x - shift.x, y - shift.y) });
+  const terrain: FarmSpace['terrain'] = {
     spaceId: row.spaceId, seed: 0, version, width: SPACE, height: SPACE, generator: 'homestead', projectionStyle: 'raised', baseDatum: 0, fixedTerrainPlane: null,
     defaultCliffFamily: families[0] ?? 'stone_1', cliffFamilyIds: families, cliffFamilies, biomes, elevations, terrainTransitions: stairs, blocked: ground.blocked,
     ...(ground.traversalChannels === undefined ? {} : { traversalChannels: ground.traversalChannels }),
-    horseJumpableTerrain: new Uint8Array(size), dirtCliffRoles: new Uint8Array(size), dirtTerraces: new Uint8Array(size),
+    horseJumpableTerrain: new Uint8Array(size), dirtCliffRoles: new Uint8Array(size), dirtTerraces: new Uint8Array(size), ...look,
   };
-  return { plot, land, bare, terrain, ground, water, beyond: beyondTheLine(row.spaceId, wide, shift, registry), flowers: flowersOf(wide, shift) };
+  const inForest = (tileX: number, tileY: number): boolean => look.cellParts.get(tileY * SPACE + tileX)?.some(({ slot, family }) => slot === 'forest' && family !== 'under') ?? false;
+  return { plot, land, bare, terrain, ground, water, beyond: beyondTheLine(row.spaceId, wide, shift, registry).filter(({ tileX, tileY }) => !inForest(tileX, tileY)), flowers: flowersOf(wide, shift).filter(({ tileX, tileY }) => !inForest(tileX, tileY)) };
 }
 function biomeOf(kind: string): number {
   const at = SURVIVAL_BIOMES.indexOf(kind as typeof SURVIVAL_BIOMES[number]);

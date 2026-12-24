@@ -3,10 +3,10 @@
  * it, or that a way runs below the crowns of the trees beside it; the picture and the closed ground follow from that. Squares lie on the screen grid,
  * like those of the cliffs, because crowns reach over the tiles north of their trunks.
  */
-import { SURVIVAL_BIOMES } from '@orchard/sim';
+import { SURVIVAL_BIOMES } from '@orchard/sim/survival-biomes';
 import { TERRAIN_PICTURE_SQUARE, type TerrainPicture, type TerrainPictureImage } from '@orchard/sim/terrain-pictures';
-import { pictureOutline } from '@orchard/engine/picture-outline';
-import type { TerrainArray } from '@orchard/engine/terrain-array';
+import { pictureOutline } from '../picture-outline.js';
+import type { TerrainArray } from '../terrain-array.js';
 import { TILE_PIXELS, WOOD_KINDS, WOOD_PAINTER_VERSION, WOOD_WAY, paintWoodRoof, paintWoodSquare, woodSquareKey, type PaintedWood, type WoodPicture, type WoodSet, type WoodSquareInput } from '@orchard/terrain-painter/wood';
 import type { PictureFit, SquarePlace } from './ground-pictures.js';
 
@@ -47,9 +47,17 @@ export function woodTiles(terrain: WoodTerrain): Required<Pick<WoodSquareInput, 
   };
 }
 
+/** Reads single squares. Null where no tree is near; `certain` is not said, because one square alone does not tell. */
+export function woodSquareReader(terrain: WoodTerrain, { level, wood, wet }: Pick<ReturnType<typeof woodTiles>, 'level' | 'wood' | 'wet'> = woodTiles(terrain)): (squareX: number, squareY: number) => Omit<WoodSquare, 'certain'> | null {
+  return (squareX, squareY) => {
+    const input: WoodSquareInput = { x0: squareX * TERRAIN_PICTURE_SQUARE, y0: squareY * TERRAIN_PICTURE_SQUARE, level, wood, wet }, key = woodSquareKey(input);
+    return key === null ? null : { squareX, squareY, key, input };
+  };
+}
+
 /** Every square of the terrain that may show painted forest, row by row. */
 export function woodSquares(terrain: WoodTerrain): readonly WoodSquare[] {
-  const { level, wood, wet, tiles } = woodTiles(terrain), size = TERRAIN_PICTURE_SQUARE, near = new Map<string, boolean>(), found: WoodSquare[] = [];
+  const forest = woodTiles(terrain), { level, tiles } = forest, read = woodSquareReader(terrain, forest), size = TERRAIN_PICTURE_SQUARE, near = new Map<string, boolean>(), found: WoodSquare[] = [];
   /** Higher ground in front hides the tile. */
   const hidden = (x: number, y: number): boolean => { const own = level(x, y); for (let l = own + 1; l <= HIGHEST; l += 1) if (level(x, y - own + l) >= l) return true; return false; };
   for (const [x, y] of tiles) {
@@ -62,8 +70,8 @@ export function woodSquares(terrain: WoodTerrain): readonly WoodSquare[] {
   for (const [squareY, squareX, certain] of [...near].map(([name, sure]) => [...name.split(',').map(Number), sure] as [number, number, boolean]).sort((a, b) => a[0] - b[0] || a[1] - b[1])) {
     // A record cannot name a square beyond the map's corner.
     if (squareX < 0 || squareY < 0) continue;
-    const input: WoodSquareInput = { x0: squareX * size, y0: squareY * size, level, wood, wet }, key = woodSquareKey(input);
-    if (key !== null) found.push({ squareX, squareY, key, input, certain });
+    const square = read(squareX, squareY);
+    if (square !== null) found.push({ ...square, certain });
   }
   return found;
 }

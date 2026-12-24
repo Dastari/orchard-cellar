@@ -8,7 +8,7 @@ import {
   TOPSIDE_SPACE_ID, wildKindOf, type ContentRegistry, type MapDocumentV3,
 } from '@orchard/sim';
 import { WOOD_WAY } from '@orchard/terrain-painter/wood';
-import { WOOD_SLOT } from './wood-pictures.js';
+import { WOOD_SLOT } from '@orchard/engine/map-painting/wood-pictures';
 
 /** `world`: a tree or stone that the world keeps a row about. `map`: a thing drawn on the map. `ground`: small growth of the island itself. */
 export interface WoodThing { readonly of: 'world' | 'map' | 'ground'; readonly id: string; readonly kind: string; readonly tileX: number; readonly tileY: number }

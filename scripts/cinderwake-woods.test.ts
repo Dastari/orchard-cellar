@@ -3,7 +3,7 @@ import { gunzipSync } from 'node:zlib';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry, parseMapDocumentV3, solidPartFamily, surveyMapDocument, terrainPlacementRefusal, type MapDocumentV3 } from '../packages/sim/src/index.js';
 import { squaresToJudge, woodCellChanges } from '../packages/studio/src/world-chunks/wood-ground.js';
-import type { WoodTerrain } from '../packages/studio/src/world-chunks/wood-pictures.js';
+import type { WoodTerrain } from '@orchard/engine/map-painting/wood-pictures';
 import { CLIFF, GEOLOGY, inIsland, ISLAND, key, PAVING, readCinderGround, type Tile, tileOf } from './cinderwake/ground.js';
 import { type ArtEntry, mendCinderwake } from './cinderwake/mend.js';
 import { newPockets, onFoot, type OnFoot } from './cinderwake/on-foot.js';

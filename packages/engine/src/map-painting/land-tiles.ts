@@ -2,7 +2,7 @@
  * The question before an island changes its look (wiki: Roadmap/Studio Redesign, The land brush). How a map with painted lands is read lies with the painters,
  * in `@orchard/terrain-painter/map-lands`.
  */
-import { SURVIVAL_BIOMES } from '@orchard/sim';
+import { SURVIVAL_BIOMES } from '@orchard/sim/survival-biomes';
 import { TERRAIN_PICTURE_SQUARE as SQUARE } from '@orchard/sim/terrain-pictures';
 import { landIsPaintable, landTiles as readLands, paintedIslands, squareName, type LandsOfMap, type LandTiles, type TilesOfMap } from '@orchard/terrain-painter/map-lands';
 import type { GroundTerrain, SquarePlace } from './ground-pictures.js';
