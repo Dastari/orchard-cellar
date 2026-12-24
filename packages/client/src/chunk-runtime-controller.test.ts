@@ -384,6 +384,30 @@ describe('spawn readiness (static world S4f)',()=>{
   }finally{disabled.controller.dispose();}
  });
 
+ it('checks the map against the pictures of its own release while the worker of the release before is in charge',async()=>{
+  // That worker answers from its cache by the full address: the plain one still gives the index of the old pictures (BUG-184).
+  const old=new TextEncoder().encode('{"assetPacks":{"old":1}}'),rev1=revision(0);
+  const outcome=async(buildMode:ChunkRuntimeMode)=>{
+   const h=harness({authority:'on'}),asked:string[]=[];
+   const controller=new ChunkRuntimeController({buildMode,authority:()=>'on',cache:null,
+    fetchBlob:async path=>{if(path.includes('atlas.packs'))asked.push(path);return path==='/generated/atlas.packs.json'?old:await h.fetchBlob(path);}});
+   try{
+    h.publish(1,rev1);controller.update(h.connection,0n,view,source);
+    await vi.waitFor(()=>{expect(asked).toHaveLength(1);expect(controller.status.state).toMatch(/^(?:on|stale|shadow|asset_revision_mismatch)$/u);});
+    await new Promise(resolve=>setTimeout(resolve,20));
+    return {state:controller.status.state,stale:[...controller.status.staleReasons],asked};
+   }finally{controller.dispose();}
+  };
+  vi.stubEnv('VITE_PWA_BUILD_ID',undefined);
+  try{
+   expect(await outcome('shadow')).toMatchObject({state:'asset_revision_mismatch',asked:['/generated/atlas.packs.json']});
+   expect(await outcome('on')).toMatchObject({stale:['asset']});
+   vi.stubEnv('VITE_PWA_BUILD_ID','new/build');
+   expect(await outcome('shadow')).toMatchObject({state:'shadow',asked:['/generated/atlas.packs.json?build=new%2Fbuild']});
+   expect(await outcome('on')).toMatchObject({state:'on',stale:[]});
+  }finally{vi.unstubAllEnvs();}
+ });
+
  it('shadow is unchanged: it waits for the atlas check, loads in manifest order and never serves',async()=>{
   const h=harness({buildMode:'shadow'}),rev1=revision(0,assetRevision,ring);
   try{
