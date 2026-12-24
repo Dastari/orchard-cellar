@@ -5,7 +5,7 @@ import { parseTerrainPicture, terrainPictureRecord, type TerrainPicture, type Te
 import { WOOD_PAINTER_VERSION, readWoodSet, woodSquareKey, type WoodSet, type WoodSheet } from '@orchard/terrain-painter/wood';
 import { fitMapPictures } from './map-pictures.js';
 import { WOOD_REASON, squaresToJudge, woodCellChanges } from './wood-ground.js';
-import { fitWoodPictures, withOutline, woodPainter, woodPicture, woodRoofs, woodSquares, woodTiles, type WoodSquare, type WoodTerrain } from './wood-pictures.js';
+import { fitWoodPictures, keepWoodPictures, withOutline, woodPainter, woodPicture, woodRoofs, woodSquares, woodTiles, type WoodSquare, type WoodTerrain } from './wood-pictures.js';
 
 const SIZE = 96, code = (biome: SurvivalBiome): number => SURVIVAL_BIOMES.indexOf(biome), at = (x: number, y: number): number => y * SIZE + x;
 type Name = (x: number, y: number) => string | null;
@@ -69,6 +69,19 @@ describe('painted forest of a map', () => {
     expect(kept.pictures).toEqual(old); expect(kept.older).toHaveLength(squares.length); expect(kept.stale).toEqual([]);
   });
 
+  it('stays when somebody publishes without the trees at hand, and refuses only what would have to be painted', () => {
+    const terrain = land(grove), all = woodSquares(terrain).map(square => record(square)), missing = 'terrain_picture_missing_wood';
+    expect(keepWoodPictures(terrain, all, terrain)).toEqual(all); expect(keepWoodPictures(terrain, all)).toEqual(all);
+    // Out of reach anything may change: a square reads far to the south, but only 14 rows to the north. A forest nobody has painted yet may stay as it is, too.
+    const far = land(grove, (_x, y) => (y < 2 ? 1 : 0));
+    expect(keepWoodPictures(far, all, terrain)).toEqual(all); expect(keepWoodPictures(far, [], terrain)).toEqual([]);
+    const hill = land(grove, (x, y) => (x > 50 && x < 58 && y > 38 && y < 44 ? 1 : 0)), felled = land((x, y) => (x === 36 && y === 36 ? null : grove(x, y)));
+    for (const changed of [hill, felled]) for (const before of [terrain, undefined]) expect(() => keepWoodPictures(changed, all, before)).toThrow(missing);
+    expect(() => keepWoodPictures(terrain, [], land(() => null))).toThrow(missing);
+    // The whole forest gone: its pictures go with it.
+    expect(keepWoodPictures(land(() => null), all, terrain)).toEqual([]);
+  });
+
   it('writes a record the game can read, with the outline of its crowns and one shared roof', () => {
     const inside: Name = (x, y) => (x > 2 && y > 2 && x < 93 && y < 93 ? 'pine' : null), square = woodSquares(land(inside)).find(({ squareX, squareY }) => squareX === 0 && squareY === 2)!;
     const { square: paint, roof } = woodPainter(sets), painted = paint(square)!, own = withOutline({ ...image, width: painted.width, height: painted.height }, painted);
@@ -102,6 +115,15 @@ describe('ground closed by painted forest', () => {
     const felled = Object.fromEntries(Object.entries(closed).map(([key, cell]) => [key, { ...cell, parts: (cell.parts ?? []).filter(({ slot }) => slot !== 'forest') }])), bare = land(() => null);
     const open = applied(felled, woodCellChanges(felled, bare, judge(felled, bare)));
     expect(Object.values(open).every(({ collision, parts }) => collision === undefined && (parts ?? []).length === 0)).toBe(true);
+  });
+
+  it('keeps the kind of land when it closes ground, and when it opens it again', () => {
+    const ash = { surface: 'stone', biome: 'volcanic_ash' } as const, bare = land(() => null), terrain = land(grove);
+    const cells = Object.fromEntries(Object.entries(cellsOf(grove)).map(([key, cell]) => [key, { ...ash, ...cell }])), closed = applied(cells, woodCellChanges(cells, terrain, judge(cells, terrain)));
+    expect(closed['40,42']).toEqual({ ...ash, collision: 'force_block', collisionReason: WOOD_REASON, parts: [{ slot: 'forest', family: 'pine' }] });
+    const felled = Object.fromEntries(Object.entries(closed).map(([key, cell]) => [key, { ...cell, parts: (cell.parts ?? []).filter(({ slot }) => slot !== 'forest') }]));
+    // Only the land is left, and it is not nothing: a cell without it would turn into the base ground of the map.
+    expect(applied(felled, woodCellChanges(felled, bare, judge(felled, bare)))['40,42']).toEqual(ash);
   });
 
   it('leaves alone what is closed for another reason, and adds to quarters that something else closes', () => {

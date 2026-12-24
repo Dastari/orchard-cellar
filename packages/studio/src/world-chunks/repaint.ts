@@ -4,6 +4,7 @@ import { fitGroundPictures, groundPicture, groundSquareReader, groundSquares, pa
 import { fitWallPictures, hasSeaPictures } from './map-pictures.js';
 import { fitSeaPictures, paintSea, seaPicture, seaPictureAt, seaSquareReader, seaSquares } from './sea-pictures.js';
 import { wallPainter, wallPicture, wallSquareReader, wallSquares, type WallTerrain } from './wall-pictures.js';
+import { keepWoodPictures } from './wood-pictures.js';
 import { squarePng } from './repaint-png.js';
 
 // A publication worker handles one request. Its verified starting map distinguishes
@@ -62,5 +63,7 @@ export function repaint(terrain: WallTerrain, previous: readonly TerrainPicture[
       fresh.set(square.key, picture); pictures.push(picture);
     }
   }
+  // The trees come from sheets that no browser has here, so a forest is kept, never painted.
+  pictures.push(...keepWoodPictures(terrain, previous, base));
   return { pictures, images: [...uploads.values()] };
 }

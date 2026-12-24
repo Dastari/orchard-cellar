@@ -1,0 +1,2 @@
+- The program that paints the dense forest now says which trees stand where it grows, takes the wild ones off the map with it, and names everything else that needs a decision.
+- Publishing a map from developer mode keeps its painted forests. A change that would need new trees painted is refused, and the message says so.
