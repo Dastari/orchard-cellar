@@ -108,3 +108,19 @@ export function fitWoodPictures(terrain: WoodTerrain, painted: Iterable<TerrainP
   }
   return { pictures, older, stale };
 }
+
+/**
+ * The forest of a map that somebody publishes with the browser: it can paint ground, cliffs and sea, but has no trees. What still fits stays. A forest that
+ * had no pictures on `base`, the map as it was, and did not change is left alone. Anything else is refused: the trees would stand where the map has none.
+ */
+export function keepWoodPictures(terrain: WoodTerrain, painted: Iterable<TerrainPicture>, base?: WoodTerrain): readonly TerrainPicture[] {
+  const place = ({ squareX, squareY }: SquarePlace): string => `${squareX},${squareY}`, all = [...painted], { pictures, stale } = fitWoodPictures(terrain, all), old = new Set(stale.map(place));
+  const had = new Set(all.filter(({ painter }) => painter === WOOD_PAINTER).map(place)), kept = new Map(pictures.filter(picture => !old.has(place(picture))).map(picture => [place(picture), picture]));
+  const before = new Map(base === undefined ? [] : woodSquares(base).map(square => [place(square), square.key]));
+  for (const square of woodSquares(terrain)) {
+    const at = place(square); if (kept.has(at) || (!had.has(at) && before.get(at) === square.key)) continue;
+    // A square beside a forest may show nothing of it. Without a map to compare with, only those that surely do count.
+    if (square.certain || had.has(at) || base !== undefined) throw new Error('terrain_picture_missing_wood');
+  }
+  return [...kept.values()];
+}

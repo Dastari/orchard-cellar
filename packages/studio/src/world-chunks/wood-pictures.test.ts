@@ -5,7 +5,7 @@ import { parseTerrainPicture, terrainPictureRecord, type TerrainPicture, type Te
 import { WOOD_PAINTER_VERSION, readWoodSet, woodSquareKey, type WoodSet, type WoodSheet } from '@orchard/terrain-painter/wood';
 import { fitMapPictures } from './map-pictures.js';
 import { WOOD_REASON, squaresToJudge, woodCellChanges } from './wood-ground.js';
-import { fitWoodPictures, withOutline, woodPainter, woodPicture, woodRoofs, woodSquares, woodTiles, type WoodSquare, type WoodTerrain } from './wood-pictures.js';
+import { fitWoodPictures, keepWoodPictures, withOutline, woodPainter, woodPicture, woodRoofs, woodSquares, woodTiles, type WoodSquare, type WoodTerrain } from './wood-pictures.js';
 
 const SIZE = 96, code = (biome: SurvivalBiome): number => SURVIVAL_BIOMES.indexOf(biome), at = (x: number, y: number): number => y * SIZE + x;
 type Name = (x: number, y: number) => string | null;
@@ -67,6 +67,19 @@ describe('painted forest of a map', () => {
     // The same wood by an older painter stays, and is named.
     const old = squares.map(square => record({ ...square, key: woodSquareKey(square.input, WOOD_PAINTER_VERSION - 1)! }, WOOD_PAINTER_VERSION - 1)), kept = fitWoodPictures(terrain, old);
     expect(kept.pictures).toEqual(old); expect(kept.older).toHaveLength(squares.length); expect(kept.stale).toEqual([]);
+  });
+
+  it('stays when somebody publishes without the trees at hand, and refuses only what would have to be painted', () => {
+    const terrain = land(grove), all = woodSquares(terrain).map(square => record(square)), missing = 'terrain_picture_missing_wood';
+    expect(keepWoodPictures(terrain, all, terrain)).toEqual(all); expect(keepWoodPictures(terrain, all)).toEqual(all);
+    // Out of reach anything may change: a square reads far to the south, but only 14 rows to the north. A forest nobody has painted yet may stay as it is, too.
+    const far = land(grove, (_x, y) => (y < 2 ? 1 : 0));
+    expect(keepWoodPictures(far, all, terrain)).toEqual(all); expect(keepWoodPictures(far, [], terrain)).toEqual([]);
+    const hill = land(grove, (x, y) => (x > 50 && x < 58 && y > 38 && y < 44 ? 1 : 0)), felled = land((x, y) => (x === 36 && y === 36 ? null : grove(x, y)));
+    for (const changed of [hill, felled]) for (const before of [terrain, undefined]) expect(() => keepWoodPictures(changed, all, before)).toThrow(missing);
+    expect(() => keepWoodPictures(terrain, [], land(() => null))).toThrow(missing);
+    // The whole forest gone: its pictures go with it.
+    expect(keepWoodPictures(land(() => null), all, terrain)).toEqual([]);
   });
 
   it('writes a record the game can read, with the outline of its crowns and one shared roof', () => {
