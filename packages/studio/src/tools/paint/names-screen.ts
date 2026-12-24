@@ -1,4 +1,4 @@
-import { parseContentDefinition, type SupportedContentDefinition, type SupportedContentKind } from '@orchard/sim';
+import { normalizeMapDocumentV3, parseContentDefinition, type SupportedContentDefinition, type SupportedContentKind } from '@orchard/sim';
 import { nameFault, namedThings, nameSpelledByHand, nameUses, nameWarnings, textChanges, withOtherName, type NamedThing, type NameUse, type NameWarning, type TextChange } from '@orchard/sim/content/names';
 import { CONTENT_KIND_SCOPE } from '../../../../sim/src/studio-scopes.js';
 import { CanvasTextEditor, ui, uiFixed, UI_STUDIO_JOBS, UI_STUDIO_SHELF, UI_STUDIO_TOP, type UiElement, type UiStudioPictureSource } from '@orchard/ui/studio';
@@ -7,7 +7,7 @@ import type { StudioFrameApp } from './app.js';
 import { changeSubject, contentBeforeWindow, ContentGoLive, contentPublishWindow, type ContentPage } from './content-publish.js';
 import type { ContentSession } from './content-session.js';
 import { DraftFields } from './draft-fields.js';
-import { regionsOf } from './regions-edit.js';
+import { regionMiddle, regionNameFault, regionsOf } from './regions-edit.js';
 
 const JOBS = [['all', 'All', 'list'], ['people', 'People', 'npc_cf_farmer_bob'], ['creatures', 'Creatures', 'wildlife_cf_chicken_01'], ['items', 'Items', 'icon_tool_iron_pickaxe'], ['places', 'Places', 'box'], ['regions', 'Regions', 'dot'], ['guilds', 'Guilds', 'tools'], ['check', 'Check', 'warn']] as const;
 type NamesJob = typeof JOBS[number][0];
@@ -45,7 +45,7 @@ export class NamesScreen implements ContentPage {
   readonly name = 'names';
   job: NamesJob = 'all'; panel: 'publish' | 'before' | null = null; news: ContentPage['news'] = null;
   readonly goLive: ContentGoLive; readonly note: CanvasTextEditor;
-  #chosen = 'npc:farmer_bob'; #draft: Draft = 'people'; #search: CanvasTextEditor; #names: Names | null = null; #fault: { readonly id: string; readonly words: string } | null = null; readonly #fields = new DraftFields();
+  #chosen = 'npc:farmer_bob'; #draft: Draft = 'people'; #search: CanvasTextEditor; #names: Names | null = null; #region: { readonly id: string; readonly step: unknown } | null = null; #fault: { readonly id: string; readonly words: string } | null = null; readonly #fields = new DraftFields();
   constructor(readonly app: StudioFrameApp) { this.goLive = new ContentGoLive(this); this.note = new CanvasTextEditor({ maxLength: 120 }); this.#search = this.#empty(); }
   #empty(): CanvasTextEditor { return new CanvasTextEditor({ maxLength: 40, onChange: () => this.app.refresh() }); }
 
@@ -83,10 +83,19 @@ export class NamesScreen implements ContentPage {
     const names = this.names(), thing = names?.byId.get(id); if (!names || !thing || !this.mayRename(thing)) return false; const next = name.trim(), draft = draftOf(thing);
     const refuse = (words: string | null): boolean => { this.#fault = words === null ? null : { id, words }; this.app.refresh(); return words === null; };
     const wrong = nameFault(next, draft === 'map' ? 40 : undefined); if (wrong) return refuse(wrong); this.news = null; this.#fault = null;
-    if (draft === 'map') return refuse(this.app.map!.regions.rename(id.slice('region:'.length), next));
+    if (draft === 'map') return refuse(this.#renameRegion(id.slice('region:'.length), next));
     const session = this.#session(draft)!, now = session.definitions.get(id); if (!now) return false; const named = { ...withOtherName(now, next), ...(short === undefined ? {} : { shortName: short }) };
     if (thing.name === next && (named as { shortName?: string }).shortName === thing.short) { this.app.refresh(); return true; }
     try { return session.change('name', [parseContentDefinition(now.kind, named)], { more: true }) || refuse(session.error); } catch (error: unknown) { return refuse(error instanceof Error ? error.message : String(error)); }
+  }
+  /** A name on the map is a step of the map. Typing on makes one step of it. */
+  #renameRegion(id: string, name: string): string | null {
+    const { session } = this.app.map!, fault = regionNameFault(regionsOf(session.document), name, id); if (fault) return fault;
+    const own = () => regionsOf(session.document).find(region => region.id === id); if (!own() || own()!.name === name) return null;
+    if (this.#region?.id === id && session.changes.at(-1) === this.#region.step) session.undo();
+    const now = own()!, { document } = session; if (now.name === name) return null;
+    session.change(normalizeMapDocumentV3({ ...document, revision: document.revision + 1, regions: regionsOf(document).map(region => region === now ? { ...region, name } : region) }), { name: `new name ${name}`, regions: true, tiles: 0, at: regionMiddle(now) ?? { tileX: Math.floor(document.width / 2), tileY: Math.floor(document.height / 2) } });
+    this.#region = { id, step: session.changes.at(-1) }; return null;
   }
   /** The name that is live now, for this one thing only. */
   putBack(id: string): void { const was = this.names()?.was.get(id); if (was) this.rename(id, was.name, was.short); }

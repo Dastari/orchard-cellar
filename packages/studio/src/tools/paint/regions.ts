@@ -15,7 +15,6 @@ export const KIND_WORDS: Readonly<Record<MapRegionKind, string>> = { island: 'Is
 export class RegionHand {
   chosen: string | null = null; shape: RegionShape = 'brush'; /** Waits for the one that goes into the chosen one. */ merging = false; /** The second yes to taking a name away. */ sure = false;
   naming: { readonly editor: CanvasTextEditor; readonly own: string | null; kind: MapRegionKind; fault: string | null } | null = null;
-  #renamed: { readonly id: string; readonly change: unknown } | null = null;
   #stroke: { readonly level: RegionLevel; readonly tiles: Set<number>; readonly start: MapPoint; last: MapPoint; readonly shown: Uint16Array; readonly ink: number } | null = null;
   constructor(readonly session: MapPaintSession, readonly refresh: () => void) {}
 
@@ -33,13 +32,6 @@ export class RegionHand {
 
   // ---------- names ----------
   startNaming(kind: MapRegionKind | null): void { const own = kind === null ? this.region : undefined; if (kind === null && !own) return; this.rest(); this.naming = { editor: new CanvasTextEditor({ value: own?.name ?? '', maxLength: 40, onChange: () => { if (this.naming?.fault) { this.naming.fault = null; this.refresh(); } } }), own: own?.id ?? null, kind: own?.kind ?? kind!, fault: null }; this.refresh(); }
-  /** Another name for one of them, or why it cannot have it. Typing on makes one step of it. */
-  rename(id: string, name: string): string | null {
-    const { session } = this, own = this.regions.find(region => region.id === id); if (!own || own.name === name) return null; const fault = regionNameFault(this.regions, name, id); if (fault) return fault;
-    if (this.#renamed?.id === id && session.changes.at(-1) === this.#renamed.change) session.undo();
-    const now = this.regions.find(region => region.id === id)!; if (now.name !== name) { this.#keep(this.regions.map(region => region === now ? { ...region, name } : region), `new name ${name}`, now); this.#renamed = { id, change: session.changes.at(-1) }; }
-    this.refresh(); return null;
-  }
   /** False when the name cannot be used. */
   finishNaming(): boolean {
     const { naming, regions, session } = this; if (!naming) return false; const name = naming.editor.snapshot().value.trim(), fault = regionNameFault(regions, name, naming.own ?? undefined); if (fault) { naming.fault = fault; this.refresh(); return false; }

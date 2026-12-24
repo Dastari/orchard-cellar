@@ -1,4 +1,4 @@
-import { bootstrapContentDefinitions, type MapRegion } from '@orchard/sim';
+import { bootstrapContentDefinitions, createEmptyMapDocument, migrateMapDocumentV2, normalizeMapDocumentV3, type MapDocumentV3, type MapRegion } from '@orchard/sim';
 import { ui, UiRoot, type UiElement } from '@orchard/ui/studio';
 import { describe, expect, it, vi } from 'vitest';
 import type { ContentRevisionRecord } from '../items/contracts.js';
@@ -9,18 +9,21 @@ import { ContentSession, changeWords } from './content-session.js';
 import { aroundChange, asRead, NamesScreen } from './names-screen.js';
 import { TalkSession } from './talk-session.js';
 
-const HEAD = createItemsContentHeadSnapshot(bootstrapContentDefinitions(), 4n), BOB = 'npc:farmer_bob', REGIONS: readonly MapRegion[] = [{ id: 'long-meadow', name: 'Long Meadow', kind: 'region', rows: [[1, 1, 2]] }];
+const HEAD = createItemsContentHeadSnapshot(bootstrapContentDefinitions(), 4n), BOB = 'npc:farmer_bob', REGIONS: readonly MapRegion[] = [{ id: 'long-meadow', name: 'Long Meadow', kind: 'region', rows: [[1, 1, 2]] }, { id: 'taken', name: 'Taken', kind: 'region', rows: [[3, 1, 2]] }];
 function table(width = 960, height = 540, { access = 'write', scopes }: { readonly access?: 'write' | 'read_only'; readonly scopes?: readonly string[] } = {}) {
   const root = new UiRoot({ scale: 1, label: 'Test' }); root.resize(width, height); const publish = vi.fn(async () => undefined);
   const draft = (kinds?: readonly ['npc', 'dialogue', 'quest', 'place', 'space', 'enemy']) => createItemsTool({ access, ...(kinds ? { kinds } : {}), head: HEAD, history: [] as ContentRevisionRecord[], createPublishAdapter: () => ({ publishContentChangeSet: publish, restoreContentRevision: vi.fn(async () => undefined) }) });
-  const people = new TalkSession(draft(['npc', 'dialogue', 'quest', 'place', 'space', 'enemy']), () => undefined), items = new ContentSession(draft(), () => undefined), map = { document: { regions: REGIONS }, undo: vi.fn(), redo: vi.fn(), model: { publishedDocument: () => ({ regions: REGIONS }) } };
+  const people = new TalkSession(draft(['npc', 'dialogue', 'quest', 'place', 'space', 'enemy']), () => undefined), items = new ContentSession(draft(), () => undefined), live = normalizeMapDocumentV3({ ...migrateMapDocumentV2(createEmptyMapDocument({ id: 'names', title: 'Names', width: 8, height: 8 })), regions: REGIONS }), before: MapDocumentV3[] = [];
+  const map = { document: live, changes: [] as object[], change: (next: MapDocumentV3, step: object) => { before.push(map.document); map.document = next; map.changes = [...map.changes, step]; }, undo: vi.fn(() => { map.document = before.pop() ?? map.document; map.changes = map.changes.slice(0, -1); }), redo: vi.fn(), model: { publishedDocument: () => live } };
   const controller = { tools: { resolve: () => ({ access }) }, session: { snapshot: () => ({ role: 'owner' }) }, liveAdapter: () => ({ view: () => ({ scopes }) }) };
   const app = { root, controller, refresh: vi.fn(), go: vi.fn(), talk: { session: people }, items: { session: items }, quests: { unready: () => [] }, pictures: { somebody: () => undefined, person: () => undefined, frame: () => undefined, item: () => undefined },
-    map: { session: map, backdrop: () => ui.flex({}), places: () => [{ name: 'x', at: { tileX: 1, tileY: 1 } }], regions: { rename: (id: string, name: string) => { if (name === 'Taken') return 'There is one with this name already.'; map.document = { regions: map.document.regions.map(region => region.id === id ? { ...region, name } : region) }; return null; } } } };
+    map: { session: map, backdrop: () => ui.flex({}), places: () => [{ name: 'x', at: { tileX: 1, tileY: 1 } }] } };
   const screen = new NamesScreen(app as unknown as StudioFrameApp); let shown: UiElement | null = null; const show = () => { if (shown) { root.unmount(shown); shown.dispose(); } shown = screen.page(); root.mount(shown); root.arrange(); return root.entries().map(({ element }) => element); };
   const press = (id: string) => { const found = show().find(element => element.id === id); expect(found, id).toBeDefined(); root.focus.set(found!); expect(root.key({ key: 'Enter' }), id).toBe(true); }, said = () => show().map(({ label }) => label ?? '').join('\n');
   return { app, screen, people, items, map, publish, show, press, said };
 }
+
+const live = (map: { readonly model: { readonly publishedDocument: () => MapDocumentV3 } }) => map.model.publishedDocument().regions;
 
 describe('the page of names', () => {
   it('stands at every size and under every heading, with no id twice', () => {
@@ -37,8 +40,7 @@ describe('the page of names', () => {
   it('puts every name into the draft of the page where the thing is made', () => {
     const { screen, people, items, map } = table(); screen.show('item:apple'); expect(screen.session).toBe(items); expect(screen.rename('item:apple', 'Red Apple')).toBe(true); expect(items.changes.map(({ id }) => id)).toEqual(['item:apple']); expect(people.changes).toHaveLength(0);
     for (const [id, name] of [['space:willow_inn', 'The Blue Door'], ['enemy:cinder_skull', 'Skull']] as const) { screen.show(id); expect(screen.session).toBe(people); expect(screen.rename(id, name), id).toBe(true); } expect(people.changes).toHaveLength(2); expect(people.model.snapshot().canPublish).toBe(true); expect(changeTitle(people, people.changes)).toContain('The Blue Door');
-    screen.show('region:long-meadow'); expect(screen.session).toBeNull(); expect(screen.rename('region:long-meadow', 'Short Meadow')).toBe(true); expect(map.document.regions[0]!.name).toBe('Short Meadow'); screen.key({ key: 'z', ctrlKey: true } as KeyboardEvent); expect(map.undo).toHaveBeenCalled();
-    expect(screen.changedNames(screen.names()!)).toHaveLength(4);
+    screen.show('region:long-meadow'); expect(screen.session).toBeNull(); expect(screen.rename('region:long-meadow', 'Short Meadow')).toBe(true); screen.rename('region:long-meadow', 'Shorter Meadow'); expect(map.document.regions!.find(({ id }) => id === 'long-meadow')).toEqual({ ...REGIONS[0], name: 'Shorter Meadow' }); expect(map.changes).toHaveLength(1); screen.key({ key: 'z', ctrlKey: true } as KeyboardEvent); expect(map.document.regions).toEqual(live(map)); expect(screen.changedNames(screen.names()!)).toHaveLength(3);
   });
   it('says why a name cannot be, and changes nothing', () => {
     const { screen, people, said } = table(); screen.show(BOB); for (const name of ['', '{name:npc:marlow}', 'x'.repeat(60)]) expect(screen.rename(BOB, name)).toBe(false); expect(people.changes).toHaveLength(0); expect(said()).toContain('No more than 48 letters.');
