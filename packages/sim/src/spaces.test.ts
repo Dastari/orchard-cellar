@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TILE_SIZE_FIXED } from './state.js';
-import type { Direction } from './state.js';
+import type { CollisionMap, Direction, PlayerState } from './state.js';
+import { movePlayer, PLAYER_HITBOX_FOOT_OFFSET } from './movement.js';
 import {
   CELLAR_ENTRY_TILE,
   CELLAR_EXIT_TILE,
@@ -71,15 +72,57 @@ describe('World/Spaces & Interiors: space registry', () => {
       y: tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
       facing,
     }, portal);
-    // Arriving from the trapdoor lands on exactly that tile.
+    // Arriving from the trapdoor lands on CELLAR_ENTRY_TILE; walking straight up
+    // until pressed against the north wall stops on CELLAR_EXIT_TILE (BUG-217).
     expect(at(CELLAR_ENTRY_TILE.tileX, CELLAR_ENTRY_TILE.tileY)).toBe(true);
-    expect(at(CELLAR_EXIT_TILE.tileX, CELLAR_EXIT_TILE.tileY)).toBe(false);
+    expect(at(CELLAR_EXIT_TILE.tileX, CELLAR_EXIT_TILE.tileY)).toBe(true);
+    expect(at(CELLAR_EXIT_TILE.tileX, CELLAR_EXIT_TILE.tileY - 1)).toBe(false);
     expect(at(CELLAR_ENTRY_TILE.tileX - 1, CELLAR_ENTRY_TILE.tileY)).toBe(false);
     expect(at(CELLAR_ENTRY_TILE.tileX + 1, CELLAR_ENTRY_TILE.tileY)).toBe(false);
+    expect(at(CELLAR_EXIT_TILE.tileX - 1, CELLAR_EXIT_TILE.tileY)).toBe(false);
+    expect(at(CELLAR_EXIT_TILE.tileX + 1, CELLAR_EXIT_TILE.tileY)).toBe(false);
     expect(at(CELLAR_ENTRY_TILE.tileX, CELLAR_ENTRY_TILE.tileY + 1)).toBe(false);
     for (const facing of ['down', 'left', 'right', 'upLeft', 'upRight'] as const) {
       expect(at(CELLAR_ENTRY_TILE.tileX, CELLAR_ENTRY_TILE.tileY, facing)).toBe(false);
+      expect(at(CELLAR_EXIT_TILE.tileX, CELLAR_EXIT_TILE.tileY, facing)).toBe(false);
     }
+
+    // Reproduce BUG-217 with real movement against the cellar wall: walking up
+    // under the ladder until stopped keeps the ladder continuously in reach.
+    const originX = CELLAR_EXIT_TILE.tileX - 4;
+    const originY = CELLAR_EXIT_TILE.tileY - 4;
+    const size = 12;
+    const blocked = new Uint8Array(size * size);
+    for (let y = 0; y < size; y += 1) {
+      for (let x = 0; x < size; x += 1) {
+        blocked[y * size + x] = cellarPlayableTile(originX + x, originY + y) ? 0 : 1;
+      }
+    }
+    const cellarMap: CollisionMap = { width: size, height: size, originX, originY, blocked };
+    let player: PlayerState = {
+      position: {
+        x: CELLAR_ENTRY_TILE.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
+        y: (CELLAR_ENTRY_TILE.tileY + 2) * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 + PLAYER_HITBOX_FOOT_OFFSET,
+      },
+      facing: 'up',
+      moving: true,
+      location: 'estate',
+    };
+    const reachedFromEntry: boolean[] = [];
+    for (let step = 0; step < 120; step += 1) {
+      const prevY = player.position.y;
+      player = movePlayer(player, 'up', cellarMap);
+      if (player.position.y <= (CELLAR_ENTRY_TILE.tileY + 1) * TILE_SIZE_FIXED + PLAYER_HITBOX_FOOT_OFFSET) {
+        reachedFromEntry.push(cellarLadderApproachClear({ ...player.position, facing: player.facing }, portal));
+      }
+      if (player.position.y === prevY) break;
+    }
+    // Pressed against the north wall at row 497 -> anchor lies at 498.75.
+    expect(player.position.y).toBe(CELLAR_EXIT_TILE.tileY * TILE_SIZE_FIXED + 192);
+    expect(reachedFromEntry.length).toBeGreaterThan(0);
+    expect(reachedFromEntry.every(Boolean)).toBe(true);
+    expect(cellarLadderApproachClear({ ...player.position, facing: player.facing }, portal)).toBe(true);
+    expect(cellarLadderApproachClear({ ...player.position, facing: 'down' }, portal)).toBe(false);
   });
 
   it('drops rain on open-air spaces only, and honours the per-space admin flag', () => {
