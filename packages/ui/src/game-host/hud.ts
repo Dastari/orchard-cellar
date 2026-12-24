@@ -470,7 +470,11 @@ export class GameHud {
     for (const root of Object.values(this.roots)) root.resize(width, height);
     this.sync();
   }
-  private focusVisibleMap(): void { this.roots.zoneMinimap.focus.set(this.roots.zoneMinimap.entries().find(({ element }) => element.id === (this.effectiveMapCollapsed ? 'hud.minimap.expand' : 'hud.minimap'))?.element ?? null); }
+  /** Folding keeps the hand on the map. After a click no ring and no hint appear. */
+  private focusVisibleMap(): void {
+    const { focus } = this.roots.zoneMinimap, id = this.effectiveMapCollapsed ? 'hud.minimap.expand' : 'hud.minimap';
+    focus.set(this.roots.zoneMinimap.entries().find(({ element }) => element.id === id)?.element ?? null, focus.inputSource);
+  }
   private sync(): void {
     const model = this.model;
     // Repair local control focus after an authoritative row disappears. Do not
