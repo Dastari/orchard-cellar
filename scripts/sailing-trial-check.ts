@@ -129,8 +129,10 @@ async function launch(who: Sailor): Promise<void> {
   await until('the boarded sloop', () => who.boat?.rider?.toHexString() === who.world.identityHex && who.hold !== undefined);
 }
 const wayTo = (water: CollisionMap, from: Vec2Fixed, end: Vec2Fixed) => {
-  const tiles = planSloopRouteToPort(water, tileOfFixed(from), QUAY); assert(tiles !== null, 'Expected a way over water');
-  return [...simplifySloopWaypoints(water, tiles, 40).slice(1), end];
+  // The ship lies free, but the middle of its tile need not be: then the way begins on the next one.
+  const { tileX, tileY } = tileOfFixed(from), near = [[0, 0], [1, 0], [0, -1], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, -1], [-1, 1], [2, 0], [0, -2], [0, 2], [-2, 0]] as const;
+  for (const [x, y] of near) { const tiles = planSloopRouteToPort(water, { tileX: tileX + x, tileY: tileY + y }, QUAY); if (tiles !== null) return [...simplifySloopWaypoints(water, tiles, 40).slice(1), end]; }
+  throw Error('Expected a way over water');
 };
 
 async function run(): Promise<void> {
@@ -203,7 +205,7 @@ async function run(): Promise<void> {
   guest.pilot = null; guest.ashore();
   await guest.reducers.interactHorse({ horseId: guest.boatId });
   await until('the guest on the quay', () => guest.boat?.rider === undefined);
-  assert.equal(guest.row !== null && seen().pilot, undefined); assert.equal(seen().anchor, 'down');
+  await until('the empty helm', () => seen().pilot === undefined, 10_000); assert.equal(seen().anchor, 'down');
   assert.notDeepEqual({ x: guest.place.x, y: guest.place.y }, lying);
   await guest.reducers.interactHorse({ horseId: guest.boatId });
   await until('the guest aboard again', () => guest.boat?.rider?.toHexString() === guest.world.identityHex);

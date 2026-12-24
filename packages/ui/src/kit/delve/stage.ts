@@ -32,6 +32,8 @@ export interface DelveStageModel {
   readonly record: DelveRecordRow | null; readonly wins: number;
   /** The last run ended a moment ago, and not days. */
   readonly recent: boolean;
+  /** Whose tent stands over the way down. */
+  readonly tentOf: string;
   readonly goes: readonly string[]; readonly stays: readonly string[];
 }
 export interface DelveStageWindow { readonly cssWidth: number; readonly cssHeight: number; readonly dpr: number; readonly uiWidth: number; readonly uiHeight: number }
@@ -225,7 +227,7 @@ export class DelveStage {
   private talkScreen(model: DelveStageModel): DelveScreen | null {
     const { record } = model, notice = this.notice === '' ? {} : { notice: this.notice };
     switch (this.talking) {
-      case 'entrance': return entranceScreen({ best: delveBestRoom(model.wins, record?.bestRoom), longest: record === null || record.longestTicks <= 0n ? null : delveTime(record.longestTicks), wins: model.wins, goes: model.goes, stays: model.stays, ...notice }, { go: this.go, stay: this.stay });
+      case 'entrance': return entranceScreen({ best: delveBestRoom(model.wins, record?.bestRoom), longest: record === null || record.longestTicks <= 0n ? null : delveTime(record.longestTicks), wins: model.wins, tentOf: model.tentOf, goes: model.goes, stays: model.stays, ...notice }, { go: this.go, stay: this.stay });
       case 'leave': return leaveScreen({ boons: model.owned.reduce((sum, boon) => sum + boon.stacks, 0), embers: model.run?.currency ?? 0, ...notice }, { leave: this.climb, stay: this.stay });
       case 'end': return record === null ? null : endScreen(delveEndModel(model.registry, record, model.wins), { go: this.go, stay: this.stay });
       default: return null;

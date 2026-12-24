@@ -17,9 +17,9 @@ export function furniturePlacementPrompt(place: FurniturePlacementPlace, label: 
 }
 
 /** The answer to pressing F somewhere furniture cannot go. The world only sends
- * nearby homesteads, so a missing one does not prove the player has none. */
-export function furniturePlacementRefusal(place: Exclude<FurniturePlacementPlace, 'ready'>, ownHomeKnown: boolean): string {
+ * nearby homesteads, so a missing one does not prove the player has none. `seller` is who sells the deeds. */
+export function furniturePlacementRefusal(place: Exclude<FurniturePlacementPlace, 'ready'>, ownHomeKnown: boolean, seller: string): string {
   if (place === 'no_access') return 'Ask the owner for the builder role to place furniture here';
   return ownHomeKnown ? 'Furniture goes inside your home. Go in, hold it and press F.'
-    : 'Furniture goes inside your home. No home yet? Marlow sells homestead deeds.';
+    : `Furniture goes inside your home. No home yet? ${seller} sells homestead deeds.`;
 }
