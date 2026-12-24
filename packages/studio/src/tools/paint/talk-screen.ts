@@ -1,3 +1,4 @@
+import { gameCanOpen } from './embedded-tools.js';
 import { parseContentDefinition, type DialogueContentDefinition, type DialogueNodeContentDefinition, type NpcContentDefinition, type QuestContentDefinition, type SupportedContentDefinition } from '@orchard/sim';
 import { CanvasTextEditor, ui, uiFixed, UI_STUDIO_JOBS, UI_STUDIO_SHELF, UI_STUDIO_TOP, type UiElement, type UiStudioPictureSource } from '@orchard/ui/studio';
 import { studioLiveContentSnapshot } from '../../shell/live-content-readiness.js';
@@ -148,13 +149,13 @@ export class TalkScreen implements ContentPage {
     // The person and the talk both name the shop. They are kept the same here.
     const take = (value: string) => { const quiet = without(talk, 'shop') as unknown as Talk; this.#change('shop', value === 'none' ? [without(person, 'shop') as unknown as NpcContentDefinition, talk.nodes.reduce((next, node) => withShopLetter(next, node.id, false), quiet)] : [{ ...person, shop: value as `shop:${string}` }, { ...talk, shop: value as `shop:${string}` }]); };
     return [said('Which one', ui.select({ id: 'talk.shop', label: 'Which shop', value: person.shop ?? 'none', disabled: locked, options: [{ value: 'none', label: 'None' }, ...shops], layout: wide, onChange: take })),
-      this.#scroll(offers.length === 0 ? [ui.text('This person sells nothing.')] : offers.map(({ item }) => { const thing = session.definitions.get(item); return ui.studio.row({ id: `talk.offer.${item}`, label: definitionName(thing, item), picture: pictures.item(item), after: thing?.kind === 'item' ? String(thing.economy.buy ?? '') : '', onPress: () => { this.app.items.show(item, 'found'); this.app.go('items'); } }); })),
+      this.#scroll(offers.length === 0 ? [ui.text('This person sells nothing.')] : offers.map(({ item }) => { const thing = session.definitions.get(item); return ui.studio.row({ id: `talk.offer.${item}`, disabled: !gameCanOpen(this.app, '/author/items'), label: definitionName(thing, item), picture: pictures.item(item), after: thing?.kind === 'item' ? String(thing.economy.buy ?? '') : '', onPress: () => { this.app.items.show(item, 'found'); this.app.go('items'); } }); })),
       ui.studio.quiet('What is sold is ticked at each item.', { layout: wide })];
   }
   #quests(person: NpcContentDefinition, talk: Talk, quests: readonly QuestContentDefinition[]): UiElement[] {
     if (quests.length === 0) return [ui.text('This person asks for nothing.')];
     return [this.#scroll(quests.flatMap(quest => { const { begins, ends } = questInTalk(talk, quest.id);
-      return [ui.studio.row({ id: `talk.quest.${quest.id}`, label: quest.title, words: quest.summary, lines: 2, picture: () => this.app.pictures.frame('icon_cf_quest_offer'), onPress: () => { const pending = this.app.controller.toolState<{ id: string | null }>('content-navigation', () => ({ id: null })); pending.id = quest.id; this.app.goTo('/author/quests'); } }),
+      return [ui.studio.row({ id: `talk.quest.${quest.id}`, disabled: !!this.app.game, label: quest.title, words: quest.summary, lines: 2, picture: () => this.app.pictures.frame('icon_cf_quest_offer'), onPress: () => { const pending = this.app.controller.toolState<{ id: string | null }>('content-navigation', () => ({ id: null })); pending.id = quest.id; this.app.goTo('/author/quests'); } }),
         ui.fact({ icon: begins ? 'check' : 'info', name: 'It begins in this talk', value: begins ? 'Yes' : 'No', tone: begins ? 'good' : 'text' }), ui.fact({ icon: ends ? 'check' : 'info', name: 'It is handed in here', value: ends ? 'Yes' : 'No', tone: ends ? 'good' : 'text' }),
         ...(begins || ends ? [] : [ui.button({ id: `talk.write.${quest.id}`, label: 'Write it into the talk', icon: 'plus', size: 'sm', disabled: !this.writable, layout: wide, onPress: () => { if (this.#change(`"${quest.title}" in the talk`, [withQuest(talk, quest, person.displayName)])) { this.news = { state: 'ready', title: 'Four letters are written', words: 'The words are a beginning. Go through them.' }; this.#open('letters'); } } })])]; }))];
   }

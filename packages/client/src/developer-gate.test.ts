@@ -1,0 +1,76 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { editorShortcut } from './developer-gate.js';
+import type { Game } from './developer-mode.js';
+
+function fixture(role = 'admin') {
+  const keyboard = new EventTarget();
+  vi.stubGlobal('window', keyboard);
+  let enabled = true;
+  const callReducer = vi.fn<(name: string, input: Uint8Array) => Promise<void>>().mockResolvedValue(undefined);
+  const connection = { callReducer, db: { spaceAdminFlag: { spaceId: { find: () => ({ flagsJson: JSON.stringify({ developerMode: enabled }) }) } } } };
+  const member = { role, blocked: false };
+  const here = { x: 50, y: 90, spaceId: 0 };
+  const notice = vi.fn(), suspend = vi.fn();
+  const game = {
+    view: () => ({ membership: member, identityHex: 'a', players: new Map([['a', here]]) }),
+    ready: () => true, connection: () => connection, suspend, notice,
+  } as unknown as Game;
+  const start = vi.fn(() => ({ active: true, draw: vi.fn(), dispose: vi.fn() }));
+  const load = vi.fn(async () => ({ start }));
+  const frame = editorShortcut(game, load);
+  const press = (code = 'F4') => keyboard.dispatchEvent(Object.assign(new Event('keydown', { cancelable: true }), { code }));
+  return { connection, callReducer, load, start, game, frame, notice, suspend, press, disable: () => { enabled = false; } };
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('game shortcut', () => {
+  it.each(['friend', 'moderator', 'support', 'content_editor'])('leaves %s completely alone', role => {
+    const test = fixture(role);
+    expect(test.press()).toBe(true);
+    for (const fn of [test.load, test.callReducer, test.notice, test.suspend]) expect(fn).not.toHaveBeenCalled();
+  });
+  it('ignores unrelated keys and a disabled switch', () => {
+    const test = fixture();
+    expect(test.press('Backquote')).toBe(true);
+    test.disable();
+    expect(test.press()).toBe(true);
+    expect(test.callReducer).not.toHaveBeenCalled();
+    expect(test.load).not.toHaveBeenCalled();
+  });
+  it('stays silent on a stale admin view and never downloads editor code after a refusal', async () => {
+    const test = fixture();
+    test.callReducer.mockRejectedValueOnce(new Error('studio_scope_required:map'));
+    test.press();
+    await vi.waitFor(() => expect(test.frame.active).toBe(false));
+    for (const fn of [test.load, test.notice, test.suspend]) expect(fn).not.toHaveBeenCalled();
+  });
+  it('waits for world admission before the only download and reuses the game connection', async () => {
+    const test = fixture();
+    let admit!: () => void;
+    test.callReducer.mockImplementationOnce(() => new Promise(resolve => { admit = resolve; }));
+    test.press(); test.press();
+    expect(test.load).not.toHaveBeenCalled();
+    expect(test.callReducer).toHaveBeenCalledExactlyOnceWith('begin_developer_map', new Uint8Array());
+    admit();
+    await vi.waitFor(() => expect(test.start).toHaveBeenCalledExactlyOnceWith(test.game, test.connection, { x: 50, y: 90, spaceId: 0 }));
+    expect(test.load).toHaveBeenCalledOnce();
+  });
+  it('skips the download if activation expires during admission', async () => {
+    const test = fixture();
+    test.callReducer.mockImplementationOnce(async () => test.disable());
+    test.press();
+    await vi.waitFor(() => expect(test.frame.active).toBe(false));
+    expect(test.callReducer.mock.calls.map(([name]) => name)).toEqual(['begin_developer_map', 'end_developer_mode']);
+    expect(test.load).not.toHaveBeenCalled();
+  });
+  it.each(['disabled', 'unavailable'])('returns the character when the frame is %s during load', async problem => {
+    const test = fixture();
+    if (problem === 'disabled') test.load.mockImplementationOnce(async () => { test.disable(); return { start: test.start }; });
+    else test.load.mockRejectedValueOnce(new Error('network'));
+    test.press();
+    await vi.waitFor(() => expect(test.frame.active).toBe(false));
+    expect(test.callReducer.mock.calls.map(([name]) => name)).toEqual(['begin_developer_map', 'end_developer_mode']);
+    expect(test.start).not.toHaveBeenCalled();
+  });
+});

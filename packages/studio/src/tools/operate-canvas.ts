@@ -556,6 +556,12 @@ function world(context: StudioCanvasToolContext): StudioCanvasToolSurface {
   const state = retained.model.snapshot(); const ui = new StudioToolForm(context);
   const selectedSpace = context.controller.toolState<{ id: string | null }>('world-canvas-selected-space', () => ({ id: null }));
   ui.heading('world-title', 'WORLD CONTROL · EXACT PREVIEW + AUDIT');
+  const live = context.controller.liveAdapter();
+  if (context.controller.session.snapshot().role === 'owner' && live?.setDeveloperMode) {
+    const enabled = live.view().developerMode === true;
+    ui.button('world-developer-mode', enabled ? 'Disable Developer Mode' : 'Enable Developer Mode',
+      () => run(context, 'Could not change Developer Mode', () => live.setDeveloperMode!(!enabled)));
+  }
   ui.button('world-refresh', state.loading ? 'Loading world' : 'Refresh world', () => run(context, 'World load failed', () => retained.model.load()), { disabled: state.loading, iconOnly: true });
   ui.button('world-validate', 'Validate world', () => run(context, 'World validation failed', () => retained.model.validate()), { iconOnly: true });
   ui.selection = true;

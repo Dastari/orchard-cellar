@@ -1,3 +1,5 @@
+import { DEVELOPER_MAP_PUBLISHING } from '../../../../sim/src/developer-mode.js';
+import { gameTools } from './embedded-tools.js';
 import { ui, uiFixed, UI_STUDIO_TOP, type UiElement } from '@orchard/ui/studio';
 import type { StudioFrameApp, StudioScreen } from './app.js';
 import { studioTools } from './tools.js';
@@ -22,7 +24,14 @@ export function studioTopBand(app: StudioFrameApp): UiElement {
   const mayOpen = new Set(studioTools(app).map(({ path }) => path)), tools = TOOLS.filter(({ id }) => id === 'map' || mayOpen.has(RIGHTS[id]!));
   const place = app.screen === 'map' ? 'Main island' : TOOLS.find(({ id }) => id === app.screen)?.name ?? 'Cellar Studio';
   // When nothing waits it says what is live, and the way back to what was before is behind it.
-  const publish = many === 0 && !work.sending ? studio.word({ id: 'studio.live', label: small ? work.short : work.live, picture: { icon: 'check' }, chosen: work.before, onPress: () => work.open('before') })
+  const draftOnly = app.game && app.screen === 'map' && !DEVELOPER_MAP_PUBLISHING;
+  const publish = draftOnly && many > 0
+    ? studio.word({ id: 'studio.game.compare', label: small ? 'Draft only' : 'Compare draft', picture: { icon: 'lock' }, onPress: () => {
+      const map = app.map!;
+      if (map.thingPage) map.closeThing();
+      map.panel = null; map.job('compare'); app.refresh();
+    } })
+    : many === 0 && !work.sending ? studio.word({ id: 'studio.live', label: small ? work.short : work.live, picture: { icon: 'check' }, chosen: work.before, onPress: () => work.open('before') })
     : ui.button({ id: 'studio.publish', label: work.sending ? 'Going live' : work.overtaken ? 'Somebody was first' : small ? `Publish ${many}` : `Publish ${many} ${many === 1 ? 'change' : 'changes'}`, tone: work.overtaken ? 'primary' : work.sending ? 'neutral' : 'success', size: 'md', ...(work.sending ? { icon: 'hourglass' as const } : {}), onPress: () => work.open('publish') });
   return studio.band({ id: 'studio.top', edge: 'top', layout: { width: 'grow', height: uiFixed(UI_STUDIO_TOP), padding: { left: 4, right: 4, bottom: 4 }, gap: 2 }, children: [
     app.game ? studio.word({ id: 'studio.game', label: 'Back to game   F4', picture: { glyph: 'home' }, disabled: work.sending, onPress: app.game.back })
@@ -30,7 +39,7 @@ export function studioTopBand(app: StudioFrameApp): UiElement {
     ...(app.game || app.screen === 'start' ? [] : width < 900 ? [studio.word({ id: 'studio.place', label: place, bold: true, after: 'v', onPress: () => app.finder.show('', true) })]
       : [...tools.map(tool => studio.word({ id: `studio.tool.${tool.id}`, label: tool.id === 'map' ? 'Main island' : tool.name, chosen: app.screen === tool.id, onPress: () => app.go(tool.id) })), studio.word({ id: 'studio.more', label: 'More', after: 'v', onPress: () => app.finder.show('', true) })]),
     ui.spacer(),
-    app.game ? studio.word({ id: 'studio.map', label: 'Map', chosen: true }) : studio.find({ id: 'studio.find', label: 'Find or do anything', keys: 'Ctrl K', onPress: () => app.finder.show(''), layout: { width: uiFixed(width < 700 ? 124 : width < 1000 ? 150 : 220) } }), ui.spacer(),
+    ...(app.game ? gameTools(app) : [studio.find({ id: 'studio.find', label: 'Find or do anything', keys: 'Ctrl K', onPress: () => app.finder.show(''), layout: { width: uiFixed(width < 700 ? 124 : width < 1000 ? 150 : 220) } })]), ui.spacer(),
     ...(app.screen === 'start' ? [] : [
       studio.word({ id: 'studio.undo', label: undo === null ? 'Undo' : `Undo ${undo}`, picture: { glyph: 'undo' }, disabled: undo === null, onPress: work.undo, layout: { width: uiFixed(undo === null ? 48 : width < 700 ? 96 : 150) } }),
       studio.word({ id: 'studio.redo', label: 'Redo', picture: { glyph: 'redo' }, disabled: work.redoName === null, onPress: work.redo })]),

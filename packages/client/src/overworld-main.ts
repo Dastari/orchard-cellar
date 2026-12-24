@@ -1,3 +1,5 @@
+import { editorShortcut } from './developer-gate.js';
+import type { Game as DeveloperGame } from './developer-mode.js';
 import { openCoverRoundPlayer } from '@orchard/engine/player-cover';
 import { bowAimFromCursor } from './bow-aim.js';
 import { compassMarks, HomeMemory, questGoalPlace, type CompassPlace } from './compass-marks.js';
@@ -419,10 +421,8 @@ function returnToCamp(arrival: CampArrival): void {
   location.assign(campUrl(arrival));
 }
 network.onSentToCamp = () => returnToCamp('elsewhere');
-const developerMode = import.meta.env.DEV && import.meta.env.VITE_DEVELOPER_MODE === 'talk'
-  && localProfilesEnabled && location.hostname === '127.0.0.1' && network.trialConnection
-  ? (await import('./developer-mode.js')).installDeveloperMode({
-    canvas, art: kitArt, worldZoom: () => latestRenderedZoom, connection: network.trialConnection, view: () => network.view(),
+const developerGame: DeveloperGame = {
+    canvas, art: kitArt, worldZoom: () => latestRenderedZoom, connection: network.editorConnection, view: () => network.view(),
     ready: () => worldClientReady() && !characterNamePrompt.isActive && !chatOverlay.isOpen
       && !overworldUi.openWindow && !npcInteractionUi.active && !tradeUi.active && !delve.blocking,
     dialogueAt: event => {
@@ -433,7 +433,11 @@ const developerMode = import.meta.env.DEV && import.meta.env.VITE_DEVELOPER_MODE
     },
     suspend: () => { clearConnectionInput(); releaseDefenseHold(); },
     notice: words => setToast(words, 'failure'),
-  }) : null;
+};
+const developerMode = import.meta.env.DEV && import.meta.env.VITE_DEVELOPER_MODE === 'talk'
+  && localProfilesEnabled && location.hostname === '127.0.0.1'
+  ? (await import('./developer-mode.js')).installDeveloperMode(developerGame)
+  : import.meta.env.PROD ? editorShortcut(developerGame) : null;
 if (import.meta.hot) import.meta.hot.dispose(() => developerMode?.dispose());
 setLoadingTraveller({ hero: rememberedHero(), account: readOidcSession()?.displayName, back: () => returnToCamp('change') });
 const industry = industryHud(network, () => {
