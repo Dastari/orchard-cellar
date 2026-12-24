@@ -25,6 +25,21 @@ this one, looked for up to five tiles further out. It stays one picture in map t
 After a change in the workshop raise `VERSION` in `square.mjs`, run
 `node families/ground/golden.mjs --write` there and copy the files and `data/golden.json` again.
 
+## Forest
+
+`src/wood.ts` paints dense forest (wiki: Roadmap/Biomes and Terrain Sets). Give it the forest tiles of a map (`forest` parts: a kind of
+`WOOD_KINDS`, or `under` for a way below the crowns) and heights; it plants whole trees by rule and hands over one finished picture of the square,
+sorted by feet. The tiles are the ground the trunks stand on: they block, and crowns reach over the open ground around, up to a dozen tiles north.
+
+- `edges` lists the map tiles that differ from the rule "a forest tile is closed whole, any other tile is open", in the form of the map's `solid`
+  part. `0000` on a forest tile means that nothing of it is closed. Another kind of tree has other trunks, so a forest that changes its kind needs its
+  edges again.
+- The inside of a forest is cut from one closed roof for each kind (`paintWoodRoof`), so its squares hold next to nothing of their own.
+- The trees come as finished sheets, `src/wood/data/<kind>.png` and `.json`. `readWoodSet` reads them without a canvas, so every browser gets the same bytes.
+  The programs that draw them stay in the workshop: `node families/ground/woodpack.mjs <directory>`.
+- `src/wood/wood*.mjs` come from the workshop's `families/cliffs`; only their imports of the cliff files differ. After a change raise `VERSION` in
+  `woodsquare.mjs`, run `node families/cliffs/woodgolden.mjs --write` there, copy the files and take its `data/wood-golden.json` as `src/wood/golden.json`.
+
 ## Lands
 
 `src/land.ts` paints maps with every land: 47 grounds, any beside any other, thirteen waters with their banks, and paths
