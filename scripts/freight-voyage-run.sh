@@ -130,6 +130,8 @@ fi
 grep -E "Created new database|Updated database|Migrat|Updating database" publish.log || true
 
 check=${WORLD_CHECK:-freight-voyage}
+# A live map moves trees and rocks by the row numbers of its own world; a new world has other rows, and the voyages need none of them.
+jq -c 'del(.resourcePlacements)' "$map" >map.json
 cp "$root"/scripts/{freight-voyage,sailing-trial}-*.ts scripts/
 git -C "$root" archive "$ref" packages/client/src/{ship-helm.ts,net/helm-prediction.ts,net/netcode.ts} | tar -x
-timeout 600 node node_modules/tsx/dist/cli.mjs "scripts/$check-check.ts" "$port" "$map" "${2:-cinderwake}"
+timeout 600 node node_modules/tsx/dist/cli.mjs "scripts/$check-check.ts" "$port" "$work/map.json" "${2:-cinderwake}"
