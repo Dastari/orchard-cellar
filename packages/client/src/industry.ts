@@ -9,7 +9,7 @@ import {
 } from '@orchard/sim';
 import { estateSiteCheck, type BeltRun } from '@orchard/sim/industrial-layout';
 import {
-  cliffFall, feet, footprint, groundAt, landHeights, machineBounds, machineCatalogue, mayLoad, workshopAllows, type Command, type LandHeights, type MachineCatalogue, type Tile, type WorkshopRole,
+  cliffFall, feet, footprint, groundAt, landHeights, landLevel, machineBounds, machineCatalogue, mayLoad, workshopAllows, type Command, type LandHeights, type MachineCatalogue, type Tile, type WorkshopRole,
 } from '@orchard/sim/automation';
 import { key, type RailWorld } from '@orchard/sim/railway';
 import { loadGeneratedAsset, type LoadedAsset } from '@orchard/ui';
@@ -22,6 +22,7 @@ import {
   enterpriseMachineStaffSummary,
   type EnterpriseNetwork,
 } from './enterprise.js';
+import type { DrawRider } from './rail-render.js';
 import { RailwayClient, type RailProjection } from './railway.js';
 import { besideCar, freightSubject } from './railway-freight.js';
 import { WorkshopLabels } from './workshop-labels.js';
@@ -388,6 +389,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
     }
     camera = cam;
     if (hills?.ground !== ground) hills = { ground, heights: landHeights(ground) };
+    rail.heights = hills.heights;
     standing = { x: player.x, y: player.y };
     catalogueNow = machineCatalogue(snapshot.content.registry);
     bag = () => snapshot.playerCells.carried().filter(({ container }) => container !== 'equipment' && container !== 'crafting')
@@ -446,6 +448,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
     const next: RailWorld = {
       loaded: inside,
       clear: clearTile,
+      level: (p) => landLevel(ground, p),
       travel: (_, p) => inside(p),
       canStand: (_, p) => clearTile(p),
       canBoard: () => true,
@@ -634,14 +637,22 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
       selectedId: menuOpen ? control.machine?.id : undefined, heights: hills?.heights,
     } : null;
   }
-  /** Machines that stand up, for the painter to sort with the people around them. */
-  function depthItems(sprites: OverworldArt, now: number) {
+  /** The people on the trains, in their own clothes. */
+  const rider = (snapshot: OverworldView, sprites: OverworldArt): DrawRider => (context, id, x, y, direction) => {
+    const facing = ({ north: 'up', east: 'right', south: 'down', west: 'left' } as const)[direction];
+    const appearance = dressedAppearance(snapshot, id, snapshot.appearances.get(id) ?? DEFAULT_PLAYER_APPEARANCE);
+    drawOverworldAvatar(context, sprites, x, y, facing, false, 0, 0, 0, 1, null, null, appearance);
+  };
+  /** Machines that stand up, and everything on a hill, for the painter to sort with the people around them. */
+  function depthItems(snapshot: OverworldView, sprites: OverworldArt, now: number) {
+    if (!scope || !camera) return [];
     const shown = scene(sprites, now);
-    return shown ? workshopDepthItems(shown) : [];
+    return [...(shown ? workshopDepthItems(shown) : []),
+      ...rail.depthItems({ x: camera.cameraX, y: camera.cameraY, scale: camera.scale }, now, rider(snapshot, sprites))];
   }
   /** What shines by itself: storm jars. */
   const lights = () => (current && camera ? workshopLights(current.works, camera.spaceId, current.site.machines, hills?.heights) : []);
-  /** What lies on the ground, under everybody: belts, shafts, rails and trains. */
+  /** What lies on level ground, under everybody: belts, shafts, rails and trains. */
   function draw(ctx: CanvasRenderingContext2D, snapshot: OverworldView, sprites: OverworldArt, now: number) {
     if (!scope || !camera) return;
     machineWindow.useIcons(sprites.itemIcons);
@@ -650,11 +661,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
     if (shown) drawWorkshopGround(ctx, shown);
     ctx.save();
     ctx.scale(camera.scale, camera.scale);
-    rail.draw(ctx, { x: camera.cameraX, y: camera.cameraY }, now, (context, id, x, y, direction) => {
-      const facing = ({ north: 'up', east: 'right', south: 'down', west: 'left' } as const)[direction];
-      const appearance = dressedAppearance(snapshot, id, snapshot.appearances.get(id) ?? DEFAULT_PLAYER_APPEARANCE);
-      drawOverworldAvatar(context, sprites, x, y, facing, false, 0, 0, 0, 1, null, null, appearance);
-    });
+    rail.draw(ctx, { x: camera.cameraX, y: camera.cameraY }, now, rider(snapshot, sprites));
     ctx.restore();
   }
   const labels = new WorkshopLabels();

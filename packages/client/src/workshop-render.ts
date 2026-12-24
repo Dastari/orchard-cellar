@@ -21,7 +21,7 @@ import {
 } from '@orchard/sim/automation';
 import type { UiMachineWorldPicture } from '@orchard/ui/game';
 import mappingJson from '../../assets/props/automation_mapping.json' with { type: 'json' };
-import { LEVEL_PIXELS, bucketOf, cliffAssets, cliffGoods, cliffOf, cliffPieces, runOf } from './workshop-cliff.js';
+import { LEVEL_PIXELS, bucketOf, cliffAssets, cliffGoods, cliffOf, cliffPieces, runOf, seenTile } from './workshop-cliff.js';
 import { ROPE_FRAMES, ropePicture } from './workshop-rope.js';
 import { incomingSide, machineGrid, machinePorts, outputs, type WorkshopPreview } from './workshop.js';
 
@@ -67,9 +67,7 @@ export function workshopTile(camera: WorkshopCamera, x: number, y: number, heigh
     tileX: Math.floor((x + Math.round(cameraX * scale)) / (16 * scale)),
     tileY: Math.floor((y + Math.round(cameraY * scale)) / (16 * scale)),
   };
-  if (!heights) return tile;
-  const below = Array.from({ length: heights.top + 1 }, (_, i) => heights.top - i).map((level) => ({ level, at: { ...tile, tileY: tile.tileY + level } }));
-  return (below.find(({ level, at }) => heights.level(at) === level) ?? below.find(({ level, at }) => heights.level(at) > level))?.at ?? tile;
+  return seenTile(tile, heights);
 }
 
 /** The outer four native pixels of a machine target the adjoining build cell.
@@ -425,7 +423,7 @@ export function drawWorkshopGround(ctx: CanvasRenderingContext2D, scene: Worksho
 }
 
 /** A little order between things of one line on different levels, as the world's painter has it. */
-const LEVEL_OFFSET = 1 / 1024;
+export const LEVEL_OFFSET = 1 / 1024;
 /** The machines that stand up, and everything on a hill, for the world's painter to sort between the people around them. */
 export function workshopDepthItems(scene: WorkshopScene): WorkshopDepthItem[] {
   const { machines, draw, paint, levelAt, cliff, between, lying, goods, outline, outlinePlace, within } = workshopPainter(scene), over = outlinePlace();

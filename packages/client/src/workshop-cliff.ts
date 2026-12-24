@@ -1,10 +1,16 @@
-import { feet, offset, rotate, type Direction, type Plan, type Tile } from '@orchard/sim/automation';
+import { feet, offset, rotate, type Direction, type LandHeights, type Plan, type Tile } from '@orchard/sim/automation';
 
 /**
  * A machine on a cliff: its pieces from the edge to the ground below, and the way its goods go. Everything is in world
  * pixels of the map, before the height of the ground lifts it, and every height counts from the ground below the cliff.
  */
 export const LEVEL_PIXELS = 16;
+/** The tile that is seen where flat land would have this one. On rock it is the edge above. */
+export function seenTile(tile: Tile, heights?: LandHeights | null): Tile {
+  if (!heights) return tile;
+  const below = Array.from({ length: heights.top + 1 }, (_, i) => heights.top - i).map((level) => ({ level, at: { ...tile, tileY: tile.tileY + level } }));
+  return (below.find(({ level, at }) => heights.level(at) === level) ?? below.find(({ level, at }) => heights.level(at) > level))?.at ?? tile;
+}
 /** What the assets of its pieces end in. The one without an ending is its first foot: the head of a chute, the foot of a lift. */
 const HEAD = '_head', HEAD_SIDE = '_head_side', RUN = '_run', FOOT = '_foot', BUCKET = '_bucket';
 export const cliffAssets = (look: string, up: boolean): string[] => [look, HEAD_SIDE, RUN, ...(up ? [HEAD, BUCKET] : [FOOT])].map((end, i) => (i ? look + end : end));

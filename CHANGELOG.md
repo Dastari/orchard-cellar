@@ -4,6 +4,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 ## Unreleased
 
+- Rails and trains on a hill of your farm are drawn on the hill. Before, its ground covered them, and to lay a track there you had to point below the place you saw. No track crosses the edge of a hill, and the game says so when you try.
 - Goods get over cliffs on your farm. A chute slides them down by itself. A bucket lift takes them up, and needs as much turning power at its foot as a mill. Point at the edge of a cliff or at the ground below it, one click is enough; Rotate picks another side on a corner. Both cost more the higher the cliff is. Machines, belts and ropes also stand at the right height on a hill.
 - The numbers of turning power are four times what they were, so that weaker and stronger shafts have room between them. A water wheel gives 16, a steam engine 32 and a storm jar 8; a mill, sawmill and press need 8. The crusher asks for only 10, so more of them run on one engine. No workshop gets slower.
 - Turning power crosses water now. A shaft trestle carries it over a brook of up to four tiles, and a rowing boat passes below. A Rope Drive carries it up to 24 tiles at any angle, over rivers, paths and fields. Choose one end and then the other.
