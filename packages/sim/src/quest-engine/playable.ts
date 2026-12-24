@@ -1,4 +1,5 @@
 import type { QuestCondition, QuestEffect, QuestGoal, QuestGraph, QuestLine, QuestStage, QuestTalk } from './model.js';
+import { questCondition } from './content.js';
 
 /**
  * What the game can play today. The drawing knows more words than the world, the talk and the quest log do; until they
@@ -49,6 +50,7 @@ export function questBeyondToday(graph: QuestGraph): readonly string[] {
     if (stage.clockTicks !== undefined) found.add('a clock');
     if (stage.ordered === true || stage.need !== undefined) found.add('goals in order, and "some of these goals"');
     stage.goals.forEach(goal); stage.lines.forEach(line); does(stage.onEnter); stage.moments?.forEach(({ effects }) => does(effects)); stage.talks?.forEach(talk);
+    if (typeof stage.scene === 'object') stage.scene.when?.map(questCondition).forEach(asks);
   }
   // An answer in a person's own talk does not say for which stage it hands in. The talk of a stage does.
   const handsIn = graph.stages.filter(({ lines }) => lines.some(({ trigger }) => trigger.kind === 'handIn'));

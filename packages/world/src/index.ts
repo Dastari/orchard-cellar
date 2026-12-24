@@ -53,7 +53,7 @@ import {
 } from './character-spells.js';
 import { learnRecipesAddedToReadBooks } from './read-books.js';
 import { abandonQuest as abandonOwnQuest, acceptQuest, countQuestWork, creditQuestSpeaker, openQuestGoal, ownQuestResource, player_quest_run, questGoalRowId, questMoment, questRefusal, questRowId, refreshQuests, turnInQuest, visitQuestPlaces, type QuestServices } from './quest-runs.js';
-import { answerScene as answerOwnScene, lookAtScene as lookAtOwnScene, ownSceneRow, ownSceneRows, pauseScenes, player_scene, refuseInScene, startTestScene, stepScenes, waitForSceneAnswer } from './quest-scene.js';
+import { answerScene as answerOwnScene, endTrial, heldInScene, lookAtScene as lookAtOwnScene, offerScenes, ownSceneRow, ownSceneRows, pauseScenes, pauseScenesFor, player_scene, player_scene_seen, protectedInScene, refuseInScene, scene_trial, skipScene as skipOwnScene, startTestScene, startTrial, stepScenes, triesScene, waitForSceneAnswer } from './quest-scene.js';
 import { ownRoomsSeenRow, ownRoomsSeenRows, player_rooms_seen, rememberRoom } from './rooms-seen.js';
 import { openOwnTalk, QUEST_OWN_DIALOGUE, QUEST_OWN_GOODBYE, QUEST_OWN_MENU, questPersonSeen, questShownGreets, questShownRow, questShownRows, questShownTo, questStandsFor } from './quest-shown.js';
 import { chooseInQuestTalk, keepQuestTalksOnTime, questTalkRow, questTalkShown } from './quest-talk.js';
@@ -665,7 +665,7 @@ import {
   productionAuthEnabled,
 } from './auth-policy.js';
 import {
-  accountOf, accountOnly, actAs, characterOf, playAsCharacters, playedCharacter, sameAccount, type ActiveCharacterDb,
+  accountOf, accountOnly, actAs, characterOf, playAsCharacters, playedCharacter, sameAccount, whileTrying, type ActiveCharacterDb,
 } from './account-characters.js';
 import { homesteadMembersFor } from './homestead-members.js';
 import { adminRoleCanMutate, adminRoleCanRead, resolveAdminEffectiveRole } from './admin/auth-policy.js';
@@ -3782,6 +3782,8 @@ const spacetimedb = schema({
   player_quest_reach_presence,
   player_quest_flag,
   player_scene,
+  player_scene_seen,
+  scene_trial,
   player_thought,
   world_resource,
   hearth_resource_depletion,
@@ -3848,7 +3850,7 @@ const spacetimedb = schema({
 });
 
 // Everything declared below acts as the character being played, unless it is declared `accountOnly`.
-playAsCharacters(spacetimedb);
+playAsCharacters(spacetimedb, ctx => { if (triesScene(ctx as unknown as WorldReducerContext, ctx.sender)) throw new SenderError('scene_trial_runs'); });
 
 export default spacetimedb;
 
@@ -4448,7 +4450,7 @@ function teleportPlayer(
   ctx.db.player_seat.identity.delete(position.identity);
   // In the house and the cellar one is still on the farm. Everywhere else the place where one came in is forgotten.
   const entry = ctx.db.farm_entry.identity.find(position.identity);
-  if (entry !== null && homesteadForSpace(ctx, spaceId)?.spaceId !== entry.spaceId) ctx.db.farm_entry.identity.delete(position.identity);
+  if (entry !== null && !triesScene(ctx, position.identity) && homesteadForSpace(ctx, spaceId)?.spaceId !== entry.spaceId) ctx.db.farm_entry.identity.delete(position.identity);
   const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? position.authorityTick;
   const defense = ctx.db.player_combat_state.identity.find(position.identity);
   if (defense !== null) {
@@ -5050,7 +5052,7 @@ function requireInventoryProtocol(ctx: WorldReducerContext): void {
 
 export const acknowledgeInventoryProtocol = spacetimedb.reducer(
   { version: t.u16() },
-  (ctx, { version }) => {
+  whileTrying((ctx, { version }) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     if (version !== CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION || ctx.connectionId === null) {
       throw new SenderError('inventory_client_update_required');
@@ -5059,7 +5061,7 @@ export const acknowledgeInventoryProtocol = spacetimedb.reducer(
     const existing = ctx.db.inventory_protocol.connectionId.find(ctx.connectionId);
     if (existing === null) ctx.db.inventory_protocol.insert(row);
     else ctx.db.inventory_protocol.connectionId.update(row);
-  },
+  }),
 );
 
 function requirePersistentInventoryAvailable(
@@ -5298,6 +5300,7 @@ function finishRogueRun(ctx: WorldReducerContext, run: RogueRunRow, fall: RogueR
   for (const upgrade of boons) ctx.db.rogue_run_upgrade.id.delete(upgrade.id);
   ctx.db.rogue_run_tally.runId.delete(run.id);
   for (const member of [...ctx.db.rogue_run_member.by_run.filter(run.id)]) {
+    pauseScenesFor(ctx, magicServices, questServices, member.identity, authorityTick);
     const before = ctx.db.delve_record.identity.find(member.identity);
     const wonBefore = victorious && delveCompletionTotal(
       ctx.db.player_quest_flag.id.find(`${member.identity.toHexString()}:${DELVE_COMPLETION_FLAG}`)?.flag) > 0n;
@@ -6095,7 +6098,7 @@ function recordPlayerStatistic(
   if (!statisticSubjectIsValidForDefinition(definition, subjectKind)) {
     throw new Error(`invalid_statistic_subject:${kind}`);
   }
-  if (input === 0n) return;
+  if (input === 0n || triesScene(ctx, identity)) return;
   const identityHex = identity.toHexString();
   const id = playerStatisticRowId(identityHex, kind, subjectKind);
   const existing = ctx.db.player_statistic.id.find(id);
@@ -6270,6 +6273,7 @@ const questServices: QuestServices = {
     if (home !== null && home.sizeTier < sizeTier) ctx.db.homestead.spaceId.update({ ...home, sizeTier });
     return home !== null;
   },
+  staged: (ctx, identity, tick) => offerScenes(ctx, questServices, identity, tick),
   learnSpell: (ctx, identity, spell) => learnSpells(ctx.db, identity, [spell.replace('spell:', '')]),
   learnRecipe: (ctx, identity, recipe, learnedAtTick) => {
     const recipeId = recipe.replace('recipe:', ''), id = `${identity.toHexString()}:${recipeId}`;
@@ -6590,6 +6594,8 @@ function spendPlayerHunger(
   identity: WorldReducerContext['sender'],
   amountCenti: number,
 ): void {
+  const hungerTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+  if (triesScene(ctx, identity) || heldInScene(ctx, questServices, identity, hungerTick)) return;
   const row = ctx.db.player_survival.identity.find(identity);
   if (row === null) throw new SenderError('player_not_ready');
   const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, registry = contentRegistry(ctx);
@@ -9198,7 +9204,7 @@ export const ownShown = spacetimedb.view(
 /** The step of the scene that plays for this player. One row while it plays. */
 export const ownScene = spacetimedb.view(
   { name: 'own_scene', public: true }, t.array(ownSceneRow),
-  (view) => ownSceneRows(view as unknown as WorldReducerContext),
+  (view) => ownSceneRows(view as unknown as WorldReducerContext, { registry: contentRegistry, words: ({ db }) => questWordsOf(db) }),
 );
 /** The rooms the caller has been in, of places where rooms stay dark until then. */
 export const ownRoomsSeen = spacetimedb.view(
@@ -11523,8 +11529,8 @@ export const setDeveloperMode = spacetimedb.reducer({ enabled: t.bool() }, accou
   });
 }));
 
-export const beginDeveloperMode = spacetimedb.reducer({}, ctx => beginEditing(ctx, 'narrative'));
-export const beginDeveloperMap = spacetimedb.reducer({}, ctx => beginEditing(ctx, 'map'));
+export const beginDeveloperMode = spacetimedb.reducer({}, whileTrying(ctx => beginEditing(ctx, 'narrative')));
+export const beginDeveloperMap = spacetimedb.reducer({}, whileTrying(ctx => beginEditing(ctx, 'map')));
 
 function beginEditing(ctx: WorldReducerContext, tool: 'map' | 'narrative'): void {
   if (!ctx.connectionId) throw new SenderError('developer_mode_disabled');
@@ -11534,6 +11540,8 @@ function beginEditing(ctx: WorldReducerContext, tool: 'map' | 'narrative'): void
   const id = ctx.connectionId, notice = ctx.db.connection_notice.connectionId.find(id);
   const leases = [...ctx.db.connection_presence_v2.by_identity.filter(ctx.sender)];
   if (notice?.kind !== 'motd') throw new SenderError('developer_mode_busy');
+  // Back to the desk in the middle of a trial: first home, then out of the world.
+  endTrial(ctx, magicServices, ctx.sender);
   const position = ctx.db.player_position.identity.find(ctx.sender), policy = liveIslandCombatPolicy(ctx);
   const tick = ctx.db.world_clock.id.find(0)!.authorityTick;
   requireCombatActionReady(ctx, ctx.sender, tick);
@@ -11556,7 +11564,7 @@ function beginEditing(ctx: WorldReducerContext, tool: 'map' | 'narrative'): void
   ctx.db.connection_notice.connectionId.update({ ...notice, kind: CAMP_NOTICE, body: EDITOR_CAMP + ctx.sender.toHexString(), issuedAt: ctx.timestamp });
 }
 
-export const endDeveloperMode = spacetimedb.reducer({}, ctx => {
+export const endDeveloperMode = spacetimedb.reducer({}, whileTrying(ctx => {
   if (!ctx.connectionId) throw new SenderError('developer_mode_disabled');
   // Losing the right to edit must not prevent returning to play.
   const notice = ctx.db.connection_notice.connectionId.find(ctx.connectionId);
@@ -11567,7 +11575,7 @@ export const endDeveloperMode = spacetimedb.reducer({}, ctx => {
     throw new SenderError('developer_mode_session_changed');
   ctx.db.connection_notice.connectionId.update({ ...notice, kind: 'motd', body: ctx.db.world_motd.id.find(0)?.body ?? '', issuedAt: ctx.timestamp });
   enterWorld(ctx, { ...leaseConnection(ctx), firstLiveConnection: false });
-});
+}));
 
 /** The words of quests for somebody who may write them. Players are only ever sent what they are being told. */
 export const readQuestLetters = spacetimedb.procedure(
@@ -12408,6 +12416,7 @@ function raisePlayerSystemLifecycleEvent(
   handlers: BehaviourHandlerRegistry,
   registrySnapshot: ReturnType<typeof behaviourRegistrySnapshot>,
 ): void {
+  if (triesScene(ctx, identity)) return;
   const snapshot = playerBehaviourSnapshot(
     ctx, identity, position, target, undefined, undefined, registrySnapshot,
   );
@@ -12443,7 +12452,7 @@ function discoverPlayerRegion(
   /** Set for somebody in a boat: what the coast looks like. */
   biomeAt?: (tileX: number, tileY: number) => SurvivalBiome | undefined,
 ): void {
-  if (from.spaceId !== TOPSIDE_SPACE_ID) return;
+  if (from.spaceId !== TOPSIDE_SPACE_ID || triesScene(ctx, identity)) return;
   const region = discoveryRegionAt(Math.floor(to.x / TILE_SIZE_FIXED), Math.floor(to.y / TILE_SIZE_FIXED));
   if (region === null
     || region === discoveryRegionAt(Math.floor(from.x / TILE_SIZE_FIXED), Math.floor(from.y / TILE_SIZE_FIXED))) return;
@@ -12470,6 +12479,7 @@ function raisePlayerWalkOntoEvent(
   handlers: BehaviourHandlerRegistry,
   registrySnapshot: ReturnType<typeof behaviourRegistrySnapshot>,
 ): void {
+  if (triesScene(ctx, identity)) return;
   const tileX = Math.floor(position.x / TILE_SIZE_FIXED);
   const tileY = Math.floor(position.y / TILE_SIZE_FIXED);
   const placeable = [...ctx.db.world_placeable.by_chunk.filter([
@@ -15287,7 +15297,9 @@ export const onConnect = spacetimedb.clientConnected((ctx) => {
  * never been there. Used on connecting and when an account changes character. */
 function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnection, firstStatisticSession }: WorldEntry): void {
   // The world may not have noticed yet that an earlier connection is dead.
-  pauseScenes(ctx, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
+  pauseScenes(ctx, magicServices, questServices, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, false);
+  // A quest may have got its scene since they were here.
+  offerScenes(ctx, questServices, ctx.sender, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
   const accountCharacter = ctx.db.account_character.identity.find(ctx.sender);
   if (accountCharacter !== null) ctx.db.account_character.identity.update({ ...accountCharacter, lastEnteredAt: ctx.timestamp });
   let survival = ctx.db.player_survival.identity.find(ctx.sender);
@@ -15635,7 +15647,7 @@ function settleLeavingCharacter(ctx: WorldReducerContext, connectionId: WorldCon
   }
   interruptMagic(ctx);
   interruptTravel(ctx);
-  pauseScenes(ctx, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
+  pauseScenes(ctx, magicServices, questServices, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, true);
   lowerGlass(ctx, ctx.sender);
   clearBowCharge(ctx, ctx.sender);
   updateEquippedForIdentity(ctx, ctx.sender);
@@ -15657,6 +15669,7 @@ export const onDisconnect = spacetimedb.clientDisconnected((ctx) => {
   if (ctx.connectionId === null) return;
   const notice = ctx.db.connection_notice.connectionId.find(ctx.connectionId);
   if ((notice?.kind === 'content_recovery' || notice?.kind === CAMP_NOTICE) && sameAccount(notice.identity, ctx.sender)) {
+    if (notice.kind === CAMP_NOTICE) endTrial(ctx, magicServices, ctx.sender);
     ctx.db.inventory_protocol.connectionId.delete(ctx.connectionId);
     ctx.db.player_defense_input.connectionId.delete(ctx.connectionId);
     deleteSessionChatNoticesForConnection(ctx, ctx.connectionId);
@@ -20484,7 +20497,7 @@ export const resetSkillTree = spacetimedb.reducer(
 );
 
 
-export const heartbeat = spacetimedb.reducer({ active: t.bool() }, (ctx, { active }) => {
+export const heartbeat = spacetimedb.reducer({ active: t.bool() }, whileTrying((ctx, { active }) => {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   if (ctx.connectionId === null) throw new SenderError('missing_connection_id');
   if (ctx.db.connection_notice.connectionId.find(ctx.connectionId)?.kind === 'content_recovery') {
@@ -20539,7 +20552,7 @@ export const heartbeat = spacetimedb.reducer({ active: t.bool() }, (ctx, { activ
       updatedAtMicros: ctx.timestamp.microsSinceUnixEpoch,
     });
   }
-});
+}));
 
 function requireCombatActionReady(ctx: WorldReducerContext, identity: WorldReducerContext['sender'], tick: bigint): void {
   if (ctx.db.rail_rider?.identity.find(identity)) throw new SenderError('disembark_first');
@@ -20740,7 +20753,7 @@ interface MovementIntent { readonly direction: string; readonly sequence: bigint
 function acceptMovementIntent(ctx: WorldReducerContext, { direction: asked, sequence, clientTick, sprinting, low }: MovementIntent): void {
   if (low && sprinting) throw new SenderError('invalid_gait');
   parseDirection(asked);
-  const direction = steersBlind(ctx.db, ctx.sender) ? 'idle' : asked;
+  const direction = steersBlind(ctx.db, ctx.sender) || heldInScene(ctx, questServices, ctx.sender, sceneTick(ctx)) ? 'idle' : asked;
   const input = ctx.db.player_input.identity.find(ctx.sender);
   if (input === null) throw new SenderError('player_not_ready');
   if (sequence <= input.sequence) return;
@@ -20783,17 +20796,17 @@ function acceptMovementIntent(ctx: WorldReducerContext, { direction: asked, sequ
 /** For clients from before the low walk. */
 export const setInput = spacetimedb.reducer(
   { direction: t.string(), sequence: t.u64(), clientTick: t.u64(), sprinting: t.bool() },
-  (ctx, intent) => {
+  whileTrying((ctx, intent) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     acceptMovementIntent(ctx, { ...intent, low: false });
-  },
+  }),
 );
 export const setMovement = spacetimedb.reducer(
   { direction: t.string(), sequence: t.u64(), clientTick: t.u64(), sprinting: t.bool(), low: t.bool() },
-  (ctx, intent) => {
+  whileTrying((ctx, intent) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     acceptMovementIntent(ctx, intent);
-  },
+  }),
 );
 
 export const selectHotbar = spacetimedb.reducer(
@@ -24258,7 +24271,7 @@ export const steerShip = spacetimedb.reducer(
     if (boat === null || ship === null || position === null || clock === null) return;
     const registry = contentRegistry(ctx);
     orderHelm(ctx.db, boat, ctx.sender, ship, { x: position.x, y: position.y, facing: parseDirection(boat.facing) ?? 'right', spaceId: position.spaceId }, sequence,
-      steersBlind(ctx.db, ctx.sender) ? keepCourse(ctx.db.ship_helm.boatId.find(boatId), ship)
+      steersBlind(ctx.db, ctx.sender) || heldInScene(ctx, questServices, ctx.sender, clock.authorityTick) ? keepCourse(ctx.db.ship_helm.boatId.find(boatId), ship)
         : { throttle, steer: Math.sign(steer) as Helm, pole: Math.sign(pole) as Helm, anchor: Math.sign(anchor) as Helm },
       waterCollisionForSpace(ctx, position.spaceId), keptOpen(runtimeHearthFerryNetwork(registry), position.spaceId),
       clock.authorityTick, ctx.timestamp.microsSinceUnixEpoch);
@@ -25401,6 +25414,7 @@ function outdoorRecoveryPosition(ctx:WorldReducerContext,policy:CombatRegionPoli
 function recoverOutdoorKnockout(ctx:WorldReducerContext,player:PlayerPositionRow,tick:bigint,policy:CombatRegionPolicy,collision:CollisionMap):void {
   const landing=outdoorRecoveryPosition(ctx,policy,collision);
   if(landing===null)return; // Damage preflight refuses impacts while recovery is blocked.
+  pauseScenesFor(ctx,magicServices,questServices,player.identity,tick);
   clearBowCharge(ctx,player.identity);
   teleportPlayer(ctx,player,TOPSIDE_SPACE_ID,landing.x,landing.y);
   const stats=advancePlayerStats(ctx,player.identity,tick),resolved=resolvedStatsForRow(ctx,stats,player.identity,tick);
@@ -26141,7 +26155,7 @@ function stepCommittedRogueAttack(
       if(updated.hitIdentities.some(identity=>identity.isEqual(member.identity)))continue;
       const victim=ctx.db.player_position.identity.find(member.identity);
       const radius=(attack.pattern==='pulse'||attack.pattern==='burst'?0.9:0.6)*TILE_SIZE_FIXED;
-      if(victim===null||victim.spaceId!==attack.spaceId
+      if(victim===null||triesScene(ctx,victim.identity)||protectedInScene(ctx,questServices,victim.identity,authorityTick)||victim.spaceId!==attack.spaceId
         ||combatElevationAt(collision,victim.x,victim.y)!==attack.elevation
         ||!combatPointWithinSegment(victim,segment.from,segment.to,radius))continue;
       const contact=closestCombatPointOnSegment(victim,segment.from,segment.to);
@@ -28748,8 +28762,10 @@ export const stepWorld = spacetimedb.reducer(
       const jumpState = ctx.db.player_jump_state.identity.find(row.identity);
       const jumping = jumpState !== null && authorityTick <= jumpState.untilTick;
       if (jumpState !== null && !jumping) ctx.db.player_jump_state.identity.delete(row.identity);
+      const held = heldInScene(ctx, questServices, row.identity, authorityTick);
       // Whoever pushes against an edge or a wall for a while climbs there; from then on it is a jump that takes longer.
       const pushes = input !== null && !stale && !jumping && !mounted && defended === null && row.spaceId === TOPSIDE_SPACE_ID
+        && !triesScene(ctx, row.identity) && !held
         && isClimbDirection(input.direction) && ctx.db.fishing_cast.identity.find(row.identity) === null ? input.direction : null;
       // Down any wall, up only as far as the skill goes or a rope hangs.
       const landing = () => pushes === null ? null : findClimbDownLanding(row, pushes, walking)
@@ -28785,7 +28801,7 @@ export const stepWorld = spacetimedb.reducer(
         player = { ...player, position: { x: state.x, y: state.y }, 
           // On a ship that lies still the pilot may look and aim where they like.
           facing: defended === null && (state.speed !== 0 || state.heading !== helm.heading) ? headingFacing(state.heading) : player.facing };
-      } else if (input !== null && !stale && !jumpActive && defended === null) {
+      } else if (input !== null && !stale && !jumpActive && defended === null && !held) {
         const available = movementCreditAvailable(
           input.creditStartedAtMicros,
           input.creditedSteps,
@@ -28870,7 +28886,7 @@ export const stepWorld = spacetimedb.reducer(
             sprintCostCenti = nextSprintCost;
           }
         }
-        if (sprintStatsRow !== null && sprintCostCenti > 0) {
+        if (sprintStatsRow !== null && sprintCostCenti > 0 && !triesScene(ctx, row.identity)) {
           ctx.db.player_stats.identity.update({
             ...sprintStatsRow,
             vigourCenti: sprintStatsRow.vigourCenti - sprintCostCenti,
@@ -29030,7 +29046,7 @@ export const stepWorld = spacetimedb.reducer(
 
     stepMagic(ctx,magicServices,authorityTick);
     stepTravel(ctx,magicServices,authorityTick);
-    stepScenes(ctx,magicServices,authorityTick);
+    stepScenes(ctx,magicServices,questServices,authorityTick);
     stepSpyglasses(ctx,magicServices,authorityTick);
     tickStageTiming(telemetryTimingSample, 'projectiles');
     const outdoorProjectilePolicy=topsideLiveMapRuntime?.combatPolicy;
@@ -29113,7 +29129,7 @@ export const stepWorld = spacetimedb.reducer(
       for (const previousPlayer of flyingOn ? [] : playersBySpace.get(projectile.spaceId) ?? []) {
         const player = ctx.db.player_position.identity.find(previousPlayer.identity);
         if (player === null || player.spaceId !== projectile.spaceId) continue;
-        if (player.identity.isEqual(projectile.owner)) continue;
+        if (player.identity.isEqual(projectile.owner) || triesScene(ctx, player.identity) || protectedInScene(ctx, questServices, player.identity, authorityTick)) continue;
         const online = [
           ...ctx.db.connection_presence_v2.by_identity.filter(player.identity),
         ].length > 0;
@@ -29288,7 +29304,8 @@ export const stepWorld = spacetimedb.reducer(
       .map((player) => [player.chunkX, player.chunkY] as const);
     tickStageTiming(telemetryTimingSample, 'npc');
     const outdoorPlayers = onlinePlayers.map(player => ctx.db.player_position.identity.find(player.identity))
-      .filter((player): player is PlayerPositionRow => player !== null);
+      // Whoever only tries a scene, or is held/behind a dark screen in a scene, is no prey.
+      .filter((player): player is PlayerPositionRow => player !== null && !triesScene(ctx, player.identity) && !protectedInScene(ctx, questServices, player.identity, authorityTick));
     const watch = watchTick(ctx, contentRegistry(ctx), authorityTick, outdoorPlayers, (spaceId): WatchedPlace | null => {
       const collision = collisionBySpace.get(spaceId), space = activeSpaceDefinition(ctx, spaceId, instanceForSpace(ctx, spaceId));
       if (collision === undefined || space === undefined) return null;
@@ -29840,7 +29857,7 @@ export const stepWorld = spacetimedb.reducer(
       if (npcUpdated) updateCounters.nonWildlifeNpcUpdates += 1;
       else updateCounters.nonWildlifeNpcNoopSkips += 1;
     }
-    stepTraversalHazards(ctx, authorityTick, onlinePlayers, occupiedNpcs, collisionBySpace);
+    stepTraversalHazards(ctx, authorityTick, onlinePlayers.filter(player => !triesScene(ctx, player.identity) && !protectedInScene(ctx, questServices, player.identity, authorityTick)), occupiedNpcs, collisionBySpace);
     finishWonRogueRuns(ctx, authorityTick);
     tickStageTiming(telemetryTimingSample, 'npc', true);
     finishTickTelemetry(authorityTick, updateCounters, obstacleCount);
@@ -30133,20 +30150,32 @@ export const leaveLodestone = spacetimedb.reducer({}, ctx => interruptTravel(ctx
 
 const sceneTick = (ctx: WorldReducerContext): bigint => ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
 /** Answers the question of the scene that plays for the caller. */
-export const answerScene = spacetimedb.reducer({ step: t.u32(), answer: t.string() }, (ctx, { step, answer }) => {
+export const answerScene = spacetimedb.reducer({ step: t.u32(), answer: t.string() }, whileTrying((ctx, { step, answer }) => {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
-  answerOwnScene(ctx, step, answer, sceneTick(ctx));
-});
+  answerOwnScene(ctx, magicServices, questServices, step, answer, sceneTick(ctx));
+}));
 /** Takes the time limit off that question. */
-export const takeTimeInScene = spacetimedb.reducer({ step: t.u32() }, (ctx, { step }) => {
+export const takeTimeInScene = spacetimedb.reducer({ step: t.u32() }, whileTrying((ctx, { step }) => {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
-  waitForSceneAnswer(ctx, step);
-});
+  waitForSceneAnswer(ctx, questServices, step);
+}));
 /** The caller's screen shows the game, so a scene that was broken off can go on. */
-export const lookAtScene = spacetimedb.reducer({}, (ctx) => {
+export const lookAtScene = spacetimedb.reducer({}, whileTrying((ctx) => {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
-  lookAtOwnScene(ctx, magicServices, sceneTick(ctx));
-});
+  lookAtOwnScene(ctx, magicServices, questServices, sceneTick(ctx));
+}));
+/** Skips a scene that the caller has already finished once. Refused on the first viewing. */
+export const skipScene = spacetimedb.reducer({}, whileTrying((ctx) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  skipOwnScene(ctx, magicServices, questServices, sceneTick(ctx));
+}));
+/** Plays the scene that lies on the caller's desk in Studio, at its real place, only for them, from any point of it. */
+export const tryScene = spacetimedb.reducer({ scene: t.string(), path: t.array(t.u16()) }, whileTrying((ctx, { scene, path }) => {
+  requireCurrentEditor(ctx);
+  requireStudioScope(ctx, 'narrative');
+  if (ctx.connectionId === null || ctx.db.connection_notice.connectionId.find(ctx.connectionId)?.body !== EDITOR_CAMP + ctx.sender.toHexString()) throw new SenderError('developer_mode_disabled');
+  startTrial(ctx, magicServices, scene, path, sceneTick(ctx));
+}));
 /** Only for people who test the game. */
 export const playTestScene = spacetimedb.reducer({}, (ctx) => {
   requireStudioScope(ctx, 'operate.players');

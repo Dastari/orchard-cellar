@@ -1,7 +1,7 @@
 import { bootstrapContentDefinitions, buildContentRegistry, contentDefinitionTransportValue, CONTENT_FIELD_SCHEMAS, contentReferenceIndex, definitionSlug } from '@orchard/sim';
-import type { QuestContentDefinition } from '@orchard/sim/quest-engine';
+import { testScene, type QuestContentDefinition } from '@orchard/sim/quest-engine';
 import { ui, UiRoot, type UiElement } from '@orchard/ui/studio';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ContentRevisionRecord } from '../items/contracts.js';
 import { createItemsContentHeadSnapshot, createItemsTool } from '../items/model.js';
 import { ASKED } from '../quests/board.js';
@@ -138,5 +138,59 @@ describe('words typed while something else is changed', () => {
   it('are in the draft before a step is taken back and before a window opens', () => {
     const { screen, session, show, quest } = desk(); screen.show(was.id, 'facts'); show(); const editor = screen.desk.editor(`${was.id}.title`, was.title, title => { screen.desk.edit('name of the quest', { ...was, title }, true, was); }); editor.focus(); editor.setValue('Berries'); expect(quest().title).toBe(was.title);
     screen.toggle('publish'); expect(quest().title).toBe('Berries'); screen.key({ key: 'z', ctrlKey: true } as KeyboardEvent); expect(session.changes).toEqual([]);
+  });
+});
+
+describe('the page for the scenes of a quest', () => {
+  const ID = 'quest:marlow_first_bottle', scene = testScene(0, 20, 30), SPOTS = [{ at: 'scene' }, { at: 'cast', who: 'tester' }, { at: 'cast', who: 'lamp' }, { at: 'moment', step: 'good' }, { at: 'move', step: 'good', index: 0 }, { at: 'move', step: 'm6', index: -1 }] as const;
+  /** The page with the test scene in the first stage of a quest. */
+  function staged(width = 960, height = 540, access: 'write' | 'read_only' = 'write') {
+    const page = desk(width, height), { screen } = page, app = screen.app as unknown as Record<string, unknown>, frame = vi.fn(() => 1); vi.stubGlobal('requestAnimationFrame', frame); app['map'] = null; app['art'] = null; app['quests'] = screen; Object.assign(app['pictures'] as object, { somebody: () => undefined });
+    screen.show(ID); const quest = screen.quest()!; expect(screen.desk.edit('new scene', { ...quest, stages: quest.stages.map((stage, index) => index ? stage : { ...stage, scene }) })).toBe(true); if (access === 'read_only') vi.spyOn(screen, 'writable', 'get').mockReturnValue(false); screen.show(ID, 'scenes'); page.show();
+    const live = { tryScene: vi.fn<(scene: string, path: readonly number[]) => Promise<void>>(async () => undefined), view: () => ({}) }, controller = app['controller'] as Record<string, unknown>; controller['liveAdapter'] = () => live;
+    const kept = new Map<string, string>(), back = vi.fn(), game = { back, drafts: { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => { kept.set(key, value); }, removeItem: (key: string) => { kept.delete(key); } } };
+    return { ...page, app, live, back, kept, scenes: screen.scenes, inGame: () => { app['game'] = game; }, button: (id: string) => page.show().find(element => element.id === id) };
+  }
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it.each([[640, 360], [960, 540], [1706, 610]])('opens everything of a scene at %i by %i and says no code', (width, height) => {
+    for (const access of ['write', 'read_only'] as const) {
+      const { scenes, show, button, root } = staged(width, height, access);
+      for (const spot of SPOTS) { scenes.go(spot); const page = show(), words = said(page); for (const text of words) expect(text, JSON.stringify(spot)).not.toMatch(CODE); expect(words).toContain('This is a test.'); expect(page.some(({ id }) => id === 'quest.side')).toBe(true); }
+      const line = button('scene.line')!; expect(line.rect.width).toBeGreaterThan(0); expect(line.rect.y + line.rect.height).toBeLessThanOrEqual(root.viewport.height);
+      scenes.play(); show(); expect(scenes.playing).toBe(true); expect(button('quest.side')).toBeUndefined(); scenes.stop(); expect(scenes.playing).toBe(false);
+    }
+  });
+  it('plays from the chosen moment, and folds the line away on a small page', () => {
+    const small = staged(640, 360), large = staged(960, 540); for (const page of [small, large]) { page.scenes.go({ at: 'moment', step: 'm5' }); page.show(); page.scenes.play(); } expect(small.button('scene.line')).toBeUndefined(); expect(large.button('scene.line')).toBeDefined(); expect(said(large.show()).join()).toContain('Stop');
+    large.scenes.stop(); expect(large.scenes.spot).toEqual({ at: 'moment', step: 'm5' });
+  });
+
+  it('tries the scene as it lies here, from the chosen moment, and goes back into the game', async () => {
+    const { scenes, live, back, kept, inGame, show, session, screen } = staged(); inGame(); scenes.go({ at: 'moment', step: 'bad' }); show(); const before = JSON.stringify([...session.definitions.values()]); await scenes.try();
+    expect(live.tryScene).toHaveBeenCalledOnce(); const [text, path] = live.tryScene.mock.calls[0]!; expect(JSON.parse(text)).toMatchObject({ tileX: 20, tileY: 30, cast: [{ id: 'lamp' }, { id: 'tester' }] }); expect(path).toEqual([0, 1, 2, 3, 4, 5, 7]); expect(back).toHaveBeenCalledOnce();
+    // The draft is untouched, and nothing goes live.
+    expect(JSON.stringify([...session.definitions.values()])).toBe(before); expect(screen.news).toBeNull();
+    // Whoever comes back finds it open as they left it.
+    scenes.stageId = null; screen.show('quest:fisherman_first_catch'); show(); (screen.app as unknown as { goTo: unknown }).goTo = vi.fn(); scenes.again(); show(); expect([screen.questId, screen.job, scenes.spot]).toEqual([ID, 'scenes', { at: 'moment', step: 'bad' }]); expect(kept.size).toBe(0);
+  });
+  it('stays in Studio and says why when it cannot be tried', async () => {
+    const outside = staged(); await outside.scenes.try(); expect(outside.live.tryScene).not.toHaveBeenCalled(); expect(outside.screen.news!.words).toContain('press F4');
+    const refused = staged(); refused.inGame(); for (const [error, words] of [['scene_place_blocked', 'free ground'], ['scene_place_not_there', 'not in the world'], ['Content changed. Reopen the map.', 'has changed'], ['developer_mode_disabled', 'did not let you']] as const) { refused.live.tryScene.mockRejectedValueOnce(new Error(error)); await refused.scenes.try(); expect(refused.screen.news!.words).toContain(words); expect(refused.screen.news!.words).not.toContain('_'); } expect(refused.back).not.toHaveBeenCalled();
+    const broken = staged(); broken.inGame(); const quest = broken.quest(); broken.screen.desk.edit('shorter', { ...quest, stages: quest.stages.map((stage, index) => index ? stage : { ...stage, scene: { ...scene, steps: scene.steps.slice(0, 3) } }) }); broken.show(); await broken.scenes.try(); expect(broken.live.tryScene).not.toHaveBeenCalled(); expect(broken.screen.news!.words).toContain('It ends in the dark');
+    const looks = staged(960, 540, 'read_only'); expect(looks.button('scene.try')!.disabled).toBe(true);
+  });
+  it('offers ready clothes when adding somebody even if no NPC has an outfit yet', () => {
+    const { scenes, screen, show } = staged();
+    scenes.go({ at: 'scene' }); show();
+    const before = scenes.current()!.scene.cast.length;
+    scenes.panels.addSomebody(scenes.current()!);
+    const pick = screen.desk.picking;
+    expect(pick).not.toBeNull();
+    expect(pick!.all.length).toBeGreaterThan(0);
+    pick!.pick(pick!.all[0]!.id);
+    show();
+    expect(scenes.current()!.scene.cast.length).toBe(before + 1);
+    expect(scenes.current()!.scene.cast.at(-1)!.kind).toBe('person');
   });
 });

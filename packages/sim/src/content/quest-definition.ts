@@ -1,6 +1,7 @@
 import { QUEST_TALK_MENU } from '../quest-engine/model.js';
 import { parseNpcOutfit } from './npc-definition.js';
-import { isQuestOwn, MAX_QUEST_SHOWN_PER_STAGE, type QuestPersonRef, type QuestShown, type QuestShownList, type QuestShownLook } from './quest-shown.js';
+import { QUEST_SCENE_LIMITS, QUEST_SCENE_LOOKS, type QuestSceneAnswer, type QuestSceneAsk, type QuestSceneMove, type QuestSceneStep, type QuestSceneWritten } from './quest-scene.js';
+import { isQuestFigure, isQuestOwn, MAX_QUEST_SHOWN_PER_STAGE, type QuestPersonRef, type QuestShown, type QuestShownFigure, type QuestShownList, type QuestShownLook } from './quest-shown.js';
 import { readQuestMark } from './quest-mark.js';
 import { HEARTH_FURNISHING_CATEGORIES, type HearthFurnishingCategory } from '../hearth-furnishing-categories.js';
 
@@ -97,7 +98,9 @@ export type QuestLineTriggerContent =
   | { readonly kind: 'choice'; readonly choice: string; readonly needsGoals?: boolean }
   | { readonly kind: 'timeout' }
   | { readonly kind: 'event'; readonly counter: QuestCounterContent; readonly count: number }
-  | { readonly kind: 'when' };
+  | { readonly kind: 'when' }
+  /** The scene of the stage is over. `ends`: only when it ended in this way. */
+  | { readonly kind: 'scene'; readonly ends?: string };
 
 export interface QuestLineContent {
   readonly id: string;
@@ -169,6 +172,8 @@ export interface QuestStageContent {
   readonly talks?: readonly QuestTalkContent[];
   /** People and things that only this player sees. */
   readonly shows?: QuestShownList;
+  /** Plays once for this player while the stage lasts, when they come near. */
+  readonly scene?: QuestSceneWritten;
   /** Tried from top to bottom; the first that fits is taken. */
   readonly lines: readonly QuestLineContent[];
 }
@@ -340,7 +345,8 @@ function readGoal(source: Reader): QuestGoalContent {
 const parseGoal = (value: unknown, path: string): QuestGoalContent => { const source = new Reader(value, path); return source.end(readGoal(source)); };
 
 function readTrigger(source: Reader): QuestLineTriggerContent {
-  const kind = source.one('kind', ['done', 'handIn', 'choice', 'timeout', 'event', 'when']);
+  const kind = source.one('kind', ['done', 'handIn', 'choice', 'timeout', 'event', 'when', 'scene']);
+  if (kind === 'scene') return { kind, ...source.maybe('ends', (key) => source.slug(key)) };
   if (kind === 'choice') return { kind, choice: source.text('choice'), ...source.maybe('needsGoals', (key) => source.flag(key)) };
   if (kind === 'event') return { kind, counter: counter(source.raw('counter'), source.at('counter')), count: source.integer('count', 1) };
   return { kind };
@@ -404,6 +410,53 @@ export function parseShownList(value: unknown, path = 'shows'): QuestShownList {
   if (value.length > MAX_QUEST_SHOWN_PER_STAGE) fail(path, `expected ${MAX_QUEST_SHOWN_PER_STAGE} at most`);
   return value.map((entry: unknown, index) => parseShown(entry, `${path}[${index}]`));
 }
+const FACINGS = ['up', 'down', 'left', 'right'] as const;
+function parseSceneMove(value: unknown, path: string): QuestSceneMove {
+  const source = new Reader(value, path), kind = source.one('kind', ['show', 'hide', 'walk', 'turn', 'set', 'say', 'light', 'door', 'sound', 'cover', 'look', 'flash', 'words', 'camera', 'hold']);
+  const tile = () => ({ tileX: source.integer('tileX'), tileY: source.integer('tileY') });
+  switch (kind) {
+    case 'light': return source.end({ kind, level: source.integer('level') });
+    case 'cover': return source.end(source.flag('on') ? { kind, on: true, way: source.one('way', ['fade', 'iris', 'wipe']), colour: source.one('colour', ['black', 'white']), ...source.maybe('round', (key) => source.slug(key)) } : { kind, on: false });
+    case 'look': return source.end({ kind, look: source.one('look', QUEST_SCENE_LOOKS), level: source.integer('level') });
+    case 'flash': return source.end({ kind });
+    case 'words': return source.end({ kind, body: source.text('body') });
+    case 'camera': return source.end(source.raw('back') !== undefined ? { kind, back: source.flag('back') ? true as const : fail(source.at('back'), 'is true or not there') } : source.raw('to') !== undefined ? { kind, to: source.slug('to'), near: source.integer('near') } : { kind, ...tile(), near: source.integer('near') });
+    case 'hold': return source.end({ kind, on: source.flag('on') });
+    case 'sound': return source.end({ kind, sound: source.slug('sound') });
+    case 'door': { const id = source.slug('id'); return source.end(source.flag('open') ? { kind, id, open: true, ...tile() } : { kind, id, open: false }); }
+    case 'show': case 'hide': return source.end({ kind, who: source.slug('who') });
+    case 'walk': return source.end({ kind, who: source.slug('who'), ...tile() });
+    case 'turn': return source.end({ kind, who: source.slug('who'), facing: source.one('facing', FACINGS) });
+    case 'say': return source.end({ kind, who: source.slug('who'), body: source.text('body') });
+    default: return source.end({ kind, who: source.slug('who'), ...source.maybe('lit', (key) => source.flag(key)), ...source.maybe('open', (key) => source.flag(key)) });
+  }
+}
+function parseSceneAsk(source: Reader): QuestSceneAsk {
+  const answer = (value: unknown, path: string): QuestSceneAnswer => { const part = new Reader(value, path); return part.end({ id: part.slug('id'), label: part.text('label'), ...part.maybe('to', (key) => part.slug(key)) }); };
+  return source.end({
+    who: source.slug('who'), body: source.text('body'), answers: source.list('answers', answer),
+    ...source.maybe('silence', (key) => { const part = source.object(key); return part.end({ to: part.slug('to') }); }),
+  });
+}
+function parseSceneStep(value: unknown, path: string): QuestSceneStep {
+  const source = new Reader(value, path);
+  return source.end({
+    ...source.maybe('id', (key) => source.slug(key)), ticks: source.integer('ticks', 1), does: source.list('does', parseSceneMove),
+    ...source.maybe('ask', (key) => parseSceneAsk(source.object(key))), ...source.maybe('mark', (key) => source.flag(key) ? true as const : fail(source.at(key), 'is true or not there')),
+    ...source.maybe('next', (key) => source.raw(key) === null ? null : source.slug(key)), ...source.maybe('ends', (key) => source.slug(key)),
+  });
+}
+/** The scene as it is written, or the mark that stands in its place. */
+export function parseQuestScene(value: unknown, path = 'scene'): QuestSceneWritten {
+  if (typeof value === 'string') return readQuestMark(value) === null ? fail(path, 'expected object') : value;
+  const source = new Reader(value, path);
+  const figure = (entry: unknown, at: string): QuestShownFigure => { const made = parseShown(entry, at); return isQuestFigure(made) ? made : fail(`${at}.kind`, 'is somebody or something of the scene'); };
+  const scene = source.end({ spaceId: source.integer('spaceId'), tileX: source.integer('tileX'), tileY: source.integer('tileY'), withinTiles: source.integer('withinTiles', 1), ...source.maybe('when', (key) => source.list(key, parseCondition)),
+    cast: source.list('cast', figure), steps: source.list('steps', parseSceneStep) });
+  if (scene.cast.length > QUEST_SCENE_LIMITS.cast) fail(`${path}.cast`, `expected ${QUEST_SCENE_LIMITS.cast} at most`);
+  if (scene.steps.length === 0 || scene.steps.length > QUEST_SCENE_LIMITS.steps) fail(`${path}.steps`, `expected 1 to ${QUEST_SCENE_LIMITS.steps}`);
+  return scene;
+}
 function parseStage(value: unknown, path: string): QuestStageContent {
   const source = new Reader(value, path);
   return source.end({
@@ -411,7 +464,8 @@ function parseStage(value: unknown, path: string): QuestStageContent {
     goals: source.list('goals', parseGoal), ...source.maybe('need', (key) => source.integer(key)), ...source.maybe('ordered', (key) => source.flag(key)),
     ...source.maybe('clockTicks', (key) => source.integer(key, 1)), ...source.maybe('onEnter', (key) => source.list(key, parseEffect)),
     ...source.maybe('moments', (key) => source.list(key, parseMoment)), ...source.maybe('talks', (key) => source.list(key, parseTalk)),
-    ...source.maybe('shows', (key) => parseShownList(source.raw(key), source.at(key))), lines: source.list('lines', parseLine),
+    ...source.maybe('shows', (key) => parseShownList(source.raw(key), source.at(key))), ...source.maybe('scene', (key) => parseQuestScene(source.raw(key), source.at(key))),
+    lines: source.list('lines', parseLine),
   });
 }
 function parseEnding(value: unknown, path: string): QuestEndingContent {

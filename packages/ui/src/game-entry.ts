@@ -21,3 +21,4 @@ export type { UiHelmModel } from './kit/components/helm-game.js';
 export { GameDockMenu, type GameDockModel, type GameDockPart, type GameDockPrice, type GameDockTile } from './game-host/dock-menu.js';
 export { CAR_CARRIER, lookInside, type LookInside } from './pouches.js';
 export { GameMachineWindow, UI_FREIGHT_SORT, UI_LOOK_ACTIONS, uiFreightSorts, UI_POWERED_ACTIONS, gameFreightPane, gameMachinePane, uiFreightCommand, uiPoweredCommand, type GameLookInside, type GameMachinePane, type UiFreightCommand, type UiFreightFacts, type UiMachineWorldPicture, type UiPoweredMachineFacts } from './game-host/machine-window.js';
+export { GameSceneSkip } from './game-host/scene-skip.js';

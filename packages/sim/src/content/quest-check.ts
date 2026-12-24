@@ -101,6 +101,18 @@ export function questDefinitionIssues(quest: QuestContentDefinition, byId: Conte
       if (entry.kind === 'thing') { if ('item' in entry.look) unresolved(entry.look.item, 'item', `${path}.look.item`); else unresolved(entry.look.object, 'object', `${path}.look.object`); }
     });
   });
+  quest.stages.forEach(({ scene }, s) => {
+    if (scene === undefined || typeof scene === 'string') return;
+    const space = spaces.find(({ spaceId }) => spaceId === scene.spaceId), inside = ({ tileX, tileY }: { readonly tileX: number; readonly tileY: number }) => space === undefined || tileX < space.sizeTiles && tileY < space.sizeTiles;
+    if (space === undefined) add('unresolved_reference', `space id does not resolve: ${scene.spaceId}`, `stages[${s}].scene.spaceId`);
+    if (!inside(scene)) add('invalid_world_definition', 'a scene must play inside its space', `stages[${s}].scene`);
+    scene.cast.forEach((entry, index) => {
+      const path = `stages[${s}].scene.cast[${index}]`;
+      if (!inside(entry)) add('invalid_world_definition', `${entry.name} must stand inside the space`, path);
+      if (entry.kind === 'thing') { if ('item' in entry.look) unresolved(entry.look.item, 'item', `${path}.look.item`); else unresolved(entry.look.object, 'object', `${path}.look.object`); }
+    });
+    scene.steps.forEach(({ does }, step) => does.forEach((move, index) => { if ((move.kind === 'walk' || move.kind === 'door' && move.open) && !inside(move)) add('invalid_world_definition', 'a scene must stay inside its space', `stages[${s}].scene.steps[${step}].does[${index}]`); }));
+  });
   quest.stages.forEach((stage, s) => stage.moments?.forEach((moment, m) => {
     if (byId.get(`crop:${moment.subjectKind}`)?.kind !== 'crop') add('unresolved_reference', `crop trigger subject does not resolve: ${moment.subjectKind}`, `stages[${s}].moments[${m}].subjectKind`);
   }));
