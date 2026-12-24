@@ -81,6 +81,8 @@ describe('actual village order reducer and private quote view with fake database
     const f=fixture();f.see({gone:true});expect(()=>f.deliver()).toThrow('npc_not_interactable');
     f.see({gone:true,standIn:{spaceId:11,tileX:1,tileY:1}});expect(()=>f.deliver()).toThrow('merchant_out_of_range');expect(f.writes).toEqual([]);
     f.position.spaceId=11;f.deliver();expect(f.writes).toContain('wallet');
+    // The one who is gone does not thank the player for it.
+    expect(f.rememberInteraction).not.toHaveBeenCalled();
   });
   it('rejects changed content/quotes and shortage without inventory, wallet or receipt writes',()=>{
     for(const args of [{expectedContentHash:'old'},{expectedTotalBronze:1n},{orderId:'market_grapes'}]){
