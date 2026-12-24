@@ -56,7 +56,7 @@ function realReconcile(registry: ContentRegistry, runtime: unknown): (rows: read
   }).join('\n');
   const javascript = ts.transpileModule(`${text}\nreturn reconcileGeneratedSurvivalResources;`, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None } }).outputText;
   // Row construction is out of scope (pinned by the oracle's mirror guard): record exactly what reconcile passes it.
-  const dependencies = { ...sim, SenderError: Error, contentRegistry: () => registry, liveIslandCollisionRuntime: () => runtime,
+  const dependencies = { ...sim, SenderError: Error, contentRegistry: () => registry, liveIslandCollisionRuntime: () => runtime, islandFarmPlots: () => [], farmPlotOver: () => null,
     generatedWorldResourceRow: (resource: sim.GeneratedSurvivalResource) => ({ ...resource, id: BigInt(resource.id), maximumRichness: 1,
       chunkX: Math.floor(resource.tileX / 16), chunkY: Math.floor(resource.tileY / 16) }) };
   const reconcile = new Function(...Object.keys(dependencies), javascript)(...Object.values(dependencies)) as (ctx: unknown) => void;
