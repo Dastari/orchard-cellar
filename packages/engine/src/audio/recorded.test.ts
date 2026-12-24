@@ -28,7 +28,7 @@ it('lists every item, animal, enemy and machine with a missing recording', () =>
 
 it('uses material and action fallbacks and does not repeat a take', () => {
   expect(soundFor({ action: 'strike', kind: 'unknown', material: 'wood' })).toBe('wood_hit');
-  expect(soundFor({ action: 'step', kind: 'black_beach' })).toBe('sand');
+  expect(soundFor({ action: 'step', kind: 'black_beach' })).toBe('step_black_sand');
   expect(soundFor({ action: 'swing', kind: 'item:silver_sword' })).toBe('blade');
   expect(soundFor({ action: 'strike', kind: 'copper_ore' })).toBe('metal_hit');
   expect(soundFor({ action: 'machine', kind: 'steam_engine' })).toBe('steam');

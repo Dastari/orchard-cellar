@@ -51,7 +51,7 @@ export function soundFor(event: WorldSound): Recording {
     case 'step':
       if (/mount|horse|pony/.test(kind)) return 'hooves';
       if (/boat|swim|water|river|ocean|pond|ford/.test(kind)) return 'splash';
-      if (/black_?sand/u.test(material)) return 'step_black_sand';
+      if (/black_?(?:sand|beach)/u.test(material)) return 'step_black_sand';
       if (material === 'oak_bridge') return 'step_oak';
       if (material === 'stone_bridge') return 'step_slab';
       if (/board|plank/u.test(material)) return 'step_board';

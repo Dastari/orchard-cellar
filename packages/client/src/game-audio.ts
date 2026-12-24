@@ -326,7 +326,7 @@ export class GameAudioEvents {
     const night = hour >= 20 || hour < 6;
     const choices: Recording[] = scene.cave ? ['drip', 'river', 'drip']
       : scene.indoor ? ['wood_cracking', 'cloth']
-      : /blacksand|black_sand/u.test(scene.ground ?? '') ? ['black_surf', 'gust', 'black_surf']
+      : /black_?(?:sand|beach)/u.test(scene.ground ?? '') ? ['black_surf', 'gust', 'black_surf']
       : /waterfall/.test(scene.biome) ? ['river', 'splash', 'river']
       : /desert|ridge|highland/.test(scene.biome) ? ['gust', 'sand', 'gust', 'call']
       : /cinder|caldera|volcan|lava/.test(scene.biome) ? ['coals', 'coals', 'steam', 'pop']
