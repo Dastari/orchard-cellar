@@ -248,7 +248,18 @@ describe('desktop HUD arrangement', () => {
     expect(gameHudArrangement(width, false)).toBe(width < 480 ? 'stacked' : 'row');
     // The chat keeps clear of the effects, whether there are any or not.
     expect(gameHudFramesTop(width, height)).toBe(card.rect.y); expect(gameHudCharacterTop(width, height)).toBe(effects.rect.y);
-    expect(effects.rect.y + effects.rect.height + 2).toBe(card.rect.y); expect(effects.rect.x).toBe(card.rect.x);
+    expect(effects.rect.y + effects.rect.height + 2).toBe(card.rect.y); expect(effects.rect.x).toBe(card.rect.x - 2);
+  });
+  it('gives messages over the middle a line above the frames, and above the effects once they reach that far', () => {
+    const f = fixture(640, 360), top = f.node('hotbarVitals', 'game.hud.character').rect.y; expect(f.host.messageBottom).toBe(top - 4);
+    f.host.update({ ...model(), effects: Array.from({ length: 6 }, (_, index) => ({ ...model().effects[0]!, id: `effect-${index}` })) });
+    expect(f.host.messageBottom).toBe(f.node('targetEffects', 'game.hud.effect-scroll').rect.y - 4);
+    f.host.update(null); expect(f.host.messageBottom).toBeNull();
+  });
+  it('tells the chat on touch where the player\'s frame begins', () => {
+    const desk = fixture(640, 360); expect(desk.host.touchFramesTop).toBeNull();
+    const phone = fixture(390, 844); phone.host.update({ ...model(), touchControls: { enabled: true } } as GameHudModel);
+    expect(phone.host.touchFramesTop).toBe(phone.node('hotbarVitals', 'game.hud.character').rect.y);
   });
   it('caps a huge balance at a plate that still clears the target card', () => {
     const f = fixture(480, 270), purse = f.node('hotbarVitals', 'game.hud.purse'), target = f.target().frame;
@@ -358,7 +369,7 @@ describe('BUG-029 combined compact touch and HUD', () => {
   const saved=area.scroll.y,focused=root.focus.current;f.host.update({...touchModel(),inventory:{...model().inventory,balanceBronze:12n}});expect(area.scroll.y).toBe(saved);expect(root.focus.current).toBe(focused);
   for(const id of ['game.hud.weapon','game.hud.crafting','game.hud.build','game.hud.system']) show('hotbarVitals',id,area);
   f.click('zoneMinimap','game.hud.compact.tab.status');const status=f.node('targetEffects','game.hud.compact.status');expect(status.scroll.maxY).toBeGreaterThan(0);show('targetEffects','game.hud.target:name',status);
-  scrollUiElement(status,0,status.scroll.maxY);f.host.roots.targetEffects.arrange();const effects=f.node('targetEffects','game.hud.effect-scroll');expect(effects.clip.height).toBe(30);
+  scrollUiElement(status,0,status.scroll.maxY);f.host.roots.targetEffects.arrange();const effects=f.node('targetEffects','game.hud.effect-scroll');expect(effects.clip.height).toBe(31);
  });
 
  it.each([[844,390],[390,844]])('keeps real noncompact touch status and hotbar clear at%s×%s', (width,height)=>{

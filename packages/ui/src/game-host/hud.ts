@@ -10,7 +10,7 @@ import { UI_ARRIVAL_HEIGHT, UI_ZONE_BANNER_HEIGHT, uiArrival, type UiArrivalMode
 import { uiHotbar, type UiSlotStatus } from '../kit/components/inventory.js';
 import { paintUiTouchDisc, uiTouchDiscCentre } from '../kit/components/touch-game.js';
 import { uiPurse, uiPurseWidth } from '../kit/components/purse.js';
-import { UI_STATUS_EFFECTS_HEIGHT, uiStatusEffects, uiStatusEffectsWidth, type UiStatusEffect } from '../kit/components/status-effects.js';
+import { UI_STATUS_EFFECTS_EDGE, UI_STATUS_EFFECTS_HEIGHT, uiStatusEffects, uiStatusEffectsWidth, type UiStatusEffect } from '../kit/components/status-effects.js';
 import { uiTooltip } from '../kit/components/tooltip.js';
 import { uiScrollArea } from '../kit/components/layout.js';
 import { uiText } from '../kit/components/text.js';
@@ -111,6 +111,8 @@ export function gameHudFramesTop(width: number, height: number): number {
 /** The same with room for the player's effects above the frame. Chat keeps this clear at all times, so that it does not
  * jump whenever an effect comes or goes. */
 export function gameHudCharacterTop(width: number, height: number): number { return Math.max(0, gameHudFramesTop(width, height) - EFFECTS_ABOVE); }
+/** The usual width of a message with a key and a few words. */
+const MESSAGE_WIDTH = 200;
 const EFFECTS_ABOVE = UI_STATUS_EFFECTS_HEIGHT + 2;
 /** Two small frames side by side. The player's place never moves when a target comes, goes or changes. */
 const SMALL_FRAMES_WIDTH = 214, FRAMES_GAP = 4;
@@ -371,6 +373,16 @@ export class GameHud {
       target: !compact && shown(this.target) ? this.target.frame : null,
       rest: [this.hotbarPanel, ...(compact ? this.compactTabs : [this.purse]), ...[this.system, this.build, this.crafting, this.weapon, ...(underFlag ? [] : [this.effectViewport])].filter(shown)].map(rect) };
   }
+  /** On touch: the top of the player's frame, which the chat keeps clear. Null while the frame stands on a page of the short phone, or is not shown. */
+  get touchFramesTop(): number | null {
+    return this.compactTouchLayout || this.model?.touchControls?.enabled !== true || !this.model.player || !this.isVisible('hotbarVitals') ? null : this.player.rect.y;
+  }
+  /** The lowest line for a message over the middle of the screen: it never lies on the frames, nor on the effects where they reach that far. */
+  get messageBottom(): number | null {
+    if (this.compactTouchLayout || !this.isVisible('hotbarVitals') || !this.model?.player) return null;
+    const { x, y, width } = this.effectViewport.rect, reaches = this.model.touchControls?.enabled !== true && this.model.effects.length > 0 && x + width > this.width / 2 - MESSAGE_WIDTH / 2;
+    return (reaches ? y : this.player.rect.y) - 4;
+  }
   private get compactQuestLayout(): boolean { return this.height < 230 && (this.model?.trackedQuestCount ?? 0) > 0; }
   private get effectiveMapCollapsed(): boolean { return this.compactTouchLayout ? false : this.compactQuestLayout ? !this.compactMapExpanded : this.mapCollapsed; }
   get questTrackerVisible(): boolean { return this.compactTouchLayout || !this.compactQuestLayout || !this.compactMapExpanded; }
@@ -462,7 +474,7 @@ export class GameHud {
       place(this.player, { x: left, y: playerY, width: playerWidth, height: tall }); this.playerFrame.fit({ x: 0, y: 0, width: playerWidth, height: tall });
       const beside = targetY === playerY, wide = Math.max(UI_UNIT_MIN_WIDTH, Math.min(targetWidth, right - left - (beside ? playerWidth + FRAMES_GAP : 0)));
       this.target.fit({ x: Math.max(beside ? left + playerWidth + FRAMES_GAP : left, right - wide), y: targetY, width: wide, height: tall });
-      place(this.effectViewport, { x: left, y: playerY - EFFECTS_ABOVE, width: Math.max(24, Math.min(effectsWide, Math.min(right, effectsRight) - left)), height: UI_STATUS_EFFECTS_HEIGHT });
+      place(this.effectViewport, { x: left - UI_STATUS_EFFECTS_EDGE, y: playerY - EFFECTS_ABOVE, width: Math.max(24, Math.min(effectsWide, Math.min(right, effectsRight) - left)), height: UI_STATUS_EFFECTS_HEIGHT });
     };
     const overBar = (hotbarX: number, right = hotbarX + barWidth): [number, number] => {
       if (size === 'full') return [hotbarX, right];
@@ -508,7 +520,7 @@ export class GameHud {
         frames(left, left + wide, paired ? targetY : targetY - tall - FRAMES_GAP, targetY);
       }
       // Thumbs and quests need the middle of a phone, so the effects wait under the flag.
-      place(this.effectViewport, { x: 4, y: zoneHeight + 8, width: Math.max(24, Math.min(effectsWide, height < 230 ? 104 : zoneWidth + 36, width - 140)), height: UI_STATUS_EFFECTS_HEIGHT });
+      place(this.effectViewport, { x: 4 - UI_STATUS_EFFECTS_EDGE, y: zoneHeight + 8, width: Math.max(24, Math.min(effectsWide, height < 230 ? 104 : zoneWidth + 36, width - 140)), height: UI_STATUS_EFFECTS_HEIGHT });
     }
     place(this.zonePanel, { x: 4, y: 4, width: zoneWidth, height: zoneHeight });
     place(this.moon, { x: 4 + flagWidth + 3, y: 4 + Math.floor((UI_ZONE_BANNER_HEIGHT - 8 - 24) / 2) + 2, width: 24, height: 24 });

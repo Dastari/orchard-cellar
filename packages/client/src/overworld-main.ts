@@ -4189,7 +4189,7 @@ function selectedTargetVitals(snapshot: OverworldView): OverworldUiTargetVitals 
     : Math.ceil(wildlifeStats!.maxHealthCenti / 100);
   const displayName = outdoorProfile!==undefined&&outdoorPresentation?.warden===true
     ? outdoorWardenDisplayName(outdoorPresentation,outdoorProfile.wardenPhase)
-    : npc.displayName.trim() || profile?.species.replaceAll('_', ' ') || npc.kind.replaceAll('_', ' ');
+    : npc.displayName.trim() || sentenceCase((profile?.species ?? npc.kind).replaceAll('_', ' '));
   return {
     targetId: targetKey(target),
     displayName,
@@ -6638,6 +6638,7 @@ function renderFrame(alpha = 1): void {
     replyPlayerName: latestIncomingWhisper(snapshot)?.senderDisplayName ?? null,
     touchControls: touchControls.available,
     keyboardInset: softwareKeyboardInset(uiScale),
+    framesTop: overworldUi.touchFramesTop,
     interactionBlocked: chatInteractionBlocked(),
     messages: [
       ...(snapshot.motd === null ? [] : [{

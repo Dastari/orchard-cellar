@@ -41,6 +41,8 @@ export interface ChatOverlayModel {
   readonly touchControls?: boolean;
   /** Logical UI pixels covered by a software keyboard at the viewport bottom. */
   readonly keyboardInset?: number;
+  /** Top of the player's frame on touch, when it stands over the hotbar. */
+  readonly framesTop?: number | null;
   /** A visually higher modal owns pointer interaction for this frame. */
   readonly interactionBlocked?: boolean;
 }
@@ -112,7 +114,7 @@ export function chatToggleButtonRect(historyRect: UiRect): UiRect {
 }
 
 export function chatOverlayLayout(
-  model: Pick<ChatOverlayModel, 'width' | 'height' | 'touchControls' | 'keyboardInset'>,
+  model: Pick<ChatOverlayModel, 'width' | 'height' | 'touchControls' | 'keyboardInset' | 'framesTop'>,
   frameInsets: readonly [number, number, number, number] = [0, 0, 0, 0],
 ): ChatOverlayLayout {
   const width = Math.min(330, Math.max(210, Math.floor(model.width * 0.43)));
@@ -126,7 +128,7 @@ export function chatOverlayLayout(
   ) - 5;
   const keyboardTop = keyboardInset > 0 ? model.height - keyboardInset - 5 : Number.POSITIVE_INFINITY;
   // Without touch controls the chat stands on the player's frame and the row of effects above it.
-  const ordinaryBottom = touch ? model.height - 38 : gameHudCharacterTop(model.width, model.height) - 4;
+  const ordinaryBottom = touch ? Math.min(model.height - 38, (model.framesTop ?? Infinity) - 4) : gameHudCharacterTop(model.width, model.height) - 4;
   const inputBottom = Math.min(ordinaryBottom, controlsTop, keyboardTop);
   const inputY = Math.max(8, Math.floor(inputBottom - CHAT_INPUT_HEIGHT));
   const input = { x: 5, y: inputY, width, height: CHAT_INPUT_HEIGHT };

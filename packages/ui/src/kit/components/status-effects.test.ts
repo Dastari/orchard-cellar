@@ -19,7 +19,7 @@ describe('status effects', () => {
       const root = new UiRoot({ scale: 1 }); root.resize(240,100);
       const row = root.mount(uiStatusEffects({ effects: [effect], ticksPerSecond: 20 })); root.arrange();
       const cell = root.entries().find(entry => entry.element.kind === 'status-effect')!.element;
-      expect(cell.rect).toEqual(cell.clip); expect(cell.rect).toMatchObject({ width: 18, height: 30 });
+      expect(cell.rect).toEqual(cell.clip); expect(cell.rect).toMatchObject({ width: 22, height: 31 });
       root.key({ key: 'Tab' }); vi.runAllTimers(); root.arrange();
       row.setProps({ effects: [{ ...effect, remainingTicks: 180 }] }); root.arrange();
       expect(root.focus.current).toBe(cell); expect(cell.label).toBe('Orchard tea 9s');
@@ -40,5 +40,5 @@ it('keeps effect identity and authored order while custom production artwork rep
   const context = createCanvas(150, 60).getContext('2d') as unknown as CanvasRenderingContext2D, art = await uiTestArt();
   const cell = next!.children[0]!;
   cell.hooks.paint!(cell, { context, art, now: 0, hovered: false, focused: false, reducedMotion: false });
-  expect(paint).toHaveBeenCalledExactlyOnceWith(context, { x: cell.rect.x + 1, y: cell.rect.y + 3, width: 16, height: 16 }, second); root.dispose();
+  expect(paint).toHaveBeenCalledExactlyOnceWith(context, { x: cell.rect.x + 3, y: cell.rect.y + 3, width: 16, height: 16 }, second); root.dispose();
 });

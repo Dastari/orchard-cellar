@@ -1309,9 +1309,11 @@ export class OverworldUi {
     }
     const prompt = this.openWindowValue === null && !tooltip ? this.model.prompt : null;
     const toast = this.notificationText();
+    // Both stand over the middle of the screen, above the frames.
+    const promptY = this.layout.tooltip.y + this.layout.tooltip.height, lift = Math.max(0, promptY - (this.gameHud?.messageBottom ?? promptY));
     return {
-      prompt: prompt ? { text: prompt, anchor: { x: this.model.width / 2, y: this.layout.tooltip.y + this.layout.tooltip.height }, tone: 'neutral' } : null,
-      toast: toast ? { text: toast, anchor: { x: this.model.width / 2, y: this.layout.notification.y + this.layout.notification.height },
+      prompt: prompt ? { text: prompt, anchor: { x: this.model.width / 2, y: promptY - lift }, tone: 'neutral' } : null,
+      toast: toast ? { text: toast, anchor: { x: this.model.width / 2, y: this.layout.notification.y + this.layout.notification.height - lift },
         tone: this.model.toastKind === 'failure' ? 'danger' : this.model.toastKind === 'success' ? 'success' : 'primary' } : null,
       tooltip,
     };
@@ -1344,6 +1346,8 @@ export class OverworldUi {
     this.syncRetainedHud(); return this.gameHud.roots;
   }
   get questTrackerVisible(): boolean { return this.gameHud?.questTrackerVisible ?? true; }
+  /** Top of the player's frame on touch: the chat stands above it. */
+  get touchFramesTop(): number | null { return this.gameHud?.touchFramesTop ?? null; }
   get questTrackerRegion(): UiRect | undefined { return this.gameHud?.questTrackerRegion; }
   get retainedHudActive(): boolean { return this.gameHud?.active === true; }
   /** Where the HUD lies now, for what the Delve puts beside it. */
