@@ -4,7 +4,7 @@ vi.mock('./overworld-art.js',()=>({drawAuthoredOverworldObject:vi.fn(()=>true)})
 import {drawAuthoredOverworldObject} from './overworld-art.js';
 import {loadGeneratedAsset} from '@orchard/ui';
 import {connectedObjectCatalogue,type AvailableRuleFamily} from '@orchard/sim';
-import {connectedObjectPicture,drawConnectedObject,preloadConnectedObjectArt} from './connected-objects.js';
+import {connectedObjectPicture,drawConnectedObject,preloadConnectedObjectArt,slantColumns} from './connected-objects.js';
 
 describe('connected native sprite rendering',()=>{
  it('uses the common topology sheet for a corner instead of cycling a one-frame original',async()=>{
@@ -51,6 +51,20 @@ describe('connected native sprite rendering',()=>{
    expect(drawAuthoredOverworldObject).toHaveBeenLastCalledWith(ctx,picture.asset,'base',picture.frame,tile*16+8,32,0,0,2);
   }
   expect(frames.size).toBeGreaterThan(3);
+ });
+ it('cuts a slanted wall into columns that touch at whole device pixels',async()=>{
+  expect(slantColumns(10)).toBeNull();
+  expect(slantColumns(16|64)!.map(([,foot])=>foot)).toEqual([6,2,-2,-6]);
+  // Where the wall also runs on towards us, no part of it stands farther back than that.
+  expect(slantColumns(16|4)!.map(([,foot])=>foot)).toEqual([0,0,0,0]);
+  await preloadConnectedObjectArt('old_stone_wall');const rects:number[][]=[];
+  const ctx={save:vi.fn(),restore:vi.fn(),beginPath:vi.fn(),clip:vi.fn(),rect:(...rect:number[])=>{rects.push(rect);}} as unknown as CanvasRenderingContext2D;
+  for(const [column] of slantColumns(16|64)!)expect(drawConnectedObject(ctx,'old_stone_wall',16|64,24,32,.3,.7,2.6,undefined,'base',column)).toBe(true);
+  expect(ctx.clip).toHaveBeenCalledTimes(4);expect(ctx.restore).toHaveBeenCalledTimes(4);
+  for(const [index,[left,,width]] of rects.entries()){
+   expect(Number.isInteger(left)&&Number.isInteger(width)).toBe(true);
+   if(index>0)expect(left).toBe(rects[index-1]![0]!+rects[index-1]![2]!);
+  }
  });
 
 });

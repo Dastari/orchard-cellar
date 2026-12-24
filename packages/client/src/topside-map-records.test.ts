@@ -51,7 +51,8 @@ vi.mock('@orchard/engine/light-occlusion', async (original) => ({
 vi.mock('@orchard/engine/window-lights', async (original) => ({
   ...await original<typeof import('@orchard/engine/window-lights')>(), windowsLitAt: () => false,
 }));
-vi.mock('@orchard/engine/connected-objects', () => ({
+vi.mock('@orchard/engine/connected-objects', async (original) => ({
+  ...await original<typeof import('@orchard/engine/connected-objects')>(),
   preloadConnectedObjectArt: async () => undefined,
   drawConnectedObject: (context: { log: unknown[] }, family: string, mask: number, x: number, y: number) => {
     context.log.push(['connected', family, mask, x, y]);

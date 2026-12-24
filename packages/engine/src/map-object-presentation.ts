@@ -29,13 +29,14 @@ import { connectedObjectIsTall, mapObjectConnectionMasks, type MapObjectConnecti
 import { NATURAL_OBJECT_ASSET_ALIASES } from '@orchard/sim/content/natural-object';
 import { resolveObjectDefinitionAppearance } from '@orchard/sim/content/object-archetype';
 import { authoredMapContentPainterTie, mapObjectCollisionCells, mapObjectPrefab } from '@orchard/sim/map-object-records';
+import { objectBounds } from '@orchard/sim/object-bounds';
 import { resolveObjectAppearance } from '@orchard/sim/object-presentation';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import { isClockLampAsset, STREETLAMP_ASSET, streetlampState } from '@orchard/sim/streetlamp';
 import { emissiveFrameSpans, loadGeneratedAsset, selectAtlasFrame, type AssetFrameSource, type AtlasFrame, type LoadedAsset } from '@orchard/ui';
 import { cinderwakeSeaField, cinderwakeSeaSize, drawCinderwakeSea } from './cinderwake-sea.js';
 import { cinderwakeTerrainOverrideSource, isCinderwakeBridgePost } from './cinderwake-terrain.js';
-import { connectedObjectPicture, drawConnectedObject, preloadConnectedObjectArt } from './connected-objects.js';
+import { columnFrame, connectedObjectPicture, drawConnectedObject, preloadConnectedObjectArt, slantColumns, type PictureColumn } from './connected-objects.js';
 import { groundSpriteSource, hasGroundSpriteSource } from './ground-light-source.js';
 import type { ActorCover } from './player-cover.js';
 import { createFrameLightOccluder, type LightTrunkOccluder } from './light-occlusion.js';
@@ -573,10 +574,10 @@ export function enqueueMapObjects(
     // The pier of a wall can carry a lamp, which burns by the same clock as any other.
     const joinedPicture = connection !== undefined && isClockLampAsset(stamp.appearance.placement.assetName)
       && streetlampState('{}', options.calendarTick ?? 0n).lit ? 'on' : 'base';
-    const draw = () => {
+    const draw = (column?: PictureColumn) => {
       const { asset, frame, groundTopOffset, objectScale, seaSize, aligned } = sprite;
       const { placement } = stamp.appearance;
-      if (connection && drawConnectedObject(options.context,connection.family,connection.mask,worldX,worldFootY,options.cameraX,options.cameraY,options.scale,undefined,joinedPicture)) return;
+      if (connection && drawConnectedObject(options.context,connection.family,connection.mask,worldX,worldFootY,options.cameraX,options.cameraY,options.scale,undefined,joinedPicture,...(column ? [column] as const : []))) return;
       const flatLighting = hasGroundSpriteSource(options.context);
       // Upright receivers already carry their lighting in the source. Place
       // untransformed stamps directly in the caller's projected coordinates.
@@ -639,30 +640,45 @@ export function enqueueMapObjects(
     const depthPhase = object.layer === 'ground' ? 'surface' : 'entity';
     // What lies flat or on its side hides nobody, and a fence or hedge reaches to the waist. A tall wall does cover
     // people, with the picture that it takes from its neighbours.
-    const cover = connection !== undefined ? !connectedObjectIsTall(connection.family) ? undefined : (): ActorCover | undefined => {
+    const cover = connection !== undefined ? !connectedObjectIsTall(connection.family) ? undefined : (column?: PictureColumn): ActorCover | undefined => {
       const picture = connectedObjectPicture(connection.family, connection.mask, worldX, worldFootY);
       const frame = picture && selectAtlasFrame(picture.asset.metadata, joinedPicture, picture.frame);
-      return frame ? { asset: picture.asset, frame, left: worldX - picture.asset.anchor[0], top: worldFootY - picture.asset.anchor[1], scale: 1 } : undefined;
+      if (!frame) return undefined;
+      const part = column === undefined ? { frame, shift: 0 } : columnFrame(picture.asset, frame, column);
+      return part.frame.width > 0 ? { asset: picture.asset, frame: part.frame, left: worldX - picture.asset.anchor[0] + part.shift, top: worldFootY - picture.asset.anchor[1], scale: 1 } : undefined;
     } : depthPhase === 'surface' || object.quarterTurns + stamp.appearance.placement.quarterTurns !== 0 ? undefined : (): ActorCover => ({
       asset: sprite.asset, frame: sprite.frame, left: worldX + sprite.minLocalX, top: worldFootY + sprite.minLocalY,
       scale: sprite.objectScale, flipX: object.flipX !== stamp.appearance.placement.flipX,
     });
+    const columns = connection && slantColumns(connection.mask);
+    if (columns) {
+      columns.forEach(([column, foot], index) => {
+        options.enqueue(worldX, worldFootY, {
+          footY: worldFootY, depthOffset: foot, depthPhase, tie: `${tie}:${index}`,
+          ...(cover && { cover: () => (cover as (part?: PictureColumn) => ActorCover | undefined)(column) }), draw: () => { draw(column); },
+        });
+      });
+      count += 1;
+      continue;
+    }
+    // Two pieces on one row that overlap: the pier of a gate stands before the end of the wall.
+    const front = connection === undefined && objectBounds(stamp.appearance.placement.assetName)?.front === true ? { depthOffset: 0.5 } : {};
     // The broad visibility margin admits tall sprites and raised ground.
     // Only skip the receiver pass when the actual destination misses the
     // viewport. Connected art can substitute a different frame and anchor.
     if (!cullBeforeEnqueue && viewport && sprite.aligned && !connection) {
       options.enqueue(worldX, worldFootY, {
-        footY: worldFootY, depthPhase, tie, ...(cover && { cover }),
+        footY: worldFootY, ...front, depthPhase, tie, ...(cover && { cover }),
         visibleAtProjection: (projection: number) => {
           const left = screenX + sprite.minLocalX * scale;
           const top = screenY + (sprite.minLocalY - projection) * scale;
           return left < viewport.width && top < viewport.height &&
             screenX + sprite.maxLocalX * scale > 0 && screenY + (sprite.maxLocalY - projection) * scale > 0;
         },
-        draw,
+        draw: () => { draw(); },
       });
     } else {
-      options.enqueue(worldX, worldFootY, { footY: worldFootY, depthPhase, tie, ...(cover && { cover }), draw });
+      options.enqueue(worldX, worldFootY, { footY: worldFootY, ...front, depthPhase, tie, ...(cover && { cover }), draw: () => { draw(); } });
     }
     count += 1;
   }

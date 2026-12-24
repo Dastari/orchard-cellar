@@ -385,7 +385,7 @@ describe('canvas-native Build and asset tools', () => {
     const value=JSON.parse(draft.snapshot().value) as {baseDatum:number;ruleCatalogue:{families:unknown[]}};
     expect(draft.snapshot().value.length).toBeGreaterThan(32_000);
     // Six fences and hedges, five of the garden wall and five edges of ground.
-    expect(value.ruleCatalogue.families).toHaveLength(16);
+    expect(value.ruleCatalogue.families).toHaveLength(26);
     draft.setValue(JSON.stringify({...value,baseDatum:value.baseDatum+2}));
     pressKit(surface,'tiles-apply');surface=buildTilesCanvasTool(toolContext);
     expect(kitElements(surface).some(node=>node.props['text']===`Datum ${value.baseDatum+2}`)).toBe(true);

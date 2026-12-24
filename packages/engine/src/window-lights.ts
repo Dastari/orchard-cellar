@@ -11,6 +11,7 @@ const LIT_HOUSES: Readonly<Record<string, readonly (readonly [x: number, y: numb
   building_cf_farmhouse: [[-8, -63, 1.4], [20, -32, 2.2], [-25, -31, 1.6], [3, -29, 1.2]],
   building_cf_barn: [[33, -34, 2]],
   building_country_house: COUNTRY_HOUSE, building_country_house_rose: COUNTRY_HOUSE,
+  building_old_stone_gatehouse: [[-15, -92, 1.6], [-15, -37, 1.1]],
 };
 
 /** Do people light their windows at this time of day? The same hours as the town lamps. */

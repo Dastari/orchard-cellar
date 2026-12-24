@@ -10,6 +10,8 @@ const SIGNS: Readonly<Record<string, string>> = {
   '#': 'prop_garden_wall', i: 'prop_garden_wall_ivy', P: 'prop_garden_wall_pier', L: 'prop_garden_wall_pier_lamp', G: 'prop_garden_wall_gate_pier',
   o: 'prop_garden_gate_open', s: 'prop_garden_gate_shut', S: 'prop_garden_gate_side_shut', l: 'prop_garden_gate_side_leaf',
   H: 'building_country_house', p: 'prop_garden_pavilion', b: 'prop_garden_pavilion_back', a: 'prop_garden_rose_arch_red',
+  D: 'prop_old_stone_wall', B: 'prop_old_stone_wall_buttress', Q: 'prop_old_stone_wall_pier', w: 'prop_old_stone_low_wall',
+  g: 'prop_old_stone_gate_shut', u: 'prop_old_stone_gate_guest', O: 'prop_old_stone_gate_open', K: 'prop_old_stone_gate_pier', T: 'building_old_stone_gatehouse',
 };
 /** A map from a drawing, one sign a tile. */
 function garden(rows: readonly string[]): MapDocumentV3 {
@@ -85,6 +87,35 @@ describe('garden walls', () => {
     expect(open.at(4, 5)).toBe(open.at(0, 0));
     expect(open.regions).toBe(1);
   });
+  it('a slant counts only where the wall does not already go round the corner', () => {
+    const masks = mapObjectConnectionMasks(garden(['........', '..DD....', '.D......', 'DD......', '..w.....', '........', '........', '........']));
+    expect(masks.get('2-1')?.mask).toBe(2 | 64);
+    expect(masks.get('1-2')?.mask).toBe(4 | 16);
+    expect(masks.get('0-3')?.mask).toBe(2);
+    // The low wall runs up to the tall one, which does not join back.
+    expect(masks.get('1-3')?.mask).toBe(1 | 8);
+    expect(masks.get('2-4')?.mask).toBe(128);
+  });
+  /** Slants in all four directions, alone and into straight runs, corners, a branch, buttresses on every kind of run. */
+  const slanted = (gate: readonly string[]) => [
+    '........................', '.......QDBDDQ...........', '......D......D..........', '.....B........B.........', '....D..........D........', '...Q............DDBQ....',
+    '...D...............D....', '...B......D........B....', '...D.....D.D.......D....', '...Q....D...D......Q....', '....D.............D.....', '.....B...........B......', '......D.........D.......',
+    '.......Q.......D........', ...gate, '........................', '........................'];
+  it('a slanted wall lets nobody through between two tiles, and nobody gets stuck along it', () => {
+    const shut = ground(garden(slanted(['.......DDDDDDDD.........']))), open = ground(garden(slanted(['.......D......D.........'])));
+    expect(shut.at(10, 12)).toBeGreaterThan(0);
+    expect(shut.at(10, 12)).not.toBe(shut.at(0, 0));
+    expect(shut.regions).toBe(2);
+    expect(open.at(10, 12)).toBe(open.at(0, 0));
+    expect(open.regions).toBe(1);
+  });
+  it('the big gate keeps everybody out, its small door and the open leaves let them in', () => {
+    const court = (gate: string) => [...Array.from({ length: 3 }, () => '.'.repeat(24)), '..QDDDDDDDDDDDDDDDDDQ...', ...Array.from({ length: 5 }, () => '..D.................D...'), `..QDDD.T..K..${gate}..KDDDQ...`, ...Array.from({ length: 4 }, () => '.'.repeat(24))];
+    const through = (gate: string) => { const map = ground(garden(court(gate))); return [map.at(13, 6) === map.at(0, 0), map.regions]; };
+    expect(through('g')).toEqual([false, 2]);
+    expect(through('u')).toEqual([true, 1]);
+    expect(through('O')).toEqual([true, 1]);
+  });
   it('one walks to the door of the country house, into the pavilion and under the arch', () => {
     const empty = '.'.repeat(24), at = (row: string, column: number, sign: string) => `${row.slice(0, column)}${sign}${row.slice(column + 1)}`;
     const house = ground(garden([...Array.from({ length: 6 }, () => empty), at(empty, 11, 'H'), empty, empty, empty]));
@@ -98,7 +129,7 @@ describe('garden walls', () => {
     expect(arch.at(3, 0)).toBe(arch.at(3, 7));
   });
   it('are taller than a person, unlike a fence', () => {
-    for (const family of ['garden_wall', 'garden_wall_ivy', 'garden_wall_pier', 'garden_wall_pier_lamp', 'garden_wall_gate_pier']) expect(connectedObjectIsTall(family)).toBe(true);
-    for (const family of ['hedge', 'stone_large_fence']) expect(connectedObjectIsTall(family)).toBe(false);
+    for (const family of ['garden_wall', 'garden_wall_ivy', 'garden_wall_pier', 'garden_wall_pier_lamp', 'garden_wall_gate_pier', 'old_stone_wall', 'old_stone_low_wall']) expect(connectedObjectIsTall(family)).toBe(true);
+    for (const family of ['hedge', 'stone_large_fence', 'garden_low_wall']) expect(connectedObjectIsTall(family)).toBe(false);
   });
 });

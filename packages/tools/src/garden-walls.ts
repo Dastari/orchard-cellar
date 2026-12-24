@@ -1,50 +1,46 @@
 /**
- * Writes the rules by which a tall stone wall joins itself (packages/assets/content/tilesets.json):
+ * Writes the rules by which a stone wall joins itself (packages/assets/content/tilesets.json):
  *
  *   npx tsx packages/tools/src/garden-walls.ts [--check]
  *
- * A wall is five families that join each other: the plain wall, the wall under ivy, a pier, a pier with a lamp and the
- * pier beside a gate. The picture sheets have their first 16 pictures in the order of the mask (1 north, 2 east, 4 south,
- * 8 west); what follows are other pictures of a straight run. Another stone is another entry of WALLS with sheets of
- * its own in the same order, and a line for each of its families under `joins` in object-bounds.json.
+ * A wall is a few families that join each other: the plain wall, the wall under ivy, with a buttress, a pier, a pier with
+ * a lamp. It runs in all eight directions. Every family has one sheet with its first 47 pictures in the order of
+ * JOIN_MASKS; what follows are other pictures of the runs. Another stone is another entry of WALLS with sheets of its own
+ * in the same order, a line for each family under `joins` in object-bounds.json and a label in connected-objects.ts.
  */
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { JOIN_EAST, JOIN_NORTH, JOIN_NORTH_EAST, JOIN_NORTH_WEST, JOIN_SOUTH, JOIN_SOUTH_EAST, JOIN_SOUTH_WEST, JOIN_WEST } from '@orchard/sim/connected-objects';
 import { assetsRoot } from './assets/load.js';
 
-/** Straight runs: east and west, north and south. */
-const ACROSS = 10, ALONG = 5, MASKS = Array.from({ length: 16 }, (_, mask) => mask);
-interface Sheet { readonly family: string; readonly asset: string; /** Further pictures: the mask, how many there are and how often one is taken beside FIRST for the first. */ readonly more?: readonly (readonly [mask: number, weights: readonly number[]])[] }
-/** How often the first picture of a run is taken. The weights of a run must have an odd sum: the number that chooses is a
- * multiple of 8 on every tile, so with a sum of 16 only two pictures would ever be seen. */
-const FIRST = 5;
-/** A picture with a joint in the coping is taken half as often as one without. */
-export const WALLS: Readonly<Record<string, readonly Sheet[]>> = {
-  garden_wall: [
-    { family: 'garden_wall', asset: 'prop_garden_wall', more: [[ACROSS, [4, 2, 2, 2, 2]], [ALONG, [4, 2, 2]]] },
-    { family: 'garden_wall_ivy', asset: 'prop_garden_wall_ivy', more: [[ACROSS, [4]], [ALONG, [4]]] },
-    { family: 'garden_wall_pier', asset: 'prop_garden_wall_pier' },
-    { family: 'garden_wall_pier_lamp', asset: 'prop_garden_wall_pier_lamp' },
-    { family: 'garden_wall_gate_pier', asset: 'prop_garden_wall_gate_pier' },
-  ],
+/** The four runs in the order in which their further pictures lie on a sheet: across, up and down, and the two slants. */
+export const RUNS = [JOIN_EAST | JOIN_WEST, JOIN_NORTH | JOIN_SOUTH, JOIN_NORTH_EAST | JOIN_SOUTH_WEST, JOIN_SOUTH_EAST | JOIN_NORTH_WEST] as const;
+/** How often each picture of a run is taken; one with a joint in the coping half as often. The weights of a run must have
+ * an odd sum: the number that chooses is a multiple of 8 on every tile, so with a sum of 16 only two would ever be seen. */
+const PLAIN = [[5, 4, 2, 2, 2, 2], [5, 4, 2, 2], [5, 4, 2, 2], [5, 4, 2, 2]], IVY = [[5, 4], [5, 4], [5, 4], [5, 4]];
+interface Wall {
+  readonly families: Readonly<Record<string, readonly (readonly number[])[]>>;
+  /** A wall of the same stone that this one runs up to; the other one does not join back, a pier hides the end. */
+  readonly runsUpTo?: string;
+}
+export const WALLS: Readonly<Record<string, Wall>> = {
+  garden_wall: { families: { garden_wall: PLAIN, garden_wall_ivy: IVY, garden_wall_buttress: [], garden_wall_pier: [], garden_wall_pier_lamp: [], garden_wall_gate_pier: [] } },
+  garden_low_wall: { families: { garden_low_wall: PLAIN, garden_low_wall_pier: [] }, runsUpTo: 'garden_wall' },
+  old_stone_wall: { families: { old_stone_wall: PLAIN, old_stone_wall_ivy: IVY, old_stone_wall_buttress: [], old_stone_wall_pier: [], old_stone_wall_pier_lamp: [] } },
+  old_stone_low_wall: { families: { old_stone_low_wall: PLAIN, old_stone_low_wall_pier: [] }, runsUpTo: 'old_stone_wall' },
 };
+export const WALL_FAMILIES: readonly string[] = Object.values(WALLS).flatMap(({ families }) => Object.keys(families));
 
-export function wallFamilies(sheets: readonly Sheet[]): readonly Record<string, unknown>[] {
-  return sheets.map(({ family, asset, more = [] }) => {
-    let next = MASKS.length;
-    const further = new Map(more.map(([mask, weights]) => [mask, weights.map(weight => ({ assetId: asset, frame: next++, weight }))]));
-    return {
-      id: family, kind: 'connect4', topology: 'cardinal', neighbourPredicate: 'connects-to',
-      members: { definitionIds: [asset.replace(/^prop_/, 'object:')], assetIds: [asset], tags: [], exactAssetIds: [] },
-      masks: MASKS.map(mask => ({ mask, roles: [`mask_${mask}`] })), fallback: [],
-      roles: Object.fromEntries(MASKS.map(mask => [`mask_${mask}`, {
-        frame: { assetId: asset, frame: mask }, blocksMovement: true, blocksLight: true,
-        variants: further.has(mask) ? [{ assetId: asset, frame: mask, weight: FIRST }, ...further.get(mask)!] : [], seasonalRemaps: {},
-      }])),
-      transforms: [0], smart: { halo: 1, formations: ['isolated', 'line', 'corner', 'tee', 'cross'] },
-      compatibleFamilies: sheets.map(sheet => sheet.family).filter(id => id !== family),
-    };
-  });
+export function wallFamilies({ families, runsUpTo }: Wall): readonly Record<string, unknown>[] {
+  const others = [...Object.keys(families), ...(runsUpTo === undefined ? [] : Object.keys(WALLS[runsUpTo]!.families))];
+  return Object.entries(families).map(([family, runs]) => ({
+    id: family, kind: 'connect4', topology: 'eight-way', neighbourPredicate: 'connects-to',
+    members: { definitionIds: [`object:${family}`], assetIds: [`prop_${family}`], tags: [], exactAssetIds: [] },
+    masks: [], fallback: [], roles: {}, transforms: [0],
+    smart: { halo: 1, formations: ['isolated', 'line', 'slant', 'corner', 'tee', 'cross'] },
+    compatibleFamilies: others.filter(id => id !== family),
+    sheet: { assetId: `prop_${family}`, runs: runs.map((weights, index) => ({ mask: RUNS[index], weights })) },
+  }));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

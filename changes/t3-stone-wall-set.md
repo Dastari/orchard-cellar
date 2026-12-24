@@ -1,0 +1,2 @@
+- A full wall set for Studio in two stones, pale garden stone and old dark stone, each in a tall and a low height. Paint any outline: straight, at a slant, corners, branches, crosses and ends join by themselves, and buttresses, ivy and piers with and without a lamp go anywhere in the line.
+- For the old stone also a big iron gate, shut, open, or with only its small door open, side gates, gate piers and a gatehouse. Nothing of it is placed anywhere yet.
