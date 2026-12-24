@@ -464,7 +464,7 @@ const developerGame: DeveloperGame = {
       return target?.kind === 'npc' ? latestSnapshot.merchants.get(target.id)?.dialogueId : undefined;
     },
     suspend: () => { clearConnectionInput(); releaseDefenseHold(); },
-    notice: words => setToast(words, 'failure'),
+    notice: (words, kind = 'failure') => setToast(words, kind),
 };
 const developerMode = import.meta.env.DEV && import.meta.env.VITE_DEVELOPER_MODE === 'talk'
   && localProfilesEnabled && location.hostname === '127.0.0.1'

@@ -10,7 +10,7 @@ function implementation(name:string){
   const declaration=source.statements.filter(ts.isVariableStatement).flatMap(node=>node.declarationList.declarations).find(node=>node.name.getText(source)===name)!;
   const init=declaration.initializer;
   if(!init||!ts.isCallExpression(init))throw new Error(name);
-  return `const ${name}=${init.arguments.find(ts.isArrowFunction)!.getText(source)};`;
+  return `const ${name}=${init.arguments.flatMap(node=>ts.isCallExpression(node)?[...node.arguments]:[node]).find(ts.isArrowFunction)!.getText(source)};`;
 }
 function fixture(bench=false){
   const identity={isEqual:(other:unknown)=>other===identity};
