@@ -21,7 +21,7 @@ import { innServiceDepthItems, loadInnServiceArt } from './inn-service.js';
 import { installInnOrders, underTheMap } from './inn-orders.js';
 import { nearWillowCart, drawFreight, freightCollision, freightView } from './willow-freight.js';
 import { drawResidentPortrait, drawWorldResident, npcLook, residentActivity, residentAside, residentRemark, residentRemarkVisible, type ResidentRemark } from './gameplay-residents.js';
-import { dressedAppearance } from './gameplay-wardrobe.js';
+import { dressedAppearance, type WardrobeRole } from './gameplay-wardrobe.js';
 import { warmWardrobe } from '@orchard/ui/wardrobe';
 import { HoldingMemory } from './gameplay-holding.js';
 import { barKeyStep, BarWheel } from './bar-input.js';
@@ -722,13 +722,13 @@ const characterNamePrompt = new CharacterNamePrompt(
     network.setDirection('idle');
   },
   {
-    portrait: (context, rect) => drawPlayerPaperDoll(context, art, ownAppearanceSelection(latestSnapshot) ?? DEFAULT_PLAYER_APPEARANCE, 'down', rect),
+    portrait: (context, rect) => drawPlayerPaperDoll(context, art, dressedPlayer(latestSnapshot.identityHex ?? '', ownAppearanceSelection(latestSnapshot) ?? DEFAULT_PLAYER_APPEARANCE, 'doll'), 'down', rect),
   },
 );
 let latestSnapshot = network.view();
 void warmWardrobe();
-function dressedPlayer(playerId: string, appearance: Parameters<typeof dressedAppearance>[2] = latestSnapshot.appearances.get(playerId) ?? DEFAULT_PLAYER_APPEARANCE) {
-  return dressedAppearance(latestSnapshot, playerId, appearance);
+function dressedPlayer(playerId: string, appearance: Parameters<typeof dressedAppearance>[2] = latestSnapshot.appearances.get(playerId) ?? DEFAULT_PLAYER_APPEARANCE, role: WardrobeRole = 'doll') {
+  return dressedAppearance(latestSnapshot, playerId, appearance, 'empty', true, role);
 }
 const journal = new ExplorationJournal();
 const explorationWorld = JSON.stringify([
@@ -1469,10 +1469,10 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   closePlaceable: () => { closingEntityWindows.closedShown(performance.now()); void (latestSnapshot.hearthStashOpen?network.closeHearthStash():network.closePlaceable()).catch(() => undefined); },
   frameAction: (actionId) => showResult(network.frameAction(actionId), null),
 }, (context, playerId, rect) => {
-  drawPlayerHeadPortrait(context, art, dressedPlayer(playerId), rect);
+  drawPlayerHeadPortrait(context, art, dressedPlayer(playerId, undefined, 'portrait'), rect);
 }, (context, target, rect) => {
   if (target.portrait.kind === 'player') {
-    drawPlayerHeadPortrait(context, art, dressedPlayer(target.portrait.playerId), rect);
+    drawPlayerHeadPortrait(context, art, dressedPlayer(target.portrait.playerId, undefined, 'portrait'), rect);
     return;
   }
   if (target.portrait.kind === 'combat_target') {
@@ -1491,7 +1491,7 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   drawNpcPortrait(context, art, target.portrait, rect);
 }, (context, appearance, facing, rect) => {
   // The page shows the choice being made, in the clothes the player wears.
-  drawPlayerPaperDoll(context, art, dressedPlayer(latestSnapshot.identityHex ?? '', appearance), facing, rect);
+  drawPlayerPaperDoll(context, art, dressedPlayer(latestSnapshot.identityHex ?? '', appearance, 'doll'), facing, rect);
 }, (context, rect, pixelsPerTile, trackingEnabled) => {
   const snapshot = latestSnapshot;
   const identityHex = snapshot.identityHex;
@@ -1814,7 +1814,7 @@ const delve: DelveGate = new DelveGate({
   figures: {
     item: (c, itemKind, x, y, size) => overworldUi.itemPicture(c.context, itemKind, x, y, size),
     // A figure stands nine pixels above the lower edge of its cell.
-    player: (c, x, y, zoom) => drawPlayerPaperDoll(c.context, art, ownAppearanceSelection(latestSnapshot) ?? DEFAULT_PLAYER_APPEARANCE, 'down', { x: x - 16 * zoom, y: y - 31 * zoom, width: 32 * zoom, height: 40 * zoom }),
+    player: (c, x, y, zoom) => drawPlayerPaperDoll(c.context, art, dressedPlayer(latestSnapshot.identityHex ?? '', ownAppearanceSelection(latestSnapshot) ?? DEFAULT_PLAYER_APPEARANCE, 'doll'), 'down', { x: x - 16 * zoom, y: y - 31 * zoom, width: 32 * zoom, height: 40 * zoom }),
   },
   // The guardians have no body of their own yet: the bar shows the enemy that stands there.
   face: (c, x, y, s) => {

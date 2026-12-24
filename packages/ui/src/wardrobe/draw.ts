@@ -2,6 +2,7 @@ import type { Direction } from '@orchard/sim';
 import { drawArt } from '../art-density.js';
 import type { Figure, FigureCache } from './figures.js';
 import { FIGURE_FOOT, FIGURE_SIZE } from './compose.js';
+import { bustLook } from './hold.js';
 import type { WardrobeLook } from './look.js';
 import { actorPose, facesLeft } from './pose.js';
 
@@ -15,8 +16,7 @@ function stamp(context: CanvasRenderingContext2D, image: CanvasImageSource, sour
 }
 /** Head and shoulders in a square, for the HUD and lists. False = the sheets are not here yet. */
 export function drawFigurePortrait(context: CanvasRenderingContext2D, figures: FigureCache, look: WardrobeLook, box: Box): boolean {
-  const bust = { ...look, held: undefined, quiver: undefined, worn: { ...look.worn, shield: undefined } };
-  const figure = figures.figure(bust, { group: 'idle_down', index: 0 }); if (figure === null) return false;
+  const figure = figures.figure(bustLook(look), { group: 'idle_down', index: 0 }); if (figure === null) return false;
   const size = Math.max(1, Math.min(box.width, box.height));
   stamp(context, figure.image, { x: 22, y: 16, width: 20, height: 20 }, Math.round(box.x + (box.width - size) / 2), Math.round(box.y + (box.height - size) / 2), size / 20, false);
   return true;
