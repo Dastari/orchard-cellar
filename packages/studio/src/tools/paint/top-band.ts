@@ -22,7 +22,7 @@ const RIGHTS: Readonly<Partial<Record<StudioScreen, string>>> = { items: '/autho
 export function studioTopBand(app: StudioFrameApp): UiElement {
   const { studio } = ui, width = app.root.viewport.width, small = width < 700, work = contentWork(app) ?? mapWork(app), { undoName: undo, wrong, many } = work;
   const mayOpen = new Set(studioTools(app).map(({ path }) => path)), tools = TOOLS.filter(({ id }) => id === 'map' || mayOpen.has(RIGHTS[id]!));
-  const place = app.screen === 'map' ? 'Main island' : TOOLS.find(({ id }) => id === app.screen)?.name ?? 'Cellar Studio';
+  const place = app.screen === 'map' ? 'Main island' : TOOLS.find(({ id }) => id === app.screen)?.name ?? 'Vespertine Studio';
   // When nothing waits it says what is live, and the way back to what was before is behind it.
   const draftOnly = app.game && app.screen === 'map' && !DEVELOPER_MAP_PUBLISHING;
   const publish = draftOnly && many > 0
