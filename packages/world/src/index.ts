@@ -7748,8 +7748,8 @@ function liveIslandGeneratedResources(ctx: WorldReducerContext,
   return runtime === null ? [] : runtime.generatedResources();
 }
 
-/** Where each generated topside resource lives, by reconcile's rule: its map placement's tile when
- * one exists, otherwise its generated tile, in generator order (keyed by id). Also returns the map's
+/** Where each generated topside resource lives and what kind it is, by reconcile's rule: its map
+ * placement's tile and kind when one exists, otherwise its generated tile, in generator order (keyed by id). Also returns the map's
  * placements by id (reconcile keeps rows of orphan placements). Reconcile and admin respawn share it
  * (BUG-052), so a respawned resource lands exactly where reconcile would put it. */
 function placedLiveIslandResources(ctx: WorldReducerContext, liveMapRuntime: LiveIslandCollisionRuntime | null): {
@@ -7762,7 +7762,8 @@ function placedLiveIslandResources(ctx: WorldReducerContext, liveMapRuntime: Liv
     .map(resource => {
       const placement = placements.get(BigInt(resource.id));
       return [BigInt(resource.id), placement === undefined ? resource
-        : {...resource, tileX: placement.tileX, tileY: placement.tileY}] as const;
+        : {...resource, tileX: placement.tileX, tileY: placement.tileY,
+          ...(placement.kind === undefined ? {} : {kind: placement.kind})}] as const;
     }));
   return { placements, desired };
 }
@@ -14091,6 +14092,9 @@ function commitLiveMapSnapshot(
         return resource !== null && runtimeResourceDefinition(registry, resource)?.visual.kind === 'tree'
           && !isAuthoredHearthResourceSiteId(registry, row.id);
       },
+      // A tree somebody planted keeps its kind, whatever land it stands in.
+      (row, kind) => !isPlantedFruitTreeId(row.id)
+        && runtimeResourceDefinition(contentRegistry(ctx), kind)?.visual.kind === 'tree',
     );
   } catch (error) {
     throw new SenderError(error instanceof Error ? error.message : 'map_resource_move_invalid');
@@ -14113,17 +14117,22 @@ function commitLiveMapSnapshot(
   if (existing === null) ctx.db.live_map_document.insert(row);
   else ctx.db.live_map_document.mapId.update(row);
   afterHead?.();
-  if (resourceMoves.length > 0) {
+  // A tree that only becomes another kind stands where it stood.
+  const shifted = resourceMoves.filter(move => {
+    const resource = ctx.db.world_resource.id.find(move.id)!;
+    return resource.tileX !== move.tileX || resource.tileY !== move.tileY;
+  });
+  if (shifted.length > 0) {
     // The transaction's new map head supplies candidate terrain and authored
     // collision. Excluding the whole move set permits atomic swaps.
-    const movingIds = new Set(resourceMoves.map(move => move.id));
+    const movingIds = new Set(shifted.map(move => move.id));
     const collision = collisionForSpace(ctx, TOPSIDE_SPACE_ID, undefined, {
       resources: [...ctx.db.world_resource.by_chunk.filter(TOPSIDE_SPACE_ID)].filter(row => !movingIds.has(row.id)),
       chests: [...ctx.db.world_chest.by_chunk.filter(TOPSIDE_SPACE_ID)],
       combatTargets: [...ctx.db.world_combat_target.by_chunk.filter(TOPSIDE_SPACE_ID)],
     });
     const occupied = new Set<string>();
-    for (const move of resourceMoves) {
+    for (const move of shifted) {
       const key = `${move.tileX},${move.tileY}`;
       if (occupied.has(key) || collision.blocked[move.tileY * collision.width + move.tileX]
         || collision.obstacles?.some(obstacle => boundsOverlap(tileTargetBounds(move), obstacle))
@@ -14132,9 +14141,14 @@ function commitLiveMapSnapshot(
       }
       occupied.add(key);
     }
+  }
+  if (resourceMoves.length > 0) {
+    const registry = contentRegistry(ctx);
     for (const move of resourceMoves) {
       const resource = ctx.db.world_resource.id.find(move.id)!;
-      ctx.db.world_resource.id.update({...resource, tileX: move.tileX, tileY: move.tileY,
+      const kind = move.kind === undefined ? undefined : runtimeResourceDefinition(registry, move.kind)!;
+      ctx.db.world_resource.id.update({...resource,
+        ...(kind === undefined ? {} : {kind: move.kind!, definitionId: kind.id}), tileX: move.tileX, tileY: move.tileY,
         chunkX: Math.floor(move.tileX / SURVIVAL_CHUNK_TILES),
         chunkY: Math.floor(move.tileY / SURVIVAL_CHUNK_TILES)});
     }
