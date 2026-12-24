@@ -25,7 +25,7 @@ describe('ways of basalt and ash on a map', () => {
       const bare = middle(land(name)), laid = middle(land(name, row)); expect(laid.key, name).not.toBe(bare.key);
       const before = paintGround(bare), after = paintGround(laid); expect(after.pieces).toEqual(before.pieces); expect(Buffer.compare(Buffer.from(after.data.buffer), Buffer.from(before.data.buffer)), name).not.toBe(0);
     }
-    const tiles = groundTiles(land('volcanic_ash', row, [[20, 'lava'], [28, 'water'], [36, 'freshwater']]));
+    const tiles = groundTiles(land('volcanic_ash', row, [[20, 'lava'], [28, 'water'], [36, 'freshwater']]), true);
     expect([19, 20, 28, 36, 40].map(x => tiles.way(x, 24))).toEqual(['ashway', null, null, null, 'ashway']); expect(tiles.way(19, 25)).toBeNull();
   }, 60_000);
 });

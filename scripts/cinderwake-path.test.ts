@@ -30,7 +30,7 @@ describe('the ways of Cinderwake', () => {
 
   it('changes nothing for feet: same heights, same stairs, same ground, and every place is reached as before', () => {
     expect(built.document.transitions).toEqual(before.transitions);
-    for (const [at, cell] of Object.entries(built.document.cells)) { const { parts: _new, ...now } = cell, { parts: _old, ...was } = before.cells[at]!; expect(now, at).toEqual(was); }
+    for (const [at, cell] of Object.entries(built.document.cells)) { expect({ ...cell, parts: undefined }, at).toEqual({ ...before.cells[at]!, parts: undefined }); }
     expect(terrainPlacementRefusal(before, built.document)).toBeNull(); expect(terrainPlacementRefusal(built.document, before)).toBeNull();
     const old = onFoot(before), now = onFoot(built.document);
     expect([...old.reached].filter(at => !now.reached.has(at))).toEqual([]); expect(newPockets(old, now)).toEqual([]);

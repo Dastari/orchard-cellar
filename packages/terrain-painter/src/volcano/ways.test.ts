@@ -26,7 +26,7 @@ const changed = (a: Uint8ClampedArray, b: Uint8ClampedArray): ReadonlySet<string
   return found;
 };
 const nearWay = (way: Way, x: number, y: number, reach: number): boolean => { for (let b = -reach; b <= reach; b++) for (let a = -reach; a <= reach; a++) if (way(x + a, y + b) !== null) return true; return false; };
-const river = (x: number, _y: number): string => x >= 6 && x <= 9 ? 'lava' : 'ash';
+const river = (x: number): string => x >= 6 && x <= 9 ? 'lava' : 'ash';
 
 describe('ways of basalt and ash', () => {
   it('have one name in every list', () => {
@@ -35,10 +35,10 @@ describe('ways of basalt and ash', () => {
   });
 
   it('look the same whichever square paints them, over plain ground and over ash with lava', () => {
-    const plain = overWays(flat(), 0, 0, road), bridge: Way = (x, y) => y >= 5 && y <= 7 ? 'court' : road(x, y), ember = emberSquare((x, y) => bridge(x, y) === null ? river(x, y) : 'ash', 0, 0, undefined, bridge);
+    const plain = overWays(flat(), 0, 0, road), bridge: Way = (x, y) => y >= 5 && y <= 7 ? 'court' : road(x, y), ember = emberSquare((x, y) => bridge(x, y) === null ? river(x) : 'ash', 0, 0, undefined, bridge);
     for (const [x0, y0] of [[7, 3], [-9, 5]] as const) {
       expect(differ(plain, overWays(flat(), x0, y0, road), x0, y0), `plain ${x0},${y0}`).toBe(0);
-      expect(differ(ember, emberSquare((x, y) => bridge(x, y) === null ? river(x, y) : 'ash', x0, y0, undefined, bridge), x0, y0), `ember ${x0},${y0}`).toBe(0);
+      expect(differ(ember, emberSquare((x, y) => bridge(x, y) === null ? river(x) : 'ash', x0, y0, undefined, bridge), x0, y0), `ember ${x0},${y0}`).toBe(0);
     }
   }, 120_000);
 
