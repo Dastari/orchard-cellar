@@ -7,7 +7,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { activeSurvivalLandmarks, applyMapDocumentDelta, bootstrapContentRows, buildContentRegistry, createMapDocumentDelta, mapDocumentSemanticHash, parseMapDocumentV3, surveyMapDocument, terrainPlacementRefusal, TOPSIDE_SPACE_ID, type ContentDefinitionRow, type MapDocumentV3 } from '../packages/sim/src/index.js';
+import { activeSurvivalLandmarks, applyMapDocumentDelta, bootstrapContentRows, buildContentRegistry, createMapDocumentDelta, mapDocumentSemanticHash, parseMapDocumentV3, surveyMapDocument, terrainPlacementRefusal, TOPSIDE_SPACE_ID, type ContentDefinitionRow, type ContentRegistry, type MapDocumentV3 } from '../packages/sim/src/index.js';
 import { boatFaultLine, boatReport } from './boat-ways.js';
 import { boatLine, boatsUnderMapChange, solidTiles } from './map-change-room.js';
 import { rowsUnderMapChange, type RowTables } from './map-change-rows.js';
@@ -25,9 +25,17 @@ export interface MapChange {
   readonly says: (base: MapDocumentV3, target: MapDocumentV3) => string;
 }
 const key = ([x, y]: Tile): string => `${x},${y}`;
+/** The tiles of the island's doors, and those where people come out of them. The content brings a door before the map does, and keeps it after an undo. */
+export function islandDoorTiles(spaces: ContentRegistry['spaces']): ReadonlySet<string> {
+  const island = [...spaces.values()].find(({ spaceId }) => spaceId === TOPSIDE_SPACE_ID)?.id;
+  return new Set([...spaces.values()].flatMap(({ portals = [] }) => portals.flatMap(({ fromSpace, fromTileX, fromTileY, toSpace, toTileX, toTileY }) => [
+    ...(fromSpace === island ? [`${fromTileX},${fromTileY}`] : []), ...(toSpace === island ? [`${toTileX},${toTileY}`] : [])])));
+}
 /** The map to go back to: the one from before. The world still has some old built stairs that it would not take today; one of them that `target` took away
- * comes back as plain steps in the same place, with the same way up. */
-export function wayBackFrom(target: MapDocumentV3, base: MapDocumentV3): MapDocumentV3 {
+ * comes back as plain steps in the same place, with the same way up. What `target` took off a tile of `doors` stays away: nobody may be shut in a room. */
+export function wayBackFrom(target: MapDocumentV3, whole: MapDocumentV3, doors: ReadonlySet<string> = new Set()): MapDocumentV3 {
+  const kept = new Set(target.objects.map(({ id }) => id)), inTheWay = ({ id, tileX, tileY }: MapDocumentV3['objects'][number]) => !kept.has(id) && doors.has(`${tileX},${tileY}`);
+  const base = whole.objects.some(inTheWay) ? { ...whole, objects: whole.objects.filter(object => !inTheWay(object)) } : whole;
   const place = ({ contourLevel, direction, lowerTileX, lowerTileY }: MapDocumentV3['transitions'][number]) => [contourLevel, direction, lowerTileX, lowerTileY].join(), still = new Set(target.transitions.filter(({ kind }) => kind === 'stairs').map(place));
   return base.transitions.every(one => one.kind !== 'stairs' || still.has(place(one))) ? base : { ...base, transitions: base.transitions.map(one => one.kind === 'stairs' && !still.has(place(one)) ? { ...one, kind: 'slope' as const } : one) };
 }
@@ -37,7 +45,7 @@ export function makeMapChange(words: readonly string[], { island: { minX, minY, 
   const state = JSON.parse(readFileSync(join(directory, 'live-state.json'), 'utf8')) as { mapRow: { revision: number | string; contentHash: string; documentJson: string }; contentRows: ContentDefinitionRow[] | null };
   const { tables } = JSON.parse(readFileSync(resolve(words[at + 1]!), 'utf8')) as { tables: RowTables };
   const { registry, report } = buildContentRegistry([...state.contentRows ?? bootstrapContentRows()]); if (!report.valid) throw new Error('the live content is not valid');
-  const landmarks = activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID), base = parseMapDocumentV3(state.mapRow.documentJson, landmarks), target = parseMapDocumentV3(JSON.stringify(change(base, tables)), landmarks), back = wayBackFrom(target, base);
+  const landmarks = activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID), base = parseMapDocumentV3(state.mapRow.documentJson, landmarks), target = parseMapDocumentV3(JSON.stringify(change(base, tables)), landmarks), back = wayBackFrom(target, base, islandDoorTiles(registry.spaces));
   for (const [from, to, what] of [[base, target, 'map'], [target, back, 'undo']] as const) { const refusal = terrainPlacementRefusal(from, to); if (refusal !== null) throw new Error(`the ground rules refuse the ${what}: ${JSON.stringify(refusal).slice(0, 600)}`); }
 
   const survey = (map: MapDocumentV3) => new Set(surveyMapDocument(map, box).flatMap(({ kind, detail, tiles }) => tiles.map(tile => `${kind} (${detail}) at ${tile.join(',')}`))), before = survey(base), after = survey(target);

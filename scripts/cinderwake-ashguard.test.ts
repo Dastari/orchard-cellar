@@ -15,6 +15,7 @@ import { createClimbChecker, newPockets, onFoot, type OnFoot } from './cinderwak
 import { buildPath } from './cinderwake/path.js';
 import { ashShore, buildPlace, foundersGate } from './cinderwake/places.js';
 import { cliffSheet, surveyCinderwake } from './cinderwake/survey.js';
+import { islandDoorTiles, wayBackFrom } from './map-change-make.js';
 
 const ART: ArtEntry[] = [CLIFF, GEOLOGY, PAVING, 'tile_cf_cinder_flow_shelf'].map((name, i) => ({ assetId: i + 1, name }));
 const artOf = (piece: string): ArtEntry => ({ assetId: 200, name: `prop_cinder_${piece}` }), named = (name: string): ArtEntry => ({ assetId: 300, name });
@@ -108,5 +109,14 @@ describe('the Ashguard hall in Quench', () => {
   it('has feet for every solid piece and lamps that follow the clock', () => {
     for (const piece of ASHGUARD_PIECES) if (piece !== 'prop_ashguard_ring_floor') expect(objectBounds(piece)?.solid, piece).toBe(true);
     for (const lamp of ['building_ashguard_hall', 'prop_ashguard_notices', 'prop_ashguard_brazier', 'prop_ashguard_lantern', 'prop_ashguard_ring_1', 'prop_ashguard_ring_8']) expect(isClockLampAsset(lamp), lamp).toBe(true);
+  });
+
+  it('goes back to the map from before, but for a plant on the door: whoever is inside must get out', () => {
+    const { dropped } = build(base), [plant, other] = dropped.map(id => base.objects.find(one => one.id === id)!), doors = islandDoorTiles(registry.spaces);
+    expect(doors.has(ASHGUARD_DOOR.join())).toBe(true); expect(doors.has(`${ASHGUARD_DOOR[0]},${ASHGUARD_DOOR[1] + 1}`)).toBe(true);
+    const grown = { ...base, objects: base.objects.map(one => one === plant ? { ...one, tileX: ASHGUARD_DOOR[0], tileY: ASHGUARD_DOOR[1] } : one) }, back = wayBackFrom(build(grown).document, grown, doors), there = new Set(back.objects.map(({ id }) => id));
+    expect(there.has(plant!.id)).toBe(false); expect(there.has(other!.id)).toBe(true); expect(back.objects.length).toBe(grown.objects.length - 1);
+    // A thing that was never taken away is nobody's business.
+    expect(wayBackFrom(grown, grown, doors)).toBe(grown);
   });
 });

@@ -13,7 +13,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { activeSurvivalLandmarks, applyMapDocumentDelta, buildContentRegistry, createMapDocumentDelta, mapDocumentSemanticHash, parseMapDocumentV3, terrainPlacementRefusal, TOPSIDE_SPACE_ID, type ContentDefinitionRow, type MapDocumentV3 } from '../../packages/sim/src/index.js';
-import { wayBackFrom } from '../map-change-make.js';
+import { islandDoorTiles, wayBackFrom } from '../map-change-make.js';
 import { CHANGES } from '../willowharbour-village/publish.js';
 import { mergeLanes, words as wordsOf, type Delta } from './merge.js';
 import { LANES, leftOutSteps, type ReleaseStep } from './steps.js';
@@ -52,7 +52,7 @@ const lanes = await Promise.allSettled(LANES.map(async ({ island, steps }) => {
   return { name: island, made, delta: createMapDocumentDelta(base, parse(documentJson)) };
 }));
 const failed = lanes.flatMap(lane => lane.status === 'rejected' ? [lane.reason instanceof Error ? lane.reason.message : String(lane.reason)] : []); if (failed.length > 0) throw new Error(failed.join('; '));
-const done = lanes.flatMap(lane => lane.status === 'fulfilled' ? [lane.value] : []), target = mergeLanes(base, done, parse), back = wayBackFrom(target, base);
+const done = lanes.flatMap(lane => lane.status === 'fulfilled' ? [lane.value] : []), target = mergeLanes(base, done, parse), back = wayBackFrom(target, base, islandDoorTiles(registry.spaces));
 
 for (const [from, to, what] of [[base, target, 'map'], [target, back, 'undo']] as const) { const refusal = terrainPlacementRefusal(from, to); if (refusal !== null) throw new Error(`the ground rules refuse the ${what}: ${JSON.stringify(refusal).slice(0, 600)}`); }
 const delta = createMapDocumentDelta(base, target); if (mapDocumentSemanticHash(parse(applyMapDocumentDelta(base, delta))) !== mapDocumentSemanticHash(target)) throw new Error('the change does not lead to the same map');
