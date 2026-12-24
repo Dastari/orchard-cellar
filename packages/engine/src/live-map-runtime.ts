@@ -71,6 +71,7 @@ function transitionKey(transition: MapDocumentV3['transitions'][number]): string
     transition.lowerTileY,
     transition.upperTileX,
     transition.upperTileY,
+    transition.look ?? '',
   ].join(':');
 }
 
