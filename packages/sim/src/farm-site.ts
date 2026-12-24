@@ -17,7 +17,7 @@ import { terrainCliffTileSet } from './terrain-tilesets.js';
 
 export interface FarmTile { readonly tileX: number; readonly tileY: number }
 const SIDES = [[0, 1], [1, 0], [-1, 0], [0, -1]] as const;
-const middle = (tileX: number, tileY: number): Vec2Fixed => ({ x: (tileX + .5) * TILE_SIZE_FIXED, y: (tileY + .5) * TILE_SIZE_FIXED });
+const middle = (tileX: number, tileY: number): Vec2Fixed => ({ x: (tileX + .5) * TILE_SIZE_FIXED, y: (tileY + .5) * TILE_SIZE_FIXED + PLAYER_HITBOX_FOOT_OFFSET });
 /** The tile somebody stands on, by their feet. */
 export const farmFeetTile = ({ x, y }: Vec2Fixed): FarmTile => ({ tileX: Math.floor(x / TILE_SIZE_FIXED), tileY: Math.floor((y - PLAYER_HITBOX_FOOT_OFFSET - 1) / TILE_SIZE_FIXED) });
 
