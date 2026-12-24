@@ -23,8 +23,7 @@ describe('time left in the machine windows', () => {
     expect(lines(blind).filter(line => TIME.test(line) && !/No peeking/u.test(line))).toEqual([]);
   });
   it.each([...stations, ...powered])('%s keeps its words, its bar and its buttons', (_, model, blind) => {
-    const { time: _time, ...status } = model.status, { time: _none, ...left } = blind.status;
-    expect(left).toEqual(status);
+    expect({ ...blind.status, time: undefined }).toEqual({ ...model.status, time: undefined });
     expect(blind.controls).toEqual(model.controls);
     expect({ ...blind, status: null, cards: null }).toEqual({ ...model, status: null, cards: null });
   });
