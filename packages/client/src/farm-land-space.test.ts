@@ -7,6 +7,7 @@ import { WORLD_CHUNK_STRIDE } from '@orchard/sim/world-chunk';
 import { describe, expect, it } from 'vitest';
 import { farmLandWithStairs, farmStairRefusal } from '@orchard/sim/farm-stairs';
 import { FarmSpaceKeeper, farmSpace } from './farm-land-space.js';
+import { builtStairs, farmPainter } from './farm-paint.js';
 
 const registry = bootstrapContentRegistry(), plot = { tileX: 30, tileY: 28 };
 /** One piece of map: a wood with a river at x = 34 and a hill north of y = 30 with a stair. */
@@ -71,5 +72,33 @@ describe('a farm on the land of the island, in the game of a player', () => {
     const slow = map(); slow.there = false;
     expect(farmSpace(row, slow, 1, registry)).toBeNull();
     expect(() => farmSpace({ ...row, ground: [7] }, source, 1, registry)).toThrow('farm_land_unreadable');
+  });
+  it('keeps island ramps and side trails out of builtStairs and paints them with the wall painter (BUG-199)', () => {
+    const metadata = { terrain: { defaultCliffFamily: 'stone_1', cliffFamilyIds: ['stone_1'] } };
+    const rampMap = (look?: 'ramp') => {
+      const cells = WORLD_CHUNK_STRIDE ** 2, biomes = new Uint8Array(cells).fill(SURVIVAL_BIOMES.indexOf('meadow')), elevations = new Int16Array(cells);
+      for (let i = 0; i < cells; i += 1) if (Math.floor(i / WORLD_CHUNK_STRIDE) - 1 < 30) elevations[i] = 1;
+      const records = [31, 32].map((x, n) => ({ kind: 'authority.ground.transition', tileX: x, tileY: 30, ordinal: n + 1, value: { contourLevel: 1, kind: 'slope', direction: 'up', ...(look === undefined ? {} : { look }), lowerTileX: x, lowerTileY: 30, upperTileX: x, upperTileY: 29 } }));
+      return { manifest: { width: 64, height: 64, sourceHash: 'ramp', metadata }, peekChunk: () => ({ cx: 0, cy: 0, arrays: { biomes, elevations }, cellParts: {}, records }) } as unknown as FarmChunkSource;
+    };
+    const plainSrc = rampMap(), rampSrc = rampMap('ramp');
+    const plainSpace = farmSpace(stored(plainSrc).row, plainSrc, 1, registry)!, rampSpace = farmSpace(stored(rampSrc).row, rampSrc, 1, registry)!;
+    expect(rampSpace.terrain.terrainTransitions!.every(s => s.look === 'ramp')).toBe(true);
+    expect(rampSpace.terrain.terrainTransitions).toHaveLength(2);
+    const squareX = Math.floor(rampSpace.terrain.terrainTransitions![0]!.lowerTileX / 16), squareY = Math.floor((rampSpace.terrain.terrainTransitions![0]!.lowerTileY - 1) / 16);
+    const rampWallName = farmPainter(rampSpace.terrain).name('wall', squareX, squareY);
+    const plainWallName = farmPainter(plainSpace.terrain).name('wall', squareX, squareY);
+    expect(rampWallName).not.toBeNull();
+    expect(rampWallName).not.toBe(plainWallName);
+
+    const cells = WORLD_CHUNK_STRIDE ** 2, biomes = new Uint8Array(cells).fill(SURVIVAL_BIOMES.indexOf('meadow')), elevations = new Int16Array(cells);
+    for (let i = 0; i < cells; i += 1) if (i % WORLD_CHUNK_STRIDE - 1 >= 32) elevations[i] = 1;
+    const trailRecords = [29, 30].map((y, n) => ({ kind: 'authority.ground.transition', tileX: 31, tileY: y, ordinal: n + 1, value: { contourLevel: 1, kind: 'slope', direction: 'right', look: 'trail', long: 6, lowerTileX: 31, lowerTileY: y, upperTileX: 32, upperTileY: y } }));
+    const trailSrc = { manifest: { width: 64, height: 64, sourceHash: 'trail', metadata }, peekChunk: () => ({ cx: 0, cy: 0, arrays: { biomes, elevations }, cellParts: {}, records: trailRecords }) } as unknown as FarmChunkSource;
+    const trailSpace = farmSpace(stored(trailSrc).row, trailSrc, 1, registry)!;
+    expect(trailSpace.terrain.terrainTransitions!.every(s => s.look === 'trail' && s.long === 6)).toBe(true);
+    expect(builtStairs(trailSpace.terrain.terrainTransitions!)).toEqual([]);
+    const tx = Math.floor(trailSpace.terrain.terrainTransitions![0]!.lowerTileX / 16), ty = Math.floor((trailSpace.terrain.terrainTransitions![0]!.lowerTileY - 1) / 16);
+    expect(farmPainter(trailSpace.terrain).paint('wall', tx, ty)).not.toBeNull();
   });
 });
