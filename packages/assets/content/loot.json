@@ -3737,6 +3737,61 @@
             }
           }
         ]
+      },
+      {
+        "id": "cuttings",
+        "entries": [
+          {
+            "id": "big_cuttings",
+            "weight": 1,
+            "conditions": [
+              {
+                "context": {
+                  "key": "remainingHealth",
+                  "operator": "eq",
+                  "value": 0
+                }
+              },
+              {
+                "context": {
+                  "key": "treeGrowthStage",
+                  "operator": "eq",
+                  "value": 3
+                }
+              }
+            ],
+            "target": {
+              "item": "item:hedge_cutting",
+              "min": 2,
+              "max": 2
+            }
+          },
+          {
+            "id": "medium_cuttings",
+            "weight": 1,
+            "conditions": [
+              {
+                "context": {
+                  "key": "remainingHealth",
+                  "operator": "eq",
+                  "value": 0
+                }
+              },
+              {
+                "context": {
+                  "key": "treeGrowthStage",
+                  "operator": "eq",
+                  "value": 2
+                }
+              }
+            ],
+            "target": {
+              "item": "item:hedge_cutting",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
       }
     ]
   },
