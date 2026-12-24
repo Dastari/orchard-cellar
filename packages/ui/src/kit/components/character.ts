@@ -1,4 +1,5 @@
-import { paintUiHeadingRule } from './parts.js';
+import { paintUiHeadingRule, uiHeading } from './parts.js';
+import { paintUiSkin } from './art.js';
 import { sentenceCase } from '../../wording.js';
 import { BOOTSTRAP_PROGRESSION } from '@orchard/sim/progression';
 import { paintUiCharacterPortrait } from './character-portrait.js';
@@ -7,10 +8,11 @@ import type { ContentRegistry, Direction, PlayerAppearanceSelection } from '@orc
 import { skillLevelForExperience, skillExperienceForLevel } from '@orchard/sim/skill-trees';
 import { sameAppearance } from '@orchard/sim/appearance';
 import { ATTRIBUTE_IDS } from '@orchard/sim/stats';
-import { cycleAppearanceValue, type CharacterEquipmentItem, type CharacterScreenModel } from '../../character-screen.js';
+import { characterUnspentSkillPoints, cycleAppearanceValue, type CharacterEquipmentItem, type CharacterScreenModel } from '../../character-screen.js';
 import type { UiRect } from '../../geometry.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
+import { uiButton } from './button.js';
 import { uiFlex, uiScrollArea } from './layout.js';
 import { uiGlyphButton } from './window.js';
 import { drawPixelText, fitPixelText, measurePixelText } from '../../pixel-ui.js';
@@ -23,7 +25,7 @@ export interface UiCharacterOptions {
   readonly onKey?: (key: string, repeat: boolean) => boolean;
   readonly model: CharacterScreenModel; readonly asset?: (name:string)=>LoadedAsset|undefined; readonly artwork?: UiSlotOptions['artwork'];
   readonly onAppearance: (appearance: PlayerAppearanceSelection) => void | Promise<void>;
-  readonly onNavigate?: (chapter: UiGameBookChapter)=>void; readonly onClose?:()=>void;
+  readonly onNavigate?: (chapter: UiGameBookChapter)=>void; readonly onOpenSkills?: () => void; readonly onClose?:()=>void;
   /** Leaf size of the book spread (see uiGameBookPage). */
   readonly page?: { readonly width: number; readonly height: number };
   readonly renderPortrait?: (context:CanvasRenderingContext2D,appearance:PlayerAppearanceSelection,facing:Direction,bounds:UiRect)=>void;
@@ -54,7 +56,7 @@ function wardrobeValue(caption: string, short = caption): UiElement {
 /** Character chapter of the player's book: name, level and paper doll with turn and wardrobe on the left leaf;
  * attributes, vitals, professions and effects on the right. */
 export function uiCharacter(options:UiCharacterOptions):UiCharacterElement {
-  let model=options.model, preview=model.appearance, facing=0, detailsKey='', prefetchKey='';
+  let model=options.model, preview=model.appearance, facing=0, detailsKey='', prefetchKey='', skillsPoints = -1;
   let request = 0, live = true;
   let pending: { generation: number; appearance: PlayerAppearanceSelection; baselines: PlayerAppearanceSelection[]; settled: boolean } | null = null;
   const prefetchNeighbours = (): void => {
@@ -68,6 +70,42 @@ export function uiCharacter(options:UiCharacterOptions):UiCharacterElement {
       const next = cycleAppearanceValue(preview, model.appearanceCatalog, axis, step);
       if (next[axis] !== preview[axis]) prefetchLook({ ...personLook(next), worn }, wardrobeArt);
     }
+  };
+  let professionsHead: UiElement | null = null;
+  const makeProfessionsHead = (unspent: number): UiElement => {
+    const star = new UiElement({ kind: 'skills-star', style: { width: 'grow', height: 'grow' },
+      paint(element, { context, art }) {
+        if (!art || art.missingArt) return;
+        const r = element.rect, top = r.y + Math.floor((r.height - 12) / 2);
+        paintUiSkin(context, art.skin.icon, 'chapter.skills', { x: r.x + 5, y: top, width: 12, height: 12 });
+      } });
+    const countText = unspent > 99 ? '99+' : String(unspent);
+    const badge = unspent > 0 ? new UiElement({ id: 'character.skills.points', kind: 'skills-points-mark', label: `${unspent} ${unspent === 1 ? 'point' : 'points'} to spend`,
+      props: { points: unspent }, style: { width: 'grow', height: 'grow' },
+      paint(element, { context, art }) {
+        if (!art) return;
+        const r = element.rect, tw = measurePixelText(countText, 1, art.pixel.font);
+        const bw = Math.max(10, tw + 4), bh = 10, bx = r.x + r.width - bw - 4, by = r.y + Math.floor((r.height - bh) / 2);
+        context.fillStyle = '#0a2028'; context.fillRect(bx, by, bw, bh);
+        context.fillStyle = '#1f7a45'; context.fillRect(bx + 1, by + 1, bw - 2, bh - 2);
+        context.fillStyle = '#a8e56c'; context.fillRect(bx + 1, by + 1, bw - 2, 1);
+        drawPixelText(context, art.pixel, countText, bx + Math.floor((bw - tw) / 2), by + 2, { color: '#ffffff' });
+      } }) : undefined;
+    const button = uiButton({
+      id: 'character.skills',
+      label: 'Skills',
+      ariaLabel: unspent > 0 ? `Skills (${unspent} ${unspent === 1 ? 'point' : 'points'} to spend)` : 'Skills',
+      size: 'sm',
+      tone: 'primary',
+      leading: star,
+      ...(badge ? { trailing: badge } : {}),
+      layout: { shrink: 0 },
+      onPress: () => options.onOpenSkills?.(),
+    });
+    return uiFlex({ id: 'character.professions.header', direction: 'row', gap: 4, align: 'center', alignSelf: 'stretch', shrink: 0 }, [
+      uiHeading('Professions', { icon: 'tools', layout: { width: 'grow', alignSelf: 'center' } }),
+      button,
+    ]);
   };
   const facings:readonly Direction[]=['down','right','up','left'];
   const topTrack = (next: CharacterScreenModel) => TRACKS.map(([track, , title]) => ({ title, level: skillLevelForExperience(next.tracks.find(entry => entry.track === track)?.experience ?? 0n, next.progression) }))
@@ -136,7 +174,13 @@ export function uiCharacter(options:UiCharacterOptions):UiCharacterElement {
     }
     model=next;heading.label=next.displayName;heading.invalidate();refreshAppearance();equipment.invalidate();
     const key=JSON.stringify(next,(_key,value)=>typeof value==='bigint'?value.toString():value);if(key===detailsKey)return;detailsKey=key;
-    for(const child of [...details.children])child.dispose();
+    const unspent = characterUnspentSkillPoints(next);
+    const keepHead = professionsHead !== null && skillsPoints === unspent;
+    for (const child of [...details.children]) {
+      if (keepHead && child === professionsHead) details.remove(child);
+      else child.dispose();
+    }
+    if (!keepHead) { professionsHead = makeProfessionsHead(unspent); skillsPoints = unspent; }
     details.append(uiPageLabel('Attributes', 'list'));
     for(const id of ATTRIBUTE_IDS){
       const base=next.baseAttributes[id],resolved=next.resolvedAttributes[id],delta=resolved-base;
@@ -145,7 +189,7 @@ export function uiCharacter(options:UiCharacterOptions):UiCharacterElement {
     details.append(uiPageLabel('Vitals', 'drop'));
     for(const [label,current,max,colour] of [['Health',next.health,next.maxHealth,'red'],['Mana',next.mana,next.maxMana,'blue'],['Vigour',next.vigour,next.maxVigour,'green']]as const)
       details.append(uiBookBar(label,Math.max(0,Math.ceil(current/100)),Math.max(1,Math.ceil(max/100)),colour));
-    details.append(uiPageLabel('Professions', 'tools'));
+    details.append(professionsHead!);
     for(const [track,label] of TRACKS){
       const xp=next.tracks.find(entry=>entry.track===track)?.experience??0n,level=skillLevelForExperience(xp, next.progression),start=skillExperienceForLevel(level, next.progression),end=skillExperienceForLevel(level + 1, next.progression);
       const capped=level>=(next.progression??BOOTSTRAP_PROGRESSION).levelCap;

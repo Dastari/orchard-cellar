@@ -119,11 +119,10 @@ export function uiObjective(label: string, progress: string, complete: boolean):
     } });
 }
 
-/** The player's book: one set of chapter tabs shared by the character, skills, quests and records hosts. */
-export type UiGameBookChapter = 'character' | 'skills' | 'quests' | 'statistics';
+/** The player's book: one set of chapter tabs shared by the character, quests and records hosts. */
+export type UiGameBookChapter = 'character' | 'quests' | 'statistics';
 export const UI_GAME_BOOK_CHAPTERS: readonly { readonly id: UiGameBookChapter; readonly label: string; readonly icon: string; readonly hotkey?: string }[] = [
   { id: 'character', label: 'Character', icon: 'chapter.character', hotkey: 'P' },
-  { id: 'skills', label: 'Skills', icon: 'chapter.skills', hotkey: 'K' },
   { id: 'quests', label: 'Quests', icon: 'chapter.quests', hotkey: 'L' },
   { id: 'statistics', label: 'Records', icon: 'chapter.statistics' },
 ];

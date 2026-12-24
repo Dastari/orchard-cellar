@@ -16,6 +16,7 @@ it('opens the Records chapter, keeps rows live through counter ticks and exposes
   frame.updateStatistics({statistics:statistics.map(entry=>({...entry,value:entry.value+1n}))});
   expect(node('statistics.record:items_obtained:item_0')).toBe(row);expect(row.label).toBe('Item 0 12,345,678,901,234,567,891');
   expect(nodes().filter(n=>n.kind==='page-heading').map(n=>n.label)).toEqual(['Records','Crafting']);
-  root.focus.set(node('book.tab.skills'),'keyboard');root.key({key:'Enter'});expect(navigate).toHaveBeenCalledWith('skills');
+  expect(nodes().some(n=>n.id==='book.tab.skills')).toBe(false);
+  root.focus.set(node('book.tab.quests'),'keyboard');root.key({key:'Enter'});expect(navigate).toHaveBeenCalledWith('quests');
   root.key({key:'Escape'});expect(close).toHaveBeenCalledOnce();root.dispose();
 });

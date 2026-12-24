@@ -1,5 +1,6 @@
 import type { Attributes, ContentRegistry, Direction, PlayerAppearanceChoices, PlayerAppearanceSelection, ProgressionContentDefinition, SkillTrack } from '@orchard/sim';
 import { APPEARANCE_CHOICES } from '@orchard/sim/appearance';
+import { availableSkillPoints } from '@orchard/sim/skill-trees';
 import type { UiRect } from './geometry.js';
 import type { UiKitArt } from './kit/components/art.js';
 import { uiCharacter, type UiCharacterElement } from './kit/components/character.js';
@@ -10,6 +11,18 @@ import { UiRoot } from './kit/runtime/root.js';
 export interface CharacterTrackProgress {
   readonly track: SkillTrack;
   readonly experience: bigint;
+  readonly spentPoints?: number;
+  readonly bonusPoints?: number;
+}
+
+/** Total unspent skill points across all tracks that report point spending. */
+export function characterUnspentSkillPoints(model: Pick<CharacterScreenModel, 'tracks' | 'progression'>): number {
+  let total = 0;
+  for (const entry of model.tracks) {
+    if (entry.spentPoints === undefined && entry.bonusPoints === undefined) continue;
+    total += availableSkillPoints(entry.experience, entry.spentPoints ?? 0, entry.bonusPoints ?? 0, model.progression);
+  }
+  return total;
 }
 
 export interface CharacterEquipmentItem {
@@ -64,6 +77,7 @@ export function cycleAppearanceValue(
 export interface CharacterScreenNavigation {
   readonly onKey?: (key: string, repeat: boolean) => boolean;
   readonly onNavigate?: (page: UiGameBookChapter) => void;
+  readonly onOpenSkills?: () => void;
   readonly onClose?: () => void;
 }
 

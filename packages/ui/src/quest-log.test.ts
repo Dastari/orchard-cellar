@@ -43,7 +43,8 @@ describe('production quest log retained adapter (Quests chapter of the player bo
     const { log } = fixture(); const root = log.root;
     expect(root.scale).toBe(1); expect(node(log, 'game.quests').label).toBe('Quests');
     expect(node(log, 'quests.book').props['label']).toBe('Quests');
-    for (const chapter of ['character', 'skills', 'quests', 'statistics']) expect(node(log, `book.tab.${chapter}`).kind).toBe('tab');
+    for (const chapter of ['character', 'quests', 'statistics']) expect(node(log, `book.tab.${chapter}`).kind).toBe('tab');
+    expect(root.entries().some(entry => entry.element.id === 'book.tab.skills')).toBe(false);
     const labels = root.entries().map(entry => entry.element.label);
     expect(labels).toContain('Active'); expect(labels).toContain('Completed');
     expect(log.selectedQuest).toBe('quest0'); expect(root.focus.current?.id).toBe(row('quest0'));
@@ -242,7 +243,7 @@ describe('production quest log retained adapter (Quests chapter of the player bo
     root.key({ key: 'Escape' }); expect(close).toHaveBeenCalledTimes(2);
     press(log, 'book.tab.quests'); expect(navigate).not.toHaveBeenCalled();
     press(log, 'book.tab.character'); expect(navigate).toHaveBeenCalledExactlyOnceWith('character');
-    click(log, node(log, 'book.tab.skills'), 3); expect(navigate).toHaveBeenLastCalledWith('skills');
+    click(log, node(log, 'book.tab.statistics'), 3); expect(navigate).toHaveBeenLastCalledWith('statistics');
     log.focus(); expect(log.root).toBe(root); expect(root.focus.current?.id).toBe(row('quest0'));
     log.dispose(); expect(root.disposed).toBe(true);
   });
@@ -250,8 +251,8 @@ describe('production quest log retained adapter (Quests chapter of the player bo
   it('orders keyboard focus: chapter tabs, close, quest rows, then the selected quest actions', () => {
     const { log } = fixture(quests.slice(0, 2)); const root = log.root; root.focus.set(null);
     const order: string[] = [];
-    for (let index = 0; index < 9; index++) { root.key({ key: 'Tab' }); const current = root.focus.current!; order.push(current.kind === 'button' && current.label === 'Close book' ? 'close' : current.id); }
-    expect(order).toEqual(['book.tab.character', 'book.tab.skills', 'book.tab.quests', 'book.tab.statistics', 'close', row('quest0'), row('quest1'), 'quests.pin', 'quests.drop']);
+    for (let index = 0; index < 8; index++) { root.key({ key: 'Tab' }); const current = root.focus.current!; order.push(current.kind === 'button' && current.label === 'Close book' ? 'close' : current.id); }
+    expect(order).toEqual(['book.tab.character', 'book.tab.quests', 'book.tab.statistics', 'close', row('quest0'), row('quest1'), 'quests.pin', 'quests.drop']);
   });
 
   it.each(['active', 'complete', 'empty'] as const)('draws %s real-art state at compact/wide scales 1/2/3 and fractional DPR in the book fonts', state => {

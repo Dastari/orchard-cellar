@@ -7234,7 +7234,7 @@ function renderFrame(alpha = 1): void {
       maxMana: playerVitals.maxMana,
       vigour: displayedVigourCenti(playerVitals.vigour),
       maxVigour: playerVitals.maxVigour,
-      tracks: skillTracks.map(({ track, experience }) => ({ track, experience })),
+      tracks: skillTracks.map(({ track, experience, spentPoints, bonusPoints }) => ({ track, experience, spentPoints, bonusPoints })),
       effects: visibleEffects.map((effect) => effect.name),
       equipment: snapshot.playerCells.container('equipment')
         .filter((row) => ACTIVE_EQUIPMENT_SLOT_INDEXES.includes(row.index)
