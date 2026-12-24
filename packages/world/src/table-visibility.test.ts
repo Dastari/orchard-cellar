@@ -24,6 +24,8 @@ const PUBLIC_TABLES = [
   'world_projectile', 'world_combat_target', 'magic_cast', 'spell_state',
   // Travellers as others see them: who gathers light, and who has just come out where. Never what they carry or have woken.
   'travel_cast', 'travel_passage', 'travel_portal',
+  // Ropes on the walls, which everybody sees and may climb.
+  'climbing_rope',
   // How often a character came back up from the Delve: the marks on their planter show it to every visitor.
   'delve_wins',
 ];

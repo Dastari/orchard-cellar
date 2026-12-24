@@ -45,6 +45,7 @@ import { chooseInQuestTalk, keepQuestTalksOnTime, questTalkRow, questTalkShown }
 import { readQuestTalkNode, runtimeQuestGraph } from '@orchard/sim/quest-engine';
 import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, noteFight, ownTravelRow, ownTravelSnapshot, memory_mark, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
 import { tendMemoryStone as tendStone } from './memory-stones.js';
+import { climbing_rope, hangRope, ropeSteps, takeRope, type RopeServices } from './climbing-rope.js';
 import { oreGroundOpen } from './content/ore-ground.js';
 import { stepWildPlants } from './wild-herbs.js';
 import { magic_cast, spell_book, magic_practice, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
@@ -3602,7 +3603,7 @@ const spacetimedb = schema({
   world_crop,
   world_item,
   magic_cast, spell_book, magic_practice, character_spell, spell_state,
-  player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence,
+  player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope,
   world_projectile,
   projectile_charge,
   world_combat_target,
@@ -27515,9 +27516,10 @@ export const stepWorld = spacetimedb.reducer(
       // Whoever pushes against an edge or a wall for a while climbs there; from then on it is a jump that takes longer.
       const pushes = input !== null && !stale && !jumping && !mounted && defended === null && row.spaceId === TOPSIDE_SPACE_ID
         && isClimbDirection(input.direction) && ctx.db.fishing_cast.identity.find(row.identity) === null ? input.direction : null;
-      // Down any wall, up only as far as the skill goes.
+      // Down any wall, up only as far as the skill goes or a rope hangs.
       const landing = () => pushes === null ? null : findClimbDownLanding(row, pushes, walking)
-        ?? findClimbUpLanding(row, pushes, walking, () => runtimeSkillCapabilities(wildlifeRegistry, playerSkillRanks(ctx, row.identity)).maximumFootCliffLevels);
+        ?? findClimbUpLanding(row, pushes, walking, () => Math.max(ropeSteps(ctx.db, row.spaceId, row, pushes),
+          runtimeSkillCapabilities(wildlifeRegistry, playerSkillRanks(ctx, row.identity)).maximumFootCliffLevels));
       const climb = pushes !== null && climbPush(row, authorityTick) === 'go' ? landing() : null;
       if (climb !== null) startClimb(ctx, row, climb, authorityTick, walking);
       const jumpActive = jumping || climb !== null;
@@ -28843,6 +28845,30 @@ export const enterPortal = spacetimedb.reducer({ portal: t.u64() }, (ctx, { port
   enterDoor(ctx, magicServices, portal);
 });
 export const leaveLodestone = spacetimedb.reducer({}, ctx => interruptTravel(ctx));
+
+const ropeServices: RopeServices = {
+  requireReady: (ctx, position) => {
+    requireWorldModificationAuthorized(ctx, position);
+    if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
+  },
+  busyHands: ctx => handsOccupiedFor(ctx, ctx.sender),
+  collision: (ctx, spaceId) => collisionForSpace(ctx, spaceId),
+  climberRank: ctx => runtimeSkillCapabilities(contentRegistry(ctx), playerSkillRanks(ctx, ctx.sender)).maximumFootCliffLevels,
+  take: (ctx, itemKind) => { removePlayerBuildItem(ctx, itemKind); },
+  give: (ctx, itemKind) => insertPlayerCarriedItem(ctx, itemKind, 1),
+  keep: (ctx, itemKind) => { stashOverflow(ctx, ctx.sender, { itemKind, quantity: 1 }); drainPlayerOverflowSafely(ctx, ctx.sender); },
+};
+/** Throws a climbing rope up the wall ahead, or lets it down over the edge. The world finds the place itself. */
+export const hangClimbingRope = spacetimedb.reducer({}, ctx => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  requirePersistentInventoryAvailable(ctx, ctx.sender);
+  hangRope(ctx, ropeServices);
+});
+export const takeClimbingRope = spacetimedb.reducer({ rope: t.u64() }, (ctx, { rope }) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  requirePersistentInventoryAvailable(ctx, ctx.sender);
+  takeRope(ctx, ropeServices, rope);
+});
 /** The traveller's screen has the far land, so nobody comes out into an empty world. */
 export const travelLandReady = spacetimedb.reducer({ cast: t.u64() }, (ctx, { cast }) => travelReady(ctx, cast));
 

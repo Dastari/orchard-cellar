@@ -63,6 +63,7 @@
     "./timing": "./src/timing.ts",
     "./station-fire": "./src/station-fire.ts",
     "./climb": "./src/climb.ts",
+    "./climbing-rope": "./src/climbing-rope.ts",
     "./movement": "./src/movement.ts",
     "./boats": "./src/boats.ts",
     "./raised-terrain-autotile": "./src/raised-terrain-autotile.ts",

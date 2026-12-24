@@ -13,8 +13,10 @@ export const CLIMB_PUSH_TICKS = 10;
 export const CLIMB_TICKS_PER_STEP = 20;
 export const climbTicks = (fromLevel: number, toLevel: number): number => Math.abs(fromLevel - toLevel) * CLIMB_TICKS_PER_STEP;
 
-type ClimbDirection = 'up' | 'down' | 'left' | 'right';
+export type ClimbDirection = 'up' | 'down' | 'left' | 'right';
 const AHEAD: Readonly<Record<ClimbDirection, readonly [number, number]>> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+/** One tile that way. */
+export const climbAhead = (direction: ClimbDirection): readonly [number, number] => AHEAD[direction];
 export const isClimbDirection = (direction: string): direction is ClimbDirection => Object.hasOwn(AHEAD, direction);
 /** Whoever climbs looks at the wall. */
 export const climbFacing = (direction: ClimbDirection): ClimbDirection => ({ up: 'down', down: 'up', left: 'right', right: 'left' } as const)[direction];
@@ -27,7 +29,8 @@ export function climbPush(action: { readonly actionKind: string; readonly action
 
 /** How far a place to stand may lie from the edge: the ledge below may be narrow, or the wall may bend. */
 const LANDING_REACH = 2 * TILE_SIZE_FIXED, LANDING_STEP = 2 * FIXED_UNITS_PER_PIXEL;
-const tileOf = ({ x, y }: Vec2Fixed): readonly [number, number] => [Math.floor(x / TILE_SIZE_FIXED), Math.floor((y - PLAYER_HITBOX_FOOT_OFFSET - 1) / TILE_SIZE_FIXED)];
+/** The tile somebody stands on. */
+export const climbTile = ({ x, y }: Vec2Fixed): readonly [number, number] => [Math.floor(x / TILE_SIZE_FIXED), Math.floor((y - PLAYER_HITBOX_FOOT_OFFSET - 1) / TILE_SIZE_FIXED)];
 
 /** Rooms and caves use heights for their walls: nobody climbs those. */
 const hasHills = (map: CollisionMap): boolean => map.fixedTerrainPlane === undefined && map.elevations !== undefined && map.terrainTransitions !== undefined;
@@ -35,10 +38,10 @@ const hasHills = (map: CollisionMap): boolean => map.fixedTerrainPlane === undef
 /** Where somebody who pushes over an edge comes to stand below, or null where they stay. */
 export function findClimbDownLanding(from: Vec2Fixed, direction: string, map: CollisionMap): Vec2Fixed | null {
   if (!isClimbDirection(direction) || !hasHills(map)) return null;
-  const [dx, dy] = AHEAD[direction], level = terrainPlaneAtPosition(from, map), [startX, startY] = tileOf(from);
+  const [dx, dy] = AHEAD[direction], level = terrainPlaneAtPosition(from, map), [startX, startY] = climbTile(from);
   let lowest = level;
   for (let far = LANDING_STEP; far <= LANDING_REACH; far += LANDING_STEP) {
-    const at = { x: from.x + dx * far, y: from.y + dy * far }, [tileX, tileY] = tileOf(at);
+    const at = { x: from.x + dx * far, y: from.y + dy * far }, [tileX, tileY] = climbTile(at);
     if (tileX === startX && tileY === startY) continue;
     const below = terrainPlaneAtPosition(at, map);
     // The edge is right ahead, and behind it goes only down: nobody hops over a ditch, over water or over a wall.
@@ -52,10 +55,10 @@ export function findClimbDownLanding(from: Vec2Fixed, direction: string, map: Co
 /** Where somebody who pushes against a wall comes to stand on top of it. `steps` is asked only before a wall: the most it may be high. */
 export function findClimbUpLanding(from: Vec2Fixed, direction: string, map: CollisionMap, steps: () => number): Vec2Fixed | null {
   if (!isClimbDirection(direction) || !hasHills(map)) return null;
-  const [dx, dy] = AHEAD[direction], level = terrainPlaneAtPosition(from, map), [startX, startY] = tileOf(from);
+  const [dx, dy] = AHEAD[direction], level = terrainPlaneAtPosition(from, map), [startX, startY] = climbTile(from);
   let top: number | null = null;
   for (let far = LANDING_STEP; far <= LANDING_REACH; far += LANDING_STEP) {
-    const at = { x: from.x + dx * far, y: from.y + dy * far }, [tileX, tileY] = tileOf(at);
+    const at = { x: from.x + dx * far, y: from.y + dy * far }, [tileX, tileY] = climbTile(at);
     if (tileX === startX && tileY === startY) continue;
     const above = terrainPlaneAtPosition(at, map);
     // One wall at a time, and the hill has to be wide enough to stand on.
