@@ -150,6 +150,10 @@ export interface StudioMapHead {
   readonly revision: number;
   readonly contentHash: string;
   readonly documentJson: string;
+  /** Layers that players see as finished pictures; missing means none. */
+  readonly painted?: ChunkMapHead['painted'];
+  /** Plants that the island grows by itself. */
+  readonly plants?: ChunkMapHead['plants'];
 }
 
 export interface StudioPreviousMap {

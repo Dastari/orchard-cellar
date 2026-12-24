@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  activeSurvivalLandmarks, bootstrapContentRegistry, createLiveIslandMapDocument, createMapDocumentDelta, liveMapHeadSource, parseMapDocumentV3,
+  activeSurvivalLandmarks, bootstrapContentRegistry, createLiveIslandMapDocument, createMapDocumentDelta, generateSurvivalProceduralDecorations, liveMapHeadSource, parseMapDocumentV3,
   TOPSIDE_SPACE_ID,
 } from '@orchard/sim';
 import { terrainPictureRecord } from '@orchard/sim/terrain-pictures';
@@ -52,7 +52,12 @@ describe('Studio chunk publication materialisation (static world S7b-3)', () => 
     expect(publication.stalePictures).toHaveLength(squares.length - 4);
     // S7b-4: Studio reads the published map back from exactly these chunks.
     const readBack = await loadChunkMapHead('live-island', publication.manifestJson, async entry => blobs.get(entry.contentHash)!);
-    expect(readBack).toEqual({ mapId: 'live-island', revision: 3, contentHash: expected.contentHash, documentJson: publication.row.documentJson });
+    const { painted, plants, ...map } = readBack;
+    expect(map).toEqual({ mapId: 'live-island', revision: 3, contentHash: expected.contentHash, documentJson: publication.row.documentJson });
+    expect(painted).toEqual([...new Set(pictures.map(({ painter }) => (painter === 'land' ? 'ground' : painter)))].sort());
+    // The plants of the island come with the map, each once and as it grew.
+    const grown = generateSurvivalProceduralDecorations(undefined, registry);
+    expect(new Map(plants.map(({ id, kind, tileX, tileY }) => [id, `${kind}@${tileX},${tileY}`]))).toEqual(new Map(grown.map(({ id, kind, tileX, tileY }) => [id, `${kind}@${tileX},${tileY}`]))); expect(plants).toHaveLength(grown.length);
     expect(() => validateShadowPublication({ manifestJson: publication.manifestJson, contentHash: publication.registryContentHash, expectedRevision: 0 },
       { mapRevision: 3, mapHash: expected.contentHash, contentHash: registry.contentHash, shadowRevision: 0 }, hash => blobs.get(hash))).not.toThrow();
   }, 300_000);
