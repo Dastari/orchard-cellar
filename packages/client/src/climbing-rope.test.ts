@@ -95,13 +95,17 @@ describe('the keys', () => {
     expect([says(2, {}, undefined, 13), says(2, {}, undefined, 12, 20, 'upLeft'), says(2, {}, undefined, 12, 19, 'down'), says(2, {}, undefined, 12, 21)]).toEqual([null, null, null, null]);
   });
   it('F says what the rope can do here, and does it', () => {
-    const { host, ropes } = make(), says = (selected: string, x: number, y: number, facing: string, steps = 3, able: Partial<ClimbStrength> = {}) => ropes.prompt(selected, { position: at(x, y), facing }, () => land(steps), () => ({ ...NEW, ...able }));
+    const { host, ropes } = make(), says = (selected: string, x: number, y: number, facing: string, steps = 3, able: Partial<ClimbStrength> = {}) => ropes.prompt(selected, 0, { position: at(x, y), facing }, () => land(steps), () => ({ ...NEW, ...able }));
     expect(says('climbing_rope', 12, 19, 'down')).toBe('[F] Let the rope down, 3 steps high');
     expect(says('climbing_rope', 12, 20, 'up', 1)).toBe('[F] Throw the rope up, 1 step high');
     expect(says('climbing_rope', 12, 20, 'up')).toBe('This wall is 3 steps high. You can throw a rope 2');
     expect(says('climbing_rope', 12, 20, 'up', 3, { throwSteps: 3 })).toBe('[F] Throw the rope up, 3 steps high. You would tire after 2');
     expect(says('climbing_rope', 12, 20, 'up', 2, { vigourCenti: 3000 })).toBe('[F] Throw the rope up, 2 steps high. You are too tired to climb it now');
-    expect([says('climbing_rope', 12, 20, 'up', 9), says('climbing_rope', 12, 16, 'down'), says('rope', 12, 19, 'down'), ropes.prompt('climbing_rope', null, () => land(3), () => NEW), ropes.prompt('climbing_rope', { position: at(12, 19), facing: 'down' }, () => null, () => NEW)]).toEqual([null, null, null, null, null]);
+    expect([says('climbing_rope', 12, 20, 'up', 9), says('climbing_rope', 12, 16, 'down'), says('rope', 12, 19, 'down'), ropes.prompt('climbing_rope', 0, null, () => land(3), () => NEW), ropes.prompt('climbing_rope', 0, { position: at(12, 19), facing: 'down' }, () => null, () => NEW)]).toEqual([null, null, null, null, null]);
+    // Where a rope hangs already, nobody is asked to hang another one: from below nor from above, but next to it and in another land.
+    const beside = make([row(12, 19, 'up', 2, other)]).ropes, asks = (x: number, y: number, facing: string, spaceId = 0) => beside.prompt('climbing_rope', spaceId, { position: at(x, y), facing }, () => land(2), () => NEW);
+    expect([asks(12, 20, 'up'), asks(12, 19, 'down')]).toEqual([null, null]);
+    expect([asks(13, 20, 'up'), asks(12, 20, 'up', 5)]).toEqual(['[F] Throw the rope up, 2 steps high', '[F] Throw the rope up, 2 steps high']);
     expect([ropes.use('axe'), host.hang.mock.calls.length, ropes.use('climbing_rope'), host.hang.mock.calls.length]).toEqual([false, 0, true, 1]);
   });
 });

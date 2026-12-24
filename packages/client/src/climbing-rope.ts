@@ -96,13 +96,20 @@ export class ClimbingRopes {
     }
     return found;
   }
+  /** How many steps the rope reaches that hangs at this place, 0 without one. */
+  private hangs(spaceId: number, { tileX, tileY, direction }: Omit<RopePlace, 'steps'>): number {
+    let steps = 0;
+    for (const row of this.host.rows()) if (row.spaceId === spaceId && row.tileX === tileX && row.tileY === tileY && row.direction === direction) steps = Math.max(steps, row.steps);
+    return steps;
+  }
   /** What the rope in the hand can do here, or null. */
-  prompt(selected: string, player: Climber | null, map: () => CollisionMap | null, strength: () => ClimbStrength | null): string | null {
+  prompt(selected: string, spaceId: number, player: Climber | null, map: () => CollisionMap | null, strength: () => ClimbStrength | null): string | null {
     if (selected !== CLIMBING_ROPE_ITEM || player === null) return null;
     const land = map(), able = land === null ? null : strength();
     if (land === null || able === null) return null;
     const place = findRopePlace(player.position, player.facing, land, ROPE_STEPS_FROM_ABOVE);
-    if (place === null) return null;
+    // Where one hangs already there is no second one to hang: the hint of the wall says how to go on.
+    if (place === null || this.hangs(spaceId, place) > 0) return null;
     const [tileX, tileY] = climbTile(player.position);
     if (place.tileX === tileX && place.tileY === tileY) return `[F] Let the rope down, ${high(place.steps)}`;
     return place.steps > able.throwSteps ? `This wall is ${high(place.steps)}. You can throw a rope ${able.throwSteps}` : `[F] Throw the rope up, ${high(place.steps)}${chance(place.steps, able)}`;
@@ -113,8 +120,7 @@ export class ClimbingRopes {
     const land = map(), able = land === null ? null : strength();
     if (land === null || able === null) return null;
     const { tileX, tileY, direction } = ropeAhead(player.position, player.facing);
-    let most = able.skill;
-    for (const row of this.host.rows()) if (row.spaceId === spaceId && row.tileX === tileX && row.tileY === tileY && row.direction === direction) most = Math.max(most, row.steps);
+    const most = Math.max(able.skill, this.hangs(spaceId, { tileX, tileY, direction }));
     const top = most === 0 ? null : findClimbUpLanding(player.position, player.facing, land, () => most);
     if (top === null) return null;
     const steps = terrainPlaneAtPosition(top, land) - terrainPlaneAtPosition(player.position, land);
