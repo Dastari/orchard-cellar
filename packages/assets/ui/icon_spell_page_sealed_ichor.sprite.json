@@ -1,0 +1,65 @@
+{
+  "name": "icon_spell_page_sealed_ichor",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "...0000cc0000...",
+        "..011112411110..",
+        "...01112411110..",
+        "...01119911110..",
+        "...0815aa51880..",
+        "...07522224770..",
+        "...05a2bb24570..",
+        "...05a2bb24570..",
+        "...07522224770..",
+        "...08344445880..",
+        "..063339933360..",
+        "..063332433360..",
+        "..063332466660..",
+        "..000000c0000...",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#38201c",
+    "1": "#fff3d2",
+    "2": "#30382f",
+    "3": "#dfbe8a",
+    "4": "#202622",
+    "5": "#4a2c26",
+    "6": "#b98f60",
+    "7": "#f3deb0",
+    "8": "#8a6244",
+    "9": "#0b0c0c",
+    "a": "#4a5446",
+    "b": "#f0f2de",
+    "c": "#050606"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_spell_page_sealed_ichor.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_spell_page_sealed_ichor.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "source.orchard_original",
+    "spell.page"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

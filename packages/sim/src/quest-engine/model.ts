@@ -28,6 +28,7 @@ export type QuestCondition =
   | { readonly questState: { readonly questId: string; readonly state: 'available' | 'active' | 'complete' | 'turned_in' } }
   | { readonly questEnding: { readonly questId: string; readonly endingId: string } }
   | { readonly guild: { readonly id: string; readonly membership?: QuestGuildMembership; readonly rankAtLeast?: string; readonly timesLeftAtLeast?: number; readonly timesLeftAtMost?: number } }
+  | { readonly noGuild: true }
   | { readonly standing: { readonly with: string; readonly atLeast?: number; readonly atMost?: number } }
   | { readonly knowsSpell: string }
   | { readonly knowsRecipe: string }
@@ -53,7 +54,7 @@ export type QuestEffect =
   /** The quest ends, and the player still has to say which one to take. */
   | { readonly kind: 'offerReward'; readonly options: readonly QuestRewardOption[] }
   | { readonly kind: 'remember'; readonly key: string; readonly value: StateValue }
-  | { readonly kind: 'changeStanding'; readonly with: string; readonly amount: number }
+  | { readonly kind: 'changeStanding'; readonly with: string; readonly amount: number; readonly duty?: boolean }
   | { readonly kind: 'joinGuild' | 'leaveGuild' | 'finishGuild'; readonly guildId: string }
   | { readonly kind: 'setGuildRank'; readonly guildId: string; readonly rank: string }
   | { readonly kind: 'learnSpell'; readonly spellId: string }

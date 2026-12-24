@@ -9,8 +9,18 @@ import { SystemMenus } from './game-host/system-menus.js';
 import type { Blow } from '@orchard/sim/smithing';
 import { TradeBenchWindow, type TradeBenchFacts } from './game-host/trade-bench.js';
 import { pieceResult, tradeBalance } from '@orchard/sim/trades';
-import type { ShipCargo, StationFireView, TimingProjection } from '@orchard/sim';
+import type { CharacterGrimoireRecord, ShipCargo, StationFireView, TimingProjection } from '@orchard/sim';
 import { InventoryMenus, type InventoryMenuAuthority } from './game-host/inventory-menus.js';
+import {
+  buildGrimoireWindowModel,
+  findPuttableChapterSlot,
+  findPuttablePageMoves,
+  firstFreeHotbarSpellSlot,
+  firstOpenPlayerSlot,
+  isCarriedGrimoirePouch,
+  trailPocketSlotIndices,
+} from './grimoire-view.js';
+import type { UiGrimoireSelection } from './kit/components/grimoire-window.js';
 import { carriedPouches, openPouchAt, openStowedAt, pouchLines, type FilledCells, type OpenPouch, type PouchPlace } from './pouches.js';
 import { playerPlaceSize, type ContainerSize } from '@orchard/sim/container-sizes';
 import { reportUiFailure, UiFailureLog, uiFailurePolicy } from './kit/runtime/failure-policy.js';
@@ -332,6 +342,10 @@ export interface OverworldUiModel {
   readonly selectedSlot: number;
   /** The learned spells, each with its hotbar slot, cooldown and what is missing to cast it. */
   readonly spells?: readonly SpellBarEntry[];
+  /** Character's spell page and grimoire progress (earned hints, bound chapters, followed trail). */
+  readonly grimoire?: CharacterGrimoireRecord | null;
+  /** Whether the player is currently resting (allowed to move chapters in or out of a grimoire). */
+  readonly resting?: boolean;
   /** The spell waiting for a target, or being cast: its slot is marked instead of the selected item's. */
   readonly armedSpell?: Spell | null;
   readonly balanceBronze?: bigint;
@@ -452,6 +466,8 @@ export interface OverworldUiCallbacks {
   readonly pressSpellSlot?: (slot: number) => void;
   /** Put a known spell on a hotbar slot, or take it off the bar with -1. */
   readonly placeSpell?: (spell: Spell, slot: number) => void | Promise<void>;
+  /** Follow or clear a spell page trail from the grimoire window. */
+  readonly setFollowedSpellTrail?: (trailSlug: string) => void;
   readonly setTimeFraction: (fraction: number) => void;
   readonly shiftDay: (days: number) => void;
   readonly cycleWeather: () => void;
@@ -506,6 +522,13 @@ export interface OverworldUiCallbacks {
   readonly makeAtStation?: (recipeId: string, pieces: number) => void;
   /** Hot work at the anvil (wiki: Systems/Trades). */
   readonly forging?: { readonly start: (recipeId: string) => void; readonly pump: () => void; readonly strike: (blow: Blow) => void; readonly quench: () => void; readonly putDown: () => void };
+  /** Mending and binding spell pages at the Bookbinder's Bench (wiki: Roadmap/Grimoire and Spell Pages). */
+  readonly bookbinding?: {
+    readonly mendPage: (placeableId: bigint, trailSlug: string, pageNumber: number) => void;
+    readonly bindChapter: (placeableId: bigint, trailSlug: string) => void;
+    readonly collect: (placeableId: bigint) => void;
+    readonly cancel: (placeableId: bigint) => void;
+  };
   /** Resolves when the authority placed the pattern; rejects when it refused (the host shows why). */
   readonly ghostFillCraftingRecipe: (recipeId: string) => void | Promise<unknown>;
   readonly closeChest: () => void;
@@ -1507,6 +1530,10 @@ export class OverworldUi {
       close: () => { this.openWindow = null; }, key: code => this.handleKeyDown(code, false),
       forge: recipeId => this.callbacks.forging?.start(recipeId), pump: () => this.callbacks.forging?.pump(), strike: blow => this.callbacks.forging?.strike(blow),
       quench: () => this.callbacks.forging?.quench(), putDown: () => this.callbacks.forging?.putDown(),
+      mendPage: (placeableId, trailSlug, pageNumber) => this.callbacks.bookbinding?.mendPage(placeableId, trailSlug, pageNumber),
+      bindChapter: (placeableId, trailSlug) => this.callbacks.bookbinding?.bindChapter(placeableId, trailSlug),
+      collectBinding: (placeableId) => this.callbacks.bookbinding?.collect(placeableId),
+      cancelBinding: (placeableId) => this.callbacks.bookbinding?.cancel(placeableId),
     }, this.ensureRetainedArtwork());
     this.syncRetainedBench(); return this.tradeBench.root;
   }
@@ -1593,6 +1620,97 @@ export class OverworldUi {
       iconAnimation: item => itemIconAnimation(item.itemKind, this.model.contentRegistry),
       contentRegistry: () => this.model.contentRegistry,
       artwork: () => this.retainedArtwork!,
+      grimoire: {
+        onSelectChapter: (index) => {
+          this.grimoireSelection = { kind: 'chapter', index };
+          this.grimoirePhoneView = 'detail';
+          this.syncRetainedInventory();
+        },
+        onSelectTrail: (trailSlug, pageNumber) => {
+          this.grimoireSelection = { kind: 'trail', trailSlug, pageNumber };
+          this.grimoirePhoneView = 'detail';
+          this.syncRetainedInventory();
+        },
+        onShowChapterPages: (trailSlug) => {
+          this.grimoireSelection = { kind: 'trail', trailSlug, pageNumber: 1 };
+          this.grimoirePhoneView = 'detail';
+          this.syncRetainedInventory();
+        },
+        onPhoneBack: () => {
+          this.grimoirePhoneView = 'index';
+          this.syncRetainedInventory();
+        },
+        onTakeChapter: (slotIndex) => {
+          const open = this.openPouch;
+          if (open === null) return;
+          const cell = open.cells.find((c) => c.index === slotIndex && c.quantity > 0);
+          if (cell === undefined) return;
+          const dst = firstOpenPlayerSlot(this.model.inventory, modelBackpackCapacity(this.model));
+          if (dst === null) return;
+          this.callbacks.moveInventoryItem({
+            fromContainer: 'pouch',
+            fromIndex: slotIndex,
+            toContainer: dst.container,
+            toIndex: dst.index,
+            quantity: cell.quantity,
+          });
+        },
+        onPutChapter: (slotIndex) => {
+          const registry = this.model.contentRegistry;
+          if (registry === undefined || this.openPouch === null) return;
+          const src = findPuttableChapterSlot(registry, this.model.inventory);
+          if (src === null) return;
+          this.callbacks.moveInventoryItem({
+            fromContainer: src.container,
+            fromIndex: src.index,
+            toContainer: 'pouch',
+            toIndex: slotIndex,
+            quantity: 1,
+          });
+        },
+        onTakeTrailPages: (trailSlug) => {
+          const registry = this.model.contentRegistry;
+          const open = this.openPouch;
+          if (registry === undefined || open === null) return;
+          const reserved = new Set<string>();
+          const cap = modelBackpackCapacity(this.model);
+          for (const source of trailPocketSlotIndices(registry, open, trailSlug)) {
+            const dst = firstOpenPlayerSlot(this.model.inventory, cap, reserved);
+            if (dst === null) break;
+            reserved.add(`${dst.container}:${dst.index}`);
+            this.callbacks.moveInventoryItem({
+              fromContainer: 'pouch',
+              fromIndex: source.index,
+              toContainer: dst.container,
+              toIndex: dst.index,
+              quantity: source.quantity,
+            });
+          }
+        },
+        onPutLoosePages: () => {
+          const registry = this.model.contentRegistry;
+          const open = this.openPouch;
+          if (registry === undefined || open === null) return;
+          for (const move of findPuttablePageMoves(registry, this.model.inventory, open)) {
+            this.callbacks.moveInventoryItem({
+              fromContainer: move.fromContainer,
+              fromIndex: move.fromIndex,
+              toContainer: 'pouch',
+              toIndex: move.toIndex,
+              quantity: move.quantity,
+            });
+          }
+        },
+        onFollowTrail: (trailSlug) => {
+          const next = this.model.grimoire?.followedTrail === trailSlug ? '' : trailSlug;
+          this.callbacks.setFollowedSpellTrail?.(next);
+        },
+        onSendToSpellBar: (spellSlug) => {
+          const freeSlot = firstFreeHotbarSpellSlot(this.model.inventory, this.model.spells ?? []);
+          if (freeSlot === null) return;
+          void this.callbacks.placeSpell?.(spellSlug, freeSlot);
+        },
+      },
     };
     this.retainedMenus = new InventoryMenus(undefined, authority);
     this.syncRetainedInventory();
@@ -1725,7 +1843,23 @@ export class OverworldUi {
         entity: this.openWindowValue === 'inventory' && this.model.shipHold ? 'cargo' : retainedEntityContainer(frame.definition) },
       registry, state: this.activeContentFrameState(), timing: this.model.activeFrameTiming, clock: timeIsShown(this.model), progress: this.model.activeFrameProgress,
       fire: this.model.activeStationFire ?? null, ...(this.model.activeStationKind === undefined ? {} : { object: this.model.activeStationKind }),
-      ...(this.openPouch ? { pouch: this.openPouch } : {}), ...(this.carried.any && this.openWindowValue === 'inventory' ? { pouches: true } : {}),
+      ...(this.openPouch ? {
+        pouch: isCarriedGrimoirePouch(registry, this.openPouch)
+          ? {
+            ...this.openPouch,
+            grimoire: buildGrimoireWindowModel({
+              registry,
+              openPouch: this.openPouch,
+              inventory: this.model.inventory,
+              grimoire: this.model.grimoire,
+              spells: this.model.spells ?? [],
+              resting: this.model.resting ?? true,
+              selection: this.grimoireSelection,
+              phoneView: this.grimoirePhoneView,
+            }) ?? undefined,
+          }
+          : this.openPouch,
+      } : {}), ...(this.carried.any && this.openWindowValue === 'inventory' ? { pouches: true } : {}),
       backpackCapacity: modelBackpackCapacity(this.model),
       ...(this.model.openEntityCapacity === undefined ? {} : { entityCapacity: this.model.openEntityCapacity }),
       filter: this.inventoryFilterText, recipeFilter: this.recipeFilterText, artwork: this.retainedArtwork!,
@@ -4104,10 +4238,12 @@ export class OverworldUi {
   private knownSpell(spell: Spell | null): SpellBarEntry | null { return spell === null ? null : this.spellHand.known().find(row => row.spell === spell) ?? null; }
   private stackLabel(itemKind: string): string | undefined {
     const known = this.knownSpell(spellOfKind(itemKind));
-    return known ? spellLabel(known.row, known.ingredient) : this.itemDefinition(itemKind)?.displayName;
+    return known ? spellLabel(known.row, known.ingredient, known.book) : this.itemDefinition(itemKind)?.displayName;
   }
   private pouchPlace: PouchPlace | null = null;
   private openPouch: OpenPouch | null = null;
+  private grimoireSelection: UiGrimoireSelection | null = null;
+  private grimoirePhoneView: 'index' | 'detail' = 'index';
   /** Where the open pouch lies: the world finds it there. */
   get openPouchPlace(): PouchPlace | null { return this.openPouch?.place ?? null; }
   private carried: ReturnType<typeof carriedPouches> = { any: false, inside: new Map() };
@@ -4143,6 +4279,8 @@ export class OverworldUi {
     this.openPouch = next;
     if (before?.key !== next?.key) this.retainedIndex = null;
     if (before === null || before.key === next?.key) return;
+    this.grimoireSelection = null;
+    this.grimoirePhoneView = 'index';
     // A press in the old pouch must not end in the new one, nor its predicted goods show there.
     this.slotSession++;
     this.slotGestures.cancel();

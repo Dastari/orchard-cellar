@@ -40,12 +40,15 @@ export interface UiTradeBenchModel {
   readonly id: string; readonly title: string;
   readonly pieces: readonly UiTradeBenchPiece[]; readonly selected: string | null;
   /** A making that the server has not answered yet. */ readonly pending?: boolean;
+  /** Shown at the Bookbinder's Bench when spell pages & grimoires are enabled. */ readonly showBinding?: boolean;
 }
 export interface UiTradeBenchOptions {
   readonly model: UiTradeBenchModel;
   readonly artwork?: Readonly<Record<string, LoadedAsset>>; readonly iconAnimation?: (item: ItemStack) => string;
   readonly onSelect: (id: string) => void; readonly onMake: (id: string, pieces: number) => void;
-  /** Lays the piece on the anvil to forge it hot. */ readonly onForge?: (id: string) => void; readonly onClose?: () => void;
+  /** Lays the piece on the anvil to forge it hot. */ readonly onForge?: (id: string) => void;
+  /** Opens the page mending & chapter binding view on the Bookbinder's Bench. */ readonly onOpenBinding?: () => void;
+  readonly onClose?: () => void;
 }
 export interface UiTradeBenchElement extends UiWindowElement {
   updateBench(model: UiTradeBenchModel): void;
@@ -140,7 +143,8 @@ export function uiTradeBench(options: UiTradeBenchOptions): UiTradeBenchElement 
   const makeAll = uiButton({ id: `${model.id}.make-all`, label: 'Make all', size: 'sm', tone: 'primary', layout: compact, onPress: () => { const piece = chosen(); make(piece, piece?.pieces ?? 0); } });
   const makeOne = uiButton({ id: `${model.id}.make`, label: 'Make', icon: 'tools', size: 'sm', tone: 'primary', layout: compact, onPress: () => make(chosen(), 1) });
   const forge = uiButton({ id: `${model.id}.forge`, label: 'Forge', icon: 'flame', size: 'sm', tone: 'success', layout: compact, onPress: () => { const piece = chosen(); if (piece?.forge?.near && !piece.locked && !model.pending && piece.pieces > 0) options.onForge?.(piece.id); } });
-  const controls = uiFlex({ direction: 'row', gap: 4, justify: 'end', align: 'center', alignSelf: 'stretch', shrink: 0 }, [makeAll, makeOne, forge]);
+  const binding = uiButton({ id: `${model.id}.binding`, label: 'Binding', size: 'sm', tone: 'neutral', layout: compact, onPress: () => options.onOpenBinding?.() });
+  const controls = uiFlex({ direction: 'row', gap: 4, justify: 'end', align: 'center', alignSelf: 'stretch', shrink: 0 }, [binding, makeAll, makeOne, forge]);
   const aboutHost = uiScrollFade({ area: () => about, face: UI_GROUNDS.smoked.face }, [about]);
   const right = uiFlex({ direction: 'column', gap: 4, shrink: 0 }, [aboutHost, status, controls]);
   const columns = uiFlex({ direction: 'row', gap: GAP, shrink: 0 }, [listSide, right]);
@@ -176,6 +180,8 @@ export function uiTradeBench(options: UiTradeBenchOptions): UiTradeBenchElement 
     // Beside a hearth the hot work is what the smith came for; making it cold stays one press away.
     const hot = piece?.forge?.near === true;
     forge.setStyle({ visible: hot, display: hot ? 'stack' : 'none' }).setDisabled(!able);
+    const showBind = model.showBinding === true && options.onOpenBinding !== undefined;
+    binding.setStyle({ visible: showBind, display: showBind ? 'stack' : 'none' });
     status.setStyle({ visible: !!piece }); makeOne.setDisabled(!able).setProps({ tone: able && !hot ? 'success' : 'primary', icon: hot ? undefined : 'tools' });
     makeAll.setStyle({ visible: (piece?.pieces ?? 0) > 1 }).setDisabled(!able); makeAll.setProps({ label: `Make all ${piece?.pieces ?? 0}` });
   };
@@ -194,7 +200,7 @@ export function uiTradeBench(options: UiTradeBenchOptions): UiTradeBenchElement 
   const place = () => {
     wide = room.width >= LIST + PIECE + GAP + FRAME_WIDTH;
     const height = Math.max(96, Math.min(BODY, room.height - FRAME_HEIGHT)), width = Math.min(LIST + PIECE + GAP, Math.max(120, room.width - FRAME_WIDTH));
-    const button = uiFixed(room.touch ? 22 : 16); makeOne.setStyle({ height: button }); makeAll.setStyle({ height: button }); forge.setStyle({ height: button });
+    const button = uiFixed(room.touch ? 22 : 16); makeOne.setStyle({ height: button }); makeAll.setStyle({ height: button }); forge.setStyle({ height: button }); binding.setStyle({ height: button });
     // Held upright: the list keeps a third, the piece has the rest.
     const tall = wide ? height : Math.max(180, Math.min(330, room.height - FRAME_HEIGHT)), page = tall - UI_TAB_HEIGHT - 4, upper = wide ? page : Math.round(page * .34);
     body.setStyle({ width: uiFixed(width), height: uiFixed(tall), gap: 4 });

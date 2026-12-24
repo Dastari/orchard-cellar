@@ -1,6 +1,6 @@
 {
   "name": "@orchard/sim",
-  "version": "0.58.0",
+  "version": "0.59.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -46,6 +46,7 @@
     "./bridge-prefabs": "./src/bridge-prefabs.ts",
     "./bridge-set": "./src/bridge-set.ts",
     "./house-brush": "./src/house-brush.ts",
+    "./house-plans": "./src/house-plans.ts",
     "./house-prefabs": "./src/house-prefabs.ts",
     "./house-set": "./src/house-set.ts",
     "./map-houses": "./src/map-houses.ts",
@@ -156,6 +157,8 @@
     "./fishing": "./src/fishing.ts",
     "./fruit-seeds": "./src/fruit-seeds.ts",
     "./spell-book": "./src/spell-book.ts",
+    "./grimoire": "./src/grimoire.ts",
+    "./grimoire-fixture": "./src/grimoire.fixture.ts",
     "./industry-skills": "./src/industry-skills.ts",
     "./landing": "./src/landing.ts",
     "./sailing": "./src/sailing.ts",

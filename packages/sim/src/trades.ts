@@ -1,5 +1,6 @@
 import { TRADES, type TradeId } from './content/definitions.js';
 import type { ContentRegistry } from './content/registry.js';
+import { grimoireSpellPagesEnabled, isGrimoireRecipeOutput } from './grimoire.js';
 import {
   isSingleCopy, quickMoveItemStack, slotIsTakeOnly,
   type ContainerSnapshot, type ItemContainerContentResolver, type ItemQuality, type ItemRuleErrorCode,
@@ -105,8 +106,10 @@ export function benchRecipes(registry: ContentRegistry, station: string): readon
     const item = registry.items.get(`item:${output.itemKind}`);
     return { trade: trade === undefined ? TRADES.length : TRADES.indexOf(trade), level: item?.equip?.itemLevel ?? 0, name: item?.displayName ?? id };
   };
+  const grimoireOn = grimoireSpellPagesEnabled(registry);
   return Object.values(registry.compiled.recipes)
-    .filter((recipe) => recipe.station === station && registry.recipes.get(`recipe:${recipe.id}`)?.retired !== true)
+    .filter((recipe) => recipe.station === station && registry.recipes.get(`recipe:${recipe.id}`)?.retired !== true
+      && (grimoireOn || !isGrimoireRecipeOutput(registry, recipe.output.itemKind)))
     .map((recipe) => ({ recipe, ...order(recipe) }))
     .sort((a, b) => a.trade - b.trade || a.level - b.level || a.name.localeCompare(b.name) || a.recipe.id.localeCompare(b.recipe.id))
     .map(({ recipe }) => recipe);

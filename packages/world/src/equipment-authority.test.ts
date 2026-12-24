@@ -98,6 +98,7 @@ function fixture(ranks:Record<string,number>={}) {
     dropWorldItemStack:(_ctx:unknown,drop:Record<string,unknown>)=>state.drops.push(drop),
     throughWard:(_db:unknown,_identity:unknown,damage:number)=>Math.max(0,damage-state.ward),
     chunkAt:()=>0,wearInventoryTool:()=>{},DEFAULT_BACKPACK_CAPACITY:sim.BASE_BACKPACK_CAPACITY,heldInScene:()=>false,protectedInScene:()=>false,sceneTick:()=>0n,questServices:{},
+    syncCarriedGrimoireState:()=>{},grimoireServices:{},
   });
   return {ctx,api,state,inventory,stats,bow,position,survival,input,clock,protocol,modifiers};
 }

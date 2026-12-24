@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, spellBook, type Spell, type SpellContentDefinition } from '@orchard/sim';
+import { registryWithTestGrimoire, TEST_GRIMOIRE_CHAPTER_KIND, TEST_GRIMOIRE_SPELL_SLUG, TEST_GRIMOIRE_TRAIL_SLUG } from '@orchard/sim/grimoire-fixture';
 import type { MagicCast } from '@orchard/world-bindings/types';
 import { aimSpell, blinkPoint, castStance, chargingSpell, magicItemPrompt, magicItemRequest, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
 
@@ -32,6 +33,48 @@ describe('spell bar entries', () => {
     expect(frost([], { opened: new Map([['frost_shard', 1]]) })).toMatchObject({ lack: null, uses: 1 });
     expect(frost([])).toMatchObject({ lack: 'item', uses: 0 });
     expect(frost([], { delve: true })).toEqual({ spell: 'frost_shard', row: of('frost_shard'), slot: 0, lack: null, cooldown: null });
+  });
+
+  it('shows bound grimoire spells as active when carried and grey with the book name when stored away', () => {
+    const grimoireReg = registryWithTestGrimoire(bootstrapContentRegistry(), { enabled: true });
+    const grimoireBook = spellBook(grimoireReg);
+    const trailsBySpell = new Map([[TEST_GRIMOIRE_SPELL_SLUG, { trailSlug: TEST_GRIMOIRE_TRAIL_SLUG, chapterItemKind: TEST_GRIMOIRE_CHAPTER_KIND }]]);
+    const barRows = [row('fire', 0), { ...row(TEST_GRIMOIRE_SPELL_SLUG, 4), learned: false }];
+
+    // When switched off, only ordinary learned spells appear.
+    const offEntries = spellBarEntries(barRows, {
+      ...state, manaCenti: 5000,
+      grimoire: { enabled: false, trailsBySpell, boundTrails: new Set([TEST_GRIMOIRE_TRAIL_SLUG]), carriedChapters: new Map() },
+    }, grimoireBook);
+    expect(offEntries.map((e) => e.spell)).toEqual(['fire']);
+
+    // When on and carried in a Field Grimoire, the bound spell is active on its bar slot.
+    const carriedEntries = spellBarEntries(barRows, {
+      ...state, manaCenti: 5000,
+      grimoire: {
+        enabled: true, trailsBySpell, boundTrails: new Set([TEST_GRIMOIRE_TRAIL_SLUG]),
+        carriedChapters: new Map([[TEST_GRIMOIRE_CHAPTER_KIND, { bookName: 'Field Grimoire' }]]),
+      },
+    }, grimoireBook);
+    expect(carriedEntries.find((e) => e.spell === TEST_GRIMOIRE_SPELL_SLUG)).toMatchObject({ slot: 4, lack: null });
+
+    // When the grimoire is left in a chest, the spell keeps its bar slot, turns grey (`lack: 'book'`), and names the book.
+    const storedEntries = spellBarEntries(barRows, {
+      ...state, manaCenti: 5000,
+      grimoire: {
+        enabled: true, trailsBySpell, boundTrails: new Set([TEST_GRIMOIRE_TRAIL_SLUG]),
+        carriedChapters: new Map(),
+        stowedChapters: new Map([[TEST_GRIMOIRE_CHAPTER_KIND, { bookName: 'Field Grimoire' }]]),
+      },
+    }, grimoireBook);
+    const stored = storedEntries.find((e) => e.spell === TEST_GRIMOIRE_SPELL_SLUG)!;
+    expect(stored).toMatchObject({ slot: 4, lack: 'book', book: 'Field Grimoire' });
+
+    const tell = vi.fn(), cast = vi.fn();
+    const caster = new SpellCaster({ cast, cancel: vi.fn(), tell, entries: () => storedEntries, charging: () => null });
+    caster.press(TEST_GRIMOIRE_SPELL_SLUG);
+    expect(cast).not.toHaveBeenCalled();
+    expect(tell).toHaveBeenCalledWith('Test Prism Spark is in your Field Grimoire');
   });
 });
 

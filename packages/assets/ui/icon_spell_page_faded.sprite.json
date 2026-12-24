@@ -1,0 +1,57 @@
+{
+  "name": "icon_spell_page_faded",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "......0000000...",
+        "...0001112220...",
+        "...0233112220...",
+        "....032311310...",
+        "...0232311110...",
+        "...0233111110...",
+        "...02231332120..",
+        "...02242244220..",
+        "...02241333220..",
+        "...02133311120..",
+        "...02111111120..",
+        "...02131112120..",
+        "...02133112120..",
+        "...02221111120..",
+        "...02222000000..",
+        "...00000........"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#38201c",
+    "1": "#f3deb0",
+    "2": "#dfbe8a",
+    "3": "#c9a676",
+    "4": "#b98f60"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_spell_page_faded.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_spell_page_faded.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "source.orchard_original",
+    "spell.page"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

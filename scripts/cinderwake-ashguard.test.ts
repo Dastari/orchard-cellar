@@ -112,10 +112,10 @@ describe('the Ashguard hall in Quench', () => {
   });
 
   it('goes back to the map from before, but for a plant on the door: whoever is inside must get out', () => {
-    const { dropped } = build(base), [plant, other] = dropped.map(id => base.objects.find(one => one.id === id)!), doors = islandDoorTiles(registry.spaces);
+    const { dropped } = build(base), doors = islandDoorTiles(registry.spaces), plants = dropped.map(id => base.objects.find(one => one.id === id)!), onDoors = plants.filter(one => doors.has(`${one.tileX},${one.tileY}`)), [plant, other] = plants.filter(one => !onDoors.includes(one));
     expect(doors.has(ASHGUARD_DOOR.join())).toBe(true); expect(doors.has(`${ASHGUARD_DOOR[0]},${ASHGUARD_DOOR[1] + 1}`)).toBe(true);
     const grown = { ...base, objects: base.objects.map(one => one === plant ? { ...one, tileX: ASHGUARD_DOOR[0], tileY: ASHGUARD_DOOR[1] } : one) }, back = wayBackFrom(build(grown).document, grown, doors), there = new Set(back.objects.map(({ id }) => id));
-    expect(there.has(plant!.id)).toBe(false); expect(there.has(other!.id)).toBe(true); expect(back.objects.length).toBe(grown.objects.length - 1);
+    expect(there.has(plant!.id)).toBe(false); expect(there.has(other!.id)).toBe(true); expect(grown.objects.filter(({ id }) => !there.has(id)).map(({ id }) => id).sort()).toEqual([plant!, ...onDoors].map(({ id }) => id).sort());
     // A thing that was never taken away is nobody's business.
     expect(wayBackFrom(grown, grown, doors)).toBe(grown);
   });

@@ -1,1 +1,0 @@
-- Gathered the rules for what a player may do on the island, in villages, on farms, in houses, in cellars, in caves and indoors into one data table; nothing changes for players yet.

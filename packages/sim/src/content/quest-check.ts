@@ -24,7 +24,18 @@ export function questCheckWorld(byId: Content): QuestCheckWorld {
       // The content has no list of these yet.
       if (kind === 'skill') return true;
       if (kind === 'npc') return people.has(id);
+      if (kind === 'guild') return byId.get(id)?.kind === 'guild';
       return byId.has(kind === 'item' || kind === 'quest' ? `${kind}:${id}` : id);
+    },
+    guildRank: (guildId, rank) => {
+      const guild = byId.get(guildId);
+      return guild?.kind === 'guild' && guild.ranks.some(({ id }) => id === rank);
+    },
+    guildRankTrial: (guildId, rank) => {
+      const guild = byId.get(guildId);
+      if (guild?.kind !== 'guild') return undefined;
+      const found = guild.ranks.find(({ id }) => id === rank);
+      return found === undefined ? undefined : found.trialQuest === undefined ? null : found.trialQuest.slice('quest:'.length);
     },
     countable: ({ statisticKind, subjectKind }) => statisticKind === 'quest_actions' ? actions.has(subjectKind) : !QUEST_COUNTERS_ASLEEP.has(statisticKind) && byId.get(`statistic:${statisticKind}`)?.kind === 'statistic',
     // What a person says to everybody can take a quest and hand it in, and knows no other answer.

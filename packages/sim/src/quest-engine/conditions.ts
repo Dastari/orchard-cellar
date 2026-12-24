@@ -8,6 +8,8 @@ export interface QuestFacts extends QuestProgressSource {
   readonly questState?: (questId: string) => 'available' | 'active' | 'complete' | 'turned_in';
   readonly questEnding?: (questId: string) => string | undefined;
   readonly guildMembership?: (guildId: string) => QuestGuildMembership;
+  /** Whether the player is currently an active member of any guild. */
+  readonly inAnyGuild?: boolean;
   /** Whether the player's rank is `rank` or above it. */
   readonly guildRankAtLeast?: (guildId: string, rank: string) => boolean;
   readonly guildTimesLeft?: (guildId: string) => number;
@@ -58,6 +60,7 @@ function truth(condition: QuestCondition, facts: QuestFacts): boolean | undefine
     if (asksTimes) parts.push(left === undefined ? undefined : left >= (timesLeftAtLeast ?? 0) && left <= (timesLeftAtMost ?? Infinity));
     return parts.includes(false) ? false : parts.includes(undefined) ? undefined : true;
   }
+  if ('noGuild' in condition) return facts.inAnyGuild === undefined ? undefined : !facts.inAnyGuild;
   if ('standing' in condition) {
     if (facts.standing === undefined) return undefined;
     const value = facts.standing(condition.standing.with);

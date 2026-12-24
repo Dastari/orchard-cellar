@@ -2768,6 +2768,33 @@
     ]
   },
   {
+    "id": "recipe:field_grimoire",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:field_grimoire",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:leather",
+        "count": 1
+      },
+      {
+        "item": "item:paper",
+        "count": 2
+      },
+      {
+        "item": "item:string",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "recipe:field_map",
     "kind": "recipe",
     "schemaVersion": 1,
