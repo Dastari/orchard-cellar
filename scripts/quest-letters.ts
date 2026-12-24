@@ -3,8 +3,8 @@ import { access, readdir, readFile, realpath, writeFile } from 'node:fs/promises
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
-import { parseQuestDefinition, type QuestContentDefinition } from '@orchard/sim';
-import { openQuestRows, questSeals, questTellingNames, sealQuest, type QuestWords } from '@orchard/sim/quest-engine';
+import { bootstrapContentDefinitions, nameReferenceProblems, parseQuestDefinition, type NamedDefinitions, type QuestContentDefinition } from '@orchard/sim';
+import { openQuestRows, questSeals, questTellingNames, questWords, sealQuest, type QuestWords } from '@orchard/sim/quest-engine';
 
 /**
  * Quests with talks of their own are written on the private wiki, whole, one file for each. This repository is public and
@@ -44,6 +44,10 @@ export function sealIntoPack(pack: readonly { readonly id: string }[], quests: r
   for (const quest of quests) next.set(quest.id, sealQuest(quest)?.quest ?? quest);
   return [...next.values()].sort((left, right) => left.id.localeCompare(right.id));
 }
+
+/** Quests with a name in their words that points at nobody. Sealed words cannot be checked with the rest of the content, so this is the place. */
+export const questsWithLostNames = (quests: readonly QuestContentDefinition[], definitions: NamedDefinitions): readonly string[] =>
+  quests.filter((quest) => questWords(quest).some((text) => nameReferenceProblems(text, definitions).length > 0)).map(({ id }) => id);
 
 /** The folder itself, wherever a link leads. This repository can be read by everybody, and so can every other checkout of it. */
 export async function privateFolder(folder: string): Promise<string> {
@@ -87,6 +91,8 @@ async function main(): Promise<void> {
   const [mode, folder] = process.argv.slice(2);
   if ((mode !== 'seal' && mode !== 'check') || folder === undefined) throw new Error('usage: quest-letters <seal|check> FOLDER');
   const quests = await readQuestFolder(await privateFolder(folder)), before = await readFile(PACK, 'utf8'), after = `${JSON.stringify(sealIntoPack(JSON.parse(before) as { id: string }[], quests), null, 2)}\n`;
+  const lost = questsWithLostNames(quests, new Map([...bootstrapContentDefinitions(), ...quests].map((entry) => [entry.id, entry] as const)));
+  if (lost.length > 0) throw new Error(`quest_name_reference_lost:${lost.join(',')} (a {name:…} or {first:…} in the words of this quest points at nothing)`);
   if (mode === 'check') {
     if (before !== after) throw new Error('quests.json is not what the folder says: run quest-letters seal');
   } else if (before !== after) await writeFile(PACK, after);

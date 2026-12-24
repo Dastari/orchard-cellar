@@ -39,6 +39,7 @@
     "native-island-publication.ts",
     "main-island/apply.ts",
     "main-island.test.ts",
+    "oases.test.ts",
     "main-island/places.ts",
     "main-island/place.ts",
     "main-island-places.test.ts",

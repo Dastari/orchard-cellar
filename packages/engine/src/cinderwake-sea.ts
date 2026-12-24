@@ -1,6 +1,19 @@
 import type { MapObjectConnectionRecords } from '@orchard/sim/connected-objects';
 import type { AssetFrameSource } from '@orchard/ui';
 
+const CINDERWAKE_SHORE = 'tile_cf_cinder_flow_shelf';
+/** Foam of the island's own shore, with a strip of its water. */
+export const isCinderwakeShore = (objectId: string, asset: string): boolean => asset === CINDERWAKE_SHORE || objectId.startsWith('summit-surf-');
+
+/** Tiles of a map with a cliff that was laid out in stamps: it stands there without any height of the ground. Undefined where there is none. */
+export function cliffStampTiles({ prefabs, objects }: MapObjectConnectionRecords, width: number, height: number): Uint8Array | undefined {
+  const cliffs = new Set(prefabs.filter(({ placements }) => placements.some(({ assetName }) => assetName === 'tile_cf_cinder_escarpment')).map(({ id }) => id));
+  if (cliffs.size === 0) return undefined;
+  const tiles = new Uint8Array(width * height);
+  for (const { enabled, prefabId, tileX, tileY } of objects) if (enabled && cliffs.has(prefabId) && tileX >= 0 && tileY >= 0 && tileX < width && tileY < height) tiles[tileY * width + tileX] = 1;
+  return tiles;
+}
+
 /** The installed summit uses both 4x4 swell patches and individual geology
  * tiles. Only the open sea and the old four-tile shelf can reveal ocean.
  * Ash patches share the swell sheet, and shore/impact masks share geology. */
@@ -34,7 +47,7 @@ export function cinderwakeSeaField(records: MapObjectConnectionRecords): Uint8Ar
   if (cached) return cached;
   const field = new Uint8Array(width * width);
   const coast = new Set(records.prefabs.filter(p => p.placements.some(
-    v => v.assetName === 'tile_cf_cinder_flow_shelf',
+    v => v.assetName === CINDERWAKE_SHORE,
   )).map(p => p.id));
   for (const object of records.objects) {
     if (!object.enabled || !coast.has(object.prefabId) || !object.id.startsWith('summit-')) continue;

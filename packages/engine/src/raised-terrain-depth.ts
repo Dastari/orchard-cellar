@@ -400,6 +400,7 @@ function frameForRampCourse(
   laneIndex: number,
   width: number,
 ): number {
+  if (width === 1) return course.middle[0] ?? course.left;
   if (laneIndex === 0) return course.left;
   if (laneIndex === width - 1) return course.right;
   return course.middle[(laneIndex - 1) % course.middle.length] ?? course.left;
@@ -685,6 +686,9 @@ function drawWallStrip(context: CanvasRenderingContext2D, square: PaintedWallSqu
     left, top + level * TILE_SIZE_PIXELS);
   const destination = snapRectForContext(context, { x: (left - cameraX) * scale, y: (top - cameraY) * scale, width: width * scale, height: height * scale });
   context.drawImage(source.image, source.x, source.y, source.width, source.height, destination.x, destination.y, destination.width, destination.height);
+  // The light of the hour lies on the rock only, not on the fire in it.
+  const glow = square.glow(context, strip.image);
+  if (glow !== null) context.drawImage(glow, strip.sourceX + moment * width, strip.sourceY, width, height, destination.x, destination.y, destination.width, destination.height);
 }
 
 const RAISED_CHUNK_KEY_BIAS = 0x100000;
@@ -1000,6 +1004,8 @@ export function enqueueRaisedTerrainDepth(
     for (let squareY = startY; squareY <= endY; squareY += 1) for (let squareX = startX; squareX <= endX; squareX += 1) {
       const painted = cache.painted.get(raisedChunkKey(squareX, squareY));
       if (painted === undefined) continue;
+      // The foot of a coast lies below the land, but there is no lower light than that of the lowest land.
+      const lowest = Math.min(0, terrainMinimumElevation(terrain));
       for (const strip of painted.strips) {
         const { left: stripLeft, top: stripTop, layer, level } = strip, stripRight = stripLeft + strip.width, stripBottom = stripTop + strip.height;
         if (stripRight <= viewLeft || stripLeft >= viewRight || stripBottom <= viewTop || stripTop >= viewBottom) continue;
@@ -1012,7 +1018,7 @@ export function enqueueRaisedTerrainDepth(
           tie: `0-painted:${level}:${layer}:${stripTop}:${stripLeft}`,
         };
         // Lying things take the light of the ground they lie on; rock and stones that of the place they stand on, as one colour.
-        const lying = layer === 'foot' || layer === 'cap' || layer === 'stair', litLevel = layer === 'cap' ? level : strip.elevationLayer;
+        const lying = layer === 'foot' || layer === 'cap' || layer === 'stair', litLevel = Math.max(lowest, layer === 'cap' ? level : strip.elevationLayer);
         const lightY = layer === 'stand' ? strip.footY + level * TILE_SIZE_PIXELS : stripTop + level * TILE_SIZE_PIXELS + TILE_SIZE_PIXELS / 2;
         target.push({
           ...receiver,

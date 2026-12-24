@@ -25,6 +25,22 @@ this one, looked for up to five tiles further out. It stays one picture in map t
 After a change in the workshop raise `VERSION` in `square.mjs`, run
 `node families/ground/golden.mjs --write` there and copy the files and `data/golden.json` again.
 
+## Forest
+
+`src/wood.ts` paints dense forest (wiki: Roadmap/Biomes and Terrain Sets). It is an entry of its own, `@orchard/terrain-painter/wood`: whoever paints only
+ground and cliffs does not load it. Give it the forest tiles of a map (`forest` parts: a kind of
+`WOOD_KINDS`, or `under` for a way below the crowns) and heights; it plants whole trees by rule and hands over one finished picture of the square,
+sorted by feet. The tiles are the ground the trunks stand on: they block, and crowns reach over the open ground around, up to a dozen tiles north.
+
+- `edges` lists the map tiles that differ from the rule "a forest tile is closed whole, any other tile is open", in the form of the map's `solid`
+  part. `0000` on a forest tile means that nothing of it is closed. Another kind of tree has other trunks, so a forest that changes its kind needs its
+  edges again.
+- The inside of a forest is cut from one closed roof for each kind (`paintWoodRoof`), so its squares hold next to nothing of their own.
+- The trees come as finished sheets, `src/wood/data/<kind>.png` and `.json`. `readWoodSet` reads them without a canvas, so every browser gets the same bytes.
+  The programs that draw them stay in the workshop: `node families/ground/woodpack.mjs <directory>`.
+- `src/wood/wood*.mjs` come from the workshop's `families/cliffs`; only their imports of the cliff files differ. After a change raise `VERSION` in
+  `woodsquare.mjs`, run `node families/cliffs/woodgolden.mjs --write` there, copy the files and take its `data/wood-golden.json` as `src/wood/golden.json`.
+
 ## Lands
 
 `src/land.ts` paints maps with every land: 47 grounds, any beside any other, thirteen waters with their banks, and paths
@@ -54,3 +70,16 @@ One map is painted by `paintGroundSquare` or by `paintLandSquare`, never by both
 
 After a change in the workshop raise `VERSION` in `layer-square.mjs`, run `node families/ground/layer-golden.mjs --write`
 there and copy the files and `data/layer-golden.json` again.
+
+## The sea
+
+`src/sea/*.mjs` paints open water, over the ground of its square: land stays clear. `seaOfMap` turns a whole map into
+numbers for each tile (way to the nearest land, how sandy the shore, climate), and `paintSeaSquare` reads those of its own
+square. Its second picture, `shore`, says for each pixel near land how far away it is; the game makes the moving wash from
+it. Far from land the picture repeats, so a few of them serve the whole open sea.
+
+A name has two halves: the shape of the water, and everything that only changes its colours. After a change of the map a
+picture whose shape still fits may stay until somebody paints it again (`sameSeaShape`).
+
+After a change in the workshop raise `VERSION` in `square.mjs`, run `node families/ocean/golden.mjs --write` there and copy
+`square.mjs`, `fields.mjs`, `golden.mjs` and `golden.json`.

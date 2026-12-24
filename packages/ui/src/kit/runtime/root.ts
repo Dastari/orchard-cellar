@@ -154,6 +154,7 @@ export class UiRoot {
   private own(point: UiPoint): UiPoint { return this.zoomed === 1 ? point : { x: point.x / this.zoomed, y: point.y / this.zoomed }; }
   pointer(event: UiRootPointer): boolean { this.arrange(); return this.input.pointer(this.zoomed === 1 ? event : { ...event, point: this.own(event.point) }); }
   wheel(event: UiElementWheel): boolean { this.arrange(); return this.input.wheel(this.zoomed === 1 ? event : { ...event, point: this.own(event.point) }); }
+  panelAt(point: UiPoint): boolean { this.arrange(); return this.input.panelAt(this.zoomed === 1 ? point : this.own(point)); }
   key(event: UiElementKey): boolean { this.arrange(); return this.input.key(event); }
   text(text: string): boolean { return this.input.text(text); }
   clientPoint(x: number, y: number): UiPoint {

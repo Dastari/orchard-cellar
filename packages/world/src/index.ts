@@ -59,7 +59,10 @@ import {
 } from '@orchard/sim/railway';
 import { applyRailCommand, parseRailCommand, railSnapshot, receiptStatus } from './railway.js';
 import { ensureShipHold, pilotHold } from './ship-cargo.js';
-import { worldChunkHash, publicationBlobReader, type ChunkBlobReader } from '@orchard/sim/world-chunk';
+import { layUpShip, mannedHelm, orderHelm, sailHelm, steersTheOldWay } from './ship-helm.js';
+import { headingFacing, keptOpen, sailingShip, windHeading, type Helm } from '@orchard/sim/sailing';
+import { worldChunkHash, publicationBlobReader, type ChunkBlobReader, type WorldChunkManifest } from '@orchard/sim/world-chunk';
+import { mapRegionAt, worldChunkMapRegions, type MapRegion } from '@orchard/sim';
 import { QUEST_OWN_COUNTER, serializeMapDocumentV3ForTransport } from '@orchard/sim';
 import { RULE_MEDIA, advanceHazardDamage, movementPlanes, runtimeTraversalPolicy, runtimeActorCollision, runtimeCreatureDefinition, runtimeTraversalAbilities, traversalSolidGeometry, type RuntimeTraversalActor } from '@orchard/sim';
 import { planObjectStateSettlement } from './content/object-state-runtime.js';
@@ -84,7 +87,7 @@ import { placeableWorkedAt, placeableReach, runtimeObjectFootprintTiles } from '
 import { requireHomes, settlePeople } from './content/people-places.js';
 import {mapStreetlampPlans,streetlampState,STREETLAMP_DEFINITION} from '@orchard/sim';
 import { requireContentUnused } from './content/content-in-use.js';
-import { keepQuestLetters, quest_letters, questWordsOf } from './content/quest-letters.js';
+import { keepQuestLetters, quest_letters, questsWithLostNames, questWordsOf, shownQuestWords } from './content/quest-letters.js';
 import { requireNobodyHarmed, thingsOnTheIsland as readThingsOnTheIsland } from './map-change-check.js';
 import { mapWords, previousMaps } from './previous-maps.js';
 import { LIVE_MAP_MAX_DOCUMENT_CHARACTERS, prepareLiveMapPublication, publicationHeadReader } from './live-map-publication.js';
@@ -3087,6 +3090,17 @@ const ship_hold = table(
   },
 );
 
+// How a ship lies and moves (Ship-D1), for everybody to draw. Only ships that somebody has steered have a row.
+const ship_helm = table(
+  { name: 'ship_helm', public: true, indexes: [{ accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] }] },
+  {
+    boatId: t.u64().primaryKey(), pilot: t.option(t.identity()), spaceId: t.u16(), chunkX: t.i16(), chunkY: t.i16(),
+    x: t.i32(), y: t.i32(), heading: t.u16(), partX: t.i32(), partY: t.i32(), speed: t.i32(), rudder: t.i16(), steer: t.i8(), throttle: t.u8(), pole: t.i8(),
+    anchor: t.string(), anchorSteps: t.u16(), touching: t.u16(), openX: t.i32(), openY: t.i32(),
+    sequence: t.u32(), orderTick: t.u64(), authorityTick: t.u64(), heardAtMicros: t.i64(),
+  },
+);
+
 const town_routine = table({ name: 'town_routine' }, {
   key: t.string().primaryKey(), town: t.string(), npcId: t.u64(), lastTick: t.u64(), calendarTick: t.u64(), state: t.string(),
 });
@@ -3625,6 +3639,7 @@ const spacetimedb = schema({
   town_payroll,
   world_npc,
   ship_hold,
+  ship_helm,
   world_wildlife_profile,
   rogue_enemy_profile,
   outdoor_encounter,
@@ -4651,6 +4666,7 @@ function sinkBoat(
     }
   }
   recoverManifest(ctx.db, boat.id, authorityTick);
+  ctx.db.ship_helm.boatId.delete(boat.id);
   ctx.db.world_npc.id.delete(boat.id);
 }
 
@@ -5833,7 +5849,7 @@ function expeditionPreparationFor(ctx:CarriedInventoryReadContext,identity:World
 
 /** What quests need from the rest of the world. The quests themselves are in `quest-runs.ts`. */
 const questServices: QuestServices = {
-  registry: contentRegistry, words: (ctx) => questWordsOf(ctx.db), calendarTick: cropCalendarTick,
+  registry: contentRegistry, words: (ctx) => shownQuestWords(questWordsOf(ctx.db), contentRegistry(ctx)), calendarTick: cropCalendarTick,
   statisticValue: (ctx, identity, kind, subject) => ctx.db.player_statistic.id.find(playerStatisticRowId(identity.toHexString(), kind, subject))?.value ?? 0n,
   counts: (ctx, identity) => {
     let items: Map<string, number> | undefined, furnishing: ReturnType<typeof residenceFurnishingFor> | undefined, equipment: ReturnType<typeof expeditionPreparationFor> | undefined;
@@ -7747,8 +7763,8 @@ function liveIslandGeneratedResources(ctx: WorldReducerContext,
   return runtime === null ? [] : runtime.generatedResources();
 }
 
-/** Where each generated topside resource lives, by reconcile's rule: its map placement's tile when
- * one exists, otherwise its generated tile, in generator order (keyed by id). Also returns the map's
+/** Where each generated topside resource lives and what kind it is, by reconcile's rule: its map
+ * placement's tile and kind when one exists, otherwise its generated tile, in generator order (keyed by id). Also returns the map's
  * placements by id (reconcile keeps rows of orphan placements). Reconcile and admin respawn share it
  * (BUG-052), so a respawned resource lands exactly where reconcile would put it. */
 function placedLiveIslandResources(ctx: WorldReducerContext, liveMapRuntime: LiveIslandCollisionRuntime | null): {
@@ -7761,7 +7777,8 @@ function placedLiveIslandResources(ctx: WorldReducerContext, liveMapRuntime: Liv
     .map(resource => {
       const placement = placements.get(BigInt(resource.id));
       return [BigInt(resource.id), placement === undefined ? resource
-        : {...resource, tileX: placement.tileX, tileY: placement.tileY}] as const;
+        : {...resource, tileX: placement.tileX, tileY: placement.tileY,
+          ...(placement.kind === undefined ? {} : {kind: placement.kind})}] as const;
     }));
   return { placements, desired };
 }
@@ -8971,7 +8988,7 @@ export const ownCharacterSheets = spacetimedb.view(
   t.array(t.object('OwnCharacterSheet', {
     identity: t.identity(), health: t.u32(), healthMax: t.u32(), vigour: t.u32(), vigourMax: t.u32(),
     hunger: t.u32(), hungerMax: t.u32(), balanceBronze: t.u64(),
-    /** `farm`, or the name of the island or room. Empty when it has none. */
+    /** `farm`, or the name of the region, island or room. Empty when it has none. */
     place: t.string(),
     held: t.array(t.object('OwnCharacterSheetItem', { slot: t.u8(), itemKind: t.string(), quantity: t.u16() })),
     worn: t.array(t.object('OwnCharacterSheetPiece', { slot: t.u8(), itemKind: t.string() })),
@@ -8999,13 +9016,28 @@ export const ownCharacterSheets = spacetimedb.view(
   }),
 );
 
+/** The named regions players see, read once per publication. The manifest is large and only this list of it is kept. */
+let readMapRegions: { readonly publication: string; readonly regions: readonly MapRegion[] } | undefined;
+function publishedMapRegions(ctx: WorldReducerContext): readonly MapRegion[] {
+  const row = ctx.db.world_chunk_shadow.spaceId.find(BigInt(TOPSIDE_SPACE_ID));
+  if (row === null) return [];
+  const manifest = row.manifestJson;
+  const publication = `${row.revision}:${row.contentHash}:${manifest.length}`;
+  if (readMapRegions?.publication !== publication) {
+    readMapRegions = { publication, regions: worldChunkMapRegions(JSON.parse(manifest) as WorldChunkManifest) };
+  }
+  return readMapRegions.regions;
+}
+
 function characterPlace(ctx: WorldReducerContext, identity: Identity): string {
   const position = ctx.db.player_position.identity.find(identity);
   if (position === null) return '';
   const tileX = Math.floor(position.x / TILE_SIZE_FIXED), tileY = Math.floor(position.y / TILE_SIZE_FIXED);
   if (position.spaceId === TOPSIDE_SPACE_ID) {
-    return Object.values(HEARTH_ISLANDS).find((island) => tileX >= island.minX && tileX <= island.maxX
-      && tileY >= island.minY && tileY <= island.maxY)?.name ?? 'Orchard Island';
+    // The main island has no name of its own: without a region there is nothing to say.
+    return mapRegionAt(publishedMapRegions(ctx), tileX, tileY)?.name
+      ?? Object.values(HEARTH_ISLANDS).find((island) => tileX >= island.minX && tileX <= island.maxX
+        && tileY >= island.minY && tileY <= island.maxY)?.name ?? '';
   }
   const generator = activeSpaceDefinition(ctx, position.spaceId, instanceForSpace(ctx, position.spaceId));
   if (generator === null || generator === undefined) return '';
@@ -11059,6 +11091,8 @@ function commitContentPublication(
       ...plan.deletes.map(id => ctx.db.content_definition.id.find(id)?.kind ?? id.split(':')[0]!),
     ]);
   } catch (error) { throw new SenderError(error instanceof Error ? error.message : 'studio_scope_required'); }
+  // Going back to an older revision is never stopped by this: a name that is lost still reads as words.
+  if (auditAction === 'publish_content_change_set' && questsWithLostNames(plan.upserts, questWordsOf(ctx.db), plan.registry).length > 0) throw new SenderError('quest_name_reference_lost');
   const contentBefore = contentRegistry(ctx);
   // A definition stays as long as somebody has the thing (BUG-161), for a change and for taking one back.
   requireContentUnused(ctx.db, contentBefore, plan.registry, message => new SenderError(message));
@@ -14073,6 +14107,9 @@ function commitLiveMapSnapshot(
         return resource !== null && runtimeResourceDefinition(registry, resource)?.visual.kind === 'tree'
           && !isAuthoredHearthResourceSiteId(registry, row.id);
       },
+      // A tree somebody planted keeps its kind, whatever land it stands in.
+      (row, kind) => !isPlantedFruitTreeId(row.id)
+        && runtimeResourceDefinition(contentRegistry(ctx), kind)?.visual.kind === 'tree',
     );
   } catch (error) {
     throw new SenderError(error instanceof Error ? error.message : 'map_resource_move_invalid');
@@ -14095,17 +14132,22 @@ function commitLiveMapSnapshot(
   if (existing === null) ctx.db.live_map_document.insert(row);
   else ctx.db.live_map_document.mapId.update(row);
   afterHead?.();
-  if (resourceMoves.length > 0) {
+  // A tree that only becomes another kind stands where it stood.
+  const shifted = resourceMoves.filter(move => {
+    const resource = ctx.db.world_resource.id.find(move.id)!;
+    return resource.tileX !== move.tileX || resource.tileY !== move.tileY;
+  });
+  if (shifted.length > 0) {
     // The transaction's new map head supplies candidate terrain and authored
     // collision. Excluding the whole move set permits atomic swaps.
-    const movingIds = new Set(resourceMoves.map(move => move.id));
+    const movingIds = new Set(shifted.map(move => move.id));
     const collision = collisionForSpace(ctx, TOPSIDE_SPACE_ID, undefined, {
       resources: [...ctx.db.world_resource.by_chunk.filter(TOPSIDE_SPACE_ID)].filter(row => !movingIds.has(row.id)),
       chests: [...ctx.db.world_chest.by_chunk.filter(TOPSIDE_SPACE_ID)],
       combatTargets: [...ctx.db.world_combat_target.by_chunk.filter(TOPSIDE_SPACE_ID)],
     });
     const occupied = new Set<string>();
-    for (const move of resourceMoves) {
+    for (const move of shifted) {
       const key = `${move.tileX},${move.tileY}`;
       if (occupied.has(key) || collision.blocked[move.tileY * collision.width + move.tileX]
         || collision.obstacles?.some(obstacle => boundsOverlap(tileTargetBounds(move), obstacle))
@@ -14114,9 +14156,14 @@ function commitLiveMapSnapshot(
       }
       occupied.add(key);
     }
+  }
+  if (resourceMoves.length > 0) {
+    const registry = contentRegistry(ctx);
     for (const move of resourceMoves) {
       const resource = ctx.db.world_resource.id.find(move.id)!;
-      ctx.db.world_resource.id.update({...resource, tileX: move.tileX, tileY: move.tileY,
+      const kind = move.kind === undefined ? undefined : runtimeResourceDefinition(registry, move.kind)!;
+      ctx.db.world_resource.id.update({...resource,
+        ...(kind === undefined ? {} : {kind: move.kind!, definitionId: kind.id}), tileX: move.tileX, tileY: move.tileY,
         chunkX: Math.floor(move.tileX / SURVIVAL_CHUNK_TILES),
         chunkY: Math.floor(move.tileY / SURVIVAL_CHUNK_TILES)});
     }
@@ -23180,6 +23227,24 @@ export const distributeChestItem = spacetimedb.reducer(
   },
 );
 
+/** Orders for a ship under sail: more or less sail, the rudder, the pole and the anchor. The first one takes the helm; rowing boats have none.
+ * A client that never calls this steers its boat the old way. */
+export const steerShip = spacetimedb.reducer(
+  { boatId: t.u64(), sequence: t.u32(), throttle: t.u8(), steer: t.i8(), pole: t.i8(), anchor: t.i8() },
+  (ctx, { boatId, sequence, throttle, steer, pole, anchor }) => {
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+    const boat = mountedNpcFor(ctx, ctx.sender), ship = boat?.id === boatId ? sailingShip(boat.kind) : null;
+    const position = ctx.db.player_position.identity.find(ctx.sender), clock = ctx.db.world_clock.id.find(0);
+    // An order that was on its way while the pilot stepped off is no mistake.
+    if (boat === null || ship === null || position === null || clock === null) return;
+    const registry = contentRegistry(ctx);
+    orderHelm(ctx.db, boat, ctx.sender, ship, { x: position.x, y: position.y, facing: parseDirection(boat.facing) ?? 'right', spaceId: position.spaceId }, sequence,
+      { throttle, steer: Math.sign(steer) as Helm, pole: Math.sign(pole) as Helm, anchor: Math.sign(anchor) as Helm },
+      waterCollisionForSpace(ctx, position.spaceId), keptOpen(runtimeHearthFerryNetwork(registry), position.spaceId),
+      clock.authorityTick, ctx.timestamp.microsSinceUnixEpoch);
+  },
+);
+
 function applyMountLifecycle(
   ctx: WorldReducerContext,
   npcId: bigint,
@@ -23214,6 +23279,8 @@ function applyMountLifecycle(
     if (currentMount?.id !== npc.id || npc.rider?.isEqual(ctx.sender) !== true) {
       throw new SenderError('mount_not_owned');
     }
+    const helm = mannedHelm(ctx.db, npc, ctx.sender), ship = sailingShip(npc.kind);
+    if (helm !== null && ship !== null && Math.abs(helm.speed) > ship.poleSpeed) throw new SenderError('ship_under_way');
     const ground = collisionForSpace(ctx, position.spaceId);
     const collision = runtimeActorCollision(registry, ground, { kind: 'player',
       effects: [...ctx.db.player_effect.by_identity.filter(position.identity)] }, clock.authorityTick,
@@ -23231,6 +23298,7 @@ function applyMountLifecycle(
   if (mount.adapter === 'boat' && action === 'mount') {
     ensureShipHold(ctx.db, npc.id, npc.kind, ctx.sender, sailingSkills(ctx, ctx.sender).stowage);
   }
+  if (action === 'dismount') layUpShip(ctx.db, npc.id, sailingShip(npc.kind), clock.authorityTick);
   const plan = vehicleCustodyPlan(npc, position, {
     actor: ctx.sender, action, adapter: mount.adapter, tick: clock.authorityTick, landing,
   });
@@ -26877,11 +26945,11 @@ function activePresenceLeases(ctx: WorldReducerContext): ConnectionPresenceRow[]
 }
 
 /** The last connection of a character is gone: it is offline, stands still and leaves its seat and horse. */
-function takeCharacterOutOfWorld(ctx: WorldReducerContext, identity: Identity, authorityTick: bigint): void {
+function takeCharacterOutOfWorld(ctx: WorldReducerContext, identity: Identity, authorityTick: bigint, announce = true): void {
   leaveRailSeat(ctx, identity);
   const profile = ctx.db.player_public.identity.find(identity);
   if (profile !== null) {
-    if (ctx.db.character_profile.identity.find(identity)?.nameChosen === true) {
+    if (announce && ctx.db.character_profile.identity.find(identity)?.nameChosen === true) {
       broadcastSessionChatNotice(ctx, 'disconnect', worldDisconnectMessage(profile.displayName));
     }
     ctx.db.player_public.identity.update({ ...profile, online: false });
@@ -26912,6 +26980,7 @@ function takeCharacterOutOfWorld(ctx: WorldReducerContext, identity: Identity, a
     // mount instead of leaving the player stranded in water. Horses still
     // dismount normally so their ambient lifecycle can resume.
     if (runtimeNpcMount(contentRegistry(ctx), npc)?.adapter === 'boat') {
+      layUpShip(ctx.db, npc.id, sailingShip(npc.kind), authorityTick);
       updateWorldNpc(ctx, {
         ...npc,
         moving: false,
@@ -27496,7 +27565,19 @@ export const stepWorld = spacetimedb.reducer(
       };
       const startedX = row.x;
       const startedY = row.y;
-      if (input !== null && !stale && !jumpActive && defended === null) {
+      let helm = mannedHelm(ctx.db, mount, row.identity);
+      if (helm !== null && mount !== null && steersTheOldWay(helm, stale ? undefined : input?.direction)) { layUpShip(ctx.db, mount.id, sailingShip(mount.kind), authorityTick); helm = null; }
+      const ship = helm === null || mount === null ? null : sailingShip(mount.kind);
+      if (helm !== null && ship !== null) {
+        // The ship sails on by itself; what the pilot's hands or feet do has no part in it.
+        const skills = sailingSkillEffects(wildlifeRegistry, playerSkillRanks(ctx, row.identity)), direction = ctx.db.world_wind.id.find(0)?.direction ?? 'auto';
+        const wind = windHeading(windVectorForMode(isWindDirectionMode(direction) ? direction : 'auto', authorityTick));
+        const state = sailHelm(ctx.db, helm, ship, { x: row.x, y: row.y, facing: player.facing, spaceId: row.spaceId }, bare,
+          { wind, legs: skills.legs, trim: skills.trim }, authorityTick, ctx.timestamp.microsSinceUnixEpoch);
+        player = { ...player, position: { x: state.x, y: state.y }, 
+          // On a ship that lies still the pilot may look and aim where they like.
+          facing: defended === null && (state.speed !== 0 || state.heading !== helm.heading) ? headingFacing(state.heading) : player.facing };
+      } else if (input !== null && !stale && !jumpActive && defended === null) {
         const available = movementCreditAvailable(
           input.creditStartedAtMicros,
           input.creditedSteps,
@@ -27610,7 +27691,7 @@ export const stepWorld = spacetimedb.reducer(
           lastProcessedSequence: acknowledgement.settledSequence,
         });
       }
-      if (input !== null && (jumpActive || defended !== null)) {
+      if (input !== null && (jumpActive || defended !== null || (helm !== null && input.lastProcessedSequence !== input.sequence))) {
         ctx.db.player_input.identity.update({
           ...input,
           appliedSteps: 0n,
@@ -28235,7 +28316,8 @@ export const stepWorld = spacetimedb.reducer(
           continue;
         }
         const riderFacing = parseDirection(rider.facing) ?? 'down';
-        const facing = npcMount?.adapter === 'boat'
+        const helm = mannedHelm(ctx.db, npc, npc.rider);
+        const facing = helm !== null ? headingFacing(helm.heading) : npcMount?.adapter === 'boat'
           ? boatFacingForDirection(riderFacing)
           : mountedHorseFacing(parseDirection(npc.facing) ?? 'down', riderFacing, rider.moving);
         const nextNpc = {
