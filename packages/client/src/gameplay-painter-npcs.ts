@@ -19,7 +19,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'projectedWorldY' | 'targetableEntities' | 'projectTargetable' | 'enqueueWorldDepth' | 'context' |
   'art' | 'horseAnimationFrame' | 'cameraX' | 'cameraY' | 'scale' |
   'targetableFromVisualBounds' | 'nameplates' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'wildlifeProfile' |
-  'NPC_HIT_FLASH_MS' | 'terrain' | 'shipPose'
+  'NPC_HIT_FLASH_MS' | 'terrain' | 'shipPose' | 'shipOnWater'
 >;
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
@@ -30,7 +30,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     projectedWorldY, targetableEntities, projectTargetable, enqueueWorldDepth, context,
     art, horseAnimationFrame, cameraX, cameraY, scale,
     targetableFromVisualBounds, nameplates, frameLightingModel, drawSouthFacingReceiver, wildlifeProfile,
-    NPC_HIT_FLASH_MS, terrain, shipPose,
+    NPC_HIT_FLASH_MS, terrain, shipPose, shipOnWater,
   } = input;
   if (!debugEntitiesHidden) {
     const unitAlpha = alpha >= 0 && alpha <= 1;
@@ -82,11 +82,13 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
       targetableEntities.push(projectTargetable({
         target: { kind: 'npc', id: npc.id }, x, y, ...(ship === null ? { halfWidth: 22, height: 22 } : { halfWidth: 34, height: 34 }),
       }, x, y));
+      const pose = ship === null ? null : shipPose(npc, facing, false);
+      if (pose !== null) shipOnWater(npc, pose, x, y);
       enqueueWorldDepth(x, y, {
         footY: y,
         tie: `boat:${npc.id}`,
-        draw: () => ship !== null
-          ? drawShip(context, ship, shipPose(npc, facing, false), x, y, cameraX, cameraY, scale, { ship: String(npc.id) })
+        draw: () => ship !== null && pose !== null
+          ? drawShip(context, ship, pose, x, y, cameraX, cameraY, scale, { ship: String(npc.id), water: false })
           : drawOverworldBoat(
             context, art, x, y, facing, npc.moving,
             horseAnimationFrame + Number(npc.id % 19n), cameraX, cameraY, scale,

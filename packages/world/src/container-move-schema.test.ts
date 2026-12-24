@@ -18,7 +18,7 @@ function sourceBetween(startAnchor: string, endAnchor: string): string {
 describe('Architecture/World-SpacetimeDB T7 consolidated container moves', () => {
   it('routes drag and distribution through the generic open-menu helpers', () => {
     const helpers = sourceBetween('type MenuMoveRequest =', 'export const throwMenuItem =');
-    expect(helpers).toContain('loadOpenMenuInventory(ctx)');
+    expect(helpers).toContain('loadOpenMenuInventory(ctx');
     expect(helpers.match(/writeOpenMenuInventory\(ctx, menu, result\.containers\)/g)).toHaveLength(2);
 
     for (const reducer of ['moveInventoryItem', 'moveChestItem', 'movePlaceableItem']) {

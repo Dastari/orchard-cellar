@@ -1,4 +1,4 @@
-import { isSingleCopy, type ContainerSnapshot } from './item-containers.js';
+import type { ContainerSnapshot } from './item-containers.js';
 import { buildDenseContainer, sameContainerCellStack, type StoredStackCodec } from './sparse-containers.js';
 
 /** Ordinary inventory, independent of any future sealed freight bays. */
@@ -17,12 +17,15 @@ export interface CargoCell {
   quantity: number;
   durability: number;
   lit: boolean;
+  /** Names what lies in a filled container. */
+  contents?: bigint | undefined;
 }
 
 export interface ShipCargo {
   readonly id: bigint;
   readonly boatId: bigint;
   readonly capacity: number;
+  /** Everything in it. The world reads them from the shared goods table (`openHold`). */
   readonly cells: readonly CargoCell[];
 }
 
@@ -42,8 +45,8 @@ export function cargoChanges(hold: ShipCargo, after: ContainerSnapshot, codec: S
   const cells: CargoCell[] = [];
   after.slots.forEach((stack, index) => {
     if (!stack) return;
-    // The current world cell format has no room for a copy's own record.
-    if (isSingleCopy(stack)) throw new Error('item_not_tradeable');
+    // The current world cell format has no room for a gear record.
+    if (stack.gear !== undefined) throw new Error('item_not_tradeable');
     cells.push({ index, ...codec.write(stack) });
   });
   return cells.length === hold.cells.length && cells.every((cell, i) =>

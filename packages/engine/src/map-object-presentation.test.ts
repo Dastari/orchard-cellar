@@ -107,13 +107,17 @@ vi.mock('./light-occlusion.js', async (original) => ({
   },
 }));
 
-vi.mock('./connected-objects.js', () => ({
+vi.mock('./connected-objects.js', async importOriginal => ({
+  ...await importOriginal<typeof import('./connected-objects.js')>(),
   preloadConnectedObjectArt: async () => undefined,
   drawConnectedObject: (context: { log: unknown[] }, family: string, mask: number, x: number, y: number,
-    cameraX: number, cameraY: number, scale: number) => {
-    context.log.push(['connected', family, mask, x, y, cameraX, cameraY, scale]);
+    cameraX: number, cameraY: number, scale: number, _catalogue?: unknown, picture = 'base', column?: readonly number[]) => {
+    context.log.push(['connected', family, mask, x, y, cameraX, cameraY, scale, ...(picture === 'base' ? [] : [picture]), ...(column ? [column] : [])]);
     return true;
   },
+  connectedObjectPicture: (family: string, mask: number) => ({
+    asset: { name: family, anchor: [8, 55], metadata: { animations: {}, variants: Object.fromEntries(['base', 'on'].map(name => [name, Array.from({ length: 256 }, (_, index) => ({ x: index * 32, y: name === 'on' ? 57 : 0, width: 32, height: 57 }))])) } }, frame: mask,
+  }),
 }));
 
 const registry = bootstrapContentRegistry();
@@ -525,6 +529,54 @@ it('clips the projected destination, retaining single-pixel overlaps and transfo
   expect(queue(160, 192)!(-16)).toBe(false);
   expect(queue(160, 192)!(-16.5)).toBe(true);
   expect(queue(0, 0, { ...map, objects: [{ ...map.objects[0]!, quarterTurns: 1 }] })).toBeUndefined();
+});
+
+it('a tall wall covers people with the picture it takes from its neighbours, a fence does not, and its lamps burn at night', async () => {
+  const of = (id: string, asset: string) => prefab(id, { placements: [placement('visual', asset, { kind: 'state', name: 'base' })] });
+  const at = (prefabId: string, tileX: number, tileY: number): MapObjectInstance => ({ id: `${prefabId}-${tileX}`, prefabId, prefabRevision: 0, tileX, tileY, elevation: 0, layer: 'objects', quarterTurns: 0, flipX: false, enabled: true });
+  const map: MapObjectRecords = {
+    id: 'walls', layers: [{ id: 'objects', order: 0 }],
+    prefabs: [of('wall', 'prop_garden_wall'), of('lamp', 'prop_garden_wall_pier_lamp'), of('fence', connectedObjectAsset('wood_fence'))],
+    objects: [at('wall', 1, 1), at('lamp', 2, 1), at('fence', 1, 4), at('fence', 2, 4)],
+  };
+  await preloadMapObjectAssets(map);
+  const queue = (hour: number) => {
+    const context = recordingContext(), items = new Map<string, WorldDepthItem>();
+    enqueueMapObjects(map, { context, cameraX: 0, cameraY: 0, scale: 1, timeMs: 0, calendarTick: tick(hour), visible: () => true, enqueue: (x, y, item) => { items.set(`${x}/${y}`, item); item.draw(); } });
+    return { items, drawn: (context as unknown as { log: unknown[][] }).log.filter(([kind]) => kind === 'connected') };
+  };
+  const night = queue(22), day = queue(12);
+  expect(night.items.get('24/32')!.cover!()).toMatchObject({ frame: { x: 64, y: 0 }, left: 16, top: -23 });
+  expect(night.items.get('40/32')!.cover!()).toMatchObject({ frame: { x: 256, y: 57 } });
+  expect(night.items.get('24/80')!.cover).toBeUndefined();
+  expect(night.drawn).toContainEqual(['connected', 'garden_wall_pier_lamp', 8, 40, 32, 0, 0, 1, 'on']);
+  expect(day.drawn).toContainEqual(['connected', 'garden_wall_pier_lamp', 8, 40, 32, 0, 0, 1]);
+  expect(mapObjectPointLights(map, registry, tick(22), false, undefined, tick(22))).toMatchObject([{ radiusTiles: 5 }]);
+  expect(mapObjectPointLights(map, registry, tick(12), false, undefined, tick(12))).toEqual([]);
+  // Light does not stop at the short post that the wall would be without its neighbours.
+  expect(mapObjectLightOccluders(map, { version: 1 } as TerrainArray, directSampler, registry, 0)).toHaveLength(2);
+});
+
+it('a slanted wall is drawn in columns, each sorted by where the wall stands in it, and a gate pier over the wall beside it', async () => {
+  const of = (id: string, asset: string) => prefab(id, { placements: [placement('visual', asset, { kind: 'state', name: 'base' })] });
+  const at = (prefabId: string, tileX: number, tileY: number): MapObjectInstance => ({ id: `${prefabId}-${tileX}`, prefabId, prefabRevision: 0, tileX, tileY, elevation: 0, layer: 'objects', quarterTurns: 0, flipX: false, enabled: true });
+  const map: MapObjectRecords = {
+    id: 'slant', layers: [{ id: 'objects', order: 0 }], prefabs: [of('wall', 'prop_old_stone_wall'), of('pier', 'prop_old_stone_gate_pier')],
+    // From the lower left to the upper right.
+    objects: [at('wall', 1, 3), at('wall', 2, 2), at('wall', 3, 1), at('pier', 4, 1)],
+  };
+  await preloadMapObjectAssets(map);
+  const context = recordingContext(), items: { x: number; item: WorldDepthItem }[] = [];
+  enqueueMapObjects(map, { context, cameraX: 0, cameraY: 0, scale: 1, timeMs: 0, calendarTick: tick(12), visible: () => true, enqueue: (x, _y, item) => { items.push({ x, item }); } });
+  const middle = items.filter(({ x }) => x === 40).map(({ item }) => item);
+  expect(middle.map(item => item.footY + (item.depthOffset ?? 0))).toEqual([54, 50, 46, 42]);
+  expect(new Set(middle.map(item => item.tie)).size).toBe(4);
+  // Together the columns cover the whole picture once.
+  const covers = middle.map(item => item.cover!()!).map(cover => { if (!('frame' in cover)) throw new Error('a wall covers with a frame of its sheet'); return cover; });
+  expect(covers.map(({ left, frame }) => [left, frame.width])).toEqual([[32, 4], [36, 4], [40, 4], [44, 20]]);
+  for (const item of middle) item.draw();
+  expect((context as unknown as { log: unknown[][] }).log.filter(([kind]) => kind === 'connected').map(entry => entry.at(-1))).toEqual([[-Infinity, -4], [-4, 0], [0, 4], [4, Infinity]]);
+  expect(items.filter(({ x }) => x === 72).map(({ item }) => item.depthOffset)).toEqual([0.5]);
 });
 
 it('emits bounded native lava lights from the selected mask and keeps a fall from blocking its own seed',async()=>{

@@ -330,6 +330,16 @@ export const ConnectionPresenceV2 = __t.object("ConnectionPresenceV2", {
 });
 export type ConnectionPresenceV2 = __Infer<typeof ConnectionPresenceV2>;
 
+export const Container = __t.object("Container", {
+  id: __t.u64(),
+  number: __t.u64(),
+  kind: __t.string(),
+  itemKind: __t.string(),
+  owner: __t.identity(),
+  stateJson: __t.string(),
+});
+export type Container = __Infer<typeof Container>;
+
 export const ContainerCellMigration = __t.object("ContainerCellMigration", {
   id: __t.u8(),
   placeableCursor: __t.option(__t.u64()),
@@ -637,6 +647,7 @@ export const InventoryCursor = __t.object("InventoryCursor", {
   quantity: __t.u16(),
   durability: __t.u16(),
   lit: __t.bool(),
+  contents: __t.option(__t.u64()),
 });
 export type InventoryCursor = __Infer<typeof InventoryCursor>;
 
@@ -656,6 +667,7 @@ export const InventoryOverflow = __t.object("InventoryOverflow", {
   quantity: __t.u16(),
   durability: __t.u16(),
   lit: __t.bool(),
+  contents: __t.option(__t.u64()),
 });
 export type InventoryOverflow = __Infer<typeof InventoryOverflow>;
 
@@ -1055,6 +1067,9 @@ export type OwnEnterprise = __Infer<typeof OwnEnterprise>;
 export const OwnEquipmentPreferences = __t.object("OwnEquipmentPreferences", {});
 export type OwnEquipmentPreferences = __Infer<typeof OwnEquipmentPreferences>;
 
+export const OwnFilledContainerCells = __t.object("OwnFilledContainerCells", {});
+export type OwnFilledContainerCells = __Infer<typeof OwnFilledContainerCells>;
+
 export const OwnFishingCast = __t.object("OwnFishingCast", {});
 export type OwnFishingCast = __Infer<typeof OwnFishingCast>;
 
@@ -1166,6 +1181,18 @@ export type OwnRogueRun = __Infer<typeof OwnRogueRun>;
 export const OwnRogueRunUpgrades = __t.object("OwnRogueRunUpgrades", {});
 export type OwnRogueRunUpgrades = __Infer<typeof OwnRogueRunUpgrades>;
 
+export const OwnScene = __t.object("OwnScene", {});
+export type OwnScene = __Infer<typeof OwnScene>;
+
+export const OwnSceneRecord = __t.object("OwnSceneRecord", {
+  spaceId: __t.u16(),
+  step: __t.u32(),
+  stepTick: __t.u64(),
+  dueTick: __t.option(__t.u64()),
+  shown: __t.string(),
+});
+export type OwnSceneRecord = __Infer<typeof OwnSceneRecord>;
+
 export const OwnSessionChatNotices = __t.object("OwnSessionChatNotices", {});
 export type OwnSessionChatNotices = __Infer<typeof OwnSessionChatNotices>;
 
@@ -1174,6 +1201,9 @@ export type OwnShipHolds = __Infer<typeof OwnShipHolds>;
 
 export const OwnShipment = __t.object("OwnShipment", {});
 export type OwnShipment = __Infer<typeof OwnShipment>;
+
+export const OwnShown = __t.object("OwnShown", {});
+export type OwnShown = __Infer<typeof OwnShown>;
 
 export const OwnSpell = __t.object("OwnSpell", {
   spell: __t.string(),
@@ -1228,6 +1258,7 @@ export const PlaceableContainerCell = __t.object("PlaceableContainerCell", {
   quantity: __t.u16(),
   durability: __t.u16(),
   lit: __t.bool(),
+  contents: __t.option(__t.u64()),
 });
 export type PlaceableContainerCell = __Infer<typeof PlaceableContainerCell>;
 
@@ -1288,6 +1319,7 @@ export const PlayerContainerCell = __t.object("PlayerContainerCell", {
   quantity: __t.u16(),
   durability: __t.u16(),
   lit: __t.bool(),
+  contents: __t.option(__t.u64()),
 });
 export type PlayerContainerCell = __Infer<typeof PlayerContainerCell>;
 
@@ -1535,6 +1567,21 @@ export const PlayerRegionDiscovery = __t.object("PlayerRegionDiscovery", {
 });
 export type PlayerRegionDiscovery = __Infer<typeof PlayerRegionDiscovery>;
 
+export const PlayerScene = __t.object("PlayerScene", {
+  id: __t.string(),
+  identity: __t.identity(),
+  source: __t.string(),
+  state: __t.string(),
+  spaceId: __t.u16(),
+  tileX: __t.i32(),
+  tileY: __t.i32(),
+  path: __t.array(__t.u16()),
+  stepTick: __t.u64(),
+  dueTick: __t.option(__t.u64()),
+  leftTick: __t.option(__t.u64()),
+});
+export type PlayerScene = __Infer<typeof PlayerScene>;
+
 export const PlayerSeat = __t.object("PlayerSeat", {
   identity: __t.identity(),
   placeableId: __t.u64(),
@@ -1648,6 +1695,7 @@ export const PlayerTradeOffer = __t.object("PlayerTradeOffer", {
   quantity: __t.u16(),
   durability: __t.u16(),
   lit: __t.bool(),
+  contents: __t.option(__t.u64()),
 });
 export type PlayerTradeOffer = __Infer<typeof PlayerTradeOffer>;
 
@@ -1720,6 +1768,21 @@ export const QuestLetters = __t.object("QuestLetters", {
   words: __t.array(__t.string()),
 });
 export type QuestLetters = __Infer<typeof QuestLetters>;
+
+export const QuestOwnShown = __t.object("QuestOwnShown", {
+  npcId: __t.u64(),
+  kind: __t.string(),
+  spaceId: __t.u32(),
+  tileX: __t.u32(),
+  tileY: __t.u32(),
+  facing: __t.string(),
+  name: __t.string(),
+  line: __t.option(__t.string()),
+  look: __t.string(),
+  answers: __t.bool(),
+  glint: __t.bool(),
+});
+export type QuestOwnShown = __Infer<typeof QuestOwnShown>;
 
 export const QuestRunDays = __t.object("QuestRunDays", {
   count: __t.u32(),
@@ -1987,6 +2050,7 @@ export const ShipHold = __t.object("ShipHold", {
   get cells() {
     return __t.array(ShipCargoCell);
   },
+  container: __t.option(__t.u64()),
 });
 export type ShipHold = __Infer<typeof ShipHold>;
 

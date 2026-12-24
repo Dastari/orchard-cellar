@@ -130,13 +130,13 @@ function chunkRecords(chunk: WorldChunk): ChunkRecordsView {
   if (view === undefined) {
     const overrides: { tileX: number; tileY: number; value: TerrainOverride }[] = [];
     const transitions: { ordinal: number; value: TerrainTransition }[] = [];
-    const groundPictures = new Map<string, TerrainPicture>(), wallPictures = new Map<string, TerrainPicture>(), seaPictures = new Map<string, TerrainPicture>(), woodPictures = new Map<string, TerrainPicture>();
+    const groundPictures = new Map<string, TerrainPicture>(), wallPictures = new Map<string, TerrainPicture>(), woodPictures = new Map<string, TerrainPicture>(), seaPictures = new Map<string, TerrainPicture>();
     for (const record of chunk.records) {
       if (record.kind === 'terrainOverride') overrides.push({ tileX: record.tileX, tileY: record.tileY, value: record.value as unknown as TerrainOverride });
       else if (record.kind === 'transition') transitions.push({ ordinal: record.ordinal, value: record.value as unknown as TerrainTransition });
       else if (record.kind === TERRAIN_PICTURE_RECORD) {
         const picture = parseTerrainPicture(record);
-        const pictures = picture === null ? undefined : isGroundPicture(picture) ? groundPictures : isWallPicture(picture) ? wallPictures : isSeaPicture(picture) ? seaPictures : isWoodPicture(picture) ? woodPictures : undefined;
+        const pictures = picture === null ? undefined : isGroundPicture(picture) ? groundPictures : isWallPicture(picture) ? wallPictures : isWoodPicture(picture) ? woodPictures : isSeaPicture(picture) ? seaPictures : undefined;
         pictures?.set(terrainPictureKey(picture!.squareX, picture!.squareY), picture!);
       }
     }

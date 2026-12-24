@@ -5,6 +5,7 @@
 import { TERRAIN_PICTURE_SQUARE, type TerrainPicture, type TerrainPictureImage } from '@orchard/sim/terrain-pictures';
 import { SEA_PAINTER_VERSION, TILE_PIXELS, paintSeaSquare, sameSeaShape, seaOfMap, seaSquareKey, type PaintedSea, type SeaSquareInput } from '@orchard/terrain-painter';
 import { groundTiles, type GroundTerrain, type PictureFit, type SquarePlace } from './ground-pictures.js';
+import { landTiles } from './land-tiles.js';
 
 export const SEA_PAINTER = 'sea';
 /** The climate a land gives the water round it. Every other land has the usual one. */
@@ -18,11 +19,13 @@ const NEAR = 5;
 export interface SeaSquare { readonly squareX: number; readonly squareY: number; readonly key: string; readonly input: SeaSquareInput }
 
 /** Reads single squares of a terrain. Null where there is no sea. */
-export function seaSquareReader(terrain: GroundTerrain, cliffs = false): (squareX: number, squareY: number) => SeaSquare | null {
-  const { kind, quiet, level, biome, ember } = groundTiles(terrain, cliffs), { width: w, height: h } = terrain, left = terrain.originX ?? 0, top = terrain.originY ?? 0;
+export function seaSquareReader(terrain: GroundTerrain, cliffs = false, tiles = groundTiles(terrain, cliffs)): (squareX: number, squareY: number) => SeaSquare | null {
+  const { kind, quiet, level, biome, ember } = tiles, lands = landTiles(terrain, tiles), { width: w, height: h } = terrain, left = terrain.originX ?? 0, top = terrain.originY ?? 0;
   const biomes = Array.from({ length: w * h }, (_, i) => biome(left + i % w, top + Math.floor(i / w)));
   const kinds = biomes.map((land, i) => land === 'water' ? 'sea' : kind(left + i % w, top + Math.floor(i / w)));
-  const climateOf = (i: number): string | null => CLIMATE_OF_BIOME[biomes[i]!] ?? CLIMATE_OF_LAND[kinds[i]!.split('.')[0]!] ?? null;
+  // Where somebody painted a land, that land says it, whatever the ground is for feet and animals.
+  const painted = (i: number): string | null => { const x = left + i % w, y = top + Math.floor(i / w); return biomes[i] !== 'water' && lands?.here(Math.floor(x / TERRAIN_PICTURE_SQUARE), Math.floor(y / TERRAIN_PICTURE_SQUARE)) ? CLIMATE_OF_LAND[lands.land(x, y)] ?? null : null; };
+  const climateOf = (i: number): string | null => painted(i) ?? CLIMATE_OF_BIOME[biomes[i]!] ?? CLIMATE_OF_LAND[kinds[i]!.split('.')[0]!] ?? null;
   // A quay is a shore too: the water beside it is not the deep sea.
   const sea = seaOfMap({ w, h, wet: i => biomes[i] === 'water', sand: i => terrain.elevations[i] === 0 && SAND.has(kinds[i]!), climate: climateOf });
   const tile = (f: (x: number, y: number) => number) => (x: number, y: number): number => f(x - left, y - top);

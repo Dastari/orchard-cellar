@@ -2,13 +2,13 @@
 import { TERRAIN_PICTURE_RECORD, parseTerrainPicture, terrainPictureRecord, type TerrainPicture } from '@orchard/sim/terrain-pictures';
 import type { WorldChunk } from '@orchard/sim/world-chunk';
 import { WALL_PAINTER_VERSION } from '@orchard/terrain-painter';
-import { GROUND_PAINTER, fitGroundPictures, type PictureFit, type SquarePlace } from './ground-pictures.js';
+import { GROUND_PAINTER, LAND_PAINTER, fitGroundPictures, type PictureFit, type SquarePlace } from './ground-pictures.js';
 import { SEA_PAINTER, fitSeaPictures } from './sea-pictures.js';
 import type { WorldChunkSnapshot } from './materialize.js';
 import { WOOD_PAINTER, fitWoodPictures } from './wood-pictures.js';
 import { WALL_PAINTER, sameWalls, wallSquares, type WallTerrain } from './wall-pictures.js';
 
-const PAINTERS: ReadonlySet<string> = new Set([GROUND_PAINTER, WALL_PAINTER, SEA_PAINTER, WOOD_PAINTER]);
+const PAINTERS: ReadonlySet<string> = new Set([GROUND_PAINTER, LAND_PAINTER, WALL_PAINTER, SEA_PAINTER, WOOD_PAINTER]);
 
 /** The pictures that chunks speak of. */
 export const mapPicturesIn = (chunks: Iterable<Pick<WorldChunk, 'records'>>): TerrainPicture[] => [...chunks].flatMap(({ records }) => records.filter(({ kind }) => kind === TERRAIN_PICTURE_RECORD)

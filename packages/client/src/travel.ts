@@ -160,7 +160,7 @@ export class TravelClient {
   }
 
   /** Everything that follows from the rows of the server, once a picture. */
-  update(view: TravelView, input: Omit<TravelSceneInput, 'doors' | 'airs'>): void {
+  update(view: TravelView, input: Omit<TravelSceneInput, 'doors' | 'airs'>, sceneDoors?: (picture: PortalPicture | undefined) => readonly TravelDoor[]): void {
     if (view.spaceId !== this.spaceId) { this.spaceId = view.spaceId; this.stage.clear(); this.casts.clear(); this.homeward.clear(); this.fetched.clear(); }
     this.frame += 1; this.tick = input.tick; this.own = view.own; const { host } = this, record = host.network.ownTravel(), network = lodestoneNetwork(view.registry), airs: TravelAir[] = []; this.network = network;
     if (record !== undefined) {
@@ -202,7 +202,7 @@ export class TravelClient {
       if (row.kind !== 'wake' && row.ready && cast.done < 0 && input.tick >= Number(row.ends) - GOING_TICKS) this.go(owner, row.x / U, row.y / U, input.tick);
     }
     this.home(view); this.recalls(view, network, record?.marks ?? [], airs);
-    this.stage.update({ ...input, doors: this.doors(view, network, input), airs });
+    this.stage.update({ ...input, doors: [...this.doors(view, network, input), ...sceneDoors?.(this.look('grass', false)) ?? []], airs });
   }
   private doorOf(id: string): TravelPortal | undefined { for (const door of this.host.network.travelPortals()) if (String(door.id) === id) return door; return undefined; }
   /** The doors that stand here, and those that are only just being torn. */

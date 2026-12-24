@@ -1,4 +1,6 @@
+import { paintSeaSquare } from '@orchard/terrain-painter';
 import { describe, expect, it } from 'vitest';
+import { DEEP_SEA_COLOR } from '@orchard/engine/ground-pictures';
 import { SURVIVAL_BIOMES, type SurvivalBiome } from '@orchard/sim';
 import type { TerrainPicture } from '@orchard/sim/terrain-pictures';
 import type { GroundTerrain } from './ground-pictures.js';
@@ -26,6 +28,12 @@ describe('painted sea of a map', () => {
     expect(squares.length).toBe(13 * 13);
     expect(new Set(deep.map(({ key }) => key)).size).toBe(16);
     expect(seaSquareReader(island(put => { for (let y = 0; y < 64; y += 1) for (let x = 0; x < 64; x += 1) put(x, y, 'meadow'); }))(1, 1)).toBeNull();
+  });
+
+  it('has the colour far out that the fog of the game counts on', () => {
+    const { sea } = paintSeaSquare(seaSquareReader(island())(10, 10)!.input)!, count = new Map<string, number>(), data = sea.data;
+    for (let at = 0; at < data.length; at += 4) if (data[at + 3] === 255) { const colour = `#${[0, 1, 2].map(i => data[at + i]!.toString(16).padStart(2, '0')).join('')}`; count.set(colour, (count.get(colour) ?? 0) + 1); }
+    expect([...count].sort((a, b) => b[1] - a[1])[0]![0]).toBe(DEEP_SEA_COLOR);
   });
 
   it('ends along the tiles beside land with a look of its own, and takes its climate', () => {
