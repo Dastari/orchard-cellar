@@ -81,17 +81,19 @@ describe('publishing the village', () => {
     expect(thingsKey({ ...tables, world_chest: [{ id: 2, tileX: minX + 9, tileY: minY, spaceId: 0 }] })).not.toBe(key);
   });
 
-  it('leads a resting horse aside, and nobody else', () => {
+  it('leads a resting horse aside, and an animal that a wood closes in', () => {
     const at = (id: number, kind: string, x: number, y: number, rider: unknown = [1, []]) => ({ id, kind, x: x * TILE_SIZE_FIXED + 5, y: y * TILE_SIZE_FIXED + 5, spaceId: 0, rider });
-    const shut = new Set(['300,300', '301,300']), open = (x: number, y: number) => y >= 300 && x !== 300;
+    const solid = { shut: new Set(['300,300', '301,300']), deep: new Set(['301,300']) }, open = (x: number, y: number) => y >= 300 && x !== 300;
     // North is closed today, and right beside the new wall it would stand in the way of the next step: two tiles to the west.
-    expect(leadAside({ world_npc: [at(1, 'horse', 300, 300)] }, shut, open)).toEqual([{ id: '1', kind: 'horse', from: [300, 300], to: [298, 300] }]);
+    expect(leadAside({ world_npc: [at(1, 'horse', 300, 300)] }, solid, open)).toEqual([{ id: '1', kind: 'horse', from: [300, 300], to: [298, 300] }]);
     // Somebody stands there already, and two of them do not go to one tile.
-    const two = leadAside({ player_position: [{ ...at(0, '', 298, 300), kind: undefined }], world_npc: [at(1, 'horse', 300, 300), at(2, 'camel', 301, 300)] }, shut, open).map(({ to }) => to.join());
+    const two = leadAside({ player_position: [{ ...at(0, '', 298, 300), kind: undefined }], world_npc: [at(1, 'horse', 300, 300), at(2, 'camel', 301, 300)] }, solid, open).map(({ to }) => to.join());
     expect(new Set([...two, '298,300']).size).toBe(3);
-    // One with a rider, one on open ground, a pig, one in a room; and one that has nowhere to go.
-    expect(leadAside({ world_npc: [at(1, 'horse', 300, 300, [0, ['x']]), at(2, 'horse', 310, 310), at(3, 'pig', 300, 300), { ...at(4, 'horse', 300, 300), spaceId: 9 }] }, shut, open)).toEqual([]);
-    expect(leadAside({ world_npc: [at(1, 'horse', 300, 300)] }, shut, () => false)).toEqual([]);
+    // One with a rider, one on open ground, a pig at the edge, one in a room; and one that has nowhere to go.
+    expect(leadAside({ world_npc: [at(1, 'horse', 300, 300, [0, ['x']]), at(2, 'horse', 310, 310), at(3, 'pig', 300, 300), { ...at(4, 'horse', 300, 300), spaceId: 9 }] }, solid, open)).toEqual([]);
+    expect(leadAside({ world_npc: [at(1, 'horse', 300, 300)] }, solid, () => false)).toEqual([]);
+    // A pig walks out at the edge by itself, but not from the middle. A duck is at home on whatever comes.
+    expect(leadAside({ world_npc: [at(3, 'pig', 301, 300), at(5, 'duck', 301, 300)] }, solid, open)).toEqual([{ id: '3', kind: 'pig', from: [301, 300], to: [303, 300] }]);
   });
 });
 
