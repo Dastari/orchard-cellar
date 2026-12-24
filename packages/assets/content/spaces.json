@@ -254,6 +254,428 @@
     ]
   },
   {
+    "id": "space:farmers_union_hall",
+    "kind": "space",
+    "schemaVersion": 1,
+    "spaceId": 65506,
+    "name": "The Farmers' Union",
+    "sizeTiles": 32,
+    "generator": "room_plan",
+    "environment": "indoor",
+    "ambient": {
+      "r": 148,
+      "g": 140,
+      "b": 143
+    },
+    "weather": false,
+    "audioBed": "homestead",
+    "roomPlan": {
+      "arrival": [
+        16,
+        17
+      ],
+      "exit": [
+        16,
+        18
+      ],
+      "rooms": [
+        {
+          "id": "office",
+          "shapes": [
+            [
+              48,
+              176,
+              144,
+              282
+            ]
+          ],
+          "height": 48,
+          "wall": "union_hall",
+          "floor": "union_planks",
+          "inlays": [
+            {
+              "look": "union_rug_diamond",
+              "shape": [
+                61,
+                254,
+                109,
+                277
+              ]
+            }
+          ]
+        },
+        {
+          "id": "hall",
+          "shapes": [
+            [
+              160,
+              115,
+              358,
+              288
+            ]
+          ],
+          "height": 72,
+          "wall": "union_hall",
+          "floor": "union_flagstones",
+          "inlays": [
+            {
+              "look": "union_rug",
+              "shape": [
+                242,
+                261,
+                277,
+                283
+              ]
+            }
+          ]
+        },
+        {
+          "id": "seed_room",
+          "shapes": [
+            [
+              374,
+              176,
+              461,
+              282
+            ]
+          ],
+          "height": 62,
+          "wall": "union_hall",
+          "floor": "union_planks"
+        }
+      ],
+      "doors": [
+        {
+          "bounds": [
+            144,
+            234,
+            160,
+            256
+          ],
+          "floor": "union_planks",
+          "posts": "side"
+        },
+        {
+          "bounds": [
+            358,
+            234,
+            374,
+            256
+          ],
+          "floor": "union_planks",
+          "posts": "side"
+        },
+        {
+          "bounds": [
+            240,
+            288,
+            278,
+            308
+          ],
+          "floor": "union_flagstones"
+        }
+      ],
+      "things": [
+        {
+          "object": "object:farmers_union_prices",
+          "at": [
+            192,
+            116
+          ],
+          "up": 14
+        },
+        {
+          "object": "object:farmers_union_scale",
+          "at": [
+            259,
+            117
+          ]
+        },
+        {
+          "object": "object:farmers_union_contracts",
+          "at": [
+            331,
+            116
+          ],
+          "up": 19
+        },
+        {
+          "object": "object:farmers_union_sacks_3",
+          "at": [
+            230,
+            155
+          ]
+        },
+        {
+          "object": "object:farmers_union_weigh_step",
+          "at": [
+            294,
+            153
+          ]
+        },
+        {
+          "object": "object:farmers_union_pay_table",
+          "at": [
+            187,
+            168
+          ]
+        },
+        {
+          "object": "object:farmers_union_stool",
+          "at": [
+            326,
+            147
+          ]
+        },
+        {
+          "object": "object:farmers_union_hearth",
+          "at": [
+            336,
+            195
+          ]
+        },
+        {
+          "object": "object:farmers_union_hall_table",
+          "at": [
+            254,
+            229
+          ]
+        },
+        {
+          "object": "object:farmers_union_hall_bench",
+          "at": [
+            254,
+            248
+          ]
+        },
+        {
+          "object": "object:farmers_union_stool",
+          "at": [
+            190,
+            217
+          ]
+        },
+        {
+          "object": "object:farmers_union_stool",
+          "at": [
+            318,
+            230
+          ]
+        },
+        {
+          "object": "object:farmers_union_pantry",
+          "at": [
+            178,
+            198
+          ]
+        },
+        {
+          "object": "object:farmers_union_sacks_5",
+          "at": [
+            181,
+            273
+          ]
+        },
+        {
+          "object": "object:farmers_union_apple_crate",
+          "at": [
+            336,
+            273
+          ]
+        },
+        {
+          "object": "object:farmers_union_bookshelf_1",
+          "at": [
+            66,
+            190
+          ]
+        },
+        {
+          "object": "object:farmers_union_bookshelf_2",
+          "at": [
+            96,
+            190
+          ]
+        },
+        {
+          "object": "object:farmers_union_member_case",
+          "at": [
+            128,
+            192
+          ]
+        },
+        {
+          "object": "object:farmers_union_desk",
+          "at": [
+            80,
+            235
+          ]
+        },
+        {
+          "object": "object:farmers_union_chair_red",
+          "at": [
+            80,
+            220
+          ]
+        },
+        {
+          "object": "object:farmers_union_chair_green",
+          "at": [
+            86,
+            254
+          ]
+        },
+        {
+          "object": "object:farmers_union_strongbox",
+          "at": [
+            131,
+            234
+          ]
+        },
+        {
+          "object": "object:farmers_union_sacks_2",
+          "at": [
+            131,
+            274
+          ]
+        },
+        {
+          "object": "object:farmers_union_drawers",
+          "at": [
+            417,
+            192
+          ]
+        },
+        {
+          "object": "object:farmers_union_seedling_table",
+          "at": [
+            408,
+            235
+          ]
+        },
+        {
+          "object": "object:farmers_union_seedling_bed",
+          "at": [
+            438,
+            275
+          ]
+        },
+        {
+          "object": "object:farmers_union_pantry_seed",
+          "at": [
+            392,
+            274
+          ]
+        }
+      ],
+      "lamps": [
+        {
+          "at": [
+            336,
+            189
+          ],
+          "radius": 80,
+          "light": "fire",
+          "strength": 850
+        },
+        {
+          "at": [
+            259,
+            99
+          ],
+          "radius": 96,
+          "light": "day",
+          "strength": 800
+        },
+        {
+          "at": [
+            192,
+            105
+          ],
+          "radius": 58,
+          "light": "day",
+          "strength": 800
+        },
+        {
+          "at": [
+            202,
+            153
+          ],
+          "radius": 48,
+          "light": "warm",
+          "strength": 1000
+        },
+        {
+          "at": [
+            250,
+            227
+          ],
+          "radius": 80,
+          "light": "day",
+          "strength": 700
+        },
+        {
+          "at": [
+            90,
+            221
+          ],
+          "radius": 54,
+          "light": "warm",
+          "strength": 1000
+        },
+        {
+          "at": [
+            90,
+            192
+          ],
+          "radius": 64,
+          "light": "day",
+          "strength": 600
+        },
+        {
+          "at": [
+            429,
+            224
+          ],
+          "radius": 58,
+          "light": "warm",
+          "strength": 1000
+        },
+        {
+          "at": [
+            416,
+            176
+          ],
+          "radius": 70,
+          "light": "day",
+          "strength": 700
+        }
+      ]
+    },
+    "portals": [
+      {
+        "runtimeId": "4294966600",
+        "portalKind": "farmers_union_enter",
+        "fromSpace": "space:island",
+        "fromTileX": 374,
+        "fromTileY": 410,
+        "toSpace": "space:farmers_union_hall",
+        "toTileX": 16,
+        "toTileY": 17
+      },
+      {
+        "runtimeId": "4294966601",
+        "portalKind": "farmers_union_exit",
+        "fromSpace": "space:farmers_union_hall",
+        "fromTileX": 16,
+        "fromTileY": 18,
+        "toSpace": "space:island",
+        "toTileX": 374,
+        "toTileY": 411
+      }
+    ]
+  },
+  {
     "id": "space:frost_light_hall",
     "kind": "space",
     "schemaVersion": 1,
