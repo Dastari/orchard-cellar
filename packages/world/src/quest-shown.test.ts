@@ -73,6 +73,6 @@ describe('people and things only one player sees', () => {
   it('are judged by the world itself: near enough, in the same space, not from the saddle', () => {
     const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), part = source.slice(source.indexOf('function ownShownWithinReach('), source.indexOf('function interactWithOwn('));
     expect(part).toContain('spaceId !== position.spaceId'); expect(part).toContain('npcWithinInteractionReach(position'); expect(part).toContain("'mounted_action_forbidden'");
-    expect(source).toContain('questShownRows(view as unknown as WorldReducerContext, questServices)');
+    expect(source).toContain('questShownRows(view as unknown as WorldReducerContext, { registry: contentRegistry, words:');
   });
 });

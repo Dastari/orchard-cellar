@@ -8727,7 +8727,7 @@ export const ownQuestTalk = spacetimedb.view(
 /** People and things of a player's quests that nobody else sees. */
 export const ownShown = spacetimedb.view(
   { name: 'own_shown', public: true }, t.array(questShownRow),
-  (view) => questShownRows(view as unknown as WorldReducerContext, questServices),
+  (view) => questShownRows(view as unknown as WorldReducerContext, { registry: contentRegistry, words: ({ db }) => questWordsOf(db) }),
 );
 
 /** In which stage each quest is, and the road there. */

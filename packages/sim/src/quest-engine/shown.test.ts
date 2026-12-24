@@ -59,7 +59,7 @@ describe('people and things only the player of a quest sees', () => {
     expect(problems(changed(({ stages }) => { stages[0]!.shows[1]!.id = 'crate'; }))).toContain('crate stands twice in the same stage');
     expect(problems(changed(({ stages }) => { stages[0]!.shows[1]!.spaceId = 98_765; }))).toContain('space id does not resolve: 98765');
     expect(problems(changed(({ stages }) => { stages[0]!.shows[1]!.tileX = 9_999_999; }))).toContain('A sample post must stand inside the space');
-    expect(problems(changed(({ stages }) => { stages[0]!.shows[1]!.look.item = 'item:not_there'; }))).toContain('item reference does not resolve: item:not_there');
+    expect(problems(changed(({ stages }) => { stages[0]!.shows[1]!.look!.item = 'item:not_there'; }))).toContain('item reference does not resolve: item:not_there');
     // Somebody nobody else sees cannot offer the quest to anybody.
     expect(problems(parseQuestDefinition({ ...ownErrand, offer: { ...ownErrand.stages[0]!.talks[0]!, id: 'offer' } }))).toContain('only somebody whom everybody sees can offer a quest');
   });
