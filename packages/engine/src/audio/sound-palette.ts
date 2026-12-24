@@ -38,9 +38,9 @@ export function spellAccent(id: string, phase: SoundPhase, material?: string): W
 }
 
 export const machines: Readonly<Record<string, Recording>> = {
-  belt_corner: 'keys', belt_straight: 'keys', bin: 'wood_hit', boiler: 'steam', bucket_lift: 'keys', chute: 'wood_hit', crusher: 'hammer',
+  belt_corner: 'keys', belt_straight: 'keys', bin: 'wood_hit', boiler: 'steam', bucket_lift: 'bucket_lift', chute: 'wood_hit', crusher: 'hammer',
   gearbox: 'metal_hit', hand_mill: 'stone', hopper: 'metal_hit', loader: 'wood_hit', merger: 'keys',
-  mill: 'wood_cracking', press: 'hammer', rope_drive: 'bough', sawmill: 'wood_cracking', shaft: 'bough', shaft_trestle: 'bough', splitter: 'click', storm_jar: 'chime',
+  mill: 'wood_cracking', press: 'hammer', rope_drive: 'rope_drive', sawmill: 'wood_cracking', shaft: 'bough', shaft_trestle: 'bough', splitter: 'click', storm_jar: 'chime',
   steam_engine: 'steam', waterwheel: 'river', furnace: 'coals', crane: 'keys', train: 'steam',
 };
 
@@ -54,6 +54,18 @@ export const toolVoices: readonly (readonly [RegExp, Recording])[] = [
 
 export function toolVoice(id: string): Recording | undefined {
   return toolVoices.find(([test]) => test.test(id))?.[1];
+}
+
+// Selecting a plan or a piece of fruit should never play the tool named in its ID.
+export function heldVoice(kind: string, tags: readonly string[]): Recording {
+  if (tags.includes('item.document')) return 'page';
+  if (tags.includes('item.tool') || tags.includes('item.weapon')) return toolVoice(kind) ?? 'sweep';
+  if (tags.includes('item.seed') || tags.includes('material.earth')) return 'sand';
+  if (tags.includes('item.crop') || tags.includes('item.food') || tags.includes('material.herb')) return 'flower';
+  if (tags.includes('material.wood') || tags.includes('material.bark')) return 'wood_hit';
+  if (tags.includes('material.stone') || tags.includes('material.ore')) return 'stone';
+  if (tags.includes('material.metal') || tags.includes('material.metalwork')) return 'keys';
+  return 'cloth';
 }
 
 /** What a spell's landing sounds like on this ground. */

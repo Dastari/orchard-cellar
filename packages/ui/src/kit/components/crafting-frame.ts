@@ -23,8 +23,10 @@ export interface UiCraftingSnapshot {
   readonly requirement?: string;
   /** No workbench is near: the window shows work by hand and does not speak of a bench. */
   readonly byHand?: boolean;
-  /** Journeyman experience for making it once. */
+  /** Journeyman experience for making it once, and whether it includes the first-piece bonus. */
   readonly experience?: number;
+  readonly firstBonus?: number;
+  readonly firstFactor?: number;
 }
 export interface UiCraftingFrameOptions extends UiContentFrameOptions {
   readonly crafting: UiCraftingSnapshot; readonly recipeFilter?: string;

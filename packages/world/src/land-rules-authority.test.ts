@@ -311,7 +311,6 @@ function buildBehaviourWriterHarness(options: WriterFixtureOptions) {
 
   const subjectItem: sim.ItemRef = {
     kind: options.itemKind,
-    definitionId: `item:${options.itemKind}`,
     instanceId: selectedCell.id,
     containerId: 'hotbar',
     slot: 0,

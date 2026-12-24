@@ -48,7 +48,7 @@ export const roomRadiance = (ambient: RgbColor): number => radiance(ambient);
 
 const PLANTS = [undefined, 'bush', 'tall_grass'] as const;
 const HARD_GROUND: ReadonlySet<string> = new Set(['paving', 'highland', 'ridge', 'coastal_cliff', 'dirt_ridge']);
-const HUSHED_GROUND: ReadonlySet<string> = new Set(['beach', 'desert', 'desert_shore', 'oasis', 'volcanic_ash']);
+const HUSHED_GROUND: ReadonlySet<string> = new Set(['beach', 'desert', 'desert_shore', 'oasis', 'volcanic_ash', 'black_beach']);
 export function stepGround(place: Pick<WatchedPlace, 'biomeAt'>, tileX: number, tileY: number): StepGround {
   if (place.biomeAt === null) return 'boards';
   const biome = place.biomeAt(tileX, tileY) ?? '';

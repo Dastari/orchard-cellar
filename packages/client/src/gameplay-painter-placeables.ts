@@ -21,7 +21,7 @@ import { placedPicture } from '@orchard/engine/dressed-art';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { isLightEmitterKind } from '@orchard/engine/light-sources';
 import { clockFace, forecastFace } from '@orchard/engine/clock-faces';
-import { insidePicture, litHousePicture, windowsLitAt } from '@orchard/engine/window-lights';
+import { insidePicture, litHousePicture, windowHour, windowsLitAt } from '@orchard/engine/window-lights';
 import { forecastForSnapshot } from './content/snapshot-forecast.js';
 import { calendarTickForSnapshot } from './content/timing-clock.js';
 import { fruitPressContentsAnimation } from './fruit-press-presentation.js';
@@ -52,7 +52,7 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
   } = input;
   const nowMs = performance.now();
   const calendarTick = calendarTickForSnapshot(snapshot);
-  const windowsLit = windowsLitAt(calendarTick);
+  const windowsLit = windowsLitAt(calendarTick), hour = windowHour(calendarTick);
   const activeChestId = snapshot.activeChest?.id ?? null;
   if (activeChestId !== animatedOpenChestId) {
     if (animatedOpenChestId !== null) closingChestId = animatedOpenChestId;
@@ -296,7 +296,7 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
               if (authoredSprite?.asset === null || authoredSprite?.asset === undefined) return;
               const crystalBed = authoredDefinition.components.farming?.crystalBed;
               drawAuthoredOverworldObject(
-                context, authoredSprite.asset, crystalBed === undefined ? litHousePicture(authoredSprite.asset.name, windowsLit) ?? authoredSprite.animation
+                context, authoredSprite.asset, crystalBed === undefined ? litHousePicture(authoredSprite.asset.name, hour) ?? authoredSprite.animation
                   : crystalBedLook(crystalBed, placeable.processStartTick, snapshot.clock?.authorityTick ?? 0n),
                 authoredDefinition.components.sprite?.fenceJoin === true
                   ? fenceMask : Math.floor(performance.now() / 125),
