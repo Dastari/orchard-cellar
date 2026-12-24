@@ -13,6 +13,7 @@ export interface HelpTopic {
 export const HELP_TOPICS: readonly HelpTopic[] = [
   { title: 'Movement', touchEntries: [
     'Drag the thumb pad to move. Lift to stop.',
+    'Tap the middle of the thumb pad to walk low, tap it again to stand up. Low, you are half as fast, but quieter and harder to see.',
     'Pinch the world with two fingers to zoom.',
     'Tap a hotbar slot to select an item or use a spell.',
     'Tap the gear, then Settings to swap sides or raise the controls.',

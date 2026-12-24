@@ -370,6 +370,7 @@ void audio.unlock().catch(() => undefined);
 const keys = new Set<string>();
 const lowWalk = new LowWalkInput();
 const touchControls = new TouchControls(kitArt, dispatchTouchControlAction);
+touchControls.onPadTap = () => lowWalk.toggle();
 let touchControlPreferences = readTouchControlPreferences(localStorage);
 touchControls.setPreferences(touchControlPreferences);
 const worldTouchInput = new WorldTouchInput({
