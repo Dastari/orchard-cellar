@@ -84,6 +84,10 @@ export interface UiGrimoireWindowModel {
   readonly pocketTrails: readonly UiGrimoirePocketTrail[];
   readonly selection: UiGrimoireSelection | null;
   readonly phoneView?: 'index' | 'detail';
+  /** Name of the first chapter in the player's bag that can be placed into an empty slot while resting. */
+  readonly puttableChapterName?: string | null;
+  /** Number of loose spell pages in the player's bag that can be tucked into the pocket. */
+  readonly puttablePagesCount?: number;
 }
 
 export interface UiGrimoireWindowOptions {
@@ -93,9 +97,11 @@ export interface UiGrimoireWindowOptions {
   readonly onSelectChapter?: (index: number) => void;
   readonly onSelectTrail?: (trailSlug: string, pageNumber: number) => void;
   readonly onTakeChapter?: (slotIndex: number) => void;
+  readonly onPutChapter?: (slotIndex: number) => void;
   readonly onShowChapterPages?: (trailSlug: string) => void;
   readonly onSendToSpellBar?: (spellSlug: string) => void;
   readonly onTakeTrailPages?: (trailSlug: string) => void;
+  readonly onPutLoosePages?: () => void;
   readonly onFollowTrail?: (trailSlug: string) => void;
   readonly onPhoneBack?: () => void;
   readonly onClose?: () => void;
@@ -174,21 +180,37 @@ function pagePipStrip(pages: readonly UiGrimoirePageEntry[]): UiElement {
   });
 }
 
-function emptyChapterSlot(index: number): UiElement {
+function emptyChapterSlot(
+  slotIndex: number,
+  putLabel: string | null,
+  onPut?: (slotIndex: number) => void,
+): UiElement {
+  const clickable = putLabel !== null && onPut !== undefined;
   return new UiElement({
-    id: `grimoire.chapter.empty.${index}`,
+    id: `grimoire.chapter.empty.${slotIndex}`,
     kind: 'grimoire-empty-slot',
+    focusable: clickable,
+    pointerMode: clickable ? 'capture' : 'passthrough',
     style: { width: 'grow', height: uiFixed(26), shrink: 0 },
-    paint(element, { context, art }) {
+    onPointer(event) {
+      if (clickable && event.type === 'down' && event.button === 0) {
+        onPut(slotIndex);
+        return true;
+      }
+      return false;
+    },
+    paint(element, { context, art, hovered, focused }) {
       if (!art) return;
       const r = element.rect;
       const ground = uiElementGround(element) ?? UI_GROUNDS.paper;
+      if (clickable && (hovered || focused)) paintUiRowWash(context, r, { selected: false, hovered, focused }, ground);
       context.save();
-      context.strokeStyle = ground.line;
+      context.strokeStyle = clickable ? ground.accent : ground.line;
       context.setLineDash([3, 2]);
       context.strokeRect(r.x + 0.5, r.y + 0.5, r.width - 1, r.height - 1);
       context.restore();
-      drawPixelText(context, art.pixel, 'Empty place', r.x + 8, r.y + Math.floor((r.height - 7) / 2), { color: ground.muted });
+      const label = fitPixelText(putLabel ?? 'Empty place', Math.max(24, r.width - 16), 1, 'body');
+      drawPixelText(context, art.pixel, label, r.x + 8, r.y + Math.floor((r.height - 7) / 2), { color: clickable ? ground.text : ground.muted });
     },
   });
 }
@@ -362,10 +384,11 @@ export function uiGrimoireWindow(options: UiGrimoireWindowOptions): UiGrimoireWi
 
   const buildIndexLeaf = (compact: boolean): UiElement => {
     const chapterCards: UiElement[] = [];
+    const putLabel = model.resting && model.puttableChapterName ? `Put in: ${model.puttableChapterName}` : null;
     for (let i = 0; i < model.chapterCapacity; i += 1) {
-      const ch = model.chapters[i];
+      const ch = model.chapters.find((entry) => entry.slotIndex === i);
       if (ch === undefined) {
-        chapterCards.push(emptyChapterSlot(i));
+        chapterCards.push(emptyChapterSlot(i, putLabel, options.onPutChapter));
         continue;
       }
       const selected = model.selection?.kind === 'chapter' && model.selection.index === i;
@@ -431,7 +454,7 @@ export function uiGrimoireWindow(options: UiGrimoireWindowOptions): UiGrimoireWi
             context.strokeRect(r.x + 0.5, r.y + 0.5, r.width - 1, r.height - 1);
           },
           children: [
-            icon(trail.iconItem, 24, String(trail.carriedCount)),
+            icon(trail.iconItem, 24),
             uiFlex({ direction: 'column', gap: 2, width: 'grow', minWidth: uiFixed(0) }, [
               uiFlex({ direction: 'row', justify: 'space_between', width: 'grow' }, [
                 uiText(trail.spellName, { role: 'body', overflow: 'ellipsis', layout: { width: 'grow' } }),
@@ -455,20 +478,33 @@ export function uiGrimoireWindow(options: UiGrimoireWindowOptions): UiGrimoireWi
       ],
     });
 
+    const putPagesCount = model.puttablePagesCount ?? 0;
+    const putPagesRow = putPagesCount > 0 && options.onPutLoosePages !== undefined
+      ? [uiButton({
+        id: 'grimoire.pocket.put',
+        label: `Put pages in (+${putPagesCount})`,
+        size: 'sm',
+        tone: 'neutral',
+        onPress: () => options.onPutLoosePages?.(),
+      })]
+      : [];
+
     return uiScrollArea({ width: 'grow', height: 'grow', gap: 4 }, [
       uiHeading('Chapters', { right: `${model.chapters.length} of ${model.chapterCapacity}` }),
       uiFlex({ direction: 'column', gap: 4, width: 'grow' }, chapterCards),
       uiSeparator(),
       uiHeading('Pages in pocket', { right: `${model.pocketUsed} of ${model.pocketCapacity}` }),
       uiFlex({ direction: 'column', gap: 4, width: 'grow' }, pocketRows),
+      ...putPagesRow,
       restNotice,
     ]);
   };
 
   const resolveLeftLeaf = (compact: boolean): UiElement => {
     const sel = model.selection;
-    if (sel?.kind === 'chapter' && model.chapters[sel.index] !== undefined) {
-      return buildChapterDetail(model.chapters[sel.index]!, compact);
+    if (sel?.kind === 'chapter') {
+      const ch = model.chapters.find((entry) => entry.slotIndex === sel.index);
+      if (ch !== undefined) return buildChapterDetail(ch, compact);
     }
     if (sel?.kind === 'trail') {
       const trail = model.pocketTrails.find((t) => t.trailSlug === sel.trailSlug);
@@ -506,7 +542,7 @@ export function uiGrimoireWindow(options: UiGrimoireWindowOptions): UiGrimoireWi
       const sel = model.selection;
       const inDetail = phoneView === 'detail' && sel !== null;
       const titleText = inDetail && sel.kind === 'chapter'
-        ? model.chapters[sel.index]?.spellName ?? model.bookName
+        ? model.chapters.find((entry) => entry.slotIndex === sel.index)?.spellName ?? model.bookName
         : inDetail && sel.kind === 'trail'
           ? model.pocketTrails.find((t) => t.trailSlug === sel.trailSlug)?.spellName ?? model.bookName
           : model.bookName;

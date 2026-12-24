@@ -1313,6 +1313,7 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   toggleMenu: (menu) => (menu === 'workshop' ? industry.toggleWorkshop() : industry.toggleRailway()),
   selectHotbar: (slot) => pressHotbarSlot(slot), pressSpellSlot,
   placeSpell: (spell, slot) => network.setSpellSlot(spell, slot).catch((error: unknown) => { setFailureToast(error); throw error; }),
+  setFollowedSpellTrail: (trailSlug) => showResult(network.setFollowedSpellTrail(trailSlug), trailSlug ? 'Following spell trail' : 'Stopped following trail'),
   clearTarget: id => { if (selectedEntityTarget && targetKey(selectedEntityTarget) === id) selectedEntityTarget = null; },
   setTimeFraction: (fraction) => sendOwnerWorldUpdate(
     network.setWorldTime(authorityTickAtDayProgress(worldCalendarTick(), fraction)),
@@ -6950,6 +6951,24 @@ function renderFrame(alpha = 1): void {
       bookbindingJob: network.ownBookbindingJobs().find((job) => job.placeableId === snapshot.activePlaceable?.id) ?? null,
     }),
     authorityTick,
+    grimoire: (() => {
+      const own = network.ownGrimoire();
+      return own === undefined ? null : {
+        claimedSpots: own.claimedSpots,
+        foundPages: own.foundPages,
+        selfFoundPages: own.selfFoundPages,
+        unsealedPages: own.unsealedPages,
+        boundChapters: own.boundChapters,
+        followedTrail: own.followedTrail,
+        earnedHints: Object.fromEntries(own.earnedHints.map(({ key, hint }) => [key, hint])),
+        chapterBooks: Object.fromEntries(own.chapterBooks.map(({ chapterKind, bookItemKind }) => [chapterKind, bookItemKind])),
+      };
+    })(),
+    resting: (() => {
+      const fightReady = network.ownTravel()?.fightReady ?? 0n;
+      const activeCast = [...network.magicCasts()].some((c) => c.owner.toHexString() === snapshot.identityHex && c.release > authorityTick);
+      return authorityTick >= fightReady && !activeCast;
+    })(),
     minimapTrackingEnabled: skillCapabilities.minimapPlayerTracking,
     instruments, indoors: activeSpaceDefinition.environment !== 'outdoor',
     ...(instruments.compass ? { mapMarks: compassMarksNow(snapshot, quests) } : {}),

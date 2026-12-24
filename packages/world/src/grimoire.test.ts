@@ -694,4 +694,41 @@ describe('world grimoire authority', () => {
     } as never, TEST_GRIMOIRE_SPELL_SLUG, spellBarZero);
     expect(w.characterSpells.get(`${w.alice.toHexString()}:${TEST_GRIMOIRE_SPELL_SLUG}`)?.['slot']).toBe(spellBarZero);
   });
+
+  it('preserves every page and chapter in existing grimoires and pouches when the switch flips from off to on', () => {
+    // Player already carries a Field Grimoire with a chapter & loose pages, plus a Spell Pouch, while switched OFF.
+    const w = makeWorld({ enabled: false });
+    const bookId = w.addGrimoire(w.alice, [
+      { index: 0, itemKind: TEST_GRIMOIRE_CHAPTER_KIND, quantity: 1 },
+      { index: 3, itemKind: 'test_prism_page_1', quantity: 1 },
+      { index: 4, itemKind: 'test_prism_page_2_faded', quantity: 1 },
+    ]);
+    const pouchId = 2001n;
+    w.bagOf(w.alice).push({ container: 'backpack', index: 1, itemKind: 'spell_pouch', quantity: 1, contents: pouchId });
+    w.pouchCells.set(pouchId, [{ id: `${pouchId}:0`, placeableId: pouchId, index: 0, itemKind: 'ash_wand', quantity: 1 }]);
+
+    // While switched OFF, syncCarriedGrimoireState is a no-op and touches zero container cells.
+    syncCarriedGrimoireState(w.db as never, w.registry, w.alice as never, w.bagOf(w.alice));
+    expect(ownGrimoireRows(w.db as never, w.alice as never)).toEqual([]);
+    expect(w.pouchCells.get(bookId)).toHaveLength(3);
+    expect(w.pouchCells.get(pouchId)).toHaveLength(1);
+
+    // Flip balance:grimoire_spell_pages_enabled -> 1 (live switch-on without migrating or deleting any container cells).
+    const onRegistry = registryWithTestGrimoire(bootstrapContentRegistry(), { enabled: true });
+    syncCarriedGrimoireState(w.db as never, onRegistry, w.alice as never, w.bagOf(w.alice));
+
+    // Every single page, chapter, and Spell Pouch item stays intact.
+    expect(w.pouchCells.get(bookId)?.map((c) => [c.index, c.itemKind, c.quantity])).toEqual([
+      [0, TEST_GRIMOIRE_CHAPTER_KIND, 1],
+      [3, 'test_prism_page_1', 1],
+      [4, 'test_prism_page_2_faded', 1],
+    ]);
+    expect(w.pouchCells.get(pouchId)?.map((c) => [c.index, c.itemKind, c.quantity])).toEqual([
+      [0, 'ash_wand', 1],
+    ]);
+    // Carrying whole page 1 immediately earns its hint (NOT faded page 2); unbound chapters are kept in the book without granting casts.
+    const row = ownGrimoireRows(w.db as never, w.alice as never)[0]!;
+    expect(row.earnedHints.map((h) => h.key)).toEqual([`${TEST_GRIMOIRE_TRAIL_SLUG}:1`]);
+    expect(row.chapterBooks).toEqual([]);
+  });
 });
