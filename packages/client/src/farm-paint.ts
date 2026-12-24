@@ -142,7 +142,7 @@ export function farmPainter(land: FarmPaintLand): FarmPainter {
   const wall = (squareX: number, squareY: number): FarmPainting | null => {
     const input = wallInput(squareX, squareY);
     if (input === null) return null;
-    const { x0, y0 } = input, painted = paintBuiltSquare({ ...input, built });
+    const { x0, y0 } = input, painted = paintBuiltSquare({ ...input, flights: built });
     /** The painter names the height the water comes from. People in front of it stand on the one it falls to. */
     const downTo = (x: number, y: number, from: number): number => falls.find(fall => fall.from === from && x >= fall.x - 2 && x < fall.x + fall.w + 2 && y >= fall.y - from - 2 && y <= fall.y - fall.to + 5)?.to ?? from - 1;
     return painted && { ...painted, pieces: painted.pieces.map(piece => (piece.layer === 'fall' ? { ...piece, level: downTo(x0 + piece.x, y0 + piece.y, piece.level) + 1 } : piece)) };
@@ -153,7 +153,7 @@ export function farmPainter(land: FarmPaintLand): FarmPainter {
     name(layer, squareX, squareY) {
       if (layer === 'ground') { const own = ownGround(squareX, squareY) ? null : groundName(squareX, squareY); return own && `ground-${READER_VERSION}-${own}`; }
       const input = wallInput(squareX, squareY);
-      return input && ['wall', READER_VERSION, builtSquareKey({ ...input, built }), ...around(squareX, squareY).map(([x, y]) => groundName(x, y) ?? 0)].join('-');
+      return input && ['wall', READER_VERSION, builtSquareKey({ ...input, flights: built }), ...around(squareX, squareY).map(([x, y]) => groundName(x, y) ?? 0)].join('-');
     },
     groundsMissing: (squareX, squareY) => around(squareX, squareY).filter(([x, y]) => !grounds.has(`${x},${y}`)),
     know: (squareX, squareY, painting) => { keep(`${squareX},${squareY}`, painting); },

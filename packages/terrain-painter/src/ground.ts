@@ -4,6 +4,7 @@ import { BIOME_KIND, groundSquare, NEAR, SIDE, VERSION, type GroundSquareInput a
 import { once, ROUND, shown, takeTiles } from './near.js';
 import { packSquare, type PackedSquare } from './pack.js';
 import { squareTrail, type SquareTrail, type TrailInput } from './trail.js';
+import { emberSquare, glowing, KINDS as EMBER_KINDS } from './volcano/square.mjs';
 
 export interface GroundSquareInput extends PlainSquare, TrailInput {
   /**
@@ -11,26 +12,30 @@ export interface GroundSquareInput extends PlainSquare, TrailInput {
    * its rim. The picture stays in map tiles; lifting them is up to whoever draws. Asked up to ten tiles round the square.
    */
   readonly level?: (x: number, y: number) => number;
+  /** For whoever takes colours from it: land above the sea stays whole. In the picture its tiles at the edge are left out, because the painted cliff brings them. */
+  readonly whole?: boolean;
 }
 
 /** Goes up with every change of a pixel, and is part of a picture's name. */
 export const GROUND_PAINTER_VERSION: number = VERSION;
 
 /** The grounds a map tile may name, in a fixed order. The two waters stay clear and only shape the banks. */
-export const GROUND_KINDS: readonly string[] = Object.freeze([...new Set([...IDS, 'sand', 'dsand', 'sea', 'fresh', 'path', 'field'])].sort());
+export const GROUND_KINDS: readonly string[] = Object.freeze([...new Set([...IDS, 'sand', 'dsand', 'sea', 'fresh', 'path', 'field', ...EMBER_KINDS])].sort());
 
 /** The ground each biome of the map has when a tile names none. */
 export const GROUND_OF_BIOME: Readonly<Record<string, string>> = Object.freeze({ ...BIOME_KIND });
 
 const KNOWN = new Set(GROUND_KINDS);
 const WATER = new Set(['sea', 'fresh']);
+/** Ash and fire have a painter of their own. It draws a whole view, so that nothing runs between the two. */
+const EMBER = new Set(EMBER_KINDS);
 
 const WIDE = SIDE + NEAR * 2;
 
 /** What the painter gets to see: one name and one mark for each of the 26 x 26 tiles, row by row. */
 interface View { readonly kinds: readonly string[]; readonly quiets: readonly boolean[] }
 /** The views of a square, and for each of its 16 x 16 tiles the view it is painted from. */
-interface Seen { readonly views: readonly View[]; readonly from: readonly number[]; readonly trail: SquareTrail | null }
+interface Seen { readonly views: readonly View[]; readonly from: readonly number[]; readonly trail: SquareTrail | null; readonly edge: readonly number[] }
 
 /** Reads each tile once, so that name and picture cannot see two different maps. */
 function read({ x0, y0, kind, quiet, level, trail: marks }: GroundSquareInput): Seen {
@@ -51,8 +56,13 @@ function read({ x0, y0, kind, quiet, level, trail: marks }: GroundSquareInput): 
     }
     return { kinds, quiets };
   };
+  /** Low land over a sea that lies lower still. */
+  const edge = !level ? [] : Array.from({ length: SIDE * SIDE }, (_, at) => at).filter(at => {
+    const x = x0 + at % SIDE, y = y0 + Math.floor(at / SIDE);
+    return levelAt(x, y) === 0 && kindAt(x, y) !== 'sea' && ROUND.slice(1, 9).some(([a, b]) => levelAt(x + a, y + b) < 0 && kindAt(x + a, y + b) === 'sea');
+  });
   const plain = view(null), views: View[] = [], from: number[] = [], byHeight = new Map<number, number>();
-  if (!level) return { views: [plain], from: Array.from({ length: SIDE * SIDE }, () => 0), trail };
+  if (!level) return { views: [plain], from: Array.from({ length: SIDE * SIDE }, () => 0), trail, edge };
   const same = (a: View, b: View): boolean => a.kinds.every((name, i) => name === b.kinds[i] && a.quiets[i] === b.quiets[i]);
   for (let at = 0; at < SIDE * SIDE; at++) {
     const height = levelAt(x0 + at % SIDE, y0 + Math.floor(at / SIDE));
@@ -62,15 +72,16 @@ function read({ x0, y0, kind, quiet, level, trail: marks }: GroundSquareInput): 
     }
     from.push(byHeight.get(height)!);
   }
-  return { views, from, trail };
+  return { views, from, trail, edge };
 }
 
 /** A square whose heights all look alike has the name it would have on flat land. */
-const nameOf = (x0: number, y0: number, { views, from, trail }: Seen, version = VERSION): string => fnv([
+const nameOf = (x0: number, y0: number, { views, from, trail, edge }: Seen, version = VERSION): string => fnv([
   version, x0, y0,
   ...views.flatMap(view => view.kinds.flatMap((name, i) => [...[...name].map(letter => letter.charCodeAt(0)), view.quiets[i] ? 1 : 0])),
   ...(views.length > 1 ? from : []),
   ...(trail?.name ?? []),
+  ...(edge.length > 0 ? [-1, ...edge] : []),
 ]);
 
 /** No land in the square, nor so near that a bank reaches into it. */
@@ -89,6 +100,8 @@ export function groundSquareKey(input: GroundSquareInput, version = VERSION): st
 export interface PaintedGround extends PackedSquare {
   readonly key: string;
   readonly version: number;
+  /** Fire that shines at night, at the same places as `data`; everything else is clear. */
+  readonly glow?: Uint8ClampedArray;
 }
 
 /** Paints the ground of one square of 16 x 16 tiles, with banks and seams. null when it is open water. */
@@ -99,9 +112,17 @@ export function paintGroundSquare(input: GroundSquareInput): PaintedGround | nul
   const near = (v: number, from: number): number => Math.max(0, Math.min(WIDE - 1, v - from + NEAR));
   const index = (x: number, y: number): number => near(y, y0) * WIDE + near(x, x0);
   const paint = ({ kinds, quiets }: View): Uint8ClampedArray =>
-    groundSquare((x, y) => kinds[index(x, y)]!, x0, y0, input.quiet && ((x, y) => quiets[index(x, y)]!));
+    (kinds.some(name => EMBER.has(name)) ? emberSquare : groundSquare)((x, y) => kinds[index(x, y)]!, x0, y0, input.quiet && ((x, y) => quiets[index(x, y)]!));
   const data = paint(seen.views[0]!);
   seen.views.slice(1).forEach((view, more) => takeTiles(data, paint(view), seen.from, more + 1));
   seen.trail?.lay(data);
-  return { key: nameOf(x0, y0, seen), version: VERSION, ...packSquare(shown(data), data) };
+  if (input.whole !== true) for (const at of seen.edge) for (let j = 0; j < 32; j++) {
+    const start = ((Math.floor(at / SIDE) * 32 + j) * SIDE + at % SIDE) * 128;
+    data.fill(0, start, start + 128);
+  }
+  const cells = shown(data), at = seen.edge[0];
+  // A rock in the sea is all edge. Its square still says that there is nothing below the cliff but water.
+  if (cells.length === 0 && at !== undefined) cells.push({ x: at % SIDE, y: Math.floor(at / SIDE), layer: 'ground', level: 0, at });
+  const packed = packSquare(cells, data), glow = seen.views.some(({ kinds }) => kinds.some(name => EMBER.has(name))) ? glowing(packed.data) : null;
+  return { key: nameOf(x0, y0, seen), version: VERSION, ...packed, ...(glow === null ? {} : { glow }) };
 }

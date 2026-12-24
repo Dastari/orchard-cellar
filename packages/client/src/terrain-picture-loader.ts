@@ -1,4 +1,4 @@
-import { groundPictureArrived, setGroundPictures, type GroundPictureStore } from '@orchard/engine/ground-pictures';
+import { groundPictureArrived, setGroundPictures, setSeaPictures, type GroundPictureStore } from '@orchard/engine/ground-pictures';
 import { chunkBlobPath } from '@orchard/sim/chunk-runtime';
 import { TERRAIN_PICTURE_MAX_BYTES, terrainPictureHash } from '@orchard/sim/terrain-pictures';
 import { fetchChunkBlob } from './chunk-shadow-loader.js';
@@ -100,6 +100,11 @@ export function terrainPictureBytes(fromWorld: (hash: string) => Promise<Uint8Ar
 export const GROUND_PICTURES_KEY = 'orchard.ground-pictures';
 /** The one switch back to today's ground: `VITE_GROUND_PICTURES=off` for a build, or `off` under the key for one browser. */
 export const groundPicturesWanted = (build: string | undefined, storage: Pick<Storage, 'getItem'>): boolean => build !== 'off' && storage.getItem(GROUND_PICTURES_KEY) !== 'off';
+
+export const SEA_PICTURES_KEY = 'orchard.sea-pictures';
+/** The switch back to the old water alone: `VITE_SEA_PICTURES=off` for a build, or `off` under the key for one browser. */
+export const seaPicturesWanted = (build: string | undefined, storage: Pick<Storage, 'getItem'>): boolean => build !== 'off' && storage.getItem(SEA_PICTURES_KEY) !== 'off';
+export function startSeaPictures(wanted: boolean): void { setSeaPictures(wanted); }
 
 export function startGroundPictures(wanted: boolean, fromWorld: (hash: string) => Promise<Uint8Array>, made?: MadePictures): void {
   setGroundPictures(wanted ? new TerrainPictureLoader({

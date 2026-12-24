@@ -78,3 +78,16 @@ One map is painted by `paintGroundSquare` or by `paintLandSquare`, never by both
 
 After a change in the workshop raise `VERSION` in `layer-square.mjs`, run `node families/ground/layer-golden.mjs --write`
 there and copy the files and `data/layer-golden.json` again.
+
+## The sea
+
+`src/sea/*.mjs` paints open water, over the ground of its square: land stays clear. `seaOfMap` turns a whole map into
+numbers for each tile (way to the nearest land, how sandy the shore, climate), and `paintSeaSquare` reads those of its own
+square. Its second picture, `shore`, says for each pixel near land how far away it is; the game makes the moving wash from
+it. Far from land the picture repeats, so a few of them serve the whole open sea.
+
+A name has two halves: the shape of the water, and everything that only changes its colours. After a change of the map a
+picture whose shape still fits may stay until somebody paints it again (`sameSeaShape`).
+
+After a change in the workshop raise `VERSION` in `square.mjs`, run `node families/ocean/golden.mjs --write` there and copy
+`square.mjs`, `fields.mjs`, `golden.mjs` and `golden.json`.

@@ -1,7 +1,7 @@
 import { fnv, wallSquare, type WallSquareInput } from './cliffs/square.mjs';
 import { fromSide, fromSouth, runOf, type BuiltKind, type PenTarget } from './built/stairs.mjs';
-import { paintWallSquare, wallSquareKey, WALL_PAINTER_VERSION, type PaintedWalls } from './index.js';
-import { packSquare, SQUARE_TILES, TILE_PIXELS, type PainterCell } from './pack.js';
+import { finishedWalls, paintWallSquare, wallSquareKey, type PaintedWalls } from './index.js';
+import { SQUARE_TILES, TILE_PIXELS, type PainterCell } from './pack.js';
 
 /**
  * Stairs somebody built into a cliff, painted over the walls of the wall painter. From the south they lie on the wall. From the side they are cut into the
@@ -21,7 +21,7 @@ export interface BuiltStair {
   readonly steps: number;
 }
 /** `level` as people walk: in a cliff of several steps the tiles of a stair lie one step above each other. */
-export interface BuiltSquareInput extends WallSquareInput { readonly built: readonly BuiltStair[] }
+export interface BuiltSquareInput extends WallSquareInput { readonly flights: readonly BuiltStair[] }
 
 /** Goes up with every change of a pixel of the stairs. */
 export const BUILT_VERSION = 1;
@@ -39,9 +39,9 @@ const roomFor = ({ climb, x, y, wide, low, steps }: BuiltStair): Raised['pieces'
   : { kind: 'ramp', x: climb === 'right' ? x : x - steps, y: y - 1, w: steps + 1, from: low + steps, to: low - wide };
 
 /** The two maps the walls are painted from: with the ground under stairs from the side low, and as if they were not there. */
-function maps({ built, ...input }: BuiltSquareInput): { readonly cut: Raised; readonly whole: Raised } {
-  const under = new Map<string, BuiltStair>(), pieces = built.map(roomFor);
-  for (const stair of built) if (stair.climb !== 'up') for (let lane = 0; lane < stair.wide; lane += 1) for (let ahead = 1; ahead <= stair.steps; ahead += 1) {
+function maps({ flights, ...input }: BuiltSquareInput): { readonly cut: Raised; readonly whole: Raised } {
+  const under = new Map<string, BuiltStair>(), pieces = flights.map(roomFor);
+  for (const stair of flights) if (stair.climb !== 'up') for (let lane = 0; lane < stair.wide; lane += 1) for (let ahead = 1; ahead <= stair.steps; ahead += 1) {
     under.set(`${stair.x + (stair.climb === 'right' ? ahead : -ahead)},${stair.y + lane}`, stair);
   }
   const map = (raise: 0 | 1): Raised => ({ ...input, pieces, level: (x, y) => { const stair = under.get(`${x},${y}`); return stair === undefined ? input.level(x, y) : stair.low + stair.steps * raise; } });
@@ -51,10 +51,10 @@ function maps({ built, ...input }: BuiltSquareInput): { readonly cut: Raised; re
 const letters = (text: string | null): number[] => [...text ?? '-'].map(letter => letter.charCodeAt(0));
 /** Name of the finished picture, null when no wall is near. Costs next to nothing beside painting. */
 export function builtSquareKey(input: BuiltSquareInput): string | null {
-  if (input.built.length === 0) return wallSquareKey(input);
+  if (input.flights.length === 0) return wallSquareKey(input);
   const { cut, whole } = maps(input), key = wallSquareKey(cut);
   if (key === null) return null;
-  const here = input.built.filter(stair => touches(stair, input));
+  const here = input.flights.filter(stair => touches(stair, input));
   return here.length === 0 ? key : fnv([BUILT_VERSION, ...letters(key), ...letters(wallSquareKey(whole)),
     ...here.flatMap(({ kind, climb, x, y, wide, low, steps }) => [...letters(`${kind} ${climb}`), x, y, wide, low, steps])]);
 }
@@ -119,16 +119,16 @@ function put(own: Uint8ClampedArray, at: number, colour: Colour, strength = 1): 
 
 /** Paints a square like `paintWallSquare`, with the built stairs in it. null when there is nothing to paint. */
 export function paintBuiltSquare(input: BuiltSquareInput): PaintedWalls | null {
-  if (input.built.length === 0) return paintWallSquare(input);
+  if (input.flights.length === 0) return paintWallSquare(input);
   const key = builtSquareKey(input), { cut, whole } = maps(input);
   if (key === null) return null;
-  const here = input.built.filter(stair => touches(stair, input));
+  const here = input.flights.filter(stair => touches(stair, input));
   if (here.length === 0) return paintWallSquare(cut);
   const painted = wallSquare(cut), tiles = new Tiles(painted.cells, painted.data), full = here.some(({ climb }) => climb !== 'up') ? wallSquare(whole) : null;
   const uncut = full === null ? null : new Tiles(full.cells, full.data);
   for (const stair of here) stairInto(tiles, uncut, stair, cut);
   const { cells, data } = tiles.sheet();
-  return cells.length === 0 ? null : { key, version: WALL_PAINTER_VERSION, ...packSquare(cells, data) };
+  return finishedWalls(input, key, cells, data);
 }
 
 function stairInto(tiles: Tiles, uncut: Tiles | null, stair: BuiltStair, input: WallSquareInput): void {

@@ -1,6 +1,7 @@
 import { chunkWindowForView, chunkWindowKey, chunkWindowTileBounds } from '@orchard/engine/chunk-terrain-window';
 import { hasPreviewCamera, sightTileBounds } from './exploration-policy.js';
 import { drawAnimatedTerrain, type AnimatedTerrainArt } from '@orchard/engine/animated-terrain';
+import { DEEP_SEA_COLOR, setGroundPictures, setSeaPictures } from '@orchard/engine/ground-pictures';
 import { NEW_MOON_NIGHT_AMBIENT } from '@orchard/engine/lighting';
 import { createCanvas } from '@napi-rs/canvas';
 import { terrainProjectedDepthAtFoot, type TerrainArray } from '@orchard/engine/terrain-sampling';
@@ -31,7 +32,7 @@ const map = (house = false) =>
     objects: house ? [{ prefabId: 'inn', enabled: true, tileX: 8, tileY: 32, quarterTurns: 0 }] : [],
     landmarks: [],
   }) as unknown as TopsideMapRecords;
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); setGroundPictures(null); setSeaPictures(true); });
 
 it('decouples exploration only for camera overrides, including zero-valued axes', () => {
   expect(hasPreviewCamera(null)).toBe(false);
@@ -255,6 +256,33 @@ it('darkens the fog with the scene at night, leaves the sight circle clear and r
     lit.forEach((level, i) => expect(Math.abs(night[place][i]! - day[place][i]! * level / 255)).toBeLessThanOrEqual(2));
   }
   expect(paint()).toEqual(day);
+});
+
+it('takes the colour of the painted sea into the fog, so that no pale ring lies round open water', () => {
+  vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) });
+  const ctx = createCanvas(1536, 1024).getContext('2d'), memory = new Exploration(96, 64), sight = { x: 40, y: 32 };
+  const painted = { ...land(), seaPictures: new Map([['0,0', {}]]) } as unknown as TerrainArray;
+  const deep = [1, 3, 5].map(at => parseInt(DEEP_SEA_COLOR.slice(at, at + 2), 16));
+  /** From the clear sight out into the dark, over a sea of one colour. */
+  const outwards = () => {
+    ctx.fillStyle = DEEP_SEA_COLOR;
+    ctx.fillRect(0, 0, 1536, 1024);
+    memory.draw(ctx as unknown as CanvasRenderingContext2D, 0, 0, 1536, 1024, 1, 640, 512);
+    return Array.from({ length: 12 }, (_, step) => Array.from(ctx.getImageData(640 - SIGHT_TILES * 16 + 40 - step * 12, 512, 1, 1).data.subarray(0, 3)));
+  };
+  memory.observe(sight, land(), map(), homes);
+  const old = outwards();
+  setGroundPictures({ image: () => null });
+  memory.observe(sight, painted, map(), homes);
+  const sea = outwards();
+  expect(sea[0]).toEqual(deep);
+  sea.slice(1).forEach((pixel, step) => pixel.forEach((value, i) => expect(value).toBeLessThanOrEqual(sea[step]![i]!)));
+  // Land without water keeps it; the switch back to the old water does not.
+  memory.observe(sight, land(), map(), homes);
+  expect(outwards()).toEqual(sea);
+  setSeaPictures(false);
+  memory.observe(sight, painted, map(), homes);
+  expect(outwards()).toEqual(old);
 });
 
 it('remembers player construction until the site is visited, excluding furniture and interior objects', () => {

@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./built": "./src/built.ts",
-    "./wood": "./src/wood.ts"
+    "./wood": "./src/wood.ts",
+    "./map-lands": "./src/map-lands.ts"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json --noEmit",

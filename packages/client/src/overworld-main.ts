@@ -216,6 +216,10 @@ import { drawAnimatedTerrain } from '@orchard/engine/animated-terrain';
 import { drawFarmSoil, drawInteractionTileReticle, drawInsetGround, farmSoilKey } from '@orchard/engine/farmland';
 
 import { GroundChunkCache } from '@orchard/engine/ground-cache';
+import { SeaWaves } from '@orchard/engine/sea-waves';
+import { collisionCellIndex } from '@orchard/sim/movement';
+import { ShipWater } from '@orchard/engine/ship-water';
+import type { ShipPose } from '@orchard/engine/ship-art';
 import {
   createLightOcclusionMap,
   createSpriteLightOccluder,
@@ -333,8 +337,8 @@ import { collisionBootstrapReady } from './world-startup-readiness.js';
 import { WorldStaticProjectionCache } from './world-static-projection.js';
 import { ANCHOR_REFUSALS, ShipHelm, SteeringChoice, glideSeconds, helmHint, helmLine, helmModel, helmRow, seaWeather } from './ship-helm.js';
 import { headingFacing, keptOpen, sailingShip } from '@orchard/sim/sailing';
-import { ShipViews, type Boat } from './ship-view.js';
-import { groundPicturesWanted, startGroundPictures } from './terrain-picture-loader.js';
+import { ShipViews, shipHullOf, type Boat } from './ship-view.js';
+import { groundPicturesWanted, seaPicturesWanted, startGroundPictures, startSeaPictures } from './terrain-picture-loader.js';
 
 const canvasElement = document.querySelector<HTMLCanvasElement>('#game');
 if (canvasElement === null) throw new Error('Missing overworld canvas');
@@ -353,6 +357,8 @@ setLoadingScreenStage({
   title: 'Sailing to your island', detail: 'Connecting to the shared world', progress: 58,
 });
 const groundCache = new GroundChunkCache();
+const seaWaves = new SeaWaves();
+const shipWater = new ShipWater();
 const lightmap = new TileLightmap();
 const atlasPresentation = new GameplayLightingPresentation();
 const celestialPass = new GameplayCelestialPass();
@@ -417,6 +423,7 @@ const accountSlot = new URLSearchParams(location.search).get('slot') ?? readOidc
 let networkDirty = true;
 let connectionInputCleared = false;
 const network = new OverworldConnection(accountSlot, () => { networkDirty = true; });
+startSeaPictures(seaPicturesWanted(import.meta.env.VITE_SEA_PICTURES, localStorage));
 const picturesWanted = groundPicturesWanted(import.meta.env.VITE_GROUND_PICTURES, localStorage);
 /** The land of a farm is painted here, by workers that start with the first farm. */
 const farmPictures = new FarmPictures(farmPaintWorker, farmPaintHands(navigator.hardwareConcurrency)), farmArrival = new FarmArrival();
@@ -5808,7 +5815,10 @@ function renderFrame(alpha = 1): void {
     }
     try {
       if (groundWidth && groundHeight) {
+        const seaMs = weatherVisualTick * AUTHORITY_TICK_MS, seaWind = { x: renderWeather.windDirectionX, y: renderWeather.windDirectionY, strength: renderWeather.wind };
+        groundCache.moveSea(seaMs, seaWind);
         renderItems += groundCache.draw(context, art, terrain, groundX, groundY, scale, groundWidth, groundHeight);
+        renderItems += seaWaves.draw(context, terrain, groundX, groundY, scale, groundWidth / scale, groundHeight / scale, seaMs, seaWind);
         renderItems += drawAnimatedTerrain(
           context,
           art,
@@ -5823,6 +5833,10 @@ function renderFrame(alpha = 1): void {
           renderWeather.windDirectionX,
           farmGround,
         );
+        renderItems += shipWater.draw(context, groundX, groundY, scale, groundWidth / scale, groundHeight / scale, renderStarted, (tileX, tileY) => {
+          const at = collisionCellIndex(boatCollision, tileX, tileY);
+          return at >= 0 && boatCollision.blocked[at] === 0;
+        }, reducedMotionPreference.matches);
         renderItems += drawInsetGround(
           context,
           art.dirtTerrace,
@@ -5912,6 +5926,7 @@ function renderFrame(alpha = 1): void {
     farmNeighbours: farmNeighboursNow(farmSpaceNow(), snapshot), farmNeighbourArt: (name: string) => farmNeighbourArt.of(name),
     farmPlots, farmPlotPicture: ({ spaceId, house }: FarmPlotTarget) => farmMiniatures.plotOf(
       snapshot.homesteadLayouts.get(spaceId) ?? { spaceId, revision: -1, layout: '' }, snapshot.content.registry, worldDetailScale(context) > 1 ? 2 : 1, house),
+    shipOnWater: (boat: Boat, pose: ShipPose, x: number, y: number) => { const hull = shipHullOf(boat.kind); if (hull !== null) shipWater.note({ id: String(boat.id), x, y, heading: pose.heading, sails: pose.sails, hull }, renderStarted); },
     objectPresentations, homesteadSurroundingDecorations, seed, topsideDecorations, topsideMapRecords: topsideMapRecords(snapshot), visualTickClock,
     frameLightingModel, worldResourcesIncludingPersonalQuest, homesteadSurroundingResources, liveMapSuppressesGeneratedResource, treeShakeRemaining, resourceGlanceRemaining,
     effectPhase, miningClassFromWire, cropDefinitionForSnapshot, renderAuthorityTick, cropAutomaticallyWateredForSnapshot,
@@ -6079,6 +6094,14 @@ function renderFrame(alpha = 1): void {
   drawGround();
   if (seasonalDynamic) {
     celestialPass.renderer!.compositeGround(context, scale);
+    // Out of sight there is no ground to shine.
+    const { left = 0, top = 0, width = frame.layout.width, height = frame.layout.height } = sightCrop || {};
+    if (width && height) {
+      context.save();
+      context.translate(left, top);
+      renderItems += groundCache.drawGlow(context, terrain, cameraX + left / scale, cameraY + top / scale, scale, width, height);
+      context.restore();
+    }
     celestialPass.renderer!.compositeFlameGlows(context, pointLights, scale);
   }
   if (!debugEntitiesHidden) {

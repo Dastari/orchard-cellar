@@ -13,7 +13,7 @@ const hill = (high: number, built: readonly BuiltStair[], x0 = 0, y0 = 0): Built
   }
   const level = (x: number, y: number): number => cut.get(`${x},${y}`) ?? (x >= 5 && x <= 13 && y >= 5 && y <= 13 ? high : 0);
   // Every height has a colour of its own, so that a test can tell which ground it sees.
-  return { x0, y0, level, kind: () => 'layers', soil: () => 'grass', ground: (_x, y) => TONES[(y >> 5) % 5]!, built };
+  return { x0, y0, level, kind: () => 'layers', soil: () => 'grass', ground: (_x, y) => TONES[(y >> 5) % 5]!, flights: built };
 };
 /** Shown colours of the picture alone: walls, then stairs. Alpha 0 is where the game draws its own ground. */
 const flat = ({ pieces, data }: PaintedWalls, want: (layer: string) => boolean = () => true): Uint8ClampedArray => {
@@ -32,7 +32,7 @@ describe('stairs built into a cliff', () => {
     expect(builtSquareKey(input)).toBe(wallSquareKey(plain));
     expect(paintBuiltSquare(input)).toEqual(paintWallSquare(plain));
     // The same for a stair far away.
-    const far = { ...hill(1, []), built: [stair('wood', 'up', 90, 90, 1)] };
+    const far = { ...hill(1, []), flights: [stair('wood', 'up', 90, 90, 1)] };
     expect(paintBuiltSquare(far)!.data).toEqual(paintWallSquare(plain)!.data);
   });
 
