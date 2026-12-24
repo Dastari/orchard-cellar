@@ -11,6 +11,7 @@ import './exploration-map.css';
 import { RegionWalk } from './region-walk.js';
 import { worldChunkMapRegions, type MapRegion } from '@orchard/sim';
 import type { WorldChunkManifest } from '@orchard/sim/world-chunk';
+import { RoomSight, type RoomsShown } from './room-sight.js';
 import { hasPreviewCamera, sightTileBounds } from './exploration-policy.js';
 import { UNSEEN_LAND, type Exploration, type Sight, SightProjection, terrainSight, visibleGround, within } from './exploration.js';
 import { ExplorationJournal } from './exploration-storage.js';
@@ -88,7 +89,7 @@ import { worldPointVisible } from '@orchard/engine/camera';
 import { lodestoneNetwork, lodestoneObstacles } from '@orchard/sim/travel';
 import {hearthConstructionToolEdits,hearthConstructionToolFootprint,planHearthArchitectureEdits,EMPTY_HEARTH_ARCHITECTURE_JSON} from '@orchard/sim';
 import {facedHearthSeat,isSeat,seatHasRoom} from './hearth-seating.js';
-import {hearthInteriorForSpace,hearthInteriorFurnitureObstacles,roomPlanCollisionForSpace} from '@orchard/sim';
+import {hearthInteriorForSpace,hearthInteriorFurnitureObstacles,roomPlanCollisionForSpace,roomPlanForSpace} from '@orchard/sim';
 import { PLAYER_HITBOX_FOOT_OFFSET } from '@orchard/sim/movement';
 import { FORECAST_TAG, TIME_TAG, roomHasInstrument } from '@orchard/sim/room-clock';
 import { hearthFurnitureShapeForPlaceable, hearthFurniturePlacementFromRow, hearthFurnitureCells, hearthFurniturePresentationAnchor,
@@ -736,6 +737,9 @@ function raiseSpyglass(): void {
 }
 function lowerSpyglass(): void { keys.clear(); showResult(spyglass.lower(), null); }
 let sight: Sight | undefined;
+/** Places where rooms stay dark until the player has been in them. */
+const roomSight = new RoomSight();
+let roomsShown: RoomsShown | undefined;
 /** The same round the player's own feet, also while they look far away: the minimap stays where they stand. */
 let nearSight: Sight | undefined;
 function inSight(x: number, y: number) {
@@ -1033,6 +1037,7 @@ const climbingRopes = new ClimbingRopes({ rows: () => network.climbingRopes(),
   take: id => showResult(network.takeClimbingRope(id), 'Rope taken back', startPredictedAction('pickup')) });
 travel.stage.sound = (name, x, y) => {
   const at = predicted?.position; if (at === undefined) return;
+  if (roomsShown?.spaceId === activeSpaceDefinition.spaceId && roomsShown.hides(x, y)) return;
   // Full beside it, fainter with every step, silent from twenty tiles on.
   const gain = 1 - Math.hypot(x - at.x / FIXED_UNITS_PER_PIXEL, y - at.y / FIXED_UNITS_PER_PIXEL) / 340; if (gain > .05) void audio.playSfx(name, gain * gain).catch(() => undefined);
 };
@@ -1446,7 +1451,7 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
     version,
     centerTileX,
     centerTileY,
-    identityHex, explored?.revision,
+    identityHex, explored?.revision, roomsShown?.key,
     columns, rows, coastPilot, fieldMap,
     ...(minimap.key === '' ? [] : [minimap.key]),
   ].join(':');
@@ -1464,7 +1469,7 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
         for (let column = 0; column < columns; column += 1) {
           const x = firstTileX + column, y = firstTileY + row;
           // Sight ends where the glass does: the tile just past it fills the rim.
-          cacheContext.fillStyle = room !== null ? room.color(x, y) : hazard?.(x, y) === true ? COAST_HAZARD_COLOR : explored && nearSight && !within(nearSight, x + 0.5 + Math.sign(centerTileX - x), y + 0.5 + Math.sign(centerTileY - y))
+          cacheContext.fillStyle = roomsShown?.mapped(x, y) === false ? (room !== null ? room.color(-1, -1) : UNSEEN_LAND) : room !== null ? room.color(x, y) : hazard?.(x, y) === true ? COAST_HAZARD_COLOR : explored && nearSight && !within(nearSight, x + 0.5 + Math.sign(centerTileX - x), y + 0.5 + Math.sign(centerTileY - y))
             ? fieldMap ? explored.color(x, y) : UNSEEN_LAND : terrainColorAt(terrain, x, y);
           cacheContext.fillRect(column, row, 1, 1);
         }
@@ -1506,7 +1511,9 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
       marker(player.x / FIXED_UNITS_PER_PIXEL, player.y / FIXED_UNITS_PER_PIXEL, '#64b7e8', 3);
     }
   }
-  const entrances = keenSensesEntrances(spaceEntrances(snapshot.content.registry, activeSpaceDefinition.spaceId, snapshot.portals),
+  const entrances = keenSensesEntrances(
+    spaceEntrances(snapshot.content.registry, activeSpaceDefinition.spaceId, snapshot.portals)
+      .filter(entrance => roomsShown === undefined || !roomsShown.hides(entrance.tileX * 16 + 8, entrance.tileY * 16 + 8)),
     explorerSkills(snapshot).keenSenses, centerTileX, centerTileY);
   for (const entrance of entrances) drawEntranceMarker(context, minimapEntrancePoint(rect, pixelsPerTile,
     entrance.tileX - centerTileX, entrance.tileY - centerTileY), entrance.leads);
@@ -3081,6 +3088,10 @@ function update(): void {
       voiceOf: id => snapshot.wildlifeProfiles.get(id)?.species ?? snapshot.outdoorEnemyProfiles?.get(id)?.enemyKind,
       hostile: id => !!(snapshot.outdoorEnemyProfiles?.get(id) ?? snapshot.rogueEnemyProfiles.get(id)),
       npcs: snapshot.npcs, works: industry.audibleMachines, rail: industry.riding(), machines: snapshot.placeables, walls: worldCollision.obstacles ?? [],
+      ...(roomsShown?.spaceId === activeSpaceDefinition.spaceId
+        ? { hidden: (x: number, y: number) => roomsShown!.hides(x / FIXED_UNITS_PER_PIXEL, y / FIXED_UNITS_PER_PIXEL) }
+        : roomPlanForSpace(snapshot.content.registry, activeSpaceDefinition.spaceId)?.plan.dark === true
+          ? { hidden: () => true } : {}),
     });
   }
   if (observedResourceRevision !== network.resourceRevision) {
@@ -5808,11 +5819,14 @@ function renderFrame(alpha = 1): void {
   // Whoever climbs hangs at no height of the ground: the picture and the round of sight go with them.
   const projectedOwnY = cameraJump?.climb ? ownY - cameraJump.climb.lift : terrainProjectedWorldYAtFoot(terrain, ownX, ownContactY) + (ownY - ownContactY);
   const projectedLocalY = far === null ? projectedOwnY : terrainProjectedWorldYAtFoot(terrain, localX, localTerrainContactY) + (localY - localTerrainContactY);
-  nearSight = island ? terrainSight(terrain, ownX, ownY, projectedOwnY) : undefined;
+  roomsShown = roomSight.update({ identity: snapshot.identityHex, registry: snapshot.content.registry, spaceId: activeSpaceDefinition.spaceId, x: ownX, y: ownContactY,
+    remembered: snapshot.ownRoomsSeen, now: renderStarted, calm: reducedMotionPreference.matches || readReducedFlashes() });
+  nearSight = island ? terrainSight(terrain, ownX, ownY, projectedOwnY) : roomsShown && { x: 0, y: 0, rooms: roomsShown };
   // Two tiles more than the round, for what is wider than its feet.
   sight = far === null ? nearSight : { ...terrainSight(terrain, localX, localY, projectedLocalY), radius: SPYGLASS.radius + 2 };
   explored = undefined;
-  if (sight) {
+  if (roomsShown && sight) snapshot = sightProjection.project(snapshot, sight);
+  else if (sight) {
     const size = activeSpaceDefinition.sizeTiles;
     const terrainWindow = worldSource.servedWindow;
     const records = topsideMapRecords(snapshot);
@@ -6026,7 +6040,7 @@ function renderFrame(alpha = 1): void {
     farmNeighbours: farmNeighboursNow(farmSpaceNow(), snapshot), farmNeighbourArt: (name: string) => farmNeighbourArt.of(name),
     farmPlots, farmPlotPicture: ({ spaceId, house }: FarmPlotTarget) => farmMiniatures.plotOf(
       snapshot.homesteadLayouts.get(spaceId) ?? { spaceId, revision: -1, layout: '' }, snapshot.content.registry, worldDetailScale(context) > 1 ? 2 : 1, house),
-    objectPresentations, homesteadSurroundingDecorations, seed, topsideDecorations, topsideMapRecords: ownPicture.records, visualTickClock,
+    objectPresentations, homesteadSurroundingDecorations, seed, topsideDecorations, topsideMapRecords: ownPicture.records, roomsShown, visualTickClock,
     frameLightingModel, worldResourcesIncludingPersonalQuest, homesteadSurroundingResources, liveMapSuppressesGeneratedResource, treeShakeRemaining, resourceGlanceRemaining,
     effectPhase, miningClassFromWire, cropDefinitionForSnapshot, renderAuthorityTick, cropAutomaticallyWateredForSnapshot,
     cropCalendarOffsetForSnapshot, cropGreenhouseProtectedForSnapshot, liveItemContentDefinition, projectileDisplay, projectileFlightTicks,
@@ -6207,6 +6221,7 @@ function renderFrame(alpha = 1): void {
     }
     celestialPass.renderer!.compositeFlameGlows(context, pointLights, scale);
   }
+  roomSight.draw(context, cameraX, cameraY, scale, renderStarted);
   if (!debugEntitiesHidden) {
     industry.draw(context, snapshot, art, renderStarted);
     worldDepthItems.push(...workshopWorldItems(industry.depthItems(snapshot, art, renderStarted), terrain, context));
@@ -6424,7 +6439,8 @@ function renderFrame(alpha = 1): void {
     const alpha = whisperArrowAlpha(standingStill.observe(predicted.position, performance.now()));
     const tileX = Math.floor(predicted.position.x / TILE_SIZE_FIXED), tileY = Math.floor(predicted.position.y / TILE_SIZE_FIXED);
     const target = alpha <= 0 ? null : caveWhispererTarget([
-      ...spaceEntrances(snapshot.content.registry, activeSpaceDefinition.spaceId, snapshot.portals),
+      ...spaceEntrances(snapshot.content.registry, activeSpaceDefinition.spaceId, snapshot.portals)
+        .filter(entrance => roomsShown === undefined || !roomsShown.hides(entrance.tileX * 16 + 8, entrance.tileY * 16 + 8)),
       ...(snapshot.rogueRun?.phase === 'doors' ? [...snapshot.rogueRoomExits].map(exit => ({ tileX: exit.tileX, tileY: exit.tileY, leads: 'outside' as const })) : []),
     ], explorerSkills(snapshot).caveWhisperer, activeSpaceDefinition.environment === 'outdoor', tileX, tileY);
     if (target !== null && (target.tileX !== tileX || target.tileY !== tileY)) {

@@ -14,6 +14,7 @@ import {
 } from '@orchard/engine/terrain-sampling';
 import type { TopsideMapRecords } from './topside-map-records.js';
 import type { OverworldView } from './net/overworld-connection.js';
+import type { RoomsShown } from './room-sight.js';
 import { KeyedStore, type ReadonlyKeyedStore } from './net/keyed-store.js';
 
 import { TOPSIDE_SIGHT_RADIUS_TILES as SIGHT_TILES } from './exploration-policy.js';
@@ -56,6 +57,8 @@ export const UNSEEN_LAND = UNKNOWN;
 export interface Sight {
   x: number;
   y: number;
+  /** In a place where rooms stay dark until somebody has been in them. It has no rim: only those rooms hide what is in them. */
+  rooms?: Pick<RoomsShown, 'spaceId' | 'hides'>;
   /** In tiles, where it is not the usual one: the round of a spyglass. */
   radius?: number;
   projection?: {
@@ -80,6 +83,7 @@ export function terrainSight(terrain: TerrainArray, px: number, py: number, proj
 }
 
 export function within(sight: Sight, x: number, y: number) {
+  if (sight.rooms) return !sight.rooms.hides(x * 16, y * 16);
   const dx2 = (x - sight.x) ** 2, radius2 = (sight.radius ?? SIGHT_TILES) ** 2;
   if (dx2 > radius2) return false;
   const dy = y - sight.y;
@@ -96,7 +100,7 @@ export function within(sight: Sight, x: number, y: number) {
 function selector<K, V>(key: (v: V) => K) {
   let prior: ReadonlyKeyedStore<K, V> | undefined;
   let revision: number | undefined, x: number, y: number, radius: number | undefined;
-  let projection: Sight['projection'];
+  let projection: Sight['projection'], rooms: Sight['rooms'];
   let previousActor: string | null, previousPlayers: unknown, previousNpcs: unknown;
   let result: KeyedStore<K, V>;
   return (
@@ -113,6 +117,7 @@ function selector<K, V>(key: (v: V) => K) {
       revision === source.revision &&
       x === sight.x &&
       y === sight.y &&
+      rooms === sight.rooms &&
       radius === sight.radius &&
       projection?.terrain === sight.projection?.terrain &&
       projection?.revision === sight.projection?.revision &&
@@ -129,6 +134,7 @@ function selector<K, V>(key: (v: V) => K) {
     y = sight.y;
     radius = sight.radius;
     projection = sight.projection;
+    rooms = sight.rooms;
     previousActor = actor;
     previousPlayers = players;
     previousNpcs = npcs;
@@ -147,10 +153,17 @@ export class SightProjection {
   private projectiles = byId<Row<OverworldView['projectiles']>>();
   private items = byId<Row<OverworldView['worldItems']>>();
   private speech = byId<Row<OverworldView['worldSpeech']>>();
+  private placeables = byId<Row<OverworldView['placeables']>>();
+  private chests = byId<Row<OverworldView['chests']>>();
+  private resources = byId<Row<OverworldView['resources']>>();
+  private surfaces = byId<Row<OverworldView['surfaces']>>();
 
   project(view: OverworldView, sight: Sight): OverworldView {
+    const spaceId = sight.rooms?.spaceId ?? TOPSIDE_SPACE_ID;
     const at = (row: { spaceId: number; x: number; y: number }) =>
-      row.spaceId === TOPSIDE_SPACE_ID && within(sight, row.x / TILE_SIZE_FIXED, row.y / TILE_SIZE_FIXED);
+      row.spaceId === spaceId && within(sight, row.x / TILE_SIZE_FIXED, row.y / TILE_SIZE_FIXED);
+    const tileVisible = (row: { spaceId: number; tileX: number; tileY: number }) =>
+      row.spaceId !== spaceId || within(sight, row.tileX + 0.5, row.tileY + 0.5);
     const actor = view.identityHex;
     const players = this.players(
       view.players,
@@ -168,6 +181,13 @@ export class SightProjection {
       ...view,
       players,
       npcs,
+      ...(sight.rooms && {
+        placeables: this.placeables(view.placeables, sight, actor, tileVisible),
+        chests: this.chests(view.chests, sight, actor, tileVisible),
+        resources: this.resources(view.resources, sight, actor, tileVisible),
+        surfaces: this.surfaces(view.surfaces, sight, actor, tileVisible),
+        ownShown: view.ownShown.filter(tileVisible),
+      }),
       combatTargets: this.targets(view.combatTargets, sight, actor, at),
       projectiles: this.projectiles(view.projectiles, sight, actor, at),
       worldItems: this.items(view.worldItems, sight, actor, at),

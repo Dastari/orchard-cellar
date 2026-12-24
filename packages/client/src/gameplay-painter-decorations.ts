@@ -184,7 +184,7 @@ function visibleDecorations(
 type Inputs = Pick<GameplayPainterInputs,
   'collectLights' | 'snapshot' | 'objectPresentations' | 'lightVisible' | 'pointLights' |
   'projectedLight' | 'debugEntitiesHidden' | 'activeSpaceDefinition' | 'homesteadSurroundingDecorations' | 'seed' |
-  'topsideDecorations' | 'topsideMapRecords' | 'visible' | 'enqueueWorldDepth' | 'context' | 'art' |
+  'topsideDecorations' | 'topsideMapRecords' | 'roomsShown' | 'visible' | 'enqueueWorldDepth' | 'context' | 'art' |
   'cameraX' | 'cameraY' | 'scale' | 'visualTickClock' | 'renderWeather' |
   'frameLightingModel' | 'drawSouthFacingReceiver' | 'renderedPlayerAnchors' | 'farmMiniature' | 'farmPlots' | 'farmPlotPicture' | 'farmNeighbours' | 'farmNeighbourArt'
 >;
@@ -194,7 +194,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
   const {
     collectLights, snapshot, objectPresentations, lightVisible, pointLights,
     projectedLight, debugEntitiesHidden, activeSpaceDefinition, homesteadSurroundingDecorations, seed,
-    topsideDecorations, topsideMapRecords, visible, enqueueWorldDepth, context, art,
+    topsideDecorations, topsideMapRecords, roomsShown, visible, enqueueWorldDepth, context, art,
     cameraX, cameraY, scale, visualTickClock, renderWeather,
     frameLightingModel, drawSouthFacingReceiver, farmMiniature, farmPlots = [], farmPlotPicture, farmNeighbours, farmNeighbourArt,
   } = input;
@@ -211,9 +211,10 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
     }
   }
   if (!debugEntitiesHidden && activeSpaceDefinition.generator === 'room_plan') {
-    const registry = snapshot.content.registry, plan = roomPlanForSpace(registry, activeSpaceDefinition.spaceId)?.plan;
+    const registry = snapshot.content.registry, plan = roomsShown?.plan ?? roomPlanForSpace(registry, activeSpaceDefinition.spaceId)?.plan;
     if (plan !== undefined) {
-      enqueueRoomThings(registry, plan, { context, cameraX, cameraY, scale, visible, now: performance.now(), night: windowsLit, people: () => input.renderedPlayerAnchors.values(), enqueue: enqueueWorldDepth });
+      enqueueRoomThings(registry, plan, { context, cameraX, cameraY, scale, visible, now: performance.now(), night: windowsLit, people: () => input.renderedPlayerAnchors.values(),
+        ...(roomsShown === undefined ? {} : { appeared: roomsShown.appeared }), enqueue: enqueueWorldDepth });
       if (collectLights && activeSpaceDefinition.ambient !== 'clock') pointLights.push(...roomPlanLights(plan, activeSpaceDefinition.ambient));
     }
   }

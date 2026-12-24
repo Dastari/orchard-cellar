@@ -42,6 +42,8 @@ interface Scene {
     readonly processStartTick?: bigint | undefined; readonly smeltStartTick?: bigint | undefined;
   }>;
   readonly walls: readonly Bounds[];
+  /** Points that belong to a room the player has not been in yet: sounds from them stay silent. */
+  readonly hidden?: (xFixed: number, yFixed: number) => boolean;
 }
 
 /** A painted path lies above its ground. Water beneath a deck still sets the coastal ambience. */
@@ -115,6 +117,7 @@ export class GameAudioEvents {
   at(event: WorldSound, point: Point, space: number): void {
     const player = this.listener;
     if (!player || !this.scene || space !== this.scene.space) return;
+    if (this.scene.hidden?.(point.x, point.y) === true) return;
     const x = (point.x - player.x) / TILE_SIZE_FIXED;
     const y = (point.y - player.y) / TILE_SIZE_FIXED;
     if (Math.hypot(x, y) > 17) return;
@@ -239,6 +242,7 @@ export class GameAudioEvents {
         const machine = scene.works[this.machineIndex++ % scene.works.length]!;
         if (machine.spaceId !== scene.space || !machine.enabled || !['working', 'low_power', 'overloaded'].includes(machine.state)) continue;
         const point = { x: (machine.tileX + 0.5) * TILE_SIZE_FIXED, y: (machine.tileY + 0.5) * TILE_SIZE_FIXED };
+        if (scene.hidden?.(point.x, point.y) === true) continue;
         if (Math.hypot(point.x - player.x, point.y - player.y) > 13 * TILE_SIZE_FIXED) continue;
         this.at({ action: 'machine', kind: machine.kind, pitch: 0.86, gain: 0.64 }, point, scene.space);
         break;
@@ -281,6 +285,7 @@ export class GameAudioEvents {
     let candidate: Actor | null = null;
     for (const actor of scene.npcs) {
       if (actor.spaceId !== scene.space) continue;
+      if (scene.hidden?.(actor.x, actor.y) === true) continue;
       const distance = Math.hypot(actor.x - player.x, actor.y - player.y) / TILE_SIZE_FIXED;
       if (distance >= 18) continue;
       if (/willow|fisherman|smith|merchant|innkeeper/.test(actor.kind)) this.villageDistance = Math.min(this.villageDistance, distance);
@@ -306,6 +311,7 @@ export class GameAudioEvents {
       const door = /door|gate/.test(machine.kind);
       if (!door && (!machinery || !/wheel|belt|shaft|press|crane|forge|furnace|bread_oven|boiler|steam|mill/.test(machine.kind))) continue;
       const point = { x: (machine.tileX + 0.5) * TILE_SIZE_FIXED, y: (machine.tileY + 0.5) * TILE_SIZE_FIXED };
+      if (scene.hidden?.(point.x, point.y) === true) continue;
       if (Math.hypot(point.x - player.x, point.y - player.y) > 12 * TILE_SIZE_FIXED) continue;
       if (door) {
         doors.set(machine.id, machine.open);

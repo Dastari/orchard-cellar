@@ -979,7 +979,7 @@ export const CONTENT_FIELD_SCHEMAS: ContentFieldSchemaGraph = {
     "s973": {"type":"literal","value":"bluetile"},
     "s974": {"type":"literal","value":"parquet"},
     "s975": {"type":"array","items":"s899"},
-    "s976": {"type":"object","fields":{"arrival":{"schema":"s977"},"exit":{"schema":"s978"},"rooms":{"schema":"s979","help":"Painted in this order, so a passage comes before the rooms it joins."},"doors":{"schema":"s1064"},"things":{"schema":"s1069","optional":true},"lamps":{"schema":"s1072","optional":true}}},
+    "s976": {"type":"object","fields":{"dark":{"schema":"s66","optional":true,"help":"Its rooms stay dark for everybody until they have been in them; see `room-dark.ts`."},"arrival":{"schema":"s977"},"exit":{"schema":"s978"},"rooms":{"schema":"s979","help":"Painted in this order, so a passage comes before the rooms it joins."},"doors":{"schema":"s1064"},"things":{"schema":"s1069","optional":true},"lamps":{"schema":"s1072","optional":true}}},
     "s977": {"type":"tuple","items":["s9","s9"],"minItems":2},
     "s978": {"type":"tuple","items":["s9","s9"],"minItems":2},
     "s979": {"type":"array","items":"s980"},

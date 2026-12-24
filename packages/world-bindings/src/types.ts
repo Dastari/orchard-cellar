@@ -1242,6 +1242,15 @@ export type OwnRogueRun = __Infer<typeof OwnRogueRun>;
 export const OwnRogueRunUpgrades = __t.object("OwnRogueRunUpgrades", {});
 export type OwnRogueRunUpgrades = __Infer<typeof OwnRogueRunUpgrades>;
 
+export const OwnRoomsSeen = __t.object("OwnRoomsSeen", {});
+export type OwnRoomsSeen = __Infer<typeof OwnRoomsSeen>;
+
+export const OwnRoomsSeenRecord = __t.object("OwnRoomsSeenRecord", {
+  spaceId: __t.u16(),
+  rooms: __t.array(__t.string()),
+});
+export type OwnRoomsSeenRecord = __Infer<typeof OwnRoomsSeenRecord>;
+
 export const OwnScene = __t.object("OwnScene", {});
 export type OwnScene = __Infer<typeof OwnScene>;
 
@@ -1645,6 +1654,14 @@ export const PlayerRegionDiscovery = __t.object("PlayerRegionDiscovery", {
   regions: __t.byteArray(),
 });
 export type PlayerRegionDiscovery = __Infer<typeof PlayerRegionDiscovery>;
+
+export const PlayerRoomsSeen = __t.object("PlayerRoomsSeen", {
+  id: __t.string(),
+  identity: __t.identity(),
+  spaceId: __t.u16(),
+  rooms: __t.array(__t.string()),
+});
+export type PlayerRoomsSeen = __Infer<typeof PlayerRoomsSeen>;
 
 export const PlayerScene = __t.object("PlayerScene", {
   id: __t.string(),

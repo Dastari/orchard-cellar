@@ -66,3 +66,10 @@ it('shows the night in the windows of a room in just the minutes in which the ho
   }
   expect(hours).toEqual(['6:00 day', '18:00 night']);
 });
+
+it('draws of a dark house only the rooms that are known', () => {
+  const tower = registry.spaces.get('space:mage_tower_ground')!, plan = { ...tower.roomPlan!, rooms: [], lamps: [], things: [] }, appeared = () => 1, room = { ...tower, generator: 'room_plan' };
+  const draw = (over: object) => { drawn.room.mockClear(); enqueueGameplayDecorations({ collectLights: false, debugEntitiesHidden: false, activeSpaceDefinition: room, visible: {}, lightVisible: {}, pointLights: [], topsideDecorations: () => [],
+    snapshot: { content: { registry }, placeables: [], homesteads: [], portals: [], clock: { authorityTick: tick(12) }, environment: { calendarTick: tick(12) } }, ...over } as unknown as Parameters<typeof enqueueGameplayDecorations>[0]); return drawn.room.mock.calls[0]!; };
+  expect(draw({})[1]).toBe(tower.roomPlan); expect(draw({ roomsShown: { plan, appeared } }).slice(1)).toEqual([plan, expect.objectContaining({ appeared })]);
+});
