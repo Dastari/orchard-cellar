@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createReverbImpulse, MusicMixer } from './music-synth.js';
 import { PATCHES } from './patches.js';
-import { compileSong, Sequencer } from './sequencer.js';
+import { compileSong, Sequencer, type ScheduledVoice } from './sequencer.js';
 import type { PatchName, SongSource } from './types.js';
 
 /**
@@ -124,9 +124,10 @@ describe('music synth graph', () => {
     const compiled = compileSong(everyPatchSong());
     const deck = mixer.createDeck(compiled);
     deck.fadeTo(1, 2.5, 0.1, 0);
+    const played: ScheduledVoice[] = [];
     const sequencer = new Sequencer({
       currentTime: () => context.currentTime,
-      playVoice: (voice) => deck.playVoice(voice),
+      playVoice: (voice) => { played.push(voice); deck.playVoice(voice); },
       setInterval: () => null,
       clearInterval: () => undefined,
     });
@@ -135,7 +136,9 @@ describe('music synth graph', () => {
     sequencer.start(compiled, { at: 6, fromStep: 20, loop: false });
     sequencer.tick(20);
     const voices = context.sources.filter((source) => source.startedAt !== null && source.startedAt >= 0.1);
-    expect(voices.length).toBeGreaterThan(50);
+    expect(played.filter(v => !v.resumed).map(v => v.note)).toEqual(compiled.notes);
+    expect(played.filter(v => v.resumed).map(v => v.channel)).toEqual(compiled.channels.filter(c => !c.instrument.oneShot));
+    expect(voices.length).toBeGreaterThanOrEqual(played.length);
     for (const source of voices) {
       expect(source.stoppedAt).not.toBeNull();
       expect(source.stoppedAt!).toBeGreaterThan(source.startedAt!);

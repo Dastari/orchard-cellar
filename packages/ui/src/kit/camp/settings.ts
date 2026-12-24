@@ -57,19 +57,19 @@ export class CampSettings {
     let q = panel(c, x, y, w, h, { title: 'Settings', see: 1, beam: (right, top) => beamButton(c, right, top, { id: 'settings-close', label: 'Close settings', run: close }, 'Close', 'cross') }).y;
 
     const model = this.sizes(), { sizes } = model, last = sizes.length - 1, place = this.held ?? sizePlace(sizes, model.now), size = this.held === null ? model.now : sizes[this.held]!;
-    say(c, X, q + 3, 'Camp size', { face: 'bold' });
+    say(c, X, q + 3, 'Interface size', { face: 'bold' });
     say(c, X + W, q + 3, last > 0 ? `${interfacePercent(size)}%` : 'Auto', { colour: LOOK.gold, align: 'right' });
     q += 22;
     if (last > 0) {
       const auto = 62, choose = (at: number): void => { this.held = null; changeCampSize(sizes[Math.max(0, Math.min(last, at))]!); this.changed(); };
-      slider(c, { id: 'settings-size', label: `Camp size, ${interfacePercent(size)}%`, x: X, y: even(q), w: W - auto - 10, h: row,
+      slider(c, { id: 'settings-size', label: `Interface size, ${interfacePercent(size)}%`, x: X, y: even(q), w: W - auto - 10, h: row,
         // from an Auto between two steps to the very next one
         nudge: way => choose(way > 0 ? Math.floor(place + 1e-6) + 1 : Math.ceil(place - 1e-6) - 1),
         slide: (part, done) => { const at = part === null ? null : Math.round(part * last); if (done && at !== null) choose(at); else { this.held = done ? null : at; this.changed(); } },
       }, place / last, last);
-      quiet(c, { id: 'settings-auto', label: 'Automatic camp size', x: X + W - auto, y: even(q + 2), w: auto, h: row - 4, run: () => { changeCampSize(null); this.changed(); } }, { words: 'Auto', see: .5, ...(model.auto && this.held === null && { line: LOOK.gold }) });
+      quiet(c, { id: 'settings-auto', label: 'Automatic interface size', x: X + W - auto, y: even(q + 2), w: auto, h: row - 4, run: () => { changeCampSize(null); this.changed(); } }, { words: 'Auto', see: .5, ...(model.auto && this.held === null && { line: LOOK.gold }) });
       q += row;
-    } else { say(c, X, q + 4, 'Only this size fits the screen.', { colour: LOOK.muted }); q += 24; }
+    } else { say(c, X, q + 4, 'A larger window has more sizes.', { colour: LOOK.muted }); q += 24; }
     for (const bus of this.buses) {
       const value = this.sound.volumes()[bus], label = even(Math.max(...this.buses.map(each => measureText(WORDS[each], 'bold')))) + 12, set = (next: number): void => { this.sound.setVolume(bus, Math.round(Math.max(0, Math.min(1, next)) * 100) / 100); this.changed(); };
       say(c, X, q + (row >> 1) - 5, WORDS[bus], { face: 'bold' }); say(c, X + W, q + (row >> 1) - 5, `${Math.round(value * 100)}%`, { colour: LOOK.gold, align: 'right' });
