@@ -4,6 +4,7 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 ## Unreleased
 
+- The land has names in the game, as soon as a map with names is live: the ribbon at the top says where you are, a name shows softly over the world when you walk into another region, and your Field Map carries the names of the land you have seen.
 - The map can carry names for its land: islands, regions and places. The names come to the world and to the game with the published map; nothing shows them yet. A first painting of all three islands lies ready as a map change of its own.
 - New piano and string pieces for dusk, night, rain, houses, the inn, cellars, the Delve lobby and the desert replace the last synth music. Short, quiet variations also reach home and the open land. The long pauses stay the same.
 

@@ -1,6 +1,7 @@
 import { sentenceCase, skillTrackName } from './wording.js';
 import { shipInventoryFrame } from './ship-cargo.js';
 import type { GameFeedbackModel } from './game-host/feedback.js';
+import type { UiArrivalModel } from './kit/components/hud-chrome.js';
 import { GameHud, type GameHudMenu, type GameHudPlaces, type GameHudSurface } from './game-host/hud.js';
 import { UpdateReadyUi } from './game-host/overlays.js';
 import { SystemMenus } from './game-host/system-menus.js';
@@ -300,6 +301,10 @@ export interface OverworldUiModel {
   readonly trackedQuestCount?: number;
   readonly canManageHomestead?: boolean;
   readonly zoneName?: string;
+  /** What the land under the player is called on the map; it stands instead of `zoneName`. */
+  readonly landName?: string;
+  /** The land they have just walked into, on the clock of `performance.now()`. */
+  readonly arrival?: UiArrivalModel | null;
   readonly dangerNotice?: HearthDangerNotice | null;
   readonly selectedSlot: number;
   /** The learned spells, each with its hotbar slot, cooldown and what is missing to cast it. */
@@ -1345,7 +1350,8 @@ export class OverworldUi {
     hud.resize(model.width, model.height);
     hud.update(!model.connected ? null : {
       sessionKey: model.interactionSessionKey ?? String(model.connected),
-      zone: { title: model.dangerNotice ? 'Cinderwake' : model.zoneName ?? 'Orchard', onlineCount: model.playerCount,
+      ...(model.arrival ? { arrival: model.arrival } : {}),
+      zone: { title: model.landName ?? (model.dangerNotice ? 'Cinderwake' : model.zoneName ?? 'Orchard'), onlineCount: model.playerCount,
         ...(model.dangerNotice ? { subtitle: hearthDangerStatusLabel(model.dangerNotice), description: hearthDangerStatusDescription(model.dangerNotice) } : {}),
         ...(hasEquippedWatch(model.inventory, model.contentRegistry) ? { watch: { time: model.timeLabel, date: model.dateLabel, moon: model.moonPhase ? MOON_PHASE_LABELS[model.moonPhase] : 'Moon unknown' } } : {}),
         ...(model.moonPhase ? { moon: { phase: Object.keys(MOON_PHASE_LABELS).indexOf(model.moonPhase), label: MOON_PHASE_LABELS[model.moonPhase] } } : {}),
@@ -3228,7 +3234,7 @@ export class OverworldUi {
 
   private drawCachedStatus(context: CanvasRenderingContext2D): void {
     if (!this.hudCacheEnabled) { this.drawStatus(context); return; }
-    this.beginHudKey(this.statusCache).add(this.zoneCollapsed).add(this.model.zoneName).add(this.model.dangerNotice)
+    this.beginHudKey(this.statusCache).add(this.zoneCollapsed).add(this.model.landName ?? this.model.zoneName).add(this.model.dangerNotice)
       .add(this.model.moonPhase).add(hasEquippedWatch(this.model.inventory, this.model.contentRegistry))
       .add(this.model.timeLabel).add(this.model.dateLabel)
       .asset(this.skin.banner).asset(this.skin.bookTab).asset(this.skin.moonPhase).asset(this.skin.button)
@@ -3280,10 +3286,10 @@ export class OverworldUi {
       return;
     }
     if (this.model.dangerNotice) {
-      this.zoneRibbon.drawStacked(context, 'Cinderwake', hearthDangerStatusLabel(this.model.dangerNotice), this.layout.status);
+      this.zoneRibbon.drawStacked(context, this.model.landName ?? 'Cinderwake', hearthDangerStatusLabel(this.model.dangerNotice), this.layout.status);
     } else this.zoneRibbon.drawSingle(
       context,
-      fitLabel(this.model.zoneName ?? 'Overworld', 21),
+      fitLabel(this.model.landName ?? this.model.zoneName ?? 'Overworld', 21),
       this.layout.status,
     );
     if (this.model.moonPhase !== undefined) {
