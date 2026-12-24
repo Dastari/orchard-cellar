@@ -265,6 +265,7 @@ import {
 import { worldDetailScale } from '@orchard/engine/world-detail';
 import { FarmDeedGate } from './farm-deed-gate.js';
 import { drawFarmStairPreview, FARM_STAIR_ENTRIES, farmStairCounts, farmStairIcon, farmStairOfEntry, farmStairOver, farmStairPreview, farmStairsOf } from './farm-stairs-build.js';
+import { farmPaintWorker, FarmPictures } from './farm-pictures.js';
 import { drawFarmBuildGrid, FarmSpaceKeeper, type FarmSpace } from './farm-land-space.js';
 import { drawFarmPlot, FarmDeedPreview, farmDeedWorld, type FarmDeedAim } from './farm-deed-preview.js';
 import { BRONZE_PER_GOLD } from '@orchard/sim/commerce';
@@ -406,7 +407,10 @@ const accountSlot = new URLSearchParams(location.search).get('slot') ?? readOidc
 let networkDirty = true;
 let connectionInputCleared = false;
 const network = new OverworldConnection(accountSlot, () => { networkDirty = true; });
-startGroundPictures(groundPicturesWanted(import.meta.env.VITE_GROUND_PICTURES, localStorage), hash => network.readTerrainPicture(hash));
+const picturesWanted = groundPicturesWanted(import.meta.env.VITE_GROUND_PICTURES, localStorage);
+/** The land of a farm is painted here, by a worker that starts with the first farm. */
+const farmPictures = new FarmPictures(farmPaintWorker);
+startGroundPictures(picturesWanted, hash => network.readTerrainPicture(hash), farmPictures);
 function returnToCamp(arrival: CampArrival): void {
   rememberPlaying(false);
   saveGatewayHandoff(canvas);
@@ -2249,7 +2253,7 @@ function homesteadIslandKey(): string {
 }
 /** Whether the player is on a farm that lies on the land of the island. */
 const onFarmLand = (): boolean => activeSpaceDefinition.generator === 'homestead' && activeSpaceDefinition.sizeTiles === FARM_SPACE_SIZE_TILES;
-const farmSpaces = new FarmSpaceKeeper();
+const farmSpaces = new FarmSpaceKeeper(picturesWanted ? terrain => farmPictures.of(terrain) : null);
 /** The land of that farm; null on every other place, and while it is on its way. */
 function farmSpaceNow(): FarmSpace | null {
   const site = activeSpaceDefinition.homesteadSite, row = onFarmLand() ? network.farmPlot(activeSpaceDefinition.spaceId) : null;

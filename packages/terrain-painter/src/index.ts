@@ -1,6 +1,6 @@
 /**
  * The painters of the ground's picture. They run where the map is made (Studio's worker, the publisher),
- * never in a player's game, which only loads the finished pictures.
+ * and in a player's game only for the land of farms. Of the island a game loads the finished pictures.
  *
  * The painters come from the art workshop and stay as they were written there; this file is their only door.
  */

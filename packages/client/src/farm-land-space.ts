@@ -37,6 +37,8 @@ const HIGHEST = 16;
 const STAGE = { mature: 3, young: 2, sapling: 1 } as const;
 /** The land of the farm the player is on, made once for each state of the island and of the content. */
 export class FarmSpaceKeeper {
+  /** `pictures`: names the painted pictures of a new land, if this game paints any. */
+  constructor(private readonly pictures: ((terrain: TerrainArray) => Pick<TerrainArray, 'groundPictures' | 'wallPictures'>) | null = null) {}
   #key = '';
   #space: FarmSpace | null = null;
   #made = 0;
@@ -44,7 +46,11 @@ export class FarmSpaceKeeper {
     if (row === null || patch?.source === undefined) return null;
     const key = `${row.spaceId}:${row.tileX}:${row.tileY}:${patch.key}:${version}:${registry.contentHash}:${named(stairs)}:${next.map(({ plot, stairs: theirs }) => `${plot.tileX},${plot.tileY}=${named(theirs)}`).join(';')}`;
     // Everything drawn from this land is kept under its version, so land with other stairs is another version.
-    if (key !== this.#key) { this.#key = key; this.#space = farmSpace(row, patch.source, version * 1_000_003 + this.#made, registry, stairs, next); this.#made += 1; }
+    if (key !== this.#key) {
+      const space = farmSpace(row, patch.source, version * 1_000_003 + this.#made, registry, stairs, next);
+      this.#key = key; this.#made += 1;
+      this.#space = space && { ...space, terrain: { ...space.terrain, ...this.pictures?.(space.terrain) } };
+    }
     return this.#space;
   }
 }
