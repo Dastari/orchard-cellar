@@ -36,8 +36,12 @@ export interface WallStrip {
   readonly footY: number;
   /** Breaks ties within one row: a whole number is a height, a part of one a layer over it. */
   readonly order: number;
+  /** The top step lies on the rim of the high ground and has its light. */
+  readonly onRim?: true;
 }
 
+/** Steps take their light in parts of a tile, or it would show as columns on them. */
+const STEP_PARTS = 4;
 const tileKey = (level: number, x: number, y: number): number => (level + 128) * 256 + y * TERRAIN_PICTURE_SQUARE + x;
 interface Tile { readonly piece: TerrainPicturePiece; readonly layer: WallLayer; readonly x: number; readonly y: number; readonly underStair: boolean }
 
@@ -45,9 +49,10 @@ interface Tile { readonly piece: TerrainPicturePiece; readonly layer: WallLayer;
 export function wallStrips(picture: Pick<TerrainPicture, 'squareX' | 'squareY' | 'density' | 'pieces'>): readonly WallStrip[] {
   const left = picture.squareX * TERRAIN_PICTURE_SQUARE, top = picture.squareY * TERRAIN_PICTURE_SQUARE, size = TILE_SIZE_PIXELS;
   // Steps lie on the ground below them and nobody is ever behind them. Rock and rim in the same tile go below the steps, or they would cover them.
-  const stairs = new Set<number>();
+  const stairs = new Set<number>(), rims = new Set<number>();
   for (const { layer, level, x, y, w, h } of picture.pieces) {
-    if (layer === 'stair') for (let j = y; j < y + h; j += 1) for (let i = x; i < x + w; i += 1) stairs.add(tileKey(level, i, j));
+    const tiles = layer === 'stair' ? stairs : layer === 'cap' ? rims : undefined;
+    if (tiles !== undefined) for (let j = y; j < y + h; j += 1) for (let i = x; i < x + w; i += 1) tiles.add(tileKey(level, i, j));
   }
   // Water falls over everything in its tile: over the rim of the high ground at the top, over the rock below it.
   const over = new Map<number, { level: number; rim: boolean; rank: number }>();
@@ -70,7 +75,8 @@ export function wallStrips(picture: Pick<TerrainPicture, 'squareX' | 'squareY' |
       depthPhase: layer === 'stand' ? 'entity' : (layer === 'face' && !underStair) || (layer === 'fall' && !onRim) ? 'boundary' : 'surface',
       footY: layer === 'stand' && piece.foot !== undefined ? top * size + piece.foot * size / picture.density : bottom,
       // The rim of a hill lies below the foot of the next wall on it.
-      order: high || onRim ? elevationLayer + (onRim ? .5 : 0) : elevationLayer + 1 + (layer === 'face' && !underStair ? 0 : (1 + ORDER[layer]) / 16) });
+      order: high || onRim ? elevationLayer + (onRim ? .5 : 0) : elevationLayer + 1 + (layer === 'face' && !underStair ? 0 : (1 + ORDER[layer]) / 16),
+      ...(layer === 'stair' && rims.has(tileKey(level, Math.floor(x), y)) ? { onRim: true as const } : {}) });
   };
   for (const piece of picture.pieces) {
     const { layer, x, y, w, h, level } = piece;
@@ -79,8 +85,9 @@ export function wallStrips(picture: Pick<TerrainPicture, 'squareX' | 'squareY' |
     for (let j = y; j < y + h; j += 1) for (let i = x; i < x + w;) {
       const underStair = layer !== 'stair' && layer !== 'fall' && stairs.has(tileKey(level, i, j));
       let end = i + 1;
-      // Rock, steps and falling water take one light for each tile; everything else lies flat and may be one long strip.
-      if (layer !== 'face' && layer !== 'fall' && layer !== 'stair') while (end < x + w && stairs.has(tileKey(level, end, j)) === underStair) end += 1;
+      if (layer === 'stair' && !rims.has(tileKey(level, i, j))) { for (let part = 0; part < STEP_PARTS; part += 1) add({ piece, layer, x: i + part / STEP_PARTS, y: j, underStair }, 1 / STEP_PARTS, 1); i = end; continue; }
+      // Rock and falling water take one light for each tile; everything else lies flat and may be one long strip.
+      if (layer !== 'face' && layer !== 'fall') while (end < x + w && (layer === 'stair' ? rims.has(tileKey(level, end, j)) : stairs.has(tileKey(level, end, j)) === underStair)) end += 1;
       add({ piece, layer, x: i, y: j, underStair }, end - i, 1);
       i = end;
     }
