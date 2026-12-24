@@ -59,6 +59,8 @@ export interface RoomThing {
   readonly at: readonly [x: number, y: number];
   readonly up?: number;
   readonly style?: ArtStyle;
+  /** What a player reads who looks at it from close by, such as at a door that stays shut. */
+  readonly words?: string;
 }
 /** The light of a room. The colour follows the style; `radius` is in pixels, `strength` in thousandths. */
 export const ROOM_LIGHTS = ['warm', 'fire', 'rune', 'hex', 'toxin', 'day'] as const;

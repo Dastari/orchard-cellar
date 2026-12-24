@@ -1142,7 +1142,7 @@ export const CONTENT_FIELD_SCHEMAS: ContentFieldSchemaGraph = {
     "s1136": {"type":"literal","value":"side"},
     "s1137": {"type":"literal","value":"front"},
     "s1138": {"type":"array","items":"s1139"},
-    "s1139": {"type":"object","fields":{"object":{"schema":"s381"},"at":{"schema":"s1140"},"up":{"schema":"s9","optional":true},"style":{"schema":"s1088","optional":true}}},
+    "s1139": {"type":"object","fields":{"object":{"schema":"s381"},"at":{"schema":"s1140"},"up":{"schema":"s9","optional":true},"style":{"schema":"s1088","optional":true},"words":{"schema":"s1","optional":true,"help":"What a player reads who looks at it from close by, such as at a door that stays shut."}}},
     "s1140": {"type":"tuple","items":["s9","s9"],"minItems":2},
     "s1141": {"type":"array","items":"s1142"},
     "s1142": {"type":"object","fields":{"at":{"schema":"s1143"},"radius":{"schema":"s9"},"light":{"schema":"s1144"},"strength":{"schema":"s9","optional":true},"style":{"schema":"s1088","optional":true}}},

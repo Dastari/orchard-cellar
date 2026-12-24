@@ -1,0 +1,1 @@
+- Press E before the closed door in the cellar of the mage tower and you read that it is shut.

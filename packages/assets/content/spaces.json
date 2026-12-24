@@ -5229,7 +5229,8 @@
           "at": [
             144,
             168
-          ]
+          ],
+          "words": "The door is shut."
         },
         {
           "object": "object:furniture_tower_stair_up",
