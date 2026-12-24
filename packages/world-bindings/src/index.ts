@@ -99,6 +99,7 @@ import AdminUndoPlayerReducer from "./admin_undo_player_reducer";
 import AdminUnstickReducer from "./admin_unstick_reducer";
 import AdminVerifyLegacyChestsReducer from "./admin_verify_legacy_chests_reducer";
 import AdminVerifyLegacyFarmRetirementReducer from "./admin_verify_legacy_farm_retirement_reducer";
+import AnswerSceneReducer from "./answer_scene_reducer";
 import ApproveMemberReducer from "./approve_member_reducer";
 import ApproveStudioScriptReducer from "./approve_studio_script_reducer";
 import BackfillLiveMapChunkHistoryReducer from "./backfill_live_map_chunk_history_reducer";
@@ -157,6 +158,7 @@ import JumpHorseReducer from "./jump_horse_reducer";
 import LeaveChatChannelReducer from "./leave_chat_channel_reducer";
 import LeaveLodestoneReducer from "./leave_lodestone_reducer";
 import LeavePartyReducer from "./leave_party_reducer";
+import LookAtSceneReducer from "./look_at_scene_reducer";
 import MakeAtStationReducer from "./make_at_station_reducer";
 import MoveChestItemReducer from "./move_chest_item_reducer";
 import MoveHearthFurnitureReducer from "./move_hearth_furniture_reducer";
@@ -171,6 +173,7 @@ import PickupQuestWorldItemReducer from "./pickup_quest_world_item_reducer";
 import PickupWorldItemReducer from "./pickup_world_item_reducer";
 import PlaceHearthFurnitureReducer from "./place_hearth_furniture_reducer";
 import PlaceHomesteadBuildableReducer from "./place_homestead_buildable_reducer";
+import PlayTestSceneReducer from "./play_test_scene_reducer";
 import PrioritizeEquipmentSkillReducer from "./prioritize_equipment_skill_reducer";
 import PublishContentChangeSetReducer from "./publish_content_change_set_reducer";
 import PublishLiveMapDocumentReducer from "./publish_live_map_document_reducer";
@@ -237,6 +240,7 @@ import StartRogueRunReducer from "./start_rogue_run_reducer";
 import SteerShipReducer from "./steer_ship_reducer";
 import StrikeForgingReducer from "./strike_forging_reducer";
 import SubmitStudioScriptReducer from "./submit_studio_script_reducer";
+import TakeTimeInSceneReducer from "./take_time_in_scene_reducer";
 import TendAnimalReducer from "./tend_animal_reducer";
 import TendMemoryStoneReducer from "./tend_memory_stone_reducer";
 import TendTreeReducer from "./tend_tree_reducer";
@@ -369,9 +373,11 @@ import OwnRogueRewardOffersRow from "./own_rogue_reward_offers_table";
 import OwnRogueRoomExitsRow from "./own_rogue_room_exits_table";
 import OwnRogueRunRow from "./own_rogue_run_table";
 import OwnRogueRunUpgradesRow from "./own_rogue_run_upgrades_table";
+import OwnSceneRow from "./own_scene_table";
 import OwnSessionChatNoticesRow from "./own_session_chat_notices_table";
 import OwnShipHoldsRow from "./own_ship_holds_table";
 import OwnShipmentRow from "./own_shipment_table";
+import OwnShownRow from "./own_shown_table";
 import OwnSpellCastsRow from "./own_spell_casts_table";
 import OwnSpellsRow from "./own_spells_table";
 import OwnStatsRow from "./own_stats_table";
@@ -1659,6 +1665,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnRogueRunUpgradesRow),
+  ownScene: __table({
+    name: 'own_scene',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnSceneRow),
   ownSessionChatNotices: __table({
     name: 'own_session_chat_notices',
     indexes: [
@@ -1680,6 +1693,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnShipmentRow),
+  ownShown: __table({
+    name: 'own_shown',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnShownRow),
   ownSpellCasts: __table({
     name: 'own_spell_casts',
     indexes: [
@@ -1868,6 +1888,7 @@ const reducersSchema = __reducers(
   __reducerSchema("admin_unstick", AdminUnstickReducer),
   __reducerSchema("admin_verify_legacy_chests", AdminVerifyLegacyChestsReducer),
   __reducerSchema("admin_verify_legacy_farm_retirement", AdminVerifyLegacyFarmRetirementReducer),
+  __reducerSchema("answer_scene", AnswerSceneReducer),
   __reducerSchema("approve_member", ApproveMemberReducer),
   __reducerSchema("approve_studio_script", ApproveStudioScriptReducer),
   __reducerSchema("backfill_live_map_chunk_history", BackfillLiveMapChunkHistoryReducer),
@@ -1926,6 +1947,7 @@ const reducersSchema = __reducers(
   __reducerSchema("leave_chat_channel", LeaveChatChannelReducer),
   __reducerSchema("leave_lodestone", LeaveLodestoneReducer),
   __reducerSchema("leave_party", LeavePartyReducer),
+  __reducerSchema("look_at_scene", LookAtSceneReducer),
   __reducerSchema("make_at_station", MakeAtStationReducer),
   __reducerSchema("move_chest_item", MoveChestItemReducer),
   __reducerSchema("move_hearth_furniture", MoveHearthFurnitureReducer),
@@ -1940,6 +1962,7 @@ const reducersSchema = __reducers(
   __reducerSchema("pickup_world_item", PickupWorldItemReducer),
   __reducerSchema("place_hearth_furniture", PlaceHearthFurnitureReducer),
   __reducerSchema("place_homestead_buildable", PlaceHomesteadBuildableReducer),
+  __reducerSchema("play_test_scene", PlayTestSceneReducer),
   __reducerSchema("prioritize_equipment_skill", PrioritizeEquipmentSkillReducer),
   __reducerSchema("publish_content_change_set", PublishContentChangeSetReducer),
   __reducerSchema("publish_live_map_document", PublishLiveMapDocumentReducer),
@@ -2006,6 +2029,7 @@ const reducersSchema = __reducers(
   __reducerSchema("steer_ship", SteerShipReducer),
   __reducerSchema("strike_forging", StrikeForgingReducer),
   __reducerSchema("submit_studio_script", SubmitStudioScriptReducer),
+  __reducerSchema("take_time_in_scene", TakeTimeInSceneReducer),
   __reducerSchema("tend_animal", TendAnimalReducer),
   __reducerSchema("tend_memory_stone", TendMemoryStoneReducer),
   __reducerSchema("tend_tree", TendTreeReducer),

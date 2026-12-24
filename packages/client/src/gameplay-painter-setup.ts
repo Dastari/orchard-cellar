@@ -1,5 +1,6 @@
 import { sightCircle } from './exploration.js';
 import { nightEyesSky } from './explorer-presentation.js';
+import { dimmedLight, dimmedSky } from './scene-stage.js';
 import { calendarTickForSnapshot } from './content/timing-clock.js';
 import {projectPointLightToTerrain} from '@orchard/engine/light-projection';
 import {activeHearthLobbyDefinition} from '@orchard/sim';
@@ -27,7 +28,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'groundCache' | 'viewportWidth' | 'viewportHeight' | 'debugEntitiesHidden' | 'projectedLocalY' |
   'snapshot' | 'topsideMapRecords' | 'celestialPass' | 'activeSpaceDefinition' | 'renderItems' | 'weatherVisualTick' |
   'lightingPreview' | 'renderWeatherTick' | 'renderWeather' | 'alpha'
-> & { sightCrop?: ReturnType<typeof import('./exploration.js').visibleGround>; nightEyes?: number };
+> & { sightCrop?: ReturnType<typeof import('./exploration.js').visibleGround>; nightEyes?: number; /** The light of a scene that only this player sees, from 0 to 1. */ brightness?: number };
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
 function buildPrepareGameplayPainter(input: Inputs) {
@@ -156,13 +157,13 @@ function buildPrepareGameplayPainter(input: Inputs) {
   const pointLights: PointLight[] = [];
   const projectedLight = (light: PointLight, terrainSampleY?: number,terrainSampleX?:number): PointLight =>
     projectPointLightToTerrain(light,terrain,projectionAt,terrainSampleY,terrainSampleX);
-  const nightEyes = input.nightEyes ?? 0;
-  const outdoorSky = nightEyesSky(lightingPreview === null
+  const nightEyes = input.nightEyes ?? 0, brightness = input.brightness ?? 1;
+  const outdoorSky = dimmedSky(nightEyesSky(lightingPreview === null
     ? celestialLightingAtTick(renderWeatherTick, renderWeather.cloudCover ?? renderWeather.cloudShadow, alpha)
-    : celestialLightingAtCalendar(lightingPreview), nightEyes);
+    : celestialLightingAtCalendar(lightingPreview), nightEyes), brightness);
   const frameAmbient = activeSpaceDefinition.environment === 'outdoor' && activeSpaceDefinition.ambient === 'clock'
     ? outdoorSky.combined
-    : activeSpaceDefinition.ambient === 'clock' ? { r: 255, g: 255, b: 255 } : nightEyesLight(activeSpaceDefinition.ambient, nightEyes);
+    : dimmedLight(activeSpaceDefinition.ambient === 'clock' ? { r: 255, g: 255, b: 255 } : nightEyesLight(activeSpaceDefinition.ambient, nightEyes), brightness);
   const frameSky = activeSpaceDefinition.environment === 'outdoor' && activeSpaceDefinition.ambient === 'clock'
     ? outdoorSky : { ...outdoorSky, diffuse: frameAmbient, combined: frameAmbient,
       sun: { ...outdoorSky.sun, intensity: 0, illumination: { r: 0, g: 0, b: 0 } },

@@ -225,6 +225,20 @@ describe('what is new on the server', () => {
     w.count('enemies_defeated', 'ember_slime'); expect(counted('slimes')).toBe(3n);
   });
 
+  it('counts anew when the next stage asks for the same work under the same name', () => {
+    const ten = { id: 'crops', kind: 'statistic', label: 'Harvest', statisticKind: 'crops_harvested', subjectKind: '', anySubject: true, count: 10 };
+    const twice = parseQuestDefinition({ ...LAMP, id: 'quest:test_twice', onStart: [], start: 'one', endings: [{ id: 'won', outcome: 'success' }], stages: [
+      { id: 'one', title: 'One', goals: [ten], lines: [{ id: 'on', to: 'two', trigger: { kind: 'done' } }] }, { id: 'two', title: 'Two', goals: [ten], lines: [{ id: 'done', to: 'won', trigger: { kind: 'done' } }] },
+    ] });
+    const w = new QuestWorld({ ...registry, quests: new Map([[twice.id, twice]]) } as typeof registry), keys = new QuestsNow(w);
+    w.onCount = (kind, subject, amount) => { if (kind !== QUEST_OWN_COUNTER) countQuestWork(w.ctx, w.services, w.identity, w.tick, kind, subject, amount); refreshQuests(w.ctx, w.services, w.identity, w.tick, { kind, subject }); };
+    keys.accept('test_twice'); w.count('crops_harvested', 'corn', 9n); expect(w.run('test_twice')).toMatchObject({ stage: 'one' });
+    // What is over in the first ten does not help with the second.
+    w.count('crops_harvested', 'beets', 4n); expect(w.run('test_twice')).toMatchObject({ stage: 'two', ending: undefined });
+    w.count('crops_harvested', 'corn', 9n); expect(w.run('test_twice')).toMatchObject({ stage: 'two', ending: undefined });
+    w.count('crops_harvested', 'corn'); expect(w.run('test_twice')).toMatchObject({ ending: 'won' });
+  });
+
   it('opens only the goals of the stage the player is in', () => {
     const { w, keys } = world(), goal = (id: string) => openQuestGoal(w.ctx, w.services, w.identity, 'test_lamp', id)?.id;
     keys.accept('test_lamp');

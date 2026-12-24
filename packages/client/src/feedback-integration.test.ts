@@ -23,11 +23,13 @@ describe('actual feedback authority projections',()=>{
   const deps={snapshot,renderedPlayerAnchors:new Map([['near',{x:80,y:100}],['far',{x:900,y:100}],['expired',{x:50,y:50}]]),
    FIXED_UNITS_PER_PIXEL:256,cameraX:0,cameraY:0,anchorOffsetX:(x:number)=>x,anchorOffsetY:(y:number)=>y,worldZoom:1,uiScale:1,canvasUiWidth:320,canvasUiHeight:180,
    edgeSpeechAnchor,speechBubbleHeadOffset,speechBubbleIsRecent,localMount:()=>null,
-   aside:undefined,speaker:undefined,spokenRemark:null,feedbackNow:0,residentRemark,residentRemarkVisible};
+   aside:undefined,speaker:undefined,spokenRemark:null,feedbackNow:0,residentRemark,residentRemarkVisible,sceneStage:{playing:false}};
   const body='const feedbackSpeech=[];'+between('    const mountedRiderIds = new Set<string>();','    gameFeedback.setBounds(')+'return feedbackSpeech;';
   try{
    const result=execute(body,deps) as {id:string;text:string;kind:string}[];
    expect(result.map(x=>x.text)).toEqual(['public','edge shout','latest private','private thought']);
+   // While a scene plays, nobody else is heard. The chat window keeps what they say.
+   expect((execute(body,{...deps,sceneStage:{playing:true}}) as {text:string}[]).map(x=>x.text)).toEqual(['public','private thought']);
    expect(result.map(x=>x.kind)).toEqual(['say','shout','tell','thought']);
    // What a resident says about their day is a bubble over their own head, for six seconds.
    const bob={id:7n,x:120*256,y:90*256};

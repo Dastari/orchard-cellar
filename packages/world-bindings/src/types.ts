@@ -1166,6 +1166,18 @@ export type OwnRogueRun = __Infer<typeof OwnRogueRun>;
 export const OwnRogueRunUpgrades = __t.object("OwnRogueRunUpgrades", {});
 export type OwnRogueRunUpgrades = __Infer<typeof OwnRogueRunUpgrades>;
 
+export const OwnScene = __t.object("OwnScene", {});
+export type OwnScene = __Infer<typeof OwnScene>;
+
+export const OwnSceneRecord = __t.object("OwnSceneRecord", {
+  spaceId: __t.u16(),
+  step: __t.u32(),
+  stepTick: __t.u64(),
+  dueTick: __t.option(__t.u64()),
+  shown: __t.string(),
+});
+export type OwnSceneRecord = __Infer<typeof OwnSceneRecord>;
+
 export const OwnSessionChatNotices = __t.object("OwnSessionChatNotices", {});
 export type OwnSessionChatNotices = __Infer<typeof OwnSessionChatNotices>;
 
@@ -1174,6 +1186,9 @@ export type OwnShipHolds = __Infer<typeof OwnShipHolds>;
 
 export const OwnShipment = __t.object("OwnShipment", {});
 export type OwnShipment = __Infer<typeof OwnShipment>;
+
+export const OwnShown = __t.object("OwnShown", {});
+export type OwnShown = __Infer<typeof OwnShown>;
 
 export const OwnSpell = __t.object("OwnSpell", {
   spell: __t.string(),
@@ -1535,6 +1550,21 @@ export const PlayerRegionDiscovery = __t.object("PlayerRegionDiscovery", {
 });
 export type PlayerRegionDiscovery = __Infer<typeof PlayerRegionDiscovery>;
 
+export const PlayerScene = __t.object("PlayerScene", {
+  id: __t.string(),
+  identity: __t.identity(),
+  source: __t.string(),
+  state: __t.string(),
+  spaceId: __t.u16(),
+  tileX: __t.i32(),
+  tileY: __t.i32(),
+  path: __t.array(__t.u16()),
+  stepTick: __t.u64(),
+  dueTick: __t.option(__t.u64()),
+  leftTick: __t.option(__t.u64()),
+});
+export type PlayerScene = __Infer<typeof PlayerScene>;
+
 export const PlayerSeat = __t.object("PlayerSeat", {
   identity: __t.identity(),
   placeableId: __t.u64(),
@@ -1720,6 +1750,21 @@ export const QuestLetters = __t.object("QuestLetters", {
   words: __t.array(__t.string()),
 });
 export type QuestLetters = __Infer<typeof QuestLetters>;
+
+export const QuestOwnShown = __t.object("QuestOwnShown", {
+  npcId: __t.u64(),
+  kind: __t.string(),
+  spaceId: __t.u32(),
+  tileX: __t.u32(),
+  tileY: __t.u32(),
+  facing: __t.string(),
+  name: __t.string(),
+  line: __t.option(__t.string()),
+  look: __t.string(),
+  answers: __t.bool(),
+  glint: __t.bool(),
+});
+export type QuestOwnShown = __Infer<typeof QuestOwnShown>;
 
 export const QuestRunDays = __t.object("QuestRunDays", {
   count: __t.u32(),

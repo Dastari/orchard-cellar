@@ -13,7 +13,7 @@ import { industryHud } from './industry.js';
 import { innServiceDepthItems, loadInnServiceArt } from './inn-service.js';
 import { installInnOrders } from './inn-orders.js';
 import { nearWillowCart, drawFreight, freightCollision, freightView } from './willow-freight.js';
-import { drawResidentPortrait, npcLook, residentActivity, residentAside, residentRemark, residentRemarkVisible, type ResidentRemark } from './gameplay-residents.js';
+import { drawResidentPortrait, drawWorldResident, npcLook, residentActivity, residentAside, residentRemark, residentRemarkVisible, type ResidentRemark } from './gameplay-residents.js';
 import { dressedAppearance } from './gameplay-wardrobe.js';
 import { warmWardrobe } from '@orchard/ui/wardrobe';
 import { barKeyStep, BarWheel } from './bar-input.js';
@@ -31,7 +31,7 @@ import { iceCollision } from '@orchard/sim/spell-ice';
 import { movementPlanes, runtimeActorCollision, runtimeTraversalPolicy, traversalSolidGeometry } from '@orchard/sim';
 
 
-import { readReducedFlashes, readShipSteering, timingLabels } from '@orchard/ui';
+import { readReducedFlashes, readShipSteering, readUnhurriedAnswers, timingLabels } from '@orchard/ui';
 import { HUD_SHORTCUTS, hudHotbarSize, touchControlLayout, touchControlsUseCompactLayout, TOUCH_ACTION_KEY_CODES } from '@orchard/ui';
 import type { OverworldUiItemArt } from '@orchard/ui';
 import { lazyArtStandInReads, warmLazyArt } from '@orchard/engine/lazy-art';
@@ -110,6 +110,8 @@ import { enqueueGameplayResources, resourceListSelector } from './gameplay-paint
 import { enqueueGameplayProjectiles } from './gameplay-painter-projectiles.js';
 import { enqueueGameplayPlaceables } from './gameplay-painter-placeables.js';
 import { enqueueGameplayNpcs } from './gameplay-painter-npcs.js';
+import { SceneStage } from './scene-stage.js';
+import { drawOwnGlints, enqueueOwnShown, ownFigure, ownShownInteractions } from './gameplay-own-shown.js';
 import { enqueueGameplayPlayers } from './gameplay-painter-players.js';
 import type { PendingBowProjectile, RuntimeSurvivalDecoration, RenderWorldResource } from './gameplay-painter-inputs.js';
 import { gameplayProtocolLighting } from './gameplay-protocol-lighting.js';
@@ -599,6 +601,7 @@ async function submitChatInput(body: string): Promise<void> {
     return await network.sendWhisper(recipient.sender, command.body);
   }
   if (command.kind === 'speech') return await network.sendWorldSpeech(command.speechKind, command.body);
+  if (command.kind === 'test-scene') return await network.playTestScene();
   throw new Error('Unknown command');
 }
 const characterNamePrompt = new CharacterNamePrompt(
@@ -954,6 +957,19 @@ travel.stage.sound = (name, x, y) => {
   // Full beside it, fainter with every step, silent from twenty tiles on.
   const gain = 1 - Math.hypot(x - at.x / FIXED_UNITS_PER_PIXEL, y - at.y / FIXED_UNITS_PER_PIXEL) / 340; if (gain > .05) void audio.playSfx(name, gain * gain).catch(() => undefined);
 };
+/** Scenes that only this player sees. */
+const sceneStage = new SceneStage({
+  shift: (what, row) => travel.stage.shift({ ...what, draw: (context, x, y, scale) => { drawWorldResident(context, ownFigure(row), x, y + SOLES, row.facing as Direction, false, 0, 0, 0, scale); } }),
+  sound: name => { void audio.playSfx(name).catch(() => undefined); },
+  unhurried: readUnhurriedAnswers, takeTime: step => { network.takeTimeInScene(step).catch(() => undefined); }, look: () => { network.lookAtScene().catch(() => undefined); },
+});
+/** An answer, or '' for silence. That the time was up a moment before is no fault. */
+function answerSceneQuestion(answer: string): boolean {
+  const question = latestSnapshot.activeDialogue === null ? sceneStage.question() : null;
+  if (question === null) return false;
+  network.answerScene(question.step, answer).catch((error: unknown) => { if (!String(error).includes('scene_question_over')) setFailureToast(error); });
+  return true;
+}
 /** The light a traveller goes through. Deep, not white: at night a pale screen would blind. */
 function drawTravelVeil(context: CanvasRenderingContext2D, width: number, height: number, amount: number): void {
   context.save(); context.globalAlpha = amount * .92; context.fillStyle = '#17545e'; context.fillRect(0, 0, width, height); context.restore();
@@ -1482,12 +1498,14 @@ function cropGreenhouseProtectedForSnapshot(
 const npcInteractionUi = new NpcInteractionUi(kitArt, itemArt, {
   unlockHearthLegendaryRecipe: offer => network.unlockHearthLegendaryRecipe(offer.recipeId, offer.expectedContentHash, offer.expectedSeals),
   fulfillVillageOrder:offer=>network.fulfillVillageOrder(offer.id,offer.revision,offer.contentHash,offer.totalBronze),
-  chooseDialogueOption: (choiceId) => showResult(network.chooseDialogueOption(choiceId), 'Dialogue updated'),
+  chooseDialogueOption: (choiceId) => { if (!answerSceneQuestion(choiceId)) showResult(network.chooseDialogueOption(choiceId), 'Dialogue updated'); },
   sortBackpack: () => { showPredictedInventoryResult(network.sortMenuContainer('backpack'), 'Storage sorted'); },
-  closeDialogue: () => { void network.closeNpcDialogue().catch(() => undefined); },
+  closeDialogue: () => { if (!answerSceneQuestion('')) void network.closeNpcDialogue().catch(() => undefined); },
   buy: (lines) => showReportedResult(network.buyMerchantCart(lines), 'Purchase complete'),
   sell: (lines) => showReportedResult(network.sellMerchantCart(lines), 'Sale complete'),
 }, (context, npcId, rect) => {
+  const own = [...latestSnapshot.ownShown, ...sceneStage.rows].find(row => row.npcId === npcId);
+  if (own !== undefined) { drawResidentPortrait(context, ownFigure(own), rect); return; }
   const npc = latestSnapshot.npcs.get(npcId);
   if (npc === undefined) return;
   const profile = latestSnapshot.wildlifeProfiles.get(npcId);
@@ -4612,7 +4630,8 @@ function collectLegacyInteractions(snapshot: OverworldView): EInteractionTarget[
   });
   for (const player of snapshot.players) {
     const id = player.identity.toHexString();
-    if (id === snapshot.identityHex || player.spaceId !== activeSpaceDefinition.spaceId
+    // In a scene nobody else is there to trade with.
+    if (sceneStage.playing || id === snapshot.identityHex || player.spaceId !== activeSpaceDefinition.spaceId
       || snapshot.profiles.get(id)?.online !== true) continue;
     const dx = player.x - predicted.position.x;
     const dy = player.y - predicted.position.y;
@@ -4717,6 +4736,10 @@ worldInteractions.register('existing-world-entities', snapshot => {
 worldInteractions.register('lodestone', snapshot => predicted === null || localMount(snapshot) !== null ? []
   : travel.interactions(travelView(snapshot, Number(snapshot.clock?.authorityTick ?? 0n)), predicted.position));
 worldInteractions.register('workshop', snapshot => localMount(snapshot) !== null ? [] : industry.interactions());
+worldInteractions.register('own-shown', snapshot => localMount(snapshot) !== null ? [] : ownShownInteractions(snapshot.ownShown, activeSpaceDefinition.spaceId, row => {
+  overworldUi.openWindow = null;
+  showResult(network.interactNpc(row.npcId), null);
+}));
 worldInteractions.register('farm-life', snapshot => {
   if (predicted === null || localMount(snapshot) !== null) return [];
   return farmLifeInteractions({
@@ -5737,8 +5760,9 @@ function renderFrame(alpha = 1): void {
 
   const painterBuildStartedAt = performance.now();
   const sea = helmWeather(snapshot), shipRow = (id: bigint) => { const row = network.shipHelmOf(id); return row === null ? null : helmRow(row); };
+  sceneStage.update(snapshot.ownScene, { tick: renderTickClock.renderTick, spaceId: activeSpaceDefinition.spaceId, calm: reducedMotionPreference.matches || readReducedFlashes() });
   const painterInput = {
-    terrain, cameraX, cameraY, frame, scale, sightCrop, nightEyes: explorerSkills(snapshot).nightEyes,
+    terrain, cameraX, cameraY, frame, scale, sightCrop, nightEyes: explorerSkills(snapshot).nightEyes, brightness: sceneStage.brightness,
     context, seasonalDynamic, localX, localTerrainContactY, art,
     groundCache, viewportWidth, viewportHeight, debugEntitiesHidden, projectedLocalY,
     snapshot, celestialPass, activeSpaceDefinition, renderItems, weatherVisualTick,
@@ -5781,7 +5805,10 @@ function renderFrame(alpha = 1): void {
   chestAnimationStartedAtMs = painterPlaceables.chestAnimationStartedAtMs;
   painterContext.horseAnimationFrame = painterPlaceables.horseAnimationFrame;
   enqueueGameplayNpcs(painterContext);
-  enqueueGameplayPlayers({ ...painterContext, passengerAt: industry.passengerAt, passing: id => travel.passing(id),
+  const ownRows = [...snapshot.ownShown, ...sceneStage.rows];
+  if (ownRows.length > 0) enqueueOwnShown({ ...painterContext, spaceId: activeSpaceDefinition.spaceId, rows: ownRows });
+  // While a scene plays, nobody else walks through it.
+  enqueueGameplayPlayers({ ...painterContext, passengerAt: industry.passengerAt, passing: id => travel.passing(id) || sceneStage.playing && id !== snapshot.identityHex,
     lanternWatchTiles: sailing(snapshot) ? sailingSkills(snapshot).lantern * LANTERN_WATCH_TILES : 0,
     castStance: id => castStance(network.magicCasts(), id, renderAuthorityTick, spellBook(snapshot.content.registry)) });
   const {
@@ -5873,7 +5900,7 @@ function renderFrame(alpha = 1): void {
   spellStage.enqueue(worldDepthItems, context, cameraX, cameraY, scale, (terrain.worldHeight ?? terrain.height) * 16 + 16, painter.drawSouthFacingReceiver);
   const journeys = travelView(snapshot, renderTickClock.renderTick);
   travel.update(journeys, { tick: renderTickClock.renderTick, reducedFlashes: readReducedFlashes(), project: projectionAt, elevationAt: (x, y) => terrainProjectedElevationAtFoot(terrain, x, y), visible: inSight,
-    viewerX: localX, viewerY: localY, centreX: cameraX + frame.layout.width / scale / 2, centreY: cameraY + frame.layout.height / scale / 2, calm: reducedMotionPreference.matches, ambient: frameAmbient });
+    viewerX: localX, viewerY: localY, centreX: cameraX + frame.layout.width / scale / 2, centreY: cameraY + frame.layout.height / scale / 2, calm: reducedMotionPreference.matches, ambient: frameAmbient }, picture => sceneStage.doors(picture));
   for (const stone of travel.stones(journeys)) {
     if (!inSight(stone.x, stone.y)) continue;
     if (stone.light !== null && worldPointVisible(stone.x, stone.y, painter.lightVisible)) pointLights.push(painter.projectedLight(stone.light, stone.y));
@@ -6105,6 +6132,10 @@ function renderFrame(alpha = 1): void {
       renderItems += 1;
     }
   }
+  if (!interfaceHidden && !debugEntitiesHidden) renderItems += drawOwnGlints(context, snapshot.ownShown, {
+    spaceId: activeSpaceDefinition.spaceId, x: localX, y: localTerrainContactY, nowMs: performance.now(), still: reducedMotionPreference.matches || readReducedFlashes(),
+    cameraX, cameraY, scale, projectedWorldY: (x, y) => y - projectionAt(x, y),
+  });
   if (!interfaceHidden && !debugEntitiesHidden) for (const { npcId, untilTick } of network.animalFriends) {
     const npc = untilTick > (snapshot.clock?.authorityTick ?? 0n) ? snapshot.npcs.get(npcId) : undefined;
     if (npc === undefined || npc.spaceId !== activeSpaceDefinition.spaceId || npc.health === 0) continue;
@@ -6692,7 +6723,9 @@ function renderFrame(alpha = 1): void {
     recipientName: snapshot.profiles.get(tradeSession.recipient.toHexString())?.displayName ?? 'Player',
   });
   const npcWasActive = npcInteractionUi.active;
-  npcInteractionUi.update(snapshot.activeDialogue === null || !network.gameplayReady ? null : {
+  const sceneQuestion = snapshot.activeDialogue === null ? sceneStage.question() : null;
+  const dialogue = sceneQuestion === null ? snapshot.activeDialogue : { npcId: sceneQuestion.npcId, dialogueId: 'own', nodeId: sceneQuestion.talk.nodeId, socialGreeting: '' };
+  npcInteractionUi.update(dialogue === null || !network.gameplayReady ? null : {
     interactionSessionKey: `${snapshot.identityHex}:${network.sessionGeneration}:${snapshot.connected}`,
     ...(network.gameplayReady ? { sealSessionKey: `${snapshot.identityHex}:${network.sessionGeneration}`,
       knownRecipeIds: [...snapshot.knownRecipes].map(row => row.recipeId) } : {}),
@@ -6700,11 +6733,11 @@ function renderFrame(alpha = 1): void {
     villageOrders:[...(snapshot.villageOrders??[])],
     width: uiWidth,
     height: uiHeight,
-    npcId: snapshot.activeDialogue.npcId,
-    dialogueId: snapshot.activeDialogue.dialogueId,
-    shopId: snapshot.merchants.get(snapshot.activeDialogue.npcId)?.shopId,
-    nodeId: snapshot.activeDialogue.nodeId,
-    socialGreeting: snapshot.activeDialogue.socialGreeting ?? '',
+    npcId: dialogue.npcId,
+    dialogueId: dialogue.dialogueId,
+    shopId: snapshot.merchants.get(dialogue.npcId)?.shopId,
+    nodeId: dialogue.nodeId,
+    socialGreeting: dialogue.socialGreeting ?? '',
     balanceBronze: snapshot.wallet?.balanceBronze ?? 0n,
     inventory: snapshot.playerCells.carried(),
     inventoryRevision: snapshot.playerCells.revision,
@@ -6724,7 +6757,7 @@ function renderFrame(alpha = 1): void {
         ).sellPriceBronze];
       })),
     quests: [...snapshot.quests],
-    questTalk: snapshot.questTalk,
+    questTalk: sceneQuestion?.talk ?? snapshot.questTalk,
     touchControls: touchControls.available,
     contentRegistry: snapshot.content.registry,
   });
@@ -6806,6 +6839,10 @@ function renderFrame(alpha = 1): void {
   const feedbackNow = performance.now();
   const feedbackEntries: GameFeedbackModel['world']['feedback'][number][] = [];
   const feedbackSpeech: GameFeedbackModel['world']['speech'][number][] = [];
+  if (!interfaceHidden) {
+    for (const { id, text, x, y } of sceneStage.said()) feedbackSpeech.push({ id, text, kind: 'say', direction: 'down',
+      x: anchorOffsetX(x) * worldZoom / uiScale, y: anchorOffsetY(y - projectionAt(x, y)) * worldZoom / uiScale - speechBubbleHeadOffset(worldZoom, uiScale) });
+  }
   let feedbackHint: GameFeedbackModel['world']['hint'] = null;
   let feedbackFishing: GameFeedbackModel['world']['fishing'] = null;
   const feedbackNames = !interfaceHidden && nameplatesVisible ? nameplates.map((nameplate) => ({
@@ -6985,6 +7022,7 @@ function renderFrame(alpha = 1): void {
       // The server sweeps expired speech once a second. Hide it on its own tick.
       if (speech.expiresTick <= speechAuthorityTick) continue;
       const speakerId = speech.speaker.toHexString();
+      if (sceneStage.playing && speech.speakerNpcId === undefined && speakerId !== snapshot.identityHex) continue;
       const npcSpeaker = speech.speakerNpcId === undefined
         ? undefined
         : snapshot.npcs.get(speech.speakerNpcId);
@@ -7038,6 +7076,7 @@ function renderFrame(alpha = 1): void {
       if (previous === undefined || message.id > previous.id) recentTellBySpeaker.set(speakerId, message);
     }
     for (const [speakerId, message] of recentTellBySpeaker) {
+      if (sceneStage.playing) break;
       const renderedPosition = renderedPlayerAnchors.get(speakerId);
       const livePosition = renderedPosition === undefined ? snapshot.players.get(speakerId) : undefined;
       if (renderedPosition === undefined && livePosition === undefined) continue;
