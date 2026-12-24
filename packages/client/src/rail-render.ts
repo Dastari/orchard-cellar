@@ -177,6 +177,7 @@ function paintCar(
 export interface RailPart {
   readonly line: number;
   readonly level: number;
+  readonly on: { readonly tileX: number; readonly tileY: number };
   /** With the camera of flat land. */
   readonly draw: (ctx: Context, camera: Point) => void;
 }
@@ -186,7 +187,8 @@ export function drawRailGround(ctx: Context, parts: readonly RailPart[], camera:
 }
 /** What lies on a hill. The hill is painted over the ground, so its rails and trains come with it, still under everybody there. */
 export function railDepthItems(parts: readonly RailPart[], { x, y, scale }: Point & { readonly scale: number }): WorkshopDepthItem[] {
-  return parts.filter(({ level }) => level > 0).map(({ line, level, draw }, i) => ({
+  return parts.filter(({ level }) => level > 0).map(({ line, level, on, draw }, i) => ({
+    on,
     tie: `rail:${String(i).padStart(5, '0')}`,
     depthPhase: 'surface',
     elevationLayer: level,

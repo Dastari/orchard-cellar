@@ -1,4 +1,6 @@
 import type { PointLight } from '@orchard/engine/lighting';
+import type { WorldDepthItem } from '@orchard/engine/renderer';
+import { terrainLyingMapY, type TerrainArray } from '@orchard/engine/terrain-sampling';
 import { loadGeneratedAsset, selectAtlasFrame, type LoadedAsset } from '@orchard/ui';
 import {
   WORK_PER_TICK,
@@ -178,12 +180,15 @@ export function workshopLights(works: Works, spaceId: number, catalogue: Machine
   });
 }
 
+type LyingOn = { readonly tileX: number; readonly tileY: number };
 export interface WorkshopDepthItem {
   readonly footY: number;
   readonly depthOffset?: number;
   readonly tie: string;
   readonly elevationLayer: number;
   readonly depthPhase: 'surface' | 'entity';
+  /** The tile it lies on, for whatever lies on a hill. */
+  readonly on?: LyingOn;
   readonly draw: (ctx: CanvasRenderingContext2D) => void;
 }
 
@@ -202,7 +207,7 @@ export interface WorkshopScene {
 }
 
 /** Something of a machine: the line on the map by which it sorts, its level there, and the level it is drawn at. */
-interface Part { readonly line: number; readonly level: number; readonly lift?: number; readonly draw: (ctx: CanvasRenderingContext2D) => void }
+interface Part { readonly line: number; readonly level: number; readonly lift?: number; readonly on?: LyingOn; readonly draw: (ctx: CanvasRenderingContext2D) => void }
 
 function workshopPainter({ camera, works, catalogue, art, items, ms, ghost, selectedId, heights }: WorkshopScene) {
   const { scale, spaceId } = camera;
@@ -315,7 +320,7 @@ function workshopPainter({ camera, works, catalogue, art, items, ms, ghost, sele
   const shade = (p: Plan): Part[] => {
     const { end } = p, spec = catalogue.machines.get(p.kind);
     if (!end || !spec?.span) return [];
-    const standing = feet(p).map((foot) => ({ foot, level: levelAt(foot), line: foot.tileY * 16 + 16 }));
+    const standing = feet(p).map((foot) => ({ foot, on: foot, level: levelAt(foot), line: foot.tileY * 16 + 16 })), front = standing.reduce((a, b) => (b.line > a.line ? b : a)).foot;
     if (spec.span.kind === 'rope') {
       const rope = ropeBetween(p, end), [first, second] = standing;
       return [...standing.map(({ foot, ...place }) => ({ ...place, draw: (ctx: CanvasRenderingContext2D) => {
@@ -325,11 +330,11 @@ function workshopPainter({ camera, works, catalogue, art, items, ms, ghost, sele
         ctx.fill();
       } })),
       // Over a cliff the shadow of the rope would have to climb the rock.
-      ...(rope && first!.level === second!.level ? [{ level: first!.level, line: Math.max(first!.line, second!.line), draw: (ctx: CanvasRenderingContext2D) => piece(ctx, p, rope.sheet, rope.shadow) }] : [])];
+      ...(rope && first!.level === second!.level ? [{ on: front, level: first!.level, line: Math.max(first!.line, second!.line), draw: (ctx: CanvasRenderingContext2D) => piece(ctx, p, rope.sheet, rope.shadow) }] : [])];
     }
     const left = Math.min(p.tileX, end[0]) * 16, top = Math.min(p.tileY, end[1]) * 16, wide = Math.abs(end[0] - p.tileX) * 16, high = Math.abs(end[1] - p.tileY) * 16;
     return [
-      ...(spec.span.kind === 'trestle' ? [{ level: levelAt(p), line: top + high + 16, draw: (ctx: CanvasRenderingContext2D) => {
+      ...(spec.span.kind === 'trestle' ? [{ on: front, level: levelAt(p), line: top + high + 16, draw: (ctx: CanvasRenderingContext2D) => {
         ctx.fillStyle = 'rgba(0, 0, 0, 0.26)';
         if (wide > 0) ctx.fillRect(x(left + 16), y(top + 10), (wide - 16) * scale, 4 * scale);
         else ctx.fillRect(x(left + 7), y(top + 16), 8 * scale, (high - 16) * scale);
@@ -407,7 +412,7 @@ function workshopPainter({ camera, works, catalogue, art, items, ms, ghost, sele
   };
   /** What lies on the ground, from below: shadows, belts and shafts, goods. */
   const lying = (): Part[] => {
-    const flat = machines.filter((m) => machineFootLine(m, catalogue) === null), on = (m: Machine, line: number, draws: Part['draw']): Part => ({ level: levelAt(m), line: m.tileY * 16 + line, draw: draws });
+    const flat = machines.filter((m) => machineFootLine(m, catalogue) === null), on = (m: Machine, line: number, draws: Part['draw']): Part => ({ on: m, level: levelAt(m), line: m.tileY * 16 + line, draw: draws });
     return [...machines.flatMap(shade), ...flat.map((m) => on(m, 16.1, (ctx) => draw(ctx, m, m))), ...flat.map((m) => on(m, 32.2, (ctx) => goods(ctx, m)))];
   };
   return { machines, draw, paint, levelAt, cliff, between, lying, goods, outline, outlinePlace, within };
@@ -429,7 +434,7 @@ export function workshopDepthItems(scene: WorkshopScene): WorkshopDepthItem[] {
   const { machines, draw, paint, levelAt, cliff, between, lying, goods, outline, outlinePlace, within } = workshopPainter(scene), over = outlinePlace();
   const item = (tie: string, part: Part, depthPhase: WorkshopDepthItem['depthPhase'] = 'entity'): WorkshopDepthItem => ({
     elevationLayer: part.level, depthPhase, footY: part.line - part.level * LEVEL_PIXELS, ...(part.level > 0 ? { depthOffset: part.level * LEVEL_OFFSET } : {}),
-    tie, draw: within((ctx) => paint(ctx, part)),
+    ...(part.on ? { on: part.on } : {}), tie, draw: within((ctx) => paint(ctx, part)),
   });
   return [
     // The hill is painted over the ground, so what lies on it comes with it.
@@ -441,6 +446,12 @@ export function workshopDepthItems(scene: WorkshopScene): WorkshopDepthItem[] {
     ...machines.flatMap((m) => between(m, m).map((part, i) => item(`machine:${m.id}:between:${i}`, part))),
     ...(over === null ? [] : [{ ...item('machine:outline', { ...over, draw: () => {} }), depthOffset: 1, draw: within(outline) }]),
   ];
+}
+
+/** In the order of the world's painter. What lies on a hill takes the row of the ground below it, not that of its own line: that line may
+ * already be in front of the hill. */
+export function workshopWorldItems(items: readonly WorkshopDepthItem[], terrain: TerrainArray, ctx: CanvasRenderingContext2D): WorldDepthItem[] {
+  return items.map(({ on, ...item }) => ({ ...item, ...(on ? { mapY: terrainLyingMapY(terrain, on.tileX * 16 + 8, on.tileY * 16 + 8) } : {}), draw: () => item.draw(ctx) }));
 }
 
 /** A whole workshop with nobody in it. */
