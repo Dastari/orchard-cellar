@@ -104,6 +104,17 @@ describe('local prediction replay', () => {
     expect(correction.apply({ x: 100, y: 100 }).x).toBe(100);
   });
 
+  it('takes as long as asked for a large correction, and a small one after it does not cut that short', () => {
+    const correction = new PresentationCorrection(), at = () => correction.apply({ x: 0, y: 0 }).x;
+    correction.begin({ x: 1000, y: 0 }, { x: 0, y: 0 }, .5);
+    const seen = [at()];
+    for (let frame = 0; frame < 5; frame += 1) {
+      if (frame === 2) correction.begin({ x: 6, y: 0 }, { x: 0, y: 0 });
+      correction.advance(.1); seen.push(at());
+    }
+    expect(seen.map(Math.round)).toEqual([1000, 800, 600, 404, 202, 0]);
+  });
+
   it('replays unacknowledged movement against a newly arrived collision map', () => {
     const history = new LocalPredictionBuffer();
     history.recordSend(1n, 'right');

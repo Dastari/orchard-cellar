@@ -1,0 +1,1 @@
+- The two oases of the main island get their shores of sand back, with dry grass around them for the palms, once the map is changed. Sand has clean edges to water, desert and grass.

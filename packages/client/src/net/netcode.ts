@@ -43,10 +43,10 @@ export class PresentationCorrection {
   private previousY = 0;
   private remaining = 0;
   constructor(private readonly durationSeconds = 0.1) {}
-  begin(previous: { readonly x: number; readonly y: number }, corrected: { readonly x: number; readonly y: number }): void {
+  begin(previous: { readonly x: number; readonly y: number }, corrected: { readonly x: number; readonly y: number }, seconds = this.durationSeconds): void {
     // Preserve the unfinished displayed offset when another authority update
     // arrives before this correction has decayed.
-    this.x += previous.x - corrected.x; this.y += previous.y - corrected.y; this.remaining = this.durationSeconds;
+    this.x += previous.x - corrected.x; this.y += previous.y - corrected.y; this.remaining = Math.max(this.remaining, seconds);
     this.previousX = this.x; this.previousY = this.y;
   }
   clear(): void { this.x = 0; this.y = 0; this.previousX = 0; this.previousY = 0; this.remaining = 0; }
