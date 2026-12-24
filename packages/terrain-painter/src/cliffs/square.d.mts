@@ -7,6 +7,29 @@ export interface WallStair {
   /** Map tile at the foot of the wall, one entry a tile. */
   readonly x: number;
   readonly y: number;
+  /**
+   * `ramp`: no steps but a thin worn ramp between broken rock, one or two tiles wide. Over n steps it takes n entries with the same x, each one
+   * level higher and one map row further north; the high ground beside it stands n - 1 rows further south, so the way runs in a notch.
+   */
+  readonly look?: 'ramp';
+}
+
+/** A slope along a wall that climbs one step. Several of them, one above the other, make a winding way. */
+export interface WallWay {
+  readonly kind: 'side';
+  /** Border between the two heights: the left edge of this map column. */
+  readonly x: number;
+  /** Southmost map row of the way, the same at both ends, and how many rows it is deep. */
+  readonly y: number;
+  readonly deep: number;
+  /** The lower of the two heights. */
+  readonly level: number;
+  /** 1: it rises to the right, so column x is the first higher one. -1: it rises to the left, so column x is the first lower one. */
+  readonly dir: 1 | -1;
+  /** Tiles the slope takes, half of them on each side of the border. */
+  readonly long: number;
+  /** Without worn edges, for ground that shows a trail already. */
+  readonly plain?: boolean;
 }
 
 /** Water that falls over a wall and moves. */
@@ -35,6 +58,8 @@ export interface WallSquareInput {
   readonly kind: (x: number, y: number) => string | readonly MeetingLand[];
   /** Every stair up to 12 tiles round the square. */
   readonly stairs?: readonly WallStair[];
+  /** Every slope up to 12 tiles round the square. */
+  readonly ways?: readonly WallWay[];
   /** Every fall up to 12 tiles round the square. The wall keeps its stones and plants away from them. */
   readonly falls?: readonly WallFall[];
   /** Colour of the painted ground at a map pixel (32 a tile); null for water. */

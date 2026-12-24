@@ -57,6 +57,16 @@ it('fetches only the requested zone, shares decodes and retries failed requests'
   } finally { vi.unstubAllGlobals(); }
 });
 
+it('asks for a sample of its own release', async () => {
+  const fetcher = vi.fn().mockResolvedValue({ ok: true, arrayBuffer: async () => new ArrayBuffer(1) });
+  vi.stubGlobal('fetch', fetcher); vi.stubEnv('VITE_PWA_BUILD_ID', 'new/build');
+  try {
+    const context = { decodeAudioData: vi.fn().mockResolvedValue({ length: 3, numberOfChannels: 1 }) } as unknown as BaseAudioContext;
+    await new SampleBank().prepare(context, compileSong(source));
+    expect(fetcher.mock.calls.map(([url]) => url)).toEqual(['/generated/music/upright_60_soft.mp3?build=new%2Fbuild']);
+  } finally { vi.unstubAllGlobals(); vi.unstubAllEnvs(); }
+});
+
 it('accounts for every audio asset and every referenced zone', () => {
   const manifest = JSON.parse(readFileSync(new URL('samples.json', music), 'utf8')) as Record<string, string>[];
   const recordings = JSON.parse(readFileSync(new URL('sfx/recordings/rights.json', assets), 'utf8')) as Record<string, string>[];

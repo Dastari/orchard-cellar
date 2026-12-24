@@ -17,7 +17,7 @@ type Small = { readonly width: number; readonly height: number; readonly at: At 
 const STILL: CampLook = { hovered: false, focused: false, pressed: false, disabled: false };
 
 /** Takes what a painter draws as plain numbers, so the same kit gives the same bytes on every computer. */
-class Paper extends CampUi {
+export class Paper extends CampUi {
   readonly rgba: Uint8Array;
   constructor(width: number, height: number, private readonly dx = 0, private readonly dy = 0, look: Partial<CampLook> = {}, private readonly icons = true) {
     super({ globalAlpha: 1 } as CanvasRenderingContext2D, { width, height, density: 1, touch: false, frame: 0 },
@@ -152,9 +152,44 @@ export function hearthWebFont(name: WebFace): Buffer {
 // ---------- the stylesheet ----------
 const RING = 2, FACE = 33, EDGE = 18;
 const press = (label = ''): CampPress => ({ id: 'x', label, x: 0, y: 0, w: FACE, h: FACE });
-const pressed = (draw: (c: Paper) => void, look: Partial<CampLook> = {}): string => drawn(FACE + RING * 2, FACE + RING * 2, draw, look, RING, RING);
+/** How far the corners lie over the runs between them. */
+const OVER = 2;
+/** Where the nine pieces lie: corners on top, runs under them, the middle under everything. Pieces that only touched each
+ * other let the ground through in thin lines wherever their edges fall between two screen pixels (BUG-185). */
+export function piecesLie(x: number, y: number): string {
+  const along = `calc(100% - ${(x - OVER) * 2}px)`, down = `calc(100% - ${(y - OVER) * 2}px)`, X = `${x}px`, Y = `${y}px`;
+  return `background-origin:border-box;background-clip:border-box;background-repeat:no-repeat;background-position:0 0,100% 0,0 100%,100% 100%,50% 0,50% 100%,0 50%,100% 50%,50% 50%;background-size:${`${X} ${Y},`.repeat(4)}${along} ${Y},${along} ${Y},${X} ${down},${X} ${down},${along} ${down}`;
+}
+/** Cuts a drawing into nine: the corners are x wide and y high, and one line of each run is enough. */
+export function pieces(drawing: Paper, x: number, y: number): readonly { readonly paper: Paper; readonly part: string }[] {
+  const { width: W, height: H, rgba } = drawing, at = (i: number, j: number): string => rgba.subarray((j * W + i) * 4, (j * W + i) * 4 + 4).join();
+  // under the corners lies the run, so there both have to look the same
+  for (let j = 0; j < H; j += 1) for (let i = x - OVER; i < W - x + OVER; i += 1) if (at(i, j) !== at(x, j)) throw new Error(`The corner is still going on at ${i}, ${j}`);
+  for (let i = 0; i < W; i += 1) for (let j = y - OVER; j < H - y + OVER; j += 1) if (at(i, j) !== at(i, y)) throw new Error(`The corner is still going on at ${i}, ${j}`);
+  const cutOut = (part: string, left: number, top: number, w: number, h: number) => {
+    const paper = new Paper(w, h);
+    for (let j = 0; j < h; j += 1) paper.rgba.set(rgba.subarray(((top + j) * W + left) * 4, ((top + j) * W + left + w) * 4), j * w * 4);
+    return { paper, part };
+  };
+  return [cutOut('left top', 0, 0, x, y), cutOut('right top', W - x, 0, x, y), cutOut('left foot', 0, H - y, x, y), cutOut('right foot', W - x, H - y, x, y),
+    cutOut('top', x, 0, 1, y), cutOut('foot', x, H - y, 1, y), cutOut('left', 0, y, x, 1), cutOut('right', W - x, y, x, 1), cutOut('middle', x, y, 1, 1)];
+}
+const layers = (paper: Paper, x: number, y: number): string => pieces(paper, x, y).map(piece => url(piece.paper)).join(',');
+/** A button of the kit with room for its ring, at any size that is not smaller than its corners. */
+export function buttonDrawing(kind: 'main' | 'button', look: Partial<CampLook> = {}, w = FACE, h = FACE): Paper {
+  const paper = new Paper(w + RING * 2, h + RING * 2, RING, RING, look);
+  (kind === 'main' ? main : button)(paper, { ...press(), w, h }); return paper;
+}
+/** What is said, without its symbol. */
+export function noticeDrawing(one: CampSays, w = 81): Paper { const paper = new Paper(w, 44, 0, 0, {}, false); notice(paper, 0, 0, w, { says: one, title: '' }); return paper; }
+const PANE = { edge: 8, line: 2, see: .902 } as const;
+/** The lit edge of a pane, without the see-through ground: two of those over each other would be darker. */
+export function paneDrawing(w = 17, h = 17): Paper { const paper = new Paper(w, h); glass(paper, 0, 0, w, h, { see: 0 }); return paper; }
+/** The well of a field in plain lines, under its drawn edge. Browsers take the background of a field they fill in
+ * themselves, so its edge stays one drawing, and what would shine through between its pieces is this. */
+const under = (edge: Colour, next: Colour = LOOK.well): string => `inset 0 0 0 1px ${LOOK.rim},inset 0 0 0 2px ${edge},inset 0 0 0 3px ${next},inset 0 0 0 60px ${LOOK.well}`;
+const BEAM = { run: 118, end: 7, low: 36, high: 48 } as const;
 const written = (look: Partial<CampLook> = {}, note?: CampNote): string => drawn(13, 13, c => { field(c, 0, 0, 13, { id: 'x', label: '', editor: new CanvasTextEditor({ value: '', maxLength: 1 }), bare: true, h: 13, ...(note && { note }) }); }, look);
-const strip = (says: CampSays): string => drawn(81, 44, c => { notice(c, 0, 0, 81, { says, title: '' }); }, {}, 0, 0, false);
 /** The kit has no box to tick on the canvas, so this one is made of its brass, its well and its green. */
 const box = (on: boolean, focused = false): string => drawn(24, 24, c => {
   const outside = plate(24, 24, cut(4)), G = TONES.green, rim = focused ? { l: '#ffffff', s: '#9fb0c4' } : BRASS;
@@ -169,17 +204,23 @@ const says = ['waiting', 'refused', 'working', 'trouble'] as const;
 export const SIGN_IN_STYLE = 1;
 /** The whole stylesheet: letters and pictures lie in it, so nothing else is fetched. One CSS pixel is one design pixel. */
 export function signInStyle(camp: string): string {
-  const main_ = (look: Partial<CampLook> = {}) => pressed(c => { main(c, press()); }, look), plain = (look: Partial<CampLook> = {}) => pressed(c => { button(c, press()); }, look);
+  const main_ = (look: Partial<CampLook> = {}) => layers(buttonDrawing('main', look), EDGE, EDGE), plain = (look: Partial<CampLook> = {}) => layers(buttonDrawing('button', look), EDGE, EDGE);
+  const beam = (h: number, from: number, w: number) => drawn(w, h, c => { plank(c, 0, 0, BEAM.run + 14, h, { nails: false }); }, {}, -from);
   const pictures: Record<string, string> = {
     main: main_(), 'main-over': main_({ hovered: true }), 'main-focus': main_({ focused: true }), 'main-down': main_({ pressed: true }), 'main-off': main_({ disabled: true }),
     button: plain(), 'button-over': plain({ hovered: true }), 'button-focus': plain({ focused: true }), 'button-down': plain({ pressed: true }), 'button-off': plain({ disabled: true }),
     field: written(), 'field-focus': written({ focused: true }), 'field-bad': written({}, ['bad', '']),
     box: box(false), 'box-focus': box(false, true), 'box-on': box(true), 'box-on-focus': box(true, true),
-    ...Object.fromEntries(says.map(one => [`says-${one}`, strip(one)])),
+    ...Object.fromEntries(says.map(one => [`says-${one}`, layers(noticeDrawing(one), 40, 10)])),
     cross: symbol('cross', LOOK.bad), 'cross-white': symbol('cross', '#ffffff'), 'check-white': symbol('check', '#ffffff'), 'hourglass-white': symbol('hourglass', '#ffffff'), left: symbol('left', LOOK.link),
-    glass: drawn(17, 17, c => { glass(c, 0, 0, 17, 17, { see: .9 }); }), beam: drawn(132, 36, c => { plank(c, 0, 0, 132, 36, { nails: false }); }),
+    pane: layers(paneDrawing(), PANE.edge, PANE.edge),
+    // the ends of the beam, and one length of its wood
+    ...Object.fromEntries(([['', BEAM.low], ['-high', BEAM.high]] as const).flatMap(([name, h]) => [[`beam${name}`, `${beam(h, 0, BEAM.end)},${beam(h, BEAM.run + 14 - BEAM.end, BEAM.end)}`], [`beam-wood${name}`, beam(h, BEAM.end - 4, BEAM.run)]])),
   };
   const faces = (['text', 'bold', 'title'] as const).map(name => `@font-face{font-family:"Hearth ${name}";font-weight:normal;src:url(data:font/ttf;base64,${hearthWebFont(name).toString('base64')}) format("truetype")}`);
+  const [r, g, b] = [1, 3, 5].map(from => parseInt(LOOK.glass.slice(from, from + 2), 16)), ground = `rgba(${r},${g},${b},${PANE.see})`;
+  // the ground of the pane is one piece, inside its edge
+  const withGround = piecesLie(PANE.edge, PANE.edge).replace(/(background-position:[^;]*)/u, '$1,50% 50%').replace(/(background-size:[^;]*)/u, `$1,calc(100% - ${PANE.line * 2}px) calc(100% - ${PANE.line * 2}px)`);
   const sheet = `
 :root{${Object.entries(pictures).map(([name, value]) => `--${name}:${value}`).join(';\n')};
 --text:${LOOK.text};--muted:${LOOK.muted};--gold:${LOOK.gold};--gold-dark:${LOOK.goldDark};--link:${LOOK.link};--bad:${LOOK.bad};--soft:${LOOK.soft};--rim:${LOOK.rim};--night:${LOOK.night};--title:${LOOK.title};--ink:${TONES.peach.ink}}
@@ -198,11 +239,11 @@ html.kit{height:100%;background:transparent;color-scheme:dark;-webkit-text-size-
 .kit-two>.kit-row{flex:1 1 0;min-width:0}
 .kit-label{display:block;height:20px;font:16px/16px "Hearth bold",sans-serif;white-space:nowrap}
 .kit-row:focus-within>.kit-label,.kit-row:focus-within>.kit-over>.kit-label{color:var(--gold)}
-.kit-field{display:block;width:100%;height:44px;margin:0;padding:0 14px;border:0 solid transparent;border-radius:0;outline:0;appearance:none;background:none;border-image:var(--field) 6 fill/6px stretch;color:var(--text);caret-color:var(--gold);font:16px/18px "Hearth text",sans-serif;box-shadow:none}
+.kit-field{display:block;width:100%;height:44px;margin:0;padding:0 14px;border:0 solid transparent;border-radius:0;outline:0;appearance:none;background:none;border-image:var(--field) 6 fill/6px stretch;color:var(--text);caret-color:var(--gold);font:16px/18px "Hearth text",sans-serif;border-radius:6px;box-shadow:${under('#59628a')}}
 .kit-field::placeholder{color:#a19bb0;opacity:1}
-.kit-field[aria-invalid=true]{border-image-source:var(--field-bad)}
-.kit-field:focus{border-image-source:var(--field-focus)}
-.kit-field:autofill{-webkit-text-fill-color:var(--text);transition:background-color 99999s;box-shadow:none}
+.kit-field[aria-invalid=true]{border-image-source:var(--field-bad);box-shadow:${under('#d63c40')}}
+.kit-field:focus{border-image-source:var(--field-focus);box-shadow:${under(LOOK.gold, LOOK.goldDark)}}
+.kit-field:autofill{-webkit-text-fill-color:var(--text);transition:background-color 99999s}
 .kit-field::selection{background:#3d4a80}
 .kit-pass{position:relative}
 .kit-pass .kit-field{padding-right:64px}
@@ -230,25 +271,26 @@ html.kit{height:100%;background:transparent;color-scheme:dark;-webkit-text-size-
 .kit #kc-form-options a::after,.kit .kit-line a::after{content:"";position:absolute;inset:-13px -6px}
 
 /* buttons */
-.kit-main,.kit-button,.kit #kc-registration a,.kit .kit-other a{display:block;margin:0;border:0 solid transparent;border-radius:0;outline:0;appearance:none;background:none;border-image:var(--button) ${EDGE} fill/${EDGE}px/${RING}px stretch;text-align:center;white-space:nowrap;cursor:pointer;box-shadow:none}
-.kit-main{width:100%;height:52px;padding:0 16px 4px;border-image-source:var(--main);color:var(--text);font:20px/20px "Hearth title",sans-serif;text-shadow:0 1px 0 #0f3a26}
-.kit a.kit-main{height:52px;margin-top:16px;padding:14px 16px 18px;border-bottom:0;color:var(--text)}
-.kit-main:hover{border-image-source:var(--main-over)}
-.kit-main:focus-visible{border-image-source:var(--main-focus)}
-.kit-main:active{border-image-source:var(--main-down);padding:0 16px 2px}
-.kit-main:disabled,.kit-main[aria-disabled=true]{border-image-source:var(--main-off);color:#d3ccbd;text-shadow:none;padding:0 16px;cursor:default}
-.kit-button,.kit #kc-registration a,.kit .kit-other a{height:44px;padding:11px 13px 15px;color:var(--ink);font:16px/18px "Hearth bold",sans-serif;border-image-source:var(--button)}
-.kit-button:hover,.kit #kc-registration a:hover,.kit .kit-other a:hover{color:var(--ink);border-image-source:var(--button-over)}
-.kit-button:focus-visible,.kit #kc-registration a:focus-visible,.kit .kit-other a:focus-visible{color:var(--ink);border-image-source:var(--button-focus)}
-.kit-button:active,.kit #kc-registration a:active,.kit .kit-other a:active{border-image-source:var(--button-down);padding:12px 13px 14px}
-.kit-button:disabled{border-image-source:var(--button-off);color:#fff2dc}
-.kit-button+.kit-button,.kit-main+.kit-button{margin-top:10px}
+/* the ring lies outside the button, on an edge that takes no room */
+.kit-main,.kit-button,.kit #kc-registration a,.kit .kit-other a{display:block;margin:-${RING}px;border:${RING}px solid transparent;border-radius:0;outline:0;appearance:none;background-color:transparent;background-image:var(--button);${piecesLie(EDGE, EDGE)};text-align:center;white-space:nowrap;cursor:pointer;box-shadow:none}
+.kit-main{width:calc(100% + ${RING * 2}px);height:56px;padding:0 16px 4px;background-image:var(--main);color:var(--text);font:20px/20px "Hearth title",sans-serif;text-shadow:0 1px 0 #0f3a26}
+.kit a.kit-main{height:56px;margin-top:14px;padding:14px 16px 18px;border-bottom:${RING}px solid transparent;color:var(--text)}
+.kit-main:hover{background-image:var(--main-over)}
+.kit-main:focus-visible{background-image:var(--main-focus)}
+.kit-main:active{background-image:var(--main-down);padding:0 16px 2px}
+.kit-main:disabled,.kit-main[aria-disabled=true]{background-image:var(--main-off);color:#d3ccbd;text-shadow:none;padding:0 16px;cursor:default}
+.kit-button,.kit #kc-registration a,.kit .kit-other a{height:48px;padding:11px 13px 15px;color:var(--ink);font:16px/18px "Hearth bold",sans-serif;background-image:var(--button)}
+.kit-button:hover,.kit #kc-registration a:hover,.kit .kit-other a:hover{color:var(--ink);background-image:var(--button-over)}
+.kit-button:focus-visible,.kit #kc-registration a:focus-visible,.kit .kit-other a:focus-visible{color:var(--ink);background-image:var(--button-focus)}
+.kit-button:active,.kit #kc-registration a:active,.kit .kit-other a:active{background-image:var(--button-down);padding:12px 13px 14px}
+.kit-button:disabled{background-image:var(--button-off);color:#fff2dc}
+.kit-button+.kit-button,.kit-main+.kit-button{margin-top:8px}
 
 /* what is going on */
-.kit-says{display:block;position:relative;min-height:44px;margin:0 0 16px;padding:13px 12px 13px 44px;border:0 solid transparent;border-image:var(--says-refused) 10 40 fill/10px 40px stretch}
+.kit-says{display:block;position:relative;min-height:44px;margin:0 0 16px;padding:13px 12px 13px 44px;border:0;background-image:var(--says-refused);${piecesLie(40, 10)}}
 .kit-says::before{content:"";position:absolute;left:8px;top:calc(50% - 10px);width:20px;height:20px;background:var(--cross-white)}
-.kit-says.alert-success{border-image-source:var(--says-working)}.kit-says.alert-success::before{background-image:var(--check-white)}
-.kit-says.alert-info,.kit-says.alert-warning{border-image-source:var(--says-waiting)}.kit-says.alert-info::before,.kit-says.alert-warning::before{background-image:var(--hourglass-white)}
+.kit-says.alert-success{background-image:var(--says-working)}.kit-says.alert-success::before{background-image:var(--check-white)}
+.kit-says.alert-info,.kit-says.alert-warning{background-image:var(--says-waiting)}.kit-says.alert-info::before,.kit-says.alert-warning::before{background-image:var(--hourglass-white)}
 .kit-says .pf-c-alert__icon{display:none}
 .kit .instruction,.kit #kc-info-wrapper{color:var(--text)}
 .kit .instruction+.instruction,.kit .instruction+p,.kit p+p{margin-top:14px}
@@ -266,10 +308,11 @@ html.kit:not(.framed){background:var(--night) url(${camp}) 34% 50%/cover no-repe
 html.kit:not(.framed) body{display:grid;place-items:center;min-height:100vh;min-height:100dvh;padding:16px}
 html.kit:not(.framed) .kit-page{width:min(402px,100%)}
 html.kit:not(.framed) #kc-header{display:none}
-html.kit:not(.framed) .kit-card{padding:0 20px 20px;border:0 solid transparent;border-image:var(--glass) 8 fill/8px stretch}
-html.kit:not(.framed) .kit-beam{height:36px;margin:0 -23px 18px;padding:7px 23px 0;border:0 solid transparent;border-image:var(--beam) 7 fill/7px repeat}
+html.kit:not(.framed) .kit-card{padding:0 20px 20px;border:0;background-image:var(--pane),linear-gradient(${ground},${ground});${withGround}}
+html.kit:not(.framed) .kit-beam{height:36px;margin:0 -23px 18px;padding:7px 23px 0;border:0;position:relative;isolation:isolate;background:var(--beam);background-position:0 0,100% 0;background-repeat:no-repeat}
+html.kit:not(.framed) .kit-beam::before{content:"";position:absolute;z-index:-1;inset:0 ${BEAM.end - 4}px;background:var(--beam-wood)}
 html.kit:not(.framed) .kit-beam h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);font:20px/20px "Hearth title",sans-serif;text-shadow:0 1px 0 #2a1018}
-@media (pointer:coarse){html.kit:not(.framed) .kit-beam{height:48px;padding-top:13px}}
+@media (pointer:coarse){html.kit:not(.framed) .kit-beam{height:48px;padding-top:13px;background-image:var(--beam-high)}html.kit:not(.framed) .kit-beam::before{background-image:var(--beam-wood-high)}}
 
 /* inside the game: the game draws scene, card and title, so only what is on the card is left */
 html.framed,html.framed body{background:transparent;overflow-x:hidden}
@@ -283,7 +326,7 @@ html.framed .kit-page{animation:kit-in .18s steps(3)}
 .framed.low .kit-label{height:18px}
 .framed.low .kit-field,.framed.low .kit-eye{height:40px}
 .framed.low .checkbox label{min-height:36px}
-.framed.low .kit-main{height:46px}
+.framed.low .kit-main{height:50px}
 .framed.low .kit-says{min-height:0;margin-bottom:8px;padding-top:5px;padding-bottom:5px}
 .framed.low .kit-foot{margin-top:8px;padding-top:6px}
 .framed.low .kit-back{margin-top:8px}
