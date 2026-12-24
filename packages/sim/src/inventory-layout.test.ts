@@ -10,7 +10,11 @@ import {
   BACKPACK_SLOT_COUNT,
   hotbarSlotForInputCode,
   hotbarSlotLabel,
+  barOfSlot,
+  barSlot,
   isHotbarSlot,
+  SPELL_BAR_COUNT,
+  SPELL_BAR_STRIDE,
   inventoryContainerSlotCount,
   inventoryContainerSlotOffset,
 } from './inventory-layout.js';
@@ -98,5 +102,14 @@ describe('accessible carried cells (BUG-068)', () => {
     expect(isAccessibleCarriedCell(cell('backpack', 300), 301)).toBe(true);
     expect(isAccessibleCarriedCell(cell('backpack', 300), 300)).toBe(false);
     expect(isAccessibleCarriedCell(cell('equipment', 3), 1000)).toBe(false);
+  });
+});
+
+describe('spell bars', () => {
+  it('keep the numbers saved rows hold, apart from the hotbar', () => {
+    expect([barSlot(0, 9), barSlot(1, 0), barSlot(2, 0), barSlot(3, 9)]).toEqual([9, 32, 64, 105]);
+    expect([0, 9, 10, 31, 32, 41, 42, 64, 105, 106, 128, -1, 32.5].map(barOfSlot)).toEqual([0, 0, null, null, 1, 1, null, 2, 3, null, null, null, null]);
+    // The world stores the number as a signed byte.
+    expect(barSlot(SPELL_BAR_COUNT, SPELL_BAR_STRIDE - 1)).toBeLessThanOrEqual(127);
   });
 });

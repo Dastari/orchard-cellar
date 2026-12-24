@@ -121,6 +121,8 @@ export interface WorldDepthItem {
   readonly elevationLayer?: number;
   /** Within one plane: surface, cliff boundary, then world entities. */
   readonly depthPhase?: 'surface' | 'boundary' | 'entity';
+  /** Lies over everybody and opens round whoever is under it: crowns over a path, an arch, a gate. The sort does not read it. */
+  readonly over?: boolean;
   /** Legacy producers are normalized at the shared painter boundary. */
   readonly tie: string | number;
   readonly debugTie?: string;
