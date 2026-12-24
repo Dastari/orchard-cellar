@@ -1202,6 +1202,12 @@ export type OwnShipHolds = __Infer<typeof OwnShipHolds>;
 export const OwnShipment = __t.object("OwnShipment", {});
 export type OwnShipment = __Infer<typeof OwnShipment>;
 
+export const OwnShopHunger = __t.object("OwnShopHunger", {});
+export type OwnShopHunger = __Infer<typeof OwnShopHunger>;
+
+export const OwnShopSpared = __t.object("OwnShopSpared", {});
+export type OwnShopSpared = __Infer<typeof OwnShopSpared>;
+
 export const OwnShown = __t.object("OwnShown", {});
 export type OwnShown = __Infer<typeof OwnShown>;
 
@@ -2063,6 +2069,23 @@ export const ShipmentNotice = __t.object("ShipmentNotice", {
   atQuay: __t.bool(),
 });
 export type ShipmentNotice = __Infer<typeof ShipmentNotice>;
+
+export const ShopHunger = __t.object("ShopHunger", {
+  id: __t.string(),
+  account: __t.identity(),
+  group: __t.string(),
+  sold: __t.u64(),
+  sinceMicros: __t.i64(),
+});
+export type ShopHunger = __Infer<typeof ShopHunger>;
+
+export const ShopSpared = __t.object("ShopSpared", {
+  id: __t.string(),
+  account: __t.identity(),
+  itemKind: __t.string(),
+  quantity: __t.u32(),
+});
+export type ShopSpared = __Infer<typeof ShopSpared>;
 
 export const SoilDecayTimer = __t.object("SoilDecayTimer", {
   scheduledId: __t.u64(),

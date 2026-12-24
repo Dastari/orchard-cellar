@@ -91,18 +91,18 @@ describe('lifecycle registration versus production raise coverage', () => {
 
     expect(matrix).toEqual({
       // Furniture, memorial and three streetlamp mode branches add use handlers.
-      // The anvil's trade bench adds one, the crucible two, the sawbench, mortar and cauldron one each, the wild herbs three.
-      use: { registrations: 61, production: 'raised' },
+      // The anvil's trade bench adds one, the crucible two, the sawbench, mortar, cauldron and bread oven one each, the wild herbs three.
+      use: { registrations: 62, production: 'raised' },
       // Three process-job callbacks plus the authored container-seal command.
       frameAction: { registrations: 4, production: 'raised' },
-      // Seventy-five plan graphs, three dusts that tint, cooking-range light/put_out.
-      secondary: { registrations: 281, production: 'raised' },
+      // Seventy-five plan graphs, three dusts that tint, fifteen wines to drink, five dishes to eat, cooking-range light/put_out.
+      secondary: { registrations: 301, production: 'raised' },
       equipmentUse: { registrations: 4, production: 'raised' },
       worldItemUse: { registrations: 4, production: 'raised' },
       useWith: { registrations: 110, production: 'raised' },
       useAt: { registrations: 11, production: 'raised' },
       aimedUse: { registrations: 18, production: 'raised' },
-      place: { registrations: 82, production: 'raised' },
+      place: { registrations: 83, production: 'raised' },
       // Empty-container item pickup is compiled from the active carry component.
       pickup: { registrations: 3, production: 'raised' },
       // Authored object graphs plus the active resource-definition loot bridge.
@@ -172,5 +172,5 @@ it('identifies every additional furniture, plan and gathering registration',()=>
   expect(ids('secondary').filter(id=>id.startsWith('object:furniture_'))).toEqual(["object:furniture_rustic_cooking_range.data_graph.light", "object:furniture_rustic_cooking_range.data_graph.put_out"]);
   expect(ids('break').filter(id=>["loot.break.resource.ore_cinder", "loot.break.resource.ore_emberglass", "loot.break.resource.rock_basalt", "loot.break.resource.tree_ashwood"].includes(id))).toEqual(["loot.break.resource.ore_cinder", "loot.break.resource.ore_emberglass", "loot.break.resource.rock_basalt", "loot.break.resource.tree_ashwood"]);
   const owners=JSON.parse(readFileSync(new URL('../../../lifecycle-authoring/audit/reviewed-item-action-owners.json',import.meta.url),'utf8')) as {dataGraph:{itemIds:string[]}};
-  expect(ids('secondary').filter(id=>/(_plans?\.data_graph\.read|_dust\.data_graph\.\w+)$/u.test(id)).map(id=>id.replace(/\.\w+$/u,'.read')).sort()).toEqual(owners.dataGraph.itemIds.map(id=>`${id}.data_graph.read`).sort());
+  expect(ids('secondary').filter(id=>/(_plans?\.data_graph\.read|_dust\.data_graph\.\w+|_wine\.data_graph\.drink|:(?:hearty_stew|(?:meat|vegetable|fish)_pie|fruit_tart)\.data_graph\.eat)$/u.test(id)).map(id=>id.replace(/\.\w+$/u,'.read')).sort()).toEqual(owners.dataGraph.itemIds.map(id=>`${id}.data_graph.read`).sort());
 });

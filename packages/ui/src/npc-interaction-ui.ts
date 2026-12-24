@@ -2,6 +2,7 @@ import { skillTrackName } from './wording.js';
 import { HearthSealFlow, type HearthSealOffer } from './hearth-seal-flow.js';
 import { VillageOrderFlow, type VillageOrderOffer } from './village-order-flow.js';
 import type { DialogueChoice, FrameContentDefinition, ContentRegistry, ItemStack, MerchantCartLine } from '@orchard/sim';
+import { planShopSale, type ShopSalePlan, type ShopSaleState } from '@orchard/sim/shop-appetite';
 import { ITEM_ECONOMY, merchantOffers, coinPurseFromBronze } from '@orchard/sim/commerce';
 import { dialogueDefinition, runtimeDialogueDefinition, dialogueNode } from '@orchard/sim/dialogue';
 import { hearthRecipeExchangeNpcForRuntimeId } from '@orchard/sim/hearth-seal-exchange';
@@ -20,6 +21,7 @@ import { uiMerchantPanel, type UiMerchantPanelModel, type UiMerchantPanelElement
 import type { UiButtonModifiers } from './kit/components/button.js';
 import { uiPurseLabel } from './kit/components/purse.js';
 import { uiFixed } from './kit/layout/box.js';
+import { shopFullness, shopWishRows } from './shop-fullness.js';
 import { UiElement, type UiElementKey } from './kit/runtime/element.js';
 import { UiRoot } from './kit/runtime/root.js';
 export interface NpcInteractionModel {
@@ -40,6 +42,8 @@ export interface NpcInteractionModel {
     /** Effective player capacity already projected from equipment and unlocks. */
     readonly backpackSlotCapacity?: number;
     readonly sellPriceOverrides?: Readonly<Record<string, number>>;
+    /** How full the shops are for this player (Farm-D5). Omitted: every item sells at its full price. */
+    readonly shopSale?: ShopSaleState;
     /** Changes whenever the carried inventory does; the Sell tab's work is cached by it (0 or omitted: never cached). */
     readonly inventoryRevision?: number;
     /** The player's selected hotbar slot, marked on the Sell tab's footer hotbar. */
@@ -238,6 +242,7 @@ export class NpcInteractionUi {
             this.scope, state.tab, state.canCommit, state.pending,
             state.lines.map(line => [line.itemKind, line.quantity,
                 rows.find(row => row.itemKind === line.itemKind)?.unitPrice]),
+            state.tab === 'sell' ? String(state.totalBronze) : '',
         ]) : '';
         if (cartGestureKey !== this.cartGestureKey) {
             this.root.input.cancelPointers();
@@ -294,10 +299,18 @@ export class NpcInteractionUi {
     private dialogueModel() { const node = this.node; return { id: `${this.epoch}:${this.model?.nodeId}`, speaker: node?.speaker ?? '', body: [this.model?.socialGreeting, node?.body].filter(Boolean).join(' '), choices: this.allDialogueChoices().map(choice => ({ id: choice.id, label: choice.label, tone: choice.tone === 'accept' ? 'success' as const : choice.tone === 'decline' ? 'danger' as const : 'neutral' as const, marker: choice.questMarker === 'offer' ? this.itemArt.quest_offer : choice.questMarker === 'complete' ? this.itemArt.quest_complete : undefined, tooltip: dialogueChoiceRewardTooltip(choice, this.model?.contentRegistry), ...(choice.note === undefined ? {} : { note: choice.note }), ...(choice.disabled === undefined ? {} : { disabled: choice.disabled }) })) }; }
     /** How many of an item the player carries anywhere, shown as "You have N" on the buy tab. */
     private ownedCount(itemKind: string): number { return (this.model?.inventory ?? []).reduce((sum, slot) => sum + (slot.itemKind === itemKind ? Math.max(0, slot.quantity) : 0), 0); }
-    private merchantModel() { const state = this.shopState, selling = this.tab === 'sell'; return { speaker: this.node?.speaker ?? '', title: npcInteractionFrame(this.model!)?.title, tab: this.tab,
+    private saleState(): ShopSaleState | undefined { return this.model?.shopSale && { ...this.model.shopSale, buyer: this.model.npcId }; }
+    /** What the picked goods sell for now that shops get full; the world pays by the same rule. */
+    private salePlan(lines: readonly MerchantCartLine[]): ShopSalePlan | null {
+        const registry = this.model?.contentRegistry, sale = this.saleState();
+        if (registry === undefined || sale === undefined) return null;
+        const prices = new Map(this.allShopRows('sell').map(row => [row.itemKind, row.unitPrice]));
+        return planShopSale(registry, lines.map(line => ({ ...line, unitPriceBronze: prices.get(line.itemKind) ?? 0 })), sale);
+    }
+    private merchantModel() { const state = this.shopState, selling = this.tab === 'sell'; const plan = selling ? this.salePlan(state.lines) : null, full = plan && shopFullness(this.model!.contentRegistry!, plan, this.saleState()!, this.allShopRows('sell')); return { speaker: this.node?.speaker ?? '', title: npcInteractionFrame(this.model!)?.title, tab: this.tab,
         // Selling picks from the shared player inventory pane; the ledger lists what is picked (BUG-067).
-        ...(selling ? { sell: this.sellInventory() } : {}),
-        rows: (selling ? this.allShopRows('sell').filter(row => (this.sellQuantities.get(row.itemKind) ?? 0) > 0) : this.shopRows()).map(row => ({ ...row, ownedQuantity: row.ownedQuantity ?? this.ownedCount(row.itemKind), quantity: this.cartQuantities().get(row.itemKind) ?? 0 })), balanceBronze: this.model?.balanceBronze ?? 0n, totalBronze: state.totalBronze, pending: state.pending, canCommit: state.canCommit, filter: this.filterText, compact: (this.model?.width ?? 0) < 600, touch: this.model?.touchControls, sealsAvailable: this.sealExchangeAvailable(), notice: this.notice }; }
+        ...(selling ? { sell: this.sellInventory(), ...(plan ? { wishes: shopWishRows(this.model!.contentRegistry!, this.saleState()!) } : {}) } : {}),
+        rows: (selling ? this.allShopRows('sell').filter(row => (this.sellQuantities.get(row.itemKind) ?? 0) > 0) : this.shopRows()).map(row => ({ ...row, ownedQuantity: row.ownedQuantity ?? this.ownedCount(row.itemKind), quantity: this.cartQuantities().get(row.itemKind) ?? 0, ...(full?.reduced[row.itemKind] ? { reducedQuantity: full.reduced[row.itemKind]! } : {}) })), balanceBronze: this.model?.balanceBronze ?? 0n, totalBronze: state.totalBronze, pending: state.pending, canCommit: state.canCommit, filter: this.filterText, compact: (this.model?.width ?? 0) < 600, height: this.model?.height, touch: this.model?.touchControls, sealsAvailable: this.sealExchangeAvailable(), notice: this.notice || (full?.text ?? '') }; }
     private panelModel(): UiMerchantPanelModel | null {
         if (this.sealsOpen) {
             const flow = this.sealFlow, review = flow.review;
@@ -494,7 +507,7 @@ export class NpcInteractionUi {
             const quantity = quantities.get(row.itemKind) ?? 0;
             return quantity > 0 ? [{ itemKind: row.itemKind, quantity }] : [];
         });
-        const totalBronze = lines.reduce((total, line) => {
+        const totalBronze = (this.tab === 'sell' ? this.salePlan(lines)?.totalBronze : undefined) ?? lines.reduce((total, line) => {
             const row = rows.find((candidate) => candidate.itemKind === line.itemKind);
             return total + BigInt(row?.unitPrice ?? 0) * BigInt(line.quantity);
         }, 0n);

@@ -119,7 +119,7 @@ function runInventoryConnection(
     HUNGER_MAX_CENTI: 10000, TOPSIDE_SPACE_ID: 0,
     findSurvivalSpawnTile: () => ({ tileX: 1, tileY: 1 }), storedDurability: () => 0,
     storedLit: () => true, contentRegistry: () => ({}), runtimeDurabilityDefinition: () => null, runtimeMaxStack: () => 99,
-    activeWorldPolicyBalance: () => ({ survivalSpawnSearchRadiusTiles: 60 }),
+    activeWorldPolicyBalance: () => ({ survivalSpawnSearchRadiusTiles: 60 }), countSparedGoods: () => {}, accountOf: (identity: unknown) => identity, pauseScenes: () => {},
   };
   // The step into the world and the helpers it calls, all from the module source: the legacy layout steps and the move
   // live in migrateLegacyPlayerStorage, which the release-lane batch runs too.

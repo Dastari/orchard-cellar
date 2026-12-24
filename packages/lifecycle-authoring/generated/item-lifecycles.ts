@@ -1,7 +1,7 @@
 /* This file is generated from validated Orchard lifecycle source. Do not edit. */
 import { defineItemOnUse, defineItemOnUseHandlers, type AnyHandlerRegistration } from '@orchard/sim';
 
-export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "31604dbbee3092da7b6a8fc4659e9250ed8f2b41f9fa622acbf1e6646ea3fc65" as const;
+export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "20dae53f687df3bcc95906af74ecbba8decbad138e14544d8f2f8747da928bc6" as const;
 
 export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistration[] = Object.freeze([
   ...defineItemOnUseHandlers({
@@ -513,6 +513,23 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           } });
         }
       } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:bread_oven",
+    id: "item:bread_oven.place",
+    prompt: "PLACE BREAD OVEN",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:bread_oven', at: targetTile } });
+          context.item.consume();
+        }
+      }
     },
   }),
   ...defineItemOnUseHandlers({
@@ -5268,6 +5285,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:bow_long","event":"onUse","id":"item:bow_long.on_use","prompt":"USE LONG BOW","triggers":["useWith","aimedUse"]}),
   Object.freeze({"itemId":"item:bow_short","event":"onUse","id":"item:bow_short.on_use","prompt":"USE SHORT BOW","triggers":["useWith","aimedUse"]}),
   Object.freeze({"itemId":"item:bow_vine","event":"onUse","id":"item:bow_vine.on_use","prompt":"USE VINE BOW","triggers":["useWith","aimedUse"]}),
+  Object.freeze({"itemId":"item:bread_oven","event":"onUse","id":"item:bread_oven.place","prompt":"PLACE BREAD OVEN","triggers":["place"]}),
   Object.freeze({"itemId":"item:broadsword","event":"onUse","id":"item:broadsword.on_use","prompt":"USE BROADSWORD","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:bronze_pickaxe","event":"onUse","id":"item:bronze_pickaxe.world_tool","prompt":"USE BRONZE PICKAXE","triggers":["secondary","useWith","useAt"]}),
   Object.freeze({"itemId":"item:broom","event":"onUse","id":"item:broom.on_use","prompt":"USE BROOM","triggers":["secondary","useWith"]}),

@@ -64,7 +64,7 @@ describe('bootstrap authored object behaviour parity', () => {
     const rooms = objects.filter(({ components }) => components.identity?.tags.includes('tower') && components.placement === undefined);
     expect(rooms.every(({ components }) => components.interactions === undefined && components.container === undefined)).toBe(true);
     expect(objects.filter((definition) => !scenery.includes(definition) && !rooms.includes(definition)).map(({ id }) => id)).toEqual([
-      'object:anvil', 'object:archery_target', 'object:barn', 'object:barrel', 'object:beehive',
+      'object:anvil', 'object:archery_target', 'object:barn', 'object:barrel', 'object:beehive', 'object:bread_oven',
       'object:camp_cooking_fire', 'object:campfire', 'object:cauldron',
       'object:chest', 'object:cooking_fire', 'object:coop', 'object:crucible', 'object:crystal_bed', 'object:farmer_jane_memorial',
       'object:fence', 'object:fence_gate',
