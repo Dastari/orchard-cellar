@@ -50,7 +50,7 @@ describe('authoritative ferry departure',()=>{
       player_seat:{identity:{delete:deleted}},player_combat_state:{identity:{find:()=>defense}},player_jump_state:{identity:{delete:deleted}},player_input:{identity:{find:()=>null}},
       world_chest:{by_carrier:{filter:()=>[chest]},id:{update:(row:Row)=>{chest=row;}}},world_combat_target:{by_carrier:{filter:()=>[]}},
       world_placeable:{by_carrier:{filter:()=>[placeable]},id:{update:(row:Row)=>{placeable=row;}}},
-      active_chest:{identity:{delete:deleted}},active_dialogue:{identity:{delete:deleted}}}};
+      farm_entry:{identity:{find:()=>null}},active_chest:{identity:{delete:deleted}},active_dialogue:{identity:{delete:deleted}}}};
     const policy=new sim.CombatRegionPolicy(sim.HEARTH_COMBAT_REGIONS);
     const travel=reducer({...sim,SenderError:Error,requireAuthorizedSender:()=>{},advancePlayerStats:()=>stats,
       contentRegistry:()=>registry,liveIslandCombatPolicy:()=>policy,collisionForSpace:()=>collision,combatElevationAt:()=>0,

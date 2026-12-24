@@ -1,0 +1,57 @@
+[
+ {
+  "name": "beach in the south",
+  "x0": 32,
+  "y0": 48,
+  "hash": "be20153516dfd4854a2e529f62ff568ff5ec9dc530280193"
+ },
+ {
+  "name": "mouth of the river",
+  "x0": 16,
+  "y0": 32,
+  "hash": "ad0a482be6580f710e050d62af36a4e2f5ec9dc530280193"
+ },
+ {
+  "name": "rock in the north",
+  "x0": 32,
+  "y0": 16,
+  "hash": "b4bf35c9f933f6b3a3c0e7465dba695cf5ec9dc530280193"
+ },
+ {
+  "name": "deep sea",
+  "x0": 160,
+  "y0": 96,
+  "hash": "cb2dc7a9e3ea7971f5ec9dc530280193f5ec9dc530280193"
+ },
+ {
+  "name": "five climates that meet",
+  "x0": 32,
+  "y0": 48,
+  "climate": "all",
+  "hash": "affcefde4c416b384a2e529f62ff568f9f98cda4b20df93a"
+ },
+ {
+  "name": "shore along the tiles",
+  "x0": 48,
+  "y0": 32,
+  "climate": "volcanic",
+  "own": true,
+  "hash": "d7cd6df7cc4bdd69b880b4f550d97b33cc8218c51bc71f73"
+ },
+ {
+  "name": "cliff over the water",
+  "x0": 32,
+  "y0": 16,
+  "cliff": true,
+  "hash": "105987b55381207dca74dbcd63bd9039f5ec9dc530280193"
+ },
+ {
+  "name": "cliff of stamps in the water",
+  "x0": 32,
+  "y0": 48,
+  "climate": "volcanic",
+  "own": true,
+  "cliff": "stamps",
+  "hash": "d104ab7497d1186840ade2f4b1e214e2ba5074446e73d5dc"
+ }
+]

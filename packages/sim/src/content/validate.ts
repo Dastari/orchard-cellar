@@ -1,6 +1,7 @@
 import { delveCompletionRewardError } from '../delve-keepsake.js';
 import { equipmentItemBudgetViolations, equipmentModifierAllowed } from '../equipment-budget.js';
 import { goodsRuleAccepts } from '../container-sizes.js';
+import { wholeHolds } from './holds.js';
 import { fillNamesIn, hasBraces, nameReferenceProblems, textsIn } from './name-references.js';
 import {
   parseContentDefinition,
@@ -248,10 +249,13 @@ function itemReferences(definition: SupportedContentDefinition): readonly ItemDe
     ];
     case 'machine': return [
       ...(definition.item === undefined ? [] : [definition.item]),
-      ...(definition.cost ?? []).map(({ item }) => item), ...(definition.fuel?.accepts ?? []),
+      ...(definition.cost ?? []).map(({ item }) => item), ...(definition.span?.cost?.items ?? []).map(({ item }) => item), ...(definition.fuel?.accepts ?? []),
     ];
     case 'balance': return 'profile' in definition && definition.profile === 'residence_construction'
-      ? [definition.fields.wood, definition.fields.stone, definition.fields.copper] as readonly ItemDefinitionId[] : [];
+      ? [definition.fields.wood, definition.fields.stone, definition.fields.copper] as readonly ItemDefinitionId[]
+      : 'profile' in definition && definition.profile === 'shop_appetite' && definition.fields.sparedItem !== undefined
+        ? [definition.fields.sparedItem]
+        : 'profile' in definition && definition.profile === 'shop_wish' ? definition.fields.choices.flatMap(({ items }) => items) : [];
     case 'dialogue': case 'creature': case 'spawn':
     case 'space': case 'skill_tree': case 'effect': case 'statistic': case 'upgrade':
     case 'balance_group': case 'enemy': case 'progression': case 'place': return [];
@@ -291,7 +295,7 @@ function validatePouch(
   definition: ItemContentDefinition, items: ReadonlyMap<string, ItemContentDefinition>, severity: ContentValidationIssue['severity'],
 ): readonly ContentValidationIssue[] {
   if (definition.containerSize !== 'small' || definition.retired === true) return [];
-  const { holds } = definition;
+  const holds = definition.holds && wholeHolds(definition.holds);
   if (holds?.places === undefined || holds.takes === undefined) {
     return [issue(severity, 'invalid_component_set', 'a small container names its places and the tags it takes', definition.id, 'holds')];
   }
@@ -985,6 +989,15 @@ function validateObjectDefinition(
     if (state !== 'default' && states[state] === undefined) {
       componentIssue(`sprite animation references unknown state ${state}`, `components.sprite.animationByState.${state}`);
     }
+  }
+  for (const [index, { object }] of (components.sprite?.posts ?? []).entries()) {
+    const post = byId.get(object);
+    if (post?.kind !== 'object' || post.retired === true) {
+      errors.push(issue('error', 'unresolved_reference', `sprite post does not resolve: ${object}`, definition.id, `components.sprite.posts[${index}].object`));
+    }
+  }
+  if (components.seats !== undefined && (components.placement === undefined || components.furniture !== undefined)) {
+    componentIssue('seats are for placeable things outside a house; furniture states its seat in its own tuple', 'components.seats');
   }
   if (components.collision?.when !== undefined) {
     const state = states[components.collision.when.state];
@@ -1779,8 +1792,22 @@ export function validateContentDefinitions(
   let characterCombatProfileOwner: string | undefined;
   let worldPolicyProfileOwner: string | undefined;
   const residenceConstructionProfileOwners = new Map<number, string>();
+  const shopAppetiteOwners = new Map<string, string>();
   for (const definition of definitions) {
     if (definition.kind !== 'balance' || definition.retired === true) continue;
+    if ('profile' in definition && definition.profile === 'shop_wish' && !definitions.some((entry) => (
+      entry.kind === 'npc' && entry.id === definition.fields.npc && entry.retired !== true))) {
+      errors.push(issue('error', 'unresolved_reference', `${definition.fields.npc} is not in the world`, definition.id, 'fields.npc'));
+    }
+    if ('profile' in definition && definition.profile === 'shop_appetite') {
+      // Each tag, and the goods without a row of their own, belong to exactly one row.
+      for (const tag of definition.fields.tags.length === 0 ? [''] : definition.fields.tags) {
+        const owner = shopAppetiteOwners.get(tag);
+        if (owner !== undefined) errors.push(issue('error', 'ambiguous_interaction',
+          `${tag === '' ? 'all other goods are' : `goods tagged ${tag} are`} already in ${owner}`, definition.id, 'fields.tags'));
+        else shopAppetiteOwners.set(tag, definition.id);
+      }
+    }
     if ('profile' in definition && definition.profile === 'character_combat') {
       if (characterCombatProfileOwner !== undefined) errors.push(issue(
         'error', 'ambiguous_interaction',

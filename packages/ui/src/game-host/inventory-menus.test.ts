@@ -767,6 +767,24 @@ describe('ship inventory', () => {
     } finally { f.dispose(); }
   });
 
+  it.each([['inventory', 'pack', 'cargo'], ['chest', 'chest', 'backpack']] as const)('gives the keys to the search field when its magnifier opens it: %s, %s.%s (BUG-201)', (window, frame, pane) => {
+    const f = fixture(window, { ...(window === 'inventory' ? { shipHold } : { backpackSlotCapacity: 8 }) }), runtime = new GameUiRuntime();
+    runtime.register({ id: 'inventory', root: f.root, priority: 500, active: () => f.ui.retainedInventoryActive, blocking: () => true });
+    try {
+      const find = (part: string) => { f.root.arrange(); return f.root.entries().find(({ element }) => element.id === `frame:${frame}.pane.${pane}.${part}`)?.element; };
+      const press = () => { const { rect } = find('search')!, point = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+        for (const type of ['down', 'up'] as const) runtime.pointer({ type, point, pointerId: 1, button: 0 }); };
+      press();
+      // The text bridge hands the letters to whatever holds an editor, and to the game when nothing does.
+      expect(runtime.focusedElement?.props['editor']).toBeDefined();
+      f.root.text('wood');
+      expect((runtime.focusedElement!.props['editor'] as { snapshot(): { value: string } }).snapshot().value).toBe('wood');
+      press();
+      expect(runtime.focusedElement?.props['editor']).toBeUndefined();
+      expect(find('filter')).toBeUndefined();
+    } finally { runtime.dispose(); f.dispose(); }
+  });
+
   it('keeps the last slot of a sloop interactive in a narrow window', () => {
     const f = fixture('inventory', { width: 390, height: 600, shipHold: {
       ...shipHold, capacity: 16, cells: [{ ...shipHold.cells[0]!, index: 15 }],

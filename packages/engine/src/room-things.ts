@@ -99,7 +99,12 @@ export function enqueueRoomThings(registry: ContentRegistry, plan: RoomPlan, { c
   });
   plan.rooms.forEach((room, index) => nearFittings(room).forEach(({ asset, x, y, foot }, piece) => {
     if (near(x, y, 128)) enqueue(x, foot, { footY: foot, elevationLayer: 0, depthPhase: 'entity', tie: `room-fitting:${index}:${piece}`,
-      draw: () => { drawAuthoredOverworldObject(context, asset, 'base', 0, x, y, cameraX, cameraY, scale); } });
+      draw: () => {
+        const clear = appeared?.(x, foot) ?? 1, before = context.globalAlpha;
+        if (clear < 1) context.globalAlpha = before * clear;
+        drawAuthoredOverworldObject(context, asset, 'base', 0, x, y, cameraX, cameraY, scale);
+        if (clear < 1) context.globalAlpha = before;
+      } });
   }));
 }
 const lamps = new WeakMap<RoomPlan, readonly PointLight[]>();

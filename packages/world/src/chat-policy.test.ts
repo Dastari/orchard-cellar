@@ -8,6 +8,7 @@ import {
   chatMembershipId,
   normalizeChatChannelName,
   normalizeChatMessage,
+  messageOfDayToday,
   normalizeMessageOfDay,
   isLegacyPersistentLifecycleMessage,
   lastConnectionEventMessage,
@@ -66,6 +67,11 @@ describe('chat policy', () => {
     expect(isLegacyPersistentLifecycleMessage('system')).toBe(true);
     expect(isLegacyPersistentLifecycleMessage('channel')).toBe(false);
     expect(isLegacyPersistentLifecycleMessage('whisper')).toBe(false);
+  });
+  it('gives a stored welcome the new name, and leaves one that an administrator wrote', () => {
+    expect(messageOfDayToday('Welcome to Orchard & Cellar! Be kind, share the island, and have fun.')).toBe('Welcome to Vespertine! Be kind, share the island, and have fun.');
+    expect(messageOfDayToday('Orchard & Cellar is down tonight.')).toBe('Orchard & Cellar is down tonight.');
+    expect(messageOfDayToday('')).toBe('');
   });
 
   it('deduplicates the same connection action within five seconds', () => {

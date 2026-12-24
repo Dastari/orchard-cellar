@@ -823,6 +823,36 @@
     ]
   },
   {
+    "id": "recipe:bread_oven",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:bread_oven",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:brick",
+        "item:brick",
+        "item:brick"
+      ],
+      [
+        "item:brick",
+        null,
+        "item:brick"
+      ],
+      [
+        "item:stone",
+        "item:iron_plate",
+        "item:stone"
+      ]
+    ]
+  },
+  {
     "id": "recipe:breeches",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -1429,6 +1459,33 @@
         "item": "item:cut_ruby",
         "count": 1
       }
+    ]
+  },
+  {
+    "id": "recipe:climbing_rope",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:climbing_rope",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:iron_bar",
+        null
+      ],
+      [
+        "item:rope",
+        null
+      ],
+      [
+        "item:rope",
+        "item:rope"
+      ]
     ]
   },
   {
@@ -2442,6 +2499,26 @@
     ]
   },
   {
+    "id": "recipe:dough",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:dough",
+      "count": 1
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:flour",
+        "count": 2
+      },
+      {
+        "item": "item:salt",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "recipe:dungarees",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -2730,6 +2807,41 @@
     ]
   },
   {
+    "id": "recipe:fish_pie",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:fish_pie",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.oven"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:dough",
+        "count": 1
+      },
+      {
+        "item": "item:cooked_fish",
+        "count": 2
+      },
+      {
+        "item": "item:potato",
+        "count": 1
+      },
+      {
+        "item": "item:parsley",
+        "count": 1
+      },
+      {
+        "item": "item:wood",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "recipe:fishing_rod",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -2877,6 +2989,22 @@
     ]
   },
   {
+    "id": "recipe:flour",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:flour",
+      "count": 1
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:wheat",
+        "count": 2
+      }
+    ]
+  },
+  {
     "id": "recipe:flower_garland",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -2967,6 +3095,41 @@
         null,
         "item:plank"
       ]
+    ]
+  },
+  {
+    "id": "recipe:fruit_tart",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:fruit_tart",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.oven"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:dough",
+        "count": 1
+      },
+      {
+        "item": "item:honeycomb",
+        "count": 1
+      },
+      {
+        "item": "item:strawberry",
+        "count": 2
+      },
+      {
+        "item": "item:grape",
+        "count": 2
+      },
+      {
+        "item": "item:wood",
+        "count": 1
+      }
     ]
   },
   {
@@ -3100,9 +3263,44 @@
     ]
   },
   {
+    "id": "recipe:furniture_old_house_apple_trays",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_apple_trays",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:apple",
+        "item:apple",
+        "item:apple"
+      ],
+      [
+        "item:plank",
+        "item:fiber",
+        "item:plank"
+      ],
+      [
+        "item:stick",
+        null,
+        "item:stick"
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_old_house_armchair",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_armchair",
       "count": 1
@@ -3136,6 +3334,7 @@
     "id": "recipe:furniture_old_house_armchair_left",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_armchair_left",
       "count": 1
@@ -3169,6 +3368,7 @@
     "id": "recipe:furniture_old_house_armchair_right",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_armchair_right",
       "count": 1
@@ -3202,6 +3402,7 @@
     "id": "recipe:furniture_old_house_armchair_up",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_armchair_up",
       "count": 1
@@ -3232,9 +3433,78 @@
     ]
   },
   {
+    "id": "recipe:furniture_old_house_barrel",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_barrel",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        null,
+        "item:plank"
+      ],
+      [
+        "item:iron_piece",
+        null,
+        "item:iron_piece"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_old_house_bathtub",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_bathtub",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:clay",
+        null,
+        "item:copper_piece"
+      ],
+      [
+        "item:clay",
+        "item:clay",
+        "item:clay"
+      ],
+      [
+        "item:copper_piece",
+        null,
+        "item:copper_piece"
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_old_house_bed",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_bed",
       "count": 1
@@ -3268,6 +3538,7 @@
     "id": "recipe:furniture_old_house_bedside",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_bedside",
       "count": 1
@@ -3301,6 +3572,7 @@
     "id": "recipe:furniture_old_house_bookcase",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_bookcase",
       "count": 1
@@ -3334,6 +3606,7 @@
     "id": "recipe:furniture_old_house_bookcase_narrow",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_bookcase_narrow",
       "count": 1
@@ -3364,9 +3637,112 @@
     ]
   },
   {
+    "id": "recipe:furniture_old_house_boot_rack",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_boot_rack",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:leather",
+        "item:plank",
+        "item:leather"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:leather",
+        null,
+        "item:leather"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_old_house_bottle_table",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_bottle_table",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:glass_pane",
+        "item:iron_piece",
+        "item:glass_pane"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:stick",
+        null,
+        "item:stick"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_old_house_broadleaf",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_broadleaf",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_room_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:fiber",
+        null,
+        "item:fiber"
+      ],
+      [
+        "item:fiber",
+        "item:compost",
+        "item:fiber"
+      ],
+      [
+        "item:cut_stone",
+        "item:stone",
+        "item:cut_stone"
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_old_house_bust",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_bust",
       "count": 1
@@ -3397,9 +3773,73 @@
     ]
   },
   {
+    "id": "recipe:furniture_old_house_candle_shelf",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_candle_shelf",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:candle",
+        "item:candle",
+        "item:candle"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_old_house_casks",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_casks",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:iron_piece",
+        "item:plank",
+        "item:iron_piece"
+      ],
+      [
+        "item:beam",
+        "item:copper_piece",
+        "item:beam"
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_old_house_chair",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_chair",
       "count": 1
@@ -3433,6 +3873,7 @@
     "id": "recipe:furniture_old_house_chair_left",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_chair_left",
       "count": 1
@@ -3466,6 +3907,7 @@
     "id": "recipe:furniture_old_house_chair_right",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_chair_right",
       "count": 1
@@ -3499,6 +3941,7 @@
     "id": "recipe:furniture_old_house_chair_up",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_chair_up",
       "count": 1
@@ -3529,9 +3972,44 @@
     ]
   },
   {
+    "id": "recipe:furniture_old_house_chalkboard",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_chalkboard",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:cut_stone",
+        "item:stone",
+        "item:cut_stone"
+      ],
+      [
+        "item:stick",
+        "item:coal",
+        "item:stick"
+      ],
+      [
+        "item:stick",
+        null,
+        "item:stick"
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_old_house_chest",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_chest",
       "count": 1
@@ -3562,9 +4040,44 @@
     ]
   },
   {
+    "id": "recipe:furniture_old_house_chopping_table",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_chopping_table",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:clay",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:beam",
+        null,
+        "item:beam"
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_old_house_clock",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_clock",
       "count": 1
@@ -3595,9 +4108,44 @@
     ]
   },
   {
+    "id": "recipe:furniture_old_house_coal_heap",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_coal_heap",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:coal",
+        null,
+        "item:stick"
+      ],
+      [
+        "item:coal",
+        "item:coal",
+        "item:coal"
+      ],
+      [
+        "item:coal",
+        "item:coal",
+        "item:coal"
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_old_house_coat_rail",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_coat_rail",
       "count": 1
@@ -3631,6 +4179,7 @@
     "id": "recipe:furniture_old_house_coat_stand",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_coat_stand",
       "count": 1
@@ -3661,9 +4210,44 @@
     ]
   },
   {
+    "id": "recipe:furniture_old_house_council_table",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_council_table",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:candle",
+        "item:wool_cloth",
+        "item:candle"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        null,
+        "item:plank"
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_old_house_curtained_bed",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_curtained_bed",
       "count": 1
@@ -3697,6 +4281,7 @@
     "id": "recipe:furniture_old_house_dressing_table",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_dressing_table",
       "count": 1
@@ -3727,9 +4312,44 @@
     ]
   },
   {
+    "id": "recipe:furniture_old_house_embroidery",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_embroidery",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:stick",
+        "item:linen_cloth",
+        "item:stick"
+      ],
+      [
+        null,
+        "item:wool",
+        null
+      ],
+      [
+        "item:stick",
+        null,
+        "item:stick"
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_old_house_fireplace",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_fireplace",
       "count": 1
@@ -3760,9 +4380,78 @@
     ]
   },
   {
+    "id": "recipe:furniture_old_house_flour_sacks",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_flour_sacks",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:rope",
+        null,
+        "item:rope"
+      ],
+      [
+        "item:linen_cloth",
+        "item:fiber",
+        "item:linen_cloth"
+      ],
+      [
+        "item:linen_cloth",
+        "item:linen_cloth",
+        "item:linen_cloth"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_old_house_folding_screen",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_folding_screen",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:stick",
+        "item:wool_cloth",
+        "item:stick"
+      ],
+      [
+        "item:stick",
+        "item:wool_cloth",
+        "item:stick"
+      ],
+      [
+        "item:stick",
+        "item:wool_cloth",
+        "item:stick"
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_old_house_great_hearth",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_great_hearth",
       "count": 1
@@ -3793,9 +4482,78 @@
     ]
   },
   {
+    "id": "recipe:furniture_old_house_hams",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_hams",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:iron_rod",
+        "item:iron_rod",
+        "item:iron_rod"
+      ],
+      [
+        "item:rope",
+        null,
+        "item:rope"
+      ],
+      [
+        "item:leather",
+        null,
+        "item:leather"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_old_house_herbs",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_herbs",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:stick",
+        "item:stick",
+        "item:stick"
+      ],
+      [
+        "item:fiber",
+        null,
+        "item:fiber"
+      ],
+      [
+        "item:fiber",
+        null,
+        "item:fiber"
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_old_house_house_picture",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_house_picture",
       "count": 1
@@ -3815,7 +4573,7 @@
       ],
       [
         "item:linen_cloth",
-        "item:ink",
+        "item:coal",
         "item:linen_cloth"
       ],
       [
@@ -3826,9 +4584,146 @@
     ]
   },
   {
+    "id": "recipe:furniture_old_house_ice_chest",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_ice_chest",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:iron_piece",
+        "item:plank"
+      ],
+      [
+        "item:iron_piece",
+        "item:glass_pane",
+        "item:iron_piece"
+      ],
+      [
+        "item:plank",
+        "item:iron_piece",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_old_house_key_board",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_key_board",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:copper_piece",
+        "item:iron_piece",
+        "item:copper_piece"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_old_house_label_drawers",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_label_drawers",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:iron_piece",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:parchment",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:iron_piece",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_old_house_lamp_shelf",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_lamp_shelf",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:glass_pane",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:candle",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:glass_pane",
+        "item:plank"
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_old_house_letter_table",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_letter_table",
       "count": 1
@@ -3859,9 +4754,78 @@
     ]
   },
   {
+    "id": "recipe:furniture_old_house_linen_basket",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_linen_basket",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:fiber",
+        null,
+        "item:fiber"
+      ],
+      [
+        "item:fiber",
+        "item:linen_cloth",
+        "item:fiber"
+      ],
+      [
+        "item:fiber",
+        "item:fiber",
+        "item:fiber"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_old_house_linen_shelf",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_linen_shelf",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:linen_cloth",
+        "item:plank"
+      ],
+      [
+        "item:linen_cloth",
+        "item:plank",
+        "item:linen_cloth"
+      ],
+      [
+        "item:plank",
+        "item:linen_cloth",
+        "item:plank"
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_old_house_log_rack",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_log_rack",
       "count": 1
@@ -3895,6 +4859,7 @@
     "id": "recipe:furniture_old_house_long_table",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_long_table",
       "count": 1
@@ -3928,6 +4893,7 @@
     "id": "recipe:furniture_old_house_long_table_side",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_long_table_side",
       "count": 1
@@ -3958,9 +4924,44 @@
     ]
   },
   {
+    "id": "recipe:furniture_old_house_map_table",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_map_table",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:parchment",
+        "item:parchment",
+        "item:parchment"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:beam",
+        null,
+        "item:beam"
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_old_house_mirror",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_mirror",
       "count": 1
@@ -3991,9 +4992,180 @@
     ]
   },
   {
+    "id": "recipe:furniture_old_house_palm",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_palm",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_room_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:fiber",
+        null,
+        "item:fiber"
+      ],
+      [
+        "item:fiber",
+        "item:compost",
+        "item:fiber"
+      ],
+      [
+        "item:plank",
+        "item:iron_piece",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_old_house_pantry_shelf",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_pantry_shelf",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:clay",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:fiber",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:clay",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_old_house_paper_shelf",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_paper_shelf",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:parchment",
+        "item:plank"
+      ],
+      [
+        "item:parchment",
+        "item:plank",
+        "item:parchment"
+      ],
+      [
+        "item:plank",
+        "item:parchment",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_old_house_piano",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_piano",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_room_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:wool_cloth",
+        "item:plank"
+      ],
+      [
+        "item:iron_bar",
+        "item:candle",
+        "item:iron_bar"
+      ],
+      [
+        "item:plank",
+        "item:wool",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_old_house_plate_dresser",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_plate_dresser",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:clay",
+        "item:plank",
+        "item:clay"
+      ],
+      [
+        "item:clay",
+        "item:plank",
+        "item:clay"
+      ],
+      [
+        "item:plank",
+        "item:iron_piece",
+        "item:plank"
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_old_house_portrait_black_coat",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_portrait_black_coat",
       "count": 1
@@ -4014,7 +5186,7 @@
       [
         "item:plank",
         "item:linen_cloth",
-        "item:ink"
+        "item:coal"
       ],
       [
         "item:plank",
@@ -4027,6 +5199,7 @@
     "id": "recipe:furniture_old_house_portrait_green_coat",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_portrait_green_coat",
       "count": 1
@@ -4047,7 +5220,7 @@
       [
         "item:plank",
         "item:linen_cloth",
-        "item:ink"
+        "item:coal"
       ],
       [
         "item:plank",
@@ -4060,6 +5233,7 @@
     "id": "recipe:furniture_old_house_portrait_red_coat",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_portrait_red_coat",
       "count": 1
@@ -4080,7 +5254,7 @@
       [
         "item:plank",
         "item:linen_cloth",
-        "item:ink"
+        "item:coal"
       ],
       [
         "item:plank",
@@ -4093,6 +5267,7 @@
     "id": "recipe:furniture_old_house_portrait_short_hair",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_portrait_short_hair",
       "count": 1
@@ -4113,7 +5288,7 @@
       [
         "item:plank",
         "item:linen_cloth",
-        "item:ink"
+        "item:coal"
       ],
       [
         "item:plank",
@@ -4126,6 +5301,7 @@
     "id": "recipe:furniture_old_house_pot_rail",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_pot_rail",
       "count": 1
@@ -4159,6 +5335,7 @@
     "id": "recipe:furniture_old_house_practice_bar",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_practice_bar",
       "count": 1
@@ -4184,9 +5361,78 @@
     ]
   },
   {
+    "id": "recipe:furniture_old_house_practice_dummy",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_practice_dummy",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:linen_cloth",
+        null
+      ],
+      [
+        "item:stick",
+        "item:linen_cloth",
+        "item:stick"
+      ],
+      [
+        null,
+        "item:plank",
+        null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_old_house_range",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_range",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:iron_piece",
+        "item:iron_piece",
+        "item:iron_piece"
+      ],
+      [
+        "item:iron_bar",
+        "item:brick",
+        "item:iron_bar"
+      ],
+      [
+        "item:brick",
+        "item:coal",
+        "item:brick"
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_old_house_rocking_horse",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_rocking_horse",
       "count": 1
@@ -4217,9 +5463,78 @@
     ]
   },
   {
+    "id": "recipe:furniture_old_house_rope_coil",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_rope_coil",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:rope",
+        null
+      ],
+      [
+        "item:rope",
+        null,
+        "item:rope"
+      ],
+      [
+        null,
+        "item:rope",
+        null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_old_house_rope_rail",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_rope_rail",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:iron_piece",
+        null,
+        "item:iron_piece"
+      ],
+      [
+        "item:rope",
+        null,
+        "item:rope"
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_old_house_rug",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_rug",
       "count": 1
@@ -4253,6 +5568,7 @@
     "id": "recipe:furniture_old_house_runner",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_runner",
       "count": 1
@@ -4283,9 +5599,78 @@
     ]
   },
   {
+    "id": "recipe:furniture_old_house_school_desk",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_school_desk",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:parchment",
+        "item:coal",
+        null
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:stick",
+        null,
+        "item:stick"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_old_house_seedlings",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_seedlings",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:fiber",
+        "item:fiber",
+        "item:fiber"
+      ],
+      [
+        "item:clay",
+        "item:compost",
+        "item:clay"
+      ],
+      [
+        "item:plank",
+        null,
+        "item:plank"
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_old_house_settle",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_settle",
       "count": 1
@@ -4319,6 +5704,7 @@
     "id": "recipe:furniture_old_house_settle_left",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_settle_left",
       "count": 1
@@ -4352,6 +5738,7 @@
     "id": "recipe:furniture_old_house_settle_right",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_settle_right",
       "count": 1
@@ -4382,9 +5769,44 @@
     ]
   },
   {
+    "id": "recipe:furniture_old_house_silver_case",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_silver_case",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:glass_pane",
+        "item:plank"
+      ],
+      [
+        "item:iron_piece",
+        "item:glass_pane",
+        "item:iron_piece"
+      ],
+      [
+        "item:plank",
+        "item:copper_piece",
+        "item:plank"
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_old_house_small_table",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_small_table",
       "count": 1
@@ -4415,9 +5837,44 @@
     ]
   },
   {
+    "id": "recipe:furniture_old_house_speaking_tubes",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_speaking_tubes",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:copper_piece",
+        "item:copper_piece",
+        "item:copper_piece"
+      ],
+      [
+        "item:copper_piece",
+        null,
+        "item:copper_piece"
+      ],
+      [
+        "item:parchment",
+        null,
+        "item:parchment"
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_old_house_stick_stand",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_stick_stand",
       "count": 1
@@ -4448,9 +5905,44 @@
     ]
   },
   {
+    "id": "recipe:furniture_old_house_stone_sink",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_stone_sink",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:cut_stone",
+        null,
+        "item:iron_rod"
+      ],
+      [
+        "item:cut_stone",
+        "item:clay",
+        "item:cut_stone"
+      ],
+      [
+        "item:plank",
+        null,
+        "item:plank"
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_old_house_stool",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_stool",
       "count": 1
@@ -4484,6 +5976,7 @@
     "id": "recipe:furniture_old_house_sword_rack",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_sword_rack",
       "count": 1
@@ -4517,6 +6010,7 @@
     "id": "recipe:furniture_old_house_tapestry",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_tapestry",
       "count": 1
@@ -4550,6 +6044,7 @@
     "id": "recipe:furniture_old_house_tapestry_wide",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_tapestry_wide",
       "count": 1
@@ -4583,6 +6078,7 @@
     "id": "recipe:furniture_old_house_tea_table",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_tea_table",
       "count": 1
@@ -4613,9 +6109,44 @@
     ]
   },
   {
+    "id": "recipe:furniture_old_house_trunk",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_trunk",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:leather",
+        "item:iron_piece",
+        "item:leather"
+      ],
+      [
+        "item:plank",
+        null,
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:iron_piece",
+        "item:plank"
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_old_house_wardrobe",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_wardrobe",
       "count": 1
@@ -4646,9 +6177,78 @@
     ]
   },
   {
+    "id": "recipe:furniture_old_house_wash_stand",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_wash_stand",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:glass_pane",
+        null
+      ],
+      [
+        "item:clay",
+        "item:clay",
+        "item:linen_cloth"
+      ],
+      [
+        "item:stick",
+        null,
+        "item:stick"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_old_house_wash_tub",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_old_house_wash_tub",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:old_house_work_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        null,
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:iron_piece",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:linen_cloth",
+        "item:plank"
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_old_house_washing_line",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_washing_line",
       "count": 1
@@ -4677,6 +6277,7 @@
     "id": "recipe:furniture_old_house_window",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_window",
       "count": 1
@@ -4710,6 +6311,7 @@
     "id": "recipe:furniture_old_house_window_attic",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_window_attic",
       "count": 1
@@ -4743,6 +6345,7 @@
     "id": "recipe:furniture_old_house_window_attic_pale",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_window_attic_pale",
       "count": 1
@@ -4776,6 +6379,7 @@
     "id": "recipe:furniture_old_house_window_pale",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_window_pale",
       "count": 1
@@ -4809,6 +6413,7 @@
     "id": "recipe:furniture_old_house_window_slit",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_window_slit",
       "count": 1
@@ -4842,6 +6447,7 @@
     "id": "recipe:furniture_old_house_window_slit_pale",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_window_slit_pale",
       "count": 1
@@ -4875,6 +6481,7 @@
     "id": "recipe:furniture_old_house_window_wide",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_window_wide",
       "count": 1
@@ -4908,6 +6515,7 @@
     "id": "recipe:furniture_old_house_window_wide_curtains",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_window_wide_curtains",
       "count": 1
@@ -4941,6 +6549,7 @@
     "id": "recipe:furniture_old_house_window_wide_curtains_pale",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_window_wide_curtains_pale",
       "count": 1
@@ -4974,6 +6583,7 @@
     "id": "recipe:furniture_old_house_window_wide_pale",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_window_wide_pale",
       "count": 1
@@ -5007,6 +6617,7 @@
     "id": "recipe:furniture_old_house_writing_desk",
     "kind": "recipe",
     "schemaVersion": 1,
+    "requiresKnowledge": true,
     "output": {
       "item": "item:furniture_old_house_writing_desk",
       "count": 1
@@ -5022,7 +6633,7 @@
       [
         "item:parchment",
         "item:candle",
-        "item:ink"
+        "item:coal"
       ],
       [
         "item:plank",
@@ -7851,6 +9462,105 @@
     ]
   },
   {
+    "id": "recipe:furniture_tower_plain_desk",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_plain_desk",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_study_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:nails",
+        "item:plank"
+      ],
+      [
+        "item:nails",
+        null,
+        "item:nails"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_plain_long",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_plain_long",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_study_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:nails",
+        null,
+        "item:nails"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_tower_plain_side",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:furniture_tower_plain_side",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:tower_study_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        null,
+        "item:nails",
+        null
+      ],
+      [
+        null,
+        "item:plank",
+        null
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_tower_planter_glow",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -10557,6 +12267,283 @@
     ]
   },
   {
+    "id": "recipe:garden_bench",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:garden_bench",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:garden_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:cut_stone",
+        "item:cut_stone",
+        "item:cut_stone"
+      ],
+      [
+        null,
+        "item:cut_stone",
+        null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:garden_bench_side",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:garden_bench_side",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:garden_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:cut_stone",
+        null
+      ],
+      [
+        "item:cut_stone",
+        "item:cut_stone"
+      ],
+      [
+        "item:cut_stone",
+        null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:garden_gate",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:garden_gate",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:garden_plans"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:cut_stone",
+        "count": 8
+      },
+      {
+        "item": "item:iron_rod",
+        "count": 6
+      },
+      {
+        "item": "item:lantern",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "recipe:garden_low_wall",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:garden_low_wall",
+      "count": 3
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:garden_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:sand",
+        null
+      ],
+      [
+        "item:cut_stone",
+        "item:cut_stone",
+        "item:cut_stone"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:garden_pavilion",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:garden_pavilion",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:garden_plans"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:cut_stone",
+        "count": 16
+      },
+      {
+        "item": "item:timber_frame",
+        "count": 6
+      },
+      {
+        "item": "item:plank",
+        "count": 8
+      },
+      {
+        "item": "item:nails",
+        "count": 12
+      }
+    ]
+  },
+  {
+    "id": "recipe:garden_rose_arch_red",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:garden_rose_arch_red",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:garden_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:stick",
+        "item:rope",
+        "item:stick"
+      ],
+      [
+        "item:iron_rod",
+        null,
+        "item:iron_rod"
+      ],
+      [
+        "item:stick",
+        null,
+        "item:stick"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:garden_rose_arch_white",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:garden_rose_arch_white",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:garden_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:iron_rod",
+        "item:rope",
+        "item:iron_rod"
+      ],
+      [
+        "item:stick",
+        null,
+        "item:stick"
+      ],
+      [
+        "item:stick",
+        null,
+        "item:stick"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:garden_urn",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:garden_urn",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:garden_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:clay",
+        null,
+        "item:clay"
+      ],
+      [
+        null,
+        "item:clay",
+        null
+      ],
+      [
+        null,
+        "item:cut_stone",
+        null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:garden_wall",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:garden_wall",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:garden_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:cut_stone",
+        "item:cut_stone",
+        "item:cut_stone"
+      ],
+      [
+        null,
+        "item:sand",
+        null
+      ]
+    ]
+  },
+  {
     "id": "recipe:gauntlets",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -12612,6 +14599,69 @@
     ]
   },
   {
+    "id": "recipe:hearty_stew",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:hearty_stew",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.oven"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:cooked_beef",
+        "count": 1
+      },
+      {
+        "item": "item:potato",
+        "count": 2
+      },
+      {
+        "item": "item:carrot",
+        "count": 2
+      },
+      {
+        "item": "item:onion",
+        "count": 1
+      },
+      {
+        "item": "item:wood",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "recipe:hedge",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:hedge",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:garden_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:hedge_cutting",
+        null
+      ],
+      [
+        "item:stick",
+        "item:stick",
+        "item:stick"
+      ]
+    ]
+  },
+  {
     "id": "recipe:hoe",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -13743,6 +15793,41 @@
     ]
   },
   {
+    "id": "recipe:meat_pie",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:meat_pie",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.oven"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:dough",
+        "count": 1
+      },
+      {
+        "item": "item:cooked_pork",
+        "count": 1
+      },
+      {
+        "item": "item:onion",
+        "count": 2
+      },
+      {
+        "item": "item:parsley",
+        "count": 1
+      },
+      {
+        "item": "item:wood",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "recipe:memory_stone",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -13923,6 +16008,67 @@
       ],
       [
         "item:iron_piece"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:old_stone_low_wall",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:old_stone_low_wall",
+      "count": 3
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:garden_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:coal",
+        null
+      ],
+      [
+        "item:cut_stone",
+        "item:cut_stone",
+        "item:cut_stone"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:old_stone_wall",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:old_stone_wall",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:garden_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:cut_stone",
+        "item:cut_stone",
+        "item:cut_stone"
+      ],
+      [
+        "item:sand",
+        null,
+        "item:sand"
+      ],
+      [
+        "item:cut_stone",
+        "item:cut_stone",
+        "item:cut_stone"
       ]
     ]
   },
@@ -15641,6 +17787,41 @@
     ]
   },
   {
+    "id": "recipe:spyglass",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 12,
+    "output": {
+      "item": "item:spyglass",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:spyglass_plan"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:leather",
+        "item:glass_pane"
+      ],
+      [
+        "item:copper_pipe",
+        "item:bronze_bar",
+        "item:leather"
+      ],
+      [
+        "item:glass_pane",
+        "item:copper_pipe",
+        null
+      ]
+    ]
+  },
+  {
     "id": "recipe:staff_crook",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -16655,6 +18836,41 @@
     ]
   },
   {
+    "id": "recipe:vegetable_pie",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:vegetable_pie",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.oven"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:dough",
+        "count": 1
+      },
+      {
+        "item": "item:leek",
+        "count": 2
+      },
+      {
+        "item": "item:tomato",
+        "count": 2
+      },
+      {
+        "item": "item:cabbage",
+        "count": 1
+      },
+      {
+        "item": "item:wood",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "recipe:vest",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -16906,6 +19122,41 @@
         null,
         "item:tin_bar",
         null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:weather_glass",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 9,
+    "output": {
+      "item": "item:weather_glass",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:weather_glass_plan"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:glass_tube",
+        "item:plank"
+      ],
+      [
+        "item:copper_plate",
+        "item:glass_tube",
+        "item:bronze_bar"
+      ],
+      [
+        "item:plank",
+        "item:glass_pane",
+        "item:plank"
       ]
     ]
   },

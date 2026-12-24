@@ -91,6 +91,31 @@ describe('saved railway authority', () => {
     expect(send('disembark')).toBe('ok');
     expect(a.from).toEqual(tile(4, 1));
   });
+  it('lands on low ground at the foot of a cliff, not on top of it', () => {
+    const { world, a, send } = setup();
+    for (let x = 2; x <= 4; x++) expect(send('place', tile(x))).toBe('ok');
+    expect(send('spawn', { ...tile(3), kind: 'minecart', facing: 'east' })).toBe('ok');
+    world.level = ({ tileY }) => (tileY < 2 ? 3 : 0);
+    a.from = tile(3, 1);
+    expect(send('board', { train: 'r4', car: 0 })).toBe('rejected');
+    a.from = tile(3, 3);
+    expect(send('board', { train: 'r4', car: 0 })).toBe('ok');
+    a.riding = true;
+    expect(send('disembark')).toBe('ok');
+    expect(a.from).toEqual(tile(3, 3));
+  });
+  it('lets somebody get on whose own feet reach onto the tile of the car, but not when others are in the way', () => {
+    const { world, a, send } = setup();
+    for (let x = 2; x <= 4; x++) expect(send('place', tile(x))).toBe('ok');
+    expect(send('spawn', { ...tile(3), kind: 'minecart', facing: 'east' })).toBe('ok');
+    a.from = tile(3, 3);
+    // Right at the track from the south: for the world somebody stands on that tile, and it is the player.
+    world.clear = ({ tileX, tileY }) => tileX !== 3 || tileY !== 2;
+    a.portClear = () => false;
+    expect(send('board', { train: 'r4', car: 0 })).toBe('rejected');
+    a.portClear = () => true;
+    expect(send('board', { train: 'r4', car: 0 })).toBe('ok');
+  });
   it('charges fuel and transfers only the adjacent cargo stack once', () => {
     const { world, a, inventory, send, read } = setup();
     for (let x = 1; x <= 4; x++) expect(send('place', tile(x))).toBe('ok');
@@ -136,7 +161,7 @@ describe('saved railway authority', () => {
     expect(cargo().slots).toBe(8);
   });
   it('hands a chest only to whoever may load the car, and shows it to nobody else', () => {
-    const { a, send, read } = setup();
+    const { world, a, send, read } = setup();
     for (let x = 1; x <= 4; x++) expect(send('place', tile(x))).toBe('ok');
     expect(send('spawn', { ...tile(3), kind: 'locomotive', facing: 'east' })).toBe('ok');
     expect(send('couple', { ...tile(2), train: 'r5', kind: 'freight_car' })).toBe('ok');
@@ -159,6 +184,11 @@ describe('saved railway authority', () => {
     for (const place of [undefined, -1, 0.5]) expect(send('unstow', { ...chest, place })).toBe('rejected');
     expect(send('unstow', { ...chest, place: 0 })).toBe('ok');
     expect(taken).toEqual([0]);
+    // From the foot of a cliff nobody reaches a car on the hill, neither for a chest nor to sort it.
+    world.level = ({ tileY }) => (tileY < 3 ? 3 : 0);
+    for (const op of ['stow', 'unstow', 'sort']) expect(send(op, { ...chest, place: 0 }), op).toBe('rejected');
+    world.level = () => 3;
+    expect(send('unstow', { ...chest, place: 0 })).toBe('ok');
     a.actor = 'guest';
     expect(send('unstow', { ...chest, place: 0 })).toBe('rejected');
     const stowed = (hold: string) => [{ place: 0, item: 'chest in ' + hold, contents: '7' }];

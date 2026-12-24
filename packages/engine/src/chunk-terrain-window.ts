@@ -1,7 +1,7 @@
 import type { CellPart, MapSurfaceKind, RuntimeTilesetResolver, TerrainOverride, TerrainTransition } from '@orchard/sim';
 import { WORLD_CHUNK_SIZE, WORLD_CHUNK_STRIDE, WORLD_CHUNK_VOID, type ChunkArray, type ChunkJson, type WorldChunk, type WorldChunkManifest } from '@orchard/sim/world-chunk';
 import { TERRAIN_PICTURE_RECORD, parseTerrainPicture, type TerrainPicture } from '@orchard/sim/terrain-pictures';
-import { isGroundPicture, terrainPictureKey } from './ground-pictures.js';
+import { isGroundPicture, isSeaPicture, terrainPictureKey } from './ground-pictures.js';
 import { isWallPicture } from './wall-pictures.js';
 import { isWoodPicture } from './wood-pictures.js';
 import type { TerrainArray } from './terrain-array.js';
@@ -117,6 +117,7 @@ interface ChunkRecordsView {
   readonly transitions: readonly { readonly ordinal: number; readonly value: TerrainTransition }[];
   /** Painted ground by square. A record this client cannot read is left out: tiles are drawn there. */
   readonly groundPictures: ReadonlyMap<string, TerrainPicture>;
+  readonly seaPictures: ReadonlyMap<string, TerrainPicture>;
   /** Painted cliffs by square of the screen grid. */
   readonly wallPictures: ReadonlyMap<string, TerrainPicture>;
   /** Painted forest, by the same squares. */
@@ -129,17 +130,17 @@ function chunkRecords(chunk: WorldChunk): ChunkRecordsView {
   if (view === undefined) {
     const overrides: { tileX: number; tileY: number; value: TerrainOverride }[] = [];
     const transitions: { ordinal: number; value: TerrainTransition }[] = [];
-    const groundPictures = new Map<string, TerrainPicture>(), wallPictures = new Map<string, TerrainPicture>(), woodPictures = new Map<string, TerrainPicture>();
+    const groundPictures = new Map<string, TerrainPicture>(), wallPictures = new Map<string, TerrainPicture>(), woodPictures = new Map<string, TerrainPicture>(), seaPictures = new Map<string, TerrainPicture>();
     for (const record of chunk.records) {
       if (record.kind === 'terrainOverride') overrides.push({ tileX: record.tileX, tileY: record.tileY, value: record.value as unknown as TerrainOverride });
       else if (record.kind === 'transition') transitions.push({ ordinal: record.ordinal, value: record.value as unknown as TerrainTransition });
       else if (record.kind === TERRAIN_PICTURE_RECORD) {
         const picture = parseTerrainPicture(record);
-        const pictures = picture === null ? undefined : isGroundPicture(picture) ? groundPictures : isWallPicture(picture) ? wallPictures : isWoodPicture(picture) ? woodPictures : undefined;
+        const pictures = picture === null ? undefined : isGroundPicture(picture) ? groundPictures : isWallPicture(picture) ? wallPictures : isWoodPicture(picture) ? woodPictures : isSeaPicture(picture) ? seaPictures : undefined;
         pictures?.set(terrainPictureKey(picture!.squareX, picture!.squareY), picture!);
       }
     }
-    view = { overrides, transitions, groundPictures, wallPictures, woodPictures };
+    view = { overrides, transitions, groundPictures, seaPictures, wallPictures, woodPictures };
     recordViews.set(chunk, view);
   }
   return view;
@@ -244,6 +245,8 @@ export function buildChunkTerrainWindow(source: ChunkWindowSource, rect: ChunkWi
   }
   const groundPictures = new Map(chunks.flatMap(({ chunk }) => [...chunkRecords(chunk).groundPictures]));
   if (groundPictures.size > 0) optional['groundPictures'] = groundPictures;
+  const seaPictures = new Map(chunks.flatMap(({ chunk }) => [...chunkRecords(chunk).seaPictures]));
+  if (seaPictures.size > 0) optional['seaPictures'] = seaPictures;
   const wallPictures = new Map(chunks.flatMap(({ chunk }) => [...chunkRecords(chunk).wallPictures]));
   if (wallPictures.size > 0) optional['wallPictures'] = wallPictures;
   const woodPictures = new Map(chunks.flatMap(({ chunk }) => [...chunkRecords(chunk).woodPictures]));

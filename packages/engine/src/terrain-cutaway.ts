@@ -7,7 +7,7 @@ import { compareWorldDepthItems, type WorldDepthItem } from './renderer.js';
 
 type TerrainCutawayDepth = Pick<
   WorldDepthItem,
-  'footY' | 'tie' | 'depthOffset' | 'elevationLayer' | 'depthPhase'
+  'footY' | 'mapY' | 'tie' | 'depthOffset' | 'elevationLayer' | 'depthPhase'
 >;
 
 export const TERRAIN_CUTAWAY_RADIUS_X = 18;

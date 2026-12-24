@@ -174,6 +174,12 @@ export function swingKeyIntent(actor: {
     : 'swing';
 }
 
+/** Whether F opens the gate in reach instead of swinging the tool. The hint at a gate offers it to everybody whose hand has no hint of its own; in front of a
+ * tree or a rock the tool stays the tool. */
+export function swingKeyOpensGate(intent: ReturnType<typeof swingKeyIntent>, resourceTargeted: boolean, definition: Parameters<typeof selectedItemUsePrompt>[0]): boolean {
+  return intent === 'swing' && !resourceTargeted && (selectedContextualWorldToolAction(definition) !== null || selectedItemUsePrompt(definition) === null);
+}
+
 /** A contextual world tool owns both whiff/direct use and target use. The
  * client uses this to avoid dispatching the direct callback ahead of a valid
  * resource/campfire/chest target. */

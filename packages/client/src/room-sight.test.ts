@@ -42,13 +42,19 @@ describe('what somebody sees of a dark house', () => {
     const { mapped } = new RoomSight().update(frame())!;
     expect(mapped(3, 5)).toBe(true); expect(mapped(6, 5)).toBe(true); expect(mapped(10, 5)).toBe(false); expect(mapped(3, 12)).toBe(false);
   });
-  it('leaves out people, speech and things in the dark, but never the player', () => {
+  it('leaves out people, speech, candles, chests, resources and quest things in the dark, but never the player', () => {
     const shown = new RoomSight().update(frame())!, person = (name: string, x: number) => ({ identity: { toHexString: () => name }, spaceId: HOUSE, x: x / 16 * TILE_SIZE_FIXED, y: 100 / 16 * TILE_SIZE_FIXED });
     const store = <K, V>(key: (row: V) => K, ...rows: V[]) => { const all = new KeyedStore<K, V>(); for (const row of rows) all.set(key(row), row); return all; }, row = (id: bigint, x: number, more: object = {}) => ({ ...person('x', x), id, tileX: Math.floor(x / 16), tileY: 6, ...more });
     const byId = (...rows: ReturnType<typeof row>[]) => store(({ id }) => id, ...rows);
     const view = { identityHex: 'me', players: store(({ identity }) => identity.toHexString(), person('me', 150), person('near', 50), person('far', 150)), npcs: byId(row(1n, 50), row(2n, 150)), combatTargets: byId(), projectiles: byId(), worldItems: byId(row(1n, 50), row(2n, 250)),
-      worldSpeech: byId(row(1n, 50, { speakerNpcId: 1n }), row(2n, 150, { speakerNpcId: 2n })), placeables: byId(row(1n, 50), row(2n, 150), row(3n, 150, { spaceId: 0 })) } as unknown as OverworldView;
+      worldSpeech: byId(row(1n, 50, { speakerNpcId: 1n }), row(2n, 150, { speakerNpcId: 2n })),
+      placeables: byId(row(1n, 50), row(2n, 150), row(3n, 150, { spaceId: 0 })),
+      chests: byId(row(1n, 50), row(2n, 150)),
+      resources: byId(row(1n, 50), row(2n, 150)),
+      surfaces: byId(row(1n, 50), row(2n, 150)),
+      ownShown: [row(1n, 50), row(2n, 150)] } as unknown as OverworldView;
     const seen = new SightProjection().project(view, { x: 0, y: 0, rooms: shown }), ids = (rows: Iterable<{ id: bigint }>) => [...rows].map(({ id }) => id);
     expect([...seen.players].map(({ identity }) => identity.toHexString())).toEqual(['me', 'near']); expect(ids(seen.npcs)).toEqual([1n]); expect(ids(seen.worldItems)).toEqual([1n]); expect(ids(seen.worldSpeech)).toEqual([1n]); expect(ids(seen.placeables)).toEqual([1n, 3n]);
+    expect(ids(seen.chests)).toEqual([1n]); expect(ids(seen.resources)).toEqual([1n]); expect(ids(seen.surfaces)).toEqual([1n]); expect(ids(seen.ownShown as unknown as Iterable<{ id: bigint }>)).toEqual([1n]);
   });
 });

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { TILE_SIZE_FIXED, type CollisionMap } from '@orchard/sim';
 import { HEADING_TURN, facingHeading, sailingShip, type HelmOrder, type SailingWeather } from '@orchard/sim/sailing';
 import { helmTable } from './ship-helm.fixture.js';
-import { HELM_SILENCE_MICROS, layUpShip, mannedHelm, orderHelm, sailHelm, steersTheOldWay, type ShipBerth } from './ship-helm.js';
+import { HELM_SILENCE_MICROS, keepCourse, layUpShip, mannedHelm, orderHelm, sailHelm, steersTheOldWay, type ShipBerth } from './ship-helm.js';
 
 const ship = sailingShip('orchard_sloop')!, pilot = Identity.fromString('a'.repeat(64)), other = Identity.fromString('b'.repeat(64));
 const boat = { id: 100n, health: 10, rider: pilot as Identity | undefined };
@@ -33,6 +33,14 @@ function voyage() {
 }
 
 describe('the helm in the world', () => {
+  it('keeps the sails and goes straight on while the pilot looks through a spyglass', () => {
+    const trip = voyage(), full = ship.throttle.length - 1;
+    trip.give(1, { throttle: full, steer: 1 }); trip.sail(10);
+    trip.give(2, keepCourse(trip.row, ship)); trip.sail(30);
+    const { heading } = trip.row, from = trip.place.x;
+    expect(trip.sail(20)).toMatchObject({ throttle: full, steer: 0, heading, pilot }); expect(trip.place.x).not.toBe(from);
+    expect(keepCourse(null, ship)).toEqual(order({ throttle: ship.neutral }));
+  });
   it('belongs to whoever is aboard and has given an order', () => {
     const trip = voyage();
     expect(mannedHelm(trip.table.db, boat, pilot)).toBeNull();

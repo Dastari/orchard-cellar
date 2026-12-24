@@ -1,7 +1,8 @@
+import { writeFileSync } from 'node:fs';
 import { createCanvas } from '@napi-rs/canvas';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, type ItemStack } from '@orchard/sim';
-import { uiTestArt } from '../kit/lab/testing/art.js';
+import { uiTestArt, uiTestAsset, useUiTestDetailArt } from '../kit/lab/testing/art.js';
 import { newHotPiece, type HotPiece } from '@orchard/sim/smithing';
 import type { UiKitArt } from '../kit/components/art.js';
 import { TradeBenchWindow, tradeBenchPieces, type TradeBenchFacts } from './trade-bench.js';
@@ -39,6 +40,34 @@ describe('what a trade bench offers', () => {
     expect(sword).toMatchObject({ name: 'Arming Sword', group: 'Weapons', line: 'Smithing, level 10', quality: 'Plain', pieces: 2, experience: 175, firstBonus: 140 });
     expect(sword.needs).toEqual([{ itemKind: 'iron_bar', name: 'Iron Bar', needed: 3, carried: 6 }, { itemKind: 'leather', name: 'Leather', needed: 1, carried: 2 }, { itemKind: 'stick', name: 'Stick', needed: 1, carried: 4 }]);
     expect(tradeBenchPieces(facts(GOODS, { made: new Set(['arming_sword']) })).find(({ id }) => id === 'arming_sword')).toMatchObject({ experience: 35, firstBonus: 0 });
+  });
+});
+
+describe('the Bread Oven', () => {
+  const larder = [['dough', 3], ['cooked_beef', 1], ['potato', 6], ['carrot', 4], ['onion', 5], ['wood', 9], ['parsley', 2], ['cooked_fish', 4]].map(([itemKind, quantity]) => ({ itemKind: itemKind as string, quantity: quantity as number }));
+  it('says what each dish does for you, how long, and that one meal counts at a time', () => {
+    const dishes = tradeBenchPieces(facts(larder, { station: 'oven', title: 'Bread Oven' }));
+    expect(dishes.map(({ name, group, pieces }) => [name, group, pieces])).toEqual([
+      ['Fish Pie', 'Dishes', 2], ['Fruit Tart', 'Dishes', 0], ['Hearty Stew', 'Dishes', 1], ['Meat Pie', 'Dishes', 0], ['Vegetable Pie', 'Dishes', 0]]);
+    expect(dishes[2]!.line).toBe('+8% max health');
+    expect(dishes[0]!.line).toBe('+2 luck with the fishing rod');
+    expect(dishes[2]!.gives).toEqual(['+8% max health', 'Lasts 60 minutes', 'One meal at a time']);
+  });
+
+  // A picture for review: DESIGN_RENDER=1 DESIGN_RENDER_OUT=<dir> npx vitest run packages/ui/src/game-host/trade-bench.test.ts
+  it.skipIf(process.env['DESIGN_RENDER'] !== '1')('draws its window', async () => {
+    const oven = facts(larder, { station: 'oven', title: 'Bread Oven' }), kinds = new Set(tradeBenchPieces(oven).flatMap(({ output, needs }) => [output.itemKind, ...needs.map(({ itemKind }) => itemKind)]));
+    const pictures = Object.fromEntries([...kinds].map((kind) => { const name = registry.items.get(`item:${kind}`)!.icon.asset; return [kind, uiTestAsset(name, name.startsWith('item_') ? 'props' : 'ui')]; }));
+    useUiTestDetailArt();
+    const window = new TradeBenchWindow(art, { make: vi.fn(), close: vi.fn(), key: () => true }, pictures), size = { width: 640, height: 360 };
+    open.push(window); window.update(oven, { ...size, touch: false });
+    const image = createCanvas(size.width * 3, size.height * 3), context = image.getContext('2d') as unknown as CanvasRenderingContext2D;
+    for (let pass = 0; pass < 3; pass += 1) {
+      context.setTransform(3, 0, 0, 3, 0, 0); context.imageSmoothingEnabled = false; context.fillStyle = '#4f6b45'; context.fillRect(0, 0, size.width, size.height);
+      window.root.invalidate(); window.root.draw(context, 0, false, { scale: 3, x: 0, y: 0 });
+      await new Promise((resolve) => { setTimeout(resolve, 20); });
+    }
+    writeFileSync(`${process.env['DESIGN_RENDER_OUT'] ?? '.'}/bread-oven.png`, image.toBuffer('image/png'));
   });
 });
 

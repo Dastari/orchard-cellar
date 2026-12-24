@@ -1,7 +1,7 @@
 vi.mock('spacetimedb/server', () => import('spacetimedb'));
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { bootstrapContentRegistry, FIXED_UNITS_PER_PIXEL, type ContentRegistry } from '@orchard/sim';
+import { bootstrapContentRegistry, FIXED_UNITS_PER_PIXEL, PLAYER_HITBOX_FOOT_OFFSET, type ContentRegistry } from '@orchard/sim';
 import type { WorldReducerContext } from './index.js';
 import { ownRoomsSeenRows, rememberRoom } from './rooms-seen.js';
 
@@ -11,9 +11,9 @@ type Row = { id: string; identity: { toHexString(): string }; spaceId: number; r
 function world() {
   const rows = new Map<string, Row>(), find = vi.fn((id: string) => rows.get(id) ?? null), put = (row: Row) => { rows.set(row.id, row); };
   const db = { player_rooms_seen: { insert: put, id: { find, update: put }, by_identity: { filter: (who: unknown) => [...rows.values()].filter(({ identity }) => identity === who) } } };
-  const person = (name: string) => ({ toHexString: () => name }), me = person('me'), other = person('other'), at = (x: number, y: number, spaceId = TOWER) => ({ spaceId, x: x * FIXED_UNITS_PER_PIXEL, y: y * FIXED_UNITS_PER_PIXEL });
+  const person = (name: string) => ({ toHexString: () => name }), me = person('me'), other = person('other'), at = (x: number, y: number, spaceId = TOWER) => ({ spaceId, x: x * FIXED_UNITS_PER_PIXEL, y: y * FIXED_UNITS_PER_PIXEL + PLAYER_HITBOX_FOOT_OFFSET + 1 });
   return { find, me, other, seen: (who: unknown = me) => ownRoomsSeenRows({ db, sender: who } as unknown as WorldReducerContext),
-    step: (content: ContentRegistry, from: readonly [number, number], to: readonly [number, number], who: unknown = me, spaceId = TOWER) => { rememberRoom({ db } as unknown as WorldReducerContext, content, who as never, at(...from, spaceId), at(...to, spaceId)); } };
+    step: (content: ContentRegistry, from: readonly [number, number], to: readonly [number, number], who: unknown = me, spaceId = TOWER, toSpaceId = spaceId) => { rememberRoom({ db } as unknown as WorldReducerContext, content, who as never, at(...from, spaceId), at(...to, toSpaceId)); } };
 }
 describe('the rooms a character has been in', () => {
   const house = registry(true, room('hall', 32), room('store', 96));
@@ -22,6 +22,11 @@ describe('the rooms a character has been in', () => {
     w.step(house, [40, 60], [56, 60]); w.step(house, [56, 60], [72, 60]); w.step(house, [90, 60], [100, 60]); w.step(house, [100, 60], [80, 60]);
     w.step(house, [100, 60], [120, 60], w.other);
     expect(w.seen()).toEqual([{ spaceId: TOWER, rooms: ['hall', 'store'] }]); expect(w.seen(w.other)).toEqual([{ spaceId: TOWER, rooms: ['store'] }]);
+  });
+  it('are remembered on arrival in a dark place even without stepping to a second tile', () => {
+    const w = world();
+    w.step(house, [40, 60], [40, 60], w.me, 0, TOWER);
+    expect(w.seen()).toEqual([{ spaceId: TOWER, rooms: ['hall'] }]);
   });
   it('are looked up only on a step to another tile, in a place whose rooms stay dark', () => {
     const w = world();
@@ -32,7 +37,9 @@ describe('the rooms a character has been in', () => {
     const w = world(); w.step(house, [40, 60], [56, 60]); w.step(registry(true, room('store', 96)), [90, 60], [100, 60]);
     expect(w.seen()).toEqual([{ spaceId: TOWER, rooms: ['store'] }]);
   });
-  it('are asked for where the world moves a player', () => {
-    expect(readFileSync(new URL('./index.ts', import.meta.url), 'utf8')).toMatch(/rememberRoom\(ctx, contentRegistry\(ctx\), row\.identity, row, nextPosition\);\n\s+discoverPlayerRegion/u);
+  it('are asked for where the world moves or teleports a player', () => {
+    const src = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
+    expect(src).toMatch(/rememberRoom\(ctx, contentRegistry\(ctx\), row\.identity, row, nextPosition\);\n\s+discoverPlayerRegion/u);
+    expect(src).toMatch(/ctx\.db\.player_position\.identity\.update\(nextPosition\);\n\s+rememberRoom\(ctx, contentRegistry\(ctx\), position\.identity, position, nextPosition\);/u);
   });
 });

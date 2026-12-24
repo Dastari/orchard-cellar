@@ -3,7 +3,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { URL } from 'node:url';
-import { residentSheets } from '../packages/client/src/gameplay-resident-build.ts';
 import { DEFAULT_SHARED_NODE_MODULES, resolveSharedNodeModulesDir, sharedNodeModulesPlugin } from './profile-gpu-capability.mjs';
 
 async function importViteBuild() {
@@ -40,7 +39,7 @@ export async function bundleHarness() {
     publicDir: false,
     logLevel: 'error',
     resolve: { alias },
-    plugins: [residentSheets(), sharedNodeModulesPlugin(resolveSharedNodeModulesDir())],
+    plugins: [sharedNodeModulesPlugin(resolveSharedNodeModulesDir())],
     build: {
       target: 'esnext',
       write: false,
@@ -54,7 +53,7 @@ export async function bundleHarness() {
   return result.output.find((chunk) => chunk.isEntry).code;
 }
 
-export async function openHarness(page, harnessCode, { width, height, assetsDir, mapPath, onError }) {
+export async function openHarness(page, harnessCode, { width, height, assetsDir, mapPath, picturesDir, onError }) {
   await page.route('**/*', (route) => {
     const url = new URL(route.request().url());
     if (url.origin === 'https://fixture.invalid') {
@@ -68,6 +67,9 @@ export async function openHarness(page, harnessCode, { width, height, assetsDir,
         return route.fulfill({
           path: resolve(assetsDir, url.pathname.slice(11)),
         });
+      }
+      if (picturesDir && /^\/pictures\/(?:pictures\.json|[a-f0-9]{64}\.png)$/.test(url.pathname)) {
+        return route.fulfill({ path: resolve(picturesDir, url.pathname.slice(10)) });
       }
       if (url.pathname === '/fixtures/live-map.json' && mapPath) {
         return route.fulfill({

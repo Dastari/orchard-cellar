@@ -1,5 +1,5 @@
+import { developerBuild } from './developer-build.js';
 import { fileURLToPath } from 'node:url';
-import { residentSheets } from './src/gameplay-resident-build.js';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { CHUNK_RUNTIME_ACTIVATION_ENV, CHUNK_RUNTIME_PREVIEW_BUILD_MODE, chunkRuntimeBuildAudit, clientBuildOutDir } from './src/chunk-shadow-build-gate.js';
 import clientPackage from './package.json' with { type: 'json' };
@@ -48,7 +48,7 @@ export function clientStudioBoundary(): Plugin {
           // barrels or their authored demo models. Check every emitted chunk.
           if (/^(?:lab\/|index\.ts$)/.test(kit) || /\.test\.ts$/.test(kit)) return true;
           if (/^(?:components\/(?:index|workbench|frame-designer|game-surface|layer-inspector|layer-row|schema-form|reference-picker)|runtime\/(?:frame-designer|recording-canvas))\.ts$/.test(kit)) return true;
-          return kit !== 'tokens.ts' && !/^(?:camp|components|delve|runtime|layout|skin)\//.test(kit);
+          return kit !== 'tokens.ts' && !/^(?:camp|components|deed|delve|runtime|layout|skin)\//.test(kit);
         }))].sort();
       if (forbidden.length > 0) {
         this.error(`Studio modules leaked into the game build. Keep @orchard/ui/studio imports in Studio:\n${forbidden.join('\n')}`);
@@ -104,8 +104,8 @@ export default defineConfig(({ command, mode }) => {
     include: ['base64-js', 'safe-stable-stringify'],
   },
   plugins: [
-    residentSheets(),
     clientStudioBoundary(),
+    developerBuild(pwaBuildId),
     // /world/<space>/<hash>.bin from ORCHARD_WORLD_CHUNK_DIR (never dist): see ops/orchard-runtime/README.md.
     worldChunkServing(),
     hashedFileServing(),
@@ -154,7 +154,9 @@ export default defineConfig(({ command, mode }) => {
             { name: 'world-bindings', test: /packages\/world-bindings\/src\// },
             { name: 'simulation', test: /packages\/sim\/src\// },
             { name: 'client-network', test: /packages\/client\/src\/net\// },
-            // Fetched when a player comes near a delve (delve-gate.ts), never with the game.
+            // Fetched when a player comes near a delve (delve-gate.ts) or takes a deed in the hand (farm-deed-gate.ts), never with the game. Both write with the same letters.
+            { name: 'title-letters', minSize: 0, includeDependenciesRecursively: false, test: /packages\/ui\/src\/kit\/delve\/title-face\.ts$/ },
+            { name: 'deed', includeDependenciesRecursively: false, test: /packages\/ui\/src\/kit\/deed\// },
             { name: 'delve', includeDependenciesRecursively: false, test: /packages\/ui\/src\/kit\/delve\// },
             {
               name: 'game-ui',

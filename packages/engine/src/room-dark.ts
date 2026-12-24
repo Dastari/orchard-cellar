@@ -53,17 +53,30 @@ export function roomCover(plan: RoomPlan, entered: { has(id: string): boolean })
   const rim = (from: Uint8Array) => spread(spread(from, 1, width, width, height), width, height, 1, width), seen = rim(rooms), passed = rim(ways), beside = rim(others), black = empty();
   // Beside a doorway stands the wall of the room behind it, and that one is still dark.
   for (let at = 0; at < black.length; at++) black[at] = floor[at] === DARK || !(seen[at] === 1 || ways[at] === 1 || passed[at] === 1 && beside[at] === 0) ? 255 : 0;
-  // In a doorway the dark begins softly.
+  // In a doorway the dark begins softly, on the floor and on the jamb rising above its dark end.
   for (const door of known.doors) each(door.bounds, at => {
     if (floor[at] !== KNOWN) return;
-    for (let far = 1; far <= STEPS.length * STEP; far++) if ([at - far, at + far, at - far * width, at + far * width].some(other => floor[other] === DARK)) { black[at] = STEPS[Math.floor((far - 1) / STEP)]!; return; }
+    for (let far = 1; far <= STEPS.length * STEP; far++) if ([at - far, at + far, at - far * width, at + far * width].some(other => floor[other] === DARK)) {
+      const shade = STEPS[Math.floor((far - 1) / STEP)]!;
+      black[at] = shade;
+      for (let up = 1, next = at - width; up <= POST && next >= 0 && floor[next] === 0 && ways[next] === 1 && seen[next] === 0; up++, next -= width) {
+        if (black[next]! < shade) black[next] = shade;
+      }
+      return;
+    }
   });
   return { left, top, width, height, black };
 }
 
 export function darkRooms(plan: RoomPlan, seen: ReadonlySet<string>): DarkRooms {
-  const shown = seenPlan(plan, seen), parts = new Set<unknown>([...shown.rooms, ...shown.doors]);
-  return { plan: shown, hides: (x, y) => { const part = roomAt(plan, x, y); return part !== undefined && !parts.has(part); }, cover: roomCover(plan, seen) };
+  const shown = seenPlan(plan, seen), parts = new Set<unknown>([...shown.rooms, ...shown.doors]), cover = roomCover(plan, seen);
+  const hides = plan.dark !== true ? () => false : (x: number, y: number) => {
+    const part = roomAt(plan, x, y);
+    if (part !== undefined) return !parts.has(part);
+    const ix = Math.floor(x) - cover.left, iy = Math.floor(y) - cover.top;
+    return ix >= 0 && iy >= 0 && ix < cover.width && iy < cover.height && cover.black[iy * cover.width + ix] === 255;
+  };
+  return { plan: shown, hides, cover };
 }
 
 const pictures = new WeakMap<RoomCover, HTMLCanvasElement>();

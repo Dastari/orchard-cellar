@@ -1,5 +1,6 @@
 import type { LoadedAsset } from './assets.js';
 import type { UiRect } from './geometry.js';
+import { withWholePixels } from './device-pixels.js';
 import { registerHudDisplayCache, unregisterHudDisplayCache } from './hud-display-caches.js';
 
 /** Retained semantic dependencies; comparing a new UI model never serializes it. */
@@ -79,7 +80,7 @@ export class HudSectionCache {
       context.setTransform(matrix.a, 0, 0, matrix.d, matrix.e, matrix.f);
       context.imageSmoothingEnabled = false;
       context.save();
-      try { paint(context); } catch (error) { this.key.invalidate(); throw error; } finally { context.restore(); }
+      try { withWholePixels(context, () => paint(context)); } catch (error) { this.key.invalidate(); throw error; } finally { context.restore(); }
       this.buildsValue++;
     } else this.reusesValue++;
     target.save();

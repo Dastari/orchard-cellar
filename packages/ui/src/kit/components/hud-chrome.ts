@@ -9,6 +9,7 @@ import { uiFlex } from './layout.js';
 import { uiText } from './text.js';
 import { uiViewport, type UiViewportOptions } from './viewport.js';
 import { paintUiHudPlaque, UI_HUD_INK } from './hud-game.js';
+import { forecastLabel, paintForecast, type UiForecast } from './forecast-line.js';
 function hudButton(options: UiButtonOptions): UiElement {
   const button = uiButton(options);
   return new UiElement({ ...button.hooks, children: [...button.children], onKey(event, element) {
@@ -60,6 +61,8 @@ export interface UiZoneHeaderModel {
   /** Without a title there is no flag; the players online stay. */
   readonly title: string; readonly subtitle?: string;
   readonly watch?: { readonly time: string; readonly date: string; readonly moon: string };
+  /** Tomorrow's weather, while a weather glass is in the room. */
+  readonly forecast?: UiForecast;
   readonly onlineCount?: number; readonly collapsed?: boolean;
 }
 export interface UiZoneHeaderOptions extends UiZoneHeaderModel {
@@ -106,20 +109,25 @@ export function uiZoneHeader(options: UiZoneHeaderOptions & { readonly reserve?:
   const row = uiFlex({ direction: 'row', gap: 2, align: 'center', width: 'grow' }, [toggle, spacer, online]);
   const subtitle = hudLine('text', UI_HUD_INK.gold);
   const watch = hudLine('badge', UI_HUD_INK.cream);
-  const root = uiFlex({ gap: 2, ...options.layout }, [collapsed, row, subtitle, watch]);
+  let tomorrow: UiForecast | undefined;
+  const forecast = new UiElement({ kind: 'badge', label: ' ', style: { height: uiFixed(11), shrink: 0 },
+    paint(element, { context, art }) { if (art && tomorrow) paintForecast(context, art, element.rect, tomorrow); } });
+  const root = uiFlex({ gap: 2, ...options.layout }, [collapsed, row, subtitle, watch, forecast]);
   const updateZoneHeader = (model: UiZoneHeaderModel) => {
     if (model.title !== title) { title = model.title; toggle.invalidate(); } toggle.label = `Collapse ${model.title}`; toggle.setStyle({ visible: model.title !== '' });
     subtitle.label = model.subtitle ?? ' '; subtitle.setStyle({ visible: Boolean(model.subtitle) && !model.collapsed }); subtitle.invalidateRoot?.(false);
     online.setProps({ label: String(model.onlineCount ?? 0) }); online.label = `Online players · ${model.onlineCount ?? 0}`;
     watch.label = model.watch ? `${model.watch.time} ${model.watch.date} ${model.watch.moon}` : '';
     watch.setStyle({ visible: Boolean(model.watch) && !model.collapsed }); watch.invalidateRoot?.(false);
+    tomorrow = model.forecast; forecast.label = tomorrow ? forecastLabel(tomorrow) : '';
+    forecast.setStyle({ visible: Boolean(tomorrow) && !model.collapsed }); forecast.invalidateRoot?.(false);
     collapsed.setStyle({ visible: Boolean(model.collapsed) }); row.setStyle({ visible: !model.collapsed });
   };
   updateZoneHeader(options); return Object.assign(root, { updateZoneHeader });
 }
-/** Height of a zone header for a model: the flag and one outlined line per subtitle and watch. */
+/** Height of a zone header for a model: the flag and one outlined line per subtitle, watch and forecast. */
 export function uiZoneHeaderHeight(model: UiZoneHeaderModel): number {
-  return model.collapsed ? 24 : UI_ZONE_BANNER_HEIGHT + (model.subtitle ? 13 : 0) + (model.watch ? 13 : 0);
+  return model.collapsed ? 24 : UI_ZONE_BANNER_HEIGHT + (model.subtitle ? 13 : 0) + (model.watch ? 13 : 0) + (model.forecast ? 13 : 0);
 }
 export interface UiMinimapModel { readonly collapsed?: boolean; readonly zoom: number }
 export interface UiMinimapOptions extends UiMinimapModel {

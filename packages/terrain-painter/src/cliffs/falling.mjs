@@ -9,9 +9,11 @@ export const FRAMES = 6, FPS = 5, RING = 68;
 /** Smooth noise that closes after `ring` cells downwards. */
 const flow = (x, y, ring, s) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, f = q => q * q * (3 - 2 * q), h = (a, b) => hash(a, mod(b, ring), s), a = h(i, j) + (h(i + 1, j) - h(i, j)) * f(u), b = h(i, j + 1) + (h(i + 1, j + 1) - h(i, j + 1)) * f(u); return a + (b - a) * f(v); };
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+/** Falling fresh water in the colours of the painted rivers (sea/fresh.mjs), in the order of WATERS. */
+const RIVER = [[44, 104, 129], [132, 191, 189], [105, 175, 177], [69, 147, 154], [62, 138, 148], [155, 207, 202]];
 /** One frame. put(x, y, colour, share) in map px of the screen; wet(x, y), brook(x, y): is there open water on that px of the lower, of the upper ground? */
 export function falling(put, p, frame, wet = () => true, brook = () => true) {
-  const { x0: a, x1: b, lip: y0, foot } = placeOf(p), x0 = a + 4, x1 = b - 4, y1 = foot + 11, w = x1 - x0, seed = mod(p.x * 7 + p.y * 3, 97), name = p.water ?? 'fresh', c = WATERS.kinds[name].c, light = name === 'bog' ? [214, 226, 176] : name === 'lava' ? [255, 214, 96] : [255, 255, 255], foam = [.25, .55, .85].map(t => mix(c[5], light, t)), run = frame / FRAMES * RING;
+  const { x0: a, x1: b, lip: y0, foot } = placeOf(p), x0 = a + 4, x1 = b - 4, y1 = foot + 11, w = x1 - x0, seed = mod(p.x * 7 + p.y * 3, 97), name = p.water ?? 'fresh', c = name === 'fresh' ? RIVER : WATERS.kinds[name].c, light = name === 'bog' ? [214, 226, 176] : name === 'lava' ? [255, 214, 96] : [255, 255, 255], foam = [.25, .55, .85].map(t => mix(c[5], light, t)), run = frame / FRAMES * RING;
   for (let x = a - 4; x < b + 4; x++) {
     // the edge the water breaks over is no ruler: it hangs a little in the middle and wavers; the brook above is drawn out into threads of different length
     const u = (x - (x0 + x1) / 2) / (w / 2), lip = y0 + Math.round(flow(x / 9, 3, 999, seed + 8) * 5 - 2 + (1 - u * u) * 2), from = lip - 9 - Math.round(flow(x / 3.4, 6, 999, seed + 9) * 13), end = y1 - 2 + Math.round(flow(x / 5, frame / FRAMES * 3, 3, seed + 10) * 6);

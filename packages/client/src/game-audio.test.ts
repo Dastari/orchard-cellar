@@ -63,3 +63,21 @@ it('plays one accent per spell phase, with a second quieter hit for the surface'
   }
   expect(sounds.map(sound => sound.recording ?? sound.material)).toEqual(['coals', 'blade', 'sweep', 'pop', 'wood', 'coals']);
 });
+
+it('keeps people, machines, doors and events in a dark room silent', () => {
+  const sounds: WorldSound[] = [];
+  const events = new GameAudioEvents(event => sounds.push(event), () => 0.1);
+  const darkX = 5 * TILE_SIZE_FIXED;
+  const hidden = (x: number) => x >= darkX;
+  const npc = { id: 9n, kind: 'wolf', health: 10, spaceId: 0, x: 6 * TILE_SIZE_FIXED, y: 0 };
+  const gate = { id: 10n, spaceId: 0, tileX: 6, tileY: 0, kind: 'gate', open: false, lit: false };
+  const furnace = { id: 11n, spaceId: 0, tileX: 6, tileY: 0, kind: 'furnace', open: false, lit: true };
+  const work = { tileX: 6, tileY: 0, spaceId: 0, kind: 'mill', state: 'working', enabled: true, power: 1 };
+  const darkScene = { ...scene, hidden, npcs: [npc], machines: [gate, furnace], works: [work] };
+  events.observe(0, origin, darkScene);
+  events.observe(22_000, origin, { ...darkScene, npcs: [{ ...npc, health: 0 }], machines: [{ ...gate, open: true }, furnace] });
+  events.at({ action: 'strike', kind: 'stone' }, { x: 6 * TILE_SIZE_FIXED, y: 0 }, 0);
+  expect(sounds.filter(e => e.action !== 'detail')).toEqual([]);
+  events.at({ action: 'strike', kind: 'stone' }, { x: 2 * TILE_SIZE_FIXED, y: 0 }, 0);
+  expect(sounds.filter(e => e.action === 'strike')).toHaveLength(1);
+});

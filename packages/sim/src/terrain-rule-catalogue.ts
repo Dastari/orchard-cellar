@@ -2,7 +2,7 @@ import tilesetsJson from '../../assets/content/tilesets.json' with { type: 'json
 import { parseRuleCatalogue, resolveRuleLayers, type RuleCatalogue, type ResolvedRuleFrame } from './rule-catalogue.js';
 
 /** Immutable bootstrap terrain data, separate from the later hot-registry runtime. */
-export const bootstrapTerrainRuleCatalogue = parseRuleCatalogue({schemaVersion:1,families:tilesetsJson.flatMap(t=>t.ruleCatalogue?.families ?? [])});
+export const bootstrapTerrainRuleCatalogue = parseRuleCatalogue({schemaVersion:1,families:tilesetsJson.flatMap<unknown>(t=>t.ruleCatalogue?.families ?? [])});
 export const RULE_NEIGHBOUR_OFFSETS = [[0,-1],[1,0],[0,1],[-1,0],[1,-1],[1,1],[-1,1],[-1,-1]] as const;
 export function ruleNeighbourMask(matches: (x:number,y:number)=>boolean): number {
   let mask=0;

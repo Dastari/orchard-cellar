@@ -116,7 +116,7 @@ export interface RejoinTableCoverage {
   readonly identityField?: 'identity' | 'owner' | 'placedBy';
   readonly query: 'identity' | 'caller_view';
   /** Earlier saved snapshots may lack these views. Fresh captures always require them. */
-  readonly introducedWith?: 'container_cells' | 'ship_holds' | 'freight' | 'farm_life' | 'spell_bar' | 'delve_record' | 'travel' | 'trades' | 'hot_work' | 'quest_stages' | 'spell_ingredients' | 'filled_containers' | 'rooms_seen';
+  readonly introducedWith?: 'container_cells' | 'ship_holds' | 'freight' | 'farm_life' | 'spell_bar' | 'delve_record' | 'travel' | 'trades' | 'hot_work' | 'quest_stages' | 'spell_ingredients' | 'filled_containers' | 'shop_hunger' | 'rooms_seen';
 }
 
 /** Mirrors the durable portion of OverworldConnection.subscribeSelf plus its
@@ -139,6 +139,8 @@ export const REQUIRED_REJOIN_TABLES: readonly RejoinTableCoverage[] = Object.fre
   { accessor: 'ownCookingJob', categories: ['survival'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownStats', categories: ['survival'], cardinality: 'exactly_one', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownWallet', categories: ['economy'], cardinality: 'exactly_one', identityScoped: true, query: 'caller_view' },
+  { accessor: 'ownShopHunger', categories: ['economy'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'shop_hunger' },
+  { accessor: 'ownShopSpared', categories: ['economy'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'shop_hunger' },
   { accessor: 'ownEffects', categories: ['survival', 'progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownRogueRun', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view' },
   { accessor: 'ownRogueRoomExits', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view' },
@@ -466,11 +468,11 @@ export function compareWorldRejoinSnapshots(
   // custody tables always compare, so a capture before the move and one after it still prove every item kept.
   // Nobody has woken a lodestone before the release that sets them up.
   // The spell rows are made from the old spell book at the first login, and the count of Delve wins from its receipt, so
-  // they too compare only against themselves.
+  // they too compare only against themselves. So does the count of old bottles that shops still take at the full price.
   const cellViews = new Set(REQUIRED_REJOIN_TABLES.flatMap(({ accessor, introducedWith }) => (
     introducedWith === 'container_cells' || introducedWith === 'farm_life' || introducedWith === 'spell_bar'
       || introducedWith === 'delve_record' || introducedWith === 'travel' || introducedWith === 'trades' || introducedWith === 'hot_work' || introducedWith === 'quest_stages'
-      || introducedWith === 'spell_ingredients' || introducedWith === 'filled_containers' || introducedWith === 'rooms_seen' ? [accessor] : [])));
+      || introducedWith === 'spell_ingredients' || introducedWith === 'filled_containers' || introducedWith === 'shop_hunger' || introducedWith === 'rooms_seen' ? [accessor] : [])));
   function comparable(table: string, label: string): boolean {
     if (table === 'ownShipment') return !emptyFreightUpgrades.has(label);
     if (table === 'ownShipHolds') return !emptyHoldUpgrades.has(label);

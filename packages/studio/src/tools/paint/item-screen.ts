@@ -139,7 +139,7 @@ export class ItemScreen implements ContentPage {
     const locked = !this.writable, mark = (id: string, label: string, value: boolean, next: () => unknown) => ui.checkbox({ id: `item.can.${id}`, label, value, disabled: locked, onChange: () => { this.#change(session, label.toLowerCase(), [next()]); } });
     return [this.#scroll([...NUMBERS.filter(({ path }) => read(item, path) !== undefined).map(fact => this.#number(session, item, fact)),
       ui.flex({ direction: 'row', wrap: true, gap: 6, width: 'grow', shrink: 0 }, [mark('eat', 'Can be eaten', item.food !== undefined, () => item.food ? without(item, 'food') : { ...item, food: { restoreCenti: 500 } }), mark('burn', 'Burns', item.fuel !== undefined, () => item.fuel ? without(item, 'fuel') : { ...item, fuel: { smelts: 1 } }), mark('drop', 'Can be dropped', item.droppable !== false, () => item.droppable === false ? without(item, 'droppable') : { ...item, droppable: false })]),
-      ui.studio.row({ id: 'item.fact.all', label: 'Every fact of it', words: 'Opens the item editor of before', picture: { icon: 'gear' }, onPress: () => this.#before(item) })])];
+      ...(this.app.game ? [] : [ui.studio.row({ id: 'item.fact.all', label: 'Every fact of it', words: 'Opens the item editor of before', picture: { icon: 'gear' }, onPress: () => this.#before(item) })])])];
   }
   #before(item: ItemContentDefinition): void { const pending = this.app.controller.toolState<{ id: string | null }>('content-navigation', () => ({ id: null })); pending.id = item.id; this.app.goTo(STUDIO_OLD_ITEMS_PATH); }
 

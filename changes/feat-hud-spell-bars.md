@@ -1,2 +1,0 @@
-- The bar at the bottom now changes to your spell bars: press the key beside 1, turn the wheel with Ctrl held, or press the arrows at its end. Spells have their own three bars of ten and no longer take room from your tools.
-- In Settings, under Interface, you can keep the item bar and a spell bar in view together on a wide screen.

@@ -13,7 +13,7 @@ function island(...closed: readonly (readonly [number, number])[]): sim.Collisio
   for (const [x, y] of closed) blocked[y * 832 + x] = 1;
   return { width: 832, height: 832, blocked };
 }
-function fixture(id: bigint, spaceId = 0, ground: sim.CollisionMap | null = island(), standing = false) {
+function fixture(id: bigint, spaceId = 0, ground: sim.CollisionMap | null = island(), standing = false, plots: readonly { tileX: number; tileY: number }[] = []) {
   let row = { id, kind: 'ore_iron', spaceId, tileX: 725, tileY: 169, depleted: !standing,
     respawnAtTick: standing ? 0n : 100n, activationOrdinal: 2, spawnSiteId: 99n, miningClass: 'pure', richness: 0,
     maximumRichness: 2, health: 0, yieldProgress: 0, yieldsProduced: 2, producedOre: true };
@@ -34,7 +34,8 @@ function fixture(id: bigint, spaceId = 0, ground: sim.CollisionMap | null = isla
   const dependencies = { ...sim, MINING_RESPAWN_SWEEP_TICKS: 100n, TOPSIDE_SPACE_ID: 0,
     contentRegistry: () => sim.bootstrapContentRegistry(),
     oreGroundOpen, miningClassForResource: () => 'pure', surfaceOreRespawnCandidates: candidates,
-    surfaceOreRespawnTileBlocked: () => false, surfaceOreResourceAtSite: () => replacement,
+    islandFarmPlots: () => plots, FARM_PLOT: 5,
+    surfaceOreRespawnTileBlocked: (x: number, y: number, _ores: unknown, occupied: ReadonlySet<string>) => occupied.has(`${x}:${y}`), surfaceOreResourceAtSite: () => replacement,
     generatedWorldResourceRow: (value: typeof row) => value,
   };
   const run = new Function(...Object.keys(dependencies), code)(...Object.values(dependencies));
@@ -85,6 +86,12 @@ describe('Orchard rotating ore and authored island resource partition', () => {
     expect(open.updates).toEqual([]); expect(open.deleteClaim).not.toHaveBeenCalled();
     const authored = fixture(8_000_000_000n, 0, island([725, 169]), true); authored.run();
     expect(authored.updates).toEqual([]);
+  });
+  it('never brings ore back on the plot of a farm', () => {
+    const inside = fixture(BigInt(sim.ORE_RESOURCE_ID_BASE), 0, island(), false, [{ tileX: 396, tileY: 396 }]); inside.run();
+    expect(inside.candidates).toHaveBeenCalledOnce(); expect(inside.updates).toEqual([]);
+    const beside = fixture(BigInt(sim.ORE_RESOURCE_ID_BASE), 0, island(), false, [{ tileX: 395, tileY: 396 }]); beside.run();
+    expect(beside.row()).toMatchObject({ tileX: 400, tileY: 400, depleted: false });
   });
   it('waits without a verified island', () => {
     for (const standing of [false, true]) {

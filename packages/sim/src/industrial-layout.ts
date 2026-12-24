@@ -5,11 +5,12 @@ import {
   CELLAR_SIZE_TILES,
   HOMESTEAD_ENTRY_TILE,
   HOMESTEAD_EXIT_TILE,
-  HOMESTEAD_TENT_TILE,
   cellarPlayableTile,
   homesteadPlayableTile,
   homesteadTentFootprint,
+  homesteadTentTile,
   instanceSpaceDefinitionFor,
+  isFarmLand,
   type InstanceSpaceRow,
 } from './spaces.js';
 import { cellarExcavationAnchorsAffectingTile } from './cellar-excavation.js';
@@ -28,13 +29,12 @@ export interface EstateSite {
   obstruction(tile: SiteTile): 'occupied' | 'terrain' | null;
 }
 
-const tent = homesteadTentFootprint(HOMESTEAD_TENT_TILE.tileX, HOMESTEAD_TENT_TILE.tileY, true);
 const at = (x: number, y: number, p: Pick<SiteTile, 'tileX' | 'tileY'>) => x === p.tileX && y === p.tileY;
 
 /** Shared by placement previews and authority checks for every cell of a footprint.
  * Supply current build rights, excavation rows and collision from the same snapshot. */
 export function estateSiteCheck(site: EstateSite): (cell: SiteTile) => SiteBlock | null {
-  const space = instanceSpaceDefinitionFor(site.spaceId, site.home);
+  const space = instanceSpaceDefinitionFor(site.spaceId, site.home), door = homesteadTentTile(site.home), tent = homesteadTentFootprint(door.tileX, door.tileY, true), gate = !isFarmLand(site.home);
   return (cell) => {
     if (
       !site.buildAllowed ||
@@ -49,11 +49,9 @@ export function estateSiteCheck(site: EstateSite): (cell: SiteTile) => SiteBlock
     if (space.generator === 'homestead') {
       if (!homesteadPlayableTile(x, y, space.sizeTiles)) return 'outside';
       if (
-        at(x, y, HOMESTEAD_ENTRY_TILE) ||
-        at(x, y, HOMESTEAD_EXIT_TILE) ||
+        (gate && (at(x, y, HOMESTEAD_ENTRY_TILE) || at(x, y, HOMESTEAD_EXIT_TILE))) ||
         (x >= tent.minX && x <= tent.maxX && y >= tent.minY && y <= tent.maxY) ||
-        (x === HOMESTEAD_TENT_TILE.tileX &&
-          (y === HOMESTEAD_TENT_TILE.tileY || y === HOMESTEAD_TENT_TILE.tileY + 1))
+        (x === door.tileX && (y === door.tileY || y === door.tileY + 1))
       )
         return 'entrance';
     } else if (space.generator === 'cellar') {

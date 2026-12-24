@@ -1,0 +1,77 @@
+{
+  "name": "automation_chute_icon",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....0...........",
+        "..0050..........",
+        ".cc4450.00......",
+        "ciif4450gg0.....",
+        "c777f4adhh9e....",
+        "17777fdd998e....",
+        "1bbbbbd9988e....",
+        "133322198880....",
+        "12222331aaa50...",
+        "12222331064550..",
+        "13332331.064550.",
+        "13332221.0664550",
+        "13332221.0566450",
+        "12222331.06a6640",
+        "12222331.0440000",
+        ".1111111..00...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#260f1c",
+    "1": "#180f22",
+    "2": "#7a6675",
+    "3": "#58475f",
+    "4": "#5a2726",
+    "5": "#d68d49",
+    "6": "#86412b",
+    "7": "#42b045",
+    "8": "#bfa28e",
+    "9": "#f8ebd0",
+    "a": "#331522",
+    "b": "#241a33",
+    "c": "#0b2532",
+    "d": "#fffaee",
+    "e": "#392a38",
+    "f": "#0d3340",
+    "g": "#b06436",
+    "h": "#5a4550",
+    "i": "#cdf27a"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "automation_chute_icon.hd2.png",
+  "sourcePath": "packages/assets/detail/machines/automation_chute_icon.hd2.png"
+}

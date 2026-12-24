@@ -422,6 +422,21 @@ describe('what a person says for a quest', () => {
         ui.root.key({ key: '1' });
         expect(callbacks.chooseDialogueOption).toHaveBeenCalledExactlyOnceWith('sealed');
     });
+    it('stays when its window is closed on a question, and points at the answer that was meant', () => {
+        const time = { left: .5, hurry: false }, talk = { nodeId: 'scene:6', menu: [], page, time }, { ui, model, callbacks } = fixture({ nodeId: 'scene:6', questTalk: talk });
+        ui.root.key({ key: 'Enter' }); ui.root.arrange(); expect(ui.root.entries().some(({ element }) => element.id === 'dialogue.time' && element.label === 'Time to answer')).toBe(true);
+        ui.root.key({ key: 'Escape' }); expect(callbacks.closeDialogue).toHaveBeenCalledOnce(); ui.pointAt('scene:silence');
+        ui.update({ ...model, questTalk: { ...talk, page: { ...page, answers: [...page.answers, { id: 'scene:silence', label: 'Say nothing', final: false }] } } });
+        expect(ui.root.focus.current?.id).toBe('dialogue:scene:silence'); expect(callbacks.chooseDialogueOption).not.toHaveBeenCalled();
+        ui.root.key({ key: 'Enter' }); expect(callbacks.chooseDialogueOption).toHaveBeenCalledExactlyOnceWith('scene:silence');
+    });
+    it('opens with other first words, and lets a stand-in offer the work and nothing that is personal', () => {
+        const talk = { nodeId: 'greeting', menu: [], greeting: 'Sample: have you heard?' }, { ui, model } = fixture({ nodeId: 'greeting', socialGreeting: 'Sample: you again.', questTalk: talk });
+        const words = () => { ui.root.key({ key: 'Enter' }); ui.root.arrange(); return ui.root.entries().map(({ element }) => element.label ?? '').join('\n'); }, choices = () => ui.root.entries().flatMap(({ element }) => element.id.startsWith('dialogue:') ? [element.id.slice('dialogue:'.length)] : []);
+        expect(words()).toContain('Sample: have you heard?'); expect(words()).not.toContain('you again'); expect(choices()).toEqual(expect.arrayContaining(['offer', 'trade', 'island', 'goodbye']));
+        ui.update({ ...model, questTalk: { ...talk, standIn: 'Sample Helper' } });
+        expect(words()).toContain('Sample Helper'); expect(choices()).toEqual(expect.arrayContaining(['offer', 'goodbye'])); expect(choices()).not.toContain('trade'); expect(choices()).not.toContain('island');
+    });
     it('can be ended when nobody asks for an answer', () => {
         const { ui, callbacks } = fixture({ nodeId: 'quest/letter/at_bram/gone', questTalk: { nodeId: 'quest/letter/at_bram/gone', menu: [], page: { speaker: 'Bram', body: 'Thank you.', answers: [] } } });
         ui.root.key({ key: 'Enter' }); ui.root.arrange(); press(ui, 'dialogue.end');

@@ -1,12 +1,12 @@
 /**
  * Builds one hero place of Willowharbour into the live map of the day. Offline: reads and writes files, talks to no server.
- *   npx tsx scripts/willowharbour-village/hero.ts <directory with live-state.json> --rows rows.json --place green | harbour | basin | cart [--walkers-later]
+ *   npx tsx scripts/willowharbour-village/hero.ts <directory with live-state.json> --rows rows.json --place green | harbour | basin | cart | works [--walkers-later]
  * Writes candidate-map.json, candidate-delta.json and way-back-map.json (the map as it was, for an undo) beside it.
  * `publish.ts --change willow-green` and `--change willow-harbour` run this against a world, with a dry run and an undo.
  * Refuses when the content does not know the pieces yet, when the ground or a piece is not as it was drawn, when the ground rules refuse the map or
  * its undo, when the ground gets a new fault, when two solid things would share a place, when a door or a stall can no longer be reached, and
  * when anything of a player would be buried or cut off, and when a boat or a mooring would lose its way to the sea (`boat-ways.ts`),
- * and when the freight cart would get something new in its way (`cart-road.ts`).
+ * when the freight cart would get something new in its way (`cart-road.ts`), and when the way back would shut a door.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -16,7 +16,7 @@ import { boatLine, boatsUnderMapChange, solidTiles } from '../map-change-room.js
 import { rowsUnderMapChange, type RowTables } from '../map-change-rows.js';
 import { createIslandWalker } from '../native-island-validation.js';
 import { cartRoadFaults } from './cart-road.js';
-import { buildHero, heroPieces, type HeroArt, type HeroFacts } from './heroes.js';
+import { buildHero, heroNews, type HeroArt, type HeroFacts } from './heroes.js';
 
 const words = process.argv.slice(2), directory = resolve(words[0] ?? ''), option = (name: string) => { const at = words.indexOf(name); if (at < 0 || words[at + 1] === undefined) throw new Error(`${name} is missing`); return words[at + 1]!; };
 const rowsAt = option('--rows'), place = option('--place'); if (!/^[a-z]+$/u.test(place)) throw new Error(`unknown place ${place}`);
@@ -24,7 +24,7 @@ const facts = JSON.parse(readFileSync(new URL(`./heroes/${place}.json`, import.m
 const state = JSON.parse(readFileSync(join(directory, 'live-state.json'), 'utf8')) as { mapRow: { revision: number | string; contentHash: string; documentJson: string }; contentRows: ContentDefinitionRow[] };
 const { tables } = JSON.parse(readFileSync(resolve(rowsAt), 'utf8')) as { tables: RowTables };
 const { registry, report } = buildContentRegistry([...state.contentRows]); if (!report.valid) throw new Error('the live content is not valid');
-const drawn = new Set([...registry.objects.values()].map(object => object.components.sprite?.asset)), absent = heroPieces(facts).filter(name => !drawn.has(name));
+const drawn = new Set([...registry.objects.values()].map(object => object.components.sprite?.asset)), absent = heroNews(facts).filter(name => !drawn.has(name));
 if (absent.length > 0) throw new Error(`publish the content of this release first: ${absent.length} pieces of ${facts.label} are unknown to the live world, such as ${absent.slice(0, 3).join(', ')}`);
 const art = JSON.parse(readFileSync(new URL('../../packages/assets/generated/asset-registry.json', import.meta.url), 'utf8')) as { revision: string; assets: HeroArt[] };
 const landmarks = activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID), base = parseMapDocumentV3(state.mapRow.documentJson, landmarks);
@@ -57,6 +57,8 @@ if (cut.length > 0) throw new Error(`${cut.length} open tiles can no longer be r
 
 const lost = rowsUnderMapChange(base, target, tables, { minX, minY, maxX, maxY }, [arrival.tileX, arrival.tileY]).rows.filter(row => row.fate !== 'stays' && !(words.includes('--walkers-later') && (row.table === 'player_position' || row.table === 'world_npc')));
 if (lost.length > 0) throw new Error(`${lost.length} rows of the world need a decision first. The first: ${lost.slice(0, 8).map(row => `${row.label} ${row.what} at ${row.tileX},${row.tileY} (${row.because})`).join('; ')}`);
+// The world lets nobody shut a door, the undo neither: an old wall that reaches into its own door tile would keep the old map out.
+const shutDoors = rowsUnderMapChange(target, base, tables, { minX, minY, maxX, maxY }, [arrival.tileX, arrival.tileY]).rows.filter(row => row.table === 'space_portal' && row.fate !== 'stays'); if (shutDoors.length > 0) throw new Error(`the undo would shut ${shutDoors.map(row => `${row.what} at ${row.tileX},${row.tileY} (${row.because})`).join('; ')}`);
 const boats = boatsUnderMapChange(base, target)(tables); if (boats.length > 0) throw new Error(`${boats.length} boats need a decision first: ${boats.map(boatLine).join('; ')}`);
 const shutIn = (map: MapDocumentV3) => new Set(boatReport(map).faults.map(boatFaultLine)), shutBefore = shutIn(base), shutAfter = shutIn(target), shutNow = [...shutAfter].filter(line => !shutBefore.has(line)); if (shutNow.length > 0) throw new Error(`the way to the sea is closed: ${shutNow.join('; ')}`);
 const cartBefore = cartRoadFaults(base), cartAfter = cartRoadFaults(target), cartNow = cartAfter.filter(line => !cartBefore.includes(line)); if (cartNow.length > 0) throw new Error(`the freight cart would stop for good: ${cartNow.join('; ')}`);

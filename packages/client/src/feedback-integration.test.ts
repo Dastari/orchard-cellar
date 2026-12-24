@@ -2,12 +2,16 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import { residentRemark, residentRemarkVisible } from './gameplay-residents.js';
-import { edgeSpeechAnchor, speechBubbleHeadOffset, speechBubbleIsRecent, timingLabels } from '@orchard/ui';
+import type { TimingProjection } from '@orchard/sim';
+import { edgeSpeechAnchor, speechBubbleHeadOffset, speechBubbleIsRecent, timingLabels, withoutTimeLeft } from '@orchard/ui';
+import { soilWhisper } from './content/soil-whisper.js';
 const source=readFileSync(new URL('./overworld-main.ts',import.meta.url),'utf8');
 function execute(body:string,deps:Record<string,unknown>):unknown {
  const code=ts.transpileModule(body,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
  return new Function(...Object.keys(deps),code)(...Object.values(deps));
 }
+/** What the wearer of a watch is told of a time, and what everybody else is. */
+const told=(clock:boolean)=>(timing:TimingProjection)=>clock?timing:withoutTimeLeft(timing);
 function between(start:string,end:string):string {
  const a=source.indexOf(start),b=source.indexOf(end,a);if(a<0||b<a)throw Error('Production projection missing');return source.slice(a,b);
 }
@@ -23,7 +27,7 @@ describe('actual feedback authority projections',()=>{
   const deps={snapshot,renderedPlayerAnchors:new Map([['near',{x:80,y:100}],['far',{x:900,y:100}],['expired',{x:50,y:50}]]),
    FIXED_UNITS_PER_PIXEL:256,cameraX:0,cameraY:0,anchorOffsetX:(x:number)=>x,anchorOffsetY:(y:number)=>y,worldZoom:1,uiScale:1,canvasUiWidth:320,canvasUiHeight:180,
    edgeSpeechAnchor,speechBubbleHeadOffset,speechBubbleIsRecent,localMount:()=>null,
-   aside:undefined,speaker:undefined,spokenRemark:null,feedbackNow:0,residentRemark,residentRemarkVisible,sceneStage:{playing:false}};
+   aside:undefined,speaker:undefined,spokenRemark:null,feedbackNow:0,residentRemark,residentRemarkVisible,sceneStage:{playing:false},network:{isGoneForMe:()=>false}};
   const body='const feedbackSpeech=[];'+between('    const mountedRiderIds = new Set<string>();','    gameFeedback.setBounds(')+'return feedbackSpeech;';
   try{
    const result=execute(body,deps) as {id:string;text:string;kind:string}[];
@@ -40,6 +44,9 @@ describe('actual feedback authority projections',()=>{
    expect(resident({speaker:{...bob,x:900*256}})).toEqual([]);
    const talking={...message(9,'bob','say','Morning!'),speakerNpcId:7n,expiresTick:99n};
    expect(resident({snapshot:{...snapshot,npcs:Object.assign([],{get:()=>bob}),worldSpeech:[talking]}})).toEqual([]);
+   // Somebody who is gone for this player says nothing to them.
+   const heard=(gone:boolean)=>(execute(body,{...deps,network:{isGoneForMe:(id:bigint)=>gone&&id===7n},snapshot:{...snapshot,npcs:Object.assign([],{get:()=>gone?undefined:bob}),worldSpeech:[talking]}}) as {text:string}[]).some(x=>x.text==='Morning!');
+   expect([heard(false),heard(true)]).toEqual([true,false]);
    snapshot.clock.authorityTick=13n;expect((execute(body,deps) as {text:string}[]).map(x=>x.text)).not.toContain('private thought');
   }finally{vi.restoreAllMocks();}
  });
@@ -76,7 +83,7 @@ describe('actual feedback authority projections',()=>{
 });
 
 
-it.each(['running','paused'] as const)('passes authoritative processor %s timing to the shared hint without inventing a deadline',status=>{
+it.each([['running',true],['running',false],['paused',true]] as const)('passes authoritative processor %s timing to the shared hint without inventing a deadline (watch or clock: %s)',(status,timeKnown)=>{
  const timing={status,reason:status==='paused'?'no-fuel':null,confidence:'exact',remainingActiveTicks:120n,progress:.42,stage:null};
  const processor={tileX:3,tileY:4};const processorTiming=vi.fn(()=>({object:{displayName:'Furnace'},timing}));
  const body='let feedbackHint=null;'+between('  const hoveredDetectedOre =','  if (!interfaceHidden) {\n    for (const [combatIndex')+'return feedbackHint;';
@@ -84,18 +91,18 @@ it.each(['running','paused'] as const)('passes authoritative processor %s timing
  snapshot:{content:{registry:{}},placeables:{revision:2},liveMapDocument:{revision:4}},network:{resourceRevision:2},
  resourcePerceptionForSnapshot:()=>({buriedOre:[]}),identifiedOreAtWorldPoint:()=>null,latestCameraX:0,latestCameraY:0,latestRenderedZoom:1,
  hoveredInteractionTile:null,debugEntitiesHidden:false,pointedStationId:null,timingHoverIndex:{pick:()=>processor},activeSpaceDefinition:{spaceId:'home'},cameraX:0,cameraY:0,
- worldZoom:1,uiScale:1,projectionAt:()=>16,processorTiming,authorityTick:900n,timingLabels};
+ worldZoom:1,uiScale:1,projectionAt:()=>16,processorTiming,authorityTick:900n,timingLabels,timeTold:told(timeKnown)};
  expect(execute(body,{...deps,inSight:()=>false})).toBeNull();
  expect(processorTiming).not.toHaveBeenCalled();
  const result=execute(body,{...deps,inSight:()=>true}) as {lines:string[];progress:number;x:number;y:number};
  expect(processorTiming).toHaveBeenCalledExactlyOnceWith(expect.anything(),processor,900n);
- expect(result.progress).toBe(.42);expect(result.lines).toEqual(status==='running'?['In progress','0:06 left']:['Needs fuel']);
+ expect(result.progress).toBe(.42);expect(result.lines).toEqual(status==='running'?timeKnown?['In progress','0:06 left']:['In progress']:['Needs fuel']);
  expect([result.x,result.y]).toEqual([56,56]);
 });
 
-it.each([false,true])('preserves crop projection and reveals soil-water detail only with soilWhisperer=%s',soilWhisperer=>{
+it.each([[false,true],[true,true],[true,false]])('preserves crop projection and reveals soil-water detail only with soilWhisperer=%s (watch or clock: %s)',(soilWhisperer,timeKnown)=>{
  const row={id:1n,spaceId:'home',tileX:3,tileY:4,cropKind:'turnip',growthTicks:20n,growthUpdatedAtTick:700n};
- const soil={watered:true,wateredAtTick:700n},definition={displayName:'Turnip'};
+ const soil={watered:true,wateredAtTick:700n},definition={displayName:'Turnip',wateringTicks:200n};
  const timing={status:'paused',reason:'dry',confidence:'exact',remainingActiveTicks:120n,progress:.42,stage:2};
  const projectTiming=vi.fn(()=>timing),cropGrowthAt=vi.fn(()=>({watered:true,wateredUntilTick:960n}));
  const body='let feedbackHint=null;'+between('  const hoveredDetectedOre =','  if (!interfaceHidden) {\n    for (const [combatIndex')+'return feedbackHint;';
@@ -103,14 +110,14 @@ it.each([false,true])('preserves crop projection and reveals soil-water detail o
  snapshot:{content:{registry:{}},placeables:{revision:2},resources:{revision:3},crops:{size:1},soil:new Map([[1n,soil]]),liveMapDocument:{revision:4}},network:{resourceRevision:2},
  resourcePerceptionForSnapshot:()=>({buriedOre:[]}),identifiedOreAtWorldPoint:()=>null,latestCameraX:0,latestCameraY:0,latestRenderedZoom:1,
  hoveredInteractionTile:null,debugEntitiesHidden:false,pointedStationId:null,timingHoverIndex:{pick:()=>null},growthTimingHoverIndex:{pick:()=>({kind:'crop',row})},
- activeSpaceDefinition:{spaceId:'home'},cameraX:0,cameraY:0,worldZoom:1,uiScale:1,projectionAt:()=>16,authorityTick:900n,timingLabels,
+ activeSpaceDefinition:{spaceId:'home'},cameraX:0,cameraY:0,worldZoom:1,uiScale:1,projectionAt:()=>16,authorityTick:900n,timingLabels,timeTold:told(timeKnown),timeKnown,soilWhisper,
  cropDefinitionForSnapshot:()=>definition,cropAutomaticallyWateredForSnapshot:()=>false,cropCalendarOffsetForSnapshot:()=>50n,
  cropGreenhouseProtectedForSnapshot:()=>true,projectTiming,cropGrowthAt,personalFarmingSkills:{soilWhisperer}};
  expect(execute(body,{...deps,inSight:()=>false})).toBeNull();
  expect(projectTiming).not.toHaveBeenCalled();
  const result=execute(body,{...deps,inSight:()=>true}) as {lines:string[];progress:number};
  expect(projectTiming).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({kind:'crop',storedGrowthTicks:20n,growthUpdatedAtTick:700n,wateredAtTick:700n,calendarOffsetTicks:50n,greenhouseProtected:true}),900n);
- expect(result.progress).toBe(.42);expect(result.lines).toEqual(['Paused: needs water',soilWhisperer?'42% 0:03 water':'Stage 3']);
+ expect(result.progress).toBe(.42);expect(result.lines).toEqual(['Paused: needs water',soilWhisperer?timeKnown?'42% 0:03 water':'42% soil 30% wet':'Stage 3']);
  expect(cropGrowthAt).toHaveBeenCalledTimes(soilWhisperer?1:0);
 });
 

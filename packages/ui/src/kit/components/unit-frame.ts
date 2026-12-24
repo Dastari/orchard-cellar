@@ -1,4 +1,5 @@
 import { artDetailVersion } from '../../art-density.js';
+import { withWholePixels } from '../../device-pixels.js';
 import type { UiRect } from '../../geometry.js';
 import { measurePixelText, pixelTextKey } from '../../pixel-ui.js';
 import { uiFixed } from '../layout/box.js';
@@ -150,7 +151,7 @@ export class KeptPicture {
     if (this.key !== key || !this.canvas) {
       const canvas = this.canvas ??= document.createElement('canvas'); canvas.width = width; canvas.height = height;
       const target = canvas.getContext('2d'); if (!target) { this.canvas = null; paint(context); return; }
-      target.imageSmoothingEnabled = false; target.setTransform(t.a, 0, 0, t.d, t.e - left, t.f - top); paint(target); this.key = key;
+      target.imageSmoothingEnabled = false; target.setTransform(t.a, 0, 0, t.d, t.e - left, t.f - top); withWholePixels(target, () => paint(target)); this.key = key;
     }
     context.save(); context.setTransform(1, 0, 0, 1, 0, 0); context.drawImage(this.canvas, left, top); context.restore();
   }

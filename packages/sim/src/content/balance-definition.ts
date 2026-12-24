@@ -177,7 +177,52 @@ export interface ResidenceConstructionBalanceContentDefinition extends BalanceDe
   readonly fields: ResidenceConstructionBalanceFields;
 }
 
+export interface ShopAppetiteFields {
+  /** Goods with one of these tags belong to the group. Empty: all goods that no other row names. */
+  readonly tags: readonly string[];
+  /** True: all goods of the group fill the shops together. False: each item on its own. */
+  readonly together: boolean;
+  /** What fills a shop: the number of items, or their bronze at the full price. */
+  readonly countBy: 'items' | 'bronze';
+  /** How much is sold before the price falls to the next percent, by Vintage rank of the seller. One number holds for every rank. */
+  readonly step: readonly number[];
+  /** What is paid in the first, second and third step, in percent of the full price. */
+  readonly percents: readonly number[];
+  /** What every further item pays, in percent of the full price. */
+  readonly restPercent: number;
+  /** The shops are hungry again so many real hours after the first sale. */
+  readonly hours: number;
+  /** An item whose stock from before this rule is counted once for each account and always sells at the full price. */
+  readonly sparedItem?: `item:${string}`;
+}
+
+export interface ShopWishFields {
+  /** Who asks for it. */
+  readonly npc: `npc:${string}`;
+  /** One of these is asked for at a time, in this order and then from the start again. Every player sees the same one. */
+  readonly choices: readonly { readonly name?: string; readonly items: readonly `item:${string}`[] }[];
+  /** How many real days one choice stays: 1 changes at midnight UTC, 7 on Monday. */
+  readonly days: number;
+  /** How many each player can bring in that time. */
+  readonly limit: number;
+  /** What is paid, in percent of the full price. */
+  readonly percent: number;
+}
+
+/** Goods one villager pays extra for. They never fill the shops. */
+export interface ShopWishContentDefinition extends BalanceDefinitionBase {
+  readonly profile: 'shop_wish';
+  readonly fields: ShopWishFields;
+}
+
+export interface ShopAppetiteContentDefinition extends BalanceDefinitionBase {
+  readonly profile: 'shop_appetite';
+  readonly fields: ShopAppetiteFields;
+}
+
 export type BalanceContentDefinition = ScalarBalanceContentDefinition
+  | ShopAppetiteContentDefinition
+  | ShopWishContentDefinition
   | CharacterCombatBalanceContentDefinition
   | WorldPolicyBalanceContentDefinition
   | ResidenceConstructionBalanceContentDefinition;

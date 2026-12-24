@@ -3,6 +3,8 @@ import { compiledMapElevationAt, compileMapDocument, resolvedMapBiomeAt, surveyT
 
 /** The main island with the sea around it; the other islands lie outside. */
 export const MAIN_ISLAND = { minX: 224, minY: 224, maxX: 607, maxY: 607 } as const;
+/** The same with the tile where everybody arrives, below the travel stone at 386,398. */
+export const MAIN_PLACE = { ...MAIN_ISLAND, arrival: { tileX: 386, tileY: 400 } } as const;
 export const inMainIsland = (x: number, y: number): boolean => x >= MAIN_ISLAND.minX && x <= MAIN_ISLAND.maxX && y >= MAIN_ISLAND.minY && y <= MAIN_ISLAND.maxY;
 export const key = (x: number, y: number): string => `${x},${y}`;
 

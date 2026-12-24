@@ -23,10 +23,18 @@ describe('the dark over rooms nobody has been in', () => {
     expect(way[0]).toBe(0); expect(way.at(-1)).toBeGreaterThan(200); expect(way.toSorted((a, b) => a - b)).toEqual(way);
     expect(at(61, 260)).toBe(255); expect(at(99, 260)).toBe(255);
     expect(black('passage', 'below')(80, 279)).toBe(0); expect(black('passage', 'below')(61, 260)).toBe(0);
+    // A side doorway also fades the post rising above its dark end so no bright stone sticks into the black.
+    const side: RoomPlan = { dark: true, arrival: [4, 12], exit: [4, 12], rooms: [room('left', [32, 160, 144, 240]), room('right', [176, 160, 288, 240])],
+      doors: [{ bounds: [144, 184, 176, 216], floor: 'boards', posts: 'side' }] };
+    const { left, top, width, black: sideBlack } = roomCover(side, new Set(['left']));
+    const sideAt = (x: number, y: number) => sideBlack[(y - top) * width + x - left]!;
+    expect(sideAt(175, 190)).toBeGreaterThan(200);
+    expect(sideAt(175, 175)).toBeGreaterThan(200);
   });
-  it('tells what stands in the dark', () => {
+  it('tells what stands in the dark, including things on a dark wall', () => {
     const { hides, plan: shown } = darkRooms(plan, new Set(['passage']));
-    expect(hides(100, 100)).toBe(true); expect(hides(100, 200)).toBe(false); expect(hides(80, 150)).toBe(false); expect(hides(400, 400)).toBe(false);
+    expect(hides(100, 100)).toBe(true); expect(hides(100, 60)).toBe(true);
+    expect(hides(100, 200)).toBe(false); expect(hides(100, 160)).toBe(false); expect(hides(80, 150)).toBe(false); expect(hides(400, 400)).toBe(false);
     expect(shown.rooms.map(({ id }) => id)).toEqual(['passage']);
     expect(darkRooms({ ...plan, dark: undefined } as unknown as RoomPlan, new Set()).hides(100, 100)).toBe(false);
   });

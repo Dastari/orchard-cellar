@@ -6,9 +6,10 @@ import {
   runtimeObjectFootprintTiles,
 } from '@orchard/sim';
 import { webglFrameSource } from '@orchard/engine/webgl/hooks';
+import { DEEP_SEA_COLOR, seaPicturesOn } from '@orchard/engine/ground-pictures';
 import { terrainIndexAt } from '@orchard/engine/terrain-index';
 import {
-  BIOME_COLORS, terrainElevationCacheRevision, terrainMaximumElevation, terrainMinimumElevation,
+  BIOME_COLORS, SURVIVAL_BIOMES, terrainElevationCacheRevision, terrainMaximumElevation, terrainMinimumElevation,
   terrainProjectedDepthAtFoot, terrainProjectedDepthForElevation, type TerrainArray,
 } from '@orchard/engine/terrain-sampling';
 import type { TopsideMapRecords } from './topside-map-records.js';
@@ -18,7 +19,6 @@ import { KeyedStore, type ReadonlyKeyedStore } from './net/keyed-store.js';
 
 import { TOPSIDE_SIGHT_RADIUS_TILES as SIGHT_TILES } from './exploration-policy.js';
 export { SIGHT_TILES };
-const radius2 = SIGHT_TILES ** 2;
 const ROOF = 254,
   WALL = 255,
   UNKNOWN = '#0d1421';
@@ -42,6 +42,10 @@ colors[WALL] = '#c6a37b';
 const fogColors = [...colors];
 fogColors[ROOF] = faded(colors[ROOF]);
 fogColors[WALL] = faded(colors[WALL]);
+/** The value of a cell with sea water in it. */
+const SEA = 1 + SURVIVAL_BIOMES.indexOf('water');
+/** The painted sea is much darker than the old water. Fog in the colour of the old one lay round it as a pale ring. */
+const DEEP_SEA_FOG = faded(DEEP_SEA_COLOR);
 /** Remembered ground sinks into the dark over this distance past the sight rim, and
  * keeps a trace of itself beyond it, so that a wide view still shows where you were. */
 const FOG_FADE_TILES = 10,
@@ -55,6 +59,8 @@ export interface Sight {
   y: number;
   /** In a place where rooms stay dark until somebody has been in them. It has no rim: only those rooms hide what is in them. */
   rooms?: Pick<RoomsShown, 'spaceId' | 'hides'>;
+  /** In tiles, where it is not the usual one: the round of a spyglass. */
+  radius?: number;
   projection?: {
     terrain: TerrainArray;
     revision: number;
@@ -78,7 +84,7 @@ export function terrainSight(terrain: TerrainArray, px: number, py: number, proj
 
 export function within(sight: Sight, x: number, y: number) {
   if (sight.rooms) return !sight.rooms.hides(x * 16, y * 16);
-  const dx2 = (x - sight.x) ** 2;
+  const dx2 = (x - sight.x) ** 2, radius2 = (sight.radius ?? SIGHT_TILES) ** 2;
   if (dx2 > radius2) return false;
   const dy = y - sight.y;
   const p = sight.projection;
@@ -93,7 +99,7 @@ export function within(sight: Sight, x: number, y: number) {
 // for prediction and collision. No rescans on stationary, unchanged frames.
 function selector<K, V>(key: (v: V) => K) {
   let prior: ReadonlyKeyedStore<K, V> | undefined;
-  let revision: number | undefined, x: number, y: number;
+  let revision: number | undefined, x: number, y: number, radius: number | undefined;
   let projection: Sight['projection'], rooms: Sight['rooms'];
   let previousActor: string | null, previousPlayers: unknown, previousNpcs: unknown;
   let result: KeyedStore<K, V>;
@@ -112,6 +118,7 @@ function selector<K, V>(key: (v: V) => K) {
       x === sight.x &&
       y === sight.y &&
       rooms === sight.rooms &&
+      radius === sight.radius &&
       projection?.terrain === sight.projection?.terrain &&
       projection?.revision === sight.projection?.revision &&
       previousActor === actor &&
@@ -125,6 +132,7 @@ function selector<K, V>(key: (v: V) => K) {
     revision = source.revision;
     x = sight.x;
     y = sight.y;
+    radius = sight.radius;
     projection = sight.projection;
     rooms = sight.rooms;
     previousActor = actor;
@@ -146,11 +154,16 @@ export class SightProjection {
   private items = byId<Row<OverworldView['worldItems']>>();
   private speech = byId<Row<OverworldView['worldSpeech']>>();
   private placeables = byId<Row<OverworldView['placeables']>>();
+  private chests = byId<Row<OverworldView['chests']>>();
+  private resources = byId<Row<OverworldView['resources']>>();
+  private surfaces = byId<Row<OverworldView['surfaces']>>();
 
   project(view: OverworldView, sight: Sight): OverworldView {
     const spaceId = sight.rooms?.spaceId ?? TOPSIDE_SPACE_ID;
     const at = (row: { spaceId: number; x: number; y: number }) =>
       row.spaceId === spaceId && within(sight, row.x / TILE_SIZE_FIXED, row.y / TILE_SIZE_FIXED);
+    const tileVisible = (row: { spaceId: number; tileX: number; tileY: number }) =>
+      row.spaceId !== spaceId || within(sight, row.tileX + 0.5, row.tileY + 0.5);
     const actor = view.identityHex;
     const players = this.players(
       view.players,
@@ -169,8 +182,11 @@ export class SightProjection {
       players,
       npcs,
       ...(sight.rooms && {
-        placeables: this.placeables(view.placeables, sight, actor,
-          (row) => row.spaceId !== spaceId || within(sight, row.tileX + 0.5, row.tileY + 0.5)),
+        placeables: this.placeables(view.placeables, sight, actor, tileVisible),
+        chests: this.chests(view.chests, sight, actor, tileVisible),
+        resources: this.resources(view.resources, sight, actor, tileVisible),
+        surfaces: this.surfaces(view.surfaces, sight, actor, tileVisible),
+        ownShown: view.ownShown.filter(tileVisible),
       }),
       combatTargets: this.targets(view.combatTargets, sight, actor, at),
       projectiles: this.projectiles(view.projectiles, sight, actor, at),
@@ -248,6 +264,8 @@ export class Exploration {
   private initialPages = new Set<number>();
   private overlay?: CanvasRenderingContext2D;
   private softened?: CanvasRenderingContext2D;
+  /** The fog has the colour of the painted sea. */
+  private deepSea = false;
   private stamp = '';
   private textureVersion = 0;
   constructor(
@@ -261,12 +279,32 @@ export class Exploration {
       ? (colors[this.cells[y * this.width + x]!] ?? UNKNOWN)
       : UNKNOWN;
   }
+  private fogColor(value: number) {
+    return value === SEA && this.deepSea ? DEEP_SEA_FOG : (fogColors[value] ?? UNKNOWN);
+  }
+  /** Chunks inland have no pictures of the sea; that does not turn the fog back. */
+  private followSea(terrain: TerrainArray) {
+    const deepSea = seaPicturesOn() && (this.deepSea || (terrain.seaPictures?.size ?? 0) > 0);
+    if (deepSea === this.deepSea) return;
+    this.deepSea = deepSea;
+    this.revision++;
+    if (!this.atlas) return;
+    this.atlas.fillStyle = this.fogColor(SEA);
+    for (let y = 0; y < this.height; y++)
+      for (let x = 0; x < this.width; x++) {
+        const row = y * this.width;
+        if (this.cells[row + x] !== SEA) continue;
+        const from = x;
+        while (x < this.width && this.cells[row + x] === SEA) x++;
+        this.atlas.fillRect(from, y, x - from, 1);
+      }
+  }
   private put(x: number, y: number, value: number) {
     const i = y * this.width + x;
     if (this.cells[i] === value) return false;
     this.cells[i] = value;
     if (this.atlas) {
-      this.atlas.fillStyle = fogColors[value] ?? UNKNOWN;
+      this.atlas.fillStyle = this.fogColor(value);
       this.atlas.fillRect(x, y, 1, 1);
     } else this.initialPages.add(Math.floor(y / side) * 65536 + Math.floor(x / side));
     return true;
@@ -279,9 +317,11 @@ export class Exploration {
     structures?: Pick<OverworldView, 'placeables' | 'content'>,
     present?: ReadonlySet<string>,
   ) {
+    this.followSea(terrain);
     const cx = Math.floor(sight.x),
       cy = Math.floor(sight.y);
-    const key = [cx, cy, terrain.version, terrain.originX, terrain.originY, sight.projection?.revision].join('/');
+    const reach = sight.radius ?? SIGHT_TILES;
+    const key = [cx, cy, reach, terrain.version, terrain.originX, terrain.originY, sight.projection?.revision].join('/');
     const placed = structures?.placeables;
     const registry = structures?.content.registry;
     const refreshPlots =
@@ -322,10 +362,10 @@ export class Exploration {
     const authored = buildings(records);
     // Missing streamed chunks have zero-filled biome data. Never record them as water.
     // Test chunk presence once per span, including displaced cliff surfaces.
-    const minX = Math.max(0, cx - SIGHT_TILES),
-      maxX = Math.min(this.width - 1, cx + SIGHT_TILES);
-    const minY = Math.max(0, cy - SIGHT_TILES + Math.floor(sight.projection?.minDepth ?? 0)),
-      maxY = Math.min(this.height - 1, cy + SIGHT_TILES + Math.ceil(sight.projection?.maxDepth ?? 0));
+    const minX = Math.max(0, cx - reach),
+      maxX = Math.min(this.width - 1, cx + reach);
+    const minY = Math.max(0, cy - reach + Math.floor(sight.projection?.minDepth ?? 0)),
+      maxY = Math.min(this.height - 1, cy + reach + Math.ceil(sight.projection?.maxDepth ?? 0));
     let changed = false;
     for (let startY = minY; startY <= maxY;) {
       const chunkY = Math.floor(startY / WORLD_CHUNK_SIZE);
@@ -423,7 +463,7 @@ export class Exploration {
             for (let x = startX; x < Math.min(startX + side, this.width); x++) {
               const v = this.cells[y * this.width + x]!;
               if (!v) continue;
-              atlas.fillStyle = fogColors[v]!;
+              atlas.fillStyle = this.fogColor(v);
               atlas.fillRect(x, y, 1, 1);
             }
         }
@@ -518,8 +558,9 @@ export function visibleGround(
   scale: number,
   px: number,
   py: number,
+  reach: number = SIGHT_TILES,
 ) {
-  const radius = (SIGHT_TILES + 2) * 16;
+  const radius = (reach + 2) * 16;
   const left = Math.max(0, Math.floor(px - cameraX - radius) * scale);
   const top = Math.max(0, Math.floor(py - cameraY - radius) * scale);
   const right = Math.min(width, Math.ceil(px - cameraX + radius) * scale);

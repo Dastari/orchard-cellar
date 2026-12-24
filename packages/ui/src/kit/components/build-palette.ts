@@ -96,7 +96,8 @@ export function uiBuildPalette(options: UiBuildPaletteOptions) {
   Object.assign(frame.hooks, { onPointer: () => true, onWheel: () => true,
     onKeyCapture: (event: UiElementKey) => {
       if (event.key !== 'x' && event.key !== 'X' || event.ctrlKey || event.metaKey || event.altKey) return false;
-      if (!event.repeat && (model.view ?? 'catalogue') === 'catalogue') selectRemove();
+      const view = model.view ?? 'catalogue';
+      if (!event.repeat && (view === 'catalogue' || view === 'selection' && !model.furnishing)) selectRemove();
       return true;
     } });
   const slots = new Map<string, { wrapper: UiElement; slot: UiElement }>();
@@ -158,7 +159,7 @@ export function uiBuildPalette(options: UiBuildPaletteOptions) {
     undo.setDisabled(pending || !model.canUndoMove);
     const tool = HEARTH_CONSTRUCTION_TOOLS.find(value => value.id === model.constructionTool);
     change.setProps({ label: tool ? 'Change construction tool' : 'Change selection' });
-    selectedLabel.setProps({ text: tool?.label ?? model.status ?? selectedName });
+    selectedLabel.setProps({ text: tool?.label ?? model.status ?? (held === null || model.furnishing ? selectedName : `${selectedName}, you have ${held}`) });
     const status = model.constructionStatus;
     review.setProps({ text: tool ? [status ? `${status.footprint} tiles` : '', ...(status?.materials.length ? status.materials : ['No material change']),
       pending ? 'Waiting for server' : status?.notice ?? 'Choose a tile to preview'].filter(Boolean).join('\n') : '' });

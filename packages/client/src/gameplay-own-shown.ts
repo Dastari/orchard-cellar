@@ -1,10 +1,13 @@
-import { drawAuthoredOverworldObject, drawOverworldItem, humanoidShadowContactY } from '@orchard/engine/overworld-art';
+import { drawAuthoredOverworldObject, drawOverworldItem, humanoidShadowContactY, type OverworldArt } from '@orchard/engine/overworld-art';
+import { isLoadingArt } from '@orchard/engine/lazy-art';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { placeablePointLight } from '@orchard/engine/light-sources';
 import { TILE_SIZE_FIXED, type Direction, type NpcOutfitContentDefinition } from '@orchard/sim';
-import type { QuestShownLook } from '@orchard/sim/quest-engine';
-import { outfitLook } from '@orchard/ui/wardrobe';
+import type { QuestSceneLook, QuestShownLook } from '@orchard/sim/quest-engine';
+import { lookSheets, outfitLook, wardrobeArt } from '@orchard/ui/wardrobe';
 import type { QuestOwnShown } from '@orchard/world-bindings/types';
+import type { LiveContentState } from './content/live-content.js';
+import type { LiveObjectPresentationCache } from './content/object-presentation.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 import { drawWorldResident } from './gameplay-residents.js';
 import { profilePainterProducer } from './painter-producer-profile.js';
@@ -15,7 +18,7 @@ import type { WorldInteraction } from './world-interactions.js';
  * People and things of a quest that only this player sees. Design: wiki `Roadmap/Private Scenes`, "Behind a curtain".
  * They are drawn like everybody else and never block the way: other players walk through them, so this one can too.
  */
-export type OwnRow = Pick<QuestOwnShown, 'npcId' | 'kind' | 'spaceId' | 'tileX' | 'tileY' | 'facing' | 'name' | 'line' | 'look' | 'answers' | 'glint'> & { /** Only somebody in a scene walks. */ readonly moving?: boolean };
+export type OwnRow = Pick<QuestOwnShown, 'npcId' | 'kind' | 'spaceId' | 'tileX' | 'tileY' | 'facing' | 'name' | 'line' | 'look' | 'answers' | 'glint'> & Partial<Pick<QuestOwnShown, 'standsFor'>> & { /** Only somebody in a scene walks. */ readonly moving?: boolean };
 const REACH = 3 * TILE_SIZE_FIXED;
 /** How far a glint shows. */
 export const GLINT_TILES = 10;
@@ -49,6 +52,26 @@ export function glintSize(nowMs: number, still: boolean): number {
   return beat > 900 ? 0 : 1 + Math.round(Math.sin(beat / 900 * Math.PI) * 2);
 }
 
+/** What the quest says of the thing counts, and for the rest its own states: a torch burns unless it is said to be out. */
+export function objectOf(content: LiveContentState, look: Extract<QuestShownLook, { object: string }>, id: bigint) {
+  const states = content.registry.objects.get(look.object)?.components.states, says = Object.fromEntries((['open', 'lit'] as const).flatMap((name) => look[name] === undefined || states?.[name] === undefined ? [] : [[name, look[name]]]));
+  return { id, kind: look.object.slice('object:'.length), definitionId: look.object, open: look.open === true, lit: look.lit === true, stateJson: JSON.stringify(says) };
+}
+/** The picture that `drawOverworldItem` takes. */
+const itemArt = (art: OverworldArt, kind: string) => art.oreItems[kind] ?? art.groundItems[kind] ?? art.itemIcons[kind] ?? art.missingItem;
+/** Whether the pictures of all these are here. Those that are not are fetched. */
+export function ownArtReady(looks: readonly QuestSceneLook[], content: LiveContentState, art: OverworldArt, objects: Pick<LiveObjectPresentationCache, 'resolve'>, clothes = wardrobeArt): boolean {
+  const here = ({ kind, look }: QuestSceneLook): boolean => {
+    if (kind === 'thing') return 'item' in look ? !isLoadingArt(itemArt(art, look.item.slice('item:'.length))) : objects.resolve(content, objectOf(content, look, 0n)).sprite?.asset !== null;
+    const figure = outfitLook(look), { wardrobe } = clothes;
+    if (figure === undefined) return true;
+    if (wardrobe === undefined) { void clothes.load().catch(() => undefined); return false; }
+    return lookSheets(figure, wardrobe).map((sheet) => clothes.has(sheet)).every(Boolean);
+  };
+  // Every one is asked for, not only the first that is missing.
+  return looks.map(here).every(Boolean);
+}
+
 type Inputs = Pick<GameplayPainterInputs,
   'debugEntitiesHidden' | 'snapshot' | 'visible' | 'lightVisible' | 'collectLights' | 'pointLights' | 'projectedLight' | 'questMarkerForNpc' | 'questMarkerAnchors' | 'projectedWorldY' | 'enqueueWorldDepth' |
   'context' | 'art' | 'horseAnimationFrame' | 'cameraX' | 'cameraY' | 'scale' | 'nameplates' | 'drawSouthFacingReceiver' | 'objectPresentations'
@@ -64,7 +87,7 @@ function buildEnqueueOwnShown(input: Inputs): void {
     const { x, y } = footOf(row), tie = `own:${row.npcId}`;
     if (row.kind === 'person') {
       if (!worldPointVisible(x, y, visible)) continue;
-      const marker = questMarkerForNpc(snapshot, row.npcId), figure = ownFigure(row);
+      const marker = questMarkerForNpc(snapshot, row.standsFor ?? row.npcId), figure = ownFigure(row);
       if (marker !== null) questMarkerAnchors.push({ x, y: projectedWorldY(x, y), kind: marker });
       nameplates.push({ x, y: projectedWorldY(x, y), name: row.name });
       enqueueWorldDepth(x, y, {
@@ -78,9 +101,7 @@ function buildEnqueueOwnShown(input: Inputs): void {
       if (worldPointVisible(x, y, visible)) enqueueWorldDepth(x, y, { footY: y, tie, draw: () => { drawOverworldItem(context, art, look.item.slice('item:'.length), x, y - 4, 0, cameraX, cameraY, scale); } });
       continue;
     }
-    // What the quest says of the thing counts, and for the rest its own states: a torch burns unless it is said to be out.
-    const states = snapshot.content.registry.objects.get(look.object)?.components.states, says = Object.fromEntries((['open', 'lit'] as const).flatMap((name) => look[name] === undefined || states?.[name] === undefined ? [] : [[name, look[name]]]));
-    const kind = look.object.slice('object:'.length), object = { id: row.npcId, kind, definitionId: look.object, open: look.open === true, lit: look.lit === true, stateJson: JSON.stringify(says) };
+    const object = objectOf(snapshot.content, look, row.npcId);
     const inLight = collectLights && worldPointVisible(x, y, lightVisible);
     if (!inLight && !worldPointVisible(x, y, visible)) continue;
     const { sprite, light: emits } = objectPresentations.resolve(snapshot.content, object);

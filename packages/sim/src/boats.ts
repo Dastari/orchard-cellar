@@ -111,21 +111,31 @@ const SLOOP_PORT: Readonly<Record<BoatFacing, readonly [number, number]>> = {
 // Asked for when needed: sailing.ts reads this file too.
 const sloopReach = (): number => sailingShip('orchard_sloop')!.length * FIXED_UNITS_PER_PIXEL / 2;
 
-export function sloopClear(position: Vec2Fixed, water: CollisionMap): boolean {
-  const { x, y } = position, turnRadius = sloopReach();
-  const touches = (left: number, top: number, right: number, bottom: number) => {
+/** How far the nearest solid thing is from the middle of the sloop, squared, and never more than its reach, squared. */
+function sloopRoom({ x, y }: Vec2Fixed, water: CollisionMap): number {
+  const reach = sloopReach(), size = TILE_SIZE_FIXED;
+  let room = reach * reach;
+  const see = (left: number, top: number, right: number, bottom: number) => {
     const dx = Math.max(0, left - x, x - right);
     const dy = Math.max(0, top - y, y - bottom);
-    return dx * dx + dy * dy < turnRadius * turnRadius;
+    room = Math.min(room, dx * dx + dy * dy);
   };
-  const size = TILE_SIZE_FIXED;
-  for (let row = Math.floor((y - turnRadius) / size); row <= Math.floor((y + turnRadius) / size); row++) {
-    for (let col = Math.floor((x - turnRadius) / size); col <= Math.floor((x + turnRadius) / size); col++) {
-      if (collisionTileIsBlocked(water, col, row)
-        && touches(col * size, row * size, (col + 1) * size, (row + 1) * size)) return false;
+  for (let row = Math.floor((y - reach) / size); row <= Math.floor((y + reach) / size); row++) {
+    for (let col = Math.floor((x - reach) / size); col <= Math.floor((x + reach) / size); col++) {
+      if (collisionTileIsBlocked(water, col, row)) see(col * size, row * size, (col + 1) * size, (row + 1) * size);
     }
   }
-  return !water.obstacles?.some(o => touches(o.left, o.top, o.right, o.bottom));
+  for (const { left, top, right, bottom } of water.obstacles ?? []) see(left, top, right, bottom);
+  return room;
+}
+
+export const sloopClear = (position: Vec2Fixed, water: CollisionMap): boolean => sloopRoom(position, water) === sloopReach() ** 2;
+
+/** A sloop may take a step into clear water. One that a longer hull or a new map has caught may also take a step that
+ * brings it no nearer to anything than it lies already, so it always gets away and never through (BUG-196). */
+function sloopStep(to: Vec2Fixed, from: Vec2Fixed | undefined, water: CollisionMap): boolean {
+  const room = sloopRoom(to, water);
+  return room === sloopReach() ** 2 || from !== undefined && room > 0 && room >= sloopRoom(from, water);
 }
 
 export function boatPlacementClear(position: Vec2Fixed, water: CollisionMap, kind: string): boolean {
@@ -133,7 +143,7 @@ export function boatPlacementClear(position: Vec2Fixed, water: CollisionMap, kin
 }
 
 export function vesselCollision(map: CollisionMap, kind: string | undefined): CollisionMap {
-  return kind === 'orchard_sloop' ? { ...map, clearance: p => sloopClear(p, map) } : map;
+  return kind === 'orchard_sloop' ? { ...map, clearance: (to, from) => sloopStep(to, from, map) } : map;
 }
 
 export function mountedSpeed(kind: string | undefined): number {

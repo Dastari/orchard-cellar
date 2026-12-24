@@ -104,6 +104,7 @@ import ApproveMemberReducer from "./approve_member_reducer";
 import ApproveStudioScriptReducer from "./approve_studio_script_reducer";
 import BackfillLiveMapChunkHistoryReducer from "./backfill_live_map_chunk_history_reducer";
 import BringBackLiveMapReducer from "./bring_back_live_map_reducer";
+import BuildFarmStairReducer from "./build_farm_stair_reducer";
 import BuyMerchantCartReducer from "./buy_merchant_cart_reducer";
 import BuyMerchantItemReducer from "./buy_merchant_item_reducer";
 import CancelTradeReducer from "./cancel_trade_reducer";
@@ -133,6 +134,7 @@ import DropInventoryCursorReducer from "./drop_inventory_cursor_reducer";
 import DropSelectedReducer from "./drop_selected_reducer";
 import EditResidenceArchitectureReducer from "./edit_residence_architecture_reducer";
 import EnterAsCharacterReducer from "./enter_as_character_reducer";
+import EnterFarmReducer from "./enter_farm_reducer";
 import EnterPortalReducer from "./enter_portal_reducer";
 import EnterpriseCommandReducer from "./enterprise_command_reducer";
 import FillCraftingRecipeReducer from "./fill_crafting_recipe_reducer";
@@ -140,6 +142,7 @@ import FulfillVillageOrderReducer from "./fulfill_village_order_reducer";
 import GatherHoneycombReducer from "./gather_honeycomb_reducer";
 import GatherWorldResourceReducer from "./gather_world_resource_reducer";
 import GrantContentEditorReducer from "./grant_content_editor_reducer";
+import HangClimbingRopeReducer from "./hang_climbing_rope_reducer";
 import HarvestCropTileReducer from "./harvest_crop_tile_reducer";
 import HeartbeatReducer from "./heartbeat_reducer";
 import InnOrderReducer from "./inn_order_reducer";
@@ -159,6 +162,8 @@ import LeaveChatChannelReducer from "./leave_chat_channel_reducer";
 import LeaveLodestoneReducer from "./leave_lodestone_reducer";
 import LeavePartyReducer from "./leave_party_reducer";
 import LookAtSceneReducer from "./look_at_scene_reducer";
+import LookThroughSpyglassReducer from "./look_through_spyglass_reducer";
+import LowerSpyglassReducer from "./lower_spyglass_reducer";
 import MakeAtStationReducer from "./make_at_station_reducer";
 import MoveChestItemReducer from "./move_chest_item_reducer";
 import MoveHearthFurnitureReducer from "./move_hearth_furniture_reducer";
@@ -188,6 +193,7 @@ import QuenchForgingReducer from "./quench_forging_reducer";
 import QuickMoveAllMenuItemsReducer from "./quick_move_all_menu_items_reducer";
 import QuickMoveMenuItemReducer from "./quick_move_menu_item_reducer";
 import RailwayActionReducer from "./railway_action_reducer";
+import RemoveFarmStairReducer from "./remove_farm_stair_reducer";
 import RemoveHomesteadBuildableReducer from "./remove_homestead_buildable_reducer";
 import RemoveHomesteadMemberReducer from "./remove_homestead_member_reducer";
 import RemovePartyMemberReducer from "./remove_party_member_reducer";
@@ -217,6 +223,7 @@ import SetDisplayNameReducer from "./set_display_name_reducer";
 import SetHomesteadMemberRoleReducer from "./set_homestead_member_role_reducer";
 import SetInputReducer from "./set_input_reducer";
 import SetMessageOfDayReducer from "./set_message_of_day_reducer";
+import SetMovementReducer from "./set_movement_reducer";
 import SetQuestPinnedReducer from "./set_quest_pinned_reducer";
 import SetSpellSlotReducer from "./set_spell_slot_reducer";
 import SetStudioScopeReducer from "./set_studio_scope_reducer";
@@ -241,6 +248,7 @@ import SteerShipReducer from "./steer_ship_reducer";
 import StowCarriedContainerReducer from "./stow_carried_container_reducer";
 import StrikeForgingReducer from "./strike_forging_reducer";
 import SubmitStudioScriptReducer from "./submit_studio_script_reducer";
+import TakeClimbingRopeReducer from "./take_climbing_rope_reducer";
 import TakeStowedContainerReducer from "./take_stowed_container_reducer";
 import TakeTimeInSceneReducer from "./take_time_in_scene_reducer";
 import TendAnimalReducer from "./tend_animal_reducer";
@@ -302,10 +310,13 @@ import ActiveFarmUpgradesRow from "./active_farm_upgrades_table";
 import ActiveFishingCastsRow from "./active_fishing_casts_table";
 import ActiveRailwayRow from "./active_railway_table";
 import CellarExcavationRow from "./cellar_excavation_table";
+import ClimbingRopeRow from "./climbing_rope_table";
 import ContentDefinitionRow from "./content_definition_table";
 import ContentHeadRow from "./content_head_table";
 import DelveWinsRow from "./delve_wins_table";
 import EnemyAttackRow from "./enemy_attack_table";
+import FarmPlotRow from "./farm_plot_table";
+import FarmStairRow from "./farm_stair_table";
 import HomesteadRow from "./homestead_table";
 import HomesteadLayoutRow from "./homestead_layout_table";
 import LiveMapHeadRow from "./live_map_head_table";
@@ -381,6 +392,8 @@ import OwnSceneRow from "./own_scene_table";
 import OwnSessionChatNoticesRow from "./own_session_chat_notices_table";
 import OwnShipHoldsRow from "./own_ship_holds_table";
 import OwnShipmentRow from "./own_shipment_table";
+import OwnShopHungerRow from "./own_shop_hunger_table";
+import OwnShopSparedRow from "./own_shop_spared_table";
 import OwnShownRow from "./own_shown_table";
 import OwnSpellCastsRow from "./own_spell_casts_table";
 import OwnSpellsRow from "./own_spells_table";
@@ -406,6 +419,7 @@ import ShipHelmRow from "./ship_helm_table";
 import SpaceAdminFlagRow from "./space_admin_flag_table";
 import SpacePortalRow from "./space_portal_table";
 import SpellStateRow from "./spell_state_table";
+import SpyglassLookRow from "./spyglass_look_table";
 import TravelCastRow from "./travel_cast_table";
 import TravelPassageRow from "./travel_passage_table";
 import TravelPortalRow from "./travel_portal_table";
@@ -459,6 +473,25 @@ const tablesSchema = __schema({
       { name: 'cellar_excavation_id_key', constraint: 'unique', columns: ['id'] },
     ],
   }, CellarExcavationRow),
+  climbingRope: __table({
+    name: 'climbing_rope',
+    indexes: [
+      { accessor: 'id', name: 'climbing_rope_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+      { accessor: 'by_owner', name: 'climbing_rope_owner_idx_btree', algorithm: 'btree', columns: [
+        'owner',
+      ] },
+      { accessor: 'by_place', name: 'climbing_rope_space_id_tile_x_tile_y_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+        'tileX',
+        'tileY',
+      ] },
+    ],
+    constraints: [
+      { name: 'climbing_rope_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, ClimbingRopeRow),
   contentDefinition: __table({
     name: 'content_definition',
     indexes: [
@@ -514,6 +547,34 @@ const tablesSchema = __schema({
       { name: 'enemy_attack_npc_id_key', constraint: 'unique', columns: ['npcId'] },
     ],
   }, EnemyAttackRow),
+  farmPlot: __table({
+    name: 'farm_plot',
+    indexes: [
+      { accessor: 'id', name: 'farm_plot_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+      { accessor: 'by_space', name: 'farm_plot_space_id_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+      ] },
+    ],
+    constraints: [
+      { name: 'farm_plot_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, FarmPlotRow),
+  farmStair: __table({
+    name: 'farm_stair',
+    indexes: [
+      { accessor: 'id', name: 'farm_stair_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+      { accessor: 'by_space', name: 'farm_stair_space_id_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+      ] },
+    ],
+    constraints: [
+      { name: 'farm_stair_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, FarmStairRow),
   homestead: __table({
     name: 'homestead',
     indexes: [
@@ -747,6 +808,22 @@ const tablesSchema = __schema({
       { name: 'spell_state_id_key', constraint: 'unique', columns: ['id'] },
     ],
   }, SpellStateRow),
+  spyglassLook: __table({
+    name: 'spyglass_look',
+    indexes: [
+      { accessor: 'identity', name: 'spyglass_look_identity_idx_btree', algorithm: 'btree', columns: [
+        'identity',
+      ] },
+      { accessor: 'by_chunk', name: 'spyglass_look_space_id_chunk_x_chunk_y_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+        'chunkX',
+        'chunkY',
+      ] },
+    ],
+    constraints: [
+      { name: 'spyglass_look_identity_key', constraint: 'unique', columns: ['identity'] },
+    ],
+  }, SpyglassLookRow),
   travelCast: __table({
     name: 'travel_cast',
     indexes: [
@@ -1711,6 +1788,20 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnShipmentRow),
+  ownShopHunger: __table({
+    name: 'own_shop_hunger',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnShopHungerRow),
+  ownShopSpared: __table({
+    name: 'own_shop_spared',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnShopSparedRow),
   ownShown: __table({
     name: 'own_shown',
     indexes: [
@@ -1911,6 +2002,7 @@ const reducersSchema = __reducers(
   __reducerSchema("approve_studio_script", ApproveStudioScriptReducer),
   __reducerSchema("backfill_live_map_chunk_history", BackfillLiveMapChunkHistoryReducer),
   __reducerSchema("bring_back_live_map", BringBackLiveMapReducer),
+  __reducerSchema("build_farm_stair", BuildFarmStairReducer),
   __reducerSchema("buy_merchant_cart", BuyMerchantCartReducer),
   __reducerSchema("buy_merchant_item", BuyMerchantItemReducer),
   __reducerSchema("cancel_trade", CancelTradeReducer),
@@ -1940,6 +2032,7 @@ const reducersSchema = __reducers(
   __reducerSchema("drop_selected", DropSelectedReducer),
   __reducerSchema("edit_residence_architecture", EditResidenceArchitectureReducer),
   __reducerSchema("enter_as_character", EnterAsCharacterReducer),
+  __reducerSchema("enter_farm", EnterFarmReducer),
   __reducerSchema("enter_portal", EnterPortalReducer),
   __reducerSchema("enterprise_command", EnterpriseCommandReducer),
   __reducerSchema("fill_crafting_recipe", FillCraftingRecipeReducer),
@@ -1947,6 +2040,7 @@ const reducersSchema = __reducers(
   __reducerSchema("gather_honeycomb", GatherHoneycombReducer),
   __reducerSchema("gather_world_resource", GatherWorldResourceReducer),
   __reducerSchema("grant_content_editor", GrantContentEditorReducer),
+  __reducerSchema("hang_climbing_rope", HangClimbingRopeReducer),
   __reducerSchema("harvest_crop_tile", HarvestCropTileReducer),
   __reducerSchema("heartbeat", HeartbeatReducer),
   __reducerSchema("inn_order", InnOrderReducer),
@@ -1966,6 +2060,8 @@ const reducersSchema = __reducers(
   __reducerSchema("leave_lodestone", LeaveLodestoneReducer),
   __reducerSchema("leave_party", LeavePartyReducer),
   __reducerSchema("look_at_scene", LookAtSceneReducer),
+  __reducerSchema("look_through_spyglass", LookThroughSpyglassReducer),
+  __reducerSchema("lower_spyglass", LowerSpyglassReducer),
   __reducerSchema("make_at_station", MakeAtStationReducer),
   __reducerSchema("move_chest_item", MoveChestItemReducer),
   __reducerSchema("move_hearth_furniture", MoveHearthFurnitureReducer),
@@ -1995,6 +2091,7 @@ const reducersSchema = __reducers(
   __reducerSchema("quick_move_all_menu_items", QuickMoveAllMenuItemsReducer),
   __reducerSchema("quick_move_menu_item", QuickMoveMenuItemReducer),
   __reducerSchema("railway_action", RailwayActionReducer),
+  __reducerSchema("remove_farm_stair", RemoveFarmStairReducer),
   __reducerSchema("remove_homestead_buildable", RemoveHomesteadBuildableReducer),
   __reducerSchema("remove_homestead_member", RemoveHomesteadMemberReducer),
   __reducerSchema("remove_party_member", RemovePartyMemberReducer),
@@ -2024,6 +2121,7 @@ const reducersSchema = __reducers(
   __reducerSchema("set_homestead_member_role", SetHomesteadMemberRoleReducer),
   __reducerSchema("set_input", SetInputReducer),
   __reducerSchema("set_message_of_day", SetMessageOfDayReducer),
+  __reducerSchema("set_movement", SetMovementReducer),
   __reducerSchema("set_quest_pinned", SetQuestPinnedReducer),
   __reducerSchema("set_spell_slot", SetSpellSlotReducer),
   __reducerSchema("set_studio_scope", SetStudioScopeReducer),
@@ -2048,6 +2146,7 @@ const reducersSchema = __reducers(
   __reducerSchema("stow_carried_container", StowCarriedContainerReducer),
   __reducerSchema("strike_forging", StrikeForgingReducer),
   __reducerSchema("submit_studio_script", SubmitStudioScriptReducer),
+  __reducerSchema("take_climbing_rope", TakeClimbingRopeReducer),
   __reducerSchema("take_stowed_container", TakeStowedContainerReducer),
   __reducerSchema("take_time_in_scene", TakeTimeInSceneReducer),
   __reducerSchema("tend_animal", TendAnimalReducer),
@@ -2110,6 +2209,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
   tables: typeof tablesSchema.schemaType.tables & {
     /** @deprecated Use `cellarExcavation` instead. This alias will be removed in the next major version. */
     readonly "cellar_excavation": Omit<typeof tablesSchema.schemaType.tables["cellarExcavation"], "accessorName"> & { readonly accessorName: "cellar_excavation" };
+    /** @deprecated Use `climbingRope` instead. This alias will be removed in the next major version. */
+    readonly "climbing_rope": Omit<typeof tablesSchema.schemaType.tables["climbingRope"], "accessorName"> & { readonly accessorName: "climbing_rope" };
     /** @deprecated Use `contentDefinition` instead. This alias will be removed in the next major version. */
     readonly "content_definition": Omit<typeof tablesSchema.schemaType.tables["contentDefinition"], "accessorName"> & { readonly accessorName: "content_definition" };
     /** @deprecated Use `contentHead` instead. This alias will be removed in the next major version. */
@@ -2118,6 +2219,10 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "delve_wins": Omit<typeof tablesSchema.schemaType.tables["delveWins"], "accessorName"> & { readonly accessorName: "delve_wins" };
     /** @deprecated Use `enemyAttack` instead. This alias will be removed in the next major version. */
     readonly "enemy_attack": Omit<typeof tablesSchema.schemaType.tables["enemyAttack"], "accessorName"> & { readonly accessorName: "enemy_attack" };
+    /** @deprecated Use `farmPlot` instead. This alias will be removed in the next major version. */
+    readonly "farm_plot": Omit<typeof tablesSchema.schemaType.tables["farmPlot"], "accessorName"> & { readonly accessorName: "farm_plot" };
+    /** @deprecated Use `farmStair` instead. This alias will be removed in the next major version. */
+    readonly "farm_stair": Omit<typeof tablesSchema.schemaType.tables["farmStair"], "accessorName"> & { readonly accessorName: "farm_stair" };
     /** @deprecated Use `homesteadLayout` instead. This alias will be removed in the next major version. */
     readonly "homestead_layout": Omit<typeof tablesSchema.schemaType.tables["homesteadLayout"], "accessorName"> & { readonly accessorName: "homestead_layout" };
     /** @deprecated Use `magicCast` instead. This alias will be removed in the next major version. */
@@ -2146,6 +2251,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "space_portal": Omit<typeof tablesSchema.schemaType.tables["spacePortal"], "accessorName"> & { readonly accessorName: "space_portal" };
     /** @deprecated Use `spellState` instead. This alias will be removed in the next major version. */
     readonly "spell_state": Omit<typeof tablesSchema.schemaType.tables["spellState"], "accessorName"> & { readonly accessorName: "spell_state" };
+    /** @deprecated Use `spyglassLook` instead. This alias will be removed in the next major version. */
+    readonly "spyglass_look": Omit<typeof tablesSchema.schemaType.tables["spyglassLook"], "accessorName"> & { readonly accessorName: "spyglass_look" };
     /** @deprecated Use `travelCast` instead. This alias will be removed in the next major version. */
     readonly "travel_cast": Omit<typeof tablesSchema.schemaType.tables["travelCast"], "accessorName"> & { readonly accessorName: "travel_cast" };
     /** @deprecated Use `travelPassage` instead. This alias will be removed in the next major version. */
@@ -2215,10 +2322,13 @@ const REMOTE_MODULE = {
 
 const tableAccessorAliases = {
   "cellar_excavation": "cellarExcavation",
+  "climbing_rope": "climbingRope",
   "content_definition": "contentDefinition",
   "content_head": "contentHead",
   "delve_wins": "delveWins",
   "enemy_attack": "enemyAttack",
+  "farm_plot": "farmPlot",
+  "farm_stair": "farmStair",
   "homestead_layout": "homesteadLayout",
   "magic_cast": "magicCast",
   "outdoor_enemy_profile": "outdoorEnemyProfile",
@@ -2233,6 +2343,7 @@ const tableAccessorAliases = {
   "space_admin_flag": "spaceAdminFlag",
   "space_portal": "spacePortal",
   "spell_state": "spellState",
+  "spyglass_look": "spyglassLook",
   "travel_cast": "travelCast",
   "travel_passage": "travelPassage",
   "travel_portal": "travelPortal",
@@ -2282,6 +2393,8 @@ type __TablesBase = __QueryBuilder<typeof tablesSchema.schemaType>;
 export type Tables = __TablesBase & {
   /** @deprecated Use `cellarExcavation` instead. This alias will be removed in the next major version. */
   readonly "cellar_excavation": __TablesBase["cellarExcavation"];
+  /** @deprecated Use `climbingRope` instead. This alias will be removed in the next major version. */
+  readonly "climbing_rope": __TablesBase["climbingRope"];
   /** @deprecated Use `contentDefinition` instead. This alias will be removed in the next major version. */
   readonly "content_definition": __TablesBase["contentDefinition"];
   /** @deprecated Use `contentHead` instead. This alias will be removed in the next major version. */
@@ -2290,6 +2403,10 @@ export type Tables = __TablesBase & {
   readonly "delve_wins": __TablesBase["delveWins"];
   /** @deprecated Use `enemyAttack` instead. This alias will be removed in the next major version. */
   readonly "enemy_attack": __TablesBase["enemyAttack"];
+  /** @deprecated Use `farmPlot` instead. This alias will be removed in the next major version. */
+  readonly "farm_plot": __TablesBase["farmPlot"];
+  /** @deprecated Use `farmStair` instead. This alias will be removed in the next major version. */
+  readonly "farm_stair": __TablesBase["farmStair"];
   /** @deprecated Use `homesteadLayout` instead. This alias will be removed in the next major version. */
   readonly "homestead_layout": __TablesBase["homesteadLayout"];
   /** @deprecated Use `magicCast` instead. This alias will be removed in the next major version. */
@@ -2318,6 +2435,8 @@ export type Tables = __TablesBase & {
   readonly "space_portal": __TablesBase["spacePortal"];
   /** @deprecated Use `spellState` instead. This alias will be removed in the next major version. */
   readonly "spell_state": __TablesBase["spellState"];
+  /** @deprecated Use `spyglassLook` instead. This alias will be removed in the next major version. */
+  readonly "spyglass_look": __TablesBase["spyglassLook"];
   /** @deprecated Use `travelCast` instead. This alias will be removed in the next major version. */
   readonly "travel_cast": __TablesBase["travelCast"];
   /** @deprecated Use `travelPassage` instead. This alias will be removed in the next major version. */

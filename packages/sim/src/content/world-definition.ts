@@ -1,3 +1,4 @@
+import { parseCreatureSenses, type CreatureSenses } from './senses-definition.js';
 import { parseTraversalAbilities } from './traversal-definition.js';
 import { parseSkillGearMetadata, type SkillGearMetadata } from '../skill-gear-metadata.js';
 import type { SpaceRunEntrance } from '../spaces.js';
@@ -174,6 +175,7 @@ export interface CropContentDefinition extends WorldDefinitionBase<'crop', CropD
   readonly tags?: readonly string[];
 }
 
+export type { CreatureSenses } from './senses-definition.js';
 export interface CreatureContentDefinition extends WorldDefinitionBase<'creature', CreatureDefinitionId> {
   readonly traversalAbilities?: readonly string[];
   /** Parser-only marker for exact pre-authority production packs. Validation
@@ -232,6 +234,8 @@ export interface CreatureContentDefinition extends WorldDefinitionBase<'creature
   };
   /** Present on animals a farmer can look after. */
   readonly husbandry?: CreatureHusbandry;
+  /** Present on shy animals. They watch and listen for people, and flee as soon as they are sure of one. */
+  readonly senses?: CreatureSenses;
 }
 
 export interface CreatureHusbandry {
@@ -498,6 +502,8 @@ export interface EffectContentDefinition extends WorldDefinitionBase<'effect', E
   readonly modifiers: readonly Modifier[];
   readonly family?: string;
   readonly scaleModifiersWithStacks?: boolean;
+  /** One meal and one drink at a time (wiki Decisions/Farm-D5): a new one ends the old one. In the Delve they help half as much. */
+  readonly course?: 'meal' | 'drink';
 }
 
 export interface StatisticContentDefinition extends WorldDefinitionBase<'statistic', StatisticDefinitionId> {
@@ -835,6 +841,7 @@ export function parseCreatureDefinition(value: string | unknown): CreatureConten
     panic: legacy?.panic??parseCreaturePanic(source.panic, '$.panic'),
     ...(hayFeeding === undefined ? {} : { hayFeeding }),
     ...(source.husbandry === undefined ? {} : { husbandry: parseCreatureHusbandry(source.husbandry, '$.husbandry') }),
+    ...(source.senses === undefined ? {} : { senses: parseCreatureSenses(source.senses, '$.senses') }),
   });
 }
 
@@ -1344,9 +1351,14 @@ export function parseSkillTreeDefinition(value: string | unknown): SkillTreeCont
   return Object.freeze({ ...base(source, 'skill_tree'), track, levelCap: integer(source.levelCap, '$.levelCap', 1), nodes });
 }
 
+function effectCourse(value: unknown): 'meal' | 'drink' {
+  if (value !== 'meal' && value !== 'drink') throw new ContentParseError('invalid_type', '$.course', 'expected meal or drink');
+  return value;
+}
+
 export function parseEffectContentDefinition(value: string | unknown): EffectContentDefinition {
   const source = sourceFor(value, 'effect');
-  return Object.freeze({ ...base(source, 'effect'), ...(source.traversalAbilities === undefined ? {} : { traversalAbilities: parseTraversalAbilities(source.traversalAbilities) }), name: string(source.name, '$.name'), maxStacks: integer(source.maxStacks, '$.maxStacks', 1), durationTicks: integer(source.durationTicks, '$.durationTicks', 1), modifiers: array(source.modifiers, '$.modifiers').map((entry, index) => modifier(entry, `$.modifiers[${index}]`)), ...(source.family === undefined ? {} : { family: string(source.family, '$.family') }), ...(source.scaleModifiersWithStacks === undefined ? {} : { scaleModifiersWithStacks: boolean(source.scaleModifiersWithStacks, '$.scaleModifiersWithStacks') }) });
+  return Object.freeze({ ...base(source, 'effect'), ...(source.traversalAbilities === undefined ? {} : { traversalAbilities: parseTraversalAbilities(source.traversalAbilities) }), name: string(source.name, '$.name'), maxStacks: integer(source.maxStacks, '$.maxStacks', 1), durationTicks: integer(source.durationTicks, '$.durationTicks', 1), modifiers: array(source.modifiers, '$.modifiers').map((entry, index) => modifier(entry, `$.modifiers[${index}]`)), ...(source.family === undefined ? {} : { family: string(source.family, '$.family') }), ...(source.scaleModifiersWithStacks === undefined ? {} : { scaleModifiersWithStacks: boolean(source.scaleModifiersWithStacks, '$.scaleModifiersWithStacks') }), ...(source.course === undefined ? {} : { course: effectCourse(source.course) }) });
 }
 
 export function parseStatisticDefinition(value: string | unknown): StatisticContentDefinition {
@@ -1441,7 +1453,8 @@ export function compiledCreatureProjection(definition: CreatureContentDefinition
     panic: definition.panic,
     ...(definition.behavior === undefined ? {} : { behavior: definition.behavior }),
     ...(definition.hayFeeding === undefined ? {} : { hayFeeding: definition.hayFeeding }),
-    ...(definition.husbandry === undefined ? {} : { husbandry: definition.husbandry }) };
+    ...(definition.husbandry === undefined ? {} : { husbandry: definition.husbandry }),
+    ...(definition.senses === undefined ? {} : { senses: definition.senses }) };
 }
 
 export function compiledSpawnProjection(definition: SpawnContentDefinition) {

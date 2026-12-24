@@ -1,6 +1,6 @@
 import type { SpaceDefinition } from '@orchard/sim';
 import {
-  HOMESTEAD_TENT_TILE, TOPSIDE_SPACE_ID, homesteadBlocksPortal, homesteadMarkerPlacementTiles,
+  HOMESTEAD_TENT_TILE, TOPSIDE_SPACE_ID, homesteadBlocksPortal, homesteadMarkerPlacementTiles, isFarmLand,
   type HomesteadPortalEndpoint,
 } from '@orchard/sim/spaces';
 
@@ -8,6 +8,7 @@ export interface HomesteadPresentationRow {
   readonly spaceId: number;
   readonly overworldTileX: number;
   readonly overworldTileY: number;
+  readonly sizeTier?: number;
 }
 
 export interface HomesteadTentPresentationTarget {
@@ -21,19 +22,19 @@ export interface HomesteadTentPresentationTarget {
  * not disappear when overlapping self/region subscriptions temporarily remove
  * the backing homestead row from the client's shared cache. */
 export function homesteadTentPresentationTargets(
-  activeSpace: Pick<SpaceDefinition, 'spaceId' | 'generator'>,
+  activeSpace: Pick<SpaceDefinition, 'spaceId' | 'generator' | 'homesteadTent'>,
   homesteads: Iterable<HomesteadPresentationRow>,
 ): readonly HomesteadTentPresentationTarget[] {
   if (activeSpace.generator === 'homestead') {
     return [{
       spaceId: activeSpace.spaceId,
-      tileX: HOMESTEAD_TENT_TILE.tileX,
-      tileY: HOMESTEAD_TENT_TILE.tileY,
+      ...activeSpace.homesteadTent ?? HOMESTEAD_TENT_TILE,
       interior: true,
     }];
   }
   if (activeSpace.spaceId !== TOPSIDE_SPACE_ID) return [];
-  return [...homesteads].map((home) => ({
+  // A farm on the land of the island has a plot there and no tent (`farm-plot-picture.ts`).
+  return [...homesteads].filter(home => !isFarmLand(home)).map((home) => ({
     spaceId: home.spaceId,
     tileX: home.overworldTileX,
     tileY: home.overworldTileY,

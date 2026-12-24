@@ -3,6 +3,9 @@ import type { NpcOutfitContentDefinition } from '@orchard/sim';
 import type { WornSlot } from './catalogue.js';
 
 export interface WornChoice { readonly piece: string; /** Other colours than the design's own. */ readonly way?: string }
+/** What somebody has selected: a design with its colours, or a thing that is carried as its picture, by item kind. */
+export type HeldLook = { readonly design: string; readonly way?: string; /** False = a light that is out. */ readonly lit?: boolean; readonly thing?: undefined }
+  | { readonly thing: string; readonly design?: undefined; readonly way?: undefined; readonly lit?: undefined };
 /** Everything that decides how a character looks. Names come from the wardrobe index; an unknown name counts as missing. */
 export interface WardrobeLook {
   readonly skin: string;
@@ -14,10 +17,13 @@ export interface WardrobeLook {
   /** The clothes under everything else. A character always has these, so nobody is ever naked. */
   readonly shirt: string;
   readonly pants: string;
+  /** `none` = barefoot. */
   readonly shoes: string;
   readonly worn?: Readonly<Partial<Record<WornSlot, WornChoice>>>;
   readonly quiver?: WornChoice;
-  readonly held?: { readonly design: string; readonly way?: string; /** False = a light that is out. */ readonly lit?: boolean };
+  readonly held?: HeldLook;
+  /** What they have in their hands while they work, eat or wash: a name of `tasks` in the wardrobe index. */
+  readonly task?: string;
 }
 
 export type StoredAppearance = StoredPlayerAppearance;

@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
+import { loadingArtAsset } from '@orchard/engine/lazy-art';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import { TILE_SIZE_FIXED } from '@orchard/sim';
+import { WardrobeArt } from '@orchard/ui/wardrobe';
+import { repositoryWardrobe } from '@orchard/ui/wardrobe/testing';
 import { LiveContentRegistry } from './content/live-content.js';
 import { LiveObjectPresentationCache } from './content/object-presentation.js';
-import { drawOwnGlints, enqueueOwnShown, GLINT_TILES, glintSize, ownFigure, ownShownInteractions } from './gameplay-own-shown.js';
+import { drawOwnGlints, enqueueOwnShown, GLINT_TILES, glintSize, ownArtReady, ownFigure, ownShownInteractions } from './gameplay-own-shown.js';
 import { WorldInteractionRegistry } from './world-interactions.js';
 
 const looks = { hairKind: 'short', shirtKind: 'farmer_green', pantsKind: 'farmer_blue', shoesKind: 'red', hairColour: 'brown', skin: 'light', eyes: 'brown', beard: 'none' };
@@ -25,6 +28,8 @@ describe('what only one player sees', () => {
     expect(queued).toEqual(['own:1', 'own:2', 'own:3']); expect(nameplates.map(({ name }) => name)).toEqual(['Sample Helper']); expect(questMarkerAnchors).toEqual([{ x: 184, y: 208, kind: 'complete' }]);
     expect(resolve).toHaveBeenCalledExactlyOnceWith(content, expect.objectContaining({ definitionId: 'object:lamp', lit: true, open: false, stateJson: '{"lit":true}' }));
     enqueueOwnShown({ ...input, debugEntitiesHidden: true }); enqueueOwnShown({ ...input, visible: { left: 900, top: 900, right: 999, bottom: 999 }, lightVisible: { left: 900, top: 900, right: 999, bottom: 999 } } as typeof input); expect(queued).toHaveLength(3);
+    // Over a stand-in stands the sign of the one whose work they do.
+    questMarkerAnchors.length = 0; enqueueOwnShown({ ...input, rows: [{ ...helper, npcId: 9n, standsFor: 2n }] } as typeof input); expect(questMarkerAnchors).toHaveLength(1);
   });
 
   it('shows a thing as the quest says, whatever it is like in the world', () => {
@@ -46,6 +51,17 @@ describe('what only one player sees', () => {
   });
 
   it('wears what the quest says', () => { expect(ownFigure(helper)).toMatchObject({ figure: { skin: 'light' } }); expect(ownFigure(rows[0]!)).toBeUndefined(); });
+
+  it('asks for all the pictures at once, and says when they are here', async () => {
+    const art = { oreItems: { wood: loadingArtAsset() as unknown }, groundItems: {}, itemIcons: {} }, clothes = new WardrobeArt(await repositoryWardrobe()), lamp: { asset: unknown } = { asset: null }, resolve = vi.fn(() => ({ sprite: lamp }));
+    const shown = [{ kind: 'thing', look: { item: 'item:wood' } }, { kind: 'thing', look: { object: 'object:lamp', lit: true } }, { kind: 'person', look: { looks } }];
+    const ready = (...which: number[]) => ownArtReady(which.map((index) => shown[index]) as never, content as never, art as never, { resolve } as never, clothes);
+    // Before the list of all clothes is here nobody can be drawn.
+    expect(ready(2)).toBe(false); await clothes.load(); expect(ready(0, 1, 2)).toBe(false);
+    expect(resolve).toHaveBeenCalledExactlyOnceWith(content, expect.objectContaining({ definitionId: 'object:lamp', lit: true, stateJson: '{"lit":true}' }));
+    await vi.waitFor(() => { expect(ready(2)).toBe(true); }); expect(clothes.has('base')).toBe(true); expect(ready(0, 1, 2)).toBe(false);
+    art.oreItems.wood = {}; expect([ready(0), ready(1)]).toEqual([true, false]); lamp.asset = {}; expect(ready(0, 1, 2)).toBe(true);
+  });
 
   it('glints near the player only, comes and goes, and stands still for those who want no flashes', () => {
     const context = { save: vi.fn(), restore: vi.fn(), fillRect: vi.fn(), fillStyle: '' } as unknown as CanvasRenderingContext2D;

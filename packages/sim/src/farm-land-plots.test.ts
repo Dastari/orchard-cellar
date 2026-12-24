@@ -96,21 +96,25 @@ describe('building on a farm', () => {
         // Two rows of the island on one side of the cliff, three on the other.
         const heights = wide.map((_, y) => (y < tileY + 2 === south ? '.' : String(step)).repeat(64)), land = farmLand(drawnIsland(wide, names, heights), tileX * B, tileY * B, 40, 40), where = `${south ? 'south' : 'north'} ${step} at ${tileX},${tileY}`;
         expect(land.levels, where).toHaveLength(1600);
-        let free = 0;
+        let free = 0, foot = 0;
         for (let x = land.x; x < land.x + 40; x += 1) {
           let behind = 0;
           for (let y = land.y; y < land.y + 40; y += 1) {
             const level = farmLevelAt(land, x, y);
             expect(level === 0 || level === step, where).toBe(true);
             if (level === (south ? 0 : step)) behind += 1;
-            if (farmBuildRefusal(land, [{ tileX, tileY }], [{ x, y }]) === null) free += 1;
+            const no = farmBuildRefusal(land, [{ tileX, tileY }], [{ x, y }]);
+            if (no === null) free += 1; else if (no === 'foot') foot += 1;
           }
           // The edge bends, so a column has a few rows more or less than two times eight.
           expect(Math.abs(behind - 2 * B), where).toBeLessThanOrEqual(5);
           high += behind; columns += 1;
         }
         // The rows that a rise in the south hides from the eye are land like any other.
-        expect(free, where).toBe(38 * 38);
+        expect(free + foot, where).toBe(38 * 38);
+        // Only the stony row at the foot is lost: a tile for each column, and a few where the edge bends.
+        expect(foot, where).toBeGreaterThanOrEqual(38);
+        expect(foot, where).toBeLessThan(75);
       }
       expect(Math.abs(high / columns - 2 * B)).toBeLessThan(1);
     }

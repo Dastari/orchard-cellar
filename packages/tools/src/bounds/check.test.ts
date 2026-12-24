@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry, objectBounds, type ObjectBounds } from '@orchard/sim';
-import { boundsFitProblems, boundsRuleProblems, hangProblems, machinesWithoutBounds, objectBoundsProblems, objectsWithoutBounds, resourceBoundsProblems } from './check.js';
+import { boundsFitProblems, boundsRuleProblems, hangProblems, machinesWithoutBounds, objectBoundsProblems, objectsWithoutBounds, resourceBoundsProblems, standInProblems } from './check.js';
 import { depthProblem, everyFrame, HIDDEN_SHARE, hidingPlace } from './hiding.js';
 import { SpritePixels, type DrawnFoot } from './pixels.js';
 
@@ -57,6 +57,16 @@ describe('object ground areas', () => {
     const points = apple.hang!['base']!;
     expect(hangProblems('tree_cf_apple_mature', { ...apple, hang: { ...apple.hang, base: [...points.slice(0, 5), [27, -62]] } }, pictures)).toHaveLength(1);
     expect(hangProblems('tree_cf_apple_mature', { ...apple, hang: { ...apple.hang, base: points.slice(0, 5) } }, pictures)).toHaveLength(1);
+  });
+  it('wants leaves in front of everybody who stands in a plant', () => {
+    const plant = (left: number, top: number, right: number, bottom: number) => ({ plant: 'bush', area: [left, top, right, bottom] }) as const;
+    const half: DrawnFoot = { left: -20, right: 20, bottom: 0, body: { left: -24, top: -20, right: 24, bottom: 0 } };
+    expect(standInProblems('new_bush_front', plant(-19, -15, 19, -1), half, half)).toEqual([]);
+    expect(standInProblems('new_bush_front', plant(-19, -15, 19, -1), half, null)).toHaveLength(1);
+    expect(standInProblems('new_bush', plant(-19, -15, 19, -1), half, half)).toHaveLength(1);
+    // Past the drawing, and behind the half that is drawn behind.
+    expect(standInProblems('new_bush_front', plant(-30, -15, 19, -1), half, half)).toHaveLength(1);
+    expect(standInProblems('new_bush_front', plant(-19, -22, 19, -1), half, half)).toHaveLength(1);
   });
   it('lets a tall thing hide a player, and wants its footprint to go with its height', () => {
     const frames = everyFrame(new SpritePixels(), 'tree_cf_oak_mature'), oak = objectBounds('tree_cf_oak_mature')!;

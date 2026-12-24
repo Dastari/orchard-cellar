@@ -22,6 +22,10 @@ describe('furniture purchase inspection', () => {
         expect(furnitureShopDetails(registry, 'furniture_rustic_chair')?.lines).toContain('Finished furniture');
         expect(furnitureShopDetails(registry, 'wood')).toBeNull();
     });
+    it('says that the skulls with candles stand on the floor or a table', () => {
+        expect(furnitureShopDetails(registry, 'furniture_tower_skull_candles')?.lines).toContain('On the floor or a table');
+        expect(furnitureShopDetails(registry, 'furniture_tower_plain_desk')?.lines).toContain('Floor-standing');
+    });
     it('inspects without changing the cart; Enter adds one but never purchases', () => {
         const f = fixture();
         press(f.ui, 'merchant.inspect:furniture_rustic_chair');

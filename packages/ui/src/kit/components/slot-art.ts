@@ -52,6 +52,11 @@ export function uiSlotArtByNeed(art: (name: string) => LoadedAsset | undefined, 
   }), ...(contentRegistry ? { contentRegistry, iconAnimation: (item: ItemStack) => live(item.itemKind)?.animation ?? itemDefinition(item.itemKind)?.iconAnimation ?? 'base' } : {}) });
 }
 
+/** The picture of the item an effect comes from, for its place in the status row: a wine and its effect share a name. */
+export function uiEffectItemArt(artwork: UiSlotArtwork | undefined, effectKind: string): LoadedAsset | undefined {
+  return artwork?.[effectKind];
+}
+
 /** Icon frame for an item asset: its declared animation, then the idle or closed pose. */
 export function uiItemFrame(asset: LoadedAsset, animation?: string): AtlasFrame | null {
   return selectAtlasFrame(asset.metadata, animation ?? 'base', 0) ?? selectAtlasFrame(asset.metadata, 'base', 0)

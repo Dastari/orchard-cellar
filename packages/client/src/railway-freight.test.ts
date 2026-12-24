@@ -26,6 +26,19 @@ it('finds the loader that faces the car and the hopper that turns its back to it
   expect(freightFacts({ ...car, at: null }, around())).toMatchObject({ standing: false, near: false, beside: [] });
 });
 
+it('gives nothing over the edge of a cliff, and says so', () => {
+  // The car stands on a hill, the loader north of it too. The hopper and the player are on low ground.
+  const level = ({ tileX, tileY }: { tileX: number; tileY: number }) => (tileX >= 5 && tileY <= 5 ? 3 : 0), facts = freightFacts(car, around({ level }));
+  expect(facts).toMatchObject({ standing: true, near: false, across: true });
+  expect(facts.beside).toEqual([
+    { id: 1, name: 'Loader', flow: 'load', stack: { itemKind: 'wood', quantity: 32 } },
+    { id: 3, name: 'Hopper', flow: 'unload', stack: null, across: true },
+  ]);
+  for (const action of ['take', 'put', 'port:3']) expect(uiFreightCommand(action, facts, { itemKind: 'plank', quantity: 5 }), action).toBeNull();
+  const top = freightFacts(car, around({ level: () => 3 }));
+  expect([top.near, top.across, top.beside]).toEqual([true, undefined, freightFacts(car, around()).beside]);
+});
+
 it('sends what the world asks for: a port with its side, or goods from the hand', () => {
   const facts = freightFacts(car, around());
   expect(freightAction(car, uiFreightCommand('port:1', facts)!, around(), 7)).toEqual({
@@ -39,6 +52,8 @@ it('says why goods that no hand may take stay in the car', () => {
   expect(send).not.toHaveBeenCalled();
   expect(say).toHaveBeenCalledWith('Unload that beside a bin or a hopper.');
   expect(railRefusal('rail_rejected')).toBe('That did not work. The car or your bag may be full.');
+  // Building is refused for the distance, never for a full bag.
+  for (const op of ['place', 'toggle', 'spawn', 'couple']) expect(railRefusal('rail_rejected', op)).toMatch(/^That did not work\. Stand within four tiles/);
   expect(railRefusal('something else')).toBe('something else');
 });
 
@@ -81,8 +96,9 @@ describe('a chest in a car', () => {
     const { send, subject, press } = open(); press(7);
     expect(send).toHaveBeenCalledExactlyOnceWith({ op: 'unstow', train: 'r1', car: 1, place: 3 }); expect(subject.read()!.inside).toBeUndefined();
   });
-  it('is only looked at from afar and on the way', () => {
-    for (const far of [open({ player: tile(9, 9) }), open({}, { ...loaded, at: null })]) {
+  it('is only looked at from afar, over the edge of a cliff and on the way', () => {
+    const level = ({ tileY }: { tileY: number }) => (tileY <= 5 ? 3 : 0);
+    for (const far of [open({ player: tile(9, 9) }), open({ level }), open({}, { ...loaded, at: null })]) {
       far.press(7); far.press(6);
       expect(far.subject.read()!.inside).toMatchObject({ takeDisabled: true });
       far.subject.act(UI_LOOK_ACTIONS.take); expect(far.send).not.toHaveBeenCalled(); expect(far.closed).not.toHaveBeenCalled();
@@ -93,4 +109,10 @@ describe('a chest in a car', () => {
     subject.act('take', subject.read()!.hold[6]); expect(subject.read()!.inside).toBeDefined();
     now = { ...loaded, chests: [empty] }; expect(subject.read()!.inside).toBeUndefined();
   });
+});
+
+it('says why somebody cannot get on or off', () => {
+  expect(railRefusal('rail_rejected', 'board')).toContain('stand right beside a car');
+  expect(railRefusal('rail_rejected', 'disembark')).toContain('free ground beside the car');
+  expect(railRefusal('rail_stale', 'disembark')).toBe('The railway changed. Try again.');
 });

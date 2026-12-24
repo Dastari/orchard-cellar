@@ -1,7 +1,7 @@
 vi.mock('spacetimedb/server', () => import('spacetimedb'));
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BOOTSTRAP_ITEM_CONTAINER_CONTENT, bootstrapContentRegistry, lodestoneNetwork, lodestoneObstacles, tileAnchor, TRAVEL } from '@orchard/sim';
-import { enterPortal, findDelveEssence, interruptTravel, noteFight, openPortal, portalLanding, ownTravelSnapshot, stepTravel, takeDelveEssence, touchLodestone, travelReady } from './travel.js';
+import { enterPortal, findDelveEssence, interruptTravel, isResting, noteFight, openPortal, portalLanding, ownTravelSnapshot, stepTravel, takeDelveEssence, touchLodestone, travelReady } from './travel.js';
 import type { TravelServices, WorldReducerContext } from './index.js';
 
 type Row = Record<string, unknown>;
@@ -86,6 +86,12 @@ describe('from stone to stone', () => {
   it('does not go to an island that is not open yet, and ends with the connection', () => {
     w.wake('middle', 'ash'); w.state.open = false; fail('Ash Stone cannot be reached yet', ash.id); w.state.open = true; w.touch('middle', ash.id); interruptTravel(w.ctx); w.run(200); expect(w.essence()).toBe(5);
   });
+});
+it('says who rests: no hit for as long as the balance says, and no cast', () => {
+  const rests = (more: Record<string, unknown>[] = []) => isResting({ db: { ...w.db, magic_cast: { by_owner: { filter: () => more } } } } as never, me as never, w.clock(), 10);
+  expect([rests(), rests([{ release: w.clock() + 1n }]), rests([{ release: w.clock() }])]).toEqual([true, false, true]);
+  noteFight(w.ctx, me as never, w.clock()); w.run(199); expect(rests()).toBe(false); w.run(1); expect(rests()).toBe(true);
+  w.wake('middle', 'moss'); w.touch('middle', 'moss'); expect(rests()).toBe(false);
 });
 it('hands out the essence of a descent once', () => {
   for (let i = 0; i < 400; i += 1) findDelveEssence(w.ctx, me as never, BigInt(i), 7n);

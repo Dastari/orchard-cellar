@@ -7,7 +7,6 @@ import { CanvasTextEditor } from '../runtime/text-editor.js';
 import { uiFlex, uiScrollArea } from './layout.js';
 import { uiInput } from './input.js';
 import { uiTooltip } from './tooltip.js';
-import { uiGlyph } from './window.js';
 import { uiButton, uiRoundFace } from './button.js';
 import { uiBindGridCell, uiHotbar, uiInventoryGrid, type UiInventoryCell, type UiInventoryGridOptions } from './inventory.js';
 import { HOTBAR_SLOT_COUNT } from '@orchard/sim/inventory-layout';
@@ -214,7 +213,7 @@ export function uiInventoryPanel(options: UiInventoryGridOptions & UiInventoryCo
     grid.children.forEach((child, index) => child.setStyle({ display: indexes.has(cells[index]!.index) ? 'stack' : 'none' }));
   };
   const filter = options.showFilter === false ? null : uiInput({ id: options.id ? `${options.id}.filter` : undefined, label: 'Filter items', placeholder: options.filterPlaceholder ?? 'Filter', editor,
-    clearable: true, size: 'md', leading: uiGlyph('glyph.search'), onChange(value) { options.onFilter?.(value); filterModel.refresh(); },
+    clearable: true, size: 'md', search: true, onChange(value) { options.onFilter?.(value); filterModel.refresh(); },
   });
   // Opening a window never parks the keyboard in its filter: the player clicks or tabs into it (BUG-064).
   filter?.setProps({ skipAutoFocus: true }, false);
