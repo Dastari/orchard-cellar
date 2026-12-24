@@ -14,6 +14,12 @@ describe('E-key interaction targeting', () => {
     expect(nearestInteractionCandidate(0, 0, [friend, stone])).toBe(stone); expect(nearestInteractionCandidate(0, 0, [friend, stone, berry])).toBe(berry); expect(nearestInteractionCandidate(0, 0, [friend, berry])).toBe(friend);
   });
 
+  it('offers the free place on a bench before a trade with whoever sits there, and the trade when no place is free', () => {
+    const friend = { kind: 'player', x: 2, y: 0, stableId: 'player:a' } as const, bench = { kind: 'placeable', x: 9, y: 0, stableId: 'placeable:1' } as const;
+    expect(nearestInteractionCandidate(0, 0, [friend, { ...bench, beforePeople: true }])).toMatchObject(bench);
+    expect(nearestInteractionCandidate(0, 0, [friend, bench])).toBe(friend);
+  });
+
   it('uses deterministic kind and stable-id ordering only for exact distance ties', () => {
     const candidates: InteractionCandidate[] = [
       { kind: 'merchant', x: 8, y: 0, stableId: 'npc:1' },

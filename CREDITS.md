@@ -1,9 +1,11 @@
 # Credits
 
-- Game design, code, bespoke art, and audio: Orchard & Cellar project.
+Vespertine was formerly called Orchard & Cellar.
+
+- Game design, code, bespoke art, and audio: Vespertine project.
 - Material tool inventory sprites: approved native 16×16 axe, hoe and pickaxe
   silhouettes derive from licensed Kenmi **No Outline** art; the shovel is an
-  original Orchard & Cellar pixel drawing. All six material palettes are
+  original Vespertine pixel drawing. All six material palettes are
   project-authored. Approval geometry, palettes and inventory-scale previews are
   retained in `references/generated/tool-progression/review-v2/`. Swing variants
   derive from licensed Kenmi tool animations. The superseded 0.4.0 wooden

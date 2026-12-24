@@ -22,7 +22,7 @@ import { UiInventoryFilter, uiPlayerHotbar, uiPlayerInventoryPane } from './inve
 import type { ContentRegistry, ItemStack } from '@orchard/sim';
 import { paintUiSkin } from './art.js';
 import { uiFolderTabs } from './social.js';
-import { uiGlyph, uiWindow } from './window.js';
+import { uiWindow } from './window.js';
 export interface UiMerchantRow {
     readonly itemKind: string;
     readonly name: string;
@@ -46,6 +46,8 @@ export interface UiMerchantModel {
     readonly compact?: boolean;
     /** The height the window may use. Selling, a higher screen shows more goods and more of the bag. */
     readonly height?: number;
+    /** The width the window may use. Too narrow for both side by side, the bag goes below what is being sold. */
+    readonly width?: number;
     readonly touch?: boolean;
     readonly sealsAvailable?: boolean;
     readonly notice?: string;
@@ -101,8 +103,14 @@ const WISH_INK = '#3e6b3a', INK = '#3f2832', MUTED = '#7a4632', LIST_WIDTH = 300
 const SELL_ROW_HEIGHT = 28, SELL_LIST_HEIGHT = 60, SELL_NOTE_HEIGHT = 19;
 /** The bag's four rows fit a screen of 270. Every row more is as high as one slot, and the list grows with it. */
 const SELL_BAG_ROWS = 4, SELL_LOW_SCREEN = 270, BAG_ROW_HEIGHT = 33, SELL_MOST_ROWS = 6;
-export function uiMerchantBagRows(height: number | undefined): number {
-    return Math.max(SELL_BAG_ROWS, Math.min(SELL_MOST_ROWS, SELL_BAG_ROWS + Math.floor(((height ?? SELL_LOW_SCREEN) - SELL_LOW_SCREEN) / BAG_ROW_HEIGHT)));
+/** What the ledger, the bag of five and the frame round them take side by side. */
+const SELL_SIDE_BY_SIDE = 460;
+const sellsStacked = (model: Pick<UiMerchantModel, 'width'>): boolean => model.width !== undefined && model.width < SELL_SIDE_BY_SIDE;
+/** One above the other, the goods and the bag share the height, so a row more costs twice as much. */
+const STACKED_LOW_SCREEN = 490;
+export function uiMerchantBagRows(height: number | undefined, stacked = false): number {
+    const low = stacked ? STACKED_LOW_SCREEN : SELL_LOW_SCREEN, step = stacked ? 2 * BAG_ROW_HEIGHT : BAG_ROW_HEIGHT;
+    return Math.max(SELL_BAG_ROWS, Math.min(SELL_MOST_ROWS, SELL_BAG_ROWS + Math.floor(((height ?? low) - low) / step)));
 }
 /** A bare glyph stepper button: minus or plus ink, faded when it cannot step; keeps shift/ctrl modifiers. */
 function stepButton(id: string, glyph: string, label: string, size: number, onPress: (event: UiButtonModifiers) => void): UiElement {
@@ -129,7 +137,7 @@ export function uiMerchant(options: UiMerchantOptions): UiMerchantElement {
     const current = (itemKind: string) => model.rows.find(row => row.itemKind === itemKind);
     const adjust = (id: string, direction: -1 | 1, event: UiButtonModifiers) => { const row = current(id); if (!row || model.pending)
         return; options.onQuantity(id, boundedStepperValue(row.quantity, direction, 0, row.maximumQuantity, { shift: event.shiftKey, control: event.ctrlKey })); };
-    const input = uiInput({ id: 'merchant.filter', label: 'Search wares', placeholder: 'Search', editor, clearable: true, size: 'sm', leading: uiGlyph('glyph.search'), onChange: query => options.onFilter(query), layout: { width: uiFixed(116), height: uiFixed(18) } });
+    const input = uiInput({ id: 'merchant.filter', label: 'Search wares', placeholder: 'Search', editor, clearable: true, size: 'sm', search: true, onChange: query => options.onFilter(query), layout: { width: uiFixed(116), height: uiFixed(18) } });
     const list = uiScrollArea({ id: 'merchant.stock', label: 'Merchant stock', scrollStyle: 'wood', width: 'grow', height: uiFixed(VISIBLE_ROWS * ROW_HEIGHT), padding: { right: 24 } });
     list.setProps({ touchScroll: true });
     Object.assign(list.hooks, { onKey: (event: { readonly key: string }) => {
@@ -176,7 +184,7 @@ export function uiMerchant(options: UiMerchantOptions): UiMerchantElement {
             iconAnimation: (item: ItemStack) => registry()?.items.get(`item:${item.itemKind}`)?.icon.animation ?? itemDefinition(item.itemKind)?.iconAnimation ?? 'base' };
         const pane = uiPlayerInventoryPane({ ...common, id: 'merchant.backpack', label: 'Backpack', container: 'backpack',
             // Every cell the bag opens (Uncapped Storage step 5); a capacity change rebuilds the pane.
-            cells: Array.from({ length: model.sell?.capacity ?? 0 }, (_, index) => ({ id: String(index), index })), columns: 5, rows: uiMerchantBagRows(model.height),
+            cells: Array.from({ length: model.sell?.capacity ?? 0 }, (_, index) => ({ id: String(index), index })), columns: 5, rows: uiMerchantBagRows(model.height, sellsStacked(model)),
             filterModel: sellFilter, capacity: () => model.sell?.capacity ?? 0, itemLabel: item => registry()?.items.get(`item:${item.itemKind}`)?.displayName ?? itemDefinition(item.itemKind)?.displayName ?? item.itemKind,
             stack: index => carried('backpack', index), onActivate: (index, event) => sellFrom('backpack', index, event.button === 2),
             cellState: index => sellState('backpack', index),
@@ -203,13 +211,12 @@ export function uiMerchant(options: UiMerchantOptions): UiMerchantElement {
     const buyPurse = uiFlex({ direction: 'row', align: 'center', gap: 6, shrink: 0 }, [uiText('Purse', { role: 'label' }), purse]);
     const totals = uiCard({ layout: { direction: 'row', align: 'center', gap: 6, padding: { left: 8, right: 8, top: 4, bottom: 4 }, width: uiFixed(LIST_WIDTH), maxWidth: fit }, children: [totalLabel, total, uiFlex({ grow: 1 }, []), buyPurse] });
     const buttons = uiFlex({ direction: 'row', gap: 4, justify: 'end', wrap: true, width: uiFixed(LIST_WIDTH), maxWidth: fit }, [back, seals, commit]);
-    const frame = uiWindow({ id: 'game.merchant', title: sentenceCase(model.title ?? `${model.speaker}'s wares`), onClose: options.onClose, footer: footerHost, layout: { direction: 'column', gap: 4, ...options.layout }, children: [
-            // Selling, the ledger (with its totals and buttons) and the pane sit side by side like a chest window's two
-            // panes, 16 apart with their tops aligned, so the window keeps the inventory window's height.
-            uiFlex({ direction: 'row', gap: 16, align: 'start' }, [
-                uiFlex({ direction: 'column', gap: 4, shrink: 0 }, [uiStack({ shrink: 0 }, [uiFlex({ direction: 'column', padding: { top: 16 } }, [panel]), header]), notice, totals, buttons]),
-                sellHost]),
-        ] });
+    // Selling, the ledger (with its totals and buttons) and the pane sit side by side like a chest window's two
+    // panes, 16 apart with their tops aligned, so the window keeps the inventory window's height.
+    const body = uiFlex({ direction: 'row', gap: 16, align: 'start' }, [
+        uiFlex({ direction: 'column', gap: 4, shrink: 0 }, [uiStack({ shrink: 0 }, [uiFlex({ direction: 'column', padding: { top: 16 } }, [panel]), header]), notice, totals, buttons]),
+        sellHost]);
+    const frame = uiWindow({ id: 'game.merchant', title: sentenceCase(model.title ?? `${model.speaker}'s wares`), onClose: options.onClose, footer: footerHost, layout: { direction: 'column', gap: 4, ...options.layout }, children: [body] });
     const itemImage = (row: { readonly itemKind: string; readonly name: string }) => new UiElement({ kind: 'item-image', label: row.name, style: { width: uiFixed(20), height: uiFixed(20), shrink: 0 },
             paint(element, { context }) {
                 const asset = options.artwork?.[row.itemKind], source = asset && uiItemFrame(asset, itemDefinition(row.itemKind)?.iconAnimation); if (!asset || !source) return;
@@ -282,12 +289,14 @@ export function uiMerchant(options: UiMerchantOptions): UiMerchantElement {
         inputHost.setStyle({ display: selling ? 'none' : 'flex' }); sellPurse.setStyle({ display: selling ? 'flex' : 'none' }); buyPurse.setStyle({ display: selling ? 'none' : 'flex' });
         input.setStyle({ visible: !selling }); sellHost.setStyle({ visible: selling, display: selling ? 'flex' : 'none' });
         footerHost.parent?.setStyle({ display: selling ? 'flex' : 'none' });
-        // Selling, the ledger narrows so it and the pane fit side by side.
-        panel.setStyle({ width: uiFixed(selling ? SELL_LIST_WIDTH : LIST_WIDTH), maxWidth: selling ? undefined : fit });
-        list.setStyle({ height: uiFixed(selling ? SELL_LIST_HEIGHT + (uiMerchantBagRows(next.height) - SELL_BAG_ROWS) * BAG_ROW_HEIGHT : VISIBLE_ROWS * ROW_HEIGHT) });
-        for (const row of [notice, totals, buttons]) row.setStyle({ width: uiFixed(selling ? SELL_LIST_WIDTH : LIST_WIDTH), maxWidth: selling ? undefined : fit });
+        // Selling, the ledger narrows so it and the pane fit side by side; on an upright phone the pane goes below it.
+        const beside = selling && !sellsStacked(next);
+        body.setStyle({ direction: selling && !beside ? 'column' : 'row', gap: selling && !beside ? 6 : 16 });
+        panel.setStyle({ width: uiFixed(beside ? SELL_LIST_WIDTH : LIST_WIDTH), maxWidth: beside ? undefined : fit });
+        list.setStyle({ height: uiFixed(selling ? SELL_LIST_HEIGHT + (uiMerchantBagRows(next.height, sellsStacked(next)) - SELL_BAG_ROWS) * BAG_ROW_HEIGHT : VISIBLE_ROWS * ROW_HEIGHT) });
+        for (const row of [notice, totals, buttons]) row.setStyle({ width: uiFixed(beside ? SELL_LIST_WIDTH : LIST_WIDTH), maxWidth: beside ? undefined : fit });
         if (selling) {
-            const structure = `${next.sell!.capacity}:${uiMerchantBagRows(next.height)}`;
+            const structure = `${next.sell!.capacity}:${uiMerchantBagRows(next.height, sellsStacked(next))}`;
             if (structure !== sellStructure || !sellHost.children.length) { sellStructure = structure; buildSellInventory(); }
             refreshSellable(); for (const child of footerHost.children) child.invalidate();
         }

@@ -1,1 +1,0 @@
-- Climbing and the low walk have pictures of their own. A climber is seen from behind or from the side and goes up hand over hand; the shield is on the back and a lantern hangs at the belt. Who walks low bends the knees and keeps the lantern or a drawn bow in front. They show as soon as climbing and hiding are in the game.

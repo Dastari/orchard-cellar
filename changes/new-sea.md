@@ -1,1 +1,0 @@
-- A new sea: light water over sand, dark water far out, calm bays, foam along beaches, quays and cliffs, and wave crests that run with the wind of the day. Warm, cold, swampy and volcanic coasts have water of their own. It shows once the pictures of the sea are published with the map.

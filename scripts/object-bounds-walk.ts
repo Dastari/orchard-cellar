@@ -7,6 +7,7 @@
  * `--save` keeps the walked area; `--compare` lists the tiles a player could reach in that file and cannot reach now,
  * and the other way round. Movement across terrain uses the game's own step rule.
  */
+import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import {
   authoredMapObstacles, bootstrapContentRegistry, movementPositionAllowed, positionCollides, runtimeActorCollision, runtimeResourceObstacle, runtimeSpacePortalPlans, serializeMapDocumentV3,
@@ -18,7 +19,9 @@ import { placedKind, serverLiveIslandReference } from '../packages/studio/src/wo
 export interface SourcedObstacle { readonly sourceId: string; readonly obstacle: CollisionObstacle }
 export function islandCollision(mapPath: string, authored: (document: MapDocumentV3, registry: ContentRegistry) => readonly SourcedObstacle[] = (document, registry) => authoredMapObstacles(document, 'ground', registry)) {
   const registry = bootstrapContentRegistry(), document = JSON.parse(readFileSync(mapPath, 'utf8')) as MapDocumentV3;
-  const reference = serverLiveIslandReference({ mapId: LIVE_ISLAND_MAP_ID, revision: document.revision, contentHash: 'object-bounds-walk', documentJson: serializeMapDocumentV3(document) }, registry);
+  // The compiled island is kept by revision and hash: two maps of one revision need different hashes, or the second gets the ground of the first.
+  const documentJson = serializeMapDocumentV3(document), contentHash = createHash('sha256').update(documentJson).digest('hex');
+  const reference = serverLiveIslandReference({ mapId: LIVE_ISLAND_MAP_ID, revision: document.revision, contentHash, documentJson }, registry);
   const composed = reference.composed.ground, own = authoredMapObstacles(reference.document, 'ground', registry);
   const placements = new Map((reference.document.resourcePlacements ?? []).map(placement => [placement.id, placement]));
   const sources: SourcedObstacle[] = (composed.obstacles ?? []).slice(0, (composed.obstacles ?? []).length - own.length).map((obstacle, index) => ({ sourceId: `island:${index}`, obstacle }));
@@ -29,7 +32,7 @@ export function islandCollision(mapPath: string, authored: (document: MapDocumen
   }
   sources.push(...authored(reference.document, registry));
   const map = runtimeActorCollision(registry, { ...composed, obstacles: sources.map(source => source.obstacle) }, { kind: 'placement', medium: 'ground' }, 0n);
-  return { registry, document: reference.document, map, sources };
+  return { registry, document: reference.document, map, water: reference.composed.water, sources };
 }
 /** The smallest stretch of ground that counts as land of its own: 60 tiles. */
 const LAND_PIXELS = 60 * 256;

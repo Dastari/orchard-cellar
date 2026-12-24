@@ -50,7 +50,7 @@ import { cachedProcessorRuntime, projectProcessorTiming, projectStationFire, typ
 import { placeableReach, placeableWorkedAt, runtimeObjectFootprintTiles } from '@orchard/sim';
 import { WorldInteractionRegistry } from './world-interactions.js';
 import { goesAboard, shipLoading, shownHold } from './ship-loading.js';
-import { buildGuidance, buildModePrompt, worldActionPrompt } from './world-action-prompt.js';
+import { buildGuidance, buildModePrompt, withWallHint, worldActionPrompt } from './world-action-prompt.js';
 import { orchardHarvestPrompt, orchardHasFruit } from './orchard-presentation.js';
 import { soilWhisper } from './content/soil-whisper.js';
 import { glancingSwingNodes, miningToolNeeded, miningWorkAdvanced, MINING_GLANCE_TICKS } from './mining-feedback.js';
@@ -87,7 +87,7 @@ import { SOLES } from './travel-stage.js';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { lodestoneNetwork, lodestoneObstacles } from '@orchard/sim/travel';
 import {hearthConstructionToolEdits,hearthConstructionToolFootprint,planHearthArchitectureEdits,EMPTY_HEARTH_ARCHITECTURE_JSON} from '@orchard/sim';
-import {facedHearthSeat,isSeat} from './hearth-seating.js';
+import {facedHearthSeat,isSeat,seatHasRoom} from './hearth-seating.js';
 import {hearthInteriorForSpace,hearthInteriorFurnitureObstacles,roomPlanCollisionForSpace} from '@orchard/sim';
 import { PLAYER_HITBOX_FOOT_OFFSET } from '@orchard/sim/movement';
 import { FORECAST_TAG, TIME_TAG, roomHasInstrument } from '@orchard/sim/room-clock';
@@ -111,6 +111,7 @@ import { DefenseHoldInput } from './defense-input.js';
 import { targetKind } from './target-kind.js';
 import { DelveGate, delveClearRoom, type DelveGateModel } from './delve-gate.js';
 import { delveGroundItems, delveGuardian, delvePlace, delvePlanterItems, shadeAboveRoom, type DelveGroundScene } from './delve-ground.js';
+import { roomMap } from './room-map.js';
 import { drawSkillGlint, PerfectGuardWatch, powerSwingGlintSize } from './skill-presentation.js';
 import { drawFriendHeart, farmLifeInteractions } from './farm-life.js';
 import { COAST_HAZARD_COLOR, coastHazards } from './sailing-presentation.js';
@@ -164,7 +165,7 @@ import { madeItemKinds } from '@orchard/sim/trades';
 import { HOT_WORK_REACH, metalHeat } from '@orchard/sim/smithing';
 import { TradeBenchFactsMemo } from './content/trade-bench-facts.js';
 import { ammunitionInReach, carriedItemCounts, clientBackpackSlotCapacity, equippedBackpackCapacity, reachableCarriedRows } from './backpack-capacity.js';
-import { lowWalkSpeedPermille, type TimingProjection, LANTERN_WATCH_TILES, boatSpeedPermille, industrySkillEffects, movePlayerMounted, sailingSkillEffects, windVectorForMode, caveWhispererTarget, discoveryExperience, explorerSkillEffects, keenSensesEntrances, pathfinderSpeedPermille, spaceEntrances, runtimeActivityExperience, cargoAddress, AUTHORITY_TICK_MS, AUTHORITY_HZ, MAIN_HAND_SELECTED_SLOT, selectedSlotCell, compileEquipmentLoadout, itemContainerContentResolver, ACTIVE_EQUIPMENT_SLOT_INDEXES, activeEquipmentSlotAccepts, HUNGER_MAX_CENTI, BASE_BACKPACK_CAPACITY, CHEST_STORAGE_CAPACITY, CROP_WATERING_TICKS, BOW_MAX_CHARGE_MS, BOW_MAX_PROJECTILE_FLIGHT_TICKS, BOW_MAX_TARGET_RANGE_PIXELS, BOW_MIN_TARGET_RANGE_PIXELS, CHEST_INTERACTION_REACH_FIXED, CAMPFIRE_INTERACTION_REACH_FIXED, FIXED_UNITS_PER_PIXEL, INPUT_REFRESH_STEPS, SIM_STEPS_PER_AUTHORITY_TICK, SIM_TICKS_PER_SECOND, SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_VERSION, TILE_SIZE_FIXED, TICKS_PER_DAY, SKILL_TRACKS, TOPSIDE_SPACE_ID, authorityDayProgress, authorityTickAtDayProgress, calendarAtTick, canAdministerWorld, craftingStationWithinReach, runtimeCropDefinition, runtimeCropDefinitionForSeed, cropPlantingRefusal, resourceIsOpen, runtimeResourcePerception, runtimeNpcMount, runtimeNpcDefinition, runtimeObjectIrrigatesTile, runtimeObjectProtectsCropSeasons, cropGrowthAt, bowChargedRangePixels, bowChargeTracerFraction, bowChargeVigourCostCenti, bowDrawProgressMs, bowDrawTimeMs, combatSkillEffects, bowProjectileArcPresentation, bowProjectileOrigin, bowProjectileRangePixels, firstProjectileBlock, bowProjectileTargetOrigin, bowShotForTarget, directionFromAim, directionUnitVector, encodedBowTargetAim, isWindDirectionMode, isWeatherMode, lunarIlluminationAtAuthorityTick, lunarPhaseAtAuthorityTick, homesteadPathTiles, homesteadPortalName, HOMESTEAD_GATE_TILE, HOMESTEAD_TENT_TILE, cellarOreKindAt, runtimeLandmarkCampfirePlans, hearthLobbyFurnitureObstacles, homesteadTentFootprint, homesteadMarkerPlacementTiles, homesteadBoundaryTiles, homesteadPlotBounds, homesteadPlayableTile, runtimeHomesteadBuildDefinition, homesteadBuildDefinitions, homesteadBuildFootprintTiles, instanceSpaceRowFor, isBreakableRockKind, isChoppableTreeKind, isMineableOreKind, miningHitsUntilYield, miningNodeRichnessLabel, mixedNodeStoneChancePercent, miningWorkPerHit, MINING_YIELD_WORK, fishingCastTicks, projectileTraversalCollision, forwardSwingTargetInReach, survivalResourceInitialHealth, survivalResourceObstacle, treeGrowthStageName, isMountWithinReach, runtimeEffectDefinition, runtimeItemContainerSize, runtimeItemDefinition, runtimeItemSalePremium, runtimeObjectContainerSize, runtimeRangedWeaponDefinition, runtimeToolDefinition, runtimeWeaponBaseDamageCenti, runtimeVigourDefinition, runtimeHomesteadUpgradeRank, coinPurseFromBronze, itemActionRejection, isPlayerAppearanceSelection, runtimePlayerAppearanceCatalog, isSkillTrack, runtimePlaceableDefinition, placeableObjectDefinition, questObjectiveProgress, richSoilGrowthTicks, homesteadRoleAtLeast, isHomesteadMemberRole, estateVintageTier, runtimeCreatureDefinition, runtimeCreatureIsHuntable, runtimeResolveCreatureStats, nextWeatherMode, nextWindDirectionMode, weatherVisualState, collisionTileIsBlockedAtPlane, shiftAuthorityDay, simTickOfDayAtAuthorityTick, movePlayer, mountedSpeed, boatPlacementClear, tileTargetInReach, vesselCollision, movePlayerAtSpeedPermille, modifiersForEffects, DELVE_COURSE_SHARE, nearestTileTarget, normalizedBowAim, playerHitboxBounds, tileTargetIsBlocked, tileTargetWithinFixedReach, tileToolInteractionOrigin, playerInteractionOrigin, resourceToolReachFixed, resourceToolForwardOffsetFixed, toolUsesForwardSwing, resolveStatsWithProfile, runtimeCharacterCombatBalance, resolveSprintAbility, runtimeSprintAbilityDefinition, resolveModifierTarget, sprintVigourCostForSteps, type CollisionMap, type CollisionObstacle, type CraftingStation, type Direction, type MerchantCartLine, type PlayerState, type PlayerAppearanceSelection, type SpaceDefinition, type WeatherMode, type WindDirectionMode, type HomesteadUpgradeMechanic, type MiningNodeClass, type ProcessAdapter, rogueUpgradeDefinition, rogueUpgradeModifiers, SURVIVAL_BIOMES, SURVIVAL_WORLD_SIZE, type GeneratedSurvivalDecoration, settledAppearance } from '@orchard/sim';
+import { lowWalkSpeedPermille, type TimingProjection, LANTERN_WATCH_TILES, boatSpeedPermille, industrySkillEffects, movePlayerMounted, sailingSkillEffects, windVectorForMode, caveWhispererTarget, discoveryExperience, explorerSkillEffects, keenSensesEntrances, pathfinderSpeedPermille, spaceEntrances, runtimeActivityExperience, cargoAddress, AUTHORITY_TICK_MS, AUTHORITY_HZ, MAIN_HAND_SELECTED_SLOT, selectedSlotCell, compileEquipmentLoadout, itemContainerContentResolver, ACTIVE_EQUIPMENT_SLOT_INDEXES, activeEquipmentSlotAccepts, HUNGER_MAX_CENTI, BASE_BACKPACK_CAPACITY, CHEST_STORAGE_CAPACITY, CROP_WATERING_TICKS, BOW_MAX_CHARGE_MS, BOW_MAX_PROJECTILE_FLIGHT_TICKS, BOW_MAX_TARGET_RANGE_PIXELS, BOW_MIN_TARGET_RANGE_PIXELS, CHEST_INTERACTION_REACH_FIXED, CAMPFIRE_INTERACTION_REACH_FIXED, FIXED_UNITS_PER_PIXEL, INPUT_REFRESH_STEPS, SIM_STEPS_PER_AUTHORITY_TICK, SIM_TICKS_PER_SECOND, SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_VERSION, TILE_SIZE_FIXED, TICKS_PER_DAY, SKILL_TRACKS, TOPSIDE_SPACE_ID, authorityDayProgress, authorityTickAtDayProgress, calendarAtTick, canAdministerWorld, craftingStationWithinReach, runtimeCropDefinition, runtimeCropDefinitionForSeed, cropPlantingRefusal, resourceIsOpen, runtimeResourcePerception, runtimeNpcMount, runtimeNpcDefinition, runtimeObjectIrrigatesTile, runtimeObjectProtectsCropSeasons, cropGrowthAt, bowChargedRangePixels, bowChargeTracerFraction, bowChargeVigourCostCenti, bowDrawProgressMs, bowDrawTimeMs, combatSkillEffects, bowProjectileArcPresentation, bowProjectileOrigin, bowProjectileRangePixels, firstProjectileBlock, bowProjectileTargetOrigin, bowShotForTarget, directionFromAim, directionUnitVector, encodedBowTargetAim, isWindDirectionMode, isWeatherMode, lunarIlluminationAtAuthorityTick, lunarPhaseAtAuthorityTick, homesteadPathTiles, homesteadPortalName, HOMESTEAD_GATE_TILE, HOMESTEAD_TENT_TILE, cellarOreKindAt, runtimeLandmarkCampfirePlans, hearthLobbyFurnitureObstacles, homesteadTentFootprint, homesteadMarkerPlacementTiles, homesteadBoundaryTiles, homesteadPlotBounds, homesteadPlayableTile, runtimeHomesteadBuildDefinition, homesteadBuildDefinitions, homesteadBuildFootprintTiles, instanceSpaceRowFor, isBreakableRockKind, isChoppableTreeKind, isMineableOreKind, miningHitsUntilYield, miningNodeRichnessLabel, mixedNodeStoneChancePercent, miningWorkPerHit, MINING_YIELD_WORK, fishingCastTicks, projectileTraversalCollision, forwardSwingTargetInReach, survivalResourceInitialHealth, survivalResourceObstacle, treeGrowthStageName, isMountWithinReach, runtimeEffectDefinition, runtimeItemContainerSize, runtimeItemDefinition, runtimeItemSalePremium, runtimeObjectContainerSize, runtimeRangedWeaponDefinition, runtimeToolDefinition, runtimeWeaponBaseDamageCenti, runtimeVigourDefinition, runtimeHomesteadUpgradeRank, coinPurseFromBronze, itemActionRejection, isPlayerAppearanceSelection, runtimePlayerAppearanceCatalog, isSkillTrack, runtimePlaceableDefinition, placeableObjectDefinition, questObjectiveProgress, richSoilGrowthTicks, homesteadRoleAtLeast, estateVintageTier, runtimeCreatureDefinition, runtimeCreatureIsHuntable, runtimeResolveCreatureStats, nextWeatherMode, nextWindDirectionMode, weatherVisualState, collisionTileIsBlockedAtPlane, shiftAuthorityDay, simTickOfDayAtAuthorityTick, movePlayer, mountedSpeed, boatPlacementClear, tileTargetInReach, vesselCollision, movePlayerAtSpeedPermille, modifiersForEffects, DELVE_COURSE_SHARE, nearestTileTarget, normalizedBowAim, playerHitboxBounds, tileTargetIsBlocked, tileTargetWithinFixedReach, tileToolInteractionOrigin, playerInteractionOrigin, resourceToolReachFixed, resourceToolForwardOffsetFixed, toolUsesForwardSwing, resolveStatsWithProfile, runtimeCharacterCombatBalance, resolveSprintAbility, runtimeSprintAbilityDefinition, resolveModifierTarget, sprintVigourCostForSteps, type CollisionMap, type CollisionObstacle, type CraftingStation, type Direction, type MerchantCartLine, type PlayerState, type PlayerAppearanceSelection, type SpaceDefinition, type WeatherMode, type WindDirectionMode, type HomesteadUpgradeMechanic, type MiningNodeClass, type ProcessAdapter, rogueUpgradeDefinition, rogueUpgradeModifiers, SURVIVAL_BIOMES, SURVIVAL_WORLD_SIZE, type GeneratedSurvivalDecoration, settledAppearance } from '@orchard/sim';
 import {
   clientSpaceDefinition,
   spacePresentationKey,
@@ -284,11 +285,12 @@ import {
   selectedItemLifecyclePrompt,
   selectedItemUseAction,
   selectedItemUsePrompt,
-  swingKeyIntent,
+  swingKeyIntent, swingKeyOpensGate,
   selectedWoodcuttingUseWithAction,
 } from './selected-item-use.js';
 import { worldDetailScale } from '@orchard/engine/world-detail';
 import { FarmDeedGate } from './farm-deed-gate.js';
+import { homesteadOfRoster, homesteadOfSpace, homesteadRoleOn } from './homestead-members.js';
 import { drawFarmStairPreview, FARM_STAIR_ENTRIES, farmStairCounts, farmStairIcon, farmStairOfEntry, farmStairOver, farmStairPreview, farmStairsOf } from './farm-stairs-build.js';
 import { FARM_PICTURE_WAIT_MS, FarmArrival, farmPaintHands, FarmPictures, farmPaintWorker } from './farm-pictures.js';
 import { drawFarmBuildGrid, FarmSpaceKeeper, type FarmSpace } from './farm-land-space.js';
@@ -676,7 +678,6 @@ const characterNamePrompt = new CharacterNamePrompt(
   },
   {
     portrait: (context, rect) => drawPlayerPaperDoll(context, art, ownAppearanceSelection(latestSnapshot) ?? DEFAULT_PLAYER_APPEARANCE, 'down', rect),
-    cask: art.itemIcons['barrel'],
   },
 );
 let latestSnapshot = network.view();
@@ -1152,6 +1153,7 @@ let spokenRemark: ResidentRemark | null = null;
 let latestTargetableEntities: readonly TargetableWorldEntity[] = [];
 const resourcePerceptionCache = new ResourcePerceptionCache();
 let minimapTerrainCache: {
+  readonly terrain: TerrainArray;
   readonly key: string;
   readonly canvas: HTMLCanvasElement;
 } | null = null;
@@ -1438,9 +1440,9 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   const firstTileX = Math.floor(centerTileX - columns / 2);
   const firstTileY = Math.floor(centerTileY - rows / 2);
   const coastPilot = sailing(snapshot) && sailingSkills(snapshot).pilot, fieldMap = carriedInstruments(snapshot).fieldMap;
-  const delveRoom = activeSpaceDefinition.rogueRoom, delveMap = delveRoom === undefined ? null : delvePlace(delveRoom.theme);
+  const room = roomMap(activeSpaceDefinition, terrain);
   const cacheKey = [
-    activeSpaceDefinition.spaceId, delveMap?.name,
+    activeSpaceDefinition.spaceId, room?.name,
     seed,
     version,
     centerTileX,
@@ -1449,7 +1451,8 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
     columns, rows, coastPilot, fieldMap,
     ...(minimap.key === '' ? [] : [minimap.key]),
   ].join(':');
-  if (minimapTerrainCache?.key !== cacheKey) {
+  // A room changes under one's feet: a wall is built, a cellar is dug.
+  if (minimapTerrainCache?.key !== cacheKey || (room !== null && minimapTerrainCache.terrain !== terrain)) {
     const cacheCanvas = document.createElement('canvas');
     // One dot to a tile; the map draws it as large as its zoom asks for.
     cacheCanvas.width = columns;
@@ -1462,13 +1465,13 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
         for (let column = 0; column < columns; column += 1) {
           const x = firstTileX + column, y = firstTileY + row;
           // Sight ends where the glass does: the tile just past it fills the rim.
-          cacheContext.fillStyle = delveMap !== null ? (Math.min(x, y) < 0 || Math.max(x, y) >= activeSpaceDefinition.sizeTiles ? delveMap.rock : delveMap.floor) : hazard?.(x, y) === true ? COAST_HAZARD_COLOR : explored && nearSight && !within(nearSight, x + 0.5 + Math.sign(centerTileX - x), y + 0.5 + Math.sign(centerTileY - y))
+          cacheContext.fillStyle = room !== null ? room.color(x, y) : hazard?.(x, y) === true ? COAST_HAZARD_COLOR : explored && nearSight && !within(nearSight, x + 0.5 + Math.sign(centerTileX - x), y + 0.5 + Math.sign(centerTileY - y))
             ? fieldMap ? explored.color(x, y) : UNSEEN_LAND : terrainColorAt(terrain, x, y);
           cacheContext.fillRect(column, row, 1, 1);
         }
       }
     }
-    minimapTerrainCache = { key: cacheKey, canvas: cacheCanvas };
+    minimapTerrainCache = { key: cacheKey, terrain, canvas: cacheCanvas };
   }
   // The player's own tile lies under the middle of the glass.
   context.imageSmoothingEnabled = false;
@@ -1703,8 +1706,7 @@ function manageOnlinePlayer(request: OnlinePlayerManagementRequest): void {
     || request.scopeKey !== onlinePlayersScope() || request.expectedIdentityHex === latestSnapshot.identityHex) return;
   const profile = latestSnapshot.profiles.get(request.expectedIdentityHex);
   if (profile === undefined || !profile.online) return;
-  const member = [...latestSnapshot.homesteadMembers].find(row => row.guest.toHexString() === accountHexOf(request.expectedIdentityHex));
-  const currentRole = member !== undefined && isHomesteadMemberRole(member.role) ? member.role : null;
+  const currentRole = homesteadRoleOn(latestSnapshot.homesteadMembers, activeSpaceDefinition.spaceId, request.expectedIdentityHex);
   if (currentRole !== request.expectedRole) return;
   const kick = request.intent === 'remove';
   const role = kick ? null : nextHomesteadMemberRole(currentRole);
@@ -3415,9 +3417,10 @@ let onlinePlayerCache: readonly OnlinePlayerListEntry[] = [];
 
 function onlinePlayerEntries(snapshot: OverworldView): readonly OnlinePlayerListEntry[] {
   const minute = Math.floor(Date.now() / 60_000);
-  const memberSignature = [...snapshot.homesteadMembers]
-    .map((row) => `${row.guest.toHexString()}:${row.role}`)
-    .sort()
+  const farm = homesteadOfRoster(snapshot.homesteads, activeSpaceDefinition.spaceId, snapshot.identityHex);
+  const memberSignature = [farm, ...[...snapshot.homesteadMembers]
+    .map((row) => `${row.spaceId}:${row.guest.toHexString()}:${row.role}`)
+    .sort()]
     .join('|');
   if (onlinePlayerCacheRevision === network.presenceRevision
     && onlinePlayerCacheMinute === minute
@@ -3427,10 +3430,6 @@ function onlinePlayerEntries(snapshot: OverworldView): readonly OnlinePlayerList
   onlinePlayerCacheMinute = minute;
   onlinePlayerCacheIdentity = snapshot.identityHex;
   onlinePlayerCacheMembers = memberSignature;
-  const roles = new Map([...snapshot.homesteadMembers].map((row) => [
-    row.guest.toHexString(),
-    isHomesteadMemberRole(row.role) ? row.role : null,
-  ]));
   onlinePlayerCache = [...snapshot.profiles]
     .filter((profile) => profile.online)
     .map((profile) => ({
@@ -3438,7 +3437,7 @@ function onlinePlayerEntries(snapshot: OverworldView): readonly OnlinePlayerList
       displayName: profile.displayName,
       self: profile.identity.toHexString() === snapshot.identityHex,
       idleMinutes: onlinePlayerIdleMinutes(profile.lastActiveAtMicros),
-      homesteadRole: roles.get(accountHexOf(profile.identity.toHexString())) ?? null,
+      homesteadRole: farm === null ? null : homesteadRoleOn(snapshot.homesteadMembers, farm, profile.identity.toHexString()),
     }))
     .sort((left, right) => Number(right.self) - Number(left.self)
       || left.displayName.localeCompare(right.displayName));
@@ -4676,18 +4675,19 @@ function targetOwnedHomesteadGate(snapshot: OverworldView): { readonly open: boo
   return dx * dx + dy * dy <= (2 * TILE_SIZE_FIXED) ** 2 ? { open: home.gateOpen } : null;
 }
 
+/** Opens or closes the farm. A farm on the land of the island has no gate, only visitors who may come or not. */
+function toggleFarmGate(gate: { readonly open: boolean }): void {
+  showResult(network.toggleHomesteadGate(), onFarmLand() ? gate.open ? 'The farm is closed to visitors' : 'The farm is open to visitors'
+    : gate.open ? 'Farm gate closed' : 'Farm gate opened');
+}
+
 function canUseHomesteadBuildMode(snapshot: OverworldView): boolean {
   if (snapshot.identityHex === null || !['homestead', 'residence', 'cellar'].includes(activeSpaceDefinition.generator)) return false;
-  const home = activeSpaceDefinition.generator !== 'homestead'
-    ? [...snapshot.homesteads].find(home => home.residenceSpaceId === activeSpaceDefinition.spaceId
-      || (home.residenceSpaceId !== undefined && home.residenceSpaceId + 1 === activeSpaceDefinition.spaceId))
-    : snapshot.homesteads.get(activeSpaceDefinition.spaceId);
+  const home = homesteadOfSpace(snapshot.homesteads, activeSpaceDefinition.spaceId);
   if (home === undefined) return false;
   if (home.owner.toHexString() === accountHexOf(snapshot.identityHex)) return true;
-  const member = [...snapshot.homesteadMembers].find((row) => row.spaceId === home.spaceId
-    && row.guest.toHexString() === accountHexOf(snapshot.identityHex));
-  return member !== undefined && isHomesteadMemberRole(member.role)
-    && homesteadRoleAtLeast(member.role, 'builder');
+  const role = homesteadRoleOn(snapshot.homesteadMembers, home.spaceId, snapshot.identityHex);
+  return role !== null && homesteadRoleAtLeast(role, 'builder');
 }
 
 type EInteractionTarget =
@@ -4788,8 +4788,9 @@ function collectLegacyInteractions(snapshot: OverworldView): EInteractionTarget[
     kind: 'portal', ...tileInteractionPoint(portal.fromTileX, portal.fromTileY),
     stableId: `portal:${portal.id}`, portal,
   });
-  const placeable = (predicted===null?null:facedHearthSeat(snapshot.placeables,snapshot.content.registry,activeSpaceDefinition.spaceId,
-    facedInteractionTile(predicted.position.x,predicted.position.y,predicted.facing)))??targetPlaceable(snapshot);
+  const facedSeat=facedHearthSeat(snapshot.placeables,snapshot.content.registry,activeSpaceDefinition.spaceId,
+    facedInteractionTile(predicted.position.x,predicted.position.y,predicted.facing));
+  const placeable = facedSeat??targetPlaceable(snapshot);
   if (placeable !== null) {
     const presentation = objectUseMetadata(snapshot.content.registry, placeable,
       objectPresentations.resolve(snapshot.content, placeable).state);
@@ -4797,6 +4798,8 @@ function collectLegacyInteractions(snapshot: OverworldView): EInteractionTarget[
       || presentation !== null) candidates.push({
       kind: 'placeable', ...tileInteractionPoint(placeable.tileX, placeable.tileY),
       stableId: `placeable:${placeable.id}`, placeable, presentation,
+      // Whoever faces a free place beside a friend wants to sit there, not to trade.
+      ...(facedSeat !== null && seatHasRoom(snapshot.content.registry, facedSeat, snapshot.players) && { beforePeople: true }),
     });
   }
   for (const radial of snapshot.placeables) {
@@ -4944,7 +4947,7 @@ worldInteractions.register('farm-plot', snapshot => {
   if (position === null || position.spaceId !== TOPSIDE_SPACE_ID || localMount(snapshot) !== null) return [];
   const farm = farmUnder(snapshot.homesteads, position), home = farm === null ? undefined : snapshot.homesteads.get(farm.spaceId);
   if (home === undefined || snapshot.identityHex === null) return [];
-  const own = accountHexOf(snapshot.identityHex), belongs = home.owner.toHexString() === own || [...snapshot.homesteadMembers].some(row => row.spaceId === home.spaceId && row.guest.toHexString() === own);
+  const own = accountHexOf(snapshot.identityHex), belongs = home.owner.toHexString() === own || homesteadRoleOn(snapshot.homesteadMembers, home.spaceId, snapshot.identityHex) !== null;
   return [{
     kind: 'farm-plot', stableId: `farm-plot:${home.spaceId}`, x: position.x, y: position.y, last: true, prompt: belongs ? '[E] Enter the farm' : '[E] Visit the farm',
     activate: () => { portalTransitionStartedAtMs = performance.now(); showResult(network.enterFarm(home.spaceId), null); },
@@ -6574,7 +6577,7 @@ function renderFrame(alpha = 1): void {
     : null;
   const basePrompt = debugEntitiesHidden || npcInteractionUi.active ? null
     : network.ownPosition()?.actionKind==='sitting' ? '[E] Stand / move to stand'
-    : farmGate !== null ? `[F] ${farmGate.open ? 'Close' : 'Open'} farm gate`
+    : farmGate !== null ? `[F] ${farmGate.open ? 'Close' : 'Open'} ${onFarmLand() ? 'the farm to visitors' : 'farm gate'}`
     : handsCombatTarget !== null ? '[F] Place Archery Target'
       : facedCombatTarget !== null ? '[F] Carry Archery Target'
         : handsPlaceable !== null ? `[F] Place ${liveItemLabel(snapshot, handsPlaceable.kind)}`
@@ -6599,10 +6602,11 @@ function renderFrame(alpha = 1): void {
       : null;
   const selectedWorldTool = selectedContextualWorldToolAction(selectedContentDefinition) !== null;
   const selectedWoodcuttingAction = selectedWoodcuttingUseWithAction(selectedContentDefinition);
+  const ropePrompt = localMount(snapshot) === null ? climbingRopes.prompt(selectedItem(snapshot), activeSpaceDefinition.spaceId, predicted, openLand, () => climbStrength(snapshot)) : null;
   const selectedUsePrompt = selectedWorldTool ? null : selectedItemUsePrompt(
     selectedContentDefinition,
   ) ?? magicItemPrompt(selectedItem(snapshot), spellBook(snapshot.content.registry), selectedContentDefinition?.displayName)
-    ?? (localMount(snapshot) === null ? climbingRopes.prompt(selectedItem(snapshot), predicted, openLand, () => climbStrength(snapshot)) : null)
+    ?? ropePrompt
     ?? (isSpyglass(selectedContentDefinition) ? `[F] Look through the ${selectedContentDefinition!.displayName}` : null);
   const promptBase = basePrompt;
   const campfireAlreadyInPrompt = interaction?.payload?.kind === 'placeable'
@@ -6640,7 +6644,7 @@ function renderFrame(alpha = 1): void {
     : furniturePlacementPrompt(furniture.place, liveItemLabel(snapshot, furniture.itemKind), touchControls.available);
   // At home the held piece wins F, as in the key handler. Elsewhere it only explains itself when nothing else is on offer.
   const worldPrompt = furniture?.place === 'ready' ? worldActionPrompt(nearbyPrompt, furniturePrompt)
-    : contextualPrompt ?? furniturePrompt ?? (localMount(snapshot) === null && predicted !== null && !debugEntitiesHidden
+    : withWallHint(contextualPrompt ?? furniturePrompt, localMount(snapshot) === null && predicted !== null && !debugEntitiesHidden && ropePrompt === null
       ? climbingRopes.wallHint(activeSpaceDefinition.spaceId, predicted, openLand, () => climbStrength(snapshot)) : null);
   const armedSpell = spellCaster.armed === null ? undefined : spellBook(snapshot.content.registry).spells.get(spellCaster.armed);
   const prompt = far !== null ? touchControls.available ? '[E] Lower the glass' : '[WASD] Look around  [E] Lower the glass'
@@ -7922,7 +7926,8 @@ let supperArt: Awaited<ReturnType<typeof loadInnServiceArt>> | undefined;
 let supperArtLoading = false;
 const supperProjection = installInnOrders(network, () => retainedUiAvailable() && overworldUi.openWindow === null
   && !onlinePlayersVisible && !characterNamePrompt.isActive && !tradeUi.active && !chatOverlay.isOpen
-  && !delve.blocking);
+  // A shop needs the whole screen: the board would lie over the bag that goods are sold from.
+  && !delve.blocking && !npcInteractionUi.shopOpen);
 window.addEventListener('resize', resizeForViewportChange);
 window.visualViewport?.addEventListener('resize', resizeForViewportChange);
 // Recovery owns input even when the HUD was hidden. Update decisions retain
@@ -8142,6 +8147,8 @@ window.addEventListener('keydown', (event) => {
       anvilRepairReady: targetAnvilRepairReady(snapshot, selectedUseDefinition),
       farmToolReady: selectedFarmToolAction(selectedUseDefinition) !== null,
     });
+    const swingGate = swingKeyOpensGate(swingIntent, targetResource(snapshot) !== null, selectedUseDefinition) ? targetOwnedHomesteadGate(snapshot) : null;
+    if (swingGate !== null) { toggleFarmGate(swingGate); event.preventDefault(); return; }
     if (swingIntent === 'dig_cellar') {
       const cellarWall = targetCellarWall(snapshot)!;
       const performed = performToolAction(() => network.useSelected('use_at', {
@@ -8194,14 +8201,14 @@ window.addEventListener('keydown', (event) => {
     const furniture = heldFurniture(snapshot);
     if (furniture?.place === 'ready') {
       const tile = targetInteractionTile();
-      if (tile === null) setToast('No placement tile targeted', 'failure', 90);
+      if (tile === null) setToast(worldPointer === null ? 'No placement tile targeted' : 'Move closer to place it', 'failure', 90);
       else placeFurnitureAt(tile, furniture.itemKind);
       event.preventDefault();
       return;
     }
     const farmGate = targetOwnedHomesteadGate(snapshot);
     if (farmGate !== null) {
-      showResult(network.toggleHomesteadGate(), farmGate.open ? 'Farm gate closed' : 'Farm gate opened');
+      toggleFarmGate(farmGate);
       event.preventDefault();
       return;
     }
@@ -8472,7 +8479,8 @@ window.addEventListener('keydown', (event) => {
       }
       const tile = targetFarmTile();
       if (tile === null) {
-        setToast('No farm tile targeted', 'failure', 90);
+        // With a tile under the pointer, a farm refuses only those it does not belong to.
+        setToast(targetInteractionTile() !== null && latestSnapshot.homesteads.get(activeSpaceDefinition.spaceId) !== undefined ? 'Only the owner farms this land' : 'No farm tile targeted', 'failure', 90);
       } else {
         const restoring = farmToolAction.restoreActionId !== null && cropAtTarget === null
           && latestSnapshot.soil.get(farmSoilKey(

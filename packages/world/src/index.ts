@@ -42,6 +42,7 @@ import { takingOrderInDialogue, townServiceAttending } from './town-authority.js
 import { visibleGear } from './resident-projection.js';
 import { residentClimate, type ResidentLocation } from './resident-climate.js';
 import { residentAttending, residentStreetRows } from './residents.js';
+import { residentGround } from './resident-route.js';
 import { fishingActivity, tickResidentEconomy } from './resident-economy.js';
 import { checkManifest, freightAction, moveManifest, recoverManifest, shipmentFor, shipmentNotice } from './player-freight.js';
 import { vesselAtPort } from '@orchard/sim/living/freight';
@@ -662,6 +663,7 @@ import {
 import {
   accountOf, accountOnly, actAs, characterOf, playAsCharacters, playedCharacter, sameAccount, type ActiveCharacterDb,
 } from './account-characters.js';
+import { homesteadMembersFor } from './homestead-members.js';
 import { adminRoleCanMutate, adminRoleCanRead, resolveAdminEffectiveRole } from './admin/auth-policy.js';
 import {
   adminItemContentReference,
@@ -860,6 +862,7 @@ import {
   CHAT_CHANNEL_HISTORY_LIMIT,
   CHAT_SEND_COOLDOWN_MICROS,
   DEFAULT_MESSAGE_OF_DAY,
+  messageOfDayToday,
   GENERAL_CHAT_CHANNEL_ID,
   GENERAL_CHAT_CHANNEL_SLUG,
   SESSION_CHAT_NOTICE_LIMIT,
@@ -9226,11 +9229,9 @@ export const ownHomesteadMembers = spacetimedb.view(
   { name: 'own_homestead_members', public: true },
   t.array(homestead_guest.rowType),
   (ctx) => {
-    const owned = homesteadForOwner(ctx, ctx.sender);
-    // A guest is an account; show the character they play, whose name the owner knows.
-    if (owned !== null) return [...ctx.db.homestead_guest.by_space.filter(owned.spaceId)]
-      .map((member) => ({ ...member, guest: playedCharacter(ctx.db, member.guest) }));
-    return [...ctx.db.homestead_guest.by_guest.filter(accountOf(ctx.sender))];
+    // A guest is an account; an owner sees the character they play, whose name the owner knows.
+    return homesteadMembersFor(homesteadForOwner(ctx, ctx.sender)?.spaceId ?? null, (spaceId) => ctx.db.homestead_guest.by_space.filter(spaceId),
+      ctx.db.homestead_guest.by_guest.filter(accountOf(ctx.sender)), (account) => playedCharacter(ctx.db, account));
   },
 );
 
@@ -12974,8 +12975,10 @@ function worldBehaviourEffectWriter(
       if (survival === null || restored === null || effect.restoreHunger !== restored) {
         throw new SenderError('food_not_edible');
       }
+      // A good dish is eaten for what it does, so a full stomach does not stop it.
       if (survival.hungerCenti >= HUNGER_MAX_CENTI
-        && !runtimeItemHasTag(registry, selected.itemKind, 'crop.fruit')) {
+        && !runtimeItemHasTag(registry, selected.itemKind, 'crop.fruit')
+        && !runtimeItemHasTag(registry, selected.itemKind, 'food.dish')) {
         throw new SenderError('hunger_full');
       }
       plannedHungerRestore = restored;
@@ -14898,6 +14901,8 @@ function prepareConnection(ctx: WorldReducerContext, waiting: boolean): void {
       updatedAt: ctx.timestamp,
       updatedBy: ctx.databaseIdentity,
     });
+  } else if (messageOfDayToday(motd.body) !== motd.body) {
+    motd = ctx.db.world_motd.id.update({ ...motd, body: messageOfDayToday(motd.body), updatedAt: ctx.timestamp });
   }
   ctx.db.connection_notice.insert({
     connectionId: ctx.connectionId,
@@ -29077,7 +29082,7 @@ export const stepWorld = spacetimedb.reducer(
         } else {
           const rows = space === TOPSIDE_SPACE_ID ? residentStreetRows(ctx, activeContentRegistry, additional.compiled) : undefined;
           const ground = collisionForSpace(ctx, space, undefined, rows, space === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : null);
-          map = traversalSolidGeometry(ground, waterCollisionForSpace(ctx, space, tickLiveMapRuntime, rows?.chunkScope, ground));
+          map = residentGround(activeContentRegistry, ground, () => waterCollisionForSpace(ctx, space, tickLiveMapRuntime, rows?.chunkScope, ground));
           // Read the post-movement footprint, including when nobody is on the street.
           if (space === TOPSIDE_SPACE_ID) map = withFreightCollision(map, vehicleAt(ctx));
         }

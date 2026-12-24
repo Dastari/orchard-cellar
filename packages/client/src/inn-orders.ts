@@ -6,7 +6,7 @@ import {
   innServiceMarker,
   type InnServiceProjection,
 } from '../../sim/src/living/inn-service.js';
-import { boardAction, readWorkNotice, renderTownBoard } from './shortage-contracts.js';
+import { boardAction, minutesLeft, readWorkNotice, renderTownBoard } from './shortage-contracts.js';
 import { fillNames, TILE_SIZE_FIXED } from '@orchard/sim';
 import type { OverworldConnection } from './net/overworld-connection.js';
 
@@ -144,7 +144,7 @@ export function installInnOrders(network: OverworldConnection, visible: () => bo
       board.revision,
       p.spaceId,
       issuer,
-      live.length,
+      live.map((o) => minutesLeft(o, tick)),
       view.identityHex,
       stable,
       shipment,
@@ -246,6 +246,7 @@ export function installInnOrders(network: OverworldConnection, visible: () => bo
         async (reply) => {
           await network.innOrder(boardAction(live, reply), reply.revision);
         },
+        tick,
         issuer,
       );
       if (live.length < parsed.offers.length)

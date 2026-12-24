@@ -7,10 +7,10 @@ import { farmLandRule, type FarmLandRule } from './farm-land-rules.js';
 import { terrainTransitionConnects, type TerrainTransition } from './terrain-elevation.js';
 
 /**
- * New farms lie on the land of the island. Off until the world can found and enter them, so that no deed promises a farm the game does not give; world and
- * client read this one switch.
+ * New farms lie on the land of the island. World and client read this one switch, so that no deed promises a farm the game does not give. Off, a deed founds
+ * a farm of the old kind again; the farms that were founded on the land stay as they are.
  */
-export const FARM_LAND_OPEN: boolean = false;
+export const FARM_LAND_OPEN: boolean = true;
 /** Island tiles along one side of a plot. Owner, 2026-12-24. */
 export const FARM_PLOT = 5;
 /** Free farm tiles inside the line, so that nobody builds against it and one can always walk along it. */

@@ -20,7 +20,12 @@ const FRESH: ReadonlySet<string> = new Set(['freshwater', 'oasis_water']);
 /** A bridge crosses at most this many tiles of water. Below it the current runs on. */
 const BRIDGE = 3;
 
-export interface SeaSquare { readonly squareX: number; readonly squareY: number; readonly key: string; readonly input: SeaSquareInput }
+export interface SeaSquare {
+  readonly squareX: number; readonly squareY: number; readonly key: string;
+  /** Water lies in the square itself. One that has it only beside it gets the edge of it, or nothing: only the painter knows. */
+  readonly certain: boolean;
+  readonly input: SeaSquareInput;
+}
 
 /** Reads single squares of a terrain. Null where there is no water. */
 export function seaSquareReader(terrain: GroundTerrain, cliffs = false, tiles = groundTiles(terrain, cliffs)): (squareX: number, squareY: number) => SeaSquare | null {
@@ -55,7 +60,10 @@ export function seaSquareReader(terrain: GroundTerrain, cliffs = false, tiles = 
     const input: SeaSquareInput = { x0, y0, kind: seen, quiet, level: height, depth: tile(sea.depth), sand: tile(sea.sand), climate: (x, y) => sea.climate(x - left, y - top),
       flow: (x, y) => sea.flow!(x - left * FINE, y - top * FINE), mouth: tile(sea.mouth!), under: (x, y) => sea.under!(x - left, y - top), ...(still === undefined ? {} : { still }), ...(bank === null ? {} : { bank: { key: bank.key, paint: () => paintGround(bank) } }), ...(standing === undefined ? {} : { standing }), ...(alone ? { own: () => true } : {}) };
     const key = seaSquareKey(input);
-    return key === null ? null : { squareX, squareY, key, input };
+    if (key === null) return null;
+    let certain = false;
+    for (let y = y0; y < y0 + TERRAIN_PICTURE_SQUARE && !certain; y += 1) for (let x = x0; x < x0 + TERRAIN_PICTURE_SQUARE; x += 1) { const name = seen(x, y); if ((name === 'sea' || name === 'fresh') && still?.(x, y) !== true) { certain = true; break; } }
+    return { squareX, squareY, key, certain, input };
   };
 }
 
@@ -72,6 +80,15 @@ export function seaSquares(terrain: GroundTerrain, cliffs = false): readonly Sea
 }
 
 export const paintSea = ({ input }: Pick<SeaSquare, 'input'>): PaintedSea | null => paintSeaSquare(input);
+
+const drawn = new Map<string, boolean>();
+/** Whether a square has a picture at all. One without water of its own is painted to find out, once for each name; there are few of them. */
+export function hasSeaPicture(square: Pick<SeaSquare, 'key' | 'certain' | 'input'>): boolean {
+  if (square.certain) return true;
+  const known = drawn.get(square.key) ?? paintSea(square) !== null;
+  drawn.set(square.key, known);
+  return known;
+}
 
 /** The record of a painted square, once its pictures have names. The way to the shore is a picture of its own, for the wash that the game makes from it. */
 export const seaPicture = ({ squareX, squareY, key }: Pick<SeaSquare, 'squareX' | 'squareY' | 'key'>, { sea, shore }: Pick<PaintedSea, 'sea' | 'shore'>, images: readonly TerrainPictureImage[]): TerrainPicture =>
@@ -92,7 +109,7 @@ export function fitSeaPictures(terrain: GroundTerrain, painted: Iterable<Terrain
   for (const square of seaSquares(terrain, cliffs)) {
     const { squareX, squareY, key, input } = square, now = known.get(key), old = now === undefined ? before.get(`${squareX},${squareY}`) : undefined;
     const picture = now ?? (old !== undefined && sameSeaShape(seaSquareKey(input, old.version) ?? '', old.key) ? old : undefined);
-    if (picture === undefined) { stale.push({ squareX, squareY }); continue; }
+    if (picture === undefined) { if (hasSeaPicture(square)) stale.push({ squareX, squareY }); continue; }
     pictures.push(seaPictureAt(picture, square));
     if (now === undefined) older.push({ squareX, squareY });
   }

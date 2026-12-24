@@ -89,9 +89,9 @@ const names = ['ROWBOAT', 'ORCHARD SLOOP', 'CUTTER', 'SCHOONER', 'BRIG', 'FRIGAT
 const heights = [68, 94, 112, 130, 153, 187, 220];
 const top = [80];
 for (const h of heights) top.push(top.at(-1) + h);
-band(plate, 'ORCHARD  &  CELLAR   /   THE FLEET');
-band(turns, 'ORCHARD  &  CELLAR   /   HEADINGS');
-band(details, 'ORCHARD  &  CELLAR   /   SHIP OF THE LINE');
+band(plate, 'VESPERTINE   /   THE FLEET');
+band(turns, 'VESPERTINE   /   HEADINGS');
+band(details, 'VESPERTINE   /   SHIP OF THE LINE');
 function legend(ctx, entries, offset, pitch) {
   ctx.fillStyle = '#21485b';
   ctx.fillRect(0, 46, ctx.canvas.width, 29);

@@ -71,4 +71,10 @@ describe('base furniture catalogue contracts', () => {
       expect(item.combat).toBeUndefined(); expect(item.modifiers).toBeUndefined();
     }
   });
+  it('hangs every small wall piece above the skirting, in a player\'s home as in the village', () => {
+    const low = Object.values(HEARTH_FURNITURE_SHAPES).filter(shape => shape.layer === 'wall' && shape.height === 1 && shape.wallLiftPixels === undefined);
+    // Only curtains reach down to the floor.
+    expect(low.map(shape => shape.id).filter(id => !id.includes('curtains'))).toEqual([]);
+    expect(HEARTH_FURNITURE_SHAPES.furniture_rustic_round_clock).toMatchObject({ layer: 'wall', wallLiftPixels: 24 });
+  });
 });

@@ -1,1 +1,0 @@
-- Search: a click on the magnifier of a bag or a hold lets you type at once. The letters no longer open other windows.

@@ -95,6 +95,23 @@ describe('the Sell window when shops get full', () => {
     ui.dispose();
   });
 
+  it('puts the bag under the goods on an upright phone, with nothing past the edge', () => {
+    for (const [width, height] of [[390, 844], [360, 640], [430, 932]] as const) {
+      const { ui, pick } = sellWindow({ width, height }); pick(0);
+      const at = (id: string) => ui.root.entries().find(entry => entry.element.id === id)!.element.rect;
+      const list = at('merchant.stock'), first = at('merchant.backpack.slot.0');
+      expect(first.y, `${width}`).toBeGreaterThanOrEqual(list.y + list.height);
+      for (const id of ['game.merchant', 'merchant.stock', 'merchant.backpack.slot.0', 'merchant.backpack.slot.4']) {
+        const rect = at(id);
+        expect(rect.x, `${id} ${width}`).toBeGreaterThanOrEqual(0); expect(rect.x + rect.width, `${id} ${width}`).toBeLessThanOrEqual(width);
+        expect(rect.y, `${id} ${width}`).toBeGreaterThanOrEqual(0); expect(rect.y + rect.height, `${id} ${width}`).toBeLessThanOrEqual(height);
+      }
+      ui.dispose();
+    }
+    const { ui } = sellWindow(), at = (id: string) => ui.root.entries().find(entry => entry.element.id === id)!.element.rect;
+    expect(at('merchant.backpack.slot.0').x).toBeGreaterThan(at('merchant.stock').x + at('merchant.stock').width); ui.dispose();
+  });
+
   it('keeps the old prices when the world says nothing about full shops', () => {
     const { ui, pick } = sellWindow({ shopSale: undefined } as Partial<NpcInteractionModel>);
     pick(1);
@@ -103,7 +120,7 @@ describe('the Sell window when shops get full', () => {
 
   it('shows what Mara pays extra for, and counts it in the total', () => {
     const { ui, pick } = sellWindow(mara);
-    expect(says(ui, 'Wants 2 Hearty Stew')).toBe(true); expect(says(ui, 'Pays 25% more for 14 hours')).toBe(true);
+    expect(says(ui, 'Wants 2 hearty stews')).toBe(true); expect(says(ui, 'Pays 25% more for 14 hours')).toBe(true);
     expect(says(ui, 'Wants 2 bottles of wine')).toBe(true); expect(says(ui, 'Pays 10% more for 14 hours')).toBe(true);
     pick(0);
     expect(ui.shopState.totalBronze).toBe(2n * 1_125n + 3n * 900n);
@@ -128,7 +145,8 @@ describe('the Sell window when shops get full', () => {
     mkdirSync(out, { recursive: true });
     for (const [name, width, height, picks, state] of [['sell-warm', 480, 270, [0], fresh], ['sell-full', 480, 270, [0, 1, 2], fresh], ['sell-720p', 640, 360, [0, 1, 2, 3, 4], fresh], ['sell-room', 480, 270, [0], { ...fresh, meters: [{ group: 'shop_appetite_wine', sold: 13n, sinceMicros: now - 6n * HOUR }] }],
       ['sell-spared', 480, 270, [3, 1], { ...fresh, spared: { bottles: 6 }, meters: [{ group: 'shop_appetite_wine', sold: 24n, sinceMicros: now - 6n * HOUR }] }],
-      ['wish-empty', 640, 360, [], mara], ['wish-low', 480, 270, [], mara], ['wish-picked', 640, 360, [0, 1, 2, 3], mara]] as const) {
+      ['wish-empty', 640, 360, [], mara], ['wish-low', 480, 270, [], mara], ['wish-picked', 640, 360, [0, 1, 2, 3], mara],
+      ['sell-upright', 390, 844, [0, 1], fresh], ['sell-upright-low', 360, 640, [0, 1], fresh]] as const) {
       const { ui, pick } = sellWindow({ width, height, ...('npcId' in state ? state : { shopSale: state }) });
       for (const index of picks) pick(index);
       const image = createCanvas(width * 3, height * 3), context = image.getContext('2d') as unknown as CanvasRenderingContext2D;

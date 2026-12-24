@@ -14,6 +14,7 @@ const ADDRESSES = {
   'flat-low': () => new URL('./pictures/flat-low.png', import.meta.url).href,
   moving: () => new URL('./pictures/moving.png', import.meta.url).href,
   wordmark: () => new URL('./pictures/wordmark.png', import.meta.url).href,
+  'wordmark-small': () => new URL('./pictures/wordmark-small.png', import.meta.url).href,
 } as const;
 export type CampPictureName = keyof typeof ADDRESSES;
 export type CampPictureLoader = (address: string) => Promise<CanvasImageSource>;
