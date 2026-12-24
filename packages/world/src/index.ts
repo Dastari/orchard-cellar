@@ -21107,48 +21107,6 @@ function placeCarriedChest(
   return true;
 }
 
-function validateHomesteadDeedPlacement(
-  ctx: WorldReducerContext,
-  position: PlayerPositionRow,
-  tileX: number,
-  tileY: number,
-): void {
-  if (position.spaceId !== TOPSIDE_SPACE_ID) throw new SenderError('homestead_topside_only');
-  if (homesteadForOwner(ctx, ctx.sender) !== null) {
-    throw new SenderError('homestead_already_established');
-  }
-  if (FARM_LAND_OPEN) {
-    planFarmAt(ctx, position, tileX, tileY);
-    nextHomesteadSpaceId(ctx);
-    nextResidenceSpacePair(ctx);
-    return;
-  }
-  requirePlaceablePlacementTile(ctx, position, tileX, tileY);
-  const collision = collisionForSpace(ctx, TOPSIDE_SPACE_ID);
-  const footprint = homesteadMarkerPlacementTiles(tileX, tileY);
-  if (homesteadBlocksPortal(ctx.db.space_portal.iter(), footprint, tileX, tileY)) {
-    throw new SenderError('homestead_site_blocked');
-  }
-  if (footprint.some((tile) => tile.tileX < 1 || tile.tileY < 1
-    || tile.tileX >= collision.width - 1 || tile.tileY >= collision.height - 1
-    || collision.blocked[tile.tileY * collision.width + tile.tileX]
-    || activeWildlifeFeedReservedAt(ctx, tile.tileX, tile.tileY)
-    || collision.obstacles?.some((obstacle) => boundsOverlap(tileTargetBounds(tile), obstacle))
-    || tileOverlapsAnyOtherPlayer(ctx, ctx.sender, TOPSIDE_SPACE_ID, tile.tileX, tile.tileY))) {
-    throw new SenderError('homestead_site_blocked');
-  }
-  for (const other of ctx.db.homestead.iter()) {
-    if (Math.abs(other.overworldTileX - tileX) <= 4
-      && Math.abs(other.overworldTileY - tileY) <= 4) {
-      throw new SenderError('homestead_site_blocked');
-    }
-  }
-  // Resolve both ids during preflight so exhaustion cannot occur after an
-  // earlier effect in the same batch has written a row.
-  nextHomesteadSpaceId(ctx);
-  nextResidenceSpacePair(ctx);
-}
-
 /** How far away the place may be that a player points at with a deed. A plot is five tiles wide, so this is a little further than for a chest. */
 const FARM_DEED_REACH = 8 * TILE_SIZE_FIXED;
 /** The farm that would lie round this tile, worked out by the world itself from the published map. Whatever the player's own picture said does not count. */
@@ -21196,6 +21154,48 @@ function foundFarmAt(ctx: WorldReducerContext, position: PlayerPositionRow, tile
   ctx.db.space_portal.insert({ id: spaceId * 2 + 1, kind: `homestead_exit:${ownerName}`, fromSpace: spaceId, fromTileX: door.farm.tileX, fromTileY: door.farm.tileY,
     toSpace: TOPSIDE_SPACE_ID, toTileX: door.island.tileX, toTileY: door.island.tileY });
   installHomesteadChildSpaces(ctx);
+}
+
+function validateHomesteadDeedPlacement(
+  ctx: WorldReducerContext,
+  position: PlayerPositionRow,
+  tileX: number,
+  tileY: number,
+): void {
+  if (position.spaceId !== TOPSIDE_SPACE_ID) throw new SenderError('homestead_topside_only');
+  if (homesteadForOwner(ctx, ctx.sender) !== null) {
+    throw new SenderError('homestead_already_established');
+  }
+  if (FARM_LAND_OPEN) {
+    planFarmAt(ctx, position, tileX, tileY);
+    nextHomesteadSpaceId(ctx);
+    nextResidenceSpacePair(ctx);
+    return;
+  }
+  requirePlaceablePlacementTile(ctx, position, tileX, tileY);
+  const collision = collisionForSpace(ctx, TOPSIDE_SPACE_ID);
+  const footprint = homesteadMarkerPlacementTiles(tileX, tileY);
+  if (homesteadBlocksPortal(ctx.db.space_portal.iter(), footprint, tileX, tileY)) {
+    throw new SenderError('homestead_site_blocked');
+  }
+  if (footprint.some((tile) => tile.tileX < 1 || tile.tileY < 1
+    || tile.tileX >= collision.width - 1 || tile.tileY >= collision.height - 1
+    || collision.blocked[tile.tileY * collision.width + tile.tileX]
+    || activeWildlifeFeedReservedAt(ctx, tile.tileX, tile.tileY)
+    || collision.obstacles?.some((obstacle) => boundsOverlap(tileTargetBounds(tile), obstacle))
+    || tileOverlapsAnyOtherPlayer(ctx, ctx.sender, TOPSIDE_SPACE_ID, tile.tileX, tile.tileY))) {
+    throw new SenderError('homestead_site_blocked');
+  }
+  for (const other of ctx.db.homestead.iter()) {
+    if (Math.abs(other.overworldTileX - tileX) <= 4
+      && Math.abs(other.overworldTileY - tileY) <= 4) {
+      throw new SenderError('homestead_site_blocked');
+    }
+  }
+  // Resolve both ids during preflight so exhaustion cannot occur after an
+  // earlier effect in the same batch has written a row.
+  nextHomesteadSpaceId(ctx);
+  nextResidenceSpacePair(ctx);
 }
 
 function establishHomesteadAt(
