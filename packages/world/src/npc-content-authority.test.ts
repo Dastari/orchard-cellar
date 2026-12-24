@@ -94,7 +94,7 @@ describe('active NPC runtime authority', () => {
 
   it('revalidates an open merchant session before consulting its shop dialogue', () => {
     const code = ts.transpileModule(
-      `${declaration('activeMerchantSession')}\nreturn activeMerchantSession;`,
+      `${declaration('activeMerchantSession')}\n${declaration('personWithinReach')}\nreturn activeMerchantSession;`,
       { compilerOptions: { target: ts.ScriptTarget.ES2022 } },
     ).outputText;
     let registry = activeRegistry;
@@ -104,14 +104,14 @@ describe('active NPC runtime authority', () => {
       'contentRegistry',
       'runtimeNpcDefinition',
       'runtimeDialogueDefinition',
-      'npcWithinInteractionReach',
+      'npcWithinInteractionReach', 'questPersonSeen', 'questServices',
       code,
     )(
       Error,
       () => registry,
       sim.runtimeNpcDefinition,
       dialogue,
-      () => true,
+      () => true, () => ({ gone: false }), {},
     ) as (ctx: unknown, requireShop: boolean) => { npc: typeof npc };
     const active = { npcId: npc.id, dialogueId: 'willow_storekeeper', nodeId: 'shop' };
     const ctx = { sender: 'player', db: {
@@ -133,7 +133,7 @@ describe('active NPC runtime authority', () => {
 
   it('opens renamed active NPC dialogue and rejects retired or missing content before every write', () => {
     const code = ts.transpileModule(
-      `${declaration('interactNpc')}\nreturn interactNpc;`,
+      `${declaration('personWithinReach')}\n${declaration('interactNpc')}\nreturn interactNpc;`,
       { compilerOptions: { target: ts.ScriptTarget.ES2022 } },
     ).outputText;
     let registry = activeRegistry;
@@ -142,16 +142,19 @@ describe('active NPC runtime authority', () => {
     const clearStash = vi.fn();
     const statistic = vi.fn();
     const remember = vi.fn(() => 'Good to see you again.');
+    let seen: { gone: boolean; standIn?: { spaceId: number; tileX: number; tileY: number } } = { gone: false };
     const interact = new Function(
       'requireAuthorizedSender', 'mountedNpcFor', 'npcWithinInteractionReach',
       'contentRegistry', 'runtimeNpcDefinition', 'runtimeDialogueDefinition',
       'updateWorldNpc', 'npcFacingTowardPoint', 'parseNpcFacing',
-      'clearActiveHearthStash', 'recordPlayerStatistic', 'SenderError', 'rememberInteraction', 'cropCalendarTick', code,
+      'clearActiveHearthStash', 'recordPlayerStatistic', 'SenderError', 'rememberInteraction', 'cropCalendarTick', 'isQuestOwnNpcId',
+      'questPersonSeen', 'questStandsFor', 'questServices', 'TILE_SIZE_FIXED', code,
     )(
       () => {}, () => null, () => true,
       () => registry, sim.runtimeNpcDefinition, sim.runtimeDialogueDefinition,
       updateNpc, () => 'left', () => 'down',
-      clearStash, statistic, Error, remember, () => 9n,
+      clearStash, statistic, Error, remember, () => 9n, (id: bigint) => id === 77n,
+      () => seen, (_ctx: unknown, _s: unknown, id: bigint) => id === 77n ? npc.id : undefined, {}, sim.TILE_SIZE_FIXED,
     ) as (ctx: unknown, request: { npcId: bigint }) => void;
     const ctx = { sender: { toHexString: () => 'player' }, senderAuth: { jwt: null }, db: {
       membership: { identity: { find: () => null } },
@@ -168,6 +171,15 @@ describe('active NPC runtime authority', () => {
     expect(remember).toHaveBeenCalledExactlyOnceWith(ctx, 9n, {kind: 'dialogue_open', npcId: npc.id, dialogueId: 'willow_storekeeper'});
     expect(clearStash).toHaveBeenCalledOnce();
     expect(statistic).toHaveBeenCalledTimes(2);
+
+    // Somebody stands in for them, for this player only. The one everybody sees does not turn round, and remembers nothing.
+    for (const mock of [updateNpc, insertDialogue, remember]) mock.mockClear();
+    seen = { gone: true, standIn: { spaceId: 0, tileX: 1, tileY: 1 } }; interact(ctx, { npcId: 77n });
+    expect(insertDialogue).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ npcId: npc.id, dialogueId: 'willow_storekeeper', socialGreeting: '' }));
+    expect(updateNpc).not.toHaveBeenCalled(); expect(remember).not.toHaveBeenCalled();
+    insertDialogue.mockClear(); seen = { gone: true, standIn: { spaceId: 5, tileX: 1, tileY: 1 } }; expect(() => interact(ctx, { npcId: npc.id })).toThrow('npc_not_interactable');
+    seen = { gone: true }; expect(() => interact(ctx, { npcId: npc.id })).toThrow('npc_not_interactable'); expect(insertDialogue).not.toHaveBeenCalled();
+    seen = { gone: false };
 
     for (const unavailable of [registryWithNpc(true), registryWithNpc('missing')]) {
       registry = unavailable;

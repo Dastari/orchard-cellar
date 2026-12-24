@@ -1,6 +1,7 @@
-import { createCanvas } from '@napi-rs/canvas';
+import { createCanvas, ImageData } from '@napi-rs/canvas';
+import { wardrobeFetch } from '@orchard/ui/wardrobe/testing';
 import { residentPillow, warmResidentSheets } from './gameplay-residents.js';
-import { activeHearthInteriors, bootstrapContentRegistry, buildContentRegistry, FIXED_UNITS_PER_PIXEL, SURVIVAL_BIOMES } from '@orchard/sim';
+import { activeHearthInteriors, bootstrapContentRegistry, bootstrapContentRows, buildContentRegistry, FIXED_UNITS_PER_PIXEL, SURVIVAL_BIOMES } from '@orchard/sim';
 import { authoredNpcArt, loadAuthoredNpcArt } from '@orchard/engine/authored-npc-art';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import type { LoadedAsset } from '@orchard/ui';
@@ -61,7 +62,7 @@ function renderNpc(
   art: object,
   options: { readonly npc?: ReturnType<typeof worldNpc>; readonly wildlifeSpecies?: string; readonly rogue?: boolean;
     readonly previous?: { x: number; y: number }; readonly current?: { x: number; y: number };
-    readonly alpha?: number; readonly cameraX?: number; readonly cameraY?: number;
+    readonly alpha?: number; readonly cameraX?: number; readonly cameraY?: number; readonly hitAt?: number;
   } = {},
 ) {
   const drawImage = vi.fn();
@@ -84,7 +85,7 @@ function renderNpc(
     previousNpcDisplay: new Map(options.previous ? [[npc.id, options.previous]] : []),
     alpha: options.alpha ?? 1,
     renderStarted: 1_000,
-    npcHitFeedback: new Map(),
+    npcHitFeedback: new Map(options.hitAt === undefined ? [] : [[npc.id, options.hitAt]]),
     NPC_HIT_HOP_MS: 100,
     reducedMotionPreference: { matches: true },
     visible: { left: 0, top: 0, right: 320, bottom: 320 },
@@ -133,8 +134,10 @@ describe('authored NPC painter authority', () => {
   });
 
   it('keeps Mara in the merchant depth queue with her authored target and name', async () => {
-    await warmResidentSheets();
+    vi.stubGlobal('fetch', await wardrobeFetch());
+    vi.stubGlobal('ImageData', ImageData);
     vi.stubGlobal('document', { createElement: () => createCanvas(64, 64) });
+    await warmResidentSheets();
     try {
       const npc = { ...worldNpc(), id: 999991n, kind: 'willow_innkeeper', displayName: 'Mara', wanderDirection: 'idle' };
       const result = renderNpc(bootstrapContentRegistry(), {}, { npc });
@@ -148,8 +151,10 @@ describe('authored NPC painter authority', () => {
   });
 
   it('tucks a sleeping resident into the bed behind them and only lies them down elsewhere', async () => {
-    await warmResidentSheets();
+    vi.stubGlobal('fetch', await wardrobeFetch());
+    vi.stubGlobal('ImageData', ImageData);
     vi.stubGlobal('document', { createElement: () => createCanvas(64, 64) });
+    await warmResidentSheets();
     try {
       const registry = bootstrapContentRegistry();
       const interior = activeHearthInteriors(registry).find(room => room.furniture.some(item => item.kind.endsWith('_bed')))!;
@@ -177,6 +182,42 @@ describe('authored NPC painter authority', () => {
       const floor = at(bed.tileX, bed.tileY + 3);
       expect(floor.last).toBeGreaterThan(floor.y - 16);
     } finally { vi.unstubAllGlobals(); }
+  });
+
+  it('lays somebody drawn as a whole on the pillow when their strip has a sleeper, and on no floor', async () => {
+    const definition = fishingDefinition();
+    const registry = buildContentRegistry([
+      ...bootstrapContentRows(), { id: definition.id, kind: definition.kind, json: definition },
+    ]).registry;
+    const interior = activeHearthInteriors(registry).find(room => room.furniture.some(item => item.kind.endsWith('_bed')))!;
+    const bed = interior.furniture.find(item => item.kind.endsWith('_bed'))!;
+    // Made up: 64 px cells with the feet on row 47, as every person has them. Two pictures of the sleeper, one every two seconds.
+    const picture = (x: number, y: number) => ({ x, y, width: 64, height: 64, durationTicks: 1 });
+    const strip = (sleeps: boolean) => ({
+      image: {}, anchor: [32, 47], collision: [], tags: [],
+      metadata: {
+        image: '', animations: { idle_down: [picture(0, 0)], ...(sleeps ? { sleep_down: [picture(0, 64), picture(64, 64)] } : {}) },
+        animationMeta: { sleep_down: { fps: .5, loop: true } },
+      },
+    }) as unknown as LoadedAsset;
+    const draw = async (sleeps: boolean, below: number) => {
+      const art = {};
+      await loadAuthoredNpcArt(art, [definition], async () => strip(sleeps));
+      const npc = { ...worldNpc(), id: 57n, wanderDirection: 'sleep', spaceId: interior.spaceId,
+        x: (bed.tileX * 16 + 8) * FIXED_UNITS_PER_PIXEL, y: ((bed.tileY + below) * 16 + 8) * FIXED_UNITS_PER_PIXEL };
+      engine.drawOverworldMerchant.mockClear();
+      const result = renderNpc(registry, art, { npc });
+      result.queued[0]!.draw();
+      return { drawn: result.drawImage.mock.calls.map(call => call.slice(1)), standing: engine.drawOverworldMerchant.mock.calls.length };
+    };
+    const pillow = residentPillow(registry, interior.spaceId, bed.tileX * 16 + 8, (bed.tileY + 1) * 16 + 8)!;
+    const inBed = await draw(true, 1);
+    // The clock stands at 4 and gets the 0 of 57 % 19: half a second, the first picture. The head goes where a villager's goes.
+    expect(inBed).toEqual({ drawn: [[0, 64, 64, 64, pillow.x - 32, pillow.y - 47, 64, 64]], standing: 0 });
+    // The chin, row 32 of the cell, touches the covers 19 px above the foot of the bed.
+    expect(pillow.y - 47 + 32).toBe((bed.tileY + 1) * 16 - 19);
+    expect(await draw(true, 3)).toEqual({ drawn: [], standing: 1 });
+    expect(await draw(false, 1)).toEqual({ drawn: [], standing: 1 });
   });
 
   it('renders an arbitrarily renamed legacy row with semantic fishing-cycle frames', async () => {
@@ -245,6 +286,17 @@ describe('authored NPC painter authority', () => {
     );
     rendered.queued[0]!.draw();
     expect(engine.drawAuthoredOverworldWildlife).toHaveBeenCalled();
+  });
+
+  it('tells the animal how long ago it was hit, also after the hop is over', () => {
+    const registry = bootstrapContentRegistry(), npc = { ...worldNpc(), kind: 'cow' };
+    const age = (hitAt?: number): unknown => {
+      engine.drawAuthoredOverworldWildlife.mockClear();
+      renderNpc(registry, {}, { npc, wildlifeSpecies: 'cow', ...(hitAt === undefined ? {} : { hitAt }) }).queued[0]!.draw();
+      return engine.drawAuthoredOverworldWildlife.mock.calls[0]!.at(-1);
+    };
+    expect(age(600)).toBe(400);
+    expect(age()).toBe(Number.POSITIVE_INFINITY);
   });
 
   it('fails neutral when a retained wildlife row has no active creature definition', () => {

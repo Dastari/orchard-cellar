@@ -1,4 +1,4 @@
-import { BASE_BACKPACK_CAPACITY, accessibleBackpackCapacity, pocketedBagCapacity, runtimeItemInventoryCapacity, type ContentRegistry, type PlayerContainerCellRef } from '@orchard/sim';
+import { BASE_BACKPACK_CAPACITY, accessibleBackpackCapacity, pocketedBagCapacity, runtimeItemContainerSize, runtimeItemInventoryCapacity, type ContentRegistry, type PlayerContainerCellRef } from '@orchard/sim';
 import { BACKPACK_EQUIPMENT_INDEX, isAccessibleCarriedCell } from '@orchard/ui';
 
 /** The equipped bag's authored capacity: the base 8 with no bag, a retired bag or a bag without an authored capacity.
@@ -30,4 +30,46 @@ export function reachableCarriedRows<T extends PlayerContainerCellRef & { readon
   const all = [...rows];
   const capacity = clientBackpackSlotCapacity(registry, equippedBackpackRow(all), debugBackpackSlots, deepPockets);
   return all.filter(row => isAccessibleCarriedCell(row, capacity));
+}
+
+type CarriedStack = PlayerContainerCellRef & { readonly itemKind: string; readonly quantity: number; readonly contents?: bigint | undefined };
+type Goods = { readonly itemKind: string; readonly quantity: number };
+
+/** The filled pouches worn or within reach, each with what lies in it, as in the world (`goodsInPouches`): worn first,
+ * then the hotbar and the accessible backpack. What is in them counts for a bow, a quest and a bench. */
+export function pouchesInReach<T extends CarriedStack, G extends Goods>(
+  registry: ContentRegistry, rows: Iterable<T>, filled: { get(contents: bigint): readonly G[] | undefined } | undefined,
+  debugBackpackSlots = 0, deepPockets = 0,
+): { readonly pouch: T; readonly goods: readonly G[] }[] {
+  const all = [...rows], reach = ['equipment', 'hotbar', 'backpack'];
+  return [...all.filter(row => row.container === 'equipment'), ...reachableCarriedRows(registry, all, debugBackpackSlots, deepPockets)]
+    .sort((left, right) => reach.indexOf(left.container) - reach.indexOf(right.container) || left.index - right.index)
+    .flatMap(pouch => {
+      const goods = pouch.contents === undefined || runtimeItemContainerSize(registry, pouch.itemKind) !== 'small' ? undefined : filled?.get(pouch.contents);
+      return goods === undefined ? [] : [{ pouch, goods }];
+    });
+}
+
+/** The stacks a bow may shoot from: the loose ones within reach and what lies in the pouches worn or within reach. */
+export function ammunitionInReach<T extends CarriedStack>(
+  registry: ContentRegistry, rows: Iterable<T>, filled: { get(contents: bigint): readonly Goods[] | undefined } | undefined,
+  debugBackpackSlots = 0, deepPockets = 0,
+): readonly Goods[] {
+  const all = [...rows];
+  return [...reachableCarriedRows(registry, all, debugBackpackSlots, deepPockets),
+    ...pouchesInReach(registry, all, filled, debugBackpackSlots, deepPockets).flatMap(({ goods }) => goods)];
+}
+
+/** How many of each kind a player has with them, as the world counts them for quests (`questServices.counts`): every
+ * carried cell, the stack in the hand and what lies in the pouches within reach. */
+export function carriedItemCounts(
+  registry: ContentRegistry, rows: Iterable<CarriedStack>, hand: Goods | null, filled: { get(contents: bigint): readonly Goods[] | undefined } | undefined,
+  debugBackpackSlots = 0, deepPockets = 0,
+): ReadonlyMap<string, number> {
+  const all = [...rows], counts = new Map<string, number>();
+  for (const { itemKind, quantity } of [...all, ...(hand === null ? [] : [hand]),
+    ...pouchesInReach(registry, all, filled, debugBackpackSlots, deepPockets).flatMap(({ goods }) => goods)]) {
+    if (itemKind !== 'empty' && quantity > 0) counts.set(itemKind, (counts.get(itemKind) ?? 0) + quantity);
+  }
+  return counts;
 }

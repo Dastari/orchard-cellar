@@ -33,5 +33,27 @@ const HEX = {
   SULPHUR: '4a3a14 7c641c b0922a d8be48 f0e08a',
   HOTPOOL: '0e3240 1a5a62 34888a 74bab0 c4e4c8',
   CHAR: '0e0c14 1c1820 2e2830 463e44 66595a 8e7e76',
+  // wood of boardwalks: bible/colours.mjs, and the grey boards of families/biomes/swamp by TanOrchid
+  OLDWOOD: '1f1620 3d2c33 5e4745 82675a a78a72 cbb092 ead6b6',
+  DRYWOOD: '3a2430 60403c 8a6450 b48c6c d8b890 f4deb8',
+  GREYWOOD: '1e1c22 38343a 5a5452 7e766e a2998c c4bcac e2dccc',
+  // the wild lands: colours of families/biomes/ethereal/colours.mjs, by GrayWillow
+  MOON: '1d2440 35405f 566685 8093ab afc0cf d9e5e8 f5faf8',
+  SEAM: '0f2c34 1d4744 316752 548b68 88b487 bcd4a8',
+  CLEARWATER: '0c2b3c 164657 24626f 3b858d 6db2b0 b4e0d8',
+  PALETURF: '1b3a44 2a5355 3f6f68 568878 7ba892 abccae',
+  DEEPTURF: '12262f 1b3a44 274e56 3b6a6c 5a8a86 86b0a0',
+  STRANDS: '1f2c44 2f4158 425a70 5b7489 8493b4 b9bede',
+  SILVERMOSS: '2c4a50 456a68 64897e 88a896 b2c8ae d8e4c6',
+  TARSTONE: '0a0b12 171923 282b36 3d414b 585c62 7a7d7c a3a49a',
+  DEADMOSS: '0e1214 1c2220 2f352b 4a4e3a 6c6c50 95906c',
+  MIRE: '101016 1c1c23 2a2a32 393942 504f55 6c6a68',
+  SEDGE: '1c2022 2e3332 454a43 5e6153 7f7f68 a8a489',
+  HUMP: '2a2c2a 44463e 5e5f52 78775f 98947a c0ba9a',
+  DEADFLOOR: '14161a 22252a 32363a 464a4a 625f56 827c6c',
+  BLACKSAND: '100e1a 191724 23202e 2e2a39 3e3948 8e889c',
+  BLACKWATER: '080a0f 0c1015 12181e 20262a 3a3e3c 222a30',
+  GLASS: '0e1428 182240 24325a 34477a 4c6496 7088b4',
+  HEART: '0a0a1a 12112a 1e1c3e 2e2a58 463e78 7868b0',
 };
 export const LAND_RAMPS = Object.fromEntries(Object.entries(HEX).map(([k, t]) => [k, t.split(' ').map(h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)))]));

@@ -1,5 +1,6 @@
+import { GAME_NAME } from '@orchard/sim/game-name';
 import { onArtDetailReady } from '../../art-density.js';
-import { MIN_UI_LOGICAL_HEIGHT, MIN_UI_LOGICAL_WIDTH, nearestSize, onCampSize, readCampSize, readInterfaceSize, type InterfaceSize, type InterfaceSizeModel } from '../../interface-size.js';
+import { nearestSize, onCampSize, readCampSize, readInterfaceSize, type InterfaceSize, type InterfaceSizeModel } from '../../interface-size.js';
 import { pixelTextRevision, setPixelTextDensity } from '../../pixel-ui.js';
 import type { UiKitArt } from '../components/art.js';
 import { uiButton } from '../components/button.js';
@@ -38,7 +39,7 @@ export interface CampHostOptions {
 export interface CampSize { readonly width: number; readonly height: number; readonly density: number }
 
 const devicePixels = (cssWidth: number, cssHeight: number, dpr: number): readonly [number, number] => [Math.max(1, Math.round(cssWidth * dpr)), Math.max(1, Math.round(cssHeight * dpr))];
-/** Whole screen pixels to a design pixel, so letters and pictures are always sharp: as many as leave room for the
+/** What Auto takes: whole screen pixels to a design pixel, so letters and pictures are always sharp, as many as leave room for the
  * wide layout, and never fewer than the display's own density asks for. */
 function autoDensity(cssWidth: number, cssHeight: number, dpr: number): number {
   const [deviceWidth, deviceHeight] = devicePixels(cssWidth, cssHeight, dpr);
@@ -46,14 +47,18 @@ function autoDensity(cssWidth: number, cssHeight: number, dpr: number): number {
   while (density > 1 && Math.min(deviceWidth, deviceHeight) / density < 320) density -= 1;
   return density;
 }
-/** What a camp screen needs when the player makes it larger than Auto does. It is twice the least room of the game's
- * own interface, which has two design pixels to a logical one. */
-const ROOM = { width: MIN_UI_LOGICAL_WIDTH * 2, height: MIN_UI_LOGICAL_HEIGHT * 2 } as const;
-/** The densities to choose from. A phone has only its own. */
+/** The least room a camp screen can be laid out in, in design pixels: lying and upright. */
+const fits = (width: number, height: number): boolean => width > height ? width >= 664 && height >= 376 : width >= 312 && height >= 480;
+/** Half steps: at a whole density art and letters are pixel for pixel. Halfway the edges stay sharp and the letters are smoothed. */
+const STEP = .5;
+/** Never fewer screen pixels to a design pixel than this part of what the display itself asks for: smaller letters cannot be read. */
+const LEAST = .75;
+/** The densities to choose from: Auto, everything smaller that can still be read, and everything larger that fits. */
 function densities(cssWidth: number, cssHeight: number, dpr: number): readonly number[] {
   const [deviceWidth, deviceHeight] = devicePixels(cssWidth, cssHeight, dpr), auto = autoDensity(cssWidth, cssHeight, dpr), found: number[] = [];
-  for (let density = Math.max(1, Math.round(dpr - .01)); density <= auto || deviceWidth / density >= ROOM.width && deviceHeight / density >= ROOM.height; density += 1) found.push(density);
-  return found.length > 1 ? found : [auto];
+  const first = Math.min(auto, Math.max(1, Math.ceil(dpr * LEAST / STEP - .01) * STEP));
+  for (let density = first; density <= auto || fits(deviceWidth / density, deviceHeight / density); density += STEP) found.push(density);
+  return found;
 }
 /** The kit has two design pixels to a logical one, so this many CSS pixels are one logical pixel. */
 const scaleOf = (density: number, dpr: number): number => density * 2 / dpr;
@@ -106,7 +111,7 @@ export class CampHost {
   private leaving: { readonly picture: CampCanvas; readonly since: number } | null = null;
   private painted = '';
   constructor(private readonly options: CampHostOptions) {
-    this.root = new UiRoot({ scale: 2, label: 'Orchard & Cellar', onInvalidate: options.onInvalidate, reducedMotion: options.reducedMotion });
+    this.root = new UiRoot({ scale: 2, label: GAME_NAME, onInvalidate: options.onInvalidate, reducedMotion: options.reducedMotion });
     this.scene = new CampScene(options.pictures, options.art);
     const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }), context = canvas.getContext('2d');
     if (!context) throw new Error('Canvas 2D unavailable');
@@ -386,7 +391,7 @@ export function bindCampCanvas(host: CampHost, canvas: HTMLCanvasElement, { onKe
     const view = window.visualViewport, dpr = window.devicePixelRatio || 1, box = canvas.parentElement?.getBoundingClientRect();
     const width = Math.max(1, box?.width || window.innerWidth), height = Math.max(1, Math.min(box?.height || window.innerHeight, view?.height ?? Infinity));
     host.resize(width, height, dpr);
-    const { density } = host.design, w = host.design.width * density, h = host.design.height * density;
+    const { density } = host.design, w = Math.round(host.design.width * density), h = Math.round(host.design.height * density);
     if (canvas.width !== w) canvas.width = w;
     if (canvas.height !== h) canvas.height = h;
     Object.assign(canvas.style, { width: `${w / dpr}px`, height: `${h / dpr}px` });

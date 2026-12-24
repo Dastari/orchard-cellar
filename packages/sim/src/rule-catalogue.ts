@@ -31,6 +31,19 @@ export interface RuleLayer {
   readonly masks: readonly RuleMaskEntry[];
   readonly fallback: readonly string[];
 }
+/** Ways a joining object can go. The first four are the ones of a fence. A slanted way counts only where both tiles beside it are free. */
+export const JOIN_NORTH = 1, JOIN_EAST = 2, JOIN_SOUTH = 4, JOIN_WEST = 8, JOIN_NORTH_EAST = 16, JOIN_SOUTH_EAST = 32, JOIN_SOUTH_WEST = 64, JOIN_NORTH_WEST = 128;
+/** The 47 joins there are, in the order of the pictures on a sheet; the first 16 are the ones without a slant. */
+export const JOIN_MASKS: readonly number[] = Array.from({ length: 256 }, (_, mask) => mask).filter(mask =>
+  ([[JOIN_NORTH_EAST, JOIN_NORTH | JOIN_EAST], [JOIN_SOUTH_EAST, JOIN_SOUTH | JOIN_EAST], [JOIN_SOUTH_WEST, JOIN_SOUTH | JOIN_WEST], [JOIN_NORTH_WEST, JOIN_NORTH | JOIN_WEST]] as const)
+    .every(([slant, beside]) => (mask & slant) === 0 || (mask & beside) === 0));
+/** A joining object whose pictures lie on one sheet in the order of JOIN_MASKS. It states no masks and no roles of its own. */
+export interface RuleSheet {
+  readonly assetId: string;
+  /** Joins with more than one picture: how often each is taken, the first for the picture in its place on the sheet. The
+   * others follow after the 47, in the order of this list. */
+  readonly runs: readonly { readonly mask: number; readonly weights: readonly number[] }[];
+}
 export interface AvailableRuleFamily extends RuleFamilyIdentity {
   readonly topology: 'cardinal' | 'eight-way';
   readonly neighbourPredicate: 'same-family' | 'connects-to' | 'matching-tags';
@@ -44,6 +57,7 @@ export interface AvailableRuleFamily extends RuleFamilyIdentity {
   readonly transforms: readonly RuleTransform[];
   readonly smart: { readonly halo: number; readonly formations: readonly string[] };
   readonly compatibleFamilies: readonly string[];
+  readonly sheet?: RuleSheet;
 }
 export type RuleFamily = AvailableRuleFamily | (RuleFamilyIdentity & { readonly unavailable: string });
 export interface RuleCatalogue { readonly schemaVersion: 1; readonly families: readonly RuleFamily[] }
@@ -86,13 +100,25 @@ function role(v: unknown, path: string): RuleRole {
     variants: list(r.variants, `${path}.variants`).map((v, i) => frame(v, `${path}.variants[${i}]`, true) as RuleFrame & { weight: number }),
     seasonalRemaps: Object.fromEntries(Object.entries(seasons).map(([key, v]) => [key, frame(v, `${path}.seasonalRemaps.${key}`)])) };
 }
+function sheet(v: unknown, path: string): RuleSheet {
+  const r = record(v, path); keys(r, ['assetId', 'runs'], path);
+  const runs = list(r.runs, `${path}.runs`).map((entry, i) => {
+    const p = `${path}.runs[${i}]`, run = record(entry, p); keys(run, ['mask', 'weights'], p);
+    const weights = list(run.weights, `${p}.weights`).map((weight, k) => integer(weight, `${p}.weights[${k}]`));
+    if (weights.length < 2 || weights.includes(0)) invalid(p, 'a run needs two pictures or more, and positive weights');
+    return { mask: choice(run.mask as number, JOIN_MASKS, `${p}.mask`), weights };
+  });
+  if (new Set(runs.map(run => run.mask)).size !== runs.length) invalid(path, 'duplicate mask');
+  return { assetId: text(r.assetId, `${path}.assetId`), runs };
+}
 function family(v: unknown, path: string): RuleFamily {
   const r = record(v, path); const id = text(r.id, `${path}.id`);
   const kind = choice(r.kind, RULE_KINDS, `${path}.kind`);
   if ('unavailable' in r) { keys(r, ['id', 'kind', 'unavailable'], path); return { id, kind, unavailable: text(r.unavailable, `${path}.unavailable`) }; }
-  keys(r, ['id', 'kind', 'topology', 'neighbourPredicate', 'members', 'masks', 'fallback', 'roles', 'transforms', 'smart', 'compatibleFamilies', 'layers'], path);
+  keys(r, ['id', 'kind', 'topology', 'neighbourPredicate', 'members', 'masks', 'fallback', 'roles', 'transforms', 'smart', 'compatibleFamilies', 'layers', 'sheet'], path);
   const topology = choice(r.topology, ['cardinal', 'eight-way'] as const, `${path}.topology`);
-  if (kind === 'connect4' && topology !== 'cardinal') invalid(path, 'connect4 requires cardinal topology');
+  const pictures = r.sheet === undefined ? undefined : sheet(r.sheet, `${path}.sheet`);
+  if (kind === 'connect4' ? (topology === 'cardinal') !== (pictures === undefined) : pictures !== undefined) invalid(path, 'connect4 requires cardinal topology, or eight ways with a sheet');
   const m = record(r.members, `${path}.members`); keys(m, ['definitionIds', 'assetIds', 'tags', 'exactAssetIds'], `${path}.members`);
   const members = { definitionIds: strings(m.definitionIds, `${path}.members.definitionIds`), assetIds: strings(m.assetIds, `${path}.members.assetIds`), tags: strings(m.tags, `${path}.members.tags`), exactAssetIds: strings(m.exactAssetIds, `${path}.members.exactAssetIds`) };
   if (members.exactAssetIds.some(id => !members.assetIds.includes(id))) invalid(path, 'exact assets must be members');
@@ -119,9 +145,10 @@ function family(v: unknown, path: string): RuleFamily {
   const transforms = list(r.transforms, `${path}.transforms`).map(v => choice(v, [0, 1, 2, 3, 'flipX'] as const, `${path}.transforms`));
   if (!transforms.length || new Set(transforms).size !== transforms.length) invalid(path, 'transforms must be nonempty and unique');
   for (const value of Object.values(roles)) if (!('unavailable' in value)) for (const f of [value.frame, ...value.variants, ...Object.values(value.seasonalRemaps)]) if (!transforms.includes(f.transform ?? 0)) invalid(path, 'frame transform not allowed');
+  if (pictures !== undefined && (masks.length || fallback.length || Object.keys(roles).length || layers)) invalid(path, 'a sheet states no masks and no roles');
   const smart = record(r.smart, `${path}.smart`); keys(smart, ['halo', 'formations'], `${path}.smart`);
   return { id, kind, topology, neighbourPredicate: choice(r.neighbourPredicate, ['same-family', 'connects-to', 'matching-tags'] as const, `${path}.neighbourPredicate`), members, masks, fallback, roles, transforms, ...(layers === undefined ? {} : { layers }),
-    smart: { halo: integer(smart.halo, `${path}.smart.halo`, 64), formations: strings(smart.formations, `${path}.smart.formations`) }, compatibleFamilies: strings(r.compatibleFamilies, `${path}.compatibleFamilies`) };
+    smart: { halo: integer(smart.halo, `${path}.smart.halo`, 64), formations: strings(smart.formations, `${path}.smart.formations`) }, compatibleFamilies: strings(r.compatibleFamilies, `${path}.compatibleFamilies`), ...(pictures === undefined ? {} : { sheet: pictures }) };
 }
 export function parseRuleCatalogue(value: unknown): RuleCatalogue {
   const r = record(value, '$'); keys(r, ['schemaVersion', 'families'], '$');
@@ -143,10 +170,25 @@ export function parseRuleCatalogue(value: unknown): RuleCatalogue {
   return { schemaVersion: 1, families };
 }
 export interface ResolvedRuleFrame extends RuleFrame { readonly role: string; readonly blocksMovement: boolean; readonly blocksLight: boolean }
+function sheetFrame({ runs }: RuleSheet, mask: number, entropy: number): number | null {
+  const place = JOIN_MASKS.indexOf(mask);
+  if (place < 0) return null;
+  let next = JOIN_MASKS.length;
+  for (const run of runs) {
+    if (run.mask !== mask) { next += run.weights.length - 1; continue; }
+    let cursor = (entropy >>> 0) % run.weights.reduce((sum, weight) => sum + weight, 0);
+    for (const [index, weight] of run.weights.entries()) { if (cursor < weight) return index === 0 ? place : next + index - 1; cursor -= weight; }
+  }
+  return place;
+}
 /** Deterministic first available role, then seasonal override or weighted variant.
  * Entropy is supplied by the caller (for example a stable cell hash), never RNG. */
 export function resolveRuleFrame(family: RuleFamily, mask: number, entropy = 0, season?: string): ResolvedRuleFrame | null {
   if ('unavailable' in family) return null;
+  if (family.sheet !== undefined) {
+    const frame = sheetFrame(family.sheet, mask, entropy);
+    return frame === null ? null : { assetId: family.sheet.assetId, frame, role: `mask_${mask}`, blocksMovement: true, blocksLight: true };
+  }
   return resolveLayerFrame(family, family, mask, entropy, season);
 }
 function resolveLayerFrame(family: AvailableRuleFamily, layer: RuleLayer, mask: number, entropy: number, season?: string): ResolvedRuleFrame | null {

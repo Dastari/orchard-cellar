@@ -259,11 +259,8 @@ export interface AdminResolvedStack extends AdminItemStack {
   readonly tags: readonly string[];
 }
 
-/** What the player view lists. The Spell Pouch is shown, but no mutation writes to it. */
-export type AdminInventoryViewArea = AdminInventoryArea | 'pouch';
-
 export interface AdminInventorySlot {
-  readonly slot: { readonly area: AdminInventoryViewArea; readonly index: number };
+  readonly slot: AdminSlotRef;
   readonly stack: AdminResolvedStack | null;
 }
 

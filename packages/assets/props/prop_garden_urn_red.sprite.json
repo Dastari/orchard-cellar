@@ -1,0 +1,92 @@
+{
+  "name": "prop_garden_urn_red",
+  "category": "props",
+  "size": [
+    22,
+    29
+  ],
+  "anchor": [
+    8,
+    28
+  ],
+  "frames": {
+    "base": [
+      [
+        "......................",
+        "....292222............",
+        "....2984k8222.........",
+        "...23h88886832........",
+        "..246333h34462........",
+        ".26463363if8882.......",
+        ".2384b4hf9f9382.......",
+        ".233bbb63993682.......",
+        "..2364bb4463862.......",
+        ".224i6b444b36f........",
+        "..0gg9b4446fg9........",
+        "..0996g6633b9j........",
+        "..011199c44ed0........",
+        "..01c11c57ade0........",
+        "..011c57a7ead0........",
+        "...011cc57ae0SSSSS.S..",
+        "...011c557ae0SSSSSSSS.",
+        "....0cc577a0SSSSSSSSSS",
+        "....0d557ad0SSSSSSSSSS",
+        "...01d157ad50SSSSSSSSS",
+        "...0111c77550SSSSSSSSS",
+        "...0111111110SSSSSSSS.",
+        "...05111111a0SSSSS....",
+        "...0555177aa0SSS......",
+        "....055777a0..........",
+        ".....000000...........",
+        "......................",
+        "......................",
+        "......................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "garden",
+    "review.approved"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": true,
+    "builderAvailable": true
+  },
+  "sourcePalette": {
+    "0": "#1e1a2a",
+    "1": "#fbf7ea",
+    "2": "#081a26",
+    "3": "#2c6a40",
+    "4": "#10363a",
+    "5": "#cdc6c2",
+    "6": "#1a4e40",
+    "7": "#aaa4aa",
+    "8": "#48843f",
+    "9": "#8a3650",
+    "a": "#807a88",
+    "b": "#0a2030",
+    "c": "#e8e2d6",
+    "d": "#332c3e",
+    "e": "#575062",
+    "f": "#b85a6c",
+    "g": "#d98a90",
+    "h": "#74a34b",
+    "i": "#f0b8b4",
+    "j": "#57203a",
+    "k": "#a9c566",
+    "S": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_garden_urn_red.hd2.png",
+  "sourcePath": "packages/assets/detail/structures/prop_garden_urn_red.hd2.png",
+  "bakedShadowColor": "#00000064"
+}

@@ -5,7 +5,8 @@
  *
  * The drawings are functions there, so nothing has to be exported first. Every thing becomes `props/prop_tower_<name>.sprite.json`,
  * at half size in its own colours, with the drawing itself beside it as detail art. All of them are in the colours of the
- * wizards; `packages/engine/src/dressed-art.ts` turns them into the other styles.
+ * wizards; `packages/engine/src/dressed-art.ts` turns them into the other styles. Things that nobody could make out on the
+ * dark slots of the belt also have a slot picture of their own, `ui/icon_tower_<name>.sprite.json`.
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -25,12 +26,20 @@ interface Thing {
   readonly off?: 'clear' | 'dark';
   /** Another picture for the night. */
   readonly night?: Draw;
+  /** Where the thing is held, in native pixels from the left; the middle unless a wall piece hangs in a corner. */
+  readonly hold?: number;
+  /** Which row touches the ground, in native pixels from the top; the foot of the drawing unless a cloth lies over the edge of a table. */
+  readonly rest?: number;
 }
 
 const [folder, ...only] = process.argv.slice(2);
 if (folder === undefined) throw new Error('usage: import-tower-art.ts <art/hd folder> [name...]');
 const family = join(resolve(folder), 'families/magetower'), load = (file: string) => import(pathToFileURL(join(family, file)).href);
 const { propImg } = await load('props.mjs') as { propImg: (name: string, options?: object) => Picture };
+// What only the dark rooms have, and the empty tables; both add themselves to the props.
+await load('pale-props.mjs');
+await load('plain-tables.mjs');
+const { ICONS, icon } = await load('slot-icons.mjs') as { ICONS: Readonly<Record<string, unknown>>; icon: (name: string, density?: 2 | 4) => Picture };
 const wall = await load('decals.mjs') as Record<'window_' | 'chart' | 'portrait' | 'ivy' | 'tapestry' | 'bracketShelf', (...options: unknown[]) => Picture>;
 const kit = await load('kit.mjs') as { GLOW: Record<string, string[]>; M: Record<string, unknown>; WAL: unknown; scene: (w: number, h: number, fill: null) => Picture;
   paintIn: (picture: Picture, x0: number, y0: number, x1: number, y1: number, paint: (x: number, y: number) => unknown) => void;
@@ -67,6 +76,14 @@ const THINGS: Readonly<Record<string, Thing>> = {
   // The top
   telescope: { draw: prop('telescope') }, arch_desk: { draw: prop('arch_desk') }, throne: { draw: prop('throne') }, owl: { draw: prop('owl') },
   stair_up: { draw: prop('stair_up') }, stair_down_arch: { draw: prop('stair_down_arch') }, stair_down: { draw: prop('stair_down') },
+  // The dark rooms
+  bone_orrery: { draw: prop('bone_orrery'), loop: [32, 4] }, stopped_clock: { draw: prop('stopped_clock') }, grave_altar: { draw: prop('grave_altar'), loop: [4, 6] }, coffin_standing: { draw: prop('coffin_standing') },
+  coffin_open: { draw: prop('coffin_open') }, shroud_statue: { draw: prop('shroud_statue'), loop: [4, 6] }, cage: { draw: prop('cage') }, reading_ribs: { draw: prop('reading_ribs') }, raven: { draw: prop('raven') },
+  hourglass: { draw: prop('hourglass') }, soul_jar: { draw: prop('soul_jar'), loop: [12, 5] }, brazier: { draw: prop('brazier'), loop: [8, 6], off: 'dark' }, black_candles: { draw: prop('black_candles'), loop: [4, 6], off: 'clear' },
+  bone_heap: { draw: prop('bone_heap') }, dead_plant: { draw: prop('dead_plant') }, torn_banner: { draw: prop('torn_banner'), loop: [8, 5] }, desk_cloth: { draw: prop('desk_cloth'), rest: 10 }, skull_niche: { draw: prop('skull_niche') },
+  chains: { draw: prop('chains') }, wall_roots: { draw: prop('wall_roots') }, pale_portrait: { draw: prop('pale_portrait') }, rune_stone: { draw: prop('rune_stone') }, web_left: { draw: prop('web_left'), hold: 8 }, web_right: { draw: prop('web_right'), hold: 14 },
+  // Empty tables, for small things of the player's own
+  plain_long: { draw: prop('plain_long') }, plain_desk: { draw: prop('plain_desk') }, plain_side: { draw: prop('plain_side') },
   // On the walls
   window: { draw: still(() => wall.window_(16, 28, 'day')), night: still(() => wall.window_(16, 28, 'night')) }, window_small: { draw: still(() => wall.window_(14, 24, 'day')), night: still(() => wall.window_(14, 24, 'night')) },
   star_chart: { draw: still(() => wall.chart(26, 20, 4)) }, star_chart_small: { draw: still(() => wall.chart(20, 16, 3)) },
@@ -94,7 +111,7 @@ const cellOf = ({ width, height, data }: Picture): Cell => {
   // Translucent pixels are the shadow on the floor, which only the detail art has.
   return reduceCell({ width, height, rgba: rgba.map(colour => colour >>> 24 === 255 ? colour : 0) });
 };
-for (const name of only.length > 0 ? only : Object.keys(THINGS)) {
+for (const name of only.length > 0 ? only.filter(name => !name.startsWith('icon_')) : Object.keys(THINGS)) {
   const thing = THINGS[name];
   if (thing === undefined) throw new Error(`nothing called ${name}`);
   const [count, fps] = thing.loop ?? [1, 0], frames: Record<string, Picture[]> = { base: Array.from({ length: count }, (_, index) => thing.draw(count > 1 ? { a: index / count } : {})) };
@@ -108,7 +125,7 @@ for (const name of only.length > 0 ? only : Object.keys(THINGS)) {
   const asset = `prop_tower_${name}`, file = `${asset}.hd2.png`, glowing = Object.values(sourcePalette).filter(colour => GLOWING.has(Number.parseInt(colour.slice(1), 16)));
   await writeFile(join(detail, file), encodePng(width * all.length, height, strip));
   await writeFile(fileURLToPath(new URL(`props/${asset}.sprite.json`, assetsRoot)), `${JSON.stringify({
-    name: asset, category: 'props', size, anchor: [size[0] / 2, size[1] - 1],
+    name: asset, category: 'props', size, anchor: [thing.hold ?? size[0] / 2, thing.rest ?? size[1] - 1],
     frames: Object.fromEntries(Object.entries(cells).map(([animation, list]) => [animation, list.map(cell => pixelGrid(cell, named))])),
     frameKinds: Object.fromEntries(Object.entries(cells).map(([animation, { length }]) => [animation, length > 1 ? 'animation' : 'state'])),
     ...(count > 1 ? { fps: 8, animationFps: { base: fps } } : {}), lintAllow: ['sparkle'], tags: ['furniture', 'tower'],
@@ -120,4 +137,17 @@ for (const name of only.length > 0 ? only : Object.keys(THINGS)) {
   let left = width, right = 0;
   for (const y of rows) for (let x = 0; x < width; x += 1) if (last.data[(y * width + x) * 4 + 3] === 255) { left = Math.min(left, x); right = Math.max(right, x + 1); }
   console.log(`${asset} ${size.join('x')} foot ${left / 2 - size[0] / 2}..${right / 2 - size[0] / 2}; ${Object.entries(frames).map(([animation, { length }]) => `${animation} ${length}`).join(', ')}; ${Object.keys(sourcePalette).length} colours`);
+}
+for (const name of Object.keys(ICONS)) {
+  if (only.length > 0 && !only.includes(`icon_${name}`)) continue;
+  const { width, height, data } = icon(name), asset = `icon_tower_${name}`, file = `${asset}.hd2.png`, cell = cellOf({ width, height, data }), { named, sourcePalette } = namedColours([cell], characters);
+  await writeFile(fileURLToPath(new URL(`detail/icons/${file}`, assetsRoot)), encodePng(width, height, new Uint8Array(data)));
+  const fine = icon(name, 4);
+  await writeFile(fileURLToPath(new URL(`detail/icons/${asset}.hd4.png`, assetsRoot)), encodePng(fine.width, fine.height, new Uint8Array(fine.data)));
+  await writeFile(fileURLToPath(new URL(`ui/${asset}.sprite.json`, assetsRoot)), `${JSON.stringify({
+    name: asset, category: 'ui', size: [width / 2, height / 2], anchor: [8, 15], frames: { base: [pixelGrid(cell, named)] }, frameKinds: { base: 'state' },
+    sourcePalette, sourcePaletteMode: 'exact', approved: true, importedFrom: file, sourcePath: `packages/assets/detail/icons/${file}`,
+    tags: ['ui.icon', 'item.furniture', 'source.orchard_original'], placement: { layer: 'ui', builderAvailable: false },
+  }, null, 2)}\n`);
+  console.log(`${asset}: ${Object.keys(sourcePalette).length} colours`);
 }

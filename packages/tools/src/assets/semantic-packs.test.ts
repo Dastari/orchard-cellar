@@ -35,12 +35,35 @@ describe('semantic atlas packs', () => {
     expect(pack('actor_cf_goblin_archer')).toBe('actor-goblin');
     expect(pack('actor_cf_knight_templar')).toBe('actor-knight');
     expect(pack('horse_cf_bramble_mounted')).toBe('mount-horse');
+    expect(pack('horse_slanted_01')).toBe('mount-horse');
+    expect(pack('horse_harness')).toBe('mount-horse');
     expect(pack('wearable_cf_plate_helmet')).toBe('player-wearable-plate');
   });
 
   it('keeps the things of the mage tower in one pack of their own', () => {
     expect(semanticAtlasPack({ category: 'props', name: 'prop_tower_orrery' })).toBe('props-tower');
     expect(semanticAtlasPack({ category: 'props', name: 'prop_cf_towel' })).not.toBe('props-tower');
+  });
+  it('fetches the roofs of a painted house by colour and pitch, and its walls by their stone', () => {
+    const pack = (name: string) => semanticAtlasPack({ category: 'props', name });
+    for (const sheet of ['roof_low_cut_edge', 'slates_low_5']) expect(pack(`prop_house_pale_${sheet}`), sheet).toBe('props-house-pale-roof-low');
+    for (const sheet of ['wall', 'gable_steep', 'parapet']) expect(pack(`prop_house_later_${sheet}`), sheet).toBe('props-house-later-wall');
+    for (const sheet of ['window', 'dormer_low', 'chimney']) expect(pack(`prop_house_old_${sheet}`), sheet).toBe('props-house-old-parts');
+    expect(pack('prop_house_plant')).toBe(pack('prop_bench'));
+  });
+
+  it('keeps the walls of each stone apart from the other stone and from everything else', () => {
+    const pack = (name: string) => semanticAtlasPack({ category: 'props', name });
+    for (const wall of ['garden_wall', 'garden_low_wall', 'garden_wall_pier_lamp']) expect(pack(`prop_${wall}`), wall).toBe('props-garden-wall');
+    for (const wall of ['old_stone_wall', 'old_stone_low_wall_pier', 'old_stone_wall_ivy']) expect(pack(`prop_${wall}`), wall).toBe('props-old-stone-wall');
+    expect(pack('prop_garden_bench')).toBe('props-garden');
+    expect(pack('prop_old_stone_gate_open')).toBe('props-old-stone');
+  });
+  it('keeps every kind of sailing ship in a pack of its own', () => {
+    const pack = (name: string) => semanticAtlasPack({ category: 'props', name });
+    expect(pack('ship_sloop_n')).toBe('props-ship-sloop');
+    expect(pack('ship_sloop_wsw')).toBe(pack('ship_sloop_n'));
+    expect(pack('ship_smack_n')).not.toBe(pack('ship_sloop_n'));
   });
   it('does not repack existing families when another biome is introduced', () => {
     const grass = { category: 'tiles', name: 'tile_cf_grass', width: 16, height: 16, frameCount: 47 };

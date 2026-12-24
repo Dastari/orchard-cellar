@@ -1,5 +1,5 @@
 import type { ContentRegistry, DialogueContentDefinition, NpcContentDefinition, SupportedContentDefinition } from '@orchard/sim';
-import type { QuestContentDefinition, QuestLineContent } from '@orchard/sim/quest-engine';
+import { questReadByAll, type QuestContentDefinition, type QuestLineContent } from '@orchard/sim/quest-engine';
 import { CanvasTextEditor, ui, uiFixed, UI_STUDIO_JOBS, UI_STUDIO_SHELF, type UiElement, type UiStudioBoardView, type UiStudioPictureSource } from '@orchard/ui/studio';
 import type { DefinitionDiff } from '../items/contracts.js';
 import { ASKED, questBoard } from '../quests/board.js';
@@ -19,6 +19,8 @@ type QuestJob = typeof JOBS[number][0];
 const TABS = [['goals', 'Goals'], ['talk', 'Talk'], ['happens', 'Happens'], ['ways', 'Ways']] as const;
 const LETTERS: Readonly<Record<LetterMoment, string>> = { asks: 'They ask', accepted: 'You said yes', reminds: 'It is not done yet', thanks: 'It is done' };
 const wide = { width: 'grow' } as const;
+/** Room for words in a row beside the board, without a gap under short ones. */
+const linesOf = (words: string): number => Math.min(5, Math.ceil(words.length / 38));
 /** Two people can say the same letter, each in their own talk. */
 const nameOf = ({ dialogue, node }: QuestLetter): string => `${dialogue.id}.${node.id}`;
 
@@ -176,8 +178,18 @@ export class QuestScreen implements ContentPage {
     const { studio } = ui, same = (lines: readonly string[]) => this.road !== null && this.road.size === new Set(lines).size && lines.every(id => this.road!.has(id)), good = faults.length === 0;
     return [studio.note({ id: 'quest.check.says', state: good ? 'ready' : 'needs', width: Math.max(200, Math.min(310, Math.max(250, Math.round((this.app.root.viewport.width - UI_STUDIO_JOBS) * .36))) - 54), title: good ? 'Everything is in order' : `${count(faults.length, 'thing')} to mend`, words: `${complete ? 'Every road was walked' : 'The first roads were walked'}: ${count(roads.length, 'road')}, ${count(endings, 'ending')}.` }),
       this.desk.scroll('quest.check', [...(roads.length ? [ui.heading('Roads')] : []), ...roads.slice(0, 40).map((road, index) => studio.row({ id: `quest.road.${index}`, label: road.name, words: road.pays ? `${road.ends}: ${road.pays}` : road.ends, picture: { icon: road.good ? 'check' : 'warn' }, chosen: same(road.lines), after: 'Show', onPress: () => { this.road = same(road.lines) ? null : new Set([ASKED, ...road.lines]); this.app.refresh(); } })), ...(roads.length > 40 ? [studio.quiet(`and ${roads.length - 40} more`)] : []),
-        ...(good ? [] : [ui.heading('To mend')]), ...faults.flatMap((fault, index) => [studio.row({ id: `quest.fault.${index}`, label: fault.title, words: fault.words, lines: 3, picture: { icon: fault.stops ? 'warn' : 'info' }, ...(fault.at === undefined ? {} : { after: 'Show', onPress: () => { if (fault.talk === undefined) { this.open(fault.line ?? fault.at!, fault.line ? 'ways' : 'goals'); return; } this.#go('talk'); this.talks.go({ talk: fault.talk }); } }) }), ...(fault.mend === 'talk' && faults.findIndex(({ mend }) => mend === 'talk') === index ? [ui.button({ id: 'quest.mend.talk', label: 'Write the letters', icon: 'plus', tone: 'primary', size: 'md', disabled: !this.writable, layout: wide, onPress: () => this.#writeTalk(session, quest) })] : [])])]),
+        ...(good ? [] : [ui.heading('To mend')]), ...faults.flatMap((fault, index) => [studio.row({ id: `quest.fault.${index}`, label: fault.title, words: fault.words, lines: linesOf(fault.words), picture: { icon: fault.stops ? 'warn' : 'info' }, ...(fault.at === undefined ? {} : { after: 'Show', onPress: () => { if (fault.talk === undefined) { this.open(fault.line ?? fault.at!, fault.line ? 'ways' : 'goals'); return; } this.#go('talk'); this.talks.go({ talk: fault.talk }); } }) }), ...(fault.mend === 'talk' && faults.findIndex(({ mend }) => mend === 'talk') === index ? [ui.button({ id: 'quest.mend.talk', label: 'Write the letters', icon: 'plus', tone: 'primary', size: 'md', disabled: !this.writable, layout: wide, onPress: () => this.#writeTalk(session, quest) })] : [])]), ...this.#readByAll(quest)]),
       ui.button({ id: 'quest.check.try', label: 'Walk it yourself', icon: 'play', size: 'md', layout: wide, onPress: () => this.#go('try') })];
+  }
+
+  /** The letters of a quest are kept back; what is not is shown to the person who writes it. */
+  #readByAll(quest: QuestContentDefinition): UiElement[] {
+    const open = questReadByAll(quest); if (open.length === 0) return [];
+    return [ui.heading('Everybody can read this'), ui.text('The letters are kept back. These words are not, nor are the inner names. Is a secret in one of them?', { wrap: true, layout: wide }),
+      ...open.map(({ what, text }, index) => {
+        const label = { title: 'The title', summary: 'The summary', goal: 'A goal', reward: 'A reward to choose' }[what], row = ui.studio.row({ id: `quest.open.${index}`, label, words: text, lines: linesOf(text), picture: { icon: 'info' } });
+        row.label = `${label}: ${text}`; return row; // A row draws its words, and only its label is read aloud.
+      })];
   }
 
   // ---------- making ----------
@@ -198,7 +210,7 @@ export class QuestScreen implements ContentPage {
   #newQuest(session: TalkSession, like: QuestContentDefinition): UiElement[] {
     const { desk } = this, name = this.#name.snapshot().value.trim(), slug = name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/gu, '_').replace(/^[^a-z]+|_+$/gu, '').slice(0, 40), taken = session.definitions; let id = `quest:${slug}` as QuestContentDefinition['id']; for (let more = 2; taken.has(id); more++) id = `quest:${slug}_${more}`;
     const make = () => { if (slug === '') return; const quest = newQuest(id, name, like.giver, desk.words.person(like.giver)); if (this.#edit(null, 'new quest', quest)) this.show(id, 'facts'); };
-    return [ui.text('What is it called?'), ui.input({ id: 'quest.new.name', label: 'Name', placeholder: 'A Loaf for Marlow', editor: this.#name, onSubmit: make, layout: wide }), ui.studio.quiet(slug ? `The game calls it ${slug}. That stays for good.` : 'The name can be changed later.', { layout: wide }),
+    return [ui.text('What is it called?'), ui.input({ id: 'quest.new.name', label: 'Name', placeholder: 'A Loaf for the Miller', editor: this.#name, onSubmit: make, layout: wide }), ui.studio.quiet(slug ? `The game calls it ${slug}. That stays for good.` : 'The name can be changed later.', { layout: wide }),
       ui.button({ id: 'quest.new.make', label: `Begin with ${desk.words.person(like.giver)}`, icon: 'check', tone: 'success', size: 'lg', disabled: slug === '', layout: wide, onPress: make }), ui.text('It begins with one stage and one ending. Then the board says what is still missing.', { wrap: true, layout: wide })];
   }
   /** Only a quest that is not live yet: players may be in the others. */

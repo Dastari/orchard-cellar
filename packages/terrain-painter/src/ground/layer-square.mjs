@@ -4,7 +4,7 @@
  */
 import { land } from './layers.mjs'; import { T } from './fields.mjs'; import { NAMES } from './grounds.mjs'; import { WATERS } from './waters.mjs'; import { LOOKS, KINDS } from './paths.mjs';
 /** Raise this with every change that alters a px. */
-export const VERSION = 2, SIDE = 16, NEAR = 5;
+export const VERSION = 3, SIDE = 16, NEAR = 5;
 /** Paving looks further than the rest: whether a stone lies calm depends on how wide the paved surface is there. */
 export const PATH_NEAR = 10;
 export const GROUND_NAMES = NAMES, WATER_NAMES = Object.keys(WATERS.kinds).filter(k => k !== 'thin'), PATH_NAMES = Object.keys(LOOKS).flatMap(l => KINDS.map(k => l + '.' + k));

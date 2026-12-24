@@ -4,7 +4,7 @@ import {
   adminPreviewHasChanges,
   diffAdminValues,
   insertItemStackPartial,
-  slotAcceptsItem,
+  slotAcceptsStack,
   type AdminJsonObject,
   type ContainerSnapshot,
   type ItemPolicyResolver,
@@ -111,7 +111,15 @@ function stackJson(stack: ItemStack | null): AdminJsonObject | null {
     quantity: stack.quantity,
     ...(stack.durability === undefined ? {} : { durability: stack.durability }),
     ...(stack.lit === undefined ? {} : { lit: stack.lit }),
+    ...(stack.contents === undefined ? {} : { contents: stack.contents.toString() }),
   };
+}
+
+/** The numbers of all filled containers in an inventory, in a fixed order. No admin tool may drop one, whose goods
+ * would belong to nobody, or bring back one that is somewhere else by now. */
+export function adminInventoryContents(state: AdminInventoryState): string {
+  const stacks = [...ADMIN_INVENTORY_CONTAINER_ORDER.flatMap(area => state.containers[area].slots), state.cursor, ...state.overflow];
+  return stacks.flatMap(stack => stack?.contents === undefined ? [] : [stack.contents.toString()]).sort().join(' ');
 }
 
 export function adminInventoryDocument(state: AdminInventoryState): AdminJsonObject {
@@ -233,7 +241,8 @@ function give(
 }
 
 function metadataMatches(candidate: ItemStack, requested: ItemStack): boolean {
-  return candidate.itemKind === requested.itemKind
+  // An admin empties a container first: taking it away filled would lose what is in it.
+  return candidate.itemKind === requested.itemKind && candidate.contents === undefined
     && (requested.durability === undefined || candidate.durability === requested.durability);
 }
 
@@ -297,6 +306,8 @@ function setSlot(
   itemPolicy: ItemPolicyResolver,
 ): AdminInventoryState {
   const stack = requested === null ? null : validStack(requested, itemPolicy);
+  // Writing over a filled container would lose what is in it.
+  if (slotStack(state, slot)?.contents !== undefined) fail('admin_stack_invalid');
   let next: AdminInventoryState;
   if (slot.area === 'cursor') {
     if (slot.index !== 0) fail('admin_stack_invalid');
@@ -313,7 +324,7 @@ function setSlot(
   } else {
     const container = state.containers[slot.area];
     if (!Number.isSafeInteger(slot.index) || slot.index < 0 || slot.index >= container.capacity
-      || (stack !== null && !slotAcceptsItem(container, slot.index, stack.itemKind, itemPolicy))) {
+      || (stack !== null && !slotAcceptsStack(container, slot.index, stack, itemPolicy))) {
       fail('admin_stack_invalid');
     }
     const slots = [...container.slots];

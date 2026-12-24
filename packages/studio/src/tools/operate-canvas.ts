@@ -1,5 +1,6 @@
 import type { AdminChangePreview, AdminValueSnapshot } from '../../../sim/src/admin/preview.js';
 import { SKILL_TRACKS } from '../../../sim/src/skill-trees.js';
+import { weatherModeName } from '../../../sim/src/weather.js';
 import { STUDIO_SCOPES, type StudioScope } from '../../../sim/src/studio-scopes.js';
 import { studioInventoryPreview } from '../shell/inventory-preview.js';
 import { ui as kit, uiFixed, measurePixelText, CanvasTextEditor, type UiElement, type UiTableState, type UiRect } from '@orchard/ui/studio';
@@ -556,6 +557,12 @@ function world(context: StudioCanvasToolContext): StudioCanvasToolSurface {
   const state = retained.model.snapshot(); const ui = new StudioToolForm(context);
   const selectedSpace = context.controller.toolState<{ id: string | null }>('world-canvas-selected-space', () => ({ id: null }));
   ui.heading('world-title', 'WORLD CONTROL · EXACT PREVIEW + AUDIT');
+  const live = context.controller.liveAdapter();
+  if (context.controller.session.snapshot().role === 'owner' && live?.setDeveloperMode) {
+    const enabled = live.view().developerMode === true;
+    ui.button('world-developer-mode', enabled ? 'Disable Developer Mode' : 'Enable Developer Mode',
+      () => run(context, 'Could not change Developer Mode', () => live.setDeveloperMode!(!enabled)));
+  }
   ui.button('world-refresh', state.loading ? 'Loading world' : 'Refresh world', () => run(context, 'World load failed', () => retained.model.load()), { disabled: state.loading, iconOnly: true });
   ui.button('world-validate', 'Validate world', () => run(context, 'World validation failed', () => retained.model.validate()), { iconOnly: true });
   ui.selection = true;
@@ -564,7 +571,7 @@ function world(context: StudioCanvasToolContext): StudioCanvasToolSurface {
   const environment = new StudioToolForm(context, regions[0]!);
   const outcome = new StudioToolForm(context, regions[3]!);
   environment.label('world-environment', state.world === null ? 'Loading bounded world-control snapshot…'
-    : `Weather ${state.world.environment.weatherMode} · Wind ${state.world.environment.windDirection}`, 38);
+    : `Weather ${weatherModeName(state.world.environment.weatherMode)} · Wind ${state.world.environment.windDirection}`, 38);
   const spacesTable = retainedTable(context, 'world-spaces-table', regions[1]!, [
     { id: 'label', label: 'SPACES', minWidth: 140 },
     { id: 'space', label: 'ID', width: 72 },

@@ -1,7 +1,7 @@
 import { TRADES, type TradeId } from './content/definitions.js';
 import type { ContentRegistry } from './content/registry.js';
 import {
-  quickMoveItemStack, slotIsTakeOnly,
+  isSingleCopy, quickMoveItemStack, slotIsTakeOnly,
   type ContainerSnapshot, type ItemContainerContentResolver, type ItemQuality, type ItemRuleErrorCode,
 } from './item-containers.js';
 import { recipeIngredientStacks, type RecipeDefinition } from './recipes.js';
@@ -56,23 +56,28 @@ export function benchRecipes(registry: ContentRegistry, station: string): readon
     .map(({ recipe }) => recipe);
 }
 
-/** The containers a bench takes from and gives to. */
-export interface CarriedContainers { readonly hotbar: ContainerSnapshot; readonly backpack: ContainerSnapshot }
-/** The backpack goes first, so the tools on the hot bar stay where they are for as long as possible. */
-const CARRIED = ['backpack', 'hotbar'] as const;
+/** The containers a bench takes from and gives to. It takes from the filled pouches within reach too, but what it makes
+ * always goes to the backpack or the hot bar. */
+export interface CarriedContainers {
+  readonly hotbar: ContainerSnapshot; readonly backpack: ContainerSnapshot; readonly pouches?: readonly ContainerSnapshot[];
+}
+/** Where goods are taken from, in this order. The backpack goes first, so the tools on the hot bar stay where they are
+ * for as long as possible; the pouches go last, so the loose goods are used up before a pouch is emptied. */
+const sourcesOf = ({ backpack, hotbar, pouches = [] }: CarriedContainers): readonly ContainerSnapshot[] => [backpack, hotbar, ...pouches];
 
-/** A cell the bench may empty. A copy with its own gear record is somebody's own piece, so the bench leaves it alone. */
+/** A cell the bench may empty. A copy with its own gear record or with things in it is somebody's own piece, so the
+ * bench leaves it alone. */
 const usable = (container: ContainerSnapshot, index: number, itemKind: string): boolean => {
   const stack = container.slots[index];
-  return stack?.itemKind === itemKind && stack.quantity > 0 && stack.gear === undefined && !slotIsTakeOnly(container, index);
+  return stack?.itemKind === itemKind && stack.quantity > 0 && !isSingleCopy(stack) && !slotIsTakeOnly(container, index);
 };
 
 export interface BenchNeed { readonly itemKind: string; readonly needed: number; readonly carried: number }
 export function benchNeeds(recipe: RecipeDefinition, containers: CarriedContainers): readonly BenchNeed[] {
   return recipeIngredientStacks(recipe).map(({ itemKind, quantity }) => ({
     itemKind, needed: quantity,
-    carried: CARRIED.reduce((total, id) => total + containers[id].slots.reduce((sum, stack, index) =>
-      sum + (stack && usable(containers[id], index, itemKind) ? stack.quantity : 0), 0), 0),
+    carried: sourcesOf(containers).reduce((total, container) => total + container.slots.reduce((sum, stack, index) =>
+      sum + (stack && usable(container, index, itemKind) ? stack.quantity : 0), 0), 0),
   }));
 }
 /** How often the carried goods are enough. There may still be no room for the result. */
@@ -87,23 +92,24 @@ export type MakePieceResult =
 export function makePiece(
   containers: CarriedContainers, recipe: RecipeDefinition, content: ItemContainerContentResolver,
 ): MakePieceResult {
-  const slots = { hotbar: [...containers.hotbar.slots], backpack: [...containers.backpack.slots] };
+  const left = sourcesOf(containers).map((container) => ({ container, slots: [...container.slots] }));
   for (const { itemKind, quantity } of recipeIngredientStacks(recipe)) {
     let missing = quantity;
-    for (const id of CARRIED) for (let index = 0; index < slots[id].length && missing > 0; index += 1) {
-      if (!usable(containers[id], index, itemKind)) continue;
-      const stack = slots[id][index]!, taken = Math.min(missing, stack.quantity);
-      slots[id][index] = taken === stack.quantity ? null : { ...stack, quantity: stack.quantity - taken };
+    for (const { container, slots } of left) for (let index = 0; index < slots.length && missing > 0; index += 1) {
+      if (!usable(container, index, itemKind)) continue;
+      const stack = slots[index]!, taken = Math.min(missing, stack.quantity);
+      slots[index] = taken === stack.quantity ? null : { ...stack, quantity: stack.quantity - taken };
       missing -= taken;
     }
     if (missing > 0) return { ok: false, code: 'recipe_inputs_missing' };
   }
+  const [backpack, hotbar, ...pouches] = left.map(({ container, slots }) => ({ ...container, slots }));
   const placed = quickMoveItemStack({
     output: { id: 'output', capacity: 1, slots: [{ ...recipe.output }] },
-    hotbar: { ...containers.hotbar, slots: slots.hotbar }, backpack: { ...containers.backpack, slots: slots.backpack },
+    hotbar: hotbar!, backpack: backpack!,
   }, { fromContainer: 'output', fromIndex: 0, toContainers: ['backpack', 'hotbar'] }, content);
   if (!placed.ok) return { ok: false, code: placed.code === 'container_full' ? 'recipe_output_blocked' : placed.code };
   if (placed.movedQuantity !== recipe.output.quantity) return { ok: false, code: 'recipe_output_blocked' };
-  return { ok: true, containers: { hotbar: placed.containers.hotbar!, backpack: placed.containers.backpack! } };
+  return { ok: true, containers: { hotbar: placed.containers.hotbar!, backpack: placed.containers.backpack!, ...(containers.pouches === undefined ? {} : { pouches }) } };
 }
 

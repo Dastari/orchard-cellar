@@ -11,11 +11,14 @@ import { coveredShare, coverOpacity } from './person-cover.js';
 import type { WorldDepthItem } from './renderer.js';
 import { FITTING_SHADOW, fittingPaint } from './room-fitting-paint.js';
 import { nearFittings } from './room-fittings.js';
+import { insidePicture } from './window-lights.js';
 
 /** Everything that stands and hangs in planned rooms (wiki: Roadmap/Mage Tower). It belongs to the plan; no row is stored for it. */
 interface Placed {
   readonly thing: RoomThing; readonly asset: string; readonly style: ArtStyle;
   readonly x: number; readonly y: number; readonly foot: number; readonly up: number; readonly bend: Bend | undefined;
+  /** How far the wall goes on above the point it hangs from; none for what stands. */
+  readonly wall: number | undefined;
   /** Two of a kind do not move in step. */
   readonly phase: number;
 }
@@ -35,7 +38,7 @@ function placedThings(registry: ContentRegistry, plan: RoomPlan): readonly Place
     const cases = circle === undefined ? [] : (wall?.room.fittings ?? []).filter(({ from, to }) => [-360, 0, 360].some(turn => from + turn < reach + 25 && to + turn > reach - 25));
     const paints = cases.map(fitting => fittingPaint(circle![2], fitting, true));
     const behind = paints.length === 0 ? {} : { behind: { key: `${JSON.stringify(cases)}:${up}`, hides: (dx: number, dy: number) => paints.some(paint => (paint(dx, dy - up) ?? FITTING_SHADOW) !== FITTING_SHADOW) } };
-    return [{ thing, asset: sprite.asset, style: thing.style ?? roomAt(plan, x, y)?.style ?? 'tower', x, y: foot, foot, up, phase: index * 7,
+    return [{ thing, asset: sprite.asset, style: thing.style ?? roomAt(plan, x, y)?.style ?? 'tower', x, y: foot, foot, up, wall: wall === null ? undefined : wall.room.height - up, phase: index * 7,
       bend: circle === undefined ? undefined : { radius: circle[2], offset: x - circle[0], middleY: circle[1], ...behind } }];
   });
   plans.set(plan, { registry, things });
@@ -46,6 +49,7 @@ export interface RoomThingsFrame {
   readonly cameraX: number; readonly cameraY: number; readonly scale: number;
   /** Milliseconds, for things that move. */
   readonly now: number;
+  /** The hours in which windows are lit, `windowsLitAt`. */
   readonly night: boolean;
   /** Everybody in the room, by their foot point. Asked when a piece is drawn, after all of them have moved. */
   readonly people?: () => Iterable<{ readonly x: number; readonly y: number }>;
@@ -54,7 +58,7 @@ export interface RoomThingsFrame {
 }
 /** Which animation and frame an asset shows now, by its own pace. */
 export function thingFrame(asset: LoadedAsset, now: number, night: boolean, phase = 0): { readonly animation: string; readonly frame: number } {
-  const { metadata } = asset, animation = night && atlasFrames(metadata, 'night').length > 0 ? 'night' : 'base', count = atlasFrames(metadata, animation).length;
+  const { metadata } = asset, animation = insidePicture(asset, 'base', night), count = atlasFrames(metadata, animation).length;
   return { animation, frame: count > 1 ? (Math.floor(now / 1000 * (metadata.animationMeta?.[animation]?.fps ?? 8)) + phase) % count : 0 };
 }
 export function enqueueRoomThings(registry: ContentRegistry, plan: RoomPlan, { context, cameraX, cameraY, scale, now, night, people, visible, enqueue }: RoomThingsFrame): void {
@@ -78,12 +82,12 @@ export function enqueueRoomThings(registry: ContentRegistry, plan: RoomPlan, { c
     }
     return solid.get(piece) ?? 1;
   };
-  placed.forEach(({ asset: name, style, bend, x, y, foot, up, phase }, index) => {
+  placed.forEach(({ asset: name, style, bend, x, y, foot, up, wall, phase }, index) => {
     if (!near(x, y, 96)) return;
     const asset = artSlot(name).loaded;
     if (asset === undefined) return;
     enqueue(x, y, { footY: foot, elevationLayer: 0, depthPhase: 'entity', tie: `room-thing:${index}`, draw: () => {
-      const { animation, frame } = thingFrame(asset, now, night, phase), dressed = dressedArt(asset, animation, style, bend);
+      const { animation, frame } = thingFrame(asset, now, night, phase), dressed = dressedArt(asset, animation, style, bend, wall);
       const clear = bend === undefined ? seen(index) : 1, before = context.globalAlpha;
       if (clear < 1) context.globalAlpha = before * clear;
       if (dressed === null) drawAuthoredOverworldObject(context, asset, animation, frame, x, y - up, cameraX, cameraY, scale);
@@ -97,12 +101,20 @@ export function enqueueRoomThings(registry: ContentRegistry, plan: RoomPlan, { c
   }));
 }
 const lamps = new WeakMap<RoomPlan, readonly PointLight[]>();
+/** A lamp shines in the style of the room it is in, or, when it lights a wall, of the room below that wall. */
+function lampStyle(plan: RoomPlan, x: number, y: number): ArtStyle | undefined {
+  for (let down = 0; down <= 64; down += 4) {
+    const room = roomAt(plan, x, y + down);
+    if (room !== undefined && (down === 0 || 'height' in room && down <= room.height)) return room.style;
+  }
+  return undefined;
+}
 /** The light of a plan, as one field: `ambient` is there everywhere, and the lamps add to it. They burn steadily, so this is worked out once. */
 export function roomPlanLights(plan: RoomPlan, ambient: RgbColor): readonly PointLight[] {
   const known = lamps.get(plan);
   if (known !== undefined) return known;
   const list = (plan.lamps ?? []).map(({ at: [x, y], radius, light, strength = 1000, style }) =>
-    ({ x, y, radius, colour: roomLight(light, style ?? roomAt(plan, x, y)?.style).map(value => value * strength / 1000) as unknown as readonly [number, number, number] }));
+    ({ x, y, radius, colour: roomLight(light, style ?? lampStyle(plan, x, y)).map(value => value * strength / 1000) as unknown as readonly [number, number, number] }));
   if (list.length === 0) { lamps.set(plan, []); return []; }
   const snap = (value: number) => Math.floor(value / LIGHT_FIELD_TEXEL) * LIGHT_FIELD_TEXEL;
   const left = snap(Math.min(...list.map(lamp => lamp.x - lamp.radius))), top = snap(Math.min(...list.map(lamp => lamp.y - lamp.radius)));

@@ -10,6 +10,7 @@ import {
 } from '@orchard/sim';
 import {
   enqueueRaisedTerrainDepth,
+  raisedTerrainLayerMapY,
   raisedTerrainDepthEntries,
   raisedTerrainDepthLayers,
   raisedTerrainCrossingSuppressesCliffStrata,
@@ -131,7 +132,7 @@ describe('World/Map & Terrain: raised-terrain depth entries', () => {
     expect(nestedSouth.map(raisedTerrainVisualOffset)).toEqual([16, 32, 48]);
   });
 
-  it('projects signed pit walls downward and keeps their south-facing rim over a pit actor', () => {
+  it('projects signed pit walls downward; the near rim covers who is in the pit, the far one does not', () => {
     const base = nestedTerrain();
     const elevations = new Int16Array(base.width * base.height);
     elevations[3 * base.width + 3] = -2;
@@ -144,10 +145,13 @@ describe('World/Map & Terrain: raised-terrain depth entries', () => {
     expect(raisedTerrainDepthLayers(rim)).toContainEqual({
       stratum: 'cap', elevationLayer: 0, depthPhase: 'surface',
     });
+    const near = entries.find(({ tileX, tileY, contourLevel }) => tileX === 3 && tileY === 4 && contourLevel === 0)!;
+    const lip = (tie: string, entry: typeof rim) => ({ tie, footY: entry.footY, elevationLayer: 0, depthPhase: 'surface' as const,
+      mapY: raisedTerrainLayerMapY(terrain, entry, { stratum: 'cap' }) });
     expect(sortWorldDepthItems([
-      { tie: 'south-rim', footY: rim.footY, elevationLayer: 0, depthPhase: 'surface' as const },
-      { tie: 'pit-player', footY: 10_000, elevationLayer: -2, depthPhase: 'entity' as const },
-    ]).map(({ tie }) => tie)).toEqual(['pit-player', 'south-rim']);
+      lip('near-rim', near), lip('far-rim', rim),
+      { tie: 'pit-player', footY: 4 * 16 + 32, elevationLayer: -2, depthPhase: 'entity' as const },
+    ]).map(({ tie }) => tie)).toEqual(['far-rim', 'pit-player', 'near-rim']);
   });
 
   it('selects base, repeatable tread, and crest ramp-bank courses from one compiled run', () => {

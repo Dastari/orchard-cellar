@@ -39,15 +39,15 @@ export function drawCard(c: CampUi, back: Backdrop, card: CampCard): void {
   const w = down(shape === 'upright' ? Math.min(CARD, c.width - 16) : Math.min(shape === 'flat' && card.hero ? Math.min(most, 330) : most, c.width - side * 2)), rows = card.rows(c, w - SIDE * 2), h = down(beam + 4 + rowsHeight(rows) + 16);
   const x = even(shape === 'upright' ? (c.width - w) / 2 : shape === 'desk' ? c.width - 40 - w : c.width - side - w);
   // beside the name of the game where both fit, below it where they do not
-  const beside = shape === 'upright' ? false : x >= 380, nameTop = shape === 'upright' ? (c.height >= 760 ? 52 : 14) : 10, under = nameTop + 60;
+  const beside = shape === 'upright' ? false : x >= 380, nameTop = shape === 'upright' ? (c.height >= 760 ? 52 : 14) : 10, under = nameTop + 66;
   const roomy = beside || c.height - h - 8 >= under;
   const y = even(shape === 'upright' ? Math.max(8, c.height - (c.height >= 780 ? 24 : 8) - h) : beside ? Math.max(6, (c.height - h) / 2 + (shape === 'desk' ? 16 : 0)) : roomy ? Math.max(under, (c.height - h) / 2) : Math.max(4, (c.height - h) / 2));
   if (!card.bare) behind(c, back, card, y);
   if (card.bare) { /* the world, or whatever else was being looked at */ } else if (shape === 'desk') wordmark(c, back.pictures, card.hero ? 14 : 40, card.hero ? 8 : 16, { zoom: !card.hero && x >= 740 ? 2 : 1 });
-  else if (shape === 'upright' ? y >= nameTop + 54 : roomy) wordmark(c, back.pictures, beside ? Math.max(8, Math.min(28, x - 352)) : shape === 'upright' ? c.width / 2 : x + w / 2, nameTop, { center: !beside });
+  else if (shape === 'upright' ? y >= nameTop + 60 : roomy) wordmark(c, back.pictures, beside ? Math.max(8, Math.min(28, x - 352)) : shape === 'upright' ? c.width / 2 : x + w / 2, nameTop, { center: !beside });
   if (card.version && shape === 'desk' && !card.bare) over(c, card.hero ? 18 : 40, c.height - 28, card.version, { face: 'small' });
   // in the corner of the window, or in the beam of a card that reaches into it
-  const { settings } = back, corner = shape === 'upright' ? nameTop + 62 : 14, free = y >= corner + 48 || x + w <= c.width - side - 52, inBeam = settings !== undefined && !card.bare && !free;
+  const { settings } = back, corner = shape === 'upright' ? nameTop + 66 : 14, free = y >= corner + 48 || x + w <= c.width - side - 52, inBeam = settings !== undefined && !card.bare && !free;
   if (!card.bare && free) cog(c, back, c.width - (shape === 'flat' ? side + 44 : 60), corner);
   panel(c, x, y, w, h, { title: card.title, see: .9, ...(inBeam && { beam: (right, top) => settings.inBeam(c, right, top) }) });
   let q = y + beam + 4;

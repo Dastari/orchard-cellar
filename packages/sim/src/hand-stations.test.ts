@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
+import { materialGaps, supplyGraph } from './living/supply.js';
 import { recipeIngredientStacks } from './recipes.js';
 import { movementPositionAllowed, positionCollides } from './movement.js';
 import { objectBounds, placedObjectObstacles } from './object-bounds.js';
@@ -22,6 +23,21 @@ describe('stations worked by hand', () => {
     const object = [...registry.objects.values()].find(({ components }) => components.identity?.tags.includes(`station.${station}`));
     expect(object?.components.frame?.ref).toBe('frame:bench');
     expect(registry.compiled.recipes[object!.id.slice('object:'.length)]?.station).toBe('workbench');
+  });
+
+  it('makes every station and every recipe made on it possible with things a player can really get', () => {
+    const gaps = new Set(materialGaps(supplyGraph(registry), true));
+    for (const station of Object.keys(STATIONS)) {
+      const object = [...registry.objects.values()].find(({ components }) => components.identity?.tags.includes(`station.${station}`))!;
+      const stationItem = object.components.placement!.item;
+      expect(gaps.has(stationItem), `${stationItem} must be obtainable`).toBe(false);
+      for (const recipe of benchRecipes(registry, station)) {
+        for (const { itemKind } of recipeIngredientStacks(recipe)) {
+          expect(gaps.has(`item:${itemKind}`), `${recipe.id} input item:${itemKind} must be obtainable`).toBe(false);
+        }
+        expect(gaps.has(`item:${recipe.output.itemKind}`), `${recipe.id} output must be obtainable`).toBe(false);
+      }
+    }
   });
 
   it('grinds the same amounts by hand and in the powered crusher', () => {

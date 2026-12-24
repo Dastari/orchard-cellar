@@ -1,7 +1,7 @@
 import { protocolDistribution } from '@orchard/engine/render-protocol-buffer';
 
 export const PAINTER_PRODUCER_IDS = [
-  'setup', 'decorations', 'resources', 'projectiles', 'placeables', 'npcs', 'players',
+  'setup', 'decorations', 'resources', 'projectiles', 'placeables', 'npcs', 'own-shown', 'players',
 ] as const;
 export type PainterProducerId = typeof PAINTER_PRODUCER_IDS[number];
 let active: PainterProducerProfile | null = null;

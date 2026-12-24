@@ -8,6 +8,7 @@ import { BALANCE_FIELD_METADATA, balanceTupleFields } from './balance-fields.js'
 import { parseProgressionDefinition, type ProgressionContentDefinition, type ProgressionDefinitionId } from './progression-definition.js';
 import { CONTENT_DEFINITION_ID_PATTERN as ID_PATTERN } from './definition-id.js';
 export { definitionSlug } from './definition-id.js';
+import { CONTAINER_SIZES, isContainerSize, type ContainerSize, type GoodsPart, type GoodsRule } from '../container-sizes.js';
 import type { Modifier } from '../modifiers.js';
 import { BLOWS, blowTotal, type BlowCounts } from '../smithing.js';
 import {
@@ -44,6 +45,8 @@ import type {
   BalanceDefinitionId,
   BalanceUnit,
   ResidenceConstructionBalanceTuple,
+  ShopAppetiteFields,
+  ShopWishFields,
   SupportCapCapability,
 } from './balance-definition.js';
 import {
@@ -169,6 +172,28 @@ export type ContentToolSpecialization = 'farming' | 'mining' | 'fishing' | 'wood
 export type ItemPurchaseGrant = 'homestead_claim';
 export type ItemSalePremium = 'estate_vintage';
 
+/** What an item holds as a container (Craft-D5): the goods by their tags, and for a pouch its number of places. */
+export interface ItemHolds extends GoodsRule {
+  /** Only for a pouch. The places of something that stands in the world belong to its object. */
+  readonly places?: number;
+  /** How many places lie side by side in the window of a pouch, and how many rows show before it scrolls. Missing: what
+   * suits the number of places. */
+  readonly columns?: number;
+  readonly rows?: number;
+  /** What it takes, in a few words for the player, such as "Arrows, bolts". Missing: made from the tags. */
+  readonly words?: string;
+  /** Instead of `places` and `takes`: a pouch with several parts, each with places and goods of its own. */
+  readonly parts?: readonly ItemHoldsPart[];
+}
+
+export interface ItemHoldsPart extends GoodsPart {
+  readonly columns?: number;
+  /** The heading over this part in the window, such as "Chapters". */
+  readonly words: string;
+  /** What lies in it is only put in or taken out while the player rests (`isResting`). */
+  readonly resting?: true;
+}
+
 export interface ItemContentDefinition extends DefinitionBase<'item', ItemDefinitionId> {
   readonly displayName: string;
   readonly icon: {
@@ -193,6 +218,11 @@ export interface ItemContentDefinition extends DefinitionBase<'item', ItemDefini
     /** Selects a bounded engine-owned sale calculation; base valuation remains generic. */
     readonly salePremium?: ItemSalePremium;
   };
+  /** For something that holds things: a bag is small, a chest large, a boat or a cart a vehicle. With things in it, it
+   * only goes into a bigger one. */
+  readonly containerSize?: ContainerSize;
+  /** What a container takes. Every small one (a pouch) has it, a large one only if it is made for certain goods. */
+  readonly holds?: ItemHolds;
   /** Omitted means ordinary world dropping is allowed. */
   readonly droppable?: boolean;
   readonly durability?: {
@@ -590,6 +620,42 @@ function parseModifier(value: unknown, path: string): Modifier {
   };
 }
 
+function parseItemHolds(source: Readonly<Record<string, unknown>>): ItemHolds {
+  const takes = source.takes === undefined ? undefined : strings(source.takes, '$.holds.takes');
+  const refuses = source.refuses === undefined ? undefined : strings(source.refuses, '$.holds.refuses');
+  if (takes?.length === 0) fail('invalid_type', '$.holds.takes', 'a container that takes nothing is of no use');
+  const parts = source.parts === undefined ? undefined : parseHoldsParts(source.parts);
+  if (parts !== undefined) for (const field of ['places', 'columns', 'takes'] as const) {
+    if (source[field] !== undefined) fail('invalid_type', `$.holds.${field}`, 'a container with parts says this for each part');
+  }
+  return {
+    ...(source.places === undefined ? {} : { places: integer(source.places, '$.holds.places', 1, MAX_CONTAINER_CAPACITY) }),
+    ...(source.columns === undefined ? {} : { columns: integer(source.columns, '$.holds.columns', 1, 10) }),
+    ...(source.rows === undefined ? {} : { rows: integer(source.rows, '$.holds.rows', 1, 12) }),
+    ...(source.words === undefined ? {} : { words: stringValue(source.words, '$.holds.words') }),
+    ...(takes === undefined ? {} : { takes }),
+    ...(refuses === undefined ? {} : { refuses }),
+    ...(parts === undefined ? {} : { parts }),
+  };
+}
+
+function parseHoldsParts(value: unknown): readonly ItemHoldsPart[] {
+  if (!Array.isArray(value) || value.length < 2) fail('invalid_type', '$.holds.parts', 'expected two parts or more');
+  const parts = (value as readonly unknown[]).map((entry, index): ItemHoldsPart => {
+    const path = `$.holds.parts[${index}]`, source = record(entry, path);
+    const takes = strings(source.takes, `${path}.takes`), refuses = source.refuses === undefined ? undefined : strings(source.refuses, `${path}.refuses`);
+    if (takes.length === 0) fail('invalid_type', `${path}.takes`, 'a part that takes nothing is of no use');
+    if (source.resting !== undefined && source.resting !== true) fail('invalid_type', `${path}.resting`, 'expected true or nothing');
+    return {
+      places: integer(source.places, `${path}.places`, 1, MAX_CONTAINER_CAPACITY),
+      ...(source.columns === undefined ? {} : { columns: integer(source.columns, `${path}.columns`, 1, 10) }),
+      words: stringValue(source.words, `${path}.words`), takes, ...(refuses === undefined ? {} : { refuses }), ...(source.resting === true ? { resting: true as const } : {}),
+    };
+  });
+  if (parts.reduce((sum, { places }) => sum + places, 0) > MAX_CONTAINER_CAPACITY) fail('invalid_type', '$.holds.parts', `more than ${MAX_CONTAINER_CAPACITY} places`);
+  return parts;
+}
+
 export function parseItemDefinition(json: string | unknown): ItemContentDefinition {
   const source = definitionRecord(json, 'item');
   const icon = record(source.icon, '$.icon');
@@ -637,6 +703,17 @@ export function parseItemDefinition(json: string | unknown): ItemContentDefiniti
     : integer(equip.inventoryCapacity, '$.equip.inventoryCapacity', 1, MAX_CONTAINER_CAPACITY);
   if (inventoryCapacity !== undefined && equip?.slot !== 'back') {
     fail('invalid_type', '$.equip.inventoryCapacity', 'inventory capacity requires the back equipment slot');
+  }
+  const containerSize = source.containerSize === undefined ? undefined : stringValue(source.containerSize, '$.containerSize');
+  if (containerSize !== undefined && !isContainerSize(containerSize)) {
+    fail('invalid_type', '$.containerSize', `expected one of ${CONTAINER_SIZES.join(', ')}`);
+  }
+  const holds = source.holds === undefined ? undefined : parseItemHolds(record(source.holds, '$.holds'));
+  if (holds !== undefined && containerSize === undefined) fail('invalid_type', '$.holds', 'only a container holds things');
+  if (containerSize !== 'small') {
+    for (const field of ['places', 'columns', 'rows'] as const) {
+      if (holds?.[field] !== undefined) fail('invalid_type', `$.holds.${field}`, 'the places of a container that stands in the world belong to its object');
+    }
   }
   const onUse = source.onUse === undefined ? [] : array(source.onUse, '$.onUse')
     .map((entry, index) => parseInteractionDefinition({
@@ -687,6 +764,8 @@ export function parseItemDefinition(json: string | unknown): ItemContentDefiniti
       ...(purchaseGrant === undefined ? {} : { purchaseGrant: purchaseGrant as ItemPurchaseGrant }),
       ...(salePremium === undefined ? {} : { salePremium: salePremium as ItemSalePremium }),
     },
+    ...(containerSize === undefined ? {} : { containerSize }),
+    ...(holds === undefined ? {} : { holds }),
     ...(source.droppable === undefined ? {} : { droppable: booleanValue(source.droppable, '$.droppable') }),
     ...(durability === undefined ? {} : { durability: {
       max: integer(durability.max, '$.durability.max', 1),
@@ -907,6 +986,49 @@ export function parseShopDefinition(json: string | unknown): ShopContentDefiniti
   });
 }
 
+function parseShopWishFields(value: unknown): ShopWishFields {
+  const at = '$.fields', source = record(value, at);
+  if (Object.keys(source).some((key) => !['npc', 'choices', 'days', 'limit', 'percent'].includes(key))) fail('invalid_type', at, 'unknown balance field');
+  const choices = array(source.choices, `${at}.choices`).map((entry, index) => {
+    const path = `${at}.choices[${index}]`, choice = record(entry, path);
+    const items = array(choice.items, `${path}.items`).map((item, position) => itemId(item, `${path}.items[${position}]`));
+    if (items.length < 1 || (items.length > 1 && choice.name === undefined)) fail('invalid_type', path, 'expected goods, and a name for more than one');
+    return Object.freeze({ ...(choice.name === undefined ? {} : { name: stringValue(choice.name, `${path}.name`) }), items: Object.freeze(items) });
+  });
+  if (choices.length < 1) fail('invalid_type', `${at}.choices`, 'expected at least one choice');
+  const npc = stringValue(source.npc, `${at}.npc`);
+  if (!npc.startsWith('npc:')) fail('invalid_type', `${at}.npc`, 'expected an npc');
+  return Object.freeze({
+    npc: npc as ShopWishFields['npc'], choices: Object.freeze(choices), days: integer(source.days, `${at}.days`, 1, 28),
+    limit: integer(source.limit, `${at}.limit`, 1, 1_000), percent: integer(source.percent, `${at}.percent`, 101, 1_000),
+  });
+}
+
+function parseShopAppetiteFields(value: unknown): ShopAppetiteFields {
+  const at = '$.fields', source = record(value, at);
+  const known = ['tags', 'together', 'countBy', 'step', 'percents', 'restPercent', 'hours', 'sparedItem'];
+  if (Object.keys(source).some((key) => !known.includes(key))) fail('invalid_type', at, 'unknown balance field');
+  const numbers = (key: string, limit: number, maximum: number) => {
+    const values = array(source[key], `${at}.${key}`).map((entry, index) => integer(entry, `${at}.${key}[${index}]`, 1, maximum));
+    if (values.length < 1 || values.length > limit) fail('invalid_type', `${at}.${key}`, `expected 1 to ${limit} numbers`);
+    return Object.freeze(values);
+  };
+  const percents = numbers('percents', 8, 100), restPercent = integer(source.restPercent, `${at}.restPercent`, 0, 100);
+  if ([...percents, restPercent].some((percent, index, all) => index > 0 && percent > all[index - 1]!)) {
+    fail('invalid_type', `${at}.percents`, 'a fuller shop never pays more');
+  }
+  const countBy = stringValue(source.countBy, `${at}.countBy`);
+  if (countBy !== 'items' && countBy !== 'bronze') fail('invalid_type', `${at}.countBy`, `unknown count ${countBy}`);
+  return Object.freeze({
+    tags: Object.freeze(array(source.tags, `${at}.tags`).map((tag, index) => stringValue(tag, `${at}.tags[${index}]`))),
+    together: booleanValue(source.together, `${at}.together`),
+    countBy: countBy as ShopAppetiteFields['countBy'],
+    step: numbers('step', 8, 1_000_000_000), percents, restPercent,
+    hours: integer(source.hours, `${at}.hours`, 1, 24 * 7),
+    ...(source.sparedItem === undefined ? {} : { sparedItem: itemId(source.sparedItem, `${at}.sparedItem`) }),
+  });
+}
+
 export function parseBalanceDefinition(json: string | unknown): BalanceContentDefinition {
   const source = definitionRecord(json, 'balance');
   const group = stringValue(source.group, '$.group');
@@ -916,6 +1038,16 @@ export function parseBalanceDefinition(json: string | unknown): BalanceContentDe
   const description = stringValue(source.description, '$.description');
   if (source.profile !== undefined) {
     const profile = stringValue(source.profile, '$.profile');
+    if (profile === 'shop_wish') {
+      return Object.freeze({
+        ...base(source, 'balance'), group, description, profile, fields: parseShopWishFields(source.fields),
+      });
+    }
+    if (profile === 'shop_appetite') {
+      return Object.freeze({
+        ...base(source, 'balance'), group, description, profile, fields: parseShopAppetiteFields(source.fields),
+      });
+    }
     if (profile !== 'character_combat' && profile !== 'world_policy' && profile !== 'residence_construction') {
       fail('invalid_type', '$.profile', `unknown balance profile ${profile}`);
     }
@@ -1343,6 +1475,8 @@ export {
   type CharacterCombatBalanceContentDefinition,
   type CharacterCombatBalanceTuple,
   type ScalarBalanceContentDefinition,
+  type ShopAppetiteContentDefinition,
+  type ShopWishContentDefinition,
   type SupportCapCapability,
   type WorldPolicyBalanceContentDefinition,
   type WorldPolicyBalanceTuple,

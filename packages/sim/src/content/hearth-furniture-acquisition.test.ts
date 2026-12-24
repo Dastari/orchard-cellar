@@ -55,16 +55,18 @@ describe('furniture acquisition', () => {
       { ...recipe, kind: 'shapeless', inputs: { wood: 10 } });
     expect(unchanged).toMatchObject({ ok: true, movedQuantity: 0, containers: incompatible });
   });
-  it('teaches the 50 pieces of the mage tower from books of plans, and nobody can sell them on at a gain', () => {
-    const pieces = Object.keys(HEARTH_FURNITURE_SHAPES).filter(id => id.startsWith('furniture_tower_'));
-    expect(pieces).toHaveLength(50);
-    const books = registry.shops.get('shop:willow_furnisher')!.offers.map(offer => (offer.item as string).slice(5)).filter(id => id.startsWith('furniture_tower_') || id.startsWith('tower_'));
+  it.each([['tower', 75], ['old_house', 100]] as const)('teaches the pieces of the set %s from books of plans, and nobody can sell them on at a gain', (set, count) => {
+    const pieces = Object.keys(HEARTH_FURNITURE_SHAPES).filter(id => id.startsWith(`furniture_${set}_`));
+    expect(pieces).toHaveLength(count);
+    const books = registry.shops.get('shop:willow_furnisher')!.offers.map(offer => (offer.item as string).slice(5)).filter(id => id.startsWith(`furniture_${set}_`) || id.startsWith(`${set}_`));
     const taught = books.flatMap(book => runtimeRecipeIdsUnlockedByBook(registry, book));
     expect([...taught].sort()).toEqual([...pieces].sort());
     for (const id of pieces) {
       const item = registry.items.get(`item:${id}`)!, recipe = registry.recipes.get(`recipe:${id}`)!;
       expect(recipe.output).toEqual({ item: item.id, count: 1 });
       expect(recipe.stationRequirement, id).toEqual({ objectTag: 'station.workbench' });
+      // Laying the parts out by hand is not enough: the books of the old house cost money, so nobody builds without them.
+      if (set === 'old_house') expect(runtimeRecipeDefinition(registry, id)?.requiresKnowledge, id).toBe(true);
       const cells = recipe.recipeKind === 'shaped' ? recipe.pattern.flat() : recipe.inputs.flatMap(input => Array(input.count).fill(input.item) as string[]);
       expect(item.economy.sell, id).toBeLessThan(cells.reduce((sum, cell) => sum + (cell === null ? 0 : registry.items.get(cell as `item:${string}`)!.economy.sell), 0));
     }
@@ -72,7 +74,7 @@ describe('furniture acquisition', () => {
   it('connects all 101 shop pieces to finished purchases and learned recipes without resale arbitrage', () => {
     // Furniture is Ada's; plants, barrels and tableware are sold with the groceries.
     const offers = ['shop:willow_furnisher', 'shop:willow_storekeeper'].map(id => registry.shops.get(id)!.offers.map(offer => offer.item as string));
-    const shopPieces = Object.values(HEARTH_FURNITURE_SHAPES).filter(shape => shape.id !== 'delver_memorial_planter' && !shape.id.startsWith('furniture_tower_'));
+    const shopPieces = Object.values(HEARTH_FURNITURE_SHAPES).filter(shape => shape.id !== 'delver_memorial_planter' && shape.id !== 'weather_glass' && !/^furniture_(?:tower|old_house)_/u.test(shape.id));
     expect(shopPieces).toHaveLength(101);
     for (const shape of shopPieces) {
       const id = shape.id, item = registry.items.get(`item:${id}`)!, plan = registry.items.get(`item:${id}_plan`)!;
@@ -90,9 +92,18 @@ describe('furniture acquisition', () => {
       expect(recipe.stationRequirement).toEqual({ objectTag: 'station.workbench' });
     }
   });
+  it('teaches the weather glass by a plan of the furnisher, who does not sell it ready made', () => {
+    const offers = registry.shops.get('shop:willow_furnisher')!.offers.map(offer => offer.item as string);
+    expect(offers).toContain('item:weather_glass_plan');
+    expect(offers).not.toContain('item:weather_glass');
+    expect(runtimeRecipeIdsUnlockedByBook(registry, 'weather_glass_plan')).toEqual(['weather_glass']);
+    const recipe = registry.recipes.get('recipe:weather_glass')!, item = registry.items.get('item:weather_glass')!;
+    const goods = recipe.recipeKind === 'shaped' ? recipe.pattern.flat().reduce((sum, cell) => sum + (cell === null ? 0 : registry.items.get(cell)!.economy.sell), 0) : 0;
+    expect(item.economy.sell).toBeLessThan(goods);
+  });
   it('reserves the one earned keepsake for Delve recipe knowledge rather than a shop or plan', () => {
     const id = 'delver_memorial_planter';
-    expect(Object.keys(HEARTH_FURNITURE_SHAPES)).toHaveLength(152);
+    expect(Object.keys(HEARTH_FURNITURE_SHAPES)).toHaveLength(278);
     expect(HEARTH_FURNITURE_SHAPES[id]).toBeDefined();
     const reward = delveCompletionRecipe(registry)!;
     expect(reward.id).toBe(`recipe:${id}`);

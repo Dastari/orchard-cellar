@@ -1,14 +1,15 @@
 import { markCanvasRevision } from './webgl/hooks.js';
-import { type ActorMotion, actorPose, drawFigurePortrait, drawFigurePreview, wardrobeArt, wardrobeFigures } from '@orchard/ui/wardrobe';
+import { type ActorMotion, actorPose, drawFigurePortrait, drawFigurePreview, type HoldState, riderPose, wardrobeArt, wardrobeFigures } from '@orchard/ui/wardrobe';
 import { appearanceLook, drawPlayerFigure, type DrawnFigure, type FigureAppearance } from './player-figure.js';
 export type { DrawnFigure } from './player-figure.js';
-import { sloopArt, sloopHeading } from '@orchard/sim/boats';
 export { hearthResourceVisualAsset } from './hearth-resource-art.js';
 import { loadHearthResourceArt, hearthResourceVisualAsset } from './hearth-resource-art.js';
 import {LEGACY_LANDMARK_ASSET_NAMES} from './legacy-landmark-assets.js';
+import { litHousePicture } from './window-lights.js';
 import { defineLazyAsset, lazyAssetList, lazyAssetRecord, lazyContentArt } from './lazy-art.js';
 import { lazyHearthResourceArt } from './hearth-resource-art.js';
 import {authoredNpcArt} from './authored-npc-art.js';
+import { groupFrame, hitFrame, quadrupedAnimation, workAnimation } from './actor-animation.js';
 import { saveSpriteTransform, restoreSpriteTransform } from './painter-context.js';
 import { lazyTreeArt, TREE_ART_NAMES, treeArtName } from './tree-art.js';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
@@ -521,7 +522,7 @@ async function loadItemIconArt(
   const questIcons = await Promise.all(
     [
       ['quest_offer', 'icon_cf_quest_offer'],
-      ['quest_complete', 'icon_cf_quest_complete'],
+      ['quest_complete', 'icon_cf_quest_complete'], ['watch_ask', 'icon_watch_ask'], ['watch_alarm', 'icon_watch_alarm'],
     ].map(async ([kind, asset]) => [kind!, await loadGeneratedAsset(asset!, 'summer')] as const),
   );
   return Object.fromEntries([...registryEntries, ...fenceVariants, ...questIcons]);
@@ -1034,6 +1035,7 @@ export function contentArtNames(registry: Pick<ContentRegistry, 'items' | 'crops
     ["fence_horizontal", "prop_cf_fence_horizontal"], ["fence_connected", "prop_cf_willow_boundary_wood_large_connected"],
     ["fence_vertical", "prop_cf_fence_vertical"], ["fence_corner", "prop_cf_fence_corner"], ["fence_left_end", "prop_cf_fence_left_end"],
     ['quest_offer', 'icon_cf_quest_offer'], ['quest_complete', 'icon_cf_quest_complete'],
+    ['watch_ask', 'icon_watch_ask'], ['watch_alarm', 'icon_watch_alarm'],
   ] as const) items[kind] = asset;
   const crops: Record<string, string> = {};
   for (const definition of registry.crops.values()) {
@@ -1884,6 +1886,9 @@ export function overworldPoiDecorationDepthY(
   return anchorY;
 }
 
+/** The tip of the shoreline rod, mirrored, from its ground anchor: where its line begins. */
+export const FIXED_LINE_TIP = [7, -24] as const;
+
 export function drawOverworldPoiDecoration(
   context: CanvasRenderingContext2D,
   art: OverworldArt,
@@ -1897,6 +1902,8 @@ export function drawOverworldPoiDecoration(
   frameIndex = 0,
   lit = true,
   waterShimmerFrame: number | null = null,
+  /** A house with an `on` drawing shows its lit windows. */
+  windowsLit = false,
 ): void {
   if (kind === 'farm_fence' || kind === 'farm_gate') {
     drawOverworldPlaceable(
@@ -1963,14 +1970,14 @@ export function drawOverworldPoiDecoration(
     const previousStroke = context.strokeStyle, previousWidth = context.lineWidth, previousFill = context.fillStyle;
     const savedTransform = saveSpriteTransform(context, false);
     context.strokeStyle = '#d9e7df';
-    context.lineWidth = Math.max(1, zoom);
+    context.lineWidth = Math.max(1, zoom / 2);
     context.beginPath();
-    context.moveTo(Math.round(screenX + 4 * zoom), Math.round(screenY - 12 * zoom));
-    context.lineTo(Math.round(screenX + 22 * zoom), Math.round(screenY - 4 * zoom));
+    context.moveTo(Math.round(screenX + FIXED_LINE_TIP[0] * zoom), Math.round(screenY + FIXED_LINE_TIP[1] * zoom));
+    context.quadraticCurveTo(screenX + 18 * zoom, screenY - 6 * zoom, Math.round(screenX + 40 * zoom), Math.round(screenY - 4 * zoom));
     context.stroke();
     context.fillStyle = '#ea323c';
     context.fillRect(
-      Math.round(screenX + 21 * zoom),
+      Math.round(screenX + 39 * zoom),
       Math.round(screenY - 5 * zoom),
       Math.max(1, Math.round(2 * zoom)),
       Math.max(1, Math.round(2 * zoom)),
@@ -1979,8 +1986,9 @@ export function drawOverworldPoiDecoration(
     restoreSpriteTransform(context, savedTransform);
     // The camp prop is authored with its tip on the upper-left. Shoreline
     // lines cast east into this lake, so mirror the support around its ground
-    // anchor and join the generated line to the now upper-right rod tip.
-    drawAnchored(context, asset, 'base', 0, x, y, cameraX, cameraY, zoom, true);
+    // anchor and join the generated line to the now upper-right rod tip. In
+    // `cast` nothing hangs from the tip, because the line goes out from it.
+    drawAnchored(context, asset, 'cast', 0, x, y, cameraX, cameraY, zoom, true);
     return;
   }
   const nature = art.natureDecorations[kind];
@@ -2004,7 +2012,7 @@ export function drawOverworldPoiDecoration(
   drawAnchored(
     context,
     asset,
-    kind === "camp_campfire" ? (lit ? "burn" : "off") : "base",
+    kind === "camp_campfire" ? (lit ? "burn" : "off") : litHousePicture(asset.name, windowsLit) ?? "base",
     kind === "camp_campfire" && lit ? frameIndex : 0,
     x,
     y,
@@ -2319,6 +2327,11 @@ export function overworldItemIconKey(itemKind: string): string {
   return itemDefinition(itemKind)?.iconKey ?? "system_missing_asset";
 }
 
+/** How a person carries themselves and the thing they have selected; nothing said = upright, with the thing at rest. */
+export interface ActorHolding { readonly hold?: HoldState; /** The bow is still being drawn. */ readonly drawing?: boolean; /** Both hands on a wall or a rope. */ readonly climbing?: boolean; /** The low walk. */ readonly low?: boolean }
+function figureAction(visual: ActionVisual, frame: number, holding: ActorHolding): NonNullable<ActorMotion["action"]> {
+  return { kind: visual.animation.slice(0, visual.animation.lastIndexOf("_")), frame, ...(holding.drawing ? { drawing: true } : {}) };
+}
 /** A standing, walking or working player. With the wardrobe's sheets here it draws those and says where the hand is;
  * until then it draws the clothes of the atlas. */
 export function drawOverworldAvatar(
@@ -2341,16 +2354,15 @@ export function drawOverworldAvatar(
   palette: AvatarPalette = "normal",
   /** They cast a spell, and no other work is in hand. */
   cast: ActorMotion["cast"] = null,
+  holding: ActorHolding = {},
 ): DrawnFigure | undefined {
 
   const place = { x, y, cameraX, cameraY, zoom }, stone = palette === "stone";
   const flipped = actionToolFlipsForDirection(facing), acting = actionFrame !== null && actionVisual !== null;
   const look = appearanceLook(appearance, heldItemKind, heldLightLit);
-  const pose = actorPose(look, { facing, moving, frame: moving || acting ? locomotionFrame : heldLightAnimationFrame, flame: heldLightAnimationFrame, cast }, wardrobeArt.wardrobe);
-  const bodyPose = acting ? { ...pose, group: actionVisual.animation, index: actionFrame,
-    ...(moving && actionVisual.animation.startsWith("ranged_weapon_")
-      ? { stride: { group: avatarAnimationForDirection(facing), index: locomotionFrame % 6, bob: bowLocomotionBobOffset(locomotionFrame) } } : {}) } : pose;
-  const figure = drawPlayerFigure(context, look, bodyPose, flipped, place, { stone, ...(acting && actionVisual.drawTool !== false ? { drawTool: () => drawAnchored(
+  const pose = actorPose(look, { facing, moving, frame: moving || acting ? locomotionFrame : heldLightAnimationFrame, flame: heldLightAnimationFrame, cast,
+    hold: holding.hold ?? "rest", climbing: holding.climbing ?? false, low: holding.low ?? false, action: acting ? figureAction(actionVisual, actionFrame, holding) : null }, wardrobeArt.wardrobe);
+  const figure = drawPlayerFigure(context, look, pose, flipped, place, { stone, ...(acting && actionVisual.drawTool !== false ? { drawTool: () => drawAnchored(
     context, actionVisual.asset, actionVisual.toolAnimation, actionFrame, x, y, cameraX, cameraY, zoom, flipped, false, palette) } : {}) });
   if (figure !== undefined) return figure;
   const heldLight =
@@ -2583,6 +2595,20 @@ export function drawOverworldAvatar(
  * shadow rows and transparent padding are not the ground contact. */
 export function humanoidShadowContactY(worldAnchorY: number): number { return worldAnchorY - 8; }
 
+/** The group and the picture of a person. Their work comes before anything else they could do at their place. */
+function personVisual(
+  asset: LoadedAsset, preferred: string, activity: string, moving: boolean, facing: 'up' | 'down' | 'right',
+  animationFrame: number, fishingCycle: boolean,
+): { readonly animation: string; readonly frameIndex: number } {
+  const work = workAnimation(asset, activity, moving, facing);
+  const animation = work ?? availableAnimation(asset, preferred);
+  // A cast is counted from the tick it began, and its painter keeps the time.
+  if (fishingCycle && activity.startsWith('fish')) {
+    return { animation, frameIndex: activity === 'fish' || activity === 'fish_wait' ? 1 : animationFrame };
+  }
+  return { animation, frameIndex: groupFrame(asset, animation, animationFrame) };
+}
+
 export function drawOverworldMerchant(
   context: CanvasRenderingContext2D,
   art: OverworldArt,
@@ -2621,19 +2647,16 @@ export function drawOverworldMerchant(
       : moving
         ? avatarAnimationForDirection(facing)
         : idleAvatarAnimationForDirection(facing));
-  const visualFrame = fishingCycle
-    && (activity === 'fish' || activity === 'fish_wait')
-    ? 1
-    : animationFrame;
   const flip =
     facing === "left" || facing === "upLeft" || facing === "downLeft";
   const asset = authoredNpcArt(art, npcKind) ?? (npcKind === 'fisherman_fin' ? art.fishermanFinNpc
       : npcKind === 'farmer_bob' ? art.farmerBobNpc : npcKind === 'merchant' ? art.merchantNpc : art.missingItem);
+  const shown = personVisual(asset, animation, activity, moving, vertical, animationFrame, fishingCycle);
   drawAnchored(
     context,
     asset,
-    availableAnimation(asset, animation),
-    visualFrame,
+    shown.animation,
+    shown.frameIndex,
     x,
     y,
     cameraX,
@@ -2641,6 +2664,25 @@ export function drawOverworldMerchant(
     zoom,
     flip,
   );
+}
+
+/** Somebody in bed whose strip has a picture for it (`sleep_down`: the head only, down to the chin), drawn with the feet
+ * of the figure at (x, y). False for a strip without one. Off their bed they keep standing: a head alone lies on no floor. */
+export function drawOverworldSleeper(
+  context: CanvasRenderingContext2D,
+  art: OverworldArt,
+  npcKind: string,
+  x: number,
+  y: number,
+  animationFrame: number,
+  cameraX: number,
+  cameraY: number,
+  zoom: number,
+): boolean {
+  const asset = authoredNpcArt(art, npcKind);
+  if (asset?.metadata.animations.sleep_down === undefined) return false;
+  drawAnchored(context, asset, 'sleep_down', groupFrame(asset, 'sleep_down', animationFrame), x, y, cameraX, cameraY, zoom);
+  return true;
 }
 
 export function merchantWorldBounds(
@@ -2666,18 +2708,15 @@ export function merchantWorldBounds(
         ? `reel_${vertical}`
         : idleAvatarAnimationForDirection(facing)
     : moving ? avatarAnimationForDirection(facing) : idleAvatarAnimationForDirection(facing);
-  const visualFrame = fishingCycle
-    && (activity === 'fish' || activity === 'fish_wait')
-    ? 1
-    : animationFrame;
   const flip =
     facing === "left" || facing === "upLeft" || facing === "downLeft";
   const asset = authoredNpcArt(art, npcKind) ?? (npcKind === 'fisherman_fin' ? art.fishermanFinNpc
       : npcKind === 'farmer_bob' ? art.farmerBobNpc : npcKind === 'merchant' ? art.merchantNpc : art.missingItem);
+  const shown = personVisual(asset, animation, activity, moving, vertical, animationFrame, fishingCycle);
   return anchoredVisualBounds(
     asset,
-    availableAnimation(asset, animation),
-    visualFrame,
+    shown.animation,
+    shown.frameIndex,
     x,
     y,
     flip,
@@ -3179,22 +3218,24 @@ function resolveAuthoredWildlifeVisual(
   moving: boolean,
   animationFrame: number,
   inWater: boolean,
+  hitAgeMs = Number.POSITIVE_INFINITY,
 ): WildlifeVisual {
   const assetKey = presentation.visualCycle === 'capybara_water'
     ? `${presentation.assetFamily}_${capybaraVisualAtFrame(animationFrame + variant * 17, inWater)}`
     : presentation.assetFamily;
   const variants = art.wildlife[assetKey] ?? [];
   const asset = variants[variant % Math.max(1, variants.length)] ?? art.missingItem;
-  const animation = availableAnimation(asset, authoredWildlifeAnimationName(
-    presentation, facing, moving, activity,
-  ));
-  const authoredFps = asset.metadata.animationMeta?.[animation]?.fps ?? 8;
+  const flip = authoredWildlifeFlipsForDirection(presentation, facing);
+  const hit = hitFrame(asset, wildlifeDirection(facing), hitAgeMs);
+  if (hit !== null) return { asset, ...hit, flip };
+  const preferred = authoredWildlifeAnimationName(presentation, facing, moving, activity);
+  const animation = availableAnimation(asset, presentation.animationProfile === 'quadruped'
+    ? quadrupedAnimation(asset, preferred, wildlifeDirection(facing)) : preferred);
   return {
     asset,
     animation,
-    frameIndex: presentation.staticActivities.includes(activity)
-      ? 0 : Math.floor((animationFrame * authoredFps) / 8),
-    flip: authoredWildlifeFlipsForDirection(presentation, facing),
+    frameIndex: presentation.staticActivities.includes(activity) ? 0 : groupFrame(asset, animation, animationFrame),
+    flip,
   };
 }
 
@@ -3229,9 +3270,11 @@ export function drawAuthoredOverworldWildlife(
   presentation: RuntimeCreaturePresentation, variant: number, activity: string,
   x: number, y: number, facing: Direction, moving: boolean, animationFrame: number,
   cameraX: number, cameraY: number, zoom: number, inWater = false,
+  /** How long ago it was hit. */
+  hitAgeMs = Number.POSITIVE_INFINITY,
 ): void {
   const visual = resolveAuthoredWildlifeVisual(
-    art, presentation, variant, activity, facing, moving, animationFrame, inWater,
+    art, presentation, variant, activity, facing, moving, animationFrame, inWater, hitAgeMs,
   );
   drawAnchored(
     context, visual.asset, visual.animation, visual.frameIndex,
@@ -3391,8 +3434,7 @@ function rogueEnemyVisual(
         : moving ? (directional ? `walk_${cardinal}` : 'move')
           : directional ? `idle_${cardinal}` : 'idle';
   const animation = availableAnimation(asset, preferred);
-  const fps = asset.metadata.animationMeta?.[animation]?.fps ?? 8;
-  const frameIndex = Math.floor(animationFrame * fps / 8);
+  const frameIndex = groupFrame(asset, animation, animationFrame);
   return {
     asset,
     animation,
@@ -3519,6 +3561,7 @@ export function drawOverworldHorse(
   appearance: PlayerAppearanceVisual = DEFAULT_PLAYER_APPEARANCE,
   variant = 0,
   activity = "idle",
+  holding: ActorHolding = {},
 ): void {
   const flip = horseFlipsForDirection(facing, mounted);
   const frameIndex = horseFrameForDirection(
@@ -3568,7 +3611,8 @@ export function drawOverworldHorse(
     );
   }
   if (!mounted) return;
-  if (drawPlayerFigure(context, appearanceLook(appearance), { group: "mount", index: frameIndex }, flip, { x, y, cameraX, cameraY, zoom })) return;
+  const look = appearanceLook(appearance);
+  if (drawPlayerFigure(context, look, riderPose(look, { facing, ...holding }, frameIndex, wardrobeArt.wardrobe), flip, { x, y, cameraX, cameraY, zoom })) return;
   for (const layer of playerLayersForAppearance(art, appearance, true)) {
     drawAnchored(
       context,
@@ -3626,13 +3670,17 @@ export interface BoatRiderOffset {
   readonly y: number;
 }
 
-const BOAT_TRAVEL_BOB = [0, 1, 2, 1] as const;
+/** One calm stroke of the oars: how high the boat rides in each of its pictures. */
+const BOAT_STROKE_BOB = [0, 0, 1, 1, 1, 0] as const;
+
+/** Which picture of the stroke an animation frame shows. Two frames a picture: a stroke takes a second and a half. */
+export function boatStroke(animationFrame: number): number {
+  const strokes = BOAT_STROKE_BOB.length, picture = Math.floor(animationFrame / 2) % strokes;
+  return (picture + strokes) % strokes;
+}
 
 export function boatTravelBob(moving: boolean, animationFrame: number): number {
-  if (!moving) return 0;
-  const frameIndex = ((Math.floor(animationFrame) % BOAT_TRAVEL_BOB.length)
-    + BOAT_TRAVEL_BOB.length) % BOAT_TRAVEL_BOB.length;
-  return BOAT_TRAVEL_BOB[frameIndex]!;
+  return moving ? BOAT_STROKE_BOB[boatStroke(animationFrame)]! : 0;
 }
 
 export function boatFlipsForDirection(facing: Direction): boolean {
@@ -3654,11 +3702,8 @@ export function boatRiderLayerMaximumRows(
   return undefined;
 }
 
-/** Every hull keeps its seat on the sprite's centre column, so the rider only
- * shifts vertically: level with the padded frame's centre plus the authored
- * travel bob, then compensated for the mounted player sheet whose lowest
- * visible pixel sits sixteen pixels above its world anchor. The east/west
- * hulls seat ten pixels below centre, the vertical hulls five above/below. */
+/** Where the rider's feet anchor lies from the middle of the boat, so that they sit on the middle thwart and
+ * ride up with the hull. Facing left is the mirrored picture. */
 export function boatRiderOffset(
   facing: Direction,
   moving = false,
@@ -3666,34 +3711,34 @@ export function boatRiderOffset(
 ): BoatRiderOffset {
   const cardinal = boatCardinalFacing(facing);
   const bob = boatTravelBob(moving, animationFrame);
-  if (cardinal === 'down') return { x: 0, y: 12 + bob };
-  if (cardinal === 'up') return { x: 0, y: 21 + bob };
-  return { x: 0, y: 26 + bob };
+  if (cardinal === 'down') return { x: 0, y: 14 - bob };
+  if (cardinal === 'up') return { x: 0, y: 18 - bob };
+  return { x: cardinal === 'left' ? 1 : -1, y: 14 - bob };
 }
 
-/** Each cardinal hull is authored in the sprite (base = east). If a facing's
- * animation is missing (placeholder art), fall back to mirroring west and
- * rotating the east pixels for north/south. */
-export function drawOverworldBoat(
+/** The boat comes whole while nobody sits in it. With somebody in it, it comes in two parts: the hull behind them,
+ * and its near side with the near oar, which is drawn after them. */
+function drawBoatPart(
   context: CanvasRenderingContext2D,
   art: OverworldArt,
   x: number,
   y: number,
   facing: Direction,
+  part: 'whole' | 'behind' | 'before',
   moving: boolean,
   animationFrame: number,
   cameraX: number,
   cameraY: number,
   zoom: number,
-  mounted = false,
-  appearance: PlayerAppearanceVisual = DEFAULT_PLAYER_APPEARANCE,
-  riderFacing: Direction = facing,
 ): void {
   const boat = art.itemIcons.boat ?? art.missingItem;
   const cardinal = boatCardinalFacing(facing);
-  const frameIndex = moving ? animationFrame : 0;
-  const authored = cardinal === 'right' ? null : frame(boat, cardinal, frameIndex);
-  const selected = authored ?? frame(boat, 'base', frameIndex);
+  const whole = part === 'whole', oars = moving ? 'row' : 'rest';
+  const group = whole ? cardinal === 'right' ? 'base' : cardinal
+    : `${part === 'before' ? 'front_' : ''}${oars}_${cardinal}`;
+  const authored = frame(boat, group, !whole && moving ? boatStroke(animationFrame) : 0);
+  // Placeholder art has one picture: the east one, mirrored or turned.
+  const selected = authored ?? (part === 'before' ? null : frame(boat, 'base', 0));
   if (selected === null) return;
   const source = worldAssetFrameSource(context, boat, selected);
   if (source === null) return;
@@ -3716,22 +3761,46 @@ export function drawOverworldBoat(
   );
   context.imageSmoothingEnabled = previousImageSmoothingEnabled;
   restoreSpriteTransform(context, savedTransform);
-  if (!mounted) return;
-  // Boats supply their own four-frame movement bob. Keep the rider in one
-  // seated pose so horse idle/walk frames cannot animate independently.
+}
+
+export function drawOverworldBoat(
+  context: CanvasRenderingContext2D,
+  art: OverworldArt,
+  x: number,
+  y: number,
+  facing: Direction,
+  moving: boolean,
+  animationFrame: number,
+  cameraX: number,
+  cameraY: number,
+  zoom: number,
+  mounted = false,
+  appearance: PlayerAppearanceVisual = DEFAULT_PLAYER_APPEARANCE,
+  riderFacing: Direction = facing,
+  holding: ActorHolding = {},
+): void {
+  const part = (name: 'whole' | 'behind' | 'before'): void => drawBoatPart(
+    context, art, x, y, facing, name, moving, animationFrame, cameraX, cameraY, zoom,
+  );
+  if (!mounted) { part('whole'); return; }
+  part('behind');
+  // The boat has its own movement. Keep the rider in one seated pose so horse
+  // idle/walk frames cannot animate independently.
   const riderFrame = horseFrameForDirection(riderFacing, false, 0, true);
   const flip = horseFlipsForDirection(riderFacing, true);
-  const riderOffset = boatRiderOffset(facing, moving, animationFrame), waist = boatRiderLayerMaximumRows(facing, false, 0);
-  if (drawPlayerFigure(context, appearanceLook(appearance), { group: 'mount', index: riderFrame, ...(waist === undefined ? {} : { waist }) }, flip,
-    { x: x + riderOffset.x, y: y + riderOffset.y, cameraX, cameraY, zoom })) return;
-  for (const [layerIndex, layer] of playerLayersForAppearance(art, appearance, true).entries()) {
-    const maximumSourceRows = boatRiderLayerMaximumRows(facing, false, layerIndex);
-    drawAnchored(
-      context, layer, 'mount', riderFrame,
-      x + riderOffset.x, y + riderOffset.y,
-      cameraX, cameraY, zoom, flip, false, 'normal', maximumSourceRows,
-    );
+  const riderOffset = boatRiderOffset(facing, moving, animationFrame), waist = boatRiderLayerMaximumRows(facing, false, 0), look = appearanceLook(appearance);
+  if (!drawPlayerFigure(context, look, { ...riderPose(look, { facing: riderFacing, ...holding }, riderFrame, wardrobeArt.wardrobe), ...(waist === undefined ? {} : { waist }) }, flip,
+    { x: x + riderOffset.x, y: y + riderOffset.y, cameraX, cameraY, zoom })) {
+    for (const [layerIndex, layer] of playerLayersForAppearance(art, appearance, true).entries()) {
+      const maximumSourceRows = boatRiderLayerMaximumRows(facing, false, layerIndex);
+      drawAnchored(
+        context, layer, 'mount', riderFrame,
+        x + riderOffset.x, y + riderOffset.y,
+        cameraX, cameraY, zoom, flip, false, 'normal', maximumSourceRows,
+      );
+    }
   }
+  part('before');
 }
 
 export function drawOverworldBoatMountedAction(
@@ -3749,11 +3818,12 @@ export function drawOverworldBoatMountedAction(
   actionFrame: number,
   actionVisual: ActionVisual,
   appearance: PlayerAppearanceVisual = DEFAULT_PLAYER_APPEARANCE,
+  holding: ActorHolding = {},
 ): void {
-  drawOverworldBoat(
-    context, art, x, y, boatFacing, moving, animationFrame,
-    cameraX, cameraY, zoom,
+  const part = (name: 'behind' | 'before'): void => drawBoatPart(
+    context, art, x, y, boatFacing, name, moving, animationFrame, cameraX, cameraY, zoom,
   );
+  part('behind');
   const riderOffset = boatRiderOffset(boatFacing, moving, animationFrame);
   const riderX = x + riderOffset.x;
   const actionY = y + riderOffset.y + MOUNTED_ACTION_Y_OFFSET;
@@ -3765,9 +3835,10 @@ export function drawOverworldBoatMountedAction(
       riderX, actionY, cameraX, cameraY, zoom, actionToolFlipsForDirection(riderFacing),
     );
   };
-  const waist = boatRiderLayerMaximumRows(boatFacing, true, 0);
-  if (drawPlayerFigure(context, appearanceLook(appearance), { group: actionVisual.animation, index: actionFrame, ...(waist === undefined ? {} : { waist }) }, riderFlip,
-    { x: riderX, y: actionY, cameraX, cameraY, zoom }, { drawTool })) return;
+  const waist = boatRiderLayerMaximumRows(boatFacing, false, 0), look = appearanceLook(appearance);
+  const pose = riderPose(look, { facing: riderFacing, action: figureAction(actionVisual, actionFrame, holding) }, horseFrameForDirection(riderFacing, false, 0, true), wardrobeArt.wardrobe);
+  if (drawPlayerFigure(context, look, { ...pose, ...(waist === undefined ? {} : { waist }) }, riderFlip,
+    { x: riderX, y: y + riderOffset.y, cameraX, cameraY, zoom }, { drawTool })) { part('before'); return; }
   if (riderFacing === 'up') drawTool();
   for (const [layerIndex, layer] of playerLayersForAppearance(art, appearance, false, true).entries()) {
     const maximumSourceRows = boatRiderLayerMaximumRows(boatFacing, true, layerIndex);
@@ -3777,6 +3848,7 @@ export function drawOverworldBoatMountedAction(
     );
   }
   if (riderFacing !== 'up') drawTool();
+  part('before');
 }
 
 export const MOUNTED_ACTION_Y_OFFSET = -10;
@@ -3800,6 +3872,7 @@ export function drawOverworldMountedAction(
   actionVisual: ActionVisual,
   appearance: PlayerAppearanceVisual = DEFAULT_PLAYER_APPEARANCE,
   horseVariant = 0,
+  holding: ActorHolding = {},
 ): void {
   const horseFlip = horseFlipsForDirection(horseFacing, true);
   const horseFrame = horseFrameForDirection(
@@ -3844,8 +3917,9 @@ export function drawOverworldMountedAction(
       actionToolFlipsForDirection(riderFacing),
     );
   };
-  if (drawPlayerFigure(context, appearanceLook(appearance), { group: actionVisual.animation, index: actionFrame }, riderFlip,
-    { x, y: actionY, cameraX, cameraY, zoom }, { drawTool })) return;
+  const look = appearanceLook(appearance), seat = horseFrameForDirection(riderFacing, moving, horseAnimationFrame, true);
+  const pose = riderPose(look, { facing: riderFacing, action: figureAction(actionVisual, actionFrame, holding) }, seat, wardrobeArt.wardrobe);
+  if (drawPlayerFigure(context, look, pose, riderFlip, { x, y, cameraX, cameraY, zoom }, { drawTool })) return;
   if (riderFacing === "up") drawTool();
   for (const layer of playerLayersForAppearance(art, appearance, false, true)) {
     drawAnchored(
@@ -3943,35 +4017,3 @@ export function drawHearthOutsideDoor(context:CanvasRenderingContext2D,art:Overw
   drawAnchored(context,art.rogueCaveDoorway,'base',2,x,y,cameraX,cameraY,zoom);
 }
 
-const sloopSprites = lazyAssetRecord({ hull: sloopArt.asset, rig: sloopArt.rigAsset });
-
-/** The pilot uses the ordinary modular standing and action sheets at the helm. */
-export function drawOrchardSloop(
-  context: CanvasRenderingContext2D, art: OverworldArt,
-  x: number, y: number, facing: Direction, moving: boolean, animationFrame: number,
-  cameraX: number, cameraY: number, zoom: number, loaded: boolean,
-  pilot?: {
-    facing: Direction; appearance: PlayerAppearanceVisual | undefined;
-    actionFrame: number | null; actionVisual: ActionVisual | null;
-  },
-  sprites = sloopSprites,
-): void {
-  const heading = sloopArt.headings[sloopHeading[facing]];
-  const pose = !pilot ? 'docked' : moving ? 'sailing' : 'furled';
-  const layers: Readonly<Record<string, string>> = heading.layers;
-  for (const layer of sloopArt.drawOrder) {
-    if (layer === 'helm') {
-      if (pilot) drawOverworldAvatar(context, art,
-        x + heading.helm[0]! - sloopArt.pivot[0]!,
-        y + heading.helm[1]! - sloopArt.pivot[1]! + 6,
-        pilot.facing, false, 0, cameraX, cameraY, zoom,
-        pilot.actionFrame, pilot.actionVisual, pilot.appearance);
-      continue;
-    }
-    if ((layer === 'foam' && !moving) || (layer.startsWith('cargo_') && !loaded)) continue;
-    const rig = layer.startsWith('rig_');
-    const name = layers[rig ? `${pose}_${layer}` : layer];
-    if (name) drawAnchored(context, rig ? sprites.rig! : sprites.hull!, name,
-      Math.floor(animationFrame / 2), x, y, cameraX, cameraY, zoom);
-  }
-}

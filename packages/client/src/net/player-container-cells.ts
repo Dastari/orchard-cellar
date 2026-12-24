@@ -18,11 +18,11 @@ export interface ReadonlyPlayerContainerCells extends Iterable<PlayerCellRow> {
   /** One container's rows in index order. */
   container(container: PlayerContainerId): readonly PlayerCellRow[];
   /** The carried containers' rows (hotbar, backpack, equipment, crafting), container by container in index order:
-   * the stash stays at the hearth, and only spells draw from the Spell Pouch. */
+   * the stash stays at the hearth. */
   carried(): readonly PlayerCellRow[];
 }
 
-const CARRIED: readonly PlayerContainerId[] = PLAYER_CONTAINERS.filter(container => container !== 'stash' && container !== 'pouch');
+const CARRIED: readonly PlayerContainerId[] = PLAYER_CONTAINERS.filter(container => container !== 'stash');
 
 export class PlayerContainerCells implements ReadonlyPlayerContainerCells {
   private readonly cells = new Map<PlayerContainerId, Map<number, PlayerCellRow>>(PLAYER_CONTAINERS.map(container => [container, new Map()]));
@@ -85,7 +85,7 @@ export class PlayerContainerCells implements ReadonlyPlayerContainerCells {
 
   private changed(container: PlayerContainerId): void {
     this.ordered.delete(container);
-    if (CARRIED.includes(container)) this.carriedRows = null;
+    if (container !== 'stash') this.carriedRows = null;
     this.mutationRevision++;
   }
 }

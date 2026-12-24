@@ -1,6 +1,7 @@
 import { bootstrapDefinitionsOfKind } from './content/bootstrap-pack-loader.js';
 import { BOOTSTRAP_COMPILED_CONTENT } from './content/bootstrap-projection.js';
 import type { Modifier } from './modifiers.js';
+import { CURSOR_SIZE, goodsRuleAccepts, mayGoInto, type ContainerSize, type GoodsRule } from './container-sizes.js';
 import { compareGearInstanceIds, type ItemGear } from './item-gear.js';
 import type { ContentRegistry } from './content/registry.js';
 import {
@@ -106,6 +107,14 @@ export interface ItemStack {
    * never merges, splits or sorts together with any other stack, and every
    * move or `{ ...stack }` copy must carry it. */
   readonly gear?: ItemGear;
+  /** Names what is stored inside this container. Missing on everything that is empty or no container. Like a gear
+   * copy it is one of its kind: it never merges, splits or is used up, and every copy of the stack must carry it. */
+  readonly contents?: bigint;
+}
+
+/** A copy with a record of its own: it only ever moves whole. */
+export function isSingleCopy(stack: Pick<ItemStack, 'gear' | 'contents'>): boolean {
+  return stack.gear !== undefined || stack.contents !== undefined;
 }
 
 export function isUniqueQuestItemKind(itemKind: string): boolean {
@@ -113,9 +122,9 @@ export function isUniqueQuestItemKind(itemKind: string): boolean {
 }
 
 export function stackMetadataMatches(left: ItemStack, right: ItemStack): boolean {
-  // Each gear copy is unique, even against a clone of itself: merging would
-  // destroy one copy's record or duplicate its instance id.
-  if (left.gear !== undefined || right.gear !== undefined) return false;
+  // Each single copy is unique, even against a clone of itself: merging would
+  // destroy one copy's record or duplicate its id.
+  if (isSingleCopy(left) || isSingleCopy(right)) return false;
   // Omitted power state has the same true default used by durable storage.
   // Fresh authored outputs and grants must merge with their persisted form;
   // explicitly switched-off items and different durability remain distinct.
@@ -144,6 +153,8 @@ export interface ItemPolicyResolver {
   readonly maxStackFor: (itemKind: string) => number | null;
   readonly hasTag: (itemKind: string, tag: string) => boolean;
   readonly displayNameFor?: (itemKind: string) => string | null;
+  /** The authored size of a container item. Without it nothing filled may be stored. */
+  readonly containerSizeFor?: (itemKind: string) => ContainerSize | null;
 }
 
 /** Compatibility name retained for container APIs while callers migrate to
@@ -156,6 +167,9 @@ export const BOOTSTRAP_ITEM_CONTAINER_CONTENT: ItemContainerContentResolver = Ob
   maxStackFor,
   hasTag: itemHasTag,
   displayNameFor: (itemKind: string) => itemDefinition(itemKind)?.displayName ?? null,
+  containerSizeFor: (itemKind: string) => (
+    bootstrapDefinitionsOfKind('item').find(({ id }) => id === `item:${itemKind}`)?.containerSize ?? null
+  ),
 });
 
 /** Safe default for authority boundaries whose caller has not supplied the
@@ -180,6 +194,7 @@ export function itemPolicyResolver(
     maxStackFor: (itemKind: string) => activeDefinition(itemKind)?.maxStack ?? null,
     hasTag: (itemKind: string, tag: string) => activeDefinition(itemKind)?.tags.includes(tag) === true,
     displayNameFor: (itemKind: string) => activeDefinition(itemKind)?.displayName ?? null,
+    containerSizeFor: (itemKind: string) => activeDefinition(itemKind)?.containerSize ?? null,
   });
 }
 
@@ -195,6 +210,13 @@ export interface ContainerSnapshot {
   /** Sparse rows from storage are represented as null slots at this boundary. */
   readonly slots: readonly (ItemStack | null)[];
   readonly restrictions?: Readonly<Record<number, SlotRestriction>>;
+  /** How big a container this is (`mayGoInto`). A container without a size takes nothing filled. */
+  readonly size?: ContainerSize;
+  /** The goods this container takes, in every slot or part by part. Missing: all of them. */
+  readonly goods?: GoodsRule;
+  /** Set while this container itself lies in another one: the size of that place, or null if it has none. Then it may
+   * only be filled where it could also have been put with things in it. */
+  readonly lyingIn?: ContainerSize | null;
 }
 
 export interface MoveItemRequest {
@@ -364,6 +386,10 @@ export function slotIsTakeOnly(container: ContainerSnapshot, index: number): boo
   return container.restrictions?.[index]?.readOnly === true;
 }
 
+function takesGoods(container: Pick<ContainerSnapshot, 'goods'>, itemKind: string, content: ItemContainerContentResolver, index?: number): boolean {
+  return container.goods === undefined || goodsRuleAccepts(container.goods, tag => content.hasTag(itemKind, tag), index);
+}
+
 export function slotAcceptsItem(
   container: ContainerSnapshot, index: number, itemKind: string,
   content: ItemContainerContentResolver = BOOTSTRAP_ITEM_CONTAINER_CONTENT,
@@ -372,6 +398,7 @@ export function slotAcceptsItem(
     || !Number.isSafeInteger(index) || index < 0 || index >= container.capacity) return false;
   const restriction = container.restrictions?.[index];
   if (slotIsTakeOnly(container, index)) return false;
+  if (!takesGoods(container, itemKind, content, index)) return false;
   if (!restriction) return true;
   // Deny lists are checked first and always win: an item on both lists, or
   // carrying a rejected tag and every required one, is refused.
@@ -379,6 +406,28 @@ export function slotAcceptsItem(
   if ((restriction.rejectedTags ?? []).some((tag) => content.hasTag(itemKind, tag))) return false;
   if (restriction.acceptedKinds && !restriction.acceptedKinds.includes(itemKind)) return false;
   return (restriction.requiredTags ?? []).every((tag) => content.hasTag(itemKind, tag));
+}
+
+/** Whether the size and the goods of the container let this stack in at all, whatever the slot. */
+export function containerAcceptsStack(
+  container: Pick<ContainerSnapshot, 'size' | 'lyingIn' | 'goods'>, stack: ItemStack, content: ItemContainerContentResolver,
+): boolean {
+  const size = container.size ?? null;
+  if (!takesGoods(container, stack.itemKind, content)) return false;
+  // A chest that lies in a chest stays empty: filling it there would be the same as putting it in filled.
+  if (container.lyingIn !== undefined && !mayGoInto({ size, filled: true }, container.lyingIn)) return false;
+  return stack.contents === undefined
+    || mayGoInto({ size: content.containerSizeFor?.(stack.itemKind) ?? null, filled: true }, size);
+}
+
+/** The check for every way into a slot: the slot's own rules and the storage rule. `stays` is for a stack that is in
+ * the container already and only changes its place there. */
+export function slotAcceptsStack(
+  container: ContainerSnapshot, index: number, stack: ItemStack,
+  content: ItemContainerContentResolver = BOOTSTRAP_ITEM_CONTAINER_CONTENT, stays = false,
+): boolean {
+  return slotAcceptsItem(container, index, stack.itemKind, content)
+    && (stays || containerAcceptsStack(container, stack, content));
 }
 
 /**
@@ -390,11 +439,11 @@ export function insertItemStack(container: ContainerSnapshot, item: ItemStack): 
   const maxStack = maxStackFor(item.itemKind);
   if (maxStack === null) return failure('unknown_item_kind');
   if (!Number.isSafeInteger(item.quantity) || item.quantity <= 0
-    || (item.gear !== undefined && item.quantity !== 1)) return failure('invalid_quantity');
+    || (isSingleCopy(item) && item.quantity !== 1)) return failure('invalid_quantity');
   const normalized = normalizeContainer(container);
   let available = 0;
   for (let index = 0; index < normalized.capacity; index += 1) {
-    if (!slotAcceptsItem(normalized, index, item.itemKind)) continue;
+    if (!slotAcceptsStack(normalized, index, item)) continue;
     const stack = normalized.slots[index];
     if (stack == null) available += maxStack;
     else if (stack.itemKind === item.itemKind && validStack(stack) && stackMetadataMatches(stack, item)) {
@@ -408,14 +457,14 @@ export function insertItemStack(container: ContainerSnapshot, item: ItemStack): 
   for (let index = 0; index < slots.length && remaining > 0; index += 1) {
     const stack = slots[index];
     if (stack?.itemKind !== item.itemKind || !stackMetadataMatches(stack, item)
-      || !slotAcceptsItem(normalized, index, item.itemKind)) continue;
+      || !slotAcceptsStack(normalized, index, item)) continue;
     const inserted = Math.min(remaining, maxStack - stack.quantity);
     if (inserted <= 0) continue;
     slots[index] = { ...stack, quantity: stack.quantity + inserted };
     remaining -= inserted;
   }
   for (let index = 0; index < slots.length && remaining > 0; index += 1) {
-    if (slots[index] !== null || !slotAcceptsItem(normalized, index, item.itemKind)) continue;
+    if (slots[index] !== null || !slotAcceptsStack(normalized, index, item)) continue;
     const inserted = Math.min(remaining, maxStack);
     slots[index] = { ...item, quantity: inserted };
     remaining -= inserted;
@@ -434,21 +483,21 @@ export function insertItemStackPartial(
   const maxStack = content.maxStackFor(item.itemKind);
   if (maxStack === null) return failure('unknown_item_kind');
   if (!Number.isSafeInteger(item.quantity) || item.quantity <= 0
-    || (item.gear !== undefined && item.quantity !== 1)) return failure('invalid_quantity');
+    || (isSingleCopy(item) && item.quantity !== 1)) return failure('invalid_quantity');
   const normalized = normalizeContainer(container);
   const slots = [...normalized.slots];
   let remaining = item.quantity;
   for (let index = 0; index < slots.length && remaining > 0; index += 1) {
     const stack = slots[index];
     if (stack?.itemKind !== item.itemKind || !stackMetadataMatches(stack, item)
-      || !slotAcceptsItem(normalized, index, item.itemKind, content)) continue;
+      || !slotAcceptsStack(normalized, index, item, content)) continue;
     const inserted = Math.min(remaining, maxStack - stack.quantity);
     if (inserted <= 0) continue;
     slots[index] = { ...stack, quantity: stack.quantity + inserted };
     remaining -= inserted;
   }
   for (let index = 0; index < slots.length && remaining > 0; index += 1) {
-    if (slots[index] !== null || !slotAcceptsItem(normalized, index, item.itemKind, content)) continue;
+    if (slots[index] !== null || !slotAcceptsStack(normalized, index, item, content)) continue;
     const inserted = Math.min(remaining, maxStack);
     slots[index] = { ...item, quantity: inserted };
     remaining -= inserted;
@@ -470,7 +519,7 @@ function validStack(
   if (!stack) return false;
   const maxStack = content.maxStackFor(stack.itemKind);
   return maxStack !== null && Number.isSafeInteger(stack.quantity) && stack.quantity > 0 && stack.quantity <= maxStack
-    && (stack.gear === undefined || stack.quantity === 1);
+    && (!isSingleCopy(stack) || stack.quantity === 1);
 }
 
 function normalizeContainer(container: ContainerSnapshot): ContainerSnapshot {
@@ -526,8 +575,10 @@ export function sortAndStackContainer(
     // Plain stacks first, then gear copies by instance id, so sorting is stable
     // whatever order the copies arrived in.
     const leftGear = left.exemplar.gear, rightGear = right.exemplar.gear;
-    if (leftGear === undefined || rightGear === undefined) return Number(leftGear !== undefined) - Number(rightGear !== undefined);
-    return compareGearInstanceIds(leftGear.instanceId, rightGear.instanceId);
+    if (leftGear !== undefined && rightGear !== undefined) return compareGearInstanceIds(leftGear.instanceId, rightGear.instanceId);
+    if (leftGear !== rightGear) return Number(leftGear !== undefined) - Number(rightGear !== undefined);
+    const leftContents = left.exemplar.contents ?? 0n, rightContents = right.exemplar.contents ?? 0n;
+    return leftContents < rightContents ? -1 : leftContents > rightContents ? 1 : 0;
   });
 
   const stacks: ItemStack[] = [];
@@ -544,7 +595,7 @@ export function sortAndStackContainer(
   const slots = Array.from({ length: normalized.capacity }, () => null as ItemStack | null);
   for (const stack of stacks) {
     const destination = slots.findIndex((candidate, index) => (
-      candidate === null && slotAcceptsItem(normalized, index, stack.itemKind, content)
+      candidate === null && slotAcceptsStack(normalized, index, stack, content, true)
     ));
     if (destination < 0) return failure('slot_rejects_item');
     slots[destination] = stack;
@@ -570,14 +621,14 @@ export function moveItemStacks(
   if (!source) return failure('source_empty');
   if (!validStack(source, content)) return failure('unknown_item_kind');
   if (request.quantity > source.quantity) return failure('source_quantity_changed');
-  if (!slotAcceptsItem(to, request.toIndex, source.itemKind, content)) return failure('slot_rejects_item');
+  const stays = request.fromContainer === request.toContainer;
+  if (!slotAcceptsStack(to, request.toIndex, source, content, stays)) return failure('slot_rejects_item');
   const target = to.slots[request.toIndex] ?? null;
   if (target && !validStack(target, content)) return failure('unknown_item_kind');
 
   const next = cloneContainers(containers);
-  const sameContainer = request.fromContainer === request.toContainer;
   const fromSlots = [...next[request.fromContainer]!.slots];
-  const toSlots = sameContainer ? fromSlots : [...next[request.toContainer]!.slots];
+  const toSlots = stays ? fromSlots : [...next[request.toContainer]!.slots];
   const sourceRemainder = source.quantity - request.quantity;
 
   let outcome: MoveItemSuccess['outcome'];
@@ -595,7 +646,7 @@ export function moveItemStacks(
     outcome = 'merge';
   } else {
     if (request.quantity !== source.quantity) return failure('partial_swap_forbidden');
-    if (!slotAcceptsItem(from, request.fromIndex, target.itemKind, content)) return failure('slot_rejects_item');
+    if (!slotAcceptsStack(from, request.fromIndex, target, content, stays)) return failure('slot_rejects_item');
     fromSlots[request.fromIndex] = target;
     toSlots[request.toIndex] = source;
     outcome = 'swap';
@@ -656,7 +707,7 @@ export function fillCraftingRecipeFromInventory(
         // ingredient sources by the fill (BUG-045).
         const index = snapshot?.slots.findIndex((stack, slotIndex) => (
           stack !== null && stack.itemKind === itemKind && stack.quantity > 0
-          && !slotIsTakeOnly(snapshot, slotIndex)
+          && !isSingleCopy(stack) && !slotIsTakeOnly(snapshot, slotIndex)
           && (!targetStack || itemStacksCompatible(targetStack, stack))
         )) ?? -1;
         if (index >= 0) {
@@ -699,6 +750,8 @@ export function clickContainerSlot(
   if (slot !== null && !validStack(slot, content)) return failure('unknown_item_kind');
   if (cursor !== null && !validStack(cursor, content)) return failure('unknown_item_kind');
   if (cursor === null && slot === null) return failure('source_empty');
+  // What comes out of the slot goes into the hand, except where it merges, and nothing filled ever does.
+  if (slot !== null && !containerAcceptsStack({ size: CURSOR_SIZE }, slot, content)) return failure('slot_rejects_item');
 
   const next = cloneContainers(containers);
   const slots = [...next[request.container]!.slots];
@@ -714,7 +767,7 @@ export function clickContainerSlot(
   }
 
   if (slot === null) {
-    if (!slotAcceptsItem(normalized, request.index, cursor.itemKind, content)) return failure('slot_rejects_item');
+    if (!slotAcceptsStack(normalized, request.index, cursor, content)) return failure('slot_rejects_item');
     const capacity = content.maxStackFor(cursor.itemKind)!;
     const placed = request.button === 'right' ? 1 : Math.min(cursor.quantity, capacity);
     slots[request.index] = { ...cursor, quantity: placed };
@@ -727,7 +780,7 @@ export function clickContainerSlot(
   }
 
   if (itemStacksCompatible(slot, cursor)) {
-    if (!slotAcceptsItem(normalized, request.index, cursor.itemKind, content)) return failure('slot_rejects_item');
+    if (!slotAcceptsStack(normalized, request.index, cursor, content)) return failure('slot_rejects_item');
     const free = content.maxStackFor(cursor.itemKind)! - slot.quantity;
     const moved = Math.min(cursor.quantity, request.button === 'right' ? Math.min(1, free) : free);
     if (moved <= 0) return failure('target_stack_full');
@@ -741,7 +794,7 @@ export function clickContainerSlot(
   }
 
   // Both mouse buttons swap incompatible stacks in vanilla PICKUP handling.
-  if (!slotAcceptsItem(normalized, request.index, cursor.itemKind, content)) return failure('slot_rejects_item');
+  if (!slotAcceptsStack(normalized, request.index, cursor, content)) return failure('slot_rejects_item');
   slots[request.index] = cursor;
   next[request.container] = withSlots(next[request.container]!, slots);
   return { ok: true, outcome: 'swap', movedQuantity: cursor.quantity, cursor: slot, containers: next };
@@ -766,7 +819,7 @@ export function quickCraftCursorStack(
     const container = containers[target.container];
     if (!container) return [];
     if (!Number.isSafeInteger(target.index) || target.index < 0 || target.index >= container.capacity) return [];
-    if (!slotAcceptsItem(container, target.index, cursor.itemKind, content)) return [];
+    if (!slotAcceptsStack(container, target.index, cursor, content)) return [];
     const stack = container.slots[target.index] ?? null;
     if (stack !== null && (!validStack(stack, content) || !itemStacksCompatible(stack, cursor))) return [];
     const available = content.maxStackFor(cursor.itemKind)! - (stack?.quantity ?? 0);
@@ -858,6 +911,11 @@ export function quickMoveItemStack(
   const destinationIds = uniqueContainerIds(request.toContainers).filter((id) => id !== request.fromContainer);
   if (destinationIds.some((id) => containers[id] === undefined)) return failure('container_not_found');
 
+  // Not a question of room: none of these places may ever hold it, so waiting for room would be in vain.
+  if (destinationIds.length > 0 && !destinationIds.some((id) => containerAcceptsStack(containers[id]!, source, content))) {
+    return failure('slot_rejects_item');
+  }
+
   const next = cloneContainers(containers);
   let remaining = source.quantity;
   const maximum = content.maxStackFor(source.itemKind)!;
@@ -866,7 +924,7 @@ export function quickMoveItemStack(
     const destination = next[id]!;
     const slots = [...destination.slots];
     for (let index = 0; index < destination.capacity && remaining > 0; index += 1) {
-      if (!slotAcceptsItem(destination, index, source.itemKind, content)) continue;
+      if (!slotAcceptsStack(destination, index, source, content)) continue;
       const stack = slots[index];
       if (pass === 'merge' && stack?.itemKind === source.itemKind && stackMetadataMatches(stack, source)) {
         // A persisted stack may exceed a newly authored cap. Preserve it and
@@ -904,7 +962,7 @@ export function quickMoveAllMatchingStacks(
     return failure('container_not_found');
   }
   let next = cloneContainers(containers);
-  let movedQuantity = 0;
+  let movedQuantity = 0, rejected = false;
   for (const sourceId of sourceIds) {
     const capacity = next[sourceId]!.capacity;
     for (let index = 0; index < capacity; index += 1) {
@@ -916,6 +974,8 @@ export function quickMoveAllMatchingStacks(
         toContainers: request.toContainers,
       }, content);
       if (!moved.ok) {
+        // A filled one stays where it is; the empty ones of its kind still go.
+        if (moved.code === 'slot_rejects_item') { rejected = true; continue; }
         if (moved.code === 'container_full') return movedQuantity === 0
           ? moved
           : { ok: true, outcome: 'quick_move', movedQuantity, containers: next };
@@ -926,7 +986,7 @@ export function quickMoveAllMatchingStacks(
     }
   }
   return movedQuantity === 0
-    ? failure('source_empty')
+    ? failure(rejected ? 'slot_rejects_item' : 'source_empty')
     : { ok: true, outcome: 'quick_move', movedQuantity, containers: next };
 }
 
@@ -949,10 +1009,9 @@ export function distributeItemStack(
   if (!Number.isSafeInteger(requestedQuantity) || requestedQuantity <= 0 || requestedQuantity > source.quantity) {
     return failure('invalid_quantity');
   }
-  // A gear copy is one unique item: it only ever moves whole into one empty
-  // slot, never merges into another stack and never splits (which would
-  // duplicate or drop its record).
-  const instanced = source.gear !== undefined;
+  // A single copy only ever moves whole into one empty slot, never merges into
+  // another stack and never splits (which would duplicate or drop its record).
+  const instanced = isSingleCopy(source);
   if (instanced && source.quantity !== 1) return failure('invalid_quantity');
 
   const seen = new Set<string>();
@@ -966,9 +1025,9 @@ export function distributeItemStack(
     const container = containers[target.container];
     if (!container) return [];
     if (!Number.isSafeInteger(target.index) || target.index < 0 || target.index >= container.capacity) return [];
-    if (!slotAcceptsItem(container, target.index, source.itemKind, content)) return [];
+    if (!slotAcceptsStack(container, target.index, source, content, target.container === request.fromContainer)) return [];
     const stack = container.slots[target.index] ?? null;
-    if (stack !== null && (stack.itemKind !== source.itemKind || instanced || stack.gear !== undefined)) return [];
+    if (stack !== null && (stack.itemKind !== source.itemKind || instanced || isSingleCopy(stack))) return [];
     return [{ ...target, available: (content.maxStackFor(source.itemKind) ?? 0) - (stack?.quantity ?? 0) }];
   }).filter((target) => target.available > 0).slice(0, instanced ? 1 : undefined);
   if (capacities.length === 0) return failure('container_full');
@@ -1046,6 +1105,8 @@ export function consumeCraftingRecipeDefinition(
   resultIndex = grid.capacity,
 ): ConsumeRecipeResult {
   const normalized = normalizeContainer(grid);
+  // A container with things in it is never an ingredient: they would be gone with it.
+  if (inputSlots(normalized, resultIndex).some((stack) => stack?.contents !== undefined)) return failure('recipe_inputs_missing');
   if (!recipeMatches(recipe, inputSlots(normalized, resultIndex))) return failure('recipe_inputs_missing');
   const slots = [...normalized.slots];
   if (recipe.kind === 'shaped') {

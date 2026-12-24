@@ -1,0 +1,64 @@
+{
+  "name": "icon_craft_weather_glass",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "......0000......",
+        "....00732700....",
+        "...0723832150...",
+        "..071238832150..",
+        "..071238832150..",
+        "..02123c432150..",
+        "..021234432120..",
+        "..012134432110..",
+        "..0123b993b210..",
+        "..0123b9932210..",
+        "..0213aa442210..",
+        "..023ac4463210..",
+        "..023a44663210..",
+        "..051346661210..",
+        "..051133311110..",
+        "...0000000000..."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#240e1c",
+    "1": "#54222a",
+    "2": "#7c372c",
+    "3": "#2f1220",
+    "4": "#2f7fb4",
+    "5": "#a95838",
+    "6": "#1c5a92",
+    "7": "#f0ac68",
+    "8": "#dff8f6",
+    "9": "#0d2747",
+    "a": "#b5e0e6",
+    "b": "#fff0ac",
+    "c": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_craft_weather_glass.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_craft_weather_glass.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

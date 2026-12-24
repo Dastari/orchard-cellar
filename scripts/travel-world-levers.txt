@@ -29,13 +29,20 @@ export const lever = spacetimedb.reducer({ who: t.string(), what: t.string(), ki
   else if (what === 'home') {
     const spaceId = nextHomesteadSpaceId(ctx);
     ctx.db.homestead.insert({ spaceId, owner: identity, ownerName: kind, overworldTileX: count, overworldTileY: slot, sizeTier: 0, siteSeed: spaceId, accessMode: 'owner_gate', establishedTick: 0n,
-      residenceSpaceId: nextResidenceSpacePair(ctx), residenceExpansionRank: 0, residenceArchitectureJson: EMPTY_HEARTH_ARCHITECTURE_JSON, gateOpen: false });
+      residenceSpaceId: nextResidenceSpacePair(ctx), residenceExpansionRank: 0, residenceArchitectureJson: EMPTY_HEARTH_ARCHITECTURE_JSON, gateOpen: false, homeTileX: 0, homeTileY: 0 });
     installHomesteadChildSpaces(ctx);
   }
+  // Onto a tile of one's own farm.
+  else if (what === 'farm') teleportPlayer(ctx, ctx.db.player_position.identity.find(identity)!, [...ctx.db.homestead.by_owner.filter(identity)][0]!.spaceId, (count + .5) * TILE_SIZE_FIXED, (slot + .5) * TILE_SIZE_FIXED);
   // Into one's own house at its largest, on a tile of it.
   else if (what === 'indoors') {
     const home = [...ctx.db.homestead.by_owner.filter(identity)][0]!; ctx.db.homestead.spaceId.update({ ...home, residenceExpansionRank: 2 });
     teleportPlayer(ctx, ctx.db.player_position.identity.find(identity)!, home.residenceSpaceId!, (count + .5) * TILE_SIZE_FIXED, (slot + .75) * TILE_SIZE_FIXED);
+  }
+  // Onto a tile of any authored space, as an owner of the world: some are closed to everybody else.
+  else if (what === 'space') {
+    const own = ctx.db.membership.identity.find(identity); if (own !== null) ctx.db.membership.identity.update({ ...own, role: 'owner' }); else ctx.db.membership.insert({ identity, role: 'owner', approvedAt: ctx.timestamp, approvedBy: identity, revokedAt: undefined, blocked: false });
+    teleportPlayer(ctx, ctx.db.player_position.identity.find(identity)!, [...contentRegistry(ctx).spaces.values()].find(space => space.id === kind)!.spaceId, (count + .5) * TILE_SIZE_FIXED, (slot + .5) * TILE_SIZE_FIXED);
   }
   // A piece of furniture (`item|style`) down on a tile there, under the rules for players; without a tile, on the first that will do.
   else if (what === 'put') {
@@ -55,6 +62,15 @@ export const lever = spacetimedb.reducer({ who: t.string(), what: t.string(), ki
   // All furniture there in one style, or gone.
   else if (what === 'restyle' || what === 'clear') for (const row of [...ctx.db.world_placeable.by_chunk.filter(ctx.db.player_position.identity.find(identity)!.spaceId)]) {
     if (what === 'clear') ctx.db.world_placeable.id.delete(row.id); else ctx.db.world_placeable.id.update({ ...row, stateJson: JSON.stringify({ ...JSON.parse(row.stateJson) as object, style: kind }) });
+  }
+  // No sloops left lying at the head of the quay, where the scenes launch theirs.
+  else if (what === 'sink') { for (const boat of [...ctx.db.world_npc.iter()]) if (boat.kind === 'orchard_sloop' && Math.abs(boat.x / TILE_SIZE_FIXED - 222) < 6 && Math.abs(boat.y / TILE_SIZE_FIXED - 402) < 6) { ctx.db.ship_helm.boatId.delete(boat.id); ctx.db.world_npc.id.delete(boat.id); } }
+  // The ship one is on, at a place and a heading (`x,y,heading`, fixed units), at rest and with the anchor up.
+  else if (what === 'ship') {
+    const [x = 0, y = 0, heading = 0] = kind.split(',').map(Number), boat = [...ctx.db.world_npc.by_rider.filter(identity)][0]!, row = ctx.db.ship_helm.boatId.find(boat.id)!, tick = ctx.db.world_clock.id.find(0)!.authorityTick;
+    teleportPlayer(ctx, ctx.db.player_position.identity.find(identity)!, 0, x, y);
+    ctx.db.world_npc.id.update({ ...boat, rider: identity, x, y, chunkX: chunkAt(x), chunkY: chunkAt(y) });
+    ctx.db.ship_helm.boatId.update({ ...row, pilot: identity, x, y, chunkX: chunkAt(x), chunkY: chunkAt(y), heading, partX: 0, partY: 0, speed: 0, rudder: 0, steer: 0, throttle: 0, pole: 0, anchor: 'up', anchorSteps: 0, touching: 0, authorityTick: tick });
   }
   else throw new SenderError('no_such_lever');
 });

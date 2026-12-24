@@ -1,3 +1,4 @@
+import { gameCanOpen } from './embedded-tools.js';
 import { loadStudioSpatialArt, loadUiKitArt, ui, UiRoot, type StudioSpatialArt, type UiElement, type UiScale } from '@orchard/ui/studio';
 import type { StudioShellController } from '../../shell/controller.js';
 import { studioConnectionStatus } from '../../shell/connection-status.js';
@@ -24,11 +25,24 @@ import { RoomPictures } from './room-picture.js';
 import { QuestScreen } from './quest-screen.js';
 import { TalkScreen } from './talk-screen.js';
 import { studioTopBand } from './top-band.js';
+import { forestLook, paintedLook } from './painted-look.js';
 
 /** The Studio frame. Every tool stands in it the same way: a strip on top, the jobs on the left, a shelf at the foot, and all the
  * room that is left for the thing being made. */
 export type StudioScreen = 'start' | 'map' | 'items' | 'talk' | 'people' | 'quests';
 const PATHS = { start: '/', map: '/build/map', items: '/author/items', talk: '/author/dialogue', people: '/author/npcs', quests: '/author/quests' } as const;
+
+/** The game owns the canvas, input, verified catalogue and frame loop in this host. */
+export interface GameMapFrame {
+  readonly kit: Awaited<ReturnType<typeof loadUiKitArt>>;
+  readonly spatial: StudioSpatialArt;
+  readonly registry: ContentRegistry;
+  readonly hash: string;
+  readonly at: { tileX: number; tileY: number };
+  readonly zoom: number;
+  readonly drafts: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+  back(): void;
+}
 
 export class StudioFrameApp {
   readonly root: UiRoot; readonly pictures: StudioPictures; readonly rooms: RoomPictures;
@@ -39,12 +53,14 @@ export class StudioFrameApp {
   readonly #gone = new AbortController(); #bound = new AbortController(); #awake = false; #pressing = false; #clock: ReturnType<typeof setTimeout> | null = null;
   #contentKey = ''; #shownKey = ''; #mounted: UiElement | null = null; #stale = false; #disposed = false; #unbind: (() => void) | null = null; #registrySource: unknown = null;
 
-  constructor(readonly canvas: HTMLCanvasElement, readonly controller: StudioShellController, /** Goes to a page of Studio, in this frame or in the old one. */ readonly open: (path: string) => void, scale?: UiScale) {
+  constructor(readonly canvas: HTMLCanvasElement, readonly controller: StudioShellController, /** Goes to a page of Studio, in this frame or in the old one. */ readonly open: (path: string) => void, scale?: UiScale, readonly game?: GameMapFrame) {
     this.root = new UiRoot({ scale: scale ?? (window.innerHeight >= 1500 ? 3 : 2), label: 'Cellar Studio' });
     this.pictures = new StudioPictures(() => this.refresh(), () => this.root.invalidate(), () => this.art && this.map ? this.map.session.renderer.terrainArt(this.art) : null, () => this.items.registry());
     this.rooms = new RoomPictures(() => this.art && this.map ? this.map.session.renderer.terrainArt(this.art) : null, () => this.registry, name => this.pictures.asset(name));
     this.items = new ItemScreen(this); this.talk = new TalkScreen(this); this.people = new PeopleScreen(this); this.quests = new QuestScreen(this); this.finder = new StudioFinder(this);
-    void Promise.all([loadUiKitArt(), loadStudioSpatialArt()]).then(([art, spatial]) => { if (this.#disposed) return; this.root.art = art; this.art = spatial; this.#bind(); });
+    if (game) {
+      this.root.art = game.kit; this.art = game.spatial; this.registry = game.registry; this.#contentKey = game.hash;
+    } else void Promise.all([loadUiKitArt(), loadStudioSpatialArt()]).then(([art, spatial]) => { if (this.#disposed) return; this.root.art = art; this.art = spatial; this.#bind(); });
     this.controller.notifications.subscribe(() => this.root.invalidate(), this.#gone.signal);
   }
   /** The page of content that is open. */
@@ -66,7 +82,7 @@ export class StudioFrameApp {
     if (forOldMap) { this.map?.dispose(); this.map = null; } else this.map?.keep();
   }
   #bind(): void {
-    if (!this.#awake || !this.art || this.#unbind) return; this.#bound = new AbortController(); const { signal } = this.#bound;
+    if (this.game || !this.#awake || !this.art || this.#unbind) return; this.#bound = new AbortController(); const { signal } = this.#bound;
     window.addEventListener('keydown', this.#key, { capture: true, signal }); window.addEventListener('resize', () => this.refresh(), { signal });
     // News from the world may not take the button away between its press and its release.
     const up = () => { setTimeout(() => { this.#pressing = false; if (this.#stale) this.refresh(); }, 0); };
@@ -80,7 +96,13 @@ export class StudioFrameApp {
     if (!this.#awake) return;
     const view = this.controller.liveAdapter()?.view();
     if (view && this.#registrySource !== view.contentDefinitions) { this.#registrySource = view.contentDefinitions; const verified = verifiedStudioLiveContent(view); if (verified && verified.key !== this.#contentKey) { this.#contentKey = verified.key; this.registry = verified.registry; this.map?.session.renderer.setLiveContent(verified.key, verified.registry); } }
-    this.map?.live(); this.items.live(); this.talk.live(); this.people.live(); this.quests.live(); this.#asked();
+    this.map?.live();
+    if (!this.game || view?.contentHead) {
+      if (gameCanOpen(this, PATHS.items)) this.items.live();
+      if (gameCanOpen(this, PATHS.talk) || gameCanOpen(this, PATHS.people)) { this.talk.live(); this.people.live(); }
+      if (!this.game) this.quests.live();
+      this.#asked();
+    }
     // The world moves all the time; the page is only built anew when something it says has changed.
     const session = this.controller.session.snapshot(), key = [session.phase, studioLiveMapReadiness(view?.mapDocument) ?? '', this.#contentKey, view?.contentHead?.revision ?? '', view?.contentRevisions?.length ?? '', this.map?.session.model.publishedDocument()?.revision ?? '', this.map?.session.document.revision ?? '', this.map?.goLive.overtaken ?? '',
       this.map ? view?.mapPublishProgress?.phase ?? '' : `${view?.mapLoadProgress?.verifiedChunks ?? ''} ${view?.mapError ?? ''}`].join('|');
@@ -92,6 +114,10 @@ export class StudioFrameApp {
   }
   /** Opens a page by its address. The map editor of before works on the same draft, so it waits until a map that is on its way has arrived. */
   goTo(path: string): void {
+    if (this.game) {
+      if (!gameCanOpen(this, path) || this.content?.goLive.sending || this.map?.goLive.sending) return;
+      this.content?.settle();
+    }
     if (path === STUDIO_OLD_MAP_PATH && this.map?.goLive.sending) { this.map.session.news = { state: 'needs', title: 'Your map is on its way', words: 'The map editor of before opens when it has arrived.' }; this.refresh(); return; }
     this.finder.close(); this.open(path);
   }
@@ -123,10 +149,10 @@ export class StudioFrameApp {
     const { controller } = this, redraw = () => this.root.invalidate();
     const model = new MapEditorModel('live-island', { selection: controller.selection, inspector: controller.inspector, validation: controller.validation, notifications: controller.notifications, live: () => controller.liveAdapter() },
       // Saving a whole island takes a moment, so it waits for a pause between two strokes.
-      localStorage, 1500);
+      this.game?.drafts ?? localStorage, 1500);
     model.reconcileLiveHead(); const palette = liveTerrainAuthoringPalette([...(this.registry?.tilesets.values() ?? [])], this.#contentKey || 'none');
     const interaction = new MapEditorController(model, redraw, palette), renderer = new MapEditorRenderer(redraw, palette);
-    interaction.selectEditingTool('objects'); renderer.setLiveContent(this.#contentKey, this.registry); renderer.prepareInspectionTerrain(model.document(), model.terrainIdentity());
+    interaction.selectEditingTool('objects'); renderer.setLiveContent(this.#contentKey, this.registry); renderer.showPainted(paintedLook()); renderer.showForest(forestLook(() => controller.liveAdapter())); renderer.asLive(controller.liveAdapter()?.view().mapDocument); renderer.prepareInspectionTerrain(model.document(), model.terrainIdentity());
     const session = new MapPaintSession(model, interaction, renderer, () => this.refresh()); this.map = new MapScreen(this, session, palette);
     // Only what is small enough to read whole; trees and animals come with the camera.
     void controller.liveAdapter()?.thingsOnTheIsland?.().then(tables => { session.known = quietRows(tables); }, () => undefined);

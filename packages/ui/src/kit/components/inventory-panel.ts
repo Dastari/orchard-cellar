@@ -1,3 +1,4 @@
+import { measurePixelText } from '../../pixel-ui.js';
 import { uiHeading } from './parts.js';
 import type { ItemStack } from '@orchard/sim';
 import { itemDefinition } from '@orchard/sim/item-containers';
@@ -6,7 +7,6 @@ import { CanvasTextEditor } from '../runtime/text-editor.js';
 import { uiFlex, uiScrollArea } from './layout.js';
 import { uiInput } from './input.js';
 import { uiTooltip } from './tooltip.js';
-import { uiGlyph } from './window.js';
 import { uiButton, uiRoundFace } from './button.js';
 import { uiBindGridCell, uiHotbar, uiInventoryGrid, type UiInventoryCell, type UiInventoryGridOptions } from './inventory.js';
 import { HOTBAR_SLOT_COUNT } from '@orchard/sim/inventory-layout';
@@ -16,8 +16,14 @@ import { scrollUiElement } from '../layout/scroll.js';
 import type { UiElementKey } from '../runtime/element.js';
 
 export interface UiInventoryControls {
+  /** A slot's own numbers: how many things are in a pouch that lies there. */
+  readonly cellStatus?: UiInventoryGridOptions['cellStatus'];
   readonly filterModel?: UiInventoryFilter;
   readonly showFilter?: boolean;
+  /** A small store's search and sort: two round buttons at the end of this heading, and the search field in the
+   * heading's place while it is open. Without it they are a line of their own above the slots. */
+  readonly compactHeading?: UiElement;
+  readonly compactClose?: UiElement;
   readonly sortEnabled?: () => boolean;
   readonly filter?: string;
   readonly onFilter?: (value: string) => void;
@@ -41,6 +47,10 @@ export class UiInventoryFilter {
   subscribe(listener: () => void): () => void { this.listeners.add(listener); return () => this.listeners.delete(listener); }
   refresh(): void { for (const listener of this.listeners) listener(); }
 }
+
+/** Whether an item is what the player looks for: `query` in small letters, in its name or its kind. */
+export const uiInventoryMatches = (item: ItemStack, query: string, label?: (item: ItemStack) => string): boolean =>
+  item.itemKind.toLowerCase().includes(query) || (label?.(item) ?? itemDefinition(item.itemKind)?.displayName ?? '').toLowerCase().includes(query);
 
 /** The keys that page a panel's cells: PageUp and PageDown by the visible rows, Home and End, and the arrows. A
  * gamepad's shoulder buttons arrive as PageUp and PageDown (`uiGamepadPagingKeys`). */
@@ -105,6 +115,7 @@ export function uiInventoryPanel(options: UiInventoryGridOptions & UiInventoryCo
   const body = rows ? uiScrollArea({ scrollStyle: 'wood', label: `${options.container} slots`, height: uiFixed(rows * 33 - 2), padding: { right: options.gutter ?? 24 }, overflow: 'scroll-y',
     onScroll: () => place() }, virtual ? [above, grid, below] : [grid])
     : uiFlex({ width: 'grow' }, [grid]);
+
   /** Virtualised: shows the rows under the scroll offset. Each list position keeps one slot (position mod pool size)
    * while it stays in the window, so a focused or hovered cell keeps its slot as the grid scrolls. */
   const place = (force = false) => {
@@ -192,8 +203,7 @@ export function uiInventoryPanel(options: UiInventoryGridOptions & UiInventoryCo
       if (!query) return true;
       const item = options.controller ? options.controller.model.stack({ container: options.container, index: cell.index }) : options.stack?.(cell.index);
       if (!item) return true;
-      return Boolean((item.itemKind.toLowerCase().includes(query)
-        || (options.itemLabel?.(item) ?? itemDefinition(item.itemKind)?.displayName ?? '').toLowerCase().includes(query)));
+      return uiInventoryMatches(item, query, options.itemLabel);
     });
     const key = shown.map(cell => cell.index).join(',');
     if (key === previous) return;
@@ -203,12 +213,23 @@ export function uiInventoryPanel(options: UiInventoryGridOptions & UiInventoryCo
     grid.children.forEach((child, index) => child.setStyle({ display: indexes.has(cells[index]!.index) ? 'stack' : 'none' }));
   };
   const filter = options.showFilter === false ? null : uiInput({ id: options.id ? `${options.id}.filter` : undefined, label: 'Filter items', placeholder: options.filterPlaceholder ?? 'Filter', editor,
-    clearable: true, size: 'md', leading: uiGlyph('glyph.search'), onChange(value) { options.onFilter?.(value); filterModel.refresh(); },
+    clearable: true, size: 'md', search: true, onChange(value) { options.onFilter?.(value); filterModel.refresh(); },
   });
   // Opening a window never parks the keyboard in its filter: the player clicks or tabs into it (BUG-064).
   filter?.setProps({ skipAutoFocus: true }, false);
-  const toolbar = uiFlex({ direction: 'row', width: 'grow', gap: 4 }, [
-    ...(filter ? [filter] : []), ...(sort ? [sort] : []),
+  const heading = options.compactHeading;
+  let searching = heading === undefined || editor.snapshot().value !== '';
+  const showSearch = () => { filter?.setStyle({ display: searching ? 'flex' : 'none' }); heading?.setStyle({ display: searching ? 'none' : 'flex' }); };
+  // Closing the field also ends the search, so no item stays hidden behind a closed field.
+  const search = heading && filter ? uiButton({ id: options.id ? `${options.id}.search` : undefined, label: '', ariaLabel: 'Search', icon: 'search', tone: 'primary', face: uiRoundFace,
+    layout: { width: uiFixed(18), height: uiFixed(20), padding: 0, minWidth: uiFixed(0), shrink: 0 }, onPress: () => {
+      searching = !searching; showSearch();
+      if (searching) { filter.requestFocus(); return; }
+      if (editor.snapshot().value) { editor.setValue(''); options.onFilter?.(''); filterModel.refresh(); }
+    } }) : null;
+  if (heading) showSearch();
+  const toolbar = uiFlex({ direction: 'row', width: 'grow', gap: 4, align: heading ? 'center' : 'stretch' }, [
+    ...(heading ? [heading] : []), ...(filter ? [filter] : []), ...(search ? [search] : []), ...(sort ? [sort] : []), ...(options.compactClose ? [options.compactClose] : []),
   ]);
   const unsubscribe = options.controller?.subscribe(refresh);
   const unsubscribeFilter = filterModel.subscribe(refresh);
@@ -221,8 +242,14 @@ export function uiInventoryPanel(options: UiInventoryGridOptions & UiInventoryCo
 export interface UiPlayerInventoryPaneOptions extends UiInventoryGridOptions, UiInventoryControls {
   /** The pane's heading (BACKPACK, INVENTORY, YOUR STORED ITEMS...). */
   readonly label: string;
-  /** Authored rows; at most four are shown before the pane scrolls. */
+  /** The most rows in sight; more of them scroll. A store with fewer rows is only as tall as it needs. */
   readonly rows?: number;
+  /** The width the pane has; a store with too many columns for it gets fewer. */
+  readonly maxWidth?: number;
+  /** The rows the height has room for, whatever the store may show. */
+  readonly maxRows?: number;
+  /** A pane that can be put away has a cross at the end of its first line. */
+  readonly onClose?: () => void;
   /** The pane wrapper's id (defaults to `pane:<id>`). */
   readonly paneId?: string;
 }
@@ -233,10 +260,28 @@ export interface UiPlayerInventoryPaneOptions extends UiInventoryGridOptions, Ui
  * behaviour (a trade's unofferable items, a merchant's prices) is passed in as options, never copied.
  */
 export function uiPlayerInventoryPane(options: UiPlayerInventoryPaneOptions): UiElement {
-  const columns = typeof options.columns === 'number' ? options.columns : 5;
-  const width = uiFixed(columns * 30 - 2 + 24);
-  return uiFlex({ id: options.paneId ?? (options.id ? `pane:${options.id}` : undefined), direction: 'column', gap: 4, shrink: 0, width }, [uiHeading(options.label, { icon: options.container === 'backpack' ? 'bag' : 'box' }),
-    uiInventoryPanel({ ...options, columns, visibleRows: Math.min(4, options.rows ?? 4), layout: { width } })]);
+  const { columns, rows, scrolls, width: slotsWidth } = uiStoreArrangement(options.cells?.length ?? options.count ?? 0, options.columns, Math.min(options.rows ?? 4, options.maxRows ?? Infinity), options.maxWidth);
+  const heading = uiHeading(options.label, { icon: options.container === 'backpack' ? 'bag' : 'box' });
+  // A store of one or two rows that all fit stays small: its search and sort sit in the heading's line.
+  const small = !scrolls && rows <= UI_SMALL_STORE_ROWS;
+  // The buttons beside a small store's heading leave room for its words.
+  const buttons = small ? Number(options.showFilter !== false) + Number(options.onSort !== undefined) + Number(options.onClose !== undefined) : 0;
+  const width = small ? Math.min(options.maxWidth ?? Infinity, Math.max(slotsWidth, measurePixelText(options.label, 1, 'bold') + 20 + buttons * 22)) : slotsWidth;
+  if (small || options.onClose) heading.setStyle({ grow: 1, shrink: 1 });
+  const close = options.onClose ? uiButton({ id: options.id ? `${options.id}.close` : undefined, label: '', ariaLabel: `Close ${options.label}`, icon: 'cross', tone: 'primary', face: uiRoundFace,
+    layout: { width: uiFixed(18), height: uiFixed(20), padding: 0, minWidth: uiFixed(0), shrink: 0 }, onPress: options.onClose }) : null;
+  return uiFlex({ id: options.paneId ?? (options.id ? `pane:${options.id}` : undefined), direction: 'column', gap: 4, shrink: 0, width: uiFixed(width) }, [...(small ? [] : close ? [uiFlex({ direction: 'row', align: 'center', gap: 4, width: 'grow' }, [heading, close])] : [heading]),
+    uiInventoryPanel({ ...options, columns, visibleRows: rows, ...(small ? { compactHeading: heading, gutter: 0, ...(close ? { compactClose: close } : {}) } : {}), layout: { width: uiFixed(width) } })]);
+}
+
+/** Up to this many rows a store counts as small. */
+export const UI_SMALL_STORE_ROWS = 2;
+/** The slots of a store as they are shown: as many columns as it wants and the width has room for, and as many rows as
+ * it needs up to the most it may show; the rest scrolls. The one rule for every store (Decisions/UI-D4). */
+export function uiStoreArrangement(count: number, wanted: UiInventoryGridOptions['columns'], mostRows = 4, maxWidth = Infinity): { readonly columns: number; readonly rows: number; readonly scrolls: boolean; readonly width: number } {
+  const columns = Math.max(1, Math.min(typeof wanted === 'number' ? wanted : 5, Math.floor((maxWidth - 22) / 30)));
+  const needed = Math.max(1, Math.ceil(count / columns)), rows = Math.min(Math.max(1, mostRows), needed), scrolls = needed > rows;
+  return { columns, rows, scrolls, width: scrolls || rows > UI_SMALL_STORE_ROWS ? columns * 30 + 22 : columns * 30 - 2 };
 }
 
 /**

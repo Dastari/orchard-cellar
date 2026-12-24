@@ -33,7 +33,6 @@ export class SignInCard {
   private patience: ReturnType<typeof setTimeout> | undefined;
   private waited = false;
   private laid = '';
-  private readonly opened = performance.now();
   constructor(private readonly host: SignInCardHost, private readonly place: SignInPlace, private readonly refused?: 'world' | 'page') {
     if (refused) this.state = 'refused'; else this.open();
   }
@@ -48,7 +47,7 @@ export class SignInCard {
     if (state === 'failed') return signInScreen(back, { ...base, ...this.trouble(), title });
     if (state === 'refused') return signInScreen(back, { ...base, name: 'sign-in-refused', title, problem: { says: 'refused', ...(this.refused === 'page' ? { title: 'That did not work', text: 'Signing in was not finished. Please try again.' } : { title: 'The world did not let you in', text: 'Sign in once more, or with another account.' }) },
       main: { id: 'go', label: 'Sign in', run: () => { this.state = 'asking'; this.waited = true; this.host.changed(); void endOidcSession().then(() => this.open()); } } });
-    if (!bare && !hero && (state === 'done' || !this.waited)) return arrivalScreen(back, { words: 'Looking for your characters…', since: this.opened });
+    if (!bare && !hero && (state === 'done' || !this.waited)) return arrivalScreen(back);
     return signInScreen(back, { ...base, name: 'sign-in-wait', title, wait: 'One moment…' });
   }
   close(): void {

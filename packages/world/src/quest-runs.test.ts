@@ -1,9 +1,9 @@
 vi.mock('spacetimedb/server', () => import('spacetimedb'));
 import { describe, expect, it, vi } from 'vitest';
-import { parseQuestDefinition, placeAreas, type QuestContentDefinition } from '@orchard/sim';
+import { parseQuestDefinition, placeAreas, QUEST_OWN_COUNTER, type QuestContentDefinition } from '@orchard/sim';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
 import { QUEST_CONDITIONS_TODAY, QUEST_EFFECTS_TODAY, questBeyondToday, runtimeQuestGraph, type QuestGraph } from '@orchard/sim/quest-engine';
-import { abandonQuest, acceptQuest, creditQuestSpeaker, openQuestGoal, ownQuestResource, questFacts, questMoment, refreshQuests, turnInQuest, visitQuestPlaces } from './quest-runs.js';
+import { abandonQuest, acceptQuest, countQuestWork, creditQuestSpeaker, openQuestGoal, ownQuestResource, questFacts, questMoment, refreshQuests, turnInQuest, visitQuestPlaces } from './quest-runs.js';
 import { QuestsBefore } from './quests-before.fixture.js';
 import { QuestWorld } from './quest-runs.fixture.js';
 
@@ -204,6 +204,39 @@ describe('what is new on the server', () => {
     leaves.to(farm.x + step); expect(leaves.w.run('test_guard')).toMatchObject({ stage: 'guard', ending: undefined });
     leaves.to(away.x); expect(leaves.w.run('test_guard')).toMatchObject({ ending: 'lost', road: ['came', 'left'] });
     const stays = walk(); stays.to(farm.x); stays.w.count('quest_actions', 'morning'); expect(stays.w.run('test_guard')).toMatchObject({ ending: 'won' });
+  });
+
+  it('counts work for one goal alone: at its place, with anything, and only while the goal is open', () => {
+    const cold = parseQuestDefinition({ ...LAMP, id: 'quest:test_cold', onStart: [], start: 'cast', endings: [{ id: 'won', outcome: 'success' }], stages: [
+      { id: 'cast', title: 'Cast', goals: [
+        { id: 'warm', kind: 'statistic', label: 'Cast any spell at the farm', statisticKind: 'spells_cast', subjectKind: '', anySubject: true, count: 2, place: 'place:bob_farm' },
+        { id: 'slimes', kind: 'statistic', label: 'Defeat slimes at the farm', statisticKind: 'enemies_defeated', subjectKind: 'ember_slime', count: 3, place: 'place:bob_farm' },
+      ], lines: [{ id: 'done', to: 'won', trigger: { kind: 'done' } }] },
+    ] });
+    const w = new QuestWorld({ ...registry, quests: new Map([[cold.id, cold]]) } as typeof registry), keys = new QuestsNow(w), farm = placeAreas(registry)('place:bob_farm')!;
+    w.onCount = (kind, subject, amount) => { if (kind !== QUEST_OWN_COUNTER) countQuestWork(w.ctx, w.services, w.identity, w.tick, kind, subject, amount); refreshQuests(w.ctx, w.services, w.identity, w.tick, { kind, subject }); };
+    const counted = (goal: string) => w.statistics.get(`${QUEST_OWN_COUNTER}:test_cold:${goal}`);
+    w.stand(0, farm.x, farm.y); w.count('spells_cast', 'fire'); expect(counted('warm')).toBeUndefined();
+    keys.accept('test_cold'); expect(questBeyondToday(runtimeQuestGraph(w.registry, 'test_cold')!)).toEqual([]);
+    w.stand(0, farm.x + farm.radiusFixed * 2, farm.y); w.count('spells_cast', 'fire'); w.count('enemies_defeated', 'ember_slime', 9n); expect([counted('warm'), counted('slimes')]).toEqual([undefined, undefined]);
+    w.stand(0, farm.x, farm.y); w.count('spells_cast', 'fire'); w.count('spells_cast', 'rain'); w.count('enemies_defeated', 'cinder_skull', 5n); w.count('enemies_defeated', 'ember_slime', 2n);
+    expect([counted('warm'), counted('slimes'), w.run('test_cold')]).toMatchObject([2n, 2n, { stage: 'cast', ending: undefined }]);
+    w.count('enemies_defeated', 'ember_slime'); expect(w.run('test_cold')).toMatchObject({ ending: 'won' });
+    w.count('enemies_defeated', 'ember_slime'); expect(counted('slimes')).toBe(3n);
+  });
+
+  it('counts anew when the next stage asks for the same work under the same name', () => {
+    const ten = { id: 'crops', kind: 'statistic', label: 'Harvest', statisticKind: 'crops_harvested', subjectKind: '', anySubject: true, count: 10 };
+    const twice = parseQuestDefinition({ ...LAMP, id: 'quest:test_twice', onStart: [], start: 'one', endings: [{ id: 'won', outcome: 'success' }], stages: [
+      { id: 'one', title: 'One', goals: [ten], lines: [{ id: 'on', to: 'two', trigger: { kind: 'done' } }] }, { id: 'two', title: 'Two', goals: [ten], lines: [{ id: 'done', to: 'won', trigger: { kind: 'done' } }] },
+    ] });
+    const w = new QuestWorld({ ...registry, quests: new Map([[twice.id, twice]]) } as typeof registry), keys = new QuestsNow(w);
+    w.onCount = (kind, subject, amount) => { if (kind !== QUEST_OWN_COUNTER) countQuestWork(w.ctx, w.services, w.identity, w.tick, kind, subject, amount); refreshQuests(w.ctx, w.services, w.identity, w.tick, { kind, subject }); };
+    keys.accept('test_twice'); w.count('crops_harvested', 'corn', 9n); expect(w.run('test_twice')).toMatchObject({ stage: 'one' });
+    // What is over in the first ten does not help with the second.
+    w.count('crops_harvested', 'beets', 4n); expect(w.run('test_twice')).toMatchObject({ stage: 'two', ending: undefined });
+    w.count('crops_harvested', 'corn', 9n); expect(w.run('test_twice')).toMatchObject({ stage: 'two', ending: undefined });
+    w.count('crops_harvested', 'corn'); expect(w.run('test_twice')).toMatchObject({ ending: 'won' });
   });
 
   it('opens only the goals of the stage the player is in', () => {

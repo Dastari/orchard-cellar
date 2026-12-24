@@ -1,3 +1,4 @@
+import { developerModeEnabled } from '../../../sim/src/developer-mode.js';
 import { settledAppearance, type StoredPlayerAppearance } from '@orchard/sim/appearance';
 import type { TownAction } from '../tools/living-world/activation.js';
 import { localProfilesEnabled, oidcConfigured, readOidcSession } from '@orchard/auth';
@@ -23,6 +24,7 @@ import type { ObserveApi } from '../tools/observe/model.js';
 import type { MissingContainerRemedyApi } from '../tools/playbooks/model.js';
 import type { WorldPlaytestAdapter } from '../admin/world-playtest-api.js';
 import { StudioLiveWorldPlaytestAdapter } from '../admin/live-world-playtest.js';
+import { StudioQuestLetters } from '../tools/narrative/letters.js';
 import { resolveStudioEffectiveRole, resolveStudioScopes, type StudioScope, type StudioRole } from './access.js';
 import {
   StudioConnectionRefreshScheduler,
@@ -32,7 +34,7 @@ import {
 } from './studio-connection-refresh.js';
 import { publishLiveMapWithChunks, type LiveMapPublicationProgress } from '../world-chunks/publication.js';
 import { mapRefusalWords } from '../world-chunks/refusal-words.js';
-import { studioChunkBlobReader, studioChunkPublicationPort } from '../world-chunks/studio-port.js';
+import { studioChunkBlobReader, studioChunkPublicationPort, studioTerrainPictureReader } from '../world-chunks/studio-port.js';
 import { chunkPublicationCarriesMap, loadChunkMapHead, type ChunkMapHead, type ChunkMapLoadProgress } from '../world-chunks/map-head.js';
 import {
   StudioMapRegionHandover,
@@ -117,6 +119,7 @@ export function studioEnvironmentHost(environment: Exclude<StudioEnvironment, 's
 }
 
 export interface StudioConnectionView {
+  readonly developerMode?: boolean;
   readonly connected: boolean;
   readonly synchronizing: boolean;
   readonly identity: string | null;
@@ -125,7 +128,7 @@ export interface StudioConnectionView {
   readonly explicitScopes?: readonly StudioScope[];
   readonly contentRevision: bigint | null;
   readonly contentHead?: ContentHead | null;
-  readonly contentDefinitions?: readonly ContentDefinition[];
+  readonly contentDefinitions?: readonly Pick<ContentDefinition, 'id' | 'kind' | 'slug' | 'json'>[];
   readonly contentRevisions?: readonly ContentRevision[];
   readonly contentEditorGrant?: ContentEditorGrant | null;
   readonly supportGrant?: SupportGrant | null;
@@ -149,6 +152,11 @@ export interface StudioMapHead {
   readonly revision: number;
   readonly contentHash: string;
   readonly documentJson: string;
+  /** Squares that players see as finished pictures; missing means none. */
+  readonly painted?: ChunkMapHead['painted'];
+  /** Plants that the island grows by itself. */
+  readonly plants?: ChunkMapHead['plants'];
+  readonly forest?: ChunkMapHead['forest'];
 }
 
 export interface StudioPreviousMap {
@@ -159,6 +167,9 @@ export interface StudioPreviousMap {
 export interface StudioPreviousMaps { readonly live: number; readonly maps: readonly StudioPreviousMap[]; readonly more: boolean }
 
 export interface StudioLiveAdapter {
+  setDeveloperMode?(enabled: boolean): Promise<void>;
+  /** Embedded hosts keep drafts on the borrowed connection instead of in browser storage. */
+  readonly contentDrafts?: import('../tools/items/contracts.js').ItemsDraftPersistenceAdapter;
   view(): StudioConnectionView;
   connect(): void;
   disconnect(): void;
@@ -168,6 +179,8 @@ export interface StudioLiveAdapter {
   spaceRegistry?(): Promise<readonly import('@orchard/sim').SpaceRegistryEntry[]>;
   /** Asks the world once what stands on the main map, from every table: the world refuses a map that harms any of it. */
   thingsOnTheIsland?(): Promise<MapChangeRowTables>;
+  /** The bytes of a picture of the live map, such as a painted forest. */
+  terrainPicture?(hash: string): Promise<Uint8Array>;
   /** The maps that were live before, newest first. */
   previousMaps?(limit: number): Promise<StudioPreviousMaps>;
   /** One of them, as the document it was. */
@@ -584,7 +597,10 @@ export class StudioConnection implements StudioLiveAdapter {
   #mapRevision: number | null = null;
   #mapDocument: StudioMapHead | null = null;
   #contentHead: ContentHead | null = null;
+  /** As the world sent them. `view` shows them with the words of the quests put back. */
   #contentDefinitions: readonly ContentDefinition[] = Object.freeze([]);
+  #openedContent: { readonly head: ContentHead | null; readonly rows: readonly ContentDefinition[] } = { head: null, rows: this.#contentDefinitions };
+  readonly #questLetters = new StudioQuestLetters(async (seals) => this.#connection?.procedures.readQuestLetters({ seals }) ?? [], () => { this.openContent(); this.onChanged(); });
   #contentRevisions: readonly ContentRevision[] = Object.freeze([]);
   #contentEditorGrant: ContentEditorGrant | null = null;
   #supportGrant: SupportGrant | null = null;
@@ -634,11 +650,12 @@ export class StudioConnection implements StudioLiveAdapter {
 
   view(): StudioConnectionView {
     return Object.freeze({
+      developerMode: this.#role === 'owner' && developerModeEnabled(this.#connection?.db.spaceAdminFlag.spaceId.find(0)?.flagsJson),
       connected: this.#connected, synchronizing: this.#synchronizing,
       identity: this.#identity?.toHexString() ?? null, role: this.#role, scopes: this.#scopes, explicitScopes: this.#explicitScopes,
       contentRevision: this.#contentHead?.revision ?? null,
-      contentHead: this.#contentHead,
-      contentDefinitions: this.#contentDefinitions,
+      contentHead: this.#openedContent.head,
+      contentDefinitions: this.#openedContent.rows,
       contentRevisions: this.#contentRevisions,
       contentEditorGrant: this.#contentEditorGrant,
       supportGrant: this.#supportGrant,
@@ -662,6 +679,8 @@ export class StudioConnection implements StudioLiveAdapter {
 
   /** Everything on the island that somebody would miss, from every table of the world, without a word about whose it is. */
   async thingsOnTheIsland(): Promise<MapChangeRowTables> { return JSON.parse(await this.#live().procedures.thingsOnTheIsland({})) as MapChangeRowTables; }
+
+  async terrainPicture(hash: string): Promise<Uint8Array> { return studioTerrainPictureReader(this.#live())(hash); }
 
   #live(): DbConnection {
     if (this.#connection === null || !this.#connected) throw new Error('not_connected');
@@ -775,6 +794,11 @@ export class StudioConnection implements StudioLiveAdapter {
     this.reset(null);
   }
 
+  async setDeveloperMode(enabled: boolean): Promise<void> {
+    if (!this.#connected || !this.#connection || this.#role !== 'owner') throw new Error('owner_required');
+    await this.#connection.callReducer('set_developer_mode', Uint8Array.of(enabled ? 1 : 0));
+  }
+
   async publishMap(
     document: MapDocumentV3,
     documentJson: string,
@@ -885,7 +909,7 @@ export class StudioConnection implements StudioLiveAdapter {
       this.#refreshScheduler.mark(kind);
     };
     for (const table of [
-      connection.db.ownMembership, connection.db.worldChunkShadow,
+      connection.db.ownMembership, connection.db.worldChunkShadow, connection.db.spaceAdminFlag,
       connection.db.contentHead, connection.db.contentDefinition,
       connection.db.ownContentRevisions, connection.db.ownContentEditorGrant,
       connection.db.ownSupportGrant,
@@ -957,9 +981,12 @@ export class StudioConnection implements StudioLiveAdapter {
     this.#contentHead = connection.db.contentHead.packId.find('live');
     this.#contentDefinitions = Object.freeze([...connection.db.contentDefinition.iter()]
       .sort((left, right) => left.id.localeCompare(right.id)));
+    this.openContent();
     this.#contentRevisions = Object.freeze([...connection.db.ownContentRevisions.iter()]
       .sort((left, right) => left.revision < right.revision ? 1 : left.revision > right.revision ? -1 : 0));
   }
+
+  private openContent(): void { this.#openedContent = this.#questLetters.open(this.#contentHead, this.#contentDefinitions); }
 
   /** Chunk-only head. A changed publication clears stale editable state before any async read. */
   private syncChunkMapHead(connection: DbConnection): void {
@@ -1073,6 +1100,8 @@ export class StudioConnection implements StudioLiveAdapter {
     this.#mapHeadSource = null;
     this.#contentHead = null;
     this.#contentDefinitions = Object.freeze([]);
+    this.#questLetters.forget();
+    this.openContent();
     this.#contentRevisions = Object.freeze([]);
     this.#contentEditorGrant = null;
     this.#supportGrant = null;

@@ -58,7 +58,7 @@ export type QuestRefusal =
   | 'quest_reward_choice_unknown' | 'quest_stage_missing';
 export type QuestAnswer = { readonly ok: true; readonly step: QuestStep } | { readonly ok: false; readonly reason: QuestRefusal };
 
-const COUNTED = new Set(['talk', 'action', 'statistic', 'location', 'days']);
+const COUNTED = new Set(['talk', 'action', 'statistic', 'location', 'give', 'days']);
 
 type DaysGoal = Extract<QuestGoal, { readonly kind: 'days' }>;
 /** Brings the count of days up to now. Without a real day from the authority nothing counts. */

@@ -1,6 +1,7 @@
 import type {
   QuestConditionContent, QuestContentDefinition, QuestEffectContent, QuestGoalContent, QuestItemAmountContent, QuestLineContent, QuestRewardContent, QuestStageContent, QuestTalkContent,
 } from '../content/quest-definition.js';
+import { isQuestOwn, QUEST_OWN, questOwnNpcId } from '../content/quest-shown.js';
 import type { PlaceArea } from '../content/place-definition.js';
 import type { QuestItemRequirement, QuestRewardDefinition } from '../quests.js';
 import type { QuestCondition, QuestEffect, QuestGoal, QuestGraph, QuestLine, QuestLineTrigger, QuestStage, QuestTalk } from './model.js';
@@ -49,6 +50,7 @@ function goal(written: QuestGoalContent, people: QuestPeople, places: QuestPlace
     case 'location': { if (!('place' in written)) return written; const { place, ...rest } = written; return { ...rest, ...places(place) ?? NOWHERE }; }
     case 'collect': return { ...written, items: written.items.map(amount) };
     case 'talk': { const { npcs, ...rest } = written; return { ...rest, npcIds: npcs.map(people) }; }
+    case 'give': { const { npcs, item, ...rest } = written; return { ...rest, npcIds: npcs.map(people), itemKind: kindOf(item) }; }
     case 'condition': return { ...written, when: condition(written.when) };
     case 'statistic': {
       const { ownResource, count, ...rest } = written;
@@ -87,7 +89,8 @@ function stage(written: QuestStageContent, quest: QuestContentDefinition, people
 }
 
 /** Reads a quest as it is written in the content. */
-export function questGraphFromContent(quest: QuestContentDefinition, people: QuestPeople, places: QuestPlaces = () => undefined): QuestGraph {
+export function questGraphFromContent(quest: QuestContentDefinition, everybody: QuestPeople, places: QuestPlaces = () => undefined): QuestGraph {
+  const people: QuestPeople = (id) => isQuestOwn(id) ? questOwnNpcId(questOf(quest.id), id.slice(QUEST_OWN.length)) : everybody(id);
   return {
     id: questOf(quest.id), title: quest.title, summary: quest.summary, giverNpcId: people(quest.giver),
     ...(quest.prerequisites === undefined ? {} : { prerequisiteQuestIds: quest.prerequisites.map(questOf) }),

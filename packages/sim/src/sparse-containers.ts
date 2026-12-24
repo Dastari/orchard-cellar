@@ -1,6 +1,7 @@
 import { CONTAINER_CELL_CAPACITY_LIMIT, containerCellIndex } from './container-addressing.js';
 import { runtimeDurabilityDefinition } from './content/runtime.js';
 import type { ContentRegistry } from './content/registry.js';
+import type { ContainerSize, GoodsRule } from './container-sizes.js';
 import type { ContainerSnapshot, ItemStack, SlotRestriction } from './item-containers.js';
 import type { ItemGear } from './item-gear.js';
 
@@ -16,13 +17,15 @@ export const VACANT_ITEM_KIND = 'empty';
 const U16_MAX = 0xffff;
 
 /** The stored stack columns of every container row (`inventory_slot`, `hearth_stash_slot`, `world_placeable_slot`
- * and the sparse cell tables): u16 quantity and durability, a lit flag, and a gear record once rows carry one. */
+ * and the sparse cell tables): u16 quantity and durability, a lit flag, and a gear record and
+ * the id of a filled container's contents once rows carry them. */
 export interface ContainerCellStack {
   readonly itemKind: string;
   readonly quantity: number;
   readonly durability: number;
   readonly lit: boolean;
   readonly gear?: ItemGear;
+  readonly contents?: bigint | undefined;
 }
 export interface ContainerCellRow extends ContainerCellStack {
   readonly index: number;
@@ -38,9 +41,14 @@ export function assertContainerCellStack(stack: ContainerCellStack): void {
   if (typeof stack.itemKind !== 'string' || stack.itemKind.length === 0
     || !Number.isInteger(stack.quantity) || stack.quantity < 0 || stack.quantity > U16_MAX
     || !Number.isInteger(stack.durability) || stack.durability < 0 || stack.durability > U16_MAX
-    || typeof stack.lit !== 'boolean') {
+    || typeof stack.lit !== 'boolean' || (stack.contents !== undefined && stack.quantity !== 1)) {
     throw new Error('container_cell_row_invalid');
   }
+}
+
+/** For copying a row's contents into a stack: `{ ..., ...contentsOf(row) }`. */
+export function contentsOf(row: { readonly itemKind: string; readonly contents?: bigint | undefined }): { readonly contents?: bigint } {
+  return row.contents === undefined ? {} : { contents: row.contents };
 }
 
 /** Exactly the stored columns, in one key order, so copies and fingerprints never carry row ids or owners. */
@@ -48,6 +56,7 @@ export function containerCellStack(stack: ContainerCellStack): ContainerCellStac
   return Object.freeze({
     itemKind: stack.itemKind, quantity: stack.quantity, durability: stack.durability, lit: stack.lit,
     ...(stack.gear === undefined ? {} : { gear: stack.gear }),
+    ...(stack.contents === undefined ? {} : { contents: stack.contents }),
   });
 }
 
@@ -57,7 +66,7 @@ function gearKey(gear: ItemGear | undefined): string {
 
 export function sameContainerCellStack(left: ContainerCellStack, right: ContainerCellStack): boolean {
   return left.itemKind === right.itemKind && left.quantity === right.quantity && left.durability === right.durability
-    && left.lit === right.lit && gearKey(left.gear) === gearKey(right.gear);
+    && left.lit === right.lit && left.contents === right.contents && gearKey(left.gear) === gearKey(right.gear);
 }
 
 /** Converts between stored columns and the dense `ItemStack` the container operations use. */
@@ -69,7 +78,8 @@ export interface StoredStackCodec {
 
 /**
  * The world's stored-stack rules: durability exists only on durable kinds (a stored 0 is a broken tool, a missing one
- * is new and full), non-durable kinds store 0, lit defaults to true, and gear is carried through untouched.
+ * is new and full), non-durable kinds store 0, lit defaults to true, and gear and
+ * contents are carried through untouched.
  * `durableMaximum` returns the kind's maximum durability, or null for a non-durable kind.
  */
 export function storedStackCodec(durableMaximum: (itemKind: string) => number | null): StoredStackCodec {
@@ -80,6 +90,7 @@ export function storedStackCodec(durableMaximum: (itemKind: string) => number | 
       ...(durableMaximum(stack.itemKind) === null ? {} : { durability: stack.durability }),
       lit: stack.lit,
       ...(stack.gear === undefined ? {} : { gear: stack.gear }),
+      ...(stack.contents === undefined ? {} : { contents: stack.contents }),
     },
     write: (stack: ItemStack): ContainerCellStack => {
       const maximum = durableMaximum(stack.itemKind);
@@ -92,6 +103,7 @@ export function storedStackCodec(durableMaximum: (itemKind: string) => number | 
         durability: maximum === null ? 0 : Math.max(0, Math.min(maximum, stack.durability ?? maximum)),
         lit: stack.lit ?? true,
         ...(stack.gear === undefined ? {} : { gear: stack.gear }),
+        ...(stack.contents === undefined ? {} : { contents: stack.contents }),
       });
     },
   });
@@ -106,6 +118,9 @@ export interface SparseContainerInput<R extends ContainerCellRow> {
   readonly id: string;
   readonly capacity: number;
   readonly restrictions?: Readonly<Record<number, SlotRestriction>>;
+  /** How big a container this is, for `mayGoInto`; missing or null takes nothing filled. */
+  readonly size?: ContainerSize | null;
+  readonly goods?: GoodsRule | null;
   /** Every stored row of this one container, in any order. */
   readonly cells: readonly R[];
   readonly codec: StoredStackCodec;
@@ -152,6 +167,8 @@ export function buildDenseContainer<R extends ContainerCellRow>(input: SparseCon
     container: Object.freeze({
       id: input.id, capacity, slots,
       ...(input.restrictions === undefined ? {} : { restrictions: input.restrictions }),
+      ...(input.size == null ? {} : { size: input.size }),
+      ...(input.goods == null ? {} : { goods: input.goods }),
     }),
     cellsByIndex,
     spill: Object.freeze(spill.sort(byIndex)),

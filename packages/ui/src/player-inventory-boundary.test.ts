@@ -100,9 +100,7 @@ describe('player inventory pane boundary (BUG-067)', () => {
     expect(frame).toMatch(/uiPlayerInventoryPane\(\{/u);
     expect(frame).toMatch(/uiPlayerHotbar\(\{/u);
     const menus = readFileSync(new URL('./game-host/inventory-menus.ts', import.meta.url), 'utf8');
-    // The one raw grid shows the learned spells and the Spell Pouch, which are not the player's bag, hotbar or gear.
-    expect(menus.match(/uiInventory(?:Grid|Panel)\s*\(/gu)).toHaveLength(1);
-    expect(menus.match(/const grid = \(id: string, container: string, .*/u)?.[0]).toContain('uiInventoryGrid({ id, container,');
-    expect([...menus.matchAll(/(?<!\w)grid\([^,]+, ([\w']+)/gu)].map(([, container]) => container)).toEqual(["'pouch'", 'SPELL_CONTAINER']);
+    // The one raw grid lists learned spells, which are not items of the player's inventory.
+    expect(menus.match(/uiInventory(?:Grid|Panel)\s*\(.*/gu)?.filter(call => !call.includes('container: SPELL_CONTAINER,')) ?? []).toEqual([]);
   });
 });

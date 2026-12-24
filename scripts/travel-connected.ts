@@ -1,14 +1,16 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- playwright-core is loaded at runtime from outside the workspace */
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { bootstrapContentRegistry } from '../packages/sim/src/index.js';
 import { lodestoneNetwork, type Lodestone } from '../packages/sim/src/travel.js';
 import { assertSoakTarget } from './chunk-authority-live-rows.js';
 import { OwnerWorld, productionShapedDocumentJson, runPipeline, type AcceptanceOptions } from './chunk-runtime-browser-acceptance.js';
-import { SCENES } from './travel-scenes.js';
+import { SCENES as TRAVEL_SCENES } from './travel-scenes.js';
+import { SAILING_SCENES } from './sailing-scenes.js';
 
 /** Real clients in the disposable world of scripts/travel-world.sh. LOCAL WORLDS ONLY: the target is checked before anything else. */
+const SCENES = { ...TRAVEL_SCENES, ...SAILING_SCENES };
 const values = new Map<string, string>(), names: string[] = [];
 for (let at = 2; at < process.argv.length; at += 1) { const word = process.argv[at]!; if (word.startsWith('--')) values.set(word, process.argv[at += 1] ?? ''); else names.push(word); }
 const need = (flag: string): string => { const value = values.get(flag); if (!value) throw new Error(`missing ${flag}`); return value; };
@@ -30,12 +32,12 @@ export type Screen = keyof typeof SCREENS;
 export class Traveller {
   identity = ''; readonly errors: string[] = [];
   private constructor(readonly name: string, readonly page: any, private readonly world: Stage) {}
-  static async join(world: Stage, name: string, screen: Screen): Promise<Traveller> {
+  static async join(world: Stage, name: string, screen: Screen, origin = url): Promise<Traveller> {
     const context = await world.browser.newContext({ ...SCREENS[screen], serviceWorkers: 'block' });
-    await context.addInitScript(`globalThis.__s4gChunkAuthority = 'on'; globalThis.__s4gGateFix = true; sessionStorage.setItem('orchard:camp:in-world', '1');`);
+    await context.addInitScript(`globalThis.__s4gChunkAuthority = 'on'; globalThis.__s4gGateFix = true; sessionStorage.setItem('orchard:camp:in-world', '1'); localStorage.setItem('orchard.gameplay.ship-steering', '${process.env['TRAVEL_SHIP_STEERING'] ?? 'true'}');`);
     const page = await context.newPage(), traveller = new Traveller(name, page, world);
     page.on('pageerror', (error: Error) => { traveller.errors.push(error.message); console.error(`[${name}] ${error.message}`); });
-    await page.goto(`${url}/?slot=${name}`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${origin}/?slot=${name}`, { waitUntil: 'domcontentloaded' });
     await traveller.until('playing', `(() => { const o = window.__orchardOverworld; if (!o) return false; const s = o.snapshot(); return s.connected && s.identityHex && s.players.some(p => p.identity.toHexString() === s.identityHex) && o.diagnostics().chunks.readiness?.ready === true && document.querySelector('#loading-screen')?.hidden === true && o.connectionStatus().presentation === 'playing' && s.identityHex; })()`, 60_000);
     await sleep(700); await traveller.until('still-playing', `document.querySelector('#loading-screen')?.hidden === true && window.__orchardOverworld.connectionStatus().presentation === 'playing'`);
     traveller.identity = await page.evaluate('window.__orchardOverworld.snapshot().identityHex');
@@ -51,7 +53,7 @@ export class Traveller {
     await sleep(250); await this.until('arrived', `window.__orchardOverworld.diagnostics().chunks.readiness?.ready === true && window.__orchardOverworld.connectionStatus().presentation === 'playing'`, 60_000); await sleep(500);
   }
   /** A lever of scripts/travel-world-levers.txt, which only the disposable module has. */
-  async lever(what: 'bag' | 'hotbar' | 'skill' | 'rested' | 'door' | 'blink' | 'spell' | 'home' | 'woken' | 'indoors' | 'put' | 'restyle' | 'clear', kind = '', count = 0, slot = 0): Promise<void> {
+  async lever(what: 'bag' | 'hotbar' | 'skill' | 'rested' | 'door' | 'blink' | 'spell' | 'home' | 'woken' | 'indoors' | 'space' | 'put' | 'restyle' | 'clear', kind = '', count = 0, slot = 0): Promise<void> {
     const answer = await fetch(`${host}/v1/database/${database}/call/lever`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify([this.identity, what, kind, count, slot]) });
     if (!answer.ok) throw new Error(`lever ${what}: ${await answer.text()}`);
   }
@@ -88,8 +90,14 @@ export class Stage {
   readonly travellers: Traveller[] = [];
   readonly stones: ReadonlyMap<string, Lodestone> = lodestoneNetwork(bootstrapContentRegistry())!.byId;
   constructor(readonly owner: OwnerWorld, readonly browser: any) {}
-  sleep = sleep;
-  async join(name: string, screen: Screen = 'desktop'): Promise<Traveller> { const traveller = await Traveller.join(this, name, screen); this.travellers.push(traveller); await this.owner.watchPosition(traveller.identity); return traveller; }
+  sleep = sleep; readonly url = url; readonly out = out; readonly chunkDir = options.chunkDir;
+  async join(name: string, screen: Screen = 'desktop', origin?: string): Promise<Traveller> { const traveller = await Traveller.join(this, name, screen, origin); this.travellers.push(traveller); await this.owner.watchPosition(traveller.identity); return traveller; }
+}
+
+/** The made-up island, or the map document `TRAVEL_MAP` names. Its moved trees and rocks stay behind: they name rows only the world it came from has. */
+async function islandJson(): Promise<string> {
+  const file = process.env['TRAVEL_MAP']; if (file === undefined) return productionShapedDocumentJson();
+  const document = JSON.parse(await readFile(file, 'utf8')) as Record<string, unknown>; delete document['resourcePlacements']; return JSON.stringify(document);
 }
 
 async function main(): Promise<void> {
@@ -97,7 +105,7 @@ async function main(): Promise<void> {
   const owner = await OwnerWorld.open(options);
   try {
     if (names[0] === 'setup') {
-      if (owner.mapRow() === null) await owner.publishMap(productionShapedDocumentJson());
+      if (owner.mapRow() === null) { await owner.publishMap(await islandJson()); }
       await runPipeline(options, 'travel'); await owner.setChunkAuthority('on'); await owner.trySetWeather('clear'); console.log('The world is ready.'); return;
     }
     const { chromium } = createRequire(import.meta.url)(options.playwrightModule) as any;

@@ -1,11 +1,13 @@
+import { parseCreatureSenses, type CreatureSenses } from './senses-definition.js';
 import { parseTraversalAbilities } from './traversal-definition.js';
 import { parseSkillGearMetadata, type SkillGearMetadata } from '../skill-gear-metadata.js';
 import type { SpaceRunEntrance } from '../spaces.js';
 import { ART_STYLES } from '../art-styles.js';
-import { ROOM_FITTINGS, ROOM_FLOORS, ROOM_LIGHTS, ROOM_LONG_INLAYS, ROOM_ROUND_INLAYS, ROOM_WALLS, ROOM_POSTS, type RoomInlay, type RoomPlan, type RoomShape } from '../room-plan.js';
+import { ROOM_FITTINGS, ROOM_FLOORS, ROOM_LIGHTS, ROOM_LONG_INLAYS, ROOM_ROUND_INLAYS, ROOM_WALLS, ROOM_POSTS, type RoomInlay, type RoomPlan, type RoomShape, type RoomWear } from '../room-plan.js';
 import type { Modifier } from '../modifiers.js';
 import type { BalanceDefinitionId } from './balance-definition.js';
 import type { ObjectDefinitionId } from './object-definition.js';
+import { writtenLength } from './name-references.js';
 import { CONTENT_SCHEMA_VERSION, ContentParseError, MAX_CONTAINER_CAPACITY } from './parse-contract.js';
 
 type WildlifeHabitat = 'pasture' | 'farmyard' | 'freshwater' | 'lakeshore' | 'wetland'
@@ -126,7 +128,7 @@ type StatisticSubject = 'none' | 'chat_kind' | 'movement_mode' | 'item_kind'
   | 'resource_kind' | 'tool_kind' | 'npc_kind' | 'hit_kind' | 'transaction_kind'
   | 'crop_kind' | 'fish_kind' | 'creature_kind' | 'combat_target_kind'
   | 'damage_kind' | 'quest_kind' | 'npc_id' | 'quest_objective' | 'quest_action'
-  | 'upgrade_kind' | 'skill_track';
+  | 'upgrade_kind' | 'skill_track' | 'spell_kind';
 type HomesteadUpgradeKind = 'rich_soil' | 'selective_seeds' | 'barrel_cellar' | 'estate_vintage';
 export type HomesteadUpgradeMechanic = 'soil' | 'seed' | 'barrel' | 'vintage';
 export type HomesteadUpgradeMechanicBinding = readonly [HomesteadUpgradeMechanic, string];
@@ -173,6 +175,7 @@ export interface CropContentDefinition extends WorldDefinitionBase<'crop', CropD
   readonly tags?: readonly string[];
 }
 
+export type { CreatureSenses } from './senses-definition.js';
 export interface CreatureContentDefinition extends WorldDefinitionBase<'creature', CreatureDefinitionId> {
   readonly traversalAbilities?: readonly string[];
   /** Parser-only marker for exact pre-authority production packs. Validation
@@ -231,6 +234,8 @@ export interface CreatureContentDefinition extends WorldDefinitionBase<'creature
   };
   /** Present on animals a farmer can look after. */
   readonly husbandry?: CreatureHusbandry;
+  /** Present on shy animals. They watch and listen for people, and flee as soon as they are sure of one. */
+  readonly senses?: CreatureSenses;
 }
 
 export interface CreatureHusbandry {
@@ -497,6 +502,8 @@ export interface EffectContentDefinition extends WorldDefinitionBase<'effect', E
   readonly modifiers: readonly Modifier[];
   readonly family?: string;
   readonly scaleModifiersWithStacks?: boolean;
+  /** One meal and one drink at a time (wiki Decisions/Farm-D5): a new one ends the old one. In the Delve they help half as much. */
+  readonly course?: 'meal' | 'drink';
 }
 
 export interface StatisticContentDefinition extends WorldDefinitionBase<'statistic', StatisticDefinitionId> {
@@ -834,6 +841,7 @@ export function parseCreatureDefinition(value: string | unknown): CreatureConten
     panic: legacy?.panic??parseCreaturePanic(source.panic, '$.panic'),
     ...(hayFeeding === undefined ? {} : { hayFeeding }),
     ...(source.husbandry === undefined ? {} : { husbandry: parseCreatureHusbandry(source.husbandry, '$.husbandry') }),
+    ...(source.senses === undefined ? {} : { senses: parseCreatureSenses(source.senses, '$.senses') }),
   });
 }
 
@@ -1134,8 +1142,23 @@ function parseRoomPlan(value: unknown): RoomPlan {
     inlays: array(entry, path).map((item, index): RoomInlay => {
       const inlay = object(item, `${path}[${index}]`);
       return { look: oneOf(inlay.look, `${path}[${index}].look`, [...ROOM_ROUND_INLAYS, ...ROOM_LONG_INLAYS]),
-        shape: numbers(inlay.shape, `${path}[${index}].shape`, [3, 4]) as unknown as RoomShape };
+        shape: numbers(inlay.shape, `${path}[${index}].shape`, [3, 4]) as unknown as RoomShape, ...(inlay.worn === undefined ? {} : { worn: yes(inlay.worn, `${path}[${index}].worn`) }) };
     }),
+  };
+  const yes = (entry: unknown, path: string): true => { if (entry !== true) throw new ContentParseError('invalid_type', path, 'expected true, or nothing'); return true; };
+  const wear = (entry: unknown, path: string) => {
+    if (entry === undefined) return {};
+    const worn = object(entry, path), point = (value: unknown, where: string) => numbers(value, where, [2]) as unknown as readonly [number, number];
+    return { worn: { seed: integer(worn.seed, `${path}.seed`, 0), ...(worn.wallSeed === undefined ? {} : { wallSeed: integer(worn.wallSeed, `${path}.wallSeed`, 0) }), ...(worn.dust === undefined ? {} : { dust: integer(worn.dust, `${path}.dust`, 0) }),
+      ...(worn.cracks === undefined ? {} : { cracks: array(worn.cracks, `${path}.cracks`).map((item, at) => {
+        const where = `${path}.cracks[${at}]`, crack = object(item, where), points = array(crack.points, `${where}.points`).map((value, index) => point(value, `${where}.points[${index}]`));
+        if (points.length < 2 || points.some(([x, y], index) => index > 0 && x === points[index - 1]![0] && y === points[index - 1]![1])) throw new ContentParseError('invalid_type', `${where}.points`, 'expected two or more different points');
+        return { points, width: integer(crack.width, `${where}.width`, 1), seed: integer(crack.seed, `${where}.seed`, 0) };
+      }) }),
+      ...(worn.roots === undefined ? {} : { roots: array(worn.roots, `${path}.roots`).map((item, at) => {
+        const where = `${path}.roots[${at}]`, root = object(item, where);
+        return { at: point(root.at, `${where}.at`), radius: integer(root.radius, `${where}.radius`, 8), arms: integer(root.arms, `${where}.arms`, 1), from: integer(root.from, `${where}.from`, -360), to: integer(root.to, `${where}.to`, -360), seed: integer(root.seed, `${where}.seed`, 0) };
+      }) }) } satisfies RoomWear };
   };
   return Object.freeze({
     arrival: numbers(plan.arrival, '$.roomPlan.arrival', [2]) as unknown as RoomPlan['arrival'],
@@ -1149,7 +1172,7 @@ function parseRoomPlan(value: unknown): RoomPlan {
         ...(room.patches === undefined ? {} : { patches: array(room.patches, `${path}.patches`).map((item, at) => {
           const patch = object(item, `${path}.patches[${at}]`);
           return { floor: oneOf(patch.floor, `${path}.patches[${at}].floor`, ROOM_FLOORS), shapes: shapes(patch.shapes, `${path}.patches[${at}].shapes`) };
-        }) }), ...inlays(room.inlays, `${path}.inlays`),
+        }) }), ...inlays(room.inlays, `${path}.inlays`), ...wear(room.worn, `${path}.worn`),
         ...(room.fittings === undefined ? {} : { fittings: array(room.fittings, `${path}.fittings`).map((item, at) => {
           const where = `${path}.fittings[${at}]`, fitting = object(item, where);
           return { look: oneOf(fitting.look, `${where}.look`, ROOM_FITTINGS), from: integer(fitting.from, `${where}.from`, -180), to: integer(fitting.to, `${where}.to`, -180),
@@ -1327,9 +1350,14 @@ export function parseSkillTreeDefinition(value: string | unknown): SkillTreeCont
   return Object.freeze({ ...base(source, 'skill_tree'), track, levelCap: integer(source.levelCap, '$.levelCap', 1), nodes });
 }
 
+function effectCourse(value: unknown): 'meal' | 'drink' {
+  if (value !== 'meal' && value !== 'drink') throw new ContentParseError('invalid_type', '$.course', 'expected meal or drink');
+  return value;
+}
+
 export function parseEffectContentDefinition(value: string | unknown): EffectContentDefinition {
   const source = sourceFor(value, 'effect');
-  return Object.freeze({ ...base(source, 'effect'), ...(source.traversalAbilities === undefined ? {} : { traversalAbilities: parseTraversalAbilities(source.traversalAbilities) }), name: string(source.name, '$.name'), maxStacks: integer(source.maxStacks, '$.maxStacks', 1), durationTicks: integer(source.durationTicks, '$.durationTicks', 1), modifiers: array(source.modifiers, '$.modifiers').map((entry, index) => modifier(entry, `$.modifiers[${index}]`)), ...(source.family === undefined ? {} : { family: string(source.family, '$.family') }), ...(source.scaleModifiersWithStacks === undefined ? {} : { scaleModifiersWithStacks: boolean(source.scaleModifiersWithStacks, '$.scaleModifiersWithStacks') }) });
+  return Object.freeze({ ...base(source, 'effect'), ...(source.traversalAbilities === undefined ? {} : { traversalAbilities: parseTraversalAbilities(source.traversalAbilities) }), name: string(source.name, '$.name'), maxStacks: integer(source.maxStacks, '$.maxStacks', 1), durationTicks: integer(source.durationTicks, '$.durationTicks', 1), modifiers: array(source.modifiers, '$.modifiers').map((entry, index) => modifier(entry, `$.modifiers[${index}]`)), ...(source.family === undefined ? {} : { family: string(source.family, '$.family') }), ...(source.scaleModifiersWithStacks === undefined ? {} : { scaleModifiersWithStacks: boolean(source.scaleModifiersWithStacks, '$.scaleModifiersWithStacks') }), ...(source.course === undefined ? {} : { course: effectCourse(source.course) }) });
 }
 
 export function parseStatisticDefinition(value: string | unknown): StatisticContentDefinition {
@@ -1342,7 +1370,7 @@ function parseDelveCard(value: unknown): DelveBoonCardContent {
   const at = '$.delveCard', source = object(value, at);
   const short = (entry: unknown, path: string, limit: number): string => {
     const text = string(entry, path);
-    if (text.trim() === '' || text.length > limit) throw new ContentParseError('invalid_type', path, `expected 1 to ${limit} characters`);
+    if (text.trim() === '' || writtenLength(text) > limit) throw new ContentParseError('invalid_type', path, `expected 1 to ${limit} characters`);
     return text;
   };
   const picture = string(source.picture, `${at}.picture`);
@@ -1424,7 +1452,8 @@ export function compiledCreatureProjection(definition: CreatureContentDefinition
     panic: definition.panic,
     ...(definition.behavior === undefined ? {} : { behavior: definition.behavior }),
     ...(definition.hayFeeding === undefined ? {} : { hayFeeding: definition.hayFeeding }),
-    ...(definition.husbandry === undefined ? {} : { husbandry: definition.husbandry }) };
+    ...(definition.husbandry === undefined ? {} : { husbandry: definition.husbandry }),
+    ...(definition.senses === undefined ? {} : { senses: definition.senses }) };
 }
 
 export function compiledSpawnProjection(definition: SpawnContentDefinition) {

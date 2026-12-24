@@ -1,1 +1,113 @@
-{"name":"prop_village_boat_upturned","category":"props","size":[48,32],"anchor":[24,31],"frameKinds":{"base":"state"},"approved":true,"tags":["village"],"placement":{"layer":"object","footprint":[3,1],"blocksMovement":true,"builderAvailable":false},"importedFrom":"prop_village_boat_upturned.hd2.png","sourcePath":"packages/assets/detail/village/prop_village_boat_upturned.hd2.png","sourcePaletteMode":"exact","sourcePalette":{"0":"#080712","1":"#100f20","2":"#15162b","3":"#1b1a2c","4":"#240e1c","5":"#241022","6":"#2f1220","7":"#30162a","8":"#3c4366","9":"#54222a","a":"#7c372c","b":"#7d3e34","c":"#8493b0","d":"#a95838","e":"#cf8450","f":"#d17f49","g":"#f8ebd0","h":"#00000064"},"bakedShadowColor":"#00000064","frames":{"base":[["................................................","................................................","................................................","................................................","...................555555555....................","..............5555eeeeeeeeeee5555...............","............55eeeeeeeeeeeeeeeeeee555............","..........55eeee666fffffffff666eeeeee55.........",".........5eee66ffff9dddddddd9ffff6eeeeee55......","........5ee6dfdd99dddddddddddd999dfd66eeee5.....","......5eee699dddddddddddddddddddddd999f66e......",".....5eeeddddddddddddd9999dddddddddddd99df4.....","....eee6ddddddd99dddddddddddddd999ddddddd99.....","....ee6dddd9dddddddaaaaaaaaaaddddddd9ddddddd....","...4dddd9dddddaaaaaa999999999aaaaaddddd9dddd4...","...ddd9dddaaaa99aaaaaaaaaaaaaaaa99aaaaddd99dd4..","..4ddddaaaa9aaaaaaaaaaaaaaaaaaaaaaaa99aaaddd9d..","..gddaaa9aaaaaaaaa999999999999aaaaaaaaa99aaddg4.",".4gggggggggaa99aaaaaaaaaaaaaaaaaa99aagggggggggg.",".4gggggggggggggggggggggggggggggggggggggggggggg4.","..ggggggggggggggggggggggggggggggggggggggggggg4..","...444ggggggggggggggggggggggggggggg77b444.......","......5eebb5.........0000........5eebb5.........","......5ee5b5.......00333300......5ee5b5.........","......5e55bb........333333.......5e55bb.........",".....5ee55bb5......1c222281.....5ee55bb5........",".....5ee..bb5......1cc88881.....5ee..bb5........",".....5ee..5bbhhhhhh1cc88881hhhhh5eehh5bb........","....hee5hh5bbhhhhhh1cc88881hhhhhee5hh5bbhhhh....","...hheehhhhbbhhhhhhhcc8888hhhhhheehhhhbbhhhhh...",".......hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh..h.......","................................................"]]}}
+{
+  "name": "prop_village_boat_upturned",
+  "category": "props",
+  "size": [
+    48,
+    36
+  ],
+  "anchor": [
+    23,
+    31
+  ],
+  "frameKinds": {
+    "base": "state"
+  },
+  "approved": true,
+  "tags": [
+    "village"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      3,
+      1
+    ],
+    "blocksMovement": true,
+    "builderAvailable": false
+  },
+  "importedFrom": "prop_village_boat_upturned.hd2.png",
+  "sourcePath": "packages/assets/detail/village/prop_village_boat_upturned.hd2.png",
+  "sourcePaletteMode": "exact",
+  "sourcePalette": {
+    "0": "#171019",
+    "1": "#9c4a34",
+    "2": "#403d50",
+    "3": "#4a1e26",
+    "4": "#2b283a",
+    "5": "#150a14",
+    "6": "#f0d093",
+    "7": "#c98a5a",
+    "8": "#742f2a",
+    "9": "#82675a",
+    "a": "#0b0c1c",
+    "b": "#1b1826",
+    "c": "#c47046",
+    "d": "#34191f",
+    "e": "#a78a72",
+    "f": "#5c5a6e",
+    "g": "#56688f",
+    "h": "#09070f",
+    "i": "#1c0d18",
+    "j": "#260e1a",
+    "k": "#1f1620",
+    "l": "#11142a",
+    "m": "#d9ac6d",
+    "n": "#18080f",
+    "o": "#5e4745",
+    "p": "#85839a",
+    "q": "#39476e",
+    "r": "#232c4c",
+    "s": "#ecbc88",
+    "t": "#7f92b2",
+    "u": "#4d2a2a",
+    "v": "#3d2c33",
+    "w": "#eaa86c",
+    "x": "#ead6b6",
+    "y": "#fff0c4",
+    "z": "#b4c3d6",
+    "S": "#00000064"
+  },
+  "frames": {
+    "base": [
+      [
+        "................................................",
+        "................................................",
+        "................................................",
+        "................................................",
+        "................................................",
+        "................................................",
+        "..............555555555555555555................",
+        "...........555s77777iiiiii777777555.............",
+        "..........5s777fi222cccc11111ic77775............",
+        "........5577i22222244333333111188i7755..........",
+        ".......5s7f2244444448w333333333jj88c775.........",
+        "......h7f2444pp222fcccc111111111cjj33i7n........",
+        ".....h2f22222222222c1111111111111111331n........",
+        "....h224p222244444bb33333333jj33331111c8n.......",
+        "...h224222444f2222222c11111111111833c1888n......",
+        "...h2422422222222222221111111111888118888n......",
+        "...h2222224bbbbb2pbbbbb333333333cjc3j188j8n.....",
+        "...hp22f42222222fff2244111111111111888888nn.....",
+        "...h24y2bbbbbb2444444bb333333331c3jjmmmdd.......",
+        "...h2466666fffff6p44444111111c6166mmmmd.........",
+        "....hhdd6k6ee66666666666666666mm6uekk0..........",
+        "........0k0990k0ddddddddd00ddd0k0990k0..........",
+        "........0o0kk0o0....aa..000...0v0kk0o0..........",
+        ".........0e9e90SSSaalla00SSSSSS0e9e90SSSS.......",
+        ".........0e0090SSallllxlaSSSSSS0e0090SSSS.......",
+        "........S090090SSazlllrtaSSSSSS090090SSSS.......",
+        "........0eo00e90SatgggqraSSSSS0eo00e90SSS.......",
+        "........0e0SS090SatgggqraSSSSS0e0SS090SSS.......",
+        "........090SS090SSagggqaSSSSSS090SS090SSS.......",
+        ".......0eo0SS0990SagggqaSSSSS0eo0SS0990SS.......",
+        ".......S00SSSS00SSSaaaaSSSSSSS00SSSS00SS........",
+        ".......SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS.........",
+        "................................................",
+        "................................................",
+        "................................................",
+        "................................................"
+      ]
+    ]
+  },
+  "bakedShadowColor": "#00000064"
+}

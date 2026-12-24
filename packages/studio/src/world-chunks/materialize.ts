@@ -18,6 +18,7 @@ import {
 } from '@orchard/sim';
 import { liveIslandDocument, liveIslandTerrain, liveMapObjectCollisionObstacles, type LiveMapDocumentRow } from '@orchard/engine/live-map-runtime';
 import { chunkMapRecordsReach, chunkMapViewAllowanceTiles } from '@orchard/engine/chunk-map-records';
+import { mapRecordsExtent } from '@orchard/engine/map-records-extent';
 import { createClientCollisionMap } from '@orchard/engine/collision';
 import { islandCollisionGenerators } from '@orchard/engine/collision-island';
 import type { TerrainArray } from '@orchard/engine/terrain';
@@ -30,6 +31,8 @@ import { WORLD_CHUNK_AUTHORITY_SCHEMA_V2, type WorldChunkAuthoritySchema } from 
 import { authorityObstacleKey, composeAuthorityObstacles } from '@orchard/sim/chunk-runtime';
 import { WORLD_CHUNK_DOCUMENT_LIST_RECORDS, WORLD_CHUNK_DOCUMENT_METADATA_KEYS, manifestCarriesAuthoredDocument, rebuildWorldChunkDocument, worldChunkAuthoredDocument, worldChunkDocumentCellsByChunk } from '@orchard/sim/world-chunk-document';
 import { cellFlags } from '@orchard/sim/cell-flags';
+import type { TerrainPicture } from '@orchard/sim/terrain-pictures';
+import { withMapPictures, type MapPictureFit } from './map-pictures.js';
 import { chunkTerrainAssetIds, chunkDecorationAssetIds, chunkResourceAssetIds } from './assets.js';
 import { serverLiveIslandReference, type ServerLiveIslandReference } from './server-reference.js';
 import { CHUNK_RESOURCE_GENERATOR, chunkResourceGeneratorMismatch } from '../../../world/src/content/chunk-authority-runtime.js';
@@ -270,8 +273,8 @@ export function captureWorldChunkSnapshot(row: LiveMapDocumentRow, registry: Con
     surfacePalette: json(MAP_SURFACE_KINDS), featurePalette: json(MAP_FEATURE_KINDS),
     biomePalette: json(SURVIVAL_BIOMES), surfaceFamilyPalette: json(TERRAIN_SURFACE_FAMILY_IDS),
     // Authored global policy and definitions are retained losslessly, separate from terrain.
-    document: json({ id: document.id, provenance: document.provenance, layers: document.layers, prefabs: document.prefabs,
-      generatedSuppressions: document.generatedSuppressions, entityStates: document.entityStates, combatRegions: document.combatRegions }),
+    document: json({ id: document.id, provenance: document.provenance, layers: document.layers, prefabs: document.prefabs, extent: mapRecordsExtent(document),
+      generatedSuppressions: document.generatedSuppressions, entityStates: document.entityStates, combatRegions: document.combatRegions, regions: document.regions }),
   } };
 }
 export interface MaterializedWorldChunks { readonly manifest: WorldChunkManifest; readonly blobs: readonly Uint8Array[]; }
@@ -384,7 +387,8 @@ export function verifyWorldChunkParity(snapshot: WorldChunkSnapshot, materialize
   const store = new ChunkTerrainStore(materialized.manifest, snapshot.terrain.tilesets);
   for (const bytes of [...materialized.blobs].reverse()) store.install(bytes);
   for (const [name, expected] of Object.entries(snapshot.terrain)) {
-    if (name === 'tilesets') continue; // same immutable registry resolver supplied above
+    // The resolver is the same immutable registry, supplied above. The stamps are hints for the painters of a whole map; no window of chunks has them (terrain-array.ts).
+    if (name === 'tilesets' || name === 'masonryStamps' || name === 'cliffStamps') continue;
     const actual = (store as unknown as Record<string, unknown>)[name];
     const canonical = (value: unknown): string => canonicalChunkJson(value instanceof Map ? [...value.entries()].sort(([a], [b]) => a - b) : value);
     if (canonical(actual) !== canonical(expected)) throw new Error(`TerrainArray parity failed: ${name}`);
@@ -489,6 +493,7 @@ export interface MaterializedLiveRows {
   readonly registryContentHash: string;
   readonly assetRevision: string;
   readonly atlasPacksResolved: boolean;
+  readonly groundPictures: MapPictureFit;
 }
 export interface MaterializeLiveRowsInput {
   readonly row: LiveMapDocumentRow;
@@ -501,6 +506,8 @@ export interface MaterializeLiveRowsInput {
   readonly audit?: boolean;
   /** Publish the S7a authored-document extension (`--authored-document`). Off by default. */
   readonly authoredDocument?: boolean;
+  /** Painted ground to show where it still fits the map: what the world has now, or freshly painted (ground-pictures.ts). */
+  readonly groundPictures?: readonly TerrainPicture[];
 }
 /** Materialise and parity-check (against the server oracle) the chunks for one live map row and content rows. */
 /**
@@ -513,10 +520,11 @@ export function assertMapRecordsReach(row: LiveMapDocumentRow, registry: Content
   const document = liveIslandDocument(row, registry);
   const terrain = liveIslandTerrain(row, registry);
   if (document === null || terrain === null) throw new Error('Published map is not a compatible live island');
-  const reach = chunkMapRecordsReach(document.prefabs, registry, chunkMapViewAllowanceTiles(terrain));
+  const reach = chunkMapRecordsReach(document.prefabs, registry, chunkMapViewAllowanceTiles(terrain), mapRecordsExtent(document));
   if (!reach.fits) {
     throw new Error(`Map records reach exceeds the chunk window margin: prefab ${reach.prefabTiles} + light ${reach.lightTiles} `
-      + `+ view ${reach.viewTiles} > ${reach.marginTiles} tiles`);
+      + `+ view ${reach.viewTiles} > ${reach.marginTiles} tiles`
+      + (reach.pictureTiles + reach.viewTiles > reach.marginTiles ? `; the tallest picture reaches ${reach.pictureTiles}` : ''));
   }
 }
 export function materializeWorldChunksFromRows(input: MaterializeLiveRowsInput): MaterializedLiveRows {
@@ -532,11 +540,11 @@ export function materializeWorldChunksFromRows(input: MaterializeLiveRowsInput):
     return pack;
   });
   const assetRevision = input.assetRevision ?? (atlasIndexSource ? worldChunkHash(new TextEncoder().encode(atlasIndexSource)) : registry.contentHash);
-  const snapshot = captureWorldChunkSnapshot(input.row, registry);
+  const { snapshot, fit: groundPictures } = withMapPictures(captureWorldChunkSnapshot(input.row, registry), input.groundPictures ?? []);
   const includeAuthoredDocument = input.authoredDocument === true;
   const audit = materializeWorldChunks(snapshot, input.row, registry, { atlasPackIdsForAssets: packIds, assetRevision, includeServerOracle: true, includeAuthoredDocument });
   verifyWorldChunkParity(snapshot, audit);
   const result = input.audit === true ? audit : materializeWorldChunks(snapshot, input.row, registry, { atlasPackIdsForAssets: packIds, assetRevision, includeAuthoredDocument });
   if (result !== audit) verifyWorldChunkParity(snapshot, result);
-  return { result, manifestJson: canonicalChunkJson(result.manifest) + '\n', registryContentHash: registry.contentHash, assetRevision, atlasPacksResolved: atlasIndex !== null };
+  return { result, manifestJson: canonicalChunkJson(result.manifest) + '\n', registryContentHash: registry.contentHash, assetRevision, atlasPacksResolved: atlasIndex !== null, groundPictures };
 }

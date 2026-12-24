@@ -66,12 +66,15 @@ export function authoredRoundTripRow(registry: ContentRegistry): LiveMapDocument
     scenery: [{ id: 'bench-1', assetId: 'bench_oak', tileX: 402, tileY: 402, elevation: 0, state: 'open' }],
     anchors: [{ id: 'spawn-a', kind: 'spawn', tileX: 410, tileY: 410, elevation: 0 }, { id: 'poi-a', kind: 'poi', tileX: 411, tileY: 411, elevation: 0, label: 'Old Well' }],
     combatRegions: regions,
+    regions: [{ id: 'isle', name: 'The Isle', kind: 'island', rows: [] },
+      { id: 'long-field', name: 'The Long Field', kind: 'region', parentId: 'isle', color: '#88cc44', rows: [[400, 390, 420], [401, 390, 395, 400, 420]] },
+      { id: 'old-well', name: 'The Old Well', kind: 'place', parentId: 'long-field', rows: [[401, 402, 404]] }],
     prefabs: [...base.prefabs, crate, orchard],
     objects: [...base.objects, { id: 'crate-1', prefabId: 'crate', prefabRevision: crate.revision, tileX: 402, tileY: 404, elevation: 0,
       layer: 'ground', enabled: true, quarterTurns: 0, flipX: false }],
     generatedSuppressions: [...base.generatedSuppressions, `resource-${first!.id}`],
     entityStates: [{ id: `resource:${second!.id}`, entityKind: 'resource', entityId: String(second!.id), baseState: { lit: false, variant: 'a' }, state: { lit: true, variant: 'b' } }],
-    resourcePlacements: [{ id: String(second!.id), originTileX: second!.tileX, originTileY: second!.tileY, tileX: movedX, tileY: second!.tileY },
+    resourcePlacements: [{ id: String(second!.id), originTileX: second!.tileX, originTileY: second!.tileY, tileX: movedX, tileY: second!.tileY, originKind: 'tree_oak', kind: 'tree_spruce' },
       { id: '999999999999', originTileX: 100, originTileY: 100, tileX: 101, tileY: 100 }] };
   // Published as hand-ordered JSON: the root order of the production document
   // (generatedSuppressions before landmarks), provenance keys reversed, and one

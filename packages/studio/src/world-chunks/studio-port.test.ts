@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DbConnection } from '@orchard/world-bindings';
-import { studioChunkBlobReader } from './studio-port.js';
+import { studioChunkBlobReader, studioTerrainPictureReader } from './studio-port.js';
 
 const head = { spaceId: 0, cx: 0, cy: 0, contentHash: 'a'.repeat(64), byteLength: 3 };
 const connection = (read: () => Promise<Uint8Array>) => ({ procedures: { readWorldChunkBlob: read } }) as unknown as DbConnection;
@@ -34,6 +34,14 @@ describe('Studio chunk-only bounded blob reads', () => {
       await expect(reader(head)).rejects.toThrow(`chunk_fetch_${status}`);
     }
     expect(read).not.toHaveBeenCalled();
+  });
+
+  it('reads a picture of the live map from the game first, and from the world while the game does not have it', async () => {
+    const read = vi.fn<(picture: { contentHash: string }) => Promise<number[]>>(async () => [4, 5]), world = { procedures: { readTerrainPicture: read } } as unknown as DbConnection;
+    const fetcher = vi.fn(async () => new Response(new Uint8Array([1, 2]))) as unknown as typeof fetch, missing = (async () => new Response(null, { status: 404 })) as typeof fetch;
+    expect(await studioTerrainPictureReader(world, fetcher)('b'.repeat(64))).toEqual(new Uint8Array([1, 2])); expect(read).not.toHaveBeenCalled();
+    expect(fetcher).toHaveBeenCalledWith(`/game/world/0/${'b'.repeat(64)}.bin`, expect.anything());
+    expect(await studioTerrainPictureReader(world, missing)('b'.repeat(64))).toEqual(new Uint8Array([4, 5])); expect(read).toHaveBeenCalledWith({ contentHash: 'b'.repeat(64) });
   });
 
   it('times out an SDK call that never resolves, allowing the head loader to retry', async () => {

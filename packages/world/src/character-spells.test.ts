@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import * as sim from '@orchard/sim';
 import { bestFocus, focuses } from '@orchard/sim/pixel-magic';
 import * as cells from './container-cells.js';
+import * as filled from './filled-containers.js';
 import * as characterSpells from './character-spells.js';
-import * as spellPouch from './spell-pouch.js';
 vi.mock('spacetimedb/server', async () => ({ ...await import('spacetimedb'), SenderError: Error }));
 
 /** Spells and items share the hotbar cells. These run the production reducers and inventory functions of index.ts on
@@ -89,7 +89,7 @@ function world(sender: Person = mage) {
     'playerInventoryCursor', 'writePlayerInventoryCursor', 'storedStack', 'storedDurability', 'storedLit',
     'carriedPickupContainer', 'writeCarriedPickupContainer', 'returnInventoryCursorToStorage', 'putInventoryCell',
   ], ['inventoryCursorClick', 'inventoryCursorSwapHotbar', 'quickMoveMenuItem', 'inventoryCursorQuickCraft', 'setSpellSlot'], {
-    ...sim, ...cells, ...characterSpells, ...spellPouch, SenderError: Error, contentRegistry: () => registry,
+    ...sim, ...cells, ...filled, ...characterSpells, SenderError: Error, contentRegistry: () => registry,
     DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY,
     requireAuthorizedSender: () => ({ role: 'player' }), accountOf: (who: unknown) => who,
     requirePersistentInventoryAvailable: () => {}, hearthStashSessionAvailable: () => false, riddenShipHold: () => null,
@@ -126,42 +126,6 @@ function expectSeparate({ items, spells }: ReturnType<ReturnType<typeof world>['
   expect(new Set(slots).size).toBe(slots.length);
   for (const slot of slots) expect(items[`hotbar:${slot}`]).toBeUndefined();
 }
-
-describe('the Spell Pouch', () => {
-  const quick = (w: ReturnType<typeof world>, fromContainer: string, fromIndex: number, toContainers: string[]) =>
-    w.api['quickMoveMenuItem']!(w.ctx, { fromContainer, fromIndex, toContainers });
-  it('takes each ingredient into its own cell and nothing else, and keeps itself', () => {
-    const w = world(), worn = { 'pouch:1000': 'spell_pouchx1' };
-    spellPouch.putOnPouch(w.db as never, mage as never);
-    w.put('backpack', 0, 'storm_glass', 60); w.put('backpack', 1, 'storm_glass', 50); w.put('backpack', 2, 'moonwort', 9); w.put('hotbar', 0, 'fire_salt', 3);
-    const before = w.total();
-    for (const index of [0, 1, 2]) try { quick(w, 'backpack', index, ['pouch']); } catch { /* A full or a wrong cell may refuse. */ }
-    quick(w, 'hotbar', 0, ['pouch', 'backpack']);
-    // 99 fit; the rest stays in the bag, and so does a raw herb.
-    expect(w.layout().items).toEqual({ ...worn, 'pouch:4': 'storm_glassx99', 'pouch:0': 'fire_saltx3', 'backpack:1': 'storm_glassx11', 'backpack:2': 'moonwortx9' });
-    // By hand, too: no other cell takes it.
-    w.click('backpack', 2); try { w.click('pouch', 6); } catch { /* Refused. */ }
-    expect(w.layout().items['pouch:6']).toBeUndefined();
-    w.click('backpack', 2);
-    quick(w, 'pouch', 4, ['backpack', 'hotbar']);
-    expect(w.layout().items).toMatchObject({ ...worn, 'pouch:0': 'fire_saltx3' });
-    expect(w.layout().items['pouch:4']).toBeUndefined();
-    expect(w.total()).toEqual(before);
-    // Studio sees all twelve cells, but not the cell of the pouch itself, and nothing without a pouch.
-    const view = spellPouch.pouchView(w.db as never, mage as never);
-    expect(view).toHaveLength(12);
-    expect([view[0], view[4]]).toEqual([{ area: 'pouch', index: 0, itemKind: 'fire_salt', quantity: 3 }, { area: 'pouch', index: 4, itemKind: 'empty', quantity: 0 }]);
-    expect(spellPouch.pouchView(world().db as never, mage as never)).toEqual([]);
-    // The pouch itself is in no menu.
-    expect(() => w.click('pouch', 1000)).toThrow();
-    expect(w.total()).toEqual(before);
-  });
-  it('is no container for a character who wears none', () => {
-    const w = world(); w.put('backpack', 0, 'storm_glass', 2);
-    expect(() => quick(w, 'backpack', 0, ['pouch'])).toThrow();
-    expect(w.layout().items).toEqual({ 'backpack:0': 'storm_glassx2' });
-  });
-});
 
 describe('learning', () => {
   it('puts new spells on the free hotbar cells in order, once', () => {
@@ -227,7 +191,7 @@ describe('placing a spell', () => {
     expect(() => w.place('fire', 0)).toThrow('spell_not_learned');
     w.learn();
     expect(() => w.place('meteor', 0)).toThrow('spell_not_learned');
-    for (const slot of [-2, 10, 33]) expect(() => w.place('fire', slot)).toThrow('index_out_of_capacity');
+    for (const slot of [-2, 10, 31, 42, 63, 106, 128, 32.5]) expect(() => w.place('fire', slot)).toThrow('index_out_of_capacity');
     expect(w.layout().spells).toEqual({ fire: 0, rain: 1, wisp: 2 });
   });
   it('moves, swaps with another spell and leaves the bar', () => {
@@ -261,6 +225,50 @@ describe('placing a spell', () => {
     const items = w.layout().items;
     expect(() => w.place('fire', 5)).toThrow('no_room_for_item');
     expect(w.layout().items).toEqual(items);
+  });
+});
+
+describe('the spell bars', () => {
+  const at = sim.barSlot;
+  it('hold a spell the item bar then has room for, and touch no item', () => {
+    const w = world(); w.learn();
+    w.put('hotbar', 4, 'axe', 1, 61);
+    const before = w.layout().items;
+    w.place('fire', at(1, 4)); w.place('rain', at(3, 9));
+    expect(w.layout()).toEqual({ items: before, spells: { fire: at(1, 4), rain: at(3, 9), wisp: 2 } });
+    expect(w.equipped).not.toHaveBeenCalled();
+    w.put('backpack', 0, 'apple', 2);
+    w.api['quickMoveMenuItem']!(w.ctx, { fromContainer: 'backpack', fromIndex: 0, toContainers: ['hotbar'] });
+    expect(w.layout().items['hotbar:0']).toBe('applex2');
+    expect(characterSpells.ownSpellRows(w.db as never, mage as never, BOOK).map(row => row.slot)).toEqual([at(1, 4), at(3, 9), 2]);
+  });
+  it('trade places between two spells, across bars too', () => {
+    const w = world(); w.learn();
+    w.place('fire', at(1, 0)); w.place('rain', at(2, 0));
+    w.place('rain', at(1, 0));
+    expect(w.layout().spells).toEqual({ fire: at(2, 0), rain: at(1, 0), wisp: 2 });
+    w.place('wisp', at(1, 0));
+    expect(w.layout().spells).toEqual({ fire: at(2, 0), rain: 2, wisp: at(1, 0) });
+    w.place('rain', -1); w.place('rain', at(1, 0));
+    expect(w.layout().spells).toEqual({ fire: at(2, 0), rain: at(1, 0), wisp: at(1, 1) });
+  });
+  it('give a spell back to the item bar, and the item there finds a cell of its own', () => {
+    const w = world(); w.learn(); w.place('fire', at(1, 0));
+    w.put('hotbar', 5, 'axe', 1, 61);
+    w.place('fire', 5);
+    expect(w.layout()).toEqual({ items: { 'hotbar:0': 'axex1' }, spells: { fire: 5, rain: 1, wisp: 2 } });
+  });
+  it('keep their spells when items fill the item bar', () => {
+    const w = world(); w.learn(); w.place('fire', at(1, 0));
+    for (let slot = 0; slot < 10; slot += 1) if (slot !== 1 && slot !== 2) w.put('hotbar', slot, 'axe', 1, 50);
+    w.put('backpack', 0, 'apple', 2);
+    w.click('backpack', 0); w.click('hotbar', 1);
+    expect(w.layout().spells).toEqual({ fire: at(1, 0), rain: -1, wisp: 2 });
+  });
+  it('belong to one character', () => {
+    const w = world(), second = person('a2'); w.learn(); w.learn(second);
+    w.place('fire', at(1, 3));
+    expect(w.layout(second).spells).toEqual({ fire: 0, rain: 1, wisp: 2 });
   });
 });
 
@@ -328,7 +336,7 @@ describe('items and spell cells', () => {
       const container = roll(2) ? 'hotbar' : 'backpack', index = roll(8);
       try {
         const action = roll(4);
-        if (action === 0) w.place(SPELLS[roll(SPELLS.length)]!, roll(11) - 1);
+        if (action === 0) w.place(SPELLS[roll(SPELLS.length)]!, roll(4) ? roll(11) - 1 : sim.barSlot(1 + roll(3), roll(3)));
         else if (action === 1) w.click(container, index);
         else if (action === 2) w.api['quickMoveMenuItem']!(w.ctx, { fromContainer: container, fromIndex: index, toContainers: [container === 'hotbar' ? 'backpack' : 'hotbar'] });
         else w.api['inventoryCursorSwapHotbar']!(w.ctx, { container, index, hotbarIndex: roll(10) });

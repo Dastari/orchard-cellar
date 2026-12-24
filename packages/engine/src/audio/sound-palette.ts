@@ -38,9 +38,9 @@ export function spellAccent(id: string, phase: SoundPhase, material?: string): W
 }
 
 export const machines: Readonly<Record<string, Recording>> = {
-  belt_corner: 'keys', belt_straight: 'keys', bin: 'wood_hit', boiler: 'steam', crusher: 'hammer',
+  belt_corner: 'keys', belt_straight: 'keys', bin: 'wood_hit', boiler: 'steam', bucket_lift: 'keys', chute: 'wood_hit', crusher: 'hammer',
   gearbox: 'metal_hit', hand_mill: 'stone', hopper: 'metal_hit', loader: 'wood_hit', merger: 'keys',
-  mill: 'wood_cracking', press: 'hammer', sawmill: 'wood_cracking', shaft: 'bough', splitter: 'click', storm_jar: 'chime',
+  mill: 'wood_cracking', press: 'hammer', rope_drive: 'bough', sawmill: 'wood_cracking', shaft: 'bough', shaft_trestle: 'bough', splitter: 'click', storm_jar: 'chime',
   steam_engine: 'steam', waterwheel: 'river', furnace: 'coals', crane: 'keys', train: 'steam',
 };
 

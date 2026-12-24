@@ -62,6 +62,18 @@ export interface TerrainArray {
    * `terrainIndexAt(terrain, tileX, tileY)`. Only non-contour exact parts are read here;
    * contour parts arrive through `terrainOverrides`. Absent on pre-parts maps. */
   readonly cellParts?: ReadonlyMap<number, readonly import('@orchard/sim').CellPart[]>;
+  /** Finished pictures of the ground, one for each painted square of 16 x 16 tiles, by `terrainPictureKey` (ground-pictures.ts). */
+  readonly groundPictures?: ReadonlyMap<string, import('@orchard/sim/terrain-pictures').TerrainPicture>;
+  /** 1 on tiles with a road or quay that is laid out in stamps, for the painter of the cliffs. Only a whole map has it, never a window of chunks. */
+  readonly masonryStamps?: Uint8Array;
+  /** 1 on tiles with a cliff that is laid out in stamps, for the painter of the sea. Only a whole map has it, never a window of chunks. */
+  readonly cliffStamps?: Uint8Array;
+  /** Finished pictures of the sea, by the same squares. */
+  readonly seaPictures?: ReadonlyMap<string, import('@orchard/sim/terrain-pictures').TerrainPicture>;
+  /** Finished pictures of the cliffs, by square of the screen grid: height l is drawn l rows further north (wall-pictures.ts). */
+  readonly wallPictures?: ReadonlyMap<string, import('@orchard/sim/terrain-pictures').TerrainPicture>;
+  /** Finished pictures of dense forest, by square of the screen grid like the cliffs (wood-pictures.ts). */
+  readonly woodPictures?: ReadonlyMap<string, import('@orchard/sim/terrain-pictures').TerrainPicture>;
   /** Visual-only authored farmland from MapDocument features. This dry mask is
    * deliberately separate from authority-backed world soil and crop state. */
   readonly authoredFarmland?: Uint8Array;

@@ -84,7 +84,7 @@ describe('container-scoped addressing', () => {
   });
 
   it('validates u32 indices and fixed container sizes', () => {
-    expect(PLAYER_CONTAINERS).toEqual(['hotbar', 'backpack', 'equipment', 'crafting', 'stash', 'pouch']);
+    expect(PLAYER_CONTAINERS).toEqual(['hotbar', 'backpack', 'equipment', 'crafting', 'stash']);
     expect([fixedPlayerContainerCapacity('hotbar'), fixedPlayerContainerCapacity('equipment'), fixedPlayerContainerCapacity('crafting')])
       .toEqual([10, 11, 9]);
     expect(fixedPlayerContainerCapacity('backpack')).toBeNull();

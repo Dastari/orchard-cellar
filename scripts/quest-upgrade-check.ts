@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join as pathOf } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { tables } from '@orchard/world-bindings';
 import { buildContentRegistry, CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION, TILE_SIZE_FIXED, type ContentRegistry } from '../packages/sim/src/index.js';
@@ -129,7 +132,7 @@ async function takeBook(i: number): Promise<void> {
   await goTo(i, spaceId, table.tileX, table.tileY); await act(i).pickupQuestWorldItem({ itemId: item()!.id }); await until('the book in the bag', () => quest(i, BOOK)?.state === 'complete');
 }
 const HARBOUR = { spaceId: 0, tileX: Math.floor(53_632 / TILE_SIZE_FIXED), tileY: Math.floor(102_528 / TILE_SIZE_FIXED) };
-const states = (i: number) => Object.fromEntries([...db(i).ownPlayerQuests.iter()].map(row => [row.questId, [row.state, String(row.acceptedTick), String(row.completedTick ?? ''), String(row.turnedInTick ?? ''), row.pinned]]).sort(([a], [b]) => String(a) < String(b) ? -1 : 1));
+const states = (i: number): Readonly<Record<string, readonly unknown[]>> => Object.fromEntries([...db(i).ownPlayerQuests.iter()].map(row => [row.questId, [row.state, String(row.acceptedTick), String(row.completedTick ?? ''), String(row.turnedInTick ?? ''), row.pinned]]).sort(([a], [b]) => String(a) < String(b) ? -1 : 1));
 const keep = (name: string, value: unknown) => writeFileSync(`${name}.json`, JSON.stringify(value)), kept = (name: string) => JSON.parse(readFileSync(`${name}.json`, 'utf8')) as never;
 const refused = (words: RegExp, doing: Promise<unknown>) => assert.rejects(doing, (error: unknown) => words.test(String(error)));
 
@@ -181,7 +184,8 @@ async function content(): Promise<void> {
   });
   // When the content of before is already that of the release, there is nothing to put in.
   const made = prepareContentHeadCandidate({ capture, captureSha256: artifactSha256(canonicalArtifactBytes(capture)), reviewer: 'trial', changeRequest: 'Throwaway world', reviewedAt: new Date().toISOString() });
-  if (made.upserts.length > 0) await act(OWNER).publishContentChangeSet({ packId: 'live', expectedRevision: head.revision, clientMutationId: made.clientMutationId, upserts: JSON.stringify(made.upserts), deletes: '[]', note: made.note });
+  const { questWordsFrom, withQuestWords } = await import('./quest-letters.js');
+  if (made.upserts.length > 0) await act(OWNER).publishContentChangeSet({ packId: 'live', expectedRevision: head.revision, clientMutationId: made.clientMutationId, upserts: JSON.stringify(withQuestWords(made.upserts, await questWordsFrom(process.env['QUEST_LETTERS_DIR']))), deletes: '[]', note: made.note });
   await until('the content of the release', () => db(OWNER).contentHead.packId.find('live')!.contentHash === made.resultingHead.contentHash); await until('its rows', () => db(OWNER).contentDefinition.id.find(BOOK)?.json.includes('"stages"') === true);
   console.log(`  content: ${made.upserts.length} definitions new, ${made.upserts.filter(({ kind }) => kind === 'quest').length} of them quests`);
   // Half done before the update, finished after it. The harbour was seen before; only Pip is left.
@@ -198,6 +202,50 @@ async function content(): Promise<void> {
 async function restarted(): Promise<void> {
   assert.deepEqual([states(OWNER), states(PLAYER)], kept('states')); assert.deepEqual([runs(OWNER).length, runs(PLAYER).length], kept('runs'));
   assert.deepEqual([BOOK, ARRIVAL].map(id => runOf(PLAYER, id)?.ending ?? quest(PLAYER, id)?.state), ['turned_in', 'turned_in']); console.log(`  after a restart: ${runs(OWNER).length} and ${runs(PLAYER).length} quests stand where they stood`);
+}
+
+/** A quest whose letters nobody can read ahead. Its words are made up. */
+const SAMPLE = 'quest:sample_letters';
+async function letters(): Promise<void> {
+  const page = (id: string, body: string, answers: object[] = []) => ({ id, body, answers }), later = 'A sample that comes later.';
+  const sample = (body: string) => ({
+    id: SAMPLE, kind: 'quest', schemaVersion: 1, title: 'A sample quest', summary: 'Everybody sees this.', giver: 'npc:marlow', start: 'a',
+    offer: { id: 'ask', npc: 'npc:marlow', label: 'A sample to ask about', pages: [page('one', body, [{ id: 'yes', label: 'Sample yes', to: 'two', pulls: { kind: 'accept' } }]), page('two', later)] },
+    stages: [{ id: 'a', goals: [{ id: 'g', kind: 'talk', label: 'Talk to Marlow', npcs: ['npc:marlow'], count: 1 }], lines: [{ id: 'l', to: 'end', trigger: { kind: 'handIn' } }] }], endings: [{ id: 'end', outcome: 'success' }],
+  });
+  const head = () => db(OWNER).contentHead.packId.find('live')!, sent = (i: number) => db(i).contentDefinition.id.find(SAMPLE)?.json ?? '';
+  const publish = async (json: string): Promise<bigint> => {
+    const expectedRevision = head().revision; await act(OWNER).publishContentChangeSet({ packId: 'live', expectedRevision, clientMutationId: `sample-${expectedRevision}`, upserts: JSON.stringify([{ id: SAMPLE, kind: 'quest', json }]), deletes: '[]', note: 'A sample' });
+    await until('the sample', () => head().revision === expectedRevision + 1n); await until('it at the player', () => db(PLAYER).contentHead.packId.find('live')!.revision === expectedRevision + 1n && sent(PLAYER) === sent(OWNER)); return expectedRevision + 1n;
+  };
+  const sql = async (i: number, table: string): Promise<Response> => fetch(`${target.host}/v1/database/${database}/sql`, { method: 'POST', body: `SELECT * FROM ${table}`, headers: { Authorization: `Bearer ${(JSON.parse(readFileSync(`identity-${i}.json`, 'utf8')) as { token: string }).token}` } });
+  const words = (i: number, seals: string[]) => people[i]!.connection.procedures.readQuestLetters({ seals }), first = 'A sample nobody may read ahead.';
+  await publish(JSON.stringify(sample(first)));
+  const seal = /✉([0-9a-f]{16})/u.exec(sent(PLAYER))?.[1]; assert(seal, 'the words were sent to everybody'); assert.match(sent(PLAYER), /Everybody sees this/u);
+  // What the player holds, all of it, before they have asked: not one of the words.
+  const holds = () => JSON.stringify(Object.values(db(PLAYER) as unknown as Record<string, Partial<Rows<object>>>).flatMap(table => typeof table?.iter === 'function' ? [...table.iter()] : []), (_, value: unknown) => typeof value === 'bigint' ? String(value) : value);
+  assert.doesNotMatch(holds(), /nobody may read|comes later|sample to ask/u);
+  await assert.rejects(words(PLAYER, [seal]), /studio_scope_required/u); assert.equal((await sql(PLAYER, 'quest_letters')).ok, false); assert.equal((await sql(PLAYER, 'content_revision')).ok, false);
+  for (const table of ['content_definition', 'content_revision', 'world_admin_audit']) { const answer = await sql(OWNER, table); assert(answer.ok); assert.doesNotMatch(await answer.text(), /nobody may read ahead/u, table); }
+  const [kept] = await words(OWNER, [seal]); assert.deepEqual([kept?.quest, [...kept?.words ?? []].sort()], [SAMPLE, [first, later, 'A sample to ask about', 'Sample yes'].sort()]);
+  const said = async (): Promise<string> => (await open(PLAYER, 'npc:marlow', SAMPLE)).body;
+  assert.equal(await said(), first); assert.doesNotMatch(holds(), /comes later/u, 'the next letter was sent too early');
+  // What was written on the world is copied whole into a private folder, and until that is pushed a release would stop.
+  const { copyQuests } = await import('./quest-letters-world.js'), { questsNotKept } = await import('./quest-letters.js'), place = mkdtempSync(pathOf(tmpdir(), 'orchard-quest-copy-')), folder = pathOf(place, 'clone');
+  try {
+    const git = (...args: string[]) => execFileSync('git', ['-C', place, '-c', 'user.name=Sample', '-c', 'user.email=sample@example.invalid', '-c', 'commit.gpgsign=false', ...args], { stdio: 'pipe' }), live = () => [...db(OWNER).contentDefinition.iter()];
+    git('init', '-q', '--bare', '-b', 'main', 'far'); git('clone', '-q', 'far', 'clone'); git('-C', folder, 'commit', '-q', '--allow-empty', '-m', 'Empty'); git('-C', folder, 'push', '-q', '-u', 'origin', 'HEAD:main');
+    await assert.rejects(copyQuests([...db(PLAYER).contentDefinition.iter()], seals => words(PLAYER, seals), folder), /studio_scope_required/u);
+    assert.deepEqual(await copyQuests(live(), seals => words(OWNER, seals), folder), { written: [SAMPLE], same: [], ahead: [] }); assert(readFileSync(pathOf(folder, `${short(SAMPLE)}.json`), 'utf8').includes(first));
+    assert.deepEqual(await questsNotKept(live(), folder), [SAMPLE]); git('-C', folder, 'add', '-A'); git('-C', folder, 'commit', '-qm', 'Quests'); git('-C', folder, 'push', '-q'); assert.deepEqual(await questsNotKept(live(), folder), []);
+  } finally { rmSync(place, { recursive: true }); }
+  // Somebody changes one text and sends the marks of the others back, then takes that back.
+  const mixed = sent(OWNER).replace(JSON.stringify(`✉${seal}.${kept!.words.indexOf(first)}`), JSON.stringify('Another sample.')); assert.notEqual(mixed, sent(OWNER));
+  const changed = await publish(mixed); assert(!sent(PLAYER).includes(seal)); assert.equal(await said(), 'Another sample.');
+  await act(OWNER).restoreContentRevision({ revision: changed, expectedRevision: head().revision, clientMutationId: `sample-back-${changed}`, note: 'Back' }); await until('the first words again', () => sent(PLAYER).includes(seal)); assert.equal(await said(), first);
+  await refused(/quest_words_unknown/u, publish(sent(OWNER).replaceAll(seal, '0123456789abcdef')));
+  await act(PLAYER).chooseDialogueOption({ choiceId: answerThat(PLAYER, SAMPLE, 'accept') }); await until('the second letter', () => talkOf(PLAYER)?.page?.body === later); assert.equal(quest(PLAYER, SAMPLE)?.state === undefined, false);
+  console.log('  letters: only marks are sent, one letter at a time is read, an older revision brings its words back, the whole quest is copied');
 }
 
 async function published(): Promise<void> {
@@ -224,7 +272,7 @@ async function published(): Promise<void> {
   }
 }
 
-const parts: Readonly<Record<string, () => Promise<void>>> = { before, updated, content, restarted, published };
+const parts: Readonly<Record<string, () => Promise<void>>> = { before, updated, content, restarted, letters, published };
 try { console.log(phase); await Promise.all([join(OWNER), join(PLAYER)]); await parts[phase]!(); console.log(`PASS ${phase}`); }
 finally { pulses.forEach(clearInterval); for (const { connection } of people) connection.disconnect(); }
 process.exit(0);

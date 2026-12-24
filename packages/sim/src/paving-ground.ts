@@ -28,7 +28,7 @@ const trodden = (id: string, label: string, opensToPaved = true): PavingFamily =
 
 export const PAVING_FAMILIES: readonly PavingFamily[] = Object.freeze([
   trodden('trail', 'Forest trail', false), trodden('crag', 'Crag path'), trodden('mown', 'Mown grass'),
-  paved('yard', 'Packed earth', 'dirt'), paved('worn', 'Worn quay stone', 'stone', true), paved('brick', 'Brick path'),
+  paved('yard', 'Packed earth', 'dirt'), paved('soot', 'Sooty earth', 'dirt'), paved('worn', 'Worn quay stone', 'stone', true), paved('brick', 'Brick path'),
   paved('setts', 'Setts'), paved('deck', 'Pier planks', 'stone', true),
 ]);
 const BY_ID: ReadonlyMap<string, PavingFamily> = new Map(PAVING_FAMILIES.map((family) => [family.id, family]));

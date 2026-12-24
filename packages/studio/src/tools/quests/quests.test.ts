@@ -57,9 +57,19 @@ describe('what Play through finds', () => {
   const quest = get('quest:fisherman_first_catch'), first = quest.stages[0]!.id, marks = (made: QuestContentDefinition) => questFaults(made, content, live, words).map(({ mark }) => mark);
   it('names a dead end, a card nobody reaches, a goal nobody can do and a word the game does not know yet', () => {
     expect(marks({ ...quest, stages: quest.stages.map(stage => ({ ...stage, lines: [] })) })).toEqual(expect.arrayContaining(['Dead end', 'Not reached']));
-    expect(marks(addGoal(quest, first, { id: 'fight', kind: 'statistic', label: 'Defeat three', statisticKind: 'enemies_defeated', subjectKind: '', count: 3 }).quest)).toContain('Cannot be done');
+    expect(marks(addGoal(quest, first, { id: 'fight', kind: 'statistic', label: 'Take three blows', statisticKind: 'damage_taken', subjectKind: '', count: 3 }).quest)).toContain('Cannot be done');
     expect(marks({ ...quest, endings: quest.endings.map(ending => ({ ...ending, effects: [{ kind: 'changeStanding', with: 'guild:mages', amount: 30 }] })) })).toContain('Not yet');
     expect(marks(changeQuest(quest, { giver: 'npc:nobody' }))).toContain('Not there');
+  });
+  it.each([
+    [{ kind: 'statistic', statisticKind: 'enemies_defeated', subjectKind: 'cinder_skull', count: 3 }, 'Defeat 3 Cinder Skull'],
+    [{ kind: 'statistic', statisticKind: 'enemies_defeated', subjectKind: '', anySubject: true, count: 3, place: 'place:moss_stone' }, 'Defeat 3 enemies of any kind at The Moss Stone'],
+    [{ kind: 'statistic', statisticKind: 'spells_cast', subjectKind: 'rain', count: 2, place: 'place:bob_farm' }, "Cast Summon Rain 2 times at Farmer Bob's farm"],
+    [{ kind: 'statistic', statisticKind: 'spells_cast', subjectKind: '', anySubject: true, count: 1 }, 'Cast any spell'],
+    [{ kind: 'give', npcs: ['npc:marlow'], item: 'item:wood', count: 10 }, 'Give 10 Wood to Marlow'],
+  ] as const)('a goal can be fought, cast or given in parts: %j', (goal, said) => {
+    const { quest: made } = addGoal(quest, first, { id: 'more', label: said, ...goal }); expect(words.goal({ id: 'more', label: said, ...goal }).text).toBe(said);
+    expect(playThrough(read(made), content, live, words).faults).toEqual([]); expect(validateContentDefinitions([...new Map(content).set(made.id, made).values()], { authoredIds: 'all' }).errors).toEqual([]);
   });
   it('says it in words', () => { for (const { title, words: said } of questFaults({ ...quest, start: 'gone' }, content, live, words)) { expect(title).not.toMatch(CODE); expect(said).toMatch(/^[A-Z].*[.]$/u); } });
 });
@@ -95,6 +105,12 @@ describe('talk that belongs to a stage', () => {
     const { talk } = ownTalk(forked.quest, forked.talk!)!, first = talk.pages[0]!.id, more = addAnswer(forked.quest, talk.id, first, 'Why?'), place = { talk: talk.id, page: first, answer: more.id }, { quest, id } = addPage(more.quest, place); read(quest);
     expect(ownTalk(quest, talk.id)!.talk.pages.map(page => page.id)).toEqual([first, 'thanks', id]); const less = read(removePage(quest, talk.id, id)); expect(answersOf(ownTalk(less, talk.id)!.talk).at(-1)).toEqual({ id: more.id, label: 'Why?' }); expect(removeAnswer(less, place)).toEqual(forked.quest);
     expect(removePage(quest, talk.id, first)).toEqual(quest); const chosen = pullLine(more.quest, place, forked.line); expect(answersOf(ownTalk(read(chosen), talk.id)!.talk).at(-1)!.pulls).toEqual({ kind: 'choice', choice: forked.line }); expect(pullLine(chosen, place, null)).toEqual(more.quest);
+  });
+  it('gives a new letter no name that tells what is said, and names one that does', () => {
+    const { talk } = ownTalk(forked.quest, forked.talk!)!, page = talk.pages[0]!.id, more = addAnswer(forked.quest, talk.id, page, 'The baker hid it'), { quest, id } = addPage(more.quest, { talk: talk.id, page, answer: more.id });
+    expect([more.id, id]).toEqual(['answer', 'letter']); const tells = (made: QuestContentDefinition) => questFaults(made, content, live, words).filter(({ mark }) => mark === 'Tells'); expect(tells(quest)).toEqual([]);
+    const named = changeTalk(quest, talk.id, was => ({ ...was, pages: was.pages.map(entry => entry.id === page ? { ...entry, answers: entry.answers!.map(answer => answer.id === more.id ? { ...answer, id: 'baker_did_it' } : answer) } : entry) }));
+    expect(tells(named)).toEqual([expect.objectContaining({ title: 'An inner name tells something', words: expect.stringContaining('"Baker did it"') as string, stops: false })]);
   });
   it('knows that an answer can give what a goal asks for', () => {
     const got = new Set(supplyGraph(live).items.filter(({ sources, producedBy }) => sources.length + producedBy.length > 0).map(({ id }) => id)), rare = [...live.items.keys()].find(id => !got.has(id)) as `item:${string}`, { quest } = addGoal(plainQuest, 'first', { id: 'bring', kind: 'collect', label: 'Bring it', items: [{ item: rare, count: 1 }] });

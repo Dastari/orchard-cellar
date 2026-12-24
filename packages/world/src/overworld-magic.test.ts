@@ -23,7 +23,7 @@ import { readStrikes } from '@orchard/sim/pixel-magic';
 function fixture(ranks: Record<string, number> = {}, more: readonly SpellContentDefinition[] = []) {
   const registry: ContentRegistry = more.length === 0 ? bootstrapContentRegistry()
     : { ...bootstrapContentRegistry(), spells: new Map([...bootstrapContentRegistry().spells, ...more.map(row => [row.id, row] as const)]) };
-  const xp = vi.fn();
+  const xp = vi.fn(), castCounted = vi.fn();
   const marks = new Map<string, { id: string; day: bigint }>();
   const save = (row: { id: string; day: bigint }) => marks.set(row.id, row);
   const owner = { __identity__: 1n, toHexString: () => 'caster', isEqual: (other: unknown) => other === owner };
@@ -48,7 +48,7 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
   const book = { learned: true, lastRequest: 0n };
   const offHand = { quantity: 0 };
   const bag: (typeof slot)[] = [];
-  const pouch = new Map<string, typeof slot & { id: string }>();
+  const pouch: { itemKind: string; quantity: number }[] = [];
   /** A pile of each ingredient, in cells of its own. */
   const supplies: (typeof slot)[] = [...new Set([...registry.spells.values()].flatMap(({ price }) => price.ingredient?.item ?? []))]
     .map((item, index) => ({ itemKind: item.slice('item:'.length), container: 'supplies', index, quantity: 50, durability: 0 }));
@@ -115,11 +115,7 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
         by_identity: { filter: () => spellRows.values() },
         id: { find: (id: string) => spellRows.get(id) ?? null, update: saveSpell },
       },
-      player_container_cell: {
-        by_identity_container: { filter: ([, container]: [unknown, string]) => container === 'pouch' ? [...pouch.values()] : bag },
-        id: { find: (id: string) => pouch.get(id) ?? null },
-        insert: (row: typeof slot & { id: string }) => { pouch.set(row.id, row); return row; },
-      },
+      player_container_cell: { by_identity_container: { filter: () => bag } },
       world_clock: { id: { find: () => clock } },
       world_npc: { id: { find: (id: bigint) => npcs().find(row => row.id === id) ?? null }, by_chunk: { filter: ([, x, y]: number[]) => x === 0 && y === 0 ? npcs() : [] } },
       world_soil: {
@@ -153,13 +149,27 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
   const services = {
     contentRegistry: () => registry,
     playerSkillRanks: () => ranks,
-    grantSkillExperience: xp,
+    grantSkillExperience: xp, spellWasCast: castCounted,
     skillLevel: () => sky.magicLevel,
     itemName: (_ctx: unknown, kind: string) => registry.items.get(`item:${kind}`)?.displayName ?? kind,
     selectedInventorySlot: () => slot,
     equipmentInventorySlot: (_ctx: unknown, _id: unknown, index: number) =>
       index === 5 ? offHand : slot.container === 'equipment' ? slot : { quantity: 0 },
     hotbarAndBackpackCells: () => [...(slot.container === 'equipment' ? [] : [slot]), ...bag, ...supplies],
+    goodsInPouches: (_ctx: unknown, _id: unknown, itemKind?: string) => pouch
+      .filter((cell) => cell.quantity > 0 && (itemKind === undefined || cell.itemKind === itemKind))
+      .map((cell) => ({ pouch: slot, cell })),
+    takeFromPouches: (_ctx: unknown, _id: unknown, itemKind: string, amount: number) => {
+      let owed = amount;
+      for (const cell of pouch) {
+        if (owed === 0) break;
+        if (cell.itemKind !== itemKind || cell.quantity <= 0) continue;
+        const used = Math.min(owed, cell.quantity);
+        cell.quantity -= used;
+        owed -= used;
+      }
+      return owed;
+    },
     writeInventorySlot: (_ctx: unknown, row: typeof slot) => { if (row.container === 'supplies') supplies[row.index] = row; else wrote(row); },
     wearInventoryTool: (_ctx: unknown, row: typeof slot) => row.durability--,
     tradeForPlayer: () => null,
@@ -194,7 +204,7 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
   } as unknown as MagicServices;
   return {
     casts,
-    xp,
+    xp, castCounted,
     clock,
     slot,
     stats,
@@ -317,6 +327,7 @@ it('charges once, retains cooldown across retries and credits the original caste
   f.step(52);
   expect(f.damage).toHaveBeenCalledTimes(4);
   expect(f.damage.mock.calls.every(args => args[7] === 'magic')).toBe(true);
+  expect(f.castCounted.mock.calls.map(args => args.slice(1, 3))).toEqual([[f.p.identity, 'fire']]);
   expect(f.xp).toHaveBeenCalledTimes(1);
   expect(f.xp.mock.calls[0]?.slice(1)).toEqual([f.p.identity, 'magic', 10n]);
   expect(f.damage.mock.calls[0]).toContain(f.p.identity);
@@ -334,7 +345,7 @@ it('does not debit on cancellation, movement, damage or focus loss', () => {
     f.step(20);
     expect(f.casts.size).toBe(0);
     expect(f.stats.manaCenti).toBe(5000);
-    expect(f.xp).not.toHaveBeenCalled();
+    expect(f.castCounted).not.toHaveBeenCalled(); expect(f.xp).not.toHaveBeenCalled();
   }
 });
 it('allows an untrained scroll exactly once at release, follows across chunks and expires', () => {
@@ -346,7 +357,7 @@ it('allows an untrained scroll exactly once at release, follows across chunks an
   f.step(15);
   expect(f.slot.quantity).toBe(1);
   f.step(16);
-  expect(f.slot.quantity).toBe(0);
+  expect(f.slot.quantity).toBe(0); expect(f.castCounted.mock.calls[0]?.[2]).toBe('wisp');
   f.p.chunkX = 1;
   f.step(17);
   expect(f.casts.get(1n)?.chunkX).toBe(1);
@@ -544,21 +555,6 @@ it('opens an ingredient when the spell goes off, and it lasts for its number of 
   f.supplies[pile] = { ...f.supplies[pile]!, itemKind: 'storm_glass', quantity: 1 };
   f.send('aimed'); f.supplies[pile] = { ...f.supplies[pile]!, quantity: 0 }; f.step(Number(f.clock.authorityTick) + 60);
   expect([f.stats.manaCenti, ...state()]).toEqual([mana, 0, 0]);
-});
-it('puts the Spell Pouch on once, and spells take from it before the bag', () => {
-  const f = fixture({ aimed: 1 }, [aimed({ kind: 'self' }, { price: { manaCenti: 100, ingredient: { item: 'item:storm_glass', casts: 1 } } })]);
-  Object.assign(f.slot, { itemKind: 'spell_pouch', container: 'hotbar', index: 0 });
-  f.delve.caster = { id: 3n }; expect(() => f.send('learn')).toThrow('descent_inventory_locked'); f.delve.caster = null;
-  f.send('learn');
-  expect([f.slot.quantity, [...f.pouch.values()].map(({ itemKind, index }) => [itemKind, index])]).toEqual([0, [['spell_pouch', 1000]]]);
-  Object.assign(f.slot, { itemKind: 'spell_pouch', quantity: 1 });
-  f.step(20); expect(() => f.send('learn')).toThrow('You already wear a Spell Pouch'); expect(f.slot.quantity).toBe(1);
-  Object.assign(f.slot, { itemKind: 'ash_wand', container: 'equipment', index: 3 });
-  const pile = f.supplies.find(({ itemKind }) => itemKind === 'storm_glass')!, carried = pile.quantity;
-  f.pouch.set('glass', { ...pile, id: 'glass', container: 'pouch', index: 4, quantity: 1 });
-  f.wrote(row => { if (row.container === 'pouch') Object.assign(f.pouch.get('glass')!, row); });
-  f.send('aimed'); f.step(80); expect([f.pouch.get('glass')!.quantity, f.supplies[pile.index]!.quantity]).toEqual([0, carried]);
-  f.send('aimed'); f.step(140); expect(f.supplies[pile.index]!.quantity).toBe(carried - 1);
 });
 it('asks for no ingredient and opens none in a delve or from a scroll', () => {
   const row = (scroll: string) => aimed({ kind: 'self' }, { price: { manaCenti: 100, ingredient: { item: 'item:storm_glass', casts: 3 } }, scroll: scroll as never });
@@ -908,4 +904,46 @@ it('teaches only its own spell from a book, and never the spells of the primer',
   f.slot.itemKind = 'ash_wand'; f.slot.quantity = 1;
   f.step(12);
   expect(() => f.send('fire')).toThrow('You have not learned this spell');
+});
+
+it('takes a spell ingredient from a carried pouch before the bag, and falls back to the bag when the pouch is empty', () => {
+  const f = fixture(LATE);
+  f.stats.manaCenti = 20_000;
+  const bagIndex = f.supplies.findIndex((row) => row.itemKind === 'storm_glass');
+  f.supplies[bagIndex]!.quantity = 3;
+  f.pouch.push({ itemKind: 'storm_glass', quantity: 2 });
+
+  // First cast opens one Storm Glass from the pouch (19 casts left); the bag keeps all 3.
+  f.send('thunderclap');
+  f.step(60);
+  expect(f.pouch[0]!.quantity).toBe(1);
+  expect(f.supplies[bagIndex]!.quantity).toBe(3);
+  expect(f.spellRows.get('caster:thunderclap')?.castsLeft).toBe(19);
+
+  // Second cast uses the already-opened casts and touches neither pouch nor bag.
+  f.clock.authorityTick += 400n;
+  f.send('thunderclap');
+  f.step(Number(f.clock.authorityTick) + 60);
+  expect(f.pouch[0]!.quantity).toBe(1);
+  expect(f.supplies[bagIndex]!.quantity).toBe(3);
+  expect(f.spellRows.get('caster:thunderclap')?.castsLeft).toBe(18);
+
+  // When the pouch runs out and castsLeft hits 0, the next cast falls back to the bag.
+  f.pouch[0]!.quantity = 0;
+  f.spellRows.get('caster:thunderclap')!.castsLeft = 0;
+  f.clock.authorityTick += 400n;
+  f.send('thunderclap');
+  f.step(Number(f.clock.authorityTick) + 60);
+  expect(f.supplies[bagIndex]!.quantity).toBe(2);
+  expect(f.spellRows.get('caster:thunderclap')?.castsLeft).toBe(19);
+
+  // In a delve, neither pouch nor bag is touched even with 0 casts left.
+  f.pouch[0]!.quantity = 1;
+  f.spellRows.get('caster:thunderclap')!.castsLeft = 0;
+  f.delve.caster = { id: 1n };
+  f.clock.authorityTick += 400n;
+  f.send('thunderclap');
+  f.step(Number(f.clock.authorityTick) + 60);
+  expect(f.pouch[0]!.quantity).toBe(1);
+  expect(f.supplies[bagIndex]!.quantity).toBe(2);
 });

@@ -1,8 +1,8 @@
 import type { WornSlot } from './catalogue.js';
-import type { WornChoice } from './look.js';
+import type { HeldLook, WornChoice } from './look.js';
 
 /**
- * How items look on a character. An item that is not here is worn or held without being seen.
+ * How items look on a character. An item that is not here is worn without being seen, and carried as its picture.
  * Two items may share a design in other colours; a new item only needs a line in these tables.
  */
 export interface HeldChoice { readonly design: string; readonly way?: string }
@@ -11,7 +11,7 @@ const RANKS = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const;
 const TIERS: Readonly<Record<string, string>> = { '': 'wood.ash', stone_: 'gem.pebble', copper_: 'metal.copper', iron_: 'metal.iron', silver_: 'metal.silver', gold_: 'metal.gold' };
 const HELD: Record<string, HeldChoice> = {
   watering_can: { design: 'can_tin' }, fishing_rod: { design: 'rod_cane' }, hammer: { design: 'hammer_forge' },
-  torch: { design: 'torch_rag' }, lantern: { design: 'lantern_barn' }, ash_staff: { design: 'staff_root' }, ash_wand: { design: 'wand_twig' }, apple: { design: 'apple' },
+  torch: { design: 'torch_rag' }, lantern: { design: 'lantern_barn' }, ash_staff: { design: 'staff_root' }, ash_wand: { design: 'wand_twig' },
   sword: { design: 'sword_iron' }, bow: { design: 'bow_wooden' },
 };
 for (const tier of ['wooden', 'stone', 'copper', 'silver', 'gold']) HELD[`${tier}_sword`] = { design: `sword_${tier}` };
@@ -79,6 +79,13 @@ export function wardrobeIcons(): readonly { readonly kind: string; readonly draw
   ];
 }
 export function heldItemLook(kind: string): HeldChoice | undefined { return HELD[kind]; }
+const things = new Map<string, HeldLook>();
+/** Anything that can be selected: the design of the item, or else its picture in the hand or in both arms. */
+export function carriedLook(kind: string, lit = true): HeldLook | undefined {
+  const design = HELD[kind]; if (design !== undefined) return { ...design, lit };
+  if (kind === '' || kind === 'empty') return undefined;
+  let thing = things.get(kind); if (thing === undefined) things.set(kind, thing = { thing: kind }); return thing;
+}
 /** A quiver is seen on the back while it is in the off hand slot. */
 export function quiverItemLook(kind: string): WornChoice | undefined { return QUIVERS.has(kind) ? { piece: kind } : undefined; }
 export function wornItemLook(kind: string): readonly [WornSlot, WornChoice] | undefined { return WORN[kind]; }

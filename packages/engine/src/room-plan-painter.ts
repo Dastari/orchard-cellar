@@ -2,7 +2,8 @@ import { roomCircle, roomHolds, ROOM_POST_WIDTH, roomShapeDistance, type RoomPla
 import { SURVIVAL_CHUNK_TILES } from '@orchard/sim/survival-dimensions';
 import { artStyleMap } from './art-styles.js';
 import { fittingPaint, FITTING_SHADOW } from './room-fitting-paint.js';
-import { hash, mod, ROOM_FLOOR_PATTERNS, ROOM_RAMPS, ROOM_WALL_PATTERNS, roomInlayPattern, tone, type Colour, type FloorPattern, type InlayPattern } from './room-plan-patterns.js';
+import { houseBrass, houseTrim, onTileGrid } from './room-plan-house-patterns.js';
+import { hash, mod, ROOM_FLOOR_PATTERNS, ROOM_RAMPS, ROOM_WALL_PATTERNS, roomInlayPattern, ruinedWall, tone, wornFloor, type Colour, type FloorPattern, type InlayPattern } from './room-plan-patterns.js';
 
 /**
  * Paints planned rooms (wiki: Roadmap/Mage Tower). One rule makes the walls of any floor shape: the far wall shows its
@@ -26,8 +27,10 @@ const boundsOf = (shape: RoomShape): readonly [number, number, number, number] =
   ? [shape[0] - shape[2], shape[1] - shape[2], shape[0] + shape[2], shape[1] + shape[2]] : shape;
 /** A stretch of wall. `middle` is where the pattern of a straight one starts; rectangles that touch share it, so their stones run on. */
 interface Side { readonly shape: RoomShape; readonly middle: number }
-function sidesOf({ shapes, solid = [] }: RoomPlanRoom): readonly Side[] {
+function sidesOf({ shapes, solid = [], wall }: RoomPlanRoom): readonly Side[] {
   const sides: Side[] = [];
+  // Walls that repeat with the tiles all count from the same corner of the map.
+  if (onTileGrid(wall)) return [...shapes.map(shape => ({ shape, middle: shape.length === 3 ? shape[0] : 0 })), ...solid.map(shape => ({ shape, middle: 0 }))];
   for (const shape of shapes) {
     const touching = shape.length === 3 ? undefined : sides.find(({ shape: other }) => other.length === 4
       && other[0] <= shape[2] && other[2] >= shape[0] && other[1] <= shape[3]! && other[3] >= shape[1]);
@@ -43,13 +46,13 @@ type Look = (x: number, y: number, foot: number) => Colour;
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]] as const;
 /** The floor of a room or a doorway with everything let into it. */
 function floorOf(floor: FloorPattern, inlays: readonly InlayPattern[], room?: RoomPlanRoom): Look {
-  const patches = (room?.patches ?? []).map(({ floor: look, shapes }) => ({ shapes, paint: ROOM_FLOOR_PATTERNS[look](shapes) }));
+  const patches = (room?.patches ?? []).map(({ floor: look, shapes }) => ({ shapes, strip: houseBrass(look) ?? brass, paint: ROOM_FLOOR_PATTERNS[look](shapes) }));
   return (x, y, foot) => {
     for (const inlay of inlays) { const colour = inlay(x, y); if (colour !== null) return colour; }
     for (const patch of patches) if (roomHolds(patch, x, y)) {
       // The join: a brass strip between two dark lines, along any edge that is not a wall.
       const edge = [.5, 1.5, 2].findIndex(far => AROUND.some(([a, b]) => !roomHolds(patch, x + a * far, y + b * far) && roomHolds(room!, x + a * far, y + b * far)));
-      return edge < 0 ? patch.paint(x, y, foot) : tone(brass, edge === 1 ? .62 : .1);
+      return edge < 0 ? patch.paint(x, y, foot) : tone(patch.strip, edge === 1 ? .62 : .1);
     }
     return floor(x, y, foot);
   };
@@ -77,7 +80,7 @@ function paintRoom(picture: RoomPicture, room: RoomPlanRoom, plan: RoomPlan): vo
     if (roomHolds(room, x, y)) kind[at] = FLOOR; else if (beside.some(next => roomHolds(next, x, y))) other[at] = 1;
   }
   const open = (i: number, j: number) => i >= 0 && j >= 0 && i < W && j < H && (kind[j * W + i] === FLOOR || other[j * W + i] === 1);
-  const sides = sidesOf(room), uprights = [...shapes, ...room.solid ?? []].filter(shape => shape.length === 4);
+  const rim = houseTrim(room.wall) ?? stone, sides = sidesOf(room), uprights = [...shapes, ...room.solid ?? []].filter(shape => shape.length === 4);
   /** Whether floor begins `step` pixels to the side behind an upright edge; the wall there shows its top, not its face. */
   const upright = (i: number, j: number): boolean => uprights.length > 0 && [1, -1].some(way => {
     for (let step = 1; step <= RIM; step++) if (open(i + way * step, j)) {
@@ -112,7 +115,8 @@ function paintRoom(picture: RoomPicture, room: RoomPlanRoom, plan: RoomPlan): vo
     for (const side of sides) { const d = Math.abs(roomShapeDistance(side.shape, x, y)); if (d < distance) { distance = d; best = side; } }
     return best;
   };
-  const wall = ROOM_WALL_PATTERNS[room.wall], floor = floorOf(ROOM_FLOOR_PATTERNS[room.floor](shapes), (room.inlays ?? []).map(roomInlayPattern), room);
+  const { worn } = room, wall = worn === undefined ? ROOM_WALL_PATTERNS[room.wall] : ruinedWall(room.wall, worn.wallSeed ?? worn.seed), whole = floorOf(ROOM_FLOOR_PATTERNS[room.floor](shapes), (room.inlays ?? []).map(roomInlayPattern), room);
+  const floor = worn === undefined ? whole : wornFloor(whole, room.floor, worn, (x, y) => -Math.min(...shapes.map(shape => roomShapeDistance(shape, x, y))));
   // Rows that hold nothing of the room near a pixel; most of the outside is skipped by them.
   const near = new Uint8Array(W * H);
   for (let j = 0; j < H; j++) { let until = -1; for (let i = 0; i < W; i++) { if (kind[j * W + i] !== 0) until = i + REACH; if (i <= until) near[j * W + i] = 1; }
@@ -150,12 +154,12 @@ function paintRoom(picture: RoomPicture, room: RoomPlanRoom, plan: RoomPlan): vo
     }
     distance = Math.sqrt(distance);
     if (distance > RIM + .5) {
-      if (narrow(i, j, (a, b) => open(a, b) || face(a, b))) { put(i, j, tone(stone, .7)); continue; }
+      if (narrow(i, j, (a, b) => open(a, b) || face(a, b))) { put(i, j, tone(rim, .7)); continue; }
       // Below a near wall: its cut side, falling into the dark, unless the wall of another room stands there.
       for (let b = 1; b <= SHADE; b++) if (j - b >= 0 && kind[at - b * W] === FLOOR) {
         let taken = false;
         for (let k = 1; k <= rise && !taken && j + k < H; k++) taken = open(i, j + k);
-        if (b > RIM && !taken) put(i, j, b > RIM + SHADE - 2 ? 0x17121f : tone(stone, b < RIM + 3 ? .22 : .12));
+        if (b > RIM && !taken) put(i, j, b > RIM + SHADE - 2 ? 0x17121f : tone(rim, b < RIM + 3 ? .22 : .12));
         break;
       }
       continue;
@@ -168,36 +172,36 @@ function paintRoom(picture: RoomPicture, room: RoomPlanRoom, plan: RoomPlan): vo
     let t = .7 + (hash(id, 1, 8) - .5) * .16;
     if (distance <= 1.01) t = .1; else if (distance < 2.3) t = lit ? .5 : .88; else if (distance / RIM > .88) t = lit ? .95 : .4;
     if (q < .5) t = Math.min(t, .3); else if (q < 1 && distance > 1.1) t += .1;
-    put(i, j, tone(stone, t));
+    put(i, j, tone(rim, t));
   }
 }
 
 /** Height of the posts beside an opening. */
 const POST = 18;
 /** The front of a post: `across` from its outer edge, `down` from its top. */
-function postColour(across: number, down: number): Colour {
-  if (across < .5 || across > 3.9) return tone(stone, .1);
-  if (down < 3) return tone(stone, down < 1 ? .95 : .6);
-  return tone(stone, down < 3.6 ? .2 : across < 1.4 ? .84 : across < 3 ? .6 : .4);
+function postColour(trim: readonly Colour[], across: number, down: number): Colour {
+  if (across < .5 || across > 3.9) return tone(trim, .1);
+  if (down < 3) return tone(trim, down < 1 ? .95 : .6);
+  return tone(trim, down < 3.6 ? .2 : across < 1.4 ? .84 : across < 3 ? .6 : .4);
 }
 function doorColour(door: RoomPlanDoor, floor: Look, x: number, y: number): Colour | null {
-  const [left, top, right, bottom] = door.bounds, post = Math.min(x - left, right - x);
+  const trim = houseTrim(door.floor) ?? stone, strip = houseBrass(door.floor) ?? brass, [left, top, right, bottom] = door.bounds, post = Math.min(x - left, right - x);
   if (door.posts === 'side') {
-    if (post < 4.4 && y > top - POST && y < top + .6) return postColour(post, y - top + POST);
+    if (post < 4.4 && y > top - POST && y < top + .6) return postColour(trim, post, y - top + POST);
     if (y < top || y > bottom) return null;
-    if (post < 1.6) return tone(brass, post < .4 || post > 1.2 ? .2 : .66);
-    return y < top + 2 ? tone(stone, .16) : floor(x, y, 9);
+    if (post < 1.6) return tone(strip, post < .4 || post > 1.2 ? .2 : .66);
+    return y < top + 2 ? tone(trim, .16) : floor(x, y, 9);
   }
   if (y < top || y > bottom) return null;
   if (door.posts !== 'front') return floor(x, y, 9);
   // The way leads through the wall towards the viewer: the cut wall on both sides seen from above, ending in a post.
   if (post < ROOM_POST_WIDTH + .4) {
-    if (y > bottom - POST) return postColour(post, y - bottom + POST);
+    if (y > bottom - POST) return postColour(trim, post, y - bottom + POST);
     const joint = mod(y - bottom + 400, 8.5);
-    return tone(stone, post < .5 || post > 3.9 ? .1 : joint < .5 ? .3 : .7 + (hash(Math.floor((y - bottom + 400) / 8.5), left, 8) - .5) * .16);
+    return tone(trim, post < .5 || post > 3.9 ? .1 : joint < .5 ? .3 : .7 + (hash(Math.floor((y - bottom + 400) / 8.5), left, 8) - .5) * .16);
   }
   const sill = Math.min(y - top, bottom - y);
-  if (sill < 1.6) return tone(brass, sill < .4 || sill > 1.2 ? .2 : .66);
+  if (sill < 1.6) return tone(strip, sill < .4 || sill > 1.2 ? .2 : .66);
   return floor(x, y, post < ROOM_POST_WIDTH + 1.6 ? 1 : 9);
 }
 function paintDoor(picture: RoomPicture, door: RoomPlanDoor): void {
@@ -258,7 +262,8 @@ export function paintRoomPlanChunk(context: CanvasRenderingContext2D, plan: Room
   const { width, height, pixels } = density > 1 ? dense : nativeRoomPicture(dense);
   const image = context.createImageData(width, height), data = image.data;
   for (let index = 0; index < pixels.length; index++) {
-    const colour = pixels[index]!, at = index * 4;
+    // Outside the walls it is black, like everything past the edge of the map: no light changes that, so there is one dark all round.
+    const own = pixels[index]!, colour = own === OUTSIDE ? 0 : own, at = index * 4;
     data[at] = colour >> 16; data[at + 1] = colour >> 8 & 255; data[at + 2] = colour & 255; data[at + 3] = 255;
   }
   context.putImageData(image, 0, 0);

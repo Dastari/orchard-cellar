@@ -17,7 +17,7 @@ export function furnitureShopDetails(registry: ContentRegistry | undefined, offe
   const materials = new Map<string, number>();
   if (recipe?.recipeKind === 'shapeless') for (const input of recipe.inputs) materials.set(input.item, (materials.get(input.item) ?? 0) + input.count);
   else if (recipe?.recipeKind === 'shaped') for (const row of recipe.pattern) for (const id of row) if (id) materials.set(id, (materials.get(id) ?? 0) + 1);
-  const layer = { floor: 'Floor — walkable', standing: 'Floor-standing', tabletop: 'Requires a table', wall: 'Front-facing wall' }[eligible.shape.layer];
+  const layer = eligible.shape.alsoOnTable ? 'On the floor or a table' : { floor: 'Floor — walkable', standing: 'Floor-standing', tabletop: 'Requires a table', wall: 'Front-facing wall' }[eligible.shape.layer];
   return { itemKind, name: offered.displayName, isPlan: planRecipe !== undefined,
     lines: [planRecipe ? 'Recipe plan' : 'Finished furniture', `${eligible.shape.width} x ${eligible.shape.height} tiles`, layer,
       ...(planRecipe ? ['Teaches a reusable recipe'] : []),

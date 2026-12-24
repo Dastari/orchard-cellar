@@ -6,10 +6,10 @@ import { drawWildlifeHitFlash } from './gameplay-painter-effects.js';
 import { authoredWildlifeShadowBody, humanoidShadowContactY, horseShadowBody, rogueEnemyShadowBody } from '@orchard/engine/overworld-art';
 import { AUTHORITY_HZ, FIXED_UNITS_PER_PIXEL, runtimeCreaturePresentation, runtimeNpcDefinition, type Direction } from '@orchard/sim';
 import { terrainBiomeAt } from '@orchard/engine/terrain-sampling';
-import { drawOrchardSloop, drawAuthoredOverworldWildlife, drawOverworldHorse, drawOverworldBoat, drawOverworldMerchant, drawOverworldRogueEnemy, authoredWildlifeWorldBounds, horseWorldBounds, merchantWorldBounds, rogueEnemyWorldBounds } from '@orchard/engine/overworld-art';
+import { drawAuthoredOverworldWildlife, drawOverworldHorse, drawOverworldBoat, drawOverworldMerchant, drawOverworldRogueEnemy, drawOverworldSleeper, authoredWildlifeWorldBounds, horseWorldBounds, merchantWorldBounds, rogueEnemyWorldBounds } from '@orchard/engine/overworld-art';
 import { worldPointVisible } from '@orchard/engine/camera';
-import { withNativeArt } from '@orchard/engine/world-detail';
 import { readReducedFlashes } from '@orchard/ui';
+import { drawShip, shipArtOf } from './ship-view.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 
 type Inputs = Pick<GameplayPainterInputs,
@@ -18,7 +18,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'projectedWorldY' | 'targetableEntities' | 'projectTargetable' | 'enqueueWorldDepth' | 'context' |
   'art' | 'horseAnimationFrame' | 'cameraX' | 'cameraY' | 'scale' |
   'targetableFromVisualBounds' | 'nameplates' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'wildlifeProfile' |
-  'NPC_HIT_FLASH_MS' | 'terrain'
+  'NPC_HIT_FLASH_MS' | 'terrain' | 'shipPose' | 'shipOnWater'
 >;
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
@@ -29,7 +29,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     projectedWorldY, targetableEntities, projectTargetable, enqueueWorldDepth, context,
     art, horseAnimationFrame, cameraX, cameraY, scale,
     targetableFromVisualBounds, nameplates, frameLightingModel, drawSouthFacingReceiver, wildlifeProfile,
-    NPC_HIT_FLASH_MS, terrain,
+    NPC_HIT_FLASH_MS, terrain, shipPose, shipOnWater,
   } = input;
   if (!debugEntitiesHidden) {
     const unitAlpha = alpha >= 0 && alpha <= 1;
@@ -77,15 +77,17 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     }
     const definition = runtimeNpcDefinition(snapshot.content.registry, npc);
     if (definition?.mount?.adapter === 'boat') {
+      const ship = shipArtOf(npc.kind);
       targetableEntities.push(projectTargetable({
-        target: { kind: 'npc', id: npc.id }, x, y, halfWidth: 22, height: 22,
+        target: { kind: 'npc', id: npc.id }, x, y, ...(ship === null ? { halfWidth: 22, height: 22 } : { halfWidth: 34, height: 34 }),
       }, x, y));
+      const pose = ship === null ? null : shipPose(npc, facing, false);
+      if (pose !== null) shipOnWater(npc, pose, x, y);
       enqueueWorldDepth(x, y, {
         footY: y,
         tie: `boat:${npc.id}`,
-        draw: () => npc.kind === 'orchard_sloop'
-          ? drawOrchardSloop(context, art, x, y, facing, false, 0, cameraX, cameraY, scale,
-            Boolean(snapshot.shipHolds?.get(npc.id)?.cells.length))
+        draw: () => ship !== null && pose !== null
+          ? drawShip(context, ship, pose, x, y, cameraX, cameraY, scale, { ship: String(npc.id), water: false })
           : drawOverworldBoat(
             context, art, x, y, facing, npc.moving,
             horseAnimationFrame + Number(npc.id % 19n), cameraX, cameraY, scale,
@@ -117,17 +119,15 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
       ), x, y));
       if (npc.displayName.trim()) nameplates.push({ x, y: projectedWorldY(x, top), name: npc.displayName });
       const look = npcLook(definition, gesture);
-      const drawFigure = () => {
+      const drawMerchant = () => {
         const fishing = fishingCycle && /^(fish|fish_wait|fish_cast|fish_reel)$/.test(npc.wanderDirection);
         if (pillow && drawTuckedResident(context, look, pillow, cameraX, cameraY, scale)) return;
+        if (pillow && drawOverworldSleeper(context, art, authoredKind, pillow.x, pillow.y, fishermanActionFrame, cameraX, cameraY, scale)) return;
         if (!fishing && drawWorldResident(context, look, x, y, facing, moving,
           fishermanActionFrame, cameraX, cameraY, scale)) return;
         drawOverworldMerchant(context, art, x, y, facing, moving,
           fishermanActionFrame, cameraX, cameraY, scale, authoredKind, npc.wanderDirection, fishingCycle);
       };
-      // A villager is put together from native clothes and hair; its few whole sheets then stay native too.
-      // An outfit from the wardrobe has art at 2x, like the players.
-      const drawMerchant = look === undefined || 'figure' in look ? drawFigure : () => withNativeArt(context, drawFigure);
       enqueueWorldDepth(x, y, {
         footY: y,
         tie: `merchant:${npc.id}`,
@@ -193,7 +193,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
       );
       else drawAuthoredOverworldWildlife(
         context, art, presentation!, profile?.variant ?? 0, npc.wanderDirection,
-        x, y, facing, moving, animationFrame, cameraX, cameraY, scale, inWater,
+        x, y, facing, moving, animationFrame, cameraX, cameraY, scale, inWater, hitAge,
       );
       });
     };

@@ -1,0 +1,3 @@
+- The Saddler's Bench, built at a workbench, sews a Spell Pouch from two leather and a string.
+- The Spell Pouch is a twelve-slot pouch that opens beside your backpack and holds only made spell ingredients (up to 99 per slot; raw herbs stay in your bag).
+- Spells draw ingredients from a carried Spell Pouch before your bag, and the spell bar counts what lies in your pouches.

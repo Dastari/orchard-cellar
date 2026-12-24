@@ -24,9 +24,15 @@ export interface LandRow {
   /** The land whose paths it takes when it has none of its own. */
   readonly looks?: string;
   readonly sets?: Readonly<Record<string, string>>;
+  /** Width of its belt where a map does not say, else `USUAL_BELT`. */
+  readonly belt?: number;
+  /** The owner has not said yes to this land yet: not for a map that players see. */
+  readonly draft?: true;
   /** Its page in the wiki. */
   readonly page: string;
 }
 
 export const TABLE: Readonly<Record<string, LandRow>>;
 export const LAND_NAMES: readonly string[];
+/** A water that makes its own bank, whatever land it runs through. */
+export const OWN_BANK: Readonly<Record<string, string>>;

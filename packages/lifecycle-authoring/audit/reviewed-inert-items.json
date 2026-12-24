@@ -1,17 +1,17 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 776,
-    "lifecycleRevision": 30,
-    "lifecycleBundleSha256": "d9e4087f055d8368f4ffce444576847ab336f627886aa8879f8e64d6dd44332e",
-    "authoredCallbackCount": 235,
-    "inertItemCount": 229,
-    "dataGraphItemCount": 147,
-    "transactionItemCount": 165
+    "bootstrapItemCount": 950,
+    "lifecycleRevision": 33,
+    "lifecycleBundleSha256": "c6bdc320d197add5548c4ddf7629ac560a4e0b8b8bb84c57900cde669987ac82",
+    "authoredCallbackCount": 248,
+    "inertItemCount": 234,
+    "dataGraphItemCount": 178,
+    "transactionItemCount": 249
   },
   "reattestation": {
-    "date": "2026-12-23",
-    "note": "The first pieces of Smithing: the Bronze Pickaxe uses the callback of its kind and the Crucible is placed as the furnace is; bolts, plates, pipes, rods and candles are goods to craft with. Hot work: the Forge Hearth and the Quench Trough are placed as the Crucible is, and Bellows are a part to craft with."
+    "date": "2026-12-24",
+    "note": "The first pieces of Smithing: the Bronze Pickaxe uses the callback of its kind and the Crucible is placed as the furnace is; bolts, plates, pipes, rods and candles are goods to craft with. Hot work: the Forge Hearth and the Quench Trough are placed as the Crucible is, and Bellows are a part to craft with. The Bread Oven is placed as the Cauldron is; flour and dough are goods to bake with. The furniture of the old house: 59 pieces that are placed, four books of plans, and amethyst dust, which now gives furniture its pale colours. Garden pieces: walls, a hedge, benches, an urn, rose arches and a pavilion are placed as a sign is, hedge cuttings are a good to craft with, and one book of plans teaches them. The garden gate and two low walls are placed as the walls are."
   },
   "groups": [
     {
@@ -49,7 +49,6 @@
       "advertisedCapabilities": [],
       "reason": "Inventory materials are consumed by recipes, processors, or fuel systems rather than direct use.",
       "itemIds": [
-        "item:amethyst_dust",
         "item:ashwood",
         "item:basalt",
         "item:beam",
@@ -75,11 +74,13 @@
         "item:cut_sapphire",
         "item:cut_stone",
         "item:cut_topaz",
+        "item:dough",
         "item:ember_phial",
         "item:emberglass",
         "item:fiber",
         "item:fire_salt",
         "item:fireleaf",
+        "item:flour",
         "item:full_moon_draught",
         "item:glass_pane",
         "item:glass_tube",
@@ -87,6 +88,7 @@
         "item:grave_dust",
         "item:graveroot",
         "item:guardian_seal",
+        "item:hedge_cutting",
         "item:ink",
         "item:iron_fittings",
         "item:iron_plate",
@@ -279,12 +281,30 @@
       ]
     },
     {
+      "classification": "world_action_tool",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Hung on a wall and taken back by the world's own actions hangClimbingRope and takeClimbingRope, which move it between the bag and the wall.",
+      "itemIds": [
+        "item:climbing_rope"
+      ]
+    },
+    {
       "classification": "exploration_display",
       "interactionPolicy": "inert",
       "advertisedCapabilities": [],
       "reason": "Opens the client map without changing inventory or world state.",
       "itemIds": [
         "item:field_map"
+      ]
+    },
+    {
+      "classification": "exploration_view",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Looking is a request of its own that the world grants by place and item. The glass itself is never changed or used up.",
+      "itemIds": [
+        "item:spyglass"
       ]
     },
     {
@@ -364,6 +384,15 @@
         "item:work_gloves",
         "item:wrap_coat",
         "item:wrist_wraps"
+      ]
+    },
+    {
+      "classification": "inventory_pouches",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Opened as a small container beside the backpack; spells draw ingredients from carried pouches automatically.",
+      "itemIds": [
+        "item:spell_pouch"
       ]
     }
   ]

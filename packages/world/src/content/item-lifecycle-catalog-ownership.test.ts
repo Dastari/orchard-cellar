@@ -1,4 +1,3 @@
-import { SPELL_POUCH_ITEM } from '@orchard/sim/spell-pouch';
 import { spellBook } from '@orchard/sim/spell-book';
 import { readFileSync } from 'node:fs';
 import {
@@ -117,18 +116,18 @@ describe('bootstrap item lifecycle catalog ownership', () => {
     const callbackIds = [...callbackCounts.keys()].sort();
 
     expect(inertManifest.format).toBe('orchard-reviewed-inert-items-v1');
-    expect(lifecycleSource.revision).toBe(30);
-    expect(items).toHaveLength(776);
-    expect(callbackIds).toHaveLength(235);
-    expect(inertIds).toHaveLength(229);
+    expect(lifecycleSource.revision).toBe(33);
+    expect(items).toHaveLength(950);
+    expect(callbackIds).toHaveLength(248);
+    expect(inertIds).toHaveLength(234);
     expect(inertManifest.reviewedAgainst).toEqual({
-      bootstrapItemCount: 776,
-      dataGraphItemCount: 147,
-      transactionItemCount: 165,
-      lifecycleRevision: 30,
+      bootstrapItemCount: 950,
+      dataGraphItemCount: 178,
+      transactionItemCount: 249,
+      lifecycleRevision: 33,
       lifecycleBundleSha256: AUTHORED_LIFECYCLE_BUNDLE_SHA256,
-      authoredCallbackCount: 235,
-      inertItemCount: 229,
+      authoredCallbackCount: 248,
+      inertItemCount: 234,
     });
     expect([...callbackCounts].filter(([, count]) => count !== 1)).toEqual([]);
     expect(callbackIds.filter((itemId) => !catalogIdSet.has(itemId))).toEqual([]);
@@ -200,15 +199,15 @@ it('proves the additional action owners against the actual registry and resolved
   const code = createHandlerRegistry(AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS);
   const runtime = objectGraphRegistryForContent(code, {key:'four-owner-audit',revision:1n,contentHash:built.registry.contentHash,registry:built.registry},1);
   expect(actionOwners.format).toBe('orchard-reviewed-item-action-owners-v1');
-  expect(actionOwners.dataGraph.itemIds).toHaveLength(147);
-  expect(actionOwners.furnitureTransactions.itemIds).toHaveLength(152);
-  // Gem dust gives a piece of furniture another style; the plans for the mage tower teach a whole room at once.
-  const styles: Readonly<Record<string, string>> = {'item:topaz_dust':'tower','item:emerald_dust':'grave','item:sapphire_dust':'frost'};
-  const towerRecipes=[...built.registry.recipes.keys()].filter(id=>id.startsWith('recipe:furniture_tower_')), learned: string[]=[];
+  expect(actionOwners.dataGraph.itemIds).toHaveLength(178);
+  expect(actionOwners.furnitureTransactions.itemIds).toHaveLength(278);
+  // Gem dust gives a piece of furniture another style; the plans for the mage tower and the old house teach a whole room at once.
+  const styles: Readonly<Record<string, string>> = {'item:topaz_dust':'tower','item:emerald_dust':'grave','item:sapphire_dust':'frost','item:amethyst_dust':'country'};
+  const setRecipes=[...built.registry.recipes.values()].filter(({id,unlockHint})=>/^recipe:furniture_(?:tower|old_house)_/u.test(id)||unlockHint?.book==='item:garden_plans').map(({id})=>id as string), learned: string[]=[];
   for(const id of actionOwners.dataGraph.itemIds) {
-    const item=built.registry.items.get(id)!;
+    const item=built.registry.items.get(id)!, dish=item.tags.includes('food.dish');
     expect(item.retired,id).not.toBe(true);
-    expect(item.tags,id).toContain(styles[id]===undefined?'item.document':'material.gem_dust');
+    expect(item.tags,id).toContain(styles[id]!==undefined?'material.gem_dust':id.endsWith('_wine')?'drink.wine':dish?'food.dish':'item.document');
     const selected={kind:id.slice(5),definitionId:id,tags:item.tags,count:1,containerId:'hotbar',slot:0};
     const tile={spaceId:'0',x:2,y:3,tags:[]};
     const result=raiseEvent(runtime,{type:'secondary',actor:{entityType:'player',id:'alice'},selectedItem:selected},createReadOnlySnapshot({
@@ -216,20 +215,23 @@ it('proves the additional action owners against the actual registry and resolved
       space:{id:'0',kind:'overworld',tags:[]},calendar:{minuteOfDay:360,season:'spring'},selectedItem:selected,
       actor:{entityType:'player',id:'alice',tags:[],tile,bronze:0n,vitals:{hunger:5000,vigour:5000},inventory:[],worldRoles:[],homesteadRoles:{},questStates:{},statistics:{},skillRanks:{}},nearbyObjects:[],
     }));
-    const plans=/^item:tower_\w+_plans$/u.test(id)?item.onUse.flatMap(({effects})=>effects.flatMap(effect=>'learnRecipes' in effect?effect.learnRecipes:[])):[]; learned.push(...plans);
+    // A glass of wine: its effect, one bottle less, one more in the count of drunk wines.
+    if(id.endsWith('_wine')){ const kind=id.slice(5); expect(result,id).toEqual({effects:[{applyEffect:{effectId:kind}},{consumeSelected:1},{statistic:{kind:'wine_drunk',subject:kind}}]}); continue; }
+    // A good dish: its effect, one dish less, less hunger, one more in the count of eaten food.
+    if(dish){ const kind=id.slice(5); expect(result,id).toEqual({effects:[{applyEffect:{effectId:kind}},{consumeSelected:1},{restoreHunger:item.food!.restoreCenti},{statistic:{kind:'food_eaten',subject:kind}}]}); continue; }
+    const plans=/^item:(?:(?:tower|old_house)_\w+|garden)_plans$/u.test(id)?item.onUse.flatMap(({effects})=>effects.flatMap(effect=>'learnRecipes' in effect?effect.learnRecipes:[])):[]; learned.push(...plans);
     expect(result,id).toEqual({effects:[styles[id]!==undefined?{setState:{style:styles[id]}}:{learnRecipes:plans.length>0?plans:[`recipe:${id.slice(5,-5)}`]},{consumeSelected:1}]});
   }
-  // Every piece of the tower can be learned, from one book only.
-  expect(learned.sort()).toEqual(towerRecipes.sort()); expect(learned).toHaveLength(50);
+  // Every piece of the two sets and of the garden can be learned, from one book only.
+  expect(learned.sort()).toEqual(setRecipes.sort()); expect(learned).toHaveLength(75 + 100 + 12);
   const world=readFileSync(new URL('../index.ts',import.meta.url),'utf8');
   expect(actionOwners.spellTransactions.reducers).toEqual(['castSpell', 'castSpellAt', 'tendMemoryStone']);
   for (const reducer of actionOwners.spellTransactions.reducers) expect(world).toContain(`export const ${reducer} = spacetimedb.reducer`);
   // Mark and the lodestones work on the memory stones, and nothing else does.
   const stones: string[] = [...built.registry.items.values()].filter(({ tags }) => tags.includes('magic.memory_stone')).map(({ id }) => id);
-  expect(actionOwners.spellTransactions.itemIds).toEqual(['item:aether_primer', 'item:flame_wall_book', 'item:thunderhead_book', 'item:daybreak_book', ...stones.sort(), 'item:wisp_scroll', 'item:spell_pouch']); expect(stones).toHaveLength(7);
-  // The Spell Pouch is put on by the request that reads a primer.
+  expect(actionOwners.spellTransactions.itemIds).toEqual(['item:aether_primer', 'item:flame_wall_book', 'item:thunderhead_book', 'item:daybreak_book', ...stones.sort(), 'item:wisp_scroll']); expect(stones).toHaveLength(7);
   const { primers, scrolls } = spellBook(built.registry);
-  expect([...primers.keys(), ...scrolls.keys()].map(kind => `item:${kind}`)).toEqual(actionOwners.spellTransactions.itemIds.filter(id => !stones.includes(id) && id !== `item:${SPELL_POUCH_ITEM}`));
+  expect([...primers.keys(), ...scrolls.keys()].map(kind => `item:${kind}`)).toEqual(actionOwners.spellTransactions.itemIds.filter(id => !stones.includes(id)));
   for (const id of actionOwners.spellTransactions.itemIds) {
     expect(compileItemDataGraph(built.registry.items.get(id)!, 1), id).toEqual([]);
     expect(code.registrations.filter(r => r.match.kind === 'definition' && r.match.definitionId === id), id).toEqual([]);

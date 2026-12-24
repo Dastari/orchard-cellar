@@ -19,6 +19,8 @@ test -x "$bin/spacetimedb-standalone"
 test -f "$deps/tsx/dist/cli.mjs"
 baseline=$(git -C "$root" rev-parse "${QUEST_UPGRADE_BASELINE:-1d217ca6e}")
 candidate=$(git -C "$root" rev-parse "${QUEST_UPGRADE_CANDIDATE:-HEAD}")
+# shellcheck source=scripts/trial-checkout.sh
+source "$root/scripts/trial-checkout.sh"
 work=$(mktemp -d "${QUEST_UPGRADE_DIR:-/tmp}/orchard-quest-upgrade.XXXXXXXX")
 pid=
 stop() {
@@ -33,13 +35,6 @@ trap cleanup EXIT
 trap 'exit 130' INT TERM
 cd "$work"
 export HOME="$work" XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/share" RAYON_NUM_THREADS=1
-mkdir packages scripts node_modules node_modules/@orchard
-for dep in "$deps"/*; do
-  [[ ${dep##*/} == @orchard ]] || ln -s "$dep" node_modules/
-done
-for name in world sim lifecycle-authoring world-bindings studio engine ui; do
-  ln -s "$work/packages/$name" node_modules/@orchard/
-done
 port=$(node -e 'const s=require("net").createServer().listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close()})')
 (( port > 3000 ))
 host="http://127.0.0.1:$port"
@@ -68,13 +63,7 @@ owner=$(jq -r .identity identity-0.json)
 "$bin/spacetimedb-cli" login --token "$(jq -r .token identity-0.json)" >login.log 2>&1
 publish() {
   echo "Publishing $1"
-  rm -rf "$work/packages"
-  git -C "$root" archive "$1" package.json scripts/chunk-authority-live-rows.ts scripts/content-head-release.ts scripts/world-rejoin-credentials.ts scripts/cooking-content-continuity.ts \
-    scripts/chunk-fixture-publication.ts scripts/materialize-world-chunks.ts \
-    packages/{world,sim,lifecycle-authoring,world-bindings,studio,engine,ui}/{src,package.json} \
-    packages/lifecycle-authoring/{generated,source} packages/world/tsconfig.json \
-    packages/assets/{content,props/vehicle_orchard_sloop.ship.json} | tar -x
-  find packages/world/src -name '*.test.ts' -delete
+  trial_checkout "$1"
   local auth=packages/world/src/auth-policy.ts index=packages/world/src/index.ts
   if ! grep -Fq "export const OIDC_CLIENT_IDS: readonly string[] = ['orchard-web', 'orchard-studio'];" "$auth" \
     || [[ "$(grep -c "^export const BOOTSTRAP_OWNER_IDENTITIES: readonly string\[\] = \[$" "$auth")" != 1 ]] \
@@ -121,6 +110,7 @@ run content
 stop
 start
 run restarted
+if git -C "$root" cat-file -e "$candidate:scripts/quest-letters.ts" 2>/dev/null; then run letters; fi
 if [[ ${QUEST_UPGRADE_STUDIO:-} == 1 ]]; then
   echo "Waiting for Studio: $host $database $work"
   until [[ -e studio-done ]]; do kill -0 "$pid"; sleep 1; done

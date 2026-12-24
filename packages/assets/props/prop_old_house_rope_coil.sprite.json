@@ -1,0 +1,69 @@
+{
+  "name": "prop_old_house_rope_coil",
+  "category": "props",
+  "size": [
+    18,
+    18
+  ],
+  "anchor": [
+    7,
+    16
+  ],
+  "frames": {
+    "base": [
+      [
+        "....111111........",
+        "...12330001.......",
+        "..1055033231......",
+        ".102335303201.....",
+        "10234444400351....",
+        "10235622334321....",
+        "10044444442021....",
+        "17004444470531....",
+        "14223300002341....",
+        "10400003526451....",
+        "17042522234541....",
+        "14003003025641....",
+        "10000320233431....",
+        ".10302273425011...",
+        "..10300322600001..",
+        "...11525211112002.",
+        ".....1111....1121.",
+        "...............1.."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "furniture",
+    "old_house"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#e4c67c",
+    "1": "#1e1216",
+    "2": "#c8a154",
+    "3": "#a37b38",
+    "4": "#2a1a1c",
+    "5": "#7a5628",
+    "6": "#50361f",
+    "7": "#f8e6ae"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_old_house_rope_coil.hd2.png",
+  "sourcePath": "packages/assets/detail/old-house/prop_old_house_rope_coil.hd2.png"
+}

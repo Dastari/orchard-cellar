@@ -9,16 +9,31 @@ import { FIXED_UNITS_PER_PIXEL, type CollisionMap, type CollisionObstacle } from
  */
 export type RoomShape = readonly [x: number, y: number, radius: number] | readonly [left: number, top: number, right: number, bottom: number];
 /** Looks of walls and floors. The client paints them along any shape, so each fits every room. */
-export const ROOM_WALLS = ['panelled', 'hall', 'study', 'passage', 'stone', 'crimson_cloth', 'violet_cloth', 'teal_cloth', 'glass', 'dome', 'vault'] as const;
-export const ROOM_FLOORS = ['boards', 'flagstones', 'slate', 'wide_slate', 'teal_stone', 'cellar_stone'] as const;
+export const ROOM_WALLS = ['panelled', 'hall', 'study', 'passage', 'stone', 'crimson_cloth', 'violet_cloth', 'teal_cloth', 'glass', 'dome', 'vault', 'dark_stone',
+  'old_oak', 'old_red_cloth', 'old_green_cloth', 'old_low_oak', 'old_plaster', 'old_bare_stone', 'old_roof_boards', 'old_high_oak', 'old_great_hall'] as const;
+export const ROOM_FLOORS = ['boards', 'flagstones', 'slate', 'wide_slate', 'teal_stone', 'cellar_stone',
+  'old_boards', 'old_laid_wood', 'old_flagstones', 'old_two_stones', 'old_brick', 'old_planks'] as const;
 /** Rugs and pictures laid into a floor: round ones, and long ones that run along their longer side. */
-export const ROOM_ROUND_INLAYS = ['moon_circle', 'rune_ward', 'hex_ward', 'brass_ring', 'hearth', 'teal_rug', 'crimson_rug', 'violet_rug'] as const;
-export const ROOM_LONG_INLAYS = ['teal_runner', 'crimson_runner', 'violet_runner'] as const;
+export const ROOM_ROUND_INLAYS = ['moon_circle', 'rune_ward', 'hex_ward', 'seven_ward', 'chalk_ward', 'brass_ring', 'hearth', 'teal_rug', 'crimson_rug', 'violet_rug'] as const;
+export const ROOM_LONG_INLAYS = ['teal_runner', 'crimson_runner', 'violet_runner', 'brass_bow', 'old_runner', 'old_rug', 'old_carpet'] as const;
 export type RoomWall = typeof ROOM_WALLS[number];
 export type RoomFloor = typeof ROOM_FLOORS[number];
 export type RoomRoundInlay = typeof ROOM_ROUND_INLAYS[number];
 export type RoomLongInlay = typeof ROOM_LONG_INLAYS[number];
-export interface RoomInlay { readonly look: RoomRoundInlay | RoomLongInlay; readonly shape: RoomShape }
+/** A `worn` one has holes, and its edges are frayed. */
+export interface RoomInlay { readonly look: RoomRoundInlay | RoomLongInlay; readonly shape: RoomShape; readonly worn?: true }
+/** What the years did to a room that nobody looks after. Works on every wall and floor. */
+export interface RoomWear {
+  /** Where dust, damp and missing stones are; the wall may have a number of its own. */
+  readonly seed: number;
+  readonly wallSeed?: number;
+  /** Dust lies where chance, in thousandths, is above this; 1000 leaves the floor clean. */
+  readonly dust?: number;
+  /** Cracks in the floor. `width` is in tenths of a pixel. */
+  readonly cracks?: readonly { readonly points: readonly (readonly [x: number, y: number])[]; readonly width: number; readonly seed: number }[];
+  /** Thin roots over the floor, out from a point; `from` one angle `to` another in degrees, 0 is to the right, 90 down. */
+  readonly roots?: readonly { readonly at: readonly [x: number, y: number]; readonly radius: number; readonly arms: number; readonly from: number; readonly to: number; readonly seed: number }[];
+}
 type Rectangle = readonly [left: number, top: number, right: number, bottom: number];
 /** Another floor laid into a part of a room. A brass strip marks the join, so any two floors meet cleanly. */
 export interface RoomPatch { readonly floor: RoomFloor; readonly shapes: readonly RoomShape[] }
@@ -65,6 +80,7 @@ export interface RoomPlanRoom {
   /** The first one lies on top, here and in `inlays`; inlays lie on patches. */
   readonly patches?: readonly RoomPatch[];
   readonly inlays?: readonly RoomInlay[];
+  readonly worn?: RoomWear;
   /** They stand along the wall of the room's first circle. */
   readonly fittings?: readonly RoomFitting[];
 }

@@ -1,7 +1,7 @@
 import type { ContentRegistry, SupportedContentDefinition } from '@orchard/sim';
 import { supplyGraph } from '@orchard/sim/living/supply';
 import {
-  answerInQuestTalk, checkQuestGraph, contentPlaces, chooseInQuest, handInQuest, openQuestChoices, openQuestTalks, questTalkPage, playQuestRoad, questBeyondToday, questCheckWorld, questDefinitionIssues, questGoalViews, questGraphFromContent, questRoads, questStage, QuestPlayer, refreshQuest, settleQuest, startQuest,
+  answerInQuestTalk, checkQuestGraph, contentPlaces, chooseInQuest, handInQuest, openQuestChoices, openQuestTalks, questTalkPage, playQuestRoad, questBeyondToday, questCheckWorld, questDefinitionIssues, questGoalViews, questGraphFromContent, questRoads, questTellingNames, questStage, QuestPlayer, refreshQuest, settleQuest, startQuest,
   type QuestAnswer, type QuestContentDefinition, type QuestGraph, type QuestIssue, type QuestIssueCode, type QuestRun, type QuestStep,
 } from '@orchard/sim/quest-engine';
 import { ASKED } from './board.js';
@@ -73,6 +73,7 @@ export function questFaults(quest: QuestContentDefinition, content: Content, liv
     ...questBeyondToday(graph).map((what): QuestFault => ({ mark: 'Not yet', title: 'The game cannot play this yet', words: `It uses ${what.replaceAll('"', '')}.`, stops: true })),
     ...rest.map((issue): QuestFault => { const at = /^stages\[(\d+)\]/u.exec(issue.path ?? '')?.[1], stage = at === undefined ? undefined : quest.stages[Number(at)]; return { at: stage?.id ?? ASKED, mark: 'Not there', title: `${GONE.exec(issue.message) ? 'Does not fit' : 'Not there'}: ${stage ? stageTitle(quest, stage.id) : quest.title}`, words: gone(issue.message), stops: issue.severity === 'error' }; }),
     ...(gaps.length === 0 ? [] : [{ at: ASKED, mark: 'No talk', title: `Not in the talk: ${quest.title}`, words: gaps.length === 2 ? `${giver} does not speak of this quest yet, so nobody can take it.` : gaps[0] === 'accept' ? 'No answer in a talk takes this quest.' : 'No answer in a talk hands this quest in.', stops: true, mend: 'talk' as const }]),
+    ...questTellingNames(quest).map((name): QuestFault => ({ mark: 'Tells', title: 'An inner name tells something', words: `Everybody can read the name "${plain(name)}", and a letter has the same word. Make that part anew, or call it a, b or c in the file of the quest.`, stops: false })),
   ];
   const seen = new Set<string>(); return faults.filter(fault => { const key = `${fault.title}|${fault.words}`; if (seen.has(key)) return false; seen.add(key); return true; }).sort((a, b) => Number(b.stops) - Number(a.stops));
 }

@@ -59,6 +59,25 @@ function firstOf<T>(rows: Iterable<T>): T | undefined {
   return undefined;
 }
 
+// --- containers with things in them (Craft-D5) ---
+
+/** A stored stack names the contents of a filled container by number (`filled-containers.ts`). */
+interface MaybeFilled { readonly itemKind: string; readonly contents?: bigint | undefined }
+
+export function hasContents(row: MaybeFilled): boolean {
+  return row.contents !== undefined;
+}
+
+/** For every way out of storage that has no place for contents: a drop, a sale, the old chest rows. */
+export function refuseContents(row: MaybeFilled): void {
+  if (hasContents(row)) fail('container_not_empty');
+}
+
+/** The columns every stack table has. A copy without its number would lose everything inside, so it is always given. */
+export function stackColumns(stack: ContainerCellStack) {
+  return { itemKind: stack.itemKind, quantity: stack.quantity, durability: stack.durability, lit: stack.lit, contents: stack.contents };
+}
+
 // --- player cells ---
 
 type PlayerCellDb = Pick<Db, 'player_container_cell'>;
@@ -71,7 +90,7 @@ export function playerCellId(identity: Identity, container: PlayerContainerId, i
 export function vacantPlayerCell(identity: Identity, container: PlayerContainerId, index: number): PlayerCellRow {
   return {
     id: playerCellId(identity, container, index), identity, container, index,
-    itemKind: 'empty', quantity: 0, durability: 0, lit: true,
+    itemKind: 'empty', quantity: 0, durability: 0, lit: true, contents: undefined,
   };
 }
 
@@ -95,8 +114,7 @@ export function carriedPlayerCellRows(db: PlayerCellDb, identity: Identity): Pla
 
 function playerCellValues(identity: Identity, container: PlayerContainerId, index: number, stack: ContainerCellStack) {
   return {
-    id: playerCellId(identity, container, index), identity, container, index,
-    itemKind: stack.itemKind, quantity: stack.quantity, durability: stack.durability, lit: stack.lit,
+    id: playerCellId(identity, container, index), identity, container, index, ...stackColumns(stack),
   };
 }
 
@@ -158,6 +176,7 @@ export function spillPlayerCells(
     for (let remaining = row.quantity; remaining > 0; remaining -= maximum) {
       db.inventory_overflow.insert({
         id: 0n, identity, itemKind: row.itemKind, quantity: Math.min(remaining, maximum), durability: row.durability, lit: row.lit,
+        contents: row.contents,
       });
     }
     db.player_container_cell.id.delete(row.id);
@@ -184,8 +203,7 @@ export function placeableCellRows(db: PlaceableCellDb, placeableId: bigint): Pla
 
 function placeableCellValues(placeableId: bigint, index: number, stack: ContainerCellStack) {
   return {
-    id: placeableCellId(placeableId, index), placeableId, index,
-    itemKind: stack.itemKind, quantity: stack.quantity, durability: stack.durability, lit: stack.lit,
+    id: placeableCellId(placeableId, index), placeableId, index, ...stackColumns(stack),
   };
 }
 
@@ -214,8 +232,11 @@ export function applyPlaceableContainerWrites(
   return writes.deletes.length > 0 || writes.upserts.length > 0;
 }
 
+/** For an object that is taken away for good. What is filled has to be taken out first: it would leave goods that belong
+ * to nobody. */
 export function deletePlaceableCells(db: PlaceableCellDb, placeableId: bigint): void {
   for (const row of [...db.placeable_container_cell.by_placeable.filter(placeableId)]) {
+    refuseContents(row);
     db.placeable_container_cell.id.delete(row.id);
   }
 }

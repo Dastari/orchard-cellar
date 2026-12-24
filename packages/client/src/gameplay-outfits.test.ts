@@ -23,16 +23,15 @@ it('dresses a person like a player from their own data', () => {
   expect(outfitLook(mage.outfit!)).toMatchObject({ skin: 'light', hair: { style: 'long', colour: 'grey' }, beard: { style: 'long_braided' }, worn: outfit.wears, held: { design: 'staff_orb' } });
   // One definition, one look: the finished figures are found again by it.
   expect(outfitLook(mage.outfit!)).toBe(outfitLook({ ...mage }.outfit!));
-  expect(npcLook(smith, 'working')).toHaveProperty('dress');
+  expect(npcLook(smith, 'working')).toMatchObject({ task: 'work', figure: { worn: { head: { piece: 'head_willow_smith' } }, task: 'hammer' } });
 });
 it('puts hat, robe and staff away for the night', () => {
   const look = npcLook(mage, 'sleep')!;
-  expect('figure' in look && [look.figure.worn, look.figure.held, look.figure.hair]).toEqual([undefined, undefined, { style: 'long', colour: 'grey' }]);
+  expect([look.figure.worn, look.figure.held, look.figure.hair]).toEqual([undefined, undefined, { style: 'long', colour: 'grey' }]);
 });
 it('leaves the drawing to the old picture until the sheets are here, then walks, looks out of the talk and sleeps under the covers', async () => {
   const awake = npcLook(mage, 'walking')!, asleep = npcLook(mage, 'sleep')!, early = page(80, 80);
   expect(drawWorldResident(early.context, awake, 40, 60, 'down', true, 0, 0, 0, 1)).toBeUndefined(); expect(rows(early.canvas)).toEqual([]);
-  if (!('figure' in awake) || !('figure' in asleep)) throw new Error('a figure was expected');
   await need(awake.figure); await need(asleep.figure);
   const walk = page(80, 80), face = page(40, 40), bed = page(80, 80);
   expect(drawWorldResident(walk.context, awake, 40, 60, 'down', true, 0, 0, 0, 1)).toMatchObject({ holding: true });

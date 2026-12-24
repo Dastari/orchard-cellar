@@ -76,9 +76,22 @@ export function fitText(text: string, width: number, face: CampFace = 'text'): s
 }
 
 export class CampBrush {
-  constructor(readonly context: CampContext) {}
+  /** At a size between two whole ones a design pixel is not a whole number of screen pixels. There every edge goes to
+   * the nearest screen pixel, so that what touches still touches, without a gap or a grey line. */
+  constructor(readonly context: CampContext, private readonly between = false) {}
+  /** The rectangle whose edges lie on whole screen pixels. What is there does not get lost: it is one wide at least. */
+  private edges(x: number, y: number, width: number, height: number): readonly [x: number, y: number, width: number, height: number] {
+    if (!this.between) return [x, y, width, height];
+    const { a, d, e, f } = this.context.getTransform();
+    const side = (from: number, length: number, scale: number, start: number): readonly [number, number] => {
+      const near = Math.round(from * scale + start), far = Math.round((from + length) * scale + start);
+      return [(near - start) / scale, Math.max(length > 0 ? 1 : 0, far - near) / scale];
+    };
+    const [left, wide] = side(x, width, a, e), [top, high] = side(y, height, d, f);
+    return [left, top, wide, high];
+  }
   fill(x: number, y: number, width: number, height: number, colour: Colour): void {
-    this.context.fillStyle = colour; this.context.fillRect(x, y, width, height);
+    this.context.fillStyle = colour; this.context.fillRect(...this.edges(x, y, width, height));
   }
   /** One flat colour over what is there, `see` of it: an even step, never a gradient. */
   veil(x: number, y: number, width: number, height: number, colour: Colour, see: number): void {
@@ -102,14 +115,14 @@ export class CampBrush {
   stretch(image: CanvasImageSource, sx: number, sy: number, sw: number, sh: number, x: number, y: number, width: number, height: number): void {
     const smooth = this.context.imageSmoothingEnabled;
     this.context.imageSmoothingEnabled = false;
-    this.context.drawImage(image, sx, sy, sw, sh, x, y, width, height);
+    this.context.drawImage(image, sx, sy, sw, sh, ...this.edges(x, y, width, height));
     this.context.imageSmoothingEnabled = smooth;
   }
   /** Part of a picture, every pixel `zoom` wide. */
   picture(image: CanvasImageSource, sx: number, sy: number, width: number, height: number, x: number, y: number, zoom = 1): void {
     const smooth = this.context.imageSmoothingEnabled;
     this.context.imageSmoothingEnabled = false;
-    this.context.drawImage(image, sx, sy, width, height, x, y, width * zoom, height * zoom);
+    this.context.drawImage(image, sx, sy, width, height, ...this.edges(x, y, width * zoom, height * zoom));
     this.context.imageSmoothingEnabled = smooth;
   }
   /** One line; `y` is the top of the capitals. Answers its width. */
@@ -117,13 +130,14 @@ export class CampBrush {
     const face = options.face ?? 'text', width = measureText(text, face);
     const left = Math.round(options.align === 'center' ? x - width / 2 : options.align === 'right' ? x - width : x);
     const transform = this.context.getTransform(), screen = Math.hypot(transform.a, transform.b) || 1;
-    if (options.outline !== undefined) drawHearthLine(this.context, text, left, Math.round(y), 1, face, options.outline, screen, true);
-    drawHearthLine(this.context, text, left, Math.round(y), 1, face, options.colour ?? TEXT, screen);
+    const [penX, penY] = this.edges(left, Math.round(y), 0, 0);
+    if (options.outline !== undefined) drawHearthLine(this.context, text, penX, penY, 1, face, options.outline, screen, true);
+    drawHearthLine(this.context, text, penX, penY, 1, face, options.colour ?? TEXT, screen);
     return width;
   }
   /** Draws only inside a rectangle. */
   within(x: number, y: number, width: number, height: number, draw: () => void): void {
-    this.context.save(); this.context.beginPath(); this.context.rect(x, y, width, height); this.context.clip();
+    this.context.save(); this.context.beginPath(); this.context.rect(...this.edges(x, y, width, height)); this.context.clip();
     try { draw(); } finally { this.context.restore(); }
   }
 }

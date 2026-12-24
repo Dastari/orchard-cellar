@@ -1,6 +1,5 @@
 import type { SkillNodeDefinition } from '@orchard/sim';
 import { uiInput } from '../input.js';
-import { uiKitIcon } from '../parts.js';
 import { benchParts } from './bench.js';
 import { paintSkillPlate } from './plate.js';
 import { skillRoadPart } from './road.js';
@@ -48,7 +47,7 @@ export function deskParts(view: SkillPageView, box: PageBox): { readonly parts: 
     parts.push(skillRoadPart({ key: 'skills.road', x: x + 6, y: y + 6, ...size, road: view.road, track: view.state, chosen: view.chosen?.id ?? null, skillIcons: view.skillIcons, moments: view.moments, face: view.g.face, label: id => { const skill = view.state.skills.get(id); return skill ? skillSummary(skill) : id; }, press: id => view.do.open(id) }),
       { kind: 'spot', key: 'skills.road.rim', x, y, w, h: road, paint: at => paint(at, pen => pen.skin(`well.${view.look.well}`, 0, 0, w, road)) }); }
   parts.push(...tabs.parts);
-  if (free >= 100) parts.push({ kind: 'widget', key: 'skills.search', x: right - 104 - field, y: y - DESK.tabs + 9, w: field, h: 32, make: () => { const icon = uiKitIcon('search', { ink: '#5a2c1c' }), input = uiInput({ id: 'skills.find', label: 'Find a skill', placeholder: 'Find a skill', maxLength: 32, inputMode: 'search', clearable: true, leading: icon, size: 'sm', onChange: text => view.do.find(text) }); input.setProps({ skipAutoFocus: true }, false); return input; } });
+  if (free >= 100) parts.push({ kind: 'widget', key: 'skills.search', x: right - 104 - field, y: y - DESK.tabs + 9, w: field, h: 32, make: () => { const input = uiInput({ id: 'skills.find', label: 'Find a skill', placeholder: 'Find a skill', maxLength: 32, inputMode: 'search', clearable: true, search: true, size: 'sm', onChange: text => view.do.find(text) }); input.setProps({ skipAutoFocus: true }, false); return input; } });
   parts.push({ kind: 'button', key: 'skills.view', x: right - 96, y: y - DESK.tabs + 9, w: 96, h: 32, text: view.listed ? 'Road' : 'List', icon: view.listed ? 'swap' : 'list', label: view.listed ? 'Show the road' : 'Show the list', press: view.do.list });
   y += road + 6; parts.push(...laneCards(view, x, y, w, DESK.lanes)); y += DESK.lanes + 8;
   parts.push(...benchParts(view, x, y, w, box.y + box.h - y)); return { parts, marks, road: size };

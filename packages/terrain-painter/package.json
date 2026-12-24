@@ -1,10 +1,13 @@
 {
   "name": "@orchard/terrain-painter",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./built": "./src/built.ts",
+    "./wood": "./src/wood.ts",
+    "./map-lands": "./src/map-lands.ts"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json --noEmit",

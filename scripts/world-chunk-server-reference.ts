@@ -29,14 +29,19 @@ export const SERVER_MIRRORED_FRAGMENTS: Readonly<Record<string, string>> = Objec
   'waterCollisionForSpace:water-composition': '7e46f9b291620dbd12e5eddbbd659b65c62b7e0a04d99723a4955c5951d22a94',
   // Resource placement, desired set and the orphan-placement keep rule. S3c: re-pinned after review; the
   // oracle mirrors them over the compiled runtime (staticView placements, generatedResources()).
-  'placedLiveIslandResources': 'ad7076e54ceeb6ef94a7a84052d711998c7eae7d7491e37dd186250db9e80574',
+  // Farms on the land, reviewed: rows that grew on a farm's plot are left out. The mirror is the published island without
+  // farms, and with no plot the filter keeps every row.
+  // Re-pinned for trees that change with their land: a placement may name a kind. The chunk records keep the generator's kind,
+  // as they keep its tile, and the placement of the document says the new one (placedKind).
+  'placedLiveIslandResources': '60b94a9c4957b2ba8837e3e76386fd29e5fcd0477e14c2e08540fc9b9d7faa34',
   'reconcileGeneratedSurvivalResources:placed': 'cd0d34a8a86710e20fddc923093c595813483b238fb3b9632359a8fff9ec2f4b',
   'reconcileGeneratedSurvivalResources:orphan-keep': 'd89e3767d6eecf15a37dca8909ca55343bf676f8db621a37d5b54ddc0c1c19ea',
   // Row construction reads only generator fields that authority.resource carries.
   'generatedWorldResourceRow': '81308373b03baac3f6afb36d13dfa0fd7da34a8ea6a0245ee56187bf69c48c99',
   // S7b: the reference calls composeLiveIslandCollision / runtimeSuppressesGeneratedResource directly
   // (browser-safe); these pin that the server still delegates to exactly them.
-  'liveMapCollisionForSpace': '3024881f4d85ef98a6cd23281c6f5d7ceb1e76d280316ed647e1b088cb70beda',
+  // Farms on the land, reviewed: openFarmPlots only takes away what stood on a plot, and gives back the same map without one.
+  'liveMapCollisionForSpace': '52837e990dad35c41d6c48b7975a3590464c1405f9d08265f0bcf1929c1581aa',
   'liveMapRuntimeGeneratedResourceSuppressed': 'a4defdc0c00955bf4819c8688a36f09bfa55337f2ff5ac2d25c1d2639b9f1e01',
 });
 

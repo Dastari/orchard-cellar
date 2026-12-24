@@ -624,7 +624,7 @@
     "kind": "statistic",
     "schemaVersion": 1,
     "name": "Enemies Defeated",
-    "description": "Future hostile creatures defeated, split by creature kind.",
+    "description": "Enemies defeated, split by enemy kind. Everybody who helped is counted.",
     "category": "combat",
     "unit": "count",
     "aggregation": "counter",
@@ -637,8 +637,7 @@
       "500",
       "1000",
       "10000"
-    ],
-    "reserved": true
+    ]
   },
   {
     "id": "statistic:farm_tiles_restored",
@@ -1312,6 +1311,26 @@
     ]
   },
   {
+    "id": "statistic:quest_goals_counted",
+    "kind": "statistic",
+    "schemaVersion": 1,
+    "name": "Quest Work Counted",
+    "description": "Work that counted for one goal only: done at its place, with anything, or given to its person.",
+    "category": "world",
+    "unit": "count",
+    "aggregation": "counter",
+    "subject": "quest_objective",
+    "milestones": [
+      "1",
+      "10",
+      "50",
+      "100",
+      "500",
+      "1000",
+      "10000"
+    ]
+  },
+  {
     "id": "statistic:quest_locations_reached",
     "kind": "statistic",
     "schemaVersion": 1,
@@ -1566,6 +1585,26 @@
     ]
   },
   {
+    "id": "statistic:spells_cast",
+    "kind": "statistic",
+    "schemaVersion": 1,
+    "name": "Spells Cast",
+    "description": "Spells and scrolls let go, split by spell.",
+    "category": "combat",
+    "unit": "count",
+    "aggregation": "counter",
+    "subject": "spell_kind",
+    "milestones": [
+      "1",
+      "10",
+      "50",
+      "100",
+      "500",
+      "1000",
+      "10000"
+    ]
+  },
+  {
     "id": "statistic:time_played",
     "kind": "statistic",
     "schemaVersion": 1,
@@ -1692,6 +1731,26 @@
     "unit": "count",
     "aggregation": "counter",
     "subject": "none",
+    "milestones": [
+      "1",
+      "10",
+      "50",
+      "100",
+      "500",
+      "1000",
+      "10000"
+    ]
+  },
+  {
+    "id": "statistic:wine_drunk",
+    "kind": "statistic",
+    "schemaVersion": 1,
+    "name": "Wine Drunk",
+    "description": "Bottles of named wine drunk, split by kind.",
+    "category": "farming",
+    "unit": "count",
+    "aggregation": "counter",
+    "subject": "item_kind",
     "milestones": [
       "1",
       "10",

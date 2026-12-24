@@ -4,12 +4,10 @@ import {
   type ItemQuantity, type Spell, type SpellContentDefinition,
 } from '@orchard/sim';
 import { bestFocus, distance, type Point } from '@orchard/sim/pixel-magic';
-import { SPELL_POUCH_ITEM } from '@orchard/sim/spell-pouch';
 import { ensureLearnedSpells, FIRST_PRIMER, keepCasts, learnSpells, spellRow, startCooldown } from './character-spells.js';
 import type { WorldReducerContext as Context, MagicServices } from './index.js';
 import { meltIce, SPELL_BEHAVIOURS, type SpellCast, type SpellMoment } from './spell-kinds.js';
 import { endSpellStates } from './spell-state.js';
-import { pouchCells, putOnPouch, wearsPouch } from './spell-pouch.js';
 import { checkTarget, chooseTarget, type Refusal, type SpellAim } from './spell-targets.js';
 
 /**
@@ -121,11 +119,19 @@ function payment(ctx: Context, s: MagicServices, p: Player, items: readonly Item
 }
 /** What a cast takes of the ingredient its row names: nothing while the opened one still holds casts, else a new one,
  * from the pouch before the bag. A scroll and a delve ask for none. Null when there is none to open. */
-function ingredient(moment: SpellMoment, asked: boolean): { readonly cell: ReturnType<MagicServices['hotbarAndBackpackCells']>[number] | null; readonly left: number } | null {
+function ingredient(moment: SpellMoment, asked: boolean): {
+  readonly pouch?: string;
+  readonly cell: ReturnType<MagicServices['hotbarAndBackpackCells']>[number] | null;
+  readonly left: number;
+} | null {
   const { ctx, s, cast, player, row: { price } } = moment, left = spellRow(ctx.db, cast.owner, cast.spell)?.castsLeft ?? 0;
   if (!asked || price.ingredient === undefined) return { cell: null, left };
   if (left > 0) return { cell: null, left: left - 1 };
-  const cell = [...pouchCells(ctx.db, player.identity), ...s.hotbarAndBackpackCells(ctx, player.identity)].find(({ itemKind, quantity }) => quantity > 0 && `item:${itemKind}` === price.ingredient!.item);
+  const kind = price.ingredient.item.slice('item:'.length);
+  if (s.goodsInPouches(ctx, player.identity, kind).length > 0) {
+    return { pouch: kind, cell: null, left: price.ingredient.casts - 1 };
+  }
+  const cell = s.hotbarAndBackpackCells(ctx, player.identity).find(({ itemKind, quantity }) => quantity > 0 && itemKind === kind);
   return cell === undefined ? null : { cell, left: price.ingredient.casts - 1 };
 }
 function available(ctx: Context, s: MagicServices, p: Player, tick: bigint) {
@@ -223,11 +229,7 @@ export function requestMagic(ctx: Context, s: MagicServices, { spell: request, x
   // The bag stays as it is inside a delve.
   const delve = s.rogueRunForIdentity(ctx, owner) !== null;
   if (delve && (scroll || request === 'learn')) throw new SenderError('descent_inventory_locked');
-  if (request === 'learn' && slot?.quantity && slot.itemKind === SPELL_POUCH_ITEM) {
-    if (wearsPouch(ctx.db, owner)) throw new SenderError('You already wear a Spell Pouch');
-    consume(ctx, s, slot);
-    putOnPouch(ctx.db, owner);
-  } else if (request === 'learn') {
+  if (request === 'learn') {
     const taught = slot?.quantity ? spells.primers.get(slot.itemKind) : undefined;
     if (!slot || !taught) throw new SenderError('Hold a primer to read it');
     ensureLearnedSpells(ctx.db, owner, spells, s.playerSkillRanks(ctx, owner));
@@ -293,7 +295,8 @@ function stepCharge(moment: SpellMoment): void {
   }
   ctx.db.player_stats.identity.update({ ...vitals, manaCenti: vitals.manaCenti - numbers.manaCenti + numbers.refundCenti });
   for (const { cell, taken } of paid) consume(ctx, s, cell, taken);
-  if (opened.cell) consume(ctx, s, opened.cell);
+  if (opened.pouch !== undefined) s.takeFromPouches(ctx, cast.owner, opened.pouch, 1);
+  else if (opened.cell) consume(ctx, s, opened.cell);
   if (scroll) consume(ctx, s, slot);
   else if (!delve) s.wearInventoryTool(ctx, slot);
   startCooldown(ctx.db, cast.owner, cast.spell, tick, numbers.cooldownTicks);
@@ -305,6 +308,7 @@ function stepCharge(moment: SpellMoment): void {
   const flight = flightTicks ?? (numbers.speed ? Math.max(1, Math.ceil(distance(aimed, aim) / (numbers.speed * U))) : 0);
   const impact = tick + BigInt(flight);
   casts.id.update({ ...aimed, release: tick, impact, expires: impact + BigInt(stayTicks), power, cells });
+  s.spellWasCast(ctx, cast.owner, cast.spell, tick);
 }
 export function stepMagic(ctx: Context, s: MagicServices, tick: bigint) {
   const casts = ctx.db.magic_cast;

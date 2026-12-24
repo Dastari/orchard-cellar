@@ -4,8 +4,8 @@ import { isMountWithinReach } from './npc.js';
 import { tileTargetInReach } from './tile-targeting.js';
 import { movePlayerAtSpeed } from './movement.js';
 import { describe, expect, it } from 'vitest';
-import { mountedSpeed, sloopClear, vesselCollision, BOAT_MAX_HEALTH, boatFacingForDirection, boatProjectileBounds, findBoatDismountPosition, projectileTraversalCollision } from './boats.js';
-import { TILE_SIZE_FIXED, type CollisionMap } from './state.js';
+import { SLOOP_BOARDING_TILES, mountedSpeed, sloopClear, vesselCollision, BOAT_MAX_HEALTH, boatFacingForDirection, boatProjectileBounds, findBoatDismountPosition, projectileTraversalCollision } from './boats.js';
+import { DIRECTIONS, TILE_SIZE_FIXED, type CollisionMap, type Direction, type PlayerState, type Vec2Fixed } from './state.js';
 import { cellFlags } from './cell-flags.js';
 
 describe('boats', () => {
@@ -72,7 +72,7 @@ it('launches off the pier, clears the swept bow on each substep and can reboard 
   expect(mountedSpeed(kind)).toBe(3);
 });
 
-it.each(['boat', 'orchard_sloop'])('lets the player board a newly launched %s at maximum placement reach', kind => {
+it.each(['boat', 'orchard_sloop'])('lets the player board a newly launched %s at maximum placement reach, and the long sloop from a tile further', kind => {
   const registry = bootstrapContentRegistry();
   const tile = { tileX: 222, tileY: 401 };
   const centre = { x: (tile.tileX + 0.5) * TILE_SIZE_FIXED, y: (tile.tileY + 0.5) * TILE_SIZE_FIXED };
@@ -80,5 +80,82 @@ it.each(['boat', 'orchard_sloop'])('lets the player board a newly launched %s at
   const shore = { x: centre.x - 3 * TILE_SIZE_FIXED, y: centre.y };
   expect(tileTargetInReach(shore.x, shore.y, tile)).toBe(true);
   expect(isMountWithinReach(shore, centre, mount)).toBe(true);
-  expect(isMountWithinReach({ ...shore, x: shore.x - 1 }, centre, mount)).toBe(false);
+  const furthest = centre.x - (kind === 'orchard_sloop' ? SLOOP_BOARDING_TILES : 3) * TILE_SIZE_FIXED;
+  expect([furthest, furthest - 1].map(x => isMountWithinReach({ x, y: centre.y }, centre, mount))).toEqual([true, false]);
+});
+
+describe('a ship that lies close to something (BUG-196)', () => {
+  const SIZE = 30, PIXEL = TILE_SIZE_FIXED / 16, REACH = 38;
+  const chart = (land: (x: number, y: number) => boolean): CollisionMap => ({ width: SIZE, height: SIZE, blocked: cellFlags(Array.from({ length: SIZE * SIZE }, (_, i) => land(i % SIZE, Math.floor(i / SIZE)))) });
+  const open = chart(() => false), middle = 15 * TILE_SIZE_FIXED;
+  const box = (left: number, top: number, right: number, bottom: number) => ({ left: left * PIXEL + middle, top: top * PIXEL + middle, right: right * PIXEL + middle, bottom: bottom * PIXEL + middle });
+  /** Each lies with one side along x = 15 tiles; the ship is east of it. */
+  const things: readonly (readonly [string, CollisionMap])[] = [
+    ['the land', chart(x => x < 15)],
+    ['a pier', chart((x, y) => (x === 13 || x === 14) && y > 5 && y < 24)],
+    ['the head of a pier', chart((x, y) => x < 15 && (y === 14 || y === 15))],
+    ['a jetty of planks', { ...open, obstacles: [box(-6, -120, 0, 120)] }],
+    ['a rope as thin as nothing', { ...open, obstacles: [box(0, -120, 0, 120)] }],
+  ];
+  /** The same place seen from another side: turned by quarters round the middle of the map. */
+  const turned = ({ x, y }: Vec2Fixed, quarters: number): Vec2Fixed => quarters === 0 ? { x, y } : turned({ x: 2 * middle - y, y: x }, quarters - 1);
+  const turnedMap = (map: CollisionMap, quarters: number): CollisionMap => quarters === 0 ? map : turnedMap({
+    ...map, blocked: cellFlags(Array.from({ length: SIZE * SIZE }, (_, i) => map.blocked[(SIZE - 1 - i % SIZE) * SIZE + Math.floor(i / SIZE)] !== 0)),
+    ...(map.obstacles === undefined ? {} : { obstacles: map.obstacles.map(({ left, top, right, bottom }) => ({ left: 2 * middle - bottom, right: 2 * middle - top, top: left, bottom: right })) }),
+  }, quarters - 1);
+  /** In pixels, to the nearest solid thing. */
+  const distance = ({ x, y }: Vec2Fixed, map: CollisionMap): number => {
+    let nearest = Infinity; const see = (left: number, top: number, right: number, bottom: number) => { nearest = Math.min(nearest, Math.hypot(Math.max(0, left - x, x - right), Math.max(0, top - y, y - bottom)) / PIXEL); };
+    map.blocked.forEach((land, i) => { if (land !== 0) see(i % SIZE * TILE_SIZE_FIXED, Math.floor(i / SIZE) * TILE_SIZE_FIXED, (i % SIZE + 1) * TILE_SIZE_FIXED, (Math.floor(i / SIZE) + 1) * TILE_SIZE_FIXED); });
+    for (const { left, top, right, bottom } of map.obstacles ?? []) see(left, top, right, bottom);
+    return nearest;
+  };
+  const aboard = (position: Vec2Fixed): PlayerState => ({ position, facing: 'right', moving: false, location: 'estate' });
+  const sail = (from: Vec2Fixed, direction: Direction, map: CollisionMap, steps: number, kind = 'orchard_sloop', watch?: (position: Vec2Fixed) => void) => {
+    let player = aboard(from);
+    for (let step = 0; step < steps; step += 1) { player = movePlayerAtSpeed(player, direction, vesselCollision(map, kind), mountedSpeed(kind)); watch?.(player.position); }
+    return player.position;
+  };
+  const AWAY: readonly (readonly Direction[])[] = [['right', 'upRight', 'downRight'], ['down', 'downRight', 'downLeft'], ['left', 'upLeft', 'downLeft'], ['up', 'upLeft', 'upRight']];
+
+  it.each(things)('sails away from %s, on every side, and in no direction any nearer', (_, plain) => {
+    for (let side = 0; side < 4; side += 1) for (let gap = 30; gap <= 37; gap += 1) {
+      const map = turnedMap(plain, side), from = turned({ x: middle + gap * PIXEL, y: middle }, side), start = distance(from, map);
+      expect(start).toBe(gap); expect(sloopClear(from, map)).toBe(false);
+      for (const direction of DIRECTIONS) {
+        let last = start;
+        const end = sail(from, direction, map, 60, 'orchard_sloop', position => { const now = distance(position, map); expect(now).toBeGreaterThanOrEqual(Math.min(last, REACH)); last = now; });
+        if (AWAY[side]!.includes(direction)) { expect(sloopClear(end, map), `${side} ${gap} ${direction}`).toBe(true); expect(Math.hypot(end.x - from.x, end.y - from.y)).toBeGreaterThan(REACH * PIXEL); }
+      }
+    }
+  });
+  it('never gets through anything or over land, however it is steered', () => {
+    let seed = 7; const next = () => { seed = Math.imul(seed ^ (seed >>> 15), 0x2c1b3c6d) + 0x9e3779b9 | 0; return ((seed ^ (seed >>> 12)) >>> 0) / 2 ** 32; };
+    const across: CollisionMap = { ...chart((x, y) => y === 9 || x === 0 || y === 0 || x === SIZE - 1), obstacles: [{ left: 0, right: SIZE * TILE_SIZE_FIXED, top: 14 * TILE_SIZE_FIXED, bottom: 14 * TILE_SIZE_FIXED }] };
+    // Between the pier on row 9 and the rope at row 14 there is room for the ship; it starts close to one of them.
+    for (let trip = 0; trip < 24; trip += 1) {
+      const gap = (30 + trip % 8) * PIXEL, from = { x: middle, y: trip % 2 === 0 ? 10 * TILE_SIZE_FIXED + gap : 14 * TILE_SIZE_FIXED - gap };
+      let at: Vec2Fixed = from, nearest = distance(from, across);
+      for (let leg = 0; leg < 60; leg += 1) at = sail(at, DIRECTIONS[Math.floor(next() * DIRECTIONS.length)]!, across, 12, 'orchard_sloop', position => {
+        const now = distance(position, across); expect(now).toBeGreaterThanOrEqual(Math.min(nearest, REACH)); nearest = now;
+        expect(position.y).toBeGreaterThan(10 * TILE_SIZE_FIXED); expect(position.y).toBeLessThan(14 * TILE_SIZE_FIXED);
+      });
+    }
+  });
+  it('comes no nearer than its whole length lets it once it is in open water', () => {
+    const quay = chart(x => x < 15), end = sail({ x: middle + 80 * PIXEL, y: middle }, 'left', quay, 200);
+    expect(distance(end, quay)).toBeGreaterThanOrEqual(REACH); expect(distance(end, quay)).toBeLessThan(REACH + 1);
+  });
+  it('leaves a sloop that lies on land where it is', () => {
+    const land = chart(() => true), from = { x: middle, y: middle };
+    for (const direction of DIRECTIONS) expect(sail(from, direction, land, 30)).toEqual(from);
+  });
+  it('does not change a rowing boat: it lies right at the pier, gets away, and not through', () => {
+    const pier = things[1]![1];
+    expect(vesselCollision(pier, 'boat')).toBe(pier);
+    const beside = sail({ x: middle + 60 * PIXEL, y: middle }, 'left', pier, 200, 'boat');
+    expect(beside.x).toBeGreaterThan(middle); expect(beside.x).toBeLessThan(middle + 12 * PIXEL);
+    for (const direction of AWAY[0]!) expect(sail(beside, direction, pier, 60, 'boat').x, direction).toBeGreaterThan(beside.x + 40 * PIXEL);
+    expect(sail(beside, 'left', pier, 60, 'boat')).toEqual(beside);
+  });
 });

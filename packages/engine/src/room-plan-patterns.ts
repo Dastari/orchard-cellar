@@ -1,13 +1,13 @@
-import type { RoomFloor, RoomInlay, RoomLongInlay, RoomRoundInlay, RoomShape, RoomWall } from '@orchard/sim/room-plan';
+import type { RoomFloor, RoomInlay, RoomLongInlay, RoomRoundInlay, RoomShape, RoomWall, RoomWear } from '@orchard/sim/room-plan';
+import { HOUSE_FLOORS, HOUSE_INLAYS, HOUSE_WALLS } from './room-plan-house-patterns.js';
+import { clamp, hash, mod, noise, ramp, tone, type FloorPattern, type InlayPattern, type Ramp, type WallPattern } from './room-plan-tones.js';
 
 /**
  * The walls and floors of planned rooms (wiki: Roadmap/Mage Tower). A pattern answers with a colour for any point, so it
  * fits every room shape and has no missing piece. Ported from the drawing program of the approved pictures
  * (`art/hd/families/magetower`): the same numbers give the same pixels. Colours are `0xRRGGBB`; measures are native pixels.
  */
-export type Colour = number;
-type Ramp = readonly Colour[];
-const ramp = (text: string): Ramp => text.split(' ').map(hex => Number.parseInt(hex, 16));
+export { clamp, hash, mod, noise, tone, type Colour, type FloorPattern, type InlayPattern, type WallPattern, type WallPoint } from './room-plan-tones.js';
 export const ROOM_RAMPS = {
   stone: ramp('221a32 3d3350 63566f 8c7f8e b7aaab dcd2c6 f4eddd'), slate: ramp('10142e 1b2650 294072 3d6196 5f8dba 9cc4dc'),
   teal: ramp('08202c 0d3445 155262 1f7780 45aaa0 9fe0cc'), brass: ramp('3a1c18 6b3d1c a26a24 d49c36 f2cb5e fff0ac'),
@@ -21,29 +21,6 @@ const { stone, slate, teal, brass, verdigris, violet, walnut, glass, crimson, pe
 const GLOW = { rune: ramp('1cb0c9 5ee6e5 b4fff5 f4fffd'), hex: ramp('8a26a9 cc4cd5 f69af1 ffe6fe') } as const;
 
 const TAU = Math.PI * 2;
-export const clamp = (v: number, low = 0, high = 1): number => v < low ? low : v > high ? high : v;
-export const mod = (a: number, n: number): number => ((a % n) + n) % n;
-/** Repeatable random number 0..1 for a cell. */
-export function hash(x: number, y = 0, seed = 0): number {
-  let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(seed | 0, 1442695041);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
-const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
-export function noise(x: number, y: number, seed = 0): number {
-  const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
-  return lerp(lerp(hash(xi, yi, seed), hash(xi + 1, yi, seed), u), lerp(hash(xi, yi + 1, seed), hash(xi + 1, yi + 1, seed), u), v);
-}
-/** Colour of a ramp at tone 0..1. */
-export const tone = (colours: Ramp, t: number): Colour => colours[clamp(Math.floor(clamp(t, 0, .9999) * colours.length), 0, colours.length - 1)]!;
-
-/** A point of a wall: `u` runs along it, `v` is the height above the floor, `n` turns it to (+) or from (-) the light. */
-export interface WallPoint { readonly u: number; readonly v: number; readonly n: number; readonly height: number }
-export type WallPattern = (at: WallPoint) => Colour;
-/** `foot` is the distance to the wall behind, for its shadow; 9 is far away. */
-export type FloorPattern = (x: number, y: number, foot: number) => Colour;
-export type InlayPattern = (x: number, y: number) => Colour | null;
-
 function courses(w: number, h: number, base: number, x: number, y: number, seed: number, gap: number, rough: number): number {
   const r = Math.floor(y / h), X = x + (mod(r, 2) ? w / 2 : 0) + hash(r, seed, 5) * w * .3, c = Math.floor(X / w);
   const wide = hash(c, r, seed + 9), u = mod(X, w), v = mod(y, h);
@@ -113,8 +90,22 @@ export const ROOM_WALL_PATTERNS: Readonly<Record<RoomWall, WallPattern>> = {
   panelled: panelled({ low: 17, seed: 2 }), hall: panelled({ low: 19, seed: 4, panel: 13 }), study: panelled({ low: 17, panel: 12 }),
   passage: panelled({ low: 17, base: .42 }), stone: plinth, crimson_cloth: panelled({ low: 15, panel: 10, cloth: crimson }),
   violet_cloth: panelled({ low: 17, panel: 10, cloth: violet }), teal_cloth: panelled({ low: 17, panel: 10, cloth: teal }),
-  glass: glassHouse, dome, vault,
+  glass: glassHouse, dome, vault, dark_stone: panelled({ low: 0, base: .4 }), ...HOUSE_WALLS,
 };
+/** How high the wood of a wall goes; the years leave it alone. */
+const WOOD: Partial<Record<RoomWall, number>> = { panelled: 17, hall: 19, study: 17, passage: 17, crimson_cloth: 15, violet_cloth: 17, teal_cloth: 17, glass: 11, dome: 17 };
+/** An old wall: cracked, damp, a few stones missing. */
+export function ruinedWall(look: RoomWall, seed: number): WallPattern {
+  const wall = ROOM_WALL_PATTERNS[look], low = WOOD[look] ?? 0;
+  return at => {
+    const { u, v, n, height } = at, down = height - v;
+    if (v <= low + 1 || down <= 4) return wall(at);
+    if (Math.abs(noise(u * .055, v * .05, seed + 20) - .5) < .011 && noise(u * .02, v * .02, seed) > .46) return tone(stone, .06);
+    if (hash(Math.floor((u + 600) / 11), Math.floor(down / 6), seed + 7) > .965) return tone(stone, mod(down, 6) < 1 ? .05 : .16);
+    if (noise(u * .09, v * .07, seed + 3) > .7 && v < 30) return tone(verdigris, .3 + n * .1 + (noise(u * .7, v * .7, 2) > .6 ? .12 : 0));
+    return wall(at);
+  };
+}
 
 const underWall = (foot: number): number => foot < 1.6 ? .22 : foot < 3.6 ? .12 : 0;
 interface Slabs { readonly colours?: Ramp; readonly base: number; readonly size: number; readonly shift: number; readonly seed?: number; readonly dark?: number; readonly gap?: number }
@@ -158,7 +149,40 @@ export const ROOM_FLOOR_PATTERNS: Readonly<Record<RoomFloor, (shapes: readonly R
   wide_slate: same(slabs({ colours: slate, base: .5, size: 14, shift: 7, seed: 2, gap: .14 })),
   teal_stone: same(slabs({ colours: verdigris, base: .34, size: 10, shift: 5, seed: 8, gap: .13 })),
   cellar_stone: same(slabs({ base: .34, size: 14, shift: 7, seed: 12, gap: .16 })),
+  ...Object.fromEntries(Object.entries(HOUSE_FLOORS).map(([look, pattern]) => [look, same(pattern)])) as Record<keyof typeof HOUSE_FLOORS, () => FloorPattern>,
 };
+
+const crack = ({ points, width, seed }: NonNullable<RoomWear['cracks']>[number]) => (x: number, y: number): number => {
+  let near = 9;
+  for (let i = 0; i + 1 < points.length; i++) {
+    const [ax, ay] = points[i]!, [bx, by] = points[i + 1]!, dx = bx - ax, dy = by - ay, t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy));
+    const wide = width / 10 * (1.2 - (i + t) / (points.length - 1));
+    near = Math.min(near, Math.hypot(x - ax - dx * t + (noise(y * .7, i, seed) - .5) * 2.4, y - ay - dy * t + (noise(x * .7, i, seed + 4) - .5) * 2.4) - wide);
+  }
+  return near;
+};
+const rootNet = ({ at: [cx, cy], radius, arms, from, to, seed }: NonNullable<RoomWear['roots']>[number]) => (x: number, y: number): number => {
+  const X = x - cx, Y = y - cy, d = Math.hypot(X, Y);
+  if (d > radius) return 9;
+  let near = 9;
+  const angle = Math.atan2(Y, X), start = from / 360 * TAU, span = (to - from) / 360 * TAU;
+  for (let i = 0; i < arms; i++) {
+    const arm = start + span * (i + .5) / arms + Math.sin(d * .11 + i * 2 + seed) * .22 + (noise(d * .1, i, seed) - .5) * .5;
+    near = Math.min(near, Math.abs(mod(angle - arm + Math.PI * 3, TAU) - Math.PI) * d - 1.5 * (1 - d / radius) - .1);
+  }
+  return near;
+};
+/** Lays roots, cracks and dust over a floor and all that is let into it. `depth` is how far a point is from the walls. */
+export function wornFloor(floor: FloorPattern, look: RoomFloor, { seed, dust = 740, cracks = [], roots = [] }: RoomWear, depth: (x: number, y: number) => number): FloorPattern {
+  const net = roots.map(rootNet), lines = cracks.map(crack), wood = look === 'boards', lying = wood ? tone(walnut, .72) : tone(stone, .52), least = dust / 1000;
+  return (x, y, foot) => {
+    for (const root of net) { const d = root(x, y); if (d < 0) return tone(walnut, d < -.7 ? .74 : .5); if (d < .5) return tone(stone, .1); }
+    for (const line of lines) { const d = line(x, y); if (d < 0) return tone(stone, .08); if (d < .5) return tone(stone, .68); }
+    const much = least >= 1 ? 0 : noise(x * .06, y * .1, seed + 40) + clamp((26 - depth(x, y)) / 90, 0, .2);
+    if (much > least && hash(Math.floor(x / 2.5 + Math.floor(y) * .37), Math.floor(y), seed) > (much > least + .07 ? .45 : .78)) return lying;
+    return floor(x, y, foot);
+  };
+}
 
 type Circle = readonly [cx: number, cy: number, r: number];
 /** Brass rings, eight moons and a compass star. */
@@ -215,6 +239,25 @@ const ward = (light: Ramp, sides: number) => ([cx, cy, r]: Circle): InlayPattern
     return tone(slate, noise(x * .6, y * .6, 3) > .6 ? .3 : .2);
   };
 };
+/** Two rings of runes and a star of nine, drawn with chalk and walked over: only the rim is left. */
+const chalkWard = ([cx, cy, r]: Circle): InlayPattern => {
+  const star = 9, R = r * .78, runes = Math.max(8, Math.round(TAU * r * .89 / 6)), chalk = (n: number) => tone(pearl, .4 + n * .14);
+  const lines = Array.from({ length: star }, (_, i) => { const a = i / star * TAU, b = (i + 2) / star * TAU, ax = Math.sin(a) * R, ay = -Math.cos(a) * R; return { ax, ay, bx: Math.sin(b) * R - ax, by: -Math.cos(b) * R - ay }; });
+  return (x, y) => {
+    const X = x - cx, Y = y - cy, d = Math.hypot(X, Y);
+    if (d > r || d <= r * .763 || noise(x * .2, y * .2, 8) <= .36) return null;
+    if (Math.abs(d - r + .8) < .6) return chalk(1);
+    if (Math.abs(d - R) < .4) return chalk(0);
+    if (d > r * .8 && d < r - 2) {
+      const k = Math.atan2(X, -Y) / TAU * runes, q = (mod(k, 1) - .5) * 6, v = d - r * .89;
+      if (Math.abs(v) >= r * .06 || Math.abs(q) >= 1.6) return null;
+      const a = Math.floor((q + 1.6) / .8), b = Math.floor((v + r * .06) / .8);
+      return hash(a + (a === 0 ? 9 : 0), b * 3 + Math.floor(mod(k, runes)) * 7, 5) > .5 ? chalk(2) : null;
+    }
+    for (const { ax, ay, bx, by } of lines) { const t = clamp(((X - ax) * bx + (Y - ay) * by) / (bx * bx + by * by)); if (d < R && Math.hypot(X - ax - bx * t, Y - ay - by * t) < .45) return chalk(1); }
+    return null;
+  };
+};
 /** Round rug with brass trim; `marks` diamonds run round its border. */
 const roundRug = (colours: Ramp, marks: number) => ([cx, cy, r]: Circle): InlayPattern => (x, y) => {
   const X = x - cx, Y = y - cy, d = Math.hypot(X, Y);
@@ -259,13 +302,33 @@ const runner = (colours: Ramp) => (left: number, top: number, right: number, bot
     return tone(colours, noise(x * .8, y * .8, 3) > .7 ? .46 : .36);
   };
 };
+/** One thin line let into the floor: round at its left end, open at the right. It follows a hall that ends in a half circle. */
+const brassBow = (left: number, top: number, right: number, bottom: number): InlayPattern => {
+  const r = (bottom - top) / 2, cx = left + r, cy = top + r;
+  return (x, y) => { const d = x < cx ? Math.hypot(x - cx, y - cy) : Math.abs(y - cy); return x < right && d < r && d > r - 2 ? tone(brass, .56) : null; };
+};
 const ROUND_INLAYS: Readonly<Record<RoomRoundInlay, (circle: Circle) => InlayPattern>> = {
-  moon_circle: moonCircle, rune_ward: ward(GLOW.rune, 8), hex_ward: ward(GLOW.hex, 7), brass_ring: brassRing, hearth,
+  moon_circle: moonCircle, rune_ward: ward(GLOW.rune, 8), hex_ward: ward(GLOW.hex, 7), seven_ward: ward(GLOW.rune, 7), chalk_ward: chalkWard, brass_ring: brassRing, hearth,
   teal_rug: rimmedRug(teal, 24), crimson_rug: roundRug(crimson, 20), violet_rug: roundRug(violet, 20),
 };
-const LONG_INLAYS: Readonly<Record<RoomLongInlay, ReturnType<typeof runner>>> = { teal_runner: runner(teal), crimson_runner: runner(crimson), violet_runner: runner(violet) };
+const LONG_INLAYS: Readonly<Record<RoomLongInlay, ReturnType<typeof runner>>> = { teal_runner: runner(teal), crimson_runner: runner(crimson), violet_runner: runner(violet), brass_bow: brassBow, ...HOUSE_INLAYS };
+/** Holes and a frayed edge, where a pattern was worn away. */
+function holes({ look, shape }: RoomInlay): (x: number, y: number) => boolean {
+  if (shape.length === 4) {
+    const [left, top, right, bottom] = shape, down = bottom - top >= right - left;
+    return (x, y) => { const e = down ? Math.min(x - left, right - x) : Math.min(y - top, bottom - y), far = down ? x - left > e : y - top > e; return noise(x * .16, y * .13, 31) > .74 || (e < 5 && noise((down ? y : x) * .3, far ? 5 : 2, 7) > .62); };
+  }
+  const [cx, cy, r] = shape;
+  if (look.endsWith('_ward')) return (x, y) => noise(x * .3, y * .3, 3) >= .82;
+  return (x, y) => noise(x * .11, y * .12, 14) >= .7 || (Math.hypot(x - cx, y - cy) > r - 8 && noise(Math.atan2(y - cy, x - cx) * 5, 3, 6) > .62);
+}
 export function roomInlayPattern(inlay: RoomInlay): InlayPattern {
-  const { look, shape } = inlay;
+  const whole = wholeInlay(inlay);
+  if (inlay.worn !== true) return whole;
+  const gone = holes(inlay);
+  return (x, y) => gone(x, y) ? null : whole(x, y);
+}
+function wholeInlay({ look, shape }: RoomInlay): InlayPattern {
   if (shape.length === 3 && look in ROUND_INLAYS) return ROUND_INLAYS[look as RoomRoundInlay](shape);
   if (shape.length === 4 && look in LONG_INLAYS) return LONG_INLAYS[look as RoomLongInlay](...shape);
   throw new Error(`room_inlay_shape:${look}`);

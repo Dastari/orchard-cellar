@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Railway, key, type RailWorld, type Transfer, type Stock } from './index.js';
+import { Railway, key, tidy, type RailWorld, type Transfer, type Stock } from './index.js';
 const p = (tileX: number, tileY = 0, spaceId = 0) => ({ tileX, tileY, spaceId });
 const yes = () => true;
 function setup(end = 5) {
@@ -40,6 +40,33 @@ describe('light railway', () => {
     expect(r.place('a', p(1, 2))).toBe(false);
     expect(r.place('a', p(1, -1))).toBe(false);
     expect(r.visuals().rails.find((x) => x.tileX === 1 && x.tileY === 0)?.visual).toBe('rail_switch');
+  });
+  it('lays no track across the edge of a hill, and lets two run beside each other there', () => {
+    // From column 3 on the land is two levels higher.
+    const r = setup(2);
+    r.world.level = ({ tileX }) => (tileX >= 3 ? 2 : 0);
+    expect(r.preview('a', p(3))).toEqual({ ok: false, reason: 'cliff' });
+    expect(r.place('a', p(3))).toBe(false);
+    expect(r.state.network[key(p(2))]!.links).toEqual(['west']);
+    // Up there it goes on by itself, right to the edge.
+    for (const x of [5, 4, 3]) expect(r.place('a', p(x)), String(x)).toBe(true);
+    expect([2, 3, 4].map((x) => r.state.network[key(p(x))]!.links)).toEqual([['west'], ['east'], ['east', 'west']]);
+    expect(r.place('a', p(3, 1))).toBe(true);
+    expect(r.preview('a', p(2, 1))).toMatchObject({ ok: true, apart: true });
+    expect(r.preview('a', p(4, 1))).toMatchObject({ ok: true, apart: false });
+  });
+  it('keeps a track across an edge that was laid before', () => {
+    const old = setup(4), t = train(old);
+    old.world.level = ({ tileX }) => (tileX >= 3 ? 2 : 0);
+    const r = resume(old);
+    // A new track beside it takes nothing away from it.
+    expect(r.place('a', p(3, 1))).toBe(true);
+    expect([2, 3].map((x) => r.state.network[key(p(x))]!.links)).toEqual([['east', 'west'], ['east', 'south', 'west']]);
+    expect(r.service('a', t.id, null)).toBe(true);
+    expect(r.service('a', t.id, { slots: 1, stacks: [{ kind: 'coal', count: 1 }] })).toBe(true);
+    expect(r.drive('a', t.id, 'go')).toBe(true);
+    ticks(r, 40);
+    expect(r.state.trains[0]!.cars.map(({ at }) => at.tileX)).toEqual([4, 3, 2]);
   });
   it('routes a push cart via a switch and protects locked track', () => {
     const r = setup(2);
@@ -109,6 +136,25 @@ describe('light railway', () => {
     r.world.canStand = yes;
     expect(r.disembark('a')).toEqual(p(1, -1));
   });
+  it('lets nobody step up or down a cliff to get on or off', () => {
+    const r = setup(4);
+    r.spawn('a', 'cart', p(2), 'east', 'minecart');
+    // The track runs along the foot of a hill.
+    r.world.level = ({ tileY }) => (tileY < 0 ? 3 : 0);
+    expect(r.board('a', p(2, -1), 'cart', 0)).toBe(false);
+    expect(r.board('a', p(2, 1), 'cart', 0)).toBe(true);
+    expect(r.disembark('a')).toEqual(p(2, 1));
+    // The same track on a ledge, with a cliff up on one side and down on the other: along the track.
+    r.world.level = ({ tileY }) => (tileY < 0 ? 3 : tileY > 0 ? 0 : 1);
+    expect(r.board('a', p(1), 'cart', 0)).toBe(true);
+    r.spawn('a', 'other', p(3), 'east', 'minecart');
+    expect(r.disembark('a')).toEqual(p(1));
+    // With a car on both sides nobody gets off, and nobody loses the seat.
+    expect(r.board('a', p(1), 'cart', 0)).toBe(true);
+    r.spawn('a', 'third', p(1), 'east', 'minecart');
+    expect(r.disembark('a')).toBeNull();
+    expect(r.state.trains[0]!.cars[0]!.seats).toEqual(['a']);
+  });
   it('moves only plain real stacks and commits bin, car and receipt together', () => {
     let r = setup();
     train(r);
@@ -123,6 +169,12 @@ describe('light railway', () => {
     };
     expect(r.transfer('a', { ...q, port: { ...q.port, direction: 'west' } }, () => bin)).toBe(false);
     expect(r.transfer('b', q, () => bin)).toBe(false);
+    // Neither from the top of a cliff nor up to it.
+    for (const height of [3, -3]) {
+      r.world.level = ({ tileY }) => (tileY > 0 ? height : 0);
+      expect(r.transfer('a', q, () => bin)).toBe(false);
+    }
+    r.world.level = ({ tileY }) => (tileY > 1 ? 3 : 0);
     expect(r.transfer('a', q, () => bin)).toBe(true);
     expect(bin.stacks).toEqual([]);
     r = resume(r);
@@ -181,4 +233,14 @@ describe('light railway', () => {
     ticks(r, 20);
     expect(t.cars[0]!.at.tileX).toBeLessThan(160);
   });
+});
+
+it('puts the goods of a car in order without losing a piece', () => {
+  const names: Record<string, string> = { wood: 'Log', plank: 'Board', coal: 'Coal' };
+  const stock: Stock = { slots: 8, stacks: [{ kind: 'wood', count: 60 }, { kind: 'coal', count: 7 }, { kind: 'plank', count: 1 }, { kind: 'wood', count: 60 }, { kind: 'coal', count: 2 }] };
+  expect(tidy(stock, (kind) => names[kind]!)).toBe(true);
+  expect(stock).toEqual({ slots: 8, stacks: [{ kind: 'plank', count: 1 }, { kind: 'coal', count: 9 }, { kind: 'wood', count: 99 }, { kind: 'wood', count: 21 }] });
+  const odd: Stock = { slots: 8, stacks: [{ kind: 'wood', count: 2 }, { kind: 'nothing_known', count: 1 }] }, before = structuredClone(odd);
+  expect(tidy(odd, (kind) => kind)).toBe(false);
+  expect(odd).toEqual(before);
 });

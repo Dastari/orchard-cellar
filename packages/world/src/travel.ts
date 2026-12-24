@@ -107,6 +107,12 @@ export function noteFight(ctx: Pick<Context, 'db'>, identity: Identity, tick: bi
   const row = stateOf(ctx.db, identity); if (row.fightTick !== 0n && tick < row.fightTick + 10n) return;
   save(ctx.db, { ...row, fightTick: tick });
 }
+/** Whether somebody rests: no hit given or taken for as long as the balance says, and no cast running. */
+export function isResting(ctx: Pick<Context, 'db'>, identity: Identity, tick: bigint, afterFightSeconds: number): boolean {
+  const fought = stateOf(ctx.db, identity).fightTick;
+  return (fought === 0n || tick >= fought + BigInt(afterFightSeconds * AUTHORITY_HZ))
+    && [...ctx.db.travel_cast.by_owner.filter(identity)].length === 0 && ![...ctx.db.magic_cast.by_owner.filter(identity)].some(({ release }) => release > tick);
+}
 export function findDelveEssence(ctx: Pick<Context, 'db'>, identity: Identity, npc: bigint, tick: bigint): void {
   if (statelessRoll(['undead_essence', npc.toString(), tick.toString()], 10_000) >= UNDEAD_ESSENCE_BASIS_POINTS) return;
   const found = ctx.db.delve_essence.identity.find(identity);
@@ -133,7 +139,7 @@ export function ownTravelSnapshot(db: OwnDb, identity: Identity) {
 const seconds = (ticks: bigint): string => { const all = Number((ticks + BigInt(AUTHORITY_HZ) - 1n) / BigInt(AUTHORITY_HZ)); return all >= 90 ? `${Math.ceil(all / 60)} minutes` : all === 1 ? '1 second' : `${all} seconds`; };
 
 /** Why this character cannot give its whole mind to a journey now, or null. `walks`: it may be on its feet. */
-function refuseStanding(ctx: Context, s: TravelServices, p: Traveller, tick: bigint, walks = false): string | null {
+export function refuseStanding(ctx: Context, s: TravelServices, p: Traveller, tick: bigint, walks = false): string | null {
   const id = p.identity;
   if (ctx.db.player_public.identity.find(id)?.online !== true) return 'You are away';
   if (s.advancePlayerStats(ctx, id, tick).healthCenti <= 0) return 'You are knocked out';

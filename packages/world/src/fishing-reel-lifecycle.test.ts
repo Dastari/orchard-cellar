@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   bootstrapContentRegistry,
   anglerCatchModifiers,
+  catchBonusModifiers,
   farmingSkillEffects,
   FISHING_CAST_TICKS,
   fishingCastTicks,
@@ -78,7 +79,7 @@ function fixture(options: {
     requireAuthorizedSender: () => { if (!state.authorized) throw new Error('unauthorized'); },
     contentRegistry: () => registry,
     activeCharacterCombatBalance: () => runtimeCharacterCombatBalance(registry),
-    runtimeResourceDefinition, runtimeToolDefinition, runtimeToolSpecialization, fishingCastTicks, farmingSkillEffects, anglerCatchModifiers,
+    runtimeResourceDefinition, runtimeToolDefinition, runtimeToolSpecialization, fishingCastTicks, farmingSkillEffects, anglerCatchModifiers, catchBonusModifiers,
     playerSkillRanks: () => ({ master_angler: options.masterAngler ?? 0 }),
     requireUsableTool: () => { if (!state.usable) throw new Error('tool_broken'); },
     handsOccupiedFor: () => state.occupied,

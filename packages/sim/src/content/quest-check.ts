@@ -3,7 +3,10 @@ import { questGraphFromContent, type QuestPlaces } from '../quest-engine/content
 import { QUEST_COUNTERS_ASLEEP, questBeyondToday } from '../quest-engine/playable.js';
 import type { SupportedContentDefinition } from './definitions.js';
 import { placeArea } from './place-definition.js';
+import { questAwayIssues } from './quest-away.js';
 import { questContentEffects, questContentGoals, questContentTalks, type QuestContentDefinition } from './quest-definition.js';
+import { questOwnIssues } from './quest-own.js';
+import { isQuestOwn } from './quest-shown.js';
 import type { ContentValidationIssue } from './validate.js';
 
 type Content = ReadonlyMap<string, SupportedContentDefinition>;
@@ -39,15 +42,22 @@ export function questDefinitionIssues(quest: QuestContentDefinition, byId: Conte
   unresolved(quest.giver, 'npc', 'giver');
   quest.prerequisites?.forEach((id, index) => unresolved(id, 'quest', `prerequisites[${index}]`));
 
+  /** What a quest adds to a person stands in their own menu. */
+  const menuOf = (id: string, path: string): void => {
+    const npc = byId.get(id), own = npc?.kind === 'npc' ? byId.get(npc.dialogue ?? '') : undefined, first = own?.kind === 'dialogue' ? own.nodes.find((node) => node.id === own.initialNodeId) : undefined;
+    if (npc?.kind === 'npc' && first?.mode !== 'dialogue') add('invalid_quest', `${npc.displayName} has no menu to put a talk into`, path);
+  };
   const goals = questContentGoals(quest);
+  for (const { message, path } of [...questOwnIssues(quest), ...questAwayIssues(quest, byId)]) add('invalid_quest', message, path);
   for (const { goal, path } of goals) {
-    if (goal.kind === 'talk') goal.npcs.forEach((npc, index) => unresolved(npc, 'npc', `${path}.npcs[${index}]`));
-    if (goal.kind === 'location' && 'place' in goal) unresolved(goal.place, 'place', `${path}.place`);
+    if (goal.kind === 'talk' || goal.kind === 'give') goal.npcs.forEach((npc, index) => { if (!isQuestOwn(npc)) unresolved(npc, 'npc', `${path}.npcs[${index}]`); });
+    if ((goal.kind === 'location' || goal.kind === 'statistic') && 'place' in goal && goal.place !== undefined) unresolved(goal.place, 'place', `${path}.place`);
+    if (goal.kind === 'give') goal.npcs.forEach((npc, index) => menuOf(npc, `${path}.npcs[${index}]`));
   }
   for (const { talk, path } of questContentTalks(quest)) {
+    if (isQuestOwn(talk.npc)) continue;
     unresolved(talk.npc, 'npc', `${path}.npc`);
-    const npc = byId.get(talk.npc), own = npc?.kind === 'npc' ? byId.get(npc.dialogue ?? '') : undefined, first = own?.kind === 'dialogue' ? own.nodes.find(({ id }) => id === own.initialNodeId) : undefined;
-    if (npc?.kind === 'npc' && first?.mode !== 'dialogue') add('invalid_quest', `${npc.displayName} has no menu to put a talk into`, `${path}.npc`);
+    menuOf(talk.npc, `${path}.npc`);
   }
   // A person who is missing was named above, with the words of the content.
   const graph = questGraphFromContent(quest, (id) => { const npc = byId.get(id); return npc?.kind === 'npc' ? BigInt(npc.runtimeId) : 0n; }, contentPlaces(byId)), world = questCheckWorld(byId);
@@ -78,6 +88,19 @@ export function questDefinitionIssues(quest: QuestContentDefinition, byId: Conte
     if (space === undefined) add('unresolved_reference', `space id does not resolve: ${own.spaceId}`, `${path}.ownResource.spaceId`);
     else if (own.tileX < 0 || own.tileX >= space.sizeTiles || own.tileY < 0 || own.tileY >= space.sizeTiles) add('invalid_world_definition', 'personal resource tile must be inside its authored space', `${path}.ownResource`);
   }
+  quest.stages.forEach(({ shows }, s) => {
+    if (shows === undefined || typeof shows === 'string') return;
+    shows.forEach((entry, index) => {
+      const path = `stages[${s}].shows[${index}]`;
+      if (entry.kind === 'npc') { unresolved(entry.npc, 'npc', `${path}.npc`); return; }
+      const space = spaces.find(({ spaceId }) => spaceId === entry.spaceId);
+      if (space === undefined) add('unresolved_reference', `space id does not resolve: ${entry.spaceId}`, `${path}.spaceId`);
+      else if (entry.tileX >= space.sizeTiles || entry.tileY >= space.sizeTiles) add('invalid_world_definition', `${entry.kind === 'object' ? entry.object : entry.name} must stand inside the space`, path);
+      if (entry.kind === 'person' && entry.standsFor !== undefined) unresolved(entry.standsFor, 'npc', `${path}.standsFor`);
+      if (entry.kind === 'object') { unresolved(entry.object, 'object', `${path}.object`); unresolved(entry.look.object, 'object', `${path}.look.object`); }
+      if (entry.kind === 'thing') { if ('item' in entry.look) unresolved(entry.look.item, 'item', `${path}.look.item`); else unresolved(entry.look.object, 'object', `${path}.look.object`); }
+    });
+  });
   quest.stages.forEach((stage, s) => stage.moments?.forEach((moment, m) => {
     if (byId.get(`crop:${moment.subjectKind}`)?.kind !== 'crop') add('unresolved_reference', `crop trigger subject does not resolve: ${moment.subjectKind}`, `stages[${s}].moments[${m}].subjectKind`);
   }));

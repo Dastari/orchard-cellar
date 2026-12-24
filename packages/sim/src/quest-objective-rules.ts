@@ -40,7 +40,7 @@ export function validateQuestObjective(objective: QuestObjectiveDefinition): rea
     if (!Number.isSafeInteger(objective.radiusFixed) || objective.radiusFixed <= 0) {
       errors.push(`${path}.radiusFixed must be a positive safe integer`);
     }
-  } else if (objective.kind === 'talk') {
+  } else if (objective.kind === 'talk' || objective.kind === 'give') {
     if (objective.npcIds.length === 0 || objective.npcIds.some((npcId) => npcId <= 0n)) {
       errors.push(`${path}.npcIds must contain positive NPC ids`);
     }
@@ -50,6 +50,7 @@ export function validateQuestObjective(objective: QuestObjectiveDefinition): rea
     if (!Number.isSafeInteger(objective.count) || objective.count <= 0) {
       errors.push(`${path}.count must be a positive safe integer`);
     }
+    if (objective.kind === 'give' && objective.itemKind.trim().length === 0) errors.push(`${path}.itemKind must not be empty`);
   } else if (objective.kind === 'action') {
     if (objective.actionKind.trim().length === 0) errors.push(`${path}.actionKind must not be empty`);
     if (!Number.isSafeInteger(objective.count) || objective.count <= 0) {

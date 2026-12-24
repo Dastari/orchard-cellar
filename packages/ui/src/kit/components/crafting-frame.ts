@@ -18,6 +18,8 @@ export interface UiCraftingRecipe {
 export interface UiCraftingSnapshot {
   readonly recipes: readonly UiCraftingRecipe[]; readonly selected: string | null;
   readonly pattern: readonly (string | null)[]; readonly output: ItemStack | null;
+  /** What making it once takes. The pattern alone cannot tell: two wheat may lie in one place. */
+  readonly needs?: readonly { readonly itemKind: string; readonly quantity: number }[];
   readonly requirement?: string;
   /** No workbench is near: the window shows work by hand and does not speak of a bench. */
   readonly byHand?: boolean;

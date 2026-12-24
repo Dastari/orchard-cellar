@@ -13,13 +13,17 @@ import { uiIsStationFrame, type UiStationFrameElement } from '../kit/components/
 import { uiContentFrame, type UiContentFrameElement } from '../kit/components/content-frame.js';
 import { uiViewport } from '../kit/components/viewport.js';
 import { uiCraftingFrame, type UiCraftingFrameElement, type UiCraftingSnapshot } from '../kit/components/crafting-frame.js';
-import { UiInventoryFilter, type UiInventoryControls } from '../kit/components/inventory-panel.js';
+import { UiInventoryFilter, uiPlayerInventoryPane, type UiInventoryControls, type UiPlayerInventoryPaneOptions } from '../kit/components/inventory-panel.js';
+import { UI_STORE_LOOK_FOOT, uiStoreLook, type UiStoreLook } from '../kit/components/store-look.js';
 import type { UiKitArt } from '../kit/components/art.js';
 import { uiSlotArt } from '../kit/components/slot-art.js';
-import { uiHeldStack, uiInventoryGrid, uiSlotDropTarget, type UiInventoryGridOptions, type UiSlotOptions, type UiSlotStatus } from '../kit/components/inventory.js';
+import { uiHeldStack, uiInventoryGrid, uiSlotDropTarget, type UiSlotOptions, type UiSlotStatus } from '../kit/components/inventory.js';
 import { uiHeading } from '../kit/components/parts.js';
+import { measurePixelText } from '../pixel-ui.js';
+import { uiFixed } from '../kit/layout/box.js';
+import { uiWindow } from '../kit/components/window.js';
+import { measureUiElement } from '../kit/layout/measure.js';
 import { SPELL_CONTAINER } from '../spell-bar.js';
-import { SPELL_POUCH_ITEMS, SPELL_POUCH_ROW } from '@orchard/sim/spell-pouch';
 
 /** A phone at interface scale 1 shows machine windows twice as large, as they are drawn for it: one column on a phone
  * held upright, two on one held sideways. */
@@ -37,6 +41,7 @@ export interface InventoryMenuSnapshot {
   readonly progress?: number;
   /** The open station's fire, and the kind of object it is. */
   readonly fire?: StationFireView | null; readonly object?: string;
+  /** False when nobody here can tell the time: no watch is worn and no clock stands in the room. */ readonly clock?: boolean;
   readonly crafting?: UiCraftingSnapshot;
   readonly backpackCapacity: number;
   /** The open entity's container size (a chest's or placeable's slot count, the stash's capacity), which a pane bound
@@ -49,10 +54,27 @@ export interface InventoryMenuSnapshot {
   readonly portrait?: (context: CanvasRenderingContext2D, bounds: UiRect) => void;
   /** The selected hotbar slot, shown on the window's footer hotbar. */
   readonly selectedHotbar?: number;
+  /** The pouch that is open. It has a small window of its own beside this one, or, without room for that, a pane in it. */
+  readonly pouch?: InventoryMenuPouch;
+  /** Whether the player carries a pouch that can be opened. */
+  readonly pouches?: boolean;
   /** How many spells the character knows: above none, the window has a section of them to take one from. */
   readonly spells?: number;
-  /** The character wears the Spell Pouch: the window shows its cells. */
-  readonly pouch?: boolean;
+}
+
+/** Aboard a ship: equipment, hold and backpack stand in one line where there is room for the three. With less room the
+ * equipment waits below the hotbar, and the hold gets what is left beside the backpack or, at the least, the equipment. */
+function shipPanes(inside: number): { readonly goodsFirst: boolean; readonly storeWidth: number } {
+  const equipment = 152 + 16, backpack = 172 + 16, least = 142, all = inside >= equipment + least + backpack, goods = !all && inside >= least + backpack;
+  return { goodsFirst: goods, storeWidth: Math.max(least, inside - (all ? equipment + backpack : goods ? backpack : equipment)) };
+}
+export interface InventoryMenuPouch {
+  /** What is open; another one builds the pane anew. */ readonly key: string;
+  readonly title: string; readonly capacity: number; readonly columns: number; readonly rows: number;
+  /** What it takes, in a few words. */ readonly takes: string;
+  /** A pouch with several parts shows each under a heading of its own. */
+  readonly parts?: readonly { readonly label: string; readonly first: number; readonly count: number; readonly columns: number; readonly rows: number }[];
+  /** Nothing in it can be changed where it lies: a filled chest in a hold. */ readonly look?: UiStoreLook;
 }
 
 /** Presentation boundary. Every mutation remains in OverworldUi: slot gestures run in the kit's shared
@@ -65,6 +87,9 @@ export interface InventoryMenuAuthority {
   hover(point: UiPoint): void;
   key(event: UiElementKey): boolean;
   close(): void;
+  closePouch?(): void;
+  /** Takes the filled chest that is open into the arms. */
+  takeOpen?(): void;
   invoke(interaction: string): void;
   sort(container: string): void;
   filter(value: string): void;
@@ -83,10 +108,21 @@ export interface InventoryMenuAuthority {
 
 /** Touch modifiers apply only to slot presses. A swipe cancels the same gesture as a normal tap. */
 class MenuSlotController extends UiSlotController {
-  mode: 'Stack' | 'Split' | 'Move' = 'Stack';
+  mode: 'Stack' | 'Split' | 'Move' | 'Open' = 'Stack';
+
+  private tapped: UiInventorySlotRef | null = null;
 
   override pointer(event: UiElementPointer, ref: UiInventorySlotRef): boolean {
     if (event.pointerType !== 'touch' || this.mode === 'Stack') return super.pointer(event, ref);
+    if (this.mode === 'Open' && this.gestures.source.cursor() === null) {
+      // A tap opens a pouch and leaves every other stack as it is.
+      if (event.type === 'down') { this.tapped = ref; event.capture(); return true; }
+      if (event.type === 'move') return true;
+      const at = this.tapped, over = this.slotElementAt(event.point)?.props['binding'] as UiInventorySlotRef | undefined;
+      this.tapped = null; event.release();
+      if (event.type === 'up' && at && over?.container === at.container && over.index === at.index) this.gestures.authority.open?.(at);
+      return true;
+    }
     return super.pointer({ ...event, button: this.mode === 'Split' ? 2 : 0, shiftKey: this.mode === 'Move' }, ref);
   }
 }
@@ -104,7 +140,9 @@ export class InventoryMenus {
    * the window; a smaller one keeps the cells and the pane's capacity hides the rest (Uncapped Storage step 5). */
   private backpackCells = 0;
   private spells = 0;
-  private pouch = false;
+  private pouch: string | undefined;
+  private pouchWindow: UiElement | null = null;
+  private readonly pouchFilter = new UiInventoryFilter();
   private readonly filter = new UiInventoryFilter();
   /** The entity pane's own filter (a chest's contents), never shared with the backpack (BUG-065). */
   private readonly entityFilter = new UiInventoryFilter();
@@ -136,7 +174,7 @@ export class InventoryMenus {
   private scaled(point: UiPoint, by: number): UiPoint { return by === 1 ? point : { x: point.x * by, y: point.y * by }; }
   private inKit(point: UiPoint): UiPoint { return this.scaled(point, 1 / this.root.zoom); }
   hostRect(rect: UiRect): UiRect { const by = this.root.zoom; return by === 1 ? rect : { x: rect.x * by, y: rect.y * by, width: rect.width * by, height: rect.height * by }; }
-  contains(point: UiPoint): boolean { return this.frame !== null && containsPoint(this.frame.rect, this.inKit(point)); }
+  contains(point: UiPoint): boolean { const at = this.inKit(point); return this.frame !== null && (containsPoint(this.frame.rect, at) || (this.pouchWindow !== null && containsPoint(this.pouchWindow.rect, at))); }
 
   slotAt(point: UiPoint): { ref: UiInventorySlotRef; rect: UiRect } | null {
     this.root.arrange();
@@ -151,8 +189,7 @@ export class InventoryMenus {
     const slot = this.slotAt(point);
     if (slot) {
       const actual = this.authority.gestures.source.stack(slot.ref);
-      // An empty cell of the pouch names what belongs there.
-      const ghost = slot.ref.container === 'crafting' ? this.snapshot?.crafting?.pattern[slot.ref.index] : slot.ref.container === 'pouch' ? SPELL_POUCH_ITEMS[slot.ref.index] : null;
+      const ghost = slot.ref.container === 'crafting' ? this.snapshot?.crafting?.pattern[slot.ref.index] : null;
       return actual ?? (ghost ? { itemKind: ghost, quantity: 1 } : null);
     }
     return this.root.input.hits(this.inKit(point)).some(node => node.label === 'Craft result')
@@ -191,7 +228,7 @@ export class InventoryMenus {
       this.filter.editor.setValue(snapshot.filter); this.filter.refresh();
     }
     if (this.touchControls !== !!snapshot.touchControls || this.definition !== snapshot.definition || this.entityCapacity !== snapshot.entityCapacity
-      || snapshot.backpackCapacity > this.backpackCells || (snapshot.spells ?? 0) !== this.spells || (snapshot.pouch ?? false) !== this.pouch) this.build(snapshot);
+      || snapshot.backpackCapacity > this.backpackCells || (snapshot.spells ?? 0) !== this.spells || snapshot.pouch?.key !== this.pouch) this.build(snapshot);
     // The slots' rules and membership come from the frame, the content and the backpack's capacity. Only a change
     // there makes the slots re-check their drop verdicts; an ordinary frame re-checks nothing.
     const contentRegistry = this.authority.contentRegistry?.();
@@ -210,25 +247,28 @@ export class InventoryMenus {
     this.root.arrange();
   }
 
-  private build(snapshot: InventoryMenuSnapshot): void {
+  private build(snapshot: InventoryMenuSnapshot, pouchInside = false): void {
     this.root.input.cancelPointers(); this.controller.cancel(); this.controller.clearRefusals();
     for (const child of [...this.root.tree.children]) child.dispose();
     this.root.tree.replaceChildren([]);
-    this.definition = snapshot.definition; this.entityCapacity = snapshot.entityCapacity; this.backpackCells = snapshot.backpackCapacity; this.spells = snapshot.spells ?? 0; this.pouch = snapshot.pouch ?? false;
+    this.definition = snapshot.definition; this.entityCapacity = snapshot.entityCapacity; this.backpackCells = snapshot.backpackCapacity; this.spells = snapshot.spells ?? 0;
+    if (this.pouch !== snapshot.pouch?.key && this.pouchFilter.editor.snapshot().value) { this.pouchFilter.editor.setValue(''); this.pouchFilter.refresh(); }
+    this.pouch = snapshot.pouch?.key; this.pouchWindow = null;
     // A different frame starts with an empty entity filter (BUG-065 review).
     if (this.entityFilter.editor.snapshot().value) { this.entityFilter.editor.setValue(''); this.entityFilter.refresh(); }
     const chest = snapshot.aliases.entity === 'chest';
     // Each pane filters only itself (BUG-065): the backpack keeps the host's filter, the same one the inventory window
     // uses, and a chest's contents get their own, cleared whenever the window closes.
     const controls = (container: string, showFilter: boolean): UiInventoryControls => ({
-      filterModel: container === 'backpack' ? this.filter : this.entityFilter, showFilter, sortEnabled: () => this.cursor === null,
+      filterModel: container === 'backpack' ? this.filter : container === 'pouch' ? this.pouchFilter : this.entityFilter, showFilter, sortEnabled: () => this.cursor === null,
       onFilter: container === 'backpack' ? value => this.authority.filter(value) : undefined, onSort: () => this.authority.sort(container),
       itemLabel: item => this.authority.label(item),
       capacity: () => container === 'backpack' ? this.snapshot?.backpackCapacity ?? 0 : Infinity,
     });
     this.touchControls = !!snapshot.touchControls;
     this.controller.mode = 'Stack';
-    const modes = ['Stack', 'Split', 'Move'] as const;
+    // A tap opens a pouch in the mode of its own; a mouse opens it with the right button.
+    const modes = snapshot.pouches ? ['Stack', 'Split', 'Move', 'Open'] as const : ['Stack', 'Split', 'Move'] as const;
     const actions = this.touchControls ? modes.map(mode => uiButton({
       id: `inventory.mode.${mode}`, label: mode, size: 'sm', tone: mode === 'Stack' ? 'warning' : 'muted',
       onPress: () => {
@@ -236,16 +276,33 @@ export class InventoryMenus {
         actions.forEach((button, index) => button.setProps({ tone: modes[index] === mode ? 'warning' : 'muted' }));
       },
     })) : [];
-    const grid = (id: string, container: string, cells: Partial<UiInventoryGridOptions>) => uiInventoryGrid({ id, container, fixedColumns: true, controller: this.controller,
-      artwork: snapshot.artwork, iconAnimation: item => this.authority.iconAnimation(item), contentRegistry: () => this.authority.contentRegistry?.(),
-      cellStatus: index => this.authority.slotStatus?.({ container, index }) ?? null, layout: { width: 'fit', shrink: 0 }, ...cells });
-    // The pouch is a belt over the hotbar, its lines of three set a little apart. On a narrow screen it breaks in half.
-    const line = (of: number) => grid(`inventory.pouch.${of}`, 'pouch', { columns: SPELL_POUCH_ROW,
-      cells: SPELL_POUCH_ITEMS.slice(of * SPELL_POUCH_ROW, (of + 1) * SPELL_POUCH_ROW).map((item, column) => ({ id: item, index: of * SPELL_POUCH_ROW + column,
-        placeholder: { item }, rules: { allowItems: [item] } })) });
-    const pouch = () => uiFlex({ direction: 'column', gap: 4, align: 'center', shrink: 0 }, [uiHeading('Spell pouch'), uiFlex({ direction: 'row', wrap: true, gap: 8, justify: 'center' },
-      Array.from({ length: SPELL_POUCH_ITEMS.length / SPELL_POUCH_ROW / 2 }, (_, half) => uiFlex({ direction: 'row', gap: 8, shrink: 0 }, [line(half * 2), line(half * 2 + 1)])))]);
+    // What a window has inside: the screen without the margin around the window and its frame.
+    const inside = this.root.viewport.width - 66;
+    const { pouch } = snapshot;
+    const pouchPane = (label: string) => {
+      if (!pouch) return undefined;
+      const { look } = pouch, { onSort, ...search } = controls('pouch', true);
+      const pane: UiPlayerInventoryPaneOptions = { ...search, ...(look ? {} : { onSort }), id: 'inventory.pouch', container: 'pouch', label, count: pouch.capacity, columns: pouch.columns, fixedColumns: true, rows: pouch.rows, maxWidth: inside,
+        maxRows: Math.max(2, Math.floor((this.root.viewport.height - (this.touchControls ? 155 : 128) - (look ? UI_STORE_LOOK_FOOT : 0)) / 33)),
+        ...(pouchInside ? { onClose: () => this.authority.closePouch?.() } : {}),
+        controller: this.controller, artwork: snapshot.artwork, iconAnimation: item => this.authority.iconAnimation(item), contentRegistry: () => this.authority.contentRegistry?.() };
+      if (look) return uiStoreLook({ ...pane, look, onTake: () => this.authority.takeOpen?.() });
+      const { parts } = pouch;
+      if (!parts) return uiPlayerInventoryPane(pane);
+      // One pane under the other. Search and sort work on all of them and stand in the biggest one. Inside the
+      // inventory window there is no title above them, so the first one says whose parts they are.
+      const { filterModel, itemLabel, onClose, ...each } = pane, biggest = parts.reduce((best, part) => part.count > best.count ? part : best);
+      const heading = 24, most = Math.max(2, (pane.maxRows ?? 4) - Math.ceil((parts.length - 1) * heading / 33));
+      return uiFlex({ id: 'pane:inventory.pouch.parts', direction: 'column', gap: 6, shrink: 0 }, parts.map((part, at) => uiPlayerInventoryPane({
+        ...each, id: at === 0 ? 'inventory.pouch' : `inventory.pouch.${at + 1}`, label: at === 0 && pouchInside ? `${pouch.title}: ${part.label}` : part.label, columns: part.columns, rows: part.rows,
+        maxRows: Math.max(1, most - parts.reduce((rows, other) => rows + (other === part ? 0 : Math.ceil(other.count / other.columns)), 0)),
+        cells: Array.from({ length: part.count }, (_, index) => ({ id: String(part.first + index), index: part.first + index })),
+        ...(filterModel ? { filterModel } : {}), ...(itemLabel ? { itemLabel } : {}), ...(part === biggest ? {} : { showFilter: false, onSort: undefined }), ...(at === 0 && onClose ? { onClose } : {}),
+      })));
+    };
     const options = {
+      ...(pouch && pouchInside ? { store: pouchPane(pouch.title)! } : {}),
+      ...(snapshot.aliases.entity === 'cargo' ? shipPanes(inside) : {}),
       slotActions: actions.length ? uiFlex({ direction: 'row', gap: 4, shrink: 0 }, actions) : undefined,
       definition: snapshot.definition, aliases: snapshot.aliases, registry: snapshot.registry,
       // The backpack pane lists every cell the bag opens and scrolls over them (Uncapped Storage step 5).
@@ -254,30 +311,32 @@ export class InventoryMenus {
       progress: () => this.snapshot?.progress ?? 0,
       iconAnimation: (item: ItemStack) => this.authority.iconAnimation(item),
       contentRegistry: () => this.authority.contentRegistry?.(),
-      inventoryControls: { backpack: controls('backpack', true),
+      inventoryControls: { backpack: { ...controls('backpack', true), cellStatus: (index: number) => this.authority.slotStatus?.({ container: 'backpack', index }) ?? null },
         ...(chest ? { chest: controls('chest', true) } : {}),
         // The hearth stash has the same filter and sort header as a chest (BUG-067).
         ...(snapshot.aliases.entity === 'cargo' ? { cargo: controls('cargo', true) } : {}),
         ...(snapshot.aliases.entity === 'stash' ? { stash: controls('stash', true) } : {}),
-        ...(snapshot.aliases.entity === 'placeable' && snapshot.definition.id === 'frame:barrel' ? { placeable: { onSort: () => this.authority.sort('placeable'),
-          showFilter: false, sortEnabled: () => this.cursor === null } } : {}),
+        ...(snapshot.aliases.entity === 'placeable' && snapshot.definition.id === 'frame:barrel' ? { placeable: { filterModel: this.entityFilter, onSort: () => this.authority.sort('placeable'), sortEnabled: () => this.cursor === null } } : {}),
       },
       onInvoke: (id: string) => this.authority.invoke(id), onClose: () => this.authority.close(),
       portrait: uiViewport({ label: 'Character preview', render: (context, bounds) => this.snapshot?.portrait?.(context, bounds) }),
-      station: () => ({ fire: this.snapshot?.fire ?? null, ...(this.snapshot?.object === undefined ? {} : { object: this.snapshot.object }) }),
+      station: () => ({ fire: this.snapshot?.fire ?? null, ...(this.snapshot?.object === undefined ? {} : { object: this.snapshot.object }), clock: this.snapshot?.clock !== false }),
       hotbarSelected: () => this.snapshot?.selectedHotbar ?? -1,
       hotbarStatus: (index: number) => this.authority.slotStatus?.({ container: snapshot.aliases.hotbar ?? 'hotbar', index }) ?? null,
       ...(this.spells > 0 ? { section: uiFlex({ direction: 'column', gap: 4, shrink: 0 }, [uiHeading('Spells'),
-        grid('inventory.spells', SPELL_CONTAINER, { count: this.spells, columns: Math.ceil(this.spells / 6) })]) } : {}),
-      ...(this.pouch ? { belt: pouch() } : {}),
+        uiInventoryGrid({ id: 'inventory.spells', container: SPELL_CONTAINER, count: this.spells, columns: Math.ceil(this.spells / 6), fixedColumns: true, controller: this.controller, artwork: snapshot.artwork,
+          iconAnimation: item => this.authority.iconAnimation(item), contentRegistry: () => this.authority.contentRegistry?.(),
+          cellStatus: index => this.authority.slotStatus?.({ container: SPELL_CONTAINER, index }) ?? null, layout: { width: 'fit', shrink: 0 } })]) } : {}),
     };
     this.frame = snapshot.crafting ? uiCraftingFrame({ ...options, crafting: snapshot.crafting,
       recipeFilter: snapshot.recipeFilter, onRecipe: id => this.authority.recipe(id),
       onRecipeFilter: query => this.authority.recipeFilter(query), onCraft: all => this.authority.craft(all),
     }) : uiContentFrame(options);
+    if (pouch && !pouchInside) this.pouchWindow = uiWindow({ id: 'inventory.pouch.window', title: pouch.title, onClose: () => this.authority.closePouch?.(), closeLabel: `Close ${pouch.title}`,
+      layout: { direction: 'column', gap: 4, align: 'center', minWidth: uiFixed(measurePixelText(pouch.title, 1, 'bold') + 60) }, children: [pouchPane(pouch.takes)!] });
     this.root.mount(new UiElement({ id: 'game.inventory-menus', kind: 'inventory-menus',
-      props: { touchScroll: true, singlePointer: true }, style: { display: 'flex', justify: 'center', align: 'center', width: 'grow', height: 'grow', zLayer: 'modal' },
-      pointerMode: 'capture', children: [this.frame],
+      props: { touchScroll: true, singlePointer: true }, style: { display: 'flex', direction: 'row', gap: 4, justify: 'center', align: 'center', width: 'grow', height: 'grow', zLayer: 'modal' },
+      pointerMode: 'capture', children: [this.frame, ...(this.pouchWindow ? [this.pouchWindow] : [])],
       onPointerObserved: event => this.authority.hover(this.scaled(event.point, this.root.zoom)),
       onPointer: event => this.controller.backgroundPointer(event, this.contains(this.scaled(event.point, this.root.zoom))),
       onKeyCapture: event => {
@@ -296,6 +355,11 @@ export class InventoryMenus {
       // Native editors keep all typing and modifier shortcuts out of gameplay.
       onKey: event => this.root.focus.current?.props['editor'] ? false : this.authority.key(event), onDismiss: () => this.authority.close(),
     }));
+    // No room beside the window: the pouch goes into it, in the place of the equipment.
+    if (this.pouchWindow) {
+      const wide = (node: UiElement) => measureUiElement(node, { width: 4096, height: 4096 }).preferred.width;
+      if (wide(this.frame) + 4 + wide(this.pouchWindow) > this.root.viewport.width) this.build(snapshot, true);
+    }
   }
 
   draw(context: CanvasRenderingContext2D): void { if (this.active) this.root.drawInContext(context); }
