@@ -51,7 +51,11 @@ export function wallSquareReader(terrain: WallTerrain, ground: ReturnType<typeof
   const built = (x: number, y: number): boolean => quiet(x, y) || wayOf(x, y) !== null || terrain.masonryStamps?.[(y - (terrain.originY ?? 0)) * terrain.width + x - (terrain.originX ?? 0)] === 1;
   const crossings = (terrain.terrainTransitions ?? []).filter(({ kind }) => kind !== 'ladder');
   const stairs: readonly WallStair[] = crossings.filter(({ direction }) => direction === 'up')
-    .map(({ contourLevel, lowerTileX, lowerTileY, look }) => ({ level: contourLevel, x: lowerTileX, y: lowerTileY, ...(look === 'ramp' ? { look } : {}) }));
+    .flatMap(({ contourLevel, lowerTileX, lowerTileY, look }) => {
+      const step = { level: contourLevel, x: lowerTileX, y: lowerTileY, ...(look === 'ramp' ? { look } : {}) };
+      // A ramp down to black sand goes on over the low step of the shore.
+      return contourLevel === 1 && ember?.lowSand(lowerTileX, lowerTileY + 1) === true ? [{ ...step, level: 0, y: lowerTileY + 1 }, step] : [step];
+    });
   // Falls side by side with the same drop are one fall.
   const falls: WallFall[] = [];
   for (let at = 0; at < terrain.elevations.length; at += 1) {
@@ -157,6 +161,8 @@ export function wallPainter(terrain: WallTerrain, tiles = groundTiles(terrain, t
   const size = SQUARE_TILES * TILE_PIXELS;
   /** Land is never see-through; water in the shade of a wall can be, a little. */
   const ground = (mapX: number, mapY: number): readonly number[] | null => {
+    // Beside black sand the ground has a painted shore. The sea lies below the walls, so they take nothing from it.
+    if (tiles.ember?.lowSea(Math.floor(mapX / TILE_PIXELS), Math.floor(mapY / TILE_PIXELS)) === true) return null;
     const flat = sheetOf(Math.floor(mapX / size), Math.floor(mapY / size));
     if (flat === null) return null;
     const at = ((mapY - Math.floor(mapY / size) * size) * size + mapX - Math.floor(mapX / size) * size) * 4;

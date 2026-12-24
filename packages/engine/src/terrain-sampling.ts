@@ -77,6 +77,7 @@ export const BIOME_COLORS = [
   "#66535d",
   "#ed632c",
   "#d8b38a",
+  "#2c2a38",
 ] as const;
 
 const WATER = 0;
