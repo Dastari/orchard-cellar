@@ -137,6 +137,6 @@ export const HOME_ROUND_INLAYS = { braided_rug: braidedRug } as const satisfies 
 
 /** How long one piece of the rim of a wall is: a stone, or for cloth one length between two seams. */
 export const rimPiece = (wall: RoomWall): number => (wall === 'tent_canvas' ? WIDTH : 8.5);
-/** What cut walls, posts and strips are made of: hemmed canvas, brown beams, grey boards. */
+/** What cut walls, posts and strips are made of: hemmed canvas or brown beams. */
 export const homeTrim = (look: RoomWall | RoomFloor): Ramp | undefined =>
   look === 'tent_canvas' || look === 'trodden_earth' ? canvas : look === 'farm_tiles' || look === 'hut_boards' || look === 'hut_planks' ? timber : undefined;

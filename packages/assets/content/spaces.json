@@ -766,10 +766,10 @@
           "style": "country"
         },
         {
-          "object": "object:furniture_old_house_apple_trays",
+          "object": "object:furniture_old_house_barrel",
           "at": [
-            271,
-            170
+            272,
+            166
           ],
           "style": "country"
         }
@@ -852,7 +852,7 @@
         "portalKind": "bob_farmhouse_enter",
         "fromSpace": "space:island",
         "fromTileX": 382,
-        "fromTileY": 372,
+        "fromTileY": 373,
         "toSpace": "space:bob_farmhouse",
         "toTileX": 12,
         "toTileY": 10
@@ -865,7 +865,7 @@
         "fromTileY": 11,
         "toSpace": "space:island",
         "toTileX": 382,
-        "toTileY": 373
+        "toTileY": 374
       }
     ]
   },
@@ -2932,7 +2932,7 @@
         {
           "object": "object:furniture_old_house_rope_coil",
           "at": [
-            112,
+            130,
             92
           ],
           "style": "country"
@@ -3003,7 +3003,7 @@
         "portalKind": "fin_hut_enter",
         "fromSpace": "space:island",
         "fromTileX": 403,
-        "fromTileY": 315,
+        "fromTileY": 316,
         "toSpace": "space:fin_hut",
         "toTileX": 8,
         "toTileY": 10
@@ -3016,7 +3016,7 @@
         "fromTileY": 11,
         "toSpace": "space:island",
         "toTileX": 403,
-        "toTileY": 316
+        "toTileY": 317
       }
     ]
   },
@@ -8692,7 +8692,7 @@
     "kind": "space",
     "schemaVersion": 1,
     "spaceId": 65533,
-    "name": "marlow_tent",
+    "name": "Marlow's Tent",
     "sizeTiles": 16,
     "generator": "room_plan",
     "environment": "indoor",

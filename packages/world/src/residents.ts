@@ -86,6 +86,8 @@ function buildRoster(registry: ContentRegistry) {
     const work = post.spaceId === 0 ? actor.home : islandDoors(registry, post.spaceId)?.enter;
     const shore = work && ('fromTileX' in work ? { tileX: work.fromTileX, tileY: work.fromTileY } : work);
     const overWater = !!actor.day?.bed && !!street && !!shore && side(shore) !== side({ tileX: street.exit.toTileX, tileY: street.exit.toTileY });
+    const sea: { ferry?: typeof ferry; passage?: NonNullable<typeof ferry> } =
+      rental || overWater ? { ferry } : actor.day?.bed && street && ferry ? { passage: ferry } : {};
     const home =
       doors && assignment
         ? {
@@ -93,7 +95,7 @@ function buildRoster(registry: ContentRegistry) {
             id: assignment.interior.spaceId + '/' + assignment.bed.id,
             ...doors,
             ...(within ? { within } : {}),
-            ...(rental || overWater ? { ferry } : street && ferry ? { passage: ferry } : {}),
+            ...sea,
             ...(post.spaceId && post.spaceId !== assignment.interior.spaceId
               ? { duty: islandDoors(registry, post.spaceId) }
               : {}),
@@ -497,10 +499,10 @@ export function residentStep(
     if (!a.trip || a.decision !== decision || p.tick >= (a.reconsider ?? 0)) {
       a.decision = decision;
       a.reconsider = p.tick + 120;
-      // In worlds without inventory, avoid sending commuters back across
-      // the sea for purchases that can never be completed.
+      // In worlds without inventory, avoid sending those who work far from the
+      // village off their post for purchases that can never be completed.
       const sites =
-        home.ferry && !hooks.consume && mode === 'duty' ? { ...plan.sites, meal: [], drink: [] } : plan.sites;
+        (home.ferry || home.passage) && !hooks.consume && mode === 'duty' ? { ...plan.sites, meal: [], drink: [] } : plan.sites;
       const chosen = chooseTrip(p, a, mode, plan.post, sites, npc, hooks, collision);
       if (
         !chosen ||

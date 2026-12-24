@@ -34,7 +34,9 @@ export function harbourHomes() {
   const { assignments, interiors, ownsStorage } = villageHousing(registry);
   if (assignments.length !== villageHomes.length)
     throw Error("Incomplete village housing");
-  const inventory = assignments.map(
+  // Who lives outside the town in a room drawn from a floor plan has no part in its nights;
+  // packages/tools/src/bounds/room.test.ts and scripts/resident-ways.ts walk through those homes.
+  const inventory = assignments.filter((a) => a.interior.kind !== "room").map(
     ({ actor, site, runtimeId, household, interior: i, bed, storage }) => {
       const { spaceId } = i;
       const space = [...registry.spaces.values()].find(
@@ -130,7 +132,7 @@ export function harbourHomes() {
         throw Error(i.kind + " overlapping bases " + index);
     });
   }
-  return { registry, plan, inventory, interiors, ownsStorage };
+  return { registry, plan, inventory, assignments, interiors, ownsStorage };
 }
 
 // Only the exact pre-rental rehearsal may cross the plan-key boundary.
@@ -157,7 +159,7 @@ export function restoreHarbourNight(saved: OvernightSave, until: number) {
 }
 
 export function housingReport(document: MapDocumentV3) {
-  const { registry, plan, inventory, interiors } = harbourHomes();
+  const { registry, plan, inventory, assignments, interiors } = harbourHomes();
   const { walk } = createIslandWalker(document);
   const landing = plan.towns[0]!.sites.find((s) => s.id === "landing")!;
   const routes = inventory.map(({ runtimeId, bed, name }) => {
@@ -216,7 +218,7 @@ export function housingReport(document: MapDocumentV3) {
       "Pip and Ellis use inn wings pending the upper floor.",
       "Shop flats share the business entrance pending private access controls.",
     ],
-    unassignedBeds: interiors.flatMap((i) =>
+    unassignedBeds: interiors.filter((i) => i.kind !== "room").flatMap((i) =>
       i.furniture
         .filter(
           (f) =>
@@ -230,7 +232,7 @@ export function housingReport(document: MapDocumentV3) {
         (n) =>
           !n.mount &&
           !n.retired &&
-          !inventory.some((a) => a.runtimeId === n.runtimeId),
+          !assignments.some((a) => a.runtimeId === n.runtimeId),
       )
       .map((n) => n.displayName),
   };
