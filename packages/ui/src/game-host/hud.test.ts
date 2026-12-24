@@ -38,10 +38,10 @@ function fixture(width = 320, height = 180) {
   return { host, callbacks, painters, node, point, click, target };
 }
 describe('production shared HUD compositions', () => {
-  it('shows the name of the land one walks into for a few seconds, clear of the flag and the map, and never takes a click', () => {
+  it('shows the name of the land one walks into for a few seconds, clear of the map, and never takes a click', () => {
     for (const [width, height] of [[320, 180], [480, 270], [640, 360]] as const) {
       const f = fixture(width, height), at = performance.now(); f.host.update({ ...model(), arrival: { title: 'The Home Meadows', above: 'An island', at } });
-      const name = f.node('zoneMinimap', 'hud.arrival'), flag = f.node('zoneMinimap', 'hud.zone'); expect(name.rect.y, `${height}`).toBeGreaterThanOrEqual(flag.rect.y + flag.rect.height);
+      const name = f.node('zoneMinimap', 'hud.arrival'), words = f.node('zoneMinimap', 'hud.minimap'); expect(name.rect.y, `${height}`).toBeGreaterThanOrEqual(0); expect(width / 2 + 60, `${width}`).toBeLessThan(words.rect.x + 1);
       expect(f.host.roots.zoneMinimap.pointer({ type: 'down', point: { x: width / 2, y: name.rect.y + 10 }, pointerId: 1, button: 0 })).toBe(false);
     }
     expect([0, 700, 3000, 4800].map(uiArrivalStrength)).toEqual([0, 1, 1, 0]);
@@ -81,16 +81,33 @@ describe('production shared HUD compositions', () => {
     }
   });
   it('retains map focus and zoom on harmless snapshots, clamps endpoints, and scopes collapse/online commands', () => {
-    const f = fixture(), root = f.host.roots.zoneMinimap, zoom = f.node('zoneMinimap', 'hud.minimap.zoom-in');
-    root.focus.set(zoom); root.key({ key: 'Enter' }); f.host.update({ ...model(), zone: { ...model().zone, onlineCount: 5 } });
-    expect(root.focus.current).toBe(zoom); expect(root.entries().some(row => row.element.label === 'Map 3x')).toBe(true);
-    root.key({ key: 'Enter' }); expect(zoom.disabled).toBe(true); expect(root.entries().some(row => row.element.label === 'Map 4x')).toBe(true);
+    const f = fixture(640, 360), root = f.host.roots.zoneMinimap, tile = () => { f.painters.drawMinimap.mockClear(); f.host.draw(createCanvas(640, 360).getContext('2d') as unknown as CanvasRenderingContext2D); return f.painters.drawMinimap.mock.calls[0]![2] as number; };
+    const carried = { compass: true, fieldMap: true }; f.host.update({ ...model(), instruments: carried }); const zoom = f.node('zoneMinimap', 'hud.minimap.zoom-in'); expect(tile()).toBe(2);
+    root.focus.set(zoom); root.key({ key: 'Enter' }); f.host.update({ ...model(), instruments: carried, zone: { ...model().zone, onlineCount: 5 } });
+    expect(root.focus.current).toBe(zoom); expect(tile()).toBe(3);
+    root.key({ key: 'Enter' }); expect(zoom.disabled).toBe(true); expect(tile()).toBe(4);
     f.click('zoneMinimap', 'hud.minimap.field-map');
     expect(f.callbacks.openFieldMap).toHaveBeenCalledOnce();
     f.click('zoneMinimap', 'hud.online-players'); expect(f.callbacks.openOnlinePlayers).toHaveBeenCalledOnce();
-    f.click('zoneMinimap', 'hud.zone'); expect(f.node('zoneMinimap', 'hud.zone.expand')).toBe(root.focus.current);
-    expect(f.host.minimapBounds.width).toBe(128); f.click('zoneMinimap', 'hud.minimap'); expect(f.host.minimapBounds.width).toBe(28);
-    expect(root.focus.current).toBe(f.node('zoneMinimap', 'hud.minimap.expand')); root.key({ key: 'Enter' }); expect(f.host.minimapBounds.width).toBe(128);
+    const open = f.host.minimapBounds; expect(open.width).toBe(126); f.click('zoneMinimap', 'hud.zone'); expect(f.host.minimapBounds.height).toBe(26);
+    expect(root.focus.current).toBe(f.node('zoneMinimap', 'hud.minimap.expand')); root.key({ key: 'Enter' }); expect(f.host.minimapBounds).toEqual(open);
+    f.click('zoneMinimap', 'hud.minimap'); expect(f.host.minimapBounds.height).toBe(26);
+  });
+  it('gives the zoom and the large map to the Field Map alone, and the winds and the arrows to the compass', () => {
+    const f = fixture(640, 360), ids = () => { f.host.roots.zoneMinimap.arrange(); return f.host.roots.zoneMinimap.entries().filter(row => row.element.visible && row.element.id.startsWith('hud.minimap.')).map(row => row.element.id); };
+    const context = createCanvas(640, 360).getContext('2d') as unknown as CanvasRenderingContext2D, tile = () => { f.painters.drawMinimap.mockClear(); f.host.draw(context); return f.painters.drawMinimap.mock.calls[0]![2] as number; };
+    expect(ids()).toEqual([]); f.host.update({ ...model(), instruments: { compass: true, fieldMap: false } }); expect(ids()).toEqual([]);
+    f.host.update({ ...model(), instruments: { compass: false, fieldMap: true } }); expect(ids().toSorted()).toEqual(['hud.minimap.field-map', 'hud.minimap.zoom-in', 'hud.minimap.zoom-out']);
+    f.click('zoneMinimap', 'hud.minimap.zoom-in'); expect(tile()).toBe(3);
+    // Whoever puts the map away sees at the usual scale again; indoors the small rooms are shown larger.
+    f.host.update(model()); expect(tile()).toBe(2); f.host.update({ ...model(), indoors: true }); expect(tile()).toBe(4);
+  });
+  it('opens the large map from the small round map of a phone, for whoever carries one, and folds away from thumbs set high', () => {
+    const touch: GameHudModel = { ...model(), touchControls: { enabled: true, preferences: { swapped: false, bottomOffset: 0 } } }, f = fixture(390, 844);
+    f.host.update(touch); f.click('zoneMinimap', 'hud.minimap'); expect(f.callbacks.openFieldMap).not.toHaveBeenCalled(); expect(f.host.minimapBounds.height).toBe(26); f.click('zoneMinimap', 'hud.minimap.expand');
+    f.host.update({ ...touch, instruments: { compass: false, fieldMap: true } }); f.click('zoneMinimap', 'hud.minimap'); expect(f.callbacks.openFieldMap).toHaveBeenCalledOnce(); expect(f.host.minimapBounds.width).toBe(92);
+    f.host.resize(640, 300); f.host.update({ ...touch, touchControls: { enabled: true, preferences: { swapped: false, bottomOffset: 120 } } }); expect(f.host.minimapBounds.height).toBe(26);
+    f.host.update(touch); expect(f.host.minimapBounds.width).toBe(92);
   });
   it('keeps background drawing separate from input eligibility and passes uncovered world gestures through', () => {
     const f = fixture(), runtime = new GameUiRuntime(); let eligible = true;
@@ -145,7 +162,7 @@ describe('production shared HUD compositions', () => {
     expect(f.painters.drawItem.mock.calls.map(call => call[2])).toEqual([...model().inventory.hotbar.map(row => row.stack), model().inventory.mainHand]);
     expect(f.painters.drawPlayerHead).toHaveBeenCalledExactlyOnceWith(context, 'self', expect.any(Object));
     expect(f.painters.drawTargetPortrait).toHaveBeenCalledExactlyOnceWith(context, 'target-a', expect.any(Object));
-    expect(f.painters.drawMinimap).toHaveBeenCalledExactlyOnceWith(context, expect.any(Object), 2, true);
+    expect(f.painters.drawMinimap).toHaveBeenCalledExactlyOnceWith(context, expect.any(Object), 1.5, true);
     expect(f.painters.drawMoon).toHaveBeenCalledExactlyOnceWith(context, expect.any(Object), 3);
     expect(f.painters.drawEffect).toHaveBeenCalledExactlyOnceWith(context, expect.any(Object), 'orchard_tea');
     const effect = f.node('targetEffects', 'game.hud.effects:tea'); expect(effect.label).toBe('Orchard tea x2 10s');
@@ -154,9 +171,9 @@ describe('production shared HUD compositions', () => {
   });
   it('shows watch details only when supplied and keeps actual item/resource tooltips and bigint currency', () => {
     const f = fixture(), zoneRoot = f.host.roots.zoneMinimap, hotRoot = f.host.roots.hotbarVitals;
-    expect(zoneRoot.entries().some(row => row.element.kind === 'badge')).toBe(false);
+    const told = (): boolean => { zoneRoot.focus.set(f.node('zoneMinimap', 'hud.zone')); zoneRoot.arrange(); return zoneRoot.entries().some(row => row.element.label.includes('06:00')); }, bare = f.host.minimapBounds.height; expect(told()).toBe(false);
     f.host.update({ ...model(), zone: { ...model().zone, watch: { time: '06:00', date: 'Spring 1', moon: 'Full moon' } } });
-    expect(zoneRoot.entries().some(row => row.element.kind === 'badge' && row.element.label === '06:00 Spring 1 Full moon')).toBe(true);
+    expect(f.host.minimapBounds.height).toBe(bare + 11); expect(told()).toBe(true);
     hotRoot.focus.set(f.node('hotbarVitals', 'game.hud.hotbar.slot.0')); hotRoot.arrange();
     // The hotbar tip names the item, centred just above the focused slot (not the bar's corner).
     expect(hotRoot.entries().some(row => row.element.label === 'wood x123' && row.element.kind === 'text')).toBe(true);
@@ -186,7 +203,7 @@ describe('production shared HUD compositions', () => {
     hotRoot.focus.set(f.node('hotbarVitals', 'game.hud.player:health')); hotRoot.arrange();
     expect(hotRoot.entries().some(row => row.element.label === 'Health 80.0 / 100.0')).toBe(true);
     expect(f.node('hotbarVitals', 'game.hud.purse').props['balance']).toBe(9007199254740993n);
-    f.host.update(model()); expect(zoneRoot.entries().some(row => row.element.kind === 'badge')).toBe(false);
+    f.host.update(model()); expect(told()).toBe(false);
   });
   it('keeps compact target actions clear of the map, currency and shortcuts with a watch equipped', () => {
     const f = fixture(); f.host.update({ ...model(), zone: { ...model().zone, watch: { time: '06:00', date: 'Spring 1', moon: 'Full moon' } } });
@@ -347,7 +364,7 @@ describe('BUG-029 combined compact touch and HUD', () => {
    const region=f.host.questTrackerRegion!; expect(region.height).toBe(38); expect(region.width).toBeGreaterThanOrEqual(120);
    quest.update({width:320,height:180,layoutRegion:region,entries:[{id:'q0',title:'Long pinned quest',complete:false,objectives:['Find the orchard entrance','Read every line']}]});
    const l=touchControlLayout(320,180,{swapped,bottomOffset}),r=l.joystickRadius+8,thumbs=[{x:l.joystickCenter.x-r,y:l.joystickCenter.y-r,width:r*2,height:r*2},l.blockButton,l.dodgeButton,l.interactButton,l.jumpButton,l.secondaryButton];
-   for(const page of ['you','status','zone','map'] as const) {
+   for(const page of ['you','status','map'] as const) {
     if(page==='you'||page==='status') f.click('zoneMinimap',`game.hud.compact.tab.${page}`); else f.click('zoneMinimap',`game.hud.compact.toggle-${page}`);
     for(const surface of Object.keys(f.host.roots) as GameHudSurface[]) { f.host.roots[surface].arrange(); for(const {element} of f.host.roots[surface].entries()) if(element.focusable) for(const thumb of thumbs) expect(intersects(element.clip,thumb),`${page}:${element.id}`).toBe(false); }
     for(const thumb of thumbs) expect(intersects(quest.currentBounds,thumb)).toBe(false);
@@ -395,6 +412,7 @@ describe('BUG-029 combined compact touch and HUD', () => {
    for(const [surface,id] of [['hotbarVitals','game.hud.character'],['targetEffects','game.hud.target:health'],['targetEffects','game.hud.target:name']] as const){const element=f.host.roots[surface].entries().find(row=>row.element.id===id)?.element;if(element)for(const zone of zoneNodes)expect(intersects(element.clip,zone.element.clip),`${id} versus ${zone.element.id}`).toBe(false);}
    quest.update({width,height,anchorRect:f.host.minimapBounds,layoutRegion:f.host.questTrackerRegion,visible:f.host.questTrackerVisible,entries:[{id:'q0',title:'Boundary quest',complete:false,objectives:['Reach every line']}]});
    for(const thumb of thumbs)expect(intersects(quest.currentBounds,thumb)).toBe(false);
+   expect(intersects(quest.currentBounds,f.host.minimapBounds),`${width}×${height} quest versus map`).toBe(false);
   }}finally{quest.dispose();}
  });
  it('hands actual runtime keyboard ownership into STATUS/YOU and Escape back to the selected tab',()=>{
@@ -449,15 +467,15 @@ describe('BUG-029 combined compact touch and HUD', () => {
   const online=f.node('zoneMinimap','hud.online-players'),q=f.point(online);f.host.roots.zoneMinimap.pointer({type:'down',point:q,pointerId:2,button:0});expect(f.callbacks.openOnlinePlayers).toHaveBeenCalledOnce();f.host.roots.zoneMinimap.pointer({type:'up',point:q,pointerId:2,button:0});expect(f.callbacks.openOnlinePlayers).toHaveBeenCalledOnce();
  });
  it('defers scrollable zone/map release intent, keeps secondary touch inert and preserves ordinary default-down controls',()=>{
-  const f=fixture(); f.click('hotbarVitals','game.hud.purse:button');expect(f.callbacks.toggleInventory).toHaveBeenCalledOnce();f.callbacks.toggleInventory.mockClear();// The compact zone page scrolls once its lines outgrow the view: a danger status adds one.
+  const f=fixture(); f.click('hotbarVitals','game.hud.purse:button');expect(f.callbacks.toggleInventory).toHaveBeenCalledOnce();f.callbacks.toggleInventory.mockClear();// The map page scrolls: the glass and its lines are taller than the view.
   f.host.update({...touchModel(),zone:{...touchModel().zone,subtitle:'Hearth danger rising'}});
-  f.click('zoneMinimap','game.hud.compact.toggle-zone'); const root=f.host.roots.zoneMinimap,area=f.node('zoneMinimap','game.hud.compact.zone');
+  f.click('zoneMinimap','game.hud.compact.toggle-map'); const root=f.host.roots.zoneMinimap,area=f.node('zoneMinimap','game.hud.compact.map');
   const online=f.node('zoneMinimap','hud.online-players');root.focus.set(online,'keyboard');root.arrange();const p=f.point(online);
   root.pointer({type:'down',point:p,pointerId:1,button:0,pointerType:'touch',isPrimary:true});expect(f.callbacks.openOnlinePlayers).not.toHaveBeenCalled();
   root.pointer({type:'move',point:{x:p.x,y:p.y-8},pointerId:1,button:0,pointerType:'touch',isPrimary:true});root.pointer({type:'up',point:p,pointerId:1,button:0,pointerType:'touch',isPrimary:true});expect(f.callbacks.openOnlinePlayers).not.toHaveBeenCalled();
   root.focus.set(online,'keyboard');root.arrange();const q=f.point(online);root.pointer({type:'down',point:q,pointerId:2,button:0,pointerType:'touch',isPrimary:true});root.pointer({type:'down',point:q,pointerId:3,button:0,pointerType:'touch',isPrimary:false});root.pointer({type:'up',point:q,pointerId:3,button:0,pointerType:'touch',isPrimary:false});expect(f.callbacks.openOnlinePlayers).not.toHaveBeenCalled();root.pointer({type:'up',point:q,pointerId:2,button:0,pointerType:'touch',isPrimary:true});expect(f.callbacks.openOnlinePlayers).toHaveBeenCalledOnce();
   root.key({key:'Enter',repeat:true});expect(f.callbacks.openOnlinePlayers).toHaveBeenCalledOnce();expect(area.scroll.maxY).toBeGreaterThan(0);
-  f.click('zoneMinimap','game.hud.compact.toggle-map');const mapArea=f.node('zoneMinimap','game.hud.compact.map');expect(mapArea.scroll.maxY).toBeGreaterThan(0);const map=f.node('zoneMinimap','hud.minimap'),m=f.point(map);
+  const mapArea=area,map=f.node('zoneMinimap','hud.minimap');root.focus.set(map,'keyboard');root.arrange();const m=f.point(map);
   root.pointer({type:'down',point:m,pointerId:4,button:0,pointerType:'touch',isPrimary:true});expect(f.node('zoneMinimap','game.hud.compact.map')).toBe(mapArea);root.pointer({type:'move',point:{x:m.x,y:m.y-8},pointerId:4,button:0,pointerType:'touch',isPrimary:true});root.pointer({type:'up',point:m,pointerId:4,button:0,pointerType:'touch',isPrimary:true});expect(f.node('zoneMinimap','game.hud.compact.map')).toBe(mapArea);
  });
 });

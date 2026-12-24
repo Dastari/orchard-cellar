@@ -141,10 +141,6 @@ function retainedFixture(send = vi.fn<(_: string) => Promise<void>>(async () => 
   return { overlay, send, changed, node, point, click, write, prefs };
 }
 describe('production retained chat adapter', () => {
-  it('gives up lines rather than cover the flag when two bars push it up', () => {
-    const at = (twoBars: boolean) => { const f = retainedFixture(undefined, { ...chatModel(), width: 640, height: 360, touchControls: false, twoBars }); return f.node('chat.toggle').clip.y; };
-    expect(at(true)).toBeGreaterThanOrEqual(56); expect(at(false)).toBeGreaterThanOrEqual(56);
-  });
   it('BUG-038: lets world clicks through the faded history area, and hover re-reveals it', () => {
     const f = retainedFixture(), history = f.node('chat.history'), p = f.point(history);
     const draw = (now: number) => f.overlay.draw(createCanvas(480, 270).getContext('2d') as unknown as CanvasRenderingContext2D, now);

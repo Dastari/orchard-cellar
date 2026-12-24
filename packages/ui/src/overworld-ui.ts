@@ -392,6 +392,10 @@ export interface OverworldUiModel {
   readonly quests?: readonly QuestLogEntry[];
   readonly outdoorRewards?: readonly OutdoorRewardEntry[];
   readonly outdoorRewardCount?: number;
+  /** What the player carries for the round map (UI-D6), and what the compass points at. */
+  readonly instruments?: GameHudModel['instruments'];
+  readonly mapMarks?: GameHudModel['mapMarks'];
+  readonly indoors?: boolean;
   /** Explorer-gated overlay capability. The player marker remains visible. */
   readonly minimapTrackingEnabled?: boolean;
   /** Last fully verified live content registry. Omitting it retains the
@@ -1376,6 +1380,7 @@ export class OverworldUi {
         ...(timeIsShown(model) ? { watch: { time: model.timeLabel, date: model.dateLabel, moon: model.moonPhase ? MOON_PHASE_LABELS[model.moonPhase] : 'Moon unknown' } } : {}),
         ...(model.moonPhase ? { moon: { phase: Object.keys(MOON_PHASE_LABELS).indexOf(model.moonPhase), label: MOON_PHASE_LABELS[model.moonPhase] } } : {}),
       },
+      ...(model.instruments ? { instruments: model.instruments } : {}), ...(model.mapMarks ? { mapMarks: model.mapMarks } : {}), indoors: model.indoors === true,
       minimapTrackingEnabled: model.minimapTrackingEnabled === true, trackedQuestCount: model.trackedQuestCount,
       touchControls: { enabled: model.touchControls === true, preferences: model.touchControlPreferences ?? DEFAULT_TOUCH_CONTROL_PREFERENCES },
       inventory: { hotbar: Array.from({ length: HOTBAR_SLOT_COUNT }, (_, index) => ({ index, stack: this.slotGestures.source.stack({ container: 'hotbar', index }) }))

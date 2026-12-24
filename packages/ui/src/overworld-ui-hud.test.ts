@@ -57,7 +57,7 @@ it('uses current painter projections and preserves character/roster/target comma
   f.ui.draw(context);
   expect(f.head).toHaveBeenCalledWith(context, 'self', expect.any(Object));
   expect(f.target).toHaveBeenCalledWith(context, expect.objectContaining({ targetId:'npc:1', health:9 }), expect.any(Object));
-  expect(f.map).toHaveBeenCalledWith(context, expect.any(Object), 2, false);
+  expect(f.map).toHaveBeenCalledWith(context, expect.any(Object), 1.5, false);
   const online = point(f.roots.zoneMinimap, 'hud.online-players');
   f.runtime.pointer({ type:'down', point:online, pointerId:2, button:0 }); f.runtime.pointer({ type:'up', point:online, pointerId:2, button:0 }); expect(f.roster).toHaveBeenCalledOnce();
   const player = point(f.roots.hotbarVitals, 'game.hud.character');
@@ -84,7 +84,7 @@ it('keeps compact default quests above target controls and restores them after e
   const updateTracker = () => tracker.update({ width:320,height:180,entries, anchorRect:f.ui.minimapBounds,layoutRegion:f.ui.questTrackerRegion,visible:f.ui.questTrackerVisible });
   updateTracker();
   f.runtime.register({id:'quest-tracker',root:tracker.root,priority:100,active:()=>tracker.isActive && f.ui.questTrackerVisible,blocking:()=>false});
-  expect(f.ui.minimapBounds.height).toBe(24);
+  expect(f.ui.minimapBounds.height).toBe(26);
   const bounds = tracker.currentBounds;
   const target = f.roots.targetEffects.entries().find(e=>e.element.id==='game.hud.target:name')!.element.rect;
   expect(bounds.y+bounds.height).toBeLessThan(target.y);
@@ -99,8 +99,8 @@ it('keeps compact default quests above target controls and restores them after e
   const map = point(f.roots.zoneMinimap,'hud.minimap');
   f.runtime.pointer({type:'down',point:map,pointerId:82,button:0}); f.runtime.pointer({type:'up',point:map,pointerId:82,button:0});
   expect(f.ui.questTrackerVisible).toBe(true); updateTracker(); expect(tracker.currentBounds).toEqual(bounds);
-  f.update({width:640,height:360}); expect(f.ui.minimapBounds.height).toBe(112); expect(f.ui.questTrackerRegion).toBeUndefined();
-  f.update({width:320,height:180}); expect(f.ui.minimapBounds.height).toBe(24); expect(f.ui.questTrackerVisible).toBe(true);
+  f.update({width:640,height:360}); expect(f.ui.minimapBounds.width).toBe(126); expect(f.ui.questTrackerRegion).toBeUndefined();
+  f.update({width:320,height:180}); expect(f.ui.minimapBounds.height).toBe(26); expect(f.ui.questTrackerVisible).toBe(true);
 });
 
 it('projects touch enablement and saved placement into the actual parent HUD without changing desktop layout', () => {

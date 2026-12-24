@@ -106,8 +106,6 @@ export function chatMessagePresentation(message: Pick<ChatOverlayMessage, 'chann
   return { text: `[${message.channelName}] ${message.senderDisplayName}: ${message.body}`, color: '#fff1cf' };
 }
 
-/** Where the flag of the land and the words under it end. */
-const CHAT_UNDER_FLAG = 56;
 export function chatToggleButtonRect(historyRect: UiRect): UiRect {
   return {
     x: historyRect.x,
@@ -336,9 +334,7 @@ export class ChatOverlay {
     const keyboardTop = keyboardInset > 0 ? this.model.height - keyboardInset - 5 : this.model.height - 4;
     const bottom = Math.max(28, Math.min(this.model.height - 4, keyboardTop,
       Math.max(4 + minimumHeight, base.input.y + base.input.height)));
-    // Two bars push the chat up: it gives up lines before its button reaches the flag.
-    const ceiling = this.model.twoBars && !this.model.touchControls ? CHAT_UNDER_FLAG : 4;
-    const height = Math.min(170, Math.max(24, Math.min(minimumHeight, bottom - 4), bottom - ceiling));
+    const height = Math.min(170, Math.max(24, bottom - 4));
     const width = Math.max(24, Math.min(base.history.width, this.model.width - 8));
     const x = Math.max(4, Math.min(this.model.width - 4 - width, this.anchor?.x ?? 5));
     const y = Math.max(4, Math.min(bottom - height, this.anchor?.y ?? bottom - height));
