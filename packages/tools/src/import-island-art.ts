@@ -24,6 +24,7 @@ export const ISLAND_PIECES: Readonly<Record<string, string>> = {
   mug_table: 'mugTable', root_cellar: 'rootCellar', washing: 'washing', farm_gate: 'farmGate', milk_cart: 'milkCart', hen_house: 'henHouse', hives: 'hives',
   grave_lamp: 'grave-lamp', garden_fence_2: 'garden-fence-2', garden_fence_3: 'garden-fence-3',
   fin_hut: 'finHut', lake_finds: 'lakeFinds', ferry_bell: 'ferryBell', bell_frame: 'bellFrame', upturned: 'upturned', ferry: 'ferry', spire: 'spire',
+  lake_stones: 'lake stones',
 };
 
 const [given, ...only] = process.argv.slice(2);

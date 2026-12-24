@@ -16,6 +16,9 @@ interface LitHouse {
   readonly until: number;
   /** Where the light comes from: pixels from the foot point, and how far it reaches in tiles. Windows side by side share one, in their middle. */
   readonly lights: readonly (readonly [x: number, y: number, radiusTiles: number])[];
+  /** Out in the country no street lamp shines on the front. There, on the map, the lantern of the house lights it and the ground before it: just above the foot, for higher up
+   * the house stands in its own light. */
+  readonly yard?: readonly [x: number, y: number, radiusTiles: number];
 }
 
 /** The country house: three rooms upstairs, the two wings, the ground floor and the two lanterns beside the door. */
@@ -27,8 +30,8 @@ const WINDOW_LIGHT = { color: [255, 196, 110] as const, intensityPerMille: 1900,
 /** Houses with a second drawing, `on`, in which a lamp burns behind the windows. A farm, country house or gatehouse
  * keeps its lamps on like the town; in the village every house has its own evening, so that the windows go dark one after the other. */
 const LIT_HOUSES: Readonly<Record<string, LitHouse>> = {
-  building_cf_farmhouse: { from: 18, until: 6, lights: [[-8, -63, 1.4], [20, -32, 2.2], [-25, -31, 1.6], [3, -29, 1.2]] },
-  building_cf_barn: { from: 18, until: 6, lights: [[33, -34, 2]] },
+  building_cf_farmhouse: { from: 18, until: 6, lights: [[-8, -63, 1.4], [20, -32, 2.2], [-25, -31, 1.6], [3, -29, 1.2]], yard: [8, -9, 3.6] },
+  building_cf_barn: { from: 18, until: 6, lights: [[33, -34, 2]], yard: [8, -9, 3] },
   building_country_house: { from: 18, until: 6, lights: COUNTRY_HOUSE },
   building_country_house_rose: { from: 18, until: 6, lights: COUNTRY_HOUSE },
   building_old_stone_gatehouse: { from: 18, until: 6, lights: [[-15, -92, 1.6], [-15, -37, 1.1]] },
@@ -71,7 +74,7 @@ export function litHousePicture(assetName: string | undefined, hour: number): 'o
 /** The window lights of a house as authored light components, for the shared map-object emitter index. */
 export function litHouseLightComponents(assetName: string | undefined): readonly ObjectLight[] {
   const house = litHouse(assetName);
-  return house === null ? [] : house.lights.map(([offsetX, offsetY, radiusTiles]) => ({ ...WINDOW_LIGHT, offsetX, offsetY, radiusTiles }));
+  return house === null ? [] : [...house.lights, ...house.yard === undefined ? [] : [house.yard]].map(([offsetX, offsetY, radiusTiles]) => ({ ...WINDOW_LIGHT, offsetX, offsetY, radiusTiles }));
 }
 
 /** The light that falls out of a house's windows in the evening. `x` and `y` are the foot point of the house. */

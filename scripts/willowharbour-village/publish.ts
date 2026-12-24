@@ -2,7 +2,7 @@
  * Puts the new Willowharbour on a live world, or takes it off again, in one command.
  *
  *   npx tsx scripts/willowharbour-village/publish.ts <directory> --host URL --database NAME --token-file FILE [--token-label LABEL]
- *     [--change village | main-island | oases | cinderwake | willow-green | willow-harbour | willow-basin | willow-cart | willow-works | willow-bridges | willow-jetty | north-jetty | willow-shores | willow-ramps | ramps | quarry-wall | moor-wall | red-wall | woods | marlow | bob-farm | fin-dock | plants | hides | regions | cinder-gate | cinder-ways | cinder-dock | cinder-path | cinder-woods | release-map] [--dry-run | --undo] [--revision N] [--content HASH] [--tries N]
+ *     [--change village | main-island | oases | cinderwake | willow-green | willow-harbour | willow-basin | willow-cart | willow-works | willow-bridges | willow-jetty | north-jetty | willow-shores | willow-ramps | ramps | quarry-wall | moor-wall | red-wall | woods | marlow | bob-farm | fin-dock | place-woods | plants | hides | regions | cinder-gate | cinder-ways | cinder-dock | cinder-path | cinder-woods | release-map] [--dry-run | --undo] [--revision N] [--content HASH] [--tries N]
  *
  * `--change main-island` does the same with the mended terrain of the main island (scripts/main-island/apply.ts),
  * `--change oases` with the shores of its two oases (scripts/main-island/oases.ts),
@@ -21,6 +21,7 @@
  * `--change red-wall` raises the red wall in the desert, six steps high and shut for everybody (scripts/main-island/red-wall.ts), in any order with the others,
  * `--change woods` with the dense woods of the main island (scripts/main-island/woods.ts), before `hides`. Its pictures have to follow at once, as with `cinder-woods`,
  * `--change marlow`, `--change bob-farm` and `--change fin-dock` with Marlow's camp, Bob's farm and Fin's dock on the main island (scripts/main-island/place.ts),
+ * `--change place-woods` with the closed woods around the farm and the lake (scripts/main-island/place-woods.ts), after `bob-farm` and `fin-dock`. Its pictures have to follow at once, as with `woods`,
  * `--change plants` without the wild grass and flowers that stand in water since the coasts and rivers were mended (scripts/main-island/plants.ts),
  * `--change hides` with bushes and tall grass people can stand in (scripts/main-island/hides.ts),
  * `--change regions` with the names of the land (scripts/map-regions/apply.ts); it moves no tile and no thing, and a world before the named regions does not know it,
@@ -67,7 +68,7 @@ import { PRODUCTION_DATABASE, PRODUCTION_HOST, PRODUCTION_ORIGIN, readTokenFile,
 const root = fileURLToPath(new URL('../../', import.meta.url)), WAIT_MS = 15_000;
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
-type Change = 'village' | 'main-island' | 'oases' | 'cinderwake' | 'willow-green' | 'willow-harbour' | 'willow-basin' | 'willow-cart' | 'willow-works' | 'willow-bridges' | 'willow-jetty' | 'north-jetty' | 'willow-shores' | 'willow-ramps' | 'ramps' | 'quarry-wall' | 'moor-wall' | 'red-wall' | 'woods' | 'marlow' | 'bob-farm' | 'fin-dock' | 'plants' | 'hides' | 'regions' | 'cinder-gate' | 'cinder-ways' | 'cinder-dock' | 'cinder-path' | 'cinder-woods' | 'release-map';
+type Change = 'village' | 'main-island' | 'oases' | 'cinderwake' | 'willow-green' | 'willow-harbour' | 'willow-basin' | 'willow-cart' | 'willow-works' | 'willow-bridges' | 'willow-jetty' | 'north-jetty' | 'willow-shores' | 'willow-ramps' | 'ramps' | 'quarry-wall' | 'moor-wall' | 'red-wall' | 'woods' | 'marlow' | 'bob-farm' | 'fin-dock' | 'place-woods' | 'plants' | 'hides' | 'regions' | 'cinder-gate' | 'cinder-ways' | 'cinder-dock' | 'cinder-path' | 'cinder-woods' | 'release-map';
 /** A place of the main island as a change of its own, with the pieces it stands on. */
 const storyPlace = (id: string, mutation = id) => ({ make: ['scripts/main-island/place.ts', '--place', id], mutation, pieces: async () => new Set((JSON.parse(await readFile(new URL(`../main-island/places/${id}.json`, import.meta.url), 'utf8')) as { things: { art: string }[] }).things.map(({ art }) => art).filter(art => art.startsWith('prop_isle_'))) });
 interface Place { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number; readonly arrival: { readonly tileX: number; readonly tileY: number } }
@@ -101,6 +102,7 @@ export const CHANGES: Readonly<Record<Change, ChangeFacts>> = {
   marlow: { place: MAIN_PLACE, ...storyPlace('marlow') },
   'bob-farm': { place: MAIN_PLACE, ...storyPlace('bob', 'bob-farm') },
   'fin-dock': { place: MAIN_PLACE, ...storyPlace('fin', 'fin-dock') },
+  'place-woods': { place: MAIN_PLACE, make: ['scripts/main-island/place-woods.ts'], mutation: 'place-woods', pieces: async () => new Set() },
   plants: { place: MAIN_PLACE, make: ['scripts/main-island/plants.ts'], mutation: 'plants', pieces: async () => new Set() },
   hides: { place: MAIN_PLACE, make: ['scripts/main-island/hides.ts'], mutation: 'hides', pieces: async () => new Set() },
   regions: { place: MAIN_PLACE, make: ['scripts/map-regions/apply.ts'], mutation: 'regions', pieces: async () => new Set() },

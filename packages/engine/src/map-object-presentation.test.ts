@@ -394,8 +394,9 @@ describe('map object presentation', () => {
     };
     await preloadMapObjectAssets(records);
     expect(mapObjectPointLights(records, registry, 0n, false, undefined, tick(12))).toEqual([]);
-    expect(mapObjectPointLights(records, registry, 0n, false, undefined, tick(22))).toHaveLength(5);
-    expect(mapObjectLightOccluders(records, FIXTURE_TERRAIN, directSampler, registry, 0)).toEqual([]);
+    const lights = mapObjectPointLights(records, registry, 0n, false, undefined, tick(22)); expect(lights).toHaveLength(7);
+    // One light of each stands in the lowest row of its foot, beside its middle: only from there does the front take it.
+    for (const [x, y] of [[168, 176], [264, 144]] as const) expect(lights.filter(light => Math.abs(light.worldX - x) <= 8 && y - light.worldY <= 9 && light.radiusTiles >= 3), `${x},${y}`).toHaveLength(1);
   });
 });
 

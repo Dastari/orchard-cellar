@@ -4,7 +4,7 @@ import { activeSurvivalLandmarks, authoredMapObstacles, bootstrapContentRegistry
 import { chunkMapRecordsReach } from '../packages/engine/src/chunk-map-records.js';
 import { planLiveMapResourceMoves } from '../packages/world/src/live-map-resource-placement.js';
 import { key } from './main-island/ground.js';
-import { buildPlace, closedTiles, type PlaceChange, type PlaceFacts } from './main-island/places.js';
+import { buildPlace, closedTiles, wheelMarks, type PlaceChange, type PlaceFacts } from './main-island/places.js';
 import { solidTiles } from './map-change-room.js';
 import { rowsUnderMapChange, type Row, type RowTables } from './map-change-rows.js';
 
@@ -34,7 +34,7 @@ describe.each(PLACES)('$label', facts => {
   const kinds = ['tree_oak', 'tree_acacia', 'tree_birch'], world_resource: Row[] = [{ id: 1, kind: 'tree_oak', tileX: 334, tileY: 361, growthStage: 3, health: 2 }];
   for (let y = minY; y <= maxY; y += 4) for (let x = minX + (y >> 2) % 3; x <= maxX; x += 6) world_resource.push({ id: 100 + world_resource.length, kind: kinds[world_resource.length % 3]!, tileX: x, tileY: y, growthStage: world_resource.length % 4, health: 1 + world_resource.length % 2 });
   world_resource.push({ id: 50, kind: 'loose_stone', tileX: middle[0] + 1, tileY: maxY }, { id: 51, kind: 'ore_copper', tileX: minX, tileY: maxY }, { id: 52, kind: 'tree_oak', tileX: maxX + 3, tileY: minY });
-  const tables: RowTables = { world_resource, world_chest: [{ id: 9, tileX: 347, tileY: 355 }] }, art = [...new Set([...facts.things.map(thing => thing.art), 'tile_village_quay_cap', 'tile_village_quay_front'])].map((name, index) => ({ assetId: index + 1, name }));
+  const tables: RowTables = { world_resource, world_chest: [{ id: 9, tileX: 347, tileY: 355 }] }, art = [...new Set([...facts.things.map(thing => thing.art), 'tile_village_quay_cap', 'tile_village_quay_front', 'tile_village_ruts'])].map((name, index) => ({ assetId: index + 1, name }));
   let change: PlaceChange; beforeAll(() => { change = buildPlace(before, facts, tables, art, 'art'); }, 120_000);
 
   it('leaves no fault in the ground, and the ground rules allow the way there and back', () => {
@@ -105,6 +105,28 @@ describe.each(PLACES)('$label', facts => {
     for (const id of facts.landmarksGone) expect(enabled.get(id)?.enabled).toBe(false);
     for (const [id, tileX, tileY] of facts.landmarksMoved) expect(enabled.get(id)).toMatchObject({ enabled: true, tileX, tileY });
   });
+
+  it('shows the marks of two wheels on bare earth all along its cart ways, joined up tile by tile', () => {
+    const marks = change.document.objects.filter(({ id }) => id.startsWith(`isle-${facts.id}-ruts-`)), masks = wheelMarks(facts.tracks ?? []);
+    expect(new Map(marks.map(({ tileX, tileY, prefabId, layer }) => [key(tileX, tileY), `${layer} ${prefabId}`]))).toEqual(new Map([...masks].map(([at, mask]) => [at, `ground village-tile-ruts-mask-${mask}`])));
+    for (const { tileX, tileY } of marks) expect(change.document.cells[key(tileX, tileY)]?.surface, `${tileX},${tileY}`).toBe('dirt');
+    for (const corners of (facts.tracks ?? []).slice(0, 1)) {
+      const elsewhere = { ...facts, tracks: [corners.map(([x, y]) => [x - 8, y] as const)] };
+      expect(() => buildPlace(before, elsewhere, tables, art, 'art')).toThrow('no bare earth under the wheel marks');
+    }
+  }, 60_000);
+
+  it('takes the bushes and the tall grass that would stand on its paths, and leaves those further off', () => {
+    const [y, from] = facts.paths[Math.floor(facts.paths.length / 2)]!, prefab = { ...change.document.prefabs[0]!, id: 'hide-bush', title: 'prop_hide_bush', placements: change.document.prefabs[0]!.placements.slice(0, 1).map(placement => ({ ...placement, assetName: 'prop_hide_bush' })) };
+    const bush = (id: string, tileX: number, tileY: number) => ({ id, prefabId: 'hide-bush', prefabRevision: prefab.revision, tileX, tileY, elevation: 0, layer: 'objects' as const, quarterTurns: 0 as const, flipX: false, enabled: true });
+    const grown = { ...before, prefabs: [...before.prefabs, prefab], objects: [...before.objects, bush('bush-on-the-way', from, y), bush('bush-far-off', minX - 9, minY - 9)] };
+    expect(buildPlace(grown, facts, tables, art, 'art').document.objects.filter(({ id }) => id.startsWith('bush-')).map(({ id }) => id)).toEqual(['bush-far-off']);
+  }, 60_000);
+});
+
+it('keeps each wheel of a cart on its side of the way through every bend', () => {
+  // East, then south, then west: the outer wheel goes the long way round.
+  expect([...wheelMarks([[[0, 0], [2, 0], [2, 2], [0, 2]]])].sort()).toEqual([['0,0', 2], ['0,1', 2], ['0,2', 2], ['0,3', 2], ['1,0', 10], ['1,1', 10], ['1,2', 10], ['1,3', 10], ['2,0', 10], ['2,1', 12], ['2,2', 9], ['2,3', 10], ['3,0', 12], ['3,1', 5], ['3,2', 5], ['3,3', 9]]);
 });
 
 // One light that hangs higher or shines further than the window margin allows stops every later map of the world, not only this one.

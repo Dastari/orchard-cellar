@@ -25635,6 +25635,31 @@
     }
   },
   {
+    "id": "object:isle_lake_stones",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stones in the Lake",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_isle_lake_stones",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:isle_land_board",
     "kind": "object",
     "schemaVersion": 1,
