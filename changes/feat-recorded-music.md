@@ -1,0 +1,1 @@
+- Play the approved recorded performances on the title screen, the character camp, Willowharbour, daytime and nighttime outdoors, the farm, houses, the cave Delve, under full sail on the open sea, and in the cavern guardian fight, fading smoothly between pieces and falling back to the tracker score if a recording cannot load.

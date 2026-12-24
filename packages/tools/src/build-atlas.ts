@@ -125,6 +125,16 @@ async function copyJsonAssets(folder: 'maps' | 'music' | 'sfx'): Promise<void> {
       }
       continue;
     }
+    if (folder === 'music' && entry.isDirectory() && entry.name === 'recordings') {
+      const dir = new URL('recordings/', source);
+      const dest = new URL('recordings/', target);
+      await mkdir(dest, { recursive: true });
+      for (const file of await readdir(dir, { withFileTypes: true })) {
+        if (!file.isFile() || !/^(?:[a-z0-9_]+\.mp3|manifest\.json)$/u.test(file.name)) continue;
+        await writeFile(new URL(file.name, dest), await readFile(new URL(file.name, dir)));
+      }
+      continue;
+    }
     if (folder === 'sfx' && entry.isDirectory() && entry.name === 'recordings') {
       const recordings = new URL('recordings/', target);
       await mkdir(recordings, { recursive: true });
