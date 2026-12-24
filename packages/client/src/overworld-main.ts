@@ -8190,6 +8190,14 @@ function pullSpyglass(event: PointerEvent): void {
   const [x, y] = pointerCanvasPosition(event), right = x - renderer.cssWidth / 2, down = y - renderer.cssHeight / 2;
   spyglass.pull(Math.hypot(right, down) < 24 ? null : [right, down]);
 }
+/** While one looks only the stick and the button that lowers the glass are there; anywhere else one pulls it that way. */
+function spyglassTakes(event: PointerEvent): boolean {
+  if (!spyglass.looking || touchControlsBlocked()) return false;
+  if (!retainedPointers.dispatch('down', event, 'touch-controls') && event.button === 0) {
+    spyglassPointer = event.pointerId; pullSpyglass(event); canvas.setPointerCapture(event.pointerId);
+  }
+  return true;
+}
 function releaseSpyglass(event: PointerEvent): void {
   if (event.pointerId === spyglassPointer) { spyglassPointer = null; spyglass.pull(null); }
 }
@@ -8253,13 +8261,7 @@ canvas.addEventListener('pointerdown', (event) => {
     return;
   }
   if (!interfaceHidden) overworldUi.systemCursorDown({ x, y });
-  if (spyglass.looking && !touchControlsBlocked()) {
-    // Only the stick and the button that lowers the glass are there; anywhere else one pulls the glass that way.
-    if (!retainedPointers.dispatch('down', event, 'touch-controls') && event.button === 0) {
-      spyglassPointer = event.pointerId; pullSpyglass(event); canvas.setPointerCapture(event.pointerId);
-    }
-    event.preventDefault(); return;
-  }
+  if (spyglassTakes(event)) { event.preventDefault(); return; }
   if (!interfaceHidden && (retainedPointers.dispatch('down', event, 'update-ready') || retainedPointers.dispatch('down', event, 'delve-rewards') || retainedPointers.dispatch('down', event, 'delve-confirmation'))) {
     event.preventDefault(); return;
   }
