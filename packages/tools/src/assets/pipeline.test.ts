@@ -90,12 +90,25 @@ describe('asset pipeline', () => {
       chop_down: expect.any(Array),
       water_down: expect.any(Array),
     });
-    expect(assets.find((asset) => asset.name === 'enemy_cf_skeleton_swordman')?.frames).toMatchObject({
-      attack_down: expect.any(Array),
-      special_down: expect.any(Array),
-      hurt_down: expect.any(Array),
-      defeat: expect.any(Array),
-    });
+    for (const name of ['actor_cf_orc_peon', 'actor_cf_orc_chief', 'actor_cf_orc_grunt', 'enemy_cf_skeleton_swordman'] as const) {
+      const sheet = assets.find((asset) => asset.name === name);
+      expect(sheet?.size, name).toEqual([64, 64]);
+      expect(sheet?.frames, name).toMatchObject({
+        idle_down: expect.any(Array),
+        walk_down: expect.any(Array),
+        attack_down: expect.any(Array),
+        attack_right: expect.any(Array),
+        attack_up: expect.any(Array),
+        hurt_down: expect.any(Array),
+        defeat: expect.any(Array),
+      });
+      expect(sheet?.frames, name).not.toHaveProperty('special');
+      expect(sheet?.frames, name).not.toHaveProperty('special_down');
+      // Each re-cut idle frame must hold one centered figure, not four 32x32 figures in quadrants (BUG-135).
+      const frame = sheet!.frames.idle_down![0]!;
+      expect(frame.slice(0, 16).every((row) => /^[. ]+$/.test(row)), `${name} top padding`).toBe(true);
+      expect(frame.slice(48).every((row) => /^[. ]+$/.test(row)), `${name} bottom padding`).toBe(true);
+    }
     expect(assets.find((asset) => asset.name === 'enemy_cf_shroomling_blue')?.frames).toHaveProperty('state_26');
   });
 });
