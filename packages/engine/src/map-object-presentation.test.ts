@@ -586,7 +586,7 @@ it('a slanted wall is drawn in columns, each sorted by where the wall stands in 
   expect(middle.map(item => item.footY + (item.depthOffset ?? 0))).toEqual([54, 50, 46, 42]);
   expect(new Set(middle.map(item => item.tie)).size).toBe(4);
   // Together the columns cover the whole picture once.
-  const covers = middle.map(item => item.cover!()!);
+  const covers = middle.map(item => item.cover!()!).map(cover => { if (!('frame' in cover)) throw new Error('a wall covers with a frame of its sheet'); return cover; });
   expect(covers.map(({ left, frame }) => [left, frame.width])).toEqual([[32, 4], [36, 4], [40, 4], [44, 20]]);
   for (const item of middle) item.draw();
   expect((context as unknown as { log: unknown[][] }).log.filter(([kind]) => kind === 'connected').map(entry => entry.at(-1))).toEqual([[-Infinity, -4], [-4, 0], [0, 4], [4, Infinity]]);
