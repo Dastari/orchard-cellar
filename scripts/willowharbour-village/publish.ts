@@ -2,10 +2,16 @@
  * Puts the new Willowharbour on a live world, or takes it off again, in one command.
  *
  *   npx tsx scripts/willowharbour-village/publish.ts <directory> --host URL --database NAME --token-file FILE [--token-label LABEL]
- *     [--change village | main-island | oases] [--dry-run | --undo] [--revision N] [--content HASH] [--tries N]
+ *     [--change village | main-island | oases | cinderwake | willow-green | willow-harbour | willow-basin | marlow | plants | regions] [--dry-run | --undo] [--revision N] [--content HASH] [--tries N]
  *
- * `--change main-island` does the same with the mended terrain of the main island (scripts/main-island/apply.ts), and `--change oases` with the shores
- * of its two oases.
+ * `--change main-island` does the same with the mended terrain of the main island (scripts/main-island/apply.ts),
+ * `--change oases` with the shores of its two oases (scripts/main-island/oases.ts),
+ * `--change cinderwake` with the mended cliffs, coasts and rivers of Cinderwake (scripts/cinderwake/apply.ts),
+ * `--change willow-green` and `--change willow-harbour` with one hero place of the village each (scripts/willowharbour-village/hero.ts), in any order,
+ * `--change willow-basin` opens the basins of the harbour, after `willow-harbour`, so that every boat gets out,
+ * `--change marlow` with Marlow's camp, the first place of the story of the main island (scripts/main-island/place.ts),
+ * `--change plants` without the wild grass and flowers that stand in water since the coasts and rivers were mended (scripts/main-island/plants.ts),
+ * `--change regions` with the names of the land (scripts/map-regions/apply.ts); it moves no tile and no thing, and a world before the named regions does not know it.
  * Run it from the checkout of the release that is live, after its world, content and chunks are published. An Admin token is enough.
  *   1. Reads the map (`readLiveMapPublicationBase`, the private read for owner and Admins), the content and the chunk publication,
  *      and reads the rows of players (selects only). `live-state.json` and `rows.json` in <directory>.
@@ -18,7 +24,7 @@
  * It moves and deletes nothing of a player. It refuses when the content of the world is not the content of this checkout, when the
  * chunks do not belong to the map or to the art of this checkout, and when a dry run in <directory> saw another revision or content.
  * `--dry-run` does everything but the staging and the publication. `--undo` publishes the map from before, from the same <directory>,
- * and refuses once anybody published a newer map. The undo of the main island keeps the mended stairs (`way-back-map.json`): the world
+ * and refuses once anybody published a newer map. Two changes are undone in turn, the later one first: its undo brings back the map of the earlier one. The undo of the main island keeps the mended stairs (`way-back-map.json`): the world
  * takes no stair beside the end of a cliff, not even one it had before. Exit code: 0 done, 1 refused or failed, 2 things of players need a decision.
  */
 import { execFile } from 'node:child_process';
@@ -28,24 +34,29 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { gunzipSync } from 'node:zlib';
-import { bootstrapContentRegistry, buildContentRegistry, createMapDocumentDelta, HEARTH_ISLANDS, activeSurvivalLandmarks, normalizeMapDocumentV3, parseMapDocumentV3, readMapChangeRefusal, walksOn, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, type ContentRegistry, type MapDocumentV3 } from '../../packages/sim/src/index.js';
+import { bootstrapContentRegistry, buildContentRegistry, createMapDocumentDelta, HEARTH_ISLANDS, activeSurvivalLandmarks, mapDocumentSemanticHash, normalizeMapDocumentV3, parseMapDocumentV3, readMapChangeRefusal, walksOn, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, type ContentRegistry, type MapDocumentV3 } from '../../packages/sim/src/index.js';
 import { worldChunkHash } from '../../packages/sim/src/world-chunk.js';
 import { connectWorld, readLiveRows, refreshLiveMapBase, subscribeChunkInputs, withTimeout, type LiveMapRowJson, type LiveRows } from '../chunk-authority-live-rows.js';
-import { boatLine, boatsIn, isBoat, isWildAnimal, type HarmedBoat, type RoomReport } from '../map-change-room.js';
+import { savePublishedChunks } from '../ground-pictures/published.js';
+import { boatLine, boatsIn, isBoat, isWildAnimal, solidTiles, takenTiles, type HarmedBoat, type RoomReport } from '../map-change-room.js';
 import { readRows, type MapChangeReport, type RowReport, type RowTables } from '../map-change-rows.js';
 import { WATER_BIRDS } from '../main-island/change.js';
 import { MAIN_ISLAND } from '../main-island/ground.js';
+import { heroPieces, type HeroFacts } from './heroes.js';
 import { PRODUCTION_DATABASE, PRODUCTION_HOST, PRODUCTION_ORIGIN, readTokenFile, redact } from '../world-chunks-publish.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url)), WAIT_MS = 15_000;
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
-type Change = 'village' | 'main-island' | 'oases';
+type Change = 'village' | 'main-island' | 'oases' | 'cinderwake' | 'willow-green' | 'willow-harbour' | 'willow-basin' | 'marlow' | 'plants' | 'regions';
 // Everybody on the main island arrives below the travel stone at 386,398.
 const MAIN_PLACE = { ...MAIN_ISLAND, arrival: { tileX: 386, tileY: 400 } };
+/** A place of the main island as a change of its own, with the pieces it stands on. */
+const storyPlace = (id: string) => ({ make: ['scripts/main-island/place.ts', '--place', id], mutation: id, pieces: async () => new Set((JSON.parse(await readFile(new URL(`../main-island/places/${id}.json`, import.meta.url), 'utf8')) as { things: { art: string }[] }).things.map(({ art }) => art).filter(art => art.startsWith('prop_isle_'))) });
 interface Place { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number; readonly arrival: { readonly tileX: number; readonly tileY: number } }
 interface ChangeFacts { readonly place: Place; readonly make: readonly string[]; readonly mutation: string; readonly pieces: () => Promise<ReadonlySet<string>> }
 /** What differs between the maps this publishes: where it looks, what makes the map, and which pieces the content must know. */
+const piecesOf = (place: string) => async () => new Set(heroPieces(JSON.parse(await readFile(new URL(`./heroes/${place}.json`, import.meta.url), 'utf8')) as HeroFacts));
 export const CHANGES: Readonly<Record<Change, ChangeFacts>> = {
   village: { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/apply.ts', '--make-room'], mutation: 'willowharbour', pieces: async () => {
     const island = JSON.parse(gunzipSync(await readFile(new URL('./island.json.gz', import.meta.url))).toString()) as { prefabs: { placements: { assetName: string }[] }[] };
@@ -53,8 +64,16 @@ export const CHANGES: Readonly<Record<Change, ChangeFacts>> = {
   } },
   'main-island': { place: MAIN_PLACE, make: ['scripts/main-island/apply.ts'], mutation: 'main-island', pieces: async () => new Set() },
   oases: { place: MAIN_PLACE, make: ['scripts/main-island/apply.ts', '--oases'], mutation: 'oases', pieces: async () => new Set() },
+  cinderwake: { place: HEARTH_ISLANDS.cinderwake, make: ['scripts/cinderwake/apply.ts'], mutation: 'cinderwake', pieces: async () => new Set() },
+  'willow-green': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/hero.ts', '--place', 'green'], mutation: 'willow-green', pieces: piecesOf('green') },
+  'willow-harbour': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/hero.ts', '--place', 'harbour'], mutation: 'willow-harbour', pieces: piecesOf('harbour') },
+  'willow-basin': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/hero.ts', '--place', 'basin'], mutation: 'willow-basin', pieces: piecesOf('basin') },
+  marlow: { place: MAIN_PLACE, ...storyPlace('marlow') },
+  plants: { place: MAIN_PLACE, make: ['scripts/main-island/plants.ts'], mutation: 'plants', pieces: async () => new Set() },
+  regions: { place: MAIN_PLACE, make: ['scripts/map-regions/apply.ts'], mutation: 'regions', pieces: async () => new Set() },
 };
 
+const isChange = (word: string): word is Change => Object.hasOwn(CHANGES, word);
 export interface Options { readonly change: Change; readonly directory: string; readonly host: string; readonly database: string; readonly tokenFile: string; readonly tokenLabel: string | undefined;
   readonly mode: 'publish' | 'dry-run' | 'undo'; readonly revision: number | undefined; readonly content: string | undefined; readonly tries: number }
 export function parseOptions(argv: readonly string[]): Options {
@@ -70,7 +89,7 @@ export function parseOptions(argv: readonly string[]): Options {
   const need = (name: string) => { const value = values.get(name); if (value === undefined) throw new Error(`${name} is missing`); return value; };
   if (plain.length !== 1) throw new Error('give one directory');
   const number = (name: string) => { const value = values.get(name); if (value === undefined) return undefined; if (!/^[1-9]\d{0,8}$/u.test(value)) throw new Error(`${name} needs a number`); return Number(value); };
-  const change = values.get('--change') ?? 'village'; if (change !== 'village' && change !== 'main-island' && change !== 'oases') throw new Error(`unknown change ${change}`);
+  const change = values.get('--change') ?? 'village'; if (!isChange(change)) throw new Error(`unknown change ${change}`);
   const url = new URL(need('--host')), database = need('--database');
   if (!/^https?:$/u.test(url.protocol) || url.pathname !== '/' || url.search !== '' || url.username !== '') throw new Error('--host needs a plain address');
   if (database === PRODUCTION_DATABASE && url.origin !== PRODUCTION_HOST) throw new Error(`${PRODUCTION_DATABASE} is only published at ${PRODUCTION_HOST}`);
@@ -105,15 +124,25 @@ export function expectWorld(live: Live, target: { readonly host: string; readonl
   return seen;
 }
 
-/** The map of an undo, but for trees that are gone from the world since: the world moves no row that it lacks, so the map keeps naming their last place. */
+/** The same map in everything but its revision number. */
+export function sameMap(one: string, other: string, registry: ContentRegistry): boolean {
+  const landmarks = activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID); return mapDocumentSemanticHash(parseMapDocumentV3(one, landmarks)) === mapDocumentSemanticHash(parseMapDocumentV3(other, landmarks));
+}
+/** The map of an undo, but for trees that cannot go back. The world moves no row that it lacks, so the map keeps naming the last place of trees that are gone.
+ * And it plants none where a player stands or something was put down since: that tree stays where it is now, if the old ground has room for it there. */
 export function withoutGoneTrees(live: MapDocumentV3, back: MapDocumentV3, tables: RowTables): MapDocumentV3 {
-  const there = new Set((tables.world_resource ?? []).map(row => String(row.id))), gone = (live.resourcePlacements ?? []).filter(({ id }) => !there.has(id));
+  const there = new Set((tables.world_resource ?? []).map(row => String(row.id))), placed = live.resourcePlacements ?? [], later = new Map((back.resourcePlacements ?? []).map(placement => [placement.id, placement]));
+  const goal = (tree: (typeof placed)[number]) => { const to = later.get(tree.id); return to === undefined ? `${tree.originTileX},${tree.originTileY}` : `${to.tileX},${to.tileY}`; };
+  const goals = new Set(placed.map(goal)), taken = takenTiles(tables, new Set(placed.map(({ id }) => id))), stuck = placed.filter(tree => taken.has(goal(tree))), solid = stuck.length > 0 ? solidTiles(back) : () => true;
+  const stay = new Set(stuck.filter(({ tileX, tileY }) => !goals.has(`${tileX},${tileY}`) && !taken.has(`${tileX},${tileY}`) && !solid(tileX, tileY)).map(({ id }) => id)), gone = placed.filter(({ id }) => !there.has(id) || stay.has(id));
   if (gone.length === 0) return back;
   const ids = new Set(gone.map(({ id }) => id));
   return normalizeMapDocumentV3({ ...back, resourcePlacements: [...(back.resourcePlacements ?? []).filter(({ id }) => !ids.has(id)), ...gone] });
 }
 /** What an undo may do: a pool or a rock that nobody could walk up to before the change is out of reach again. */
 export const outOfReachAgain = (row: Pick<RowReport, 'table' | 'fate'>): boolean => row.table === 'world_resource' && row.fate === 'cut-off';
+/** A wild thing that the new map leaves out on purpose, a branch or a loose stone: its row stays, needs no ground, and an undo shows it again. */
+export const leftOut = (row: Pick<RowReport, 'table' | 'key'>, hidden: ReadonlySet<string>): boolean => row.table === 'world_resource' && hidden.has(`resource-${row.key}`);
 /** Players, people, animals and boats walk away; anything else needs somebody to decide. */
 export const walksAway = (row: Pick<RowReport, 'table'>): boolean => row.table === 'player_position' || row.table === 'world_npc';
 /** The place of every row on the island, without the walkers: the same before and after means nothing was put down or taken away. */
@@ -168,7 +197,8 @@ export async function main(argv: readonly string[]): Promise<void> {
     const { arrival } = place, report = file.replace(/\.json$/u, '-report.json');
     const { code, out } = await run('scripts/map-change-rows.ts', '--before', join(work, 'live-state.json'), '--after', join(work, 'candidate-map.json'), '--rows', file, '--start', `${arrival.tileX},${arrival.tileY}`, '--box', [place.minX, place.minY, place.maxX, place.maxY].join(), '--out', report);
     if (code !== 0 && code !== 2) throw new Error(`the check of the players' things could not run: ${out.trim().slice(-400)}`);
-    return (await readJson<MapChangeReport>(report)).rows.filter(row => row.fate !== 'stays');
+    const hidden = new Set((await readJson<{ generatedSuppressions: string[] }>(join(work, 'candidate-map.json'))).generatedSuppressions);
+    return (await readJson<MapChangeReport>(report)).rows.filter(row => row.fate !== 'stays' && !leftOut(row, hidden));
   };
   /** What it does to boats, and with a report of closed tiles, which of them lie deep. */
   const room = async (file: string, ...shut: string[]): Promise<RoomReport> => { await must('scripts/map-change-room.ts', '--before', join(work, 'live-state.json'), '--after', join(work, 'candidate-map.json'), '--rows', file, '--out', join(work, 'room.json'), ...shut); return readJson<RoomReport>(join(work, 'room.json')); };
@@ -181,7 +211,10 @@ export async function main(argv: readonly string[]): Promise<void> {
     const seen = expectWorld(live, target, { ours: bootstrapContentRegistry(), theirs, pieces: await pieces(),
       assetRevision: worldChunkHash(new Uint8Array(await readFile(join(root, 'packages/assets/generated/atlas.packs.json')))), revision: options.revision, content: undo ? theirs.contentHash : options.content,
       before: undo ? null : existsSync(at('dry-run.json')) ? await readJson<Seen>(at('dry-run.json')) : null });
-    if (undo && (seen.host !== done!.host || seen.database !== done!.database || seen.revision !== done!.revision || seen.contentHash !== done!.contentHash))
+    // Two places are taken back one after the other: the undo of the later one leaves the map of the earlier one, with a higher number.
+    const ours = undo && seen.host === done!.host && seen.database === done!.database && (seen.revision === done!.revision && seen.contentHash === done!.contentHash
+      || seen.revision > done!.revision && existsSync(at('candidate-map.json')) && sameMap(live.mapRow.documentJson, await readFile(at('candidate-map.json'), 'utf8'), theirs));
+    if (undo && !ours)
       throw new Error(`the map is no longer the one this directory published (revision ${done!.revision}); undoing would throw away revision ${seen.revision}`);
     say(`${options.database} at ${options.host}: map revision ${seen.revision} (${seen.contentHash}), content ${seen.registryHash}, chunks ${live.published.shadow!.revision}`);
     // The two offline steps read these files. `contentHead` carries the hash of the parsed registry: that is what the world compares.
@@ -189,6 +222,8 @@ export async function main(argv: readonly string[]): Promise<void> {
     await mkdir(work, { recursive: true, mode: 0o700 });
     const wayBack = async (): Promise<string> => existsSync(at('way-back-map.json')) ? readFile(at('way-back-map.json'), 'utf8') : (await readJson<{ mapRow: LiveMapRowJson }>(at('live-state.json'))).mapRow.documentJson;
     await save(join(work, 'live-state.json'), state);
+    // Without these the new chunks would lose the painted ground (scripts/native-island-publication.ts).
+    await savePublishedChunks(world, live.published.shadow!.manifestJson, work);
 
     const known = new Set(live.published.heads.map(head => head.contentHash)); let changed: string[] = [];
     const wait = async (attempt: number, why: string) => { if (attempt >= options.tries) throw new Error(`gave up after ${attempt} tries: ${why}`); say(`${why}; looking again in ${WAIT_MS / 1000} s`); await sleep(WAIT_MS); };
@@ -252,6 +287,7 @@ export async function main(argv: readonly string[]): Promise<void> {
       // The world looks for itself (packages/world/src/map-change-check.ts). Whoever only stands in the way walks on; anything else needs a decision.
       const harmed = readMapChangeRefusal(refusal), onlyWalkers = harmed !== null && harmed.rows.length === harmed.total && harmed.rows.every(walksOn);
       if (/^[a-z][a-z0-9_]+(?::.*)?$/u.test(refusal) && !refusal.includes('destination_blocked') && !onlyWalkers) throw new Error(harmed !== null ? `the world refused, ${harmed.total} things are in the way: ${harmed.rows.slice(0, 8).map(row => `${row.label} ${row.what} at ${row.tileX},${row.tileY} (${row.because})`).join('; ')}` : `the world refused: ${refusal}`);
+      if (refusal.includes('destination_blocked') && made <= 3) { say(`somebody stands where a tree should go (${refusal}); making the map again`); await again(); attempt--; continue; }
       await wait(attempt, `the world refused (${refusal || 'no reason'})`);
     }
     if (mode === 'dry-run') { await save(at('dry-run.json'), seen); say(`dry run: revision ${predicted.revision} (${predicted.contentHash}) would be published. Nothing was written to the world.`); return; }

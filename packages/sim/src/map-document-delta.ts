@@ -1,9 +1,10 @@
 import { mapDocumentV3Hash, normalizeMapDocumentV3, type MapDocumentV3 } from './map-document-v3.js';
+import { settleMapRegions, type MapRegion } from './map-regions.js';
 
 /** Keys, never array offsets: unrelated objects/terrain are absent from uploads. */
 const COLLECTIONS = [
   'cells', 'objects', 'prefabs', 'landmarks', 'layers', 'anchors', 'scenery',
-  'transitions', 'stairRuns', 'combatRegions', 'generatedSuppressions', 'resourcePlacements', 'entityStates',
+  'transitions', 'stairRuns', 'combatRegions', 'generatedSuppressions', 'resourcePlacements', 'entityStates', 'regions',
 ] as const;
 type Collection = typeof COLLECTIONS[number];
 const METADATA = [
@@ -147,4 +148,43 @@ export function applyMapDocumentDelta(base: MapDocumentV3, delta: MapDocumentDel
     result[collection] = collection === 'cells' ? Object.fromEntries(values) : [...values.values()];
   }
   return JSON.stringify(result);
+}
+
+export interface MergedMapDocument {
+  readonly document: MapDocumentV3;
+  /** Things that both sides changed, each in another way. Mine is what the merged map carries. */
+  readonly clashes: readonly { readonly collection: string; readonly key: string }[];
+}
+/** My changes to `base`, put on top of what somebody else has made of it meanwhile (`theirs`). */
+export function mergeMapDocuments(base: MapDocumentV3, mine: MapDocumentV3, theirs: MapDocumentV3): MergedMapDocument {
+  const { metadata, collections } = createMapDocumentDelta(base, mine), clashes: { collection: string; key: string }[] = [];
+  const same = (one: unknown, two: unknown): boolean => JSON.stringify(one) === JSON.stringify(two);
+  base = normalizeMapDocumentV3(base); theirs = normalizeMapDocumentV3(theirs);
+  const result: Record<string, unknown> = { ...theirs };
+  for (const [key, value] of Object.entries(metadata ?? {})) {
+    const name = key as Metadata; if (!same(base[name], theirs[name]) && !same(value, theirs[name] ?? null)) clashes.push({ collection: 'map', key });
+    result[key] = value ?? undefined;
+  }
+  for (const [name, changes] of Object.entries(collections ?? {})) {
+    const collection = name as Collection, before = entries(base, collection), now = entries(theirs, collection);
+    for (const [key, value] of Object.entries(changes)) {
+      if (!same(before.get(key), now.get(key)) && !same(value, now.get(key) ?? null)) clashes.push({ collection, key });
+      if (value === null) now.delete(key); else now.set(key, value);
+    }
+    result[collection] = collection === 'cells' ? Object.fromEntries(now) : [...now.values()];
+  }
+  // Two people may have painted the same tiles for two different regions: mine keep them.
+  if (collections?.regions !== undefined) {
+    const merged = result['regions'] as readonly MapRegion[], before = entries(base, 'regions'), now = entries(theirs, 'regions');
+    const settled = settleMapRegions(merged, new Set(Object.keys(collections.regions)));
+    for (const region of merged) {
+      const kept = settled.find(({ id }) => id === region.id);
+      const lost = kept === undefined || !same(kept.rows, region.rows) || kept.parentId !== region.parentId;
+      if (lost && !same(before.get(region.id), now.get(region.id)) && !clashes.some(clash => clash.collection === 'regions' && clash.key === region.id)) {
+        clashes.push({ collection: 'regions', key: region.id });
+      }
+    }
+    result['regions'] = settled;
+  }
+  return { document: normalizeMapDocumentV3({ ...result, revision: theirs.revision + 1 } as unknown as MapDocumentV3), clashes };
 }

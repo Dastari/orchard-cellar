@@ -12,7 +12,7 @@ function island(solid: readonly (readonly [number, number])[] = [], { biome = []
   const ground: CollisionMap = { width: SIZE, height: SIZE, blocked: bytes(0, [...solid, ...wet], 1), elevations: new Int16Array(SIZE * SIZE), terrainTransitions: [], obstacles: walls };
   const paved = new Set(biome.map(String));
   return { ground, water: { width: SIZE, height: SIZE, blocked: bytes(1, wet, 0) }, baseObstacles: { ground: [], water: [] }, suppressedDecorationObstacleKeys: { ground: new Set(), water: new Set() },
-    staticView: { id: 'live-island', objects: [], landmarks: [], prefabs: [], resourcePlacements: [], combatRegions: [], generatedSuppressions: [], biomeAt: (x, y) => paved.has(`${x},${y}`) ? 'paving' : 'plains' } };
+    staticView: { id: 'live-island', objects: [], landmarks: [], prefabs: [], resourcePlacements: [], combatRegions: [], generatedSuppressions: [], regions: [], biomeAt: (x, y) => paved.has(`${x},${y}`) ? 'paving' : 'plains' } };
 }
 const GRASS = island();
 type Db = Parameters<typeof thingsOnTheIsland>[0];
@@ -78,6 +78,7 @@ describe('the tables of the world', () => {
   /** Places that are gone in a moment, or that are never on the island. */
   const ELSEWHERE = new Set(['player_jump_state', 'player_combat_state', 'fishing_cast', 'world_speech', 'world_projectile', 'enemy_attack', 'outdoor_enemy_profile', 'magic_cast', 'travel_cast', 'travel_passage', 'travel_portal',
     'player_seat', // the player who sits there is in player_position
+    'homestead_layout', // stands where its homestead stands, and that row is checked
     'rogue_room_exit', 'cellar_excavation', 'cellar_dig_progress']);
   it('has no table with a place that the check does not know', () => {
     const found = new Set<string>();

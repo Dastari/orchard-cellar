@@ -1,12 +1,13 @@
 {
   "name": "@orchard/tools",
-  "version": "0.31.0",
+  "version": "0.35.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "validate": "tsx src/validate-assets.ts",
+    "art-bible": "tsx src/check-art-bible.ts",
     "content:export": "tsx src/content-export.ts",
     "content:validate": "tsx src/content-export.ts --check",
     "content:measure": "tsx src/content-measure.ts",
@@ -52,6 +53,7 @@
     "music:render": "tsx src/render-music.ts",
     "import": "tsx src/import-image.ts",
     "restore-native": "tsx src/restore-native-palettes.ts",
+    "import:bible": "tsx src/import-bible-art.ts",
     "import:machines": "tsx src/import-machine-art.ts",
     "import:kit-hero": "tsx src/import-kit-hero.ts",
     "import:wardrobe": "tsx src/import-wardrobe.ts",

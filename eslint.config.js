@@ -93,4 +93,14 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // The painters come unchanged from the art workshop, so that a new version is a plain copy.
+    // Hashes of their pictures guard them (packages/terrain-painter/src/index.test.ts).
+    files: ['packages/terrain-painter/src/*/**/*.mjs'],
+    rules: {
+      'no-undef': 'off',
+      '@typescript-eslint/no-unused-vars': 'off',
+      '@typescript-eslint/no-unused-expressions': 'off',
+    },
+  },
 );

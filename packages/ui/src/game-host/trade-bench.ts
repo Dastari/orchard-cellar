@@ -75,6 +75,8 @@ class WorldTick {
   sync(tick: bigint, now: number): void { if (tick === this.tick) return; this.tick = tick; this.since = now; }
   at(now: number): bigint { return this.tick + BigInt(Math.max(0, Math.min(20, Math.floor((now - this.since) / TICK_MS)))); }
 }
+/** A double click on "Put away" or "Quench" must not reach the buttons of the list that comes back under the pointer. */
+const SETTLE_MS = 500;
 const LETTERS = ['i', 'c', 'p', 'k', 'o', 'l'];
 
 /** The window of every trade bench in the game. The client registers its root once and gives it the open bench. While a
@@ -84,6 +86,8 @@ export class TradeBenchWindow {
   private bench: UiTradeBenchElement | null = null;
   private forge: UiForgeElement | null = null;
   private forgeKey = '';
+  /** When the list last took the place of the anvil. */
+  private listed = Number.NEGATIVE_INFINITY;
   private facts: TradeBenchFacts | null = null;
   private pieces: readonly UiTradeBenchPiece[] = [];
   private readonly clock = new WorldTick();
@@ -102,7 +106,10 @@ export class TradeBenchWindow {
     if (facts !== null && (before === null || parts.some((key) => key !== 'hot' && facts[key] !== before[key]))) this.pieces = tradeBenchPieces(facts);
     this.facts = facts;
     const forging = this.forgeModel();
-    if (facts === null || facts.station !== before?.station || (forging !== null) !== (this.forge !== null)) this.clear();
+    if (facts === null || facts.station !== before?.station || (forging !== null) !== (this.forge !== null)) {
+      if (this.forge !== null && facts !== null) this.listed = this.now();
+      this.clear();
+    }
     const zoom = inventoryMenuZoom(screen.touch, screen.width, screen.height, true);
     this.root.setZoom(zoom); this.root.resize(screen.width, screen.height);
     if (facts === null) return;
@@ -116,13 +123,14 @@ export class TradeBenchWindow {
       this.step();
     } else if (this.bench === null) {
       this.bench = uiTradeBench({ model: this.model(facts), artwork: this.artwork, iconAnimation,
-        onSelect: (id) => { this.selected.set(facts.station, id); }, onMake: this.commands.make, onForge: (id) => this.commands.forge?.(id), onClose: this.commands.close });
+        onSelect: (id) => { this.selected.set(facts.station, id); }, onMake: (id, pieces) => { if (this.settled()) this.commands.make(id, pieces); }, onForge: (id) => { if (this.settled()) this.commands.forge?.(id); }, onClose: this.commands.close });
       this.mount(this.bench);
     } else this.bench.updateBench(this.model(facts));
     const { width, height } = this.root.viewport;
     this.bench?.arrangeBench(width, height, screen.touch); this.forge?.arrangeForge(width, height, screen.touch);
     this.root.arrange();
   }
+  private settled(): boolean { return this.now() - this.listed >= SETTLE_MS; }
   private clear(): void {
     if (!this.active) return;
     this.root.input.cancelPointers(); this.root.focus.set(null);

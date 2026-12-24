@@ -1,4 +1,5 @@
 import { parseGearDefinition, type GearContentDefinition, type GearDefinitionId } from './gear-definition.js';
+import { parsePlaceFields, type PlaceContentDefinition, type PlaceDefinitionId } from './place-definition.js';
 import { parseSpellFields, type SpellContentDefinition, type SpellDefinitionId } from './spell-definition.js';
 import { parseMachineFields, type MachineContentDefinition, type MachineDefinitionId } from './machine-definition.js';
 import { parseWorldRulesDefinition, type WorldRulesContentDefinition, type WorldRulesDefinitionId } from './world-rules-definition.js';
@@ -7,6 +8,7 @@ import { BALANCE_FIELD_METADATA, balanceTupleFields } from './balance-fields.js'
 import { parseProgressionDefinition, type ProgressionContentDefinition, type ProgressionDefinitionId } from './progression-definition.js';
 import { CONTENT_DEFINITION_ID_PATTERN as ID_PATTERN } from './definition-id.js';
 export { definitionSlug } from './definition-id.js';
+import { CONTAINER_SIZES, isContainerSize, type ContainerSize } from '../container-sizes.js';
 import type { Modifier } from '../modifiers.js';
 import { BLOWS, blowTotal, type BlowCounts } from '../smithing.js';
 import {
@@ -104,7 +106,7 @@ export const SUPPORTED_CONTENT_KINDS = [
   'npc', 'dialogue', 'quest', 'balance', 'progression',
   'crop', 'creature', 'spawn', 'space', 'skill_tree', 'effect', 'statistic',
   'upgrade', 'balance_group', 'resource',
-  'loadout', 'enemy', 'encounter', 'world_rules', 'gear', 'machine', 'spell',
+  'loadout', 'enemy', 'encounter', 'world_rules', 'gear', 'machine', 'spell', 'place',
 ] as const;
 export type SupportedContentKind = typeof SUPPORTED_CONTENT_KINDS[number];
 
@@ -143,7 +145,8 @@ export type ContentDefinitionId =
   | WorldRulesDefinitionId
   | GearDefinitionId
   | MachineDefinitionId
-  | SpellDefinitionId;
+  | SpellDefinitionId
+  | PlaceDefinitionId;
 
 export interface ContentDefinitionRow {
   readonly id: string;
@@ -191,6 +194,9 @@ export interface ItemContentDefinition extends DefinitionBase<'item', ItemDefini
     /** Selects a bounded engine-owned sale calculation; base valuation remains generic. */
     readonly salePremium?: ItemSalePremium;
   };
+  /** For something that holds things: a bag is small, a chest large, a boat or a cart a vehicle. With things in it, it
+   * only goes into a bigger one. */
+  readonly containerSize?: ContainerSize;
   /** Omitted means ordinary world dropping is allowed. */
   readonly droppable?: boolean;
   readonly durability?: {
@@ -437,7 +443,8 @@ export type SupportedContentDefinition =
   | WorldRulesContentDefinition
   | GearContentDefinition
   | MachineContentDefinition
-  | SpellContentDefinition;
+  | SpellContentDefinition
+  | PlaceContentDefinition;
 
 /** Canonical durable/wire shape. Parser defaults remain enumerable in the
  * runtime model; only redundant default-equal source bytes are omitted. */
@@ -635,6 +642,10 @@ export function parseItemDefinition(json: string | unknown): ItemContentDefiniti
   if (inventoryCapacity !== undefined && equip?.slot !== 'back') {
     fail('invalid_type', '$.equip.inventoryCapacity', 'inventory capacity requires the back equipment slot');
   }
+  const containerSize = source.containerSize === undefined ? undefined : stringValue(source.containerSize, '$.containerSize');
+  if (containerSize !== undefined && !isContainerSize(containerSize)) {
+    fail('invalid_type', '$.containerSize', `expected one of ${CONTAINER_SIZES.join(', ')}`);
+  }
   const onUse = source.onUse === undefined ? [] : array(source.onUse, '$.onUse')
     .map((entry, index) => parseInteractionDefinition({
       ...record(entry, `$.onUse[${index}]`),
@@ -684,6 +695,7 @@ export function parseItemDefinition(json: string | unknown): ItemContentDefiniti
       ...(purchaseGrant === undefined ? {} : { purchaseGrant: purchaseGrant as ItemPurchaseGrant }),
       ...(salePremium === undefined ? {} : { salePremium: salePremium as ItemSalePremium }),
     },
+    ...(containerSize === undefined ? {} : { containerSize }),
     ...(source.droppable === undefined ? {} : { droppable: booleanValue(source.droppable, '$.droppable') }),
     ...(durability === undefined ? {} : { durability: {
       max: integer(durability.max, '$.durability.max', 1),
@@ -877,6 +889,11 @@ export function parseMachineDefinition(json: string | unknown): MachineContentDe
 export function parseSpellDefinition(json: string | unknown): SpellContentDefinition {
   const source = definitionRecord(json, 'spell');
   return Object.freeze({ ...base(source, 'spell'), ...parseSpellFields(source) }) as SpellContentDefinition;
+}
+
+export function parsePlaceDefinition(json: string | unknown): PlaceContentDefinition {
+  const source = definitionRecord(json, 'place');
+  return Object.freeze({ ...base(source, 'place'), ...parsePlaceFields(source) }) as PlaceContentDefinition;
 }
 
 export function parseShopDefinition(json: string | unknown): ShopContentDefinition {
@@ -1259,6 +1276,7 @@ export function parseContentDefinition(kind: string, json: string | unknown): Su
     case 'gear': return parseGearDefinition(json);
     case 'machine': return parseMachineDefinition(json);
     case 'spell': return parseSpellDefinition(json);
+    case 'place': return parsePlaceDefinition(json);
     default: return fail('kind_mismatch', '$.kind', `unsupported definition kind ${kind}`);
   }
 }

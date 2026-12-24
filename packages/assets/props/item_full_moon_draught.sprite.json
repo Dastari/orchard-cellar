@@ -1,0 +1,73 @@
+{
+  "name": "item_full_moon_draught",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......88.......",
+        "......84i8......",
+        "......8ff8......",
+        ".....ag99ca.....",
+        ".....ageeca.....",
+        "....095dd290....",
+        "...0552hh2270...",
+        "...0524441770...",
+        "..0424341117b0..",
+        "..022431113650..",
+        "..022411133650..",
+        "...0211133660...",
+        "...0977336690...",
+        "....0b7565b0....",
+        ".....000000.....",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#122a3e",
+    "1": "#dcf0fc",
+    "2": "#4858b8",
+    "3": "#a8ccec",
+    "4": "#ffffff",
+    "5": "#8094e0",
+    "6": "#1a1c58",
+    "7": "#2c3488",
+    "8": "#08202e",
+    "9": "#1c4458",
+    "a": "#3a1018",
+    "b": "#86ccc8",
+    "c": "#d9690c",
+    "d": "#0c0c30",
+    "e": "#ffcb3a",
+    "f": "#0b2f3f",
+    "g": "#fffbe0",
+    "h": "#c8d8ff",
+    "i": "#7be88a"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_full_moon_draught.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_full_moon_draught.hd2.png"
+}

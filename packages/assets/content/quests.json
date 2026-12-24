@@ -6,67 +6,111 @@
     "title": "Strawberries for Jane",
     "summary": "Plant all six of Bob's unusually vigorous strawberry seeds outside his protected farm. Any clear overworld ground elsewhere is fine. Water them once, harvest all six plants, and bring three strawberries back for Jane.",
     "giver": "npc:farmer_bob",
-    "objectives": [
+    "start": "goals",
+    "onStart": [
       {
-        "id": "grow_strawberries",
-        "label": "Harvest Bob's fast strawberries",
-        "kind": "statistic",
-        "statisticKind": "crops_harvested",
-        "subjectKind": "strawberry",
-        "count": 6
-      },
-      {
-        "id": "bring_strawberries",
-        "label": "Bring 3 Strawberries to Farmer Bob",
-        "kind": "collect",
+        "kind": "giveItems",
         "items": [
           {
-            "item": "item:strawberry",
-            "count": 3
+            "item": "item:bob_fast_strawberry_seeds",
+            "count": 6
+          }
+        ]
+      }
+    ],
+    "onAbandon": [
+      {
+        "kind": "removeQuestItems",
+        "items": [
+          {
+            "item": "item:bob_fast_strawberry_seeds",
+            "count": 6
+          }
+        ]
+      }
+    ],
+    "stages": [
+      {
+        "id": "goals",
+        "goals": [
+          {
+            "id": "grow_strawberries",
+            "label": "Harvest Bob's fast strawberries",
+            "kind": "statistic",
+            "statisticKind": "crops_harvested",
+            "subjectKind": "strawberry",
+            "count": 6
+          },
+          {
+            "id": "bring_strawberries",
+            "label": "Bring 3 Strawberries to Farmer Bob",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:strawberry",
+                "count": 3
+              }
+            ]
           }
         ],
-        "consumeOnTurnIn": true
+        "moments": [
+          {
+            "id": "farmer_bob_fast_strawberries_watered",
+            "event": "water_crop",
+            "subjectKind": "bob_fast_strawberry",
+            "effects": [
+              {
+                "kind": "say",
+                "body": "Whoa! These really do grow fast.",
+                "tone": "thought",
+                "durationTicks": 120
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand_in",
+            "to": "turned_in",
+            "trigger": {
+              "kind": "handIn"
+            },
+            "effects": [
+              {
+                "kind": "takeItems",
+                "items": [
+                  {
+                    "item": "item:strawberry",
+                    "count": 3
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       }
     ],
-    "acceptItems": [
+    "endings": [
       {
-        "item": "item:bob_fast_strawberry_seeds",
-        "count": 6
+        "id": "turned_in",
+        "outcome": "success",
+        "reward": {
+          "bronze": 7500,
+          "experience": [
+            {
+              "skill": "farming",
+              "amount": 100
+            }
+          ],
+          "items": [
+            {
+              "item": "item:janes_gardening_book",
+              "count": 1
+            }
+          ]
+        }
       }
-    ],
-    "rewards": {
-      "bronze": 7500,
-      "experience": [
-        {
-          "skill": "farming",
-          "amount": 100
-        }
-      ],
-      "items": [
-        {
-          "item": "item:janes_gardening_book",
-          "count": 1
-        }
-      ]
-    },
-    "abandonRemovesItems": [
-      {
-        "item": "item:bob_fast_strawberry_seeds",
-        "count": 6
-      }
-    ],
-    "world": {
-      "narrativeTriggers": [
-        {
-          "id": "farmer_bob_fast_strawberries_watered",
-          "event": "water_crop",
-          "subjectKind": "bob_fast_strawberry",
-          "body": "Whoa! These really do grow fast.",
-          "tone": "thought",
-          "durationTicks": 120
-        }
-      ]
-    }
+    ]
   },
   {
     "id": "quest:fisherman_first_catch",
@@ -75,48 +119,71 @@
     "title": "Fin's First Catch",
     "summary": "Use Fin's spare rod at the teaching pool beside his dock and catch exactly three fish.",
     "giver": "npc:fisherman_fin",
-    "objectives": [
+    "start": "goals",
+    "onStart": [
       {
-        "id": "catch_tutorial_fish",
-        "label": "Catch fish from Fin's teaching pool",
-        "kind": "statistic",
-        "statisticKind": "fish_caught",
-        "subjectKind": "raw_fish",
-        "count": 3
+        "kind": "giveItems",
+        "items": [
+          {
+            "item": "item:fishing_rod",
+            "count": 1
+          }
+        ]
       }
     ],
-    "acceptItems": [
+    "stages": [
       {
-        "item": "item:fishing_rod",
-        "count": 1
+        "id": "goals",
+        "goals": [
+          {
+            "id": "catch_tutorial_fish",
+            "label": "Catch fish from Fin's teaching pool",
+            "kind": "statistic",
+            "statisticKind": "fish_caught",
+            "subjectKind": "raw_fish",
+            "count": 3,
+            "ownResource": {
+              "resourceId": "2200000000",
+              "resourceKind": "fish_pool",
+              "spaceId": 0,
+              "tileX": 412,
+              "tileY": 316,
+              "item": "item:raw_fish"
+            }
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand_in",
+            "to": "turned_in",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
       }
     ],
-    "rewards": {
-      "bronze": 2000,
-      "experience": [
-        {
-          "skill": "explorer",
-          "amount": 75
+    "endings": [
+      {
+        "id": "turned_in",
+        "outcome": "success",
+        "reward": {
+          "bronze": 2000,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 75
+            }
+          ],
+          "items": [
+            {
+              "item": "item:fishing_handbook",
+              "count": 1
+            }
+          ]
         }
-      ],
-      "items": [
-        {
-          "item": "item:fishing_handbook",
-          "count": 1
-        }
-      ]
-    },
-    "world": {
-      "personalResource": {
-        "objectiveId": "catch_tutorial_fish",
-        "resourceId": "2200000000",
-        "resourceKind": "fish_pool",
-        "spaceId": 0,
-        "tileX": 412,
-        "tileY": 316,
-        "item": "item:raw_fish"
       }
-    }
+    ]
   },
   {
     "id": "quest:hearth_clear_ash_shore",
@@ -128,20 +195,41 @@
     "prerequisites": [
       "quest:hearth_prepare_expedition"
     ],
-    "objectives": [
+    "start": "goals",
+    "stages": [
       {
-        "id": "clear_outpost",
-        "label": "Earn a completion reward from the Ash Shore camp",
-        "kind": "action",
-        "actionKind": "hearth_ash_shore_cleared",
-        "count": 1
+        "id": "goals",
+        "goals": [
+          {
+            "id": "clear_outpost",
+            "label": "Earn a completion reward from the Ash Shore camp",
+            "kind": "action",
+            "actionKind": "hearth_ash_shore_cleared",
+            "count": 1
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand_in",
+            "to": "turned_in",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
       }
     ],
-    "rewards": {
-      "bronze": 300,
-      "experience": [],
-      "items": []
-    }
+    "endings": [
+      {
+        "id": "turned_in",
+        "outcome": "success",
+        "reward": {
+          "bronze": 300,
+          "experience": [],
+          "items": []
+        }
+      }
+    ]
   },
   {
     "id": "quest:hearth_furnish_room",
@@ -153,37 +241,58 @@
     "prerequisites": [
       "quest:hearth_meet_carpenter"
     ],
-    "objectives": [
+    "start": "goals",
+    "stages": [
       {
-        "id": "seat",
-        "label": "A chair, stool, bench or sofa in your original residence room",
-        "kind": "furnishing",
-        "category": "seat"
-      },
-      {
-        "id": "table",
-        "label": "A dining, writing or side table in your original residence room",
-        "kind": "furnishing",
-        "category": "table"
-      },
-      {
-        "id": "lamp",
-        "label": "A floor lamp or supported table lamp in your original residence room",
-        "kind": "furnishing",
-        "category": "lamp"
-      },
-      {
-        "id": "rug",
-        "label": "A rug or runner in your original residence room",
-        "kind": "furnishing",
-        "category": "rug"
+        "id": "goals",
+        "goals": [
+          {
+            "id": "seat",
+            "label": "A chair, stool, bench or sofa in your original residence room",
+            "kind": "furnishing",
+            "category": "seat"
+          },
+          {
+            "id": "table",
+            "label": "A dining, writing or side table in your original residence room",
+            "kind": "furnishing",
+            "category": "table"
+          },
+          {
+            "id": "lamp",
+            "label": "A floor lamp or supported table lamp in your original residence room",
+            "kind": "furnishing",
+            "category": "lamp"
+          },
+          {
+            "id": "rug",
+            "label": "A rug or runner in your original residence room",
+            "kind": "furnishing",
+            "category": "rug"
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand_in",
+            "to": "turned_in",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
       }
     ],
-    "rewards": {
-      "bronze": 350,
-      "experience": [],
-      "items": []
-    }
+    "endings": [
+      {
+        "id": "turned_in",
+        "outcome": "success",
+        "reward": {
+          "bronze": 350,
+          "experience": [],
+          "items": []
+        }
+      }
+    ]
   },
   {
     "id": "quest:hearth_meet_carpenter",
@@ -195,22 +304,43 @@
     "prerequisites": [
       "quest:hearth_willowharbour_arrival"
     ],
-    "objectives": [
+    "start": "goals",
+    "stages": [
       {
-        "id": "meet_rowan",
-        "label": "Speak with Rowan in the carpenter workshop",
-        "kind": "talk",
-        "npcs": [
-          "npc:willow_carpenter"
+        "id": "goals",
+        "goals": [
+          {
+            "id": "meet_rowan",
+            "label": "Speak with Rowan in the carpenter workshop",
+            "kind": "talk",
+            "npcs": [
+              "npc:willow_carpenter"
+            ],
+            "count": 1
+          }
         ],
-        "count": 1
+        "lines": [
+          {
+            "id": "hand_in",
+            "to": "turned_in",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
       }
     ],
-    "rewards": {
-      "bronze": 150,
-      "experience": [],
-      "items": []
-    }
+    "endings": [
+      {
+        "id": "turned_in",
+        "outcome": "success",
+        "reward": {
+          "bronze": 150,
+          "experience": [],
+          "items": []
+        }
+      }
+    ]
   },
   {
     "id": "quest:hearth_prepare_expedition",
@@ -222,25 +352,46 @@
     "prerequisites": [
       "quest:hearth_willowharbour_arrival"
     ],
-    "objectives": [
+    "start": "goals",
+    "stages": [
       {
-        "id": "weapon",
-        "label": "Usable Main Hand weapon (bows: ten carried shots)",
-        "kind": "equipment",
-        "category": "weapon"
-      },
-      {
-        "id": "body",
-        "label": "Armor equipped in Body",
-        "kind": "equipment",
-        "category": "body"
+        "id": "goals",
+        "goals": [
+          {
+            "id": "weapon",
+            "label": "Usable Main Hand weapon (bows: ten carried shots)",
+            "kind": "equipment",
+            "category": "weapon"
+          },
+          {
+            "id": "body",
+            "label": "Armor equipped in Body",
+            "kind": "equipment",
+            "category": "body"
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand_in",
+            "to": "turned_in",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
       }
     ],
-    "rewards": {
-      "bronze": 200,
-      "experience": [],
-      "items": []
-    }
+    "endings": [
+      {
+        "id": "turned_in",
+        "outcome": "success",
+        "reward": {
+          "bronze": 200,
+          "experience": [],
+          "items": []
+        }
+      }
+    ]
   },
   {
     "id": "quest:hearth_return_basalt",
@@ -252,25 +403,56 @@
     "prerequisites": [
       "quest:hearth_clear_ash_shore"
     ],
-    "objectives": [
+    "start": "goals",
+    "stages": [
       {
-        "id": "deliver_basalt",
-        "label": "Deliver two basalt to Iona",
-        "kind": "collect",
-        "items": [
+        "id": "goals",
+        "goals": [
           {
-            "item": "item:basalt",
-            "count": 2
+            "id": "deliver_basalt",
+            "label": "Deliver two basalt to Iona",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:basalt",
+                "count": 2
+              }
+            ]
           }
         ],
-        "consumeOnTurnIn": true
+        "lines": [
+          {
+            "id": "hand_in",
+            "to": "turned_in",
+            "trigger": {
+              "kind": "handIn"
+            },
+            "effects": [
+              {
+                "kind": "takeItems",
+                "items": [
+                  {
+                    "item": "item:basalt",
+                    "count": 2
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       }
     ],
-    "rewards": {
-      "bronze": 200,
-      "experience": [],
-      "items": []
-    }
+    "endings": [
+      {
+        "id": "turned_in",
+        "outcome": "success",
+        "reward": {
+          "bronze": 200,
+          "experience": [],
+          "items": []
+        }
+      }
+    ]
   },
   {
     "id": "quest:hearth_willowharbour_arrival",
@@ -279,31 +461,49 @@
     "title": "A Place Across the Water",
     "summary": "Take the free ferry beside Fisherman Fin to Willowharbour. Visit the landing and speak with Pip, just north of it. Pip or Fin can sign off your arrival.",
     "giver": "npc:fisherman_fin",
-    "objectives": [
+    "start": "goals",
+    "stages": [
       {
-        "id": "reach_harbour",
-        "label": "Visit the Willowharbour landing",
-        "kind": "location",
-        "spaceId": 0,
-        "x": 53632,
-        "y": 102528,
-        "radiusFixed": 2048
-      },
-      {
-        "id": "meet_pip",
-        "label": "Speak with Pip at Willowharbour",
-        "kind": "talk",
-        "npcs": [
-          "npc:willow_harbour_guide"
+        "id": "goals",
+        "goals": [
+          {
+            "id": "reach_harbour",
+            "label": "Visit the Willowharbour landing",
+            "kind": "location",
+            "place": "place:willowharbour_landing"
+          },
+          {
+            "id": "meet_pip",
+            "label": "Speak with Pip at Willowharbour",
+            "kind": "talk",
+            "npcs": [
+              "npc:willow_harbour_guide"
+            ],
+            "count": 1
+          }
         ],
-        "count": 1
+        "lines": [
+          {
+            "id": "hand_in",
+            "to": "turned_in",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
       }
     ],
-    "rewards": {
-      "bronze": 150,
-      "experience": [],
-      "items": []
-    }
+    "endings": [
+      {
+        "id": "turned_in",
+        "outcome": "success",
+        "reward": {
+          "bronze": 150,
+          "experience": [],
+          "items": []
+        }
+      }
+    ]
   },
   {
     "id": "quest:marlow_first_bottle",
@@ -315,42 +515,63 @@
     "prerequisites": [
       "quest:farmer_bob_fast_strawberries"
     ],
-    "objectives": [
+    "start": "goals",
+    "stages": [
       {
-        "id": "press_fruit",
-        "label": "Press 3 tree fruit or grapes into Must",
-        "kind": "statistic",
-        "statisticKind": "press_cycles_completed",
-        "subjectKind": "",
-        "count": 3
-      },
-      {
-        "id": "age_bottle",
-        "label": "Age 1 Bottle in a Fermentation Cask",
-        "kind": "statistic",
-        "statisticKind": "bottles_produced",
-        "subjectKind": "",
-        "count": 1
-      },
-      {
-        "id": "sell_bottle",
-        "label": "Sell 1 Bottle to a buyer such as Marlow",
-        "kind": "statistic",
-        "statisticKind": "items_sold",
-        "subjectKind": "bottles",
-        "count": 1
+        "id": "goals",
+        "goals": [
+          {
+            "id": "press_fruit",
+            "label": "Press 3 tree fruit or grapes into Must",
+            "kind": "statistic",
+            "statisticKind": "press_cycles_completed",
+            "subjectKind": "",
+            "count": 3
+          },
+          {
+            "id": "age_bottle",
+            "label": "Age 1 Bottle in a Fermentation Cask",
+            "kind": "statistic",
+            "statisticKind": "bottles_produced",
+            "subjectKind": "",
+            "count": 1
+          },
+          {
+            "id": "sell_bottle",
+            "label": "Sell 1 Bottle to a buyer such as Marlow",
+            "kind": "statistic",
+            "statisticKind": "items_sold",
+            "subjectKind": "bottles",
+            "count": 1
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand_in",
+            "to": "turned_in",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
       }
     ],
-    "rewards": {
-      "bronze": 50000,
-      "experience": [
-        {
-          "skill": "farming",
-          "amount": 250
+    "endings": [
+      {
+        "id": "turned_in",
+        "outcome": "success",
+        "reward": {
+          "bronze": 50000,
+          "experience": [
+            {
+              "skill": "farming",
+              "amount": 250
+            }
+          ],
+          "items": []
         }
-      ],
-      "items": []
-    }
+      }
+    ]
   },
   {
     "id": "quest:marlow_important_book",
@@ -359,50 +580,85 @@
     "title": "A Very Important Book",
     "summary": "Fetch the very important book from the table inside Marlow's tent.",
     "giver": "npc:marlow",
-    "objectives": [
+    "start": "goals",
+    "onStart": [
       {
-        "id": "recover_book",
-        "label": "Pick up the book from Marlow's table",
-        "kind": "collect",
+        "kind": "placeSurfaceItem",
+        "goal": "recover_book",
+        "surfaceId": "4000000100",
+        "slot": 0,
+        "item": "item:marlow_book"
+      }
+    ],
+    "onAbandon": [
+      {
+        "kind": "removeQuestItems",
         "items": [
           {
             "item": "item:marlow_book",
             "count": 1
           }
-        ],
-        "consumeOnTurnIn": true
+        ]
       }
     ],
-    "rewards": {
-      "bronze": 10000,
-      "experience": [
-        {
-          "skill": "explorer",
-          "amount": 100
-        }
-      ],
-      "items": [
-        {
-          "item": "item:marlow_book",
-          "count": 1
-        }
-      ]
-    },
-    "abandonRemovesItems": [
+    "stages": [
       {
-        "item": "item:marlow_book",
-        "count": 1
+        "id": "goals",
+        "goals": [
+          {
+            "id": "recover_book",
+            "label": "Pick up the book from Marlow's table",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:marlow_book",
+                "count": 1
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "hand_in",
+            "to": "turned_in",
+            "trigger": {
+              "kind": "handIn"
+            },
+            "effects": [
+              {
+                "kind": "takeItems",
+                "items": [
+                  {
+                    "item": "item:marlow_book",
+                    "count": 1
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       }
     ],
-    "world": {
-      "surfaceItemsOnAccept": [
-        {
-          "objectiveId": "recover_book",
-          "surfaceId": "4000000100",
-          "slot": 0,
-          "item": "item:marlow_book"
+    "endings": [
+      {
+        "id": "turned_in",
+        "outcome": "success",
+        "reward": {
+          "bronze": 10000,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 100
+            }
+          ],
+          "items": [
+            {
+              "item": "item:marlow_book",
+              "count": 1
+            }
+          ]
         }
-      ]
-    }
+      }
+    ]
   }
 ]

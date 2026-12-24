@@ -1,3 +1,4 @@
+import { terrainPictureHash, terrainPictureRecord, type TerrainPicture } from '../packages/sim/src/terrain-pictures.js';
 import { chmod, lstat, mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, unlink, writeFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -12,7 +13,7 @@ import { loadMaterialized } from './chunk-authority-live-rows.js';
 import { canonicalChunkJson, decodeWorldChunk, encodeWorldChunk, worldChunkHash, WORLD_CHUNK_STRIDE, type WorldChunkManifest } from '../packages/sim/src/world-chunk.js';
 import {
   EXIT, PipelineError, checkPublishedHeads, installPublishedHeads, checkServedBlob, failureReport, fileChunkStore, httpOrigin, isPublished, liveRegistryContentHash, main,
-  parseCli, publishConfirmation, readTokenFile, redact, runPublishPipeline, sha256Hex, verifyServed, writeCandidateDir, type ContentRow, type PipelineTrace,
+  parseCli, publishConfirmation, readTokenFile, redact, pictureBatches, readPaintedGround, readPublishedChunks, runPublishPipeline, sha256Hex, verifyServed, writeCandidateDir, type ContentRow, type PipelineTrace,
   type Candidate, type ChunkStorePort, type LiveMapRow, type LiveState, type OriginPort, type PipelineDeps, type ServedBlob, type ShadowPublication, type WorldPort,
 } from './world-chunks-publish.js';
 
@@ -115,6 +116,16 @@ class FakeWorld implements WorldPort {
   suspended = false;
   async suspend(): Promise<void> { this.suspended = true; this.events.push('suspend'); }
   readBlob: WorldPort['readBlob'] = async () => { throw new Error('readBlob not expected'); };
+  readonly pictures = new Map<string, Uint8Array>();
+  async stagePictures(pictures: readonly Uint8Array[]): Promise<void> {
+    this.events.push('stagePictures');
+    for (const bytes of pictures) this.pictures.set(terrainPictureHash(bytes), bytes);
+  }
+  async readPicture(hash: string): Promise<Uint8Array> {
+    const bytes = this.pictures.get(hash);
+    if (bytes === undefined) throw new Error('terrain_picture_not_published');
+    return bytes;
+  }
   async resume(): Promise<void> { this.suspended = false; this.events.push('resume'); }
   /** Another publisher writes this candidate at the next revision. */
   publishOther(candidate: Candidate): void {
@@ -129,6 +140,8 @@ class FakeStore implements ChunkStorePort {
   failInstallAt: number | null = null;
   installCalls = 0;
   constructor(readonly events: Events) {}
+  async hasPicture(spaceId: number, hash: string) { return this.files.has(`${spaceId}/${hash}`); }
+  async installPicture(spaceId: number, hash: string, bytes: Uint8Array) { this.events.push('installPicture'); this.files.set(`${spaceId}/${hash}`, bytes); return 'installed' as const; }
   async status(spaceId: number, hash: string) { return this.files.has(`${spaceId}/${hash}`) ? 'present' as const : 'missing' as const; }
   async install(spaceId: number, hash: string, bytes: Uint8Array) {
     this.installCalls += 1;
@@ -490,6 +503,115 @@ describe('world chunk publish pipeline', () => {
     for (const blob of blobs) await h.store.install(0, blob.contentHash, blob.bytes);
     h.origin.missingStatus = 200; // an SPA fallback would answer 200 for anything
     await expectPipelineError(verifyServed(h.origin, 0, manifest.chunks), 'origin_missing_blob_not_404', EXIT.failed);
+  });
+});
+
+describe('painted ground', () => {
+  /** A PNG of the right form; `seed` makes it another picture. */
+  const png = (seed: number): Uint8Array => {
+    const bytes = new Uint8Array(80); bytes.set([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82]);
+    const view = new DataView(bytes.buffer); view.setUint32(16, 512); view.setUint32(20, 512); bytes[60] = seed;
+    return bytes;
+  };
+  const picture = (seed: number, squareX = seed): TerrainPicture => ({ squareX, squareY: 0, painter: 'ground', version: 2, key: `key-${seed}`, density: 32,
+    images: [{ hash: terrainPictureHash(png(seed)), byteLength: 80, width: 512, height: 512 }], pieces: [{ layer: 'ground', level: 0, x: 0, y: 0, w: 16, h: 16, sheetX: 0, sheetY: 0, solid: true }] });
+  /** The small candidate with these pictures in its first chunk. */
+  function withPictures(plain: Candidate, pictures: readonly TerrainPicture[]): Candidate {
+    if (pictures.length === 0) return plain;
+    const chunk = decodeWorldChunk(plain.blobs[0]!.bytes), bytes = encodeWorldChunk({ ...chunk, records: pictures.map(terrainPictureRecord) });
+    const head = { ...plain.manifest.chunks[0]!, contentHash: decodeWorldChunk(bytes).contentHash, byteLength: bytes.length }, manifest = { ...plain.manifest, chunks: [head, ...plain.manifest.chunks.slice(1)] };
+    return { ...plain, manifest, manifestJson: `${canonicalChunkJson(manifest)}\n`, blobs: [{ ...plain.blobs[0]!, contentHash: head.contentHash, bytes }, ...plain.blobs.slice(1)], groundPictures: { pictures, stale: [{ squareX: 9, squareY: 9 }] } };
+  }
+  function painting() {
+    const h = harness(), seen: { published: number; painted: number }[] = [];
+    const run = (painted: readonly TerrainPicture[], options: { readonly dropPictures?: boolean } = {}) => {
+      const deps: PipelineDeps = { ...h.deps, ...(painted.length === 0 ? {} : { painted: { pictures: painted, bytes: async hash => [1, 2, 3].map(png).find(bytes => terrainPictureHash(bytes) === hash) ?? null } }),
+        materialize: async input => {
+          // As the real one: what is published and what is new, one picture for a key.
+          const { mapPicturesIn } = await import('../packages/studio/src/world-chunks/map-pictures.js');
+          const kept = mapPicturesIn((input.publishedChunks ?? []).map(bytes => decodeWorldChunk(bytes)));
+          seen.push({ published: kept.length, painted: input.painted?.length ?? 0 });
+          return withPictures(candidateFor(input.mapRow, input.atlasIndex), [...new Map([...kept, ...input.painted ?? []].map(one => [one.key, one])).values()]);
+        } };
+      const go = (mode: 'plan' | 'publish', confirm?: string) => runPublishPipeline(deps, { mode, database: DATABASE, confirm, ...options });
+      return go('plan').then(plan => go('publish', plan.confirmation));
+    };
+    return { ...h, seen, run };
+  }
+
+  it('installs, serves and hands in the pictures before the heads that name them', async () => {
+    const h = painting(), report = await h.run([picture(1), picture(2)]);
+    expect(report).toMatchObject({ outcome: 'published', pictures: { squares: 2, files: 2, bytes: 160, stale: [{ squareX: 9, squareY: 9 }], installed: 2, staged: 2 } });
+    const last = (name: string) => h.events.lastIndexOf(name), first = (name: string) => h.events.indexOf(name);
+    expect(last('installPicture')).toBeLessThan(first('verify')); expect(last('verify')).toBeLessThan(first('stagePictures')); expect(last('stagePictures')).toBeLessThan(first('publish'));
+    expect([...h.world.pictures.keys()].sort()).toEqual([1, 2].map(seed => terrainPictureHash(png(seed))).sort());
+  });
+
+  it('keeps what is published through a run that knows nothing of pictures, and stages nothing again', async () => {
+    const h = painting();
+    await h.run([picture(1), picture(2)]); h.events.length = 0;
+    // A release: the same command without the option, after the art has changed.
+    h.origin.atlas = new TextEncoder().encode('{"assetPacks":{"tree":"other"}}');
+    expect(await h.run([])).toMatchObject({ outcome: 'published', pictures: { squares: 2, installed: 0, staged: 0 } });
+    expect(h.events).not.toContain('stagePictures');
+    expect(h.seen.at(-1)).toEqual({ published: 2, painted: 0 });
+  });
+
+  it('puts a picture back that the directory lost, from the world', async () => {
+    const h = painting(), hash = terrainPictureHash(png(1));
+    await h.run([picture(1)]); h.store.files.delete(`0/${hash}`);
+    h.origin.atlas = new TextEncoder().encode('{"assetPacks":{"tree":"other"}}');
+    expect(await h.run([])).toMatchObject({ pictures: { squares: 1, installed: 1, staged: 0 } });
+    expect(h.store.files.get(`0/${hash}`)).toEqual(png(1));
+  });
+
+  it('goes back to the very same chunks without pictures, and forward again', async () => {
+    const h = painting(), plain = candidateFor(mapRow(), ATLAS);
+    await h.run([picture(1)]);
+    expect(isPublished(h.world.state, plain)).toBe(false);
+    expect(await h.run([], { dropPictures: true })).toMatchObject({ outcome: 'published', pictures: { squares: 0, files: 0, stale: [] } });
+    expect(isPublished(h.world.state, plain)).toBe(true);
+    expect(await h.run([picture(1)])).toMatchObject({ outcome: 'published', pictures: { squares: 1, installed: 0 } });
+  });
+
+  it('publishes nothing while a picture is not served as it should be', async () => {
+    const h = painting(); h.origin.corrupt.add(terrainPictureHash(png(2)));
+    await expectPipelineError(h.run([picture(1), picture(2)]), 'origin_picture_not_served', EXIT.failed);
+    expect(h.world.publishCalls).toBe(0);
+  });
+
+  it('stops when the published ground cannot be read, instead of taking it away', async () => {
+    const h = painting(); await h.run([picture(1)]);
+    h.origin.down.add(h.world.state.heads[0]!.contentHash);
+    await expectPipelineError(readPublishedChunks(h.world.state, h.world, h.origin), 'published_chunk_unreadable', EXIT.failed);
+    h.world.readBlob = async () => h.store.files.get(`0/${h.world.state.heads[0]!.contentHash}`)!;
+    expect(await readPublishedChunks(h.world.state, h.world, h.origin)).toHaveLength(4);
+  });
+
+  it('hands pictures in by the count and size one call may have', () => {
+    expect(pictureBatches([])).toEqual([]);
+    expect(pictureBatches(Array.from({ length: 130 }, () => png(1))).map(batch => batch.length)).toEqual([64, 64, 2]);
+    expect(pictureBatches(Array.from({ length: 5 }, () => new Uint8Array(1_500_000))).map(batch => batch.length)).toEqual([2, 2, 1]);
+  });
+
+  it('writes one file for a picture into the real directory, and reads a painted directory', async () => {
+    const root = await temporary(), store = fileChunkStore(root), bytes = png(3), hash = terrainPictureHash(bytes);
+    expect(await store.hasPicture(0, hash)).toBe(false);
+    expect([await store.installPicture(0, hash, bytes), await store.installPicture(0, hash, bytes)]).toEqual(['installed', 'present']);
+    expect([await store.hasPicture(0, hash), await readdir(join(root, '0'))]).toEqual([true, [`${hash}.bin`]]);
+    await expectPipelineError(store.installPicture(0, hash, png(1)), 'ground_picture_hash', EXIT.failed);
+    const painted = await temporary();
+    await writeFile(join(painted, 'pictures.json'), JSON.stringify([picture(3)])); await writeFile(join(painted, `${hash}.png`), bytes);
+    const ground = await readPaintedGround(painted);
+    expect([ground.pictures, await ground.bytes(hash), await ground.bytes('0'.repeat(64))]).toEqual([[picture(3)], bytes, null]);
+  });
+
+  it('takes --ground-pictures for plan and publish only', () => {
+    const base = ['--host', 'http://127.0.0.1:3100', '--database', 'orchard-test', '--origin', 'http://127.0.0.1:5173', '--chunk-dir', '/tmp/chunks'], env = { WORLD_CHUNKS_TOKEN_FILE: '/private/token' };
+    expect(parseCli(['plan', ...base, '--ground-pictures', 'none'], env).groundPictures).toBe('none');
+    expect(parseCli(['publish', ...base, '--ground-pictures', '/painted'], env).groundPictures).toBe('/painted');
+    expect(() => parseCli(['plan', ...base, '--ground-pictures', 'painted'], env)).toThrow('ground_pictures_must_be_absolute');
+    expect(() => parseCli(['check', ...base, '--ground-pictures', 'none'], env)).toThrow('ground_pictures_need_plan_or_publish');
   });
 });
 

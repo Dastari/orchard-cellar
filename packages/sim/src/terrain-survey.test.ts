@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createEmptyMapDocument } from './terrain-lab.js';
 import { migrateMapDocumentV2 } from './map-document-v3.js';
 import type { TerrainTransition } from './terrain-elevation.js';
-import { surveyMapDocument, surveyTerrain, terrainFaultIssues, terrainFaultMessage, type TerrainFault } from './terrain-survey.js';
+import { surveyMapDocument, surveyTerrain, terrainFaultIssues, terrainFaultMessage, terrainShowpieces, type TerrainFault } from './terrain-survey.js';
 
 const BIOME: Readonly<Record<string, string>> = { '.': 'plains', '1': 'plains', '2': 'plains', '~': 'freshwater', '=': 'freshwater', 'F': 'waterfall', 'w': 'water', 's': 'beach', 'd': 'desert', 'b': 'desert_shore', 'o': 'oasis_water', 'v': 'savanna' };
 /** One sign per tile: digits are the level of grass, `=` is water one level up. */
@@ -13,6 +13,8 @@ const survey = (rows: readonly string[], more: { transitions?: readonly TerrainT
   ...(more.fallObjectAt === undefined ? {} : { fallObjectAt: more.fallObjectAt }),
 });
 const short = (faults: readonly TerrainFault[]) => faults.map(({ kind, detail, tileX, tileY, tiles }) => `${kind} ${detail} ${tileX},${tileY} ${tiles.length}`);
+const wall = (steps: number): readonly string[] => ['..........', '..........', ...Array.from({ length: 3 }, () => `...${String(steps).repeat(4)}...`), '..........', '..........'];
+const showpieces = (rows: readonly string[]) => terrainShowpieces({ width: rows[0]!.length, height: rows.length, elevationAt: (x, y) => Number(rows[y]![x]) || 0 }).map(({ steps, tileX, tileY, tiles }) => `${steps} at ${tileX},${tileY}, ${tiles.length} tiles`);
 
 describe('terrain survey', () => {
   it('leaves a river alone that keeps two tiles of overlap, straight and at both slants', () => {
@@ -96,11 +98,59 @@ describe('terrain survey', () => {
     expect(short(survey(['11111111', '1111....', '........', '........'], { transitions: stairs }))).toContain('stair_off_straight_cliff ramp_beside_cliff_end 2,2 2');
   });
 
+  it('finds things that a hill in front of them hides, and leaves those that show', () => {
+    const at = (rows: readonly string[], tileX: number, tileY: number, rowsPerLevel = 1) => short(surveyTerrain({
+      width: rows[0]!.length, height: rows.length, transitions: [], biomeAt: () => 'plains', elevationAt: (x, y) => Number(rows[y]![x]) || 0,
+      sought: [{ tileX, tileY, what: 'chest' }], rowsPerLevel }).filter(({ kind }) => kind === 'hidden_by_hill'));
+    const hill = ['......', '......', '222222', '222222', '......', '......'];
+    expect(at(hill, 2, 1)).toEqual(['hidden_by_hill chest 2,1 1']);
+    expect(at(hill, 2, 0)).toEqual(['hidden_by_hill chest 2,0 1']);
+    expect(at(hill, 2, 2)).toEqual([]); // on the hill
+    expect(at(hill, 2, 4)).toEqual([]); // before the hill
+    expect(at(['......', ...hill], 2, 0)).toEqual([]); // two levels hide two rows
+    expect(at(['......', ...hill], 2, 0, 2)).toEqual(['hidden_by_hill chest 2,0 1']); // four rows where a level is two rows high
+    expect(at(['111111', '111111', '222222', '222222'], 2, 0)).toEqual([]); // only the height above its own ground counts
+    expect(at(['111111', '111111', '222222', '222222'], 2, 1)).toEqual(['hidden_by_hill chest 2,1 1']);
+    expect(at(hill, 2, 1, 0)).toEqual([]); // a cliff without height hides nothing
+  });
+
+  it('warns in the map check of a place behind a hill', () => {
+    const empty = migrateMapDocumentV2(createEmptyMapDocument({ width: 12, height: 8, id: 'survey', title: 'Survey' }));
+    const document = { ...empty, anchors: [{ id: 'stone', kind: 'poi' as const, tileX: 5, tileY: 2, elevation: 0 }],
+      cells: Object.fromEntries([3, 4, 5].flatMap(y => [3, 4, 5, 6, 7].map(x => [`${x},${y}`, { elevation: 1 }]))) };
+    expect(terrainFaultIssues(document)).toContainEqual({ severity: 'warning', code: 'terrain_hidden_by_hill_poi', tileX: 5, tileY: 2, message: '5,2: A hill in front of it covers it, only its top may show (poi)' });
+    expect(terrainFaultIssues({ ...document, anchors: [{ ...document.anchors[0]!, tileY: 6 }] })).toEqual([]);
+  });
+
   it('reads a map document, and warns in the map check with the tile of the place', () => {
     const empty = migrateMapDocumentV2(createEmptyMapDocument({ width: 12, height: 8, id: 'survey', title: 'Survey' }));
     expect(surveyMapDocument(empty)).toEqual([]);
     const stream = { ...empty, cells: Object.fromEntries([3, 4, 5].map(x => [`${x},4`, { surface: 'water' as const, biome: 'freshwater' as const }])) };
     expect(terrainFaultIssues(stream)).toEqual([{ severity: 'warning', code: 'terrain_water_closed_by_banks_one_tile_wide', tileX: 3, tileY: 4,
       message: '3,4: Water less than two tiles wide shows only its banks (one tile wide), 3 tiles' }]);
+  });
+
+  // Wiki: Decisions/World-D2. One or two steps are a hill, three to five a barrier, six to eight a rare showpiece.
+  it.each([1, 2, 3, 4, 5])('has nothing to say about a sheer wall of %i steps', (steps) => {
+    const high = wall(steps);
+    expect(survey(high)).toEqual([]); expect(showpieces(high)).toEqual([]);
+  });
+  it.each([6, 7, 8])('notes a sheer wall of %i steps as a showpiece, without a fault', (steps) => {
+    const high = wall(steps);
+    expect(survey(high)).toEqual([]);
+    // Four by three tiles, of which the two in the middle have no edge.
+    expect(showpieces(high)).toEqual([`${steps} at 3,2, 10 tiles`]);
+  });
+  it('has a fault for a wall no painter carries, and none for one with a ledge in between', () => {
+    expect(short(survey(wall(9)))).toEqual(['wall_too_high 9 steps 3,2 10']); expect(showpieces(wall(9))).toEqual([]);
+    const ledge = ['..........', '..........', '..........', '.44444444.', '.44999944.', '.44999944.', '.44444444.', '.44444444.', '..........', '..........'];
+    expect(survey(ledge)).toEqual([]); expect(showpieces(ledge)).toEqual([]);
+  });
+  it('tells of a showpiece in the map check for information only', () => {
+    const empty = migrateMapDocumentV2(createEmptyMapDocument({ width: 12, height: 12, id: 'survey', title: 'Survey' }));
+    const mountain = { ...empty, cells: Object.fromEntries([4, 5, 6].flatMap(y => [3, 4, 5, 6].map(x => [`${x},${y}`, { elevation: 6 }]))) };
+    expect(surveyMapDocument(mountain)).toEqual([]);
+    expect(terrainFaultIssues(mountain)).toEqual([{ severity: 'info', code: 'terrain_showpiece', tileX: 3, tileY: 4,
+      message: '3,4: Showpiece: a sheer wall of 6 steps along 10 tiles. Nothing to mend; ordinary hills take 1 to 2 steps, barriers up to 5' }]);
   });
 });

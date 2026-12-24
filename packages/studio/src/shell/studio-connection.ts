@@ -23,6 +23,7 @@ import type { ObserveApi } from '../tools/observe/model.js';
 import type { MissingContainerRemedyApi } from '../tools/playbooks/model.js';
 import type { WorldPlaytestAdapter } from '../admin/world-playtest-api.js';
 import { StudioLiveWorldPlaytestAdapter } from '../admin/live-world-playtest.js';
+import { StudioQuestLetters } from '../tools/narrative/letters.js';
 import { resolveStudioEffectiveRole, resolveStudioScopes, type StudioScope, type StudioRole } from './access.js';
 import {
   StudioConnectionRefreshScheduler,
@@ -151,6 +152,13 @@ export interface StudioMapHead {
   readonly documentJson: string;
 }
 
+export interface StudioPreviousMap {
+  readonly id: string; readonly revision: number; readonly at: number; readonly by: string; readonly words: string;
+  /** `ready`: the world puts it back by itself. `rebuild`: Studio has to lay it out again. `gone`: nothing of it is kept. */
+  readonly state: 'ready' | 'rebuild' | 'gone';
+}
+export interface StudioPreviousMaps { readonly live: number; readonly maps: readonly StudioPreviousMap[]; readonly more: boolean }
+
 export interface StudioLiveAdapter {
   view(): StudioConnectionView;
   connect(): void;
@@ -161,6 +169,14 @@ export interface StudioLiveAdapter {
   spaceRegistry?(): Promise<readonly import('@orchard/sim').SpaceRegistryEntry[]>;
   /** Asks the world once what stands on the main map, from every table: the world refuses a map that harms any of it. */
   thingsOnTheIsland?(): Promise<MapChangeRowTables>;
+  /** The maps that were live before, newest first. */
+  previousMaps?(limit: number): Promise<StudioPreviousMaps>;
+  /** One of them, as the document it was. */
+  previousMapDocument?(id: string): Promise<string>;
+  /** The world puts one of them back by itself; the map that is live now stays in the list. */
+  bringBackMap?(id: string, expectedRevision: number): Promise<void>;
+  /** A few words about the map that has just gone live. */
+  nameMap?(revision: number, words: string): Promise<void>;
   /** Optional until final generated W4 bindings land. Connected U4 tools fail
    * closed when a live adapter does not implement this boundary. */
   readonly adminObjects?: AdminObjectsApi;
@@ -569,7 +585,10 @@ export class StudioConnection implements StudioLiveAdapter {
   #mapRevision: number | null = null;
   #mapDocument: StudioMapHead | null = null;
   #contentHead: ContentHead | null = null;
+  /** As the world sent them. `view` shows them with the words of the quests put back. */
   #contentDefinitions: readonly ContentDefinition[] = Object.freeze([]);
+  #openedContent: { readonly head: ContentHead | null; readonly rows: readonly ContentDefinition[] } = { head: null, rows: this.#contentDefinitions };
+  readonly #questLetters = new StudioQuestLetters(async (seals) => this.#connection?.procedures.readQuestLetters({ seals }) ?? [], () => { this.openContent(); this.onChanged(); });
   #contentRevisions: readonly ContentRevision[] = Object.freeze([]);
   #contentEditorGrant: ContentEditorGrant | null = null;
   #supportGrant: SupportGrant | null = null;
@@ -622,8 +641,8 @@ export class StudioConnection implements StudioLiveAdapter {
       connected: this.#connected, synchronizing: this.#synchronizing,
       identity: this.#identity?.toHexString() ?? null, role: this.#role, scopes: this.#scopes, explicitScopes: this.#explicitScopes,
       contentRevision: this.#contentHead?.revision ?? null,
-      contentHead: this.#contentHead,
-      contentDefinitions: this.#contentDefinitions,
+      contentHead: this.#openedContent.head,
+      contentDefinitions: this.#openedContent.rows,
       contentRevisions: this.#contentRevisions,
       contentEditorGrant: this.#contentEditorGrant,
       supportGrant: this.#supportGrant,
@@ -646,10 +665,20 @@ export class StudioConnection implements StudioLiveAdapter {
   }
 
   /** Everything on the island that somebody would miss, from every table of the world, without a word about whose it is. */
-  async thingsOnTheIsland(): Promise<MapChangeRowTables> {
+  async thingsOnTheIsland(): Promise<MapChangeRowTables> { return JSON.parse(await this.#live().procedures.thingsOnTheIsland({})) as MapChangeRowTables; }
+
+  #live(): DbConnection {
     if (this.#connection === null || !this.#connected) throw new Error('not_connected');
-    return JSON.parse(await this.#connection.procedures.thingsOnTheIsland({})) as MapChangeRowTables;
+    return this.#connection;
   }
+
+  async previousMaps(limit: number): Promise<StudioPreviousMaps> { return JSON.parse(await this.#live().procedures.previousLiveMaps({ limit })) as StudioPreviousMaps; }
+  async previousMapDocument(id: string): Promise<string> { return this.#live().procedures.previousLiveMapDocument({ revisionId: BigInt(id) }); }
+  async bringBackMap(id: string, expectedRevision: number): Promise<void> {
+    try { await this.#live().reducers.bringBackLiveMap({ revisionId: BigInt(id), expectedRevision, clientMutationId: crypto.randomUUID() }); }
+    catch (error: unknown) { throw new Error(mapRefusalWords(error instanceof Error ? error.message : String(error)), { cause: error }); }
+  }
+  async nameMap(revision: number, words: string): Promise<void> { await this.#live().reducers.nameLiveMap({ revision, words }); }
 
   setMapViewport(viewport: StudioMapViewport): void {
     if (!Number.isInteger(viewport.spaceId) || viewport.spaceId < 0 || viewport.spaceId > 65_535) throw new Error('invalid_space_id');
@@ -932,9 +961,12 @@ export class StudioConnection implements StudioLiveAdapter {
     this.#contentHead = connection.db.contentHead.packId.find('live');
     this.#contentDefinitions = Object.freeze([...connection.db.contentDefinition.iter()]
       .sort((left, right) => left.id.localeCompare(right.id)));
+    this.openContent();
     this.#contentRevisions = Object.freeze([...connection.db.ownContentRevisions.iter()]
       .sort((left, right) => left.revision < right.revision ? 1 : left.revision > right.revision ? -1 : 0));
   }
+
+  private openContent(): void { this.#openedContent = this.#questLetters.open(this.#contentHead, this.#contentDefinitions); }
 
   /** Chunk-only head. A changed publication clears stale editable state before any async read. */
   private syncChunkMapHead(connection: DbConnection): void {
@@ -1048,6 +1080,8 @@ export class StudioConnection implements StudioLiveAdapter {
     this.#mapHeadSource = null;
     this.#contentHead = null;
     this.#contentDefinitions = Object.freeze([]);
+    this.#questLetters.forget();
+    this.openContent();
     this.#contentRevisions = Object.freeze([]);
     this.#contentEditorGrant = null;
     this.#supportGrant = null;

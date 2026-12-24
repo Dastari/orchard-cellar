@@ -1,6 +1,11 @@
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { runtimeChunkFixture } from '../packages/sim/src/chunk-runtime.fixture.js';
 import { createLiveIslandMapDocument, bootstrapContentRegistry, HEARTH_ISLANDS, TILE_SIZE_FIXED } from '../packages/sim/src/index.js';
-import { outOfReachAgain, expectWorld, parseOptions, thingsKey, walkersOn, withoutGoneTrees } from './willowharbour-village/publish.js';
+import { savePublishedChunks } from './ground-pictures/published.js';
+import { leftOut, outOfReachAgain, expectWorld, parseOptions, thingsKey, walkersOn, withoutGoneTrees } from './willowharbour-village/publish.js';
 
 const words = ['out/dir', '--host', 'http://127.0.0.1:38461', '--database', 'orchard-test', '--token-file', '/private/token'];
 const registry = bootstrapContentRegistry(), target = { host: 'http://127.0.0.1:38461', database: 'orchard-test' };
@@ -15,6 +20,7 @@ describe('publishing the village', () => {
   it('reads its words, and names the live world only at its own address', () => {
     expect(parseOptions(words)).toMatchObject({ mode: 'publish', host: 'http://127.0.0.1:38461', database: 'orchard-test', tries: 8 });
     expect(parseOptions([...words, '--dry-run']).mode).toBe('dry-run');
+    expect(parseOptions([...words, '--change', 'marlow']).change).toBe('marlow'); expect(parseOptions([...words, '--change', 'plants']).change).toBe('plants'); expect(parseOptions([...words, '--change', 'regions']).change).toBe('regions'); expect(() => parseOptions([...words, '--change', 'moon'])).toThrow('unknown change');
     expect(() => parseOptions([...words, '--dry-run', '--undo'])).toThrow('do not go together');
     expect(() => parseOptions([...words, '--force'])).toThrow('unknown option');
     expect(() => parseOptions(words.slice(0, 5))).toThrow('--token-file is missing');
@@ -37,6 +43,8 @@ describe('publishing the village', () => {
   });
 
   it('lets an undo put a pool out of reach again, and nothing of a player', () => {
+    // A branch that the new map hides does not lie in the way of anything; a chest can never be hidden.
+    const hidden = new Set(['resource-9']); expect([leftOut({ table: 'world_resource', key: '9' }, hidden), leftOut({ table: 'world_resource', key: '8' }, hidden), leftOut({ table: 'world_chest', key: '9' }, hidden)]).toEqual([true, false, false]);
     expect(outOfReachAgain({ table: 'world_resource', fate: 'cut-off' })).toBe(true);
     for (const row of [{ table: 'world_resource', fate: 'blocked' }, { table: 'world_chest', fate: 'cut-off' }] as const) expect(outOfReachAgain(row)).toBe(false);
   });
@@ -45,6 +53,11 @@ describe('publishing the village', () => {
     const map = createLiveIslandMapDocument(), tree = (id: string) => ({ id, originTileX: 300, originTileY: 300 + Number(id), tileX: 302, tileY: 300 + Number(id) }), live = { ...map, resourcePlacements: [tree('1'), tree('2')] };
     expect(withoutGoneTrees(live, map, { world_resource: [{ id: 1 }, { id: 2 }] })).toBe(map);
     expect(withoutGoneTrees(live, map, { world_resource: [{ id: 1 }] }).resourcePlacements).toEqual([tree('2')]);
+    // Somebody who is away stands where the first tree would go back to, or put a chest there: it stays where it is.
+    const both = [{ id: 1, kind: 'tree_oak', tileX: 302, tileY: 301 }, { id: 2, kind: 'tree_oak', tileX: 302, tileY: 302 }], ground = { ...map, cells: { ...map.cells, ...Object.fromEntries([301, 302].map(y => [`302,${y}`, { elevation: 0, surface: 'grass' as const, biome: 'meadow' as const }])) }, objects: [] };
+    for (const rows of [{ player_position: [{ x: 300 * TILE_SIZE_FIXED + 20, y: 301 * TILE_SIZE_FIXED + 128, spaceId: 0 }] }, { world_chest: [{ id: 9, tileX: 300, tileY: 301, spaceId: 0 }] }])
+      expect(withoutGoneTrees(live, ground, { world_resource: both, ...rows }).resourcePlacements).toEqual([tree('1')]);
+    expect(withoutGoneTrees(live, ground, { world_resource: both, player_position: [{ x: 300 * TILE_SIZE_FIXED, y: 310 * TILE_SIZE_FIXED, spaceId: 0 }] })).toBe(ground);
   });
 
   it('waits for walkers and notices when something is put down', () => {
@@ -60,5 +73,25 @@ describe('publishing the village', () => {
     expect(thingsKey({ ...tables, player_position: [] })).toBe(key);
     expect(thingsKey({ ...tables, world_chest: [{ id: 2, tileX: minX - 1, tileY: minY, spaceId: 0 }] })).toBe(key);
     expect(thingsKey({ ...tables, world_chest: [{ id: 2, tileX: minX + 9, tileY: minY, spaceId: 0 }] })).not.toBe(key);
+  });
+});
+
+describe('the painted ground of the world', () => {
+  const { blobs, manifest } = runtimeChunkFixture([[-1, 0], [0, 0]]);
+  const saved = async (serve: (index: number) => Uint8Array): Promise<Record<string, Uint8Array>> => {
+    const directory = await mkdtemp(join(tmpdir(), 'published-chunks-')), folder = join(directory, 'published-chunks');
+    try {
+      await mkdir(folder); await writeFile(join(folder, 'of-an-earlier-try.bin'), 'old');
+      const readWorldChunkBlob = async ({ cx, cy }: { cx: number; cy: number }) => serve(manifest.chunks.findIndex(head => head.cx === cx && head.cy === cy));
+      expect(await savePublishedChunks({ connection: { procedures: { readWorldChunkBlob } } } as never, JSON.stringify(manifest), directory)).toBe(2);
+      return Object.fromEntries(await Promise.all((await readdir(folder)).map(async name => [name, new Uint8Array(await readFile(join(folder, name)))] as const)));
+    } finally { await rm(directory, { recursive: true, force: true }); }
+  };
+
+  it('is saved whole for the next publication, without files of an earlier try', async () => {
+    expect(await saved(index => blobs[index]!)).toEqual(Object.fromEntries(manifest.chunks.map((head, index) => [`${head.contentHash}.bin`, new Uint8Array(blobs[index]!)])));
+  });
+  it('stops the publication when the world hands out another chunk', async () => {
+    await expect(saved(() => blobs[0]!)).rejects.toThrow();
   });
 });

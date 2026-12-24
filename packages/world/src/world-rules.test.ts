@@ -395,8 +395,8 @@ describe('overworld authority rules', () => {
     ]);
     const within = (tileX: number) => collision.obstacles?.filter((obstacle) => Math.floor(obstacle.left / TILE_SIZE_FIXED) === tileX
       && Math.floor(obstacle.top / TILE_SIZE_FIXED) === 20) ?? [];
-    // The barrel blocks its drawn foot, 12 pixels wide, and the torch only its post; the open gate blocks nothing.
-    expect(within(20)).toEqual([{ left: 322 * 16, top: 324 * 16, right: 334 * 16 - 1, bottom: 336 * 16 - 1 }]);
+    // The barrel blocks its drawn foot, 12 pixels wide, and lets arrows over it; the torch only its post; the open gate blocks nothing.
+    expect(within(20)).toEqual([{ left: 322 * 16, top: 324 * 16, right: 334 * 16 - 1, bottom: 336 * 16 - 1, low: true }]);
     expect(within(22)).toEqual([]);
     expect(within(24)).toEqual([{ left: 389 * 16, top: 326 * 16, right: 395 * 16 - 1, bottom: 332 * 16 - 1 }]);
   });

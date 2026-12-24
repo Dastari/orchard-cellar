@@ -32,6 +32,35 @@ export const lever = spacetimedb.reducer({ who: t.string(), what: t.string(), ki
       residenceSpaceId: nextResidenceSpacePair(ctx), residenceExpansionRank: 0, residenceArchitectureJson: EMPTY_HEARTH_ARCHITECTURE_JSON, gateOpen: false });
     installHomesteadChildSpaces(ctx);
   }
+  // Into one's own house at its largest, on a tile of it.
+  else if (what === 'indoors') {
+    const home = [...ctx.db.homestead.by_owner.filter(identity)][0]!; ctx.db.homestead.spaceId.update({ ...home, residenceExpansionRank: 2 });
+    teleportPlayer(ctx, ctx.db.player_position.identity.find(identity)!, home.residenceSpaceId!, (count + .5) * TILE_SIZE_FIXED, (slot + .75) * TILE_SIZE_FIXED);
+  }
+  // Onto a tile of any authored space, as an owner of the world: some are closed to everybody else.
+  else if (what === 'space') {
+    const own = ctx.db.membership.identity.find(identity); if (own !== null) ctx.db.membership.identity.update({ ...own, role: 'owner' }); else ctx.db.membership.insert({ identity, role: 'owner', approvedAt: ctx.timestamp, approvedBy: identity, revokedAt: undefined, blocked: false });
+    teleportPlayer(ctx, ctx.db.player_position.identity.find(identity)!, [...contentRegistry(ctx).spaces.values()].find(space => space.id === kind)!.spaceId, (count + .5) * TILE_SIZE_FIXED, (slot + .5) * TILE_SIZE_FIXED);
+  }
+  // A piece of furniture (`item|style`) down on a tile there, under the rules for players; without a tile, on the first that will do.
+  else if (what === 'put') {
+    const [item = '', style] = kind.split('|'), at = ctx.db.player_position.identity.find(identity)!, { definition, shape } = hearthFurnitureDefinition(contentRegistry(ctx), item)!;
+    const tiles = count > 0 ? [[count, slot] as const] : Array.from({ length: 24 * 16 }, (_, index) => [3 + index % 24, 3 + Math.floor(index / 24)] as const);
+    const tables = shape.layer === 'tabletop' ? furnitureInResidence(ctx, at.spaceId).map(row => row.id) : [undefined];
+    let failure = '';
+    for (const [tileX, tileY] of tiles) for (const supportId of tables) {
+      try { requireFurnitureDestination(ctx, { ...at, x: (tileX + .5) * TILE_SIZE_FIXED, y: (tileY + (shape.layer === 'wall' ? 1.5 : .5)) * TILE_SIZE_FIXED }, { id: 'new', shape, tileX, tileY, ...(supportId === undefined ? {} : { supportId }) }); }
+      catch (error) { if (!String(error).includes('out_of_reach')) failure = String(error); continue; }
+      const row = insertWorldPlaceable(ctx, at, definition.id, tileX, tileY), state = { ...JSON.parse(row.stateJson) as object, ...(style === undefined ? {} : { style }) };
+      ctx.db.world_placeable.id.update({ ...row, facing: 'down', stateJson: hearthFurnitureStateWithSupport(JSON.stringify(state), supportId) });
+      return;
+    }
+    throw new SenderError(`${item} fits nowhere: ${failure}`);
+  }
+  // All furniture there in one style, or gone.
+  else if (what === 'restyle' || what === 'clear') for (const row of [...ctx.db.world_placeable.by_chunk.filter(ctx.db.player_position.identity.find(identity)!.spaceId)]) {
+    if (what === 'clear') ctx.db.world_placeable.id.delete(row.id); else ctx.db.world_placeable.id.update({ ...row, stateJson: JSON.stringify({ ...JSON.parse(row.stateJson) as object, style: kind }) });
+  }
   else throw new SenderError('no_such_lever');
 });
 import * as leverSim from '@orchard/sim';

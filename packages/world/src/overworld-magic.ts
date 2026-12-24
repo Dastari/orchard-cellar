@@ -4,7 +4,7 @@ import {
   type ItemQuantity, type Spell, type SpellContentDefinition,
 } from '@orchard/sim';
 import { bestFocus, distance, type Point } from '@orchard/sim/pixel-magic';
-import { ensureLearnedSpells, FIRST_PRIMER, learnSpells, spellRow, startCooldown } from './character-spells.js';
+import { ensureLearnedSpells, FIRST_PRIMER, keepCasts, learnSpells, spellRow, startCooldown } from './character-spells.js';
 import type { WorldReducerContext as Context, MagicServices } from './index.js';
 import { meltIce, SPELL_BEHAVIOURS, type SpellCast, type SpellMoment } from './spell-kinds.js';
 import { endSpellStates } from './spell-state.js';
@@ -18,7 +18,7 @@ import { checkTarget, chooseTarget, type Refusal, type SpellAim } from './spell-
  * checked at both ends. Until the release a step, a blow or an empty hand ends it and nothing is spent.
  *
  * Magic works in every place. Inside a delve the bag is locked, so there a spell costs Mana only: it wears no staff,
- * reads no scroll and teaches nothing, and what it took is given back with the caster's other vitals at the end.
+ * reads no scroll, opens no ingredient and teaches nothing, and what it took is given back with the caster's other vitals at the end.
  */
 
 // One high-water mark per caster and target, and for what a spell does to one thing once a day. Independent of cast
@@ -116,6 +116,15 @@ function payment(ctx: Context, s: MagicServices, p: Player, items: readonly Item
     if (left > 0) return null;
   }
   return paid;
+}
+/** What a cast takes of the ingredient its row names: nothing while the opened one still holds casts, else a new one,
+ * from the pouch before the bag. A scroll and a delve ask for none. Null when there is none to open. */
+function ingredient(moment: SpellMoment, asked: boolean): { readonly cell: ReturnType<MagicServices['hotbarAndBackpackCells']>[number] | null; readonly left: number } | null {
+  const { ctx, s, cast, player, row: { price } } = moment, left = spellRow(ctx.db, cast.owner, cast.spell)?.castsLeft ?? 0;
+  if (!asked || price.ingredient === undefined) return { cell: null, left };
+  if (left > 0) return { cell: null, left: left - 1 };
+  const cell = s.hotbarAndBackpackCells(ctx, player.identity).find(({ itemKind, quantity }) => quantity > 0 && `item:${itemKind}` === price.ingredient!.item);
+  return cell === undefined ? null : { cell, left: price.ingredient.casts - 1 };
 }
 function available(ctx: Context, s: MagicServices, p: Player, tick: bigint) {
   const id = p.identity;
@@ -243,6 +252,7 @@ export function requestMagic(ctx: Context, s: MagicServices, { spell: request, x
     const stats = s.advancePlayerStats(ctx, owner, tick);
     if (!stats.healthCenti || stats.manaCenti < moment.numbers.manaCenti) throw new SenderError('Not enough Mana');
     if (row.price.items && (delve || !payment(ctx, s, p, row.price.items))) throw new SenderError(delve ? 'descent_inventory_locked' : `You lack what ${row.name} costs`);
+    if (ingredient(moment, !scroll && !delve) === null) throw new SenderError(`${row.name} needs ${s.itemName(ctx, row.price.ingredient!.item.slice('item:'.length))}`);
     const aim = chooseTarget(moment, { x, y, target, subject });
     if (typeof aim === 'string') throw new SenderError(aim);
     Object.assign(cast, { aimX: aim.x, aimY: aim.y, target: aim.target ?? 0n, subject: aim.subject ?? '' });
@@ -270,15 +280,18 @@ function stepCharge(moment: SpellMoment): void {
   if (tick < cast.start + BigInt(numbers.castTicks)) return;
   const vitals = s.advancePlayerStats(ctx, cast.owner, tick), aim = checkCast(moment);
   const paid = payment(ctx, s, player, row.price.items), delve = s.rogueRunForIdentity(ctx, cast.owner) !== null;
-  if (vitals.manaCenti < numbers.manaCenti || typeof aim === 'string' || !paid) {
+  const opened = ingredient(moment, !scroll && !delve);
+  if (vitals.manaCenti < numbers.manaCenti || typeof aim === 'string' || !paid || !opened) {
     casts.id.delete(cast.id);
     return;
   }
   ctx.db.player_stats.identity.update({ ...vitals, manaCenti: vitals.manaCenti - numbers.manaCenti + numbers.refundCenti });
   for (const { cell, taken } of paid) consume(ctx, s, cell, taken);
+  if (opened.cell) consume(ctx, s, opened.cell);
   if (scroll) consume(ctx, s, slot);
   else if (!delve) s.wearInventoryTool(ctx, slot);
   startCooldown(ctx.db, cast.owner, cast.spell, tick, numbers.cooldownTicks);
+  keepCasts(ctx.db, cast.owner, cast.spell, opened.left);
   s.combatRecovery(ctx, cast.owner, tick, tick + BigInt(numbers.recoveryTicks));
   const behaviour = SPELL_BEHAVIOURS[row.spellKind], aimed = { ...cast, aimX: aim.x, aimY: aim.y };
   if (behaviour.single) for (const old of [...casts.by_owner.filter(cast.owner)]) if (old.spell === cast.spell && old.id !== cast.id) casts.id.delete(old.id);
@@ -286,6 +299,7 @@ function stepCharge(moment: SpellMoment): void {
   const flight = flightTicks ?? (numbers.speed ? Math.max(1, Math.ceil(distance(aimed, aim) / (numbers.speed * U))) : 0);
   const impact = tick + BigInt(flight);
   casts.id.update({ ...aimed, release: tick, impact, expires: impact + BigInt(stayTicks), power, cells });
+  s.spellWasCast(ctx, cast.owner, cast.spell, tick);
 }
 export function stepMagic(ctx: Context, s: MagicServices, tick: bigint) {
   const casts = ctx.db.magic_cast;

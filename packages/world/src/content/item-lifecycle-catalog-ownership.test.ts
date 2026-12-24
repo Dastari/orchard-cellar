@@ -116,18 +116,18 @@ describe('bootstrap item lifecycle catalog ownership', () => {
     const callbackIds = [...callbackCounts.keys()].sort();
 
     expect(inertManifest.format).toBe('orchard-reviewed-inert-items-v1');
-    expect(lifecycleSource.revision).toBe(26);
-    expect(items).toHaveLength(693);
-    expect(callbackIds).toHaveLength(227);
-    expect(inertIds).toHaveLength(214);
+    expect(lifecycleSource.revision).toBe(29);
+    expect(items).toHaveLength(798);
+    expect(callbackIds).toHaveLength(234);
+    expect(inertIds).toHaveLength(229);
     expect(inertManifest.reviewedAgainst).toEqual({
-      bootstrapItemCount: 693,
-      dataGraphItemCount: 138,
-      transactionItemCount: 104,
-      lifecycleRevision: 26,
+      bootstrapItemCount: 798,
+      dataGraphItemCount: 149,
+      transactionItemCount: 186,
+      lifecycleRevision: 29,
       lifecycleBundleSha256: AUTHORED_LIFECYCLE_BUNDLE_SHA256,
-      authoredCallbackCount: 227,
-      inertItemCount: 214,
+      authoredCallbackCount: 234,
+      inertItemCount: 229,
     });
     expect([...callbackCounts].filter(([, count]) => count !== 1)).toEqual([]);
     expect(callbackIds.filter((itemId) => !catalogIdSet.has(itemId))).toEqual([]);
@@ -199,12 +199,15 @@ it('proves the additional action owners against the actual registry and resolved
   const code = createHandlerRegistry(AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS);
   const runtime = objectGraphRegistryForContent(code, {key:'four-owner-audit',revision:1n,contentHash:built.registry.contentHash,registry:built.registry},1);
   expect(actionOwners.format).toBe('orchard-reviewed-item-action-owners-v1');
-  expect(actionOwners.dataGraph.itemIds).toHaveLength(138);
-  expect(actionOwners.furnitureTransactions.itemIds).toHaveLength(102);
+  expect(actionOwners.dataGraph.itemIds).toHaveLength(149);
+  expect(actionOwners.furnitureTransactions.itemIds).toHaveLength(174);
+  // Gem dust gives a piece of furniture another style; the plans for the mage tower teach a whole room at once.
+  const styles: Readonly<Record<string, string>> = {'item:topaz_dust':'tower','item:emerald_dust':'grave','item:sapphire_dust':'frost'};
+  const towerRecipes=[...built.registry.recipes.keys()].filter(id=>id.startsWith('recipe:furniture_tower_')), learned: string[]=[];
   for(const id of actionOwners.dataGraph.itemIds) {
     const item=built.registry.items.get(id)!;
     expect(item.retired,id).not.toBe(true);
-    expect(item.tags,id).toContain('item.document');
+    expect(item.tags,id).toContain(styles[id]===undefined?'item.document':'material.gem_dust');
     const selected={kind:id.slice(5),definitionId:id,tags:item.tags,count:1,containerId:'hotbar',slot:0};
     const tile={spaceId:'0',x:2,y:3,tags:[]};
     const result=raiseEvent(runtime,{type:'secondary',actor:{entityType:'player',id:'alice'},selectedItem:selected},createReadOnlySnapshot({
@@ -212,8 +215,11 @@ it('proves the additional action owners against the actual registry and resolved
       space:{id:'0',kind:'overworld',tags:[]},calendar:{minuteOfDay:360,season:'spring'},selectedItem:selected,
       actor:{entityType:'player',id:'alice',tags:[],tile,bronze:0n,vitals:{hunger:5000,vigour:5000},inventory:[],worldRoles:[],homesteadRoles:{},questStates:{},statistics:{},skillRanks:{}},nearbyObjects:[],
     }));
-    expect(result,id).toEqual({effects:[{learnRecipes:[`recipe:${id.slice(5,-5)}`]},{consumeSelected:1}]});
+    const plans=/^item:tower_\w+_plans$/u.test(id)?item.onUse.flatMap(({effects})=>effects.flatMap(effect=>'learnRecipes' in effect?effect.learnRecipes:[])):[]; learned.push(...plans);
+    expect(result,id).toEqual({effects:[styles[id]!==undefined?{setState:{style:styles[id]}}:{learnRecipes:plans.length>0?plans:[`recipe:${id.slice(5,-5)}`]},{consumeSelected:1}]});
   }
+  // Every piece of the tower can be learned, from one book only.
+  expect(learned.sort()).toEqual(towerRecipes.sort()); expect(learned).toHaveLength(72);
   const world=readFileSync(new URL('../index.ts',import.meta.url),'utf8');
   expect(actionOwners.spellTransactions.reducers).toEqual(['castSpell', 'castSpellAt', 'tendMemoryStone']);
   for (const reducer of actionOwners.spellTransactions.reducers) expect(world).toContain(`export const ${reducer} = spacetimedb.reducer`);

@@ -1,6 +1,6 @@
 import type { AssetFrameSource } from '@orchard/ui';
 import { figureAnchors, footColumn, FIGURE_FOOT, FIGURE_SIZE, heldItemLook, lookSheets, personLook, wardrobeArt, wardrobeFigures, wardrobeGpuFigures,
-  type FigureAnchor, type FigurePose, type StoredAppearance, type WardrobeLook } from '@orchard/ui/wardrobe';
+  type FigureAnchor, type FigureFinish, type FigurePose, type StoredAppearance, type WardrobeLook } from '@orchard/ui/wardrobe';
 import { groundSpriteSource } from './ground-light-source.js';
 import { restoreSpriteTransform, saveSpriteTransform } from './painter-context.js';
 import { receiverFrameSource } from './receiver-frame-source.js';
@@ -39,9 +39,9 @@ export function withPlayerArt<T>(context: CanvasRenderingContext2D, look: Wardro
  * does not know in this pose.
  */
 export function drawPlayerFigure(context: CanvasRenderingContext2D, look: WardrobeLook, pose: FigurePose, flip: boolean, place: FigurePlace,
-  options: { readonly stone?: boolean; readonly drawTool?: () => void } = {}): DrawnFigure | undefined {
+  options: { readonly stone?: boolean; readonly finish?: FigureFinish; readonly drawTool?: () => void } = {}): DrawnFigure | undefined {
   if (typeof document === 'undefined') return undefined;
-  const gpu = webglWorldBackend(context), figure = (gpu ? wardrobeGpuFigures : wardrobeFigures).figure(look, pose, options.stone ? STONE : undefined);
+  const gpu = webglWorldBackend(context), figure = (gpu ? wardrobeGpuFigures : wardrobeFigures).figure(look, pose, options.stone ? STONE : options.finish);
   if (figure === null) return undefined;
   const dense = worldDetailScale(context) > 1 ? figure.redrawn() : null, shown = dense ?? figure;
   if (dense === null && worldDetailScale(context) > 1) return withNativeArt(context, () => drawPlayerFigure(context, look, pose, flip, place, options));

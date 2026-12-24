@@ -1,11 +1,21 @@
 import { bootstrapContentRegistry, runtimeCreaturePresentation, type ContentRegistry, type CropContentDefinition, type ItemContentDefinition } from '@orchard/sim';
 import type { LoadedAsset } from '@orchard/ui';
 import { describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { authoredResourceVisual, rogueEnemyWorldBounds, type OverworldArt } from './overworld-art.js';
-import { authoredActorShadowBody, authoredWildlifeAnimationName, authoredWildlifeFlipsForDirection, BOW_LOCOMOTION_SPLIT_ROW, MOUNTED_ACTION_Y_OFFSET, actionToolFlipsForDirection, additionalTerrainAssetIds, axeAnimationForDirection, avatarAnimationForDirection, boatCardinalFacing, boatFlipsForDirection, boatRiderLayerMaximumRows, boatRiderOffset, boatTravelBob, bowLocomotionBobOffset, capybaraVisualAtFrame, createOverworldContentArtRequests, drawOverworldItem, GROUND_DROP_PROP_ITEMS, heldLightAnimationForDirection, heldLightFrameIndices, horseFlipsForDirection, horseFrameForDirection, horseJumpPose, idleAvatarAnimationForDirection, isOverworldRoad, isPondWaterPixel, natureDecorationFrame, overworldItemIconKey, overworldPlaceableVisualScale, overworldPoiDecorationDepthY, pondShimmerFrameAtTick, sortWorldDrawItems, wildlifeAnimationName, wildlifeFlipsForDirection } from './overworld-art.js';
+import { authoredActorShadowBody, authoredWildlifeAnimationName, authoredWildlifeFlipsForDirection, BOW_LOCOMOTION_SPLIT_ROW, MOUNTED_ACTION_Y_OFFSET, actionToolFlipsForDirection, additionalTerrainAssetIds, axeAnimationForDirection, avatarAnimationForDirection, boatCardinalFacing, boatFlipsForDirection, boatRiderLayerMaximumRows, boatRiderOffset, boatTravelBob, bowLocomotionBobOffset, capybaraVisualAtFrame, createOverworldContentArtRequests, drawOverworldItem, FIXED_LINE_TIP, GROUND_DROP_PROP_ITEMS, heldLightAnimationForDirection, heldLightFrameIndices, horseFlipsForDirection, horseFrameForDirection, horseJumpPose, idleAvatarAnimationForDirection, isOverworldRoad, isPondWaterPixel, natureDecorationFrame, overworldItemIconKey, overworldPlaceableVisualScale, overworldPoiDecorationDepthY, pondShimmerFrameAtTick, sortWorldDrawItems, wildlifeAnimationName, wildlifeFlipsForDirection } from './overworld-art.js';
 import { canonicalBlob47Index } from './tilemap.js';
 
 describe('overworld art topology', () => {
+  it('starts the shoreline line at the tip of its rod, from which nothing else hangs', () => {
+    const rod = JSON.parse(readFileSync(new URL('../../assets/props/prop_cf_camp_fishing_rod.sprite.json', import.meta.url), 'utf8')) as { anchor: [number, number]; frames: Record<string, string[][]> };
+    const cast = rod.frames['cast']![0]!, top = cast.findIndex(line => /[^.]/u.test(line)), [x, y] = FIXED_LINE_TIP;
+    // The rod is drawn mirrored: its tip on the left stands on the right.
+    expect(cast[rod.anchor[1] + y]![rod.anchor[0] - x]).not.toBe('.');
+    expect(Math.abs(rod.anchor[1] + y - top)).toBeLessThanOrEqual(1);
+    const left = (frame: string) => rod.frames[frame]![0]!.slice(top + 4, top + 16).filter(line => /[^.]/u.test(line.slice(0, 5))).length;
+    expect(left('base')).toBeGreaterThan(8); expect(left('cast')).toBe(0);
+  });
   it('leaves a defeated enemy on the last frame of its fall', () => {
     const asset = { assetId: 1, name: 'enemy', anchor: [0, 10], metadata: { image: '', animations: {
       idle: [{ x: 0, y: 0, width: 10, height: 10 }, { x: 0, y: 0, width: 11, height: 10 }],
@@ -158,19 +168,19 @@ describe('overworld art topology', () => {
     expect(boatCardinalFacing('downLeft')).toBe('left');
   });
 
-  it('keeps the rider seat on the hull centreline for every cardinal facing', () => {
-    expect(boatRiderOffset('right')).toEqual({ x: 0, y: 26 });
-    expect(boatRiderOffset('down')).toEqual({ x: 0, y: 12 });
-    expect(boatRiderOffset('left')).toEqual({ x: 0, y: 26 });
-    expect(boatRiderOffset('up')).toEqual({ x: 0, y: 21 });
-    expect(boatRiderOffset('upLeft')).toEqual({ x: 0, y: 26 });
+  it('seats the rider on the middle thwart for every cardinal facing', () => {
+    expect(boatRiderOffset('right')).toEqual({ x: -1, y: 14 });
+    expect(boatRiderOffset('down')).toEqual({ x: 0, y: 14 });
+    expect(boatRiderOffset('left')).toEqual({ x: 1, y: 14 });
+    expect(boatRiderOffset('up')).toEqual({ x: 0, y: 18 });
+    expect(boatRiderOffset('upLeft')).toEqual({ x: 1, y: 14 });
   });
 
-  it('keeps an idle rider still and synchronizes travel with the boat bob', () => {
-    expect([0, 1, 2, 3].map((frame) => boatTravelBob(false, frame))).toEqual([0, 0, 0, 0]);
-    expect([0, 1, 2, 3, 4].map((frame) => boatTravelBob(true, frame))).toEqual([0, 1, 2, 1, 0]);
-    expect(boatRiderOffset('right', true, 2)).toEqual({ x: 0, y: 28 });
-    expect(boatRiderOffset('down', true, 2)).toEqual({ x: 0, y: 14 });
+  it('keeps an idle rider still and lifts a rowing one with the boat', () => {
+    expect([0, 1, 2, 3, 4, 5].map((frame) => boatTravelBob(false, frame))).toEqual([0, 0, 0, 0, 0, 0]);
+    expect([0, 2, 4, 6, 8, 10, 12].map((frame) => boatTravelBob(true, frame))).toEqual([0, 0, 1, 1, 1, 0, 0]);
+    expect(boatRiderOffset('right', true, 4)).toEqual({ x: -1, y: 13 });
+    expect(boatRiderOffset('down', true, 4)).toEqual({ x: 0, y: 13 });
   });
 
   it('mirrors west-facing boats without turning the hull upside down', () => {
@@ -286,7 +296,7 @@ describe('overworld art topology', () => {
     const fishShadow = { name: 'nature_cf_fish_shadow_01' } as unknown as LoadedAsset;
     const missingItem = { name: 'system_missing_asset' } as unknown as LoadedAsset;
     const art = {
-      hearthResources: {}, fruitTrees: {}, poiDecorations: {}, oreNodes: {},
+      hearthResources: {}, fruitTrees: {}, fruits: {}, poiDecorations: {}, oreNodes: {},
       natureDecorations: { nature_fish_shadow: [fishShadow] },
       missingItem,
     } as unknown as OverworldArt;

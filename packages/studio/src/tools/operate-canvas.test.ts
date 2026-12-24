@@ -86,6 +86,8 @@ describe('Operate and Observe kit tools', () => {
       await press('players-preview-set_skill_level');
       expect(preview).toHaveBeenLastCalledWith({ operation: 'set_skill_level', track: 'magic', level: 30 });
       expect(node('players-preview')?.label).toContain('set skill level');
+      // Only the track that changes is listed: the others would push the commit button far down.
+      expect(node('players-preview')?.label).toContain('[] → [{"id":"magic","level":30}]');
       const push = vi.spyOn(options.controller.notifications, 'push');
       preview.mockRejectedValueOnce(new Error('admin_skill_points_spent'));
       enter('players-action-level', '0');

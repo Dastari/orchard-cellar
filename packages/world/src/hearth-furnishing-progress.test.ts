@@ -1,7 +1,11 @@
+vi.mock('spacetimedb/server',()=>import('spacetimedb'));
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
 import {describe,it,expect,vi} from 'vitest';
 import * as sim from '@orchard/sim';
+import {runtimeQuestGraph} from '@orchard/sim/quest-engine';
+import {acceptQuest,refreshQuests,turnInQuest} from './quest-runs.js';
+import {QuestWorld} from './quest-runs.fixture.js';
 import {resolvePlaceableObject} from './content/object-runtime.js';
 const source=ts.createSourceFile('index.ts',readFileSync(new URL('./index.ts',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true);
 const registry=sim.bootstrapContentRegistry();
@@ -15,7 +19,7 @@ function fixture(){
   const spaceLookup=vi.fn((space:number)=>space===900?rows:[]);
   const ctx={sender:owner,db:{homestead:{by_owner:{filter:ownerLookup}},world_placeable:{by_chunk:{filter:spaceLookup}},
     player_quest_baseline:{by_identity:{filter:(identity:typeof owner)=>identity===owner?bases:[]}}}};
-  const dependencies={...sim,resolvePlaceableObject,firstIndexRow:(values:unknown[])=>values[0]??null,contentRegistry:()=>registry};
+  const dependencies={...sim,runtimeQuestGraph,resolvePlaceableObject,firstIndexRow:(values:unknown[])=>values[0]??null,contentRegistry:()=>registry};
   const node=source.statements.find(node=>ts.isVariableStatement(node)&&node.declarationList.declarations.some(d=>d.name.getText(source)==='ownPlayerQuestBaselines')) as ts.VariableStatement;
   const call=node.declarationList.declarations[0]!.initializer as ts.CallExpression;
   const code=ts.transpile(fn('residenceFurnishingFor')+';return {read:residenceFurnishingFor,view:'+call.arguments[2]!.getText(source)+'};',{target:ts.ScriptTarget.ES2022});
@@ -37,23 +41,21 @@ describe('actual owner furnishing lookup and private quest view',()=>{
   });
 });
 it('actual turn-in rechecks current furnishings and pays only once',()=>{
-  const definition=sim.runtimeQuestDefinition(registry,'hearth_furnish_room')!;
-  const identity={toHexString:()=> 'owner'};
-  let furnishing={seat:1,table:1,lamp:1,rug:0};
-  let quest={questId:definition.id,state:'complete',acceptedTick:10n};
-  const ctx={sender:identity,db:{player_quest:{by_identity:{filter:()=>[quest]},id:{find:()=>quest,update:(row:typeof quest)=>{quest=row;}}}}};
-  const grant=vi.fn(),consume=vi.fn();
-  const dependencies={...sim,SenderError:Error,contentRegistry:()=>registry,
-    questProgressSourceFor:()=>({statistic:()=>0n,itemCount:()=>0,furnishingCount:(category:keyof typeof furnishing)=>furnishing[category]}),
-    questBaselinesFor:()=>({}),playerQuestId:()=> 'quest',raiseSenderBehaviourEvent:vi.fn(),
-    grantQuestRewards:grant,removePlayerCarriedItem:consume,recordPlayerStatistic:vi.fn()};
-  const code=ts.transpile(fn('refreshPlayerQuests')+'\n'+fn('turnInQuest')+';return turnInQuest;',{target:ts.ScriptTarget.ES2022});
-  const turnIn=new Function(...Object.keys(dependencies),code)(...Object.values(dependencies)) as (ctx:unknown,definition:sim.QuestDefinition,tick:bigint)=>void;
-  expect(()=>turnIn(ctx,definition,100n)).toThrow('quest_objectives_incomplete');
-  expect(quest.state).toBe('active');expect(grant).not.toHaveBeenCalled();
-  furnishing={...furnishing,rug:1};turnIn(ctx,definition,101n);
-  expect(quest.state).toBe('turned_in');expect(grant).toHaveBeenCalledExactlyOnceWith(ctx,definition);expect(consume).not.toHaveBeenCalled();
-  expect(()=>turnIn(ctx,definition,102n)).toThrow('quest_objectives_incomplete');expect(grant).toHaveBeenCalledOnce();
+  const w=new QuestWorld(registry),id='hearth_furnish_room',{rewards}=sim.runtimeQuestDefinition(registry,id)!;
+  for(const before of sim.runtimeQuestDefinition(registry,id)!.prerequisiteQuestIds??[])
+    w.db['player_quest']!.insert({id:JSON.stringify(['me',before]),identity:w.me,questId:before,state:'turned_in',acceptedTick:1n,completedTick:1n,turnedInTick:1n,pinned:false});
+  const turnIn=()=>w.attempt(()=>turnInQuest(w.ctx,w.services,id,w.tick)),furnish=(...kinds:string[])=>['seat','table','lamp','rug'].forEach(kind=>w.furniture.set(kind,kinds.includes(kind)?1:0));
+  acceptQuest(w.ctx,w.services,id,w.tick);
+  furnish('seat','table','lamp','rug');refreshQuests(w.ctx,w.services,w.identity,w.tick);
+  expect(w.quest(id)?.['state']).toBe('complete');
+  // The rug is gone, and nobody has looked since.
+  furnish('seat','table','lamp');
+  expect(turnIn()).toBe('quest_objectives_incomplete');expect(w.bronze).toBe(0n);
+  furnish('seat','table','lamp','rug');
+  expect(turnIn()).toBeNull();
+  expect(w.quest(id)?.['state']).toBe('turned_in');expect(w.bronze).toBe(rewards.bronze);
+  expect([...w.bag]).toEqual(rewards.items.map(({itemKind,count})=>[itemKind,count]));
+  expect(turnIn()).toBe('quest_objectives_incomplete');expect(w.bronze).toBe(rewards.bronze);
 });
 it('refreshes the owner rather than the guest builder',()=>{
   const owner={toHexString:()=> 'owner'},guest={toHexString:()=> 'guest'},refresh=vi.fn();

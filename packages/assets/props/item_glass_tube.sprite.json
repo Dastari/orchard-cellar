@@ -1,0 +1,60 @@
+{
+  "name": "item_glass_tube",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "........000.....",
+        ".......0440.....",
+        "......011420....",
+        ".....011350.0...",
+        "....011350.0200.",
+        "...011350.024420",
+        "..011350.0212440",
+        ".011350.02123140",
+        "043350.02123150.",
+        "02430.02123150..",
+        ".010.02123150...",
+        "..0.02123150....",
+        "...02423150.....",
+        "....024150......",
+        ".....0100.......",
+        "......00........"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#122a3e",
+    "1": "#86ccc8",
+    "2": "#ffffff",
+    "3": "#4f9ea6",
+    "4": "#1c4458",
+    "5": "#c4efe6"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_glass_tube.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_glass_tube.hd2.png"
+}

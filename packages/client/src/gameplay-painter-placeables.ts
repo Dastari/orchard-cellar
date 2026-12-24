@@ -1,9 +1,11 @@
+import { spriteCover } from '@orchard/engine/player-cover';
 import {terrainElevationAtWorldFoot} from '@orchard/engine/terrain-sampling';
 import {drawConnectedObject} from '@orchard/engine/connected-objects';
 import { connectedObjectDefinitionFamily, connectedObjectCatalogue, connectedObjectIndex } from '@orchard/sim/connected-objects';
 import {seatedFurnitureForPlayer} from './hearth-seating.js';
 import {actionVisualForDirection} from '@orchard/engine/overworld-art';
 import { profilePainterProducer } from './painter-producer-profile.js';
+import { crystalBedPieces } from '@orchard/sim/farming-skills';
 import { objectSmelts, runtimeObjectDamageable, runtimeObjectDefinition } from '@orchard/sim/content/object-capabilities';
 import { runtimeSpaceSurfaceDefinition } from '@orchard/sim/content/runtime';
 import { runtimePlaceableDefinition, placeableObjectDefinition } from '@orchard/sim/crafting';
@@ -11,8 +13,12 @@ import { hearthFurnitureScene, hearthFurnitureDrawGroup } from '@orchard/sim/hea
 import { hearthFurnitureShapeForPlaceable } from '@orchard/sim/hearth-furniture-state';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import { drawAuthoredOverworldObject, drawOverworldChest, drawOverworldHive, drawOverworldItem, drawOverworldPlaceable, drawOverworldPoiDecoration } from '@orchard/engine/overworld-art';
+import { placedPicture } from '@orchard/engine/dressed-art';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { isLightEmitterKind } from '@orchard/engine/light-sources';
+import { clockFace } from '@orchard/engine/clock-faces';
+import { litHousePicture, windowsLitAt } from '@orchard/engine/window-lights';
+import { calendarTickForSnapshot } from './content/timing-clock.js';
 import { fruitPressContentsAnimation } from './fruit-press-presentation.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 
@@ -24,6 +30,12 @@ type Inputs = Pick<GameplayPainterInputs,
 >;
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
+/** Empty just after the harvest, then with small crystals, then full. */
+function crystalBedLook(bed: Parameters<typeof crystalBedPieces>[0], fillingSinceTick: bigint | undefined, tick: bigint): 'idle' | 'running' | 'ready' {
+  const { pieces, capacity } = crystalBedPieces(bed, fillingSinceTick ?? tick, tick);
+  return pieces >= capacity ? 'ready' : pieces > 0 ? 'running' : 'idle';
+}
+
 function buildEnqueueGameplayPlaceables(input: Inputs) {
   const {
     snapshot, debugEntitiesHidden, visible, enqueueWorldDepth, drawSouthFacingReceiver,
@@ -34,6 +46,8 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
     animatedOpenChestId, closingChestId, chestAnimationStartedAtMs,
   } = input;
   const nowMs = performance.now();
+  const calendarTick = calendarTickForSnapshot(snapshot);
+  const windowsLit = windowsLitAt(calendarTick);
   const activeChestId = snapshot.activeChest?.id ?? null;
   if (activeChestId !== animatedOpenChestId) {
     if (animatedOpenChestId !== null) closingChestId = animatedOpenChestId;
@@ -89,6 +103,7 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
     enqueueWorldDepth(x, y, {
       footY: y,
       tie: `combat-target:${target.id}`,
+      cover: () => spriteCover(presentation.sprite?.asset, presentation.sprite?.animation ?? 'base', 0, x, y, presentation.sprite?.scale),
       draw: () => drawSouthFacingReceiver(x, y, () => {
         const sprite = presentation.sprite;
         if (sprite?.asset !== null && sprite?.asset !== undefined) {
@@ -178,14 +193,18 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
         enqueueWorldDepth(contactX, contactY, {
           footY: contactY, tie: `placeable:${placeable.id}`,
           depthPhase: entry.placement.shape.layer === 'floor' ? 'surface' : 'entity',
+          // The large piece hides; what stands on it is small.
+          ...(entry.placement.shape.layer !== 'floor' && { cover: () => spriteCover(parentPresentation.sprite?.asset,
+            parentPresentation.sprite?.animation ?? 'base', 0, entry.anchor.x, entry.anchor.y, parentPresentation.sprite?.scale) }),
           draw: () => {
             for (const member of group) {
               const row = snapshot.placeables.get(BigInt(member.placement.id));
               if (!row) continue;
-              const sprite = objectPresentations.resolve(snapshot.content, row).sprite;
+              const { sprite, state } = objectPresentations.resolve(snapshot.content, row);
               if (!sprite?.asset) continue;
-              const draw = () => { drawAuthoredOverworldObject(context, sprite.asset!, sprite.animation,
-                Math.floor(performance.now() / 125), member.anchor.x, member.anchor.y, cameraX, cameraY, scale, sprite.scale); };
+              const face = clockFace(sprite.asset, calendarTick);
+              const shown = face === null ? placedPicture(sprite.asset, sprite.animation, state['style'], performance.now()) : { asset: sprite.asset, ...face };
+              const draw = () => { drawAuthoredOverworldObject(context, shown.asset, shown.animation, shown.frame, member.anchor.x, member.anchor.y, cameraX, cameraY, scale, sprite.scale); };
               if (member.placement.shape.layer === 'floor') draw();
               else drawSouthFacingReceiver(member.contact.x, member.contact.y, draw);
             }
@@ -216,14 +235,20 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
       enqueueWorldDepth(x, y, {
         footY: y,
         tie: `placeable:${placeable.id}`,
+        // A fence reaches to the waist and hides nobody.
+        ...(connectionFamily === undefined || connectionFamily === null ? { cover: () => (authoredDefinition !== null
+          ? spriteCover(presentation.authored ? presentation.sprite?.asset : null, presentation.sprite?.animation ?? 'base', 0, x, y, presentation.sprite?.scale)
+          : spriteCover(art.itemIcons[placeable.kind], 'base', 0, x, y)) } : {}),
         draw: () => {
           const drawPlaceable = (): void => {
             if (connectionFamily && placeable.kind !== 'fence_gate' && drawConnectedObject(context,connectionFamily,fenceMask,x,y,cameraX,cameraY,scale,catalogue)) return;
             if (authoredDefinition !== null) {
               const authoredSprite = presentation.authored ? presentation.sprite : null;
               if (authoredSprite?.asset === null || authoredSprite?.asset === undefined) return;
+              const crystalBed = authoredDefinition.components.farming?.crystalBed;
               drawAuthoredOverworldObject(
-                context, authoredSprite.asset, authoredSprite.animation,
+                context, authoredSprite.asset, crystalBed === undefined ? litHousePicture(authoredSprite.asset.name, windowsLit) ?? authoredSprite.animation
+                  : crystalBedLook(crystalBed, placeable.processStartTick, snapshot.clock?.authorityTick ?? 0n),
                 authoredDefinition.components.sprite?.fenceJoin === true
                   ? fenceMask : Math.floor(performance.now() / 125),
                 x, y, cameraX, cameraY,
@@ -261,6 +286,7 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
     enqueueWorldDepth(x, y, {
       footY: y,
       tie: `surface:${surface.id}`,
+      cover: () => spriteCover(art.poiDecorations.marlow_tent_table, 'base', 0, x, y),
       draw: () => frameLightingModel === 'unified'
         ? drawSouthFacingReceiver(x, y, () => drawOverworldPoiDecoration(
           context, art, 'marlow_tent_table', x, y, cameraX, cameraY, scale,
@@ -285,6 +311,7 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
     enqueueWorldDepth(x, y, {
       footY: y,
       tie: `hive:${hive.id}`,
+      cover: () => spriteCover(hive.kind === 'nest' ? art.beeNest : art.beeHive, 'base', hive.variant, x, y),
       draw: () => frameLightingModel === 'unified'
         ? drawSouthFacingReceiver(x, y, () => drawOverworldHive(
           context, art, hive.kind, hive.variant, x, y, cameraX, cameraY, scale,

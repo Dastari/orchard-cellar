@@ -1,1 +1,77 @@
-{"name":"prop_village_bench_north","category":"props","size":[32,24],"anchor":[24,23],"frameKinds":{"base":"state"},"approved":true,"tags":["village"],"placement":{"layer":"object","footprint":[2,1],"blocksMovement":true,"builderAvailable":false},"importedFrom":"prop_village_bench_north.hd2.png","sourcePath":"packages/assets/detail/village/prop_village_bench_north.hd2.png","sourcePaletteMode":"exact","sourcePalette":{"0":"#100f20","1":"#15162b","2":"#241022","3":"#262a47","4":"#30162a","5":"#3c4366","6":"#55272f","7":"#5b6789","8":"#7d3e34","9":"#8493b0","a":"#a65c3e","b":"#cf8450","c":"#eab077","d":"#00000064"},"bakedShadowColor":"#00000064","frames":{"base":[["................................","................................","................................","................................","................................","....00....................00....",".222952222222222222222222295222.",".2c4934cccccccccccccccccc4954c2.",".2a4934bbbbbbbaaaaaaaabbbb954bb.",".2b4934bbbbbbbbbbbb44bbbb4954a2.",".2c4934cccccccccccccccccc4954c2.",".2aa934aaaaaaaaaaa888aaaa495482.",".2a4934aaaaaaaaaaaaaaaaa84954a2.",".222952222222222222222222295222.",".2aa954aaaaaaa88888888aaaa95488.",".2aa954aaaaaa8888aaaaaaaa495482.",".262952666666666666666666295262.","...0950..................0950...","...0710..................0510...","...0950..................0930...","...0710dddddddddddddddddd0710...","..dd00dddddddddddddddddddd01ddd.","...ddddddddddddddddddddddddddd..","...........ddddddddddd.........."]]}}
+{
+  "name": "prop_village_bench_north",
+  "category": "props",
+  "size": [
+    34,
+    26
+  ],
+  "anchor": [
+    25,
+    23
+  ],
+  "frameKinds": {
+    "base": "state"
+  },
+  "approved": true,
+  "tags": [
+    "village"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      2,
+      1
+    ],
+    "blocksMovement": true,
+    "builderAvailable": false
+  },
+  "importedFrom": "prop_village_bench_north.hd2.png",
+  "sourcePath": "packages/assets/detail/village/prop_village_bench_north.hd2.png",
+  "sourcePaletteMode": "exact",
+  "sourcePalette": {
+    "0": "#150a14",
+    "1": "#7a3f2c",
+    "2": "#535968",
+    "3": "#1c0d18",
+    "4": "#0c0c18",
+    "5": "#a05e3e",
+    "6": "#58291f",
+    "7": "#7a8290",
+    "8": "#38191f",
+    "9": "#ecbc88",
+    "S": "#00000064"
+  },
+  "frames": {
+    "base": [
+      [
+        "..................................",
+        "..................................",
+        "..................................",
+        "..................................",
+        "..................................",
+        "....04400000000000000000000440....",
+        "...0377355555511119555555537730...",
+        "...0322361111166661111111132230...",
+        "...0322381661111116666611132230...",
+        "....02200000000000000000000220....",
+        "...0322315555555555555555532230...",
+        "...0322361111111111661111132230...",
+        "...0322386666111111111111132230...",
+        "...0322333333333333333333332230...",
+        "....42240000000000000000004224....",
+        "....4224..................4224....",
+        "....4224..................4224....",
+        "....4224SSSSSSSSSSSSSSSSSS4224SSS.",
+        "....4224SSSSSSSSSSSSSSSSSS4224SSS.",
+        "....4224SSSSSSSSSSSSSSSSSS4224SSS.",
+        "....4224SSSSSSSSSSSSSSSSSS4224SSS.",
+        ".....44SSSSSSSSSSSSSSSSSSSS44SSS..",
+        ".....SSSSSSSSSSSSSSSSSSSSSSSSSS...",
+        "..................................",
+        "..................................",
+        ".................................."
+      ]
+    ]
+  },
+  "bakedShadowColor": "#00000064"
+}

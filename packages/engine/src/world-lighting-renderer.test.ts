@@ -3,7 +3,7 @@ import { WorldLightingRenderer, celestialCastersFromOcclusion, lightingOwner } f
 import { LightCoordinateMapper } from './light-coordinate-mapper.js';
 import type { TerrainArray } from './terrain.js';
 import type { LightOcclusionMap } from './light-occlusion.js';
-import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim';
+import { FIXED_UNITS_PER_PIXEL, TERRAIN_ELEVATION_LIMIT, TERRAIN_LEVEL_COUNT } from '@orchard/sim';
 import { groundSpriteSource } from './ground-light-source.js';
 import { celestialLightingAtCalendar } from './celestial-lighting.js';
 import { TileLightmap } from './lighting.js';
@@ -56,6 +56,16 @@ describe('world lighting lifecycle', () => {
     world.reset(); expect(world.bytes).toBe(0); expect(surface.width).toBe(0);
   });
 
+  it('lights every level a map may have in one frame', () => {
+    const world = new WorldLightingRenderer(terrain), map = new TileLightmap();
+    const sky = celestialLightingAtCalendar({ clockHours: 12, continuousDay: 3.5, lunarProgress: 0, lunarIllumination: 1 });
+    world.begin(sky, [], [], map, 0, 0, 64, 64);
+    const plane = Reflect.get(world, 'plane') as (level: number) => { readonly raster: object };
+    const rasters = new Set<object>();
+    for (let level = -TERRAIN_ELEVATION_LIMIT; level <= TERRAIN_ELEVATION_LIMIT; level++) rasters.add(plane.call(world, level).raster);
+    expect(rasters.size).toBe(TERRAIN_LEVEL_COUNT);
+    world.reset();
+  });
   it('updates interpolated feet even when the rounded owner/geometry signature is unchanged', () => {
     const world = new WorldLightingRenderer(terrain), map = new TileLightmap();
     const sky = celestialLightingAtCalendar({ clockHours: 12, continuousDay: 3.5, lunarProgress: 0, lunarIllumination: 1 });

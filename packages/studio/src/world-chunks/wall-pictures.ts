@@ -1,0 +1,149 @@
+/**
+ * Which squares of a map get painted cliffs, and what the painter is told about them (wiki: Roadmap/Cliffs). Squares lie on the screen grid: a tile on
+ * height l is drawn l rows further north. The walls bring the ground at their foot and on their rim along, so they are only made where the ground is painted too.
+ */
+import { PAINTED_CLIFF_FAMILIES, SURVIVAL_BIOMES, TRAIL_LONG } from '@orchard/sim';
+import { TERRAIN_PICTURE_SQUARE, type TerrainPicture, type TerrainPictureImage } from '@orchard/sim/terrain-pictures';
+import { worldChunkHash } from '@orchard/sim/world-chunk';
+import type { TerrainArray } from '@orchard/engine/terrain-array';
+import { terrainCliffFamilyAt } from '@orchard/engine/terrain-sampling';
+import { GROUND_PAINTER_VERSION, SQUARE_TILES, TILE_PIXELS, WALL_PAINTER_VERSION, paintGroundSquare, paintWallSquare, type PaintedWalls, type WallSquareInput, type WallStair } from '@orchard/terrain-painter';
+import { groundTiles, type GroundTerrain, type GroundTiles } from './ground-pictures.js';
+
+type WallFall = NonNullable<WallSquareInput['falls']>[number];
+type WallWay = NonNullable<WallSquareInput['ways']>[number];
+export const WALL_PAINTER = 'wall';
+/** The rock of each kind of cliff on the map. A square near any other keeps its tiles: Cinderwake and the caves have a look of their own. */
+const ROCK: Readonly<Record<string, string>> = Object.fromEntries(PAINTED_CLIFF_FAMILIES.map(family => [family, 'layers']));
+/** The painter looks at most this far, and so does the ground under it. */
+const REACH = 12, HIGHEST = 15;
+
+export type WallTerrain = GroundTerrain & Pick<TerrainArray, 'cliffFamilies' | 'cliffFamilyIds' | 'defaultCliffFamily' | 'terrainOverrides' | 'terrainTransitions'>;
+export interface WallSquare {
+  readonly squareX: number; readonly squareY: number;
+  /** Versions of both painters, then everything on the map that the picture shows. */
+  readonly key: string;
+  readonly input: Omit<WallSquareInput, 'ground'>;
+  /** A rim or a wall of the map lies in it. Another square may get a few stones or a shadow from its neighbour, or nothing at all. */
+  readonly certain: boolean;
+}
+
+const mapPart = (key: string): string => key.slice(key.lastIndexOf('.') + 1);
+const wallKey = (part: string): string => `${WALL_PAINTER_VERSION}.${GROUND_PAINTER_VERSION}.${part}`;
+/** The picture shows this map, whichever painter made it. */
+export const sameWalls = (picture: Pick<TerrainPicture, 'key'>, square: Pick<WallSquare, 'key'>): boolean => mapPart(picture.key) === mapPart(square.key);
+
+/** Reads single squares. Null where there is no wall near, and beside cliffs or ground with a look of their own. */
+export function wallSquareReader(terrain: WallTerrain, ground: GroundTiles = groundTiles(terrain, true)): (squareX: number, squareY: number) => WallSquare | null {
+  const { kind: soil, quiet, level, trail, crest, ownLook } = ground, engine = terrain as TerrainArray;
+  const biomeOf = (x: number, y: number): string => {
+    const at = (y - (terrain.originY ?? 0)) * terrain.width + x - (terrain.originX ?? 0);
+    return SURVIVAL_BIOMES[terrain.biomes[at] ?? 0] ?? 'water';
+  };
+  const rock = (x: number, y: number): string => (level(x, y) > 0 ? ROCK[terrainCliffFamilyAt(engine, x, y)] : undefined) ?? 'layers';
+  const crossings = (terrain.terrainTransitions ?? []).filter(({ kind }) => kind !== 'ladder');
+  const stairs: readonly WallStair[] = crossings.filter(({ direction }) => direction === 'up')
+    .map(({ contourLevel, lowerTileX, lowerTileY, look }) => ({ level: contourLevel, x: lowerTileX, y: lowerTileY, ...(look === 'ramp' ? { look } : {}) }));
+  // Falls side by side with the same drop are one fall.
+  const falls: WallFall[] = [];
+  for (let at = 0; at < terrain.elevations.length; at += 1) {
+    const from = terrain.elevations[at]!, x = (terrain.originX ?? 0) + at % terrain.width, y = (terrain.originY ?? 0) + Math.floor(at / terrain.width);
+    if (from <= 0 || !crest(x, y)) continue;
+    const to = level(x, y + 1), beside = falls.at(-1);
+    if (beside !== undefined && beside.y === y && beside.x + beside.w === x && beside.from === from && beside.to === to) falls[falls.length - 1] = { ...beside, w: beside.w + 1 };
+    else falls.push({ x, y, w: 1, from, to });
+  }
+  /** Each step of a trail is one slope for the painter, however many rows it is deep. */
+  const slopeList: WallWay[] = [], trails = crossings.filter(({ look }) => look === 'trail');
+  for (const { contourLevel, lowerTileX, lowerTileY, direction, long = TRAIL_LONG } of trails.sort((a, b) => a.contourLevel - b.contourLevel || a.lowerTileX - b.lowerTileX || b.lowerTileY - a.lowerTileY)) {
+    const dir = direction === 'right' ? 1 : -1, x = dir === 1 ? lowerTileX + 1 : lowerTileX, level = contourLevel - 1, last = slopeList.at(-1);
+    if (last !== undefined && last.level === level && last.x === x && last.dir === dir && last.long === long && last.y - last.deep === lowerTileY) slopeList[slopeList.length - 1] = { ...last, deep: last.deep + 1 };
+    else slopeList.push({ kind: 'side', x, y: lowerTileY, deep: 1, level, dir, long });
+  }
+  // Where a trodden trail runs over the slope, that is all the wear it shows.
+  const ways = slopeList.map((way): WallWay => (Array.from({ length: way.deep }, (_, row) => way.y - row).some(y => trail(way.x - 1, y) && trail(way.x, y)) ? { ...way, plain: true } : way));
+  const sideways = crossings.filter(({ direction, look }) => direction !== 'up' && look !== 'trail');
+  return (squareX, squareY) => {
+    const x0 = squareX * TERRAIN_PICTURE_SQUARE, y0 = squareY * TERRAIN_PICTURE_SQUARE, end = TERRAIN_PICTURE_SQUARE + REACH;
+    const seen: unknown[] = [x0, y0];
+    let low = Infinity, high = -Infinity, certain = false;
+    for (let y = y0 - REACH; y < y0 + end + HIGHEST; y += 1) for (let x = x0 - REACH; x < x0 + end; x += 1) {
+      const own = level(x, y), row = y - own;
+      // High ground counts from further south, because it is drawn further north.
+      if (y >= y0 + end && row >= y0 + end) { seen.push(0); continue; }
+      if (own < 0 || own > HIGHEST || ownLook(biomeOf(x, y)) || (own > 0 && ROCK[terrainCliffFamilyAt(engine, x, y)] === undefined)) return null;
+      low = Math.min(low, own); high = Math.max(high, own);
+      seen.push(own, own > 0 ? rock(x, y) : 0, soil(x, y), quiet(x, y) ? 1 : 0, ...(trail(x, y) ? ['trail'] : []));
+      if (own > 0 && x >= x0 && x < x0 + TERRAIN_PICTURE_SQUARE && row >= y0 - 1 && row < y0 + TERRAIN_PICTURE_SQUARE) {
+        const south = level(x, y + 1) < own;
+        if (row >= y0 ? south || level(x - 1, y) < own || level(x + 1, y) < own || level(x, y - 1) < own : south) certain = true;
+      }
+    }
+    if (low === high) return null;
+    const near = ({ x, y }: { readonly x: number; readonly y: number }, room: number): boolean => x >= x0 - room && x < x0 + TERRAIN_PICTURE_SQUARE + room && y >= y0 - room && y < y0 + TERRAIN_PICTURE_SQUARE + room;
+    // The painter has slopes that run sideways, but no steps.
+    if (sideways.some(({ contourLevel, lowerTileX: x, lowerTileY }) => near({ x, y: lowerTileY - contourLevel }, 3))) return null;
+    const here = stairs.filter(({ level: at, x, y }) => near({ x, y: y - at }, REACH)).sort((a, b) => a.level - b.level || a.y - b.y || a.x - b.x);
+    const water = falls.filter(({ x, y, w, from }) => near({ x, y: y - from }, REACH) || near({ x: x + w - 1, y: y - from }, REACH));
+    const slopes = ways.filter(({ level: at, x, y, deep }) => near({ x, y: y - at }, REACH) || near({ x, y: y - deep + 1 - at }, REACH));
+    for (const stair of here) seen.push(stair.level, stair.x, stair.y, ...(stair.look === undefined ? [] : [stair.look]));
+    for (const fall of water) seen.push('fall', fall.x, fall.y, fall.w, fall.from, fall.to);
+    for (const { x, y, deep, level: at, dir, long, plain } of slopes) seen.push('way', x, y, deep, at, dir, long, ...(plain ? ['plain'] : []));
+    const part = worldChunkHash(new TextEncoder().encode(seen.join(' '))).slice(0, 32);
+    return { squareX, squareY, key: wallKey(part), certain, input: { x0, y0, level, kind: rock, soil, stairs: here, falls: water, ways: slopes } };
+  };
+}
+
+/** Every square of the terrain that may get painted walls, row by row. */
+export function wallSquares(terrain: WallTerrain): readonly WallSquare[] {
+  const read = wallSquareReader(terrain), left = terrain.originX ?? 0, top = terrain.originY ?? 0, found: WallSquare[] = [];
+  // Most of a map is flat: only squares near a height are read.
+  const near = new Set<string>(), size = TERRAIN_PICTURE_SQUARE;
+  for (let at = 0; at < terrain.elevations.length; at += 1) {
+    const own = terrain.elevations[at]!;
+    if (own <= 0) continue;
+    const x = left + at % terrain.width, row = top + Math.floor(at / terrain.width) - own;
+    for (const a of [Math.floor((x - 7) / size), Math.floor((x + 7) / size)]) for (const b of [Math.floor((row - 7) / size), Math.floor((row + 7) / size)]) near.add(`${b},${a}`);
+  }
+  for (const [squareY, squareX] of [...near].map(name => name.split(',').map(Number) as [number, number]).sort((a, b) => a[0] - b[0] || a[1] - b[1])) {
+    const square = squareX * size < left || squareY * size < top ? null : read(squareX, squareY);
+    if (square !== null) found.push(square);
+  }
+  return found;
+}
+
+/** Paints walls one after another. The ground whose colours they take is painted as well, and kept for the next square. */
+export function wallPainter(terrain: WallTerrain): (square: WallSquare) => PaintedWalls | null {
+  const { kind, quiet, level, trail } = groundTiles(terrain, true), size = SQUARE_TILES * TILE_PIXELS, kept = new Map<string, Uint8ClampedArray | null>();
+  const groundOf = (squareX: number, squareY: number): Uint8ClampedArray | null => {
+    const name = `${squareX},${squareY}`, known = kept.get(name);
+    if (known !== undefined) return known;
+    const painted = paintGroundSquare({ x0: squareX * SQUARE_TILES, y0: squareY * SQUARE_TILES, kind, quiet, level, trail });
+    const flat = painted === null ? null : new Uint8ClampedArray(size * size * 4);
+    for (const { x, y, w, h, sheetX, sheetY } of painted?.pieces ?? []) for (let row = 0; row < h * TILE_PIXELS; row += 1) {
+      const from = ((sheetY * TILE_PIXELS + row) * size + sheetX * TILE_PIXELS) * 4;
+      flat!.set(painted!.data.subarray(from, from + w * TILE_PIXELS * 4), ((y * TILE_PIXELS + row) * size + x * TILE_PIXELS) * 4);
+    }
+    kept.set(name, flat);
+    if (kept.size > 16) kept.delete(kept.keys().next().value!);
+    return flat;
+  };
+  /** Land is never see-through; water in the shade of a wall can be, a little. */
+  const ground = (mapX: number, mapY: number): readonly number[] | null => {
+    const flat = groundOf(Math.floor(mapX / size), Math.floor(mapY / size));
+    if (flat === null) return null;
+    const at = ((mapY - Math.floor(mapY / size) * size) * size + mapX - Math.floor(mapX / size) * size) * 4;
+    return flat[at + 3]! < 255 ? null : [flat[at]!, flat[at + 1]!, flat[at + 2]!];
+  };
+  return ({ input }) => paintWallSquare({ ...input, ground });
+}
+
+/** Moments a second of falling water. */
+const FALL_FPS = 5;
+/** The record of a painted square, once its picture has a name. */
+export function wallPicture({ squareX, squareY, key, input: { y0, falls = [] } }: Pick<WallSquare, 'squareX' | 'squareY' | 'key' | 'input'>, { pieces }: Pick<PaintedWalls, 'pieces'>, image: TerrainPictureImage): TerrainPicture {
+  /** The painter names the height the water comes from. People in front of it stand on the one it falls to. */
+  const downTo = (x: number, y: number, from: number): number => falls.find(fall => fall.from === from && x >= fall.x - 2 && x < fall.x + fall.w + 2 && y >= fall.y - from - 2 && y <= fall.y - fall.to + 5)?.to ?? from - 1;
+  return { squareX, squareY, painter: WALL_PAINTER, version: WALL_PAINTER_VERSION, key, density: TILE_PIXELS, ...(pieces.some(({ frames }) => frames !== undefined) ? { fps: FALL_FPS } : {}), images: [image],
+    pieces: pieces.map(piece => piece.layer === 'fall' ? { ...piece, level: downTo(squareX * TERRAIN_PICTURE_SQUARE + piece.x, y0 + piece.y, piece.level) + 1 } : piece) };
+}

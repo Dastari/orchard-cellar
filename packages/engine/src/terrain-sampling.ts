@@ -1054,6 +1054,11 @@ export function terrainShadowContactAtFoot(
   const stair = terrainStairAtFoot(terrain, worldX, worldFootY);
   if (stair === null) return { level: terrainElevationAtWorldFoot(terrain, worldX, worldFootY), offsetY: 0 };
   const { topLevel, bottomLevel } = stair.flight;
+  if (stair.flight.look === 'trail') {
+    // The ground of a trail rises itself: the shadow stays on the tile the figure stands on, lifted as far as the figure.
+    const level = terrainElevationAtWorldFoot(terrain, worldX, worldFootY);
+    return { level, offsetY: (level - bottomLevel - stair.progress) * terrainVisualProjectionRowsPerLevel(terrain) * 16 };
+  }
   return { level: topLevel,
     offsetY: (topLevel - bottomLevel) * (1 - stair.progress) * terrainVisualProjectionRowsPerLevel(terrain) * 16 };
 }

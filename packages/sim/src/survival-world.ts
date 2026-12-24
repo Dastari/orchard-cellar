@@ -1165,8 +1165,8 @@ function raisedTerrainProjectedRows(): number {
 
 /** Plane-specific physical cliff geometry. Face rows are authored south of
  * their contour but rendered north by the elevation projection, so their
- * lower-plane blockers must receive the same projection. Raised actors get a
- * separate cap-edge guard. The cosmetic foot/shadow row and ramps stay open. */
+ * lower-plane blockers must receive the same projection. On top one walks to
+ * the real edge (movement.ts). The cosmetic foot/shadow row and ramps stay open. */
 export function survivalTerrainPlaneCollisionBytes(seed: number): Uint8Array {
   const cached = raisedTerrainPlaneBlockingCache.get(seed);
   if (cached !== undefined) return cached;
@@ -1214,12 +1214,8 @@ export function survivalTerrainPlaneCollisionBytes(seed: number): Uint8Array {
           level * stride + y * SURVIVAL_WORLD_SIZE + x,
         ) ?? null,
       )) {
-        const tileIndex = tileY * SURVIVAL_WORLD_SIZE + tileX;
-        if (plan.rampFrame === null && (plan.edgeFrame !== null || plan.insetFrames.length > 0)) {
-          blocked[contourLevel * stride + tileIndex] = 1;
-        }
         if (!plan.faceLayers.some((face) => face.direct && face.blocksMovement)) continue;
-        const projectedTileY = tileY - contourLevel * projectedRows;
+        const projectedTileY = tileY - projectedRows; // as in terrain-plane-collision.ts: the same at every step
         if (projectedTileY < 0) continue;
         blocked[(contourLevel - 1) * stride
           + projectedTileY * SURVIVAL_WORLD_SIZE + tileX] = 1;

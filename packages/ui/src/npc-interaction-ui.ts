@@ -14,7 +14,7 @@ import { BACKPACK_EQUIPMENT_INDEX, isAccessibleCarriedCell, isOccupiedCell } fro
 import type { UiRect } from './geometry.js';
 import { boundedStepperValue } from './bounded-stepper.js';
 import type { UiKitArt } from './kit/components/art.js';
-import { uiDialogue, type UiDialogueElement } from './kit/components/dialogue.js';
+import { uiDialogue, type UiDialogueChoice, type UiDialogueElement } from './kit/components/dialogue.js';
 import { uiMerchant, type UiMerchantElement, type UiMerchantSellCell, type UiMerchantSellInventory } from './kit/components/merchant.js';
 import { uiMerchantPanel, type UiMerchantPanelModel, type UiMerchantPanelElement } from './kit/components/merchant-panels.js';
 import type { UiButtonModifiers } from './kit/components/button.js';
@@ -48,9 +48,21 @@ export interface NpcInteractionModel {
         readonly questId: string;
         readonly state: string;
     }[];
+    readonly questTalk?: NpcQuestTalk | null;
     readonly touchControls?: boolean;
     readonly contentRegistry?: ContentRegistry;
 }
+/** What a person has to say for a quest, as the world shows it to this player. */
+export interface NpcQuestTalk {
+    readonly nodeId: string;
+    readonly menu: readonly { readonly id: string; readonly label: string; readonly sign?: string | undefined }[];
+    readonly page?: {
+        readonly speaker: string;
+        readonly body: string;
+        readonly answers: readonly { readonly id: string; readonly label: string; readonly tone?: string | undefined; readonly lacks?: string | undefined; readonly final: boolean }[];
+    } | undefined;
+}
+type NpcChoice = DialogueChoice & Pick<UiDialogueChoice, 'note' | 'disabled'>;
 export function npcInteractionFrame(model: NpcInteractionModel): FrameContentDefinition | null {
     const registry = model.contentRegistry;
     const definition = registry === undefined ? null : runtimeDialogueDefinition(registry, model.dialogueId);
@@ -172,7 +184,10 @@ export class NpcInteractionUi {
     }
     get active(): boolean { return this.model !== null; }
     private get node() { const model = this.model; if (!model)
-        return null; const definition = model.contentRegistry === undefined ? dialogueDefinition(model.dialogueId) : runtimeDialogueDefinition(model.contentRegistry, model.dialogueId); return definition === null ? null : dialogueNode(definition, model.nodeId); }
+        return null; const said = this.questPage; if (said)
+        return { id: model.nodeId, speaker: said.speaker, body: said.body, mode: 'dialogue' as const, choices: [] }; const definition = model.contentRegistry === undefined ? dialogueDefinition(model.dialogueId) : runtimeDialogueDefinition(model.contentRegistry, model.dialogueId); return definition === null ? null : dialogueNode(definition, model.nodeId); }
+    /** The page of a quest that is open. The row that names it and the page itself come together. */
+    private get questPage() { const talk = this.model?.questTalk; return talk && talk.nodeId === this.model?.nodeId ? talk.page : undefined; }
     get shopOpen(): boolean { return this.node?.mode === 'shop'; }
     get filterValue(): string { return this.filterText; }
     focus(): void { if (this.active)
@@ -276,7 +291,7 @@ export class NpcInteractionUi {
             this.root.focus.set(target ?? this.host, 'keyboard');
         }
     }
-    private dialogueModel() { const node = this.node; return { id: `${this.epoch}:${this.model?.nodeId}`, speaker: node?.speaker ?? '', body: [this.model?.socialGreeting, node?.body].filter(Boolean).join(' '), choices: this.allDialogueChoices().map(choice => ({ id: choice.id, label: choice.label, tone: choice.tone === 'accept' ? 'success' as const : choice.tone === 'decline' ? 'danger' as const : 'neutral' as const, marker: choice.questMarker === 'offer' ? this.itemArt.quest_offer : choice.questMarker === 'complete' ? this.itemArt.quest_complete : undefined, tooltip: dialogueChoiceRewardTooltip(choice, this.model?.contentRegistry) })) }; }
+    private dialogueModel() { const node = this.node; return { id: `${this.epoch}:${this.model?.nodeId}`, speaker: node?.speaker ?? '', body: [this.model?.socialGreeting, node?.body].filter(Boolean).join(' '), choices: this.allDialogueChoices().map(choice => ({ id: choice.id, label: choice.label, tone: choice.tone === 'accept' ? 'success' as const : choice.tone === 'decline' ? 'danger' as const : 'neutral' as const, marker: choice.questMarker === 'offer' ? this.itemArt.quest_offer : choice.questMarker === 'complete' ? this.itemArt.quest_complete : undefined, tooltip: dialogueChoiceRewardTooltip(choice, this.model?.contentRegistry), ...(choice.note === undefined ? {} : { note: choice.note }), ...(choice.disabled === undefined ? {} : { disabled: choice.disabled }) })) }; }
     /** How many of an item the player carries anywhere, shown as "You have N" on the buy tab. */
     private ownedCount(itemKind: string): number { return (this.model?.inventory ?? []).reduce((sum, slot) => sum + (slot.itemKind === itemKind ? Math.max(0, slot.quantity) : 0), 0); }
     private merchantModel() { const state = this.shopState, selling = this.tab === 'sell'; return { speaker: this.node?.speaker ?? '', title: npcInteractionFrame(this.model!)?.title, tab: this.tab,
@@ -645,14 +660,17 @@ export class NpcInteractionUi {
             && this.model.knownRecipeIds !== undefined && this.model.nodeId === 'shop'
             && npc !== null;
     }
-    private allDialogueChoices(): readonly DialogueChoice[] {
+    private allDialogueChoices(): readonly NpcChoice[] {
         if (this.model === null)
             return [];
+        if (this.questPage)
+            return this.questPage.answers.map(({ id, label, tone, lacks, final }) => ({ id, label, nextNodeId: null, tone: tone === 'accept' || tone === 'decline' ? tone : 'normal',
+                ...(lacks === undefined ? final ? { note: 'Cannot be changed later' } : {} : { note: lacks, disabled: true }) }));
         const definition = (this.model.contentRegistry === undefined ? dialogueDefinition(this.model.dialogueId)
             : runtimeDialogueDefinition(this.model.contentRegistry, this.model.dialogueId));
         const node = definition === null ? null : dialogueNode(definition, this.model.nodeId);
         return node?.mode === 'dialogue'
-            ? [...(this.callbacks.fulfillVillageOrder && this.orderFlow.offers.length > 0 ? [{ id: '__village_orders', label: 'Village orders', nextNodeId: null }] : []), ...node.choices.filter((choice) => dialogueChoiceIsAvailable(choice, this.model?.quests, this.model?.contentRegistry))]
+            ? [...(this.model.questTalk?.nodeId === this.model.nodeId ? this.model.questTalk.menu : []).map(({ id, label, sign }): NpcChoice => ({ id, label, nextNodeId: null, ...(sign === 'offer' || sign === 'complete' ? { questMarker: sign } : {}) })), ...(this.callbacks.fulfillVillageOrder && this.orderFlow.offers.length > 0 ? [{ id: '__village_orders', label: 'Village orders', nextNodeId: null }] : []), ...node.choices.filter((choice) => dialogueChoiceIsAvailable(choice, this.model?.quests, this.model?.contentRegistry))]
             : [];
     }
 }

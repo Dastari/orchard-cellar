@@ -97,6 +97,15 @@
       },
       {
         "item": "item:grape_seeds"
+      },
+      {
+        "item": "item:fireleaf_seeds"
+      },
+      {
+        "item": "item:moonwort_seeds"
+      },
+      {
+        "item": "item:graveroot_seeds"
       }
     ],
     "currency": {
@@ -684,6 +693,30 @@
       },
       {
         "item": "item:furniture_townhouse_red_round_rug_plan"
+      },
+      {
+        "item": "item:tower_study_plans"
+      },
+      {
+        "item": "item:tower_lamp_plans"
+      },
+      {
+        "item": "item:tower_potion_plans"
+      },
+      {
+        "item": "item:tower_star_plans"
+      },
+      {
+        "item": "item:tower_enchanting_plans"
+      },
+      {
+        "item": "item:tower_wall_plans"
+      },
+      {
+        "item": "item:tower_bone_plans"
+      },
+      {
+        "item": "item:tower_silent_plans"
       }
     ],
     "currency": {

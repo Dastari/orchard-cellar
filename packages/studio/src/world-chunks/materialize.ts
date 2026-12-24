@@ -30,6 +30,8 @@ import { WORLD_CHUNK_AUTHORITY_SCHEMA_V2, type WorldChunkAuthoritySchema } from 
 import { authorityObstacleKey, composeAuthorityObstacles } from '@orchard/sim/chunk-runtime';
 import { WORLD_CHUNK_DOCUMENT_LIST_RECORDS, WORLD_CHUNK_DOCUMENT_METADATA_KEYS, manifestCarriesAuthoredDocument, rebuildWorldChunkDocument, worldChunkAuthoredDocument, worldChunkDocumentCellsByChunk } from '@orchard/sim/world-chunk-document';
 import { cellFlags } from '@orchard/sim/cell-flags';
+import type { TerrainPicture } from '@orchard/sim/terrain-pictures';
+import { withMapPictures, type MapPictureFit } from './map-pictures.js';
 import { chunkTerrainAssetIds, chunkDecorationAssetIds, chunkResourceAssetIds } from './assets.js';
 import { serverLiveIslandReference, type ServerLiveIslandReference } from './server-reference.js';
 import { CHUNK_RESOURCE_GENERATOR, chunkResourceGeneratorMismatch } from '../../../world/src/content/chunk-authority-runtime.js';
@@ -271,7 +273,7 @@ export function captureWorldChunkSnapshot(row: LiveMapDocumentRow, registry: Con
     biomePalette: json(SURVIVAL_BIOMES), surfaceFamilyPalette: json(TERRAIN_SURFACE_FAMILY_IDS),
     // Authored global policy and definitions are retained losslessly, separate from terrain.
     document: json({ id: document.id, provenance: document.provenance, layers: document.layers, prefabs: document.prefabs,
-      generatedSuppressions: document.generatedSuppressions, entityStates: document.entityStates, combatRegions: document.combatRegions }),
+      generatedSuppressions: document.generatedSuppressions, entityStates: document.entityStates, combatRegions: document.combatRegions, regions: document.regions }),
   } };
 }
 export interface MaterializedWorldChunks { readonly manifest: WorldChunkManifest; readonly blobs: readonly Uint8Array[]; }
@@ -489,6 +491,7 @@ export interface MaterializedLiveRows {
   readonly registryContentHash: string;
   readonly assetRevision: string;
   readonly atlasPacksResolved: boolean;
+  readonly groundPictures: MapPictureFit;
 }
 export interface MaterializeLiveRowsInput {
   readonly row: LiveMapDocumentRow;
@@ -501,6 +504,8 @@ export interface MaterializeLiveRowsInput {
   readonly audit?: boolean;
   /** Publish the S7a authored-document extension (`--authored-document`). Off by default. */
   readonly authoredDocument?: boolean;
+  /** Painted ground to show where it still fits the map: what the world has now, or freshly painted (ground-pictures.ts). */
+  readonly groundPictures?: readonly TerrainPicture[];
 }
 /** Materialise and parity-check (against the server oracle) the chunks for one live map row and content rows. */
 /**
@@ -532,11 +537,11 @@ export function materializeWorldChunksFromRows(input: MaterializeLiveRowsInput):
     return pack;
   });
   const assetRevision = input.assetRevision ?? (atlasIndexSource ? worldChunkHash(new TextEncoder().encode(atlasIndexSource)) : registry.contentHash);
-  const snapshot = captureWorldChunkSnapshot(input.row, registry);
+  const { snapshot, fit: groundPictures } = withMapPictures(captureWorldChunkSnapshot(input.row, registry), input.groundPictures ?? []);
   const includeAuthoredDocument = input.authoredDocument === true;
   const audit = materializeWorldChunks(snapshot, input.row, registry, { atlasPackIdsForAssets: packIds, assetRevision, includeServerOracle: true, includeAuthoredDocument });
   verifyWorldChunkParity(snapshot, audit);
   const result = input.audit === true ? audit : materializeWorldChunks(snapshot, input.row, registry, { atlasPackIdsForAssets: packIds, assetRevision, includeAuthoredDocument });
   if (result !== audit) verifyWorldChunkParity(snapshot, result);
-  return { result, manifestJson: canonicalChunkJson(result.manifest) + '\n', registryContentHash: registry.contentHash, assetRevision, atlasPacksResolved: atlasIndex !== null };
+  return { result, manifestJson: canonicalChunkJson(result.manifest) + '\n', registryContentHash: registry.contentHash, assetRevision, atlasPacksResolved: atlasIndex !== null, groundPictures };
 }

@@ -14,7 +14,7 @@ const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright-c
 const output = process.env.EVIDENCE_DIR || '/tmp/village-browser';
 mkdirSync(output, { recursive: true });
 // Resolve workspace exports against this checkout even with shared dependencies.
-const alias = ['sim', 'engine', 'ui', 'assets', 'auth', 'world-bindings', 'lifecycle-authoring'].flatMap(
+const alias = ['sim', 'engine', 'ui', 'assets', 'auth', 'world-bindings', 'lifecycle-authoring', 'terrain-painter'].flatMap(
   (name) => {
     const dir = resolve('packages', name);
     const pkg = JSON.parse(readFileSync(dir + '/package.json', 'utf8'));

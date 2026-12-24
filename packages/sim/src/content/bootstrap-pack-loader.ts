@@ -22,6 +22,7 @@ import recipesJson from '../../../assets/content/recipes.json' with { type: 'jso
 import resourcesJson from '../../../assets/content/resources.json' with { type: 'json' };
 import shopsJson from '../../../assets/content/shops.json' with { type: 'json' };
 import skillTreesJson from '../../../assets/content/skill-trees.json' with { type: 'json' };
+import placesJson from '../../../assets/content/places.json' with { type: 'json' };
 import spellsJson from '../../../assets/content/spells.json' with { type: 'json' };
 import spacesJson from '../../../assets/content/spaces.json' with { type: 'json' };
 import spawnsJson from '../../../assets/content/spawns.json' with { type: 'json' };
@@ -29,6 +30,7 @@ import statisticsJson from '../../../assets/content/statistics.json' with { type
 import tilesetsJson from '../../../assets/content/tilesets.json' with { type: 'json' };
 import upgradesJson from '../../../assets/content/upgrades.json' with { type: 'json' };
 
+import { fillNamesIn } from './name-references.js';
 import {
   parseContentDefinition,
   type SupportedContentDefinition,
@@ -37,7 +39,7 @@ import {
 
 const BOOTSTRAP_PACK_FILES: readonly unknown[] = Object.freeze([
   progressionJson, balanceGroupsJson, balanceJson, creaturesJson, cropsJson, dialoguesJson,
-  effectsJson, enemiesJson, encountersJson, framesJson, gearJson, itemsJson, lootJson, loadoutsJson, machinesJson, npcsJson, processesJson,
+  effectsJson, enemiesJson, encountersJson, framesJson, gearJson, itemsJson, lootJson, loadoutsJson, machinesJson, npcsJson, placesJson, processesJson,
   objectsJson,
   questsJson, recipesJson, resourcesJson, shopsJson, skillTreesJson, spacesJson, spawnsJson, spellsJson,
   statisticsJson, tilesetsJson, upgradesJson, worldRulesJson,
@@ -52,6 +54,8 @@ function freezeTree<T>(value: T): T {
   }
   return value;
 }
+
+let cachedShown: readonly SupportedContentDefinition[] | undefined;
 
 /**
  * Loads the committed bootstrap pack that is also reviewed and published by
@@ -79,8 +83,17 @@ export function loadBootstrapPackDefinitions(): readonly SupportedContentDefinit
   return cachedDefinitions;
 }
 
+/** The same definitions with the names filled into their texts, as the game shows them. */
+function shownDefinitions(): readonly SupportedContentDefinition[] {
+  if (cachedShown === undefined) {
+    const written = loadBootstrapPackDefinitions(), byId = new Map(written.map((definition) => [definition.id, definition] as const));
+    cachedShown = freezeTree(written.map((definition) => fillNamesIn(definition, byId)));
+  }
+  return cachedShown;
+}
+
 export function bootstrapDefinitionsOfKind<K extends SupportedContentKind>(kind: K) {
-  return loadBootstrapPackDefinitions().filter(
+  return shownDefinitions().filter(
     (definition): definition is Extract<SupportedContentDefinition, { readonly kind: K }> => (
       definition.kind === kind
     ),

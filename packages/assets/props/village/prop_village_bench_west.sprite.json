@@ -1,1 +1,95 @@
-{"name":"prop_village_bench_west","category":"props","size":[16,32],"anchor":[8,31],"frameKinds":{"base":"state"},"approved":true,"tags":["village"],"placement":{"layer":"object","footprint":[1,2],"blocksMovement":true,"builderAvailable":false},"importedFrom":"prop_village_bench_west.hd2.png","sourcePath":"packages/assets/detail/village/prop_village_bench_west.hd2.png","sourcePaletteMode":"exact","sourcePalette":{"0":"#100f20","1":"#15162b","2":"#241022","3":"#262a47","4":"#30162a","5":"#3c4366","6":"#55272f","7":"#5b6789","8":"#7d3e34","9":"#8493b0","a":"#a65c3e","b":"#cf8450","c":"#eab077","d":"#00000064"},"bakedShadowColor":"#00000064","frames":{"base":[["................","................","................","..........0000..","..........2ccc..","..........28ac..","..........28ac..","..........28ac..","...222222288ac..","...2bbbb6b48ac..","...2bbbb6b48ac..","...2bbbb6b48ac..","...2bbbb6b48ac..","...2bbbb6b48ac..","...2bbbb6b48ac..","...2bbbb6b48ac..","...2bbbb6b48ac..","...2bbbb6b48ac..","...2bbbb6b48ac..","...2bbbb6b48ac..","...2bbbb6b48ac..","...2bbbb6b48ac..","...2bbbb6b41ac..","...2bbbb6bb370..","...2bbbb6bb370..","...24444444370..","...28888888570..","...28888888170..","..dd059ddd0170..","..dd050ddd0150dd","..dd030dddd00d..","......ddddd....."]]}}
+{
+  "name": "prop_village_bench_west",
+  "category": "props",
+  "size": [
+    18,
+    42
+  ],
+  "anchor": [
+    9,
+    39
+  ],
+  "frameKinds": {
+    "base": "state"
+  },
+  "approved": true,
+  "tags": [
+    "village"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      2
+    ],
+    "blocksMovement": true,
+    "builderAvailable": false
+  },
+  "importedFrom": "prop_village_bench_west.hd2.png",
+  "sourcePath": "packages/assets/detail/village/prop_village_bench_west.hd2.png",
+  "sourcePaletteMode": "exact",
+  "sourcePalette": {
+    "0": "#c98a5a",
+    "1": "#150a14",
+    "2": "#0c0c18",
+    "3": "#a05e3e",
+    "4": "#10111e",
+    "5": "#1c0d18",
+    "6": "#535968",
+    "7": "#7a3f2c",
+    "8": "#a9b0b6",
+    "9": "#dfe2de",
+    "a": "#363a48",
+    "b": "#ecbc88",
+    "S": "#00000064"
+  },
+  "frames": {
+    "base": [
+      [
+        "..................",
+        "..................",
+        ".............2....",
+        "............192...",
+        "............182...",
+        "............142...",
+        "............142...",
+        "............142...",
+        "............142...",
+        "............142...",
+        "............142...",
+        "....11111111b42...",
+        "...103001000542...",
+        "...100001000542...",
+        "...130301330542...",
+        "...130001330542...",
+        "...130031030542...",
+        "...130031030542...",
+        "...103031000542...",
+        "...100031000542...",
+        "...100031030592SS.",
+        "...100031333582SS.",
+        "...100001333542SS.",
+        "...100301030542SS.",
+        "...100301030542SS.",
+        "...100331030542SS.",
+        "...100031030542SS.",
+        "...100331000542SS.",
+        "...100331000542SS.",
+        "...1000010002a2SS.",
+        "...103001303262SS.",
+        "...177771777262SS.",
+        "....2421S111262SS.",
+        "....262SSSSS262SS.",
+        "....262SSSSS262SS.",
+        "....262SSSSS262SS.",
+        "....262SSSSS262SS.",
+        "....22SSSSSSS22SS.",
+        "....SSSSSSSSSSSS..",
+        "....SSSSSSSSSSS...",
+        "..................",
+        ".................."
+      ]
+    ]
+  },
+  "bakedShadowColor": "#00000064"
+}

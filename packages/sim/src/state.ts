@@ -90,6 +90,8 @@ export interface CollisionObstacle {
   readonly right: number;
   readonly top: number;
   readonly bottom: number;
+  /** Low enough to shoot over, or a target that stops a shot itself. Boxes from a published map never say it. */
+  readonly low?: true;
 }
 
 export interface FarmState {

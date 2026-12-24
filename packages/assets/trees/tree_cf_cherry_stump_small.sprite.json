@@ -1,0 +1,66 @@
+{
+  "name": "tree_cf_cherry_stump_small",
+  "category": "trees",
+  "size": [
+    12,
+    17
+  ],
+  "anchor": [
+    6,
+    16
+  ],
+  "frames": {
+    "base": [
+      [
+        "............",
+        "............",
+        "............",
+        "............",
+        ".....000....",
+        "....06640...",
+        "...014410...",
+        "...033520...",
+        "..05321270..",
+        "..00100000..",
+        "....0.......",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............",
+        "............"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "vegetation.tree",
+    "vegetation.tree.cherry",
+    "resource.choppable.stump"
+  ],
+  "placement": {
+    "layer": "canopy",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#150a14",
+    "1": "#c98a5a",
+    "2": "#38191f",
+    "3": "#7a3f2c",
+    "4": "#d0a06c",
+    "5": "#58291f",
+    "6": "#e8c690",
+    "7": "#1c0d18"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "tree_cf_cherry_stump_small.hd2.png",
+  "sourcePath": "packages/assets/detail/nature/tree_cf_cherry_stump_small.hd2.png"
+}

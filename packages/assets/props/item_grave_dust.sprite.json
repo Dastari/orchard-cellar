@@ -1,0 +1,73 @@
+{
+  "name": "item_grave_dust",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "...........55...",
+        "..........5h55..",
+        "......666.5fad5.",
+        "......63365a55..",
+        ".....63389ed5...",
+        "....633i8ea6....",
+        "..0033389a9400..",
+        ".01333889994410.",
+        "0b134848444441g0",
+        "0111111441111110",
+        ".0b111111111170.",
+        "..0b22222ccc70..",
+        "..0b2222277770..",
+        "...0002227000...",
+        "......0000......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#32141e",
+    "1": "#4a1f24",
+    "2": "#dc9059",
+    "3": "#ccc4c8",
+    "4": "#4c4058",
+    "5": "#2a1626",
+    "6": "#1c1626",
+    "7": "#83402f",
+    "8": "#746880",
+    "9": "#2c2438",
+    "a": "#c3a17c",
+    "b": "#ffe0b8",
+    "c": "#b7653e",
+    "d": "#977059",
+    "e": "#fff3d6",
+    "f": "#3b2230",
+    "g": "#f3ba83",
+    "h": "#e6cda4",
+    "i": "#f0ecec"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_grave_dust.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_grave_dust.hd2.png"
+}

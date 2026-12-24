@@ -103,7 +103,6 @@ export function cellFamilyAt(
  * signed minimum elevation, so pits and peaks share one collision contract. */
 export function compiledMapTerrainPlaneCollisionBytes(
   compiled: CompiledMapDocument,
-  projection?: {readonly baseDatum: number},
 ): Uint8Array {
   const stride = compiled.width * compiled.height;
   const { minimum, maximum } = compiledElevationRange(compiled);
@@ -113,7 +112,6 @@ export function compiledMapTerrainPlaneCollisionBytes(
     ?? terrainCliffTileSet(compiled.defaultCliffFamily);
   const projectedRows = contractTileSet === null ? 0
     : raisedTerrainProjectionRowsPerLevel(contractTileSet);
-  const baseDatum = projection?.baseDatum ?? contractTileSet?.baseDatum ?? compiled.baseElevation;
   for (let tileY = 0; tileY < compiled.height; tileY += 1) {
     for (let tileX = 0; tileX < compiled.width; tileX += 1) {
       const family = cellFamilyAt(compiled, tileX, tileY);
@@ -130,14 +128,15 @@ export function compiledMapTerrainPlaneCollisionBytes(
         (level, x, y) => rampRoleAt(compiled.transitions, level, x, y),
         minimum + 1,
       )) {
-        const tileIndex = tileY * compiled.width + tileX;
-        const capPlane = contourLevel - minimum;
-        if (plan.rampFrame === null
+        // On top one walks to the drawn edge, where the step rule in movement.ts stops the shoes. Only a rim drawn inside its tile closes the tile.
+        if (tileSet.capReachesEdge !== true && plan.rampFrame === null
           && (plan.edgeFrame !== null || plan.insetFrames.length > 0)) {
-          blocked[capPlane * stride + tileIndex] = 1;
+          blocked[(contourLevel - minimum) * stride + tileY * compiled.width + tileX] = 1;
         }
         if (!plan.faceLayers.some((face) => face.direct && face.blocksMovement)) continue;
-        const projectedTileY = tileY - (contourLevel - baseDatum) * projectedRows;
+        // The picture of the wall lies as many rows north as its contour is high; whoever stands in front of it, on the level below,
+        // is drawn one level less far north. So the wall stands one level's rows up from its own row at every step, not only the first.
+        const projectedTileY = tileY - projectedRows;
         const facePlane = contourLevel - 1 - minimum;
         if (projectedTileY >= 0 && projectedTileY < compiled.height && facePlane >= 0) {
           blocked[facePlane * stride + projectedTileY * compiled.width + tileX] = 1;
@@ -168,7 +167,6 @@ export function terrainPlaneCollisionBytesForElevationGrid(
   elevations: Int16Array,
   transitions: readonly TerrainTransition[],
   defaultCliffFamily: CliffFamilyId,
-  projection?: {readonly baseDatum: number},
 ): Uint8Array {
   if (elevations.length !== width * height) {
     throw new Error(`Terrain elevation field has ${elevations.length} cells; expected ${width * height}`);
@@ -190,5 +188,5 @@ export function terrainPlaneCollisionBytesForElevationGrid(
     features: Array(width * height).fill('none'),
     blocked: new Uint8Array(width * height),
     transitions,
-  }, projection);
+  });
 }

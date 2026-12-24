@@ -1,0 +1,57 @@
+{
+  "name": "icon_tower_chains",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".000...40...000.",
+        ".0330.0330.0330.",
+        ".0120.0120.0120.",
+        ".0000.0000.0000.",
+        ".0030.0120.0300.",
+        ".030..0120..030.",
+        ".010...00...020.",
+        ".0020..40..0100.",
+        ".0000..040.0100.",
+        ".03300.040.01110",
+        ".000010040010020",
+        "011101140.011020",
+        "010220110..02200",
+        "01002000....00..",
+        "02220...........",
+        ".000............"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#100f20",
+    "1": "#b9c7d8",
+    "2": "#5b6789",
+    "3": "#15162b",
+    "4": "#8493b0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_tower_chains.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_tower_chains.hd2.png",
+  "tags": [
+    "ui.icon",
+    "item.furniture",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

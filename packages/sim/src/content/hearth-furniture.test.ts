@@ -3,13 +3,17 @@ import { bootstrapContentRegistry } from './bootstrap-registry.js';
 import { HEARTH_FURNITURE_SHAPES } from '../hearth-furniture-state.js';
 import { runtimeHomesteadBuildDefinition } from '../homestead-build.js';
 
+/** Nobody could make these out on the dark slots of the belt, so they have a slot picture of their own. */
+const OWN_SLOT_PICTURE = new Set(['furniture_tower_raven', 'furniture_tower_chains', 'furniture_tower_wall_roots']);
+
 describe('base furniture catalogue contracts', () => {
-  it('contains 101 base pieces plus one earned keepsake, retaining storage and source-backed cooking states', () => {
+  it('contains 101 base pieces, 72 from the mage tower and one earned keepsake, retaining storage and source-backed cooking states', () => {
     const registry = bootstrapContentRegistry();
     const ids = Object.keys(HEARTH_FURNITURE_SHAPES);
-    expect(ids.filter(id => id.startsWith('furniture_'))).toHaveLength(101);
+    expect(ids.filter(id => id.startsWith('furniture_tower_'))).toHaveLength(72);
+    expect(ids.filter(id => id.startsWith('furniture_') && !id.startsWith('furniture_tower_'))).toHaveLength(101);
     expect(ids.filter(id => !id.startsWith('furniture_'))).toEqual(['delver_memorial_planter']);
-    expect(ids).toHaveLength(102);
+    expect(ids).toHaveLength(174);
     for (const suffix of ['rustic_chest', 'rustic_bookshelf', 'rustic_cupboard', 'townhouse_wardrobe', 'townhouse_bookcase', 'townhouse_cabinet']) {
       expect(registry.objects.get(`object:furniture_${suffix}`)?.components.container).toMatchObject({ slotCount: 16, access: 'private' });
     }
@@ -27,14 +31,16 @@ describe('base furniture catalogue contracts', () => {
       expect(item).toBeDefined(); expect(object).toBeDefined();
       expect(item.durability).toBeUndefined();
       const earnedKeepsake = shape.id === 'delver_memorial_planter';
-      expect(item.icon.asset).toBe(earnedKeepsake ? 'prop_delver_memorial_planter' : `prop_cf_${shape.id}`);
-      expect(object.components.sprite?.asset).toBe(item.icon.asset);
+      expect(object.components.sprite?.asset).toBe(earnedKeepsake ? 'prop_delver_memorial_planter' : shape.id.startsWith('furniture_tower_') ? shape.id.replace('furniture_', 'prop_') : `prop_cf_${shape.id}`);
+      expect(item.icon.asset).toBe(OWN_SLOT_PICTURE.has(shape.id) ? shape.id.replace('furniture_', 'icon_') : object.components.sprite?.asset);
       expect(object.components.placement).toMatchObject({ item: item.id, spaces: ['residence'], requiresRole: 'builder', facing: false });
       expect(object.components.placement?.footprint).toEqual(Array.from({ length: shape.height }, () => Array(shape.width).fill(15)));
       expect(object.components.collision?.blocksMovement).toBe(shape.base !== undefined);
       expect(object.components.collision?.when).toBeUndefined();
       expect(runtimeHomesteadBuildDefinition(registry, { kind: shape.id, definitionId: object.id })).toBeNull();
       if (earnedKeepsake) expect(item.economy).toEqual({ buy: null, sell: 0 });
+      // The mage tower's furniture is not in the shop, only its plans are.
+      else if (shape.id.startsWith('furniture_tower_')) expect(item.economy.buy).toBeNull();
       else expect(item.economy.sell).toBeLessThan(item.economy.buy!);
     }
   });

@@ -1,19 +1,22 @@
 import { markCanvasRevision } from './webgl/hooks.js';
-import { type ActorMotion, actorPose, drawFigurePortrait, drawFigurePreview, wardrobeArt, wardrobeFigures } from '@orchard/ui/wardrobe';
+import { type ActorMotion, actorPose, drawFigurePortrait, drawFigurePreview, shotStride, sideShotPose, wardrobeArt, wardrobeFigures } from '@orchard/ui/wardrobe';
 import { appearanceLook, drawPlayerFigure, type DrawnFigure, type FigureAppearance } from './player-figure.js';
 export type { DrawnFigure } from './player-figure.js';
 import { sloopArt, sloopHeading } from '@orchard/sim/boats';
 export { hearthResourceVisualAsset } from './hearth-resource-art.js';
 import { loadHearthResourceArt, hearthResourceVisualAsset } from './hearth-resource-art.js';
 import {LEGACY_LANDMARK_ASSET_NAMES} from './legacy-landmark-assets.js';
+import { litHousePicture } from './window-lights.js';
 import { defineLazyAsset, lazyAssetList, lazyAssetRecord, lazyContentArt } from './lazy-art.js';
 import { lazyHearthResourceArt } from './hearth-resource-art.js';
 import {authoredNpcArt} from './authored-npc-art.js';
+import { groupFrame, hitFrame, quadrupedAnimation, workAnimation } from './actor-animation.js';
 import { saveSpriteTransform, restoreSpriteTransform } from './painter-context.js';
+import { lazyTreeArt, TREE_ART_NAMES, treeArtName } from './tree-art.js';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
 import { groundSpriteSource } from './ground-light-source.js';
 import type { Direction, ContentRegistry, RuntimeCreaturePresentation, ResourceContentDefinition, MiningNodeClass, TreeGrowthStage, WildlifeSpecies } from '@orchard/sim';
-import { actionToolFlipsForDirection, avatarAnimationForDirection, axeAnimationForDirection, characterActionAnimation, idleAvatarAnimationForDirection, isCharacterActionKind } from '@orchard/sim/character-animation';
+import { actionToolFlipsForDirection, avatarAnimationForDirection, axeAnimationForDirection, characterActionAnimation, characterSheetFacing, idleAvatarAnimationForDirection, isCharacterActionKind } from '@orchard/sim/character-animation';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
 import { runtimeCreaturePresentation } from '@orchard/sim/content/runtime';
 import { itemDefinition } from '@orchard/sim/item-containers';
@@ -104,6 +107,8 @@ export interface OverworldArt {
   readonly heldLights: Readonly<Record<"torch" | "lantern", HeldLightArt>>;
   readonly actionAssets: Readonly<Record<string, LoadedAsset>>;
   readonly hearthResources?: Readonly<Record<string, LoadedAsset>>;
+  /** Every tree at every stage by sprite name. */
+  readonly trees?: Readonly<Record<string, LoadedAsset>>;
   readonly oreNodes: Readonly<Record<string, LoadedAsset>>;
   readonly oreItems: Readonly<Record<string, LoadedAsset>>;
   readonly itemIcons: Readonly<Record<string, LoadedAsset>>;
@@ -198,6 +203,8 @@ export interface OverworldArt {
   readonly treeFruiting: LoadedAsset;
   readonly treeMature: LoadedAsset;
   readonly fruitTrees: Readonly<Record<string, LoadedAsset>>;
+  /** One fruit as it hangs on the tree, by item kind; `groundItems` has the one on the ground. */
+  readonly fruits: Readonly<Record<string, LoadedAsset>>;
   readonly treeOak: LoadedAsset;
   readonly treeBirch: LoadedAsset;
   readonly treeSpruce: LoadedAsset;
@@ -392,6 +399,10 @@ async function loadNatureDecorationArt(): Promise<
       ]),
     ),
   );
+}
+
+async function loadTreeArt(): Promise<Readonly<Record<string, LoadedAsset>>> {
+  return Object.fromEntries(await Promise.all(TREE_ART_NAMES.map(async name => [name, await loadGeneratedAsset(name, "summer")] as const)));
 }
 
 async function loadFruitTreeArt(): Promise<
@@ -645,6 +656,8 @@ export const MAP_EDITOR_ASSET_NAMES = {
   rogueVolcanicLava: 'tile_cf_rogue_volcanic_lava',
   rogueDungeonFloor: 'tile_cf_rogue_dungeon_floor',
   rogueDungeonWall: 'tile_cf_rogue_dungeon_wall',
+  rogueCaveDoorway: 'prop_cf_cave_doorway',
+  hearthDescentDoor: 'prop_cf_dungeon_door_closed',
   grass: 'tile_cf_grass',
   stoneCliffInverseOverlay: 'tile_cf_stone_cliff_inverse_overlay',
   dirtTerrace: 'tile_cf_path',
@@ -748,6 +761,7 @@ export async function loadMapEditorArt(
   const named = Object.fromEntries(namedEntries) as Record<keyof typeof MAP_EDITOR_ASSET_NAMES, LoadedAsset>;
   const art = {
     hearthResources: await loadHearthResourceArt(),
+    trees: await loadTreeArt(),
     ...named,
     terrainAssets: {
       ...Object.fromEntries(registeredTerrainEntries),
@@ -767,6 +781,7 @@ export async function loadMapEditorArt(
     natureDecorations,
     oceanSurfaceDecorations,
     fruitTrees,
+    fruits: {},
     itemIcons,
     crops,
     oreNodes,
@@ -1054,14 +1069,15 @@ function withLazyGameplayArt(eager: Omit<OverworldArt, LazyWorldArtKey | LazyGam
     }))),
     itemIcons: lazyContentArt(content.items),
     crops: lazyContentArt(content.crops),
-    groundItems: lazyAssetRecord(Object.fromEntries(GROUND_DROP_PROP_ITEMS.map(kind => [kind, `item_cf_${kind}`]))),
+    groundItems: lazyAssetRecord(Object.fromEntries(GROUND_DROP_PROP_ITEMS.map(kind => [kind,
+      (FRUIT_TREE_KINDS as readonly string[]).includes(kind) ? `fruit_cf_${kind}_fallen` : `item_cf_${kind}`]))),
   };
   for (const [key, name] of Object.entries(GAMEPLAY_ART_ASSET_NAMES)) defineLazyAsset(art, key, name);
   return art as unknown as Omit<OverworldArt, LazyWorldArtKey>;
 }
 
 type LazyWorldArtKey = keyof typeof WORLD_ART_ASSET_NAMES | 'terrainAssets' | 'poiDecorations' | 'natureDecorations'
-  | 'oceanSurfaceDecorations' | 'fruitTrees' | 'oreNodes';
+  | 'oceanSurfaceDecorations' | 'fruitTrees' | 'fruits' | 'trees' | 'oreNodes';
 
 /** Adds the lazily loaded world art to the eagerly loaded rest. */
 function withLazyWorldArt(eager: Omit<OverworldArt, LazyWorldArtKey>): OverworldArt {
@@ -1072,6 +1088,8 @@ function withLazyWorldArt(eager: Omit<OverworldArt, LazyWorldArtKey>): Overworld
     natureDecorations: lazyNatureDecorationArt(),
     oceanSurfaceDecorations: lazyAssetList(['nature_cf_ocean_surface_01', 'nature_cf_ocean_surface_02']),
     fruitTrees: lazyAssetRecord(Object.fromEntries(FRUIT_TREE_KINDS.map(kind => [`tree_${kind}`, `tree_cf_${kind}_fruiting`]))),
+    fruits: lazyAssetRecord(Object.fromEntries(FRUIT_TREE_KINDS.map(kind => [kind, `fruit_cf_${kind}`]))),
+    trees: lazyTreeArt(),
     oreNodes: lazyAssetRecord(oreNodeAssetNames()),
   };
   for (const [key, name] of Object.entries(WORLD_ART_ASSET_NAMES)) defineLazyAsset(art, key, name);
@@ -1422,8 +1440,10 @@ function drawAnchoredTreeSway(
   zoom: number,
   swayX: number,
   swayY: number,
+  /** The shape that grows on this tile (`treeVariantFrame`). */
+  shape = "base",
 ): void {
-  const selected = frame(asset, "base", 0);
+  const selected = frame(asset, shape, 0) ?? frame(asset, "base", 0);
   if (selected === null) return;
   const source = worldAssetFrameSource(context, asset, selected);
   if (source === null) return;
@@ -1431,7 +1451,7 @@ function drawAnchoredTreeSway(
     drawAnchored(
       context,
       asset,
-      "base",
+      shape,
       0,
       worldX,
       worldY,
@@ -1585,7 +1605,7 @@ function authoredResourceAsset(art: OverworldArt, asset: string): LoadedAsset {
   // Nature decoration families are variant lists. An authored resource such as
   // the fishing pool names the family, not a single atlas entry, so its first
   // variant is the canonical sprite; without this the pool drew the "?" tile.
-  const dynamic = hearthResourceVisualAsset(art, asset)
+  const dynamic = hearthResourceVisualAsset(art, asset) ?? art.trees?.[asset]
     ?? art.fruitTrees[asset] ?? art.poiDecorations[asset] ?? art.natureDecorations[asset]?.[0];
   if (dynamic !== undefined) return dynamic;
   switch (asset) {
@@ -1634,10 +1654,10 @@ export function authoredResourceVisual(
 ): AuthoredResourceVisual | null {
   let selected: readonly [string, number] | undefined;
   if (state === 'mature' || state === 'fruitless') {
-    // The four native orchard varieties share the same fruitless canopy.
+    // A picked fruit tree is the same tree without its fruit.
     if (state === 'fruitless' && visual.kind === 'tree'
       && ['tree_apple', 'tree_pear', 'tree_peach', 'tree_cherry'].includes(visual.asset)) {
-      return { asset: art.treeMature, scale: 1 };
+      return { asset: art.trees?.[treeArtName(visual.asset, 'big')] ?? art.treeMature, scale: 1 };
     }
     const variant = visual.kind === 'ore' && visual.variant !== 'fixed'
       ? miningNodeArtVariant(nodeClass, richness) : null;
@@ -1672,11 +1692,12 @@ export function drawAuthoredResourceVisual(
   animationFrame = 0,
   swayX = 0,
   swayY = 0,
+  treeShape?: string,
 ): void {
   const resolved = authoredResourceVisual(art, visual, state, nodeClass, richness);
   if (resolved === null) return;
-  if (visual.kind === 'tree' && (state === 'mature' || state === 'fruitless')) {
-    drawAnchoredTreeSway(context, resolved.asset, x, y, cameraX, cameraY, zoom, swayX, swayY);
+  if (visual.kind === 'tree' && resolved.scale === 1) {
+    drawAnchoredTreeSway(context, resolved.asset, x, y, cameraX, cameraY, zoom, swayX, swayY, treeShape);
     return;
   }
   if (resolved.scale === 1) {
@@ -1750,42 +1771,7 @@ export function drawOverworldTree(
 
 /** Shared artwork selection for drawing and optical geometry. */
 export function stumpVisual(art: OverworldArt, kind: string, stage: TreeGrowthStage): { asset: LoadedAsset; scale: number } {
-  if (kind === 'tree_ashwood') return { asset: hearthResourceVisualAsset(art, kind, true)!, scale: 1 };
-  if (kind === 'cactus') return { asset: art.cactus, scale: 0.35 };
-  const small = stage === "small";
-  const medium = stage === "medium";
-  const stump =
-    kind === "tree_birch"
-      ? small
-        ? art.treeBirchStumpSmall
-        : medium
-          ? art.treeBirchStumpMedium
-          : art.treeBirchStump
-      : kind === "tree_spruce"
-        ? small
-          ? art.treeSpruceStumpSmall
-          : medium
-            ? art.treeSpruceStumpMedium
-            : art.treeSpruceStump
-        : kind === "tree_acacia"
-          ? art.treeAcaciaStump
-          : kind === "tree_palm"
-            ? art.treePalmStump
-            : kind === "tree_apple" ||
-                kind === "tree_pear" ||
-                kind === "tree_peach" ||
-                kind === "tree_cherry"
-              ? small
-                ? art.treeFruitStumpSmall
-                : medium
-                  ? art.treeFruitStumpMedium
-                  : art.treeFruitStump
-              : small
-                ? art.treeStumpSmall
-                : medium
-                  ? art.treeStumpMedium
-                  : art.treeStump;
-  return { asset: stump, scale: (kind === 'tree_acacia' || kind === 'tree_palm') && stage !== 'big' ? (small ? 0.5 : 0.75) : 1 };
+  return { asset: art.trees?.[treeArtName(kind, stage, true)] ?? art.missingItem, scale: 1 };
 }
 
 export function drawOverworldStump(
@@ -1804,29 +1790,7 @@ export function drawOverworldStump(
 }
 
 export function treeRegrowthVisual(art: OverworldArt, kind: string, stage: Exclude<TreeGrowthStage, 'big'>): { asset: LoadedAsset; scale: number } {
-  if (kind === 'tree_ashwood') return stumpVisual(art, kind, 'big');
-  const sapling = stage === 'small';
-  if (kind === 'cactus') return { asset: art.cactus, scale: sapling ? 0.55 : 0.76 };
-  const authored =
-    kind === "tree_oak"
-      ? sapling
-        ? art.treeOakSapling
-        : art.treeOakYoung
-      : kind === "tree_birch"
-        ? sapling
-          ? art.treeBirchSapling
-          : art.treeBirchYoung
-        : kind === "tree_spruce"
-          ? sapling
-            ? art.treeSpruceSapling
-            : art.treeSpruceYoung
-          : kind === "tree_acacia" || kind === "tree_palm"
-            ? null
-            : sapling
-              ? art.treeSapling
-              : art.treeYoung;
-  return authored !== null ? { asset: authored, scale: 1 }
-    : { asset: kind === 'tree_acacia' ? art.treeAcacia : art.treePalm, scale: sapling ? 0.5 : 0.75 };
+  return { asset: art.trees?.[treeArtName(kind, stage)] ?? art.missingItem, scale: 1 };
 }
 
 export function drawOverworldTreeRegrowth(
@@ -1922,6 +1886,9 @@ export function overworldPoiDecorationDepthY(
   return anchorY;
 }
 
+/** The tip of the shoreline rod, mirrored, from its ground anchor: where its line begins. */
+export const FIXED_LINE_TIP = [7, -24] as const;
+
 export function drawOverworldPoiDecoration(
   context: CanvasRenderingContext2D,
   art: OverworldArt,
@@ -1935,6 +1902,8 @@ export function drawOverworldPoiDecoration(
   frameIndex = 0,
   lit = true,
   waterShimmerFrame: number | null = null,
+  /** A house with an `on` drawing shows its lit windows. */
+  windowsLit = false,
 ): void {
   if (kind === 'farm_fence' || kind === 'farm_gate') {
     drawOverworldPlaceable(
@@ -2001,14 +1970,14 @@ export function drawOverworldPoiDecoration(
     const previousStroke = context.strokeStyle, previousWidth = context.lineWidth, previousFill = context.fillStyle;
     const savedTransform = saveSpriteTransform(context, false);
     context.strokeStyle = '#d9e7df';
-    context.lineWidth = Math.max(1, zoom);
+    context.lineWidth = Math.max(1, zoom / 2);
     context.beginPath();
-    context.moveTo(Math.round(screenX + 4 * zoom), Math.round(screenY - 12 * zoom));
-    context.lineTo(Math.round(screenX + 22 * zoom), Math.round(screenY - 4 * zoom));
+    context.moveTo(Math.round(screenX + FIXED_LINE_TIP[0] * zoom), Math.round(screenY + FIXED_LINE_TIP[1] * zoom));
+    context.quadraticCurveTo(screenX + 18 * zoom, screenY - 6 * zoom, Math.round(screenX + 40 * zoom), Math.round(screenY - 4 * zoom));
     context.stroke();
     context.fillStyle = '#ea323c';
     context.fillRect(
-      Math.round(screenX + 21 * zoom),
+      Math.round(screenX + 39 * zoom),
       Math.round(screenY - 5 * zoom),
       Math.max(1, Math.round(2 * zoom)),
       Math.max(1, Math.round(2 * zoom)),
@@ -2017,8 +1986,9 @@ export function drawOverworldPoiDecoration(
     restoreSpriteTransform(context, savedTransform);
     // The camp prop is authored with its tip on the upper-left. Shoreline
     // lines cast east into this lake, so mirror the support around its ground
-    // anchor and join the generated line to the now upper-right rod tip.
-    drawAnchored(context, asset, 'base', 0, x, y, cameraX, cameraY, zoom, true);
+    // anchor and join the generated line to the now upper-right rod tip. In
+    // `cast` nothing hangs from the tip, because the line goes out from it.
+    drawAnchored(context, asset, 'cast', 0, x, y, cameraX, cameraY, zoom, true);
     return;
   }
   const nature = art.natureDecorations[kind];
@@ -2042,7 +2012,7 @@ export function drawOverworldPoiDecoration(
   drawAnchored(
     context,
     asset,
-    kind === "camp_campfire" ? (lit ? "burn" : "off") : "base",
+    kind === "camp_campfire" ? (lit ? "burn" : "off") : litHousePicture(asset.name, windowsLit) ?? "base",
     kind === "camp_campfire" && lit ? frameIndex : 0,
     x,
     y,
@@ -2092,6 +2062,19 @@ export function drawOverworldItem(
     false,
     !lit,
   );
+}
+
+/** How large the picture of an item hangs in a tree that has no picture of a hanging fruit yet. */
+const HANGING_ITEM_SCALE = 0.45;
+/** One fruit on a tree; x and y are where its stalk is fixed. */
+export function drawHangingFruit(
+  context: CanvasRenderingContext2D, art: OverworldArt, itemKind: string, x: number, y: number,
+  cameraX: number, cameraY: number, zoom: number,
+): void {
+  const fruit = art.fruits[itemKind];
+  if (fruit !== undefined) { drawAnchored(context, fruit, 'ripe', 0, x, y, cameraX, cameraY, zoom); return; }
+  const asset = art.groundItems[itemKind] ?? art.itemIcons[itemKind] ?? art.missingItem;
+  drawAnchoredScaled(context, asset, x, y + asset.anchor[1] * HANGING_ITEM_SCALE, cameraX, cameraY, zoom, HANGING_ITEM_SCALE);
 }
 
 export function drawOverworldPlaceable(
@@ -2372,9 +2355,10 @@ export function drawOverworldAvatar(
   const flipped = actionToolFlipsForDirection(facing), acting = actionFrame !== null && actionVisual !== null;
   const look = appearanceLook(appearance, heldItemKind, heldLightLit);
   const pose = actorPose(look, { facing, moving, frame: moving || acting ? locomotionFrame : heldLightAnimationFrame, flame: heldLightAnimationFrame, cast }, wardrobeArt.wardrobe);
-  const bodyPose = acting ? { ...pose, group: actionVisual.animation, index: actionFrame,
+  const leap = acting && actionVisual.animation === "jump_right" ? sideShotPose(look, "jump", actionFrame, wardrobeArt.wardrobe) : undefined;
+  const bodyPose = leap ?? (acting ? { ...pose, group: actionVisual.animation, index: actionFrame,
     ...(moving && actionVisual.animation.startsWith("ranged_weapon_")
-      ? { stride: { group: avatarAnimationForDirection(facing), index: locomotionFrame % 6, bob: bowLocomotionBobOffset(locomotionFrame) } } : {}) } : pose;
+      ? { stride: shotStride(characterSheetFacing(facing), locomotionFrame) } : {}) } : pose);
   const figure = drawPlayerFigure(context, look, bodyPose, flipped, place, { stone, ...(acting && actionVisual.drawTool !== false ? { drawTool: () => drawAnchored(
     context, actionVisual.asset, actionVisual.toolAnimation, actionFrame, x, y, cameraX, cameraY, zoom, flipped, false, palette) } : {}) });
   if (figure !== undefined) return figure;
@@ -2608,6 +2592,20 @@ export function drawOverworldAvatar(
  * shadow rows and transparent padding are not the ground contact. */
 export function humanoidShadowContactY(worldAnchorY: number): number { return worldAnchorY - 8; }
 
+/** The group and the picture of a person. Their work comes before anything else they could do at their place. */
+function personVisual(
+  asset: LoadedAsset, preferred: string, activity: string, moving: boolean, facing: 'up' | 'down' | 'right',
+  animationFrame: number, fishingCycle: boolean,
+): { readonly animation: string; readonly frameIndex: number } {
+  const work = workAnimation(asset, activity, moving, facing);
+  const animation = work ?? availableAnimation(asset, preferred);
+  // A cast is counted from the tick it began, and its painter keeps the time.
+  if (fishingCycle && activity.startsWith('fish')) {
+    return { animation, frameIndex: activity === 'fish' || activity === 'fish_wait' ? 1 : animationFrame };
+  }
+  return { animation, frameIndex: groupFrame(asset, animation, animationFrame) };
+}
+
 export function drawOverworldMerchant(
   context: CanvasRenderingContext2D,
   art: OverworldArt,
@@ -2646,19 +2644,16 @@ export function drawOverworldMerchant(
       : moving
         ? avatarAnimationForDirection(facing)
         : idleAvatarAnimationForDirection(facing));
-  const visualFrame = fishingCycle
-    && (activity === 'fish' || activity === 'fish_wait')
-    ? 1
-    : animationFrame;
   const flip =
     facing === "left" || facing === "upLeft" || facing === "downLeft";
   const asset = authoredNpcArt(art, npcKind) ?? (npcKind === 'fisherman_fin' ? art.fishermanFinNpc
       : npcKind === 'farmer_bob' ? art.farmerBobNpc : npcKind === 'merchant' ? art.merchantNpc : art.missingItem);
+  const shown = personVisual(asset, animation, activity, moving, vertical, animationFrame, fishingCycle);
   drawAnchored(
     context,
     asset,
-    availableAnimation(asset, animation),
-    visualFrame,
+    shown.animation,
+    shown.frameIndex,
     x,
     y,
     cameraX,
@@ -2666,6 +2661,25 @@ export function drawOverworldMerchant(
     zoom,
     flip,
   );
+}
+
+/** Somebody in bed whose strip has a picture for it (`sleep_down`: the head only, down to the chin), drawn with the feet
+ * of the figure at (x, y). False for a strip without one. Off their bed they keep standing: a head alone lies on no floor. */
+export function drawOverworldSleeper(
+  context: CanvasRenderingContext2D,
+  art: OverworldArt,
+  npcKind: string,
+  x: number,
+  y: number,
+  animationFrame: number,
+  cameraX: number,
+  cameraY: number,
+  zoom: number,
+): boolean {
+  const asset = authoredNpcArt(art, npcKind);
+  if (asset?.metadata.animations.sleep_down === undefined) return false;
+  drawAnchored(context, asset, 'sleep_down', groupFrame(asset, 'sleep_down', animationFrame), x, y, cameraX, cameraY, zoom);
+  return true;
 }
 
 export function merchantWorldBounds(
@@ -2691,18 +2705,15 @@ export function merchantWorldBounds(
         ? `reel_${vertical}`
         : idleAvatarAnimationForDirection(facing)
     : moving ? avatarAnimationForDirection(facing) : idleAvatarAnimationForDirection(facing);
-  const visualFrame = fishingCycle
-    && (activity === 'fish' || activity === 'fish_wait')
-    ? 1
-    : animationFrame;
   const flip =
     facing === "left" || facing === "upLeft" || facing === "downLeft";
   const asset = authoredNpcArt(art, npcKind) ?? (npcKind === 'fisherman_fin' ? art.fishermanFinNpc
       : npcKind === 'farmer_bob' ? art.farmerBobNpc : npcKind === 'merchant' ? art.merchantNpc : art.missingItem);
+  const shown = personVisual(asset, animation, activity, moving, vertical, animationFrame, fishingCycle);
   return anchoredVisualBounds(
     asset,
-    availableAnimation(asset, animation),
-    visualFrame,
+    shown.animation,
+    shown.frameIndex,
     x,
     y,
     flip,
@@ -2875,7 +2886,8 @@ export function drawPlayerPaperDoll(
 
 const npcPortraitBounds = new Map<string, AtlasFrame>();
 
-function opaquePortraitFrame(
+/** The part of a frame that has something in it: people stand small in large frames. */
+export function opaquePortraitFrame(
   asset: LoadedAsset,
   frame: AtlasFrame,
 ): AtlasFrame {
@@ -3203,22 +3215,24 @@ function resolveAuthoredWildlifeVisual(
   moving: boolean,
   animationFrame: number,
   inWater: boolean,
+  hitAgeMs = Number.POSITIVE_INFINITY,
 ): WildlifeVisual {
   const assetKey = presentation.visualCycle === 'capybara_water'
     ? `${presentation.assetFamily}_${capybaraVisualAtFrame(animationFrame + variant * 17, inWater)}`
     : presentation.assetFamily;
   const variants = art.wildlife[assetKey] ?? [];
   const asset = variants[variant % Math.max(1, variants.length)] ?? art.missingItem;
-  const animation = availableAnimation(asset, authoredWildlifeAnimationName(
-    presentation, facing, moving, activity,
-  ));
-  const authoredFps = asset.metadata.animationMeta?.[animation]?.fps ?? 8;
+  const flip = authoredWildlifeFlipsForDirection(presentation, facing);
+  const hit = hitFrame(asset, wildlifeDirection(facing), hitAgeMs);
+  if (hit !== null) return { asset, ...hit, flip };
+  const preferred = authoredWildlifeAnimationName(presentation, facing, moving, activity);
+  const animation = availableAnimation(asset, presentation.animationProfile === 'quadruped'
+    ? quadrupedAnimation(asset, preferred, wildlifeDirection(facing)) : preferred);
   return {
     asset,
     animation,
-    frameIndex: presentation.staticActivities.includes(activity)
-      ? 0 : Math.floor((animationFrame * authoredFps) / 8),
-    flip: authoredWildlifeFlipsForDirection(presentation, facing),
+    frameIndex: presentation.staticActivities.includes(activity) ? 0 : groupFrame(asset, animation, animationFrame),
+    flip,
   };
 }
 
@@ -3253,9 +3267,11 @@ export function drawAuthoredOverworldWildlife(
   presentation: RuntimeCreaturePresentation, variant: number, activity: string,
   x: number, y: number, facing: Direction, moving: boolean, animationFrame: number,
   cameraX: number, cameraY: number, zoom: number, inWater = false,
+  /** How long ago it was hit. */
+  hitAgeMs = Number.POSITIVE_INFINITY,
 ): void {
   const visual = resolveAuthoredWildlifeVisual(
-    art, presentation, variant, activity, facing, moving, animationFrame, inWater,
+    art, presentation, variant, activity, facing, moving, animationFrame, inWater, hitAgeMs,
   );
   drawAnchored(
     context, visual.asset, visual.animation, visual.frameIndex,
@@ -3415,8 +3431,7 @@ function rogueEnemyVisual(
         : moving ? (directional ? `walk_${cardinal}` : 'move')
           : directional ? `idle_${cardinal}` : 'idle';
   const animation = availableAnimation(asset, preferred);
-  const fps = asset.metadata.animationMeta?.[animation]?.fps ?? 8;
-  const frameIndex = Math.floor(animationFrame * fps / 8);
+  const frameIndex = groupFrame(asset, animation, animationFrame);
   return {
     asset,
     animation,
@@ -3650,13 +3665,17 @@ export interface BoatRiderOffset {
   readonly y: number;
 }
 
-const BOAT_TRAVEL_BOB = [0, 1, 2, 1] as const;
+/** One calm stroke of the oars: how high the boat rides in each of its pictures. */
+const BOAT_STROKE_BOB = [0, 0, 1, 1, 1, 0] as const;
+
+/** Which picture of the stroke an animation frame shows. Two frames a picture: a stroke takes a second and a half. */
+export function boatStroke(animationFrame: number): number {
+  const strokes = BOAT_STROKE_BOB.length, picture = Math.floor(animationFrame / 2) % strokes;
+  return (picture + strokes) % strokes;
+}
 
 export function boatTravelBob(moving: boolean, animationFrame: number): number {
-  if (!moving) return 0;
-  const frameIndex = ((Math.floor(animationFrame) % BOAT_TRAVEL_BOB.length)
-    + BOAT_TRAVEL_BOB.length) % BOAT_TRAVEL_BOB.length;
-  return BOAT_TRAVEL_BOB[frameIndex]!;
+  return moving ? BOAT_STROKE_BOB[boatStroke(animationFrame)]! : 0;
 }
 
 export function boatFlipsForDirection(facing: Direction): boolean {
@@ -3678,11 +3697,8 @@ export function boatRiderLayerMaximumRows(
   return undefined;
 }
 
-/** Every hull keeps its seat on the sprite's centre column, so the rider only
- * shifts vertically: level with the padded frame's centre plus the authored
- * travel bob, then compensated for the mounted player sheet whose lowest
- * visible pixel sits sixteen pixels above its world anchor. The east/west
- * hulls seat ten pixels below centre, the vertical hulls five above/below. */
+/** Where the rider's feet anchor lies from the middle of the boat, so that they sit on the middle thwart and
+ * ride up with the hull. Facing left is the mirrored picture. */
 export function boatRiderOffset(
   facing: Direction,
   moving = false,
@@ -3690,34 +3706,34 @@ export function boatRiderOffset(
 ): BoatRiderOffset {
   const cardinal = boatCardinalFacing(facing);
   const bob = boatTravelBob(moving, animationFrame);
-  if (cardinal === 'down') return { x: 0, y: 12 + bob };
-  if (cardinal === 'up') return { x: 0, y: 21 + bob };
-  return { x: 0, y: 26 + bob };
+  if (cardinal === 'down') return { x: 0, y: 14 - bob };
+  if (cardinal === 'up') return { x: 0, y: 18 - bob };
+  return { x: cardinal === 'left' ? 1 : -1, y: 14 - bob };
 }
 
-/** Each cardinal hull is authored in the sprite (base = east). If a facing's
- * animation is missing (placeholder art), fall back to mirroring west and
- * rotating the east pixels for north/south. */
-export function drawOverworldBoat(
+/** The boat comes whole while nobody sits in it. With somebody in it, it comes in two parts: the hull behind them,
+ * and its near side with the near oar, which is drawn after them. */
+function drawBoatPart(
   context: CanvasRenderingContext2D,
   art: OverworldArt,
   x: number,
   y: number,
   facing: Direction,
+  part: 'whole' | 'behind' | 'before',
   moving: boolean,
   animationFrame: number,
   cameraX: number,
   cameraY: number,
   zoom: number,
-  mounted = false,
-  appearance: PlayerAppearanceVisual = DEFAULT_PLAYER_APPEARANCE,
-  riderFacing: Direction = facing,
 ): void {
   const boat = art.itemIcons.boat ?? art.missingItem;
   const cardinal = boatCardinalFacing(facing);
-  const frameIndex = moving ? animationFrame : 0;
-  const authored = cardinal === 'right' ? null : frame(boat, cardinal, frameIndex);
-  const selected = authored ?? frame(boat, 'base', frameIndex);
+  const whole = part === 'whole', oars = moving ? 'row' : 'rest';
+  const group = whole ? cardinal === 'right' ? 'base' : cardinal
+    : `${part === 'before' ? 'front_' : ''}${oars}_${cardinal}`;
+  const authored = frame(boat, group, !whole && moving ? boatStroke(animationFrame) : 0);
+  // Placeholder art has one picture: the east one, mirrored or turned.
+  const selected = authored ?? (part === 'before' ? null : frame(boat, 'base', 0));
   if (selected === null) return;
   const source = worldAssetFrameSource(context, boat, selected);
   if (source === null) return;
@@ -3740,22 +3756,45 @@ export function drawOverworldBoat(
   );
   context.imageSmoothingEnabled = previousImageSmoothingEnabled;
   restoreSpriteTransform(context, savedTransform);
-  if (!mounted) return;
-  // Boats supply their own four-frame movement bob. Keep the rider in one
-  // seated pose so horse idle/walk frames cannot animate independently.
+}
+
+export function drawOverworldBoat(
+  context: CanvasRenderingContext2D,
+  art: OverworldArt,
+  x: number,
+  y: number,
+  facing: Direction,
+  moving: boolean,
+  animationFrame: number,
+  cameraX: number,
+  cameraY: number,
+  zoom: number,
+  mounted = false,
+  appearance: PlayerAppearanceVisual = DEFAULT_PLAYER_APPEARANCE,
+  riderFacing: Direction = facing,
+): void {
+  const part = (name: 'whole' | 'behind' | 'before'): void => drawBoatPart(
+    context, art, x, y, facing, name, moving, animationFrame, cameraX, cameraY, zoom,
+  );
+  if (!mounted) { part('whole'); return; }
+  part('behind');
+  // The boat has its own movement. Keep the rider in one seated pose so horse
+  // idle/walk frames cannot animate independently.
   const riderFrame = horseFrameForDirection(riderFacing, false, 0, true);
   const flip = horseFlipsForDirection(riderFacing, true);
   const riderOffset = boatRiderOffset(facing, moving, animationFrame), waist = boatRiderLayerMaximumRows(facing, false, 0);
-  if (drawPlayerFigure(context, appearanceLook(appearance), { group: 'mount', index: riderFrame, ...(waist === undefined ? {} : { waist }) }, flip,
-    { x: x + riderOffset.x, y: y + riderOffset.y, cameraX, cameraY, zoom })) return;
-  for (const [layerIndex, layer] of playerLayersForAppearance(art, appearance, true).entries()) {
-    const maximumSourceRows = boatRiderLayerMaximumRows(facing, false, layerIndex);
-    drawAnchored(
-      context, layer, 'mount', riderFrame,
-      x + riderOffset.x, y + riderOffset.y,
-      cameraX, cameraY, zoom, flip, false, 'normal', maximumSourceRows,
-    );
+  if (!drawPlayerFigure(context, appearanceLook(appearance), { group: 'mount', index: riderFrame, ...(waist === undefined ? {} : { waist }) }, flip,
+    { x: x + riderOffset.x, y: y + riderOffset.y, cameraX, cameraY, zoom })) {
+    for (const [layerIndex, layer] of playerLayersForAppearance(art, appearance, true).entries()) {
+      const maximumSourceRows = boatRiderLayerMaximumRows(facing, false, layerIndex);
+      drawAnchored(
+        context, layer, 'mount', riderFrame,
+        x + riderOffset.x, y + riderOffset.y,
+        cameraX, cameraY, zoom, flip, false, 'normal', maximumSourceRows,
+      );
+    }
   }
+  part('before');
 }
 
 export function drawOverworldBoatMountedAction(
@@ -3774,10 +3813,10 @@ export function drawOverworldBoatMountedAction(
   actionVisual: ActionVisual,
   appearance: PlayerAppearanceVisual = DEFAULT_PLAYER_APPEARANCE,
 ): void {
-  drawOverworldBoat(
-    context, art, x, y, boatFacing, moving, animationFrame,
-    cameraX, cameraY, zoom,
+  const part = (name: 'behind' | 'before'): void => drawBoatPart(
+    context, art, x, y, boatFacing, name, moving, animationFrame, cameraX, cameraY, zoom,
   );
+  part('behind');
   const riderOffset = boatRiderOffset(boatFacing, moving, animationFrame);
   const riderX = x + riderOffset.x;
   const actionY = y + riderOffset.y + MOUNTED_ACTION_Y_OFFSET;
@@ -3791,7 +3830,7 @@ export function drawOverworldBoatMountedAction(
   };
   const waist = boatRiderLayerMaximumRows(boatFacing, true, 0);
   if (drawPlayerFigure(context, appearanceLook(appearance), { group: actionVisual.animation, index: actionFrame, ...(waist === undefined ? {} : { waist }) }, riderFlip,
-    { x: riderX, y: actionY, cameraX, cameraY, zoom }, { drawTool })) return;
+    { x: riderX, y: actionY, cameraX, cameraY, zoom }, { drawTool })) { part('before'); return; }
   if (riderFacing === 'up') drawTool();
   for (const [layerIndex, layer] of playerLayersForAppearance(art, appearance, false, true).entries()) {
     const maximumSourceRows = boatRiderLayerMaximumRows(boatFacing, true, layerIndex);
@@ -3801,6 +3840,7 @@ export function drawOverworldBoatMountedAction(
     );
   }
   if (riderFacing !== 'up') drawTool();
+  part('before');
 }
 
 export const MOUNTED_ACTION_Y_OFFSET = -10;

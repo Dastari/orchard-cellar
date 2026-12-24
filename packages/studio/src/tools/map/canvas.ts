@@ -368,8 +368,6 @@ function createState(context: StudioCanvasToolContext, mapId: string): MapCanvas
     notifications: context.controller.notifications,
     live: () => context.controller.liveAdapter(),
   });
-  if (context.route.path.endsWith('/procedural-world')) model.selectWorkspace('scatter');
-  else if (context.route.path.endsWith('/terrain-lab')) model.selectWorkspace('terrain');
   const session = new MapRouteSessionStore(context.route.path, model.document().id);
   let restored = session.restore();
   if (restored !== null && (!model.document().layers.some(({ id }) => id === restored!.activeLayer)

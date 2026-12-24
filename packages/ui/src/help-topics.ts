@@ -9,7 +9,7 @@ export interface HelpTopic {
   readonly illustrations?: readonly HelpIllustration[];
 }
 
-/** Player instructions only. Patterns and ingredient lists belong in the recipe book. */
+/** Player instructions only. Patterns and ingredient lists belong in the recipe book. People are written as references, which the book fills in. */
 export const HELP_TOPICS: readonly HelpTopic[] = [
   { title: 'Movement', touchEntries: [
     'Drag the thumb pad to move. Lift to stop.',
@@ -107,7 +107,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'A plank burns for 2 and a half minutes, wood for 5 and coal for 10. An iron bar takes 5 minutes: two planks, one wood or half a piece of coal.',
     'With nothing to make, the fire sinks to embers and keeps its remaining time. You can take unburnt fuel back.',
     'Collect finished goods from the output slot and keep inputs supplied for further work. Output slots are for collecting, not storing unrelated items.',
-    'Smelting turns suitable ore into metal bars. The furnace also processes its supported clay and sand materials.',
+    'Smelting turns suitable ore into metal bars. The furnace also turns clay into bricks, sand into glass panes, and a glass pane into two glass tubes.',
   ], illustrations: [{ itemKind: 'furnace', caption: 'Furnace: input and fuel become finished goods in the output slot.' }] },
   { title: 'Crucible and anvil', entries: [
     'Build a Crucible at a workbench: three bricks down the left side, three down the right, and a copper plate at the top and the bottom between them.',
@@ -125,6 +125,28 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Two heats or fewer is clean work and gives half as much experience again. The goods leave your bag only when the piece is finished, so you can put it away at any time.',
     'A Quench Trough cools the finished piece at once: wood in the two upper corners, three planks below, and nails, a plank and nails at the bottom. Without one, wait until the metal is dark.',
   ], illustrations: [{ itemKind: 'forge_hearth', caption: 'Forge Hearth: stand it near your anvil.' }, { itemKind: 'quench_trough', caption: 'Quench Trough: cools a finished piece at once.' }] },
+  { title: 'Sawbench', entries: [
+    'Build a Sawbench at a workbench: three planks in the top row, wood, a plank and wood below, and three stones at the bottom.',
+    'Press E at it to saw two wood into a beam, or two stones into a cut stone. The goods come straight from your bag.',
+  ], illustrations: [{ itemKind: 'sawbench', caption: 'Sawbench: beams and cut stone for other stations.' }] },
+  { title: 'Herbs for spells', entries: [
+    'Three herbs give their force to spells. They grow wild on the island, and farmers sell the seeds. One seed gives four herbs.',
+    'Fireleaf grows by day and night. Wild Fireleaf stands in the calm places of Cinderwake.',
+    'Moonwort grows only at night, from nine in the evening to five in the morning. One whole night is enough. Wild Moonwort stands in the forest in the south.',
+    'Graveroot grows only without light. Till and water the floor of your cellar and plant it there. Wild Graveroot stands in the desert in the south-west.',
+    'Wild Moonwort and Graveroot open only at night. By day you cannot pick them. A picked herb grows back in a day.',
+  ], illustrations: [{ itemKind: 'fireleaf', caption: 'Fireleaf: any field.' }, { itemKind: 'moonwort', caption: 'Moonwort: only at night.' }, { itemKind: 'graveroot', caption: 'Graveroot: only in the cellar.' }] },
+  { title: 'Crystal Bed', entries: [
+    'Build a Crystal Bed at a workbench: a ruby piece in the middle of the top row, clay, a glass pane and clay below, and clay in the two lower corners.',
+    'It grows only in your cellar. A new crystal comes every minute and a half, up to twenty. Press E to gather them.',
+  ], illustrations: [{ itemKind: 'crystal_bed', caption: 'Crystal Bed: grows crystal shards in the dark.' }] },
+  { title: 'Spell ingredients', entries: [
+    'Raw goods become refined ones, refined become fine, and fine become perfect. A hundred raw goods make 20 refined ones, 4 fine ones or 1 perfect one.',
+    'Build an Ore Mortar at a workbench: a beam in the upper left corner, then a copper bar between two cut stones, and two cut stones in the lower corners. It grinds 25 herbs or crystal shards into 5 refined ones.',
+    'Build a Cauldron at a workbench: iron plates at both ends of the top row, three iron plates below and three sticks at the bottom. It boils refined goods into fine ones, and fine ones into perfect ones.',
+    'Fine ones also need an Essence and glass, perfect ones a cut gem. Press E at the station to see everything you need and how much of it you have.',
+    'Quartz hides in the walls of your cellar, far from the ladder. The mortar breaks one into 8 crystal shards.',
+  ], illustrations: [{ itemKind: 'ore_mortar', caption: 'Ore Mortar: raw goods become refined ones.' }, { itemKind: 'cauldron', caption: 'Cauldron: refined, fine, perfect.' }] },
   { title: 'Cooking fires', entries: [
     'Campfires, cooking fires and the cooking range provide cooking slots. Press E nearby to open the station.',
     'Put suitable raw meat or fish in the input slot and planks, wood or coal in the fuel slot. Cooking starts automatically; take cooked food from the output when it is ready.',
@@ -156,12 +178,13 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Read the station buttons before collecting or cancelling a batch. Make pack space for finished goods and do not mix incompatible inputs.',
   ], illustrations: [{ itemKind: 'barrel', caption: 'Preserving barrel: load a supported batch, start it, then collect the result.' }] },
   { title: 'Building and homesteads', entries: [
-    'Buy a homestead deed from Marlow. Each farmer can claim one; deeds cannot be dropped or sold.',
+    'Buy a homestead deed from {first:npc:marlow}. Each farmer can claim one; deeds cannot be dropped or sold.',
     'On the overworld, select the homestead deed, aim at a clear grass site and press F. A white footprint is valid; red means the site is blocked.',
     'The deed is used only when founding succeeds. Enter through your homestead marker and use its exit to return.',
     'Select a placeable from your pack, aim at a valid highlighted tile and press F. Buildings and stations need room and suitable ground.',
     'Furniture goes inside your home. Go in, select the piece, aim at a clear spot and press F. Wall pieces need a wall and small lamps need a tabletop.',
     'Press B or the hammer at home to furnish: place, move or pick up any piece from one list.',
+    'A clock tells time, date and season to everyone in its room: the Wall Clock, the Grandfather Clock and the clocks in the houses of Willowharbour. A worn Watch does so everywhere.',
     'Your estate includes a garden, residence and cellar. Home improvements add useful space. Use the player list to manage the visitor roles available at your homestead.',
   ], illustrations: [{ itemKind: 'workbench', caption: 'Place stations where you can reach them and work nearby.' }] },
   { title: 'Workshop', entries: [
@@ -182,9 +205,9 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Neighbouring soil joins into larger plots, so leave room to tend the garden and reach every crop.',
   ], illustrations: [{ itemKind: 'hoe', caption: 'Prepare soil, plant, water and harvest.' }, { itemKind: 'watering_can', caption: 'Water your growing plots.' }] },
   { title: 'Orchard', entries: [
-    'Ripe fruit trees can be picked for fruit without chopping them down. After picking, a mature tree ripens again.',
+    'Pick the fruit that hangs on a tree one by one, without chopping the tree down. A grown tree carries up to six, and two more ripen each day.',
     'Harvesting fruit can also yield a matching seed. Plant tree seeds on suitable grass or tilled ground and give the tree room to grow.',
-    'An axe fells a tree for wood; a ripe tree also yields its fruit when felled. Keeping mature trees gives you a renewable orchard.',
+    'An axe fells a tree for wood, and the fruit that still hangs on it falls to the ground. Keeping mature trees gives you a renewable orchard.',
     'Eat fruit, sell it, use it for requests, or take supported fruit to the press to begin cellar production.',
   ], illustrations: [{ itemKind: 'apple', caption: 'Fruit trees support a repeating harvest and cellar production.' }] },
   { title: 'Mining and cellars', entries: [
@@ -326,14 +349,17 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Press the slot again to cancel a spell. The item you have selected stays selected.',
     'Casting needs an Ash Wand or Ash Staff in your main hand, hotbar or bag. You draw it by yourself; a staff also needs an empty off hand.',
     'In the inventory, drag spells between hotbar slots like items. Drag one outside the window to take it off; it stays under Spells. Hover a spell and press 1-0 to place it, or Q to take it off.',
-    'A blue slot means too little Mana. A crossed slot means no staff or wand.',
+    'A blue slot means too little Mana. A crossed slot means no staff or wand. A grey slot means you have none of the ingredient it needs.',
+    'Stronger spells use an ingredient as well as Mana, such as Charged Dust for Frost Shard. One is opened when the spell goes off and lasts for up to 20 casts; the number on the slot counts the casts you have left. A spell that is broken off uses nothing. Hover the slot to read what it needs.',
+    'Firebolt, Summon Rain, Wisp Light, Kindle, Mend, Quicken Growth and Spark need only Mana. In a delve no spell uses an ingredient.',
     'Press F to read a Wisp Light Scroll. It works once and needs no staff, wand or training.',
     'Earn Magic experience by damaging enemies, watering dry crops and using Wisp Light with a staff or wand. Practice has daily limits.',
   ], touchEntries: [
     'Select Spark of Aether · Primer on the hotbar and tap F to read it. Your spells take free hotbar slots.',
     'Tap Firebolt, then an enemy. Tap Summon Rain, then dry crops. Wisp Light is cast at once. Tap the slot again to cancel.',
     'Carry an Ash Wand or Ash Staff anywhere on you. A staff also needs an empty off hand.',
-    'Open the inventory and drag spells to and from the hotbar. Blue means too little Mana, a cross means no staff or wand. Magic only works outdoors.',
+    'Open the inventory and drag spells to and from the hotbar. Blue means too little Mana, a cross means no staff or wand, grey means its ingredient is missing. Magic only works outdoors.',
+    'Stronger spells use an ingredient as well as Mana. The number on the slot counts the casts you have left. A spell that is broken off uses nothing.',
     'Earn Magic experience from hits, watering dry crops and casting Wisp Light with a staff or wand. Practice has daily limits.',
   ] },
   { title: 'Delves', entries: [

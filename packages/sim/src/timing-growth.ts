@@ -1,7 +1,7 @@
-import { cropGrowthAt, CROP_STAGE_COUNT, type CropDefinition } from './crops.js';
+import { cropGrowthAt, CROP_STAGE_COUNT, ticksUntilMoonlit, type CropDefinition } from './crops.js';
 import { treeRegrowthProgressAtSweep, treeGrowthStageForProgress, TREE_REGROWTH_PROGRESS_MAX,
   TREE_REGROWTH_SWEEP_TICKS } from './tree-regrowth.js';
-import { orchardFruitStatus, type OrchardHarvestResource } from './orchard-harvest.js';
+import { fruitRipenTicks, nextFruitTick, orchardFruitStatus, type FruitHarvest, type OrchardHarvestResource } from './orchard-harvest.js';
 import { statefulTimingMilestones, type StatefulComponentSet, type StatefulLifecycle,
   type GrowthEnvironment } from './content/stateful-components.js';
 import type { TimingProjection } from './timing.js';
@@ -18,7 +18,7 @@ export interface TreeTimingSource {
   readonly health: number; readonly raining: boolean; readonly phaseSeed: number;
 }
 export interface FruitTimingSource {
-  readonly kind: 'fruit'; readonly resource: OrchardHarvestResource; readonly durationTicks: bigint;
+  readonly kind: 'fruit'; readonly resource: OrchardHarvestResource; readonly harvest: FruitHarvest;
 }
 export interface StatefulTimingSource {
   readonly kind: 'stateful'; readonly components: StatefulComponentSet;
@@ -39,18 +39,20 @@ function cropAt(source: CropTimingSource, tick: bigint) {
 export function projectGrowthTiming(source: GrowthTimingSource, now: bigint): TimingProjection {
   if (source.kind === 'crop') {
     const growth = cropAt(source, now);
-    const paused = !growth.inSeason || !growth.watered;
-    const finish = now + growth.remainingTicks;
+    const paused = !growth.inSeason || !growth.watered || growth.asleep;
+    // A night crop needs as much moonlight as it has growth left, so its clock runs through the days between.
+    const wait = (ticks: bigint) => (source.definition.grows === 'night' ? ticksUntilMoonlit(now + source.calendarOffsetTicks, ticks) : ticks);
+    const remaining = wait(growth.remainingTicks), finish = now + remaining;
     // A remaining active-growth budget is an ETA only if existing water and
     // seasonal conditions cover it. Future rain/player watering is not assumed.
     const exact = growth.mature || (!paused && cropAt(source, finish).mature);
     const threshold = (source.definition.growthTicks * BigInt(growth.stage + 1)
       + BigInt(CROP_STAGE_COUNT - 1)) / BigInt(CROP_STAGE_COUNT);
-    const stageTick = now + (threshold > growth.growthTicks ? threshold - growth.growthTicks : 0n);
+    const stageTick = now + wait(threshold > growth.growthTicks ? threshold - growth.growthTicks : 0n);
     const stageCovered = !paused && cropAt(source, stageTick).growthTicks >= threshold;
     return { status: growth.mature ? 'ready' : paused ? 'paused' : 'running',
-      reason: growth.mature ? 'harvest' : !growth.inSeason ? 'dormant' : !growth.watered ? 'dry' : 'active-growth',
-      stage: growth.stage, progress: growth.progress, remainingActiveTicks: growth.remainingTicks,
+      reason: growth.mature ? 'harvest' : !growth.inSeason ? 'dormant' : !growth.watered ? 'dry' : growth.asleep ? 'daylight' : 'active-growth',
+      stage: growth.stage, progress: growth.progress, remainingActiveTicks: remaining,
       nextTransitionTick: growth.mature || !stageCovered ? null : stageTick,
       confidence: exact ? 'exact' : 'estimated' };
   }
@@ -73,16 +75,18 @@ export function projectGrowthTiming(source: GrowthTimingSource, now: bigint): Ti
       remainingActiveTicks: tick - now, nextTransitionTick: next, confidence: 'estimated' };
   }
   if (source.kind === 'fruit') {
-    const status = orchardFruitStatus(source.resource, now);
-    const ready = status === 'ok';
-    const remaining = (source.resource.fruitReadyAtTick ?? 0n) - now;
-    return { status: ready ? 'ready' : status === 'fruit_ripening' ? 'running' : 'blocked',
-      reason: ready ? 'harvest' : status === 'fruit_ripening' ? 'ripening' : status,
+    // Fruit ripens one by one: the timing is that of the next one, also while others hang there.
+    const status = orchardFruitStatus(source.resource, source.harvest, now);
+    const grows = status === 'ok' || status === 'fruit_ripening';
+    const next = grows ? nextFruitTick(source.resource, source.harvest, now) : null;
+    const ready = grows && next === null;
+    return { status: ready ? 'ready' : grows ? 'running' : 'blocked',
+      reason: ready ? 'harvest' : grows ? 'ripening' : status,
       stage: Math.max(0, source.resource.growthStage - 1),
-      progress: ready ? 1 : status !== 'fruit_ripening' || source.durationTicks <= 0n ? 0
-        : Math.max(0, Math.min(1, 1 - Number(remaining) / Number(source.durationTicks))),
-      remainingActiveTicks: ready ? 0n : status === 'fruit_ripening' ? remaining : null,
-      nextTransitionTick: status === 'fruit_ripening' ? source.resource.fruitReadyAtTick ?? null : null,
+      progress: ready ? 1 : next === null ? 0
+        : Math.max(0, Math.min(1, 1 - Number(next - now) / Number(fruitRipenTicks(source.harvest)))),
+      remainingActiveTicks: ready ? 0n : next === null ? null : next - now,
+      nextTransitionTick: next,
       confidence: 'exact' };
   }
   if (source.lifecycle === undefined) return { status: 'blocked', reason: 'anchor-unavailable', stage: null,

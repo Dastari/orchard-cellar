@@ -1,8 +1,10 @@
 import type { ProgressionContentDefinition } from './progression-definition.js';
 import type { WorldRulesContentDefinition } from './world-rules-definition.js';
 import type { MachineContentDefinition } from './machine-definition.js';
+import type { PlaceContentDefinition } from './place-definition.js';
 import type { SpellContentDefinition } from './spell-definition.js';
 import type { GearContentDefinition } from './gear-definition.js';
+import { fillNamesIn } from './name-references.js';
 import { naturalObjectProjections } from './natural-object.js';
 import { contentDefinitionsHash, contentDefinitionRowIdentityHash } from './payload-hash.js';
 export { contentDefinitionsHash, contentDefinitionRowIdentityHash, contentDefinitionRowsHash } from './payload-hash.js';
@@ -72,6 +74,8 @@ class ImmutableMap<K, V> implements ReadonlyMap<K, V> {
 }
 
 export interface ContentRegistry {
+  /** As they are written: a name in a text is still a reference here (`name-references.ts`), and what is saved again must
+   * come from here. Everything below holds the texts as they are read. */
   readonly definitions: ReadonlyMap<string, SupportedContentDefinition>;
   readonly items: ReadonlyMap<string, ItemContentDefinition>;
   readonly recipes: ReadonlyMap<string, RecipeContentDefinition>;
@@ -105,6 +109,8 @@ export interface ContentRegistry {
   readonly machines: ReadonlyMap<string, MachineContentDefinition>;
   /** `spellBook` (spell-book.ts) is the view the game reads. */
   readonly spells: ReadonlyMap<string, SpellContentDefinition>;
+  /** Named places: `placeAreas` (place-definition.ts) measures them. */
+  readonly places: ReadonlyMap<string, PlaceContentDefinition>;
   readonly contentHash: string;
   /** Temporary Phase-0 parity view. Runtime consumers can migrate one table at
    * a time without maintaining a second authored source. */
@@ -182,36 +188,39 @@ export function buildContentRegistry(
   }
 
   const sorted = [...parsed].sort((left, right) => left.id.localeCompare(right.id));
-  const items = sorted.filter((definition): definition is ItemContentDefinition => definition.kind === 'item');
-  const recipes = sorted.filter((definition): definition is RecipeContentDefinition => definition.kind === 'recipe');
-  const processes = sorted.filter((definition): definition is ProcessContentDefinition => definition.kind === 'process');
-  const shops = sorted.filter((definition): definition is ShopContentDefinition => definition.kind === 'shop');
-  const tilesets = sorted.filter((definition): definition is TilesetContentDefinition => definition.kind === 'tileset');
-  const objects = sorted.filter((definition): definition is ObjectContentDefinition => definition.kind === 'object');
-  const frames = sorted.filter((definition): definition is FrameContentDefinition => definition.kind === 'frame');
-  const loots = sorted.filter((definition): definition is LootContentDefinition => definition.kind === 'loot');
-  const npcs = sorted.filter((definition): definition is NpcContentDefinition => definition.kind === 'npc');
-  const dialogues = sorted.filter((definition): definition is DialogueContentDefinition => definition.kind === 'dialogue');
-  const quests = sorted.filter((definition): definition is QuestContentDefinition => definition.kind === 'quest');
-  const progressions = sorted.filter((definition): definition is ProgressionContentDefinition => definition.kind === 'progression');
-  const balances = sorted.filter((definition): definition is BalanceContentDefinition => definition.kind === 'balance');
-  const crops = sorted.filter((definition): definition is CropContentDefinition => definition.kind === 'crop');
-  const creatures = sorted.filter((definition): definition is CreatureContentDefinition => definition.kind === 'creature');
-  const spawns = sorted.filter((definition): definition is SpawnContentDefinition => definition.kind === 'spawn');
-  const spaces = sorted.filter((definition): definition is SpaceContentDefinition => definition.kind === 'space');
-  const skillTrees = sorted.filter((definition): definition is SkillTreeContentDefinition => definition.kind === 'skill_tree');
-  const effects = sorted.filter((definition): definition is EffectContentDefinition => definition.kind === 'effect');
-  const statistics = sorted.filter((definition): definition is StatisticContentDefinition => definition.kind === 'statistic');
-  const upgrades = sorted.filter((definition): definition is UpgradeContentDefinition => definition.kind === 'upgrade');
-  const balanceGroups = sorted.filter((definition): definition is BalanceGroupContentDefinition => definition.kind === 'balance_group');
-  const resources = sorted.filter((definition): definition is ResourceContentDefinition => definition.kind === 'resource');
-  const loadouts = sorted.filter((definition): definition is LoadoutContentDefinition => definition.kind === 'loadout');
-  const enemies = sorted.filter((definition): definition is EnemyContentDefinition => definition.kind === 'enemy');
-  const encounters = sorted.filter((definition): definition is EncounterContentDefinition => definition.kind === 'encounter');
-  const worldRules = sorted.filter((definition): definition is WorldRulesContentDefinition => definition.kind === 'world_rules');
-  const gear = sorted.filter((definition): definition is GearContentDefinition => definition.kind === 'gear');
-  const machines = sorted.filter((definition): definition is MachineContentDefinition => definition.kind === 'machine');
-  const spells = sorted.filter((definition): definition is SpellContentDefinition => definition.kind === 'spell');
+  const written = new Map(sorted.map((definition) => [definition.id, definition] as const));
+  const shown = sorted.map((definition) => { const filled = fillNamesIn(definition, written); return filled === definition ? definition : deepFreeze(filled); });
+  const items = shown.filter((definition): definition is ItemContentDefinition => definition.kind === 'item');
+  const recipes = shown.filter((definition): definition is RecipeContentDefinition => definition.kind === 'recipe');
+  const processes = shown.filter((definition): definition is ProcessContentDefinition => definition.kind === 'process');
+  const shops = shown.filter((definition): definition is ShopContentDefinition => definition.kind === 'shop');
+  const tilesets = shown.filter((definition): definition is TilesetContentDefinition => definition.kind === 'tileset');
+  const objects = shown.filter((definition): definition is ObjectContentDefinition => definition.kind === 'object');
+  const frames = shown.filter((definition): definition is FrameContentDefinition => definition.kind === 'frame');
+  const loots = shown.filter((definition): definition is LootContentDefinition => definition.kind === 'loot');
+  const npcs = shown.filter((definition): definition is NpcContentDefinition => definition.kind === 'npc');
+  const dialogues = shown.filter((definition): definition is DialogueContentDefinition => definition.kind === 'dialogue');
+  const quests = shown.filter((definition): definition is QuestContentDefinition => definition.kind === 'quest');
+  const progressions = shown.filter((definition): definition is ProgressionContentDefinition => definition.kind === 'progression');
+  const balances = shown.filter((definition): definition is BalanceContentDefinition => definition.kind === 'balance');
+  const crops = shown.filter((definition): definition is CropContentDefinition => definition.kind === 'crop');
+  const creatures = shown.filter((definition): definition is CreatureContentDefinition => definition.kind === 'creature');
+  const spawns = shown.filter((definition): definition is SpawnContentDefinition => definition.kind === 'spawn');
+  const spaces = shown.filter((definition): definition is SpaceContentDefinition => definition.kind === 'space');
+  const skillTrees = shown.filter((definition): definition is SkillTreeContentDefinition => definition.kind === 'skill_tree');
+  const effects = shown.filter((definition): definition is EffectContentDefinition => definition.kind === 'effect');
+  const statistics = shown.filter((definition): definition is StatisticContentDefinition => definition.kind === 'statistic');
+  const upgrades = shown.filter((definition): definition is UpgradeContentDefinition => definition.kind === 'upgrade');
+  const balanceGroups = shown.filter((definition): definition is BalanceGroupContentDefinition => definition.kind === 'balance_group');
+  const resources = shown.filter((definition): definition is ResourceContentDefinition => definition.kind === 'resource');
+  const loadouts = shown.filter((definition): definition is LoadoutContentDefinition => definition.kind === 'loadout');
+  const enemies = shown.filter((definition): definition is EnemyContentDefinition => definition.kind === 'enemy');
+  const encounters = shown.filter((definition): definition is EncounterContentDefinition => definition.kind === 'encounter');
+  const worldRules = shown.filter((definition): definition is WorldRulesContentDefinition => definition.kind === 'world_rules');
+  const gear = shown.filter((definition): definition is GearContentDefinition => definition.kind === 'gear');
+  const machines = shown.filter((definition): definition is MachineContentDefinition => definition.kind === 'machine');
+  const spells = shown.filter((definition): definition is SpellContentDefinition => definition.kind === 'spell');
+  const places = shown.filter((definition): definition is PlaceContentDefinition => definition.kind === 'place');
   const registry: ContentRegistry = Object.freeze({
     definitions: new ImmutableMap(sorted.map((definition) => [definition.id, definition] as const)),
     items: new ImmutableMap(items.map((definition) => [definition.id, definition] as const)),
@@ -244,6 +253,7 @@ export function buildContentRegistry(
     gear: new ImmutableMap(gear.map(definition => [definition.id, definition] as const)),
     machines: new ImmutableMap(machines.map(definition => [definition.id, definition] as const)),
     spells: new ImmutableMap(spells.map(definition => [definition.id, definition] as const)),
+    places: new ImmutableMap(places.map(definition => [definition.id, definition] as const)),
     contentHash: contentDefinitionsHash(sorted),
     compiled: compiledProjection(items, recipes, processes, shops, crops, creatures, spawns, spaces,
       skillTrees, effects, statistics, upgrades),

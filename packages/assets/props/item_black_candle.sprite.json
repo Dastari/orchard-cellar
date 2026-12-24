@@ -1,0 +1,70 @@
+{
+  "name": "item_black_candle",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "........4.......",
+        ".......464......",
+        ".......4a4......",
+        "......4aa64.....",
+        ".....46dd64.....",
+        ".....116611.....",
+        ".....100001.....",
+        "....100b7071....",
+        "....18000001....",
+        "....180f9701....",
+        "....10e99c01....",
+        "...21809c0012...",
+        "..2358b0070532..",
+        "..233555575332..",
+        "...2233333322...",
+        ".....222222....."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#0c0818",
+    "1": "#080510",
+    "2": "#3a1018",
+    "3": "#d9690c",
+    "4": "#1c0a42",
+    "5": "#5a1a1c",
+    "6": "#8a3cec",
+    "7": "#1c1430",
+    "8": "#84689c",
+    "9": "#cf96ff",
+    "a": "#c06cff",
+    "b": "#34244c",
+    "c": "#7436c4",
+    "d": "#ffe8ff",
+    "e": "#f0d6ff",
+    "f": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_black_candle.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_black_candle.hd2.png"
+}

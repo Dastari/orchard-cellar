@@ -7,8 +7,9 @@ const open: sim.CollisionMap = { width: 60, height: 60, blocked: new Uint8Array(
 const tile = sim.TILE_SIZE_FIXED;
 
 describe('farming skills: rank 0, 1 and the last rank', () => {
-  it('Grafting gives one more fruit', () => {
-    expect([0, 1].map((rank) => sim.graftedFruitQuantity(2, at('grafting', rank)))).toEqual([2, 3]);
+  it('Grafting gives one more for every second fruit', () => {
+    const harvest = registry.resources.get('resource:tree_apple')!.fruitHarvest!, tree = { id: 1n, kind: 'tree_apple', activationOrdinal: 0 };
+    expect([0, 1].map((rank) => sim.fruitYield(registry, tree, harvest, 6, at('grafting', rank), 1).fruit)).toEqual([[1, 1, 1, 1, 1, 1], [1, 2, 1, 2, 1, 2]]);
   });
 
   it('Master Angler shortens the wait and lifts the catch by five points a rank', () => {

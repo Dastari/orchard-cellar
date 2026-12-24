@@ -373,21 +373,6 @@ describe('Studio Map Editor model', () => {
     expect(mapDocumentV3Hash(model.document())).toBe(updated);
   });
 
-  it('opens procedural-world as its own bounded draft instead of aliasing the live island', () => {
-    const selection = new StudioSelectionBus();
-    const model = new MapEditorModel('procedural-world', {
-      selection,
-      inspector: new StudioInspectorKernel(),
-      validation: new StudioValidationPanel(),
-      notifications: new StudioNotifications(),
-      live: () => null,
-    }, null);
-    expect(model.document()).toMatchObject({
-      id: 'procedural-world', title: 'Procedural Sanctuary Preview', width: 400, height: 400,
-    });
-    expect(model.document().id).not.toBe('live-island');
-  });
-
   it('restores validated workspace and layer visibility without creating history', () => {
     const { model } = harness();
     expect(model.restoreSession('scatter', ['terrain', 'canopy'], ['objects'], 'ground')).toBe(true);
@@ -460,7 +445,7 @@ describe('Studio Map Editor model', () => {
     expect(mapDocumentV3Hash(mapHarness('terrain-lab', adapter, storage).model.document())).toBe(resized);
   });
 
-  it('protects signed/procedural and fixed live-world bounds at every role', () => {
+  it('protects the fixed live-world bounds at every role', () => {
     expect(harness().model.resizeAvailability()).toMatchObject({ allowed: false });
     const support: StudioLiveAdapter = {
       view: () => view({ role: 'support' }), connect: () => undefined, disconnect: () => undefined,
@@ -472,18 +457,7 @@ describe('Studio Map Editor model', () => {
     expect(harness(admin).model.resizeAvailability()).toMatchObject({
       allowed: false, reason: 'Live island dimensions are fixed by server authority',
     });
-
-    const selection = new StudioSelectionBus();
-    const procedural = new MapEditorModel('procedural-world', {
-      selection,
-      inspector: new StudioInspectorKernel(),
-      validation: new StudioValidationPanel(),
-      notifications: new StudioNotifications(),
-      live: () => admin,
-    }, null);
-    expect(procedural.resizeAvailability()).toMatchObject({ allowed: false });
-    expect(() => procedural.planResize('east', true)).toThrow('map_resize_forbidden');
-    procedural.dispose();
+    expect(() => harness(admin).model.planResize('east', true)).toThrow('map_resize_forbidden');
   });
 
   it('rejects a crop preview after any intervening document edit', () => {
@@ -884,7 +858,10 @@ it('draws browser edits before saving, coalesces rapid strokes, and flushes the 
 });
 
 it('checks the complete slope bank before recording history, including a later backing edit', () => {
-  const { model } = mapHarness('procedural-world');
+  // A draft of a flat, empty map.
+  const storage = new MemoryStorage(), flat = migrateMapDocumentV2(createEmptyMapDocument({ id: 'terrain-lab', title: 'Flat', width: 40, height: 40 }));
+  storage.setItem('orchard.studio.map-draft.v1.terrain-lab', JSON.stringify({ version: 1, baseRevision: 0, document: serializeMapDocumentV3(flat) }));
+  const { model } = mapHarness('terrain-lab', null, storage);
   const points = [2, 3].flatMap(tileY => [1, 2, 3, 4, 5, 6].map(tileX => ({ tileX, tileY })));
   model.editTerrain({ kind: 'paint', points, patch: { elevation: 1 } });
   const cliff = model.document();

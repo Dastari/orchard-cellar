@@ -24,7 +24,25 @@ Edit source in a Git branch and deliver through a PR; never edit live dist files
 
 Migration, validation and cleanup evidence: [integration history](https://wiki.orchard.dastari.net/History/Studio%20Evolution) (wiki).
 
+## Two frames
+
+`src/shell/studio-host.ts` shows one of two frames on the same connection. `/`,
+`/build/map`, `/author/items`, `/author/dialogue` and `/author/quests` are the new frame
+(`src/tools/paint`): start page, painting map editor, items, talk and quests.
+Every other tool still stands in the old shell and moves over step by step. The map
+editor of before stays at `/build/map/old` for exact tiles, live people and things and
+names on the map; both editors use one draft, and only one holds it at a time.
+The item editor of before stays at `/author/items/old` for the facts the new page does
+not show; both share one draft (`src/tools/items/live-model.ts`). Talk replaces its
+old editor whole, and so does the quest board (`src/tools/quests`). People, what they say
+and their quests are one draft of their own.
+Going live from the new frame needs a world with `previousLiveMaps`,
+`bringBackLiveMap` and `nameLiveMap`: release the world first, then Studio.
+
 ## Map placement and selection
+
+This part describes the map editor of before.
+
 
 Choose **Smart placement** for one palette entry per connected family or terrain
 material. Drawing a fence connects neighboring cells using shared rules. Choose

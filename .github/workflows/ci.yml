@@ -40,6 +40,7 @@ jobs:
       - run: npm run typecheck:parallel
       - run: npm run lint -- --concurrency auto
       - run: npm run assets:validate
+      - run: npm run assets:bible
 
   # Static world S6 (step 5): the game client bundle carries no island generator, map compiler or
   # whole-map document code. Mandatory: the bundle audit lists every legacy module the build included.

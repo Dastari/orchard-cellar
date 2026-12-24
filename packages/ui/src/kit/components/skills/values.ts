@@ -6,7 +6,7 @@ import { CROP_WATERING_TICKS } from '@orchard/sim/crops';
 import { CAVE_WHISPERER_TILES, DEEP_POCKETS_SLOTS, FIELD_NOTES_PERCENT, KEEN_SENSES_TILES, NIGHT_EYES_PERCENT, PATHFINDER_PERCENT } from '@orchard/sim/explorer-skills';
 import {
   BOUNTIFUL_HARVEST_CHANCE_BPS, GREEN_THUMB_YIELD_BPS, MASTER_FORESTER_DOUBLE_WOOD_BPS, SEED_SAVER_CHANCE_BPS,
-  animalProduceQuantity, farmingBarrelTicks, farmingCropDefinition, farmingHarvestReward, graftedFruitQuantity, wildHiveHoneycombs,
+  animalProduceQuantity, farmingBarrelTicks, farmingCropDefinition, farmingHarvestReward, wildHiveHoneycombs,
 } from '@orchard/sim/farming-skills';
 import { fishingCastTicks } from '@orchard/sim/fishing';
 import { fruitSeedChanceBps } from '@orchard/sim/fruit-seeds';
@@ -79,7 +79,7 @@ const RULES: Readonly<Record<string, SkillValue>> = {
   seed_saver: { what: 'chance of a seed', at: rank => percent(SEED_SAVER_CHANCE_BPS * rank / 100) },
   bountiful_harvest: { what: 'chance of an extra bundle', at: rank => percent(BOUNTIFUL_HARVEST_CHANCE_BPS * rank / 100) },
   tender_hand: { what: 'watering lasts', at: rank => percent(Number(farmingCropDefinition({} as CropDefinition, farming({ tenderHand: rank })).wateringTicks) * 100 / Number(CROP_WATERING_TICKS)) },
-  grafting: { what: 'more fruit from a tree', at: rank => some(graftedFruitQuantity(0, { grafting: rank > 0 }), more => `+${more}`) },
+  grafting: { what: 'more for every second fruit', at: rank => some(Number(rank > 0), more => `+${more}`) },
   barreling: { what: 'preserving speed', at: rank => percent(12_000 * 100 / Number(farmingBarrelTicks(12_000n, rank))) },
   harvest_festival: { what: 'first harvest of the day', at: rank => percent(farmingHarvestReward(100, farming({ harvestFestival: rank > 0 }), 0, true).quantity) },
   orchard_seed_saver: { what: 'chance of a tree seed', at: rank => percent(fruitSeedChanceBps(rank) / 100) },

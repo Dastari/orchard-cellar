@@ -37,6 +37,7 @@ import { cinderwakeSeaField, cinderwakeSeaSize, drawCinderwakeSea } from './cind
 import { cinderwakeTerrainOverrideSource, isCinderwakeBridgePost } from './cinderwake-terrain.js';
 import { drawConnectedObject, preloadConnectedObjectArt } from './connected-objects.js';
 import { groundSpriteSource, hasGroundSpriteSource } from './ground-light-source.js';
+import type { ActorCover } from './player-cover.js';
 import { createFrameLightOccluder, type LightTrunkOccluder } from './light-occlusion.js';
 import { placeablePointLight } from './light-sources.js';
 import type { PointLight } from './lighting.js';
@@ -187,6 +188,8 @@ export interface MapObjectRenderOptions {
   readonly scale: number;
   readonly timeMs: number;
   readonly visible: (worldX: number, worldY: number) => boolean;
+  /** Objects of the map that something else shows now. */
+  readonly replaced?: (assetName: string, tileX: number, tileY: number) => boolean;
   readonly enqueue: (worldX: number, worldFootY: number, item: WorldDepthItem) => void;
 }
 
@@ -543,6 +546,7 @@ export function enqueueMapObjects(
   let count = 0;
   for (const stamp of candidates) {
     const { worldX, worldFootY, object } = stamp;
+    if (options.replaced?.(stamp.appearance.placement.assetName, object.tileX, object.tileY)) continue;
     const connection = connections.get(object.id);
     if (!cullBeforeEnqueue || connection !== undefined) {
       if (!options.visible(worldX, worldFootY)) continue;
@@ -630,12 +634,18 @@ export function enqueueMapObjects(
       records, object.layer, 'object', object.id, stamp.appearance.placement.id,
     );
     const depthPhase = object.layer === 'ground' ? 'surface' : 'entity';
+    // What lies flat or on its side hides nobody, and a fence or hedge reaches to the waist.
+    const cover = depthPhase === 'surface' || connection !== undefined
+      || object.quarterTurns + stamp.appearance.placement.quarterTurns !== 0 ? undefined : (): ActorCover => ({
+      asset: sprite.asset, frame: sprite.frame, left: worldX + sprite.minLocalX, top: worldFootY + sprite.minLocalY,
+      scale: sprite.objectScale, flipX: object.flipX !== stamp.appearance.placement.flipX,
+    });
     // The broad visibility margin admits tall sprites and raised ground.
     // Only skip the receiver pass when the actual destination misses the
     // viewport. Connected art can substitute a different frame and anchor.
     if (!cullBeforeEnqueue && viewport && sprite.aligned && !connection) {
       options.enqueue(worldX, worldFootY, {
-        footY: worldFootY, depthPhase, tie,
+        footY: worldFootY, depthPhase, tie, ...(cover && { cover }),
         visibleAtProjection: (projection: number) => {
           const left = screenX + sprite.minLocalX * scale;
           const top = screenY + (sprite.minLocalY - projection) * scale;
@@ -645,7 +655,7 @@ export function enqueueMapObjects(
         draw,
       });
     } else {
-      options.enqueue(worldX, worldFootY, { footY: worldFootY, depthPhase, tie, draw });
+      options.enqueue(worldX, worldFootY, { footY: worldFootY, depthPhase, tie, ...(cover && { cover }), draw });
     }
     count += 1;
   }
@@ -840,6 +850,8 @@ export function mapObjectPointLights(
   authorityTick: bigint,
   materializedStreetlamps = false,
   visibleBounds?: { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number },
+  /** The time of day, which an administrator can move away from the authority clock. */
+  calendarTick = authorityTick,
 ): MapObjectPointLight[] {
   if (!records) return [];
   const index = mapLightingIndex(records, registry);
@@ -858,8 +870,9 @@ export function mapObjectPointLights(
   if (candidates.length === 0) return [];
   const lights: MapObjectPointLight[] = [];
   const timeMs = Number(authorityTick % 1_000_000n) * 50;
+  const lampsLit = streetlampState('{}', calendarTick).lit;
   for (const source of candidates) {
-    if (source.lamp && (!streetlampState('{}', authorityTick).lit
+    if (source.lamp && (!lampsLit
       || (materializedStreetlamps && source.placement.assetName === STREETLAMP_ASSET))) continue;
     const { asset, visual, seed, kind, x, y, placement, object, scale } = source;
     let component = source.component;

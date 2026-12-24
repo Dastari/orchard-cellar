@@ -1,9 +1,14 @@
-import {HEARTH_FURNISHING_CATEGORIES,type HearthFurnishingCategory} from './hearth-furnishing-categories.js';
+import type { HearthFurnishingCategory } from './hearth-furnishing-categories.js';
 import { isUniqueQuestItemKind, itemDefinition } from './item-containers.js';
 import { TILE_SIZE_FIXED } from './state.js';
 import { bootstrapDefinitionsOfKind } from './content/bootstrap-pack-loader.js';
-import type { QuestContentDefinition } from './content/npc-definition.js';
+import { placeAreas, placeContains } from './content/place-definition.js';
+import type { QuestContentDefinition } from './content/quest-definition.js';
 import type { ContentRegistry } from './content/registry.js';
+import { questGraphFromContent } from './quest-engine/content.js';
+import { questDefinitionFromGraph } from './quest-engine/flat.js';
+import type { QuestGraph } from './quest-engine/model.js';
+import { validateItemRequirements, validateQuestObjective } from './quest-objective-rules.js';
 
 export type QuestState = 'active' | 'complete' | 'turned_in';
 
@@ -23,6 +28,8 @@ export type QuestObjectiveDefinition =
       readonly x: number;
       readonly y: number;
       readonly radiusFixed: number;
+      /** Corners of a place that is not round. They count then, not the radius. */
+      readonly outline?: readonly { readonly x: number; readonly y: number }[];
     }
   | {
       readonly id: string;
@@ -52,6 +59,19 @@ export type QuestObjectiveDefinition =
       readonly statisticKind: string;
       readonly subjectKind: string;
       readonly count: bigint;
+      /** Whatever it is done with counts, not one thing alone. */
+      readonly anySubject?: true;
+      /** Only what is done at this named place counts. */
+      readonly place?: string;
+    }
+  | {
+      /** Handed over to a person, in as many parts as the player likes. */
+      readonly id: string;
+      readonly kind: 'give';
+      readonly label: string;
+      readonly npcIds: readonly bigint[];
+      readonly itemKind: string;
+      readonly count: number;
     };
 
 export interface QuestRewardDefinition {
@@ -109,79 +129,31 @@ export interface QuestObjectiveProgress {
   readonly components: readonly QuestObjectiveComponentProgress[];
 }
 
-const legacyItems = (values: readonly { readonly item: string; readonly count: number }[]) =>
-  values.map(({ item, count }) => ({ itemKind: item.slice('item:'.length), count }));
-
+/** What a quest needs to know of the content around it. */
+export type QuestSurroundings = Pick<ContentRegistry, 'npcs' | 'places' | 'spaces'>;
+export function questGraph(registry: QuestSurroundings, definition: QuestContentDefinition): QuestGraph {
+  return questGraphFromContent(definition, (id) => BigInt(registry.npcs.get(id)?.runtimeId ?? 0), placeAreas(registry));
+}
 export function questDefinitionFromContent(
-  registry: Pick<ContentRegistry, 'npcs'>,
+  registry: QuestSurroundings,
   definition: QuestContentDefinition,
 ): QuestDefinition {
-  const npcId = (id: string): bigint => BigInt(registry.npcs.get(id)?.runtimeId ?? 0);
-  return {
-    id: definition.id.slice('quest:'.length), title: definition.title, summary: definition.summary,
-    giverNpcId: npcId(definition.giver),
-    ...(definition.prerequisites === undefined ? {} : { prerequisiteQuestIds: definition.prerequisites.map((id) => id.slice('quest:'.length)) }),
-    objectives: definition.objectives.map((objective): QuestObjectiveDefinition => {
-      if (objective.kind === 'collect') return { ...objective, items: legacyItems(objective.items) };
-      if (objective.kind === 'talk') return { ...objective, npcIds: objective.npcs.map(npcId) };
-      if (objective.kind === 'statistic') return { ...objective, count: BigInt(objective.count) };
-      return objective;
-    }),
-    ...(definition.acceptItems === undefined ? {} : { acceptItems: legacyItems(definition.acceptItems) }),
-    rewards: { bronze: BigInt(definition.rewards.bronze), experience: definition.rewards.experience.map(({ skill, amount }) => ({ track: skill, amount: BigInt(amount) })), items: legacyItems(definition.rewards.items), ...(definition.rewards.homesteadSizeTier === undefined ? {} : { homesteadSizeTier: definition.rewards.homesteadSizeTier }) },
-    ...(definition.abandonRemovesItems === undefined ? {} : { abandonRemovesItems: legacyItems(definition.abandonRemovesItems) }),
-    ...(definition.world === undefined ? {} : { world: {
-      ...(definition.world.surfaceItemsOnAccept === undefined ? {} : {
-        surfaceItemsOnAccept: definition.world.surfaceItemsOnAccept.map((item) => ({
-          objectiveId: item.objectiveId, surfaceId: BigInt(item.surfaceId), slot: item.slot,
-          itemKind: item.item.slice('item:'.length),
-        })),
-      }),
-      ...(definition.world.personalResource === undefined ? {} : { personalResource: {
-        objectiveId: definition.world.personalResource.objectiveId,
-        resourceId: BigInt(definition.world.personalResource.resourceId),
-        resourceKind: definition.world.personalResource.resourceKind,
-        spaceId: definition.world.personalResource.spaceId,
-        tileX: definition.world.personalResource.tileX,
-        tileY: definition.world.personalResource.tileY,
-        itemKind: definition.world.personalResource.item.slice('item:'.length),
-      } }),
-      ...(definition.world.narrativeTriggers === undefined ? {} : {
-        narrativeTriggers: definition.world.narrativeTriggers,
-      }),
-    } }),
-  };
+  return questDefinitionFromGraph(questGraph(registry, definition));
 }
 
-const bootstrapQuestNpcs = new Map(bootstrapDefinitionsOfKind('npc').map((definition) => [definition.id, definition]));
+const byName = <T extends { readonly id: string }>(definitions: readonly T[]) => new Map(definitions.map((definition) => [definition.id, definition] as const));
+const bootstrapQuestSurroundings: QuestSurroundings = {
+  npcs: byName(bootstrapDefinitionsOfKind('npc')), places: byName(bootstrapDefinitionsOfKind('place')), spaces: byName(bootstrapDefinitionsOfKind('space')),
+};
 
 export const QUEST_DEFINITIONS: Readonly<Record<string, QuestDefinition>> = Object.freeze(
   Object.fromEntries(bootstrapDefinitionsOfKind('quest').map((definition) => {
-    const projected = questDefinitionFromContent({ npcs: bootstrapQuestNpcs }, definition);
+    const projected = questDefinitionFromContent(bootstrapQuestSurroundings, definition);
     return [projected.id, projected];
   })),
 );
 
 export type QuestId = keyof typeof QUEST_DEFINITIONS;
-
-function validateItemRequirements(
-  requirements: readonly QuestItemRequirement[],
-  path: string,
-): string[] {
-  const errors: string[] = [];
-  if (requirements.length === 0) errors.push(`${path} must contain at least one item`);
-  const kinds = new Set<string>();
-  for (const [index, requirement] of requirements.entries()) {
-    const itemPath = `${path}[${index}]`;
-    if (requirement.itemKind.trim().length === 0) errors.push(`${itemPath}.itemKind must not be empty`);
-    if (!Number.isSafeInteger(requirement.count) || requirement.count <= 0) {
-      errors.push(`${itemPath}.count must be a positive safe integer`);
-    }
-    if (kinds.has(requirement.itemKind)) errors.push(`${path} repeats item ${requirement.itemKind}`);
-    kinds.add(requirement.itemKind);
-  }
-  return errors;
-}
 
 /** Definition-time guard used by registry tests so adding content cannot weaken
  * the authoritative quest contract with malformed counts or ambiguous ids. */
@@ -207,42 +179,7 @@ export function validateQuestDefinition(definition: QuestDefinition): readonly s
     if (objective.id.trim().length === 0) errors.push(`${path} id must not be empty`);
     if (objectiveIds.has(objective.id)) errors.push(`duplicate objective id ${objective.id}`);
     objectiveIds.add(objective.id);
-    if (objective.label.trim().length === 0) errors.push(`${path} label must not be empty`);
-    if (objective.kind === 'collect') {
-      errors.push(...validateItemRequirements(objective.items, `${path}.items`));
-    } else if (objective.kind === 'equipment') {
-      if(!['weapon','body'].includes(objective.category))errors.push(`${path}.category is invalid`);
-    } else if (objective.kind === 'furnishing') {
-      if(!HEARTH_FURNISHING_CATEGORIES.includes(objective.category))errors.push(`${path}.category is invalid`);
-    } else if (objective.kind === 'location') {
-      if (!Number.isInteger(objective.spaceId) || objective.spaceId < 0 || objective.spaceId > 0xffff) {
-        errors.push(`${path}.spaceId must be a u16`);
-      }
-      if (![objective.x, objective.y].every(Number.isSafeInteger)) {
-        errors.push(`${path} position must use safe fixed-point integers`);
-      }
-      if (!Number.isSafeInteger(objective.radiusFixed) || objective.radiusFixed <= 0) {
-        errors.push(`${path}.radiusFixed must be a positive safe integer`);
-      }
-    } else if (objective.kind === 'talk') {
-      if (objective.npcIds.length === 0 || objective.npcIds.some((npcId) => npcId <= 0n)) {
-        errors.push(`${path}.npcIds must contain positive NPC ids`);
-      }
-      if (new Set(objective.npcIds).size !== objective.npcIds.length) {
-        errors.push(`${path}.npcIds must not contain duplicates`);
-      }
-      if (!Number.isSafeInteger(objective.count) || objective.count <= 0) {
-        errors.push(`${path}.count must be a positive safe integer`);
-      }
-    } else if (objective.kind === 'action') {
-      if (objective.actionKind.trim().length === 0) errors.push(`${path}.actionKind must not be empty`);
-      if (!Number.isSafeInteger(objective.count) || objective.count <= 0) {
-        errors.push(`${path}.count must be a positive safe integer`);
-      }
-    } else {
-      if (objective.statisticKind.trim().length === 0) errors.push(`${path}.statisticKind must not be empty`);
-      if (objective.count <= 0n) errors.push(`${path}.count must be positive`);
-    }
+    errors.push(...validateQuestObjective(objective));
   }
   if (definition.rewards.bronze < 0n) errors.push('rewards.bronze must not be negative');
   if (definition.rewards.homesteadSizeTier !== undefined
@@ -281,10 +218,12 @@ export function questDefinition(questId: string): QuestDefinition | null {
 export function runtimeQuestDefinition(
   registry: ContentRegistry,
   questId: string,
+  /** The stage the player is in. Absent: the first one. */
+  stageId?: string,
 ): QuestDefinition | null {
   const definition = registry.quests.get(`quest:${questId}`);
   return definition === undefined || definition.retired === true
-    ? null : questDefinitionFromContent(registry, definition);
+    ? null : questDefinitionFromGraph(questGraph(registry, definition), stageId);
 }
 
 /** Resolves the owning quest for a protected artifact. A future destroy flow
@@ -297,10 +236,17 @@ export function questDefinitionForUniqueItem(itemKind: string): QuestDefinition 
   )) ?? null;
 }
 
+/** A goal the counters of the world cannot tell apart from other work keeps a count of its own. */
+export const QUEST_OWN_COUNTER = 'quest_goals_counted';
+export const questKeepsOwnCount = (objective: QuestObjectiveDefinition): boolean => (
+  objective.kind === 'give' || (objective.kind === 'statistic' && (objective.place !== undefined || objective.anySubject === true))
+);
+
 export function questCounterKey(questId: string, objective: QuestObjectiveDefinition): {
   readonly statisticKind: string;
   readonly subjectKind: string;
 } | null {
+  if (questKeepsOwnCount(objective)) return { statisticKind: QUEST_OWN_COUNTER, subjectKind: `${questId}:${objective.id}` };
   if (objective.kind === 'action') {
     return { statisticKind: 'quest_actions', subjectKind: objective.actionKind };
   }
@@ -314,7 +260,7 @@ export function questCounterKey(questId: string, objective: QuestObjectiveDefini
 }
 
 export function questAcceptBaselines(
-  definition: QuestDefinition,
+  definition: Pick<QuestDefinition, 'id' | 'objectives'>,
   source: QuestProgressSource,
   admittedSpeakerNpcId?:bigint,
 ): Readonly<Record<string, bigint>> {
@@ -343,7 +289,7 @@ function counterProgress(current: bigint, baseline: bigint, target: bigint, labe
 }
 
 export function questObjectiveProgress(
-  definition: QuestDefinition,
+  definition: Pick<QuestDefinition, 'id'>,
   objective: QuestObjectiveDefinition,
   baseline: bigint,
   source: QuestProgressSource,
@@ -367,7 +313,7 @@ export function questObjectiveProgress(
   }
   const counter = questCounterKey(definition.id, objective);
   if (counter === null) return { complete: false, components: [] };
-  const target = objective.kind === 'statistic' ? objective.count : 1n * BigInt(objective.kind === 'action' ? objective.count : 1);
+  const target = objective.kind === 'statistic' ? objective.count : 1n * BigInt(objective.kind === 'action' || objective.kind === 'give' ? objective.count : 1);
   return counterProgress(source.statistic(counter.statisticKind, counter.subjectKind), baseline, target, objective.label);
 }
 
@@ -388,10 +334,7 @@ export function questLocationContains(
   objective: Extract<QuestObjectiveDefinition, { readonly kind: 'location' }>,
   position: { readonly spaceId: number; readonly x: number; readonly y: number },
 ): boolean {
-  if (position.spaceId !== objective.spaceId) return false;
-  const dx = position.x - objective.x;
-  const dy = position.y - objective.y;
-  return dx * dx + dy * dy <= objective.radiusFixed * objective.radiusFixed;
+  return placeContains(objective, position);
 }
 
 export function questLocationAtTile(

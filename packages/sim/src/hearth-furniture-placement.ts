@@ -10,6 +10,8 @@ export interface HearthFurnitureShape {
   readonly base?:{readonly halfWidth:number;readonly depth:number};
   readonly tabletopSurface?:{readonly insetLeft:number;readonly insetTop:number;readonly width:number;readonly height:number;readonly liftPixels:number};
   readonly seatPoseOffsetPixels?:number;
+  /** A wall piece hangs this far above the floor. */
+  readonly wallLiftPixels?:number;
 }
 
 /** Builds native furniture geometry exclusively from one active object. Grid
@@ -37,6 +39,9 @@ export function hearthFurnitureShapeFromDefinition(
   if(placement.layer==='overlay'&&authored===undefined)return {id:itemKind,layer:'floor',width,height};
   if(placement.layer==='overlay'&&authored?.length===1&&(authored[0]==='t'||authored[0]==='w')){
     return {id:itemKind,layer:authored[0]==='t'?'tabletop':'wall',width,height};
+  }
+  if(placement.layer==='overlay'&&authored?.length===2&&authored[0]==='w'){
+    return {id:itemKind,layer:'wall',width,height,wallLiftPixels:authored[1]};
   }
   return null;
 }
@@ -86,6 +91,23 @@ function reachableFloor(map:CollisionMap,exit:{tileX:number;tileY:number}):Set<s
     }
   }
   return seen;
+}
+
+/** Whether somebody who stands at `start` can walk, pixel by pixel, to floor joined to the exit (`reachable`). They need not
+ * pass the middle of their own tile: along a wall that is too close to the wall to stand on (BUG-180). */
+function canWalkOut(start:Vec2Fixed,reachable:ReadonlySet<string>,map:CollisionMap):boolean{
+  const seen=new Set([key(0,0)]),queue=[{dx:0,dy:0}],at=(dx:number,dy:number)=>({x:start.x+dx*FIXED_UNITS_PER_PIXEL,y:start.y+dy*FIXED_UNITS_PER_PIXEL});
+  for(let i=0;i<queue.length;i++){
+    const {dx,dy}=queue[i]!,from=at(dx,dy),x=Math.floor(from.x/TILE_SIZE_FIXED),y=Math.floor(from.y/TILE_SIZE_FIXED),middle=center(x,y);
+    if(Math.abs(from.x-middle.x)<FIXED_UNITS_PER_PIXEL&&Math.abs(from.y-middle.y)<FIXED_UNITS_PER_PIXEL
+      &&reachable.has(key(x,y))&&movementPositionAllowed(from,middle,map))return true;
+    for(const [stepX,stepY] of [[0,-1],[1,0],[0,1],[-1,0]] as const){
+      const next=key(dx+stepX,dy+stepY);
+      if(seen.has(next)||!movementPositionAllowed(from,at(dx+stepX,dy+stepY),map))continue;
+      seen.add(next);queue.push({dx:dx+stepX,dy:dy+stepY});
+    }
+  }
+  return false;
 }
 
 /** Pure shared preflight. Authority supplies ownership, layout and persisted rows;
@@ -141,16 +163,7 @@ export function hearthFurniturePlacementFailure(context:HearthFurniturePlacement
     const [x,y]=cell.split(',').map(Number) as [number,number];
     if(!positionCollides(center(x,y),after)&&!reachable.has(cell))return 'escape_blocked';
   }
-  for(const position of context.occupants){
-    const x=Math.floor(position.x/TILE_SIZE_FIXED),y=Math.floor(position.y/TILE_SIZE_FIXED);
-    if(!reachable.has(key(x,y)))return 'escape_blocked';
-    // The occupant's exact current anchor must be able to reach the tested grid.
-    const target=center(x,y);let previous=position;
-    for(let step=1;step<=16;step++){
-      const next={x:Math.round(position.x+(target.x-position.x)*step/16),y:Math.round(position.y+(target.y-position.y)*step/16)};
-      if(!movementPositionAllowed(previous,next,after))return 'escape_blocked';previous=next;
-    }
-  }
+  if(context.occupants.some(position=>!canWalkOut(position,reachable,after)))return 'escape_blocked';
   return null;
 }
 
@@ -181,18 +194,7 @@ export function hearthFurnitureLayoutFailure(
   if (requireConnectedFloor) for (let y = 0; y < collision.height; y++) for (let x = 0; x < collision.width; x++) {
     if (!positionCollides(center(x,y),collision) && !reachable.has(key(x,y))) return 'escape_blocked';
   }
-  for (const position of context.occupants) {
-    const x = Math.floor(position.x / TILE_SIZE_FIXED), y = Math.floor(position.y / TILE_SIZE_FIXED);
-    if (!reachable.has(key(x, y))) return 'escape_blocked';
-    const target = center(x, y);
-    let previous = position;
-    for (let step = 1; step <= 16; step++) {
-      const next = {x: Math.round(position.x + (target.x - position.x) * step / 16),
-        y: Math.round(position.y + (target.y - position.y) * step / 16)};
-      if (!movementPositionAllowed(previous, next, collision)) return 'escape_blocked';
-      previous = next;
-    }
-  }
+  if (context.occupants.some(position => !canWalkOut(position, reachable, collision))) return 'escape_blocked';
   return null;
 }
 
@@ -205,7 +207,7 @@ export function hearthFurnitureHasAttachments(id:string,items:readonly HearthFur
  * so choosing its upper logical row never subtracts that row's height twice. */
 export function hearthFurniturePresentationAnchor(item:HearthFurniturePlacement,items:readonly HearthFurniturePlacement[]):{x:number;y:number}|null{
   const x=(item.tileX+(item.shape.width%2===0?1:.5))*16;
-  if(item.shape.layer!=='tabletop')return {x:x+(item.offsetX??0),y:(item.tileY+1)*16+(item.offsetY??0)};
+  if(item.shape.layer!=='tabletop')return {x:x+(item.offsetX??0),y:(item.tileY+1)*16+(item.offsetY??0)-(item.shape.wallLiftPixels??0)};
   const support=items.find(candidate=>candidate.id===item.supportId),surface=support?.shape.tabletopSurface;
   if(!support||!surface)return null;
   const surfaceBottom=support.tileY-support.shape.height+surface.insetTop+surface.height;

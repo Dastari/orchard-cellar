@@ -6,7 +6,7 @@ import { drawWildlifeHitFlash } from './gameplay-painter-effects.js';
 import { authoredWildlifeShadowBody, humanoidShadowContactY, horseShadowBody, rogueEnemyShadowBody } from '@orchard/engine/overworld-art';
 import { AUTHORITY_HZ, FIXED_UNITS_PER_PIXEL, runtimeCreaturePresentation, runtimeNpcDefinition, type Direction } from '@orchard/sim';
 import { terrainBiomeAt } from '@orchard/engine/terrain-sampling';
-import { drawOrchardSloop, drawAuthoredOverworldWildlife, drawOverworldHorse, drawOverworldBoat, drawOverworldMerchant, drawOverworldRogueEnemy, authoredWildlifeWorldBounds, horseWorldBounds, merchantWorldBounds, rogueEnemyWorldBounds } from '@orchard/engine/overworld-art';
+import { drawOrchardSloop, drawAuthoredOverworldWildlife, drawOverworldHorse, drawOverworldBoat, drawOverworldMerchant, drawOverworldRogueEnemy, drawOverworldSleeper, authoredWildlifeWorldBounds, horseWorldBounds, merchantWorldBounds, rogueEnemyWorldBounds } from '@orchard/engine/overworld-art';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { withNativeArt } from '@orchard/engine/world-detail';
 import { readReducedFlashes } from '@orchard/ui';
@@ -120,13 +120,15 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
       const drawFigure = () => {
         const fishing = fishingCycle && /^(fish|fish_wait|fish_cast|fish_reel)$/.test(npc.wanderDirection);
         if (pillow && drawTuckedResident(context, look, pillow, cameraX, cameraY, scale)) return;
+        if (pillow && drawOverworldSleeper(context, art, authoredKind, pillow.x, pillow.y, fishermanActionFrame, cameraX, cameraY, scale)) return;
         if (!fishing && drawWorldResident(context, look, x, y, facing, moving,
           fishermanActionFrame, cameraX, cameraY, scale)) return;
         drawOverworldMerchant(context, art, x, y, facing, moving,
           fishermanActionFrame, cameraX, cameraY, scale, authoredKind, npc.wanderDirection, fishingCycle);
       };
       // A villager is put together from native clothes and hair; its few whole sheets then stay native too.
-      const drawMerchant = look === undefined ? drawFigure : () => withNativeArt(context, drawFigure);
+      // An outfit from the wardrobe has art at 2x, like the players.
+      const drawMerchant = look === undefined || 'figure' in look ? drawFigure : () => withNativeArt(context, drawFigure);
       enqueueWorldDepth(x, y, {
         footY: y,
         tie: `merchant:${npc.id}`,
@@ -192,7 +194,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
       );
       else drawAuthoredOverworldWildlife(
         context, art, presentation!, profile?.variant ?? 0, npc.wanderDirection,
-        x, y, facing, moving, animationFrame, cameraX, cameraY, scale, inWater,
+        x, y, facing, moving, animationFrame, cameraX, cameraY, scale, inWater, hitAge,
       );
       });
     };

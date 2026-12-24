@@ -89,11 +89,12 @@ export function runtimeHearthResourceSite(
 }
 
 /** Includes retired definitions so generic reconciliation never reclaims or
- * deletes a durable fixed-site row while its content is deliberately offline. */
+ * deletes a durable fixed-site row while its content is deliberately offline. Wild plants are authored rows too. */
 export function isAuthoredHearthResourceSiteId(registry: ContentRegistry, id: bigint): boolean {
   const runtimeId = id.toString();
   return [...registry.resources.values()].some((definition) => (
     definition.fixedSites?.some((site) => site[0] === runtimeId) === true
+    || definition.wild?.sites.some((site) => site[0] === runtimeId) === true
   ));
 }
 

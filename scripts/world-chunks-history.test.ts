@@ -17,6 +17,7 @@ function fixture() {
     readHistory: vi.fn(async () => ({ ...publication.head, manifestHash: '' })),
     read: () => ({ mapRow: publication.head, contentHead: null, contentRows: null, shadow: null, heads: [] }),
     stageBlob: vi.fn(async () => {}), readBlob: async () => [...publication.blobs.values()][0]!,
+    stagePictures: vi.fn(async () => {}), readPicture: async () => { throw new Error('no picture expected'); },
     publishShadow: vi.fn(async () => {}), settle: async () => world.read(),
     suspend: vi.fn(async () => {}), resume: vi.fn(async () => {}),
     backfillHistory: vi.fn(async () => { archived = true; copy = false; }),

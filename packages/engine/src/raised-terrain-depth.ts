@@ -3,6 +3,8 @@ import { outsideWorldCircle, type VisibleWorldBounds, type VisibleWorldCircle } 
 import { snapRectForContext } from '@orchard/ui';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
 import { groundSpriteSource } from './ground-light-source.js';
+import { receiverFrameSource } from './receiver-frame-source.js';
+import { wallPictureAt, wallPicturesFit, type PaintedWallSquare, type WallStrip } from './wall-pictures.js';
 import {
   HEARTH_ISLANDS,
   SURVIVAL_CHUNK_TILES,
@@ -19,6 +21,7 @@ import {
   type TerrainTransition,
 } from '@orchard/sim';
 import type { OverworldArt } from './overworld-art.js';
+import { CINDERWAKE_SHEET, cinderwakeFaceFrame, cinderwakeGroundFrame, cinderwakeStairFrame } from './cinderwake-terrain.js';
 import type { GroundChunkCache } from './ground-cache.js';
 import { selectAtlasFrame } from '@orchard/ui';
 import {
@@ -109,12 +112,16 @@ export function terrainLedgePlanAt(
   };
 }
 
+const tileInSquare = (tile: number): number => ((tile % SURVIVAL_CHUNK_TILES) + SURVIVAL_CHUNK_TILES) % SURVIVAL_CHUNK_TILES;
+
 export function raisedTerrainSurfaceRuns(
   terrain: TerrainArray,
   minimumTileX: number,
   minimumTileY: number,
   maximumTileX: number,
   maximumTileY: number,
+  /** The painted walls of a screen tile, if they are here. They say themselves where they bring the high ground along. */
+  paintedAt?: (tileX: number, screenTileY: number) => PaintedWallSquare | undefined,
 ): readonly RaisedTerrainSurfaceRun[] {
   const baseDatum = terrainBaseDatum(terrain);
   if (terrainMaximumElevation(terrain) === baseDatum
@@ -123,8 +130,13 @@ export function raisedTerrainSurfaceRuns(
   }
   const projectionRows = terrainProjectedRowsPerLevel(terrain);
   const projectsAsOpaqueSurface = (tileX: number, tileY: number, elevation: number): boolean => {
+    const painted = paintedAt?.(tileX, tileY - elevation);
+    if (painted !== undefined) return !painted.hasCap(elevation, tileInSquare(tileX), tileInSquare(tileY - elevation));
     const boundary = plateauLayerPlansAt(terrain, tileX, tileY)
       .find((entry) => entry.contourLevel === elevation)?.plan;
+    // The rims of Cinderwake lie on the ash and reach the border of their tile.
+    if (boundary !== undefined && boundary.rampRole === null
+      && cinderwakeGroundFrame(terrainBiomeAt(terrain, tileX, tileY), tileX, tileY) !== null) return true;
     // Boundary and ramp sheets already contain the correctly shaped cap.
     // Copying the rectangular ground tile underneath them fills their
     // transparent corners and produces the green occlusion blocks seen at
@@ -388,6 +400,7 @@ function frameForRampCourse(
   laneIndex: number,
   width: number,
 ): number {
+  if (width === 1) return course.middle[0] ?? course.left;
   if (laneIndex === 0) return course.left;
   if (laneIndex === width - 1) return course.right;
   return course.middle[(laneIndex - 1) % course.middle.length] ?? course.left;
@@ -545,10 +558,10 @@ function drawEntryStratum(
 ): void {
   const tileSet = raisedCliffTileSetFor(terrain, entry.tileX, entry.tileY);
   const island = HEARTH_ISLANDS.cinderwake;
-  const cinderwake = tileSet.assetId === 'tile_cf_volcanic_cliff'
+  const cinderwake = tileSet.assetId === 'tile_cf_volcanic_cliff' && art.terrainAssets[CINDERWAKE_SHEET] !== undefined
     && entry.tileX >= island.minX && entry.tileX <= island.maxX
     && entry.tileY >= island.minY && entry.tileY <= island.maxY;
-  const cliffAsset = (cinderwake ? art.terrainAssets.tile_cf_cinder_escarpment : undefined)
+  const cliffAsset = (cinderwake ? art.terrainAssets[CINDERWAKE_SHEET] : undefined)
     ?? art.terrainAssets[tileSet.assetId] ?? art.cliff;
   const waterfallFrame = raisedTerrainWaterfallFrameIndex(terrain, entry, stratum);
   const stairCrossing = tileSet.rampBank === null ? null : rampTransitionAtEntry(terrain, entry);
@@ -567,9 +580,9 @@ function drawEntryStratum(
     // The flight's top step paints the whole full-height column; the context
     // is translated by this entry's projection, so add it back per row.
     const projectedRows = raisedTerrainVisualOffset(entry) / TILE_SIZE_PIXELS;
-    const stairAsset = art.terrainAssets[tileSet.rampBank?.assetId ?? tileSet.assetId] ?? cliffAsset;
+    const stairAsset = cinderwake ? cliffAsset : art.terrainAssets[tileSet.rampBank?.assetId ?? tileSet.assetId] ?? cliffAsset;
     for (const course of stairColumn ?? []) {
-      drawTerrainAsset(context, stairAsset, course.frame, entry.tileX, course.screenTileY + projectedRows, cameraX, cameraY, scale);
+      drawTerrainAsset(context, stairAsset, cinderwake ? cinderwakeStairFrame(course.frame) : course.frame, entry.tileX, course.screenTileY + projectedRows, cameraX, cameraY, scale);
     }
     context.restore();
     return;
@@ -578,22 +591,12 @@ function drawEntryStratum(
     // The resolver returns these deepest-to-nearest. Drawing the complete
     // mixed stack restores the source tileset's intended edge compositing;
     // raisedTerrainDepthLayers has already rejected indirect-only stacks.
-    const hasIndirectLowerWallBelow = cinderwake
-      && entry.plan.faceLayers.some((other) => !other.direct && other.rowId === 'lower_wall');
     for (const face of entry.plan.faceLayers) {
       if (face.seamUnderlayFrame !== undefined) {
-        // On a diagonal Cinderwake escarpment step, the exposed side of the
-        // upper wall rests on open ground at the adjacent lower_wall course;
-        // use the sculpted column-base middle frame (13) so the diagonal step
-        // terminates cleanly instead of ending in a flat cut shaft.
-        const underlayFrame = hasIndirectLowerWallBelow && face.seamUnderlayFrame === 10
-          && entry.plan.faceLayers.some((other) => other.depth === face.depth + 1 && !other.direct && other.rowId === 'lower_wall')
-          ? 13
-          : face.seamUnderlayFrame;
         drawTerrainAsset(
           context,
           cliffAsset,
-          underlayFrame,
+          cinderwake ? cinderwakeFaceFrame(face.seamUnderlayFrame) : face.seamUnderlayFrame,
           entry.tileX,
           entry.tileY,
           cameraX,
@@ -601,14 +604,8 @@ function drawEntryStratum(
           scale,
         );
       }
-      // On Cinderwake's escarpment, summit-geo ash stamps cover the cap row so
-      // the top face course (depth 1, frames 9..11) carries the native lit
-      // basalt crown (frames 6..8) to keep the elevation drop legible at dusk.
-      const faceFrame = cinderwake && face.depth === 1 && face.rowId === 'wall'
-        && face.frame >= 9 && face.frame <= 11
-        ? face.frame - 3
-        : face.frame;
-      drawTerrainAsset(context, cliffAsset, faceFrame, entry.tileX, entry.tileY, cameraX, cameraY, scale);
+      const inSea = cinderwake && terrainBiomeAt(terrain, entry.tileX, entry.tileY - face.depth + 1) === 'water';
+      drawTerrainAsset(context, cliffAsset, cinderwake ? cinderwakeFaceFrame(face.frame, inSea) : face.frame, entry.tileX, entry.tileY, cameraX, cameraY, scale);
     }
     // The support hangs from the lower course so its posts stand on the
     // floor; drawing it with that course also keeps the course from painting
@@ -629,7 +626,8 @@ function drawEntryStratum(
       drawTerrainAsset(context, art.caveSupport, 0, entry.tileX, entry.tileY, cameraX, cameraY, scale);
     }
   }
-  if (stratum === 'cap'
+  // The rims of Cinderwake reach the border of their tile: behind them is ash, never a wall.
+  if (stratum === 'cap' && !cinderwake
     && entry.plan.edgeSeamUnderlayFrame !== undefined
     && entry.plan.insetFrames.length === 0) {
     drawTerrainAsset(
@@ -679,6 +677,15 @@ function drawEntryStratum(
     drawFall(fallAsset, waterfallFrame + WATERFALL_FRAMES * loopingAnimationFrame(performance.now(), WATERFALL_FPS, moments));
   }
   context.restore();
+}
+
+/** One strip of a painted wall, with the light that lies on it now. */
+function drawWallStrip(context: CanvasRenderingContext2D, square: PaintedWallSquare, strip: WallStrip, level: number, cameraX: number, cameraY: number, scale: number): void {
+  const { left, top, width, height, frames } = strip, moment = frames === 1 ? 0 : loopingAnimationFrame(performance.now(), square.picture.fps ?? WATERFALL_FPS, frames);
+  const source = groundSpriteSource(context, receiverFrameSource(context, { image: square.sheet(context, strip.image), x: strip.sourceX + moment * width, y: strip.sourceY, width, height }),
+    left, top + level * TILE_SIZE_PIXELS);
+  const destination = snapRectForContext(context, { x: (left - cameraX) * scale, y: (top - cameraY) * scale, width: width * scale, height: height * scale });
+  context.drawImage(source.image, source.x, source.y, source.width, source.height, destination.x, destination.y, destination.width, destination.height);
 }
 
 const RAISED_CHUNK_KEY_BIAS = 0x100000;
@@ -743,6 +750,8 @@ interface RaisedTerrainCache {
   readonly minVisualOffset: number;
   readonly maxVisualOffset: number;
   readonly chunks: Map<number, RaisedTerrainChunkData>;
+  /** Painted walls that are here, by square of the screen grid. */
+  readonly painted: Map<number, PaintedWallSquare>;
   readonly laddersByChunk: Map<number, readonly CachedLadderEntry[]>;
   readonly hasLadders: boolean;
 }
@@ -806,11 +815,24 @@ function raisedTerrainCacheFor(terrain: TerrainArray): RaisedTerrainCache {
     minVisualOffset,
     maxVisualOffset,
     chunks: new Map(),
+    painted: new Map(),
     laddersByChunk,
     hasLadders,
   };
   raisedTerrainCaches.set(terrain, next);
   return next;
+}
+
+/** Takes over the painted walls round the view that have come, and lets go of the ones that are switched off. Everything it changed is laid out anew. */
+function adoptPaintedWalls(terrain: TerrainArray, cache: RaisedTerrainCache, startX: number, startY: number, endX: number, endY: number): void {
+  const levels = Math.ceil(terrainMaximumElevation(terrain) / SURVIVAL_CHUNK_TILES);
+  for (let squareY = startY; squareY <= endY; squareY += 1) for (let squareX = startX; squareX <= endX; squareX += 1) {
+    const key = raisedChunkKey(squareX, squareY), before = cache.painted.get(key), now = wallPictureAt(terrain, squareX, squareY) ?? undefined;
+    if (now === before) continue;
+    if (now === undefined) cache.painted.delete(key); else cache.painted.set(key, now);
+    // A tile on level l is drawn l rows further north, so the tiles of this square may lie in the next chunk to the south.
+    for (let south = 0; south <= levels; south += 1) cache.chunks.delete(raisedChunkKey(squareX, squareY + south));
+  }
 }
 
 function raisedTerrainChunkData(
@@ -833,12 +855,15 @@ function raisedTerrainChunkData(
     cache.chunks.set(key, empty);
     return empty;
   }
+  const paintedAt = cache.painted.size === 0 ? undefined : (tileX: number, screenTileY: number): PaintedWallSquare | undefined =>
+    cache.painted.get(raisedChunkKey(Math.floor(tileX / SURVIVAL_CHUNK_TILES), Math.floor(screenTileY / SURVIVAL_CHUNK_TILES)));
   const rawEntries = cache.flat ? [] : raisedTerrainDepthEntries(terrain, startX, startY, endX, endY);
   const entries: CachedRaisedEntry[] = [];
   for (const entry of rawEntries) {
+    const visualOffset = raisedTerrainVisualOffset(entry);
+    if (paintedAt?.(entry.tileX, entry.tileY - visualOffset / TILE_SIZE_PIXELS) !== undefined) continue;
     const layers = raisedTerrainDepthLayers(entry);
     if (layers.length === 0) continue;
-    const visualOffset = raisedTerrainVisualOffset(entry);
     let stairGround: CachedRaisedEntry['stairGround'] = null;
     let minWorldY = entry.tileY * TILE_SIZE_PIXELS - visualOffset - TILE_SIZE_PIXELS;
     let maxWorldY = (entry.tileY + 1) * TILE_SIZE_PIXELS - visualOffset + TILE_SIZE_PIXELS;
@@ -865,7 +890,7 @@ function raisedTerrainChunkData(
       maxWorldY,
     });
   }
-  const surfaceRuns = cache.flat ? [] : raisedTerrainSurfaceRuns(terrain, startX, startY, endX, endY);
+  const surfaceRuns = cache.flat ? [] : raisedTerrainSurfaceRuns(terrain, startX, startY, endX, endY, paintedAt);
   const ledges: CachedLedgeEntry[] = [];
   if (cache.hasLedges) {
     const baseDatum = terrainBaseDatum(terrain);
@@ -968,6 +993,41 @@ export function enqueueRaisedTerrainDepth(
     drawWithTerrainCutaway(context, cutawayMask, draw);
   };
   let submitted = 0;
+  if (!cache.flat && wallPicturesFit(terrain)) {
+    const square = SURVIVAL_CHUNK_TILES * TILE_SIZE_PIXELS;
+    const startX = Math.floor(viewLeft / square), endX = Math.floor(viewRight / square), startY = Math.floor(viewTop / square), endY = Math.floor(viewBottom / square);
+    // One square further than the view, so that the pictures are here before the player is.
+    adoptPaintedWalls(terrain, cache, startX - 1, startY - 1, endX + 1, endY + 1);
+    for (let squareY = startY; squareY <= endY; squareY += 1) for (let squareX = startX; squareX <= endX; squareX += 1) {
+      const painted = cache.painted.get(raisedChunkKey(squareX, squareY));
+      if (painted === undefined) continue;
+      for (const strip of painted.strips) {
+        const { left: stripLeft, top: stripTop, layer, level } = strip, stripRight = stripLeft + strip.width, stripBottom = stripTop + strip.height;
+        if (stripRight <= viewLeft || stripLeft >= viewRight || stripBottom <= viewTop || stripTop >= viewBottom) continue;
+        if (circle && outsideWorldCircle(circle, stripLeft, stripTop, stripRight, stripBottom)) continue;
+        const receiver = {
+          footY: strip.footY,
+          depthOffset: terrainProjectedSortOffset(strip.order, true),
+          elevationLayer: strip.elevationLayer,
+          depthPhase: strip.depthPhase,
+          tie: `0-painted:${level}:${layer}:${stripTop}:${stripLeft}`,
+        };
+        // Lying things take the light of the ground they lie on; rock and stones that of the place they stand on, as one colour.
+        const lying = layer === 'foot' || layer === 'cap' || layer === 'stair', litLevel = layer === 'cap' ? level : strip.elevationLayer;
+        const lightY = layer === 'stand' ? strip.footY + level * TILE_SIZE_PIXELS : stripTop + level * TILE_SIZE_PIXELS + TILE_SIZE_PIXELS / 2;
+        target.push({
+          ...receiver,
+          draw: () => drawTerrainReceiver(
+            receiver,
+            cutawayFocus !== undefined && terrainCutawayOverlapsRect(cutawayFocus, { left: stripLeft, top: stripTop, right: stripRight, bottom: stripBottom }),
+            () => lightReceiver((stripLeft + stripRight) / 2, lightY, litLevel, lying ? 'flat' : 'south',
+              () => drawWallStrip(context, painted, strip, litLevel, cameraX, cameraY, scale)),
+          ),
+        });
+        submitted += 1;
+      }
+    }
+  }
   for (let chunkY = startChunkY; chunkY <= endChunkY; chunkY += 1) {
     for (let chunkX = startChunkX; chunkX <= endChunkX; chunkX += 1) {
       if (!cache.flat || cache.hasLedges) {

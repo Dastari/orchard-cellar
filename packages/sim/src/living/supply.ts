@@ -1,3 +1,4 @@
+import { questContentEffects, questContentGoals, questRewardItems } from '../content/quest-definition.js';
 import type { ContentRegistry } from '../content/registry.js';
 
 type Quantity = { readonly item: string; readonly count: number };
@@ -11,7 +12,7 @@ type Method = {
   knowledge?: boolean;
   skill?: { skillNode: string; minimumRank: number };
 };
-type Source = { kind: 'loot' | 'encounter' | 'quest-grant' | 'quest-resource' | 'quest-reward' | 'fruit' | 'seed-roll' | 'hive' | 'animal' | 'shop' | 'starter' | 'spell'; id: string };
+type Source = { kind: 'loot' | 'encounter' | 'quest-grant' | 'quest-resource' | 'quest-reward' | 'fruit' | 'seed-roll' | 'hive' | 'bed' | 'animal' | 'shop' | 'starter' | 'spell'; id: string };
 type Evidence = { sources: Source[]; producedBy: string[]; usedBy: string[] };
 
 function disposition(tags: readonly string[], evidence: Evidence) {
@@ -79,6 +80,8 @@ export function supplyGraph(registry: ContentRegistry) {
   for (const object of registry.objects.values()) {
     const beehive = object.retired ? undefined : object.components.farming?.beehive;
     if (beehive) source(beehive.produce, 'hive', object.id);
+    const crystalBed = object.retired ? undefined : object.components.farming?.crystalBed;
+    if (crystalBed) source(crystalBed.produce, 'bed', object.id);
   }
   for (const creature of registry.creatures.values()) {
     if (!creature.retired && creature.husbandry?.produce) source(creature.husbandry.produce, 'animal', creature.id);
@@ -88,16 +91,18 @@ export function supplyGraph(registry: ContentRegistry) {
   }
   // The undead of the delve leave a little; the server rolls it (`findDelveEssence`).
   if (evidence.has('item:arcane_essence')) source('item:arcane_essence', 'encounter', 'enemy:rogue_skeleton');
+  // One deep cellar wall in four (`cellarWallHoldsQuartz`).
+  if (evidence.has('item:quartz')) source('item:quartz', 'loot', 'cellar_wall');
   // Mark turns an empty memory stone into the stone of a land; its last journey wears it out (`memory-stones.ts` of the world).
   for (const item of registry.items.values()) if (!item.retired && item.tags.includes('magic.marked_stone')) source(item.id, 'spell', 'spell:mark');
   for (const q of registry.quests.values()) {
     if (q.retired) continue;
-    if (q.world?.personalResource) source(q.world.personalResource.item, 'quest-resource', q.id);
-    for (const { item } of q.acceptItems ?? []) source(item, 'quest-grant', q.id);
-    for (const { item } of q.rewards.items) source(item, 'quest-reward', q.id);
-    for (const objective of q.objectives) {
-      if (objective.kind === 'collect') for (const { item } of objective.items) lookup(item).usedBy.push(q.id);
+    for (const { goal } of questContentGoals(q)) {
+      if (goal.kind === 'statistic' && goal.ownResource) source(goal.ownResource.item, 'quest-resource', q.id);
+      if (goal.kind === 'collect') for (const { item } of goal.items) lookup(item).usedBy.push(q.id);
     }
+    for (const { effect } of questContentEffects(q)) if (effect.kind === 'giveItems') for (const { item } of effect.items) source(item, 'quest-grant', q.id);
+    for (const item of questRewardItems(q)) source(item, 'quest-reward', q.id);
   }
   for (const shop of registry.shops.values()) {
     if (!shop.retired) for (const offer of shop.offers) source(offer.item, 'shop', shop.id);

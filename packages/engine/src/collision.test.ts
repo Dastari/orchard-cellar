@@ -213,7 +213,7 @@ describe('client collision cache', () => {
     // Drawn objects block where they stand; the barrier without a drawing blocks its whole tile.
     expect(collision.obstacles).toEqual([
       ...standingObjectObstacles(CHEST_ASSET, 20, 20), ...standingObjectObstacles('prop_cf_barrel', 22, 20),
-      ...footObstacles([[-8, -11, 8, 0]], 26, 20), tileObstacle(28), tileObstacle(32),
+      ...footObstacles([[-8, -11, 8, 0]], 26, 20, true), tileObstacle(28), tileObstacle(32),
     ]);
   });
 
@@ -370,7 +370,9 @@ describe('client collision cache', () => {
     const docks = prepareClientTerrainCollision(terrain, 'ground', [{ tileX: 5, tileY: 5 }], island);
     expect(terrain.originX).toBeUndefined();
     expect([ground, water, docks].some(map => 'originX' in map)).toBe(false);
-    expect(digest({ ...ground, resourceObstacles: [...ground.resourceObstacles].map(([id, box]) => [String(id), box]) })).toBe(LEGACY_GROUND_DIGEST);
+    // The ground and dock digests were taken anew when the tiles along the top of a wall opened. They are older than the mark for what one can shoot over.
+    const boxes = ground.obstacles!.map((box) => { const old: Record<string, unknown> = { ...box }; delete old['low']; return old; });
+    expect(digest({ ...ground, obstacles: boxes, resourceObstacles: [...ground.resourceObstacles].map(([id, box]) => [String(id), box]) })).toBe(LEGACY_GROUND_DIGEST);
     expect(digest({ ...water, resourceObstacles: [...water.resourceObstacles].map(([id, box]) => [String(id), box]) })).toBe(LEGACY_WATER_DIGEST);
     expect(digest(docks)).toBe(LEGACY_DOCK_DIGEST);
     // The live-row helper lists exactly createClientCollisionMap's live boxes, furniture tagged.
@@ -411,6 +413,6 @@ describe('client collision cache', () => {
 
 // Collision audit: the live chest, table and workbench block their drawn foot. With their former whole-tile
 // boxes put back, the map still has the digest it had before (1c0a82f6...).
-const LEGACY_GROUND_DIGEST = '0cbca66918f985d5dce26cd9d0f32c2faa5394105e17b8d0a53e19cf6f0dace5';
+const LEGACY_GROUND_DIGEST = '81259e3348f5885dfb53ed46ea1685be6401b8cb2c3f5374cee0ef1f1439eec0';
 const LEGACY_WATER_DIGEST = 'b2920501ac98ab7f5305ccc1c1f8a328be6162a6083971acac5cf11cf26cdd9c';
-const LEGACY_DOCK_DIGEST = '662b6e3497c3d21d98649edfc80d9d9956abc79f82a006f7ee29e281885f06da';
+const LEGACY_DOCK_DIGEST = 'bd3473734e8121ad13440647a67857f5b5b1ca570363a37d41517e752b81effb';

@@ -305,14 +305,24 @@ export interface SurvivalCampPathTile {
   readonly tileY: number;
 }
 
-/** The unique tiles of the landmarks' authored path areas (optionally only those with `role`). */
+function pathAreaHolds(area: SpaceTileRectangle, holds: (tileX: number, tileY: number) => boolean): boolean {
+  for (let tileY = area.minimumTileY; tileY <= area.maximumTileY; tileY += 1) {
+    for (let tileX = area.minimumTileX; tileX <= area.maximumTileX; tileX += 1) if (holds(tileX, tileY)) return true;
+  }
+  return false;
+}
+
+/** The unique tiles of the landmarks' authored path areas (optionally only those with `role`). A landmark whose
+ * ground the map paints itself (`painted` holds for one of its tiles) has the paths of the map and no others. */
 export function survivalLandmarkPathTiles(
   landmarks: readonly SpaceLandmarkDefinition[],
   role?: string,
+  painted?: (tileX: number, tileY: number) => boolean,
 ): readonly SurvivalCampPathTile[] {
   const tiles: SurvivalCampPathTile[] = [];
   const seen = new Set<string>();
   for (const landmark of role === undefined ? landmarks : survivalLandmarksForRole(landmarks, role)) {
+    if (painted !== undefined && landmark.pathAreas?.some(area => pathAreaHolds(area, painted)) === true) continue;
     for (const area of landmark.pathAreas ?? []) {
       for (let tileY = area.minimumTileY; tileY <= area.maximumTileY; tileY += 1) {
         for (let tileX = area.minimumTileX; tileX <= area.maximumTileX; tileX += 1) {

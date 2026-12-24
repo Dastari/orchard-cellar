@@ -1,0 +1,20 @@
+/** Every colour of the walls, dark to light, written out, so that the painter needs no other file. Turf ramps are the exact steps of families/terrain/colours.mjs and desert.mjs. */
+import { ramp } from './core.mjs';
+// rock
+export const HONEY = ramp('3a2230 5f3a3c 8a5a48 b58360 d3a97c ebcd9e f8e8c4'), UMBER = ramp('2a1c2c 46303a 65474a 856259 a5826e c4a68a e0ccac'), GREY = ramp('23222f 3d3e4e 5d6170 828791 a9aba9 cfcdbf ede8d4'), SLATE = ramp('10141f 1f2836 36424f 53616a 78868a a3aea6 d2d6c4');
+export const GRANITE = ramp('1c2436 334057 55657e 7f91a6 abbac6 d3dde0 f6f7f0'), SANDSTONE = ramp('4a1e28 7c3a34 a95c40 cf8450 e8ab6c f7d08f ffecb8'), TERRA = ramp('42182a 6d2a33 97413a bb5e47 d98560 eeb088 fbd8b2'), PALE = ramp('5a3430 8a5c48 b48660 d3ab7c e8c899 f6e0b8 fff3d6');
+export const BASALT = ramp('0d0c18 1b1a2b 2e2d42 46465e 65677e 8b8fa0 bcc0c6'), EMBER = ramp('5a1220 a62a1c e0561c ff9a2c ffe078'), CHALK = ramp('26303c 485462 727c82 a09f98 c9c1ae e4dcc4 faf4e0'), CAVE = ramp('120e1e 231c33 3a2f49 564760 766579 9b8a94 c6b8b4'), DAMP = ramp('0c1a2c 15324a 21526a 3a7a8a 6cb0b0 b4e0d4');
+// earth, turf and plants
+export const LOAM = ramp('24161c 3c2526 573628 74492f 92603c b98452'), MOSS = ramp('0c2830 174536 2a6a3c 478a42 76b052 aed070'), TURF = ramp('1c5a47 2a7646 3c9444 4fae4a 78c74e abe05f'), HEATH = ramp('44491f 637731 7f9a3c 9bb447 bfd05a e2e67e'), DRY = ramp('2b4222 4f6430 828b45 9f9f4f c3bb60 e6da86');
+export const DUNES = ramp('80402f d18d50 e8ae6a eeb977 f7cd90 ffe6b4'), ASHES = ramp('1a1626 2c2637 40384a 554c5e 6f6677 90889a'), FOLIAGE = ramp('0c2f3d 0f4a49 16694c 279048 4db546 86d64c c8f070'), PINK = ramp('5a0f5c 93197a cc3096 ef5fb4 ff9dd0 ffd8ea'), YELLOW = ramp('6a3410 a8640e dd9a12 fcca24 ffe95e fff9b4');
+// wood, straw and water of the pieces
+export const OAKWOOD = ramp('2f1220 54222a 7c372c a95838 d17f49 f0ac68'), DARKWOOD = ramp('1e0d1c 381a28 552a30 763f38 995a44 bd7d58'), STRAW = ramp('5a3012 96601c cc9428 f0c446 ffe67e fff8c4'), BARK = ramp('30162a 55272f 7d3e34 a65c3e cf8450 eab077'), SEA = ramp('0b2f68 0d5598 1078c6 1a96e2 34a8ec 64c6f4 b4eafb f2fdff');
+// the four new lands: the steps of families/bible/lands.mjs
+export const SNOWROCK = ramp('1e2744 35456a 566a8e 7e93b2 a8bcd2 ccdae8 eef4fa'), SNOW = ramp('5f6f98 8a9cc0 b4c4dc d8e4f0 f4f8fc f4f8fc'), ICE = ramp('123a5c 1f5f86 3c8aae 72b6cc aadce4 e2f6f6');
+export const BOGROCK = ramp('0e1218 1b232a 2d383c 445252 616f68 84917e b0b898'), BOGLEAF = ramp('10201f 1b342c 2c4c38 456643 688254 95a26c'), BEARD = ramp('2a3434 445048 66705c 8c9474 b4b890 d8d8b4'), BOGWOOD = ramp('17151d 2b262c 453d3e 655a55 8a7d70 b2a690');
+export const LIANA = ramp('14181e 242e30 3a4844 56665a 788a74 a4b090 d0d4b4'), JADE = ramp('06222a 0c3f3e 14624a 24864e 4aac58 88cc68 cce890'), REDEARTH = ramp('3a1420 64241f 8e3c28 b45a38 d4824e eeb078'), ORCHID = ramp('4a0c34 8c1c50 cc3c68 f07c84 fcc4b0 fcc4b0');
+export const SWOLLEN = ramp('1a1230 2e2250 4a3a74 6c5a9a 9482bc c0b2dc e8e0f4'), SHROOMS = ramp('2a2450 453a78 6558a0 8878c0 b3a2de e0d2f8'), CAP = ramp('2c0e3c 58206a 8a3a92 b860b0 dc94cc f6d0e6'), THREADS = ramp('5a4a78 8474a0 b0a2c4 d4cae0 f2ecf6'), SPORELIGHT = ramp('0c3a4a 14707a 30b0a8 88ecd0 e0fff0');
+// the three wild lands: the steps of families/biomes/ethereal/styles.mjs, crystal/kit.mjs and magictrees.mjs
+export const MOONROCK = ramp('161d33 252f49 3a4866 566685 7688a0 9db0bf c6d6da'), SEAM = ramp('0f2c34 1d4744 316752 548b68 88b487 bcd4a8'), PALETURF = ramp('1b3a44 2a5355 3f6f68 568878 7ba892 abccae'), PALEWOOD = ramp('343c64 5a6690 8894b8 b4c0d8 dce6f0 fbfdff');
+export const GLASSROCK = ramp('0e1428 182240 24325a 34477a 4c6496 7088b4 a0b8d2'), SHARDBLUE = ramp('16284e 2a4a7c 4674a6 6c9cc6 9cc6de d8f0f8'), RIM = ramp('22324e 6484a6 92b0c8 bcd4e0 dceaf0 f8fdff');
+export const TARSTONE = ramp('0a0b12 171923 282b36 3d414b 585c62 7a7d7c a3a49a'), DEADMOSS = ramp('0e1214 1c2220 2f352b 4a4e3a 6c6c50 95906c'), DEADSEDGE = ramp('1c2022 2e3332 454a43 5e6153 7f7f68 a8a489'), DEADROOT = ramp('0f0d16 1e1b27 342f3c 504955 736a72 9c9294');

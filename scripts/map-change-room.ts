@@ -10,7 +10,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { collisionMapForCompiledMapDocument, compileMapDocument, findBoatDismountPosition, parseMapDocumentV3, resolvedMapBiomeAt, terrainDocumentForMapV3, TILE_SIZE_FIXED, type BoatFacing, type MapDocumentV3 } from '../packages/sim/src/index.js';
+import { collisionMapForCompiledMapDocument, compileMapDocument, findBoatDismountPosition, parseMapDocumentV3, playerHitboxBounds, resolvedMapBiomeAt, terrainDocumentForMapV3, TILE_SIZE_FIXED, type BoatFacing, type MapDocumentV3 } from '../packages/sim/src/index.js';
 import { liveMapObjectCollisionObstacles } from '../packages/engine/src/live-map-runtime.js';
 import { MAP_CHANGE_TABLES, type MapChangeTable } from '../packages/engine/src/map-change-rows.js';
 import type { Row, RowTables } from './map-change-rows.js';
@@ -27,6 +27,14 @@ export interface StandingRow { readonly table: MapChangeTable; readonly row: Row
 export function rowPlaces(tables: RowTables): readonly StandingRow[] {
   return (Object.entries(MAP_CHANGE_TABLES) as [MapChangeTable, readonly { x: string; y: string; fixed?: true; space?: string | null }[]][]).flatMap(([table, places]) => (tables[table] ?? []).flatMap(row => places
     .filter(({ space }) => space === null || Number(row[space ?? 'spaceId'] ?? 0) === 0).map(({ x, y, fixed }) => ({ table, row, tileX: fixed ? Math.floor(Number(row[x]) / TILE_SIZE_FIXED) : Number(row[x]), tileY: fixed ? Math.floor(Number(row[y]) / TILE_SIZE_FIXED) : Number(row[y]) }))));
+}
+/** An archery target stands with its foot on the line between two tiles; the tile it fills is the one above that line. */
+const targetTile = (row: Row): string => `${Math.floor(Number(row.x) / TILE_SIZE_FIXED)},${Math.floor((Number(row.y) - 1) / TILE_SIZE_FIXED)}`;
+/** Tiles no tree may go to: whatever stands there, but for people and animals; and every tile a player touches, for the world refuses that tree. */
+export function takenTiles(tables: RowTables, without: ReadonlySet<string> = new Set()): ReadonlySet<string> {
+  const tile = (value: number) => Math.floor(value / TILE_SIZE_FIXED), touched = (row: Row) => { const { left, right, top, bottom } = playerHitboxBounds({ x: Number(row.x), y: Number(row.y) });
+    return [left, right].flatMap(x => [top, bottom].map(y => `${tile(x)},${tile(y)}`)); };
+  return new Set(rowPlaces(tables).filter(({ table, row }) => table !== 'world_npc' && !(table === 'world_resource' && without.has(String(row.id)))).flatMap(({ table, row, tileX, tileY }) => [`${tileX},${tileY}`, ...table === 'player_position' ? touched(row) : table === 'world_combat_target' ? [targetTile(row)] : []]));
 }
 /** The boats of the open world. */
 export const boatsIn = (tables: RowTables): readonly Row[] => (tables.world_npc ?? []).filter(row => isBoat(row) && Number(row.spaceId ?? 0) === 0);

@@ -5,6 +5,7 @@ import { authoredFarmlandRuleLayersAt } from './terrain-sampling.js';
 import { terrainContains, terrainIndexAt, terrainTileBounds } from './terrain-index.js';
 import {hearthDoorwayFeatures} from './hearth-doorway.js';
 import {residenceWallAt} from './residence-wall.js';
+import { paintRoomPlanChunk } from './room-plan-painter.js';
 import { groundLightSource } from './ground-light-source.js';
 import { worldAssetFrameSource, worldAssetPresentationKey, inheritWorldAssetPresentation } from './world-asset-presentation.js';
 import {
@@ -27,7 +28,9 @@ import {
   type SurvivalBiome,
 } from "@orchard/sim";
 import type { OverworldArt } from "./overworld-art.js";
+import { CINDERWAKE_SHEET, cinderwakeGroundFrame } from './cinderwake-terrain.js';
 import { pavingLayersAt } from './paving-ground.js';
+import { groundPictureArrivals, groundPictureAt, groundPicturesVersion, waterUnder } from './ground-pictures.js';
 import type { LoadedAsset } from '@orchard/ui';
 import { selectAtlasFrame, snapRectForContext, worldArt, worldArtVersion, drawArt } from '@orchard/ui';
 import { denseCanvas, installCanvasDetail, removeCanvasDetail, worldDetailScale } from './world-detail.js';
@@ -509,6 +512,7 @@ export function groundAssetForTile(
   biome: SurvivalBiome,
 ): LoadedAsset {
   const index = terrainIndexAt(terrain, tileX, tileY);
+  if (cinderwakeGroundFrame(biome, tileX, tileY) !== null && art.terrainAssets[CINDERWAKE_SHEET]) return art.terrainAssets[CINDERWAKE_SHEET]!;
   const native=authoredCliffGroundLayerAt(terrain,tileX,tileY);
   if(native&&art.terrainAssets[native.assetId])return art.terrainAssets[native.assetId]!;
   if (terrain.authoredSurfaces?.[index] === 'cave_floor') {
@@ -537,8 +541,11 @@ export function authoredGrassFringeLayersAt(terrain: TerrainArray, tileX: number
   const height=terrainElevationAt(terrain,tileX,tileY);
   const neighbor=(dx:number,dy:number)=>{
     const x=tileX+dx,y=tileY+dy;
-    if(!groundTileInsideTerrain(terrain,x,y)||!vegetated(terrainBiomeAt(terrain,x,y))||terrainElevationAt(terrain,x,y)!==height)return null;
-    const family=familyAt(x,y);return own!==null&&family>=own?null:family;
+    if(!groundTileInsideTerrain(terrain,x,y)||terrainElevationAt(terrain,x,y)!==height)return null;
+    // A river and its banks lie on the first grass whatever grows beside them, so another grass meets that one here.
+    const other=terrainBiomeAt(terrain,x,y),river=own!==null&&(other==='freshwater'||other==='waterfall');
+    if(!river&&!vegetated(other))return null;
+    const family=river?'grass_1':familyAt(x,y);return own!==null&&family>=own?null:family;
   };
   const all=[neighbor(0,-1),neighbor(1,0),neighbor(0,1),neighbor(-1,0),neighbor(-1,-1),neighbor(1,-1),neighbor(-1,1),neighbor(1,1)];
   if(own===null&&!all.some(family=>family!==null&&family!=='grass_1'))return null;
@@ -581,6 +588,7 @@ export class GroundChunkCache {
   private artGeneration = lazyArtReadyGeneration();
   private terrainKey = "";
   private residenceTerrain: TerrainArray | undefined;
+  private roomPlan: TerrainArray['roomPlan'];
   private presentationKey = "original";
   private presentationContext: CanvasRenderingContext2D | null = null;
   /** Canvas pixels per native pixel of newly painted chunks: 2 while the world is drawn at 2 or more. */
@@ -588,6 +596,9 @@ export class GroundChunkCache {
   /** Chunks painted from native art because some of their redrawn art was still loading, with the rows that were
    * missing. One chunk never joins tiles of both drawings. */
   private readonly waiting = new Map<string, readonly MissingArt[]>();
+  /** Chunks that show tiles because their painted ground is still on its way. */
+  private readonly picturesWaiting = new Set<string>();
+  private picturesVersion = groundPicturesVersion();
   private waitingVersion = -1;
   private waitingChecked = 0;
 
@@ -643,19 +654,23 @@ export class GroundChunkCache {
   private prepareTerrain(terrain: TerrainArray): void {
     const key = `${terrain.spaceId}:${terrain.generator ?? "unknown"}:${terrain.width}x${terrain.height}:${terrain.seed}:${terrain.version}:${terrain.rogueRoomRevision ?? ''}`;
     const residence=terrain.generator==='residence'?terrain:undefined;
-    if (key === this.terrainKey && residence===this.residenceTerrain) return;
+    if (key === this.terrainKey && residence===this.residenceTerrain && terrain.roomPlan === this.roomPlan) return;
     this.terrainKey = key;
+    this.roomPlan = terrain.roomPlan;
     this.residenceTerrain=residence;
     this.waiting.clear();
+    this.picturesWaiting.clear();
     this.chunks.clear();
   }
 
   private preparePresentation(context: CanvasRenderingContext2D): void {
     this.density = worldDetailScale(context) > 1 ? GROUND_DETAIL : 1;
     const key = `${worldAssetPresentationKey(context)}${this.density === 1 ? '' : `:${this.density}`}`;
-    if (key !== this.presentationKey) {
+    if (key !== this.presentationKey || this.picturesVersion !== groundPicturesVersion()) {
       this.presentationKey = key;
+      this.picturesVersion = groundPicturesVersion();
       this.waiting.clear();
+      this.picturesWaiting.clear();
       this.chunks.clear(); // Visible chunks rebuild on demand; hidden chunks stay absent.
     }
     this.presentationContext = context;
@@ -745,7 +760,7 @@ export class GroundChunkCache {
       }
       this.provisional.clear();
     }
-    if (this.waiting.size > 0) this.adoptArrivedArt(minChunkX, minChunkY, maxChunkX, maxChunkY);
+    if (this.waiting.size > 0 || this.picturesWaiting.size > 0) this.adoptArrivedArt(terrain, minChunkX, minChunkY, maxChunkX, maxChunkY);
     for (let chunkY = minChunkY; chunkY <= maxChunkY; chunkY += 1) {
       for (let chunkX = minChunkX; chunkX <= maxChunkX; chunkX += 1) {
         const canvas = this.chunkCanvas(art, terrain, chunkX, chunkY);
@@ -781,7 +796,7 @@ export class GroundChunkCache {
    * art. Its redrawn art is then here before the player is, and old ground never slides in beside new ground. */
   private paintAhead(art: OverworldArt, terrain: TerrainArray, minX: number, minY: number, maxX: number, maxY: number,
     world: { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number }): void {
-    for (const key of this.waiting.keys()) {
+    for (const key of [...this.waiting.keys(), ...this.picturesWaiting]) {
       const [x, y] = key.split(',').map(Number) as [number, number];
       if (x >= minX && x <= maxX && y >= minY && y <= maxY) return;
     }
@@ -880,26 +895,29 @@ export class GroundChunkCache {
 
   /** Repaints the chunks in sight once the art of all of them is here: ground switches to the redrawn tiles as a
    * whole, never chunk by chunk across a join. */
-  private adoptArrivedArt(minX: number, minY: number, maxX: number, maxY: number): void {
+  private adoptArrivedArt(terrain: TerrainArray, minX: number, minY: number, maxX: number, maxY: number): void {
     const now = performance.now();
     // Art that found no room in memory reports nothing when room appears, so this also looks again now and then.
-    if (this.waitingVersion === worldArtVersion() && now - this.waitingChecked < 1000) return;
-    this.waitingVersion = worldArtVersion(); this.waitingChecked = now;
+    const version = worldArtVersion() + groundPictureArrivals();
+    if (this.waitingVersion === version && now - this.waitingChecked < 1000) return;
+    this.waitingVersion = version; this.waitingChecked = now;
     const arrived: string[] = [];
     let complete = true;
-    for (const [key, missing] of this.waiting) {
+    for (const key of new Set([...this.waiting.keys(), ...this.picturesWaiting])) {
+      const missing = this.waiting.get(key) ?? [];
       const [x, y] = key.split(',').map(Number) as [number, number];
       const ahead = x < minX || x > maxX || y < minY || y > maxY, near = x >= minX - 1 && x <= maxX + 1 && y >= minY - 1 && y <= maxY + 1;
-      const ready = near && missing.every(({ image, sy, sh }) => worldArt(image, sy, sh, GROUND_DETAIL) !== 'pending');
+      const ready = near && missing.every(({ image, sy, sh }) => worldArt(image, sy, sh, GROUND_DETAIL) !== 'pending')
+        && (!this.picturesWaiting.has(key) || groundPictureAt(terrain, x, y) !== 'pending');
       // Out of sight nothing has to match: painted again when its art is here, or when it comes back.
-      if (ahead) { if (ready || !near) { this.waiting.delete(key); this.chunks.invalidate(x, y); } }
+      if (ahead) { if (ready || !near) { this.waiting.delete(key); this.picturesWaiting.delete(key); this.chunks.invalidate(x, y); } }
       else if (ready) arrived.push(key);
       else complete = false;
     }
     if (!complete) return;
     for (const key of arrived) {
       const [x, y] = key.split(',').map(Number) as [number, number];
-      this.waiting.delete(key); this.chunks.invalidate(x, y);
+      this.waiting.delete(key); this.picturesWaiting.delete(key); this.chunks.invalidate(x, y);
     }
   }
 
@@ -938,8 +956,14 @@ export class GroundChunkCache {
     }
     if (this.presentationContext !== null) inheritWorldAssetPresentation(this.presentationContext, context);
     context.imageSmoothingEnabled = false;
+    if (terrain.roomPlan !== undefined) {
+      paintRoomPlanChunk(context, terrain.roomPlan, chunkX, chunkY, density);
+      return canvas;
+    }
     const firstTileX = chunkX * SURVIVAL_CHUNK_TILES;
     const firstTileY = chunkY * SURVIVAL_CHUNK_TILES;
+    const picture = groundPictureAt(terrain, chunkX, chunkY), painted = picture === 'pending' ? null : picture;
+    if (picture === 'pending') this.picturesWaiting.add(`${chunkX},${chunkY}`); else this.picturesWaiting.delete(`${chunkX},${chunkY}`);
     const cellarPatchCache = new Map<string, 0 | 1 | null>();
     const cachedCellarPatchAt = (tileX: number, tileY: number): 0 | 1 | null => {
       const key = `${tileX},${tileY}`;
@@ -1137,8 +1161,11 @@ export class GroundChunkCache {
         );
         const base = groundAssetForTile(art, terrain, tileX, tileY, biome);
         const interiorFloor = terrain.authoredSurfaces?.[index] === 'cave_floor';
+        // The picture has the ground with its banks and seams; what lies on the ground still follows below.
+        const onPicture = painted !== null && !interiorFloor;
         const nativeGround=authoredCliffGroundLayerAt(terrain,tileX,tileY);
-        const nativeFrame=nativeGround&&art.terrainAssets[nativeGround.assetId]===base?nativeGround.frame:null;
+        const cinderwake = base === art.terrainAssets[CINDERWAKE_SHEET] ? cinderwakeGroundFrame(biome, tileX, tileY) : null;
+        const nativeFrame=cinderwake!==null?cinderwake:nativeGround&&art.terrainAssets[nativeGround.assetId]===base?nativeGround.frame:null;
         const baseFrame = nativeFrame ?? (
           interiorFloor ? (base === art.caveFloorMiddle ? 0 : (tileY % 3)*3+tileX%3) : biome === 'paving'
             ? terrain.dirtTerraces[index]?46:(tileY % 2) * 2 + tileX % 2
@@ -1165,9 +1192,23 @@ export class GroundChunkCache {
           }
           return true;
         };
-        if (!exactSlot('surface', base)) drawGroundAsset(context, base, localX, localY, baseFrame);
+        if (onPicture) {
+          // Under planks over a brook the map keeps the water as a part of the tile, and the planks are an object of their own.
+          const gaps = painted.open(localX, localY), stands = biome === 'paving' && !exactParts?.has('water'), water = gaps && !stands ? waterUnder(terrain, tileX, tileY) : null;
+          // A quay stands in the sea: its own ground fills what the picture leaves open, and its stones or planks follow below.
+          if (gaps && stands) drawGroundAsset(context, base, localX, localY, baseFrame);
+          else if (water === 'fresh') drawGroundAsset(context, art.freshwater, localX, localY, 4);
+          else if (water === 'sea') {
+            const sea = groundAssetForTile(art, terrain, tileX, tileY, 'water');
+            drawGroundAsset(context, sea, localX, localY, sea === art.water ? 0 : cinderwakeGroundFrame('water', tileX, tileY) ?? 0);
+          }
+          painted.drawTile(context, localX, localY, TILE_SIZE_PIXELS, density);
+          drawnExact?.add('surface');
+        } else if (!exactSlot('surface', base)) drawGroundAsset(context, base, localX, localY, baseFrame);
         if (interiorFloor) continue;
 
+        let exactFarmlandInset = false;
+        if (!onPicture) {
         if (!exactSlot(biome === "beach" ? 'fringe:beach_inset' : 'fringe:desert_shore_inset')) {
           for (const shorelineInsetFrame of shorelineInsetFrameIndicesAt(
             terrain,
@@ -1193,7 +1234,7 @@ export class GroundChunkCache {
         if(authoredFringe!==null)drawAuthoredGrassFringe(context,art,exactParts===null?authoredFringe
           :withoutExactFringeFamilies(authoredFringe,exactParts),localX,localY);
         for(const familyId of TERRAIN_SURFACE_FAMILY_IDS)exactSlot(`fringe:${familyId}`);
-        const exactFarmlandInset = exactSlot('fringe:farmland_grass_inset');
+        exactFarmlandInset = exactSlot('fringe:farmland_grass_inset');
         if (!exactFarmlandInset && authoredFringe===null && grassSandFrame !== null)
           drawGrassSandTransition(
             context,
@@ -1247,9 +1288,10 @@ export class GroundChunkCache {
           );
         }
 
+        }
         const raisedFall = biome === "waterfall" && waterfallUsesRaisedCompositionAt(terrain, tileX, tileY);
         // The rocks of a fall over a cliff stand in the depth queue, one row up; the pool below them is river.
-        if (!exactSlot('water') && (biome === "freshwater" || raisedFall))
+        if (!onPicture && !exactSlot('water') && (biome === "freshwater" || raisedFall))
           drawGroundAsset(
             context,
             art.freshwater,
@@ -1257,7 +1299,7 @@ export class GroundChunkCache {
             localY,
             freshwaterFrameIndexAt(terrain, tileX, tileY),
           );
-        if (!exactSlot('fringe:freshwater_inset') && biome === "freshwater") {
+        if (!onPicture && !exactSlot('fringe:freshwater_inset') && biome === "freshwater") {
           for (const insetFrame of freshwaterInsetFrameIndicesAt(
             terrain,
             tileX,
@@ -1284,7 +1326,9 @@ export class GroundChunkCache {
           );
 
         const exactPath = exactParts?.get('path')?.exact;
-        const dirtTerraceFrame = exactPath?.frame ?? dirtTerraceFrameIndexAt(terrain, tileX, tileY);
+        // Earth is ground, and the picture has it already.
+        const earthPainted = onPicture && (biome === 'dirt_terrace' || biome === 'dirt_ridge');
+        const dirtTerraceFrame = exactPath?.frame ?? (earthPainted ? null : dirtTerraceFrameIndexAt(terrain, tileX, tileY));
         if (exactPath !== undefined) {
           // The path part is the same two-layer composition as smart paths:
           // dirt body plus its grass lip, both at the authored frame.
@@ -1339,11 +1383,12 @@ export class GroundChunkCache {
         }
         // Parts whose smart position was not reached on this cell (for
         // example a shore inset on a non-shore biome) still draw, in order.
-        for (const slot of exactParts?.keys() ?? []) if (slot !== 'path') exactSlot(slot);
+        for (const slot of exactParts?.keys() ?? []) if (slot !== 'path' && !(onPicture && (slot === 'water' || slot.startsWith('fringe:')))) exactSlot(slot);
 
         const hash = terrainDecorationHash(tileX, tileY);
         if (
-          waterDecorationAllowedAt(terrain, tileX, tileY) &&
+          // A ripple fills its whole tile, so it stays off the banks of a picture.
+          !(onPicture && painted.has(localX, localY)) && waterDecorationAllowedAt(terrain, tileX, tileY) &&
           hash % 37 === 0
         ) {
           drawGroundAsset(context, art.waterRipples, localX, localY);

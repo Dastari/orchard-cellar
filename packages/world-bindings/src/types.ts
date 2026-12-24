@@ -38,6 +38,7 @@ export const ActiveDialogue = __t.object("ActiveDialogue", {
   dialogueId: __t.string(),
   nodeId: __t.string(),
   socialGreeting: __t.string(),
+  judgedTick: __t.u64(),
 });
 export type ActiveDialogue = __Infer<typeof ActiveDialogue>;
 
@@ -215,6 +216,7 @@ export const CharacterSpell = __t.object("CharacterSpell", {
   slot: __t.i8(),
   readyTick: __t.u64(),
   cooldownTicks: __t.u32(),
+  castsLeft: __t.u16(),
 });
 export type CharacterSpell = __Infer<typeof CharacterSpell>;
 
@@ -576,6 +578,22 @@ export const HomesteadGuest = __t.object("HomesteadGuest", {
 });
 export type HomesteadGuest = __Infer<typeof HomesteadGuest>;
 
+export const HomesteadLayout = __t.object("HomesteadLayout", {
+  spaceId: __t.u16(),
+  overworldTileX: __t.u16(),
+  overworldTileY: __t.u16(),
+  revision: __t.u32(),
+  layout: __t.string(),
+});
+export type HomesteadLayout = __Infer<typeof HomesteadLayout>;
+
+export const HomesteadLayoutDue = __t.object("HomesteadLayoutDue", {
+  spaceId: __t.u16(),
+  dueTick: __t.u64(),
+  visited: __t.bool(),
+});
+export type HomesteadLayoutDue = __Infer<typeof HomesteadLayoutDue>;
+
 export const HomesteadUpgrade = __t.object("HomesteadUpgrade", {
   id: __t.string(),
   spaceId: __t.u16(),
@@ -840,6 +858,12 @@ export type OnlinePlayerAppearances = __Infer<typeof OnlinePlayerAppearances>;
 export const OnlinePlayerPublic = __t.object("OnlinePlayerPublic", {});
 export type OnlinePlayerPublic = __Infer<typeof OnlinePlayerPublic>;
 
+export const OpenedSpellIngredient = __t.object("OpenedSpellIngredient", {
+  spell: __t.string(),
+  castsLeft: __t.u16(),
+});
+export type OpenedSpellIngredient = __Infer<typeof OpenedSpellIngredient>;
+
 export const OutdoorEncounter = __t.object("OutdoorEncounter", {
   id: __t.string(),
   generation: __t.u64(),
@@ -1100,6 +1124,9 @@ export type OwnPlayerPrediction = __Infer<typeof OwnPlayerPrediction>;
 export const OwnPlayerQuestBaselines = __t.object("OwnPlayerQuestBaselines", {});
 export type OwnPlayerQuestBaselines = __Infer<typeof OwnPlayerQuestBaselines>;
 
+export const OwnPlayerQuestRuns = __t.object("OwnPlayerQuestRuns", {});
+export type OwnPlayerQuestRuns = __Infer<typeof OwnPlayerQuestRuns>;
+
 export const OwnPlayerQuests = __t.object("OwnPlayerQuests", {});
 export type OwnPlayerQuests = __Infer<typeof OwnPlayerQuests>;
 
@@ -1120,6 +1147,9 @@ export type OwnPlayerStatistics = __Infer<typeof OwnPlayerStatistics>;
 
 export const OwnPlayerThought = __t.object("OwnPlayerThought", {});
 export type OwnPlayerThought = __Infer<typeof OwnPlayerThought>;
+
+export const OwnQuestTalk = __t.object("OwnQuestTalk", {});
+export type OwnQuestTalk = __Infer<typeof OwnQuestTalk>;
 
 export const OwnQuestWorldItems = __t.object("OwnQuestWorldItems", {});
 export type OwnQuestWorldItems = __Infer<typeof OwnQuestWorldItems>;
@@ -1153,6 +1183,9 @@ export const OwnSpell = __t.object("OwnSpell", {
   cooldownTicks: __t.u32(),
 });
 export type OwnSpell = __Infer<typeof OwnSpell>;
+
+export const OwnSpellCasts = __t.object("OwnSpellCasts", {});
+export type OwnSpellCasts = __Infer<typeof OwnSpellCasts>;
 
 export const OwnSpells = __t.object("OwnSpells", {});
 export type OwnSpells = __Infer<typeof OwnSpells>;
@@ -1469,6 +1502,31 @@ export const PlayerQuestReachPresence = __t.object("PlayerQuestReachPresence", {
 });
 export type PlayerQuestReachPresence = __Infer<typeof PlayerQuestReachPresence>;
 
+export const PlayerQuestRun = __t.object("PlayerQuestRun", {
+  id: __t.string(),
+  identity: __t.identity(),
+  questId: __t.string(),
+  run: __t.u32(),
+  startedTick: __t.u64(),
+  stage: __t.string(),
+  enteredTick: __t.u64(),
+  readyTick: __t.option(__t.u64()),
+  clockDueTick: __t.option(__t.u64()),
+  clockRemainingTicks: __t.option(__t.u64()),
+  get goals() {
+    return __t.array(QuestRunGoal);
+  },
+  get watch() {
+    return __t.array(QuestRunWatch);
+  },
+  road: __t.array(__t.string()),
+  ending: __t.option(__t.string()),
+  endedTick: __t.option(__t.u64()),
+  endedDay: __t.option(__t.u32()),
+  said: __t.array(__t.string()),
+});
+export type PlayerQuestRun = __Infer<typeof PlayerQuestRun>;
+
 export const PlayerRegionDiscovery = __t.object("PlayerRegionDiscovery", {
   id: __t.string(),
   identity: __t.identity(),
@@ -1655,6 +1713,75 @@ export const ProjectileCharge = __t.object("ProjectileCharge", {
   piercedNpcId: __t.u64(),
 });
 export type ProjectileCharge = __Infer<typeof ProjectileCharge>;
+
+export const QuestLetters = __t.object("QuestLetters", {
+  seal: __t.string(),
+  quest: __t.string(),
+  words: __t.array(__t.string()),
+});
+export type QuestLetters = __Infer<typeof QuestLetters>;
+
+export const QuestRunDays = __t.object("QuestRunDays", {
+  count: __t.u32(),
+  day: __t.u32(),
+  counted: __t.bool(),
+  from: __t.u64(),
+  seen: __t.u64(),
+});
+export type QuestRunDays = __Infer<typeof QuestRunDays>;
+
+export const QuestRunGoal = __t.object("QuestRunGoal", {
+  goalId: __t.string(),
+  baseline: __t.u64(),
+  doneTick: __t.option(__t.u64()),
+  get days() {
+    return __t.option(QuestRunDays);
+  },
+});
+export type QuestRunGoal = __Infer<typeof QuestRunGoal>;
+
+export const QuestRunWatch = __t.object("QuestRunWatch", {
+  lineId: __t.string(),
+  value: __t.u64(),
+});
+export type QuestRunWatch = __Infer<typeof QuestRunWatch>;
+
+export const QuestTalkAnswerShown = __t.object("QuestTalkAnswerShown", {
+  id: __t.string(),
+  label: __t.string(),
+  tone: __t.option(__t.string()),
+  lacks: __t.option(__t.string()),
+  final: __t.bool(),
+});
+export type QuestTalkAnswerShown = __Infer<typeof QuestTalkAnswerShown>;
+
+export const QuestTalkMenuEntry = __t.object("QuestTalkMenuEntry", {
+  id: __t.string(),
+  label: __t.string(),
+  sign: __t.option(__t.string()),
+});
+export type QuestTalkMenuEntry = __Infer<typeof QuestTalkMenuEntry>;
+
+export const QuestTalkPageShown = __t.object("QuestTalkPageShown", {
+  speaker: __t.string(),
+  body: __t.string(),
+  get answers() {
+    return __t.array(QuestTalkAnswerShown);
+  },
+});
+export type QuestTalkPageShown = __Infer<typeof QuestTalkPageShown>;
+
+export const QuestTalkShown = __t.object("QuestTalkShown", {
+  npcId: __t.u64(),
+  nodeId: __t.string(),
+  get menu() {
+    return __t.array(QuestTalkMenuEntry);
+  },
+  get page() {
+    return __t.option(QuestTalkPageShown);
+  },
+});
+export type QuestTalkShown = __Infer<typeof QuestTalkShown>;
 
 export const QuestWorldItem = __t.object("QuestWorldItem", {
   id: __t.string(),
@@ -1963,6 +2090,21 @@ export const SupportGrant = __t.object("SupportGrant", {
   revokedAt: __t.option(__t.timestamp()),
 });
 export type SupportGrant = __Infer<typeof SupportGrant>;
+
+export const TerrainPicture = __t.object("TerrainPicture", {
+  contentHash: __t.string(),
+  byteLength: __t.u32(),
+  stagedBy: __t.identity(),
+  stagedAt: __t.timestamp(),
+  published: __t.bool(),
+});
+export type TerrainPicture = __Infer<typeof TerrainPicture>;
+
+export const TerrainPictureBlob = __t.object("TerrainPictureBlob", {
+  contentHash: __t.string(),
+  bytes: __t.byteArray(),
+});
+export type TerrainPictureBlob = __Infer<typeof TerrainPictureBlob>;
 
 export const TownPayroll = __t.object("TownPayroll", {
   town: __t.string(),

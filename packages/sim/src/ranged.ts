@@ -120,6 +120,11 @@ export function bowProjectileRenderPoint(
   };
 }
 
+/** Where somebody's shoes meet the ground: shots, walls and trunks are compared here, not at the anchor below them. */
+export const groundContact = bowProjectileTargetOrigin;
+/** The anchor of somebody who would stand with their shoes at this point. */
+export const anchorAbove = (ground: ProjectilePoint): ProjectilePoint => ({ x: ground.x, y: ground.y + PLAYER_TERRAIN_CONTACT_OFFSET_PIXELS * FIXED_UNITS_PER_PIXEL });
+
 export function bowProjectileRangePixels(
   velocity: Readonly<{ x: number; y: number }>,
   flightTicks: number,
@@ -416,7 +421,11 @@ export function projectileTargetAtLanding(
   };
 }
 
-/** Finds the first blocked terrain cell crossed by a point projectile. */
+/** A shot flies over an edge one step high. A wall of this many steps or more stops it on the way up; down it flies from any height. */
+export const SHOT_STOPPING_RISE = 2;
+
+/** Finds the first blocked terrain cell, or the first wall too high for it, crossed by a point projectile. At a wall the hit lies
+ * just before the edge, on the ground the shot came over. */
 export function firstProjectileTerrainHit(
   from: ProjectilePoint,
   to: ProjectilePoint,
@@ -424,6 +433,9 @@ export function firstProjectileTerrainHit(
 ): ProjectileHit | null {
   const distance = Math.max(Math.abs(to.x - from.x), Math.abs(to.y - from.y));
   const steps = Math.max(1, Math.ceil(distance / FIXED_UNITS_PER_PIXEL));
+  const heights = collision.fixedTerrainPlane === undefined ? collision.elevations : undefined;
+  let before = collisionCellIndex(collision, Math.floor(from.x / TILE_SIZE_FIXED), Math.floor(from.y / TILE_SIZE_FIXED));
+  let last: Omit<ProjectileHit, 'kind'> = { id: `${Math.floor(from.x / TILE_SIZE_FIXED)}:${Math.floor(from.y / TILE_SIZE_FIXED)}`, fraction: 0, x: from.x, y: from.y };
   for (let step = 1; step <= steps; step += 1) {
     const fraction = step / steps;
     const x = Math.round(from.x + (to.x - from.x) * fraction);
@@ -433,6 +445,39 @@ export function firstProjectileTerrainHit(
     const index = collisionCellIndex(collision, tileX, tileY);
     const blocked = index < 0 || (collision.blocked[index] ?? 0) !== 0;
     if (blocked) return { kind: 'terrain', id: `${tileX}:${tileY}`, fraction, x, y };
+    if (heights !== undefined && before >= 0 && index !== before && heights[index]! - heights[before]! >= SHOT_STOPPING_RISE) return { kind: 'terrain', ...last };
+    before = index;
+    last = { id: `${tileX}:${tileY}`, fraction, x, y };
   }
   return null;
 }
+
+/** Finds the first wall, trunk or other tall thing a point projectile meets, by the ground it stands on: it flies past
+ * crowns and roofs. The hit lies one pixel before the box, so that an arrow from the front stays in front of what it hit.
+ * A box without height counts as tall. */
+export function firstProjectileObstacleHit(
+  from: ProjectilePoint,
+  to: ProjectilePoint,
+  collision: Pick<CollisionMap, 'obstacles'>,
+): ProjectileHit | null {
+  const length = Math.hypot(to.x - from.x, to.y - from.y);
+  let first = Infinity;
+  for (const obstacle of collision.obstacles ?? []) {
+    if (obstacle.low === true) continue;
+    const fraction = segmentAabbFraction(from, to, obstacle);
+    if (fraction !== null && fraction < first) first = fraction;
+  }
+  if (first === Infinity) return null;
+  const fraction = length === 0 ? 0 : Math.max(0, first - FIXED_UNITS_PER_PIXEL / length);
+  const x = Math.round(from.x + (to.x - from.x) * fraction), y = Math.round(from.y + (to.y - from.y) * fraction);
+  return { kind: 'terrain', id: `${Math.floor(x / TILE_SIZE_FIXED)}:${Math.floor(y / TILE_SIZE_FIXED)}`, fraction, x, y };
+}
+
+/** Where a shot along the ground ends: at a blocked tile, or at a wall or trunk that stands in its way. */
+export function firstProjectileBlock(from: ProjectilePoint, to: ProjectilePoint, collision: CollisionMap): ProjectileHit | null {
+  const terrain = firstProjectileTerrainHit(from, to, collision), obstacle = firstProjectileObstacleHit(from, to, collision);
+  return terrain === null || obstacle !== null && obstacle.fraction <= terrain.fraction ? obstacle : terrain;
+}
+/** Whether a wall, a trunk or a cliff stands between two actors, both given by their anchor. */
+export const shotObstructed = (from: ProjectilePoint, to: ProjectilePoint, collision: CollisionMap): boolean =>
+  firstProjectileBlock(groundContact(from), groundContact(to), collision) !== null;

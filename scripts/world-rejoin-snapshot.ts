@@ -72,14 +72,19 @@ export const PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS = Object.freeze([
   { accessor: 'ownOpenStationFire', reason: 'in-flight station UI session; the fire of the open furnace or campfire moves with the clock' },
 ] as const);
 
-export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+export const PRE_QUEST_TALK_REJOIN_EXCLUSIONS = Object.freeze([
   ...PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS,
   { accessor: 'visitedWorkshop', reason: "somebody else's workshop where the viewer is; its owner and its machines change it at any time" },
   { accessor: 'visitedMachine', reason: "the running machines of somebody else's workshop near the viewer" },
 ] as const);
 
+export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
+  ...PRE_QUEST_TALK_REJOIN_EXCLUSIONS,
+  { accessor: 'ownQuestTalk', reason: 'what the person spoken with says; follows ownActiveDialogue' },
+] as const);
+
 const knownExclusions = [
-  WORLD_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS, PRE_INDUSTRY_REJOIN_EXCLUSIONS, PRE_LIVING_REJOIN_EXCLUSIONS, PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
+  WORLD_REJOIN_EXCLUSIONS, PRE_QUEST_TALK_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS, PRE_INDUSTRY_REJOIN_EXCLUSIONS, PRE_LIVING_REJOIN_EXCLUSIONS, PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
 ] as const;
 
 /** Accept only exact lists emitted by current or previous release tooling. */
@@ -101,7 +106,7 @@ export interface RejoinTableCoverage {
   readonly identityField?: 'identity' | 'owner' | 'placedBy';
   readonly query: 'identity' | 'caller_view';
   /** Earlier saved snapshots may lack these views. Fresh captures always require them. */
-  readonly introducedWith?: 'container_cells' | 'ship_holds' | 'freight' | 'farm_life' | 'spell_bar' | 'delve_record' | 'travel' | 'trades' | 'hot_work';
+  readonly introducedWith?: 'container_cells' | 'ship_holds' | 'freight' | 'farm_life' | 'spell_bar' | 'delve_record' | 'travel' | 'trades' | 'hot_work' | 'quest_stages' | 'spell_ingredients';
 }
 
 /** Mirrors the durable portion of OverworldConnection.subscribeSelf plus its
@@ -147,10 +152,12 @@ export const REQUIRED_REJOIN_TABLES: readonly RejoinTableCoverage[] = Object.fre
   { accessor: 'ownHotWork', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'hot_work' },
   { accessor: 'ownPlayerQuests', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownPlayerQuestBaselines', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
+  { accessor: 'ownPlayerQuestRuns', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'quest_stages' },
   { accessor: 'ownPlayerStatistics', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownPlayerStatisticMilestones', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownPlayerSkillTracks', categories: ['progression'], cardinality: 'at_least_one', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownSpells', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'spell_bar' },
+  { accessor: 'ownSpellCasts', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'spell_ingredients' },
   { accessor: 'ownDelveRecord', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'delve_record' },
   { accessor: 'delveWins', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'identity', introducedWith: 'delve_record' },
   { accessor: 'ownTravel', categories: ['progression'], cardinality: 'exactly_one', identityScoped: false, query: 'caller_view', introducedWith: 'travel' },
@@ -446,7 +453,8 @@ export function compareWorldRejoinSnapshots(
   // they too compare only against themselves.
   const cellViews = new Set(REQUIRED_REJOIN_TABLES.flatMap(({ accessor, introducedWith }) => (
     introducedWith === 'container_cells' || introducedWith === 'farm_life' || introducedWith === 'spell_bar'
-      || introducedWith === 'delve_record' || introducedWith === 'travel' || introducedWith === 'trades' || introducedWith === 'hot_work' ? [accessor] : [])));
+      || introducedWith === 'delve_record' || introducedWith === 'travel' || introducedWith === 'trades' || introducedWith === 'hot_work' || introducedWith === 'quest_stages'
+      || introducedWith === 'spell_ingredients' ? [accessor] : [])));
   function comparable(table: string, label: string): boolean {
     if (table === 'ownShipment') return !emptyFreightUpgrades.has(label);
     if (table === 'ownShipHolds') return !emptyHoldUpgrades.has(label);

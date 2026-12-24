@@ -1,0 +1,147 @@
+{
+ "name": "air_inn_5",
+ "kind": "sting",
+ "loop": false,
+ "bpm": 82,
+ "beatsPerBar": 4,
+ "stepsPerBeat": 4,
+ "swing": 0,
+ "loopBars": 3,
+ "masterGainDb": -9,
+ "humanize": 0.42,
+ "sharedPulse": true,
+ "quotesMotif": "orchard_home",
+ "markers": {
+  "tonic": 2,
+  "minor": false,
+  "entryBar": 0,
+  "phraseBars": 2,
+  "exit": "calm"
+ },
+ "pedal": [
+  [
+   0,
+   "down"
+  ],
+  [
+   16,
+   "half"
+  ],
+  [
+   32,
+   "down"
+  ]
+ ],
+ "channels": [
+  {
+   "sample": "violas",
+   "patch": "strings",
+   "pan": -0.1,
+   "vol": 0.4,
+   "sends": {
+    "reverb": 0.3,
+    "delay": 0,
+    "chorus": 0
+   },
+   "layer": 0,
+   "patterns": [
+    "line1"
+   ]
+  },
+  {
+   "sample": "grand",
+   "patch": "pluck",
+   "pan": 0,
+   "vol": 0.76,
+   "sends": {
+    "reverb": 0.32,
+    "delay": 0,
+    "chorus": 0
+   },
+   "layer": 0,
+   "patterns": [
+    "echo1"
+   ]
+  }
+ ],
+ "patterns": {
+  "line1": {
+   "steps": 48,
+   "notes": [
+    [
+     0,
+     "G4",
+     6,
+     0.48,
+     {
+      "endVolume": 0.81
+     }
+    ],
+    [
+     6,
+     "B4",
+     2,
+     0.51,
+     {
+      "endVolume": 0.81
+     }
+    ],
+    [
+     8,
+     "D5",
+     8,
+     0.57,
+     {
+      "endVolume": 0.81
+     }
+    ],
+    [
+     16,
+     "A4",
+     10,
+     0.45,
+     {
+      "endVolume": 0.48
+     }
+    ],
+    [
+     26,
+     "F#4",
+     10,
+     0.46,
+     {
+      "endVolume": 0.48
+     }
+    ]
+   ]
+  },
+  "echo1": {
+   "steps": 48,
+   "notes": [
+    [
+     0,
+     "G3",
+     10,
+     0.37
+    ],
+    [
+     12,
+     "D3",
+     10,
+     0.393
+    ],
+    [
+     24,
+     "A3",
+     10,
+     0.439
+    ]
+   ]
+  }
+ },
+ "fragment": {
+  "zone": "inn",
+  "affinity": "inn",
+  "reply": 2
+ }
+}

@@ -2,8 +2,8 @@ import { createCanvas, ImageData } from '@napi-rs/canvas';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, runtimePlayerAppearanceCatalog } from '@orchard/sim';
 import { drawArt } from '../art-density.js';
-import { actorPose, carriedInFront, composeFigure, figureAnchors, FigureCache, figureFace, figureLayers, heldTip, knownWay, lookSheets, parseWardrobe, personLook, pixelColour, sheetCell,
-  tintPalette, WardrobeArt, type FigurePart, type Wardrobe, type WardrobeLook, type WornSlot } from './index.js';
+import { type ActorMotion, actorPose, carriedInFront, composeFigure, figureAnchors, FigureCache, figureFace, figureLayers, type FigurePose, heldTip, knownWay, lookSheets, parseWardrobe, personLook, pixelColour, sheetCell, sideShotPose,
+  figureCrop, figureReach, tintPalette, WardrobeArt, type FigurePart, type Wardrobe, type WardrobeLook, type WornSlot } from './index.js';
 import { localWardrobe, repositoryWardrobe } from './testing.js';
 
 let art: WardrobeArt, wardrobe: Wardrobe;
@@ -187,6 +187,30 @@ describe('poses', () => {
     expect(actorPose(with_('torch_rag'), { facing: 'up', moving: true, frame: 7 }, wardrobe)).toEqual({ group: 'hold_walk_up', index: 2 });
     expect(actorPose(with_('torch_rag'), { facing: 'up', moving: false, frame: 0, flame: 9 }, wardrobe)).toEqual({ group: 'hold_idle_up', index: 3 });
   });
+  it('holds a bow in the front hand when seen from the side, with no arm stretched out behind', async () => {
+    const at = (design: string, motion: Partial<ActorMotion>) => actorPose({ ...person, held: { design } }, { facing: 'left', moving: false, frame: 0, ...motion }, wardrobe);
+    for (const design of Object.keys(wardrobe.held).filter(id => /bow|sling/.test(id))) {
+      expect(at(design, {}), design).toEqual({ group: 'ranged_weapon_right', index: 5 });
+      expect(at(design, { moving: true, frame: 8 }), design).toEqual({ group: 'ranged_weapon_right', index: 5, stride: { group: 'walk_right', index: 2, bob: 0, from: 28 } });
+      expect(at(design, { facing: 'down' }).group, design).toBe('hold_idle_down');
+    }
+    expect(at('torch_rag', {}).group).toBe('hold_idle_right');
+    const look = { ...person, held: { design: 'bow_wooden' } }; await Promise.all(lookSheets(look, wardrobe).map(sheet => art.request(sheet)));
+    const body = (pose: FigurePose): Uint32Array => composeFigure(figureLayers(look, pose.group, pose.index, wardrobe, sheet => art.has(sheet))!.filter(layer => layer.part !== 'held' && layer.part !== 'hair'), pose.group, pose.index, 1, art.reader(1), pose);
+    // How far the body reaches behind and before the foot at the height of the arms.
+    const reach = (pose: FigurePose, lift = 0): readonly [number, number] => { const image = body(pose), columns = Array.from({ length: 64 }, (_, x) => x).filter(x => [32, 33, 34, 35].some(y => image[(y + lift) * 64 + x] !== 0)); return [32 - columns[0]!, columns.at(-1)! - 32]; };
+    const top = (image: Uint32Array): number => Math.floor(image.findIndex(colour => colour !== 0) / 64);
+    expect(reach({ group: 'hold_idle_right', index: 0 })[0]).toBeGreaterThan(6);
+    for (const pose of [at('bow_wooden', {}), ...[0, 1, 2, 3, 4, 5].map(frame => at('bow_wooden', { moving: true, frame }))]) { const [behind, ahead] = reach(pose, pose.stride?.bob); expect(ahead).toBeGreaterThan(behind); expect(behind).toBeLessThan(6); }
+    // Walking, the head is where the ordinary walk has it, so no waistband shows above the shirt.
+    for (const frame of [0, 1, 2, 3, 4, 5]) expect(top(body(at('bow_wooden', { moving: true, frame })))).toBe(top(body({ group: 'walk_right', index: frame })));
+    for (const frame of [0, 1, 2, 3, 4, 5]) {
+      const pose = sideShotPose(look, 'jump', frame, wardrobe)!, [behind, ahead] = reach(pose, pose.stride!.bob); expect(ahead).toBeGreaterThan(behind);
+      // The head is where the jump has it.
+      expect(top(body(pose))).toBe(top(body({ group: 'jump_right', index: frame })));
+    }
+    expect(sideShotPose({ ...person, held: { design: 'sword_iron' } }, 'jump', 0, wardrobe)).toBeUndefined();
+  });
   it('draws a staff back, thrusts it, and lifts it on standing legs, with the spell at its head', async () => {
     const look: WardrobeLook = { ...person, held: { design: 'staff_root', lit: true } }; await Promise.all(lookSheets(look, wardrobe).map(sheet => art.request(sheet)));
     const at = (gesture: 'thrust' | 'call', released: boolean, moving = false) => actorPose(look, { facing: 'left', moving, frame: 2, cast: { gesture, released } }, wardrobe);
@@ -203,7 +227,7 @@ describe('poses', () => {
     const look = { ...person, held: { design: 'bow_wooden' } }; await Promise.all(lookSheets(look, wardrobe).map(sheet => art.request(sheet)));
     const layers = figureLayers(look, 'ranged_weapon_right', 1, wardrobe, sheet => art.has(sheet))!, read = art.reader(1);
     const pose = actorPose(look, { facing: 'right', moving: true, frame: 1, action: { kind: 'ranged_weapon', frame: 1 } }, wardrobe);
-    expect(pose.stride).toEqual({ group: 'walk_right', index: 1, bob: 1 });
+    expect(pose.stride).toEqual({ group: 'walk_right', index: 1, bob: -1, from: 27 });
     const still = composeFigure(layers, pose.group, pose.index, 1, read), walking = composeFigure(layers, pose.group, pose.index, 1, read, pose);
     const rows = (image: Uint32Array, from: number, to: number): string => image.slice(from * 64, to * 64).join();
     expect(rows(walking, 37, 41)).not.toBe(rows(still, 37, 41));
@@ -272,4 +296,13 @@ it('turns the six old hair kinds into six styles, and gives rows without a skin 
   expect(personLook(stored)).toEqual({ skin: 'light', hair: { style: 'flicked_bob', colour: 'ginger' }, beard: null, shirt: 'farmer_red', pants: 'farmer_blue', shoes: 'black' });
   expect(personLook({ ...stored, skin: 'deep', eyes: 'hazel', beard: 'goatee' })).toMatchObject({ skin: 'deep', eyes: 'hazel', beard: { style: 'goatee', colour: 'ginger' } });
   for (let kind = 1; kind <= 6; kind += 1) expect(wardrobe.hair).toContain(personLook({ ...stored, hairKind: ['hair_1_brown', 'hair_2_black', 'hair_3_blonde', 'hair_4_ginger', 'hair_5_grey', 'hair_6_brown'][kind - 1]! }).hair!.style);
+});
+
+it('shows a person in lists by the part that matters, with high hats and staffs in view', () => {
+  const figure = (rows: readonly (readonly [number, number])[]) => { const data = new Uint8ClampedArray(64 * 64 * 4); for (const [x, y] of rows) data[(y * 64 + x) * 4 + 3] = 255; return { reach: figureReach(data) }; };
+  const plain = figure([[32, 25], [32, 39]]);
+  expect(figureCrop(plain, 'whole')).toEqual({ x: 23, y: 23, width: 18, height: 18 });
+  expect(figureCrop(plain, 'face')).toEqual({ x: 23, y: 22, width: 18, height: 18 });
+  expect(figureCrop(plain, 'clothes')).toEqual({ x: 24, y: 27, width: 16, height: 14 });
+  expect(figureCrop(figure([[32, 10], [18, 20], [18, 42]]), 'whole')).toEqual({ x: 18, y: 9, width: 28, height: 35 });
 });

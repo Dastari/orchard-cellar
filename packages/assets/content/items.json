@@ -472,6 +472,7 @@
       "buy": 1500,
       "sell": 70
     },
+    "containerSize": "small",
     "equip": {
       "slot": "back",
       "inventoryCapacity": 20
@@ -566,7 +567,8 @@
     "economy": {
       "buy": 180,
       "sell": 8
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:basalt",
@@ -598,8 +600,7 @@
     "tags": [
       "item.resource",
       "item.crafted",
-      "material.wood",
-      "material.pending_source"
+      "material.wood"
     ],
     "economy": {
       "buy": null,
@@ -791,6 +792,27 @@
     }
   },
   {
+    "id": "item:black_candle",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Black Candle",
+    "icon": {
+      "asset": "item_black_candle"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "spell.ingredient",
+      "spell.ingredient.perfect",
+      "material.pending_source"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 460
+    }
+  },
+  {
     "id": "item:boat",
     "kind": "item",
     "schemaVersion": 1,
@@ -808,7 +830,8 @@
     "economy": {
       "buy": null,
       "sell": 5
-    }
+    },
+    "containerSize": "vehicle"
   },
   {
     "id": "item:bob_fast_strawberry_seeds",
@@ -916,6 +939,26 @@
     "economy": {
       "buy": 1700,
       "sell": 680
+    }
+  },
+  {
+    "id": "item:bottled_storm",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bottled Storm",
+    "icon": {
+      "asset": "item_bottled_storm"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "spell.ingredient",
+      "spell.ingredient.perfect"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 514
     }
   },
   {
@@ -1802,6 +1845,25 @@
     }
   },
   {
+    "id": "item:cauldron",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cauldron",
+    "icon": {
+      "asset": "item_cauldron"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.still"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 200
+    }
+  },
+  {
     "id": "item:cellar_supper",
     "kind": "item",
     "schemaVersion": 1,
@@ -1883,6 +1945,26 @@
     "economy": {
       "buy": null,
       "sell": 30
+    }
+  },
+  {
+    "id": "item:charged_dust",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Charged Dust",
+    "icon": {
+      "asset": "item_charged_dust"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "spell.ingredient",
+      "spell.ingredient.refined"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 15
     }
   },
   {
@@ -2032,7 +2114,8 @@
     "economy": {
       "buy": 160,
       "sell": 6
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:chitin",
@@ -2052,6 +2135,26 @@
     "economy": {
       "buy": 16,
       "sell": 3
+    }
+  },
+  {
+    "id": "item:cinder_heart",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cinder Heart",
+    "icon": {
+      "asset": "item_cinder_heart"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "spell.ingredient",
+      "spell.ingredient.perfect"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 536
     }
   },
   {
@@ -3398,6 +3501,44 @@
     }
   },
   {
+    "id": "item:crystal_bed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crystal Bed",
+    "icon": {
+      "asset": "item_crystal_bed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "build.crystal_bed"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 8
+    }
+  },
+  {
+    "id": "item:crystal_shard",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crystal Shard",
+    "icon": {
+      "asset": "item_crystal_shard"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.raw",
+      "material.crystal"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
+    }
+  },
+  {
     "id": "item:cucumber",
     "kind": "item",
     "schemaVersion": 1,
@@ -3575,8 +3716,7 @@
     "tags": [
       "item.resource",
       "item.crafted",
-      "material.stone",
-      "material.pending_source"
+      "material.stone"
     ],
     "economy": {
       "buy": null,
@@ -3788,6 +3928,26 @@
     }
   },
   {
+    "id": "item:ember_phial",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ember Phial",
+    "icon": {
+      "asset": "item_ember_phial"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "spell.ingredient",
+      "spell.ingredient.fine"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 84
+    }
+  },
+  {
     "id": "item:emberglass",
     "kind": "item",
     "schemaVersion": 1,
@@ -3824,7 +3984,25 @@
     "economy": {
       "buy": null,
       "sell": 4
-    }
+    },
+    "onUse": [
+      {
+        "id": "tint",
+        "verb": "secondary",
+        "prompt": "TINT IT WITH GRAVE LIGHT",
+        "conditions": [],
+        "effects": [
+          {
+            "setState": {
+              "style": "grave"
+            }
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:emerald_ore",
@@ -4041,6 +4219,65 @@
     "equip": {
       "slot": "hands",
       "itemLevel": 3
+    }
+  },
+  {
+    "id": "item:fire_salt",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fire Salt",
+    "icon": {
+      "asset": "item_fire_salt"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "spell.ingredient",
+      "spell.ingredient.refined"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 15
+    }
+  },
+  {
+    "id": "item:fireleaf",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fireleaf",
+    "icon": {
+      "asset": "item_fireleaf"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crop",
+      "material.raw",
+      "material.herb",
+      "crop.fireleaf"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
+    }
+  },
+  {
+    "id": "item:fireleaf_seeds",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fireleaf Seeds",
+    "icon": {
+      "asset": "item_fireleaf_seeds"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.fireleaf"
+    ],
+    "economy": {
+      "buy": 10,
+      "sell": 2
     }
   },
   {
@@ -4397,6 +4634,26 @@
     }
   },
   {
+    "id": "item:full_moon_draught",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Full Moon Draught",
+    "icon": {
+      "asset": "item_full_moon_draught"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "spell.ingredient",
+      "spell.ingredient.perfect"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 478
+    }
+  },
+  {
     "id": "item:fur_boots",
     "kind": "item",
     "schemaVersion": 1,
@@ -4635,7 +4892,8 @@
     "economy": {
       "buy": 170,
       "sell": 7
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:furniture_rustic_bookshelf_plan",
@@ -4915,7 +5173,8 @@
     "economy": {
       "buy": 210,
       "sell": 13
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:furniture_rustic_chest_plan",
@@ -5139,7 +5398,8 @@
     "economy": {
       "buy": 250,
       "sell": 14
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:furniture_rustic_cupboard_plan",
@@ -7250,6 +7510,1451 @@
     ]
   },
   {
+    "id": "item:furniture_tower_arch_desk",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Master's Desk",
+    "icon": {
+      "asset": "prop_tower_arch_desk"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 114
+    }
+  },
+  {
+    "id": "item:furniture_tower_armillary",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Armillary Sphere",
+    "icon": {
+      "asset": "prop_tower_armillary"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 327
+    }
+  },
+  {
+    "id": "item:furniture_tower_banner",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Moon Banner",
+    "icon": {
+      "asset": "prop_tower_banner"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 142
+    }
+  },
+  {
+    "id": "item:furniture_tower_black_candles",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Black Candles",
+    "icon": {
+      "asset": "prop_tower_black_candles"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 18
+    }
+  },
+  {
+    "id": "item:furniture_tower_bone_heap",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Heap of Bones",
+    "icon": {
+      "asset": "prop_tower_bone_heap"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 16
+    }
+  },
+  {
+    "id": "item:furniture_tower_bone_orrery",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bone Orrery",
+    "icon": {
+      "asset": "prop_tower_bone_orrery"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 301
+    }
+  },
+  {
+    "id": "item:furniture_tower_bookcase",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tall Bookcase",
+    "icon": {
+      "asset": "prop_tower_bookcase"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 19
+    },
+    "containerSize": "large"
+  },
+  {
+    "id": "item:furniture_tower_bookcase_narrow",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bookcase",
+    "icon": {
+      "asset": "prop_tower_bookcase_narrow"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 21
+    },
+    "containerSize": "large"
+  },
+  {
+    "id": "item:furniture_tower_bottle_case",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bottle Case",
+    "icon": {
+      "asset": "prop_tower_bottle_case"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 21
+    },
+    "containerSize": "large"
+  },
+  {
+    "id": "item:furniture_tower_brazier",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Skull Brazier",
+    "icon": {
+      "asset": "prop_tower_brazier"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 308
+    }
+  },
+  {
+    "id": "item:furniture_tower_candelabrum",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Candelabrum",
+    "icon": {
+      "asset": "prop_tower_candelabrum"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 307
+    }
+  },
+  {
+    "id": "item:furniture_tower_cauldron",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Great Cauldron",
+    "icon": {
+      "asset": "prop_tower_cauldron"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 637
+    }
+  },
+  {
+    "id": "item:furniture_tower_chains",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hanging Chains",
+    "icon": {
+      "asset": "icon_tower_chains"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 170
+    }
+  },
+  {
+    "id": "item:furniture_tower_chair_down",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tall Chair",
+    "icon": {
+      "asset": "prop_tower_chair_down"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 22
+    }
+  },
+  {
+    "id": "item:furniture_tower_chair_up",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tall Chair, Facing Away",
+    "icon": {
+      "asset": "prop_tower_chair_up"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 21
+    }
+  },
+  {
+    "id": "item:furniture_tower_coffin_open",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Open Coffin",
+    "icon": {
+      "asset": "prop_tower_coffin_open"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 30
+    }
+  },
+  {
+    "id": "item:furniture_tower_coffin_standing",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Standing Coffin",
+    "icon": {
+      "asset": "prop_tower_coffin_standing"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 15
+    }
+  },
+  {
+    "id": "item:furniture_tower_crystal_cluster",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Violet Crystals",
+    "icon": {
+      "asset": "prop_tower_crystal_cluster"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 298
+    }
+  },
+  {
+    "id": "item:furniture_tower_crystal_stand",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crystal Stand",
+    "icon": {
+      "asset": "prop_tower_crystal_stand"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 118
+    }
+  },
+  {
+    "id": "item:furniture_tower_dead_plant",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Dead Plant",
+    "icon": {
+      "asset": "prop_tower_dead_plant"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:furniture_tower_desk_cloth",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Black Desk Cloth",
+    "icon": {
+      "asset": "prop_tower_desk_cloth"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 87
+    }
+  },
+  {
+    "id": "item:furniture_tower_desk_lamp",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Brass Desk Lamp",
+    "icon": {
+      "asset": "prop_tower_desk_lamp"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 79
+    }
+  },
+  {
+    "id": "item:furniture_tower_enchant_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Enchanting Table",
+    "icon": {
+      "asset": "prop_tower_enchant_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 290
+    }
+  },
+  {
+    "id": "item:furniture_tower_flask_shelf",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Flask Shelf",
+    "icon": {
+      "asset": "prop_tower_flask_shelf"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 9
+    }
+  },
+  {
+    "id": "item:furniture_tower_floating_books",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Floating Books",
+    "icon": {
+      "asset": "prop_tower_floating_books"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 43
+    }
+  },
+  {
+    "id": "item:furniture_tower_globe",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Globe",
+    "icon": {
+      "asset": "prop_tower_globe"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 223
+    }
+  },
+  {
+    "id": "item:furniture_tower_grave_altar",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Grave Altar",
+    "icon": {
+      "asset": "prop_tower_grave_altar"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 33
+    }
+  },
+  {
+    "id": "item:furniture_tower_guild_desk",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Guild Desk",
+    "icon": {
+      "asset": "prop_tower_guild_desk"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 112
+    }
+  },
+  {
+    "id": "item:furniture_tower_herb_rack",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Herb Rack",
+    "icon": {
+      "asset": "prop_tower_herb_rack"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
+    }
+  },
+  {
+    "id": "item:furniture_tower_hourglass",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Great Hourglass",
+    "icon": {
+      "asset": "prop_tower_hourglass"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 157
+    }
+  },
+  {
+    "id": "item:furniture_tower_ivy",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ivy",
+    "icon": {
+      "asset": "prop_tower_ivy"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 9
+    }
+  },
+  {
+    "id": "item:furniture_tower_ivy_small",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Small Ivy",
+    "icon": {
+      "asset": "prop_tower_ivy_small"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6
+    }
+  },
+  {
+    "id": "item:furniture_tower_ladder",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Library Ladder",
+    "icon": {
+      "asset": "prop_tower_ladder"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:furniture_tower_lectern",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Lectern",
+    "icon": {
+      "asset": "prop_tower_lectern"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 16
+    }
+  },
+  {
+    "id": "item:furniture_tower_notice_board",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Notice Board",
+    "icon": {
+      "asset": "prop_tower_notice_board"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 20
+    }
+  },
+  {
+    "id": "item:furniture_tower_orrery",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Orrery",
+    "icon": {
+      "asset": "prop_tower_orrery"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 469
+    }
+  },
+  {
+    "id": "item:furniture_tower_owl",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Owl on a Perch",
+    "icon": {
+      "asset": "prop_tower_owl"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 76
+    }
+  },
+  {
+    "id": "item:furniture_tower_pale_portrait",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pale Portrait",
+    "icon": {
+      "asset": "prop_tower_pale_portrait"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 30
+    }
+  },
+  {
+    "id": "item:furniture_tower_parchment_line",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Drying Scrolls",
+    "icon": {
+      "asset": "prop_tower_parchment_line"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
+    }
+  },
+  {
+    "id": "item:furniture_tower_planter_glow",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Glowcap Trough",
+    "icon": {
+      "asset": "prop_tower_planter_glow"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 30
+    }
+  },
+  {
+    "id": "item:furniture_tower_planter_lavender",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Lavender Trough",
+    "icon": {
+      "asset": "prop_tower_planter_lavender"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 14
+    }
+  },
+  {
+    "id": "item:furniture_tower_planter_red",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Herb Trough",
+    "icon": {
+      "asset": "prop_tower_planter_red"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 22
+    }
+  },
+  {
+    "id": "item:furniture_tower_planter_white",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Moonflower Trough",
+    "icon": {
+      "asset": "prop_tower_planter_white"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 28
+    }
+  },
+  {
+    "id": "item:furniture_tower_portrait_blue",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Portrait of an Enchanter",
+    "icon": {
+      "asset": "prop_tower_portrait_blue"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 24
+    }
+  },
+  {
+    "id": "item:furniture_tower_portrait_red",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Portrait of a Battle Mage",
+    "icon": {
+      "asset": "prop_tower_portrait_red"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 18
+    }
+  },
+  {
+    "id": "item:furniture_tower_potion_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Potion Table",
+    "icon": {
+      "asset": "prop_tower_potion_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 26
+    }
+  },
+  {
+    "id": "item:furniture_tower_potted_fern",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Potted Fern",
+    "icon": {
+      "asset": "prop_tower_potted_fern"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 9
+    }
+  },
+  {
+    "id": "item:furniture_tower_raven",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Raven on a Perch",
+    "icon": {
+      "asset": "icon_tower_raven"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 8
+    }
+  },
+  {
+    "id": "item:furniture_tower_reading_ribs",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rib Lectern",
+    "icon": {
+      "asset": "prop_tower_reading_ribs"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 59
+    }
+  },
+  {
+    "id": "item:furniture_tower_reading_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Reading Table",
+    "icon": {
+      "asset": "prop_tower_reading_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 24
+    }
+  },
+  {
+    "id": "item:furniture_tower_rune_lamp",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rune Lamp",
+    "icon": {
+      "asset": "prop_tower_rune_lamp"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 170
+    }
+  },
+  {
+    "id": "item:furniture_tower_rune_stone",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rune Stone",
+    "icon": {
+      "asset": "prop_tower_rune_stone"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 46
+    }
+  },
+  {
+    "id": "item:furniture_tower_sconce",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Brass Wall Lamp",
+    "icon": {
+      "asset": "prop_tower_sconce"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 154
+    }
+  },
+  {
+    "id": "item:furniture_tower_scribe_desk",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Writing Desk",
+    "icon": {
+      "asset": "prop_tower_scribe_desk"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 27
+    }
+  },
+  {
+    "id": "item:furniture_tower_scroll_rack",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Scroll Rack",
+    "icon": {
+      "asset": "prop_tower_scroll_rack"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 19
+    },
+    "containerSize": "large"
+  },
+  {
+    "id": "item:furniture_tower_shroud_statue",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Shrouded Statue",
+    "icon": {
+      "asset": "prop_tower_shroud_statue"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 85
+    }
+  },
+  {
+    "id": "item:furniture_tower_skull_candles",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Skulls with Candles",
+    "icon": {
+      "asset": "prop_tower_skull_candles"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 11
+    }
+  },
+  {
+    "id": "item:furniture_tower_skull_niche",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wall of Skulls",
+    "icon": {
+      "asset": "prop_tower_skull_niche"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 25
+    }
+  },
+  {
+    "id": "item:furniture_tower_soul_jar",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Soul Jar",
+    "icon": {
+      "asset": "prop_tower_soul_jar"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 106
+    }
+  },
+  {
+    "id": "item:furniture_tower_specimen_jars",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Specimen Shelf",
+    "icon": {
+      "asset": "prop_tower_specimen_jars"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 13
+    },
+    "containerSize": "large"
+  },
+  {
+    "id": "item:furniture_tower_star_chart",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Star Chart",
+    "icon": {
+      "asset": "prop_tower_star_chart"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 15
+    }
+  },
+  {
+    "id": "item:furniture_tower_star_chart_small",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Small Star Chart",
+    "icon": {
+      "asset": "prop_tower_star_chart_small"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 9
+    }
+  },
+  {
+    "id": "item:furniture_tower_still",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Copper Still",
+    "icon": {
+      "asset": "prop_tower_still"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 455
+    }
+  },
+  {
+    "id": "item:furniture_tower_tapestry",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tower Tapestry",
+    "icon": {
+      "asset": "prop_tower_tapestry"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 157
+    }
+  },
+  {
+    "id": "item:furniture_tower_telescope",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Great Telescope",
+    "icon": {
+      "asset": "prop_tower_telescope"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 391
+    }
+  },
+  {
+    "id": "item:furniture_tower_throne",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Moon Chair",
+    "icon": {
+      "asset": "prop_tower_throne"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 132
+    }
+  },
+  {
+    "id": "item:furniture_tower_torn_banner",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Torn Banner",
+    "icon": {
+      "asset": "prop_tower_torn_banner"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 46
+    }
+  },
+  {
+    "id": "item:furniture_tower_wall_roots",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Roots in the Wall",
+    "icon": {
+      "asset": "icon_tower_wall_roots"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
+    }
+  },
+  {
+    "id": "item:furniture_tower_web_left",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cobweb, Left Corner",
+    "icon": {
+      "asset": "prop_tower_web_left"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
+    }
+  },
+  {
+    "id": "item:furniture_tower_web_right",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cobweb, Right Corner",
+    "icon": {
+      "asset": "prop_tower_web_right"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
+    }
+  },
+  {
+    "id": "item:furniture_tower_window",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Arched Window",
+    "icon": {
+      "asset": "prop_tower_window"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 28
+    }
+  },
+  {
+    "id": "item:furniture_tower_window_small",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Small Arched Window",
+    "icon": {
+      "asset": "prop_tower_window_small"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.tower"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 18
+    }
+  },
+  {
     "id": "item:furniture_townhouse_armchair",
     "kind": "item",
     "schemaVersion": 1,
@@ -7491,7 +9196,8 @@
     "economy": {
       "buy": 270,
       "sell": 7
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:furniture_townhouse_bookcase_plan",
@@ -7547,7 +9253,8 @@
     "economy": {
       "buy": 290,
       "sell": 21
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:furniture_townhouse_cabinet_plan",
@@ -10011,7 +11718,8 @@
     "economy": {
       "buy": 350,
       "sell": 21
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:furniture_townhouse_wardrobe_plan",
@@ -10235,6 +11943,25 @@
     "economy": {
       "buy": null,
       "sell": 4
+    }
+  },
+  {
+    "id": "item:glass_tube",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Glass Tube",
+    "icon": {
+      "asset": "item_glass_tube"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.glass"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 2
     }
   },
   {
@@ -10676,6 +12403,65 @@
     "economy": {
       "buy": 40,
       "sell": 10
+    }
+  },
+  {
+    "id": "item:grave_dust",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Grave Dust",
+    "icon": {
+      "asset": "item_grave_dust"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "spell.ingredient",
+      "spell.ingredient.refined"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 15
+    }
+  },
+  {
+    "id": "item:graveroot",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Graveroot",
+    "icon": {
+      "asset": "item_graveroot"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crop",
+      "material.raw",
+      "material.herb",
+      "crop.graveroot"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
+    }
+  },
+  {
+    "id": "item:graveroot_seeds",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Graveroot Seeds",
+    "icon": {
+      "asset": "item_graveroot_seeds"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.graveroot"
+    ],
+    "economy": {
+      "buy": 10,
+      "sell": 2
     }
   },
   {
@@ -14680,6 +16466,27 @@
     }
   },
   {
+    "id": "item:ichor_vial",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ichor Vial",
+    "icon": {
+      "asset": "item_ichor_vial"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "spell.ingredient",
+      "spell.ingredient.fine",
+      "material.pending_source"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 77
+    }
+  },
+  {
     "id": "item:ink",
     "kind": "item",
     "schemaVersion": 1,
@@ -16163,6 +17970,85 @@
     }
   },
   {
+    "id": "item:moon_oil",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Moon Oil",
+    "icon": {
+      "asset": "item_moon_oil"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "spell.ingredient",
+      "spell.ingredient.fine"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 77
+    }
+  },
+  {
+    "id": "item:moon_powder",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Moon Powder",
+    "icon": {
+      "asset": "item_moon_powder"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "spell.ingredient",
+      "spell.ingredient.refined"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 15
+    }
+  },
+  {
+    "id": "item:moonwort",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Moonwort",
+    "icon": {
+      "asset": "item_moonwort"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crop",
+      "material.raw",
+      "material.herb",
+      "crop.moonwort"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
+    }
+  },
+  {
+    "id": "item:moonwort_seeds",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Moonwort Seeds",
+    "icon": {
+      "asset": "item_moonwort_seeds"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.moonwort"
+    ],
+    "economy": {
+      "buy": 10,
+      "sell": 2
+    }
+  },
+  {
     "id": "item:morning_star",
     "kind": "item",
     "schemaVersion": 1,
@@ -16366,7 +18252,8 @@
     "economy": {
       "buy": null,
       "sell": 5
-    }
+    },
+    "containerSize": "vehicle"
   },
   {
     "id": "item:orchard_tea",
@@ -16407,6 +18294,25 @@
         ]
       }
     ]
+  },
+  {
+    "id": "item:ore_mortar",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ore Mortar",
+    "icon": {
+      "asset": "item_ore_mortar"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.crusher"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 40
+    }
   },
   {
     "id": "item:overalls",
@@ -18723,6 +20629,25 @@
     }
   },
   {
+    "id": "item:quartz",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Quartz",
+    "icon": {
+      "asset": "item_quartz"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.raw",
+      "material.crystal"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 25
+    }
+  },
+  {
     "id": "item:quench_trough",
     "kind": "item",
     "schemaVersion": 1,
@@ -18768,6 +20693,7 @@
       "buy": null,
       "sell": 32
     },
+    "containerSize": "small",
     "equip": {
       "slot": "off_hand",
       "itemLevel": 4
@@ -18807,6 +20733,7 @@
       "buy": null,
       "sell": 372
     },
+    "containerSize": "small",
     "equip": {
       "slot": "off_hand",
       "itemLevel": 22
@@ -18838,6 +20765,7 @@
       "buy": null,
       "sell": 195
     },
+    "containerSize": "small",
     "equip": {
       "slot": "off_hand",
       "itemLevel": 14
@@ -19524,7 +21452,25 @@
     "economy": {
       "buy": null,
       "sell": 4
-    }
+    },
+    "onUse": [
+      {
+        "id": "tint",
+        "verb": "secondary",
+        "prompt": "TINT IT WITH FROST LIGHT",
+        "conditions": [],
+        "effects": [
+          {
+            "setState": {
+              "style": "frost"
+            }
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:sapphire_ore",
@@ -19564,6 +21510,25 @@
     "economy": {
       "buy": null,
       "sell": 10
+    }
+  },
+  {
+    "id": "item:sawbench",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sawbench",
+    "icon": {
+      "asset": "item_sawbench"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.saw"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 8
     }
   },
   {
@@ -21341,6 +23306,26 @@
     }
   },
   {
+    "id": "item:storm_glass",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Storm Glass",
+    "icon": {
+      "asset": "item_storm_glass"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "spell.ingredient",
+      "spell.ingredient.fine"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 86
+    }
+  },
+  {
     "id": "item:straw_hat",
     "kind": "item",
     "schemaVersion": 1,
@@ -21796,7 +23781,25 @@
     "economy": {
       "buy": null,
       "sell": 4
-    }
+    },
+    "onUse": [
+      {
+        "id": "tint",
+        "verb": "secondary",
+        "prompt": "TINT IT WITH WARM LIGHT",
+        "conditions": [],
+        "effects": [
+          {
+            "setState": {
+              "style": "tower"
+            }
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:topaz_ore",
@@ -21914,6 +23917,358 @@
     }
   },
   {
+    "id": "item:tower_bone_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: Bones and Black Candles",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 900,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_tower_black_candles",
+              "recipe:furniture_tower_bone_heap",
+              "recipe:furniture_tower_bone_orrery",
+              "recipe:furniture_tower_brazier",
+              "recipe:furniture_tower_dead_plant",
+              "recipe:furniture_tower_grave_altar",
+              "recipe:furniture_tower_raven",
+              "recipe:furniture_tower_reading_ribs",
+              "recipe:furniture_tower_rune_stone",
+              "recipe:furniture_tower_skull_niche",
+              "recipe:furniture_tower_soul_jar"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:tower_enchanting_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: The Enchanter's Room",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 900,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_tower_crystal_cluster",
+              "recipe:furniture_tower_crystal_stand",
+              "recipe:furniture_tower_enchant_table",
+              "recipe:furniture_tower_floating_books"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:tower_lamp_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: Tower Lamps",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 400,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_tower_candelabrum",
+              "recipe:furniture_tower_desk_lamp",
+              "recipe:furniture_tower_rune_lamp",
+              "recipe:furniture_tower_sconce",
+              "recipe:furniture_tower_skull_candles"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:tower_potion_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: The Potion Room",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 800,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_tower_bottle_case",
+              "recipe:furniture_tower_cauldron",
+              "recipe:furniture_tower_flask_shelf",
+              "recipe:furniture_tower_herb_rack",
+              "recipe:furniture_tower_planter_glow",
+              "recipe:furniture_tower_planter_lavender",
+              "recipe:furniture_tower_planter_red",
+              "recipe:furniture_tower_planter_white",
+              "recipe:furniture_tower_potion_table",
+              "recipe:furniture_tower_potted_fern",
+              "recipe:furniture_tower_specimen_jars",
+              "recipe:furniture_tower_still"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:tower_silent_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: The Silent Hall",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 700,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_tower_chains",
+              "recipe:furniture_tower_coffin_open",
+              "recipe:furniture_tower_coffin_standing",
+              "recipe:furniture_tower_desk_cloth",
+              "recipe:furniture_tower_hourglass",
+              "recipe:furniture_tower_pale_portrait",
+              "recipe:furniture_tower_shroud_statue",
+              "recipe:furniture_tower_torn_banner",
+              "recipe:furniture_tower_wall_roots",
+              "recipe:furniture_tower_web_left",
+              "recipe:furniture_tower_web_right"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:tower_star_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: Star Instruments",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 900,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_tower_armillary",
+              "recipe:furniture_tower_orrery",
+              "recipe:furniture_tower_star_chart",
+              "recipe:furniture_tower_star_chart_small",
+              "recipe:furniture_tower_telescope"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:tower_study_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: The Tower Study",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 900,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_tower_arch_desk",
+              "recipe:furniture_tower_bookcase",
+              "recipe:furniture_tower_bookcase_narrow",
+              "recipe:furniture_tower_chair_down",
+              "recipe:furniture_tower_chair_up",
+              "recipe:furniture_tower_globe",
+              "recipe:furniture_tower_guild_desk",
+              "recipe:furniture_tower_ladder",
+              "recipe:furniture_tower_lectern",
+              "recipe:furniture_tower_notice_board",
+              "recipe:furniture_tower_parchment_line",
+              "recipe:furniture_tower_reading_table",
+              "recipe:furniture_tower_scribe_desk",
+              "recipe:furniture_tower_scroll_rack",
+              "recipe:furniture_tower_throne"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:tower_wall_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: Tower Walls",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 500,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_tower_banner",
+              "recipe:furniture_tower_ivy",
+              "recipe:furniture_tower_ivy_small",
+              "recipe:furniture_tower_owl",
+              "recipe:furniture_tower_portrait_blue",
+              "recipe:furniture_tower_portrait_red",
+              "recipe:furniture_tower_tapestry",
+              "recipe:furniture_tower_window",
+              "recipe:furniture_tower_window_small"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:travellers_pack",
     "kind": "item",
     "schemaVersion": 1,
@@ -21932,6 +24287,7 @@
       "buy": null,
       "sell": 185
     },
+    "containerSize": "small",
     "equip": {
       "slot": "back",
       "inventoryCapacity": 32

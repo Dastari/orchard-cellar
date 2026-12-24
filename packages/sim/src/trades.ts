@@ -1,7 +1,7 @@
 import { TRADES, type TradeId } from './content/definitions.js';
 import type { ContentRegistry } from './content/registry.js';
 import {
-  quickMoveItemStack, slotIsTakeOnly,
+  isSingleCopy, quickMoveItemStack, slotIsTakeOnly,
   type ContainerSnapshot, type ItemContainerContentResolver, type ItemQuality, type ItemRuleErrorCode,
 } from './item-containers.js';
 import { recipeIngredientStacks, type RecipeDefinition } from './recipes.js';
@@ -61,10 +61,11 @@ export interface CarriedContainers { readonly hotbar: ContainerSnapshot; readonl
 /** The backpack goes first, so the tools on the hot bar stay where they are for as long as possible. */
 const CARRIED = ['backpack', 'hotbar'] as const;
 
-/** A cell the bench may empty. A copy with its own gear record is somebody's own piece, so the bench leaves it alone. */
+/** A cell the bench may empty. A copy with its own gear record or with things in it is somebody's own piece, so the
+ * bench leaves it alone. */
 const usable = (container: ContainerSnapshot, index: number, itemKind: string): boolean => {
   const stack = container.slots[index];
-  return stack?.itemKind === itemKind && stack.quantity > 0 && stack.gear === undefined && !slotIsTakeOnly(container, index);
+  return stack?.itemKind === itemKind && stack.quantity > 0 && !isSingleCopy(stack) && !slotIsTakeOnly(container, index);
 };
 
 export interface BenchNeed { readonly itemKind: string; readonly needed: number; readonly carried: number }

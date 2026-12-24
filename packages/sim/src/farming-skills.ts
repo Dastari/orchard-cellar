@@ -50,11 +50,6 @@ export function farmingBarrelTicks(baseTicks: bigint, rank: number): bigint {
   return baseTicks * 5n / BigInt(5 + Math.min(1, Math.max(0, Math.floor(rank))));
 }
 
-/** Grafting: every orchard tree carries one more fruit. */
-export function graftedFruitQuantity(quantity: number, skills: Pick<FarmingSkillEffects, 'grafting'>): number {
-  return quantity + Number(skills.grafting);
-}
-
 /** Master Angler: one point per rank on the d20 that decides how good a catch is. */
 export function anglerCatchModifiers(rank: number): readonly Modifier[] {
   const value = Math.min(3, Math.max(0, Math.floor(rank)));
@@ -103,13 +98,23 @@ export function beehiveHoneycombs(
   beehive: { readonly ticksPerComb: number; readonly capacity: number },
   fillingSinceTick: bigint, authorityTick: bigint, skills: Pick<FarmingSkillEffects, 'hiveKeeper'>,
 ): { readonly combs: number; readonly capacity: number; readonly fillingSinceTick: bigint } {
-  const cost = BigInt(combCost(beehive.ticksPerComb, skills));
-  const capacity = beehive.capacity + 2 * hiveKeeperRank(skills);
+  const { pieces, ...filled } = filledSince(combCost(beehive.ticksPerComb, skills), beehive.capacity + 2 * hiveKeeperRank(skills), fillingSinceTick, authorityTick);
+  return { combs: pieces, ...filled };
+}
+
+/** The crystals that have grown in a bed since it was last emptied. */
+export function crystalBedPieces(bed: { readonly ticksPerPiece: number; readonly capacity: number }, fillingSinceTick: bigint, authorityTick: bigint) {
+  return filledSince(bed.ticksPerPiece, bed.capacity, fillingSinceTick, authorityTick);
+}
+
+function filledSince(ticksPerPiece: number, capacity: number, fillingSinceTick: bigint, authorityTick: bigint):
+{ readonly pieces: number; readonly capacity: number; readonly fillingSinceTick: bigint } {
+  const cost = BigInt(ticksPerPiece);
   const elapsed = authorityTick > fillingSinceTick ? authorityTick - fillingSinceTick : 0n;
   const filled = elapsed / cost;
   return filled >= BigInt(capacity)
-    ? { combs: capacity, capacity, fillingSinceTick: authorityTick }
-    : { combs: Number(filled), capacity, fillingSinceTick: fillingSinceTick + filled * cost };
+    ? { pieces: capacity, capacity, fillingSinceTick: authorityTick }
+    : { pieces: Number(filled), capacity, fillingSinceTick: fillingSinceTick + filled * cost };
 }
 
 export const ANIMAL_CARE_REACH_FIXED = Math.floor(2.5 * TILE_SIZE_FIXED);

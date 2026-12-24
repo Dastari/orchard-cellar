@@ -1,9 +1,10 @@
 import { parseTraversalAbilities } from './traversal-definition.js';
-import {HEARTH_FURNISHING_CATEGORIES,type HearthFurnishingCategory} from '../hearth-furnishing-categories.js';
+import type { QuestDefinitionId } from './quest-definition.js';
+export * from './quest-definition.js';
+import type { PlayerAppearanceSelection } from '../appearance.js';
 
 export type NpcDefinitionId = `npc:${string}`;
 export type DialogueDefinitionId = `dialogue:${string}`;
-export type QuestDefinitionId = `quest:${string}`;
 
 export interface NpcVillageOrderContentDefinition {
   readonly id: string;
@@ -77,7 +78,55 @@ export type NpcMountContentDefinition =
   | NpcBoatMountContentDefinition
   | NpcHorseMountContentDefinition;
 
-interface AuthoredBase<K extends 'npc' | 'dialogue' | 'quest', I extends string> {
+/** The same names as `APPEARANCE_FIELDS`, which cannot be read here: its file reads the content itself. */
+export const NPC_LOOKS = ['hairKind', 'shirtKind', 'pantsKind', 'shoesKind', 'hairColour', 'skin', 'eyes', 'beard'] as const satisfies readonly (keyof PlayerAppearanceSelection)[];
+/** The places of a person's clothes. A shield is for fighting and stays with the players. */
+export const NPC_OUTFIT_PLACES = ['head', 'body', 'cloak', 'legs', 'feet', 'hands'] as const;
+export type NpcOutfitPlace = typeof NPC_OUTFIT_PLACES[number];
+/** The full hours a shift can have: people sleep from 22 to 6. */
+export const NPC_DAY_HOURS = { first: 6, last: 22, shortest: 2 } as const;
+
+export interface NpcOutfitPieceContentDefinition {
+  /** A design of the wardrobe. A name that the game does not know is left out of the picture. */
+  readonly piece: string;
+  /** Four colours in place of the design's own, such as `cloth.blue/cloth.purple/metal.gold/-`. */
+  readonly way?: string;
+}
+
+/** A person put together from the wardrobe instead of one drawing. */
+export interface NpcOutfitContentDefinition {
+  readonly looks: PlayerAppearanceSelection;
+  readonly wears?: {
+    readonly head?: NpcOutfitPieceContentDefinition;
+    readonly body?: NpcOutfitPieceContentDefinition;
+    readonly cloak?: NpcOutfitPieceContentDefinition;
+    readonly legs?: NpcOutfitPieceContentDefinition;
+    readonly feet?: NpcOutfitPieceContentDefinition;
+    readonly hands?: NpcOutfitPieceContentDefinition;
+  };
+  readonly holds?: NpcOutfitPieceContentDefinition;
+}
+
+/** What a person does with their day. What is left out stays as the village keeps it. */
+export interface NpcDayContentDefinition {
+  /** Full hours at their place. Whoever looks after a landmark fire keeps the hours of the fire. */
+  readonly hours?: {
+    readonly from: number;
+    readonly to: number;
+    /** The hour in which the break of half an hour begins. Left out: the middle of the shift. */
+    readonly rest?: number;
+  };
+  /** Whoever has a bed walks between bed and place by themselves. */
+  readonly bed?: {
+    readonly spaceId: number;
+    readonly tileX: number;
+    readonly tileY: number;
+    /** Their own cupboard or wardrobe in the same house. */
+    readonly cupboard?: { readonly tileX: number; readonly tileY: number };
+  };
+}
+
+interface AuthoredBase<K extends 'npc' | 'dialogue', I extends string> {
   readonly id: I;
   readonly kind: K;
   readonly schemaVersion: 1;
@@ -91,6 +140,8 @@ export interface NpcContentDefinition extends AuthoredBase<'npc', NpcDefinitionI
   readonly runtimeId: string;
   readonly actorAsset: string;
   readonly displayName: string;
+  /** What people call them, if that is not the whole name: Farmer Bob is Bob. A text says it with `{first:npc:…}`. */
+  readonly shortName?: string;
   readonly home: { readonly spaceId: number; readonly tileX: number; readonly tileY: number };
   readonly facing: 'up' | 'down' | 'left' | 'right';
   readonly ai: NpcAiContentDefinition;
@@ -117,6 +168,8 @@ export interface NpcContentDefinition extends AuthoredBase<'npc', NpcDefinitionI
     readonly villageOrders?: readonly NpcVillageOrderContentDefinition[];
     readonly recipeExchange?: NpcRecipeExchangeContentDefinition;
   };
+  readonly day?: NpcDayContentDefinition;
+  readonly outfit?: NpcOutfitContentDefinition;
 }
 
 export interface DialogueChoiceContentDefinition {
@@ -145,62 +198,6 @@ export interface DialogueContentDefinition extends AuthoredBase<'dialogue', Dial
   readonly initialNodeId: string;
   readonly shop?: `shop:${string}`;
   readonly nodes: readonly DialogueNodeContentDefinition[];
-}
-
-export type QuestObjectiveContentDefinition =
-  | {readonly id:string;readonly kind:'equipment';readonly label:string;readonly category:'weapon'|'body'}
-  | {readonly id:string;readonly kind:'furnishing';readonly label:string;readonly category:HearthFurnishingCategory}
-  | { readonly id: string; readonly kind: 'collect'; readonly label: string;
-    readonly items: readonly { readonly item: `item:${string}`; readonly count: number }[];
-    readonly consumeOnTurnIn?: boolean }
-  | { readonly id: string; readonly kind: 'statistic'; readonly label: string;
-    readonly statisticKind: string; readonly subjectKind: string; readonly count: number }
-  | { readonly id: string; readonly kind: 'action'; readonly label: string;
-    readonly actionKind: string; readonly count: number }
-  | { readonly id: string; readonly kind: 'location'; readonly label: string;
-    readonly spaceId: number; readonly x: number; readonly y: number; readonly radiusFixed: number }
-  | { readonly id: string; readonly kind: 'talk'; readonly label: string;
-    readonly npcs: readonly NpcDefinitionId[]; readonly count: number };
-
-export interface QuestContentDefinition extends AuthoredBase<'quest', QuestDefinitionId> {
-  readonly title: string;
-  readonly summary: string;
-  readonly giver: NpcDefinitionId;
-  readonly prerequisites?: readonly QuestDefinitionId[];
-  readonly objectives: readonly QuestObjectiveContentDefinition[];
-  readonly acceptItems?: readonly { readonly item: `item:${string}`; readonly count: number }[];
-  readonly rewards: {
-    readonly bronze: number;
-    readonly experience: readonly { readonly skill: string; readonly amount: number }[];
-    readonly items: readonly { readonly item: `item:${string}`; readonly count: number }[];
-    readonly homesteadSizeTier?: number;
-  };
-  readonly abandonRemovesItems?: readonly { readonly item: `item:${string}`; readonly count: number }[];
-  readonly world?: {
-    readonly surfaceItemsOnAccept?: readonly {
-      readonly objectiveId: string;
-      readonly surfaceId: string;
-      readonly slot: number;
-      readonly item: `item:${string}`;
-    }[];
-    readonly personalResource?: {
-      readonly objectiveId: string;
-      readonly resourceId: string;
-      readonly resourceKind: string;
-      readonly spaceId: number;
-      readonly tileX: number;
-      readonly tileY: number;
-      readonly item: `item:${string}`;
-    };
-    readonly narrativeTriggers?: readonly {
-      readonly id: string;
-      readonly event: 'water_crop';
-      readonly subjectKind: string;
-      readonly body: string;
-      readonly tone: string;
-      readonly durationTicks: number;
-    }[];
-  };
 }
 
 const object = (value: unknown, path: string): Record<string, unknown> => {
@@ -242,7 +239,7 @@ const id = <K extends string>(value: unknown, kind: K, path: string): `${K}:${st
   if (!new RegExp(`^${kind}:[a-z0-9]+(?:_[a-z0-9]+)*$`).test(result)) throw new Error(`${path}: expected ${kind}: slug`);
   return result as `${K}:${string}`;
 };
-const common = <K extends 'npc' | 'dialogue' | 'quest'>(source: Record<string, unknown>, kind: K) => {
+const common = <K extends 'npc' | 'dialogue'>(source: Record<string, unknown>, kind: K) => {
   if (source.kind !== kind || source.schemaVersion !== 1) throw new Error(`$: invalid ${kind} kind or schemaVersion`);
   return {
     id: id(source.id, kind, '$.id'), kind, schemaVersion: 1 as const,
@@ -256,10 +253,53 @@ const common = <K extends 'npc' | 'dialogue' | 'quest'>(source: Record<string, u
     }),
   };
 };
-const itemAmounts = (value: unknown, path: string) => array(value, path).map((entry, index) => {
-  const source = object(entry, `${path}[${index}]`);
-  return { item: id(source.item, 'item', `${path}[${index}].item`), count: integer(source.count, `${path}[${index}].count`, 1) };
-});
+const COLOUR_WAY = /^(?:-|[a-z]+\.[a-z][a-z0-9_]*)(?:\/(?:-|[a-z]+\.[a-z][a-z0-9_]*)){3}$/u;
+const outfitPiece = (value: unknown, path: string): NpcOutfitPieceContentDefinition => {
+  const source = object(value, path);
+  const way = source.way === undefined ? undefined : string(source.way, `${path}.way`);
+  if (way !== undefined && !COLOUR_WAY.test(way)) throw new Error(`${path}.way: expected four colours`);
+  return { piece: stableName(source.piece, `${path}.piece`), ...(way === undefined ? {} : { way }) };
+};
+const outfit = (value: unknown): NpcOutfitContentDefinition => {
+  const source = object(value, '$.outfit');
+  const looks = object(source.looks, '$.outfit.looks');
+  const wears = source.wears === undefined ? undefined : object(source.wears, '$.outfit.wears');
+  const strange = Object.keys(wears ?? {}).find((place) => !(NPC_OUTFIT_PLACES as readonly string[]).includes(place));
+  if (strange !== undefined) throw new Error(`$.outfit.wears.${strange}: unknown place`);
+  return {
+    looks: Object.fromEntries(NPC_LOOKS.map((field) => (
+      [field, stableName(looks[field], `$.outfit.looks.${field}`)]))) as unknown as PlayerAppearanceSelection,
+    ...(wears === undefined ? {} : { wears: Object.fromEntries(NPC_OUTFIT_PLACES.flatMap((place) => (
+      wears[place] === undefined ? [] : [[place, outfitPiece(wears[place], `$.outfit.wears.${place}`)]]))) }),
+    ...(source.holds === undefined ? {} : { holds: outfitPiece(source.holds, '$.outfit.holds') }),
+  };
+};
+const personDay = (value: unknown): NpcDayContentDefinition => {
+  const source = object(value, '$.day');
+  const hours = source.hours === undefined ? undefined : (() => {
+    const shift = object(source.hours, '$.day.hours');
+    const from = boundedInteger(shift.from, '$.day.hours.from', NPC_DAY_HOURS.first, NPC_DAY_HOURS.last);
+    const to = boundedInteger(shift.to, '$.day.hours.to', NPC_DAY_HOURS.first, NPC_DAY_HOURS.last);
+    if (to - from < NPC_DAY_HOURS.shortest) throw new Error(`$.day.hours: expected at least ${NPC_DAY_HOURS.shortest} hours`);
+    return { from, to, ...(shift.rest === undefined ? {} : {
+      rest: boundedInteger(shift.rest, '$.day.hours.rest', from + 1, to - 1),
+    }) };
+  })();
+  const bed = source.bed === undefined ? undefined : (() => {
+    const place = object(source.bed, '$.day.bed');
+    const cupboard = place.cupboard === undefined ? undefined : object(place.cupboard, '$.day.bed.cupboard');
+    return {
+      spaceId: integer(place.spaceId, '$.day.bed.spaceId'),
+      tileX: integer(place.tileX, '$.day.bed.tileX'),
+      tileY: integer(place.tileY, '$.day.bed.tileY'),
+      ...(cupboard === undefined ? {} : { cupboard: {
+        tileX: integer(cupboard.tileX, '$.day.bed.cupboard.tileX'),
+        tileY: integer(cupboard.tileY, '$.day.bed.cupboard.tileY'),
+      } }),
+    };
+  })();
+  return { ...(hours === undefined ? {} : { hours }), ...(bed === undefined ? {} : { bed }) };
+};
 
 export function parseNpcDefinition(value: string | unknown): NpcContentDefinition {
   const source = object(decoded(value), '$');
@@ -407,6 +447,7 @@ export function parseNpcDefinition(value: string | unknown): NpcContentDefinitio
     runtimeId,
     actorAsset: string(source.actorAsset, '$.actorAsset'),
     displayName: string(source.displayName, '$.displayName'),
+    ...(source.shortName === undefined ? {} : { shortName: string(source.shortName, '$.shortName') }),
     home: { spaceId: integer(home.spaceId, '$.home.spaceId'), tileX: integer(home.tileX, '$.home.tileX'), tileY: integer(home.tileY, '$.home.tileY') },
     facing: facing as NpcContentDefinition['facing'],
     ai: parsedAi,
@@ -439,6 +480,8 @@ export function parseNpcDefinition(value: string | unknown): NpcContentDefinitio
       ...(villageOrders === undefined ? {} : { villageOrders }),
       ...(recipeExchange === undefined ? {} : { recipeExchange }),
     } }),
+    ...(source.day === undefined ? {} : { day: personDay(source.day) }),
+    ...(source.outfit === undefined ? {} : { outfit: outfit(source.outfit) }),
   };
 }
 
@@ -487,85 +530,5 @@ export function parseDialogueDefinition(value: string | unknown): DialogueConten
         }),
       };
     }),
-  };
-}
-
-function parseQuestObjective(value: unknown, path: string): QuestObjectiveContentDefinition {
-  const source = object(value, path);
-  const shared = { id: string(source.id, `${path}.id`), label: string(source.label, `${path}.label`) };
-  const kind = string(source.kind, `${path}.kind`);
-  if(kind==='equipment'){
-    const category=string(source.category,`${path}.category`);
-    if(category!=='weapon'&&category!=='body')throw new Error(`${path}.category is invalid`);
-    return {...shared,kind,category};
-  }
-  if(kind==='furnishing'){
-    const category=string(source.category,`${path}.category`) as HearthFurnishingCategory;
-    if(!HEARTH_FURNISHING_CATEGORIES.includes(category))throw new Error(`${path}.category is invalid`);
-    return {...shared,kind,category};
-  }
-  if (kind === 'collect') return { ...shared, kind, items: itemAmounts(source.items, `${path}.items`), ...(source.consumeOnTurnIn === true ? { consumeOnTurnIn: true } : {}) };
-  if (kind === 'statistic') return { ...shared, kind, statisticKind: string(source.statisticKind, `${path}.statisticKind`), subjectKind: typeof source.subjectKind === 'string' ? source.subjectKind : '', count: integer(source.count, `${path}.count`, 1) };
-  if (kind === 'action') return { ...shared, kind, actionKind: string(source.actionKind, `${path}.actionKind`), count: integer(source.count, `${path}.count`, 1) };
-  if (kind === 'location') return { ...shared, kind, spaceId: integer(source.spaceId, `${path}.spaceId`), x: integer(source.x, `${path}.x`, Number.MIN_SAFE_INTEGER), y: integer(source.y, `${path}.y`, Number.MIN_SAFE_INTEGER), radiusFixed: integer(source.radiusFixed, `${path}.radiusFixed`, 1) };
-  if (kind === 'talk') return { ...shared, kind, npcs: array(source.npcs, `${path}.npcs`).map((entry, index) => id(entry, 'npc', `${path}.npcs[${index}]`)), count: integer(source.count, `${path}.count`, 1) };
-  throw new Error(`${path}.kind: invalid quest objective`);
-}
-
-export function parseQuestDefinition(value: string | unknown): QuestContentDefinition {
-  const source = object(decoded(value), '$');
-  const rewards = object(source.rewards, '$.rewards');
-  const world = source.world === undefined ? undefined : object(source.world, '$.world');
-  const personalResource = world?.personalResource === undefined
-    ? undefined : object(world.personalResource, '$.world.personalResource');
-  return {
-    ...common(source, 'quest'), title: string(source.title, '$.title'), summary: string(source.summary, '$.summary'),
-    giver: id(source.giver, 'npc', '$.giver'),
-    ...(source.prerequisites === undefined ? {} : { prerequisites: array(source.prerequisites, '$.prerequisites').map((entry, index) => id(entry, 'quest', `$.prerequisites[${index}]`)) }),
-    objectives: array(source.objectives, '$.objectives').map((entry, index) => parseQuestObjective(entry, `$.objectives[${index}]`)),
-    ...(source.acceptItems === undefined ? {} : { acceptItems: itemAmounts(source.acceptItems, '$.acceptItems') }),
-    rewards: {
-      bronze: integer(rewards.bronze, '$.rewards.bronze'),
-      experience: array(rewards.experience, '$.rewards.experience').map((entry, index) => { const experience = object(entry, `$.rewards.experience[${index}]`); return { skill: string(experience.skill, 'experience.skill'), amount: integer(experience.amount, 'experience.amount') }; }),
-      items: itemAmounts(rewards.items, '$.rewards.items'),
-      ...(rewards.homesteadSizeTier === undefined ? {} : { homesteadSizeTier: integer(rewards.homesteadSizeTier, '$.rewards.homesteadSizeTier') }),
-    },
-    ...(source.abandonRemovesItems === undefined ? {} : { abandonRemovesItems: itemAmounts(source.abandonRemovesItems, '$.abandonRemovesItems') }),
-    ...(world === undefined ? {} : { world: {
-      ...(world.surfaceItemsOnAccept === undefined ? {} : {
-        surfaceItemsOnAccept: array(world.surfaceItemsOnAccept, '$.world.surfaceItemsOnAccept').map((entry, index) => {
-          const item = object(entry, `$.world.surfaceItemsOnAccept[${index}]`);
-          return {
-            objectiveId: string(item.objectiveId, `$.world.surfaceItemsOnAccept[${index}].objectiveId`),
-            surfaceId: string(item.surfaceId, `$.world.surfaceItemsOnAccept[${index}].surfaceId`),
-            slot: integer(item.slot, `$.world.surfaceItemsOnAccept[${index}].slot`),
-            item: id(item.item, 'item', `$.world.surfaceItemsOnAccept[${index}].item`),
-          };
-        }),
-      }),
-      ...(personalResource === undefined ? {} : { personalResource: {
-        objectiveId: string(personalResource.objectiveId, '$.world.personalResource.objectiveId'),
-        resourceId: string(personalResource.resourceId, '$.world.personalResource.resourceId'),
-        resourceKind: string(personalResource.resourceKind, '$.world.personalResource.resourceKind'),
-        spaceId: integer(personalResource.spaceId, '$.world.personalResource.spaceId'),
-        tileX: integer(personalResource.tileX, '$.world.personalResource.tileX', Number.MIN_SAFE_INTEGER),
-        tileY: integer(personalResource.tileY, '$.world.personalResource.tileY', Number.MIN_SAFE_INTEGER),
-        item: id(personalResource.item, 'item', '$.world.personalResource.item'),
-      } }),
-      ...(world.narrativeTriggers === undefined ? {} : {
-        narrativeTriggers: array(world.narrativeTriggers, '$.world.narrativeTriggers').map((entry, index) => {
-          const trigger = object(entry, `$.world.narrativeTriggers[${index}]`);
-          if (trigger.event !== 'water_crop') throw new Error(`$.world.narrativeTriggers[${index}].event: invalid event`);
-          return {
-            id: string(trigger.id, `$.world.narrativeTriggers[${index}].id`),
-            event: 'water_crop' as const,
-            subjectKind: string(trigger.subjectKind, `$.world.narrativeTriggers[${index}].subjectKind`),
-            body: string(trigger.body, `$.world.narrativeTriggers[${index}].body`),
-            tone: string(trigger.tone, `$.world.narrativeTriggers[${index}].tone`),
-            durationTicks: integer(trigger.durationTicks, `$.world.narrativeTriggers[${index}].durationTicks`, 1),
-          };
-        }),
-      }),
-    } }),
   };
 }

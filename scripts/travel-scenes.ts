@@ -1,8 +1,14 @@
-import { writeFile } from 'node:fs/promises';
-import type { Stage, Traveller } from './travel-connected.js';
+import { readFile, writeFile } from 'node:fs/promises';
+import { bootstrapContentRegistry } from '../packages/sim/src/index.js';
+import type { Screen, Stage, Traveller } from './travel-connected.js';
 
 /** What can be looked at in the disposable world; each scene leaves pictures behind. */
 const tag = Date.now().toString(36).slice(-4);
+/** Somebody in a large house of their own, in the evening. */
+const atHome = async (stage: Stage, name: string): Promise<Traveller> => {
+  const one = await stage.join(`${name}${tag}`); await one.lever('home', name, 60, 60); await stage.sleep(500); await one.lever('indoors', '', 8, 11);
+  await stage.sleep(2500); await one.until('indoors', `(document.querySelector('#loading-screen')?.hidden ?? true) === true`, 30_000); await one.settled(); await one.light(21); return one;
+};
 const beside = async (stage: Stage, who: Traveller, id: string): Promise<void> => { const stone = stage.stones.get(id)!; for (const aside of [0, 1, -1]) try { await who.to(stone.tileX + aside, stone.tileY + 2); return; } catch (error) { if (aside === -1 || !String(error).includes('blocked')) throw error; } };
 
 export const SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> = {
@@ -140,5 +146,96 @@ export const SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> =
     const at = (process.env['TRAVEL_HOVER'] ?? '').split(',').map(Number); if (at.length === 2) { await pia.page.mouse.move(at[0]!, at[1]!); await stage.sleep(700); await pia.shot('bag-label'); }
     await pia.key('Escape'); await pia.key('KeyK'); await stage.sleep(900); const press = async (x: number, y: number): Promise<void> => { await pia.page.mouse.move(x, y); await pia.page.mouse.down(); await stage.sleep(60); await pia.page.mouse.up(); await stage.sleep(700); };
     await press(295, 60); await pia.shot('skills'); for (const [i, at] of (process.env['TRAVEL_PRESS'] ?? '').split(';').filter(Boolean).entries()) { const [x = 0, y = 0] = at.split(',').map(Number); await press(x, y); await pia.shot(`skills-${i}`); }
+  },
+  /** The furniture of the mage tower in one's own house: every piece can be put down, and gem dust gives one another style. */
+  async tower(stage) {
+    const ivy = await atHome(stage, 'Ivy'), pieces = [...bootstrapContentRegistry().objects.keys()].filter(id => id.startsWith('object:furniture_tower_') && bootstrapContentRegistry().objects.get(id as never)!.components.placement).map(id => id.slice(7));
+    const refused: string[] = []; let house = 0; await ivy.lever('put', 'furniture_townhouse_side_table');
+    for (const piece of pieces) try { await ivy.lever('put', piece); } catch {
+      // This house is full: a picture of it, then the next.
+      await stage.sleep(500); await ivy.shot(`tower-all-${house += 1}`); await ivy.lever('clear'); await ivy.lever('put', 'furniture_townhouse_side_table'); try { await ivy.lever('put', piece); } catch (error) { refused.push(`${piece}: ${String(error).slice(0, 160)}`); }
+    }
+    await stage.sleep(500); await ivy.shot(`tower-all-${house + 1}`); console.log(`${pieces.length} pieces, refused: ${refused.join('; ') || 'none'}`);
+  },
+  /** All floors of the mage tower, up and down its stairs with the E key, with a picture of every room. */
+  async towerfloors(stage) {
+    const una = await stage.join(`Una${tag}`), space = (name: string) => bootstrapContentRegistry().spaces.get(`space:mage_tower_${name}`)!.spaceId; await una.look(2); await una.settled();
+    const stand = async (name: string, x: number, y: number) => { await una.lever('space', `space:mage_tower_${name}`, x, y); await una.until(name, `window.__orchardOverworld.snapshot().player?.spaceId === ${space(name)} || ${una.at()?.spaceId === space(name)}`, 20_000); await stage.sleep(1500); await una.settled(); };
+    const takes = async (to: string) => { for (let presses = 0; una.at()?.spaceId !== space(to); presses += 1) {
+      if (presses === 15) { await una.shot('floor-stuck'); throw new Error(`no way to ${to}: ${JSON.stringify(await una.page.evaluate(`(() => { const s = window.__orchardOverworld.snapshot(); return { player: s.player && [s.player.spaceId, s.player.x, s.player.y], portals: [...s.portals].filter(p => p.fromSpace > 65500).map(p => [p.id, p.kind, p.fromSpace, p.fromTileX, p.fromTileY]) }; })()`))}`); }
+      await una.key('KeyE'); await stage.sleep(900);
+    } await stage.sleep(4000); await una.settled(); console.log(`to ${to}: ${JSON.stringify(una.at())}`); };
+    await stand('ground', 17, 7); await una.shot('floor-ground-stairs'); await takes('cellar'); await una.shot('floor-cellar'); await takes('ground');
+    await stand('ground', 27, 7); await takes('first'); await una.shot('floor-first'); await takes('ground'); await takes('first');
+    await stand('first', 23, 8); await takes('second'); await una.shot('floor-second'); await takes('first'); await takes('second');
+    await stand('second', 18, 8); await takes('observatory'); await una.shot('floor-observatory'); await takes('second');
+    await una.page.evaluate('window.__orchardOverworld.setInterfaceHidden(true)');
+    for (const [name, room, x, y] of [['cellar', 'vault', 9, 13], ['cellar', 'work-room', 20, 13], ['first', 'scriptorium', 12, 12], ['first', 'enchanting', 32, 14], ['second', 'red-study', 6, 11], ['second', 'violet-study', 27, 11], ['observatory', 'dome', 12, 13]] as const) { await stand(name, x, y); await una.shot(`room-${room}`); }
+  },
+  /** The two dark halls: in from the test ground, from one to the other by the stairs, and every room of both. */
+  async darkhalls(stage) {
+    const vera = await stage.join(`Vera${tag}`), registry = bootstrapContentRegistry(), id = (name: string) => registry.spaces.get(`space:${name}`)!.spaceId; await vera.look(2); await vera.settled();
+    const stand = async (name: string, x: number, y: number) => { await vera.lever('space', `space:${name}`, x, y); await vera.until(name, `${vera.at()?.spaceId === id(name)} || window.__orchardOverworld.snapshot().player?.spaceId === ${id(name)}`, 20_000); await stage.sleep(5000); await vera.settled(); };
+    const takes = async (to: string) => { for (let presses = 0; vera.at()?.spaceId !== id(to); presses += 1) { if (presses === 15) throw new Error(`no way to ${to}`); await vera.key('KeyE'); await stage.sleep(900); } await stage.sleep(4000); await vera.settled(); console.log(`to ${to}: ${JSON.stringify(vera.at())}`); };
+    await stand('debug_flat', 22, 13); await takes('grave_light_hall'); await vera.shot('dark-grave-arrival'); await vera.key('KeyS', 450); await takes('debug_flat');
+    await stand('debug_flat', 24, 13); await takes('frost_light_hall'); await vera.key('KeyS', 450); await takes('debug_flat');
+    await stand('grave_light_hall', 27, 7); await takes('frost_light_hall'); await takes('grave_light_hall');
+    await vera.page.evaluate('window.__orchardOverworld.setInterfaceHidden(true)');
+    for (const style of ['grave', 'frost']) for (const [room, x, y] of [['library', 10, 13], ['hall', 21, 15], ['rite-room', 33, 13]] as const) { await stand(`${style}_light_hall`, x, y); await vera.shot(`dark-${style}-${room}`); }
+  },
+  /** Every dark piece a player can build, in one house, in all three styles. */
+  async darkpieces(stage) {
+    const mor = await atHome(stage, 'Mor');
+    for (const [piece, x, y] of [['web_left', 16, 2], ['chains', 17, 2], ['skull_niche', 19, 2], ['torn_banner', 21, 2], ['pale_portrait', 22, 2], ['rune_stone', 23, 2], ['web_right', 25, 2], ['coffin_standing', 16, 3], ['shroud_statue', 18, 3], ['grave_altar', 21, 3], ['hourglass', 24, 3],
+      ['coffin_open', 16, 7], ['reading_ribs', 18, 8], ['bone_orrery', 21, 8], ['brazier', 24, 7], ['raven', 25, 10], ['soul_jar', 16, 11], ['bone_heap', 18, 12], ['black_candles', 23, 10], ['dead_plant', 25, 12]] as const) await mor.lever('put', `furniture_tower_${piece}`, x, y);
+    await mor.lever('indoors', '', 20, 10); await mor.look(3); await stage.sleep(4000); await mor.page.evaluate('window.__orchardOverworld.setInterfaceHidden(true)');
+    for (const style of ['tower', 'grave', 'frost']) { await mor.lever('restyle', style); await stage.sleep(1500); await mor.shot(`dark-pieces-${style}`); }
+  },
+  /** One room of it, in all three styles. The first desk is tinted by hand: sapphire dust in the hand, F at the desk. */
+  async towerstyles(stage) {
+    const ivy = await atHome(stage, 'Isa'); await ivy.look(2);
+    for (const [piece, x, y] of [['bookcase', 17, 3], ['bottle_case', 24, 3], ['banner', 19, 2], ['star_chart', 20, 2], ['banner', 22, 2], ['rune_lamp', 23, 2], ['throne', 20, 4], ['guild_desk', 20, 6], ['candelabrum', 25, 5],
+      ['orrery', 24, 9], ['skull_candles', 16, 6], ['reading_table', 18, 11], ['chair_up', 18, 12], ['globe', 25, 11], ['lectern', 16, 12], ['crystal_cluster', 24, 12]] as const) await ivy.lever('put', `furniture_tower_${piece}`, x, y);
+    await ivy.lever('hotbar', 'sapphire_dust', 3, 6); await ivy.lever('indoors', '', 21, 8); await stage.sleep(1200); await ivy.key('KeyW', 500); await ivy.key('Digit7'); await stage.sleep(500);
+    const styles = `[...window.__orchardOverworld.snapshot().placeables.values()].filter(row => row.kind.includes('tower_')).map(row => JSON.parse(row.stateJson).style ?? 'tower').filter(style => style === 'frost').length`;
+    await ivy.key('KeyF'); await ivy.until('tinted', `${styles} === 1`, 5000); await stage.sleep(400); await ivy.shot('tower-room-one-tinted');
+    // Once more on the same desk changes nothing, and uses nothing up.
+    await ivy.key('KeyF'); await stage.sleep(700); console.log(`dust left: ${String(await ivy.page.evaluate(`window.__orchardOverworld.snapshot().playerCells.find(row => row.itemKind === 'sapphire_dust')?.quantity`))} of 3`);
+    await ivy.lever('indoors', '', 22, 8); await ivy.look(3); await ivy.page.evaluate('window.__orchardOverworld.setInterfaceHidden(true)');
+    for (const style of ['tower', 'grave', 'frost']) { await ivy.lever('restyle', style); await stage.sleep(1200); await ivy.shot(`tower-room-${style}`); }
+  },
+  /** The talk window with a quest that has letters of its own: `TRAVEL_QUEST=file` (one definition, or a list with the quest in it) is put live and asked about at its giver.
+   * Among the answers may stand things to do: `bag:wood:4`, `spell:magic_ways_blink|blink:1:8`, `blink:3`, `go:20:0` (tiles from the giver's home), `back`, `close` and `ask`.
+   * `TRAVEL_SCREEN=phone` shows it on a phone, `TRAVEL_TALK=npc,1,2,…` speaks to somebody else and presses these answers. */
+  async talk(stage) {
+    const file = JSON.parse(await readFile(process.env['TRAVEL_QUEST']!, 'utf8')), entries = [file].flat() as { readonly id: string; readonly kind: string; readonly giver: string }[], quest = entries.find(({ kind }) => kind === 'quest')!, screen = (process.env['TRAVEL_SCREEN'] || 'desktop') as Screen;
+    const [npc = quest.giver, ...presses] = (process.env['TRAVEL_TALK'] || quest.giver).split(','), name = `talk-${screen}`, kim = await stage.join(`Kim${tag}`, screen);
+    if (!await kim.page.evaluate(`window.__orchardOverworld.snapshot().content.registry.quests.has('${quest.id}')`)) {
+      const revision = BigInt(await kim.page.evaluate('String(window.__orchardOverworld.snapshot().content.head.revision)') as string);
+      await stage.owner.world.connection.reducers.publishContentChangeSet({ packId: 'live', expectedRevision: revision, clientMutationId: `travel-talk-${tag}`, upserts: JSON.stringify(entries.map(entry => ({ id: entry.id, kind: entry.kind, json: JSON.stringify(entry) }))), deletes: '[]', note: 'A quest to look at' });
+      await kim.until('quest', `window.__orchardOverworld.snapshot().content.registry.quests.has('${quest.id}')`);
+    }
+    // People are only told of near where they are.
+    const { tileX, tileY } = await kim.page.evaluate(`window.__orchardOverworld.snapshot().content.registry.npcs.get('${npc}').home`) as { tileX: number; tileY: number };
+    const beside = async (x: number, y: number): Promise<void> => { for (const [dx, dy] of [[0, 2], [2, 0], [-2, 0], [0, -2], [1, 1], [-1, 1], [-1, -1], [1, -1], [3, 0], [-3, 0]] as const) try { await kim.to(x + dx, y + dy); return; } catch (error) { if (dx === -3) throw error; } };
+    await beside(tileX, tileY); await kim.until('person', `[...window.__orchardOverworld.snapshot().npcs.values()].length > 0`);
+    const person = await kim.page.evaluate(`(() => { const { content, npcs } = window.__orchardOverworld.snapshot(), id = BigInt(content.registry.npcs.get('${npc}').runtimeId), all = [...npcs.values()], one = all.find(row => row.id === id); return one && { id: String(id), x: Math.floor(one.x / 256), y: Math.floor(one.y / 256) }; })()`) as { id: string; x: number; y: number } | undefined;
+    if (person === undefined) throw new Error(`nobody called ${npc}`);
+    await beside(person.x, person.y);
+    await kim.look(3); await kim.light(12); await stage.sleep(600); await kim.shot(`${name}-sign`);
+    const talk = async (): Promise<void> => { await kim.page.evaluate(`window.__orchardOverworld.interactNpc(${person.id}n)`); await kim.until('talk', 'window.__orchardOverworld.snapshot().questTalk !== null'); await stage.sleep(4000); }; // The words are written one by one; a number pressed before only shows them all.
+    await talk(); await kim.shot(`${name}-0`);
+    for (const [at, press] of presses.entries()) {
+      const [what = '', kind = '', count = '1', slot = '4'] = press.split(':');
+      if (what === 'bag' || what === 'spell') await kim.lever(what, kind, Number(count), Number(slot));
+      else if (what === 'close') { await kim.key('Escape'); await stage.sleep(500); }
+      else if (what === 'ask') await talk();
+      else if (what === 'blink') { await kim.key('Digit9'); await kim.point(Number(kind), 0); await stage.sleep(2500); }
+      else if (what === 'go') await kim.to(tileX + Number(kind), tileY + Number(count));
+      else if (what === 'back') await beside(person.x, person.y);
+      else { await kim.key(`Digit${what}`); await stage.sleep(3500); }
+      await stage.sleep(300); await kim.shot(`${name}-${at + 1}`);
+      console.log(press, await kim.page.evaluate(`JSON.stringify(window.__orchardOverworld.snapshot().questTalk, (_, value) => typeof value === 'bigint' ? String(value) : value)?.slice(0, 500)`));
+    }
   },
 };
