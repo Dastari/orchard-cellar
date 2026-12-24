@@ -7,6 +7,8 @@ import { clamp, pnoise, hash } from './core.mjs';
 const jag = (x, step, s) => pnoise(x / step, 3, 4096, s) - .5;
 /** Eased 0..1 along the slope at map px X. */
 export const rise = (w, X) => { const a = w.long * 16, q = clamp((w.dir > 0 ? X - (w.x * 32 - a) : w.x * 32 + a - X) / (a * 2)); return q * q * (3 - 2 * q) * .5 + q * .5; };
+/** On the ground of a slope or of the tile before and behind it? X, Y in px of the map; a tile on level l shows in row y - l + 1. */
+export const onWay = (w, X, Y) => { if (Math.abs(X - w.x * 32) >= w.long * 16 + 32) return false; const front = (w.y + 2 - w.level - rise(w, X)) * 32; return Y < front + 8 && Y >= front - w.deep * 32 - 20; };
 /**
  * Cuts the slopes into a finished set of contours. own, lvl, gap as in cliff.mjs; WAY: 0, or 1 + number of the way. (ox, oy): origin of the window; a tile (x, y) of level l lies in window row y - l + 1 (square.mjs).
  */
