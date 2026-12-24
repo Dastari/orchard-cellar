@@ -190,8 +190,9 @@ export function uiRoundMap(options: UiRoundMapOptions): UiRoundMapElement {
     const r = element.rect, radius = UI_ROUND_MAP_CLOSED / 2, turn = Math.atan2(first.x, -first.y); uiPixelGrid(context);
     paintArrow(context, r.x + r.width - radius + Math.sin(turn) * (radius - 5), r.y + radius - Math.cos(turn) * (radius - 5), turn, SIGNS[first.sign].rim);
   } }); root.append(needle);
+  /** A long name may reach to the edge, and a phone may set the map on half a pixel: nothing starts outside it. */
   const place = (node: UiElement, at: UiRect | null, from: UiRect): void => {
-    node.setStyle({ visible: at !== null, ...(at && { position: 'absolute' as const, inset: { left: uiFixed(at.x - from.x), top: uiFixed(at.y - from.y) }, width: uiFixed(at.width), height: uiFixed(at.height) }) });
+    node.setStyle({ visible: at !== null, ...(at && { position: 'absolute' as const, inset: { left: uiFixed(Math.max(0, at.x - from.x)), top: uiFixed(Math.max(0, at.y - from.y)) }, width: uiFixed(at.width), height: uiFixed(at.height) }) });
   };
   return Object.assign(root, { fit(right: number, top: number, next: UiRoundMapSize): void {
     size = next; const model = options.model(); if (!model) return; const { width, height } = uiRoundMapSize(size, model), r = { x: right - width, y: top, width, height };

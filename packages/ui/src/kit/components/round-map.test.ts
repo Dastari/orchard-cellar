@@ -55,3 +55,8 @@ it('has no line and no words for a land without a name', () => {
   }
   const f = shown(nameless, 'closed'); f.draw(); expect(f.map.rect.width).toBe(26);
 });
+it('takes the longest name, at half a pixel too', () => {
+  for (const size of ['full', 'small', 'closed'] as const) for (const zone of ['The Home Meadows', 'The Whispering Wood of the Far North']) for (const right of [296, 295.5, 295.3]) {
+    const f = shown({ ...rich, zone }, size); f.map.fit(right, 4, size); f.draw(); expect(() => f.map.fit(right, 4, size), `${size} ${zone} ${right}`).not.toThrow();
+  }
+});
