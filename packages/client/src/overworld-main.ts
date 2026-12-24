@@ -15,6 +15,7 @@ import { nearWillowCart, drawFreight, freightCollision, freightView } from './wi
 import { drawResidentPortrait, npcLook, residentActivity, residentAside } from './gameplay-residents.js';
 import { dressedAppearance } from './gameplay-wardrobe.js';
 import { warmWardrobe } from '@orchard/ui/wardrobe';
+import { HoldingMemory } from './gameplay-holding.js';
 import { aimSpell, blinkPoint, castStance, chargingSpell, magicItemPrompt, magicItemRequest, SpellCaster, spellBarEntries, spellTargetPrompt } from './spell-bar.js';
 import { spellBook, trainedSpellNumbers, type Spell } from '@orchard/sim/spell-book';
 import type { SpellBarEntry } from '@orchard/ui';
@@ -955,7 +956,7 @@ const weatherTickClock = new FrameVisualTickClock();
 const presentationCorrection = new PresentationCorrection();
 /** Whoever is a few steps further all of a sudden (Blink) is there at once; the view follows in a third of a second. */
 const cameraGlide = new PresentationCorrection(.32);
-const avatarAnimations = new Map<string, AvatarAnimationController>();
+const avatarAnimations = new Map<string, AvatarAnimationController>(), holding = new HoldingMemory();
 const resourceHealth = new Map<bigint, number>();
 const resourceYieldProgress = new Map<bigint, number>();
 const treeShakeRemaining = new Map<bigint, number>();
@@ -3000,7 +3001,7 @@ function update(): void {
     remoteBuffers.delete(id);
     remoteDisplay.delete(id);
     previousRemoteDisplay.delete(id);
-    avatarAnimations.delete(id);
+    avatarAnimations.delete(id); holding.forget(id);
   });
   network.drainNpcCommits((npc) => {
     const buffer = npcBuffers.get(npc.id) ?? new RemoteSnapshotBuffer();
@@ -5651,7 +5652,7 @@ function renderFrame(alpha = 1): void {
     npcHitFeedback, NPC_HIT_HOP_MS, reducedMotionPreference, questMarkerForNpc, targetableFromVisualBounds,
     wildlifeProfile, NPC_HIT_FLASH_MS, remoteDisplay, previousRemoteDisplay,
     renderedLocal, equippedLightRow, selectedItem, lightPreviewKind, predicted,
-    liveEquippedItemFacing, cursorFacing, previousPredicted, profileName, avatarAnimations,
+    liveEquippedItemFacing, cursorFacing, previousPredicted, profileName, avatarAnimations, holding,
     bowChargeStartedAtMs, localActionPresentation, authoredActionArt, unknownActionKinds, currentBowChargeMs,
   };
   if (activeSpaceDefinition.generator === 'homestead' || activeSpaceDefinition.generator === 'cellar') {

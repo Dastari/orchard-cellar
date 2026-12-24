@@ -1,10 +1,10 @@
 import { UNLIT } from './colours.js';
-import type { HairMode, Wardrobe, WornPiece, WornSlot } from './catalogue.js';
+import type { CarryClass, HairMode, Wardrobe, WornPiece, WornSlot } from './catalogue.js';
 import type { WardrobeLook } from './look.js';
 
 export type FigurePart = 'quiver' | 'quiver front' | 'cloak' | 'cloak front' | 'base' | 'pants' | 'legs' | 'shoes' | 'feet' | 'shirt'
-  | 'hands' | 'body' | 'gloves' | 'beard' | 'hair' | 'head' | 'shield' | 'held';
-export interface FigureLayer { readonly part: FigurePart; readonly sheet: string; readonly tint: string }
+  | 'hands' | 'body' | 'gloves' | 'strap' | 'beard' | 'hair' | 'head' | 'shield' | 'held';
+export interface FigureLayer { readonly part: FigurePart; readonly sheet: string; readonly tint: string; /** Item kind: the picture of a thing, set into the hand or the arms. */ readonly thing?: string }
 export type FigureFace = 'down' | 'right' | 'up';
 
 /** Which way the actor looks in a frame. Riding frames are one group: 0-1, 6-11 down; 2-3, 12-17 to the side; 4-5, 18-23 up. */
@@ -12,16 +12,23 @@ export function figureFace(group: string, index: number): FigureFace {
   if (group === 'mount') return index < 2 || (index >= 6 && index < 12) ? 'down' : index < 4 || (index >= 12 && index < 18) ? 'right' : 'up';
   return group.endsWith('_up') ? 'up' : group.endsWith('_down') ? 'down' : 'right';
 }
-/** The shield is on the arm in these poses, else on the back. */
-const SHIELD_ON_ARM = /^(idle|walk|jump|swing_sword|hold)/;
+/** The shield is on the arm in these poses. Where both hands are at work or full it is on the back. */
+const SHIELD_ON_ARM = /^(idle|walk|jump|sneak|crouch|swing_sword)_(?!(two|bow|bow_high|bow_low|carry)_)/;
+/** In these poses nobody uses what they have: it is on the back or at the belt. `idle_reach` is the hand on its way there. */
+const AT_REST = /^((idle|walk|jump|sneak|crouch|climb|sitting|idle_reach)_(down|right|up)|mount)$/;
+export function carryClass(look: WardrobeLook, wardrobe: Wardrobe | undefined): CarryClass | undefined {
+  const design = look.held?.design === undefined ? undefined : wardrobe?.held[look.held.design]; return design && wardrobe!.carries[design.carry];
+}
 
 /**
  * The layers of one frame, from back to front. This is the only place that knows the order.
  *
- * Facing down or to the side: quiver (down) | cloak | skin | trousers | shoes | skirt | shirt | hands | body armour | gloves |
- * cloak front | quiver strap | beard | hair | hat | shield | quiver (side) | held thing.
- * Facing up: held thing and the shield on the arm come first, the cloak comes after the gloves, the shield on the back
- * and the quiver come last.
+ * Facing down or to the side: thing on the back (down) | quiver (down) | cloak | skin | trousers | shoes | skirt | shirt | hands |
+ * body armour | gloves | cloak front | quiver strap | strap | beard | hair | hat | thing at the belt | shield | quiver (side) |
+ * thing on the back (side) or in the hand.
+ * Facing up: thing in the hand and the shield on the arm come first, the cloak comes after the gloves, the shield on the back,
+ * the quiver and what else is on the back or at the belt come last. So of three that want the back the long thing wins, and the
+ * shield hides the quiver.
  *
  * What is missing (`has` says no, or the index does not know the name) falls back in one way:
  * - skin, hands, starting clothes or hair: the whole figure is null, and the caller draws the figure of the old atlas;
@@ -50,15 +57,21 @@ export function figureLayers(look: WardrobeLook, group: string, index: number, w
   const put = (part: FigurePart, item: ReturnType<typeof piece> | undefined): void => { if (item) add(part, item.sheet, item.tint); };
   const skin = `skin:${look.skin}${look.eyes ? `/${look.eyes}` : ''}`;
   const quiver = look.quiver && wardrobe.quivers[look.quiver.piece], quiverTint = quiver ? `way:${look.quiver!.way ?? quiver.way ?? ''}` : '';
-  const design = look.held && wardrobe.held[look.held.design], heldWay = design && (look.held!.way ?? design.way);
+  const design = look.held?.design === undefined ? undefined : wardrobe.held[look.held.design], carry = design && wardrobe.carries[design.carry];
+  const heldWay = design && (look.held!.way ?? design.way), rest = carry && AT_REST.test(group) ? carry.rest : 'hand';
+  // A climber needs both hands, so the lantern hangs at the belt.
+  const place = rest === 'hand' && group.startsWith('climb_') ? 'belt' : rest;
   const held = (): void => {
     if (design && !lying && wardrobe.sheets.get(design.sheet)?.groups.has(group)) add('held', design.sheet, (heldWay === undefined ? '' : `way:${heldWay}`) + (look.held!.lit === false ? UNLIT : ''));
+    const thing = look.held?.thing, size = thing === undefined ? undefined : wardrobe.things[thing];
+    if (size !== undefined && group.startsWith(size === 'big' ? 'idle_carry_' : 'idle_small_') && has(`thing_${size}`)) layers.push({ part: 'held', sheet: `thing_${size}`, tint: '', thing: thing! });
   };
-  const shieldOnArm = SHIELD_ON_ARM.test(group), showShield = shield && !lying && !(quiver && !shieldOnArm);
+  const shieldOnArm = SHIELD_ON_ARM.test(group), showShield = shield && !lying;
   const showQuiver = quiver && !(shield && !shieldOnArm);
   const quiverBack = (): void => { if (showQuiver) add('quiver', quiver.sheet, quiverTint); };
 
-  if (up) held();
+  const heldFirst = place === 'back' ? face === 'down' : place === 'hand' && up;
+  if (heldFirst) held();
   if (up && showShield && shieldOnArm) put('shield', shield);
   if (face === 'down') quiverBack();
   if (!up) put('cloak', cloak);
@@ -76,19 +89,23 @@ export function figureLayers(look: WardrobeLook, group: string, index: number, w
   if (up) put('cloak', cloak);
   if (cloak?.front) add('cloak front', cloak.front, cloak.tint);
   if (showQuiver && wardrobe.sheets.get(quiver.front)?.groups.has(group)) add('quiver front', quiver.front, quiverTint);
+  if (place === 'back' && !up && !lying) add('strap', design!.carry === 'bow' ? 'strap_bow' : 'strap');
   const mode = head?.hair ?? 'show';
   if (look.beard && wardrobe.beards.includes(look.beard.style)) add('beard', `beard_${look.beard.style}${mode === 'fringe' ? '_fringe' : ''}`, `hair:${look.beard.colour}`);
   if (look.hair && mode !== 'hide') add('hair', cut(mode), `hair:${look.hair.colour}${look.hair.tie ? `/${look.hair.tie}` : ''}`, true);
   put('head', head);
-  if (showShield && !(up && shieldOnArm)) put('shield', shield);
+  const shieldLast = showShield && !(up && shieldOnArm), beltFirst = place === 'belt' && shieldLast && shieldOnArm;
+  if (beltFirst) held();
+  if (shieldLast) put('shield', shield);
   if (face !== 'down') quiverBack();
-  if (!up) held();
+  if (!heldFirst && !beltFirst) held();
   return whole ? layers : null;
 }
 /** Every sheet a look can ask for, whatever the pose. */
 export function lookSheets(look: WardrobeLook, wardrobe: Wardrobe): readonly string[] {
   const names = new Set<string>(), has = (sheet: string): boolean => { if (wardrobe.sheets.has(sheet)) names.add(sheet); return wardrobe.sheets.has(sheet); };
   for (const group of ['idle_down', 'idle_right', 'mount']) figureLayers(look, group, 0, wardrobe, has);
-  const design = look.held && wardrobe.held[look.held.design]; if (design) names.add(design.sheet);
+  const design = look.held?.design === undefined ? undefined : wardrobe.held[look.held.design]; if (design) names.add(design.sheet);
+  const size = look.held?.thing === undefined ? undefined : wardrobe.things[look.held.thing]; if (size) names.add(`thing_${size}`);
   return [...names];
 }
