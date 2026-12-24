@@ -21,7 +21,7 @@ export interface SkillDo {
   readonly add: (id: string) => void; readonly undo: () => void; readonly learn: () => void;
   readonly askBack: (asking: boolean) => void; readonly takeBack: () => void; readonly prioritize: (id: string) => void;
   /** Puts the spell of a skill on the hotbar or takes it off. */ readonly bar: (id: string) => void; /** The gesture that carries a spell to a slot of the hotbar. */ readonly carry: (spell: Spell) => SkillCarry;
-  readonly list: () => void; readonly more: () => void; readonly find: (text: string) => void; readonly close: () => void;
+  readonly list: () => void; readonly more: () => void; readonly find: (text: string) => void; readonly resetRoad?: () => void; readonly close: () => void;
 }
 /** A spell the player knows, and its slot on the hotbar, or -1. */
 export interface SkillSpell { readonly spell: Spell; readonly name: string; readonly slot: number }

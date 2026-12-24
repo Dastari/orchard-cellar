@@ -1,0 +1,63 @@
+{
+  "name": "icon_valuable_harbour_seal",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "......0000......",
+        ".....0b7430.....",
+        ".....067430.....",
+        ".....067430.....",
+        "......0740......",
+        "......0730......",
+        "......0630......",
+        "......0630......",
+        ".....067440.....",
+        "....06b74430....",
+        "...a69999439a...",
+        "...0655555530...",
+        "...0588111150...",
+        "...2888111112...",
+        "....22811122....",
+        "......2222......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1c1b36",
+    "1": "#a81c38",
+    "2": "#26071f",
+    "3": "#7c8bb4",
+    "4": "#abbcd6",
+    "5": "#2a2a4c",
+    "6": "#d3e0ec",
+    "7": "#f2f8fa",
+    "8": "#ffb39a",
+    "9": "#fff0ac",
+    "a": "#28120f",
+    "b": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_valuable_harbour_seal.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_valuable_harbour_seal.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

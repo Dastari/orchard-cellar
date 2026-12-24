@@ -168,7 +168,7 @@ export function uiGameSurface(options: UiGameSurfaceOptions): UiElement {
       let model = options.character;
       const character = uiCharacter({ model, asset: options.characterAsset, artwork: options.inventory?.artwork, renderPortrait: options.renderCharacterPortrait,
         onAppearance: appearance => { model = { ...model, appearance }; character.updateCharacter(model); invoke('appearance', appearance); },
-        onNavigate: page => invoke('navigate', page), onClose: () => invoke('close'), layout: options.layout,
+        onNavigate: page => invoke('navigate', page), onOpenSkills: () => invoke('skills'), onClose: () => invoke('close'), layout: options.layout,
       }); return character.setProps({ migrationSurface: options.id });
     }
     case 'skills': return uiSkills({model:options.skills??{nodes:[],tracks:[],ranks:[],balanceBronze:0n},artwork:options.skillArtwork,purchase:id=>invoke('learn',id),reset:track=>invoke('reset',track),onClose:()=>invoke('close'),layout:options.layout}).setProps({migrationSurface:options.id});

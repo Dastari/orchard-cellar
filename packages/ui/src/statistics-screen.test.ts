@@ -228,11 +228,11 @@ describe('production retained statistics adapter', () => {
     root.key({ key: 'Home' }); expect(root.focus.current?.id).toBe(item(0));
   });
   it('sizes the spread from the viewport, resizes it in place and centres it in the host bounds', () => {
-    const f = fixture(640, 400), root = f.root, book = f.node('game.statistics'), tab = f.node('book.tab.skills');
+    const f = fixture(640, 400), root = f.root, book = f.node('game.statistics'), tab = f.node('book.tab.quests');
     for (const [width, height] of [[960, 540], [390, 797], [640, 400]] as const) {
       f.screen.setBounds(progressionWindowRect(width, height), width, height); root.arrange();
       const page = uiGameBookPage(width, height), bounds = progressionWindowRect(width, height);
-      expect(f.node('game.statistics')).toBe(book); expect(f.node('book.tab.skills')).toBe(tab);
+      expect(f.node('game.statistics')).toBe(book); expect(f.node('book.tab.quests')).toBe(tab);
       expect(book.rect.width).toBe(page.width * 2 + 56); expect(book.rect.height).toBe(page.height + 32);
       const host = f.node('game.statistics.host');
       expect(host.rect).toEqual(bounds);
@@ -256,7 +256,7 @@ describe('production retained statistics adapter', () => {
     f.press('book.tab.quests'); expect(f.navigate).toHaveBeenLastCalledWith('quests');
     f.press('book.tab.statistics'); expect(f.navigate).toHaveBeenCalledTimes(2);
     f.root.key({ key: 'Escape' }); expect(f.close).toHaveBeenCalledOnce();
-    f.press('book.tab.skills'); expect(f.navigate).toHaveBeenLastCalledWith('skills');
+    expect(f.root.entries().some(entry => entry.element.id === 'book.tab.skills')).toBe(false);
     const root = f.screen.root; f.screen.update(null); expect(f.screen.active).toBe(false);
     f.screen.update({ statistics: [] }); f.screen.focus(); expect(f.screen.root).toBe(root); expect(f.byLabel('No lifetime records yet')).toBeDefined();
     vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) });

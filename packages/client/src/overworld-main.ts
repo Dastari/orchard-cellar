@@ -21,7 +21,7 @@ import { innServiceDepthItems, loadInnServiceArt } from './inn-service.js';
 import { installInnOrders, underTheMap } from './inn-orders.js';
 import { nearWillowCart, drawFreight, freightCollision, freightView } from './willow-freight.js';
 import { drawResidentPortrait, drawWorldResident, npcLook, residentActivity, residentAside, residentRemark, residentRemarkVisible, type ResidentRemark } from './gameplay-residents.js';
-import { dressedAppearance } from './gameplay-wardrobe.js';
+import { dressedAppearance, type WardrobeRole } from './gameplay-wardrobe.js';
 import { warmWardrobe } from '@orchard/ui/wardrobe';
 import { HoldingMemory } from './gameplay-holding.js';
 import { barKeyStep, BarWheel } from './bar-input.js';
@@ -723,13 +723,13 @@ const characterNamePrompt = new CharacterNamePrompt(
     network.setDirection('idle');
   },
   {
-    portrait: (context, rect) => drawPlayerPaperDoll(context, art, ownAppearanceSelection(latestSnapshot) ?? DEFAULT_PLAYER_APPEARANCE, 'down', rect),
+    portrait: (context, rect) => drawPlayerPaperDoll(context, art, dressedPlayer(latestSnapshot.identityHex ?? '', ownAppearanceSelection(latestSnapshot) ?? DEFAULT_PLAYER_APPEARANCE, 'doll'), 'down', rect),
   },
 );
 let latestSnapshot = network.view();
 void warmWardrobe();
-function dressedPlayer(playerId: string, appearance: Parameters<typeof dressedAppearance>[2] = latestSnapshot.appearances.get(playerId) ?? DEFAULT_PLAYER_APPEARANCE) {
-  return dressedAppearance(latestSnapshot, playerId, appearance);
+function dressedPlayer(playerId: string, appearance: Parameters<typeof dressedAppearance>[2] = latestSnapshot.appearances.get(playerId) ?? DEFAULT_PLAYER_APPEARANCE, role: WardrobeRole = 'doll') {
+  return dressedAppearance(latestSnapshot, playerId, appearance, 'empty', true, role);
 }
 const journal = new ExplorationJournal();
 const explorationWorld = JSON.stringify([
@@ -1179,6 +1179,8 @@ const avatarAnimations = new Map<string, AvatarAnimationController>(), holding =
 const resourceHealth = new Map<bigint, number>();
 const resourceYieldProgress = new Map<bigint, number>();
 const treeShakeRemaining = new Map<bigint, number>();
+const boatShakeRemaining = new Map<bigint, number>();
+const boatHealth = new Map<bigint, { health: number; x: number; y: number; spaceId: number }>();
 // Veins a swing glanced off (wrong pickaxe): sparks, no shake.
 const resourceGlanceRemaining = new Map<bigint, number>();
 const localActionPresentation = new LocalActionPresentation();
@@ -1470,10 +1472,10 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   closePlaceable: () => { closingEntityWindows.closedShown(performance.now()); void (latestSnapshot.hearthStashOpen?network.closeHearthStash():network.closePlaceable()).catch(() => undefined); },
   frameAction: (actionId) => showResult(network.frameAction(actionId), null),
 }, (context, playerId, rect) => {
-  drawPlayerHeadPortrait(context, art, dressedPlayer(playerId), rect);
+  drawPlayerHeadPortrait(context, art, dressedPlayer(playerId, undefined, 'portrait'), rect);
 }, (context, target, rect) => {
   if (target.portrait.kind === 'player') {
-    drawPlayerHeadPortrait(context, art, dressedPlayer(target.portrait.playerId), rect);
+    drawPlayerHeadPortrait(context, art, dressedPlayer(target.portrait.playerId, undefined, 'portrait'), rect);
     return;
   }
   if (target.portrait.kind === 'combat_target') {
@@ -1492,7 +1494,7 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   drawNpcPortrait(context, art, target.portrait, rect);
 }, (context, appearance, facing, rect) => {
   // The page shows the choice being made, in the clothes the player wears.
-  drawPlayerPaperDoll(context, art, dressedPlayer(latestSnapshot.identityHex ?? '', appearance), facing, rect);
+  drawPlayerPaperDoll(context, art, dressedPlayer(latestSnapshot.identityHex ?? '', appearance, 'doll'), facing, rect);
 }, (context, rect, pixelsPerTile, trackingEnabled) => {
   const snapshot = latestSnapshot;
   const identityHex = snapshot.identityHex;
@@ -1815,7 +1817,7 @@ const delve: DelveGate = new DelveGate({
   figures: {
     item: (c, itemKind, x, y, size) => overworldUi.itemPicture(c.context, itemKind, x, y, size),
     // A figure stands nine pixels above the lower edge of its cell.
-    player: (c, x, y, zoom) => drawPlayerPaperDoll(c.context, art, ownAppearanceSelection(latestSnapshot) ?? DEFAULT_PLAYER_APPEARANCE, 'down', { x: x - 16 * zoom, y: y - 31 * zoom, width: 32 * zoom, height: 40 * zoom }),
+    player: (c, x, y, zoom) => drawPlayerPaperDoll(c.context, art, dressedPlayer(latestSnapshot.identityHex ?? '', ownAppearanceSelection(latestSnapshot) ?? DEFAULT_PLAYER_APPEARANCE, 'doll'), 'down', { x: x - 16 * zoom, y: y - 31 * zoom, width: 32 * zoom, height: 40 * zoom }),
   },
   // The guardians have no body of their own yet: the bar shows the enemy that stands there.
   face: (c, x, y, s) => {
@@ -3164,6 +3166,7 @@ function update(): void {
     groundCache.invalidateResource(0, 0);
     remoteBuffers.clear(); remoteDisplay.clear(); previousRemoteDisplay.clear();
     npcBuffers.clear(); npcDisplay.clear(); previousNpcDisplay.clear(); projectileBuffers.clear(); projectileDisplay.clear();
+    boatHealth.clear(); boatShakeRemaining.clear();
     projectileFlightTicks.clear(); projectileHitProgress.clear();
     localProjectiles.clear();
     predicted = playerState(authoritativePosition);
@@ -3297,6 +3300,10 @@ function update(): void {
     if (remaining <= 1) treeShakeRemaining.delete(id);
     else treeShakeRemaining.set(id, remaining - 1);
   }
+  for (const [id, remaining] of boatShakeRemaining) {
+    if (remaining <= 1) boatShakeRemaining.delete(id);
+    else boatShakeRemaining.set(id, remaining - 1);
+  }
   for (const [id, remaining] of resourceGlanceRemaining) {
     if (remaining <= 1) resourceGlanceRemaining.delete(id);
     else resourceGlanceRemaining.set(id, remaining - 1);
@@ -3422,7 +3429,7 @@ function update(): void {
     network.recordPredictedStep(
       direction,
       predicted,
-      mounted ? mountedSpeed(mount?.kind) * boatPermille : pacePermille,
+      mounted ? Math.round(mountedSpeed(mount?.kind) * boatPermille) : pacePermille,
     );
   }
   previousPredicted = previous ?? predicted;
@@ -3444,6 +3451,14 @@ function update(): void {
     avatarAnimations.delete(id); holding.forget(id);
   });
   network.drainNpcCommits((npc) => {
+    if (npc.kind === 'boat') {
+      const previous = boatHealth.get(npc.id);
+      if (previous !== undefined && npc.health < previous.health && npc.health > 0) {
+        boatShakeRemaining.set(npc.id, 16);
+        worldSounds.at({ action: 'strike', material: 'wood' }, npc, npc.spaceId);
+      }
+      boatHealth.set(npc.id, { health: npc.health, x: npc.x, y: npc.y, spaceId: npc.spaceId });
+    }
     const buffer = npcBuffers.get(npc.id) ?? new RemoteSnapshotBuffer();
     buffer.push({
       authorityTick: npc.authorityTick,
@@ -3458,6 +3473,14 @@ function update(): void {
     npcBuffers.set(npc.id, buffer);
   });
   network.drainDeletedNpcIds((id) => {
+    const previous = boatHealth.get(id);
+    if (previous !== undefined && previous.health <= 1 && predicted !== null
+      && previous.spaceId === activeSpaceDefinition.spaceId
+      && Math.hypot(previous.x - predicted.position.x, previous.y - predicted.position.y) <= 6 * TILE_SIZE_FIXED) {
+      worldSounds.at({ action: 'strike', material: 'wood' }, previous, previous.spaceId);
+    }
+    boatHealth.delete(id);
+    boatShakeRemaining.delete(id);
     npcBuffers.delete(id);
     npcDisplay.delete(id);
     previousNpcDisplay.delete(id);
@@ -5225,7 +5248,11 @@ function interactionPrompt(target: EInteractionTarget, snapshot: OverworldView):
       ? `[E] Dismount ${horseLabel(target.npc)}`
       : `[E] Ride ${horseLabel(target.npc)}`;
     case 'boat': {
-      if (runtimeNpcMount(snapshot.content.registry, localMount(snapshot))?.adapter !== 'boat') return '[E] Board boat';
+      if (runtimeNpcMount(snapshot.content.registry, localMount(snapshot))?.adapter !== 'boat') {
+        return target.npc.kind === 'boat' && woodcuttingAction !== null
+          ? '[E] Board boat  [F] Break with axe'
+          : '[E] Board boat';
+      }
       const helm = shipHelm.state === null || shipHelm.ship === null || gameHelm.bounds !== null ? '' : `${helmLine(shipHelm.state, shipHelm.ship, helmWeather(snapshot), carriedInstruments(snapshot).compass)}  [R] Anchor  `;
       const step = boatStepNow(snapshot, target.npc).prompt, cargo = snapshot.shipHolds?.get(target.npc.id) ? touchControls.available ? 'Tap purse for cargo' : '[I] Cargo' : null;
       return `${helm}${[step, cargo].filter(part => part !== null).join('  ')}` || null;
@@ -6259,7 +6286,7 @@ function renderFrame(alpha = 1): void {
     farmPlots, farmPlotPicture: ({ spaceId, house }: FarmPlotTarget) => farmMiniatures.plotOf(
       snapshot.homesteadLayouts.get(spaceId) ?? { spaceId, revision: -1, layout: '' }, snapshot.content.registry, worldDetailScale(context) > 1 ? 2 : 1, house),
     objectPresentations, homesteadSurroundingDecorations, seed, topsideDecorations, topsideMapRecords: ownPicture.records, roomsShown, visualTickClock,
-    frameLightingModel, worldResourcesIncludingPersonalQuest, homesteadSurroundingResources, liveMapSuppressesGeneratedResource, treeShakeRemaining, resourceGlanceRemaining,
+    frameLightingModel, worldResourcesIncludingPersonalQuest, homesteadSurroundingResources, liveMapSuppressesGeneratedResource, treeShakeRemaining, boatShakeRemaining, resourceGlanceRemaining,
     effectPhase, miningClassFromWire, cropDefinitionForSnapshot, renderAuthorityTick, cropAutomaticallyWateredForSnapshot,
     cropCalendarOffsetForSnapshot, cropGreenhouseProtectedForSnapshot, liveItemContentDefinition, projectileDisplay, projectileFlightTicks,
     projectileHitProgress, renderTickClock, localProjectiles,
@@ -7207,7 +7234,7 @@ function renderFrame(alpha = 1): void {
       maxMana: playerVitals.maxMana,
       vigour: displayedVigourCenti(playerVitals.vigour),
       maxVigour: playerVitals.maxVigour,
-      tracks: skillTracks.map(({ track, experience }) => ({ track, experience })),
+      tracks: skillTracks.map(({ track, experience, spentPoints, bonusPoints }) => ({ track, experience, spentPoints, bonusPoints })),
       effects: visibleEffects.map((effect) => effect.name),
       equipment: snapshot.playerCells.container('equipment')
         .filter((row) => ACTIVE_EQUIPMENT_SLOT_INDEXES.includes(row.index)

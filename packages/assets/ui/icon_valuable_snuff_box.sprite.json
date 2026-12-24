@@ -1,0 +1,59 @@
+{
+  "name": "icon_valuable_snuff_box",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        ".......00.......",
+        "....00011000....",
+        "..001113311100..",
+        ".06155533333120.",
+        ".06155577333120.",
+        ".06155533333120.",
+        ".01121111112110.",
+        ".06611111111440.",
+        ".06622222444440.",
+        ".06622222444440.",
+        "..000000000000..",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#3a1018",
+    "1": "#5a1a1c",
+    "2": "#ffcb3a",
+    "3": "#5cb884",
+    "4": "#d9690c",
+    "5": "#dcf8d8",
+    "6": "#fffbe0",
+    "7": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_valuable_snuff_box.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_valuable_snuff_box.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

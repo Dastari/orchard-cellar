@@ -33,6 +33,17 @@ export class UiInput {
     for (let current = node; current; current = current.parent ?? undefined) if (current.props['singlePointer']) return current;
     return null;
   }
+  private multiPointerScope(node: UiElement | undefined): UiElement | null {
+    for (let current = node; current; current = current.parent ?? undefined) if (current.props['multiPointer']) return current;
+    return null;
+  }
+  private multiPointerHit(point: UiPoint): UiElement | null {
+    for (const node of this.hits(point)) {
+      if (node.pointerMode !== 'capture') continue;
+      return this.multiPointerScope(node);
+    }
+    return null;
+  }
   /** Finger room in this root's units: a compact control answers a touch this wide around its middle. */
   touchReach = 44;
   private touchShift = new Map<number, UiPoint>();
@@ -57,7 +68,11 @@ export class UiInput {
   pointer(raw: UiRootPointer): boolean {
     let event = raw;
     if (raw.pointerType === 'touch') {
-      if (raw.type === 'down') { const shift = this.touchTarget(raw.point); if (shift) this.touchShift.set(raw.pointerId, shift); else this.touchShift.delete(raw.pointerId); }
+      if (raw.type === 'down') {
+        const multi = this.multiPointerHit(raw.point);
+        const shift = multi ? null : this.touchTarget(raw.point);
+        if (shift) this.touchShift.set(raw.pointerId, shift); else this.touchShift.delete(raw.pointerId);
+      }
       const shift = this.touchShift.get(raw.pointerId);
       if (shift) event = { ...raw, point: { x: raw.point.x + shift.x, y: raw.point.y + shift.y } };
       if (raw.type === 'up' || raw.type === 'cancel') this.touchShift.delete(raw.pointerId);
@@ -86,9 +101,13 @@ export class UiInput {
     }
     const modal = uiTopModal(this.entries());
     const captured = this.captured.get(event.pointerId) ?? this.touchScrolls.get(event.pointerId)?.node;
-    const scope = modal?.props['singlePointer'] ? modal
-      : captured ? this.singlePointerScope(captured)
-        : this.pointerOwners.get(event.pointerId) ?? this.singlePointerScope(this.hits(event.point)[0]);
+    const rawMulti = captured ? this.multiPointerScope(captured) : this.multiPointerHit(event.point);
+    const parentSingle = rawMulti ? (modal?.props['singlePointer'] ? modal : this.singlePointerScope(rawMulti)) : null;
+    const multi = rawMulti && (!parentSingle || ![...this.pointerOwners].some(([id, owner]) => owner === parentSingle && id !== event.pointerId)) ? rawMulti : null;
+    const scope = multi ? null
+      : modal?.props['singlePointer'] ? modal
+        : captured ? this.singlePointerScope(captured)
+          : this.pointerOwners.get(event.pointerId) ?? this.singlePointerScope(this.hits(event.point)[0]);
     if (scope) {
       // Nonmodal scopes arbitrate only their hits/captures. Independent UI and
       // fresh outside world gestures keep their own pointer ownership.
@@ -173,7 +192,7 @@ export class UiInput {
       if (event.type === 'up' || event.type === 'cancel') { this.thumbDrag = null; this.captured.delete(event.pointerId); }
       return true;
     }
-    if (event.type === 'down' && event.button === 0 && event.pointerType === 'touch' && event.isPrimary !== false) {
+    if (event.type === 'down' && event.button === 0 && event.pointerType === 'touch' && event.isPrimary !== false && !multi) {
       // Production menu hosts opt in. Resolve vertical scrolling before a
       // captured slot receives movement and can dispatch a pickup command.
       const scroll = hits.find(node => node.scroll.maxY > 0

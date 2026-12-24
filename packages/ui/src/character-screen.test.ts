@@ -1,8 +1,11 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { createCanvas } from '@napi-rs/canvas';
+import { createCanvas, ImageData } from '@napi-rs/canvas';
 import { EQUIPMENT_SLOTS, bootstrapContentRegistry, runtimePlayerAppearanceCatalog } from '@orchard/sim';
-import { CharacterScreen, cycleAppearanceValue, progressionWindowRect, type CharacterScreenModel } from './character-screen.js';
-import { uiTestArt } from './kit/lab/testing/art.js';
+import { CharacterScreen, characterUnspentSkillPoints, cycleAppearanceValue, progressionWindowRect, type CharacterScreenModel } from './character-screen.js';
+import { paintUiCharacterPortrait, UI_CHARACTER_PORTRAIT_ASSETS } from './kit/components/character-portrait.js';
+import { uiTestArt, uiTestAsset } from './kit/lab/testing/art.js';
+import { LookHold, lookSheets, personLook, wardrobeArt, wardrobeLooks } from './wardrobe/index.js';
+import { repositoryWardrobe } from './wardrobe/testing.js';
 import type { UiKitArt } from './kit/components/art.js';
 import { scrollUiElement } from './kit/layout/scroll.js';
 import { UI_TEXT_METRICS } from './kit/tokens.js';
@@ -23,13 +26,13 @@ function model(): CharacterScreenModel {
     equipment: EQUIPMENT_SLOTS.map(slot => ({ slot: slot.index, itemKind: 'wood', quantity: 3, durability: 17, lit: false })) };
 }
 function fixture(setAppearance = vi.fn<(_: CharacterScreenModel['appearance']) => void | Promise<void>>(), width = 640, height = 400) {
-  const drawDoll = vi.fn(), drawItem = vi.fn(), navigate = vi.fn(), close = vi.fn();
-  const screen = new CharacterScreen(art, { setAppearance }, drawDoll, drawItem, { onNavigate: navigate, onClose: close }); screens.push(screen);
+  const drawDoll = vi.fn(), drawItem = vi.fn(), navigate = vi.fn(), openSkills = vi.fn(), close = vi.fn();
+  const screen = new CharacterScreen(art, { setAppearance }, drawDoll, drawItem, { onNavigate: navigate, onOpenSkills: openSkills, onClose: close }); screens.push(screen);
   screen.update(model()); screen.setBounds(progressionWindowRect(width, height), width, height); screen.focus();
   const node = (id: string) => { screen.root.arrange(); return screen.root.entries().find(entry => entry.element.id === id)!.element; };
   const press = (id: string) => { screen.root.focus.set(node(id)); screen.root.key({ key: 'Enter' }); };
   const point = (id: string) => { const element = node(id); screen.root.focus.set(element); screen.root.arrange(); return { x: element.clip.x + element.clip.width / 2, y: element.clip.y + element.clip.height / 2 }; };
-  return { screen, node, press, point, drawDoll, drawItem, navigate, close, setAppearance };
+  return { screen, node, press, point, drawDoll, drawItem, navigate, openSkills, close, setAppearance };
 }
 const nextHair = 'character.appearance.hairKind.next';
 describe('production retained character adapter', () => {
@@ -201,6 +204,10 @@ describe('production retained character adapter', () => {
   it('delegates navigation/close and preserves compact scrolling and long labels', () => {
     const f = fixture(undefined, 320, 180); f.screen.update({ ...model(), displayName: 'A very long character name '.repeat(3), effects: ['A long effect '.repeat(10)] }); f.screen.root.arrange();
     expect(f.node('character.content').scroll.maxY).toBeGreaterThan(0);
+    expect(f.screen.root.entries().some(entry => entry.element.id === 'book.tab.skills')).toBe(false);
+    expect(f.screen.root.entries().filter(entry => entry.element.kind === 'tab').map(entry => entry.element.id)).toEqual(['book.tab.character', 'book.tab.quests', 'book.tab.statistics']);
+    f.press('character.skills'); expect(f.openSkills).toHaveBeenCalledOnce();
+    expect(characterUnspentSkillPoints({ tracks: [{ track: 'farming', experience: 1200n, spentPoints: 2, bonusPoints: 1 }] })).toBe(3);
     const stats = f.screen.root.entries().find(entry => entry.element.id === 'book.tab.statistics')!.element;
     f.screen.root.focus.set(stats); f.screen.root.key({ key: 'Enter' }); expect(f.navigate).toHaveBeenCalledExactlyOnceWith('statistics');
     f.screen.root.key({ key: 'Escape' }); expect(f.close).toHaveBeenCalledOnce();
@@ -231,5 +238,65 @@ describe('production retained character adapter', () => {
         expect(UI_TEXT_METRICS[element.props['role'] as keyof typeof UI_TEXT_METRICS].font).toBe('body');
       }
     }
+  });
+  it('keeps the latest rapid click even if the final request settles while an intermediate echo is still in the snapshot', async () => {
+    const requests: { resolve: () => void; reject: (error: Error) => void }[] = [];
+    const set = vi.fn<(_: CharacterScreenModel['appearance']) => Promise<void>>(() => new Promise<void>((resolve, reject) => requests.push({ resolve, reject })));
+    const f = fixture(set);
+    f.press(nextHair);
+    f.press(nextHair);
+    const first = set.mock.calls[0]![0];
+    const second = set.mock.calls[1]![0];
+    requests[0]!.resolve();
+    f.screen.update({ ...model(), appearance: first });
+    requests[1]!.resolve();
+    await Promise.resolve();
+    // Snapshot still carries the intermediate echo `first` on the tick after request 2 settled.
+    f.screen.update({ ...model(), appearance: first, health: 8500 });
+    vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) });
+    f.drawDoll.mockClear();
+    f.screen.draw(createCanvas(640, 400).getContext('2d') as unknown as CanvasRenderingContext2D);
+    expect(f.drawDoll.mock.calls[0]![1]).toEqual(second);
+  });
+  it('holds the previous wardrobe figure in paintUiCharacterPortrait while a new hair sheet loads instead of falling back to the old atlas (BUG-226)', async () => {
+    vi.stubGlobal('ImageData', ImageData);
+    vi.stubGlobal('document', { createElement: () => createCanvas(64, 64) });
+    const source = await repositoryWardrobe();
+    const index = (await source.index()) as { files: Record<string, [string, string]> };
+    let releaseUndercut!: () => void;
+    const undercutGate = new Promise<void>(resolve => { releaseUndercut = resolve; });
+    vi.stubGlobal('fetch', async (url: string) => {
+      const file = url.split('/').at(-1)!.split('?')[0]!;
+      if (file === 'wardrobe.json') return new Response(JSON.stringify(index));
+      if (file === index.files['hair_undercut']![0]) await undercutGate;
+      return new Response(await source.picture(file) as BodyInit);
+    });
+    await wardrobeArt.load();
+    const initial = { ...appearance, hairKind: 'bob', hairColour: 'blonde' } as const;
+    const next = { ...initial, hairKind: 'undercut' } as const;
+    await Promise.all(lookSheets(personLook(initial), wardrobeArt.wardrobe!).map(sheet => wardrobeArt.request(sheet, 1)));
+    const rigAssets = new Map<string, ReturnType<typeof uiTestAsset>>(UI_CHARACTER_PORTRAIT_ASSETS.map(name => [name, uiTestAsset(name, 'characters')]));
+    const fallbackAsset = vi.fn((name: string) => rigAssets.get(name));
+    const hold = new LookHold(wardrobeArt);
+    const rect = { x: 0, y: 0, width: 64, height: 80 };
+
+    const drawToBytes = (choice: CharacterScreenModel['appearance']) => {
+      const canvas = createCanvas(64, 80);
+      paintUiCharacterPortrait(canvas.getContext('2d') as unknown as CanvasRenderingContext2D, choice, 'down', rect, fallbackAsset, 'character:self', hold);
+      return Buffer.from(canvas.getContext('2d').getImageData(0, 0, 64, 80).data);
+    };
+
+    const beforeBytes = drawToBytes(initial);
+    fallbackAsset.mockClear();
+    const loadingBytes = drawToBytes(next);
+    // Must keep the old wardrobe figure and never fall back to the old atlas while loading.
+    expect(fallbackAsset).not.toHaveBeenCalled();
+    expect(loadingBytes.equals(beforeBytes)).toBe(true);
+
+    releaseUndercut();
+    await wardrobeArt.request('hair_undercut', 1);
+    const readyBytes = drawToBytes(next);
+    expect(readyBytes.equals(beforeBytes)).toBe(false);
+    wardrobeLooks.clear();
   });
 });

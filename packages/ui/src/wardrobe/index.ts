@@ -8,6 +8,7 @@ import { atlasIndexUrl } from '../assets.js';
 import { assetRequestQueue } from '../asset-request-queue.js';
 import { WardrobeArt } from './art.js';
 import { FigureCache } from './figures.js';
+import { LookHold } from './hold.js';
 
 export * from './art.js';
 export * from './catalogue.js';
@@ -15,6 +16,7 @@ export * from './colours.js';
 export * from './compose.js';
 export * from './draw.js';
 export * from './figures.js';
+export * from './hold.js';
 export * from './items.js';
 export * from './layers.js';
 export * from './look.js';
@@ -35,6 +37,8 @@ wardrobeArt.onChange(announceArt);
 export const wardrobeFigures = new FigureCache(wardrobeArt, false);
 /** Figures for the WebGL world: canvases are used again. */
 export const wardrobeGpuFigures = new FigureCache(wardrobeArt, true);
+/** Last complete look per subject so changing hair or clothes never flicks back to the old atlas. */
+export const wardrobeLooks = new LookHold(wardrobeArt);
 /** Fetches the index and the sheets that every character needs. */
 export async function warmWardrobe(): Promise<void> {
   try { await wardrobeArt.load(); await Promise.all(['base', 'hands'].map(sheet => wardrobeArt.request(sheet))); } catch { /* The atlas figure stays. */ }

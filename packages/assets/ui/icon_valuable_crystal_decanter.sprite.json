@@ -1,0 +1,63 @@
+{
+  "name": "icon_valuable_crystal_decanter",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......55.......",
+        "......5a95......",
+        "......5a95......",
+        "......5a95......",
+        "......0bb0......",
+        "......0460......",
+        ".....074640.....",
+        "....07446640....",
+        "...0788866840...",
+        "...0332221110...",
+        "...0332221110...",
+        "...0332221110...",
+        "..073322211140..",
+        "..073322211140..",
+        "...0332221110...",
+        "....00000000...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#122a3e",
+    "1": "#9c5823",
+    "2": "#cb8430",
+    "3": "#eeb24c",
+    "4": "#c4efe6",
+    "5": "#0d2456",
+    "6": "#86ccc8",
+    "7": "#ffffff",
+    "8": "#ffdc82",
+    "9": "#38a0e8",
+    "a": "#c4f0ff",
+    "b": "#1c4458"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_valuable_crystal_decanter.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_valuable_crystal_decanter.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

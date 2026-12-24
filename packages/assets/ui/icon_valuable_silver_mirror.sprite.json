@@ -1,0 +1,58 @@
+{
+  "name": "icon_valuable_silver_mirror",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....00000.......",
+        "...03422300.....",
+        "..0425552230....",
+        ".03255551140....",
+        ".045355111230...",
+        ".025531111240...",
+        ".025513111230...",
+        ".035111311240...",
+        ".04211113130....",
+        "..0321112240....",
+        "...043224320....",
+        "....000000660...",
+        "..........0440..",
+        "...........0440.",
+        "............040.",
+        "............00.."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1c1b36",
+    "1": "#7cd0ff",
+    "2": "#2a2a4c",
+    "3": "#ffffff",
+    "4": "#abbcd6",
+    "5": "#c4f0ff",
+    "6": "#f2f8fa"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_valuable_silver_mirror.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_valuable_silver_mirror.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

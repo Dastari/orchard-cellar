@@ -7,6 +7,7 @@ import type { WorldDepthItem } from '@orchard/engine/renderer';
 import type { LoadedAsset } from '@orchard/ui';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { enqueueGameplayNpcs } from './gameplay-painter-npcs.js';
+import { failureToastText } from './failure-wording.js';
 
 const engine = vi.hoisted(() => ({
   drawOverworldMerchant: vi.fn(),
@@ -63,6 +64,7 @@ function renderNpc(
   options: { readonly npc?: ReturnType<typeof worldNpc>; readonly wildlifeSpecies?: string; readonly rogue?: boolean;
     readonly previous?: { x: number; y: number }; readonly current?: { x: number; y: number };
     readonly alpha?: number; readonly cameraX?: number; readonly cameraY?: number; readonly hitAt?: number;
+    readonly boatShake?: number; readonly effectPhase?: number; readonly reducedMotion?: boolean;
   } = {},
 ) {
   const drawImage = vi.fn();
@@ -86,8 +88,10 @@ function renderNpc(
     alpha: options.alpha ?? 1,
     renderStarted: 1_000,
     npcHitFeedback: new Map(options.hitAt === undefined ? [] : [[npc.id, options.hitAt]]),
+    boatShakeRemaining: new Map(options.boatShake === undefined ? [] : [[npc.id, options.boatShake]]),
+    effectPhase: options.effectPhase ?? 0,
     NPC_HIT_HOP_MS: 100,
-    reducedMotionPreference: { matches: true },
+    reducedMotionPreference: { matches: options.reducedMotion ?? true },
     visible: { left: 0, top: 0, right: 320, bottom: 320 },
     questMarkerForNpc: () => null,
     questMarkerAnchors: [],
@@ -329,5 +333,21 @@ describe('NPC render-frame interpolation', () => {
     const call = engine.drawAuthoredOverworldWildlife.mock.calls[0]!;
     expect(Number(call[5]) - Number(call[10])).toBe(54);
     expect(Number(call[6]) - Number(call[11])).toBe(60);
+  });
+
+  it('shakes a struck rowing boat horizontally like other wooden things and explains boat refusals', () => {
+    const registry = bootstrapContentRegistry();
+    const boat = { ...worldNpc(), id: 100n, kind: 'boat', displayName: 'Wooden Boat', x: 64 * FIXED_UNITS_PER_PIXEL, y: 80 * FIXED_UNITS_PER_PIXEL, health: 2 };
+    engine.drawOverworldBoat.mockClear();
+    const left = renderNpc(registry, {}, { npc: boat, boatShake: 12, effectPhase: 1, reducedMotion: false });
+    for (const item of left.queued) item.draw();
+    const right = renderNpc(registry, {}, { npc: boat, boatShake: 12, effectPhase: 3, reducedMotion: false });
+    for (const item of right.queued) item.draw();
+    const calm = renderNpc(registry, {}, { npc: boat, boatShake: 12, effectPhase: 1, reducedMotion: true });
+    for (const item of calm.queued) item.draw();
+    expect(engine.drawOverworldBoat.mock.calls.map(call => call[2])).toEqual([63, 65, 64]);
+    expect(failureToastText(new Error('boat_occupied'))).toBe('Somebody is in this boat');
+    expect(failureToastText(new Error('boat_of_somebody_else'))).toBe('This boat belongs to somebody else');
+    expect(failureToastText(new Error('boat_belongs_to_ship'))).toBe('This boat belongs to a ship');
   });
 });

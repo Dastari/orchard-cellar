@@ -91,6 +91,7 @@ export interface GameplayPainterInputs {
   readonly liveMapSuppressesGeneratedResource: (snapshot: OverworldView, id: bigint) => boolean;
   readonly windTrees: WindTreeSource[];
   readonly treeShakeRemaining: Map<bigint, number>;
+  readonly boatShakeRemaining: Map<bigint, number>;
   /** Veins a swing glanced off, ticks remaining; drawn as sparks without a shake. */
   readonly resourceGlanceRemaining: ReadonlyMap<bigint, number>;
   readonly effectPhase: number;

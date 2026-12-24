@@ -1,0 +1,58 @@
+{
+  "name": "icon_valuable_blue_vase",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....000000.....",
+        ".....011130.....",
+        ".....061350.....",
+        "......0130......",
+        ".....061350.....",
+        "....02222440....",
+        "...0212223340...",
+        "...0612222350...",
+        "..066121143550..",
+        "...0212114340...",
+        "...0611223350...",
+        "....02222440....",
+        "....06111350....",
+        ".....011130.....",
+        ".....011130.....",
+        ".....000000....."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#28324e",
+    "1": "#ffffff",
+    "2": "#5a8adc",
+    "3": "#dde6f0",
+    "4": "#1c3a86",
+    "5": "#b8c8de",
+    "6": "#f4f6f8"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_valuable_blue_vase.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_valuable_blue_vase.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

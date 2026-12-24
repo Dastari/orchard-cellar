@@ -96,6 +96,13 @@ import {
   unpackObject, writeHold, type OpenPouch,
 } from './filled-containers.js';
 import { boatToTakeUp, forgetOuting, mayBoard, ship_boat, stowBoatCargo, waitsForCrew } from './ship-boat.js';
+import {
+  buildObstacleBuckets,
+  DEFAULT_ANIMAL_RESCUE_RADIUS_TILES,
+  isLandAnimalNeedingDryGround,
+  localCollisionFor,
+  planAnimalGroundRescue,
+} from './animal-ground-rescue.js';
 import { keepCourse, layUpShip, mannedHelm, orderHelm, sailHelm, sailingOf, steersTheOldWay } from './ship-helm.js';
 import { headingFacing, keptOpen, sailingShip, windHeading, type Helm } from '@orchard/sim/sailing';
 import { CHUNK_MANIFEST_MAX_LENGTH } from '@orchard/sim/chunk-runtime';
@@ -26794,6 +26801,71 @@ const TOOL_SWING_RESISTANCE = new Set([
   'target_out_of_range', 'target_out_of_reach',
 ]);
 
+/** Axe blows take down an empty rowing boat in BOAT_MAX_HEALTH (3) hits, returning
+ * the boat item like other dismantled placed objects and recovering any stowed cargo. */
+function applyChopBoatLifecycle(
+  ctx: WorldReducerContext,
+  boatId: bigint,
+  mutate = true,
+  swing?: ToolSwingContact,
+): void {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  const position = ctx.db.player_position.identity.find(ctx.sender);
+  const survival = ctx.db.player_survival.identity.find(ctx.sender);
+  const clock = ctx.db.world_clock.id.find(0);
+  const boat = ctx.db.world_npc.id.find(boatId);
+  const registry = contentRegistry(ctx);
+  if (position === null || survival === null || clock === null || boat === null
+    || boat.health <= 0 || boat.spaceId !== position.spaceId
+    || runtimeNpcMount(registry, boat)?.adapter !== 'boat'
+    || sailingShip(boat.kind) !== null) {
+    throw new SenderError('target_not_ready');
+  }
+  if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
+  const selected = selectedInventorySlot(ctx, ctx.sender, survival.selectedSlot);
+  if (selected === null || runtimeToolSpecialization(registry, selected.itemKind) !== 'woodcutting') {
+    throw new SenderError('wrong_tool');
+  }
+  requireUsableTool(ctx, selected);
+  if (boat.rider !== undefined) throw new SenderError('boat_occupied');
+  if (ctx.db.ship_boat.boatId.find(boat.id) !== null) throw new SenderError('boat_belongs_to_ship');
+  const hold = ctx.db.ship_hold.boatId.find(boat.id);
+  const ownBoat = hold !== null && hold.owner.isEqual(ctx.sender);
+  if (hold !== null && !ownBoat) {
+    const home = homesteadForSpace(ctx, position.spaceId);
+    const buildDecision = checkSpaceLandAction(registry, {
+      spaceId: position.spaceId,
+      generator: home === null ? undefined : activeSpaceDefinition(ctx, position.spaceId, home)?.generator,
+      home,
+      role: home === null ? 'visitor' : homesteadRoleFor(ctx, home, ctx.sender),
+      action: 'build',
+      buildAllowed: effectiveSpaceAdminBoolean(ctx, position.spaceId, 'buildAllowed'),
+    });
+    if (!buildDecision.allowed) throw new SenderError('boat_of_somebody_else');
+  } else if (!ownBoat) {
+    requireWorldModificationAuthorized(ctx, position);
+  }
+  if (!mutate) {
+    if (swing === undefined) validateToolVigourSpend(ctx, ctx.sender, selected.itemKind, clock.authorityTick, false);
+    return;
+  }
+  if (swing === undefined) spendToolVigour(ctx, ctx.sender, selected.itemKind, clock.authorityTick, false);
+  if (swing === undefined) wearInventoryTool(ctx, selected);
+  if (swing === undefined) recordPlayerStatistic(ctx, ctx.sender, 'tool_uses', 1n, clock.authorityTick, selected.itemKind);
+  const nextHealth = boat.health - 1;
+  if (nextHealth > 0) {
+    updateWorldNpc(ctx, { ...boat, health: nextHealth, lastHitCritical: false, authorityTick: clock.authorityTick });
+    return;
+  }
+  recoverManifest(ctx.db, boat.id, clock.authorityTick);
+  forgetOuting(ctx.db, boat.id);
+  ctx.db.ship_helm.boatId.delete(boat.id);
+  ctx.db.world_npc.id.delete(boat.id);
+  if (!insertPlayerCarriedItem(ctx, 'boat', 1)) {
+    stashOverflow(ctx, ctx.sender, { itemKind: 'boat', quantity: 1 });
+  }
+}
+
 function applyToolSwingLifecycle(ctx: WorldReducerContext, mutate = true): void {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const position = ctx.db.player_position.identity.find(ctx.sender);
@@ -26815,13 +26887,31 @@ function applyToolSwingLifecycle(ctx: WorldReducerContext, mutate = true): void 
   const resources = chunks.flatMap(([x, y]) => [...ctx.db.world_resource.by_chunk.filter([position.spaceId, x, y])]);
   const chests = chunks.flatMap(([x, y]) => [...ctx.db.world_chest.by_chunk.filter([position.spaceId, x, y])]);
   const combatTargets = chunks.flatMap(([x, y]) => [...ctx.db.world_combat_target.by_chunk.filter([position.spaceId, x, y])]);
+  const chunkScope = new Set(chunks.map(([x, y]) => `${x}:${y}`));
   // One dispatch per swing serves the collision and every resource's suppression check (S3b).
   const liveMapRuntime = position.spaceId === TOPSIDE_SPACE_ID ? liveIslandCollisionRuntime(ctx) : null;
   const collision = collisionForSpace(ctx, position.spaceId, undefined, {
-    resources, chests, combatTargets, chunkScope: new Set(chunks.map(([x, y]) => `${x}:${y}`)),
+    resources, chests, combatTargets, chunkScope,
   }, liveMapRuntime);
   const terrainCollision = { ...collision, obstacles: [] };
+  const isWoodcutting = runtimeToolSpecialization(registry, slot.itemKind) === 'woodcutting';
+  const isRowingBoat = (npc: WorldNpcRow) => runtimeNpcMount(registry, npc)?.adapter === 'boat'
+    && sailingShip(npc.kind) === null;
+  let boatTerrainCollision: CollisionMap | null = null;
+  const boatLineOfSightCollision = () => {
+    if (boatTerrainCollision === null) {
+      boatTerrainCollision = {
+        ...projectileTraversalCollision(
+          collision,
+          waterCollisionForSpace(ctx, position.spaceId, liveMapRuntime, chunkScope, collision),
+        ),
+        obstacles: [],
+      };
+    }
+    return boatTerrainCollision;
+  };
   const contacts: SwingTarget[] = [];
+  const boatTargets = new Set<bigint>();
   // The sector is anchored at the actor's position, so every reach point must be
   // expressed in that frame. A resource's contact point is authored relative to
   // the interaction origin at chest height; measuring it from the feet instead
@@ -26846,7 +26936,24 @@ function applyToolSwingLifecycle(ctx: WorldReducerContext, mutate = true): void 
   for (const [x, y] of chunks) {
     const chunk = [position.spaceId, x, y] as const;
     for (const npc of ctx.db.world_npc.by_chunk.filter(chunk)) {
-      if (npc.health > 0 && npc.rider === undefined) include('npc', npc.id, npc);
+      if (npc.health <= 0) continue;
+      if (isWoodcutting && isRowingBoat(npc)) {
+        const bounds = boatProjectileBounds(npc);
+        const nearest = {
+          x: Math.max(bounds.left, Math.min(bounds.right, position.x)),
+          y: Math.max(bounds.top, Math.min(bounds.bottom, position.y)),
+        };
+        const reach = toolSwingContains(position, facing, nearest, geometry) ? nearest
+          : toolSwingContains(position, facing, npc, geometry) ? npc : null;
+        if (reach !== null
+          && combatElevationAt(collision, position.x, position.y) === combatElevationAt(collision, npc.x, npc.y)
+          && !combatSegmentObstructed(position, reach, boatLineOfSightCollision())) {
+          contacts.push({ kind: 'npc', id: npc.id });
+          boatTargets.add(npc.id);
+        }
+        continue;
+      }
+      if (npc.rider === undefined) include('npc', npc.id, npc);
     }
     for (const resource of ctx.db.world_resource.by_chunk.filter(chunk)) {
       if (!resource.depleted && !liveMapRuntimeResourceSuppressed(liveMapRuntime, resource.spaceId, resource.id)
@@ -26882,7 +26989,23 @@ function applyToolSwingLifecycle(ctx: WorldReducerContext, mutate = true): void 
   );
   const swing: ToolSwingContact = { prepaid: true, ...(power ? { power } : {}) };
   let hurtCreature = false;
+  let boatRefusal: SenderError | null = null;
+  const boatRefusals = new Set([
+    'boat_occupied', 'boat_belongs_to_ship', 'boat_of_somebody_else',
+    'homestead_owner_required', 'space_build_disabled', 'action_not_allowed_here',
+  ]);
   const apply = (target: SwingTarget, write: boolean) => {
+    if (target.kind === 'npc' && boatTargets.has(target.id)) {
+      try {
+        applyChopBoatLifecycle(ctx, target.id, write, swing);
+      } catch (error) {
+        if (!write && error instanceof SenderError && boatRefusals.has(error.message)) {
+          boatRefusal ??= error;
+        }
+        throw error;
+      }
+      return;
+    }
     if (target.kind === 'npc' || target.kind === 'combat_target') {
       if (applySwordMeleeLifecycle(ctx, { kind: target.kind, id: target.id }, write, swing)) hurtCreature = true;
     } else if (target.kind === 'resource') {
@@ -26901,9 +27024,13 @@ function applyToolSwingLifecycle(ctx: WorldReducerContext, mutate = true): void 
   };
   executeToolSwing(contacts, {
     validate: target => apply(target, false),
-    resisted: error => error instanceof SenderError && TOOL_SWING_RESISTANCE.has(error.message),
+    resisted: error => error instanceof SenderError
+      && (TOOL_SWING_RESISTANCE.has(error.message) || boatRefusals.has(error.message)),
     // Checked after classification, so a swing that only meets resisting contacts needs only the whiff price.
-    preflight: empty => validateToolVigourSpend(ctx, ctx.sender, slot.itemKind, clock.authorityTick, empty),
+    preflight: empty => {
+      if (empty && boatRefusal !== null) throw boatRefusal;
+      validateToolVigourSpend(ctx, ctx.sender, slot.itemKind, clock.authorityTick, empty);
+    },
     spend: empty => spendToolVigour(ctx, ctx.sender, slot.itemKind, clock.authorityTick, empty),
     hit: target => apply(target, true),
     finish: wear => {
@@ -29851,6 +29978,11 @@ export const stepWorld = spacetimedb.reducer(
       },
     );
     tickSupper(ctx, activeContentRegistry, authorityTick, calendarTick);
+    if (tickLiveMapRuntime !== null && rescuedTopsideAnimalsKey !== tickLiveMapRuntime.key) {
+      const rescueExcluded = new Set<bigint>(residents);
+      for (const id of additional.owned) rescueExcluded.add(id);
+      rescueTopsideLandAnimalsOnce(ctx, tickLiveMapRuntime, authorityTick, collisionBySpace.get(TOPSIDE_SPACE_ID), rescueExcluded, updateCounters);
+    }
     const authoredDuty = (npc: WorldNpcRow, resident: boolean) => {
       // Fin is an authored worker, not a wanderer. His persisted activity and
       // deadline keep every client on the same cast -> wait -> reel -> rest
@@ -30389,6 +30521,54 @@ function islandBeforePublication(ctx: WorldReducerContext): LiveIslandCollisionR
   // Without the ground as it is, nobody can say what a map takes away. The release lane (`publishWorldChunkShadow`) mends the island first.
   if (runtime === null) throw new SenderError('map_change_unchecked');
   return runtime;
+}
+
+let rescuedTopsideAnimalsKey: string | null = null;
+
+/** Leads any topside land animal or resting mount standing on (or homed on) a closed/water
+ * tile to the nearest open dry tile of the same land. Keyed by live map runtime so it runs
+ * once on boot and once after each map publication, never searching 300 animals every tick (BUG-224). */
+function rescueTopsideLandAnimalsOnce(
+  ctx: WorldReducerContext,
+  runtime: LiveIslandCollisionRuntime,
+  authorityTick: bigint,
+  cachedGround: CollisionMap | undefined,
+  extraExcluded: ReadonlySet<bigint>,
+  updateCounters?: TickUpdateCounters,
+): void {
+  if (rescuedTopsideAnimalsKey === runtime.key) return;
+  const registry = contentRegistry(ctx);
+  const excluded = new Set<bigint>(extraExcluded);
+  for (const enemy of ctx.db.outdoor_enemy_profile.iter()) excluded.add(enemy.npcId);
+  for (const rogue of ctx.db.rogue_enemy_profile.iter()) excluded.add(rogue.npcId);
+  const ground = cachedGround ?? collisionForSpace(ctx, TOPSIDE_SPACE_ID, undefined, undefined, runtime);
+  const buckets = buildObstacleBuckets(ground.obstacles ?? []);
+  const biomeAt = (tileX: number, tileY: number) => runtime.staticView.biomeAt(tileX, tileY);
+  for (const npc of ctx.db.world_npc.by_chunk.filter(TOPSIDE_SPACE_ID)) {
+    const species = ctx.db.world_wildlife_profile.npcId.find(npc.id)?.species;
+    if (!isLandAnimalNeedingDryGround(npc, registry, species, excluded)) continue;
+    const localGround = localCollisionFor(
+      ground,
+      buckets,
+      [{ x: npc.x, y: npc.y }, { x: npc.homeX, y: npc.homeY }],
+      DEFAULT_ANIMAL_RESCUE_RADIUS_TILES + 2,
+    );
+    const plan = planAnimalGroundRescue(npc, localGround, biomeAt, DEFAULT_ANIMAL_RESCUE_RADIUS_TILES);
+    if (plan === null) continue;
+    updateWorldNpc(ctx, {
+      ...npc,
+      x: plan.x,
+      y: plan.y,
+      homeX: plan.homeX,
+      homeY: plan.homeY,
+      chunkX: chunkAt(plan.x),
+      chunkY: chunkAt(plan.y),
+      ...(plan.movedPosition ? { moving: false, wanderDirection: 'rest', nextDecisionTick: authorityTick } : {}),
+      authorityTick,
+    });
+    if (updateCounters !== undefined) recordTickRowTouch(updateCounters, 'npcUpdates');
+  }
+  rescuedTopsideAnimalsKey = runtime.key;
 }
 
 /** The hard gate (Decisions/Studio-D1): a map never puts a player, or anything a player owns, under water, into a wall or out of reach. */
