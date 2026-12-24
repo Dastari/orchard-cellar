@@ -131,16 +131,16 @@ describe('chunk window map records (static world S4e)', () => {
     });
 
     it('refuses a picture that is too tall, though its prefab is one tile', () => {
-      expect(extent({ prefabId: 'keep' }).pictureTiles).toBe(21);
+      expect(extent({ prefabId: 'keep' }).pictureTiles).toBe(23);
       expect(reach(extent({ prefabId: 'keep' })).fits).toBe(true);
-      expect(extent({ prefabId: 'keep', scale: 2 }).pictureTiles).toBe(40);
+      expect(extent({ prefabId: 'keep', scale: 2 }).pictureTiles).toBe(45);
       expect(reach(extent({ prefabId: 'keep', scale: 2 })).fits).toBe(false);
     });
 
     it('counts what a state of the object makes of it', () => {
       const rule = { when: { grown: true }, placementId: 'part-0', appearance: { assetId: 'a', assetName: 'prop_cinder_founders_keep', visual: { kind: 'variant', name: 'base', frameIndex: 0 } }, scalePermille: 2000 };
       const grows = { ...inn, presentation: { properties: {}, rules: [rule] } } as unknown as MapPrefabDocumentV2;
-      expect(mapRecordsExtent({ prefabs: [grows], objects: [{ prefabId: 'inn' }] }).pictureTiles).toBe(40);
+      expect(mapRecordsExtent({ prefabs: [grows], objects: [{ prefabId: 'inn' }] }).pictureTiles).toBe(45);
     });
 
     it('reads the published extent, and assumes the largest scale without a sound one', () => {

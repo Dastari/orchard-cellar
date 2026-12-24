@@ -43,6 +43,7 @@ import { createFrameLightOccluder, type LightTrunkOccluder } from './light-occlu
 import { placeablePointLight } from './light-sources.js';
 import type { PointLight } from './lighting.js';
 import { mapShadowContacts } from './map-shadow-contacts.js';
+import { highFires } from './high-fires.js';
 import { receiverFrameSource } from './receiver-frame-source.js';
 import type { WorldDepthItem } from './renderer.js';
 import { TransformedLightSpriteCache } from './transformed-light-sprite.js';
@@ -832,32 +833,37 @@ function mapLightingIndex(records: MapObjectRecords, registry: ContentRegistry):
       const x = (object.tileX + delta.tileX) * 16 + 8;
       const y = (object.tileY + delta.tileY + 1) * 16;
       const scale = (object.scale ?? 1) * scalePermille / 1000;
-      const emitter: MapEmitter = {
-        order: index.emitters.length,
-        asset, visual, component, ground, lamp: isClockLampAsset(assetName),
-        seed, kind: binding?.definition.id ?? 'native.lava', placement, object,
-        x, y, scale,
-      };
-      index.emitters.push(emitter);
-      const cellX = Math.floor(x / SPATIAL_CELL_PIXELS);
-      const cellY = Math.floor(y / SPATIAL_CELL_PIXELS);
-      if (cellX < index.minEmitterCellX) index.minEmitterCellX = cellX;
-      if (cellX > index.maxEmitterCellX) index.maxEmitterCellX = cellX;
-      if (cellY < index.minEmitterCellY) index.minEmitterCellY = cellY;
-      if (cellY > index.maxEmitterCellY) index.maxEmitterCellY = cellY;
-      const key = spatialCellKey(cellX, cellY);
-      let bucket = index.emitterCells.get(key);
-      if (bucket === undefined) {
-        bucket = [];
-        index.emitterCells.set(key, bucket);
+      // The light of the content, and the fires high on a tall building: the same fire, each with a flicker of its own.
+      const own = component, fires = own === null ? [own]
+        : [own, ...highFires(assetName).map(([offsetX, offsetY, radiusTiles]) => ({ ...own, offsetX, offsetY, radiusTiles }))];
+      for (const [part, lit] of fires.entries()) {
+        const emitter: MapEmitter = {
+          order: index.emitters.length,
+          asset, visual, component: lit, ground, lamp: isClockLampAsset(assetName),
+          seed: seed + BigInt(part), kind: binding?.definition.id ?? 'native.lava', placement, object,
+          x, y, scale,
+        };
+        index.emitters.push(emitter);
+        const cellX = Math.floor(x / SPATIAL_CELL_PIXELS);
+        const cellY = Math.floor(y / SPATIAL_CELL_PIXELS);
+        if (cellX < index.minEmitterCellX) index.minEmitterCellX = cellX;
+        if (cellX > index.maxEmitterCellX) index.maxEmitterCellX = cellX;
+        if (cellY < index.minEmitterCellY) index.minEmitterCellY = cellY;
+        if (cellY > index.maxEmitterCellY) index.maxEmitterCellY = cellY;
+        const key = spatialCellKey(cellX, cellY);
+        let bucket = index.emitterCells.get(key);
+        if (bucket === undefined) {
+          bucket = [];
+          index.emitterCells.set(key, bucket);
+        }
+        bucket.push(emitter);
+        const radiusPx = ((lit?.radiusTiles ?? (ground ? 5 : 4)) + 1) * 16;
+        const offsetPx = lit !== null
+          ? Math.hypot(lit.offsetX ?? 0, lit.offsetY ?? 0) * scale
+          : Math.max(asset.anchor[0], asset.anchor[1], 64) * scale;
+        const reachPx = radiusPx + offsetPx + 16;
+        if (reachPx > index.maxEmitterReachPx) index.maxEmitterReachPx = reachPx;
       }
-      bucket.push(emitter);
-      const radiusPx = ((component?.radiusTiles ?? (ground ? 5 : 4)) + 1) * 16;
-      const offsetPx = component !== null
-        ? Math.hypot(component.offsetX ?? 0, component.offsetY ?? 0) * scale
-        : Math.max(asset.anchor[0], asset.anchor[1], 64) * scale;
-      const reachPx = radiusPx + offsetPx + 16;
-      if (reachPx > index.maxEmitterReachPx) index.maxEmitterReachPx = reachPx;
     }
     if (!ground) index.casters.push({ object, prefab, animations: index.animations.slice(firstAnimation) });
   }
