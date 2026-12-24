@@ -4107,7 +4107,7 @@ function boatMayLaunch(snapshot: OverworldView, tile: { readonly tileX: number; 
 function boatStepNow(snapshot: OverworldView, boat: WorldNpc): BoatStep & { readonly ship: WorldNpc | null } {
   const position = predicted?.position ?? boat, helm = shipHelm.boat === boat.id ? shipHelm.state : null, ship = shipToClimb(snapshot.content.registry, snapshot.npcs, boat, position);
   const facing = helm === null ? boat.facing as Direction : headingFacing(helm.heading);
-  return { ...boatStep(boatLandings.way({ x: position.x, y: position.y, kind: boat.kind }, facing, helm, shoreNow(snapshot), keptOpen(runtimeHearthFerryNetwork(snapshot.content.registry), activeSpaceDefinition.spaceId)), ship), ship };
+  return { ...boatStep(boatLandings.way({ x: position.x, y: position.y, kind: boat.kind }, facing, helm, shoreNow(snapshot), keptOpen(runtimeHearthFerryNetwork(snapshot.content.registry), activeSpaceDefinition.spaceId)), ship, sailingShip(boat.kind)), ship };
 }
 
 function boatPlacementTileBlocked(
@@ -6039,7 +6039,9 @@ function renderFrame(alpha = 1): void {
       return layout === undefined ? null : farmMiniatures.of(layout, snapshot.content.registry, worldDetailScale(context) > 1 ? 2 : 1);
     },
     shipPose: (boat: Boat, facing: Direction, moving: boolean) => shipViews.pose(boat, boat.id === shipHelm.boat ? shipHelm.state === null ? null : { ...shipHelm.state, pilot: true } : shipRow(boat.id), sea.wind,
-      { facing, moving }, Boolean(snapshot.shipHolds?.get(boat.id)?.cells.length), reducedMotionPreference.matches ? 0 : renderStarted / 1_000),
+      { facing, moving }, Boolean(snapshot.shipHolds?.get(boat.id)?.cells.length), reducedMotionPreference.matches ? 0 : renderStarted / 1_000,
+      // Hook for drawing the rowing boat on deck: once deck state is published, subtract ships whose boat is out.
+      sailingShip(boat.kind)?.boat != null),
     shipOnWater: (boat: Boat, pose: ShipPose, x: number, y: number) => { const hull = shipHullOf(boat.kind); if (hull !== null) shipWater.note({ id: String(boat.id), x, y, heading: pose.heading, sails: pose.sails, hull }, renderStarted); },
     farmNeighbours: farmNeighboursNow(farmSpaceNow(), snapshot), farmNeighbourArt: (name: string) => farmNeighbourArt.of(name),
     farmPlots, farmPlotPicture: ({ spaceId, house }: FarmPlotTarget) => farmMiniatures.plotOf(

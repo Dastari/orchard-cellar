@@ -1,5 +1,5 @@
 import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED, isMountWithinReach, launchesFrom, runtimeNpcMount, walksToLanding, wayOff, type Boat, type ContentRegistry, type Direction, type NoLanding, type Shore, type Vec2Fixed, type WayOff } from '@orchard/sim';
-import { sailingShip, type NoAnchor, type Sailing } from '@orchard/sim/sailing';
+import { sailingShip, type NoAnchor, type Sailing, type Ship } from '@orchard/sim/sailing';
 import type { WorldNpc } from '@orchard/world-bindings/types';
 import type { FailureWording } from './failure-wording.js';
 
@@ -12,14 +12,16 @@ export const NO_WAY_OFF: Readonly<Record<NoLanding | 'anchor', string>> = {
   shallow: 'This ship needs a dock, or a place to drop anchor',
   anchor: 'Drop anchor, then you can row ashore',
 };
+export const SHALLOW_NO_BOAT = 'This ship needs a dock or a beach';
 export const BOAT_FAILURES: FailureWording = [
   ['no_safe_dismount_position', NO_WAY_OFF.far], ['landing_rock', NO_WAY_OFF.rock], ['landing_high', NO_WAY_OFF.high], ['landing_full', NO_WAY_OFF.full],
-  ['landing_shallow', NO_WAY_OFF.shallow], ['landing_anchor', NO_WAY_OFF.anchor],
+  ['landing_shallow_no_boat', SHALLOW_NO_BOAT], ['landing_shallow', NO_WAY_OFF.shallow], ['landing_anchor', NO_WAY_OFF.anchor],
   ['ship_boat_out', 'Somebody is out in the boat of this ship'], ['crew_is_ashore', 'Its people are ashore and will come back'],
   ['boat_needs_landing', 'Not from here. Launch it at a beach, a flat bank or a dock'],
 ];
-export const LAUNCH_NEEDS_LANDING = 'Boats go into the water at a beach, a flat bank or a dock', LAUNCH_NEEDS_DOCK = 'A ship goes into the water at a dock';
-export const launchRefusal = (kind: string): string => sailingShip(kind)?.landsAt.includes('beach') === false ? LAUNCH_NEEDS_DOCK : LAUNCH_NEEDS_LANDING;
+export const LAUNCH_NEEDS_LANDING = 'Boats go into the water at a beach, a flat bank or a dock', LAUNCH_NEEDS_DOCK = 'A ship goes into the water at a dock', LAUNCH_NEEDS_DOCK_OR_BEACH = 'A ship goes into the water at a dock or a beach';
+export const launchRefusal = (kind: string, ship: Ship | null = sailingShip(kind)): string =>
+  ship === null ? LAUNCH_NEEDS_LANDING : ship.landsAt.includes('beach') ? LAUNCH_NEEDS_DOCK_OR_BEACH : LAUNCH_NEEDS_DOCK;
 
 /** One answer until something it depends on changes. */
 function remembered<Answer>(): (key: string, maps: readonly unknown[], ask: () => Answer) => Answer {
@@ -58,10 +60,11 @@ export function shipToClimb(registry: ContentRegistry, npcs: Iterable<WorldNpc>,
 
 export type BoatStep = { readonly kind: 'ashore' | 'lower' | 'climb'; readonly prompt: string; readonly done: string } | { readonly kind: 'none'; readonly prompt: string | null; readonly why: string };
 /** What E does for somebody in a boat, and what the prompt says before they press it. A landing comes first: from there one can board a ship beside it too. */
-export function boatStep(way: WayOff, ship: WorldNpc | null): BoatStep {
+export function boatStep(way: WayOff, ship: WorldNpc | null, vessel: Ship | null = null): BoatStep {
   if (way.by === 'foot') return { kind: 'ashore', prompt: '[E] Leave boat', done: 'Left boat' };
   if (way.by === 'boat') return { kind: 'lower', prompt: '[E] Row ashore', done: 'You lower the boat. The ship waits here' };
   if (ship !== null) return { kind: 'climb', prompt: '[E] Climb aboard', done: 'Back aboard' };
+  const why = way.why === 'shallow' && vessel !== null && vessel.boat === null ? SHALLOW_NO_BOAT : NO_WAY_OFF[way.why];
   // Out at sea there is nothing to say.
-  return { kind: 'none', prompt: way.why === 'far' ? null : NO_WAY_OFF[way.why], why: NO_WAY_OFF[way.why] };
+  return { kind: 'none', prompt: way.why === 'far' ? null : why, why };
 }

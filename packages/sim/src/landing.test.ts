@@ -31,9 +31,10 @@ describe('where one gets off a boat', () => {
   });
   it('makes a dock of ash that carries the floor of one, and of nothing beside it', () => {
     const object = (id: string, prefabId: string, tileX: number, enabled = true) => ({ id, prefabId, tileX, tileY: 0, enabled }), prefab = (id: string, assetName: string) => ({ id, placements: [{ assetName }] });
-    const docks = dockTiles({ prefabs: [prefab('floor', 'prop_cinder_harbour_floor_joined'), prefab('stair', 'prop_cinder_harbour_sea_stair'), prefab('lamp', 'prop_cinder_harbour_lamp')],
-      objects: [object('1', 'floor', 1), object('2', 'stair', 2), object('3', 'lamp', 3), object('4', 'floor', 4, false)] } as unknown as Parameters<typeof dockTiles>[0]);
-    expect([...docks]).toEqual(['1,0', '2,0']);
+    const multi = { id: 'jetty', pivot: { tileX: 0, tileY: 0 }, placements: [{ assetName: 'prop_cinder_harbour_jetty_across', tileX: 0, tileY: 0 }, { assetName: 'prop_cinder_harbour_jetty_across', tileX: 1, tileY: 0 }] };
+    const docks = dockTiles({ prefabs: [prefab('floor', 'prop_cinder_harbour_floor_joined'), prefab('stair', 'prop_cinder_harbour_sea_stair'), prefab('lamp', 'prop_cinder_harbour_lamp'), multi],
+      objects: [object('1', 'floor', 1), object('2', 'stair', 2), object('3', 'lamp', 3), object('4', 'floor', 4, false), object('5', 'jetty', 6)] } as unknown as Parameters<typeof dockTiles>[0]);
+    expect([...docks]).toEqual(['1,0', '2,0', '6,0', '7,0']);
     const shore = chart(['~~~~~~', 'aaaaaa'], [], new Set(['3,1'])); expect([1, 2, 3, 4, 5].map(x => tile(boatLanding(on(x, 0), 'down', shore)))).toEqual(['rock', [3, 1], [3, 1], [3, 1], 'rock']);
   });
   it('never lands on higher ground, and says so', () => {
@@ -49,6 +50,18 @@ describe('where one gets off a boat', () => {
     expect(tile(boatLanding(on(1, 0), 'down', chart(quay, [box(1, 1)])))).not.toEqual([1, 1]);
     // Two rocks that touch at a corner leave no gap.
     expect(boatLanding(on(0, 0), 'downRight', chart(['~a', 'as']))).toBe('full'); expect(tile(boatLanding(on(0, 0), 'downRight', chart(['~~', 'as'])))).toEqual([1, 1]);
+    // A reef or sea stack in open water refuses with 'rock', not 'far' (even when authored object collision lives on ground.obstacles only).
+    expect(boatLanding(on(1, 1), 'up', chart(['~~~', '~~~', '~~~'], [box(1, 0)]))).toBe('rock');
+    const seaOnly = chart(['~~~', '~~~', '~~~']);
+    expect(boatLanding(on(1, 1), 'up', { ...seaOnly, ground: { ...seaOnly.ground, obstacles: [box(1, 0)] } })).toBe('rock');
+    // A pier walkable over water whose water obstacle keeps boats out from under the planks (like Fin's dock) still lands and launches.
+    const pier = chart(['~~~', '==~', '~~~']);
+    const withPierHull: Shore = { ...pier, water: { ...pier.water, obstacles: [box(0, 0, 2, 3)] } };
+    expect(boatLanding(on(2, 1), 'left', withPierHull)).toMatchObject({ kind: 'dock' });
+    expect(launchesFrom(on(0, 1), on(2, 1), withPierHull)).toBe(true);
+    // A water obstacle on open water between boat and dock still blocks a ship landing across it.
+    const reefWater = chart(['~~~~~~', '~~~~~~', '~~~~~~', '~~~~~~', 'dddddd']);
+    expect(boatLanding(on(2, 0, 'orchard_sloop'), 'down', { ...reefWater, water: { ...reefWater.water, obstacles: [box(0, 2, 6, 1)] } })).toBe('full');
   });
   it('leaves no direction out and steps off ahead of the boat', () => {
     const shore = chart(['sss', 's~s', 'sss']); for (const facing of DIRECTIONS) expect(typeof boatLanding(on(1, 1), facing, shore)).toBe('object');
@@ -64,8 +77,21 @@ describe('ships', () => {
     for (const letter of ['s', 'g']) expect(boatLanding(ship, 'left', coast(letter))).toBe('shallow');
     expect(boatLanding(ship, 'left', coast('a'))).toBe('rock'); expect(boatLanding(on(6, 1, kind), 'left', coast('d'))).toBe('far');
   });
-  it('lands a ship that carries no boat at beaches too, or its people would be caught aboard', () => {
-    expect([SHIP_DATA[kind]!, { ...SHIP_DATA[kind]!, boat: undefined }].map(data => { const { boat, ...rest } = data; return buildShip(boat === undefined ? rest : { ...rest, boat }).landsAt; })).toEqual([['dock'], ['dock', 'beach']]);
+  it('lands a ship that carries no boat at beaches too, refuses flat banks as shallow, and never lowers a boat', () => {
+    const withoutBoat = { ...SHIP_DATA[kind]! }; delete (withoutBoat as { boat?: string }).boat;
+    const noBoat = buildShip(withoutBoat);
+    expect([sloop.landsAt, noBoat.landsAt]).toEqual([['dock'], ['dock', 'beach']]);
+    const ship = { ...on(6, 4, kind), ship: noBoat }, helm = startSailing(noBoat, { ...on(6, 4), heading: facingHeading('left') });
+    expect(wayOff(ship, 'left', { ...helm, anchor: 'down' }, coast('d'), [])).toMatchObject({ by: 'foot' });
+    expect(wayOff(ship, 'left', { ...helm, anchor: 'down' }, coast('s'), [])).toMatchObject({ by: 'foot' });
+    // Even with a tree on a flat bank or beach, a ship reports shallow rather than full.
+    const banked = coast('g');
+    const obstructed: Shore = { ...banked, ground: { ...banked.ground, obstacles: [box(6, 8)] } };
+    expect(boatLanding(ship, 'left', obstructed)).toBe('shallow');
+    expect(wayOff(ship, 'left', { ...helm, anchor: 'down' }, banked, [])).toEqual({ by: 'none', why: 'shallow' });
+    expect(wayOff(ship, 'left', helm, coast('a'), [])).toEqual({ by: 'none', why: 'rock' });
+    expect(launchesFrom(on(6, 8), { ...on(6, 4, kind), ship: noBoat }, coast('s'))).toBe(true);
+    expect(launchesFrom(on(6, 8), { ...on(6, 4, kind), ship: noBoat }, banked)).toBe(false);
   });
   it('puts out its boat at anchor, wherever there is no dock', () => {
     const shore = coast('s'), ship = on(6, 4, kind), helm = afloat(6, 4), way = wayOff(ship, 'left', { ...helm, anchor: 'down' }, shore, []);

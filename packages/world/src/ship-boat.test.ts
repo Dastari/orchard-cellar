@@ -2,7 +2,7 @@ import { Identity } from 'spacetimedb';
 import { expect, it, vi } from 'vitest';
 import { holdTables, memoryTable } from './memory-table.fixture.js';
 import { moveManifest } from './player-freight.js';
-import { boatToTakeUp, mayBoard, stowBoatCargo, waitsForCrew } from './ship-boat.js';
+import { boatToTakeUp, hasBoatAboard, mayBoard, stowBoatCargo, waitsForCrew } from './ship-boat.js';
 import { ensureShipHold } from './ship-cargo.js';
 import { readHoldCells, writeHold, openHold } from './filled-containers.js';
 
@@ -20,7 +20,9 @@ const apples = (index: number, quantity: number) => ({ index, itemKind: 'apple',
 
 it('keeps the ship and its boat for the people who are ashore', () => {
   const db = sea(); for (const who of [crew, owner, stranger]) expect(mayBoard(db, SHIP, who)).toBe(true);
+  expect(hasBoatAboard(db, SHIP)).toBe(true);
   out(db); for (const id of [SHIP, BOAT]) expect([crew, owner, stranger].map(who => mayBoard(db, id, who))).toEqual([true, true, false]);
+  expect(hasBoatAboard(db, SHIP)).toBe(false);
   expect(mayBoard(db, OTHER, stranger)).toBe(true);
   // An empty one cannot be sunk; one with somebody in it can.
   expect([{ id: SHIP, rider: undefined }, { id: BOAT, rider: undefined }, { id: BOAT, rider: crew }, { id: OTHER, rider: undefined }].map(boat => waitsForCrew(db, boat))).toEqual([true, true, false, false]);

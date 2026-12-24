@@ -20,6 +20,8 @@ export function mayBoard(db: Pick<ShipBoatDb, 'ship_boat' | 'ship_hold'>, id: bi
 }
 /** Nobody can sink the empty ship or the empty boat of people who are ashore either. */
 export const waitsForCrew = (db: Pick<ShipBoatDb, 'ship_boat'>, { id, rider }: { readonly id: bigint; readonly rider: Identity | undefined }): boolean => rider === undefined && outing(db, id) !== null;
+/** Whether this ship's rowing boat is currently stowed aboard rather than out on the water. Hook for deck drawing. */
+export const hasBoatAboard = (db: Pick<ShipBoatDb, 'ship_boat'>, shipId: bigint): boolean => db.ship_boat.shipId.find(shipId) === null;
 
 /** The numbers of boats are used again. What was between a ship and its boat ends with either of them. */
 export function forgetOuting(db: Pick<ShipBoatDb, 'ship_boat'>, id: bigint): void {

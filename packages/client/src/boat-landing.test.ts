@@ -1,7 +1,8 @@
 import { bootstrapContentRegistry, cellFlags, TILE_SIZE_FIXED as T, type MapBiomeId, type Shore } from '@orchard/sim';
 import type { WorldNpc } from '@orchard/world-bindings/types';
 import { expect, it, vi } from 'vitest';
-import { BOAT_FAILURES, BoatLandings, boatStep, launchRefusal, NO_WAY_OFF, shipToClimb } from './boat-landing.js';
+import { BOAT_FAILURES, BoatLandings, SHALLOW_NO_BOAT, boatStep, launchRefusal, NO_WAY_OFF, shipToClimb } from './boat-landing.js';
+import { buildShip, SHIP_DATA } from '@orchard/sim/sailing';
 import { failureToastText } from './failure-wording.js';
 
 const at = (x: number, y: number, kind = 'boat') => ({ x: (x + 0.5) * T, y: (y + 0.5) * T, kind });
@@ -36,6 +37,10 @@ it('launches from a landing only, as long as one can be walked to', () => {
   expect(landings.mayLaunch(at(5, 50), at(5, 49), beach)).toBe(true); expect(landings.mayLaunch(at(5, 50), at(5, 49), rock)).toBe(true);
   const mixed: Shore = { ...rock, biomeAt: (x, y) => y >= 50 && x > 9 ? 'beach' : y >= 50 ? 'volcanic_ash' : 'water' }; expect(landings.mayLaunch(at(3, 50), at(3, 49), mixed)).toBe(false);
   expect([launchRefusal('boat'), launchRefusal('orchard_sloop')]).toEqual(['Boats go into the water at a beach, a flat bank or a dock', 'A ship goes into the water at a dock']);
+  const withoutBoat = { ...SHIP_DATA.orchard_sloop! }; delete (withoutBoat as { boat?: string }).boat;
+  const noBoat = buildShip(withoutBoat);
+  expect(launchRefusal('orchard_sloop', noBoat)).toBe('A ship goes into the water at a dock or a beach');
+  expect(boatStep({ by: 'none', why: 'shallow' }, null, noBoat)).toEqual({ kind: 'none', prompt: SHALLOW_NO_BOAT, why: SHALLOW_NO_BOAT });
 });
 it('has words for every refusal of the world', () => {
   for (const [code, words] of BOAT_FAILURES) { expect(failureToastText(new Error(code), BOAT_FAILURES)).toBe(words); expect(words.length).toBeLessThanOrEqual(90); }

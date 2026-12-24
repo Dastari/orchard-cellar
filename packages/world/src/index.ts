@@ -4410,12 +4410,26 @@ function installMarlowTent(ctx: WorldReducerContext): void {
   }
 }
 
-/** Objects may take more ground after a release; nobody should wake up closed in between two of them. */
+/** Objects may take more ground after a release; nobody should wake up closed in between two of them, or stranded in open water without a boat. */
 function rescueBoxedInPlayer(ctx: WorldReducerContext): void {
   const position = ctx.db.player_position.identity.find(ctx.sender);
   if (position === null || ctx.db.player_seat.identity.find(ctx.sender) !== null || mountedNpcFor(ctx, ctx.sender) !== null) return;
-  const next = standingRoomRescue(position, collisionForSpace(ctx, position.spaceId));
-  if (next !== null) teleportPlayer(ctx, position, position.spaceId, next.x, next.y);
+  const ground = collisionForSpace(ctx, position.spaceId);
+  const next = standingRoomRescue(position, ground);
+  if (next !== null) {
+    teleportPlayer(ctx, position, position.spaceId, next.x, next.y);
+    return;
+  }
+  const water = waterCollisionForSpace(ctx, position.spaceId);
+  if (!positionCollides(position, water)) {
+    const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+    const feet = runtimeActorCollision(contentRegistry(ctx), ground, { kind: 'player',
+      effects: [...ctx.db.player_effect.by_identity.filter(position.identity)] }, tick, traversalSolidGeometry(ground, water));
+    if (positionCollides(position, feet)) {
+      const ashore = nearestLanding(position, shoreForSpace(ctx, position.spaceId, ground, water), feet);
+      if (ashore !== null) teleportPlayer(ctx, position, position.spaceId, ashore.x, ashore.y);
+    }
+  }
 }
 
 function teleportPlayer(
@@ -24118,7 +24132,7 @@ function applyMountLifecycle(
     if (mount.adapter === 'boat') {
       const way = wayOff(npc, boatFacingForDirection(parseDirection(npc.facing) ?? 'right'), helm === null ? null : sailingOf(helm),
         shoreForSpace(ctx, position.spaceId, ground, water), keptOpen(runtimeHearthFerryNetwork(registry), position.spaceId), collision);
-      if (way.by === 'none') throw new SenderError(way.why === 'far' ? 'no_safe_dismount_position' : `landing_${way.why}`);
+      if (way.by === 'none') throw new SenderError(way.why === 'far' ? 'no_safe_dismount_position' : way.why === 'shallow' && ship?.boat === null ? 'landing_shallow_no_boat' : `landing_${way.why}`);
       if (way.by === 'boat') {
         const definition = registry.npcs.get(`npc:${way.kind}`);
         if (definition === undefined) throw new SenderError('no_safe_dismount_position');
@@ -24152,8 +24166,12 @@ function applyMountLifecycle(
     // If all goes wrong its people come home to where the ship was launched.
     launchBoatAt(ctx, { ...plan.player, x: npc.homeX, y: npc.homeY }, lowered.id,
       Math.floor(plan.player.x / TILE_SIZE_FIXED), Math.floor(plan.player.y / TILE_SIZE_FIXED), lowered.definition);
+    const launched = ctx.db.world_npc.id.find(lowered.id)!;
     ctx.db.ship_boat.insert({ boatId: lowered.id, shipId: npc.id, crew: ctx.sender });
-    updateWorldNpc(ctx, { ...ctx.db.world_npc.id.find(lowered.id)!, rider: ctx.sender });
+    updateWorldNpc(ctx, { ...launched, rider: ctx.sender });
+    if (launched.x !== plan.player.x || launched.y !== plan.player.y) {
+      ctx.db.player_position.identity.update({ ...plan.player, x: launched.x, y: launched.y, chunkX: launched.chunkX, chunkY: launched.chunkY });
+    }
   }
   if (mount.adapter === 'horse') {
     recordPlayerStatistic(ctx, ctx.sender,
