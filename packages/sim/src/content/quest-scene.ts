@@ -1,4 +1,4 @@
-import type { QuestShown } from './quest-shown.js';
+import type { QuestShownFigure } from './quest-shown.js';
 
 /**
  * A scene that only its player sees. Design: wiki `Roadmap/Private Scenes`, "Behind a curtain".
@@ -55,7 +55,7 @@ export interface QuestScene {
   /** It begins when the player comes this near and is free. */
   readonly withinTiles: number;
   /** Everybody and everything that can appear. Nobody is there before a step shows them. */
-  readonly cast: readonly QuestShown[];
+  readonly cast: readonly QuestShownFigure[];
   readonly steps: readonly QuestSceneStep[];
 }
 

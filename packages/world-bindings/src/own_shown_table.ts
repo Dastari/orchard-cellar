@@ -22,4 +22,5 @@ export default __t.row({
   look: __t.string(),
   answers: __t.bool(),
   glint: __t.bool(),
+  standsFor: __t.option(__t.u64()).name("stands_for"),
 });

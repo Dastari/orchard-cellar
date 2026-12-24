@@ -81,6 +81,13 @@ describe('pictures of a farm', () => {
     expect(pictures.image(name(second.groundPictures, '0,0'))).toBe('pending');
   });
 
+  it.each(['freshwater', 'oasis_water', 'waterfall'] as const)('has the painter of the sea paint %s too, with the bank beside it', biome => {
+    setGroundPictures({ image: () => null });
+    const { pictures } = setup(), biomes = new Uint8Array(SIDE * SIDE).fill(DRY);
+    biomes[40 * SIDE + 16] = SURVIVAL_BIOMES.indexOf(biome);
+    expect([...pictures.of(land({ biomes })).seaPictures!.keys()].sort()).toEqual(['0,2', '1,2']);
+  });
+
   it('has sea and forest only where there may be some, and one roof for all squares of a forest', () => {
     setGroundPictures({ image: () => null });
     const { hand, pictures } = setup(), biomes = new Uint8Array(SIDE * SIDE).fill(DRY), at = (x: number, y: number) => y * SIDE + x;

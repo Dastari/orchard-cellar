@@ -1848,6 +1848,7 @@ export const QuestOwnShown = __t.object("QuestOwnShown", {
   look: __t.string(),
   answers: __t.bool(),
   glint: __t.bool(),
+  standsFor: __t.option(__t.u64()),
 });
 export type QuestOwnShown = __Infer<typeof QuestOwnShown>;
 
@@ -1910,6 +1911,8 @@ export const QuestTalkShown = __t.object("QuestTalkShown", {
   get page() {
     return __t.option(QuestTalkPageShown);
   },
+  greeting: __t.option(__t.string()),
+  standIn: __t.option(__t.string()),
 });
 export type QuestTalkShown = __Infer<typeof QuestTalkShown>;
 

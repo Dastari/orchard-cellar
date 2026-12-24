@@ -53,7 +53,7 @@ import {
 import { learnRecipesAddedToReadBooks } from './read-books.js';
 import { abandonQuest as abandonOwnQuest, acceptQuest, countQuestWork, creditQuestSpeaker, openQuestGoal, ownQuestResource, player_quest_run, questGoalRowId, questMoment, questRefusal, questRowId, refreshQuests, turnInQuest, visitQuestPlaces, type QuestServices } from './quest-runs.js';
 import { answerScene as answerOwnScene, lookAtScene as lookAtOwnScene, ownSceneRow, ownSceneRows, pauseScenes, player_scene, refuseInScene, startTestScene, stepScenes, waitForSceneAnswer } from './quest-scene.js';
-import { openOwnTalk, QUEST_OWN_DIALOGUE, QUEST_OWN_GOODBYE, QUEST_OWN_MENU, questShownGreets, questShownRow, questShownRows, questShownTo } from './quest-shown.js';
+import { openOwnTalk, QUEST_OWN_DIALOGUE, QUEST_OWN_GOODBYE, QUEST_OWN_MENU, questPersonSeen, questShownGreets, questShownRow, questShownRows, questShownTo, questStandsFor } from './quest-shown.js';
 import { chooseInQuestTalk, keepQuestTalksOnTime, questTalkRow, questTalkShown } from './quest-talk.js';
 import { isQuestOwnNpcId, readQuestTalkNode, runtimeQuestGraph } from '@orchard/sim/quest-engine';
 import { lookThroughGlass, lowerGlass, spyglass_look, steersBlind, stepSpyglasses } from './spyglass.js';
@@ -497,7 +497,7 @@ import {
   statisticSubjectIsValidForDefinition,
   statisticValueAfterDefinition,
   normalizeCharacterName,
-  dialogueChoice,
+  dialogueChoice, dialogueWorkChoice,
   runtimeDialogueDefinition,
   questContentGoals,
   npcFacingTowardPoint,
@@ -22459,10 +22459,16 @@ function activeMerchantSession(ctx: WorldReducerContext, requireShop: boolean) {
       throw new SenderError('merchant_shop_not_open');
     }
   }
-  if (npc.spaceId !== position.spaceId || !npcWithinInteractionReach(position, npc)) {
-    throw new SenderError('merchant_out_of_range');
-  }
-  return { active, merchant, npc, position };
+  const seen = questPersonSeen(ctx, questServices, active.npcId, active.nodeId);
+  if (!personWithinReach(position, npc, seen)) throw new SenderError('merchant_out_of_range');
+  return { active, merchant, npc, position, seen };
+}
+
+/** Close enough to somebody whom everybody sees, or to the one who does their work while they are gone for this player. */
+function personWithinReach(position: { spaceId: number; x: number; y: number }, npc: { spaceId: number; x: number; y: number }, { gone, standIn }: ReturnType<typeof questPersonSeen>): boolean {
+  if (gone && standIn === undefined) throw new SenderError('npc_not_interactable');
+  const at = standIn === undefined ? npc : { spaceId: standIn.spaceId, x: standIn.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2, y: (standIn.tileY + 1) * TILE_SIZE_FIXED };
+  return at.spaceId === position.spaceId && npcWithinInteractionReach(position, at);
 }
 
 function questRequirementMatches(
@@ -22549,26 +22555,30 @@ function chooseWithOwn(ctx: WorldReducerContext, active: ActiveDialogueRow, choi
  * caller, while the reusable dialogue definition determines available nodes. */
 export const interactNpc = spacetimedb.reducer(
   { npcId: t.u64() },
-  (ctx, { npcId }) => {
+  (ctx, { npcId: spokenTo }) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+    // Whoever stands in for somebody is spoken to as that one.
+    const npcId = isQuestOwnNpcId(spokenTo) ? questStandsFor(ctx, questServices, spokenTo) ?? spokenTo : spokenTo;
     if (isQuestOwnNpcId(npcId)) { interactWithOwn(ctx, npcId); return; }
     const position = ctx.db.player_position.identity.find(ctx.sender);
     const npc = ctx.db.world_npc.id.find(npcId);
     const merchant = ctx.db.world_merchant.npcId.find(npcId);
     const registry = contentRegistry(ctx);
     const npcDefinition = runtimeNpcDefinition(registry, npc);
+    const seen = questPersonSeen(ctx, questServices, npcId);
     if (position === null || npc === null || merchant === null || npcDefinition === null
-      || npc.spaceId !== position.spaceId) {
+      || (seen.standIn ?? npc).spaceId !== position.spaceId) {
       throw new SenderError('npc_not_interactable');
     }
     if (mountedNpcFor(ctx, ctx.sender) !== null) {
       throw new SenderError('mounted_action_forbidden');
     }
-    if (!npcWithinInteractionReach(position, npc)) throw new SenderError('npc_out_of_range');
+    if (!personWithinReach(position, npc, seen)) throw new SenderError('npc_out_of_range');
     const definition = runtimeDialogueDefinition(registry, merchant.dialogueId);
     if (definition === null) throw new SenderError('npc_dialogue_unavailable');
     const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? npc.authorityTick;
-    updateWorldNpc(ctx, {
+    // The one everybody else sees goes on with their day while this player speaks to a stand-in.
+    if (seen.standIn === undefined) updateWorldNpc(ctx, {
       ...npc,
       facing: npcFacingTowardPoint(
         { x: npc.x, y: npc.y },
@@ -22587,7 +22597,8 @@ export const interactNpc = spacetimedb.reducer(
       npcId,
       dialogueId: merchant.dialogueId,
       nodeId: definition.initialNodeId,
-      socialGreeting: rememberInteraction(ctx, cropCalendarTick(ctx), {
+      // A stand-in is not somebody the player knows by this name, and does not greet with their memories.
+      socialGreeting: seen.standIn !== undefined ? '' : rememberInteraction(ctx, cropCalendarTick(ctx), {
         kind: 'dialogue_open', npcId, dialogueId: merchant.dialogueId,
       }),
       judgedTick: authorityTick,
@@ -22613,14 +22624,16 @@ export const chooseDialogueOption = spacetimedb.reducer(
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
     const own = ctx.db.active_dialogue.identity.find(ctx.sender);
     if (own !== null && isQuestOwnNpcId(own.npcId)) { chooseWithOwn(ctx, own, choiceId); return; }
-    const { active } = activeMerchantSession(ctx, false);
+    const { active, seen } = activeMerchantSession(ctx, false);
     const definition = runtimeDialogueDefinition(contentRegistry(ctx), active.dialogueId);
     if (definition === null) throw new SenderError('npc_dialogue_unavailable');
     const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
     refreshPlayerQuests(ctx, ctx.sender, authorityTick);
     if (readQuestTalkNode(active.nodeId) !== null || readQuestTalkNode(choiceId) !== null) {
-      const { nodeId, questAction } = chooseInQuestTalk(ctx, questServices, active, definition.initialNodeId, choiceId, authorityTick);
-      rememberInteraction(ctx, cropCalendarTick(ctx), {
+      const { nodeId: said, questAction } = chooseInQuestTalk(ctx, questServices, active, definition.initialNodeId, choiceId, authorityTick);
+      // An answer can send them away, or bring them back. Then the player speaks to nobody until they turn to whoever is there.
+      const then = said === definition.initialNodeId ? questPersonSeen(ctx, questServices, active.npcId) : seen, nodeId = then.gone !== seen.gone || then.standIn?.id !== seen.standIn?.id ? null : said;
+      if (seen.standIn === undefined) rememberInteraction(ctx, cropCalendarTick(ctx), {
         kind: 'dialogue_choice', npcId: active.npcId, dialogueId: active.dialogueId, nodeId: active.nodeId, choiceId, ...(questAction && { questAction }),
       });
       if (nodeId === null) ctx.db.active_dialogue.identity.delete(ctx.sender);
@@ -22630,6 +22643,7 @@ export const chooseDialogueOption = spacetimedb.reducer(
     }
     const choice = dialogueChoice(definition, active.nodeId, choiceId);
     if (choice === null) throw new SenderError('dialogue_choice_not_found');
+    if (seen.standIn !== undefined && !dialogueWorkChoice(definition, choice)) throw new SenderError('dialogue_choice_unavailable');
     // The lifecycle snapshot currently represents absent quests as available.
     // Preserve prerequisite gating until quest availability becomes an
     // explicit snapshot value rather than allowing a forged choice to skip it.
@@ -22638,7 +22652,7 @@ export const chooseDialogueOption = spacetimedb.reducer(
     )) throw new SenderError('dialogue_choice_unavailable');
     raiseDialogueChoiceEvent(ctx, active.npcId, active.nodeId, choiceId);
     if(choice.quest?.action==='accept')creditQuestSpeaker(ctx, questServices, choice.quest.questId, active.npcId, authorityTick);
-    rememberInteraction(ctx, cropCalendarTick(ctx), {
+    if (seen.standIn === undefined) rememberInteraction(ctx, cropCalendarTick(ctx), {
       kind: 'dialogue_choice', npcId: active.npcId, dialogueId: active.dialogueId,
       nodeId: active.nodeId, choiceId: choice.id,
       ...(choice.tone && { tone: choice.tone }),
@@ -22666,7 +22680,7 @@ export const closeNpcDialogue = spacetimedb.reducer({}, (ctx) => {
   if (active !== null) {
     const dialogue = runtimeDialogueDefinition(contentRegistry(ctx), active.dialogueId);
     // Leaving a shop or a conversation after replying is a normal goodbye.
-    if (dialogue?.initialNodeId === active.nodeId && dialogue.nodes[active.nodeId]?.mode !== 'shop') {
+    if (dialogue?.initialNodeId === active.nodeId && dialogue.nodes[active.nodeId]?.mode !== 'shop' && questPersonSeen(ctx, questServices, active.npcId).standIn === undefined) {
       rememberInteraction(ctx, cropCalendarTick(ctx), {
         kind: 'dialogue_close', npcId: active.npcId, dialogueId: active.dialogueId, completed: false,
       });
@@ -23329,7 +23343,7 @@ function updateEquippedFromInventory(
  * and commit inventory, deed claim, currency, and statistics in one reducer
  * transaction. Any rejection rolls the entire cart back. */
 function purchaseMerchantCart(ctx: WorldReducerContext, lines: readonly MerchantCartLine[]): void {
-  const { merchant, active } = activeMerchantSession(ctx, true);
+  const { merchant, active, seen } = activeMerchantSession(ctx, true);
   const registry = contentRegistry(ctx);
   const stockedItems = new Set<string>(runtimeMerchantOffers(registry, merchant.shopId));
   if (lines.some((line) => !stockedItems.has(line.itemKind))) {
@@ -23381,14 +23395,14 @@ function purchaseMerchantCart(ctx: WorldReducerContext, lines: readonly Merchant
     recordPlayerStatistic(ctx, ctx.sender, 'items_obtained', BigInt(line.quantity), authorityTick, line.itemKind);
   }
   recordPlayerStatistic(ctx, ctx.sender, 'bronze_spent', planned.totalBronze, authorityTick);
-  rememberInteraction(ctx, cropCalendarTick(ctx), { kind: 'player_favour', npcId: active.npcId, favour: 'trade' });
+  if (seen.standIn === undefined) rememberInteraction(ctx, cropCalendarTick(ctx), { kind: 'player_favour', npcId: active.npcId, favour: 'trade' });
 }
 
 /** Sales remove the exact mixed cart from the current authoritative hotbar and
  * backpack snapshot before paying anything. Moving or dropping an item before
  * this reducer executes therefore rejects the whole stale cart. */
 function sellMerchantCartTransaction(ctx: WorldReducerContext, lines: readonly MerchantCartLine[]): void {
-  const { active } = activeMerchantSession(ctx, true);
+  const { active, seen } = activeMerchantSession(ctx, true);
   const inventory = loadPlayerInventory(ctx, ctx.sender);
   const planned = planMerchantSale(
     inventory.containers, lines, merchantContent(ctx), inventory.containers.backpack!.capacity,
@@ -23427,7 +23441,7 @@ function sellMerchantCartTransaction(ctx: WorldReducerContext, lines: readonly M
     recordPlayerStatistic(ctx, ctx.sender, 'items_sold', BigInt(line.quantity), authorityTick, line.itemKind);
   }
   recordPlayerStatistic(ctx, ctx.sender, 'bronze_earned', saleTotal, authorityTick);
-  rememberInteraction(ctx, cropCalendarTick(ctx), { kind: 'player_favour', npcId: active.npcId, favour: 'trade' });
+  if (seen.standIn === undefined) rememberInteraction(ctx, cropCalendarTick(ctx), { kind: 'player_favour', npcId: active.npcId, favour: 'trade' });
 }
 
 const innTown = 'willowharbour';
@@ -23501,7 +23515,7 @@ export const fulfillVillageOrder=spacetimedb.reducer({orderId:t.string(),expecte
   (ctx,{orderId,expectedRevision,expectedContentHash,expectedTotalBronze})=>{
     requireAuthorizedSender(ctx.senderAuth.jwt,ctx.db.membership.identity.find(accountOf(ctx.sender)));
     requirePersistentInventoryAvailable(ctx,ctx.sender);
-    const {active}=activeMerchantSession(ctx,false);
+    const {active,seen}=activeMerchantSession(ctx,false);
     const tick=ctx.db.world_clock.id.find(0)?.authorityTick??0n;
     if(advancePlayerStats(ctx,ctx.sender,tick).healthCenti<=0)throw new SenderError('player_not_alive');
     if(mountedNpcFor(ctx,ctx.sender)!==null)throw new SenderError('mounted_action_forbidden');
@@ -23523,7 +23537,7 @@ export const fulfillVillageOrder=spacetimedb.reducer({orderId:t.string(),expecte
     const rewards=villageOrderRewards(registry,nextProgress,known);
     writePlayerInventory(ctx, inventory,inventory.containers,plan.containers);
     ctx.db.player_wallet.identity.update({...wallet,balanceBronze:plan.nextBalanceBronze});
-    rememberInteraction(ctx, cropCalendarTick(ctx), { kind: 'player_favour', npcId: active.npcId, favour: 'delivery' });
+    if (seen.standIn === undefined) rememberInteraction(ctx, cropCalendarTick(ctx), { kind: 'player_favour', npcId: active.npcId, favour: 'delivery' });
     const nextReceipt={identity:ctx.sender,revision:plan.nextRevision,lastOrderId:orderId,completedTick:tick};
     if(receipt===null)ctx.db.player_village_order_receipt.insert(nextReceipt);
     else ctx.db.player_village_order_receipt.identity.update(nextReceipt);

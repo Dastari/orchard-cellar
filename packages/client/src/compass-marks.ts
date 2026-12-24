@@ -7,8 +7,9 @@ type LivePerson = { readonly spaceId: number; readonly x: number; readonly y: nu
 type LiveDoor = Parameters<typeof spaceEntrances>[2] extends Iterable<infer Row> ? Row & { readonly toSpace: number } : never;
 
 const tileOf = (row: LivePerson): CompassPlace => ({ spaceId: row.spaceId, tileX: Math.floor(row.x / TILE_SIZE_FIXED), tileY: Math.floor(row.y / TILE_SIZE_FIXED) });
-function personAt(registry: Pick<ContentRegistry, 'npcs'>, id: bigint, live: (id: bigint) => LivePerson | undefined): CompassPlace | null {
+function personAt(registry: Pick<ContentRegistry, 'npcs'>, id: bigint, live: (id: bigint) => LivePerson | null | undefined): CompassPlace | null {
   const seen = live(id); if (seen) return tileOf(seen);
+  if (seen === null) return null;
   const key = id.toString();
   for (const person of registry.npcs.values()) if (person.retired !== true && person.runtimeId === key) return person.home ?? null;
   return null;
@@ -16,7 +17,8 @@ function personAt(registry: Pick<ContentRegistry, 'npcs'>, id: bigint, live: (id
 /** Where a followed quest wants its player next: its first open goal that has a place, or the giver once all is done.
  * Work that can be done anywhere, like felling trees, has none. */
 export function questGoalPlace(
-  registry: Pick<ContentRegistry, 'npcs'>, quest: QuestDefinition, complete: boolean, done: (objective: number) => boolean, live: (id: bigint) => LivePerson | undefined,
+  registry: Pick<ContentRegistry, 'npcs'>, quest: QuestDefinition, complete: boolean, done: (objective: number) => boolean,
+  /** Nothing when they are not near enough to be known, and null when they are gone for this player. */ live: (id: bigint) => LivePerson | null | undefined,
 ): CompassPlace | null {
   if (complete) return personAt(registry, quest.giverNpcId, live);
   for (const [index, goal] of quest.objectives.entries()) {
