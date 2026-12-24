@@ -5,6 +5,7 @@ import {
 } from "@orchard/sim";
 import {
   terrainElevationAt,
+  terrainLaidMapY,
   terrainBaseDatum,
   terrainMaximumElevation,
   terrainMinimumElevation,
@@ -14,6 +15,7 @@ import {
 import {
   raisedTerrainDepthEntries,
   raisedTerrainDepthLayers,
+  raisedTerrainLayerMapY,
 } from '@orchard/engine/raised-terrain-depth';
 import {
   sortWorldDepthItems,
@@ -30,7 +32,7 @@ export interface EditorTerrainHit {
 
 interface EditorTerrainHitCandidate extends Pick<
   WorldDepthItem,
-  "footY" | "depthOffset" | "elevationLayer" | "depthPhase" | "tie"
+  "footY" | "mapY" | "depthOffset" | "elevationLayer" | "depthPhase" | "tie"
 > {
   readonly hit: EditorTerrainHit;
 }
@@ -83,6 +85,7 @@ export function topmostEditorTerrainHit(
       hit,
       footY: (hit.tileY + 1 - (elevation - baseDatum) * visualProjectionRows)
         * TILE_SIZE_PIXELS,
+      mapY: terrainLaidMapY(terrain, hit.tileX, hit.tileY, elevation),
       elevationLayer: elevation,
       depthPhase: "surface",
       tie: `0-editor-surface:${elevation}:${hit.tileY}:${hit.tileX}`,
@@ -112,6 +115,7 @@ export function topmostEditorTerrainHit(
           elevation: entry.contourLevel,
         },
         footY: entry.footY,
+        mapY: raisedTerrainLayerMapY(terrain, entry, layer),
         depthOffset: entry.depthOffset,
         elevationLayer: layer.elevationLayer,
         depthPhase: layer.depthPhase,

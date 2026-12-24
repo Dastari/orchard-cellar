@@ -4,6 +4,7 @@ import type {
   EncounterContentDefinition,
   EnemyContentDefinition,
 } from './content/outdoor-encounter-definition.js';
+import type { CreatureSenses } from './content/senses-definition.js';
 import type { ContentRegistry } from './content/registry.js';
 import type { EncounterRewardProfile } from './outdoor-encounters.js';
 import type { RogueEnemyArchetype } from './roguelike.js';
@@ -26,6 +27,8 @@ export interface HearthEnemyProfile {
   readonly pattern: EnemyAttackPattern;
   readonly rangeTiles: number;
   readonly aggroTiles: number;
+  readonly senses: CreatureSenses;
+  readonly strong: boolean;
   readonly speedPermille: number;
   readonly behavior: EnemyContentDefinition['behavior'];
 }
@@ -86,7 +89,8 @@ export function runtimeHearthEnemyDefinition(
   if(definition===undefined||definition.retired===true)return null;
   return Object.freeze({definitionId:definition.id,runtimeKind:definition.runtimeKind,displayName:definition.displayName,
     npcKind:definition.npcKind,health:definition.health,damageCenti:definition.damageCenti,pattern:definition.pattern,
-    rangeTiles:definition.rangeTiles,aggroTiles:definition.aggroTiles,speedPermille:definition.speedPermille,
+    rangeTiles:definition.rangeTiles,aggroTiles:definition.aggroTiles,
+    senses:definition.senses??{sightTiles:definition.aggroTiles,sightDegrees:360,hearingPermille:1000},strong:definition.strong===true,speedPermille:definition.speedPermille,
     behavior:definition.behavior});
 }
 

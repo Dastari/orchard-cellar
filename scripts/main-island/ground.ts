@@ -1,8 +1,10 @@
 /** The ground of the map as a grid that can be changed tile by tile, and written back as the fewest cells. */
-import { compiledMapElevationAt, compileMapDocument, resolvedMapBiomeAt, surveyTerrain, terrainDocumentForMapV3, type MapBiomeId, type MapDocumentV3, type MapDocumentV3CellOverride, type TerrainFault, type TerrainTransition } from '../../packages/sim/src/index.js';
+import { compiledMapElevationAt, compileMapDocument, resolvedMapBiomeAt, surveyTerrain, terrainDocumentForMapV3, type MapBiomeId, type MapDocumentV3, type MapDocumentV3CellOverride, type TerrainFault, type TerrainSurveyBox, type TerrainTransition } from '../../packages/sim/src/index.js';
 
 /** The main island with the sea around it; the other islands lie outside. */
 export const MAIN_ISLAND = { minX: 224, minY: 224, maxX: 607, maxY: 607 } as const;
+/** The same with the tile where everybody arrives, below the travel stone at 386,398. */
+export const MAIN_PLACE = { ...MAIN_ISLAND, arrival: { tileX: 386, tileY: 400 } } as const;
 export const inMainIsland = (x: number, y: number): boolean => x >= MAIN_ISLAND.minX && x <= MAIN_ISLAND.maxX && y >= MAIN_ISLAND.minY && y <= MAIN_ISLAND.maxY;
 export const key = (x: number, y: number): string => `${x},${y}`;
 
@@ -12,7 +14,7 @@ const DESERT: ReadonlySet<string> = new Set(['desert', 'desert_shore', 'desert_r
 export type Ground = 'grass' | 'dry_grass' | 'desert' | 'beach' | 'sea' | 'fresh_water' | 'dirt' | 'other';
 export const groundOf = (biome: MapBiomeId): Ground => GRASS.has(biome) ? 'grass' : DRY.has(biome) ? 'dry_grass' : DESERT.has(biome) ? 'desert'
   : biome === 'beach' ? 'beach' : biome === 'water' ? 'sea' : biome === 'freshwater' || biome === 'waterfall' ? 'fresh_water' : biome === 'dirt_ridge' || biome === 'dirt_terrace' ? 'dirt' : 'other';
-const SURFACE: Readonly<Partial<Record<MapBiomeId, NonNullable<MapDocumentV3CellOverride['surface']>>>> = { highland: 'stone', ridge: 'stone', beach: 'sand', desert_shore: 'sand', water: 'water', freshwater: 'water', waterfall: 'water', dirt_ridge: 'dirt', dirt_terrace: 'dirt' };
+const SURFACE: Readonly<Partial<Record<MapBiomeId, NonNullable<MapDocumentV3CellOverride['surface']>>>> = { highland: 'stone', ridge: 'stone', beach: 'sand', desert_shore: 'sand', water: 'water', freshwater: 'water', oasis_water: 'water', waterfall: 'water', dirt_ridge: 'dirt', dirt_terrace: 'dirt' };
 
 export class GroundPlan {
   transitions: readonly TerrainTransition[];
@@ -43,9 +45,9 @@ export class GroundPlan {
     this.set(x, y, biome);
   }
   /** `fall`: the middle of the crest of a waterfall that stands on the map as an object. */
-  faults(fall?: readonly [number, number]): TerrainFault[] {
+  faults(fall?: readonly [number, number], box: TerrainSurveyBox = MAIN_ISLAND): TerrainFault[] {
     return surveyTerrain({ width: this.map.width, height: this.map.height, transitions: this.transitions, biomeAt: (x, y) => this.biome(x, y), elevationAt: (x, y) => this.level(x, y),
-      blockedAt: (x, y) => this.biome(x, y) === 'desert_ridge', fallObjectAt: (x, y) => fall !== undefined && y === fall[1] && Math.abs(x - fall[0]) <= 1 }, MAIN_ISLAND);
+      blockedAt: (x, y) => this.biome(x, y) === 'desert_ridge', fallObjectAt: (x, y) => fall !== undefined && y === fall[1] && Math.abs(x - fall[0]) <= 1 }, box);
   }
   changed(): (readonly [number, number])[] {
     const list: [number, number][] = [];

@@ -18,7 +18,7 @@ import type { WorldReducerContext } from '../index.js';
 
 type Db = Pick<WorldReducerContext['db'], 'player_container_cell' | 'inventory_cursor' | 'inventory_overflow' | 'player_trade_offer' | 'player_cooking_job' | 'outdoor_reward_claim'
   | 'inventory_migration' | 'player_survival' | 'inventory_slot' | 'hearth_stash_slot' | 'placeable_container_cell' | 'placeable_container_copy' | 'world_placeable_slot'
-  | 'world_chest' | 'world_chest_slot' | 'chest_migration_mapping' | 'world_item' | 'world_projectile' | 'ship_hold' | 'freight_lot' | 'workshop' | 'rail_network'
+  | 'world_chest' | 'world_chest_slot' | 'chest_migration_mapping' | 'world_item' | 'world_projectile' | 'ship_hold' | 'container' | 'freight_lot' | 'workshop' | 'rail_network'
   | 'world_placeable' | 'player_quest' | 'world_combat_target' | 'world_crop' | 'world_resource' | 'world_npc' | 'homestead_upgrade'>;
 
 /** Where things are, in the words of the answer. */
@@ -80,7 +80,8 @@ export function contentInUse(db: Db, before: ContentRegistry, after: ContentRegi
     for (const row of db.world_chest_slot.iter()) if (db.chest_migration_mapping.chestId.find(row.chestId) === null) goods([row], 'in storage');
     goods(db.world_item.iter(), 'on the ground');
     for (const { ammunitionItemKind } of db.world_projectile.iter()) goods([{ itemKind: ammunitionItemKind, quantity: 1 }], 'on the ground');
-    for (const { cells } of db.ship_hold.iter()) goods(cells, 'on ships');
+    // A hold with a number has its goods in the shared table; the list in its row is a copy of them.
+    for (const { cells, container } of db.ship_hold.iter()) if (container === undefined) goods(cells, 'on ships');
     for (const { ledger } of db.freight_lot.iter()) goods(freightGoods(ledger), 'on the way or in a warehouse');
     goods(db.player_trade_offer.iter(), 'offered in a trade');
     for (const { inputKind, outputKind, quantity } of db.player_cooking_job.iter()) goods([...new Set([inputKind, outputKind])].map(itemKind => ({ itemKind, quantity })), 'being made');
@@ -94,6 +95,11 @@ export function contentInUse(db: Db, before: ContentRegistry, after: ContentRegi
   }
   if (some('object')) {
     for (const row of db.world_placeable.iter()) stands(runtimeObjectDefinition(before, row), runtimeObjectDefinition(after, row), row.carriedBy === undefined ? 'placed' : 'carried');
+    // Packed: it is a thing in a slot now and comes back as this object.
+    for (const { kind, stateJson } of db.container.iter()) if (kind === 'packed') {
+      const row = JSON.parse(stateJson) as { readonly kind: string; readonly definitionId: string };
+      stands(runtimeObjectDefinition(before, row), runtimeObjectDefinition(after, row), 'in storage');
+    }
     for (const row of db.world_combat_target.iter()) stands(runtimeObjectDefinition(before, row), runtimeObjectDefinition(after, row), row.carriedBy === undefined ? 'placed' : 'carried');
     for (const row of db.world_chest.iter()) if (db.chest_migration_mapping.chestId.find(row.id) === null) stands(runtimeObjectDefinition(before, { kind: 'chest' }), runtimeObjectDefinition(after, { kind: 'chest' }), row.carriedBy === undefined ? 'placed' : 'carried');
   }

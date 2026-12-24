@@ -5,7 +5,7 @@ import { UiElement } from '../../runtime/element.js';
 import { uiFixed, type UiStyle } from '../../layout/box.js';
 import { uiElementGround } from '../art.js';
 import { uiButton, uiRoundFace } from '../button.js';
-import { uiSlotArt } from '../slot-art.js';
+import { UI_SLOT_DUSK, uiSlotArt } from '../slot-art.js';
 import { uiSlot } from '../inventory.js';
 import { uiWindow, type UiWindowElement } from '../window.js';
 import { UI_FRAME_SPECS } from '../../skin/frame-styles.js';
@@ -20,6 +20,7 @@ export interface UiMachineWindowOptions {
   readonly iconAnimation?: (item: ItemStack) => string;
   /** The host's item slots by the names in the model. It must give the kit's one item slot, with its own gestures. */
   readonly slot?: (key: string) => UiElement | undefined;
+  /** Places that do not match the search: they go dark. */ readonly dims?: (key: string) => boolean;
   readonly onAction?: (id: string, event: { readonly shiftKey?: boolean }) => void;
   readonly onClose?: () => void; readonly layout?: UiStyle;
 }
@@ -58,6 +59,12 @@ export function uiMachineWindow(options: UiMachineWindowOptions): UiMachineWindo
       if (!art || art.missingArt) return; const r = element.rect, spec = UI_FRAME_SPECS[model.frame];
       context.save(); context.translate(r.x, r.y);
       layout.paint({ context, art, ground: uiElementGround(element) ?? UI_GROUNDS[spec.ground], groundName: spec.ground, now, still: reducedMotion || !model.running, items }, model);
+      context.restore();
+    },
+    paintOverlay(element, { context, art }) {
+      if (!options.dims || !art || art.missingArt) return;
+      context.save(); context.fillStyle = UI_SLOT_DUSK;
+      for (const { key, rect } of layout.slots) if (options.dims(key)) context.fillRect(element.rect.x + rect.x + 3, element.rect.y + rect.y + 3, rect.width - 6, 22);
       context.restore();
     } });
   const apply = () => {

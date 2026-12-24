@@ -13,6 +13,8 @@ deps=${FREIGHT_RECOVERY_NODE_MODULES:-${STAGE_ONE_NODE_MODULES:-$root/node_modul
 test -x "$bin/spacetimedb-standalone"
 test -x "$bin/spacetimedb-cli"
 test -f "$deps/tsx/dist/cli.mjs"
+# shellcheck source=scripts/trial-checkout.sh
+source "$root/scripts/trial-checkout.sh"
 work=$(mktemp -d /tmp/orchard-freight-recovery.XXXXXXXX)
 pid=
 stop() {
@@ -30,14 +32,7 @@ trap cleanup EXIT
 trap 'exit 130' INT TERM
 cd "$work"
 export HOME="$work" XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/share" RAYON_NUM_THREADS=1
-mkdir packages scripts node_modules node_modules/@orchard
-for dep in "$deps"/*; do
-  [[ ${dep##*/} == @orchard ]] || ln -s "$dep" node_modules/
-done
 target_ref=${FREIGHT_RECOVERY_REF:-$(git -C "$root" rev-parse HEAD)}
-for name in world sim lifecycle-authoring world-bindings studio engine ui; do
-  ln -s "$work/packages/$name" node_modules/@orchard/
-done
 port=$(node -e 'const s=require("net").createServer().listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close()})')
 (( port > 3000 ))
 host="http://127.0.0.1:$port"
@@ -71,12 +66,7 @@ cli="$bin/spacetimedb-cli"
 "$cli" login --token "$(jq -r .token identity-0.json)" >login.log 2>&1
 publish() {
   echo "Publishing $1"
-  rm -rf "$work/packages"
-  git -C "$root" archive "$1" package.json scripts/chunk-authority-live-rows.ts scripts/chunk-fixture-publication.ts scripts/materialize-world-chunks.ts \
-    packages/{world,sim,lifecycle-authoring,world-bindings,studio,engine,ui}/{src,package.json} \
-    packages/lifecycle-authoring/{generated,source} packages/world/tsconfig.json \
-    packages/assets/{content,props/vehicle_orchard_sloop.ship.json} | tar -x
-  find packages/world/src -name '*.test.ts' -delete
+  trial_checkout "$1"
   auth=packages/world/src/auth-policy.ts
   index=packages/world/src/index.ts
   if ! grep -Fq "export const OIDC_CLIENT_IDS: readonly string[] = ['orchard-web', 'orchard-studio'];" "${auth}" \

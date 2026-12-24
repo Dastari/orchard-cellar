@@ -3,6 +3,7 @@ import { mapCellKey, resolvedMapCellAt } from './map-document.js';
 import { resolvedMapBiomeAt, terrainDocumentForMapV3, type MapDocumentV3 } from './map-document-v3.js';
 import type { MapPoint } from './map-editing.js';
 import { mapObjectCollisionCells } from './map-object-records.js';
+import { resourcePlacementChanges } from './map-resource-placement.js';
 import { pavingFamilyOf } from './paving-ground.js';
 
 /**
@@ -24,6 +25,19 @@ export interface ClosedGround {
   readonly closed: readonly MapPoint[]; readonly drained?: readonly MapPoint[];
   /** Every row of the world Studio knows of, trees or not: nothing is moved on top of them. */
   readonly rows: readonly WildRow[];
+  /** Small plants and stones that the island grows by itself. A map cannot take one out of a list, only say that it is gone. */
+  readonly grown?: readonly GrownPlant[];
+}
+export interface GrownPlant extends MapPoint { readonly id: number; readonly kind: string }
+
+const GROWN_IN_WATER = /^nature_(?:lily_pad|water_|cattail|fish_shadow)/u;
+/** Whether the map says that this plant is gone. The game knows all three spellings. */
+export const grownPlantGone = (gone: ReadonlySet<string>, id: number): boolean => gone.has(`decoration-${id}`) || gone.has(`decoration:${id}`) || gone.has(String(id));
+/** Plants that lose their ground: those of the land on closed tiles, those of the water where it is dry now. */
+function clearGrown(document: MapDocumentV3, grown: readonly GrownPlant[], shut: ReadonlySet<string>, dry: ReadonlySet<string>): { readonly document: MapDocumentV3; readonly cleared: number } {
+  const known = new Set(document.generatedSuppressions);
+  const lost = grown.filter(({ id, kind, tileX, tileY }) => (GROWN_IN_WATER.test(kind) ? dry : shut).has(mapCellKey(tileX, tileY)) && !grownPlantGone(known, id));
+  return lost.length === 0 ? { document, cleared: 0 } : { document: { ...document, generatedSuppressions: [...document.generatedSuppressions, ...lost.map(({ id }) => `decoration-${id}`)].sort() }, cleared: lost.length };
 }
 
 const TREE = /^(?:tree_(?!.*stump)|scenery_village_pine)/u;
@@ -44,10 +58,11 @@ const CLOSE = AROUND.filter(([x, y]) => x * x + y * y <= NEAR * NEAR);
 const square = (reach: number): (readonly [number, number])[] => AROUND.filter(([x, y]) => Math.abs(x) <= reach && Math.abs(y) <= reach);
 const RING = square(1), SLOPE = square(2);
 
-export function clearWildGrowth(document: MapDocumentV3, { before, closed, drained = [], rows }: ClosedGround): ClearedGround {
+export function clearWildGrowth(painted: MapDocumentV3, { before, closed, drained = [], rows, grown = [] }: ClosedGround): ClearedGround {
   const shut = new Set(closed.map(({ tileX, tileY }) => mapCellKey(tileX, tileY))), dry = new Set(drained.map(({ tileX, tileY }) => mapCellKey(tileX, tileY)));
-  const nothing: ClearedGround = { document, moved: [], cleared: 0, left: [] };
-  if (shut.size === 0 && dry.size === 0) return nothing;
+  if (shut.size === 0 && dry.size === 0) return { document: painted, moved: [], cleared: 0, left: [] };
+  const { document, cleared: lost } = clearGrown(painted, grown, shut, dry);
+  const nothing: ClearedGround = { document, moved: [], cleared: lost, left: [] };
   const wild = new Map(document.prefabs.map(({ id, placements }) => [id, wildKindOf(placements[0]?.assetName ?? '')])), names = new Map(document.prefabs.map(({ id, title }) => [id, title]));
   const at = ({ tileX, tileY }: MapPoint) => mapCellKey(tileX, tileY), gone = new Set<string>(), left: { id: string; kind: string; of: 'world' | 'map'; tileX: number; tileY: number }[] = [];
   const trees: (MapPoint & { readonly id: string; readonly of: 'world' | 'map'; readonly kind: string })[] = [];
@@ -66,8 +81,8 @@ export function clearWildGrowth(document: MapDocumentV3, { before, closed, drain
   const objects = new Map<string, MapPoint>(), placed = new Map((document.resourcePlacements ?? []).map(placement => [placement.id, placement]));
   for (const { id, of, from, to } of moved) {
     if (of === 'map') { objects.set(id, to); continue; }
-    const { originTileX, originTileY } = placed.get(id) ?? { originTileX: from.tileX, originTileY: from.tileY };
-    if (originTileX === to.tileX && originTileY === to.tileY) placed.delete(id); else placed.set(id, { id, originTileX, originTileY, tileX: to.tileX, tileY: to.tileY });
+    const next = { ...(placed.get(id) ?? { id, originTileX: from.tileX, originTileY: from.tileY }), ...to };
+    if (resourcePlacementChanges(next)) placed.set(id, next); else placed.delete(id);
   }
   const found = new Set(moved.map(({ of, id }) => `${of}:${id}`));
   // A tree of the map without room goes like the growth around it; one of the world stays and is named.
@@ -82,7 +97,7 @@ export function clearWildGrowth(document: MapDocumentV3, { before, closed, drain
   const rest: { -readonly [K in keyof MapDocumentV3]: MapDocumentV3[K] } = { ...document }; delete rest.resourcePlacements;
   return {
     document: { ...rest, objects: gone.size > 0 || objects.size > 0 ? next : document.objects, ...(placed.size > 0 ? { resourcePlacements: [...placed.values()].sort((a, b) => a.id < b.id ? -1 : 1) } : {}) },
-    moved, cleared: gone.size, left,
+    moved, cleared: gone.size + lost, left,
   };
 }
 

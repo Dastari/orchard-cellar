@@ -80,6 +80,14 @@ export function dialogueNode(definition: DialogueDefinition, nodeId: string): Di
   return definition.nodes[nodeId] ?? null;
 }
 
+/**
+ * What somebody who stands in for this person has to offer: their shop, what is done here for quests, and a way back or
+ * out. What the person tells about themselves is not theirs to tell.
+ */
+export function dialogueWorkChoice(definition: DialogueDefinition, choice: DialogueChoice): boolean {
+  return choice.quest !== undefined || choice.nextNodeId === null || choice.nextNodeId === definition.initialNodeId || definition.nodes[choice.nextNodeId]?.mode === 'shop';
+}
+
 export function dialogueChoice(definition: DialogueDefinition, nodeId: string, choiceId: string): DialogueChoice | null {
   return dialogueNode(definition, nodeId)?.choices.find((choice) => choice.id === choiceId) ?? null;
 }

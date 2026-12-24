@@ -9,7 +9,6 @@ import { build } from 'vite';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
-import { residentSheets } from '../packages/client/src/gameplay-resident-build.ts';
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
 const output = process.env.EVIDENCE_DIR || '/tmp/village-browser';
 mkdirSync(output, { recursive: true });
@@ -31,7 +30,6 @@ const result = await build({
   publicDir: false,
   logLevel: 'error',
   resolve: { alias },
-  plugins: [residentSheets()],
   build: {
     target: 'esnext',
     write: false,

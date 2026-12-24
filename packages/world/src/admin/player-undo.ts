@@ -124,6 +124,7 @@ function stack(value: unknown): ItemStack | null {
     quantity: integer(source['quantity'], 1, 65_535),
     ...(parsedDurability === undefined ? {} : { durability: parsedDurability }),
     ...(lit === undefined ? {} : { lit: lit as boolean }),
+    ...(source['contents'] === undefined ? {} : { contents: unsigned(source['contents']) }),
   });
 }
 

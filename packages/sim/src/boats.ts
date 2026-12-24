@@ -1,5 +1,5 @@
-import ship from '../../assets/props/vehicle_orchard_sloop.ship.json' with { type: 'json' };
 import { collisionTileIsBlocked, positionCollides } from './movement.js';
+import { facingHeading, hullBounds, sailingShip } from './sailing.js';
 import {
   FIXED_UNITS_PER_PIXEL,
   TILE_SIZE_FIXED,
@@ -31,11 +31,10 @@ export function projectileTraversalCollision(ground: CollisionMap, water: Collis
 }
 
 export function boatProjectileBounds(boat: { readonly x: number; readonly y: number; readonly facing: string; readonly kind?: string }) {
-  if (boat.kind === 'orchard_sloop') {
-    const points = ship.headings[sloopHeading[boat.facing as Direction] ?? 'e'].footprint;
-    const xs = points.map(p => Math.round(p[0]! * FIXED_UNITS_PER_PIXEL));
-    const ys = points.map(p => Math.round(p[1]! * FIXED_UNITS_PER_PIXEL));
-    return { left: boat.x + Math.min(...xs), right: boat.x + Math.max(...xs), top: boat.y + Math.min(...ys), bottom: boat.y + Math.max(...ys) };
+  const ship = boat.kind === undefined ? null : sailingShip(boat.kind);
+  if (ship !== null) {
+    const { x, y } = hullBounds(ship, facingHeading(boat.facing as Direction));
+    return { left: boat.x - x, right: boat.x + x, top: boat.y - y, bottom: boat.y + y };
   }
   const vertical = boat.facing === 'up' || boat.facing === 'down';
   const halfWidth = (vertical ? 9 : 21) * FIXED_UNITS_PER_PIXEL;
@@ -57,18 +56,18 @@ export function findBoatDismountPosition(
 ): Vec2Fixed | null {
   if (boat.kind === 'orchard_sloop') {
     // Search tile centres within boarding range, including a pier approached
-    // obliquely. A three-tile diagonal jump would strand the returning pilot.
+    // obliquely. A longer diagonal jump would strand the returning pilot.
     const size = TILE_SIZE_FIXED;
-    const [bx, by] = ship.headings[sloopHeading[facing]].berth.port;
+    const [bx, by] = SLOOP_PORT[facing];
     let landing: Vec2Fixed | null = null;
     let best = Infinity;
-    for (let dy = -3; dy <= 3; dy++) {
-      for (let dx = -3; dx <= 3; dx++) {
+    for (let dy = -SLOOP_BOARDING_TILES; dy <= SLOOP_BOARDING_TILES; dy++) {
+      for (let dx = -SLOOP_BOARDING_TILES; dx <= SLOOP_BOARDING_TILES; dx++) {
         const x = (Math.floor(boat.x / size) + dx + 0.5) * size;
         const y = (Math.floor(boat.y / size) + dy + 0.5) * size;
         const distance = Math.hypot(x - boat.x, y - boat.y);
-        if (distance > 3 * size || distance < turnRadius) continue;
-        const score = distance - Math.abs(dx * bx! + dy * by!);
+        if (distance > SLOOP_BOARDING_TILES * size || distance < sloopReach()) continue;
+        const score = distance - Math.abs(dx * bx + dy * by);
         if (score >= best || positionCollides({ x, y }, ground)) continue;
         landing = { x, y };
         best = score;
@@ -100,34 +99,43 @@ export function findBoatDismountPosition(
   return null;
 }
 
-export const sloopHeading = {
-  up: 'n', upRight: 'ne', right: 'e', downRight: 'se',
-  down: 's', downLeft: 'sw', left: 'w', upLeft: 'nw',
-} as const;
-
-export const sloopArt = ship;
+/** From the sloop's own reach in its content, so that whoever steps off can board again. */
+export const SLOOP_BOARDING_TILES = 4;
+/** Where the port side lies from the middle, in pixels. */
+const SLOOP_PORT: Readonly<Record<BoatFacing, readonly [number, number]>> = {
+  up: [-22, 0], upRight: [-16, -16], right: [0, -22], downRight: [16, -16], down: [22, 0], downLeft: [16, 16], left: [0, 22], upLeft: [-16, 16],
+};
 
 // Reserve the swept circle so turning in place (including aiming) never
 // rotates the bow through a pier or leaves the player wedged broadside.
-const turnRadius = Math.ceil(FIXED_UNITS_PER_PIXEL * Math.max(
-  ...Object.values(ship.headings).flatMap(h => h.footprint.map(([x, y]) => Math.hypot(x!, y!))),
-));
+// Asked for when needed: sailing.ts reads this file too.
+const sloopReach = (): number => sailingShip('orchard_sloop')!.length * FIXED_UNITS_PER_PIXEL / 2;
 
-export function sloopClear(position: Vec2Fixed, water: CollisionMap): boolean {
-  const { x, y } = position;
-  const touches = (left: number, top: number, right: number, bottom: number) => {
+/** How far the nearest solid thing is from the middle of the sloop, squared, and never more than its reach, squared. */
+function sloopRoom({ x, y }: Vec2Fixed, water: CollisionMap): number {
+  const reach = sloopReach(), size = TILE_SIZE_FIXED;
+  let room = reach * reach;
+  const see = (left: number, top: number, right: number, bottom: number) => {
     const dx = Math.max(0, left - x, x - right);
     const dy = Math.max(0, top - y, y - bottom);
-    return dx * dx + dy * dy < turnRadius * turnRadius;
+    room = Math.min(room, dx * dx + dy * dy);
   };
-  const size = TILE_SIZE_FIXED;
-  for (let row = Math.floor((y - turnRadius) / size); row <= Math.floor((y + turnRadius) / size); row++) {
-    for (let col = Math.floor((x - turnRadius) / size); col <= Math.floor((x + turnRadius) / size); col++) {
-      if (collisionTileIsBlocked(water, col, row)
-        && touches(col * size, row * size, (col + 1) * size, (row + 1) * size)) return false;
+  for (let row = Math.floor((y - reach) / size); row <= Math.floor((y + reach) / size); row++) {
+    for (let col = Math.floor((x - reach) / size); col <= Math.floor((x + reach) / size); col++) {
+      if (collisionTileIsBlocked(water, col, row)) see(col * size, row * size, (col + 1) * size, (row + 1) * size);
     }
   }
-  return !water.obstacles?.some(o => touches(o.left, o.top, o.right, o.bottom));
+  for (const { left, top, right, bottom } of water.obstacles ?? []) see(left, top, right, bottom);
+  return room;
+}
+
+export const sloopClear = (position: Vec2Fixed, water: CollisionMap): boolean => sloopRoom(position, water) === sloopReach() ** 2;
+
+/** A sloop may take a step into clear water. One that a longer hull or a new map has caught may also take a step that
+ * brings it no nearer to anything than it lies already, so it always gets away and never through (BUG-196). */
+function sloopStep(to: Vec2Fixed, from: Vec2Fixed | undefined, water: CollisionMap): boolean {
+  const room = sloopRoom(to, water);
+  return room === sloopReach() ** 2 || from !== undefined && room > 0 && room >= sloopRoom(from, water);
 }
 
 export function boatPlacementClear(position: Vec2Fixed, water: CollisionMap, kind: string): boolean {
@@ -135,7 +143,7 @@ export function boatPlacementClear(position: Vec2Fixed, water: CollisionMap, kin
 }
 
 export function vesselCollision(map: CollisionMap, kind: string | undefined): CollisionMap {
-  return kind === 'orchard_sloop' ? { ...map, clearance: p => sloopClear(p, map) } : map;
+  return kind === 'orchard_sloop' ? { ...map, clearance: (to, from) => sloopStep(to, from, map) } : map;
 }
 
 export function mountedSpeed(kind: string | undefined): number {

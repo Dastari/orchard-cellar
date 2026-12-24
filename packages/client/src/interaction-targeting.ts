@@ -25,6 +25,8 @@ export interface InteractionCandidate {
   readonly kind: string;
   /** Optional priority for registered kinds; distance still wins. */
   readonly priority?: number;
+  /** People come last while this can be used, however close they stand: a free place beside somebody on a bench. */
+  readonly beforePeople?: boolean;
   /** Interaction point in the same fixed-point coordinate space as the player. */
   readonly x: number;
   readonly y: number;
@@ -61,7 +63,7 @@ const GATHERING_PLACES: ReadonlySet<string> = new Set(['lodestone', 'travel_port
 
 /** Resolves the one target represented by the interaction prompt and E key.
  * Type priority is deliberately only a tie-breaker: a closer target of any
- * kind always wins. Only at a gathering place do people come last. */
+ * kind always wins. Only at a gathering place and before a free seat do people come last. */
 export function nearestInteractionCandidate<T extends InteractionCandidate>(
   playerX: number,
   playerY: number,
@@ -69,7 +71,7 @@ export function nearestInteractionCandidate<T extends InteractionCandidate>(
 ): T | null {
   let nearest: T | null = null;
   let nearestDistanceSquared = Number.POSITIVE_INFINITY;
-  const all = [...candidates], gathering = all.some(candidate => GATHERING_PLACES.has(candidate.kind));
+  const all = [...candidates], gathering = all.some(candidate => candidate.beforePeople === true || GATHERING_PLACES.has(candidate.kind));
   for (const candidate of all) {
     if (gathering && candidate.kind === 'player') continue;
     const dx = candidate.x - playerX;

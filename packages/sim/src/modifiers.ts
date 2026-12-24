@@ -10,6 +10,7 @@ export const STAT_TARGETS = [
   'healthRegen', 'manaRegen', 'vigourRegen',
   'toolVigourCost', 'swingSpeed', 'sprintSpeed', 'sprintVigourCost', 'checkBonus',
   'attackPower', 'rangedPower', 'criticalChance', 'armor', 'armorPct', 'bowDrawTime',
+  'hungerCost', 'catchBonus',
 ] as const;
 export type StatTarget = typeof STAT_TARGETS[number];
 
@@ -63,6 +64,8 @@ export function statTargetRules(profile: CharacterCombatBalanceProfile): Readonl
   armor: { minimum: 0, maximum: U32_MAX, softcap: false },
   armorPct: { minimum: 0, maximum: 9_000, softcap: true },
   bowDrawTime: { minimum: 400, maximum: 5_000, softcap: false },
+  hungerCost: { minimum: 0, maximum: U32_MAX, softcap: false },
+  catchBonus: { minimum: 0, maximum: 1_000, softcap: false },
   });
 }
 

@@ -12,6 +12,8 @@ export interface UiMachineAction {
   readonly tone?: 'peach' | 'green' | 'red' | 'gold'; readonly disabled?: boolean;
   /** A round button that shows its symbol only. */ readonly round?: boolean;
 }
+/** The search of a store: its button, and the slot name of its field, which stands where the heading stands. */
+export const UI_STORE_SEARCH = 'search';
 export type UiMachineLinkState = 'run' | 'empty' | 'stopped';
 export interface UiMachineGoods {
   /** Names the item slot the host puts here. Goods without one are drawn on a card, as the powered machines have them. */
@@ -61,7 +63,8 @@ export interface UiMachineModel {
   readonly id: string; readonly title: string; readonly frame: UiFrameStyle;
   /** `full`: worked by hand, 302 wide. `belts`: 390 wide. `small`: a camp fire, 196 wide. */
   readonly size?: 'full' | 'belts' | 'small';
-  readonly made?: { readonly itemKind?: string; /** The symbol of what is made when it is no item, such as turning power. */ readonly icon?: UiKitIconName; readonly count?: number; readonly name: string; readonly rate: string; /** The same in fewer words, for a phone. */ readonly shortRate?: string; readonly action?: UiMachineAction };
+  readonly made?: { readonly itemKind?: string; /** The symbol of what is made when it is no item, such as turning power. */ readonly icon?: UiKitIconName; readonly count?: number; readonly name: string; readonly rate: string; /** The same in fewer words, for a phone. */ readonly shortRate?: string; readonly action?: UiMachineAction; /** A round button before it. */ readonly search?: UiMachineAction };
+  /** The search field is open: it stands in the place of `inputTitle` over the grid. */ readonly searching?: boolean;
   readonly status: {
     readonly state: UiStatusState; readonly icon?: UiKitIconName; readonly title: string; readonly text?: string;
     /** Fewer words for a phone. */ readonly short?: { readonly title?: string; readonly text?: string };
@@ -70,6 +73,7 @@ export interface UiMachineModel {
   readonly inputs: readonly UiMachineGoods[]; readonly outputs: readonly UiMachineGoods[];
   /** The nine places of a workbench, by slot name, instead of the inputs. A single name stands for one list of three in
    * a row that scrolls: a barrel with more places than fit. */ readonly grid?: readonly string[];
+  /** Round buttons for the places of a store: first in the row of controls, and on a phone under the picture beside the grid. */ readonly tools?: readonly UiMachineAction[];
   readonly inputTitle?: string; readonly outputTitle?: string;
   /** What one piece of work needs, under a single input. */
   readonly need?: { readonly label: string; readonly itemKind: string; readonly have: number; readonly need: number };
@@ -103,6 +107,8 @@ export function uiMachineCountdown(seconds: number): string {
   const s = Math.max(0, Math.ceil(seconds));
   return s >= 300 && s < 3600 ? `${Math.ceil(s / 60)} min` : uiMachineSpan(s);
 }
+/** What stands in the place of a time that is left when there is no watch and no clock. */
+export const UI_NO_CLOCK = 'no clock';
 /** "12 an hour", "30 a min": how much a machine makes when nothing stops it. */
 export function uiMachineRate(secondsForOne: number, count = 1): string {
   if (!(secondsForOne > 0)) return 'nothing yet';

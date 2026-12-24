@@ -3,8 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { compareWorldDepthItems, type WorldDepthItem } from './renderer.js';
 import { prepareWorldDepthItem, WorldItemIdentities, WorldItemKind } from './painter-depth.js';
 const phase = (item: WorldDepthItem) => item.depthPhase === 'surface' ? 0 : item.depthPhase === 'boundary' ? 1 : 2;
+/** From back to front on the map; the lowest ground first, raised ground eight rows ahead. */
+const row = (item: WorldDepthItem) => item.mapY ?? (item.depthPhase === 'surface' && !item.elevationLayer ? -(2 ** 30)
+  : item.footY + 16 * (item.elevationLayer ?? 0) - (item.depthPhase === 'surface' ? 128 : 0));
 function reference(a: WorldDepthItem, b: WorldDepthItem): number {
-  return (a.elevationLayer ?? 0) - (b.elevationLayer ?? 0)
+  return row(a) - row(b) || (a.elevationLayer ?? 0) - (b.elevationLayer ?? 0)
     || Number(a.depthPhase !== 'surface') - Number(b.depthPhase !== 'surface')
     || (a.footY + (a.depthOffset ?? 0)) - (b.footY + (b.depthOffset ?? 0))
     || phase(a) - phase(b) || String(a.tie).localeCompare(String(b.tie));

@@ -7,6 +7,19 @@ export interface EffectDefinition {
   readonly modifiers: readonly Modifier[];
   readonly family?: string;
   readonly scaleModifiersWithStacks?: boolean;
+  readonly course?: 'meal' | 'drink';
+}
+
+/** What was eaten or drunk before a descent still helps in the Delve, but half as much. */
+export const DELVE_COURSE_SHARE = 0.5;
+
+/** The effects that end when this one begins: one meal and one drink at a time. */
+export function effectsReplacedBy<T extends { readonly effectKind: string }>(
+  effects: readonly T[], effectKind: string, definitionFor: EffectDefinitionResolver,
+): readonly T[] {
+  const course = definitionFor(effectKind)?.course;
+  return course === undefined ? [] : effects.filter((effect) => effect.effectKind !== effectKind
+    && definitionFor(effect.effectKind)?.course === course);
 }
 
 export type EffectDefinitionResolver = (effectKind: string) => EffectDefinition | null;
@@ -61,6 +74,8 @@ export function modifiersForEffects(
   effects: readonly PlayerEffectState[],
   authorityTick: bigint,
   definitionFor: EffectDefinitionResolver,
+  /** How much of a meal or a drink counts here: `DELVE_COURSE_SHARE` in the Delve. */
+  courseShare = 1,
 ): readonly Modifier[] {
   return activeEffects(effects, authorityTick).flatMap((effect) => {
     const definition = definitionFor(effect.effectKind);
@@ -68,14 +83,15 @@ export function modifiersForEffects(
     // are inert until an active revision intentionally reintroduces the slug.
     if (definition === null) return [];
     const stacks = Math.max(1, Math.min(definition.maxStacks, Math.floor(effect.stacks)));
+    const share = definition.course === undefined ? 1 : courseShare;
     return definition.modifiers.map((modifier) => {
       const family = modifier.family ?? definition.family;
       return {
         ...modifier,
         id: `${modifier.id}#${effect.id.toString()}`,
-        value: definition.scaleModifiersWithStacks === false
+        value: Math.trunc((definition.scaleModifiersWithStacks === false
           ? modifier.value
-          : modifier.value * stacks,
+          : modifier.value * stacks) * share),
         ...(family === undefined ? {} : { family }),
       };
     });

@@ -1,5 +1,5 @@
 import {
-  applyMapDocumentV3Edit, clearWildGrowth, mapCellKey, resolvedMapCellAt, stairSupportTiles, terrainBrush, terrainPaintFaultMessage, terrainPaintFaultsOf, TerrainStroke, pavingFamilyOf, resolvedMapBiomeAt, surveyMapDocument, terrainFaultMessage,
+  applyMapDocumentV3Edit, clearWildGrowth, mapCellKey, resolvedMapCellAt, stairSupportTiles, terrainBrush, terrainPaintFaultMessage, terrainPaintFaultsOf, TerrainStroke, pavingFamilyOf, madeWayOf, resolvedMapBiomeAt, surveyMapDocument, terrainFaultMessage,
   type MapDocumentV2, type MapDocumentV3, type MapObjectInstance, type MapPoint, type MapPrefabDocumentV2, type TerrainPaint, type TerrainPaintFault, type WildRow,
 } from '@orchard/sim';
 import type { UiPoint } from '@orchard/ui/studio';
@@ -152,7 +152,7 @@ export class MapPaintSession {
     this.#stroke = null; this.#start = this.#last = null;
     if (stroke.empty) { this.renderer.cancelTerrainStroke(); const held = stroke.held().length; this.news = held ? { state: 'needs', title: 'The stairs hold this ground', words: 'Take the stairs away first, then change its height.' } : null; this.invalidate(); return; }
     const from = this.document, cells = [...stroke.cells().keys()].map(key => { const [x, y] = key.split(','); return { tileX: Number(x), tileY: Number(y) }; });
-    const { document, moved, cleared, left } = clearWildGrowth(stroke.finish(), { before: from, ...stroke.closed(), rows: this.rows() });
+    const { document, moved, cleared, left } = clearWildGrowth(stroke.finish(), { before: from, ...stroke.closed(), rows: this.rows(), grown: this.renderer.grownPlants() });
     this.accept(document, true); this.renderer.finishTerrainStroke(document, this.model.terrainIdentity());
     const standing = new Map(document.objects.map(object => [object.id, object])), loose = stroke.unsettled().flatMap(({ id, reason }) => { const object = standing.get(id); return object ? [{ object, reason }] : []; });
     const fresh = stroke.faults().filter(fault => !fault.before);
@@ -219,7 +219,7 @@ export class MapPaintSession {
 
   #area(start: MapPoint): MapPoint[] | null {
     const { document } = this, cellsOf = document as unknown as MapDocumentV2;
-    const kind = (x: number, y: number) => { const cell = resolvedMapCellAt(cellsOf, x, y); return `${resolvedMapBiomeAt(document, x, y)}:${cell.elevation}:${pavingFamilyOf(cell.parts)?.id ?? ''}`; };
+    const kind = (x: number, y: number) => { const cell = resolvedMapCellAt(cellsOf, x, y); return `${resolvedMapBiomeAt(document, x, y)}:${cell.elevation}:${(pavingFamilyOf(cell.parts) ?? madeWayOf(cell.parts))?.id ?? ''}`; };
     const same = kind(start.tileX, start.tileY), seen = new Set([mapCellKey(start.tileX, start.tileY)]), found = [start];
     for (let at = 0; at < found.length; at += 1) {
       const { tileX, tileY } = found[at]!;
@@ -231,7 +231,7 @@ export class MapPaintSession {
     return found;
   }
   pick(tile: MapPoint): void {
-    const { document } = this, cell = resolvedMapCellAt(document as unknown as MapDocumentV2, tile.tileX, tile.tileY), family = pavingFamilyOf(cell.parts), biome = resolvedMapBiomeAt(document, tile.tileX, tile.tileY);
+    const { document } = this, cell = resolvedMapCellAt(document as unknown as MapDocumentV2, tile.tileX, tile.tileY), family = pavingFamilyOf(cell.parts) ?? madeWayOf(cell.parts), biome = resolvedMapBiomeAt(document, tile.tileX, tile.tileY);
     const found = family ? PAINT_SETS.find(set => { const lay = set.lay(0); return lay.kind === 'path' && lay.family === family.id; })?.id : PAINT_SETS.find(set => { const lay = set.lay(0); return (lay.kind === 'ground' || lay.kind === 'water') && lay.biome === biome; })?.id;
     if (found) { this.chooseSet(found); this.news = { state: 'ready', title: `Picked ${paintSet(found).name}` }; } else this.news = { state: 'needs', title: 'Nothing to pick here', words: 'This ground is not on the shelf yet.' };
     this.shape = 'brush'; this.invalidate();
@@ -239,7 +239,7 @@ export class MapPaintSession {
   /** What a tile is, in plain words. */
   words(tile: MapPoint): readonly string[] {
     const { document } = this, key = mapCellKey(tile.tileX, tile.tileY), live = this.#stroke?.cellAt(tile.tileX, tile.tileY), cell = live ?? { ...resolvedMapCellAt(document as unknown as MapDocumentV2, tile.tileX, tile.tileY), biome: resolvedMapBiomeAt(document, tile.tileX, tile.tileY) };
-    const family = pavingFamilyOf(cell.parts), biome = cell.biome, bank = biome === 'freshwater' && cell.surface === 'grass';
+    const family = pavingFamilyOf(cell.parts) ?? madeWayOf(cell.parts), biome = cell.biome, bank = biome === 'freshwater' && cell.surface === 'grass';
     const name = family?.label ?? (bank ? 'River bank' : PAINT_SETS.find(set => { const lay = set.lay(0); return (lay.kind === 'ground' || lay.kind === 'water') && lay.biome === biome; })?.name ?? biome.replaceAll('_', ' ').replace(/^./u, letter => letter.toUpperCase()));
     return [name, `Height ${cell.elevation}`, `${tile.tileX}, ${tile.tileY}`, ...(document.cells[key]?.collision === 'force_block' ? ['Closed'] : [])];
   }
@@ -327,7 +327,7 @@ export class MapPaintSession {
   // ---------- things ----------
   thingAt(prefab: MapPrefabDocumentV2, tile: MapPoint, id: string): MapObjectInstance {
     const known = this.document.objects.find(object => object.prefabId === prefab.id);
-    return { ...(known ?? { layer: 'objects', quarterTurns: 0, flipX: false, enabled: true }), id, prefabId: prefab.id, prefabRevision: prefab.revision, tileX: tile.tileX, tileY: tile.tileY, elevation: this.elevationAt(tile), enabled: true } as MapObjectInstance;
+    return { ...(known ?? { layer: prefab.placements[0]?.layer === 'ground' ? 'ground' : 'objects', quarterTurns: 0, flipX: false, enabled: true }), id, prefabId: prefab.id, prefabRevision: prefab.revision, tileX: tile.tileX, tileY: tile.tileY, elevation: this.elevationAt(tile), enabled: true } as MapObjectInstance;
   }
   footprint(object: MapObjectInstance): readonly MapPoint[] { return mapEditorObjectOccupiedCells(this.document, object); }
   inTheWay(object: MapObjectInstance): string | null { return mapEditorObjectPlacementConflict(this.document, object); }

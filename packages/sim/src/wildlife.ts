@@ -481,6 +481,32 @@ export function generateSurvivalWildlifeHivesForRegistry(
   return runtimeWildlifeLayout(registry, seed).hives;
 }
 
+/** What the world keeps of a hive and of an animal, as far as the roster of the hives needs it. */
+export interface HiveHome { readonly id: bigint; readonly tileX: number; readonly tileY: number; readonly beeCount: number }
+export interface WildlifeRecord { readonly npcId: bigint; readonly species: string; readonly variant: number; readonly packId: bigint; readonly habitat: string }
+
+/** Everybody who belongs in a hive, read from the rows the world keeps for good. Building the layout again for that
+ * takes seconds (BUG-197). A layout hands out hives and their packs last and in the same order, so the last pack lives
+ * in the hive with the highest number. */
+export function hiveRoster(registry: ContentRegistry, hives: Iterable<HiveHome>, animals: Iterable<WildlifeRecord>): readonly GeneratedWildlife[] {
+  const homes = new Map([...hives].map((hive) => [Number(hive.id), hive] as const)), packs = new Map<number, WildlifeRecord[]>();
+  for (const animal of animals) {
+    // Animals that were not part of a layout, such as one put there by an admin, have no pack.
+    if (animal.packId === 0n || animal.npcId < BigInt(WILDLIFE_FIRST_NPC_ID) || !runtimeWildlifeUsesHive(registry, animal.species)) continue;
+    const pack = packs.get(Number(animal.packId));
+    if (pack === undefined) packs.set(Number(animal.packId), [animal]); else pack.push(animal);
+  }
+  const last = Math.max(0, ...homes.keys());
+  return [...packs].sort(([left], [right]) => left - right).flatMap(([packId, members], index) => {
+    const home = homes.get(last - packs.size + index + 1);
+    if (home === undefined) return [];
+    return members.sort((left, right) => Number(left.npcId - right.npcId)).slice(0, home.beeCount).map((animal) => ({
+      id: Number(animal.npcId), species: animal.species, variant: animal.variant, packId, habitat: animal.habitat as WildlifeHabitat,
+      tileX: home.tileX, tileY: home.tileY, homeTileX: home.tileX, homeTileY: home.tileY,
+    }));
+  });
+}
+
 export function wildlifePosition(tileX: number, tileY: number): Vec2Fixed {
   return {
     x: tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,

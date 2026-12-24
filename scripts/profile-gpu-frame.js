@@ -1,4 +1,4 @@
-/* global window, document, requestAnimationFrame, performance, fetch, PerformanceObserver, ImageData */
+/* global window, document, requestAnimationFrame, performance, fetch, PerformanceObserver, ImageData, createImageBitmap */
 /**
  * Browser-side gameplay benchmark harness for `scripts/profile-gpu.mjs`.
  *
@@ -25,6 +25,9 @@ import { drawOverworldMerchant, loadMapEditorArt } from '../packages/engine/src/
 import { setWorldAssetPresentation } from '../packages/engine/src/world-asset-presentation.js';
 import { UnifiedRenderer } from '../packages/engine/src/renderer.js';
 import { GroundChunkCache } from '../packages/engine/src/ground-cache.js';
+import { groundPictureArrived, isGroundPicture, isSeaPicture, seaPaintedAt, setGroundPictures, setSeaPictures, terrainPictureKey } from '../packages/engine/src/ground-pictures.js';
+import { isWallPicture } from '../packages/engine/src/wall-pictures.js';
+import { SeaWaves } from '../packages/engine/src/sea-waves.js';
 import { drawAnimatedTerrain } from '../packages/engine/src/animated-terrain.js';
 import { terrainArrayForMapDocument } from '../packages/engine/src/editor-terrain.js';
 import { enqueueRaisedTerrainDepth } from '../packages/engine/src/raised-terrain-depth.js';
@@ -150,6 +153,22 @@ function computeProjectionMeta(terrain) {
     maxProjection,
     margin: Math.max(Math.abs(maxProjection), Math.abs(minProjection)),
   };
+}
+
+/** Finished pictures of the map, from a directory of `scripts/ground-pictures/paint.ts`. All are loaded before the first frame. */
+let mapPictures = null;
+async function loadMapPictures() {
+  if (mapPictures) return mapPictures;
+  const response = await fetch('/pictures/pictures.json');
+  if (!response.ok) throw new Error('No pictures.json: start the harness with picturesDir');
+  const list = await response.json();
+  const images = new Map();
+  await Promise.all([...new Set(list.flatMap((picture) => picture.images.map(({ hash }) => hash)))].map(async (hash) => {
+    images.set(hash, await createImageBitmap(await (await fetch(`/pictures/${hash}.png`)).blob(), { colorSpaceConversion: 'none' }));
+  }));
+  const only = (test) => new Map(list.filter(test).map((picture) => [terrainPictureKey(picture.squareX, picture.squareY), picture]));
+  mapPictures = { store: { image: (hash) => images.get(hash) ?? null }, maps: { groundPictures: only(isGroundPicture), wallPictures: only(isWallPicture), seaPictures: only(isSeaPicture) } };
+  return mapPictures;
 }
 
 async function loadLiveMapFixture(islandId) {
@@ -315,6 +334,12 @@ window.setupIsland = async function ({
   mapLamps = false,
   /** What covers the player opens round them, as in the game; false leaves it closed, to compare. */
   openCover = true,
+  /** Draw the finished pictures of the map; `sea: false` leaves the old water. */
+  pictures = false,
+  sea = true,
+  wind = { x: 0, y: 1, strength: 0.35 },
+  /** Finish the drawing of the ground inside its own time, for measuring it. */
+  flushGround = false,
 }) {
   selectBackend(backend);
   setWorldArtBudget(artBudget);
@@ -327,6 +352,11 @@ window.setupIsland = async function ({
     : source === 'live-map' ? await loadLiveMapFixture(islandId) : await loadNativeFixture(islandId);
 
   if (at) activeFixture = { ...activeFixture, anchorX: at[0] * 16, anchorY: at[1] * 16 };
+  if (pictures) {
+    const { store, maps } = await loadMapPictures();
+    setSeaPictures(sea); setGroundPictures(store); groundPictureArrived();
+    activeFixture = { ...activeFixture, terrain: { ...activeFixture.terrain, ...maps } };
+  }
   const seasonal = lighting === 'dynamic';
   // The game takes baked shadows off the art when the light casts its own.
   if (seasonal && (!(await worldAtlasVariants.prepare()) || !worldAtlasVariants.commit())) {
@@ -335,6 +365,7 @@ window.setupIsland = async function ({
   const basicLight = new BasicObjectLight();
   const { records, terrain, projectionMeta, fallbackEmitters } = activeFixture;
   const groundCache = new GroundChunkCache();
+  const seaWaves = new SeaWaves();
   const lightmap = new TileLightmap();
   const celestialPass = new GameplayCelestialPass();
   let occlusion = activeFixture.baseOcclusion;
@@ -535,6 +566,7 @@ window.setupIsland = async function ({
     const celestialPrepareMs = performance.now() - tCelestialStart;
 
     // 5. Ground chunk cache + animated water/grass/waterfalls (cropped to sight disk)
+    if (flushGround) ctx.getImageData(0, 0, 1, 1);
     const tGroundStart = performance.now();
     let groundDraws = 0;
     let animatedTerrainDraws = 0;
@@ -544,6 +576,7 @@ window.setupIsland = async function ({
     }
     try {
       if (cropWidth > 0 && cropHeight > 0) {
+        groundCache.moveSea(timeMs, wind);
         groundDraws = groundCache.draw(
           ctx,
           art,
@@ -554,6 +587,7 @@ window.setupIsland = async function ({
           cropWidth,
           cropHeight,
         );
+        groundDraws += seaWaves.draw(ctx, terrain, cropLeft, cropTop, scale, cropWidth / scale, cropHeight / scale, timeMs, wind);
         animatedTerrainDraws = drawAnimatedTerrain(
           ctx,
           art,
@@ -564,13 +598,14 @@ window.setupIsland = async function ({
           cropWidth / scale,
           cropHeight / scale,
           timeMs,
-          0.35,
-          1,
+          wind.strength,
+          wind.x,
         );
       }
     } finally {
       if (sightCrop) ctx.restore();
     }
+    if (flushGround) ctx.getImageData(0, 0, 1, 1);
     const groundAndAnimatedMs = performance.now() - tGroundStart;
 
     // 6. Ground lighting composite + flame halos
@@ -635,6 +670,7 @@ window.setupIsland = async function ({
       calendarTick,
       materializedStreetlamps: !mapLamps,
       contentRegistry: registry,
+      seaPainted: (tileX, tileY) => seaPaintedAt(terrain, tileX, tileY),
       visible: (worldX, worldY) => worldPointVisible(worldX, worldY, visible),
       enqueue: (worldX, worldFootY, item) => painter.enqueueWorldDepth(worldX, worldFootY, item),
     });
@@ -742,7 +778,7 @@ window.setupIsland = async function ({
   }
 
   activeRunner = {
-    groundPending: () => groundCache.waiting.size + groundCache.provisional.size > 0,
+    groundPending: () => groundCache.waiting.size + groundCache.provisional.size > 0 || groundCache.washBusy || seaWaves.busy,
     resetScenario(fog) {
       if (fog) resetExploration(activeFixture.anchorX, activeFixture.anchorY);
       celestialPass.clearStatic();
@@ -762,6 +798,8 @@ window.setupIsland = async function ({
         explorationRevision: explored.revision,
         retainedLightingBytes: celestialPass.renderer?.bytes ?? 0,
         // Chunks are 256 native pixels square, painted at twice that while redrawn art shows.
+        washBytes: groundCache.washBytes,
+        crestBytes: seaWaves.bytes,
         groundBytes: groundCache.residentCount * 256 * 256 * 4 * (worldArtDiagnostics().ready > 0 ? 4 : 1),
       };
     },
@@ -895,6 +933,8 @@ window.runScenario = async function ({ moving, fog, warmup = 20, count = 120 }) 
     explorationRevisions: endTotals.explorationRevision - startTotals.explorationRevision,
     retainedLightingBytes: endTotals.retainedLightingBytes,
     groundBytes: endTotals.groundBytes,
+    washBytes: endTotals.washBytes,
+    crestBytes: endTotals.crestBytes,
     renderOperationCountersTotal: counterTotals,
   };
 

@@ -96,7 +96,7 @@ try {
   await caster.connection.reducers.setSpellSlot({ spell: 'wisp', slot: 0 });
   await until('swapped spells', () => bar(caster).wisp === 0);
   assert.deepEqual(bar(caster), { fire: 7, rain: 6, wisp: 0 });
-  await assert.rejects(caster.connection.reducers.setSpellSlot({ spell: 'fire', slot: 99 }));
+  await assert.rejects(caster.connection.reducers.setSpellSlot({ spell: 'fire', slot: 999 }));
   await assert.rejects(viewer.connection.reducers.setSpellSlot({ spell: 'fire', slot: 0 }));
   assert.deepEqual(bar(viewer), {});
   console.log('PASS learned spells take free hotbar slots, swap, and refuse a bad slot or an unlearned spell');

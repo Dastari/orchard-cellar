@@ -13,8 +13,8 @@ describe('the layout of a farm', () => {
       placeables: [{ ...at(5, 8), kind: 'barn', lit: true }, { ...at(1, 1), kind: 'standing_torch', lit: false }, { ...at(2, 2), kind: 'barn', lit: true, carriedBy: 'somebody' }],
       chests: [{ ...at(3, 3) }], soil: [at(9, 20)], crops: [{ ...at(9, 20), cropKind: 'tomato', stage: 2 }],
       resources: [{ ...at(20, 4), kind: 'tree_oak', definitionId: '', growthStage: 3, depleted: false, health: 5, fruitReadyAtTick: 0n }, { ...at(21, 4), kind: 'tree_oak', definitionId: '', growthStage: 1, depleted: false, health: 5, fruitReadyAtTick: 0n }],
-      machines: [{ ...at(7, 7), kind: 'belt', direction: 'east' }], rails: [{ ...at(8, 7), links: ['west', 'east'], branch: 0 }],
-    }, 10n)).toBe('crop:tomato/2 9k;machine:belt/east 77;object:barn 58;object:chest 33;object:standing_torch/off 11;rail/east-west 87;resource:tree_oak/mature k4;resource:tree_oak/small l4;soil 9k');
+      machines: [{ ...at(7, 7), kind: 'belt', direction: 'east' }], rails: [{ ...at(8, 7), links: ['west', 'east'], branch: 0 }], stairs: [{ ...at(6, 6), kind: 'wood', climb: 'left' }],
+    }, 10n)).toBe('crop:tomato/2 9k;machine:belt/east 77;object:barn 58;object:chest 33;object:standing_torch/off 11;rail/east-west 87;resource:tree_oak/mature k4;resource:tree_oak/small l4;soil 9k;stair:wood/left 66');
   });
   it('shows fruit on a tree that bears some, and none on one that is picked bare', () => {
     const apple = { kind: 'tree_apple', definitionId: '', growthStage: 3, depleted: false, health: 5 };
@@ -109,13 +109,14 @@ describe('when a farm is worked out', () => {
 describe('the wiring in the module', () => {
   const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
   const body = (name: string) => source.slice(source.indexOf(`function ${name}(`), source.indexOf('\n}\n', source.indexOf(`function ${name}(`)));
-  it('reads a farm by its four chunks and never through a view', () => {
+  it('reads a farm by its own chunks and never through a view', () => {
     expect(body('currentFarmLayout')).not.toMatch(/\.iter\(\)/u);
     expect(source.match(/currentFarmLayout\(/gu)).toHaveLength(2);
     expect(source).not.toMatch(/spacetimedb\.view\([^;]*homestead_layout/u);
   });
   it('moves the picture wherever the marker moves', () => {
     const moves = source.match(/homestead\.spaceId\.update\(\{ \.\.\.home, overworldTileX/gu)!.length;
-    expect(source.match(/farmMarkerMoved\(ctx\.db/gu)).toHaveLength(moves + 1);
+    // And once for each of the two ways to found a farm.
+    expect(source.match(/farmMarkerMoved\(ctx\.db/gu)).toHaveLength(moves + 2);
   });
 });

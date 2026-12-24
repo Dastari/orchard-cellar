@@ -10,6 +10,8 @@ export interface HearthFurnitureShape {
   readonly base?:{readonly halfWidth:number;readonly depth:number};
   readonly tabletopSurface?:{readonly insetLeft:number;readonly insetTop:number;readonly width:number;readonly height:number;readonly liftPixels:number};
   readonly seatPoseOffsetPixels?:number;
+  /** Stands on the floor, and on a table too. Which of the two it is, says the support of the placed piece (`hearthFurnitureShapeAt`). */
+  readonly alsoOnTable?:true;
   /** A wall piece hangs this far above the floor. */
   readonly wallLiftPixels?:number;
 }
@@ -31,7 +33,7 @@ export function hearthFurnitureShapeFromDefinition(
     const detail=authored[2];
     return {id:itemKind,layer:'standing',width,height,
       base:{halfWidth:authored[0],depth:authored[1]},
-      ...(typeof detail==='number'?{seatPoseOffsetPixels:detail}:{}),
+      ...(typeof detail==='number'?{seatPoseOffsetPixels:detail}:{}),...(detail==='t'?{alsoOnTable:true as const}:{}),
       ...(Array.isArray(detail)?{tabletopSurface:{insetLeft:detail[0],insetTop:detail[1],width:detail[2],height:detail[3],liftPixels:detail[4]}}:{}),
     };
   }
@@ -44,6 +46,11 @@ export function hearthFurnitureShapeFromDefinition(
     return {id:itemKind,layer:'wall',width,height,wallLiftPixels:authored[1]};
   }
   return null;
+}
+
+/** The shape of a piece where it stands. One that also goes on a table is an ordinary small thing up there: lifted, and nobody bumps into it. */
+export function hearthFurnitureShapeAt(shape:HearthFurnitureShape,supportId:string|undefined):HearthFurnitureShape{
+  return supportId!==undefined&&shape.alsoOnTable===true?{id:shape.id,layer:'tabletop',width:shape.width,height:shape.height}:shape;
 }
 
 export interface HearthFurniturePlacement {

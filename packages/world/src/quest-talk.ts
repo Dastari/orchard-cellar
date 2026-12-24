@@ -1,11 +1,12 @@
 import { SenderError, t } from 'spacetimedb/server';
 import { calendarAtTick, QUEST_OWN_COUNTER, type ContentRegistry } from '@orchard/sim';
 import {
-  answerInQuestTalk, openQuestGifts, openQuestTalks, questConditionMet, questTalkNode, questTalkPage, QUEST_TALK_MENU, readQuestTalkNode, runtimeQuestGraph,
+  answerInQuestTalk, isQuestOwnNpcId, openQuestGifts, openQuestTalks, questConditionMet, questTalkNode, questTalkPage, QUEST_TALK_MENU, readQuestTalkNode, runtimeQuestGraph,
   type QuestCondition, type QuestTalkOpening, type QuestTalkPlace,
 } from '@orchard/sim/quest-engine';
 import type { WorldReducerContext as Context } from './index.js';
 import { acceptQuest, creditQuestSpeaker, moveQuest, questFacts, questRefusal, questRunOf, questText, running, type QuestServices } from './quest-runs.js';
+import { ownName, QUEST_OWN_GOODBYE, QUEST_OWN_MENU, questPersonSeen, questShownGreets, questShownTo } from './quest-shown.js';
 
 /**
  * What people say for a quest. Design: wiki `Roadmap/Quest System`, "Talk".
@@ -24,6 +25,10 @@ export const questTalkRow = t.row('QuestTalkShown', {
     speaker: t.string(), body: t.string(),
     answers: t.array(t.object('QuestTalkAnswerShown', { id: t.string(), label: t.string(), tone: t.option(t.string()), lacks: t.option(t.string()), final: t.bool() })),
   })),
+  /** What this person says to this player first, in place of their usual words. */
+  greeting: t.option(t.string()),
+  /** The name of whoever stands in for them, for this player only. */
+  standIn: t.option(t.string()),
 });
 
 function placeOf(ctx: Context, s: QuestServices, questId: string, tick: () => bigint): QuestTalkPlace | null {
@@ -61,13 +66,22 @@ function questGifts(ctx: Context, s: QuestServices, npcId: bigint) {
 
 /** What the player who speaks with somebody sees of their quests. `tick` is when this is judged; the view must not read the clock. */
 export function questTalkShown(ctx: Context, s: QuestServices, { npcId, nodeId }: Speaking, inMenu: boolean, tick: () => bigint) {
-  const at = readQuestTalkNode(nodeId);
-  if (at === null) return { npcId, nodeId, page: undefined, menu: !inMenu ? [] : [
-    ...questGifts(ctx, s, npcId).map(({ id, label, sign }) => ({ id, label, sign })), ...questMenu(ctx, s, npcId, tick).map(({ questId, talk, label, sign }) => ({ id: questTalkNode(questId, talk.id), label, sign: sign as string | undefined })),
-  ] };
+  const at = readQuestTalkNode(nodeId), ownPerson = isQuestOwnNpcId(npcId), seen = ownPerson ? undefined : questPersonSeen(ctx, s, npcId, nodeId);
+  const heard = { greeting: seen?.greeting, standIn: seen?.standIn?.name };
+  if (at === null) {
+    const menu = !inMenu ? [] : [
+      ...questGifts(ctx, s, npcId).map(({ id, label, sign }) => ({ id, label, sign })), ...questMenu(ctx, s, npcId, tick).map(({ questId, talk, label, sign }) => ({ id: questTalkNode(questId, talk.id), label, sign: sign as string | undefined })),
+    ];
+    // Somebody of a quest's own has no dialogue in the game to put a menu into: their greeting is a page like any other.
+    const own = ownPerson && nodeId === QUEST_OWN_MENU ? questShownTo(ctx, s, npcId) : null, greeting = own === null ? undefined : questShownGreets(own);
+    if (greeting === undefined) return { npcId, nodeId, page: undefined, menu, ...heard };
+    return { npcId, nodeId, ...heard, menu: [], page: { speaker: ownName(ctx, s, npcId), body: greeting, answers: [
+      ...menu.map(({ id, label }) => ({ id, label, tone: undefined, lacks: undefined, final: false })), { id: QUEST_OWN_GOODBYE, label: 'Goodbye', tone: undefined, lacks: undefined, final: true },
+    ] } };
+  }
   const place = placeOf(ctx, s, at.questId, tick), page = place && questTalkPage(place, at.talkId, at.pageId ?? '', questFacts(ctx, s, ctx.sender));
-  const name = [...s.registry(ctx).npcs.values()].find(({ runtimeId }) => BigInt(runtimeId) === npcId)?.displayName ?? '', read = (text: string): string => questText(ctx, s, text);
-  return { npcId, nodeId, menu: [], page: {
+  const name = ownPerson ? ownName(ctx, s, npcId, at.questId) : seen?.standIn?.name ?? [...s.registry(ctx).npcs.values()].find(({ runtimeId }) => BigInt(runtimeId) === npcId)?.displayName ?? '', read = (text: string): string => questText(ctx, s, text);
+  return { npcId, nodeId, ...heard, menu: [], page: {
     // The quest can be changed while somebody is in the middle of this talk.
     speaker: page?.speaker === undefined ? name : read(page.speaker), body: page === null ? 'There is nothing more to say about this.' : read(page.body),
     answers: (page?.answers ?? []).map(({ id, label, tone, lacks, final }) => ({ id, label: read(label), tone: tone as string | undefined, lacks: lacks === undefined ? undefined : read(lacks), final: final === true })),

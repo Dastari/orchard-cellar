@@ -23,10 +23,47 @@ describe('machine rows', () => {
       { ...mill, colour: 'red' }, { ...mill, footprint: [{ x: 0, y: 0, ground: 'lava' }] }, { ...mill, engine: { type: 'magic' } },
       { ...mill, engine: { ...mill.engine as Row, speedPermille: 0 } }, { ...mill, power: { need: -1 } },
       { ...mill, stores: [{ role: 'input', medium: 'gas', room: 4 }] }, { ...mill, cost: [{ item: 'wood', count: 1 }] },
+      { ...row('machine:shaft'), engine: { type: 'shaft', speed: 1, carries: 0 } }, { ...row('machine:shaft'), span: { kind: 'bridge', reach: 4 } },
+      { ...row('machine:shaft'), span: { kind: 'rope', reach: 0 } }, { ...row('machine:shaft'), span: { kind: 'rope', reach: 4, cost: { tiles: 0, items: [] } } },
     ]) expect(() => parseContentDefinition('machine', broken)).toThrow();
   });
 
+  it('takes a shaft with a second foot, a price for its length and a most it carries', () => {
+    const rope = {
+      ...row('machine:shaft'), id: 'machine:test_rope', engine: { type: 'shaft', speed: 1, carries: 24 },
+      span: { kind: 'rope', reach: 24, cost: { tiles: 4, items: [{ item: 'item:rope', count: 1 }] } },
+    };
+    expect(parseContentDefinition('machine', rope)).toEqual(rope);
+    expect(errors(rope)).toEqual([]);
+  });
+
+  it('takes belts that carry goods down a cliff, or up with turning power', () => {
+    const belt = { ...row('machine:belt_straight'), id: 'machine:test_cliff', engine: { type: 'belt', travelTicks: 8 } };
+    const down = { ...belt, span: { kind: 'cliff', reach: 8, cost: { tiles: 1, items: [{ item: 'item:plank', count: 2 }] } } };
+    const up = { ...belt, span: { kind: 'cliff', up: true, reach: 8 }, power: { need: 8 }, shaft: { ports: [{ side: 'west', x: 0, y: 0, flow: 'in' }] } };
+    for (const machine of [down, up]) {
+      expect(parseContentDefinition('machine', machine)).toEqual(machine);
+      expect(errors(machine)).toEqual([]);
+    }
+  });
+
   it.each<[string, string, (machine: Row) => void]>([
+    ['machine:shaft', 'item:unobtainium', (m) => { m.span = { kind: 'rope', reach: 24, cost: { tiles: 4, items: [{ item: 'item:unobtainium', count: 1 }] } }; }],
+    ['machine:shaft', 'goes on to the east', (m) => { m.span = { kind: 'trestle', reach: 4 }; }],
+    ['machine:shaft', 'each foot stands on one tile', (m) => { m.span = { kind: 'rope', reach: 4 }; m.footprint = [{ x: 0, y: 0, ground: 'floor' }, { x: 0, y: 1, ground: 'floor' }]; }],
+    ['machine:mill', 'only a shaft or a belt can stand in two places', (m) => { m.span = { kind: 'rope', reach: 4 }; }],
+    ['machine:shaft', 'no goods', (m) => { m.span = { kind: 'rope', reach: 4 }; m.stores = [{ role: 'input', medium: 'item', room: 1 }]; }],
+    ['machine:belt_straight', 'not over a rope', (m) => { m.span = { kind: 'rope', reach: 4 }; }],
+    ['machine:belt_straight', 'laid with single ones', (m) => { m.span = { kind: 'trestle', reach: 4 }; }],
+    ['machine:belt_straight', '32 tiles at most', (m) => { m.span = { kind: 'trestle', reach: 33 }; }],
+    ['machine:belt_corner', 'leave to the east', (m) => { m.span = { kind: 'trestle', reach: 4 }; m.ports = [{ side: 'west', x: 0, y: 0, flow: 'in', medium: 'item' }, { side: 'north', x: 0, y: 0, flow: 'out', medium: 'item' }]; }],
+    ['machine:shaft', 'goes on to the east', (m) => { m.span = { kind: 'cliff', reach: 4 }; }],
+    ['machine:mill', 'only a shaft or a belt can stand in two places', (m) => { m.span = { kind: 'cliff', reach: 4 }; }],
+    ['machine:shaft', 'one way, up or down', (m) => { m.span = { kind: 'cliff', up: true, reach: 4 }; }],
+    ['machine:belt_straight', 'one way, up or down', (m) => { m.span = { kind: 'trestle', up: false, reach: 4 }; }],
+    ['machine:belt_straight', 'only go up a cliff with turning power', (m) => { m.span = { kind: 'cliff', up: true, reach: 4 }; }],
+    ['machine:belt_straight', 'or lifts goods', (m) => { m.span = { kind: 'cliff', reach: 4 }; m.power = { need: 2 }; }],
+    ['machine:belt_straight', 'no turning power', (m) => { m.span = { kind: 'cliff', reach: 4 }; m.shaft = { ports: [{ side: 'west', x: 0, y: 0, flow: 'in' }] }; }],
     ['machine:mill', 'exactly one of them', (m) => { m.item = 'item:wood'; }],
     ['machine:mill', 'item:unobtainium', (m) => { m.cost = [{ item: 'item:unobtainium', count: 1 }]; }],
     ['machine:mill', 'the first tile must be 0, 0', (m) => { m.footprint = [{ x: 1, y: 0, ground: 'floor' }]; }],

@@ -1,0 +1,45 @@
+import { expect, it } from 'vitest';
+import { AUTHORITY_TICKS_PER_DAY, clockMinutesAtDayProgress } from './time.js';
+import { forecastForTomorrow } from './weather-forecast.js';
+import { WEATHER_MODES, WIND_DIRECTION_MODES, weatherModeAtTick, weatherVisualState, windVectorForMode, type WeatherMode } from './weather.js';
+
+const DAY = BigInt(AUTHORITY_TICKS_PER_DAY);
+
+/** Lives through the day after `tick` as a world does, and compares every quarter of an hour with the forecast. */
+function check(stored: WeatherMode, tick: bigint, wind: (typeof WIND_DIRECTION_MODES)[number]): void {
+  const forecast = forecastForTomorrow(stored, tick, wind), start = (tick / DAY + 1n) * DAY;
+  let mode = stored, rained = false;
+  for (let quarter = 0n; quarter < 96n; quarter += 1n) {
+    const now = start + quarter * DAY / 96n, hour = clockMinutesAtDayProgress(Number(quarter) / 96) / 60;
+    mode = weatherModeAtTick(mode, now);
+    const { raining } = weatherVisualState(mode, now, wind);
+    rained ||= raining;
+    if (raining && forecast.rain) expect(hour >= forecast.rain[0] && hour <= forecast.rain[1]).toBe(true);
+    if (!raining) expect(forecast.sky !== 'rain' || forecast.rain !== null).toBe(true);
+  }
+  expect(forecast.sky === 'rain').toBe(rained);
+  const [x, y] = windVectorForMode(wind, start), angle = forecast.wind * Math.PI / 4;
+  expect(x).toBeCloseTo(Math.sin(angle), 5);
+  expect(y).toBeCloseTo(-Math.cos(angle), 5);
+}
+
+it('is right on every day of five years, over each turn of the year', () => {
+  for (let day = 0n; day < 140n; day += 1n) {
+    check('auto_varied', day * DAY + day * 37n % DAY, 'auto');
+    // The day on which a running world still has the first calendar.
+    check('auto', day * DAY + DAY / 2n, 'auto');
+  }
+});
+
+it('is right in every weather and wind an owner can set', () => {
+  for (const mode of WEATHER_MODES) for (const wind of WIND_DIRECTION_MODES) for (const day of [0n, 6n, 27n]) check(mode, day * DAY + DAY - 1n, wind);
+  expect(forecastForTomorrow('rain', 0n, 'se')).toEqual({ sky: 'rain', rain: null, wind: 3 });
+  expect(forecastForTomorrow('clear', 0n, 'n')).toEqual({ sky: 'dry', rain: null, wind: 0 });
+  expect(forecastForTomorrow('cloudy', 0n, 'w').sky).toBe('clouds');
+});
+
+it('gives the hours of rain and follows a change at once', () => {
+  const day = Array.from({ length: 28 }, (_, index) => BigInt(index)).find(index => forecastForTomorrow('auto_varied', index * DAY, 'auto').sky === 'rain')!;
+  expect(forecastForTomorrow('auto_varied', day * DAY, 'auto').rain).toEqual([9, 17]);
+  expect(forecastForTomorrow('clear', day * DAY, 'auto').sky).toBe('dry');
+});

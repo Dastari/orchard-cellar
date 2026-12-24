@@ -139,3 +139,13 @@ export function packSquare(cells: readonly PainterCell[], source: Uint8ClampedAr
   }));
   return { pieces, width: SHEET_PIXELS, height, data };
 }
+
+/** The other way: a painter's picture of the whole square, 16 tiles each way, from its still pieces. */
+export function unpackSquare({ pieces, data }: Pick<PackedSquare, 'pieces' | 'data'>): Uint8ClampedArray {
+  const square = new Uint8ClampedArray(SHEET_PIXELS * SHEET_PIXELS * 4);
+  for (const { x, y, w, h, sheetX, sheetY } of pieces) for (let row = 0; row < h * TILE_PIXELS; row++) {
+    const start = ((sheetY * TILE_PIXELS + row) * SHEET_PIXELS + sheetX * TILE_PIXELS) * 4;
+    square.set(data.subarray(start, start + w * TILE_PIXELS * 4), ((y * TILE_PIXELS + row) * SHEET_PIXELS + x * TILE_PIXELS) * 4);
+  }
+  return square;
+}

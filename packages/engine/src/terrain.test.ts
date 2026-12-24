@@ -448,6 +448,23 @@ describe("shared client terrain array", () => {
     expect(desertGrassInsetFrameIndicesAt(terrain, 1, 1)).toEqual([0]);
   });
 
+  it("gives every sand the dark fringe of green grass and the olive one of dry grass", () => {
+    const biome = (name: (typeof SURVIVAL_BIOMES)[number]) => SURVIVAL_BIOMES.indexOf(name);
+    for (const sand of ["beach", "desert", "desert_shore"] as const) {
+      const terrain = terrainFixture(3, 3, biome(sand));
+      terrain.biomes[1] = biome("plains");
+      const green = grassSandTransitionFrameIndexAt(terrain, 1, 1);
+      expect(green, sand).not.toBeNull();
+      expect([null, 4], sand).toContain(desertGrassEdgeFrameIndexAt(terrain, 1, 1));
+      terrain.biomes[2] = biome("oasis");
+      expect(desertGrassInsetFrameIndicesAt(terrain, 1, 1), sand).toEqual([]);
+      terrain.biomes[2] = biome(sand);
+      terrain.biomes[1] = biome("oasis");
+      expect(grassSandTransitionFrameIndexAt(terrain, 1, 1), sand).toBeNull();
+      expect(desertGrassEdgeFrameIndexAt(terrain, 1, 1), sand).toBe(1);
+    }
+  });
+
   it("blends the humid side of savanna while leaving its desert side untouched", () => {
     const terrain = terrainFixture(5, 5, 15);
     expect(savannaGrassTransitionFrameIndexAt(terrain, 2, 2)).toBeNull();

@@ -1,8 +1,9 @@
+import { GAME_NAME } from '@orchard/sim/game-name';
 import { sentenceCase, skillTrackName } from './wording.js';
 import { shipInventoryFrame } from './ship-cargo.js';
 import type { GameFeedbackModel } from './game-host/feedback.js';
 import type { UiArrivalModel } from './kit/components/hud-chrome.js';
-import { GameHud, type GameHudMenu, type GameHudPlaces, type GameHudSurface } from './game-host/hud.js';
+import { GameHud, type GameHudMenu, type GameHudModel, type GameHudPlaces, type GameHudSurface } from './game-host/hud.js';
 import { UpdateReadyUi } from './game-host/overlays.js';
 import { SystemMenus } from './game-host/system-menus.js';
 import type { Blow } from '@orchard/sim/smithing';
@@ -10,9 +11,11 @@ import { TradeBenchWindow, type TradeBenchFacts } from './game-host/trade-bench.
 import { pieceResult } from '@orchard/sim/trades';
 import type { ShipCargo, StationFireView, TimingProjection } from '@orchard/sim';
 import { InventoryMenus, type InventoryMenuAuthority } from './game-host/inventory-menus.js';
+import { carriedPouches, openPouchAt, openStowedAt, pouchLines, type FilledCells, type OpenPouch, type PouchPlace } from './pouches.js';
+import { playerPlaceSize, type ContainerSize } from '@orchard/sim/container-sizes';
 import { reportUiFailure, UiFailureLog, uiFailurePolicy } from './kit/runtime/failure-policy.js';
 import type { UiKitArt } from './kit/components/art.js';
-import { uiSlotArt } from './kit/components/slot-art.js';
+import { uiEffectItemArt, uiSlotArt } from './kit/components/slot-art.js';
 import type { UiRoot } from './kit/runtime/root.js';
 import { UiElement } from './kit/runtime/element.js';
 import type { UiInventorySlotRef } from './kit/runtime/inventory.js';
@@ -22,7 +25,7 @@ import type { HearthDangerNotice } from '@orchard/sim';
 import {FerryMenu} from './ferry-menu.js';
 import type {HearthFerryDock} from '@orchard/sim';
 import {OutdoorRewards,type OutdoorRewardEntry} from './outdoor-rewards.js';
-import { equipmentDescriptionLines } from './equipment-description.js';
+import { courseNote, equipmentDescriptionLines } from './equipment-description.js';
 import { changeExperimentalWebGL, readExperimentalWebGL, worldBackendStatus } from './world-backend-setting.js';
 export { changeExperimentalWebGL, readExperimentalWebGL, worldBackendStatus, updateWorldBackendStatus, EXPERIMENTAL_WEBGL_EVENT } from './world-backend-setting.js';
 import { compactVideoRows, videoRowHeight as videoSettingsRowHeight } from './video-rows.js';
@@ -38,15 +41,21 @@ import type { ContainerSnapshot, ContentRegistry, ItemContainerContentResolver, 
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
 import { primerNote, spellBook, type Spell } from '@orchard/sim/spell-book';
 import { changeReducedFlashes, readReducedFlashes } from './reduced-flashes-setting.js';
+import { changeUnhurriedAnswers, readUnhurriedAnswers } from './unhurried-answers-setting.js';
+import { changeShipSteering, readShipSteering } from './ship-steering-setting.js';
 import { changeInterfaceSize, interfacePercent, type InterfaceSizeModel } from './interface-size.js';
-import { SpellHand, spellLabel, spellOfKind, spellSlots, type SpellBarEntry } from './spell-bar.js';
+import { SPELL_BAR_CONTAINER, SpellHand, spellLabel, spellOfKind, spellSlots, spellStack, type SpellBarEntry } from './spell-bar.js';
+import { BarHover, SpellBars, type BarStep } from './spell-bars.js';
+import { changeTwoBars, readTwoBars } from './bars-setting.js';
 import { paintUiItemPicture, type UiSlotStatus } from './kit/components/inventory.js';
 import { runtimeRecipeSkillSatisfied } from '@orchard/sim/content/farming-runtime';
 import { runtimeCraftingRecipeOutput, runtimeItemDefinition, runtimeItemInventoryCapacity, runtimeMatchingRecipeId, runtimeMaxStack, runtimeRecipeDefinition } from '@orchard/sim/content/runtime';
 import { MAIN_HAND_EQUIPMENT_INDEX, MAIN_HAND_SELECTED_SLOT, isMainHandSelectedSlot, type PlayerContainerId } from '@orchard/sim/container-addressing';
-import { CRAFTING_SLOT_COUNT, EQUIPMENT_SLOTS, HOTBAR_SLOT_COUNT, accessibleBackpackCapacity, hotbarSlotForInputCode, hotbarSlotLabel, inventoryContainerSlotCount } from '@orchard/sim/inventory-layout';
+import { CRAFTING_SLOT_COUNT, EQUIPMENT_SLOTS, HOTBAR_SLOT_COUNT, accessibleBackpackCapacity, barSlot, isSpellBarSlot, hotbarSlotForInputCode, hotbarSlotLabel, inventoryContainerSlotCount } from '@orchard/sim/inventory-layout';
 import { BOOTSTRAP_ITEM_CONTAINER_CONTENT, CHEST_STORAGE_CAPACITY, CHEST_STORAGE_COLUMNS, clickContainerSlot, craftingRecipeOutput, itemContainerContentResolver, itemDefinition, maxStackFor, pickupAllToCursor, quickCraftCursorStack, quickMoveAllMatchingStacks, type SlotRestriction } from '@orchard/sim/item-containers';
-import { recipeDefinition } from '@orchard/sim/recipes';
+import { recipeDefinition, recipeIngredientStacks } from '@orchard/sim/recipes';
+import { weatherModeName } from '@orchard/sim/weather';
+import { forecastLabel, type UiForecast } from './kit/components/forecast-line.js';
 import type { LoadedAsset } from './assets.js';
 import { isolatedAtlasFrameImage } from './atlas-frame-image.js';
 import { drawOutlinedPixelText, drawPixelText, drawPixelTextInRect, fitPixelText, measurePixelText, type PixelTextFont, type PixelUi } from './pixel-ui.js';
@@ -115,13 +124,13 @@ type FrameSurface = 'inventory' | 'crafting' | 'bench' | 'entity' | 'merchant';
 
 /** Bespoke bootstrap effects keep their art; newly authored effects remain
  * legible without being misrepresented as one of those known statuses. */
-export function effectStatusAsset(skin: UiSkin, effectKind: string): LoadedAsset {
+export function effectStatusAsset(skin: UiSkin, effectKind: string, itemArt?: OverworldUiItemArt): LoadedAsset {
   return effectKind === 'winded' ? skin.effectWinded
     : effectKind === 'orchard_tea' ? skin.effectOrchardTea
       : effectKind === 'fruitful_energy' ? skin.effectFruitfulEnergy
         : effectKind === 'well_rested' ? skin.effectWellRested
           : effectKind === 'blade_rhythm' ? skin.skillIcons?.['blade_dancer'] ?? skin.selectorNeutral
-            : skin.selectorNeutral;
+            : uiEffectItemArt(itemArt, effectKind) ?? skin.selectorNeutral;
 }
 
 export type OverworldWindow = 'inventory' | 'pack' | 'crafting' | 'bench' | 'content' | 'chest' | 'barrel' | 'furnace' | 'cooking' | 'press' | 'fermentation' | ProgressionTab | 'quests' | 'outdoor-rewards' | 'ferry' | 'system' | 'settings' | 'developer' | 'help';
@@ -153,6 +162,8 @@ export interface OverworldUiContainerSlot {
   readonly quantity: number;
   readonly durability?: number;
   readonly lit?: boolean;
+  /** The number of what lies in it, for a filled container. */
+  readonly contents?: bigint | undefined;
 }
 
 /** A stack the player carries, by container and index (Uncapped Storage step 4c): never a global slot number. */
@@ -166,7 +177,7 @@ export function mainHandRow<T extends OverworldUiInventorySlot>(inventory: reado
 }
 
 export interface OverworldUiVitals {
-  readonly playerId: string;
+  readonly playerId: string; readonly name?: string;
   readonly health: number; readonly maxHealth: number;
   readonly mana: number; readonly maxMana: number;
   readonly vigour: number; readonly maxVigour: number;
@@ -175,7 +186,11 @@ export interface OverworldUiVitals {
 export interface OverworldUiTargetVitals {
   readonly targetId: string;
   readonly displayName: string;
+  /** What stands there: the frame's rim, sign and colours follow it. */
+  readonly kind?: 'enemy' | 'guardian' | 'person' | 'animal' | 'thing';
+  /** What it is, in a word or two. */ readonly doing?: string;
   readonly health: number; readonly maxHealth: number;
+  /** The health above is only a stand-in, because the game does not tell it. */ readonly healthHidden?: boolean;
   readonly mana?: number; readonly maxMana?: number;
   readonly vigour?: number; readonly maxVigour?: number;
   readonly portrait:
@@ -185,7 +200,7 @@ export interface OverworldUiTargetVitals {
 }
 
 export interface OverworldUiEffect {
-  readonly effectKind: string; readonly name: string; readonly stacks: number;
+  readonly effectKind: string; readonly name: string; readonly stacks: number; readonly harmful?: boolean;
   readonly remainingTicks: number; readonly durationTicks: number;
 }
 
@@ -326,6 +341,10 @@ export interface OverworldUiModel {
   readonly vigourDenied?: boolean;
   readonly openChestInventory?: readonly OverworldUiContainerSlot[];
   readonly shipHold?: ShipCargo;
+  /** What lies in the filled containers the player may look into. */
+  readonly filledCells?: FilledCells;
+  /** How big the open chest or station is as a container (Craft-D5): it takes filled things that are smaller. */
+  readonly openEntitySize?: ContainerSize | null;
   readonly openStashInventory?:readonly OverworldUiContainerSlot[];
   readonly openPlaceableInventory?: readonly OverworldUiContainerSlot[];
   /** The open chest's, placeable's or stash's container size, so a frame pane bound to `entitySlots: all` shows it all. */
@@ -356,6 +375,10 @@ export interface OverworldUiModel {
   readonly moonPhase?: MoonPhase;
   /** A clock hangs or stands in the room the player is in. */
   readonly clockInRoom?: boolean;
+  /** Tomorrow's weather, while a weather glass hangs in the room the player is in. */
+  readonly forecast?: UiForecast;
+  /** One looks through a spyglass: only the minimap stays, everything else on the screen would lie over the round. */
+  readonly lookingFar?: boolean;
   readonly moonIlluminationPerMille?: number;
   readonly raining: boolean;
   readonly weatherMode: WeatherMode;
@@ -387,6 +410,10 @@ export interface OverworldUiModel {
   readonly quests?: readonly QuestLogEntry[];
   readonly outdoorRewards?: readonly OutdoorRewardEntry[];
   readonly outdoorRewardCount?: number;
+  /** What the player carries for the round map (UI-D6), and what the compass points at. */
+  readonly instruments?: GameHudModel['instruments'];
+  readonly mapMarks?: GameHudModel['mapMarks'];
+  readonly indoors?: boolean;
   /** Explorer-gated overlay capability. The player marker remains visible. */
   readonly minimapTrackingEnabled?: boolean;
   /** Last fully verified live content registry. Omitting it retains the
@@ -417,6 +444,8 @@ export interface OverworldUiCallbacks {
   readonly toggleBuild?: () => void;
   readonly toggleMenu?: (menu: 'workshop' | 'railway') => void;
   readonly selectHotbar: (slot: number) => void;
+  /** Use the spell on a place of a spell bar, by its stored number. */
+  readonly pressSpellSlot?: (slot: number) => void;
   /** Put a known spell on a hotbar slot, or take it off the bar with -1. */
   readonly placeSpell?: (spell: Spell, slot: number) => void | Promise<void>;
   readonly setTimeFraction: (fraction: number) => void;
@@ -460,7 +489,9 @@ export interface OverworldUiCallbacks {
   readonly quickMoveAllInventoryItems: (itemKind: string, fromContainers: readonly string[], toContainers: readonly string[]) => void | Promise<void>;
   readonly distributeInventoryItem: (fromContainer: string, fromIndex: number, targets: readonly { container: string; index: number }[], quantity: number) => void;
   readonly inventoryCursorClick: (container: string, index: number, button: 'left' | 'right') => void | Promise<void>;
-  readonly sortInventoryContainer: (container: 'backpack' | 'chest' | 'placeable' | 'stash' | 'cargo') => void | Promise<void>;
+  /** Takes the filled chest at this place of the ship's hold into the arms, off the ship. */
+  readonly takeStowedContainer?: (place: number) => void;
+  readonly sortInventoryContainer: (container: 'backpack' | 'chest' | 'placeable' | 'stash' | 'cargo' | 'pouch') => void | Promise<void>;
   readonly inventoryCursorQuickCraft: (targets: readonly { container: string; index: number }[], mode: 'even' | 'one_each') => void | Promise<void>;
   readonly inventoryCursorPickupAll: (containerOrder: readonly string[]) => void | Promise<void>;
   readonly inventoryCursorSwapHotbar: (container: string, index: number, hotbarIndex: number) => void;
@@ -641,7 +672,7 @@ function modelBackpackCapacity(model: Pick<OverworldUiModel, 'backpackSlotCapaci
 
 /** The model's stacks by container and cell: the player's carried rows by their own container and index, and the open
  * chest's, station's and stash's rows by theirs. Built once per update; a slot reads its cell from here. */
-function modelItemRows(model: Pick<OverworldUiModel, 'inventory' | 'openChestInventory' | 'openPlaceableInventory' | 'openStashInventory' | 'shipHold'>): Readonly<Record<InventoryContainerId, ReadonlyMap<number, OverworldUiContainerSlot>>> {
+function modelItemRows(model: Pick<OverworldUiModel, 'inventory' | 'openChestInventory' | 'openPlaceableInventory' | 'openStashInventory' | 'shipHold'>, pouch: OpenPouch | null): Readonly<Record<InventoryContainerId, ReadonlyMap<number, OverworldUiContainerSlot>>> {
   const rows = Object.fromEntries(INVENTORY_CONTAINER_IDS.map(container => [container, new Map<number, OverworldUiContainerSlot>()])) as Record<InventoryContainerId, Map<number, OverworldUiContainerSlot>>;
   // An explicit `empty` row (the legacy tables kept them for vacant cells; the sparse cells never store one) is not an
   // item stack: retaining it here makes a slot look empty while drop validation sees an incompatible item occupying it.
@@ -652,6 +683,7 @@ function modelItemRows(model: Pick<OverworldUiModel, 'inventory' | 'openChestInv
   for (const item of stacks(model.openPlaceableInventory)) rows.placeable.set(item.index, item);
   for (const item of stacks(model.openStashInventory)) rows.stash.set(item.index, item);
   for (const item of stacks(model.shipHold?.cells)) rows.cargo.set(item.index, item);
+  for (const item of stacks(pouch?.cells)) rows.pouch.set(item.index, item);
   return rows;
 }
 
@@ -1292,23 +1324,28 @@ export class OverworldUi {
         line.startsWith('Max durability ') ? `Durability ${item.durability} / ${line.slice(15)}` : line);
       // Furniture does nothing outside a home, so its label says where it goes (BUG-015).
       const known = item === null || text.startsWith('Requires ') ? null : this.itemDefinition(item.itemKind)?.tags.includes('furniture') === true ? 'Place it inside your home'
-        : memoryStoneNote(item.itemKind, item.durability) ?? (this.model.contentRegistry === undefined ? null : primerNote(spellBook(this.model.contentRegistry), item.itemKind));
-      const label = known === null ? text : `${text}\n${known}`;
+        : memoryStoneNote(item.itemKind, item.durability) ?? (this.model.contentRegistry === undefined ? null : primerNote(spellBook(this.model.contentRegistry), item.itemKind) ?? courseNote(this.model.contentRegistry, item.itemKind));
+      const pouch = item === null || text.startsWith('Requires ') || this.model.contentRegistry === undefined ? null : pouchLines(this.model.contentRegistry, item, this.model.filledCells,
+        this.openWindowValue !== 'inventory' ? undefined : this.model.touchControls === true ? 'Choose Open, then tap it' : 'Right-click to open')?.join('\n') ?? null;
+      const label = [text, known, pouch].filter(line => line !== null).join('\n');
+      const detailed = details === null ? label : [...details, ...(pouch === null ? [] : [pouch])].join('\n');
       const base = this.touchInventoryTooltipRect();
       // A pointer names the slot it rests on: the label (and any details) sits centred just above that slot, so
       // it never covers the window's hotbar row. Near the top of a short screen, where the details don't fit above,
       // the host hangs them just below the slot instead; either way they never cover it. Touch keeps its labels
       // below the window hotbar, clear of the finger.
       const slot = this.retainedInventoryActive && this.model.touchControls !== true ? this.retainedMenus?.slotAt(this.pointer)?.rect ?? null : null;
-      tooltip = slot ? { text: details?.join('\n') ?? label, anchor: { x: slot.x + slot.width / 2, y: slot.y - 4 }, below: slot.y + slot.height + 4, tone: 'neutral' }
-        : { text: details?.join('\n') ?? label, anchor: { x: this.model.width / 2, y: details ? base.y - 4 : base.y + base.height },
+      tooltip = slot ? { text: detailed, anchor: { x: slot.x + slot.width / 2, y: slot.y - 4 }, below: slot.y + slot.height + 4, tone: 'neutral' }
+        : { text: detailed, anchor: { x: this.model.width / 2, y: details ? base.y - 4 : base.y + base.height },
           ...(details ? { maxHeight: Math.max(0, base.y - 8) } : {}), tone: 'neutral' };
     }
     const prompt = this.openWindowValue === null && !tooltip ? this.model.prompt : null;
     const toast = this.notificationText();
+    // Both stand over the middle of the screen, above the frames.
+    const promptY = this.layout.tooltip.y + this.layout.tooltip.height, lift = Math.max(0, promptY - (this.gameHud?.messageBottom ?? promptY));
     return {
-      prompt: prompt ? { text: prompt, anchor: { x: this.model.width / 2, y: this.layout.tooltip.y + this.layout.tooltip.height }, tone: 'neutral' } : null,
-      toast: toast ? { text: toast, anchor: { x: this.model.width / 2, y: this.layout.notification.y + this.layout.notification.height },
+      prompt: prompt ? { text: prompt, anchor: { x: this.model.width / 2, y: promptY - lift }, tone: 'neutral' } : null,
+      toast: toast ? { text: toast, anchor: { x: this.model.width / 2, y: this.layout.notification.y + this.layout.notification.height - lift },
         tone: this.model.toastKind === 'failure' ? 'danger' : this.model.toastKind === 'success' ? 'success' : 'primary' } : null,
       tooltip,
     };
@@ -1318,6 +1355,7 @@ export class OverworldUi {
     this.gameHud ??= new GameHud(art, {
       ...(focusSurface ? { focusSurface } : {}),
       selectHotbar: slot => this.callbacks.selectHotbar(slot),
+      pressSpellSlot: slot => this.callbacks.pressSpellSlot?.(slot), turnBar: step => { this.turnBar(step); },
       toggleInventory: () => { this.openWindow = this.openWindowValue === 'inventory' ? null : 'inventory'; },
       toggleCrafting: () => { this.openWindow = this.openWindowValue === 'crafting' ? null : 'crafting'; },
       toggleBuild: () => this.callbacks.toggleBuild?.(),
@@ -1329,18 +1367,20 @@ export class OverworldUi {
       clearTarget: id => { if (this.model.targetVitals?.targetId === id) this.callbacks.clearTarget?.(id); },
     }, {
       itemLabel: stack => this.stackLabel(stack.itemKind) ?? stack.itemKind,
-      slotStatus: index => this.slotStatus({ container: 'hotbar', index }),
+      slotStatus: (index, bar) => this.slotStatus(bar === 0 ? { container: 'hotbar', index } : { container: SPELL_BAR_CONTAINER, index: barSlot(bar, index) }),
       drawItem: (context, rect, stack) => this.drawItemIcon(context, rect, stack.itemKind, stack.lit),
       contentRegistry: () => this.model.contentRegistry,
       drawPlayerHead: (context, id, rect) => this.drawPlayerHead(context, id, rect),
       drawTargetPortrait: (context, id, rect) => { const target = this.model.targetVitals; if (target?.targetId === id) this.drawTargetPortrait(context, target, rect); },
       drawMinimap: (context, rect, zoom, tracking) => this.drawMinimap(context, rect, zoom, tracking),
       drawMoon: (context, rect) => { if (this.model.moonPhase) drawUiSkinAsset(context, this.skin.moonPhase, rect, this.model.moonPhase); },
-      drawEffect: (context, rect, effectKind) => drawUiSkinAsset(context, effectStatusAsset(this.skin, effectKind), rect),
+      drawEffect: (context, rect, effectKind) => drawUiSkinAsset(context, effectStatusAsset(this.skin, effectKind, this.itemArt), rect),
     });
     this.syncRetainedHud(); return this.gameHud.roots;
   }
   get questTrackerVisible(): boolean { return this.gameHud?.questTrackerVisible ?? true; }
+  /** Top of the player's frame on touch: the chat stands above it. */
+  get touchFramesTop(): number | null { return this.gameHud?.touchFramesTop ?? null; }
   get questTrackerRegion(): UiRect | undefined { return this.gameHud?.questTrackerRegion; }
   get retainedHudActive(): boolean { return this.gameHud?.active === true; }
   /** Where the HUD lies now, for what the Delve puts beside it. */
@@ -1362,17 +1402,20 @@ export class OverworldUi {
       zone: { title: model.landName ?? (model.dangerNotice ? 'Cinderwake' : model.zoneName ?? ''), onlineCount: model.playerCount,
         ...(model.dangerNotice ? { subtitle: hearthDangerStatusLabel(model.dangerNotice), description: hearthDangerStatusDescription(model.dangerNotice) } : {}),
         ...(timeIsShown(model) ? { watch: { time: model.timeLabel, date: model.dateLabel, moon: model.moonPhase ? MOON_PHASE_LABELS[model.moonPhase] : 'Moon unknown' } } : {}),
+        ...(model.forecast ? { forecast: model.forecast } : {}),
         ...(model.moonPhase ? { moon: { phase: Object.keys(MOON_PHASE_LABELS).indexOf(model.moonPhase), label: MOON_PHASE_LABELS[model.moonPhase] } } : {}),
       },
+      ...(model.instruments ? { instruments: model.instruments } : {}), ...(model.mapMarks ? { mapMarks: model.mapMarks } : {}), indoors: model.indoors === true,
       minimapTrackingEnabled: model.minimapTrackingEnabled === true, trackedQuestCount: model.trackedQuestCount,
       touchControls: { enabled: model.touchControls === true, preferences: model.touchControlPreferences ?? DEFAULT_TOUCH_CONTROL_PREFERENCES },
       inventory: { hotbar: Array.from({ length: HOTBAR_SLOT_COUNT }, (_, index) => ({ index, stack: this.slotGestures.source.stack({ container: 'hotbar', index }) }))
         .filter((row): row is { index: number; stack: ItemStack } => row.stack !== null),
         mainHand: mainHandRow(model.inventory) ?? null, selectedSlot: this.shownSelectedSlot(), balanceBronze: model.balanceBronze ?? 0n },
-      ...(vitals ? { player: { id: vitals.playerId, values: vitals, hunger: model.hunger, vigourDenied: model.vigourDenied } } : {}),
-      ...(target ? { target: { id: target.targetId, name: target.displayName, values: target } } : {}),
-      effects: (model.effects ?? []).map(effect => ({ ...effect, id: effect.effectKind })), ticksPerSecond: 20,
-      visible: { zoneMinimap: true, hotbarVitals: !this.isInventoryWindow(this.openWindowValue), targetEffects: !this.isInventoryWindow(this.openWindowValue) },
+      ...(this.spellBars.usable ? { spellBars: this.shownSpellBars() } : {}),
+      ...(vitals ? { player: { id: vitals.playerId, ...(vitals.name ? { name: vitals.name } : {}), values: vitals, hunger: model.hunger, vigourDenied: model.vigourDenied } } : {}),
+      ...(target ? { target: { id: target.targetId, name: target.displayName, values: target, ...(target.kind ? { kind: target.kind } : {}), ...(target.doing ? { doing: target.doing } : {}), healthHidden: target.healthHidden === true } } : {}),
+      effects: (model.effects ?? []).map(effect => ({ ...effect, id: effect.effectKind, ...(effect.harmful ? { tone: 'danger' as const } : {}) })), ticksPerSecond: 20,
+      visible: { zoneMinimap: true, hotbarVitals: !model.lookingFar && !this.isInventoryWindow(this.openWindowValue), targetEffects: !model.lookingFar && !this.isInventoryWindow(this.openWindowValue) },
       controls: { weapon: this.openWindowValue === null && mainHandRow(model.inventory) !== undefined,
         crafting: this.openWindowValue === null, build: this.openWindowValue === null && Boolean(this.callbacks.toggleBuild), system: this.openWindowValue === null,
         ...(this.openWindowValue === null ? model.homesteadMenus : {}) },
@@ -1408,7 +1451,7 @@ export class OverworldUi {
       volume: (bus, value) => this.callbacks.setAudioVolume(bus, value), mute: bus => this.toggleAudioMute(bus),
       background: (bus, value) => this.callbacks.setAudioBackground(bus, value),
       nameplates: value => this.callbacks.setNameplatesVisible?.(value),
-      lighting: mode => this.selectLightingMode(mode), worldScale: changeWorldScale, reducedFlashes: changeReducedFlashes, interfaceSize: changeInterfaceSize,
+      lighting: mode => this.selectLightingMode(mode), worldScale: changeWorldScale, reducedFlashes: changeReducedFlashes, shipSteering: changeShipSteering, unhurriedAnswers: changeUnhurriedAnswers, twoBars: changeTwoBars, interfaceSize: changeInterfaceSize,
       presentationCap: changePresentationCap, experimentalWebGL: changeExperimentalWebGL,
       touch: value => this.callbacks.setTouchControlPreferences?.(value),
       time: value => { if (this.model.canAdministerWorld) this.callbacks.setTimeFraction(value); },
@@ -1444,7 +1487,7 @@ export class OverworldUi {
       frame: window === 'settings' ? this.layout.settingsWindow : window === 'developer' ? this.layout.developerWindow : this.layout.systemWindow,
       outdoorRewardCount: this.model.outdoorRewards?.length ?? 0,
       lightingMode: lightingSettingsMode(this.model), dynamicLighting: lightingSettingsMode(this.model) === 'dynamic',
-      worldScale: readWorldScale(), presentationCap: readPresentationCap(), experimentalWebGL: readExperimentalWebGL(), reducedFlashes: readReducedFlashes(),
+      worldScale: readWorldScale(), presentationCap: readPresentationCap(), experimentalWebGL: readExperimentalWebGL(), reducedFlashes: readReducedFlashes(), shipSteering: readShipSteering(), unhurriedAnswers: readUnhurriedAnswers(), twoBars: readTwoBars(),
       touchPreferences: this.model.touchControlPreferences ?? DEFAULT_TOUCH_CONTROL_PREFERENCES,
       renderProtocolLabel: renderProtocolAction.label,
     });
@@ -1531,8 +1574,13 @@ export class OverworldUi {
           && !(this.openWindowValue === 'barrel' && code === 'KeyS') && !/^Digit[0-9]$/u.test(code)) return false;
         return this.handleKeyDown(code, 'repeat' in event && event.repeat === true, { ctrl: event.ctrlKey });
       },
-      close: () => { this.openWindow = null; }, invoke: (id) => { this.callbacks.frameAction?.(id); },
-      sort: (container) => { if (this.heldCursorStack() === null && (container === 'backpack' || container === 'chest' || container === 'placeable' || container === 'stash' || container === 'cargo')) this.trackInventoryPrediction(this.callbacks.sortInventoryContainer(container)); },
+      close: () => { this.openWindow = null; }, closePouch: () => { this.pouchPlace = null; },
+      takeOpen: () => {
+        const open = this.openPouch; if (open?.look?.take === undefined) return;
+        // Whoever carries a chest has no hand left for the window.
+        this.openWindow = null; this.callbacks.takeStowedContainer?.(open.place.index);
+      }, invoke: (id) => { this.callbacks.frameAction?.(id); },
+      sort: (container) => { if (this.heldCursorStack() === null && (container === 'backpack' || container === 'chest' || container === 'placeable' || container === 'stash' || container === 'cargo' || container === 'pouch')) this.trackInventoryPrediction(this.callbacks.sortInventoryContainer(container)); },
       filter: (value) => { this.inventoryFilterText = value; }, recipeFilter: (value) => { this.recipeFilterText = value; },
       recipe: (id) => { this.placeCraftingRecipe(id); this.syncRetainedInventory(); },
       craft: (all) => { const id = this.currentRecipeId(); if (id !== null && !this.currentRecipeLocked()) this.callbacks.craftInventoryRecipe(id, all); },
@@ -1638,6 +1686,7 @@ export class OverworldUi {
       slot.setRestriction(frameSlotAuthorityRestriction(pane.definition, binding)); slots.add(slot);
     }
     if (frame.definition.hotbar) for (const slot of this.hostSlots('hotbar')) slots.add(slot);
+    if (this.openPouch) for (const slot of this.itemSlots.range('pouch', this.openPouch.capacity)) { slot.goods = this.openPouch.holds; slots.add(slot); }
     const byRef = new Map<string, Map<number, ItemSlot>>();
     for (const slot of slots) {
       let cells = byRef.get(slot.containerId); if (!cells) { cells = new Map(); byRef.set(slot.containerId, cells); }
@@ -1666,11 +1715,13 @@ export class OverworldUi {
     const recipeId = this.currentRecipeId();
     const pattern = this.selectedCraftingRecipeId === null ? null
       : craftingRecipeStacks(this.selectedCraftingRecipeId, this.model.knownRecipeIds ?? [], registry);
+    const needed = this.recipeDefinition(recipeId ?? (pattern ? this.selectedCraftingRecipeId : null) ?? '');
     this.retainedMenus.update({ width: this.model.width, height: this.model.height, definition: frame.definition, touchControls: this.model.touchControls,
       aliases: { backpack: 'backpack', hotbar: 'hotbar', equipment: 'equipment', crafting: 'crafting',
         entity: this.openWindowValue === 'inventory' && this.model.shipHold ? 'cargo' : retainedEntityContainer(frame.definition) },
-      registry, state: this.activeContentFrameState(), timing: this.model.activeFrameTiming, progress: this.model.activeFrameProgress,
+      registry, state: this.activeContentFrameState(), timing: this.model.activeFrameTiming, clock: timeIsShown(this.model), progress: this.model.activeFrameProgress,
       fire: this.model.activeStationFire ?? null, ...(this.model.activeStationKind === undefined ? {} : { object: this.model.activeStationKind }),
+      ...(this.openPouch ? { pouch: this.openPouch } : {}), ...(this.carried.any && this.openWindowValue === 'inventory' ? { pouches: true } : {}),
       backpackCapacity: modelBackpackCapacity(this.model),
       ...(this.model.openEntityCapacity === undefined ? {} : { entityCapacity: this.model.openEntityCapacity }),
       filter: this.inventoryFilterText, recipeFilter: this.recipeFilterText, artwork: this.retainedArtwork!,
@@ -1691,6 +1742,7 @@ export class OverworldUi {
           ingredients: entry.ingredients.map(ingredient => ({ ...ingredient, name: this.itemDefinition(ingredient.itemKind)?.displayName ?? ingredient.itemKind })) })),
         selected: this.selectedCraftingRecipeId, pattern: (pattern ?? []).map(stack => stack?.itemKind ?? null),
         output: this.recipeOutput(recipeId ?? ''),
+        ...(needed ? { needs: recipeIngredientStacks(needed) } : {}),
         experience: this.recipeExperience(recipeId ?? this.selectedCraftingRecipeId),
         byHand: !(this.model.nearbyCraftingStations ?? []).includes('workbench'),
         requirement: this.currentRecipeLocked() ? this.craftResultRequirement() ?? 'Recipe requirements not met' : undefined,
@@ -1756,7 +1808,7 @@ export class OverworldUi {
     return this.syncItemSlot(slot);
   });
   /** The model's stacks by container and cell, and the item rules, as of the last update. */
-  private itemRows = modelItemRows({ inventory: [] });
+  private itemRows = modelItemRows({ inventory: [] }, null);
   private itemSlotContent: ItemContainerContentResolver = BOOTSTRAP_ITEM_CONTAINER_CONTENT;
   private readonly backpackSortNode: WidgetNode;
   private readonly chestSortNode: WidgetNode;
@@ -1837,6 +1889,9 @@ export class OverworldUi {
   /** The spells on the hotbar and the one being carried. Any window may move a spell with it (`spell-bar.ts`). */
   readonly spellHand = new SpellHand((spell, slot) => this.callbacks.placeSpell?.(spell, slot),
     point => this.gameHud?.hotbarSlotAt(point) ?? null);
+  /** Which bar the number keys work on. */
+  readonly spellBars = new SpellBars(this.spellHand);
+  private readonly barHover = new BarHover();
   /** The inventory gesture state machine (kit `UiSlotGestures`), shared by the retained kit menus and this host's own
    * hit-tested slots. It reads the predicted slots below and changes them only through these reducer callbacks. */
   private readonly slotGestures = this.createSlotGestures();
@@ -1851,6 +1906,7 @@ export class OverworldUi {
     slotAt: point => this.itemSlotRef(this.inventoryItemSlotAt(point)),
   }, {
     click: (ref, button) => {
+      if (this.onlyToLook(ref.container)) return false;
       // Only a drop (a held stack placed) flashes when the server refuses it, not a pickup.
       const dropping = this.heldCursorStack() !== null;
       if (!this.predictCursorClick(ref, button)) return false;
@@ -1866,9 +1922,10 @@ export class OverworldUi {
         targets.map((target) => ({ container: target.container, index: target.index })), mode,
       ), targets);
     },
-    quickMove: ref => this.callbacks.quickMoveInventoryItem(ref.container, ref.index, this.quickMoveDestinations(ref.container)),
+    quickMove: ref => { if (!this.onlyToLook(ref.container)) this.callbacks.quickMoveInventoryItem(ref.container, ref.index, this.quickMoveDestinations(ref.container, this.itemSlotFor(ref)?.item?.itemKind)); },
     quickMoveAll: (itemKind, container) => {
-      const sources = this.quickMoveSourceContainers(container), destinations = this.quickMoveDestinations(container);
+      if (this.onlyToLook(container)) return;
+      const sources = this.quickMoveSourceContainers(container), destinations = this.quickMoveDestinations(container, itemKind);
       this.predictQuickMoveAll(itemKind, sources, destinations);
       this.trackInventoryPrediction(this.callbacks.quickMoveAllInventoryItems(itemKind, sources, destinations));
     },
@@ -1877,6 +1934,7 @@ export class OverworldUi {
     },
     drop: button => { if (this.predictCursorDrop(button)) this.trackInventoryPrediction(this.callbacks.dropInventoryCursor(button)); },
     return: () => { this.cancelQuickCraftPreview(); this.clearOptimisticMenu(); this.callbacks.returnInventoryCursor(); },
+    open: ref => this.togglePouch(ref),
   }, HOTBAR_SLOT_COUNT); return new UiSlotGestures(spells.source, spells.authority); }
   private readonly quickCraftOriginalItems = new Map<ItemSlot, ItemStack | null>();
   private readonly quickCraftPreviewItems = new Map<ItemSlot, ItemStack | null>();
@@ -2508,17 +2566,22 @@ export class OverworldUi {
       this.clearOptimisticMenu();
     }
     this.model = model;
+    this.syncPouch();
     this.spellHand.update(model.spells ?? []);
+    // A carried spell that rests on an arrow turns the bar, so it reaches every bar in one drag.
+    const over = this.barHover.over(this.spellHand.held === null ? null : this.gameHud?.barStepAt(this.pointer) ?? null, performance.now());
+    if (over !== null) this.turnBar(over);
     this.itemSlotContent = this.itemContainerContent();
     if (this.watchStatusOutput !== null) {
       const watchStatus = timeIsShown(model)
         ? watchStatusLabel(model.timeLabel, model.dateLabel, model.moonPhase)
         : '';
+      const forecast = model.forecast ? `${forecastLabel(model.forecast)}.` : '';
       const skillAction = model.touchControls ? 'Tap the notice to open Skills.' : 'Press K to open that skill tree.';
       const skillStatus = model.skillPointNotice === null || model.skillPointNotice === undefined
         ? ''
         : `${model.skillPointNotice.points} new ${skillTrackName(model.skillPointNotice.track)} skill point${model.skillPointNotice.points === 1 ? '' : 's'}. ${skillAction}`;
-      const status = [watchStatus, skillStatus].filter(Boolean).join(' ');
+      const status = [watchStatus, forecast, skillStatus].filter(Boolean).join(' ');
       if (this.watchStatusOutput.textContent !== status) this.watchStatusOutput.textContent = status;
     }
     this.syncPwaUpdatePrompt(previousUpdateStatus);
@@ -2563,7 +2626,7 @@ export class OverworldUi {
     this.weaponShortcutNode.setBounds(this.layout.weaponShortcut);
     this.weaponShortcutNode.visible = this.openWindowValue === null
       && mainHandRow(model.inventory) !== undefined;
-    this.itemRows = modelItemRows(model);
+    this.itemRows = modelItemRows(model, this.openPouch);
     for (const slot of this.itemSlots.all()) this.syncItemSlot(slot);
     this.backpackSortNode.setBounds(this.openWindowValue === 'chest'
       ? this.layout.chestBackpackSortButton : this.layout.inventorySortButton);
@@ -2798,6 +2861,7 @@ export class OverworldUi {
       const hovered = this.inventoryItemSlotAt(this.pointer);
       const hotbarIndex = hotbarSlotForInputCode(code);
       if (this.spellKey(code, hotbarIndex)) return true;
+      if (hovered !== null && this.heldCursorStack() === null && this.onlyToLook(hovered.containerId) && (hotbarIndex !== null || code === 'KeyQ')) return true;
       if (hovered !== null && hotbarIndex !== null) {
         this.callbacks.inventoryCursorSwapHotbar(hovered.containerId, hovered.index, hotbarIndex);
         return true;
@@ -3162,7 +3226,7 @@ export class OverworldUi {
       x: frame.x + 10, y: frame.y + 13, width: frame.width - 20, height: frame.height - 23,
     });
     this.windowRibbon.draw(context, 'Update ready', frame.x + frame.width / 2, frame.y - 5);
-    drawLabel(context, this.fonts, 'A new Orchard version is ready.', frame.x + frame.width / 2, frame.y + 32, {
+    drawLabel(context, this.fonts, `A new version of ${GAME_NAME} is ready.`, frame.x + frame.width / 2, frame.y + 32, {
       align: 'center', color: '#6b4428',
     });
     drawLabel(context, this.fonts, 'Refresh now to use it, or continue safely.', frame.x + frame.width / 2, frame.y + 45, {
@@ -3640,7 +3704,7 @@ export class OverworldUi {
       this.timeSlider.draw(context);
       drawMenuButton(context, this.skin, this.fonts, this.pointer, this.layout.nextDayButton, '+ Day', { glyph: 'up_1' });
       drawMenuButton(context, this.skin, this.fonts, this.pointer, this.layout.weatherButton,
-        `Weather ${this.model.weatherMode}`, { tone: this.model.raining ? 'green' : 'peach' });
+        `Weather ${weatherModeName(this.model.weatherMode)}`, { tone: this.model.raining ? 'green' : 'peach' });
       const directionMode = this.model.windDirectionMode ?? 'auto';
       const effectiveDirection = directionMode === 'auto' && this.model.windDirectionLabel
         ? ` (${this.model.windDirectionLabel})` : '';
@@ -3777,7 +3841,7 @@ export class OverworldUi {
       const finalTenth = effect.durationTicks > 0 && effect.remainingTicks <= effect.durationTicks / 10;
       const blinkHidden = finalTenth && Math.floor(effect.remainingTicks / 5) % 2 === 0;
       if (blinkHidden) return;
-      const asset = effectStatusAsset(this.skin, effect.effectKind);
+      const asset = effectStatusAsset(this.skin, effect.effectKind, this.itemArt);
       drawUiSkinAsset(context, asset, rect);
     });
   }
@@ -4012,10 +4076,21 @@ export class OverworldUi {
 
   /** The spell a hotbar slot shows, or null for an item, nothing, or the Main Hand's selection number. */
   barSpell(index: number): Spell | null { return index < 0 || index >= HOTBAR_SLOT_COUNT ? null : spellOfKind(this.slotGestures.source.stack({ container: 'hotbar', index })?.itemKind); }
-  /** Puts a known spell on the first free hotbar slot; false when the bar is full. */
+  /** Puts a known spell on the first free place of the bar shown; false when the bar is full. */
   putSpellOnBar(spell: Spell): boolean {
-    return this.spellHand.putOnBar(spell, index => this.slotGestures.source.stack({ container: 'hotbar', index }) === null, HOTBAR_SLOT_COUNT);
+    return this.spellBars.put(spell, index => this.slotGestures.source.stack({ container: 'hotbar', index }) === null);
   }
+  /** Turns to the next or previous bar; false when it stays. The wheel and the key pass empty spell bars by. */
+  turnBar(step: BarStep, passEmpty = false): boolean { return this.spellBars.turn(step, passEmpty); }
+  /** The item bar and a spell bar are both on screen, one above the other. */
+  get twoBars(): boolean { return this.gameHud?.twoBars === true; }
+  private shownSpellBars(): NonNullable<GameHudModel['spellBars']> {
+    const { spellHand: hand, spellBars: bars } = this, armed = this.armedPlace();
+    return { shown: bars.shown, upper: bars.upper, both: readTwoBars(), armedSlot: armed !== null && isSpellBarSlot(armed) ? armed : null,
+      stacks: hand.known().filter(row => isSpellBarSlot(row.slot) && row.spell !== hand.held).map(row => ({ slot: row.slot, stack: spellStack(row.spell) })) };
+  }
+  /** Where the armed spell stands, or null. */
+  private armedPlace(): number | null { const armed = this.model.armedSpell; return armed ? this.spellHand.known().find(row => row.spell === armed)?.slot ?? -1 : null; }
 
   /** Item art, or a spell's icon. */
   private artworkFor(itemKind: string): LoadedAsset | undefined {
@@ -4027,15 +4102,58 @@ export class OverworldUi {
     const known = this.knownSpell(spellOfKind(itemKind));
     return known ? spellLabel(known.row, known.ingredient) : this.itemDefinition(itemKind)?.displayName;
   }
+  private pouchPlace: PouchPlace | null = null;
+  private openPouch: OpenPouch | null = null;
+  /** Where the open pouch lies: the world finds it there. */
+  get openPouchPlace(): PouchPlace | null { return this.openPouch?.place ?? null; }
+  private carried: ReturnType<typeof carriedPouches> = { any: false, inside: new Map() };
+  private carriedFrom: readonly unknown[] = [];
+  /** A click opens the pouch in a slot of the inventory, and another one closes it. False when there is none. */
+  private togglePouch({ container, index }: UiSlotRef): boolean {
+    const pouch = this.pouchAt({ container, index });
+    if (pouch === null || this.itemSlotFor({ container, index })?.item?.itemKind !== pouch.itemKind) return false;
+    this.pouchPlace = this.pouchPlace?.container === container && this.pouchPlace.index === index ? null : pouch.place;
+    return true;
+  }
+  /** What opens in a slot: a pouch the player carries, or a filled chest in the hold of the ship, to look into it. */
+  private pouchAt(place: PouchPlace): OpenPouch | null {
+    const { contentRegistry, inventory, filledCells, shipHold } = this.model;
+    if (this.openWindowValue !== 'inventory' || contentRegistry === undefined) return null;
+    return place.container === 'cargo' ? openStowedAt(contentRegistry, shipHold?.cells ?? [], place, filledCells) : openPouchAt(contentRegistry, inventory, place, filledCells);
+  }
+  /** What is open can be looked at and not changed. */
+  private onlyToLook(container: string): boolean { return container === 'pouch' && this.openPouch?.look !== undefined; }
+  /** The open pouch follows its slot: when something else lies there, or another pouch, its window closes. */
+  private syncPouch(): void {
+    const { contentRegistry, inventory, filledCells, shipHold } = this.model, before = this.openPouch;
+    const from = [contentRegistry, inventory, filledCells, filledCells?.revision, shipHold?.cells];
+    if (from.some((part, index) => part !== this.carriedFrom[index])) {
+      this.carriedFrom = from;
+      this.carried = contentRegistry === undefined ? { any: false, inside: new Map() } : carriedPouches(contentRegistry, inventory, filledCells, shipHold?.cells);
+    }
+    let next = this.pouchPlace === null ? null : this.pouchAt(this.pouchPlace);
+    const sameSlot = before !== null && next !== null && before.place.container === next.place.container && before.place.index === next.place.index;
+    if (sameSlot && (before.itemKind !== next!.itemKind
+      || (before.contents !== undefined && next!.contents !== undefined && before.contents !== next!.contents))) next = null;
+    if (next === null) this.pouchPlace = null;
+    this.openPouch = next;
+    if (before?.key !== next?.key) this.retainedIndex = null;
+    if (before === null || before.key === next?.key) return;
+    // A press in the old pouch must not end in the new one, nor its predicted goods show there.
+    this.slotSession++;
+    this.slotGestures.cancel();
+    for (const slot of [...this.optimisticMenuItems.keys()]) if (slot.containerId === 'pouch') this.optimisticMenuItems.delete(slot);
+  }
   private slotStatus(ref: UiSlotRef): UiSlotStatus | null {
+    const inside = this.carried.inside.get(`${ref.container}:${ref.index}`); if (inside !== undefined) return { uses: inside };
     const spell = spellOfKind(this.slotGestures.source.stack(ref)?.itemKind);
     return spell === null ? null : this.spellHand.known().find(row => row.spell === spell) ?? null;
   }
   /** The slot the hotbar marks: the armed spell's, else the selected item's. A selected slot whose item gave way to a
    * spell holds nothing, so it isn't marked. */
   private shownSelectedSlot(): number {
-    const armed = this.model.armedSpell;
-    if (armed) return this.spellHand.known().find(row => row.spell === armed)?.slot ?? -1;
+    const armed = this.armedPlace();
+    if (armed !== null && !isSpellBarSlot(armed)) return armed;
     return this.barSpell(this.model.selectedSlot) === null ? this.model.selectedSlot : -1;
   }
 
@@ -4389,6 +4507,7 @@ export class OverworldUi {
     ] as const : [
       ['Reduced motion', 'As on your device'],
       ['Reduced flashes', readReducedFlashes() ? 'On' : 'Off'],
+      ['Answers without a time limit', readUnhurriedAnswers() ? 'On' : 'Off'],
       ['High contrast', 'Off'],
       ['Chat text size', 'Normal'],
       ['Colour filter', 'None'],
@@ -4612,8 +4731,12 @@ export class OverworldUi {
     return pattern?.[slotIndex] ?? null;
   }
 
-  private quickMoveDestinations(source: string): readonly string[] {
-    if (source === 'cargo') return ['backpack', 'hotbar'];
+  private quickMoveDestinations(source: string, itemKind?: string): readonly string[] {
+    if (source === 'cargo' || source === 'pouch') return ['backpack', 'hotbar'];
+    // What the open pouch takes goes in there first, and the rest where it always goes.
+    if (itemKind !== undefined && this.openPouch && (source === 'hotbar' || source === 'backpack') && this.itemSlots.range('pouch', this.openPouch.capacity).some(slot => slot.accepts(itemKind))) {
+      return ['pouch', ...this.quickMoveDestinations(source)];
+    }
     if ((this.openWindowValue === 'inventory' || this.openWindowValue === 'pack') && this.model.shipHold && (source === 'hotbar' || source === 'backpack')) return ['cargo'];
     if (source === 'stash') return ['hotbar','backpack'];
     if(this.activeContentFrame()?.definition.presentation?.entityContainer==='stash')return ['stash'];
@@ -4628,7 +4751,7 @@ export class OverworldUi {
   }
 
   private quickMoveSourceContainers(source: string): readonly string[] {
-    if (source === 'cargo') return ['cargo'];
+    if (source === 'cargo' || source === 'pouch') return [source];
     if (source === 'stash') return ['stash'];
     if (source === 'chest') return ['chest'];
     if (source === 'crafting') return ['crafting'];
@@ -4638,7 +4761,7 @@ export class OverworldUi {
   }
 
   private visibleContainerOrder(): readonly string[] {
-    return [...new Set(this.visibleItemSlots().map((slot) => slot.containerId))];
+    return [...new Set(this.visibleItemSlots().map((slot) => slot.containerId))].filter(id => !this.onlyToLook(id));
   }
 
   /** Recomputes QUICK_CRAFT from the gesture's original snapshots every time a
@@ -4669,6 +4792,7 @@ export class OverworldUi {
           const slot = byIndex.get(index);
           return slot === undefined ? null : this.quickCraftOriginalItems.get(slot) ?? null;
         }),
+        ...this.containerRules(id),
         ...(Object.keys(restrictions).length === 0 ? {} : { restrictions }),
       };
     }
@@ -4728,6 +4852,13 @@ export class OverworldUi {
   }
   private placedCell: number | null = null;
 
+  /** Which filled things and which goods a container takes, as in the world. */
+  private containerRules(id: string): Pick<ContainerSnapshot, 'size' | 'goods' | 'lyingIn'> {
+    if (id === 'pouch') return this.openPouch === null ? {} : { size: 'small', goods: this.openPouch.holds, lyingIn: playerPlaceSize(this.openPouch.place.container) };
+    const size = id === 'cargo' ? 'vehicle' : id === 'chest' || id === 'placeable' ? this.model.openEntitySize : playerPlaceSize(id);
+    return size == null ? {} : { size };
+  }
+
   private visibleMenuContainers(): Readonly<Record<string, ContainerSnapshot>> {
     const grouped = new Map<string, ItemSlot[]>();
     for (const slot of this.visibleItemSlots()) {
@@ -4742,6 +4873,7 @@ export class OverworldUi {
       return [id, {
         id, capacity,
         slots: Array.from({ length: capacity }, (_, index) => byIndex.get(index)?.item ?? null),
+        ...this.containerRules(id),
         ...(Object.keys(restrictions).length === 0 ? {} : { restrictions }),
       } satisfies ContainerSnapshot];
     }));

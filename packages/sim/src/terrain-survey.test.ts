@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { createEmptyMapDocument } from './terrain-lab.js';
-import { migrateMapDocumentV2 } from './map-document-v3.js';
+import { migrateMapDocumentV2, type MapDocumentV3 } from './map-document-v3.js';
 import type { TerrainTransition } from './terrain-elevation.js';
 import { surveyMapDocument, surveyTerrain, terrainFaultIssues, terrainFaultMessage, terrainShowpieces, type TerrainFault } from './terrain-survey.js';
 
-const BIOME: Readonly<Record<string, string>> = { '.': 'plains', '1': 'plains', '2': 'plains', '~': 'freshwater', '=': 'freshwater', 'F': 'waterfall', 'w': 'water', 's': 'beach', 'd': 'desert', 'v': 'savanna' };
+const BIOME: Readonly<Record<string, string>> = { '.': 'plains', '1': 'plains', '2': 'plains', '~': 'freshwater', '=': 'freshwater', 'F': 'waterfall', 'w': 'water', 's': 'beach', 'd': 'desert', 'b': 'desert_shore', 'o': 'oasis_water', 'v': 'savanna' };
 /** One sign per tile: digits are the level of grass, `=` is water one level up. */
 const survey = (rows: readonly string[], more: { transitions?: readonly TerrainTransition[]; fallObjectAt?: (x: number, y: number) => boolean; blockedAt?: (x: number, y: number) => boolean } = {}): TerrainFault[] => surveyTerrain({
   width: rows[0]!.length, height: rows.length, transitions: more.transitions ?? [],
@@ -31,9 +31,10 @@ describe('terrain survey', () => {
 
   it('lets every ground meet only the grounds it has an edge for, on the flat and on a rim', () => {
     const meet = (a: string, b: string) => survey([a, a, a, b, b, b].map(sign => sign.repeat(6))).filter(({ kind }) => kind === 'ground_border_missing');
-    for (const [a, b] of [['.', 'v'], ['.', 's'], ['v', 'd'], ['v', 's'], ['s', 'w']] as const) expect(meet(a, b), `${a}${b}`).toEqual([]);
-    for (const [a, b] of [['.', 'd'], ['s', 'd'], ['d', 'w'], ['.', 'w']] as const) expect(meet(a, b), `${a}${b}`).toHaveLength(1);
-    expect(meet('d', 'w')[0]).toMatchObject({ detail: 'desert_and_sea', source: 'art' });
+    for (const [a, b] of [['.', 'v'], ['.', 's'], ['v', 'd'], ['v', 's'], ['s', 'w'], ['.', 'd'], ['b', 'w'], ['b', 'o'], ['b', 'd'], ['b', 'v'], ['b', '.']] as const) expect(meet(a, b), `${a}${b}`).toEqual([]);
+    for (const [a, b] of [['s', 'd'], ['d', 'w'], ['d', 'o'], ['.', 'o'], ['b', '~'], ['.', 'w']] as const) expect(meet(a, b), `${a}${b}`).toHaveLength(1);
+    expect(meet('d', 'w')[0]).toMatchObject({ detail: 'desert_and_sea', source: 'map' });
+    expect(terrainFaultMessage(meet('d', 'o')[0]!)).toBe('Bare desert has no waterline; put two tiles of desert shore between them (desert and oasis water)');
     expect(short(surveyTerrain({ width: 6, height: 4, transitions: [], biomeAt: () => 'savanna', elevationAt: (_, y) => Number(y < 2) }))).toEqual(['ground_on_cliff_rim dry_grass 0,1 6']);
   });
 
@@ -119,6 +120,16 @@ describe('terrain survey', () => {
       cells: Object.fromEntries([3, 4, 5].flatMap(y => [3, 4, 5, 6, 7].map(x => [`${x},${y}`, { elevation: 1 }]))) };
     expect(terrainFaultIssues(document)).toContainEqual({ severity: 'warning', code: 'terrain_hidden_by_hill_poi', tileX: 5, tileY: 2, message: '5,2: A hill in front of it covers it, only its top may show (poi)' });
     expect(terrainFaultIssues({ ...document, anchors: [{ ...document.anchors[0]!, tileY: 6 }] })).toEqual([]);
+  });
+
+  it('takes a painted forest for a wall one can see, but not forest ground without its trees', () => {
+    const empty = migrateMapDocumentV2(createEmptyMapDocument({ width: 12, height: 8, id: 'survey', title: 'Survey' })), closed = { collision: 'force_block' as const, collisionReason: 'forest' };
+    const tree = { ...closed, parts: [{ slot: 'forest' as const, family: 'pine' }] }, faults = (cells: MapDocumentV3['cells']) => short(surveyMapDocument({ ...empty, cells }));
+    // The trunk at 4,3 takes the tile north of it as well.
+    expect(faults({ '3,3': tree, '4,3': tree, '4,2': closed })).toEqual([]);
+    expect(faults({ '3,3': tree, '6,3': closed })).toEqual(['unseen_wall grass 6,3 1']);
+    expect(faults({ '3,3': { ...closed, parts: [{ slot: 'forest', family: 'under' }] } })).toEqual(['unseen_wall grass 3,3 1']);
+    expect(faults({ '3,3': { ...tree, collisionReason: 'somebody shut it' } })).toEqual(['unseen_wall grass 3,3 1']);
   });
 
   it('reads a map document, and warns in the map check with the tile of the place', () => {

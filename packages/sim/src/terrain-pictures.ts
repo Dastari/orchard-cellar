@@ -11,8 +11,9 @@ export const TERRAIN_PICTURE_SQUARE = 16;
 export const TERRAIN_PICTURE_MAX_BYTES = 1024 * 1024;
 const MAX_WIDTH = 2_048, MAX_HEIGHT = 8_192, MAX_IMAGES = 8, MAX_PIECES = 4_096, MAX_LAYERS = 32;
 
-/** Several squares may name the same picture, such as the closed roof of a forest. `glowOf`: light of its own over that picture of the list, at the same places. */
-export interface TerrainPictureImage { readonly hash: string; readonly byteLength: number; readonly width: number; readonly height: number; readonly glowOf?: number }
+/** Several squares may name the same picture, such as the closed roof of a forest. `glowOf`: light of its own over that picture of the list, at the same places.
+ * `outline`: where the picture is not see-through, two bytes a tile (engine: `picture-outline.ts`); without it the picture counts as closed. */
+export interface TerrainPictureImage { readonly hash: string; readonly byteLength: number; readonly width: number; readonly height: number; readonly glowOf?: number; readonly outline?: string }
 export interface TerrainPicturePiece {
   /** Which part of the hill it shows, a name the painter gives (`foot`, `cap`, `face`, ...). */
   readonly layer: string;
@@ -43,7 +44,7 @@ export interface TerrainPicture {
   readonly pieces: readonly TerrainPicturePiece[];
 }
 
-const HASH = /^[a-f0-9]{64}$/u, NAME = /^[a-z][a-z0-9_-]{0,31}$/u, KEY = /^[\w.:-]{1,128}$/u, PIECE = 12, SOLID = 1;
+const OUTLINE = /^[A-Za-z0-9+/]+$/u, HASH = /^[a-f0-9]{64}$/u, NAME = /^[a-z][a-z0-9_-]{0,31}$/u, KEY = /^[\w.:-]{1,128}$/u, PIECE = 12, SOLID = 1;
 const whole = (value: unknown, least: number, most: number): value is number => typeof value === 'number' && Number.isInteger(value) && value >= least && value <= most;
 const plain = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -61,7 +62,7 @@ export function terrainPictureRecord(picture: TerrainPicture, ordinal: number): 
   const layers = [...new Set(picture.pieces.map(({ layer }) => layer))];
   const value: ChunkJson = {
     schema: TERRAIN_PICTURE_SCHEMA, painter: picture.painter, version: picture.version, key: picture.key, density: picture.density, ...(picture.fps === undefined ? {} : { fps: picture.fps }),
-    images: picture.images.map(({ hash, byteLength, width, height, glowOf }) => ({ hash, byteLength, width, height, ...(glowOf === undefined ? {} : { glowOf }) })), layers,
+    images: picture.images.map(({ hash, byteLength, width, height, glowOf, outline }) => ({ hash, byteLength, width, height, ...(glowOf === undefined ? {} : { glowOf }), ...(outline === undefined ? {} : { outline }) })), layers,
     // Twelve numbers a piece: as objects the list would be five times as long.
     pieces: picture.pieces.flatMap(piece => [layers.indexOf(piece.layer), piece.level, piece.x, piece.y, piece.w, piece.h, piece.sheetX, piece.sheetY, piece.foot ?? -1, piece.solid === true ? SOLID : 0, piece.frames ?? 1, piece.image ?? 0]),
   };
@@ -79,8 +80,9 @@ export function parseTerrainPicture(record: Pick<WorldChunkRecord, 'tileX' | 'ti
     || terrainPictureImages(record) === null || !Array.isArray(layers) || layers.length > MAX_LAYERS || !(layers as unknown[]).every(name => typeof name === 'string' && NAME.test(name))
     || !Array.isArray(pieces) || pieces.length % PIECE !== 0 || pieces.length > MAX_PIECES * PIECE || !(pieces as unknown[]).every(Number.isSafeInteger)) return null;
   const pictures = images as TerrainPictureImage[], numbers = pieces as number[];
-  if (!pictures.every(({ width, height, glowOf }, at) => {
+  if (!pictures.every(({ width, height, glowOf, outline }, at) => {
     if (!whole(width, 1, MAX_WIDTH) || !whole(height, 1, MAX_HEIGHT)) return false;
+    if (outline !== undefined && (typeof outline !== 'string' || !OUTLINE.test(outline) || outline.length !== Math.ceil(Math.floor(width / density) * Math.floor(height / density) * 2 / 3) * 4)) return false;
     const under = glowOf === undefined ? undefined : pictures[glowOf];
     return glowOf === undefined || (glowOf !== at && under !== undefined && under.glowOf === undefined && under.width === width && under.height === height);
   })) return null;

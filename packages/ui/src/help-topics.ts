@@ -13,13 +13,17 @@ export interface HelpTopic {
 export const HELP_TOPICS: readonly HelpTopic[] = [
   { title: 'Movement', touchEntries: [
     'Drag the thumb pad to move. Lift to stop.',
+    'Tap the middle of the thumb pad to walk low, tap it again to stand up. Low, you are half as fast, but quieter and harder to see.',
     'Pinch the world with two fingers to zoom.',
     'Tap a hotbar slot to select an item or use a spell.',
+    'Once you know a spell, tap the arrows beside the bar to turn to your spell bars.',
     'Tap the gear, then Settings to swap sides or raise the controls.',
   ], entries: [
     'WASD or arrows: move in eight directions. On touch devices, drag the left thumb pad.',
     'Hold Shift while moving to sprint. Sprinting spends Vigour; pause to recover when you run low.',
+    'T: walk low. Tap to switch it, or hold it for as long as you like. Low, you are half as fast, but quieter and harder to see. Darkness and rain hide you too.',
     '1-0: select the item or use the spell on that hotbar slot; 0 is the tenth slot.',
+    'Once you know a spell, three spell bars stand behind the hotbar. Click the arrows beside it, hold Ctrl and turn the wheel, or press the key left of 1. The number keys work on the bar you see.',
     '- / + or the world mouse wheel: change world zoom. Shift - / + changes interface scale.',
     'Use Settings to adjust sound, display and touch controls. The menu offers full screen on supported browsers.',
   ] },
@@ -131,7 +135,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   ], illustrations: [{ itemKind: 'sawbench', caption: 'Sawbench: beams and cut stone for other stations.' }] },
   { title: 'Bookbinder\u2019s Bench', entries: [
     'Build a Bookbinder\u2019s Bench at a workbench: a beam, an iron bar and string in the top row, three planks below, and wood in the two lower corners.',
-    'Press E at it to make two sheets of paper from three fiber, or three glue from three bones and a piece of coal. Coal and glue together make ink.',
+    'Press E at it to make two sheets of paper from three fiber, or three glue from three bones and a piece of coal. Coal with glue or pond slime makes ink; a shovel in shallow fresh water brings up pond slime beside clay.',
   ], illustrations: [{ itemKind: 'bookbinders_bench', caption: 'Bookbinder\u2019s Bench: paper, glue and ink.' }] },
   { title: 'Herbs for spells', entries: [
     'Three herbs give their force to spells. They grow wild on the island, and farmers sell the seeds. One seed gives four herbs.',
@@ -163,6 +167,13 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     { itemKind: 'cooking_fire', caption: 'Cooking fire: collect meals from its output.' },
     { itemKind: 'furniture_rustic_cooking_range', caption: 'Cooking range: a cooking station for the home.' },
   ] },
+  { title: 'Bread Oven', entries: [
+    'Build a Bread Oven at a workbench: three bricks in the top row, a brick on the left and right of the middle row, and a stone, an iron plate and a stone at the bottom.',
+    'Two wheat make flour. Two flour and salt make dough. Both are made by hand.',
+    'Press E at the oven to bake a dish. A good dish helps you for an hour: Hearty Stew with Health, Meat Pie with Vigour, Vegetable Pie against hunger, Fruit Tart with Mana, Fish Pie when you fish.',
+    'You can have one meal and one drink at a time. If both help with the same thing, only the stronger one counts. In the Delve they work at half strength.',
+    'Shops pay well for good dishes, but they soon have enough of each. {first:npc:willow_innkeeper} and {first:npc:willow_cook} pay extra for the dish they want that day.',
+  ], illustrations: [{ itemKind: 'bread_oven', caption: 'Bread Oven: garden goods become dishes that help you.' }] },
   { title: 'Fruit Press', entries: [
     'Apples, pears, peaches, cherries and grapes can be pressed. Strawberries cannot. Open a placed fruit press with E and put the fruit into its input.',
     'Pressing starts automatically. When it finishes, collect the must and pomace from their output slots.',
@@ -183,12 +194,17 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   ], illustrations: [{ itemKind: 'barrel', caption: 'Preserving barrel: load a supported batch, start it, then collect the result.' }] },
   { title: 'Building and homesteads', entries: [
     'Buy a homestead deed from {first:npc:marlow}. Each farmer can claim one; deeds cannot be dropped or sold.',
-    'On the overworld, select the homestead deed, aim at a clear grass site and press F. A white footprint is valid; red means the site is blocked.',
-    'The deed is used only when founding succeeds. Enter through your homestead marker and use its exit to return.',
+    'On the island, select the homestead deed and aim at the land you want. The deed shows its outline and says what the land gives, or why no farm can lie there. Press F to found it.',
+    'The deed is used only when founding succeeds. Your farm is that piece of land, with its cliffs, water and trees. Everybody can still walk over it on the island.',
+    'Stand on the land of a farm and press E to enter it. Walk out over any side of the farm to be back where you came from. A farm with a fence and a gate is entered at its tent and left through the gate.',
+    'Press F at the door of the house on your farm to open the farm to visitors, or to close it.',
+    'A cliff on your farm needs a stair. Choose the Wooden Stair or the Stone Stair where you choose fences, and point at the foot of the cliff. Taking a stair down gives all material back.',
     'Select a placeable from your pack, aim at a valid highlighted tile and press F. Buildings and stations need room and suitable ground.',
     'Furniture goes inside your home. Go in, select the piece, aim at a clear spot and press F. Wall pieces need a wall and small lamps need a tabletop.',
     'Press B or the hammer at home to furnish: place, move or pick up any piece from one list.',
     'A clock tells time, date and season to everyone in its room: the Wall Clock, the Grandfather Clock and the clocks in the houses of Willowharbour. A worn Watch does so everywhere.',
+    'A Weather Glass on the wall shows everyone in its room tomorrow\'s weather: the higher the water, the wetter the day, and the arrow points where the wind will blow. The rain days change every year. {first:npc:willow_furnisher} in Willowharbour sells the plan.',
+    'With a clock in your room or a Watch on your hand you also see how long a machine still takes. Without one its words and its bar tell how far the work is.',
     'Your estate includes a garden, residence and cellar. Home improvements add useful space. Use the player list to manage the visitor roles available at your homestead.',
   ], illustrations: [{ itemKind: 'workbench', caption: 'Place stations where you can reach them and work nearby.' }] },
   { title: 'Workshop', entries: [
@@ -201,10 +217,12 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Select a hoe and tap grass to till a plot.',
     'Plant seeds, then water the soil. Rain helps. Winter pauses most crops.',
     'Harvest ripe crops to cook, preserve, sell or fill orders.',
+    'Wear a Watch to see how long a crop still takes.',
   ], entries: [
     'Select a hoe and target grass to till a plot. Right-click tilled soil to restore grass when the plot is clear.',
     'Plant suitable seeds on your prepared soil, then water it with the watering can. Read seed descriptions and shops for what you can grow.',
-    'Watch your crops as they grow and harvest them when ready. Rain helps water plots; winter pauses ordinary crop growth.',
+    'Point at a crop to see its stage and how far it has grown. How long it still takes is for whoever wears a Watch: on open ground no clock helps.',
+    'Harvest crops when they are ready. Rain helps water plots; winter pauses ordinary crop growth.',
     'Compost supports crop care. Crops can become food, preserving batches, merchant goods or village-order deliveries.',
     'Neighbouring soil joins into larger plots, so leave room to tend the garden and reach every crop.',
   ], illustrations: [{ itemKind: 'hoe', caption: 'Prepare soil, plant, water and harvest.' }, { itemKind: 'watering_can', caption: 'Water your growing plots.' }] },
@@ -290,6 +308,17 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Approach until Board Boat appears. Press E to board and use the movement keys to steer.',
     'Press I aboard your boat. Shift-click a stack to move it between your pack and the Cargo hold.',
     'Stop beside clear ground and press E to step ashore.',
+  ] },
+  { title: 'Spyglass', touchEntries: [
+    'Stand on a hill or board a boat, choose the Spyglass on your hotbar and tap F.',
+    'Turn it with the thumb pad, or hold a finger where you want to look. Tap E to lower it.',
+    'Everything near you is dark while you look, and you cannot steer.',
+  ], entries: [
+    'Stand on a hill or board a boat, choose the Spyglass and press F. You see a round piece of land or sea 30 to 50 tiles away.',
+    'Turn it with the movement keys, or hold the mouse button where you want to look. Press E to lower it.',
+    'Everything near you is dark while you look. On land a step or a hit lowers the glass; aboard you cannot steer until you lower it.',
+    'With a Field Map in your pack, the land you see through the glass is drawn on it.',
+    '{first:npc:willow_archivist}, the archivist in Willowharbour, sells the plan. A jeweller makes the Spyglass at an anvil.',
   ] },
   { title: 'Railway', entries: [
     'Open Railway on your plot or in your mine. Choose Track and lay a line.',

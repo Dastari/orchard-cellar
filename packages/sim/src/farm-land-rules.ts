@@ -67,7 +67,7 @@ const WATERS: Readonly<Record<string, FarmLandRule>> = {
   ...each('hot still boghole', () => water(false)), lava: water(false, 'lava'),
 };
 /** By use, whichever land the path belongs to. */
-const PATHS: Readonly<Record<string, FarmLandRule>> = each('dirt track road trodden cobble brick paved boards', road);
+const PATHS: Readonly<Record<string, FarmLandRule>> = each('dirt track road trodden cobble brick paved boards ashway oldroad court', road);
 
 /** The rule for a kind of land, or null when the table has no row for it. */
 export function farmLandRule(kind: string): FarmLandRule | null {

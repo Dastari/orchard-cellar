@@ -18,6 +18,7 @@ import {
 } from '@orchard/sim';
 import { liveIslandDocument, liveIslandTerrain, liveMapObjectCollisionObstacles, type LiveMapDocumentRow } from '@orchard/engine/live-map-runtime';
 import { chunkMapRecordsReach, chunkMapViewAllowanceTiles } from '@orchard/engine/chunk-map-records';
+import { mapRecordsExtent } from '@orchard/engine/map-records-extent';
 import { createClientCollisionMap } from '@orchard/engine/collision';
 import { islandCollisionGenerators } from '@orchard/engine/collision-island';
 import type { TerrainArray } from '@orchard/engine/terrain';
@@ -272,7 +273,7 @@ export function captureWorldChunkSnapshot(row: LiveMapDocumentRow, registry: Con
     surfacePalette: json(MAP_SURFACE_KINDS), featurePalette: json(MAP_FEATURE_KINDS),
     biomePalette: json(SURVIVAL_BIOMES), surfaceFamilyPalette: json(TERRAIN_SURFACE_FAMILY_IDS),
     // Authored global policy and definitions are retained losslessly, separate from terrain.
-    document: json({ id: document.id, provenance: document.provenance, layers: document.layers, prefabs: document.prefabs,
+    document: json({ id: document.id, provenance: document.provenance, layers: document.layers, prefabs: document.prefabs, extent: mapRecordsExtent(document),
       generatedSuppressions: document.generatedSuppressions, entityStates: document.entityStates, combatRegions: document.combatRegions, regions: document.regions }),
   } };
 }
@@ -386,7 +387,8 @@ export function verifyWorldChunkParity(snapshot: WorldChunkSnapshot, materialize
   const store = new ChunkTerrainStore(materialized.manifest, snapshot.terrain.tilesets);
   for (const bytes of [...materialized.blobs].reverse()) store.install(bytes);
   for (const [name, expected] of Object.entries(snapshot.terrain)) {
-    if (name === 'tilesets') continue; // same immutable registry resolver supplied above
+    // The resolver is the same immutable registry, supplied above. The stamps are hints for the painters of a whole map; no window of chunks has them (terrain-array.ts).
+    if (name === 'tilesets' || name === 'masonryStamps' || name === 'cliffStamps') continue;
     const actual = (store as unknown as Record<string, unknown>)[name];
     const canonical = (value: unknown): string => canonicalChunkJson(value instanceof Map ? [...value.entries()].sort(([a], [b]) => a - b) : value);
     if (canonical(actual) !== canonical(expected)) throw new Error(`TerrainArray parity failed: ${name}`);
@@ -518,10 +520,11 @@ export function assertMapRecordsReach(row: LiveMapDocumentRow, registry: Content
   const document = liveIslandDocument(row, registry);
   const terrain = liveIslandTerrain(row, registry);
   if (document === null || terrain === null) throw new Error('Published map is not a compatible live island');
-  const reach = chunkMapRecordsReach(document.prefabs, registry, chunkMapViewAllowanceTiles(terrain));
+  const reach = chunkMapRecordsReach(document.prefabs, registry, chunkMapViewAllowanceTiles(terrain), mapRecordsExtent(document));
   if (!reach.fits) {
     throw new Error(`Map records reach exceeds the chunk window margin: prefab ${reach.prefabTiles} + light ${reach.lightTiles} `
-      + `+ view ${reach.viewTiles} > ${reach.marginTiles} tiles`);
+      + `+ view ${reach.viewTiles} > ${reach.marginTiles} tiles`
+      + (reach.pictureTiles + reach.viewTiles > reach.marginTiles ? `; the tallest picture reaches ${reach.pictureTiles}` : ''));
   }
 }
 export function materializeWorldChunksFromRows(input: MaterializeLiveRowsInput): MaterializedLiveRows {

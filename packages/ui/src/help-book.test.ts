@@ -94,7 +94,7 @@ describe('production help book retained adapter', () => {
 
   it('places every unchanged topic in exactly one chapter of its own book', () => {
     const { guide } = fixture(); expect(guide.root.scale).toBe(1);
-    expect(node(guide, 'game.help').label).toBe('Orchard guide');
+    expect(node(guide, 'game.help').label).toBe('Vespertine guide');
     expect(topics).toHaveLength(HELP_TOPICS.length); expect(new Set(topics.map(entry => entry.topic)).size).toBe(HELP_TOPICS.length);
     for (const topic of HELP_TOPICS) { expect(UI_HELP_BOOK_SOURCE).toContain(topic.title); for (const entry of topic.entries) expect(UI_HELP_BOOK_SOURCE).toContain(fillNames(entry, NO_NAMES)); }
     for (const chapter of UI_HELP_CHAPTERS) expect(node(guide, `book.tab.${chapter.id}`).kind).toBe('tab');

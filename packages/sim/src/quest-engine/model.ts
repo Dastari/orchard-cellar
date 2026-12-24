@@ -1,3 +1,4 @@
+import type { QuestShownList } from '../content/quest-shown.js';
 import type { StateValue } from '../behaviour/effects.js';
 import type { QuestItemRequirement, QuestObjectiveDefinition, QuestRewardDefinition } from '../quests.js';
 
@@ -174,6 +175,8 @@ export interface QuestStage {
   readonly onEnter?: readonly QuestEffect[];
   readonly moments?: readonly QuestMoment[];
   readonly talks?: readonly QuestTalk[];
+  /** People and things that only this player sees, or the mark of a sealed list. */
+  readonly shows?: QuestShownList;
   /** Tried from top to bottom; the first that fits is taken. */
   readonly lines: readonly QuestLine[];
 }

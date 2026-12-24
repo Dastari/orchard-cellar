@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import { HEARTH_INTERIORS } from './hearth-interiors.js';
-import { roomHasClock, type RoomClockRow, type RoomClockSpace } from './room-clock.js';
+import { FORECAST_TAG, roomHasClock, roomHasInstrument, type RoomClockRow, type RoomClockSpace } from './room-clock.js';
 
 const registry = bootstrapContentRegistry();
 const HOME = 30_000;
@@ -25,6 +25,13 @@ describe('a clock in the room', () => {
     expect(roomHasClock(registry, home(), at(8, 8), [{ ...longClock, spaceId: HOME + 1 }])).toBe(false);
     expect(roomHasClock(registry, home(), at(8, 8), [{ ...longClock, carriedBy: 'somebody' }])).toBe(false);
     expect(roomHasClock(registry, home({ generator: 'homestead' }), at(8, 8), [longClock])).toBe(false);
+  });
+
+  it('is one thing, a weather glass another', () => {
+    const glass = placed('weather_glass', 6, 2);
+    expect(roomHasInstrument(registry, home(), at(8, 8), [glass], FORECAST_TAG)).toBe(true);
+    expect(roomHasInstrument(registry, home(), at(8, 8), [wallClock], FORECAST_TAG)).toBe(false);
+    expect(roomHasClock(registry, home(), at(8, 8), [glass])).toBe(false);
   });
 
   it('is not seen from the next room, but from the hall between them', () => {

@@ -1,0 +1,75 @@
+{
+  "name": "automation_bucket_lift_icon",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "1111111111111111",
+        "122223b000bbb221",
+        "1232220998022221",
+        "1444440988804441",
+        "10000778880a0001",
+        "12307777000e0231",
+        "12306655000d0231",
+        "12306655000e0231",
+        "12306650000a0231",
+        "1f300a0000655231",
+        "1f3099990065g231",
+        "12307777000a0231",
+        "12306655000d0231",
+        "12306655000e0231",
+        "14400aa0000d0441",
+        ".1111cc1111c111."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#331522",
+    "1": "#260f1c",
+    "2": "#b06436",
+    "3": "#86412b",
+    "4": "#5a2726",
+    "5": "#b04a30",
+    "6": "#dd7a42",
+    "7": "#5a1a1c",
+    "8": "#f99c1c",
+    "9": "#fffbe0",
+    "a": "#17162a",
+    "b": "#f3bb6b",
+    "c": "#120f1f",
+    "d": "#44475f",
+    "e": "#eef0ee",
+    "f": "#d68d49",
+    "g": "#3d1426"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "automation_bucket_lift_icon.hd2.png",
+  "sourcePath": "packages/assets/detail/machines/automation_bucket_lift_icon.hd2.png"
+}

@@ -71,7 +71,7 @@ const KNOWN = new Map([
   ['engine/src/audio/sample-bank.ts', /base = '\/generated\/music\/'/u], // through `releaseFile` with the name; see sample-bank.test.ts
   ['ui/src/assets.ts', /`\/generated\/\$\{filename\}`\)/u], // pack-<hash>.json; the name is checked right above
   ['ui/src/atlas-page-loader.ts', /\? `\/generated\/\$\{filename\}`/u], // atlas-<hash>.png
-  ['ui/src/atlas-detail.ts', /loadHtmlImage\(`\/generated\/\$\{file\}`/u], // FILE: a hashed name
+  ['ui/src/atlas-detail.ts', /loadArtImage\(`\/generated\/\$\{file\}`/u], // FILE: a hashed name
   ['ui/src/wardrobe/index.ts', /answer\(`\/generated\/\$\{file\}`\)/u], // a hashed picture named by wardrobe.json
 ]);
 

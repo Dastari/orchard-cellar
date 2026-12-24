@@ -74,6 +74,20 @@ describe('Workshop controls', () => {
     }
     expect(ui.hover(workshopBuildTile(camera, 80, 80, state.works))?.error).toBe('occupied');
   });
+  it('does not call the part just built a fault while the finger or the mouse still points at it', () => {
+    const state = snapshot(), tile = { spaceId: 1, tileX: 5, tileY: 5 };
+    const ui = new Workshop(() => state, () => { state.works.machines.push(machine('mill', 5, 5)); });
+    ui.choose('mill');
+    ui.hover(tile);
+    expect(ui.ghost?.error).toBeNull();
+    expect(ui.press(tile)).toBe(true);
+    expect(ui.ghost).toBeNull();
+    // A second try at the same place, or coming back to it, does say what is wrong.
+    expect(ui.press(tile)).toBe(false);
+    expect(ui.ghost?.error).toBe('occupied');
+    ui.hover({ ...tile, tileX: 12 });
+    expect(ui.hover(tile)?.error).toBe('occupied');
+  });
   it.each([1, 7])('aligns both ends of a bend in space %i', (space) => {
     const source = machine('mill', 2, 2, 'south', space),
       sink = machine('belt_straight', 1, 3, 'west', space);
@@ -202,7 +216,7 @@ describe('Workshop world pass', () => {
   it('renders native icons, machines, tread animation and only snapshot cargo', async () => {
     const art = await loadWorkshopArt(machines, async (name) => native(name));
     const items = { wood: native('item_cf_wood') };
-    const canvas = createCanvas(288, 128),
+    const wide = (parts.length + 2) * 16, canvas = createCanvas(wide, 128),
       ctx = canvas.getContext('2d');
     const context = ctx as unknown as CanvasRenderingContext2D;
     const camera = { spaceId: 1, scale: 1, cameraX: 0, cameraY: 0 };
@@ -212,7 +226,7 @@ describe('Workshop world pass', () => {
     hopper.input = [{ kind: 'wood', count: 1 }];
     const works = step(step(snapshot(hopper, belt, machine('bin', 5, 6)).works, site), site);
     const render = (ms: number) => {
-      ctx.clearRect(0, 0, 288, 128);
+      ctx.clearRect(0, 0, wide, 128);
       parts.forEach((_, i) => {
         ctx.save();
         ctx.translate((i + 2) * 16, 0);

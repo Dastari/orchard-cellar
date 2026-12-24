@@ -1,4 +1,5 @@
-import {mapObjectCollisionCells,mapObjectPrefab,type MapDocumentV3,type MapObjectInstance} from './map-document-v3.js';
+import type {MapDocumentV3,MapObjectInstance} from './map-document-v3.js';
+import {mapObjectCollisionCells,mapObjectPrefab} from './map-object-records.js';
 
 /** Occupancy is authoring intent, including decorative cells with no collision. */
 export function mapObjectOccupiedCells(document:MapDocumentV3,object:MapObjectInstance) {
