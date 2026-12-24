@@ -196,7 +196,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Furniture goes inside your home. Go in, select the piece, aim at a clear spot and press F. Wall pieces need a wall and small lamps need a tabletop.',
     'Press B or the hammer at home to furnish: place, move or pick up any piece from one list.',
     'A clock tells time, date and season to everyone in its room: the Wall Clock, the Grandfather Clock and the clocks in the houses of Willowharbour. A worn Watch does so everywhere.',
-    'A Weather Glass on the wall shows everyone in its room tomorrow\'s weather: the higher the water, the wetter the day, and the arrow points where the wind will blow. The rain days change every year. Ada in Willowharbour sells the plan.',
+    'A Weather Glass on the wall shows everyone in its room tomorrow\'s weather: the higher the water, the wetter the day, and the arrow points where the wind will blow. The rain days change every year. {first:npc:willow_furnisher} in Willowharbour sells the plan.',
     'With a clock in your room or a Watch on your hand you also see how long a machine still takes. Without one its words and its bar tell how far the work is.',
     'Your estate includes a garden, residence and cellar. Home improvements add useful space. Use the player list to manage the visitor roles available at your homestead.',
   ], illustrations: [{ itemKind: 'workbench', caption: 'Place stations where you can reach them and work nearby.' }] },
@@ -311,7 +311,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Turn it with the movement keys, or hold the mouse button where you want to look. Press E to lower it.',
     'Everything near you is dark while you look. On land a step or a hit lowers the glass; aboard you cannot steer until you lower it.',
     'With a Field Map in your pack, the land you see through the glass is drawn on it.',
-    'Iona, the archivist in Willowharbour, sells the plan. A jeweller makes the Spyglass at an anvil.',
+    '{first:npc:willow_archivist}, the archivist in Willowharbour, sells the plan. A jeweller makes the Spyglass at an anvil.',
   ] },
   { title: 'Railway', entries: [
     'Open Railway on your plot or in your mine. Choose Track and lay a line.',
