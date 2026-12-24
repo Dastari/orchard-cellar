@@ -115,7 +115,7 @@ export function uiSettings(options: UiSettingsOptions): UiSettingsElement {
     options: SMOOTH_LETTERS_MODES.map(value => ({ value, label: sentenceCase(value) })),
     ...(touchMode ? {} : { layout: { width: uiFixed(132), shrink: 0 } }),
     onChange: value => { if (value === 'off' || value === 'light' || value === 'full') options.onSmoothLetters?.(value); } });
-  const smoothSample = uiText('Waves over Oakhaven · 0123456789', { id: 'settings.smooth-letters.sample', wrap: true, layout: { alignSelf: 'stretch' } }).setProps({ ink: UI_SETTINGS_INKS.label });
+  const smoothSample = uiText('Waves over Willowharbour · 0123456789', { id: 'settings.smooth-letters.sample', wrap: true, layout: { alignSelf: 'stretch' } }).setProps({ ink: UI_SETTINGS_INKS.label });
   const flashes = toggle('settings.reduced-flashes', 'Reduced flashes', options.onReducedFlashes, options.onReducedFlashes === undefined);
   const unhurried = toggle('settings.unhurried-answers', 'Answers without a time limit', options.onUnhurriedAnswers, options.onUnhurriedAnswers === undefined);
   const steering = toggle('settings.ship-steering', 'New ship steering (trial)', options.onShipSteering, options.onShipSteering === undefined);

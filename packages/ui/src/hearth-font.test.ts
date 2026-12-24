@@ -61,7 +61,7 @@ describe('Hearth letters', () => {
   });
 
   it('keeps widths, pen positions and line breaks identical across Off, Light and Full', () => {
-    const line = 'Waves over Oakhaven Market: 0123456789 AVWXY OSCeos.';
+    const line = 'Waves over Willowharbour: 0123456789 AVWXY OSCeos.';
     const paragraph = 'The orchard is ready. Bring your fruit to the press before evening falls over Willowharbour.';
     for (const face of FACES) {
       changeSmoothLetters('off');
@@ -93,7 +93,7 @@ describe('Hearth letters', () => {
 
   it.each([1, 2] as const)('never thickens the rim of outlined letters at %ix', (screen) => {
     stubCanvasDocument();
-    const sample = 'Waves Oakhaven 0128';
+    const sample = 'Waves Willowharbour 0128';
     const offRim = paintSample(sample, 'text', screen, 'off', true);
     for (const mode of ['light', 'full'] as const) {
       const smoothedRim = paintSample(sample, 'text', screen, mode, true);
