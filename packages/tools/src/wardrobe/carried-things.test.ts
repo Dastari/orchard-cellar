@@ -11,7 +11,7 @@ it('leaves no item without a way to be carried: a design with a class, or a size
   for (const kind of items.map(({ id }) => id.slice('item:'.length)).filter(kind => kind !== 'empty')) {
     const design = heldItemLook(kind); expect(design === undefined ? things.has(kind) : carries[held[design.design]?.carry ?? ''] !== undefined, kind).toBe(true);
   }
-  expect([things.get('chest'), things.get('archery_target'), things.get('apple'), things.get('iron_hoe')]).toEqual(['big', 'big', 'small', undefined]);
+  expect([things.get('chest'), things.get('archery_target'), things.get('apple')]).toEqual(['big', 'big', 'small']);
 });
 it('takes a new item without a line of its own', () => {
   expect(carriedItems([{ id: 'item:moon_cheese', icon: { asset: 'icon_moon_cheese' }, tags: [] }, { id: 'item:moon_oven', icon: { asset: 'icon_moon_oven' }, tags: ['item.placeable'] }]))

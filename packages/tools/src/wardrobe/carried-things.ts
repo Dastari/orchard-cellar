@@ -1,5 +1,3 @@
-import { heldItemLook } from '@orchard/ui/wardrobe/items';
-import type { ThingSize } from '@orchard/ui/wardrobe/catalogue';
 import { assetsRoot, readJson } from '../assets/load.js';
 import type { DetailArt } from '../assets/detail-art.js';
 import { framesForAsset, resolveColor } from '../assets/pixels.js';
@@ -7,6 +5,7 @@ import type { AssetSource, PaletteSource } from '../assets/types.js';
 import { reduceCell, type Cell } from './reduce.js';
 import { encodeSheet } from './sheet-format.js';
 
+type ThingSize = 'small' | 'big';
 /**
  * Things without a drawing of their own in the hand (wiki: Roadmap/How People Hold Things): seeds, food, potions, books in
  * the closed hand, furniture and machines in both arms. They are carried as their item picture, made smaller here, so a new
@@ -19,10 +18,10 @@ const SIZES = { small: { picture: 5.5, cell: 8 }, big: { picture: 12, cell: 16 }
 /** The dark line round everything that is held. */
 const INK = [38, 22, 34] as const;
 
-/** Every item that no design of the wardrobe shows. What one can put down is big. */
+/** Every item, also those that a design of the wardrobe shows: the asset build must not depend on the table of designs. What one can put down is big. */
 export function carriedItems(items: readonly ItemRow[]): readonly CarriedItem[] {
   return items.map(({ id, icon, tags }) => ({ kind: id.slice('item:'.length), ...icon, size: tags.includes('item.placeable') ? 'big' as const : 'small' as const }))
-    .filter(({ kind }) => kind !== 'empty' && heldItemLook(kind) === undefined);
+    .filter(({ kind }) => kind !== 'empty');
 }
 /** The straw target can be lifted, but nobody has it as an item. */
 const TARGET: CarriedItem = { kind: 'archery_target', asset: 'prop_cf_archery_target', size: 'big' };
