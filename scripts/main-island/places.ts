@@ -94,12 +94,14 @@ const openWood = (facts: PlaceFacts): ReadonlySet<string> => { const closed = cl
 function plantTrees(facts: PlaceFacts, plan: GroundPlan, after: MapDocumentV3, tables: RowTables): MovedTree[] {
   const [minX, minY, maxX, maxY] = facts.window, inside = (row: Row) => Number(row.spaceId ?? 0) === 0 && Number(row.tileX) >= minX && Number(row.tileX) <= maxX && Number(row.tileY) >= minY && Number(row.tileY) <= maxY;
   const wood = openWood(facts), solid = solidTiles(after), at = (row: Row) => key(Number(row.tileX), Number(row.tileY));
-  const wild = (tables.world_resource ?? []).filter(row => isWildTree(row) && inside(row)).sort((a, b) => Number(b.growthStage) - Number(a.growthStage) || Number(a.id) - Number(b.id));
+  // A tree that an earlier map hid is not there: nobody would see it at its new place, and a later wood may stand on that place.
+  const hidden = new Set(after.generatedSuppressions), shown = (tables.world_resource ?? []).filter(({ id }) => !hidden.has(`resource-${String(id)}`));
+  const wild = shown.filter(row => isWildTree(row) && inside(row)).sort((a, b) => Number(b.growthStage) - Number(a.growthStage) || Number(a.id) - Number(b.id));
   const closed = (tile: string) => { const [x, y] = tile.split(',').map(Number) as [number, number]; return solid(x, y); };
   const goal = new Map(facts.trees.map(([kind, , x, y]) => [key(x, y), kind])), stay = (row: Row) => goal.get(at(row)) === String(row.kind) || wood.has(at(row)) && !closed(at(row)), leaving = wild.filter(row => !stay(row));
   const gone = new Set(leaving.map(({ id }) => String(id))), taken = new Set([...takenTiles(tables, gone), ...rowPlaces(tables).filter(({ table, row }) => table !== 'world_resource' || !gone.has(String(row.id))).map(({ tileX, tileY }) => key(tileX, tileY))]), moved: MovedTree[] = [];
   const send = (row: Row, x: number, y: number) => { taken.add(key(x, y)); moved.push({ id: String(row.id), kind: String(row.kind), from: [Number(row.tileX), Number(row.tileY)], to: [x, y] }); const index = leaving.indexOf(row); if (index >= 0) leaving.splice(index, 1); };
-  const order = ['big', 'medium', 'small'], fetched = (kind: string, [x, y]: readonly [number, number]) => (tables.world_resource ?? []).find(row => row.kind === kind && Number(row.spaceId ?? 0) === 0 && Number(row.tileX) === x && Number(row.tileY) === y);
+  const order = ['big', 'medium', 'small'], fetched = (kind: string, [x, y]: readonly [number, number]) => shown.find(row => row.kind === kind && Number(row.spaceId ?? 0) === 0 && Number(row.tileX) === x && Number(row.tileY) === y);
   for (const [kind, , x, y, from] of [...facts.trees].sort((a, b) => order.indexOf(a[1]) - order.indexOf(b[1]))) {
     const tree = from === undefined ? leaving.find(row => row.kind === kind) : fetched(kind, from);
     if (tree !== undefined && !taken.has(key(x, y)) && !solid(x, y)) send(tree, x, y);

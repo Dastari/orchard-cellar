@@ -66,6 +66,11 @@ describe.each(PLACES)('$label', facts => {
     expect(buildPlace(before, facts, { ...tables, world_resource: [...world_resource, { id: 60, kind: 'fallen_branch', tileX: under[0], tileY: under[1] }] }, art, 'art').hidden).toContain('resource-60');
   }, 60_000);
 
+  it('leaves a tree alone that an earlier map hid', () => {
+    const { id } = change.moved[0]!, again = buildPlace({ ...before, generatedSuppressions: [...before.generatedSuppressions, `resource-${id}`] }, facts, tables, art, 'art');
+    expect(again.moved.length).toBeGreaterThan(20); expect(again.moved.map(tree => tree.id)).not.toContain(id);
+  });
+
   it('plants no tree where an archery target stands, whose foot is on the lower edge of its tile', () => {
     const goal = change.moved.find(({ to: [x, y] }) => facts.trees.some(tree => tree[2] === x && tree[3] === y))!.to, target = { id: 7, x: (goal[0] + 0.5) * 256, y: (goal[1] + 1) * 256, spaceId: 0 };
     expect(buildPlace(before, facts, { ...tables, world_combat_target: [target] }, art, 'art').moved.map(({ to }) => key(...to))).not.toContain(key(...goal));

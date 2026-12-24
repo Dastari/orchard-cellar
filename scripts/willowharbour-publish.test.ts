@@ -70,6 +70,8 @@ describe('publishing the village', () => {
     expect(walkersOn({ world_npc: [{ ...feet(minX + 5, minY + 5), kind: 'butterfly' }] }, solid)).toEqual([]);
     // Nor does a boat walk away from water: what it needs is asked in map-change-room.ts.
     expect(walkersOn({ world_npc: [{ ...feet(minX + 5, minY + 5), kind: 'orchard_sloop' }] }, solid)).toEqual([]);
+    // Water becomes land below somebody who stands on a pier: firm ground, nothing to wait for. A player there may sit in a boat.
+    expect(walkersOn(tables, solid, solid, solid)).toEqual([`a player at ${minX + 5},${minY + 5}`]);
     const key = thingsKey(tables);
     expect(thingsKey({ ...tables, player_position: [] })).toBe(key);
     expect(thingsKey({ ...tables, world_chest: [{ id: 2, tileX: minX - 1, tileY: minY, spaceId: 0 }] })).toBe(key);

@@ -207,10 +207,11 @@ export function thingsKey(tables: RowTables, { minX, minY, maxX, maxY }: Place =
 }
 /** The walkers that stand on one of `solid` right now. `deep`: the tiles of it with no free tile beside them. An animal at the edge walks out by
  * itself, the world allows every step out of a wall; on a whole island of animals one of them always stands at some edge. Water birds are at home on
- * water, the only solid ground that ever comes where they sit. Boats are too: `boatsUnderMapChange` asks what they need. */
-export function walkersOn(tables: RowTables, solid: ReadonlySet<string>, deep: ReadonlySet<string> = solid): string[] {
+ * water, the only solid ground that ever comes where they sit. Boats are too: `boatsUnderMapChange` asks what they need. `land`: the tiles of it that are
+ * solid only for somebody in a boat, because water becomes land there. Whoever stands on a pier over that water gets firm ground below the feet. */
+export function walkersOn(tables: RowTables, solid: ReadonlySet<string>, deep: ReadonlySet<string> = solid, land: ReadonlySet<string> = new Set()): string[] {
   return Object.entries(tables).filter(([table]) => walksAway({ table: table as RowReport['table'] })).flatMap(([table, rows]) => rows.filter(row => Number(row.spaceId ?? 0) === 0 && !NEEDS_NO_GROUND.has(String(row.kind)) && !isBoat(row))
-    .map(row => ({ animal: isWildAnimal(row), tile: `${Math.floor(Number(row.x) / TILE_SIZE_FIXED)},${Math.floor(Number(row.y) / TILE_SIZE_FIXED)}` })).filter(({ animal, tile }) => (animal ? deep : solid).has(tile)).map(({ tile }) => `${table === 'player_position' ? 'a player' : 'a person or animal'} at ${tile}`));
+    .map(row => ({ animal: isWildAnimal(row), tile: `${Math.floor(Number(row.x) / TILE_SIZE_FIXED)},${Math.floor(Number(row.y) / TILE_SIZE_FIXED)}` })).filter(({ animal, tile }) => (animal ? deep : solid).has(tile) && !(table === 'world_npc' && land.has(tile))).map(({ tile }) => `${table === 'player_position' ? 'a player' : 'a person or animal'} at ${tile}`));
 }
 class NeedsDecision extends Error {}
 
@@ -303,12 +304,12 @@ export async function main(argv: readonly string[]): Promise<void> {
     const closing = async () => {
       const half = TILE_SIZE_FIXED / 2, tiles: object[] = [];
       for (const { minX, minY, maxX, maxY } of places) for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) tiles.push({ x: x * TILE_SIZE_FIXED + half, y: y * TILE_SIZE_FIXED + half, spaceId: 0 });
-      await save(join(work, 'tiles.json'), { tables: { player_position: tiles } }); const shut = new Set((await fates(join(work, 'tiles.json'))).map(row => `${row.tileX},${row.tileY}`));
+      await save(join(work, 'tiles.json'), { tables: { player_position: tiles } }); const closed = await fates(join(work, 'tiles.json')), tile = (row: RowReport) => `${row.tileX},${row.tileY}`, shut = new Set(closed.map(tile)), land = new Set(closed.filter(({ because }) => because === 'there is land now').map(tile));
       const key = (tables: RowTables) => JSON.stringify(boatsIn(tables).map(row => [row.id, row.x, row.y, row.facing].map(String)).sort());
       const { boats: harmed, deep } = await room(at('rows.json'), '--shut', join(work, 'tiles-report.json')); let known = { key: key((await readJson<{ tables: RowTables }>(at('rows.json'))).tables), boats: harmed };
       /** Asked again only when a boat has moved. */
       const boats = async (tables: RowTables): Promise<readonly HarmedBoat[]> => { if (known.key !== key(tables)) known = { key: key(tables), boats: (await room(at('rows.json'))).boats }; return known.boats; };
-      return { boats, shut, deep: options.change === 'village' ? shut : new Set(deep) };
+      return { boats, shut, land, deep: options.change === 'village' ? shut : new Set(deep) };
     };
     const { refused } = await rows(); if (refused.length > 0) say(`only the owner of the database can read these, so they are not checked: ${refused.join(', ')}`);
     await make();
@@ -325,11 +326,11 @@ export async function main(argv: readonly string[]): Promise<void> {
         }
         attempt--; continue;
       }
-      const boats = (await solid.boats(tables)).map(boatLine), still = walkersOn({ player_position: tables.player_position ?? [], world_npc: (tables.world_npc ?? []).filter(row => !isWildAnimal(row)) }, solid.shut);
+      const boats = (await solid.boats(tables)).map(boatLine), still = walkersOn({ player_position: tables.player_position ?? [], world_npc: (tables.world_npc ?? []).filter(row => !isWildAnimal(row)) }, solid.shut, solid.shut, solid.land);
       // The map from before gives a boat no more than it had; it stays where it is, and nothing of it is lost.
       if (undo && boats.length > 0) say(`with the old ground these boats are worse off: ${boats.join(', ')}`);
       if (!undo && made <= 3 && boats.length + still.length > 0) { say(`making the map again around ${[...still, ...boats].slice(0, 5).join(', ')}`); await again(); attempt--; continue; }
-      const standing = [...walkersOn(tables, solid.shut, solid.deep), ...(undo ? [] : boats)];
+      const standing = [...walkersOn(tables, solid.shut, solid.deep, solid.land), ...(undo ? [] : boats)];
       if (standing.length > 0) { const why = `where something solid comes stands ${standing.slice(0, 5).join(', ')}`; if (mode === 'dry-run') { say(`would wait: ${why}`); break; } await wait(attempt, why); continue; }
       if (mode === 'dry-run') break;
       let refusal = ''; if (!undo) await save(at('publishing.json'), { ...seen, contentHash: predicted.contentHash, revision: predicted.revision, from: seen.revision });
