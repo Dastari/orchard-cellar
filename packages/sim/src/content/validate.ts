@@ -27,7 +27,8 @@ import { questContentEffects, questContentGoals, questContentRewards } from './q
 import { questDefinitionIssues } from './quest-check.js';
 import { roomPlanProblems } from '../room-plan.js';
 
-export const MAX_CONTENT_DEFINITION_BYTES = 64 * 1024;
+/** One row. The largest is `tileset:basic`, which holds the rules of every fence, hedge and wall that joins itself. */
+export const MAX_CONTENT_DEFINITION_BYTES = 128 * 1024;
 export const MAX_CONTENT_PACK_BYTES = 8 * 1024 * 1024;
 export const MAX_CONTENT_DEFINITION_COUNT = 10_000;
 
