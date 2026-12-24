@@ -37,6 +37,7 @@ function world() {
     // A chest of bottles, and a cask with two finished bottles and must for more; must in a chest is only must.
     placeable_container_cell: table([cell(1n, 0, 'bottles', 13), cell(1n, 1, 'must', 30), cell(2n, 0, 'must', 13), cell(2n, 1, 'bottles', 2), cell(3n, 0, 'bottles', 500)], 'id', { by_placeable: 'placeableId' }),
     placeable_container_copy: table([1n, 2n, 3n].map((placeableId) => ({ placeableId })), 'placeableId'),
+    rail_network: table([], 'spaceId'),
     world_chest: table([{ id: 9n, owner: account }, { id: 10n, owner: stranger }, { id: 11n, owner: account }], 'id'),
     // Chest 11 was moved to the new storage: its old rows are copies.
     chest_migration_mapping: table([{ chestId: 11n }], 'chestId'),
@@ -76,6 +77,23 @@ describe('shops that get full, in the world', () => {
     db.placeable_container_cell.rows.push({ id: '1:2', placeableId: 1n, index: 2, itemKind: 'chest', quantity: 1, contents: 51n });
     countSparedGoods(ctx, registry, account);
     expect(shopSaleState(ctx.db, account).spared).toEqual({ bottles: before - 11 + 100 + 1_000 + 10_000 });
+  });
+
+  it('also counts bottles in freight cars: loose goods, chests in a car, and only the own trains on any farm', () => {
+    const { db, context } = world(), ctx = context(1_000n);
+    const car = (count: number, hold?: string) => ({ cargo: { slots: 8, stacks: [{ kind: 'bottles', count }, { kind: 'coal', count: 9_000 }] }, ...(hold === undefined ? {} : { hold }) });
+    const train = (owner: Identity, ...cars: ReturnType<typeof car>[]) => ({ owner: owner.toHexString(), cars });
+    const cell = (placeableId: bigint, itemKind: string, quantity: number, contents?: bigint) => {
+      db.placeable_container_cell.rows.push({ id: `${placeableId}:0`, placeableId, index: 0, itemKind, quantity, contents });
+    };
+    countSparedGoods(ctx, registry, account);
+    const before = shopSaleState(ctx.db, account).spared!['bottles']!;
+    db.shop_spared.rows.length = 0;
+    cell(60n, 'chest', 1, 61n); cell(61n, 'bottles', 1_000);
+    db.rail_network.rows.push({ spaceId: 5, stateJson: JSON.stringify({ trains: [train(account, car(20), car(30, '60')), train(stranger, car(70_000))] }) },
+      { spaceId: 6, stateJson: JSON.stringify({ trains: [train(second, car(100))] }) }, { spaceId: 7, stateJson: '{}' });
+    countSparedGoods(ctx, registry, account);
+    expect(shopSaleState(ctx.db, account).spared).toEqual({ bottles: before + 20 + 30 + 1_000 + 100 });
   });
 
   it('remembers a sale for the whole account, uses up the spared goods, and forgets when the shops are hungry again', () => {

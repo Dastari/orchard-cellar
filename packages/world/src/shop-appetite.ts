@@ -49,7 +49,8 @@ export function storeShopSale(ctx: Context, registry: ContentRegistry, account: 
 }
 
 /** Counts, once per account, the goods it had before shops got full: carried and stashed by any of its characters, in
- * its chests, furniture and ship, also inside packed chests and pouches, and the must that already lies in its casks.
+ * its chests, furniture, ship and freight cars, also inside packed chests and pouches, and the must that already lies in
+ * its casks.
  * A count of nothing is stored too. */
 export function countSparedGoods(ctx: Context, registry: ContentRegistry, account: Identity): void {
   const wanted = shopAppetites(registry).flatMap(({ fields }) => fields.sparedItem === undefined ? [] : [fields.sparedItem.slice('item:'.length)])
@@ -86,6 +87,15 @@ export function countSparedGoods(ctx: Context, registry: ContentRegistry, accoun
         if (made && filled) count([{ itemKind: made.item.slice('item:'.length),
           quantity: Math.floor(filled.quantity / process.input.count) * made.count }]);
       }
+    }
+  }
+  // Trains are kept by farm, and each names its owner. A car has its goods in a list, and the chests in it under a number.
+  type Car = { readonly cargo: { readonly stacks: readonly { readonly kind: string; readonly count: number }[] }; readonly hold?: string };
+  for (const { stateJson } of ctx.db.rail_network.iter()) {
+    const { trains = [] } = JSON.parse(stateJson) as { readonly trains?: readonly { readonly owner: string; readonly cars: readonly Car[] }[] };
+    for (const { cargo, hold } of trains.filter(({ owner }) => people.has(owner)).flatMap(({ cars }) => cars)) {
+      count(cargo.stacks.map(({ kind, count: quantity }) => ({ itemKind: kind, quantity })));
+      if (hold !== undefined) countAll(placeableCellRows(ctx.db, BigInt(hold)));
     }
   }
   // Old chests carry no index of their owner. This runs once in the life of an account. What a moved chest still has
