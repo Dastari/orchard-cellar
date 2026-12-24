@@ -408,6 +408,22 @@ function returnToCamp(arrival: CampArrival): void {
   location.assign(campUrl(arrival));
 }
 network.onSentToCamp = () => returnToCamp('elsewhere');
+const developerMode = import.meta.env.DEV && import.meta.env.VITE_DEVELOPER_MODE === 'talk'
+  && localProfilesEnabled && location.hostname === '127.0.0.1' && network.trialConnection
+  ? (await import('./developer-mode.js')).installDeveloperMode({
+    canvas, art: kitArt, worldZoom: () => latestRenderedZoom, connection: network.trialConnection, view: () => network.view(),
+    ready: () => worldClientReady() && !characterNamePrompt.isActive && !chatOverlay.isOpen
+      && !overworldUi.openWindow && !npcInteractionUi.active && !tradeUi.active && !delve.blocking,
+    dialogueAt: event => {
+      const [x, y] = pointerCanvasPosition(event);
+      const target = entityTargetAtWorldPoint(latestCameraX + x / latestRenderedZoom,
+        latestCameraY + y / latestRenderedZoom, latestTargetableEntities);
+      return target?.kind === 'npc' ? latestSnapshot.merchants.get(target.id)?.dialogueId : undefined;
+    },
+    suspend: () => { clearConnectionInput(); releaseDefenseHold(); },
+    notice: words => setToast(words, 'failure'),
+  }) : null;
+if (import.meta.hot) import.meta.hot.dispose(() => developerMode?.dispose());
 setLoadingTraveller({ hero: rememberedHero(), account: readOidcSession()?.displayName, back: () => returnToCamp('change') });
 const industry = industryHud(network, () => {
   // A held key or thumb stick must not keep the owner walking during payroll.
@@ -2708,6 +2724,7 @@ function refreshChunkCollision(snapshot: OverworldView, chunks: WorldSourceColli
 }
 
 function update(): void {
+  if (developerMode?.active) return;
   resetTopsideMapResolution();
   let previous = predicted;
   effectPhase = (effectPhase + 1) % 4;
@@ -5364,6 +5381,16 @@ function render(alpha = 1): void {
 const gamepadPaging = new GamepadPaging();
 
 function renderFrame(alpha = 1): void {
+  // Keep the last world pass while the character is out of play. In particular, waiting
+  // for a newly committed terrain window must never prevent the editor reading its head.
+  if (developerMode?.active) {
+    const scale = currentUiScale();
+    renderer.compositeWorld();
+    const context = renderer.beginUi(scale);
+    try { developerMode.draw(context, renderer.cssWidth / scale, renderer.cssHeight / scale, scale); }
+    finally { renderer.endUi(); }
+    return;
+  }
   gamepadPaging.poll(overworldUi.openWindow !== null || tradeUi.active || npcInteractionUi.active);
   resetTopsideMapResolution();
   const renderStarted = performance.now();

@@ -20,3 +20,10 @@ it('rejects invalid resource coordinates, identities, duplicates and changed ori
  const moved=applyMapDocumentV3Edit(base,{kind:'move_resource',placement}).document;
  expect(()=>applyMapDocumentV3Edit(moved,{kind:'move_resource',placement:{...placement,originTileX:2}})).toThrow('origin_changed');
 });
+it('keeps the kind a map gives a tree, and refuses half a change or a kind that is no tree',()=>{
+ const changed={...placement,tileX:3,tileY:4,originKind:'tree_oak',kind:'tree_spruce'};
+ const map=applyMapDocumentV3Edit(base,{kind:'move_resource',placement:changed}).document;
+ expect(parseMapDocumentV3(serializeMapDocumentV3ForTransport(map)).resourcePlacements).toEqual([changed]);
+ expect(parseMapDocumentV3(applyMapDocumentDelta(base,createMapDocumentDelta(base,map))).resourcePlacements).toEqual([changed]);
+ for(const patch of [{originKind:undefined},{kind:undefined},{kind:'tree_oak'},{kind:'ore_gold'},{kind:7},{kind:'tree_'+'a'.repeat(80)}])expect(()=>parseMapResourcePlacements([{...changed,...patch}],20,20)).toThrow('invalid_map_resource_kind');
+});
