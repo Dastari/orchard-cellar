@@ -3,7 +3,7 @@ import { createCanvas } from '@napi-rs/canvas';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { UiRect } from '../geometry.js';
 import type { UiKitArt } from '../kit/components/art.js';
-import type { UiHelmModel } from '../kit/components/helm-game.js';
+import { uiHelmSize, uiHelmWords, type UiHelmModel } from '../kit/components/helm-game.js';
 import { uiTestArt } from '../kit/lab/testing/art.js';
 import { touchHelmLayout } from '../touch-control-layout.js';
 import { TouchControls } from '../touch-controls.js';
@@ -56,6 +56,14 @@ describe('the helm over the game', () => {
     const canvas = createCanvas(640, 360), context = canvas.getContext('2d'); view.draw(context as unknown as CanvasRenderingContext2D);
     expect(context.getImageData(0, 0, 640, 360).data.every(value => value === 0)).toBe(true);
     host.dispose(); view.dispose();
+  });
+  it('never cuts the line of words: where the letters are wide only the wind is left', () => {
+    for (const touch of [false, true]) for (const wind of ['from behind', 'from ahead', 'from the side']) for (const sail of ['Sails down', 'Half sail', 'Pushing astern']) {
+      const { width } = uiHelmSize(touch), line = `${sail}, wind ${wind}`;
+      expect(uiHelmWords(line, width, text => text.length * 3)).toBe(line);
+      const short = uiHelmWords(line, width, text => text.length * 6.5); expect(short).toBe(`Wind ${wind}`); expect(short.length * 6.5).toBeLessThanOrEqual(width);
+    }
+    expect(uiHelmWords('Anchor coming up', 60, text => text.length * 6)).toBe('Anchor coming up');
   });
   it('lifts prompt and notice over the helm, and leaves them alone without one', () => {
     const preferences = { swapped: false, bottomOffset: 0 }, host = hud(640, 360, hudModel(false, preferences, false)), view = new GameHelm(art);

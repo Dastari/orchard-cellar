@@ -189,6 +189,8 @@ export function paintUiHelmDeck(context: CanvasRenderingContext2D, art: Art, r: 
 }
 const ANCHOR_CHAIN = { up: 0, raising: 2, dropping: 4, down: 5 } as const;
 
+/** Letters are wider at some screen sizes. Sail and anchor have pictures of their own, so without room for the whole line the wind alone will do. */
+export const uiHelmWords = (words: string, room: number, measure: (text: string) => number): string => measure(words) <= room ? words : words.replace(/^.*, w/u, 'W');
 /** The helm on a screen with keys: sail, compass or deck, anchor, and one line of words above. */
 export const uiHelmSize = (touch: boolean): { readonly width: number; readonly height: number } => ({ width: touch ? 120 : 140, height: 83 });
 export function uiHelm(options: { readonly model: () => UiHelmModel | null; readonly touch?: boolean }): UiElement {
@@ -198,8 +200,8 @@ export function uiHelm(options: { readonly model: () => UiHelmModel | null; read
       const model = options.model();
       if (!art || model === null) return;
       const r = element.rect, left = r.x + Math.floor((r.width - compass) / 2), top = r.y + 13;
-      const wide = measurePixelText(model.words, 1, art.pixel.font);
-      drawOutlinedPixelText(context, art.pixel, model.words, r.x + Math.round((r.width - wide) / 2), r.y + 1, { color: UI_HUD_INK.cream, outlineColor: UI_HUD_INK.outline });
+      const measure = (text: string) => measurePixelText(text, 1, art.pixel.font), words = uiHelmWords(model.words, r.width, measure), wide = measure(words);
+      drawOutlinedPixelText(context, art.pixel, words, r.x + Math.round((r.width - wide) / 2), r.y + 1, { color: UI_HUD_INK.cream, outlineColor: UI_HUD_INK.outline });
       if (!options.touch) {
         const y = top + Math.round((compass - 36) / 2), sail = { x: left - gap - plaque, y, width: plaque, height: 36 }, anchor = { x: left + compass + gap, y, width: plaque, height: 36 };
         paintUiHudPlaque(context, art, sail, {});
