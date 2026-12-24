@@ -20,8 +20,12 @@ export const CELL_PART_BASE_SLOTS = ['surface', 'path', 'farmland', 'water'] as 
  * - `solid`: the part of an open tile that is blocked, where a whole tile would be an unseen wall: a trunk at the
  *   edge of a forest, the foot of a wall. The family is its sixteen quarter tiles as four hex digits, one a row from
  *   north to south, the highest bit in the west (`solidPartFamily`). Server, chunks and client block the same boxes.
+ * - `land`: the land the tile belongs to, a name of the painter's table. Without it the tile keeps the ground it has by its biome.
+ * - `belt`: how many tiles wide this land runs into the next one here, `0` (a hard edge) to `8`. Without it the usual width of the land.
+ * - `kind_of_water`: on a water tile, which water it is. Without it the first water of its land; the sea stays the sea.
+ * - `rock`: which rock the cliffs of this tile are made of. Without it the first rock of its land.
  * The list order of layers and paths is their order from bottom to top. */
-export const CELL_PART_PAINTED_SLOTS = ['ground', 'order', 'forest', 'solid'] as const;
+export const CELL_PART_PAINTED_SLOTS = ['ground', 'order', 'forest', 'solid', 'land', 'belt', 'kind_of_water', 'rock'] as const;
 export type CellPartPaintedSlot = typeof CELL_PART_PAINTED_SLOTS[number] | `layer:${string}` | `path:${string}`;
 export const CELL_PART_ORDERS = ['over', 'under'] as const;
 export type CellPartBaseSlot = typeof CELL_PART_BASE_SLOTS[number];
@@ -54,6 +58,7 @@ const PART_ID = /^[a-z0-9]+(?:_[a-z0-9]+)*$/u;
 const CONTOUR_SLOT = /^contour:(-?(?:0|[1-9][0-9]?))$/u;
 const FRINGE_SLOT = /^fringe:([a-z0-9]+(?:_[a-z0-9]+)*)$/u;
 const PAINTED_SLOT = /^(?:layer|path):[a-z0-9]+(?:_[a-z0-9]+)*$/u;
+const BELT = /^[0-8]$/u;
 const SOLID = /^(?!0000)[0-9a-f]{4}$/u;
 const ROLE = /^[a-z0-9_]+(?:\.[a-z0-9_]+)*$/u;
 const PART_KEYS = new Set(['slot', 'family', 'role', 'exact']);
@@ -116,6 +121,7 @@ export function parseCellPart(value: unknown): CellPart | null {
   // A painter draws these; there is no single frame to choose.
   if (cellPartIsPainted(slot) && (family === undefined || exact !== undefined
     || (slot === 'order' && !(CELL_PART_ORDERS as readonly string[]).includes(family))
+    || (slot === 'belt' && !BELT.test(family))
     || (slot === 'solid' && !SOLID.test(family)))) return null;
   return canonicalCellPart({
     slot,
