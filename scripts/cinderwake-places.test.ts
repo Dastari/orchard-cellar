@@ -24,10 +24,11 @@ function hidden(map: MapDocumentV3, { things }: CinderPlace): string[] {
   }
   return found;
 }
-/** What lies on the ground is painted before the cliffs: the rim in front of it, or a corner that is cut off, would cover its edge. */
+/** What lies flat needs ground of its own height under the whole picture: over a rim or a cut corner it would hang in the air. */
+const LIES: ReadonlySet<string> = new Set([...FLAT, 'gutter', 'key_mould']);
 function overhang(map: MapDocumentV3, { things }: CinderPlace): string[] {
   const ground = readCinderGround(map);
-  return things.filter(({ art }) => FLAT.has(art)).flatMap(({ art, at: [x, y] }) => {
+  return things.filter(({ art }) => LIES.has(art)).flatMap(({ art, at: [x, y] }) => {
     const { size: [width, height], anchor: [left, up] } = sprite(art), column = (pixel: number) => x + Math.floor((8 - left + pixel) / 16), row = (pixel: number) => y + 1 + Math.floor((pixel - up) / 16), found: string[] = [];
     for (let at = column(0); at <= column(width - 1); at += 1) for (let line = row(0); line <= row(height - 1); line += 1) if (ground.level(at, line) !== ground.level(x, y)) found.push(`${art} over ${at},${line}`);
     return found;
@@ -62,6 +63,8 @@ describe('the places of Cinderwake', () => {
     expect(faults(target)).toEqual([]); expect(terrainPlacementRefusal(today, target)).toBeNull(); expect(terrainPlacementRefusal(target, today)).toBeNull(); expect(shore.goals.filter(({ at }) => !seen.has(at.join()))).toEqual([]);
     expect(newPockets(before, after)).toEqual([]); expect(target.objects.some(({ id }) => id.startsWith(placeMark('gate')))).toBe(false);
   }, 240_000);
+
+  it('puts nothing on the ground layer that hangs below its foot line', () => { for (const art of FLAT) { const { size: [, height], anchor: [, up] } = sprite(art); expect(height - 1 - up, art).toBeLessThanOrEqual(0); } });
 
   it('lets every fire burn', () => { for (const { art } of [...foundersGate().things, ...ashShore().things]) expect(Object.keys(sprite(art).frames), art).toEqual([BURNS.has(art) ? 'burn' : 'base']); });
 

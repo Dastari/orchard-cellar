@@ -7,8 +7,8 @@ import { key, readCinderGround, type Kind } from './ground.js';
 import type { ArtEntry } from './mend.js';
 import { reshape, type GroundChange } from './reshape.js';
 
-/** What lies on the ground, so that everybody is drawn over it, and what burns. Feet and heights are in `object-bounds.json`. */
-export const FLAT: ReadonlySet<string> = new Set(['gate_deck', 'gutter', 'key_mould']);
+/** What people walk on, so that everybody is drawn over it, and what burns. Only a picture that ends at its foot line may lie on the ground: on raised ground the next row is painted over whatever hangs below. Feet and heights are in `object-bounds.json`. */
+export const FLAT: ReadonlySet<string> = new Set(['gate_deck']);
 export const BURNS: ReadonlySet<string> = new Set(['basalt_pillar_1', 'basalt_pillar_2', 'brazier', 'founder_statue', 'founders_keep']);
 export interface Thing { readonly art: string; readonly at: readonly [x: number, y: number] }
 export interface CinderPlace {
