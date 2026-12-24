@@ -1,0 +1,1 @@
+- The map editor of Studio shows the map as the game does: painted ground, cliffs, banks and sea. Where somebody digs, raises or floods, the plain tiles show at once and the painted picture follows a moment later. Undo brings the old picture back straight away.

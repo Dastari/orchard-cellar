@@ -1,5 +1,8 @@
 import { patchMapEditorTerrain, writableMapEditorTerrain, writeMapEditorTerrainCells } from './editor-terrain-patch.js';
 import { invalidateTerrainElevationCaches } from '@orchard/engine/terrain';
+import { masonryStampTiles } from '@orchard/engine/cinderwake-terrain';
+import { cliffStampTiles } from '@orchard/engine/cinderwake-sea';
+import type { PaintedMap, PaintedMapHost } from '../../world-chunks/painted-map.js';
 import { drawStudioLiveGroundPaths } from './live-ground-paths.js';
 import { terrainMinimumElevation, terrainMaximumElevation } from '@orchard/engine/terrain';
 import { writeEditorMapOverviewPixel } from './editor-map-overview.js';
@@ -7,6 +10,8 @@ import { connectedObjectDefinitionFamily, connectedObjectCatalogue, connectedObj
 import { drawConnectedObject } from '@orchard/engine/connected-objects';
 import {
   FIXED_UNITS_PER_PIXEL,
+  SURVIVAL_BIOMES,
+  SURVIVAL_CHUNK_TILES,
   TILE_SIZE_PIXELS,
   authoredMapContentPainterTie,
   isBreakableRockKind,
@@ -467,6 +472,8 @@ export function visibleMapTileRange(
   };
 }
 
+const WATER_BIOMES: ReadonlySet<string> = new Set(['water', 'freshwater', 'waterfall', 'oasis_water']);
+
 /** A one-semantic-pixel-per-tile island cache. The expensive terrain compile
  * happens only when terrain changes; content, pan, zoom and shell redraws
  * reuse it, and each draw copies only the visible source rectangle. */
@@ -504,6 +511,8 @@ export class MapEditorRenderer {
   readonly #overlayCache: MapEditorOverlayCache;
   readonly #overviewCache: IncrementalMapOverviewCache<HTMLCanvasElement>;
   #terrainPalette: TerrainAuthoringPalette;
+  /** Paints the map as the game shows it. Without one it shows its tiles. */
+  #painted: PaintedMap | null = null;
 
   constructor(
     private readonly invalidate: () => void = () => undefined,
@@ -548,9 +557,38 @@ export class MapEditorRenderer {
     return true;
   }
 
+  /** Shows the map painted, as in the game. Tiles stay to be seen where a picture is still to come, and where somebody is changing them. */
+  showPainted(make: (host: Pick<PaintedMapHost, 'changed'>) => PaintedMap | null): void {
+    if (this.#painted !== null || this.#disposed) return;
+    this.#painted = make({ changed: ({ layer, squareX, squareY }) => {
+      if (layer !== 'wall') this.#groundCache.invalidateResource(squareX * SURVIVAL_CHUNK_TILES, squareY * SURVIVAL_CHUNK_TILES);
+      this.invalidate();
+    } });
+    if (this.#painted !== null && this.#terrain !== null && this.#terrainDocument !== null && this.#strokeBase === null) { this.#terrain = this.paintedFrom(this.#terrain, this.#terrainDocument); this.#groundCache = new GroundChunkCache(); }
+  }
+  /** Squares in view whose picture is still being painted. */
+  get squaresToPaint(): number { return this.#painted?.missing ?? 0; }
+  private paintedFrom(terrain: TerrainArray, document: MapDocumentV3): TerrainArray {
+    if (this.#painted === null) return terrain;
+    const { width, height } = terrain, masonryStamps = masonryStampTiles(document, width, height), cliffStamps = cliffStampTiles(document, width, height);
+    this.#painted.start({ ...terrain, ...(masonryStamps === undefined ? {} : { masonryStamps }), ...(cliffStamps === undefined ? {} : { cliffStamps }) }, document);
+    return { ...terrain, ...this.#painted.lists };
+  }
+  /** A new height, new water or another ground shows at once, as tiles. A land that is painted over the ground keeps the picture until the new one is there:
+   * the tiles know nothing of lands. */
+  private uncoverPainted(terrain: TerrainArray, points: readonly { readonly tileX: number; readonly tileY: number }[], other: (index: number) => { readonly biome: number; readonly elevation: number }): void {
+    if (this.#painted === null) return;
+    const at = ({ tileX, tileY }: { readonly tileX: number; readonly tileY: number }): number => tileY * terrain.width + tileX, land = (index: number): boolean => terrain.cellParts?.get(index)?.some(({ slot }) => slot === 'land') ?? false;
+    const wet = (biome: number): boolean => WATER_BIOMES.has(SURVIVAL_BIOMES[biome] ?? '');
+    const shown = points.filter(point => { const index = at(point), was = other(index), biome = terrain.biomes[index]!; return was.elevation !== terrain.elevations[index] || wet(was.biome) !== wet(biome) || (was.biome !== biome && !land(index)); });
+    if (shown.length === 0) return;
+    this.#painted.uncover(shown, (x, y) => terrain.elevations[y * terrain.width + x] ?? 0); this.#painted.uncover(shown, (x, y) => other(y * terrain.width + x).elevation);
+  }
+
   dispose(): void {
     if (this.#disposed) return;
     this.#disposed = true;
+    this.#painted?.stop();
     this.#terrainLoader.dispose();
     this.#overlayCache.dispose();
     this.#overviewCache.dispose();
@@ -635,7 +673,8 @@ export class MapEditorRenderer {
   /** Starts from the ground another renderer already has, so a map that differs in a few tiles is there at once. */
   startFrom(other: MapEditorRenderer): void {
     if (this.#terrain !== null || other.#strokeBase !== null || !other.#terrainDerivativesReady) return;
-    this.#terrain = other.#terrain; this.#terrainDocument = other.#terrainDocument; this.#terrainDerivativesReady = true;
+    if (other.#terrain === null || other.#terrainDocument === null) return;
+    this.#terrain = this.paintedFrom(other.#terrain, other.#terrainDocument); this.#terrainDocument = other.#terrainDocument; this.#terrainDerivativesReady = true;
   }
 
   draw(
@@ -709,6 +748,7 @@ export class MapEditorRenderer {
       }
     }
     const range = visibleMapTileRange(document, viewport, camera);
+    if (terrainMode === 'detail') this.#painted?.look({ left: range.minimumX, top: range.minimumY, right: range.maximumX - 1, bottom: range.maximumY - 1 });
     context.save();
     context.imageSmoothingEnabled = false;
     const sourceWidth = range.maximumX - range.minimumX;
@@ -891,6 +931,7 @@ export class MapEditorRenderer {
     const patch=retained&&this.#terrainDocument&&this.#terrainDerivativesReady?patchMapEditorTerrain(retained,this.#terrainDocument,mapDocument):null;
     if(patch) {
       this.#groundCache.adoptSparseTerrain(retained!,patch.terrain,patch.changed);
+      this.uncoverPainted(patch.terrain,patch.changed,index=>({biome:retained!.biomes[index]!,elevation:retained!.elevations[index]!}));
       this.adoptSparse(patch.terrain,mapDocument,terrainIdentity,patch.changed);
       return patch.terrain;
     }
@@ -941,6 +982,7 @@ export class MapEditorRenderer {
     if(this.#terrainDerivationTimer!==null)clearTimeout(this.#terrainDerivationTimer);
     this.#terrainDerivationTimer=null;
     this.#terrain=terrain;this.#terrainIdentity=terrainIdentity;this.#terrainDocument=mapDocument;this.#terrainPendingIdentity=null;
+    this.#painted?.change(terrain,changed,mapDocument);
     this.#overviewCache.adoptSparse(terrainIdentity,(image,layer)=>{
       if(layer==='generated_base')return;
       const ctx=image.getContext('2d');if(!ctx)return;const pixel=new Uint8ClampedArray(4);
@@ -975,6 +1017,7 @@ export class MapEditorRenderer {
     this.#groundCache.adoptSparseTerrain(this.#terrain, this.#terrain, points);
     writeMapEditorTerrainCells(this.#terrain, this.#terrainDocument, points, cellOf);
     invalidateTerrainElevationCaches(this.#terrain);
+    const before = this.#strokeBase; this.uncoverPainted(this.#terrain, points, index => ({ biome: before.biomes[index]!, elevation: before.elevations[index]! }));
     this.#groundCache.adoptSparseTerrain(this.#terrain, this.#terrain, points);
     for (const point of points) this.#strokePoints.set(point.tileY * this.#terrain.width + point.tileX, point);
   }
@@ -989,7 +1032,7 @@ export class MapEditorRenderer {
   cancelTerrainStroke(): void {
     if (this.#strokeBase === null || this.#terrain === null) return;
     this.#groundCache.adoptSparseTerrain(this.#terrain, this.#strokeBase, [...this.#strokePoints.values()]);
-    this.#terrain = this.#strokeBase; this.#strokeBase = null; this.#strokePoints.clear();
+    this.#terrain = this.#strokeBase; this.#strokeBase = null; this.#strokePoints.clear(); this.#painted?.cover();
   }
 
   private acceptTerrain(
@@ -1000,7 +1043,7 @@ export class MapEditorRenderer {
   ): TerrainArray {
     if (this.#terrainDerivationTimer !== null) clearTimeout(this.#terrainDerivationTimer);
     this.#terrainDerivationTimer = null;
-    this.#terrain = terrain;
+    this.#terrain = this.paintedFrom(terrain, mapDocument);
     this.#terrainDocument = mapDocument;
     this.#terrainDerivativesReady=false;
     this.#overviewElevationRange={minimum:Math.min(0,terrainMinimumElevation(terrain)),maximum:Math.max(0,terrainMaximumElevation(terrain))};

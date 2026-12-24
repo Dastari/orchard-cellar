@@ -127,8 +127,8 @@ export function wallSquares(terrain: WallTerrain): readonly WallSquare[] {
 }
 
 /** Paints walls one after another. The ground whose colours they take is painted as well, and kept for the next square. */
-export function wallPainter(terrain: WallTerrain): (square: WallSquare) => PaintedWalls | null {
-  const tiles = groundTiles(terrain, true), { kind, quiet, level, trail } = tiles, lands = landTiles(terrain, tiles), size = SQUARE_TILES * TILE_PIXELS, kept = new Map<string, Uint8ClampedArray | null>();
+export function wallPainter(terrain: WallTerrain, tiles = groundTiles(terrain, true)): (square: WallSquare) => PaintedWalls | null {
+  const { kind, quiet, level, trail } = tiles, lands = landTiles(terrain, tiles), size = SQUARE_TILES * TILE_PIXELS, kept = new Map<string, Uint8ClampedArray | null>();
   const groundOf = (squareX: number, squareY: number): Uint8ClampedArray | null => {
     const name = `${squareX},${squareY}`, known = kept.get(name);
     if (known !== undefined) return known;

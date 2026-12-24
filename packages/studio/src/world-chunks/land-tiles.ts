@@ -4,10 +4,18 @@
  */
 import { SURVIVAL_BIOMES } from '@orchard/sim';
 import { TERRAIN_PICTURE_SQUARE as SQUARE } from '@orchard/sim/terrain-pictures';
-import { landIsPaintable, paintedIslands, squareName } from '@orchard/terrain-painter/map-lands';
+import { landIsPaintable, landTiles as readLands, paintedIslands, squareName, type LandsOfMap, type LandTiles, type TilesOfMap } from '@orchard/terrain-painter/map-lands';
 import type { GroundTerrain, SquarePlace } from './ground-pictures.js';
 
-export { landIsKnown, landTiles, type LandTiles } from '@orchard/terrain-painter/map-lands';
+export { landIsKnown, type LandTiles } from '@orchard/terrain-painter/map-lands';
+
+const known = new WeakMap<TilesOfMap, LandTiles | null>();
+/** Read once for the ground, the walls and the sea of a map, as long as they share its tiles. */
+export function landTiles(terrain: LandsOfMap, tiles: TilesOfMap): LandTiles | null {
+  let lands = known.get(tiles);
+  if (lands === undefined) { lands = readLands(terrain, tiles); known.set(tiles, lands); }
+  return lands;
+}
 
 /** An island that a change hands to the painter of lands as a whole. */
 export interface IslandLook {

@@ -19,8 +19,8 @@ const NEAR = 5;
 export interface SeaSquare { readonly squareX: number; readonly squareY: number; readonly key: string; readonly input: SeaSquareInput }
 
 /** Reads single squares of a terrain. Null where there is no sea. */
-export function seaSquareReader(terrain: GroundTerrain, cliffs = false): (squareX: number, squareY: number) => SeaSquare | null {
-  const tiles = groundTiles(terrain, cliffs), { kind, quiet, level, biome, ember } = tiles, lands = landTiles(terrain, tiles), { width: w, height: h } = terrain, left = terrain.originX ?? 0, top = terrain.originY ?? 0;
+export function seaSquareReader(terrain: GroundTerrain, cliffs = false, tiles = groundTiles(terrain, cliffs)): (squareX: number, squareY: number) => SeaSquare | null {
+  const { kind, quiet, level, biome, ember } = tiles, lands = landTiles(terrain, tiles), { width: w, height: h } = terrain, left = terrain.originX ?? 0, top = terrain.originY ?? 0;
   const biomes = Array.from({ length: w * h }, (_, i) => biome(left + i % w, top + Math.floor(i / w)));
   const kinds = biomes.map((land, i) => land === 'water' ? 'sea' : kind(left + i % w, top + Math.floor(i / w)));
   // Where somebody painted a land, that land says it, whatever the ground is for feet and animals.

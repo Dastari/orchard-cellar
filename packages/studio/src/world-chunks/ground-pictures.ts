@@ -103,8 +103,8 @@ export function groundTiles(terrain: GroundTerrain, cliffs: boolean): GroundTile
 }
 
 /** Reads single squares of a terrain. Null where no picture is needed: open sea. */
-export function groundSquareReader(terrain: GroundTerrain, cliffs = false): (squareX: number, squareY: number) => GroundSquare | null {
-  const tiles = groundTiles(terrain, cliffs), { kind, quiet, level, trail } = tiles, lands = landTiles(terrain, tiles);
+export function groundSquareReader(terrain: GroundTerrain, cliffs = false, tiles = groundTiles(terrain, cliffs)): (squareX: number, squareY: number) => GroundSquare | null {
+  const { kind, quiet, level, trail } = tiles, lands = landTiles(terrain, tiles);
   return (squareX, squareY) => {
     const x0 = squareX * TERRAIN_PICTURE_SQUARE, y0 = squareY * TERRAIN_PICTURE_SQUARE;
     const input: GroundSquareInput = { x0, y0, kind, quiet, level, trail };
