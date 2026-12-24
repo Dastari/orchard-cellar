@@ -1,4 +1,5 @@
 import { mapDocumentTraversalChannels, mapTraversalChannels, runtimeTraversalPolicy } from '@orchard/sim';
+import { cliffStampTiles } from './cinderwake-sea.js';
 import type {LightTrunkOccluder} from './light-occlusion.js';
 import {
   enqueueMapObjects,
@@ -166,9 +167,11 @@ export function liveIslandTerrain(
       compiled,
       source.document,
     );
+    const cliffStamps = cliffStampTiles(source.document, terrain.width, terrain.height);
     cachedTerrain = {
       key,
       terrain: { ...terrain, spaceId: TOPSIDE_SPACE_ID, version: row.revision,
+        ...(cliffStamps === undefined ? {} : { cliffStamps }),
         ...(registry !== undefined && runtimeTraversalPolicy(registry) !== null
           ? { traversalChannels: mapTraversalChannels(source.document, compiled) } : {}),
       },

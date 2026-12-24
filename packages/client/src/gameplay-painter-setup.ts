@@ -14,6 +14,7 @@ import { CAMPFIRE_LIGHT_RADIUS_TILES, type PointLight, type RgbColor, type Unifi
 import { terrainLevelsOver } from '@orchard/engine/terrain-cutaway';
 import { enqueueRaisedTerrainDepth } from '@orchard/engine/raised-terrain-depth';
 import { enqueueMapObjects } from '@orchard/engine/map-object-presentation';
+import { seaPaintedAt } from '@orchard/engine/ground-pictures';
 import { underPaintedFall } from '@orchard/engine/wall-pictures';
 import { enqueueWoodPictures } from '@orchard/engine/wood-pictures';
 import { receiverColor } from '@orchard/engine/receiver-frame-source';
@@ -147,6 +148,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
       contentRegistry: snapshot.content.registry,
       visible: (worldX, worldY) => worldPointVisible(worldX, worldY, visible),
       replaced: (assetName, tileX, tileY) => underPaintedFall(terrain, assetName, tileX, tileY),
+      seaPainted: (tileX, tileY) => seaPaintedAt(terrain, tileX, tileY),
       enqueue: (worldX, worldFootY, item) => enqueueWorldDepth(worldX, worldFootY, item),
     });
   }

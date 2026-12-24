@@ -1,0 +1,81 @@
+/**
+ * Which squares of a map get a painted sea, and what the painter is told about them (wiki: Roadmap/Oceans). The picture lies over the ground of its square
+ * and covers open water only. How deep the sea is follows from the way to the nearest land, so nothing about it has to be put on the map by hand.
+ */
+import { TERRAIN_PICTURE_SQUARE, type TerrainPicture, type TerrainPictureImage } from '@orchard/sim/terrain-pictures';
+import { SEA_PAINTER_VERSION, TILE_PIXELS, paintSeaSquare, sameSeaShape, seaOfMap, seaSquareKey, type PaintedSea, type SeaSquareInput } from '@orchard/terrain-painter';
+import { groundTiles, type GroundTerrain, type PictureFit, type SquarePlace } from './ground-pictures.js';
+
+export const SEA_PAINTER = 'sea';
+/** The climate a land gives the water round it. Every other land has the usual one. */
+const CLIMATE_OF_BIOME: Readonly<Record<string, string>> = { volcanic_ash: 'volcanic', lava: 'volcanic', desert: 'warm', desert_ridge: 'warm', desert_shore: 'warm', savanna: 'warm' };
+const CLIMATE_OF_LAND: Readonly<Record<string, string>> = { snow: 'cold', swamp: 'swamp', jungle: 'warm', desert: 'warm', volcanic: 'volcanic' };
+/** Ground one can wade in from. */
+const SAND: ReadonlySet<string> = new Set(['sand', 'dsand']);
+/** The painted ground stays this far away from land with a look of its own, and there the sea ends along the tiles. */
+const NEAR = 5;
+
+export interface SeaSquare { readonly squareX: number; readonly squareY: number; readonly key: string; readonly input: SeaSquareInput }
+
+/** Reads single squares of a terrain. Null where there is no sea. */
+export function seaSquareReader(terrain: GroundTerrain, cliffs = false): (squareX: number, squareY: number) => SeaSquare | null {
+  const { kind, quiet, level, biome, ownLook } = groundTiles(terrain, cliffs), { width: w, height: h } = terrain, left = terrain.originX ?? 0, top = terrain.originY ?? 0;
+  const biomes = Array.from({ length: w * h }, (_, i) => biome(left + i % w, top + Math.floor(i / w)));
+  const kinds = biomes.map((land, i) => land === 'water' ? 'sea' : kind(left + i % w, top + Math.floor(i / w)));
+  const climateOf = (i: number): string | null => CLIMATE_OF_BIOME[biomes[i]!] ?? CLIMATE_OF_LAND[kinds[i]!.split('.')[0]!] ?? null;
+  // A quay is a shore too: the water beside it is not the deep sea.
+  const sea = seaOfMap({ w, h, wet: i => biomes[i] === 'water', sand: i => terrain.elevations[i] === 0 && SAND.has(kinds[i]!), climate: climateOf });
+  const tile = (f: (x: number, y: number) => number) => (x: number, y: number): number => f(x - left, y - top);
+  const alone = (x0: number, y0: number): boolean => {
+    for (let y = y0 - NEAR; y < y0 + TERRAIN_PICTURE_SQUARE + NEAR; y += 1) for (let x = x0 - NEAR; x < x0 + TERRAIN_PICTURE_SQUARE + NEAR; x += 1) if (ownLook(biome(x, y))) return true;
+    return false;
+  };
+  // Such a cliff has no height, but where it stands in the water the sea breaks on it all the same.
+  const stamps = terrain.cliffStamps, standing = (x: number, y: number): boolean => x >= left && y >= top && x < left + w && y < top + h && stamps?.[(y - top) * w + x - left] === 1 && biome(x, y) === 'water';
+  return (squareX, squareY) => {
+    const x0 = squareX * TERRAIN_PICTURE_SQUARE, y0 = squareY * TERRAIN_PICTURE_SQUARE;
+    const input: SeaSquareInput = { x0, y0, kind, quiet, level, depth: tile(sea.depth), sand: tile(sea.sand), climate: (x, y) => sea.climate(x - left, y - top), ...(stamps === undefined ? {} : { standing }), ...(alone(x0, y0) ? { own: () => true } : {}) };
+    const key = seaSquareKey(input);
+    return key === null ? null : { squareX, squareY, key, input };
+  };
+}
+
+/** Every square of the terrain with sea in it, row by row. */
+export function seaSquares(terrain: GroundTerrain, cliffs = false): readonly SeaSquare[] {
+  const read = seaSquareReader(terrain, cliffs), left = terrain.originX ?? 0, top = terrain.originY ?? 0, found: SeaSquare[] = [];
+  for (let squareY = Math.floor(top / TERRAIN_PICTURE_SQUARE); squareY * TERRAIN_PICTURE_SQUARE < top + terrain.height; squareY += 1) {
+    for (let squareX = Math.floor(left / TERRAIN_PICTURE_SQUARE); squareX * TERRAIN_PICTURE_SQUARE < left + terrain.width; squareX += 1) {
+      const square = read(squareX, squareY);
+      if (square !== null) found.push(square);
+    }
+  }
+  return found;
+}
+
+export const paintSea = ({ input }: Pick<SeaSquare, 'input'>): PaintedSea | null => paintSeaSquare(input);
+
+/** The record of a painted square, once its pictures have names. The way to the shore is a picture of its own, for the wash that the game makes from it. */
+export const seaPicture = ({ squareX, squareY, key }: Pick<SeaSquare, 'squareX' | 'squareY' | 'key'>, { sea, shore }: Pick<PaintedSea, 'sea' | 'shore'>, images: readonly TerrainPictureImage[]): TerrainPicture =>
+  ({ squareX, squareY, painter: SEA_PAINTER, version: SEA_PAINTER_VERSION, key, density: TILE_PIXELS, images, pieces: [...sea.pieces, ...(shore?.pieces ?? []).map(piece => ({ ...piece, image: 1 }))] });
+
+/** The same picture in another place: the open sea has few pictures and many squares. */
+export const seaPictureAt = (picture: TerrainPicture, { squareX, squareY }: SquarePlace): TerrainPicture => picture.squareX === squareX && picture.squareY === squareY ? picture : { ...picture, squareX, squareY };
+
+/**
+ * Which of the painted squares still fit the terrain. One whose water has the same shape stays although its depth is out of date, and is named among the
+ * older ones: a new pier would otherwise bring the old water back for forty tiles round it. A map without any painted sea keeps its water tiles.
+ */
+export function fitSeaPictures(terrain: GroundTerrain, painted: Iterable<TerrainPicture>, cliffs = false): PictureFit {
+  const seas = [...painted].filter(({ painter }) => painter === SEA_PAINTER), known = new Map(seas.map(picture => [picture.key, picture]));
+  const pictures: TerrainPicture[] = [], older: SquarePlace[] = [], stale: SquarePlace[] = [];
+  if (seas.length === 0) return { pictures, older, stale };
+  const before = new Map(seas.map(picture => [`${picture.squareX},${picture.squareY}`, picture]));
+  for (const square of seaSquares(terrain, cliffs)) {
+    const { squareX, squareY, key, input } = square, now = known.get(key), old = now === undefined ? before.get(`${squareX},${squareY}`) : undefined;
+    const picture = now ?? (old !== undefined && sameSeaShape(seaSquareKey(input, old.version) ?? '', old.key) ? old : undefined);
+    if (picture === undefined) { stale.push({ squareX, squareY }); continue; }
+    pictures.push(seaPictureAt(picture, square));
+    if (now === undefined) older.push({ squareX, squareY });
+  }
+  return { pictures, older, stale };
+}

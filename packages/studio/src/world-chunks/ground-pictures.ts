@@ -28,7 +28,7 @@ export const TRAIL_SLOT = 'path:trodden';
 export interface GroundSquare { readonly squareX: number; readonly squareY: number; readonly key: string; readonly input: GroundSquareInput }
 
 /** What a square's picture depends on. */
-export type GroundTerrain = Pick<TerrainArray, 'width' | 'height' | 'originX' | 'originY' | 'biomes' | 'elevations' | 'dirtTerraces' | 'authoredFarmland' | 'cellParts'>;
+export type GroundTerrain = Pick<TerrainArray, 'width' | 'height' | 'originX' | 'originY' | 'biomes' | 'elevations' | 'dirtTerraces' | 'authoredFarmland' | 'cellParts' | 'cliffStamps'>;
 
 /** What the painters are told about single tiles. */
 export interface GroundTiles {
