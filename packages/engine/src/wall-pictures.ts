@@ -4,6 +4,7 @@ import { glowIndex, groundPicturesVersion, pictureImages, terrainPictureKey } fr
 import type { TerrainArray } from './terrain-array.js';
 import { terrainBaseDatum, terrainBiomeAt, terrainVisualProjectionRowsPerLevel } from './terrain-sampling.js';
 import type { WorldDepthItem } from './renderer.js';
+import { markCanvasRevision } from './webgl/hooks.js';
 import { denseCanvas, worldDetailScale } from './world-detail.js';
 
 /**
@@ -108,6 +109,8 @@ export class PaintedWallSquare {
     const context = canvas.getContext('2d');
     if (context === null) throw new Error('wall_picture_surface_unavailable');
     context.imageSmoothingEnabled = part !== 1; context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    // It never changes again: one upload to the graphics card is enough for all its pieces.
+    markCanvasRevision(canvas);
     return canvas;
   }
   /** The picture holds the high ground of this tile of the square, with its rim: the game leaves out its own. */

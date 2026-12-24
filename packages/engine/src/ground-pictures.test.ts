@@ -5,6 +5,7 @@ import type { TerrainArray } from './terrain-array.js';
 import { SURVIVAL_BIOMES } from '@orchard/sim';
 import { GroundChunkCache } from './ground-cache.js';
 import type { OverworldArt } from './overworld-art.js';
+import { canvasRevision } from './webgl/hooks.js';
 
 const picture: TerrainPicture = { squareX: 2, squareY: 3, painter: 'ground', version: 2, key: 'k', density: 32, images: [{ hash: 'a', byteLength: 1, width: 512, height: 512 }], pieces: [
   { layer: 'ground', level: 0, x: 0, y: 0, w: 16, h: 2, sheetX: 0, sheetY: 4, solid: true }, { layer: 'ground', level: 0, x: 3, y: 5, w: 2, h: 1, sheetX: 0, sheetY: 0 }] };
@@ -57,6 +58,8 @@ describe('fire in painted ground', () => {
     const made = at(lit);
     expect(calls).toEqual([[light, 0, 128, 512, 64, 0, 0, 512, 64], [light, 0, 0, 64, 32, 96, 160, 64, 32]]);
     expect(at(lit)).toBe(made);
+    // Marked as finished, or the graphics card would get it again on every draw.
+    expect(canvasRevision(made!)).toBe(0);
   });
 });
 
