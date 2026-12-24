@@ -18,10 +18,13 @@ import {
 export { shortageEvents, type EconomyAttendance } from './economy.js';
 import {
   AUTHORITY_HZ,
+  fillNames,
+  NO_NAMES,
   runtimeHearthFerryNetwork,
   TILE_SIZE_FIXED,
   tileTargetWithinFixedReach,
   type ContentRegistry,
+  type NamedDefinitions,
 } from '@orchard/sim';
 import {
   applyDelivery,
@@ -315,7 +318,7 @@ export function runInn(
       break;
     case 'accept':
     case 'lunch/accept': {
-      requireCondition(job?.phase === 'offered' && at('kitchen'), 'Accept an open order at Nell’s kitchen');
+      requireCondition(job?.phase === 'offered' && at('kitchen'), fillNames('Accept an open order at {first:npc:willow_cook}’s kitchen', registry.definitions));
       requireCondition(
         ![s.fish, s.farm.ledger].some((l) => l.jobs.some((j) => j.worker === worker)),
         'Finish your current order',
@@ -443,7 +446,7 @@ export function runInn(
   return { state: s, pay };
 }
 
-export function innBoard(s: InnState, actor: string, includeService = true) {
+export function innBoard(s: InnState, actor: string, includeService = true, names: NamedDefinitions = NO_NAMES) {
   const line = (l: DeliveryLedger) => {
     const j = l.jobs[0];
     return j
@@ -457,7 +460,7 @@ export function innBoard(s: InnState, actor: string, includeService = true) {
   };
   const last = s.last;
   return [
-    'Nell’s supper · 30 bronze · ' + line(s.fish),
+    fillNames('{first:npc:willow_cook}’s supper · 30 bronze · ', names) + line(s.fish),
     teaNotice(s),
     careNotice(s),
     residentPayrollStatus(s),
@@ -521,7 +524,7 @@ export function innBoard(s: InnState, actor: string, includeService = true) {
         ' bronze ' +
         (last.worker === 'porter/' + actor ? 'to you' : 'paid')
       : '',
-    includeService && s.service ? innServiceBoardSuffix(s, actor) : '',
+    includeService && s.service ? innServiceBoardSuffix(s, actor, names) : '',
   ]
     .filter(Boolean)
     .join('\n');

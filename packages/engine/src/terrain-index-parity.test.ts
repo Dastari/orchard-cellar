@@ -418,7 +418,7 @@ describe('terrain index parity (static world S4b)', () => {
     expect(terrain.biomes.includes(SURVIVAL_BIOMES.indexOf('paving'))).toBe(true);
     expect({ draw: drawList(terrain), resolvers: resolvers(terrain) }).toMatchInlineSnapshot(`
       {
-        "draw": "1480:f2560c1263ab4d18635034496c7c0814",
+        "draw": "1492:f81b2ac9f143c771a18ec24385b6f2c3",
         "resolvers": "ac01b4c9e60de5341f28ac3220414197",
       }
     `);
