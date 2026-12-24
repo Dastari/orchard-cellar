@@ -1,0 +1,1 @@
+- The world no longer stands still for a moment once after every update, when the first player has signed in.

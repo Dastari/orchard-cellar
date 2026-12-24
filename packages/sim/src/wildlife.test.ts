@@ -24,6 +24,7 @@ import {
   generateSurvivalWildlifeForRegistry,
   generateSurvivalWildlifeHivesForRegistry,
   hiveProducesHoneyAtTick,
+  hiveRoster,
   knockbackWildlife,
   stepAmbientWildlife,
   stepPanickedWildlife,
@@ -42,6 +43,8 @@ import {
   runtimeStepAmbientWildlife,
   runtimeStepPanickedWildlife,
   type AmbientWildlifeState,
+  type GeneratedWildlife,
+  type GeneratedWildlifeHive,
 } from './wildlife.js';
 import { AUTHORITY_TICKS_PER_DAY } from './time.js';
 
@@ -62,6 +65,12 @@ function goldenHash(value: unknown): string {
 
 // These functional fixtures generate several complete worlds per test. V8
 // coverage exceeds the ordinary 15-second timeout even on unchanged main.
+/** The rows the world keeps of a layout. */
+const recorded = ({ id, species, variant, packId, habitat }: GeneratedWildlife) => ({ npcId: BigInt(id), species, variant, packId: BigInt(packId), habitat });
+const kept = ({ id, tileX, tileY, beeCount }: GeneratedWildlifeHive) => ({ id: BigInt(id), tileX, tileY, beeCount });
+/** Whoever lives in a hive begins inside it, wherever the layout saw them fly. */
+const atHome = (animals: readonly GeneratedWildlife[]) => animals.map((animal) => ({ ...animal, tileX: animal.homeTileX, tileY: animal.homeTileY }));
+
 describe('deterministic wildlife generation', { timeout: 120_000 }, () => {
   it('spawns every authored species in habitat-correct packs with solitary horses', () => {
     const first = generateSurvivalWildlife();
@@ -146,6 +155,8 @@ describe('deterministic wildlife generation', { timeout: 120_000 }, () => {
       hives.reduce((sum, hive) => sum + hive.beeCount, 0),
     );
     expect(wildlife.some(({ species }) => species === 'bee' || species === 'chicken' || species === 'rooster')).toBe(false);
+    // The world finds the same colonies in its own rows, whatever the creature of the hives is called.
+    expect(hiveRoster(built.registry, hives.map(kept), wildlife.map(recorded))).toEqual(atHome(wildlife.filter(({ species }) => species === 'moon_moth')));
     const henPacks = new Map<number, typeof wildlife>();
     for (const animal of wildlife.filter(({ species }) => species === 'moon_hen' || species === 'moon_rooster')) {
       henPacks.set(animal.packId, [...(henPacks.get(animal.packId) ?? []), animal]);
@@ -183,6 +194,26 @@ describe('deterministic wildlife generation', { timeout: 120_000 }, () => {
     expect(missingTrailer.report.valid).toBe(false);
     expect(generateSurvivalWildlifeForRegistry(missingTrailer.registry)
       .filter(({ species }) => species === 'moon_hen')).toHaveLength(36);
+  });
+
+  it('reads the roster of the hives from the rows of the world: the same bees in the same hives as the layout (BUG-197)', () => {
+    const registry = bootstrapContentRegistry(), layout = generateSurvivalWildlifeForRegistry(registry), hives = generateSurvivalWildlifeHivesForRegistry(registry);
+    const bees = atHome(layout.filter(({ species }) => species === 'bee')), rows = layout.map(recorded), homes = hives.map(kept);
+    expect(bees).toHaveLength(40);
+    expect(hiveRoster(registry, homes, rows)).toEqual(bees);
+    // The order of the rows does not matter, and each row is looked at once: that is all the work there is.
+    let looked = 0;
+    const once = function* <T>(values: readonly T[]) { for (const value of values) { looked += 1; yield value; } };
+    expect(hiveRoster(registry, once([...homes].reverse()), once([...rows].reverse()))).toEqual(bees);
+    expect(looked).toBe(homes.length + rows.length);
+    // Bees that an admin put somewhere, and those that live in a pack without a hive, are nobody's.
+    const guest = { npcId: 9_999_999n, species: 'bee', variant: 0, packId: 0n, habitat: 'hive_air' };
+    expect(hiveRoster(registry, homes, [...rows, guest, { ...guest, npcId: 10_000n, packId: 1n }])).toEqual(bees);
+    // A smaller colony keeps its first bees. The bees of a hive that is gone stay away, and nobody moves house.
+    expect(hiveRoster(registry, homes.map((home) => home.id === 3n ? { ...home, beeCount: 2 } : home), rows)).toHaveLength(37);
+    expect(hiveRoster(registry, homes.filter(({ id }) => id !== 3n), rows)).toEqual(bees.filter(({ homeTileX, homeTileY }) => homeTileX !== hives[2]!.tileX || homeTileY !== hives[2]!.tileY));
+    expect(hiveRoster(registry, [], rows)).toEqual([]);
+    expect(hiveRoster(registry, homes, [])).toEqual([]);
   });
 
   it('places colonies at hives and uses every colour variant where one exists', () => {

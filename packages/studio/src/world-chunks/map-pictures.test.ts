@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { SURVIVAL_BIOMES, cliffFamilyIndex, type SurvivalBiome, type TerrainTransition } from '@orchard/sim';
 import { terrainPictureRecord, type TerrainPicture } from '@orchard/sim/terrain-pictures';
-import { groundPicture, groundSquares } from './ground-pictures.js';
+import { groundPicture, groundSquares } from '@orchard/engine/map-painting/ground-pictures';
 import { fitMapPictures, mapPicturesIn, withMapPictures } from './map-pictures.js';
 import type { WorldChunkSnapshot } from './materialize.js';
-import { wallPainter, wallPicture, wallSquareReader, wallSquares, type WallSquare, type WallTerrain } from './wall-pictures.js';
+import { wallPainter, wallPicture, wallSquareReader, wallSquares, type WallSquare, type WallTerrain } from '@orchard/engine/map-painting/wall-pictures';
 
 const SIZE = 96, code = (biome: SurvivalBiome): number => SURVIVAL_BIOMES.indexOf(biome), image = { hash: 'a'.repeat(64), byteLength: 9, width: 512, height: 512 };
 interface Pen { biome(x: number, y: number, name: SurvivalBiome): void; level(x: number, y: number, value: number): void; family(x: number, y: number, name: string): void; field(x: number, y: number): void }

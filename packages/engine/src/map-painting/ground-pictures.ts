@@ -2,11 +2,13 @@
  * Which squares of a map get a painted ground, and what the painter is told about them (wiki: Roadmap/Cliffs). The map says what lies on each tile;
  * the picture follows from that alone, so the same map always gives the same pictures and a change reaches only the squares that read the changed tile.
  */
-import { landIsWritten, SURVIVAL_BIOMES } from '@orchard/sim';
+import { landIsWritten } from '@orchard/sim/land-paint';
+import { SURVIVAL_BIOMES } from '@orchard/sim/survival-biomes';
 import { pavingFamilyOf } from '@orchard/sim/paving-ground';
 import { TERRAIN_PICTURE_SQUARE, type TerrainPicture, type TerrainPictureImage } from '@orchard/sim/terrain-pictures';
-import type { TerrainArray } from '@orchard/engine/terrain-array';
+import type { TerrainArray } from '../terrain-array.js';
 import { emberLand, type EmberLand } from './ember-land.js';
+import type { LandsOfMap } from '@orchard/terrain-painter/map-lands';
 import { landTiles } from './land-tiles.js';
 import { GROUND_KINDS, GROUND_OF_BIOME, GROUND_PAINTER_VERSION, TILE_PIXELS, LAND_PAINTER_VERSION, groundSquareKey, landSquareKey, paintGroundSquare, paintLandSquare, type GroundSquareInput, type LandSquareInput, type PaintedGround } from '@orchard/terrain-painter';
 
@@ -30,7 +32,7 @@ export interface GroundSquare { readonly squareX: number; readonly squareY: numb
 const versionOf = ({ lands }: Pick<GroundSquare, 'lands'>): number => (lands === undefined ? GROUND_PAINTER_VERSION : LAND_PAINTER_VERSION);
 
 /** What a square's picture depends on. */
-export type GroundTerrain = Pick<TerrainArray, 'width' | 'height' | 'originX' | 'originY' | 'biomes' | 'elevations' | 'dirtTerraces' | 'authoredFarmland' | 'cellParts' | 'cliffStamps'>;
+export type GroundTerrain = Pick<TerrainArray, 'width' | 'height' | 'originX' | 'originY' | 'biomes' | 'elevations' | 'dirtTerraces' | 'authoredFarmland' | 'cellParts' | 'cliffStamps'> & Pick<LandsOfMap, 'landSquares' | 'stillWater'>;
 
 /** What the painters are told about single tiles. */
 export interface GroundTiles {

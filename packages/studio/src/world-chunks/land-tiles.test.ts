@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { SURVIVAL_BIOMES, type CellPart, type SurvivalBiome } from '@orchard/sim';
 import type { TerrainPicture } from '@orchard/sim/terrain-pictures';
 import { LAND_CLEAR_WATERS, LAND_PAINTER_VERSION, SEA_CLIMATES, landSquareKey } from '@orchard/terrain-painter';
-import { fitGroundPictures, groundPicture, groundSquareReader, groundSquares, groundTiles, paintGround, type GroundSquare } from './ground-pictures.js';
-import { assertLooksWanted, islandsWithNewLook, landIsKnown, landTiles } from './land-tiles.js';
+import { fitGroundPictures, groundPicture, groundSquareReader, groundSquares, groundTiles, paintGround, type GroundSquare } from '@orchard/engine/map-painting/ground-pictures';
+import { assertLooksWanted, islandsWithNewLook, landIsKnown, landTiles } from '@orchard/engine/map-painting/land-tiles';
 import { mapRefusalWords } from './refusal-words.js';
-import { seaSquareReader } from './sea-pictures.js';
-import { wallPainter, wallSquareReader, wallSquares, type WallTerrain } from './wall-pictures.js';
+import { seaSquareReader } from '@orchard/engine/map-painting/sea-pictures';
+import { wallPainter, wallSquareReader, wallSquares, type WallTerrain } from '@orchard/engine/map-painting/wall-pictures';
 
 const WIDE = 160, HIGH = 64, code = (biome: SurvivalBiome): number => SURVIVAL_BIOMES.indexOf(biome);
 type Parts = Readonly<Record<string, string>>;
