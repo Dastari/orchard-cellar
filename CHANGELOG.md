@@ -4,6 +4,21 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 ## Unreleased
 
+New entries go into a file of their own in [`changes/`](changes/README.md), not here.
+
+## Root 0.106.0 / Game 0.78.0 / World 0.53.0 / Sim 0.56.0 / Engine 0.47.0 / Assets 0.45.0 / UI 0.70.0 / Studio 0.32.0 — Clocks that tell the time, names for the land, new music in every place
+
+- The land has names in the game, as soon as a map with names is live: the ribbon at the top says where you are, a name shows softly over the world when you walk into another region, and your Field Map carries the names of the land you have seen.
+- The map can carry names for its land: islands, regions and places. The names come to the world and to the game with the published map. A first painting of all three islands lies ready as a map change of its own.
+- The Wall Clock and the Grandfather Clock are useful now: they tell time, date and season to everyone in their room, guests too, in the same line as a worn Watch. Their hands show the time of day. The clocks in Willowharbour's inn, at the carpenter's and at the furnisher's do the same.
+- Drawings for three horse carts: a farm cart, a pedlar's cart with a lantern and a dray, with five kinds of load, and the horse in two slanted views. You cannot get one yet.
+- Cellar Studio's map editor has a Regions tool: a list of islands, regions and places with colour and size, new names, renaming, merging and deleting, and painting with a brush, a line, a box or a fill that stops at water, a cliff or another region. Names lie on the map while you work, every step can be undone, and Compare shows both sides.
+- New piano and string pieces for dusk, night, rain, houses, the inn, cellars, the Delve lobby and the desert replace the last synth music. Short, quiet variations also reach home and the open land. The long pauses stay the same.
+- The interface size can be set on the sign-in screen and in the camp too, in half steps, with several sizes on every screen.
+- The sign-in card has no thin lines through its buttons any more at odd zooms.
+- After an update the start screen no longer mixes old and new pictures, songs and sounds.
+- Under the floor, not to be seen yet: how a ship sails, and the sloop drawn in sixteen headings.
+
 ## Root 0.105.0 / Game 0.77.0 / World 0.52.0 / Sim 0.55.0 / Engine 0.46.0 / Assets 0.44.0 / UI 0.69.0 / Studio 0.31.0 — New cliffs, painted ground, one rowing boat
 
 - The whole island gets new cliffs and painted ground, once its pictures are published: rock walls with their own face on every side, waterfalls that move, and grass, sand and water that run into each other without tile edges. The streets of Willowharbour follow later.

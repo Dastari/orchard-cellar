@@ -57,6 +57,7 @@ function hudLine(kind: string, ink: string): UiElement {
     } });
 }
 export interface UiZoneHeaderModel {
+  /** Without a title there is no flag; the players online stay. */
   readonly title: string; readonly subtitle?: string;
   readonly watch?: { readonly time: string; readonly date: string; readonly moon: string };
   readonly onlineCount?: number; readonly collapsed?: boolean;
@@ -107,7 +108,7 @@ export function uiZoneHeader(options: UiZoneHeaderOptions & { readonly reserve?:
   const watch = hudLine('badge', UI_HUD_INK.cream);
   const root = uiFlex({ gap: 2, ...options.layout }, [collapsed, row, subtitle, watch]);
   const updateZoneHeader = (model: UiZoneHeaderModel) => {
-    if (model.title !== title) { title = model.title; toggle.invalidate(); } toggle.label = `Collapse ${model.title}`;
+    if (model.title !== title) { title = model.title; toggle.invalidate(); } toggle.label = `Collapse ${model.title}`; toggle.setStyle({ visible: model.title !== '' });
     subtitle.label = model.subtitle ?? ' '; subtitle.setStyle({ visible: Boolean(model.subtitle) && !model.collapsed }); subtitle.invalidateRoot?.(false);
     online.setProps({ label: String(model.onlineCount ?? 0) }); online.label = `Online players · ${model.onlineCount ?? 0}`;
     watch.label = model.watch ? `${model.watch.time} ${model.watch.date} ${model.watch.moon}` : '';
@@ -182,4 +183,28 @@ export function uiMinimap(options: UiMinimapOptions): UiMinimapElement {
     out.setDisabled(model.zoom <= (options.minZoom ?? 1)); into.setDisabled(model.zoom >= (options.maxZoom ?? 4)); label.setProps({ text: `Map ${model.zoom}x` });
   };
   updateMinimap(options); return Object.assign(root, { updateMinimap });
+}
+
+/** The name of the land somebody has just walked into. `at` is the moment on the clock the HUD is painted with; without it the name stays. */
+export interface UiArrivalModel { readonly title: string; /** What it belongs to. */ readonly above?: string; readonly at?: number }
+const ARRIVAL = { rise: 700, stay: 3000, fall: 1100 } as const;
+export const UI_ARRIVAL_MS = ARRIVAL.rise + ARRIVAL.stay + ARRIVAL.fall;
+export const UI_ARRIVAL_HEIGHT = 34;
+/** How strongly the name shows, `age` milliseconds after one has arrived. */
+export function uiArrivalStrength(age: number): number {
+  if (age < 0 || age >= UI_ARRIVAL_MS) return 0; const part = age < ARRIVAL.rise ? age / ARRIVAL.rise : Math.min(1, (UI_ARRIVAL_MS - age) / ARRIVAL.fall); return part * part * (3 - 2 * part);
+}
+/** The name over the world, without a plate: it comes, stays a moment and goes, and never takes the pointer. */
+export function uiArrival(options: { readonly id?: string; readonly arrival: () => UiArrivalModel | null; readonly layout?: UiStyle }): UiElement {
+  return new UiElement({ id: options.id ?? 'hud.arrival', kind: 'hud-arrival', pointerMode: 'passthrough', style: { width: 'grow', height: uiFixed(UI_ARRIVAL_HEIGHT), shrink: 0, ...options.layout },
+    paint(element, { context, art, now }) {
+      const arrival = options.arrival(), strength = arrival ? arrival.at === undefined ? 1 : uiArrivalStrength(now - arrival.at) : 0; if (!art || !arrival || strength === 0) return;
+      const r = element.rect, middle = r.x + r.width / 2, title = fitPixelText(arrival.title, r.width - 8, 1, 'header'), width = measurePixelText(title, 1, 'header'), line = Math.round(width / 2 * strength) + 10, foot = r.y + 29;
+      context.save(); context.globalAlpha *= strength;
+      if (arrival.above) { const above = fitPixelText(arrival.above, r.width - 8); drawOutlinedPixelText(context, art.pixel, above, Math.round(middle - measurePixelText(above) / 2), r.y + 2, { color: UI_HUD_INK.tan, outlineColor: UI_HUD_INK.outline }); }
+      drawOutlinedPixelText(context, art.pixel, title, Math.round(middle - width / 2), r.y + 13, { font: 'header', color: UI_HUD_INK.cream, outlineColor: UI_HUD_INK.outline });
+      // A thin line that opens from the middle, with a small stone on it.
+      const x = Math.round(middle); context.fillStyle = UI_HUD_INK.outline; context.fillRect(x - line - 1, foot - 1, line * 2 + 2, 3); context.fillRect(x - 3, foot - 2, 6, 5); context.fillStyle = UI_HUD_INK.gold; context.fillRect(x - line, foot, line * 2, 1); context.fillRect(x - 2, foot - 1, 4, 3);
+      context.restore();
+    } });
 }
