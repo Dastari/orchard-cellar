@@ -642,7 +642,8 @@ export function enqueueMapObjects(
         : worldAssetFrameSource(options.context, asset, frame, receivesGlobal ? groundTransform : undefined, receivesGlobal)!;
       if (seaSize) {
         drawCinderwakeSea(cinderwakeSeaField(options.connectionDocument ?? records), options.context, source, seaSize, worldX, worldFootY,
-          -asset.anchor[0], -asset.anchor[1] + groundTopOffset, options.scale);
+          -asset.anchor[0], -asset.anchor[1] + groundTopOffset, options.scale,
+          aligned ? { x: options.cameraX, y: options.cameraY, screenX, screenY } : undefined);
       } else options.context.drawImage(
         source.image,
         source.x,
