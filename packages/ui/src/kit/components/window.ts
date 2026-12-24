@@ -22,7 +22,7 @@ export interface UiWindowOptions {
   /** Body layout; windows default to a column that fits its children. */
   readonly layout?: UiStyle; readonly children?: readonly UiElement[];
   /** Content below a carved divider, such as the hotbar row. */
-  readonly footer?: UiElement;
+  /** Below the footer, for what may wait until somebody scrolls. */ readonly tail?: UiElement; readonly footer?: UiElement;
   /** Visual accent for station windows. */
   readonly accent?: UiWindowAccent;
   /** The frame for the job: `window` (default) for bags, settings and shops, `workshop` for machines, `hearth` for fire
@@ -150,7 +150,7 @@ export function uiWindow(options: UiWindowOptions): UiWindowElement {
     kind: 'flex',
     props: { touchScroll: true, scrollbarWidth: 10 },
     style: { display: 'flex', direction: 'column', gap: 8, padding: options.flush ? 0 : spec.padding, overflow: 'scroll-y', maxHeight: { mode: 'percent', fraction: 1 } },
-    children: [body, ...(footer ? [footer] : [])],
+    children: [body, ...(footer ? [footer] : []), ...(options.tail ? [options.tail] : [])],
     paintOverlay(element, { context, art }) {
       if (element.scroll.maxY > 0) paintUiScrollbar(element, context, art);
     },

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LIVE_ISLAND_MAP_ID, mapStreetlampPlans, positionCollides, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, type CollisionMap, type CombatRegionPolicy, type MapDocumentV3 } from '@orchard/sim';
 import { canonicalChunkJson, decodeWorldChunk, encodeWorldChunk, worldChunkHash, WORLD_CHUNK_STRIDE, type ChunkArray, type ChunkJson, type WorldChunkManifest,
   type WorldChunkRecord } from '@orchard/sim/world-chunk';
+import { openFarmPlots } from '../farm-land.js';
 import { chunkAuthorityMode } from '../chunk-authority-setting.js';
 import { composeLiveIslandCollision, runtimeSuppressesGeneratedResource } from './live-island-composition.js';
 import { assembleChunkLiveIslandRuntime, CHUNK_RESOURCE_GENERATOR, compareLiveIslandRuntime, composeChunkIslandCollision, type ChunkLiveIslandRuntime } from './chunk-authority-runtime.js';
@@ -415,6 +416,7 @@ describe('index.ts collision dispatcher wiring (static world S3-final: chunks on
       chunkAuthorityMode, TOPSIDE_SPACE_ID, LIVE_ISLAND_MAP_ID,
       chunkAuthorityDispatcher: dispatcher, composeLiveIslandCollision, runtimeSuppressesGeneratedResource,
       contentRegistry: () => ({ contentHash: REGISTRY_HASH }), runtimeTraversalPolicy: () => ({}),
+      openFarmPlots, islandFarmPlots: () => [], TILE_SIZE_FIXED,
     });
     return { ctx, reads, functions, dispatcher, setFlags: (value: string) => { flagsJson = value; } };
   }
@@ -541,7 +543,7 @@ describe('index.ts collision dispatcher wiring (static world S3-final: chunks on
         'topsideLiveMapRuntime?.combatPolicy', 'tickLiveMapRuntime?.combatPolicy']));
       const tick = text.slice(text.indexOf('export const stepWorld ='));
       expect(tick).toContain('if(authorityTick%20n===0n)settleTownStreetlamps(ctx,calendarTick,tickLiveMapRuntime);');
-      expect(tick).toContain('stepOutdoorEncounters(ctx, authorityTick, outdoorPlayers, tickLiveMapRuntime?.combatPolicy);');
+      expect(tick).toContain('stepOutdoorEncounters(ctx, authorityTick, outdoorPlayers, tickLiveMapRuntime?.combatPolicy, watch);');
       expect(tick).not.toContain('liveIslandCombatPolicy(ctx)');
       expect(tick).not.toContain('sampleRuntime(');
     });

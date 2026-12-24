@@ -640,7 +640,9 @@
           "topology": "cardinal",
           "neighbourPredicate": "connects-to",
           "members": {
-            "definitionIds": [],
+            "definitionIds": [
+              "object:hedge"
+            ],
             "assetIds": [
               "prop_cf_hearth_hedge_horizontal",
               "prop_cf_hearth_hedge_vertical",
@@ -4910,6 +4912,881 @@
             ]
           },
           "compatibleFamilies": []
+        },
+        {
+          "id": "garden_wall",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:garden_wall"
+            ],
+            "assetIds": [
+              "prop_garden_wall"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "garden_wall_ivy",
+            "garden_wall_buttress",
+            "garden_wall_pier",
+            "garden_wall_pier_lamp",
+            "garden_wall_gate_pier"
+          ],
+          "sheet": {
+            "assetId": "prop_garden_wall",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "garden_wall_ivy",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:garden_wall_ivy"
+            ],
+            "assetIds": [
+              "prop_garden_wall_ivy"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "garden_wall",
+            "garden_wall_buttress",
+            "garden_wall_pier",
+            "garden_wall_pier_lamp",
+            "garden_wall_gate_pier"
+          ],
+          "sheet": {
+            "assetId": "prop_garden_wall_ivy",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  5,
+                  4
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  5,
+                  4
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  5,
+                  4
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  5,
+                  4
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "garden_wall_buttress",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:garden_wall_buttress"
+            ],
+            "assetIds": [
+              "prop_garden_wall_buttress"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "garden_wall",
+            "garden_wall_ivy",
+            "garden_wall_pier",
+            "garden_wall_pier_lamp",
+            "garden_wall_gate_pier"
+          ],
+          "sheet": {
+            "assetId": "prop_garden_wall_buttress",
+            "runs": []
+          }
+        },
+        {
+          "id": "garden_wall_pier",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:garden_wall_pier"
+            ],
+            "assetIds": [
+              "prop_garden_wall_pier"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "garden_wall",
+            "garden_wall_ivy",
+            "garden_wall_buttress",
+            "garden_wall_pier_lamp",
+            "garden_wall_gate_pier"
+          ],
+          "sheet": {
+            "assetId": "prop_garden_wall_pier",
+            "runs": []
+          }
+        },
+        {
+          "id": "garden_wall_pier_lamp",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:garden_wall_pier_lamp"
+            ],
+            "assetIds": [
+              "prop_garden_wall_pier_lamp"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "garden_wall",
+            "garden_wall_ivy",
+            "garden_wall_buttress",
+            "garden_wall_pier",
+            "garden_wall_gate_pier"
+          ],
+          "sheet": {
+            "assetId": "prop_garden_wall_pier_lamp",
+            "runs": []
+          }
+        },
+        {
+          "id": "garden_wall_gate_pier",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:garden_wall_gate_pier"
+            ],
+            "assetIds": [
+              "prop_garden_wall_gate_pier"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "garden_wall",
+            "garden_wall_ivy",
+            "garden_wall_buttress",
+            "garden_wall_pier",
+            "garden_wall_pier_lamp"
+          ],
+          "sheet": {
+            "assetId": "prop_garden_wall_gate_pier",
+            "runs": []
+          }
+        },
+        {
+          "id": "garden_low_wall",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:garden_low_wall"
+            ],
+            "assetIds": [
+              "prop_garden_low_wall"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "garden_low_wall_pier",
+            "garden_wall",
+            "garden_wall_ivy",
+            "garden_wall_buttress",
+            "garden_wall_pier",
+            "garden_wall_pier_lamp",
+            "garden_wall_gate_pier"
+          ],
+          "sheet": {
+            "assetId": "prop_garden_low_wall",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "garden_low_wall_pier",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:garden_low_wall_pier"
+            ],
+            "assetIds": [
+              "prop_garden_low_wall_pier"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "garden_low_wall",
+            "garden_wall",
+            "garden_wall_ivy",
+            "garden_wall_buttress",
+            "garden_wall_pier",
+            "garden_wall_pier_lamp",
+            "garden_wall_gate_pier"
+          ],
+          "sheet": {
+            "assetId": "prop_garden_low_wall_pier",
+            "runs": []
+          }
+        },
+        {
+          "id": "old_stone_wall",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:old_stone_wall"
+            ],
+            "assetIds": [
+              "prop_old_stone_wall"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "old_stone_wall_ivy",
+            "old_stone_wall_buttress",
+            "old_stone_wall_pier",
+            "old_stone_wall_pier_lamp"
+          ],
+          "sheet": {
+            "assetId": "prop_old_stone_wall",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "old_stone_wall_ivy",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:old_stone_wall_ivy"
+            ],
+            "assetIds": [
+              "prop_old_stone_wall_ivy"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "old_stone_wall",
+            "old_stone_wall_buttress",
+            "old_stone_wall_pier",
+            "old_stone_wall_pier_lamp"
+          ],
+          "sheet": {
+            "assetId": "prop_old_stone_wall_ivy",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  5,
+                  4
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  5,
+                  4
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  5,
+                  4
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  5,
+                  4
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "old_stone_wall_buttress",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:old_stone_wall_buttress"
+            ],
+            "assetIds": [
+              "prop_old_stone_wall_buttress"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "old_stone_wall",
+            "old_stone_wall_ivy",
+            "old_stone_wall_pier",
+            "old_stone_wall_pier_lamp"
+          ],
+          "sheet": {
+            "assetId": "prop_old_stone_wall_buttress",
+            "runs": []
+          }
+        },
+        {
+          "id": "old_stone_wall_pier",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:old_stone_wall_pier"
+            ],
+            "assetIds": [
+              "prop_old_stone_wall_pier"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "old_stone_wall",
+            "old_stone_wall_ivy",
+            "old_stone_wall_buttress",
+            "old_stone_wall_pier_lamp"
+          ],
+          "sheet": {
+            "assetId": "prop_old_stone_wall_pier",
+            "runs": []
+          }
+        },
+        {
+          "id": "old_stone_wall_pier_lamp",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:old_stone_wall_pier_lamp"
+            ],
+            "assetIds": [
+              "prop_old_stone_wall_pier_lamp"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "old_stone_wall",
+            "old_stone_wall_ivy",
+            "old_stone_wall_buttress",
+            "old_stone_wall_pier"
+          ],
+          "sheet": {
+            "assetId": "prop_old_stone_wall_pier_lamp",
+            "runs": []
+          }
+        },
+        {
+          "id": "old_stone_low_wall",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:old_stone_low_wall"
+            ],
+            "assetIds": [
+              "prop_old_stone_low_wall"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "old_stone_low_wall_pier",
+            "old_stone_wall",
+            "old_stone_wall_ivy",
+            "old_stone_wall_buttress",
+            "old_stone_wall_pier",
+            "old_stone_wall_pier_lamp"
+          ],
+          "sheet": {
+            "assetId": "prop_old_stone_low_wall",
+            "runs": [
+              {
+                "mask": 10,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 5,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 80,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              },
+              {
+                "mask": 160,
+                "weights": [
+                  5,
+                  4,
+                  2,
+                  2
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "old_stone_low_wall_pier",
+          "kind": "connect4",
+          "topology": "eight-way",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:old_stone_low_wall_pier"
+            ],
+            "assetIds": [
+              "prop_old_stone_low_wall_pier"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [],
+          "fallback": [],
+          "roles": {},
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "slant",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "old_stone_low_wall",
+            "old_stone_wall",
+            "old_stone_wall_ivy",
+            "old_stone_wall_buttress",
+            "old_stone_wall_pier",
+            "old_stone_wall_pier_lamp"
+          ],
+          "sheet": {
+            "assetId": "prop_old_stone_low_wall_pier",
+            "runs": []
+          }
         }
       ]
     },
@@ -7617,6 +8494,949 @@
     "id": "tileset:volcanic",
     "kind": "tileset",
     "schemaVersion": 1,
+    "ruleCatalogue": {
+      "schemaVersion": 1,
+      "families": [
+        {
+          "id": "harbour_jetty",
+          "kind": "connect4",
+          "topology": "cardinal",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:cinder_harbour_jetty_across"
+            ],
+            "assetIds": [
+              "prop_cinder_harbour_jetty_across"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [
+            {
+              "mask": 0,
+              "roles": [
+                "mask_0"
+              ]
+            },
+            {
+              "mask": 1,
+              "roles": [
+                "mask_1"
+              ]
+            },
+            {
+              "mask": 2,
+              "roles": [
+                "mask_2"
+              ]
+            },
+            {
+              "mask": 3,
+              "roles": [
+                "mask_3"
+              ]
+            },
+            {
+              "mask": 4,
+              "roles": [
+                "mask_4"
+              ]
+            },
+            {
+              "mask": 5,
+              "roles": [
+                "mask_5"
+              ]
+            },
+            {
+              "mask": 6,
+              "roles": [
+                "mask_6"
+              ]
+            },
+            {
+              "mask": 7,
+              "roles": [
+                "mask_7"
+              ]
+            },
+            {
+              "mask": 8,
+              "roles": [
+                "mask_8"
+              ]
+            },
+            {
+              "mask": 9,
+              "roles": [
+                "mask_9"
+              ]
+            },
+            {
+              "mask": 10,
+              "roles": [
+                "mask_10"
+              ]
+            },
+            {
+              "mask": 11,
+              "roles": [
+                "mask_11"
+              ]
+            },
+            {
+              "mask": 12,
+              "roles": [
+                "mask_12"
+              ]
+            },
+            {
+              "mask": 13,
+              "roles": [
+                "mask_13"
+              ]
+            },
+            {
+              "mask": 14,
+              "roles": [
+                "mask_14"
+              ]
+            },
+            {
+              "mask": 15,
+              "roles": [
+                "mask_15"
+              ]
+            }
+          ],
+          "fallback": [],
+          "roles": {
+            "mask_0": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_across",
+                "frame": 0
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 0,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 16,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_1": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_across",
+                "frame": 1
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 1,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 17,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_2": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_across",
+                "frame": 2
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 2,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 18,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_3": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_across",
+                "frame": 3
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 3,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 19,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_4": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_across",
+                "frame": 4
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 4,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 20,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_5": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_across",
+                "frame": 5
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 5,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 21,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_6": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_across",
+                "frame": 6
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 6,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 22,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_7": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_across",
+                "frame": 7
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 7,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 23,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_8": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_across",
+                "frame": 8
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 8,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 24,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_9": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_across",
+                "frame": 9
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 9,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 25,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_10": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_across",
+                "frame": 10
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 10,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 26,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_11": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_across",
+                "frame": 11
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 11,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 27,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_12": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_across",
+                "frame": 12
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 12,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 28,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_13": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_across",
+                "frame": 13
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 13,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 29,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_14": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_across",
+                "frame": 14
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 14,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 30,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_15": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_across",
+                "frame": 15
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 15,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_across",
+                  "frame": 31,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            }
+          },
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "harbour_jetty_along"
+          ]
+        },
+        {
+          "id": "harbour_jetty_along",
+          "kind": "connect4",
+          "topology": "cardinal",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:cinder_harbour_jetty_along"
+            ],
+            "assetIds": [
+              "prop_cinder_harbour_jetty_along"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [
+            {
+              "mask": 0,
+              "roles": [
+                "mask_0"
+              ]
+            },
+            {
+              "mask": 1,
+              "roles": [
+                "mask_1"
+              ]
+            },
+            {
+              "mask": 2,
+              "roles": [
+                "mask_2"
+              ]
+            },
+            {
+              "mask": 3,
+              "roles": [
+                "mask_3"
+              ]
+            },
+            {
+              "mask": 4,
+              "roles": [
+                "mask_4"
+              ]
+            },
+            {
+              "mask": 5,
+              "roles": [
+                "mask_5"
+              ]
+            },
+            {
+              "mask": 6,
+              "roles": [
+                "mask_6"
+              ]
+            },
+            {
+              "mask": 7,
+              "roles": [
+                "mask_7"
+              ]
+            },
+            {
+              "mask": 8,
+              "roles": [
+                "mask_8"
+              ]
+            },
+            {
+              "mask": 9,
+              "roles": [
+                "mask_9"
+              ]
+            },
+            {
+              "mask": 10,
+              "roles": [
+                "mask_10"
+              ]
+            },
+            {
+              "mask": 11,
+              "roles": [
+                "mask_11"
+              ]
+            },
+            {
+              "mask": 12,
+              "roles": [
+                "mask_12"
+              ]
+            },
+            {
+              "mask": 13,
+              "roles": [
+                "mask_13"
+              ]
+            },
+            {
+              "mask": 14,
+              "roles": [
+                "mask_14"
+              ]
+            },
+            {
+              "mask": 15,
+              "roles": [
+                "mask_15"
+              ]
+            }
+          ],
+          "fallback": [],
+          "roles": {
+            "mask_0": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_along",
+                "frame": 0
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 0,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 16,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_1": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_along",
+                "frame": 1
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 1,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 17,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_2": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_along",
+                "frame": 2
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 2,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 18,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_3": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_along",
+                "frame": 3
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 3,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 19,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_4": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_along",
+                "frame": 4
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 4,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 20,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_5": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_along",
+                "frame": 5
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 5,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 21,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_6": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_along",
+                "frame": 6
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 6,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 22,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_7": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_along",
+                "frame": 7
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 7,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 23,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_8": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_along",
+                "frame": 8
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 8,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 24,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_9": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_along",
+                "frame": 9
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 9,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 25,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_10": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_along",
+                "frame": 10
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 10,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 26,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_11": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_along",
+                "frame": 11
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 11,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 27,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_12": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_along",
+                "frame": 12
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 12,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 28,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_13": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_along",
+                "frame": 13
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 13,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 29,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_14": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_along",
+                "frame": 14
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 14,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 30,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_15": {
+              "frame": {
+                "assetId": "prop_cinder_harbour_jetty_along",
+                "frame": 15
+              },
+              "blocksMovement": false,
+              "blocksLight": false,
+              "variants": [
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 15,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_cinder_harbour_jetty_along",
+                  "frame": 31,
+                  "weight": 1
+                }
+              ],
+              "seasonalRemaps": {}
+            }
+          },
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "harbour_jetty"
+          ]
+        }
+      ]
+    },
     "engineVersion": 1,
     "familyId": "volcanic",
     "projectionStyle": "raised",

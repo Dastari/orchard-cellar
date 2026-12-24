@@ -1,1 +1,0 @@
-- The Orchard Sloop has a new drawing that turns in sixteen directions, with sails that are set, reefed and furled. Its hull is as long as it looks, and it can be boarded from four tiles away.

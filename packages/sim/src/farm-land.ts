@@ -47,7 +47,8 @@ const B = FARM_BLOCK;
 /** Tiles around the wanted ones that are worked out too. Every step below looks a few tiles further; together they stay under this. */
 const LEVEL_ROOM = 14, STAIR_ROOM = 26, GROUND_ROOM = 14, MARGIN = LEVEL_ROOM + STAIR_ROOM + GROUND_ROOM;
 /** No spot of a land, a level or a water is smaller than a square of this side. */
-const LAND_LEAST = 5, LEVEL_LEAST = 4, OVER_LEAST = 3;
+export const LAND_LEAST = 5;
+const LEVEL_LEAST = 4, OVER_LEAST = 3;
 const STAIR_WIDE = 3, STAIR_STRAIGHT = 2;
 const DELTA = { up: [0, -1], right: [1, 0], down: [0, 1], left: [-1, 0] } as const;
 
@@ -58,7 +59,7 @@ const wander = (x: number, y: number, seed: number): number => (valueNoise(x / L
  * A bell that is 1 at 0 and about 1/e at `width`, by the square of the distance. Plain sums and products only: they give the same last digit in every browser
  * and in the world, which `Math.exp` does not promise.
  */
-const bell = (square: number, width: number): number => {
+export const bell = (square: number, width: number): number => {
   const once = Math.max(0, 1 - square / (8 * width)), twice = once * once, four = twice * twice;
   return four * four;
 };
@@ -67,16 +68,16 @@ const SOFT = .55;
 /** A height with less than this share of its surroundings counts for more, or it would be smoothed away. A corner has .77. */
 const LONE = .75;
 /** Shores are rounder than cliffs: a river that runs aslant over the island must not show the steps of its tiles. */
-const SHORE = 1;
+export const SHORE = 1;
 /** Lands keep a lone tile of the island as a spot of its own, and still get round corners: one sharp look at the tiles and one soft, half and half. */
-const PATCH = .3;
+export const PATCH = .3;
 
 const distance = (dx: number, dy: number): number => Math.sqrt(dx * dx + dy * dy);
 /** Where an island tile lies for a farm tile: at the tile, after wandering. */
-const placeOf = (x: number, y: number): readonly [number, number] => [(x + .5) / B + wander(x + .5, y + .5, 1), (y + .5) / B + wander(x + .5, y + .5, 3)];
+export const placeOf = (x: number, y: number): readonly [number, number] => [(x + .5) / B + wander(x + .5, y + .5, 1), (y + .5) / B + wander(x + .5, y + .5, 3)];
 
 /** A road keeps its width while the land round it grows. This much of it turns to land on each side, by half its width on the island. */
-const verge = (half: number): number => Math.min(.75, Math.max(0, half - .32));
+export const verge = (half: number): number => Math.min(.75, Math.max(0, half - .32));
 
 const NONE = 0, WATER = 1, LAVA = 2, ROAD = 3, OVER = { water: WATER, lava: LAVA, road: ROAD } as const;
 /** Island tiles that count for one farm tile: five by five round it. */
@@ -171,7 +172,7 @@ class Island {
  * Takes away what is smaller than a square of `least` tiles: such tiles go to the spot beside them. Reaches `least` + 9 tiles.
  * `labels` has no meaning in itself; equal numbers belong together. Tiles of different heights never do.
  */
-function withoutCrumbs(labels: Uint8Array, width: number, height: number, least: number, heights?: Uint8Array): Uint8Array {
+export function withoutCrumbs(labels: Uint8Array, width: number, height: number, least: number, heights?: Uint8Array): Uint8Array {
   const together = (i: number, j: number): boolean => heights === undefined || heights[i] === heights[j];
   const kept = new Uint8Array(labels.length), run = new Uint8Array(labels.length);
   // Side of the largest square of one kind that ends in each tile.

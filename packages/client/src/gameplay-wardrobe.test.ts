@@ -2,6 +2,7 @@ import { bootstrapContentRegistry } from '@orchard/sim';
 import { heldItemLook, quiverItemLook, wornItemLook } from '@orchard/ui/wardrobe';
 import { localWardrobe } from '@orchard/ui/wardrobe/testing';
 import { expect, it } from 'vitest';
+import { villagers } from './gameplay-residents.js';
 import { dressedAppearance } from './gameplay-wardrobe.js';
 
 const stored = { hairKind: 'hair_4_ginger', shirtKind: 'farmer_red', shoesKind: 'brown', pantsKind: 'farmer_blue' };
@@ -21,7 +22,8 @@ it('dresses the owner from their own equipment and others only from what the wor
 it('shows the thing in the hand, and whether a light burns', () => {
   expect(dressedAppearance(snapshot, 'peer', stored, 'lantern', false).wardrobe.held).toEqual({ design: 'lantern_barn', lit: false });
   expect(dressedAppearance(snapshot, 'peer', stored, 'silver_axe').wardrobe.held).toEqual({ design: 'axe_felling', way: 'metal.silver/wood.ash/-/-', lit: true });
-  expect(dressedAppearance(snapshot, 'peer', stored, 'turnip').wardrobe.held).toBeUndefined();
+  expect(dressedAppearance(snapshot, 'peer', stored, 'turnip').wardrobe.held).toEqual({ thing: 'turnip' });
+  expect(dressedAppearance(snapshot, 'peer', stored).wardrobe.held).toBeUndefined();
 });
 it('has a look for every item that is worn or used in the hand, with a drawing of its own action', async () => {
   const { wardrobe } = await localWardrobe(), registry = bootstrapContentRegistry(), blank: string[] = [];
@@ -32,15 +34,19 @@ it('has a look for every item that is worn or used in the hand, with a drawing o
     const held = heldItemLook(kind), piece = wornItemLook(kind);
     if (held === undefined && (piece === undefined || wardrobe!.pieces[piece[1].piece]?.slot !== piece[0])) { blank.push(kind); continue; }
     if (held === undefined) continue;
-    const groups = wardrobe!.sheets.get(wardrobe!.held[held.design]!.sheet)!.groups;
-    if (equip.avatarAction) for (const face of ['down', 'right', 'up']) expect(groups.has(`${equip.avatarAction}_${face}`), `${kind} ${equip.avatarAction}_${face}`).toBe(true);
+    const design = wardrobe!.held[held.design]!, { groups } = wardrobe!.sheets.get(design.sheet)!;
+    // A bow has frames of its own for the shot, and a sling is thrown.
+    const action = equip.avatarAction === 'ranged_weapon' ? design.carry === 'sling' ? 'idle_cast' : 'idle_bow' : equip.avatarAction;
+    if (action) for (const face of ['down', 'right', 'up']) expect(groups.has(`${action}_${face}`), `${kind} ${action}_${face}`).toBe(true);
   }
   expect(blank).toEqual([]);
 });
-it('uses every drawing of the wardrobe for some item, except the few that have no use in the game yet', async () => {
+it('uses every drawing of the wardrobe for some item or villager, except the few that have no use in the game yet', async () => {
   const { wardrobe } = await localWardrobe(), kinds = [...bootstrapContentRegistry().items.keys()].map(id => id.slice('item:'.length));
   const pieces = new Set(kinds.map(kind => wornItemLook(kind)?.[1].piece)), designs = new Set(kinds.map(kind => heldItemLook(kind)?.design));
-  expect(Object.keys(wardrobe!.pieces).filter(piece => !pieces.has(piece))).toEqual([]);
+  const looks = [...villagers.values()].flatMap(({ work, doing }) => [work, ...doing.values()]).map(({ figure }) => figure), ofVillagers = new Set(looks.flatMap(({ worn = {} }) => Object.values(worn).map(({ piece }) => piece)));
+  expect(Object.entries(wardrobe!.pieces).filter(([piece, { people }]) => people ? !ofVillagers.has(piece) || pieces.has(piece) : !pieces.has(piece))).toEqual([]);
+  expect(new Set(looks.flatMap(({ task }) => task ?? []))).toEqual(new Set(Object.keys(wardrobe!.tasks)));
   expect(Object.keys(wardrobe!.held).filter(design => !designs.has(design)).sort()).toEqual(['basket_fruit', 'book_quill', 'bucket_milk', 'butterfly_net']);
   expect(Object.keys(wardrobe!.quivers).filter(quiver => !kinds.includes(quiver))).toEqual([]);
 });

@@ -26,11 +26,13 @@ export interface FarmLayoutRows {
   /** Crops with the stage they have reached. */
   readonly crops: Iterable<Tile & { readonly cropKind: string; readonly stage: number }>;
   readonly machines: Iterable<Tile & { readonly kind: string; readonly direction: string }>;
+  /** Stairs the owner built at a cliff, by the middle tile at the foot. */
+  readonly stairs?: Iterable<Tile & { readonly kind: string; readonly climb: string }>;
   readonly rails: Iterable<Tile & { readonly links: readonly string[]; readonly branch: number }>;
 }
-export function farmLayout(registry: ContentRegistry, rows: FarmLayoutRows, tick: bigint): string {
+export function farmLayout(registry: ContentRegistry, rows: FarmLayoutRows, tick: bigint, onLand = false): string {
   const things: FarmSnapshotThing[] = [];
-  const put = (look: string, { tileX, tileY }: Tile): void => { const thing = farmSnapshotThing(look, tileX, tileY); if (thing !== null) things.push(thing); };
+  const put = (look: string, { tileX, tileY }: Tile): void => { const thing = farmSnapshotThing(look, tileX, tileY, onLand); if (thing !== null) things.push(thing); };
   for (const row of rows.soil) put('soil', row);
   for (const row of rows.crops) put(`crop:${row.cropKind}/${row.stage}`, row);
   for (const row of rows.placeables) {
@@ -45,6 +47,7 @@ export function farmLayout(registry: ContentRegistry, rows: FarmLayoutRows, tick
     const bears = definition.fruitHarvest !== undefined && hangingFruit(row, definition.fruitHarvest, tick) > 0;
     put(`${definition.id}/${bears ? 'mature' : resourceVisualState(row, definition)}`, row);
   }
+  for (const row of rows.stairs ?? []) put(`stair:${row.kind}/${row.climb}`, row);
   for (const row of rows.machines) put(`machine:${row.kind}/${row.direction}`, row);
   for (const row of rows.rails) put(`rail/${[...row.links].sort().join('-') || 'east'}${row.branch ? '/1' : ''}`, row);
   return encodeFarmSnapshot(things);

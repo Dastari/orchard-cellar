@@ -31,6 +31,9 @@ describe('music context from game state', () => {
     expect(nearbyThreat([enemy], player, 5, 50).count).toBe(1);
     expect(nearbyThreat([enemy], player, 5, 49).count).toBe(0);
     expect(nearbyThreat([{ ...enemy, spaceId: 6 }], player, 5, 50).count).toBe(0);
+    // The music does not give away that a sleepy camp is near, nor that somebody has begun to wonder.
+    for (const wanderDirection of ['watching', 'suspicious']) expect(nearbyThreat([{ ...enemy, wanderDirection }], player, 5, 50).count).toBe(0);
+    expect(nearbyThreat([{ ...enemy, wanderDirection: 'searching' }], player, 5, 50).count).toBe(1);
     expect(nearbyThreat([{ ...enemy, health: 0 }], player, 5, 50).count).toBe(0);
     expect(nearbyThreat([{ ...enemy, wanderDirection: 'dormant' }], player, 5, 50).count).toBe(0);
   });

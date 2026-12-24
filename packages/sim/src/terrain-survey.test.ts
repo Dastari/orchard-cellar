@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createEmptyMapDocument } from './terrain-lab.js';
-import { migrateMapDocumentV2 } from './map-document-v3.js';
+import { migrateMapDocumentV2, type MapDocumentV3 } from './map-document-v3.js';
 import type { TerrainTransition } from './terrain-elevation.js';
 import { surveyMapDocument, surveyTerrain, terrainFaultIssues, terrainFaultMessage, terrainShowpieces, type TerrainFault } from './terrain-survey.js';
 
@@ -120,6 +120,16 @@ describe('terrain survey', () => {
       cells: Object.fromEntries([3, 4, 5].flatMap(y => [3, 4, 5, 6, 7].map(x => [`${x},${y}`, { elevation: 1 }]))) };
     expect(terrainFaultIssues(document)).toContainEqual({ severity: 'warning', code: 'terrain_hidden_by_hill_poi', tileX: 5, tileY: 2, message: '5,2: A hill in front of it covers it, only its top may show (poi)' });
     expect(terrainFaultIssues({ ...document, anchors: [{ ...document.anchors[0]!, tileY: 6 }] })).toEqual([]);
+  });
+
+  it('takes a painted forest for a wall one can see, but not forest ground without its trees', () => {
+    const empty = migrateMapDocumentV2(createEmptyMapDocument({ width: 12, height: 8, id: 'survey', title: 'Survey' })), closed = { collision: 'force_block' as const, collisionReason: 'forest' };
+    const tree = { ...closed, parts: [{ slot: 'forest' as const, family: 'pine' }] }, faults = (cells: MapDocumentV3['cells']) => short(surveyMapDocument({ ...empty, cells }));
+    // The trunk at 4,3 takes the tile north of it as well.
+    expect(faults({ '3,3': tree, '4,3': tree, '4,2': closed })).toEqual([]);
+    expect(faults({ '3,3': tree, '6,3': closed })).toEqual(['unseen_wall grass 6,3 1']);
+    expect(faults({ '3,3': { ...closed, parts: [{ slot: 'forest', family: 'under' }] } })).toEqual(['unseen_wall grass 3,3 1']);
+    expect(faults({ '3,3': { ...tree, collisionReason: 'somebody shut it' } })).toEqual(['unseen_wall grass 3,3 1']);
   });
 
   it('reads a map document, and warns in the map check with the tile of the place', () => {

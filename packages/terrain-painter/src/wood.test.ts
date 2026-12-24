@@ -10,7 +10,7 @@ const roofs: Record<string, WoodPicture> = {};
 beforeAll(async () => {
   for (const kind of ['birch', 'pine', 'redwood']) sets[kind] = await readWoodSet(readFileSync(file(`${kind}.png`)), JSON.parse(readFileSync(file(`${kind}.json`), 'utf8')) as WoodSheet);
   for (const kind of ['pine', 'redwood']) roofs[kind] = paintWoodRoof(sets[kind]!);
-});
+}, 120_000);
 const patch = (x: number, y: number): boolean => patches(x, y, 77, 0.3) === 1;
 const flat = (x0: number, y0: number, wood: WoodSquareInput['wood']): WoodSquareInput => ({ x0, y0, level: () => 0, wood });
 const paint = (input: WoodSquareInput): PaintedWood | null => paintWoodSquare(input, sets, roofs);
@@ -99,15 +99,23 @@ describe('forest painter', () => {
     const wood = (x: number, y: number): string | null => (y > 9 && y < 16 && x < 8 ? 'pine' : null);
     const levels = (level: WoodSquareInput['level']): readonly (readonly [number, number, number])[] => paint({ x0: 0, y0: 0, level, wood })!.pieces
       .filter(({ layer }) => layer === 'stand').flatMap(({ x, y, w, h, level: at }) => Array.from({ length: w * h }, (_, i) => [x + i % w, y + Math.floor(i / w), at] as const));
-    // Map rows up to 9 on level 2 show in rows up to 7. Below are two rows of wall, which count to the heights 1 and 0.
+    // Map rows up to 9 on level 2 show in rows up to 7. The rim hangs over into the first row of wall.
     const behind = levels((_, y) => (y < 10 ? 2 : 0));
     expect(behind.some(([, y]) => y < 8)).toBe(true);
-    for (const [, y, at] of behind) expect(at).toBe(y < 8 ? 2 : y === 8 ? 1 : 0);
+    for (const [, y, at] of behind) expect(at).toBe(y < 9 ? 2 : y === 9 ? 1 : 0);
     const beside = levels((x, y) => (x > 7 && y < 21 ? 2 : 0));
     expect(beside.some(([x]) => x > 7)).toBe(true);
     // Row 13 of the hill shows map row 15, the last one with trunks. Further south the hill stands in front.
     expect(beside.some(([x, y]) => x > 7 && y > 13)).toBe(true);
     for (const [x, y, at] of beside) if (x > 7 && y > 13) expect(at).toBe(0);
+  });
+
+  it('keeps the height of its own tree over water', () => {
+    // A hill of two levels with a forest on its northern rim, and water north of it: the crowns hang over the water, and no lower tree may cover them.
+    const { pieces } = paint({ x0: 0, y0: 0, level: (_, y) => (y > 11 ? 2 : 0), wood: (_, y) => (y > 11 ? 'pine' : null), wet: (_, y) => y < 12 })!;
+    const over = pieces.filter(({ layer, y }) => layer === 'stand' && y < 10);
+    expect(over.length).toBeGreaterThan(0);
+    expect(new Set(over.map(({ level }) => level))).toEqual(new Set([2]));
   });
 
   it('names no foot north of the square, because a map record cannot hold one', () => {

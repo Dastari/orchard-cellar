@@ -25,4 +25,11 @@ describe('farm layout text', () => {
     expect(text.length).toBeLessThan(5_000);
     expect(encodeFarmSnapshot(things.map((at, i) => ({ look: `object:${'long_name_'.repeat(6)}${i}`, ...at }))).length).toBeLessThanOrEqual(FARM_SNAPSHOT_MAX_LENGTH);
   });
+  it('reaches over the forty tiles of a farm on the land of the island', () => {
+    const corner = farmSnapshotThing('object:barn', 119, 80, true)!;
+    expect([corner.x, corner.y]).toEqual([39, 0]);
+    expect(farmSnapshotThing('object:barn', 120, 80, true)).toBeNull();
+    expect(farmSnapshotThing('object:barn', 80, 48)).toBeNull();
+    expect(decodeFarmSnapshot(encodeFarmSnapshot([corner]))).toEqual([corner]);
+  });
 });

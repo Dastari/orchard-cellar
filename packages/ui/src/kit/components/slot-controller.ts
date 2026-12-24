@@ -56,6 +56,9 @@ export interface UiSlotAuthority {
   drop(button: UiSlotButton): void;
   /** Put the held stack back, from a press on empty space inside the window (`returnInventoryCursor`). */
   return(): void;
+  /** Open what lies in the slot, for a right click with an empty hand (a pouch). False when it does not open: then the
+   * click splits the stack as always. */
+  open?(ref: UiSlotRef): boolean;
   /** The pointer let go of something it picked up in this same press, over a slot or over none. Omitted, it stays held. */
   release?(ref: UiSlotRef | null, inside: boolean): void;
 }
@@ -228,6 +231,7 @@ export class UiSlotGestures {
   private finishClick(press: UiSlotPress): void {
     this.authority.cancelSpread();
     const cursor = this.source.cursor(), item = this.source.stack(press.origin), now = performance.now();
+    if (press.button === 'right' && cursor === null && item !== null && this.authority.open?.(press.origin) === true) { this.lastCursorClick = null; return; }
     const clickedKind = cursor?.itemKind ?? item?.itemKind;
     const sourceRegion = this.source.quickMoveSources(press.origin.container).join('|');
     const previous = this.lastCursorClick;

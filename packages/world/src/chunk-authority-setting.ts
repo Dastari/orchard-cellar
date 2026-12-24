@@ -1,3 +1,4 @@
+import { DEVELOPER_FLAG } from '../../sim/src/developer-mode.js';
 /**
  * Static-world S2a: the chunkAuthority switch (owner or admin).
  *
@@ -32,7 +33,7 @@ export {
  * "owner-only" from when that reducer was owner-only; it now admits owner or
  * admin). Generic admin flag patches reject them, and every generic admin flag
  * write (including undo) keeps their current stored value. */
-export const OWNER_ONLY_SPACE_FLAG_KEYS: ReadonlySet<string> = new Set([CHUNK_AUTHORITY_FLAG_KEY]);
+export const OWNER_ONLY_SPACE_FLAG_KEYS: ReadonlySet<string> = new Set([CHUNK_AUTHORITY_FLAG_KEY, DEVELOPER_FLAG]);
 
 type FlagObject = Readonly<Record<string, unknown>>;
 

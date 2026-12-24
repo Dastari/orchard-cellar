@@ -1,7 +1,7 @@
 import type { LoadedAsset } from '../../assets.js';
 import type { UiRect } from '../../geometry.js';
 import type { UiTextLinkTarget } from '../../design-system/rich-text.js';
-import type { UiElement } from '../runtime/element.js';
+import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import type { UiTone } from '../tokens.js';
 import { uiWindow } from './window.js';
@@ -20,11 +20,18 @@ export interface UiDialogueChoice {
     readonly note?: string;
     readonly disabled?: boolean;
 }
+/** How much of the time to answer is left, from 0 to 1, and whether it is nearly over. */
+export interface UiDialogueTime {
+    readonly left: number;
+    readonly hurry: boolean;
+}
 export interface UiDialogueModel {
     readonly id: string;
     readonly speaker: string;
     readonly body: string;
     readonly choices: readonly UiDialogueChoice[];
+    /** Absent: the question waits, and no line shows. */
+    readonly time?: UiDialogueTime;
 }
 export interface UiDialogueOptions {
     readonly model: UiDialogueModel;
@@ -45,6 +52,21 @@ export interface UiDialogueElement extends UiElement {
     finishSpeech(): boolean;
 }
 const CHOICE_TONES: Partial<Record<UiTone, 'primary' | 'success' | 'danger'>> = { success: 'success', danger: 'danger' };
+/** A cord of ink in a groove of the paper, that gets shorter towards the left (wiki `Decisions/Quest-D2 Silence Is Its Own
+ * Answer`). It stands in the gap between the speech and the answers, so they do not move when there is one. */
+const TIME_LINE = { groove: '#e2cba4', edge: '#c4a582', outline: '#38191f', calm: ['#a05e3e', '#7a3f2c'], hurry: ['#c9644f', '#a63d3c'] } as const;
+function timeLine(): UiElement {
+    return new UiElement({ id: 'dialogue.time', kind: 'meter', label: '', props: { width: 0, hurry: false }, style: { width: 'grow', height: uiFixed(4), shrink: 0 },
+        paint(element, { context }) {
+            const { x, y, width } = element.rect, full = Number(element.props['width']);
+            if (element.label === '') return;
+            const row = (top: number, from: number, length: number, height: number, colour: string) => { context.fillStyle = colour; context.fillRect(x + from, y + top, length, height); };
+            row(0, 0, width, 1, TIME_LINE.edge); row(1, 0, width, 2, TIME_LINE.groove);
+            if (full < 2) return;
+            const [light, dark] = element.props['hurry'] === true ? TIME_LINE.hurry : TIME_LINE.calm;
+            row(0, 0, full, 4, TIME_LINE.outline); row(1, 1, full - 2, 1, light); row(2, 1, full - 2, 1, dark);
+        } });
+}
 /** Approved dialogue window: the speaker's name on the ribbon, their portrait in a framed well beside the
  * speech, and numbered choice buttons below. The current node owns choice identity; ordinary snapshots
  * retain the window's scroll and controls. */
@@ -58,10 +80,11 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
     const choices = uiFlex({ width: 'grow', gap: options.touch ? 4 : 2, shrink: 0 });
     // Dialogue is a conversation, not a menu (owner item 10): the speech and the numbered replies keep their
     // authored case inside the caps window.
-    const body = uiFlex({ direction: 'column', gap: 8, width: uiFixed(options.typewriter ? 424 : 320), maxWidth: { mode: 'percent', fraction: 1 } }, [
+    const clock = timeLine();
+    const body = uiFlex({ direction: 'column', gap: 2, width: uiFixed(options.typewriter ? 424 : 320), maxWidth: { mode: 'percent', fraction: 1 } }, [
         uiFlex({ direction: 'row', width: 'grow', gap: 8, align: 'start', shrink: 0 }, [
             ...(options.portrait ? [uiPortraitWell({ label: model.speaker, paint: options.portrait })] : []), speech,
-        ]), choices,
+        ]), clock, choices,
     ]);
     const frame = uiWindow({ id: 'game.dialogue', title: model.speaker, frame: 'letter', onClose: options.onClose, layout: { direction: 'column', ...options.layout }, children: [body] });
     const scroll = frame.children[0]!;
@@ -98,6 +121,9 @@ export function uiDialogue(options: UiDialogueOptions): UiDialogueElement {
                 speech.children[0]!.setProps({ visibleGlyphs: visible < glyphCount ? visible : undefined }, false);
             }
         }
+        const width = next.time === undefined ? 0 : Math.round(clock.rect.width * Math.max(0, Math.min(1, next.time.left))), hurry = next.time?.hurry === true, label = next.time === undefined ? '' : 'Time to answer';
+        // It is painted again only when it is a pixel shorter.
+        if (clock.label !== label || clock.props['width'] !== width || clock.props['hurry'] !== hurry) clock.setProps({ label, width, hurry }, false);
         const typing = visible < glyphCount;
         const nextKey = typing ? 'typing:' + next.id : JSON.stringify([next.id, next.choices.map(choice => [choice.id, choice.label, choice.tone, choice.marker?.name, choice.tooltip, choice.note, choice.disabled])]);
         if (nextKey === choiceKey)

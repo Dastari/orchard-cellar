@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { hearthFurnitureObstacle } from './hearth-furniture-placement.js';
 import { hearthFurnitureDrawGroup, hearthFurnitureScene } from './hearth-furniture-scene.js';
 const table = { id: 1n, kind: 'furniture_rustic_dining_table', spaceId: 30000, tileX: 5, tileY: 5, stateJson: '{}' };
 const lamp = { id: 2n, kind: 'furniture_townhouse_table_lamp', spaceId: 30000, tileX: 5, tileY: 4,
@@ -12,6 +13,15 @@ describe('furniture presentation grouping', () => {
     expect(group[1]?.anchor).toEqual({ x: 88, y: 76 });
     expect(group[1]?.contact).toEqual({ x: 88, y: 96 });
     expect(hearthFurnitureDrawGroup(scene, '2')).toEqual([]);
+  });
+  it('lifts the skulls with candles onto a table, and leaves those that already stand on the floor where they are', () => {
+    const desk = { ...table, kind: 'furniture_tower_plain_desk' }, candles = { ...lamp, kind: 'furniture_tower_skull_candles', tileY: 5 };
+    expect(hearthFurnitureScene([desk, candles]).get('2')).toMatchObject({ rootId: '1', anchor: { x: 96, y: 80 }, contact: { x: 96, y: 96 } });
+    // What players placed before the piece could go on a table has no support in its state.
+    const placed = hearthFurnitureScene([{ ...candles, stateJson: '{"lit":true,"style":"grave"}' }]).get('2')!;
+    expect(placed).toMatchObject({ rootId: '2', anchor: { x: 96, y: 96 } });
+    expect(hearthFurnitureObstacle(placed.placement)).not.toBeNull();
+    expect(hearthFurnitureObstacle(hearthFurnitureScene([desk, candles]).get('2')!.placement)).toBeNull();
   });
   it('withholds orphan, cross-space, carried-parent and out-of-surface attachments', () => {
     for (const rows of [[lamp], [lamp, { ...table, spaceId: 0 }], [lamp, { ...table, carriedBy: 'owner' }],

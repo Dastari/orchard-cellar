@@ -1,0 +1,81 @@
+{
+  "name": "prop_garden_bench_side",
+  "category": "props",
+  "size": [
+    13,
+    33
+  ],
+  "anchor": [
+    5,
+    32
+  ],
+  "frames": {
+    "base": [
+      [
+        ".11111111....",
+        "1000000001...",
+        "1000000001...",
+        "1000000001...",
+        "1000000001...",
+        "1000000001...",
+        "1000000001...",
+        "1000000001SSS",
+        "1000000001SSS",
+        "1000000001SSS",
+        "1022222221SSS",
+        "1000000001SSS",
+        "1000000001SSS",
+        "1000000001SSS",
+        "1000000001SSS",
+        "1000000001SSS",
+        "1000000001SSS",
+        "1000000001SSS",
+        "1000000001SSS",
+        "1000000001SSS",
+        "1000000001SSS",
+        "1522222221SSS",
+        "1222222221SSS",
+        "1222222221SSS",
+        ".14444441SSSS",
+        ".13333331SSSS",
+        ".13333331SSSS",
+        ".13333331SSSS",
+        ".13333331SSS.",
+        ".11111111....",
+        ".............",
+        ".............",
+        "............."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "garden",
+    "review.approved"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": true,
+    "builderAvailable": true
+  },
+  "sourcePalette": {
+    "0": "#fbf7ea",
+    "1": "#1e1a2a",
+    "2": "#cdc6c2",
+    "3": "#aaa4aa",
+    "4": "#332c3e",
+    "5": "#e8e2d6",
+    "S": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_garden_bench_side.hd2.png",
+  "sourcePath": "packages/assets/detail/structures/prop_garden_bench_side.hd2.png",
+  "bakedShadowColor": "#00000064"
+}

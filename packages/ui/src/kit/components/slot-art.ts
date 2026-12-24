@@ -26,6 +26,9 @@ interface UiSlotArtSource {
   readonly contentRegistry?: () => ContentRegistry | undefined;
 }
 
+/** Lies over what cannot be used here, or is not what the player looks for. */
+export const UI_SLOT_DUSK = 'rgba(43, 25, 29, 0.66)';
+
 const sources = new WeakMap<UiSlotArt, UiSlotArtSource>();
 
 /** Wraps item art for slots. See `UiSlotArt`. */
@@ -47,6 +50,11 @@ export function uiSlotArtByNeed(art: (name: string) => LoadedAsset | undefined, 
   return uiSlotArt({ artwork: new Proxy<Record<string, LoadedAsset>>({}, {
     get: (_, kind) => typeof kind === 'string' ? art(live(kind)?.asset ?? itemDefinition(kind)?.iconKey ?? kind) : undefined,
   }), ...(contentRegistry ? { contentRegistry, iconAnimation: (item: ItemStack) => live(item.itemKind)?.animation ?? itemDefinition(item.itemKind)?.iconAnimation ?? 'base' } : {}) });
+}
+
+/** The picture of the item an effect comes from, for its place in the status row: a wine and its effect share a name. */
+export function uiEffectItemArt(artwork: UiSlotArtwork | undefined, effectKind: string): LoadedAsset | undefined {
+  return artwork?.[effectKind];
 }
 
 /** Icon frame for an item asset: its declared animation, then the idle or closed pose. */

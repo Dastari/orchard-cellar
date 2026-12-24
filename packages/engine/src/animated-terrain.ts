@@ -10,6 +10,7 @@ import {
   waterfallUsesRaisedCompositionAt,
   type TerrainArray,
 } from './terrain-sampling.js';
+import { seaPictureRecord } from './ground-pictures.js';
 import { terrainTileBounds } from './terrain-index.js';
 
 export { waterfallUsesRaisedCompositionAt } from './terrain-sampling.js';
@@ -211,8 +212,11 @@ export function drawAnimatedTerrain(
   for (let chunkY = startChunkY; chunkY <= endChunkY; chunkY += 1) {
     for (let chunkX = startChunkX; chunkX <= endChunkX; chunkX += 1) {
       const entries = animatedTerrainChunk(terrain, cache, chunkX, chunkY, bounds);
+      // Over a painted sea run crests instead (sea-waves.ts).
+      const paintedSea = seaPictureRecord(terrain, chunkX, chunkY) !== null;
       for (let i = 0; i < entries.length; i += 1) {
         const entry = entries[i]!;
+        if (paintedSea && entry.kind === AnimatedTileKind.Ocean) continue;
         const { tileX, tileY } = entry;
         if (tileX < minimumTileX || tileX > maximumTileX || tileY < minimumTileY || tileY > maximumTileY) continue;
         if (entry.kind === AnimatedTileKind.Waterfall) {

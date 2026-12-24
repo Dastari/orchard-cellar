@@ -30,7 +30,9 @@ import {
 import type { OverworldArt } from "./overworld-art.js";
 import { CINDERWAKE_SHEET, cinderwakeGroundFrame } from './cinderwake-terrain.js';
 import { pavingLayersAt } from './paving-ground.js';
-import { groundPictureArrivals, groundPictureAt, groundPicturesVersion, waterUnder } from './ground-pictures.js';
+import type { SeaWind } from './sea-field.js';
+import { SeaWash, type SeenSquare } from './sea-wash.js';
+import { groundGlowAt, groundPictureArrivals, groundPictureAt, groundPicturesVersion, seaPictureAt, waterUnder } from './ground-pictures.js';
 import type { LoadedAsset } from '@orchard/ui';
 import { selectAtlasFrame, snapRectForContext, worldArt, worldArtVersion, drawArt } from '@orchard/ui';
 import { denseCanvas, installCanvasDetail, removeCanvasDetail, worldDetailScale } from './world-detail.js';
@@ -599,6 +601,9 @@ export class GroundChunkCache {
   /** Chunks that show tiles because their painted ground is still on its way. */
   private readonly picturesWaiting = new Set<string>();
   private picturesVersion = groundPicturesVersion();
+  private readonly wash: SeaWash;
+  /** Set by `moveSea` for the next frame. Without it the shore stands still, as in Studio. */
+  private sea: { readonly nowMs: number; readonly wind: SeaWind } | null = null;
   private waitingVersion = -1;
   private waitingChecked = 0;
 
@@ -609,7 +614,12 @@ export class GroundChunkCache {
     private readonly createCanvas: () => HTMLCanvasElement = () => document.createElement("canvas"),
   ) {
     this.chunks = new ChunkLruCache(capacity);
+    this.wash = new SeaWash(createCanvas);
   }
+  /** Lets the wash along painted shores run in the next frame that is drawn. */
+  moveSea(nowMs: number, wind: SeaWind): void { this.sea = { nowMs, wind }; }
+  get washBytes(): number { return this.wash.bytes; }
+  get washBusy(): boolean { return this.wash.busy; }
 
   get residentCount(): number {
     return this.chunks.size;
@@ -761,6 +771,12 @@ export class GroundChunkCache {
       this.provisional.clear();
     }
     if (this.waiting.size > 0 || this.picturesWaiting.size > 0) this.adoptArrivedArt(terrain, minChunkX, minChunkY, maxChunkX, maxChunkY);
+    const seen: SeenSquare[] = [];
+    if (this.sea !== null && terrain.seaPictures !== undefined) {
+      for (let squareY = minChunkY; squareY <= maxChunkY; squareY += 1) for (let squareX = minChunkX; squareX <= maxChunkX; squareX += 1) seen.push({ squareX, squareY, canvas: this.chunkCanvas(art, terrain, squareX, squareY) });
+      this.wash.frame(terrain, seen, this.sea.nowMs, this.sea.wind);
+      this.sea = null;
+    } else if (this.wash.bytes > 0) this.wash.clear();
     for (let chunkY = minChunkY; chunkY <= maxChunkY; chunkY += 1) {
       for (let chunkX = minChunkX; chunkX <= maxChunkX; chunkX += 1) {
         const canvas = this.chunkCanvas(art, terrain, chunkX, chunkY);
@@ -778,6 +794,21 @@ export class GroundChunkCache {
         minX: Math.floor(bounds.minX / SURVIVAL_CHUNK_TILES), minY: Math.floor(bounds.minY / SURVIVAL_CHUNK_TILES),
         maxX: Math.ceil((bounds.maxX + 1) / SURVIVAL_CHUNK_TILES) - 1, maxY: Math.ceil((bounds.maxY + 1) / SURVIVAL_CHUNK_TILES) - 1,
       });
+    }
+    return drawCalls;
+  }
+
+  /** Fire in the painted ground, drawn once more after the light of the hour is on it. */
+  drawGlow(context: CanvasRenderingContext2D, terrain: TerrainArray, cameraX: number, cameraY: number, scale: number, viewportWidth: number, viewportHeight: number): number {
+    if (terrain.groundPictures === undefined || terrain.groundPictures.size === 0) return 0;
+    const shown = worldDetailScale(context) > 1 ? GROUND_DETAIL : 1, size = GROUND_CHUNK_PIXELS;
+    let drawCalls = 0;
+    for (let y = Math.floor(cameraY / size); y * size < cameraY + viewportHeight / scale; y += 1) for (let x = Math.floor(cameraX / size); x * size < cameraX + viewportWidth / scale; x += 1) {
+      const glow = groundGlowAt(terrain, x, y, shown, this.createCanvas);
+      if (glow === null) continue;
+      const at = snapRectForContext(context, { x: (x * size - cameraX) * scale, y: (y * size - cameraY) * scale, width: size * scale, height: size * scale });
+      context.drawImage(glow, 0, 0, size, size, at.x, at.y, at.width, at.height);
+      drawCalls += 1;
     }
     return drawCalls;
   }
@@ -853,6 +884,9 @@ export class GroundChunkCache {
       TILE_SIZE_PIXELS,
       destination.x, destination.y, destination.width, destination.height,
     );
+    // The light of the hour lies on the ground only, not on the fire in it.
+    const glow = source.image === canvas ? null : groundGlowAt(terrain, chunkX, chunkY, this.density, this.createCanvas);
+    if (glow !== null) context.drawImage(glow, sourceX, sourceY, width, TILE_SIZE_PIXELS, destination.x, destination.y, destination.width, destination.height);
   }
 
   /** Draws the exact baked source tile for terrain-composition diagnostics.
@@ -908,7 +942,7 @@ export class GroundChunkCache {
       const [x, y] = key.split(',').map(Number) as [number, number];
       const ahead = x < minX || x > maxX || y < minY || y > maxY, near = x >= minX - 1 && x <= maxX + 1 && y >= minY - 1 && y <= maxY + 1;
       const ready = near && missing.every(({ image, sy, sh }) => worldArt(image, sy, sh, GROUND_DETAIL) !== 'pending')
-        && (!this.picturesWaiting.has(key) || groundPictureAt(terrain, x, y) !== 'pending');
+        && (!this.picturesWaiting.has(key) || (groundPictureAt(terrain, x, y) !== 'pending' && seaPictureAt(terrain, x, y) !== 'pending'));
       // Out of sight nothing has to match: painted again when its art is here, or when it comes back.
       if (ahead) { if (ready || !near) { this.waiting.delete(key); this.picturesWaiting.delete(key); this.chunks.invalidate(x, y); } }
       else if (ready) arrived.push(key);
@@ -963,7 +997,8 @@ export class GroundChunkCache {
     const firstTileX = chunkX * SURVIVAL_CHUNK_TILES;
     const firstTileY = chunkY * SURVIVAL_CHUNK_TILES;
     const picture = groundPictureAt(terrain, chunkX, chunkY), painted = picture === 'pending' ? null : picture;
-    if (picture === 'pending') this.picturesWaiting.add(`${chunkX},${chunkY}`); else this.picturesWaiting.delete(`${chunkX},${chunkY}`);
+    const seaPicture = seaPictureAt(terrain, chunkX, chunkY), sea = seaPicture === 'pending' ? null : seaPicture;
+    if (picture === 'pending' || seaPicture === 'pending') this.picturesWaiting.add(`${chunkX},${chunkY}`); else this.picturesWaiting.delete(`${chunkX},${chunkY}`);
     const cellarPatchCache = new Map<string, 0 | 1 | null>();
     const cachedCellarPatchAt = (tileX: number, tileY: number): 0 | 1 | null => {
       const key = `${tileX},${tileY}`;
@@ -1206,6 +1241,8 @@ export class GroundChunkCache {
           drawnExact?.add('surface');
         } else if (!exactSlot('surface', base)) drawGroundAsset(context, base, localX, localY, baseFrame);
         if (interiorFloor) continue;
+        // Quay stones and planks lie on ground of their own, drawn just now; the sea goes round them. A brook runs on under its planks.
+        const onSea = sea !== null && (biome !== 'paving' || exactParts?.has('water') === true) && sea.has(localX, localY);
 
         let exactFarmlandInset = false;
         if (!onPicture) {
@@ -1315,6 +1352,8 @@ export class GroundChunkCache {
           }
         }
 
+        if (onSea) sea.drawTile(context, localX, localY, TILE_SIZE_PIXELS, density);
+
         const waterfallFrame = raisedFall ? null : waterfallFrameIndexAt(terrain, tileX, tileY);
         if (waterfallFrame !== null)
           drawGroundAsset(
@@ -1388,7 +1427,7 @@ export class GroundChunkCache {
         const hash = terrainDecorationHash(tileX, tileY);
         if (
           // A ripple fills its whole tile, so it stays off the banks of a picture.
-          !(onPicture && painted.has(localX, localY)) && waterDecorationAllowedAt(terrain, tileX, tileY) &&
+          !onSea && !(onPicture && painted.has(localX, localY)) && waterDecorationAllowedAt(terrain, tileX, tileY) &&
           hash % 37 === 0
         ) {
           drawGroundAsset(context, art.waterRipples, localX, localY);

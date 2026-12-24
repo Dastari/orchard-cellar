@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import * as sim from '@orchard/sim';
 import { bestFocus, focuses } from '@orchard/sim/pixel-magic';
 import * as cells from './container-cells.js';
+import * as filled from './filled-containers.js';
 import * as characterSpells from './character-spells.js';
 vi.mock('spacetimedb/server', async () => ({ ...await import('spacetimedb'), SenderError: Error }));
 
@@ -88,7 +89,7 @@ function world(sender: Person = mage) {
     'playerInventoryCursor', 'writePlayerInventoryCursor', 'storedStack', 'storedDurability', 'storedLit',
     'carriedPickupContainer', 'writeCarriedPickupContainer', 'returnInventoryCursorToStorage', 'putInventoryCell',
   ], ['inventoryCursorClick', 'inventoryCursorSwapHotbar', 'quickMoveMenuItem', 'inventoryCursorQuickCraft', 'setSpellSlot'], {
-    ...sim, ...cells, ...characterSpells, SenderError: Error, contentRegistry: () => registry,
+    ...sim, ...cells, ...filled, ...characterSpells, SenderError: Error, contentRegistry: () => registry,
     DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY,
     requireAuthorizedSender: () => ({ role: 'player' }), accountOf: (who: unknown) => who,
     requirePersistentInventoryAvailable: () => {}, hearthStashSessionAvailable: () => false, riddenShipHold: () => null,

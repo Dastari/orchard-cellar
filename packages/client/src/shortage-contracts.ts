@@ -5,7 +5,7 @@ import {
   type WorkBoard,
 } from '../../sim/src/living/shortage-contracts.js';
 
-import { coinPurseFromBronze } from '@orchard/sim';
+import { AUTHORITY_HZ, coinPurseFromBronze } from '@orchard/sim';
 import type { Offer, Reply } from '../../sim/src/living/shortage-contracts.js';
 
 const verbs = {
@@ -21,7 +21,15 @@ const labels = {
   cancel: 'Cancel job',
   return: 'Return cargo',
 };
-export function contractDialogue(offer: Offer, name: (id: string) => string) {
+/** The time that is left for a job, in whole real minutes. */
+export function minutesLeft(offer: Offer, tick: number): number {
+  return Math.max(1, Math.ceil((offer.deadlineTick - tick) / (AUTHORITY_HZ * 60)));
+}
+function within(minutes: number): string {
+  if (minutes < 90) return minutes === 1 ? 'a minute' : minutes + ' minutes';
+  return Math.round(minutes / 60) + ' hours';
+}
+export function contractDialogue(offer: Offer, name: (id: string) => string, tick: number) {
   const coins = coinPurseFromBronze(BigInt(offer.budgetBronze));
   const fee = [
     coins.gold && coins.gold + ' gold',
@@ -49,8 +57,8 @@ export function contractDialogue(offer: Offer, name: (id: string) => string) {
         name(offer.destination) +
         ' for no pay.'
       : work +
-        ' before tick ' +
-        offer.deadlineTick +
+        ' within ' +
+        within(minutesLeft(offer, tick)) +
         '. Earn ' +
         fee +
         ' and 1 reputation in ' +
@@ -76,13 +84,14 @@ export function renderTownBoard(
   offers: readonly Offer[],
   name: (id: string) => string,
   send: (reply: Reply) => Promise<void>,
+  tick: number,
   issuer?: string,
 ) {
   const rows = offers.filter((o) => !issuer || o.issuer === issuer);
   root.replaceChildren();
   if (!rows.length) root.textContent = 'No current requests.';
   for (const offer of rows) {
-    const line = contractDialogue(offer, name);
+    const line = contractDialogue(offer, name, tick);
     const section = document.createElement('section');
     const title = document.createElement('strong');
     title.textContent = [name(line.issuer), name(offer.business), offer.status].join(' · ');

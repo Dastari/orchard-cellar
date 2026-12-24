@@ -1,7 +1,7 @@
 import { bootstrapDefinitionsOfKind } from './content/bootstrap-pack-loader.js';
 import { BOOTSTRAP_COMPILED_CONTENT } from './content/bootstrap-projection.js';
 import { AUTHORITY_HZ } from './net-timing.js';
-import type { Modifier } from './modifiers.js';
+import { resolveModifierTarget, type Modifier } from './modifiers.js';
 import type { WildlifeSpecies } from './wildlife.js';
 
 export const HUNGER_MAX_CENTI = 10_000;
@@ -24,6 +24,13 @@ export function spendHunger(state: HungerState, amountCenti: number): HungerStat
 export function restoreHunger(state: HungerState, amountCenti: number): HungerState {
   const amount = Number.isSafeInteger(amountCenti) ? Math.max(0, amountCenti) : 0;
   return { ...state, hungerCenti: Math.min(HUNGER_MAX_CENTI, state.hungerCenti + amount) };
+}
+
+/** How much an effort makes hungry after a garden meal. Running costs one or two hundredths at a time, too little to take
+ * a fifth off, so what is left of a hundredth is counted on some ticks and not on others. */
+export function hungerCostAfterMeal(amountCenti: number, modifiers: readonly Modifier[], tick: bigint): number {
+  const scaled = resolveModifierTarget('hungerCost', amountCenti * 100, modifiers);
+  return Math.floor((scaled + Number(tick * 61n % 100n)) / 100);
 }
 
 /** Hunger is exertion-driven. A stationary or merely connected player never

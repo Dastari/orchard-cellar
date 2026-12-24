@@ -4,6 +4,7 @@ import {
   adminPreviewHasChanges,
   diffAdminValues,
   isWeatherMode,
+  weatherModeToStore,
   isWindDirectionMode,
   type AdminJsonObject,
 } from '@orchard/sim';
@@ -186,9 +187,10 @@ function applyMutation(before: AdminWorldControlState, mutation: AdminWorldContr
     }
     case 'set_weather': {
       if (!isWeatherMode(mutation.weatherMode)) fail('admin_payload_invalid');
+      const weatherMode = weatherModeToStore(mutation.weatherMode, before.weatherMode);
       const action = { kind: 'set_environment' as const, calendarTick: before.calendarTick,
-        cropCalendarOffset: before.cropCalendarOffset, weatherMode: mutation.weatherMode };
-      return { after: { ...before, weatherMode: mutation.weatherMode }, action };
+        cropCalendarOffset: before.cropCalendarOffset, weatherMode };
+      return { after: { ...before, weatherMode }, action };
     }
     case 'set_wind': {
       if (!isWindDirectionMode(mutation.direction)) fail('admin_payload_invalid');

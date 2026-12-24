@@ -45,6 +45,7 @@ import {
 import { farmlandRuleLayers } from '@orchard/sim/terrain-rule-catalogue';
 import { cliffFamilyAtIndex, TERRAIN_CLIFF_FAMILY_IDS, terrainCliffTileSet } from '@orchard/sim/terrain-tilesets';
 import type { TerrainArray } from "./terrain-array.js";
+import { LAID_AHEAD_ROWS, LAID_FIRST } from "./painter-depth.js";
 import { terrainIndexAt, terrainIsWindow, terrainSparseKey } from "./terrain-index.js";
 import { blob47FrameIndexFor } from "./tilemap.js";
 
@@ -1061,6 +1062,44 @@ export function terrainShadowContactAtFoot(
   }
   return { level: topLevel,
     offsetY: (topLevel - bottomLevel) * (1 - stair.progress) * terrainVisualProjectionRowsPerLevel(terrain) * 16 };
+}
+
+/** The row of the map, in pixels, at which ground of a height or the rock below its edge takes its place from back to front: ahead of
+ * whoever stands on it, and never ahead of the back edge of the hill, so that it covers everybody behind. A picture may hang over the edge
+ * of its hill, and steps run down from it, so the hill is looked for a few rows round the tile. */
+export function terrainLaidMapY(terrain: TerrainArray, tileX: number, tileY: number, level: number): number {
+  const row = LAID_SEARCH_ROWS.find((offset) => terrainElevationAt(terrain, tileX, tileY + offset) >= level) ?? 0;
+  let back = tileY + row;
+  while (back > tileY + row - LAID_AHEAD_ROWS && terrainElevationAt(terrain, tileX, back - 1) >= level) back -= 1;
+  return back * 16;
+}
+const LAID_SEARCH_ROWS = [0, 1, -1, -2, -3];
+
+/** The same for something flat on the ground, a plank or a glow: over the ground below it and below everybody on it. */
+export function terrainLyingMapY(terrain: TerrainArray, worldX: number, worldFootY: number): number {
+  const tileX = Math.floor(worldX / 16), tileY = Math.floor((worldFootY - 0.001) / 16), level = terrainElevationAt(terrain, tileX, tileY);
+  if (level <= terrainBaseDatum(terrain)) return LAID_FIRST;
+  let mapY = terrainLaidMapY(terrain, tileX, tileY, level);
+  // It may reach over the edges of its tile.
+  for (const beside of [tileX - 1, tileX + 1]) if (terrainElevationAt(terrain, beside, tileY) >= level) mapY = Math.max(mapY, terrainLaidMapY(terrain, beside, tileY, level));
+  return mapY;
+}
+
+/** The row of somebody whose foot line lies below the ground they touch (`terrainContactWorldYForPlayer`). Right behind higher ground that line
+ * already lies on the next tile: there they still stand behind it, so they end where it begins. */
+export function terrainStandingMapY(terrain: TerrainArray, worldX: number, worldFootY: number, contactY: number): number {
+  const tileY = Math.floor((contactY - 0.001) / 16), end = (tileY + 1) * 16;
+  if (worldFootY <= end) return worldFootY;
+  const level = terrainElevationAt(terrain, Math.floor(worldX / 16), tileY);
+  return [-BODY_SIDE, 0, BODY_SIDE].some((side) => terrainElevationAt(terrain, Math.floor((worldX + side) / 16), tileY + 1) > level) ? end : worldFootY;
+}
+/** Somebody beside a corner of a hill is behind it with a part of the body too. */
+const BODY_SIDE = 7;
+
+/** The row on the map of something that only knows where on the screen its foot is drawn, and on which height. */
+export function terrainMapYOfDrawn(terrain: TerrainArray, worldX: number, drawnFootY: number, elevation: number, lying: boolean): number {
+  const footY = drawnFootY + terrainProjectedDepthForElevation(terrain, elevation);
+  return lying ? terrainLyingMapY(terrain, worldX, footY) : footY;
 }
 
 const TERRAIN_PLANE_SORT_EPSILON = 1 / 1_024;

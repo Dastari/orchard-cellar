@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { createMapPrefabDocument, HEARTH_ISLANDS } from '@orchard/sim';
 import type { MapObjectConnectionRecords } from '@orchard/sim/connected-objects';
 import type { AssetFrameSource } from '@orchard/ui';
-import { cinderwakeSeaField, cinderwakeSeaSize, drawCinderwakeSea } from './cinderwake-sea.js';
+import { cliffStampTiles, isCinderwakeShore, cinderwakeSeaField, cinderwakeSeaSize, drawCinderwakeSea } from './cinderwake-sea.js';
 
 function shore(tileX: number, tileY: number): MapObjectConnectionRecords {
   const prefab = createMapPrefabDocument({ id: 'foam' });
@@ -63,4 +63,16 @@ it.each([1 / 16, 1])('matches single tiles to 4x4 patches at scale %s across a c
   expect(patch[0]).toBe(paint(16, 636)[0]);
   expect(patch[scale === 1 ? 6 : 3]).toBe(paint(16, 639)[0]);
   expect(paint(16, 644)[0]).toBe(0.7);
+});
+
+it('knows the foam of its own shore, and the cliffs that stand in stamps', () => {
+  expect(isCinderwakeShore('summit-000546', 'tile_cf_cinder_flow_shelf')).toBe(true);
+  expect(isCinderwakeShore('summit-surf-620-158', 'tile_cf_cinder_geology')).toBe(true);
+  expect(isCinderwakeShore('summit-wall-624-158', 'tile_cf_cinder_escarpment')).toBe(false);
+  expect(isCinderwakeShore('summit-000001', 'prop_cf_cinder_lavafall_flow')).toBe(false);
+  const records = shore(3, 2), prefab = records.prefabs[0]!;
+  expect(cliffStampTiles(records, 8, 8)).toBeUndefined();
+  const cliff = { ...prefab, placements: [{ ...prefab.placements[0]!, assetName: 'tile_cf_cinder_escarpment' }] }, off = { ...records.objects[0]!, id: 'off', tileX: 5, enabled: false }, out = { ...off, id: 'out', tileX: 9, enabled: true };
+  const tiles = cliffStampTiles({ ...records, prefabs: [cliff], objects: [...records.objects, off, out] }, 8, 8)!;
+  expect([...tiles.keys()].filter(at => tiles[at] === 1)).toEqual([2 * 8 + 3]);
 });

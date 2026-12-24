@@ -414,6 +414,11 @@
       "radiusFixed": 1792,
       "speedMultiplierPermille": 2000,
       "knockbackFixed": 64
+    },
+    "senses": {
+      "sightTiles": 6,
+      "sightDegrees": 240,
+      "hearingPermille": 1500
     }
   },
   {
@@ -568,6 +573,11 @@
       "radiusFixed": 1792,
       "speedMultiplierPermille": 2000,
       "knockbackFixed": 64
+    },
+    "senses": {
+      "sightTiles": 6,
+      "sightDegrees": 240,
+      "hearingPermille": 1500
     }
   },
   {
@@ -872,6 +882,11 @@
       "radiusFixed": 1792,
       "speedMultiplierPermille": 2000,
       "knockbackFixed": 64
+    },
+    "senses": {
+      "sightTiles": 6,
+      "sightDegrees": 240,
+      "hearingPermille": 1500
     }
   },
   {
@@ -919,6 +934,11 @@
       "radiusFixed": 1792,
       "speedMultiplierPermille": 2000,
       "knockbackFixed": 64
+    },
+    "senses": {
+      "sightTiles": 6,
+      "sightDegrees": 240,
+      "hearingPermille": 1500
     }
   }
 ]

@@ -5,6 +5,8 @@
  * layout; `drawArt` (interface) and `worldArt` (world pass) pick the copy that suits the size on screen. An image
  * without a denser copy, or one whose copy has not arrived yet, draws as it always did.
  */
+import { onWholePixels } from './device-pixels.js';
+
 export type ArtDensity = 2 | 4;
 /** Some whole rows of a page, redrawn: native rows `y` to `y + height`. */
 export interface ArtDetailBand {
@@ -35,6 +37,11 @@ const expected = new WeakSet<object>();
 const shared = new Map<string, WeakRef<BandArt>>();
 const listeners = new Set<() => void>();
 let version = 0, worldVersion = 0;
+const worldListeners = new Set<() => void>();
+function worldArtChanged(): void {
+  worldVersion += 1;
+  for (const listener of worldListeners) listener();
+}
 
 /** Grows by one whenever a detail image the interface asked for becomes drawable. Caches of painted art add it to their key. */
 export function artDetailVersion(): number { return version; }
@@ -56,14 +63,15 @@ function bandArt(band: ArtDetailBand): BandArt {
 }
 /** Ties denser copies to a page image. A band is fetched when it is first drawn large enough to show. */
 export function registerArtDetail(image: CanvasImageSource, source: ArtDetailSource): void {
-  if (expected.delete(image as object)) worldVersion += 1;
-  if (details.has(image as object)) return;
+  const awaited = expected.delete(image as object);
+  if (details.has(image as object)) { if (awaited) worldArtChanged(); return; }
   const levels = ([2, 4] as const).flatMap(density => {
     const bands = source[density] ?? [], made = bands.map(band => new ArtLevel(density, band.y, band.height, bandArt(band)));
     made.forEach((level, index) => { level.peers = (bands[index]!.peers ?? []).map(peer => made[peer]!); });
     return made;
   });
   if (levels.length > 0) details.set(image as object, levels);
+  if (awaited) worldArtChanged();
 }
 /** Says that a detail list may follow, so the world does not settle on the native art too early. */
 export function expectArtDetail(image: CanvasImageSource): void { if (!details.has(image as object)) expected.add(image as object); }
@@ -73,7 +81,7 @@ function request({ band }: ArtLevel): Promise<CanvasImageSource> {
   const loading = band.loading = band.load();
   loading.then(image => {
     if (band.loading !== loading) return;
-    band.image = image; worldVersion += 1;
+    band.image = image; worldArtChanged();
     // The world repaints every frame; only the interface has surfaces to refresh.
     if (band.held) announceArt();
   }, (error: unknown) => { console.warn('Detail art failed to load; keeping the native art', error); });
@@ -136,6 +144,25 @@ export function artSurfaceDensity(context: CanvasRenderingContext2D | OffscreenC
   return Math.hypot(transform.a, transform.b) <= 1.001 ? 1 : 2;
 }
 
+const cuts = new WeakMap<object, Map<string, CanvasImageSource>>();
+const MOST_CUTS = 512;
+/** One frame of a sheet as a picture of its own. Averaging a sheet down also reads what lies around the frame, up to
+ * two pixels on graphics cards, and its neighbour would shine through at the edge. */
+function cutOut(image: CanvasImageSource, x: number, y: number, width: number, height: number): CanvasImageSource | null {
+  if (typeof document === 'undefined') return null;
+  let known = cuts.get(image as object);
+  if (known === undefined) cuts.set(image as object, known = new Map());
+  const key = `${x}:${y}:${width}:${height}`, before = known.get(key);
+  if (before !== undefined) return before;
+  const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
+  const target = canvas.getContext('2d');
+  if (target === null) return null;
+  target.drawImage(image, x, y, width, height, 0, 0, width, height);
+  if (known.size >= MOST_CUTS) known.clear();
+  known.set(key, canvas);
+  return canvas;
+}
+
 /** `context.drawImage` with a source rectangle in native pixels, using the denser copy of the page when it helps. */
 export function drawArt(
   context: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D, image: CanvasImageSource,
@@ -156,7 +183,10 @@ export function drawArt(
         const { density } = detail, smoothing = context.imageSmoothingEnabled, quality = context.imageSmoothingQuality;
         context.imageSmoothingEnabled = choice.smooth;
         if (choice.smooth) context.imageSmoothingQuality = 'high';
-        context.drawImage(detail.image, sx * density, (sy - detail.y) * density, sw * density, sh * density, dx, dy, dw, dh);
+        const left = sx * density, top = (sy - detail.y) * density, wide = sw * density, high = sh * density;
+        const alone = choice.smooth && onWholePixels(context) && Number.isInteger(wide) && Number.isInteger(high) ? cutOut(detail.image, left, top, wide, high) : null;
+        if (alone !== null) context.drawImage(alone, 0, 0, wide, high, dx, dy, dw, dh);
+        else context.drawImage(detail.image, left, top, wide, high, dx, dy, dw, dh);
         context.imageSmoothingEnabled = smoothing;
         if (choice.smooth) context.imageSmoothingQuality = quality;
         return;
@@ -193,6 +223,10 @@ let worldBytes = 0, budget: number | undefined, clock = 0, refusedUntil = 0, ref
 export function beginWorldArtFrame(now: number): void { clock = now; }
 /** Grows whenever `worldArt` may answer differently because something arrived. */
 export function worldArtVersion(): number { return worldVersion; }
+/** Called whenever that number grows, for a world picture that is not drawn again every frame (the map editor). */
+export function onWorldArtChanged(listener: () => void): () => void {
+  worldListeners.add(listener); return () => { worldListeners.delete(listener); };
+}
 export function setWorldArtBudget(bytes: number | undefined): void { budget = bytes; }
 export function onWorldArtDropped(listener: (image: CanvasImageSource) => void): () => void {
   droppedListeners.add(listener); return () => { droppedListeners.delete(listener); };
@@ -229,7 +263,7 @@ function readyInWorld(level: ArtLevel): boolean {
     if (!makeRoom(band.bytes)) { refusedUntil = clock + REFUSAL_MS; refusals += 1; return false; }
     worldBands.add(band); worldBytes += band.bytes;
   }
-  request(level).catch(() => { band.loading = undefined; band.retryAt = clock + RETRY_MS; worldVersion += 1; release(band); });
+  request(level).catch(() => { band.loading = undefined; band.retryAt = clock + RETRY_MS; release(band); worldArtChanged(); });
   return false;
 }
 /**

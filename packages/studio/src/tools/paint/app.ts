@@ -1,3 +1,4 @@
+import { gameCanOpen } from './embedded-tools.js';
 import { loadStudioSpatialArt, loadUiKitArt, ui, UiRoot, type StudioSpatialArt, type UiElement, type UiScale } from '@orchard/ui/studio';
 import type { StudioShellController } from '../../shell/controller.js';
 import { studioConnectionStatus } from '../../shell/connection-status.js';
@@ -24,6 +25,7 @@ import { RoomPictures } from './room-picture.js';
 import { QuestScreen } from './quest-screen.js';
 import { TalkScreen } from './talk-screen.js';
 import { studioTopBand } from './top-band.js';
+import { forestLook, paintedLook } from './painted-look.js';
 
 /** The Studio frame. Every tool stands in it the same way: a strip on top, the jobs on the left, a shelf at the foot, and all the
  * room that is left for the thing being made. */
@@ -95,7 +97,12 @@ export class StudioFrameApp {
     const view = this.controller.liveAdapter()?.view();
     if (view && this.#registrySource !== view.contentDefinitions) { this.#registrySource = view.contentDefinitions; const verified = verifiedStudioLiveContent(view); if (verified && verified.key !== this.#contentKey) { this.#contentKey = verified.key; this.registry = verified.registry; this.map?.session.renderer.setLiveContent(verified.key, verified.registry); } }
     this.map?.live();
-    if (!this.game) { this.items.live(); this.talk.live(); this.people.live(); this.quests.live(); this.#asked(); }
+    if (!this.game || view?.contentHead) {
+      if (gameCanOpen(this, PATHS.items)) this.items.live();
+      if (gameCanOpen(this, PATHS.talk) || gameCanOpen(this, PATHS.people)) { this.talk.live(); this.people.live(); }
+      if (!this.game) this.quests.live();
+      this.#asked();
+    }
     // The world moves all the time; the page is only built anew when something it says has changed.
     const session = this.controller.session.snapshot(), key = [session.phase, studioLiveMapReadiness(view?.mapDocument) ?? '', this.#contentKey, view?.contentHead?.revision ?? '', view?.contentRevisions?.length ?? '', this.map?.session.model.publishedDocument()?.revision ?? '', this.map?.session.document.revision ?? '', this.map?.goLive.overtaken ?? '',
       this.map ? view?.mapPublishProgress?.phase ?? '' : `${view?.mapLoadProgress?.verifiedChunks ?? ''} ${view?.mapError ?? ''}`].join('|');
@@ -107,6 +114,10 @@ export class StudioFrameApp {
   }
   /** Opens a page by its address. The map editor of before works on the same draft, so it waits until a map that is on its way has arrived. */
   goTo(path: string): void {
+    if (this.game) {
+      if (!gameCanOpen(this, path) || this.content?.goLive.sending || this.map?.goLive.sending) return;
+      this.content?.settle();
+    }
     if (path === STUDIO_OLD_MAP_PATH && this.map?.goLive.sending) { this.map.session.news = { state: 'needs', title: 'Your map is on its way', words: 'The map editor of before opens when it has arrived.' }; this.refresh(); return; }
     this.finder.close(); this.open(path);
   }
@@ -141,7 +152,7 @@ export class StudioFrameApp {
       this.game?.drafts ?? localStorage, 1500);
     model.reconcileLiveHead(); const palette = liveTerrainAuthoringPalette([...(this.registry?.tilesets.values() ?? [])], this.#contentKey || 'none');
     const interaction = new MapEditorController(model, redraw, palette), renderer = new MapEditorRenderer(redraw, palette);
-    interaction.selectEditingTool('objects'); renderer.setLiveContent(this.#contentKey, this.registry); renderer.prepareInspectionTerrain(model.document(), model.terrainIdentity());
+    interaction.selectEditingTool('objects'); renderer.setLiveContent(this.#contentKey, this.registry); renderer.showPainted(paintedLook()); renderer.showForest(forestLook(() => controller.liveAdapter())); renderer.asLive(controller.liveAdapter()?.view().mapDocument); renderer.prepareInspectionTerrain(model.document(), model.terrainIdentity());
     const session = new MapPaintSession(model, interaction, renderer, () => this.refresh()); this.map = new MapScreen(this, session, palette);
     // Only what is small enough to read whole; trees and animals come with the camera.
     void controller.liveAdapter()?.thingsOnTheIsland?.().then(tables => { session.known = quietRows(tables); }, () => undefined);

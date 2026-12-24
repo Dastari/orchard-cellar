@@ -38,6 +38,12 @@ describe('what players own on ground a new map changes', () => {
     expect(fate(moved, changed, 105, 107)).toEqual(['blocked']);
   });
 
+  it('does not miss a wild tree that the map takes away, nor ore, which finds another place', () => {
+    const rows = [place(1, 108, 105, { kind: 'tree_oak' }), place(2, 108, 105, { kind: 'tree_oak' }), place(2_000_000_003, 108, 105, { kind: 'ore_iron' }), place(4, 108, 105, { kind: 'rock_large' })];
+    const report = rowsUnderMapChange(island(), { ...changed, generatedSuppressions: ['resource-1', 'decoration-2'] }, { world_resource: rows }, box, start);
+    expect(report.rows.map(({ key, fate }) => `${key} ${fate}`)).toEqual(['2 blocked', '4 blocked']);
+  });
+
   it('says which tables it was not given instead of calling them empty', () => {
     const { missingTables, rows } = rowsUnderMapChange(island(), changed, { worldPlaceable: [], worldChest: [] }, box, start);
     expect(rows).toEqual([]);

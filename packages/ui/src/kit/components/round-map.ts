@@ -3,6 +3,7 @@ import { fitPixelText, measurePixelText } from '../../pixel-ui.js';
 import { uiFixed } from '../layout/box.js';
 import { UiElement } from '../runtime/element.js';
 import type { UiKitArt } from './art.js';
+import { forecastParts, paintForecastSign, type UiForecast } from './forecast-line.js';
 import { uiTooltip } from './tooltip.js';
 import { disc, KeptPicture, ring } from './unit-frame.js';
 import { clipDisc, fill, paintUiUnitWords, uiPixelGrid } from './unit-frame-parts.js';
@@ -19,6 +20,7 @@ export interface UiRoundMapMark { readonly sign: UiRoundMapSign; readonly x: num
 export interface UiRoundMapModel {
   /** Empty where the land has no name. */ readonly zone: string; /** A warning about the place, in a word. */ readonly warning?: string;
   readonly moon: boolean; readonly watch?: { readonly time: string; /** Season and day. */ readonly date: string }; readonly online?: number;
+  /** Tomorrow's weather, while a weather glass is in the room. */ readonly forecast?: UiForecast;
   readonly compass: boolean; readonly fieldMap: boolean; readonly marks?: readonly UiRoundMapMark[];
   /** Logical pixels to a tile. */ readonly tile: number; readonly zoomIn: boolean; readonly zoomOut: boolean;
 }
@@ -29,18 +31,19 @@ const LINE = 11, GAP = 9, NAME_REACH = 6;
 /** A long name makes the map wider, to the left; the glass stays where it is. */
 const NAME_MOST = 150;
 
-interface Piece { readonly words: string; readonly ink: string; readonly people?: boolean }
+interface Piece { readonly words: string; readonly ink: string; readonly people?: boolean; /** The width of all of it, where it is more than words. */ readonly wide?: number; readonly forecast?: UiForecast }
 const CREAM = '#ffe8c4', WARNING = '#ffd35c';
 /** What stands under the name. The small map breaks the line of the watch and the people. */
 function linesOf(model: UiRoundMapModel, full: boolean): readonly (readonly Piece[])[] {
   const warning: Piece[] = model.warning ? [{ words: model.warning, ink: WARNING }] : [];
   const watch: Piece[] = model.watch ? [{ words: model.watch.time, ink: CREAM }, { words: model.watch.date, ink: CREAM }] : [];
   const people: Piece[] = model.online === undefined ? [] : [{ words: String(model.online), ink: CREAM, people: true }];
-  return [warning, ...(full ? [[...watch, ...people]] : [watch, people])].filter(line => line.length > 0);
+  const room = SHAPES[full ? 'full' : 'small'].width, forecast: Piece[] = model.forecast ? [{ words: '', ink: CREAM, forecast: model.forecast, wide: forecastParts(model.forecast, room, measurePixelText).width }] : [];
+  return [warning, ...(full ? [[...watch, ...people], forecast] : [watch, forecast, people])].filter(line => line.length > 0);
 }
 /** The rows the name takes: none where the land has no name. */
 const nameRows = (model: UiRoundMapModel): number => model.zone ? 1 : 0;
-const pieceWidth = (piece: Piece): number => measurePixelText(piece.words) + (piece.people ? 9 : 0);
+const pieceWidth = (piece: Piece): number => piece.wide ?? measurePixelText(piece.words) + (piece.people ? 9 : 0);
 const lineWidth = (line: readonly Piece[]): number => line.reduce((sum, piece) => sum + pieceWidth(piece) + GAP, -GAP);
 /** The name stands under the middle of the glass, or ends with the map when it is longer. */
 const nameLeft = (r: UiRect, cx: number, wide: number): number => Math.min(cx - wide / 2, r.x + r.width - wide);
@@ -133,7 +136,10 @@ function paintOverLand(context: CanvasRenderingContext2D, art: UiKitArt, size: E
     line.forEach((piece, index) => {
       if (index) { fill(context, x - GAP / 2 - 1, top + 2.5, 2, 2, INK); fill(context, x - GAP / 2 - .5, top + 3, 1, 1, CREAM); }
       if (piece.people) paintDots(context, PEOPLE.rows, PEOPLE.inks, x, top + .5);
-      paintUiUnitWords(context, art, piece.words, x + (piece.people ? 9 : 0), top, r.width, { color: piece.ink }); x += pieceWidth(piece) + GAP;
+      if (piece.forecast) for (const { words, sign, ink, at } of forecastParts(piece.forecast, piece.wide!, measurePixelText).parts) {
+        if (sign) paintForecastSign(context, sign, x + at, top);
+        if (words) paintUiUnitWords(context, art, words, x + at, top, r.width, { color: ink! });
+      } else paintUiUnitWords(context, art, piece.words, x + (piece.people ? 9 : 0), top, r.width, { color: piece.ink }); x += pieceWidth(piece) + GAP;
     }); });
 }
 /** Folded: the name and the moon. A compass keeps its first arrow on the rim. */

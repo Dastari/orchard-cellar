@@ -1,0 +1,68 @@
+{
+  "name": "prop_cinder_harbour_columns_5",
+  "category": "props",
+  "size": [
+    26,
+    20
+  ],
+  "anchor": [
+    9,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "..111111..................",
+        ".15000051.................",
+        "1500000051................",
+        "1000000001................",
+        "1000000001................",
+        "1500000001111111..........",
+        "10522224415333351.........",
+        "100222241533333351........",
+        "130222241333333331........",
+        "102200211333333331........",
+        "103444441533333301SS......",
+        ".00266241052222441SSSSS...",
+        "..0266241002222441SSSSSS..",
+        ".SSSSSSSS00222244SSSSSSSS.",
+        "SSSSSSSSSS022224SSSSSSSSSS",
+        "SSSSSSSSSSSSSSSSSSSSSSSSSS",
+        ".SSSSSSSSSSSSSSSSSSSSSSSS.",
+        "..SSSSSSSSSSSSSSSSSSSSSS..",
+        "...SSSSSSSSSSSSSSSSSSSS...",
+        "......SSSSSSSSSSSSSS......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "cinderwake"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#65677e",
+    "1": "#0d0c18",
+    "2": "#46465e",
+    "3": "#8b8fa0",
+    "4": "#1b1a2b",
+    "5": "#bcc0c6",
+    "6": "#2e2d42",
+    "S": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_cinder_harbour_columns_5.hd2.png",
+  "sourcePath": "packages/assets/detail/cinder/prop_cinder_harbour_columns_5.hd2.png",
+  "bakedShadowColor": "#00000064"
+}

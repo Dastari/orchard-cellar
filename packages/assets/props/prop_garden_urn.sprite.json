@@ -1,0 +1,77 @@
+{
+  "name": "prop_garden_urn",
+  "category": "props",
+  "size": [
+    18,
+    24
+  ],
+  "anchor": [
+    6,
+    23
+  ],
+  "frames": {
+    "base": [
+      [
+        "...000000.........",
+        "..07111170........",
+        ".0a111111a0.......",
+        "021111111130......",
+        "021111111130......",
+        "02a111111130......",
+        "022911111350......",
+        "022229964570......",
+        "026226435780......",
+        "022643538570......",
+        ".0226643580SSS....",
+        ".0226443580SSSSS..",
+        "..06643350SSSSSSS.",
+        "..07443570SSSSSSS.",
+        ".0272435740SSSSSSS",
+        ".0222633440SSSSSS.",
+        ".0222222220SSSSSS.",
+        ".0422222250SSSS...",
+        ".0444233550SSS....",
+        "..04433350........",
+        "...000000.........",
+        "..................",
+        "..................",
+        ".................."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "garden",
+    "review.approved"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": true,
+    "builderAvailable": true
+  },
+  "sourcePalette": {
+    "0": "#1e1a2a",
+    "1": "#38191f",
+    "2": "#fbf7ea",
+    "3": "#aaa4aa",
+    "4": "#cdc6c2",
+    "5": "#807a88",
+    "6": "#e8e2d6",
+    "7": "#332c3e",
+    "8": "#575062",
+    "9": "#1c0d18",
+    "a": "#7a3f2c",
+    "S": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_garden_urn.hd2.png",
+  "sourcePath": "packages/assets/detail/structures/prop_garden_urn.hd2.png",
+  "bakedShadowColor": "#00000064"
+}

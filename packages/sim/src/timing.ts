@@ -16,7 +16,7 @@ export interface TimingProjection {
   readonly nextTransitionTick: bigint | null;
   readonly confidence: 'exact' | 'estimated';
   /** Burn time left in the piece on the fire; only for an open station that burns fuel. */
-  readonly fuel?: { readonly leftTicks: number; readonly burning: boolean };
+  readonly fuel?: { readonly leftTicks: number; readonly burning: boolean; /** The reader has no watch or clock. */ readonly untimed?: true };
 }
 
 export interface ProcessTimingSource {

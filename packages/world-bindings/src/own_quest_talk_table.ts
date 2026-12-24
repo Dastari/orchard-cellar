@@ -24,4 +24,6 @@ export default __t.row({
   get page() {
     return __t.option(QuestTalkPageShown);
   },
+  greeting: __t.option(__t.string()),
+  standIn: __t.option(__t.string()).name("stand_in"),
 });

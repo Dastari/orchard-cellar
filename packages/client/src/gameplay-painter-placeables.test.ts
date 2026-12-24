@@ -183,4 +183,48 @@ describe('live placeable rendering authority', () => {
     expect(artDraw.authored.mock.calls[0]?.[10]).toBe('contents_apple');
     expect(artDraw.legacy).not.toHaveBeenCalled();
   });
+
+  it('sorts a tall wall on a slant column by column, and shows no wrong picture while its sheet is loading', () => {
+    const registry = bootstrapContentRegistry(), wall = (id: bigint, tileX: number, tileY: number) => ({ ...placeable('object:garden_wall', 'garden_wall', id), tileX, tileY });
+    const slant = paint(registry, [wall(71n, 2, 3), wall(72n, 3, 4)]);
+    expect(slant.queue).toHaveLength(8);
+    expect(slant.queue.slice(0, 4).map(({ depthOffset }) => depthOffset)).toEqual([0, 0, 2, 6]);
+    expect(slant.queue.every(({ cover }) => cover !== undefined)).toBe(true);
+    const straight = paint(registry, [wall(73n, 2, 3), wall(74n, 3, 3)]);
+    expect(straight.queue).toHaveLength(2);
+    for (const { queue } of [slant, straight]) for (const item of queue) item.draw();
+    // Its top still shows when its foot is far below the view (256 pixels), a fence is gone by then.
+    expect(paint(registry, [wall(75n, 2, 20)]).queue).toHaveLength(1);
+    expect(paint(registry, [{ ...placeable('object:fence', 'fence', 76n), tileY: 20 }]).queue).toHaveLength(0);
+    const hedge = paint(registry, [placeable('object:hedge', 'hedge', 77n)]);
+    expect(hedge.queue).toHaveLength(1); hedge.queue[0]!.draw();
+    expect(hedge.queue[0]!.cover).toBeUndefined();
+    expect(artDraw.authored).not.toHaveBeenCalled();
+  });
+
+  it('draws the piers of a garden gate beside it, joined to the walls there, and keeps them while its middle is just outside', () => {
+    const registry = bootstrapContentRegistry(), gate = { ...placeable('object:garden_gate', 'garden_gate', 90n), tileX: 4 };
+    const wall = { ...placeable('object:garden_wall', 'garden_wall', 91n), tileX: 1 };
+    const { queue } = paint(registry, [gate, wall]);
+    expect(queue.map(({ tie, footY }) => [tie, footY])).toEqual([['placeable:90:post-0:0', 64], ['placeable:90:post-1:0', 64], ['placeable:90', 64], ['placeable:91:0', 64]]);
+    for (const item of queue) item.draw();
+    // The gate itself is one picture; its piers and the wall come from the tiles that join.
+    expect(artDraw.authored).toHaveBeenCalledTimes(1);
+    expect(paint(registry, [{ ...gate, tileX: 17 }]).queue.map(({ tie }) => tie)).toContain('placeable:90:post-0:0');
+    expect(paint(registry, [{ ...gate, tileX: 60 }]).queue).toHaveLength(0);
+  });
+
+  it('draws a pavilion as floor, rear columns and front, each at its own foot line', () => {
+    const picture = (name: string) => ({ name, anchor: [8, 15], metadata: { animations: { base: [{ x: 0, y: 0, width: 16, height: 16 }] } } }) as unknown as LoadedAsset;
+    const { queue } = paint(bootstrapContentRegistry(), [placeable('object:garden_pavilion', 'garden_pavilion', 81n)], vi.fn(() => ({
+      definitionId: 'object:garden_pavilion', authored: true, stateJsonValid: true, state: {},
+      sprite: { assetName: 'front', asset: picture('front'), animation: 'base', scale: 1 },
+      parts: [{ asset: picture('floor'), rowsBack: 0, flat: true }, { asset: picture('back'), rowsBack: 2, flat: false }],
+      light: null, collision: { blocksMovement: true, occludesLight: false },
+    })));
+    expect(queue.map(({ footY, depthPhase }) => [footY, depthPhase])).toEqual([[64, 'surface'], [32, 'entity'], [64, undefined]]);
+    for (const item of queue) item.draw();
+    expect(artDraw.authored.mock.calls.map(call => [(call[1] as LoadedAsset).name, call[5]])).toEqual([['floor', 64], ['back', 32], ['front', 64]]);
+    expect([queue[0]!.cover, queue[1]!.cover?.()]).toEqual([undefined, expect.objectContaining({ top: 17 })]);
+  });
 });

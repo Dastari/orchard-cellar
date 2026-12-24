@@ -10,6 +10,8 @@ bin=${SPACETIME_BIN_DIR:-$HOME/.local/share/spacetime/bin/current}
 deps=${STAGE_ONE_NODE_MODULES:-$root/node_modules}
 test -x "$bin/spacetimedb-standalone"
 test -f "$deps/tsx/dist/cli.mjs"
+# shellcheck source=scripts/trial-checkout.sh
+source "$root/scripts/trial-checkout.sh"
 work=$(mktemp -d /tmp/orchard-stage-one.XXXXXXXX)
 pid=
 stop() {
@@ -27,21 +29,7 @@ trap cleanup EXIT
 trap 'exit 130' INT TERM
 cd "$work"
 export HOME="$work" XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/share" RAYON_NUM_THREADS=1
-mkdir packages scripts node_modules node_modules/@orchard
-for dep in "$deps"/*; do
-  [[ ${dep##*/} == @orchard ]] || ln -s "$dep" node_modules/
-done
-cp "$root/package.json" .
-cp "$root"/scripts/*.ts scripts/
-for name in world sim lifecycle-authoring world-bindings studio engine ui; do
-  mkdir "packages/$name"
-  cp -R "$root/packages/$name"/{src,package.json} "packages/$name/"
-  ln -s "$work/packages/$name" node_modules/@orchard/
-done
-cp -R "$root/packages/lifecycle-authoring"/{generated,source} packages/lifecycle-authoring/
-ln -s "$root/packages/assets" packages/assets
-cp "$root/packages/world/tsconfig.json" packages/world/
-find packages/world/src -name '*.test.ts' -delete
+trial_checkout checkout
 port=$(node -e 'const s=require("net").createServer().listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close()})')
 (( port > 3000 ))
 host="http://127.0.0.1:$port"

@@ -13,7 +13,10 @@ import type { LocalProjectilePrediction } from './overworld-prediction.js';
 import type { SelectedEntityTarget, TargetableWorldEntity } from './entity-targeting.js';
 import type { LiveObjectPresentationCache } from './content/object-presentation.js';
 import type { AuthoredActionArt } from './content/action-art.js';
-import type { FarmMiniature } from './farm-miniature.js';
+import type { FarmMiniature, FarmPlotPicture } from './farm-miniature.js';
+import type { FarmPlotTarget } from './farm-plot.js';
+import type { FarmNeighbours } from './farm-neighbours.js';
+import type { LoadedAsset } from '@orchard/ui';
 import type { TopsideMapRecords } from '@orchard/engine/chunk-map-records';
 
 export interface PendingBowProjectile extends LocalProjectilePrediction {
@@ -47,6 +50,8 @@ export interface GameplayPainterInputs {
   readonly viewportHeight: number;
   readonly debugEntitiesHidden: boolean;
   readonly projectedLocalY: number;
+  /** The picture is of a place where the player does not stand, so no cliff is opened for them. */
+  readonly farView?: boolean;
   readonly snapshot: OverworldView;
   readonly celestialPass: GameplayCelestialPass;
   readonly activeSpaceDefinition: SpaceDefinition;
@@ -61,8 +66,16 @@ export interface GameplayPainterInputs {
   readonly objectPresentations: LiveObjectPresentationCache;
   /** How a sailing ship is drawn; the facing and the movement count for one that is moved the old way. */
   readonly shipPose: (boat: import('./ship-view.js').Boat, facing: Direction, moving: boolean) => import('@orchard/engine/ship-art').ShipPose;
+  /** Tells the water where a ship lies in this frame. */
+  readonly shipOnWater: (boat: import('./ship-view.js').Boat, pose: import('@orchard/engine/ship-art').ShipPose, x: number, y: number) => void;
   /** The small picture of a farm in the place of its marker's tent, when there is one. */
   readonly farmMiniature: (spaceId: number) => FarmMiniature | null;
+  /** Farms that lie on the land of the island, and the small picture of each when it is ready. */
+  readonly farmPlots?: readonly FarmPlotTarget[];
+  /** What stands on the farms next door, seen from a farm on the land of the island. */
+  readonly farmNeighbours?: FarmNeighbours;
+  readonly farmNeighbourArt?: (name: string) => LoadedAsset | null;
+  readonly farmPlotPicture?: (target: FarmPlotTarget) => FarmPlotPicture | null;
   readonly lightVisible: import("@orchard/engine/camera").VisibleWorldBounds;
   readonly pointLights: PointLight[];
   readonly projectedLight: (light: PointLight, terrainSampleY?: number, terrainSampleX?:number) => PointLight;

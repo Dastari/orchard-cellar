@@ -28,6 +28,7 @@ function fixture(){
   const ctx={sender:{toHexString:()=> 'player'},senderAuth:{jwt:{}},db:{
     membership:{identity:{find:()=>null}},player_position:{identity:{find:()=>position}},
     player_survival:{identity:{find:()=>survival,update:(row:Row)=>{survival=row as typeof survival;}}},
+    player_effect:{by_identity:{filter:()=>[]}},
     player_stats:{identity:{update:(row:Row)=>{stats=row as typeof stats;return row;}}},
     world_clock:{id:{find:()=>({authorityTick:20n})}},world_seed:{id:{find:()=>({seed:1})}},
     bow_charge:{identity:{find:()=>charge,delete:()=>{charge=null;}}},

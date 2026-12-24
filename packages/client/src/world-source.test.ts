@@ -166,7 +166,7 @@ describe('WorldSource (static world S4c)', () => {
 
   it('chooses the window before the frame serves terrain (no one-frame lag)', () => {
     const main = readFileSync(new URL('./overworld-main.ts', import.meta.url), 'utf8');
-    const render = main.indexOf('worldSource.setView(estimatedCameraTiles(localX, localY));');
+    const render = main.indexOf('worldSource.setView(estimatedCameraTiles(ownX, ownY));');
     expect(render).toBeGreaterThan(0);
     expect(main.indexOf('const terrain = renderTerrainFor(snapshot);', render)).toBeGreaterThan(render);
     const beforeTerrain = main.slice(render, main.indexOf('const terrain = renderTerrainFor(snapshot);', render));

@@ -1,0 +1,65 @@
+{
+  "name": "prop_cinder_harbour_jetty_post",
+  "category": "props",
+  "size": [
+    6,
+    18
+  ],
+  "anchor": [
+    3,
+    16
+  ],
+  "frames": {
+    "base": [
+      [
+        "..22..",
+        "226422",
+        "066440",
+        "064470",
+        "064470",
+        "064470",
+        "022220",
+        "031100",
+        "031100",
+        "031150",
+        "031150",
+        "031150",
+        "031150",
+        "031150",
+        "031150",
+        "031150",
+        "031150",
+        "..11.."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "cinderwake"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#0c090d",
+    "1": "#2a2126",
+    "2": "#0b0910",
+    "3": "#4e4042",
+    "4": "#49404b",
+    "5": "#1a1418",
+    "6": "#a08d8a",
+    "7": "#1b1720"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_cinder_harbour_jetty_post.hd2.png",
+  "sourcePath": "packages/assets/detail/cinder/prop_cinder_harbour_jetty_post.hd2.png"
+}

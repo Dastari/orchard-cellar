@@ -63,7 +63,7 @@ export interface AdminWorldRowReference {
 }
 
 export interface AdminWorldCustodyReference {
-  readonly entityKind: 'chest' | 'combat_target' | 'placeable' | 'inventory' | 'cursor' | 'overflow' | 'trade_offer' | 'hearth_stash_slot';
+  readonly entityKind: 'chest' | 'combat_target' | 'placeable' | 'inventory' | 'cursor' | 'overflow' | 'trade_offer' | 'hearth_stash_slot' | 'container';
   readonly entityId: string;
   readonly holderIdentity: string;
   readonly holderExists: boolean;

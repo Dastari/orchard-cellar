@@ -1,4 +1,5 @@
-import { beginWorldArtFrame, canvasDensity, markCanvasDensity, worldArt, type WorldArt } from '@orchard/ui';
+import { beginWorldArtFrame, canvasDensity, markCanvasDensity, onArtMended, onWorldArtChanged, worldArt, type WorldArt } from '@orchard/ui';
+import { onLazyArtReady } from './lazy-art.js';
 export { markCanvasDensity, canvasDensity, type WorldArt } from '@orchard/ui';
 
 /**
@@ -6,9 +7,11 @@ export { markCanvasDensity, canvasDensity, type WorldArt } from '@orchard/ui';
  * `drawImage` as they always did; a world pass drawn at two or more pixels per native pixel answers with the denser
  * copy of the same page. At one pixel nothing here runs, so that picture stays as it was, byte for byte.
  */
-interface DetailState { scale: number; native: number; missing: ((image: CanvasImageSource, sy: number, sh: number) => void) | undefined;
+interface DetailState { scale: number; native: number; always: boolean; missing: ((image: CanvasImageSource, sy: number, sh: number) => void) | undefined;
   /** The context's own `drawImage` before this one replaced it, or `null` when it only had the inherited one. */ replaced: DrawImage | null | undefined }
 const states = new WeakMap<object, DetailState>();
+/** Just above native size: enough to be answered with the redrawn art. */
+const FROM_AFAR = 1.01;
 type DrawImage = (this: CanvasRenderingContext2D, image: CanvasImageSource, ...numbers: number[]) => void;
 
 /** Tells a world context how many of its pixels cover one native pixel. The backend calls this for every frame. */
@@ -16,7 +19,7 @@ export function setWorldDetail(context: CanvasRenderingContext2D, scale: number,
   const state = states.get(context);
   if (scale > 1) beginWorldArtFrame(now);
   if (state !== undefined) { state.scale = scale; state.native = 0; }
-  else if (scale > 1) states.set(context, { scale, native: 0, missing: undefined, replaced: undefined });
+  else if (scale > 1) states.set(context, { scale, native: 0, always: false, missing: undefined, replaced: undefined });
 }
 /** 1 where only native art may be used. */
 export function worldDetailScale(context: CanvasRenderingContext2D): number {
@@ -45,6 +48,25 @@ function size(image: CanvasImageSource, axis: 'width' | 'height'): number {
   if ('naturalWidth' in image) return axis === 'width' ? image.naturalWidth : image.naturalHeight;
   return Number((image as HTMLCanvasElement)[axis]);
 }
+/** For a world picture that is drawn only when something asks for it: `arrived` when a new picture would show more art, `mended` when art
+ * that showed as the missing picture has come, so what was painted with it is painted again. Returns what stops both. */
+export function watchWorldArt(arrived: () => void, mended: () => void): () => void {
+  const stops = [onWorldArtChanged(arrived), onLazyArtReady(arrived), onArtMended(mended)];
+  return () => { for (const stop of stops) stop(); };
+}
+/** Draws a part of the world in the redrawn art, at any size, and gives the context back as it was. From afar there are fewer pixels on
+ * screen than in the native art, so the denser copy is averaged down; the native art would show the drawing from before the redraw. For
+ * Studio, which shares its canvas with buttons and panels; the game never looks from so far away. True when some of that art is still
+ * missing. */
+export function withRedrawnArt(context: CanvasRenderingContext2D, zoom: number, draw: () => void): boolean {
+  if (worldDetailScale(context) > 1) { draw(); return false; } // within another one, which will tell
+  const { a, b } = context.getTransform();
+  let missing = false;
+  installCanvasDetail(context, Math.max(zoom * Math.hypot(a, b), FROM_AFAR), () => { missing = true; });
+  states.get(context)!.always = true;
+  try { draw(); } finally { removeCanvasDetail(context); }
+  return missing;
+}
 /** Gives a Canvas context its own `drawImage`, which resolves the denser copy. Only used above one pixel per pixel. */
 export function installCanvasDetail(context: CanvasRenderingContext2D, scale: number, missing?: DetailState['missing'], now?: number): void {
   setWorldDetail(context, scale, now);
@@ -70,15 +92,19 @@ export function installCanvasDetail(context: CanvasRenderingContext2D, scale: nu
     // Most painters scale their rectangles; the few that scale the context instead pay for reading it back.
     if (!(shown > 1.001)) { const transform = this.getTransform(); shown *= Math.hypot(transform.a, transform.b); }
     if (own === 1 && state.native === 0) {
-      const art = worldArt(image, sy, sh, shown);
+      const art = worldArt(image, sy, sh, state.always ? Math.max(shown, FROM_AFAR) : shown);
       if (art === 'pending') state.missing?.(image, sy, sh);
       else if (art !== null) { source = art.image; density = art.density; top = art.y; }
     }
     if (density === 1) { native.call(this, image, sx, sy, sw, sh, dx, dy, dw, dh); return; }
     // Fewer pixels on screen than in the copy: average them, rather than dropping every other one.
     const smooth = this.imageSmoothingEnabled, average = !smooth && shown < density * .999;
+    // More than two pixels into one need the better filter, or thin lines come and go.
+    const far = average && state.always && shown < density * .5, quality = this.imageSmoothingQuality;
     if (average) this.imageSmoothingEnabled = true;
+    if (far) this.imageSmoothingQuality = 'medium';
     native.call(this, source, sx * density, (sy - top) * density, sw * density, sh * density, dx, dy, dw, dh);
+    if (far) this.imageSmoothingQuality = quality;
     if (average) this.imageSmoothingEnabled = smooth;
   };
   context.drawImage = draw as unknown as CanvasRenderingContext2D['drawImage'];
@@ -87,7 +113,7 @@ export function removeCanvasDetail(context: CanvasRenderingContext2D): void {
   const state = states.get(context);
   if (state === undefined) return;
   const { replaced } = state;
-  state.scale = 1; state.missing = undefined; state.replaced = undefined;
+  state.scale = 1; state.always = false; state.missing = undefined; state.replaced = undefined;
   if (replaced === null) delete (context as { drawImage?: unknown }).drawImage;
   else if (replaced !== undefined) context.drawImage = replaced as unknown as CanvasRenderingContext2D['drawImage'];
 }
