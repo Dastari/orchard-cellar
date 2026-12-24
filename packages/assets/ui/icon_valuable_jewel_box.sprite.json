@@ -1,0 +1,71 @@
+{
+  "name": "icon_valuable_jewel_box",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "..444444444444..",
+        "..477777777774..",
+        "..422222222224..",
+        ".42222622262224.",
+        ".42266i66ff6624.",
+        ".b66e888g8ejh6b.",
+        ".b9989998aa8aab.",
+        ".13333333333331.",
+        ".1d00039a3000c1.",
+        ".1d00039a3000c1.",
+        ".1d0003333000c1.",
+        ".1d0000000000c1.",
+        ".15555555555551.",
+        ".11111111111111.",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#7e4030",
+    "1": "#150a14",
+    "2": "#db3540",
+    "3": "#1c0d18",
+    "4": "#26071f",
+    "5": "#38191f",
+    "6": "#3a0b2e",
+    "7": "#a81c38",
+    "8": "#3a1c18",
+    "9": "#fff0ac",
+    "a": "#d49c36",
+    "b": "#28120f",
+    "c": "#5a2a26",
+    "d": "#d08a5c",
+    "e": "#d9690c",
+    "f": "#fffbe0",
+    "g": "#12895a",
+    "h": "#5a8adc",
+    "i": "#dbd8de",
+    "j": "#9abcf2"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_valuable_jewel_box.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_valuable_jewel_box.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

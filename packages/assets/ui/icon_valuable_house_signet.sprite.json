@@ -1,0 +1,57 @@
+{
+  "name": "icon_valuable_house_signet",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".....000000.....",
+        "....03111120....",
+        "...0311331120...",
+        "...0311111120...",
+        "....01133110....",
+        "....02211220....",
+        "...0350000520...",
+        "...030....020...",
+        "..0340....0210..",
+        "..0440....0110..",
+        "...040....010...",
+        "...0420000110...",
+        "....02221110....",
+        ".....001100.....",
+        ".......00......."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#3a1018",
+    "1": "#d9690c",
+    "2": "#f99c1c",
+    "3": "#fffbe0",
+    "4": "#ffec86",
+    "5": "#5a1a1c"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_valuable_house_signet.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_valuable_house_signet.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

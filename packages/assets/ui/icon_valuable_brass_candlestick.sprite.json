@@ -1,0 +1,62 @@
+{
+  "name": "icon_valuable_brass_candlestick",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......94.......",
+        "......4944......",
+        "......3653......",
+        "......3653......",
+        "......3653......",
+        ".....008800.....",
+        ".....012110.....",
+        "......0210......",
+        "......0210......",
+        "......0110......",
+        "......0110......",
+        "......0210......",
+        ".....002100.....",
+        "....01a21170....",
+        "...01a2211710...",
+        "....00000000...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#28120f",
+    "1": "#d49c36",
+    "2": "#f2cb5e",
+    "3": "#2a1626",
+    "4": "#5a0814",
+    "5": "#c3a17c",
+    "6": "#fff3d6",
+    "7": "#6b3d1c",
+    "8": "#3b2230",
+    "9": "#fff1a0",
+    "a": "#fff0ac"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_valuable_brass_candlestick.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_valuable_brass_candlestick.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

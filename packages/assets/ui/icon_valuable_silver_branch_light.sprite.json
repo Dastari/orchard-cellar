@@ -1,0 +1,64 @@
+{
+  "name": "icon_valuable_silver_branch_light",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..2....a2....2..",
+        "..a2...52...22..",
+        ".2a2...cb...2a2.",
+        ".3c3...cb...3b3.",
+        ".383..0880..383.",
+        ".0511.0990.5510.",
+        ".0910.0710.0590.",
+        ".040...40...040.",
+        "..010004600010..",
+        "..001104601100..",
+        "....00076000....",
+        "......0760......",
+        ".....004100.....",
+        "....07541110....",
+        "....07541160....",
+        "....00000000...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1c1b36",
+    "1": "#abbcd6",
+    "2": "#5a0814",
+    "3": "#2a1626",
+    "4": "#f2f8fa",
+    "5": "#ffffff",
+    "6": "#7c8bb4",
+    "7": "#d3e0ec",
+    "8": "#3b2230",
+    "9": "#2a2a4c",
+    "a": "#fff1a0",
+    "b": "#c3a17c",
+    "c": "#fff3d6"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_valuable_silver_branch_light.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_valuable_silver_branch_light.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

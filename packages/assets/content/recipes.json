@@ -571,6 +571,39 @@
     ]
   },
   {
+    "id": "recipe:blue_vase",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:blue_vase",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:cut_sapphire",
+        null,
+        "item:cut_sapphire"
+      ],
+      [
+        "item:clay",
+        "item:gold_filigree",
+        "item:clay"
+      ],
+      [
+        "item:cut_sapphire",
+        "item:clay",
+        "item:cut_sapphire"
+      ]
+    ]
+  },
+  {
     "id": "recipe:boat",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -876,6 +909,32 @@
         "item:ashwood",
         "item:cut_emerald",
         "item:string"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:brass_candlestick",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 6,
+    "output": {
+      "item": "item:brass_candlestick",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:candle"
+      ],
+      [
+        "item:bronze_bar"
       ]
     ]
   },
@@ -2296,6 +2355,39 @@
     ]
   },
   {
+    "id": "recipe:crystal_decanter",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:crystal_decanter",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:quartz",
+        "item:silver_bar",
+        "item:quartz"
+      ],
+      [
+        "item:quartz",
+        "item:glass_pane",
+        "item:quartz"
+      ],
+      [
+        "item:silver_bar",
+        "item:quartz",
+        "item:silver_bar"
+      ]
+    ]
+  },
+  {
     "id": "recipe:crystal_shard",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -2679,6 +2771,41 @@
         "item:emerald_piece",
         "item:emerald_piece",
         "item:emerald_piece"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:fat_purse",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 18,
+    "output": {
+      "item": "item:fat_purse",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:string",
+        null
+      ],
+      [
+        "item:leather",
+        "item:gold_filigree",
+        "item:leather"
+      ],
+      [
+        "item:leather",
+        null,
+        "item:leather"
       ]
     ]
   },
@@ -12953,6 +13080,31 @@
     ]
   },
   {
+    "id": "recipe:gold_goblet",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 9,
+    "output": {
+      "item": "item:gold_goblet",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:gold_filigree",
+        "item:gold_bar",
+        "item:gold_filigree"
+      ]
+    ]
+  },
+  {
     "id": "recipe:gold_hoe",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -15095,6 +15247,32 @@
     ]
   },
   {
+    "id": "recipe:house_signet",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 6,
+    "output": {
+      "item": "item:house_signet",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:beeswax"
+      ],
+      [
+        "item:gold_bar"
+      ]
+    ]
+  },
+  {
     "id": "recipe:hunting_spear",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -15494,6 +15672,41 @@
         null,
         "item:stick",
         null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:jewel_box",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 27,
+    "output": {
+      "item": "item:jewel_box",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:cut_ruby",
+        "item:gold_filigree",
+        "item:cut_ruby"
+      ],
+      [
+        "item:gold_bar",
+        "item:linen_cloth",
+        "item:gold_bar"
+      ],
+      [
+        "item:plank",
+        "item:gold_bar",
+        "item:plank"
       ]
     ]
   },
@@ -16101,6 +16314,41 @@
     ]
   },
   {
+    "id": "recipe:mantel_clock",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 27,
+    "output": {
+      "item": "item:mantel_clock",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:bronze_bar",
+        "item:glass_pane",
+        "item:bronze_bar"
+      ],
+      [
+        "item:plank",
+        "item:gold_bar",
+        "item:plank"
+      ],
+      [
+        "item:silver_filigree",
+        "item:bronze_bar",
+        "item:silver_filigree"
+      ]
+    ]
+  },
+  {
     "id": "recipe:meat_pie",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -16460,6 +16708,41 @@
         "item:cut_stone",
         null,
         "item:cut_stone"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:oval_portrait",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 18,
+    "output": {
+      "item": "item:oval_portrait",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:gold_filigree",
+        null
+      ],
+      [
+        "item:ink",
+        "item:linen_cloth",
+        "item:plank"
+      ],
+      [
+        "item:gold_filigree",
+        null,
+        "item:gold_filigree"
       ]
     ]
   },
@@ -17008,6 +17291,41 @@
     ]
   },
   {
+    "id": "recipe:red_ledger",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 27,
+    "output": {
+      "item": "item:red_ledger",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:silver_filigree",
+        "item:gold_filigree",
+        "item:silver_filigree"
+      ],
+      [
+        "item:leather",
+        "item:ruby_dust",
+        "item:leather"
+      ],
+      [
+        "item:paper",
+        "item:silver_filigree",
+        "item:paper"
+      ]
+    ]
+  },
+  {
     "id": "recipe:riding_boots",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -17154,6 +17472,41 @@
         "item:ruby_piece",
         "item:ruby_piece",
         "item:ruby_piece"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:ruby_ring",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 15,
+    "output": {
+      "item": "item:ruby_ring",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:cut_ruby",
+        "item:cut_ruby",
+        "item:cut_ruby"
+      ],
+      [
+        null,
+        "item:gold_bar",
+        null
+      ],
+      [
+        null,
+        "item:gold_filigree",
+        null
       ]
     ]
   },
@@ -17328,6 +17681,41 @@
     ]
   },
   {
+    "id": "recipe:sapphire_brooch",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 27,
+    "output": {
+      "item": "item:sapphire_brooch",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:cut_sapphire",
+        "item:gold_filigree",
+        "item:cut_sapphire"
+      ],
+      [
+        "item:silver_bar",
+        "item:silver_bar",
+        "item:silver_bar"
+      ],
+      [
+        "item:cut_sapphire",
+        "item:gold_filigree",
+        "item:cut_sapphire"
+      ]
+    ]
+  },
+  {
     "id": "recipe:sapphire_dust",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -17478,6 +17866,41 @@
         "item:timber_frame",
         null,
         "item:timber_frame"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:ship_in_a_bottle",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 27,
+    "output": {
+      "item": "item:ship_in_a_bottle",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:gold_filigree",
+        "item:linen_cloth",
+        "item:gold_filigree"
+      ],
+      [
+        "item:string",
+        "item:linen_cloth",
+        "item:string"
+      ],
+      [
+        "item:glass_pane",
+        "item:glass_tube",
+        "item:glass_pane"
       ]
     ]
   },
@@ -17814,6 +18237,66 @@
     ]
   },
   {
+    "id": "recipe:silver_branch_light",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 27,
+    "output": {
+      "item": "item:silver_branch_light",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:candle",
+        "item:candle",
+        "item:candle"
+      ],
+      [
+        "item:silver_filigree",
+        "item:silver_bar",
+        "item:silver_filigree"
+      ],
+      [
+        "item:silver_bar",
+        "item:silver_bar",
+        "item:silver_bar"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:silver_cutlery",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 9,
+    "output": {
+      "item": "item:silver_cutlery",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:silver_filigree",
+        "item:silver_bar",
+        "item:silver_filigree"
+      ]
+    ]
+  },
+  {
     "id": "recipe:silver_filigree",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -17830,6 +18313,32 @@
     "pattern": [
       [
         "item:silver_bar"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:silver_goblet",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 6,
+    "output": {
+      "item": "item:silver_goblet",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:silver_bar"
+      ],
+      [
+        "item:silver_filigree"
       ]
     ]
   },
@@ -17864,6 +18373,41 @@
       [
         null,
         "item:stick",
+        null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:silver_mirror",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 15,
+    "output": {
+      "item": "item:silver_mirror",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:silver_filigree",
+        "item:silver_bar",
+        "item:silver_filigree"
+      ],
+      [
+        null,
+        "item:glass_pane",
+        null
+      ],
+      [
+        null,
+        "item:silver_bar",
         null
       ]
     ]
@@ -17968,6 +18512,36 @@
     ]
   },
   {
+    "id": "recipe:silver_teapot",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 12,
+    "output": {
+      "item": "item:silver_teapot",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:silver_bar",
+        "item:plank"
+      ],
+      [
+        "item:silver_bar",
+        "item:silver_bar",
+        null
+      ]
+    ]
+  },
+  {
     "id": "recipe:sling",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -18003,6 +18577,41 @@
     ]
   },
   {
+    "id": "recipe:small_sea_painting",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 27,
+    "output": {
+      "item": "item:small_sea_painting",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:gold_filigree",
+        "item:plank",
+        "item:gold_filigree"
+      ],
+      [
+        "item:sapphire_dust",
+        "item:linen_cloth",
+        "item:ink"
+      ],
+      [
+        "item:gold_filigree",
+        "item:gold_bar",
+        "item:gold_filigree"
+      ]
+    ]
+  },
+  {
     "id": "recipe:smith_apron",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -18034,6 +18643,36 @@
         "item:leather",
         "item:leather",
         "item:leather"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:snuff_box",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 12,
+    "output": {
+      "item": "item:snuff_box",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:gold_filigree",
+        "item:silver_filigree",
+        "item:gold_filigree"
+      ],
+      [
+        null,
+        "item:gold_filigree",
+        null
       ]
     ]
   },

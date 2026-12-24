@@ -1,0 +1,63 @@
+{
+  "name": "icon_valuable_silver_goblet",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "......5555......",
+        "...0559666550...",
+        "...0111666610...",
+        "...0222222220...",
+        "...0814113130...",
+        "...0111ba1110...",
+        "....07411320....",
+        "....00743200....",
+        "......0430......",
+        "......0430......",
+        "......0420......",
+        "......0830......",
+        "......0430......",
+        "....00743300....",
+        "....07443320....",
+        "....00000000...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1c1b36",
+    "1": "#2a2a4c",
+    "2": "#7c8bb4",
+    "3": "#abbcd6",
+    "4": "#f2f8fa",
+    "5": "#26071f",
+    "6": "#6d1236",
+    "7": "#ffffff",
+    "8": "#d3e0ec",
+    "9": "#db3540",
+    "a": "#2f5cb8",
+    "b": "#dcecff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_valuable_silver_goblet.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_valuable_silver_goblet.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

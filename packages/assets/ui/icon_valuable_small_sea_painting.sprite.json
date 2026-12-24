@@ -1,0 +1,65 @@
+{
+  "name": "icon_valuable_small_sea_painting",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".00000000000000.",
+        "0888888888884440",
+        "0221111111111220",
+        "0213333333333120",
+        "021333333cc33120",
+        "0219999999c99120",
+        "02169a96d6666120",
+        "02167aa66d66a120",
+        "0217777777777120",
+        "0215555bbb555120",
+        "0215555555555120",
+        "0221111111111220",
+        "0444444444444440",
+        ".00000000000000.",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#3a1018",
+    "1": "#5a1a1c",
+    "2": "#d9690c",
+    "3": "#5a8adc",
+    "4": "#f99c1c",
+    "5": "#1a5c48",
+    "6": "#2f8a62",
+    "7": "#5cb884",
+    "8": "#fffbe0",
+    "9": "#9abcf2",
+    "a": "#9ce0ac",
+    "b": "#db3540",
+    "c": "#ffffff",
+    "d": "#fffaee"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_valuable_small_sea_painting.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_valuable_small_sea_painting.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
