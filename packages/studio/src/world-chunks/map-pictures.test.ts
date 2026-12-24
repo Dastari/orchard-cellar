@@ -32,6 +32,12 @@ describe('painted cliffs of a map', () => {
     expect(wallSquares(hill(({ level }) => { for (let y = 37; y < 43; y += 1) for (let x = 36; x < 46; x += 1) level(x, y, 0); }))).toEqual([]);
   });
 
+  it('tells the painter which steps are a ramp, and gives such a square another name', () => {
+    const steps = hill(), ramp = { ...steps, terrainTransitions: steps.terrainTransitions!.map(step => ({ ...step, look: 'ramp' as const })) }, read = (terrain: WallTerrain) => wallSquareReader(terrain)(2, 2)!;
+    expect(read(ramp).input.stairs).toEqual([{ level: 1, x: 40, y: 43, look: 'ramp' }]);
+    expect(read(ramp).key).not.toBe(read(steps).key);
+  });
+
   it('leaves cliffs and ground with a look of their own alone, and steps the painter does not have', () => {
     expect(wallSquareReader(hill(({ family }) => { family(40, 40, 'volcanic'); }))(2, 2)).toBeNull();
     // On flat ground the name of a cliff says nothing.
