@@ -123,3 +123,24 @@ export function hotbarSlotLabel(slot: number): string | null {
 export function isHotbarSlot(slot: number): boolean {
   return Number.isInteger(slot) && slot >= 0 && slot < HOTBAR_SLOT_COUNT;
 }
+
+/** The spell bars a character can turn to beside the hotbar, which is bar 0. They hold spells only. */
+export const SPELL_BAR_COUNT = 3;
+/** Where the places of a spell bar start in the numbers the world stores: bar 1 at 32, bar 2 at 64, bar 3 at 96. Saved
+ * rows hold these numbers, so this never changes, also when a bar gets more places. */
+export const SPELL_BAR_STRIDE = 32;
+
+/** The stored number of a place on a bar. On bar 0 it is the hotbar index itself. */
+export function barSlot(bar: number, index: number): number {
+  return bar * SPELL_BAR_STRIDE + index;
+}
+/** Whether a stored number is a place on one of the spell bars, not on the hotbar. */
+export function isSpellBarSlot(slot: number): boolean {
+  return Number.isInteger(slot) && slot >= SPELL_BAR_STRIDE && slot < SPELL_BAR_STRIDE * (SPELL_BAR_COUNT + 1)
+    && slot % SPELL_BAR_STRIDE < HOTBAR_SLOT_COUNT;
+}
+/** The bar a stored number is on, or null when it is on none. */
+export function barOfSlot(slot: number): number | null {
+  if (isHotbarSlot(slot)) return 0;
+  return isSpellBarSlot(slot) ? Math.floor(slot / SPELL_BAR_STRIDE) : null;
+}

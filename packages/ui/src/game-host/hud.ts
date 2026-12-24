@@ -7,6 +7,7 @@ import { uiButton } from '../kit/components/button.js';
 import { paintUiHudPlaque, UI_HUD_INK } from '../kit/components/hud-game.js';
 import { drawOutlinedPixelText, measurePixelText } from '../pixel-ui.js';
 import { UI_ARRIVAL_HEIGHT, UI_ZONE_BANNER_HEIGHT, uiArrival, type UiArrivalModel, uiZoneHeader, uiMinimap, uiZoneFlagWidth, uiZoneHeaderHeight, type UiZoneHeaderElement, type UiMinimapElement, type UiZoneHeaderModel } from '../kit/components/hud-chrome.js';
+import { UI_BAR_SWITCH, uiBarSwitch } from '../kit/components/bar-switch.js';
 import { uiHotbar, type UiSlotStatus } from '../kit/components/inventory.js';
 import { paintUiTouchDisc, uiTouchDiscCentre } from '../kit/components/touch-game.js';
 import { uiPurse, uiPurseWidth } from '../kit/components/purse.js';
@@ -16,6 +17,7 @@ import { uiScrollArea } from '../kit/components/layout.js';
 import { uiText } from '../kit/components/text.js';
 import { HUD_SHORTCUT, HUD_SHORTCUTS, hudHotbarSize, hudShortcutGrid, touchControlLayout, touchControlsUseCompactLayout, type TouchControlPreferences } from '../touch-control-layout.js';
 import { uiViewport } from '../kit/components/viewport.js';
+import { barOfSlot, barSlot } from '@orchard/sim/inventory-layout';
 import { UI_UNIT_HEIGHT, UI_UNIT_MIN_WIDTH, UI_UNIT_REACH, uiUnitFrame, uiUnitWidth, type UiUnitFrameElement, type UiUnitKind, type UiUnitModel, type UiUnitPart, type UiUnitSize } from '../kit/components/unit-frame.js';
 import type { UiVitalValues } from '../kit/components/vitals.js';
 import { uiFixed } from '../kit/layout/box.js';
@@ -43,6 +45,9 @@ export interface GameHudModel {
     readonly mainHand: ItemStack | null;
     readonly selectedSlot: number; readonly balanceBronze: bigint;
   };
+  /** Only for a character who knows spells. `shown` is the bar the number keys work on, 0 for the item bar; `upper` is the
+   * spell bar above the item bar when both are on screen. Places have their stored number (`barSlot`). */
+  readonly spellBars?: { readonly shown: number; readonly upper: number; readonly both: boolean; readonly stacks: readonly { readonly slot: number; readonly stack: ItemStack }[]; readonly armedSlot: number | null };
   readonly player?: { readonly id: string; readonly name?: string; readonly values: UiVitalValues; readonly hunger?: { readonly current: number; readonly maximum: number }; readonly vigourDenied?: boolean };
   readonly target?: { readonly id: string; readonly name: string; readonly values: UiVitalValues; readonly kind?: Exclude<UiUnitKind, 'player'>;
     /** What it is, in a word or two. */ readonly doing?: string; /** The game does not know its health: no bar and no number. */ readonly healthHidden?: boolean };
@@ -56,6 +61,9 @@ export interface GameHudModel {
 export interface GameHudCallbacks {
   readonly focusSurface?: (surface: GameHudSurface) => void;
   readonly selectHotbar: (index: number) => void;
+  /** A press on a place of a spell bar, by its stored number. */
+  readonly pressSpellSlot?: (slot: number) => void;
+  readonly turnBar?: (step: 1 | -1) => void;
   readonly toggleInventory: () => void;
   readonly toggleCrafting: () => void;
   readonly toggleBuild?: () => void;
@@ -73,8 +81,8 @@ export interface GameHudPainters {
   readonly drawItem: (context: CanvasRenderingContext2D, bounds: UiRect, stack: ItemStack) => void;
   /** The live content registry, so hotbar wear bars read authored (published or Studio) durability. */
   readonly contentRegistry?: () => ContentRegistry | undefined;
-  /** A hotbar slot's cooldown, and what is missing to use it (spells). */
-  readonly slotStatus?: (index: number) => UiSlotStatus | null;
+  /** The cooldown of a spell in a slot, and what is missing to use it. */
+  readonly slotStatus?: (index: number, bar: number) => UiSlotStatus | null;
   readonly drawPlayerHead: (context: CanvasRenderingContext2D, playerId: string, bounds: UiRect) => void;
   readonly drawTargetPortrait: (context: CanvasRenderingContext2D, targetId: string, bounds: UiRect) => void;
   readonly drawMinimap: (context: CanvasRenderingContext2D, bounds: UiRect, zoom: number, trackingEnabled: boolean) => void;
@@ -105,12 +113,16 @@ export function gameHudArrangement(width: number, touch: boolean): GameHudArrang
 export function gameHudFrameSize(width: number, touch: boolean): UiUnitSize { return gameHudArrangement(width, touch) === 'row' ? 'full' : 'small'; }
 /** Top of the player's frame in the non-touch HUD; it stands directly on the hotbar (the shortcuts live in the
  * bottom-left corner, never above the frames). */
-export function gameHudFramesTop(width: number, height: number): number {
-  return Math.max(0, height - 6 - hudHotbarSize(width).height - 4 - UI_UNIT_HEIGHT[gameHudFrameSize(width, false)]);
+export function gameHudFramesTop(width: number, height: number, twoBars = false): number {
+  return Math.max(0, height - 6 - hudHotbarSize(width).height - (twoBars ? BAR_PITCH : 0) - 4 - UI_UNIT_HEIGHT[gameHudFrameSize(width, false)]);
 }
 /** The same with room for the player's effects above the frame. Chat keeps this clear at all times, so that it does not
  * jump whenever an effect comes or goes. */
-export function gameHudCharacterTop(width: number, height: number): number { return Math.max(0, gameHudFramesTop(width, height) - EFFECTS_ABOVE); }
+export function gameHudCharacterTop(width: number, height: number, twoBars = false): number { return Math.max(0, gameHudFramesTop(width, height, twoBars) - EFFECTS_ABOVE); }
+/** From one bar to the one above it, and from a bar to its switch. */
+const BAR_PITCH = 33, SWITCH_GAP = 3;
+/** On a phone the switch beside a bar of one row reaches up past it, so that a thumb finds both halves. */
+const THUMB_SWITCH_HEIGHT = 48;
 /** The usual width of a message with a key and a few words. */
 const MESSAGE_WIDTH = 200;
 const EFFECTS_ABOVE = UI_STATUS_EFFECTS_HEIGHT + 2;
@@ -153,6 +165,10 @@ export class GameHud {
   private readonly map: UiMinimapElement;
   private readonly moon: UiElement;
   private readonly hotbar: UiElement;
+  private readonly upperBar: UiElement;
+  private readonly barSwitch: UiElement;
+  /** Both bars are on screen now: the player wants it and there is room. */
+  private bothBars = false;
   private readonly hotbarPanel: UiElement;
   private hoveredSlot: number | null = null;
   private tipSlot: () => number | null = () => null;
@@ -212,29 +228,36 @@ export class GameHud {
       const moon = this.model?.zone.moon; if (moon) this.painters.drawMoon(context, bounds, moon.phase);
     } })); this.moon.children[0]!.focusable = true; mount('zoneMinimap', this.moon);
     this.arrival = uiArrival({ arrival: () => this.model?.arrival ?? null }); mount('zoneMinimap', this.arrival);
-    this.hotbar = scoped(uiHotbar({ id: 'game.hud.hotbar', container: 'inventory', count: 10, columns: 10, digitKeys: false,
-      selected: () => this.model?.inventory.selectedSlot ?? -1, stack: index => this.stack(index),
-      onSelect: index => { if (this.model) this.callbacks.selectHotbar(index); }, renderContent: (context, bounds, item) => this.painters.drawItem(context, bounds, item),
-      contentRegistry: () => this.painters.contentRegistry?.(), cellStatus: index => this.painters.slotStatus?.(index) ?? null,
-    }));
+    const bar = (upper: boolean): UiElement => { const of = () => this.barOf(upper); return scoped(uiHotbar({ id: upper ? 'game.hud.spell-bar' : 'game.hud.hotbar', container: 'inventory', count: 10, columns: 10, digitKeys: false,
+      // The numbers stand on the bar the keys work on.
+      hotkeys: () => !this.bothBars || of() === this.model?.spellBars?.shown, face: () => of() > 0 ? 'spell' : 'item',
+      selected: () => this.markedOn(of()), stack: index => this.stack(index, of()),
+      onSelect: index => { if (!this.model) return; if (of() === 0) this.callbacks.selectHotbar(index); else this.callbacks.pressSpellSlot?.(barSlot(of(), index)); },
+      renderContent: (context, bounds, item) => this.painters.drawItem(context, bounds, item),
+      contentRegistry: () => this.painters.contentRegistry?.(), cellStatus: index => this.painters.slotStatus?.(index, of()) ?? null,
+    })); };
+    this.hotbar = bar(false); this.upperBar = bar(true);
     // The hovered (or keyboard-focused) slot's item, named in caps like the inventory windows, centred above that slot.
     const tipSlot = this.tipSlot = () => {
-      const focused = this.hotbar.children.indexOf(this.roots.hotbarVitals.focus.current!);
+      const focused = this.barCells.indexOf(this.roots.hotbarVitals.focus.current!);
       return this.hoveredSlot ?? (focused < 0 ? null : focused);
     };
     const hotbarTip = uiTooltip(() => {
-      const index = tipSlot(), stack = index === null ? null : this.stack(index);
+      const cell = tipSlot(), stack = cell === null ? null : this.stack(cell % 10, this.barOf(cell >= 10));
       return stack === null ? '' : this.painters.itemLabel(stack);
-    }, this.hotbar, { width: 'grow', height: 'grow' }, { side: 'above', anchor: () => {
-      const index = tipSlot(); return index === null ? null : this.hotbar.children[index]?.rect ?? null;
+    }, new UiElement({ style: { display: 'flex', direction: 'column', gap: 2, width: 'grow', height: 'grow' }, children: [this.upperBar, this.hotbar] }), { width: 'grow', height: 'grow' }, { side: 'above', anchor: () => {
+      const cell = tipSlot(); return cell === null ? null : this.barCells[cell]?.rect ?? null;
     } });
     this.hotbarTip = hotbarTip;
     this.hotbarPanel = new UiElement({ style: { display: 'stack' }, children: [hotbarTip], onPointerObserved: event => {
-      const index = this.hotbar.children.findIndex(slot => containsPoint(slot.rect, event.point));
-      const next = index < 0 ? null : index;
-      if (next !== this.hoveredSlot) { this.hoveredSlot = next; hotbarTip.invalidate(); }
+      const index = this.cellAt(event.point);
+      if (index !== this.hoveredSlot) { this.hoveredSlot = index; hotbarTip.invalidate(); }
     } });
     mount('hotbarVitals', this.hotbarPanel);
+    this.barSwitch = scoped(uiTooltip(() => { const bars = this.model?.spellBars; return bars ? [bars.shown === 0 ? 'Items' : `Spells ${bars.shown}`, ...(this.model?.touchControls?.enabled === true ? [] : ['Ctrl + wheel, or the key left of 1'])].join('\n') : ''; },
+      uiBarSwitch({ id: 'game.hud.bar-switch', bar: () => (this.model?.spellBars?.shown ?? 0) + 1, face: () => this.model?.spellBars?.shown ? 'spell' : 'item', onStep: step => this.callbacks.turnBar?.(step) })
+        .setStyle({ width: 'grow', height: 'grow' }), { width: 'grow', height: 'grow' }));
+    mount('hotbarVitals', this.barSwitch);
     this.playerFrame = uiUnitFrame({ id: 'game.hud.player', label: 'You', model: () => this.model?.player ? playerUnit(this.model.player) : null,
       portrait: (context, bounds) => { const player = this.model?.player; if (player) this.painters.drawPlayerHead(context, player.id, bounds); },
       tooltip: part => this.playerTip(part) });
@@ -353,13 +376,32 @@ export class GameHud {
     const bottom = this.height - 6 - hudHotbarSize(this.width, this.compactTouchLayout).height - 4;
     return { x: left, y: 40, width: Math.max(0, right - left), height: Math.max(0, bottom - 40) };
   }
-  private stack(index: number): ItemStack | null { return this.model?.inventory.hotbar.find(row => row.index === index)?.stack ?? null; }
-  /** The hotbar slot under a point, while the bar is on screen. */
-  hotbarSlotAt(point: UiPoint): number | null {
-    if (!this.isVisible('hotbarVitals')) return null;
-    const index = this.hotbar.children.findIndex(slot => containsPoint(slot.rect, point));
-    return index < 0 ? null : index;
+  private stack(index: number, bar: number): ItemStack | null {
+    if (bar === 0) return this.model?.inventory.hotbar.find(row => row.index === index)?.stack ?? null;
+    return this.model?.spellBars?.stacks.find(row => row.slot === barSlot(bar, index))?.stack ?? null;
   }
+  /** The bar a row shows: 0 for the items, else a spell bar. The upper row is only there while both are on screen. */
+  private barOf(upper: boolean): number { const bars = this.model?.spellBars; return !bars ? 0 : upper ? bars.upper : this.bothBars ? 0 : bars.shown; }
+  /** The marked place of a bar, or -1. The Main Hand's selection number is also the number of a place on a spell bar, so
+   * the two are never compared. */
+  private markedOn(bar: number): number {
+    if (bar === 0) return this.model?.inventory.selectedSlot ?? -1;
+    const armed = this.model?.spellBars?.armedSlot ?? null; return armed !== null && barOfSlot(armed) === bar ? armed - barSlot(bar, 0) : -1;
+  }
+  /** The lower row, then the upper one. */
+  private get barCells(): readonly UiElement[] { return this.bothBars ? [...this.hotbar.children, ...this.upperBar.children] : this.hotbar.children; }
+  private cellAt(point: UiPoint): number | null { const cell = this.barCells.findIndex(slot => containsPoint(slot.rect, point)); return cell < 0 ? null : cell; }
+  /** The place under a point, by its stored number, while the bars are on screen. */
+  hotbarSlotAt(point: UiPoint): number | null {
+    const cell = this.isVisible('hotbarVitals') ? this.cellAt(point) : null;
+    return cell === null ? null : barSlot(this.barOf(cell >= 10), cell % 10);
+  }
+  /** The arrow under a point: a carried spell that rests there turns the bar. */
+  barStepAt(point: UiPoint): 1 | -1 | null {
+    const { rect } = this.barSwitch;
+    return !this.isVisible('hotbarVitals') || !this.model?.spellBars || !containsPoint(rect, point) ? null : point.y < rect.y + rect.height / 2 ? -1 : 1;
+  }
+  get twoBars(): boolean { return this.bothBars; }
   /** In the order they stand in. */
   private get shortcuts(): readonly UiElement[] { return [this.system, this.build, this.crafting, this.weapon, this.workshop, this.railway]; }
   get active(): boolean { return this.model !== null; }
@@ -371,7 +413,7 @@ export class GameHud {
     return { ribbon: rect(compact ? this.compactZone : this.zonePanel), map: rect(compact ? this.compactMap : this.map),
       effects: !compact && underFlag && shown(this.effectViewport) ? rect(this.effectViewport) : null, bars: rect(compact ? this.compactViews.you : this.player),
       target: !compact && shown(this.target) ? this.target.frame : null,
-      rest: [this.hotbarPanel, ...(compact ? this.compactTabs : [this.purse]), ...[this.system, this.build, this.crafting, this.weapon, ...(underFlag ? [] : [this.effectViewport])].filter(shown)].map(rect) };
+      rest: [this.hotbarPanel, ...[this.barSwitch].filter(shown), ...(compact ? this.compactTabs : [this.purse]), ...[this.system, this.build, this.crafting, this.weapon, ...(underFlag ? [] : [this.effectViewport])].filter(shown)].map(rect) };
   }
   /** On touch: the top of the player's frame, which the chat keeps clear. Null while the frame stands on a page of the short phone, or is not shown. */
   get touchFramesTop(): number | null {
@@ -432,8 +474,7 @@ export class GameHud {
     if (!model) return;
     this.zone.updateZoneHeader({ ...model.zone, collapsed: this.compactTouchLayout ? false : this.zoneCollapsed });
     this.map.updateMinimap({ collapsed: this.effectiveMapCollapsed, zoom: this.mapZoom });
-    this.purse.setProps({ balance: model.inventory.balanceBronze }); this.hotbar.invalidate();
-    this.hotbar.children.forEach((slot, index) => { const item = this.stack(index); slot.label = `${(index + 1) % 10} · ${item ? this.painters.itemLabel(item) : 'Empty slot'}`; });
+    this.purse.setProps({ balance: model.inventory.balanceBronze });
     this.weapon.invalidate();
     this.effects.setProps({ effects: model.effects });
     this.player.setStyle({ visible: Boolean(model.player) }); this.target.setStyle({ visible: Boolean(model.target) });
@@ -452,9 +493,13 @@ export class GameHud {
     const thumbLayout = touch && !this.compactTouchLayout ? touchControlLayout(width, height, model.touchControls?.preferences) : null;
     const thumbs = thumbLayout ? [{ x: thumbLayout.joystickCenter.x - thumbLayout.joystickRadius - 8, y: thumbLayout.joystickCenter.y - thumbLayout.joystickRadius - 8, width: (thumbLayout.joystickRadius + 8) * 2, height: (thumbLayout.joystickRadius + 8) * 2 },
       thumbLayout.blockButton, thumbLayout.dodgeButton, thumbLayout.interactButton, thumbLayout.jumpButton, thumbLayout.secondaryButton] : [];
+    // The switch stands right of the bar, for a character who knows spells.
+    const switchWidth = touch ? UI_BAR_SWITCH.touchWidth : UI_BAR_SWITCH.width, beside = model.spellBars ? SWITCH_GAP + switchWidth : 0;
     // Touch play keeps the one-row hotbar when it fits in the lane between the thumb banks.
-    const arrangement = gameHudArrangement(width, false) === 'row' && barHeight === 31 && (!touch || barWidth + 16 <= lane.width) ? 'row' : 'stacked';
-    const size: UiUnitSize = arrangement === 'row' && !touch ? 'full' : 'small', tall = UI_UNIT_HEIGHT[size], cardY = barY - 4 - tall;
+    const arrangement = gameHudArrangement(width, false) === 'row' && barHeight === 31 && (!touch || barWidth + beside + 16 <= lane.width) ? 'row' : 'stacked';
+    this.bothBars = model.spellBars?.both === true && arrangement === 'row' && !touch;
+    const size: UiUnitSize = arrangement === 'row' && !touch ? 'full' : 'small', tall = UI_UNIT_HEIGHT[size], topY = this.bothBars ? barY - BAR_PITCH : barY, cardY = topY - 4 - tall;
+    this.upperBar.setStyle({ visible: this.bothBars, height: uiFixed(31) });
     const playerWidth = uiUnitWidth(size, model.player ? playerUnit(model.player) : NOBODY), targetWidth = uiUnitWidth(size, model.target ? targetUnit(model.target) : NOBODY);
     // The round shortcuts always sit in the bottom-left corner (one row when it clears the centred hotbar, else two
     // columns); the thumb controls, and their height preference, stand above them.
@@ -487,11 +532,12 @@ export class GameHud {
       // corner; the hotbar slides left of centre to make room for every coin, and the purse rises above the
       // target only when even that is too narrow (on touch it shortens its coins to stay in the corner).
       const from = Math.max(minX, lane.x + 8);
-      let plate = purseWidth, purseX = width - 8 - plate, purseBeside = barWidth + 8 <= purseX - 8 - from;
-      if (!purseBeside && touch) { plate = Math.max(0, width - 8 - (from + barWidth) - 8); purseX = width - 8 - plate; purseBeside = true; }
+      let plate = purseWidth, purseX = width - 8 - plate, purseBeside = barWidth + beside + 8 <= purseX - 8 - from;
+      if (!purseBeside && touch) { plate = Math.max(0, width - 8 - (from + barWidth + beside) - 8); purseX = width - 8 - plate; purseBeside = true; }
       const centred = touch ? lane.x + Math.floor((lane.width - barWidth) / 2) : centredBar;
-      const x0 = purseBeside ? Math.max(from, Math.min(centred, purseX - 8 - barWidth)) : Math.max(minX, centred);
-      place(this.hotbarPanel, { x: x0, y: barY, width: barWidth, height: barHeight });
+      const x0 = purseBeside ? Math.max(from, Math.min(centred, purseX - 8 - barWidth - beside)) : Math.max(minX, centred);
+      place(this.hotbarPanel, { x: x0, y: topY, width: barWidth, height: barY + barHeight - topY });
+      const reach = touch ? THUMB_SWITCH_HEIGHT : barHeight; place(this.barSwitch, { x: x0 + barWidth + SWITCH_GAP, y: topY + barHeight - reach, width: switchWidth, height: reach });
       place(this.purse, { x: purseX, y: purseBeside ? height - 6 - 26 : cardY - 6 - 26, width: plate, height: 26 });
       if (!purseBeside) effectsRight = purseX - 4;
       frames(...(lanes = overBar(x0)));
@@ -499,18 +545,21 @@ export class GameHud {
       // Narrow screens: the hotbar wraps to two rows of five at the bottom, the frames stand above its ends and
       // the purse sits beside its last row in the bottom-right corner (the hotbar slides to make room). Touch keeps
       // the hotbar centred, as the thumb layout expects, and shortens the purse's coins to fit.
-      const besideX = width - 6 - purseWidth - 4 - barWidth;
+      const besideX = width - 6 - purseWidth - 4 - barWidth - beside;
       let purseBeside = besideX >= minX, plate = purseWidth;
       // Short of room, the hotbar slides as far left as it can so the purse keeps as many coins as possible.
       const hotbarX = Math.max(minX, Math.min(centredBar, besideX));
-      if (!purseBeside) { const room = width - 6 - (hotbarX + barWidth + 4); if (room >= 64 || (touch && room >= 40)) { plate = Math.min(purseWidth, room); purseBeside = true; } }
+      if (!purseBeside) { const room = width - 6 - (hotbarX + barWidth + beside + 4); if (room >= 64 || (touch && room >= 40)) { plate = Math.min(purseWidth, room); purseBeside = true; } }
       place(this.hotbarPanel, { x: hotbarX, y: barY, width: Math.min(barWidth, width - 8), height: barHeight });
+      const reach = Math.max(barHeight, touch ? THUMB_SWITCH_HEIGHT : 0); place(this.barSwitch, { x: Math.min(hotbarX + barWidth + SWITCH_GAP, width - 4 - switchWidth), y: barY + barHeight - reach, width: switchWidth, height: reach });
       // Pushed aside by a longer row of shortcuts, the hotbar reaches under the right thumb; the frames stay beside it.
       const right = Math.min(hotbarX + barWidth + SMALL_FRAMES_WIDTH, ...(shortcuts.length > HUD_SHORTCUTS ? thumbs : []).filter(t => t.x > width / 2).map(t => t.x - 4));
       const purseX = width - 6 - plate; if (!purseBeside) effectsRight = purseX - 4;
       frames(...(lanes = overBar(hotbarX, right)));
       place(this.purse, { x: purseX, y: purseBeside ? height - 6 - 26 : cardY - 6 - 26, width: plate, height: 26 });
     }
+    this.barSwitch.setStyle({ visible: model.spellBars !== undefined }); this.hotbar.invalidate(); this.upperBar.invalidate();
+    this.barCells.forEach((slot, cell) => { const item = this.stack(cell % 10, this.barOf(cell >= 10)); slot.label = `${(cell + 1) % 10} · ${item ? this.painters.itemLabel(item) : 'Empty slot'}`; });
     if (thumbs.length) {
       // Where a thumb bank reaches over the hotbar's ends, the frames move into the lane between the banks.
       const blocked = thumbs.some(t => lanes[0] < t.x + t.width && t.x < lanes[1] && cardY < t.y + t.height && t.y < cardY + tall);

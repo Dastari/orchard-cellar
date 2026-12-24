@@ -2,7 +2,7 @@ import { sentenceCase, skillTrackName } from './wording.js';
 import { shipInventoryFrame } from './ship-cargo.js';
 import type { GameFeedbackModel } from './game-host/feedback.js';
 import type { UiArrivalModel } from './kit/components/hud-chrome.js';
-import { GameHud, type GameHudMenu, type GameHudPlaces, type GameHudSurface } from './game-host/hud.js';
+import { GameHud, type GameHudMenu, type GameHudModel, type GameHudPlaces, type GameHudSurface } from './game-host/hud.js';
 import { UpdateReadyUi } from './game-host/overlays.js';
 import { SystemMenus } from './game-host/system-menus.js';
 import type { Blow } from '@orchard/sim/smithing';
@@ -39,12 +39,14 @@ import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registr
 import { primerNote, spellBook, type Spell } from '@orchard/sim/spell-book';
 import { changeReducedFlashes, readReducedFlashes } from './reduced-flashes-setting.js';
 import { changeInterfaceSize, interfacePercent, type InterfaceSizeModel } from './interface-size.js';
-import { SpellHand, spellLabel, spellOfKind, spellSlots, type SpellBarEntry } from './spell-bar.js';
+import { SPELL_BAR_CONTAINER, SpellHand, spellLabel, spellOfKind, spellSlots, spellStack, type SpellBarEntry } from './spell-bar.js';
+import { BarHover, SpellBars, type BarStep } from './spell-bars.js';
+import { changeTwoBars, readTwoBars } from './bars-setting.js';
 import { paintUiItemPicture, type UiSlotStatus } from './kit/components/inventory.js';
 import { runtimeRecipeSkillSatisfied } from '@orchard/sim/content/farming-runtime';
 import { runtimeCraftingRecipeOutput, runtimeItemDefinition, runtimeItemInventoryCapacity, runtimeMatchingRecipeId, runtimeMaxStack, runtimeRecipeDefinition } from '@orchard/sim/content/runtime';
 import { MAIN_HAND_EQUIPMENT_INDEX, MAIN_HAND_SELECTED_SLOT, isMainHandSelectedSlot, type PlayerContainerId } from '@orchard/sim/container-addressing';
-import { CRAFTING_SLOT_COUNT, EQUIPMENT_SLOTS, HOTBAR_SLOT_COUNT, accessibleBackpackCapacity, hotbarSlotForInputCode, hotbarSlotLabel, inventoryContainerSlotCount } from '@orchard/sim/inventory-layout';
+import { CRAFTING_SLOT_COUNT, EQUIPMENT_SLOTS, HOTBAR_SLOT_COUNT, accessibleBackpackCapacity, barSlot, isSpellBarSlot, hotbarSlotForInputCode, hotbarSlotLabel, inventoryContainerSlotCount } from '@orchard/sim/inventory-layout';
 import { BOOTSTRAP_ITEM_CONTAINER_CONTENT, CHEST_STORAGE_CAPACITY, CHEST_STORAGE_COLUMNS, clickContainerSlot, craftingRecipeOutput, itemContainerContentResolver, itemDefinition, maxStackFor, pickupAllToCursor, quickCraftCursorStack, quickMoveAllMatchingStacks, type SlotRestriction } from '@orchard/sim/item-containers';
 import { recipeDefinition } from '@orchard/sim/recipes';
 import type { LoadedAsset } from './assets.js';
@@ -421,6 +423,8 @@ export interface OverworldUiCallbacks {
   readonly toggleBuild?: () => void;
   readonly toggleMenu?: (menu: 'workshop' | 'railway') => void;
   readonly selectHotbar: (slot: number) => void;
+  /** Use the spell on a place of a spell bar, by its stored number. */
+  readonly pressSpellSlot?: (slot: number) => void;
   /** Put a known spell on a hotbar slot, or take it off the bar with -1. */
   readonly placeSpell?: (spell: Spell, slot: number) => void | Promise<void>;
   readonly setTimeFraction: (fraction: number) => void;
@@ -1324,6 +1328,7 @@ export class OverworldUi {
     this.gameHud ??= new GameHud(art, {
       ...(focusSurface ? { focusSurface } : {}),
       selectHotbar: slot => this.callbacks.selectHotbar(slot),
+      pressSpellSlot: slot => this.callbacks.pressSpellSlot?.(slot), turnBar: step => { this.turnBar(step); },
       toggleInventory: () => { this.openWindow = this.openWindowValue === 'inventory' ? null : 'inventory'; },
       toggleCrafting: () => { this.openWindow = this.openWindowValue === 'crafting' ? null : 'crafting'; },
       toggleBuild: () => this.callbacks.toggleBuild?.(),
@@ -1335,7 +1340,7 @@ export class OverworldUi {
       clearTarget: id => { if (this.model.targetVitals?.targetId === id) this.callbacks.clearTarget?.(id); },
     }, {
       itemLabel: stack => this.stackLabel(stack.itemKind) ?? stack.itemKind,
-      slotStatus: index => this.slotStatus({ container: 'hotbar', index }),
+      slotStatus: (index, bar) => this.slotStatus(bar === 0 ? { container: 'hotbar', index } : { container: SPELL_BAR_CONTAINER, index: barSlot(bar, index) }),
       drawItem: (context, rect, stack) => this.drawItemIcon(context, rect, stack.itemKind, stack.lit),
       contentRegistry: () => this.model.contentRegistry,
       drawPlayerHead: (context, id, rect) => this.drawPlayerHead(context, id, rect),
@@ -1377,6 +1382,7 @@ export class OverworldUi {
       inventory: { hotbar: Array.from({ length: HOTBAR_SLOT_COUNT }, (_, index) => ({ index, stack: this.slotGestures.source.stack({ container: 'hotbar', index }) }))
         .filter((row): row is { index: number; stack: ItemStack } => row.stack !== null),
         mainHand: mainHandRow(model.inventory) ?? null, selectedSlot: this.shownSelectedSlot(), balanceBronze: model.balanceBronze ?? 0n },
+      ...(this.spellBars.usable ? { spellBars: this.shownSpellBars() } : {}),
       ...(vitals ? { player: { id: vitals.playerId, ...(vitals.name ? { name: vitals.name } : {}), values: vitals, hunger: model.hunger, vigourDenied: model.vigourDenied } } : {}),
       ...(target ? { target: { id: target.targetId, name: target.displayName, values: target, ...(target.kind ? { kind: target.kind } : {}), ...(target.doing ? { doing: target.doing } : {}), healthHidden: target.healthHidden === true } } : {}),
       effects: (model.effects ?? []).map(effect => ({ ...effect, id: effect.effectKind, ...(effect.harmful ? { tone: 'danger' as const } : {}) })), ticksPerSecond: 20,
@@ -1416,7 +1422,7 @@ export class OverworldUi {
       volume: (bus, value) => this.callbacks.setAudioVolume(bus, value), mute: bus => this.toggleAudioMute(bus),
       background: (bus, value) => this.callbacks.setAudioBackground(bus, value),
       nameplates: value => this.callbacks.setNameplatesVisible?.(value),
-      lighting: mode => this.selectLightingMode(mode), worldScale: changeWorldScale, reducedFlashes: changeReducedFlashes, interfaceSize: changeInterfaceSize,
+      lighting: mode => this.selectLightingMode(mode), worldScale: changeWorldScale, reducedFlashes: changeReducedFlashes, twoBars: changeTwoBars, interfaceSize: changeInterfaceSize,
       presentationCap: changePresentationCap, experimentalWebGL: changeExperimentalWebGL,
       touch: value => this.callbacks.setTouchControlPreferences?.(value),
       time: value => { if (this.model.canAdministerWorld) this.callbacks.setTimeFraction(value); },
@@ -1452,7 +1458,7 @@ export class OverworldUi {
       frame: window === 'settings' ? this.layout.settingsWindow : window === 'developer' ? this.layout.developerWindow : this.layout.systemWindow,
       outdoorRewardCount: this.model.outdoorRewards?.length ?? 0,
       lightingMode: lightingSettingsMode(this.model), dynamicLighting: lightingSettingsMode(this.model) === 'dynamic',
-      worldScale: readWorldScale(), presentationCap: readPresentationCap(), experimentalWebGL: readExperimentalWebGL(), reducedFlashes: readReducedFlashes(),
+      worldScale: readWorldScale(), presentationCap: readPresentationCap(), experimentalWebGL: readExperimentalWebGL(), reducedFlashes: readReducedFlashes(), twoBars: readTwoBars(),
       touchPreferences: this.model.touchControlPreferences ?? DEFAULT_TOUCH_CONTROL_PREFERENCES,
       renderProtocolLabel: renderProtocolAction.label,
     });
@@ -1845,6 +1851,9 @@ export class OverworldUi {
   /** The spells on the hotbar and the one being carried. Any window may move a spell with it (`spell-bar.ts`). */
   readonly spellHand = new SpellHand((spell, slot) => this.callbacks.placeSpell?.(spell, slot),
     point => this.gameHud?.hotbarSlotAt(point) ?? null);
+  /** Which bar the number keys work on. */
+  readonly spellBars = new SpellBars(this.spellHand);
+  private readonly barHover = new BarHover();
   /** The inventory gesture state machine (kit `UiSlotGestures`), shared by the retained kit menus and this host's own
    * hit-tested slots. It reads the predicted slots below and changes them only through these reducer callbacks. */
   private readonly slotGestures = this.createSlotGestures();
@@ -2517,6 +2526,9 @@ export class OverworldUi {
     }
     this.model = model;
     this.spellHand.update(model.spells ?? []);
+    // A carried spell that rests on an arrow turns the bar, so it reaches every bar in one drag.
+    const over = this.barHover.over(this.spellHand.held === null ? null : this.gameHud?.barStepAt(this.pointer) ?? null, performance.now());
+    if (over !== null) this.turnBar(over);
     this.itemSlotContent = this.itemContainerContent();
     if (this.watchStatusOutput !== null) {
       const watchStatus = timeIsShown(model)
@@ -4020,10 +4032,21 @@ export class OverworldUi {
 
   /** The spell a hotbar slot shows, or null for an item, nothing, or the Main Hand's selection number. */
   barSpell(index: number): Spell | null { return index < 0 || index >= HOTBAR_SLOT_COUNT ? null : spellOfKind(this.slotGestures.source.stack({ container: 'hotbar', index })?.itemKind); }
-  /** Puts a known spell on the first free hotbar slot; false when the bar is full. */
+  /** Puts a known spell on the first free place of the bar shown; false when the bar is full. */
   putSpellOnBar(spell: Spell): boolean {
-    return this.spellHand.putOnBar(spell, index => this.slotGestures.source.stack({ container: 'hotbar', index }) === null, HOTBAR_SLOT_COUNT);
+    return this.spellBars.put(spell, index => this.slotGestures.source.stack({ container: 'hotbar', index }) === null);
   }
+  /** Turns to the next or previous bar; false when it stays. The wheel and the key pass empty spell bars by. */
+  turnBar(step: BarStep, passEmpty = false): boolean { return this.spellBars.turn(step, passEmpty); }
+  /** The item bar and a spell bar are both on screen, one above the other. */
+  get twoBars(): boolean { return this.gameHud?.twoBars === true; }
+  private shownSpellBars(): NonNullable<GameHudModel['spellBars']> {
+    const { spellHand: hand, spellBars: bars } = this, armed = this.armedPlace();
+    return { shown: bars.shown, upper: bars.upper, both: readTwoBars(), armedSlot: armed !== null && isSpellBarSlot(armed) ? armed : null,
+      stacks: hand.known().filter(row => isSpellBarSlot(row.slot) && row.spell !== hand.held).map(row => ({ slot: row.slot, stack: spellStack(row.spell) })) };
+  }
+  /** Where the armed spell stands, or null. */
+  private armedPlace(): number | null { const armed = this.model.armedSpell; return armed ? this.spellHand.known().find(row => row.spell === armed)?.slot ?? -1 : null; }
 
   /** Item art, or a spell's icon. */
   private artworkFor(itemKind: string): LoadedAsset | undefined {
@@ -4042,8 +4065,8 @@ export class OverworldUi {
   /** The slot the hotbar marks: the armed spell's, else the selected item's. A selected slot whose item gave way to a
    * spell holds nothing, so it isn't marked. */
   private shownSelectedSlot(): number {
-    const armed = this.model.armedSpell;
-    if (armed) return this.spellHand.known().find(row => row.spell === armed)?.slot ?? -1;
+    const armed = this.armedPlace();
+    if (armed !== null && !isSpellBarSlot(armed)) return armed;
     return this.barSpell(this.model.selectedSlot) === null ? this.model.selectedSlot : -1;
   }
 

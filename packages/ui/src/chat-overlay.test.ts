@@ -99,6 +99,10 @@ describe('chat overlay helpers', () => {
     expect(keyboardReserved.history.y).toBeGreaterThanOrEqual(4);
   });
 
+  it('stands higher when two bars are on screen', () => {
+    const at = (twoBars: boolean) => chatOverlayLayout({ width: 640, height: 360, touchControls: false, twoBars }, [8, 8, 8, 8]).input.y;
+    expect(at(false) - at(true)).toBe(33);
+  });
   it('stands above the player\'s frame on touch', () => {
     const bottom = (framesTop: number | null) => { const { input } = chatOverlayLayout({ width: 390, height: 844, touchControls: true, framesTop }, [8, 8, 8, 8]); return input.y + input.height; };
     expect(bottom(600)).toBe(596); expect(bottom(null)).toBeGreaterThan(600);
@@ -137,6 +141,10 @@ function retainedFixture(send = vi.fn<(_: string) => Promise<void>>(async () => 
   return { overlay, send, changed, node, point, click, write, prefs };
 }
 describe('production retained chat adapter', () => {
+  it('gives up lines rather than cover the flag when two bars push it up', () => {
+    const at = (twoBars: boolean) => { const f = retainedFixture(undefined, { ...chatModel(), width: 640, height: 360, touchControls: false, twoBars }); return f.node('chat.toggle').clip.y; };
+    expect(at(true)).toBeGreaterThanOrEqual(56); expect(at(false)).toBeGreaterThanOrEqual(56);
+  });
   it('BUG-038: lets world clicks through the faded history area, and hover re-reveals it', () => {
     const f = retainedFixture(), history = f.node('chat.history'), p = f.point(history);
     const draw = (now: number) => f.overlay.draw(createCanvas(480, 270).getContext('2d') as unknown as CanvasRenderingContext2D, now);
