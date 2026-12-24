@@ -27,6 +27,11 @@ describe('the farms next door', () => {
     const unknown = farmNeighbours(1, here, homes, () => undefined, registry);
     expect([unknown.holds(130, 90), unknown.resources.length, unknown.pieces.map(({ asset }) => asset)]).toEqual([false, 0, ['prop_cf_homestead_tent_large']]);
   });
+  it('keep the stairs their owners built, and no stair of a kind nobody knows', () => {
+    const stairs = farmNeighbours(1, here, homes, id => ({ spaceId: id, revision: 1, layout: encodeFarmSnapshot([{ look: 'stair:wood/right', x: 5, y: 6 }, { look: 'stair:gold/up', x: 7, y: 6 }]) }), registry).stairs;
+    expect(stairs).toEqual([{ plot: { tileX: 106, tileY: 100 }, stairs: [{ kind: 'wood', climb: 'right', tileX: 85, tileY: 86 }] }]);
+    expect(seen.stairs).toEqual([]);
+  });
   it('are worked out again only when one of them has changed', () => {
     expect(farmNeighbours(1, here, homes, layout, registry, seen)).toBe(seen);
     expect(farmNeighbours(1, here, homes, id => layout(id, 2), registry, seen)).not.toBe(seen);

@@ -35,6 +35,15 @@ describe('a farm on the land of the island, in the game of a player', () => {
     expect(built.ground).toEqual(farmCollision(farmLandWithStairs(land, plot, [stair]), plot, 'ground'));
     expect(built.bare.stairs).toEqual(land.stairs);
   });
+  it('shows the stairs of the farm next door in its cliff', () => {
+    // Six island tiles further west the same hill goes on.
+    const beside = { tileX: plot.tileX - 6, tileY: plot.tileY }, theirs = farmGroundOf(farmGroundFromChunks(source, beside)!, beside);
+    const stair = Array.from({ length: 1_600 }, (_, n) => ({ kind: 'stone' as const, climb: 'up' as const, tileX: 80 + n % 40, tileY: 80 + Math.floor(n / 40) })).find(at => farmStairRefusal({ land: theirs, plot: beside }, at) === null)!;
+    const seen = farmSpace(row, source, 7, registry, [], [{ plot: beside, stairs: [stair, { ...stair, tileX: 40 }] }])!;
+    const lanes = seen.terrain.terrainTransitions!.filter(({ made }) => made === 'stone');
+    expect(lanes.map(({ lowerTileX, lowerTileY }) => [lowerTileX, lowerTileY])).toEqual([-1, 0, 1].map(n => [stair.tileX - 48 + n, stair.tileY]));
+    expect(seen.ground).toEqual(space.ground);
+  });
   it('stops the player exactly where the world does', () => {
     for (const medium of ['ground', 'water'] as const) expect(space[medium]).toEqual(farmCollision(land, plot, medium));
     expect(terrain.blocked).toBe(space.ground.blocked);

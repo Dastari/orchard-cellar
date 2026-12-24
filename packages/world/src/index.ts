@@ -5248,6 +5248,7 @@ function currentFarmLayout(ctx: WorldReducerContext, spaceId: number, authorityT
     chests: chunks.flatMap(chunk => [...ctx.db.world_chest.by_chunk.filter(chunk)]),
     resources: chunks.flatMap(chunk => [...ctx.db.world_resource.by_chunk.filter(chunk)]),
     machines: works === null ? [] : rememberWorkshop(spaceId, works.stateJson, machineCatalogue(registry)).works.machines,
+    stairs: land ? ctx.db.farm_stair.by_space.filter(spaceId) : [],
     rails: rails === null ? [] : Object.values((JSON.parse(rails.stateJson) as RailwayState).network),
   }, authorityTick, land);
 }

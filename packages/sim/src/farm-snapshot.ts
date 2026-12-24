@@ -9,7 +9,7 @@
 import { FARM_SPACE_FIRST_TILE, FARM_SPACE_PLOT_TILES, HOMESTEAD_PLOT_MIN_TILE, HOMESTEAD_SIZE_TILES } from './spaces.js';
 
 export interface FarmSnapshotThing {
-  /** `object:<definition>`, `crop:<kind>/<stage>`, `resource:<kind>/<look>`, `machine:<kind>/<direction>`, `rail/<sides>` or `soil`. */
+  /** `object:<definition>`, `crop:<kind>/<stage>`, `resource:<kind>/<look>`, `machine:<kind>/<direction>`, `rail/<sides>`, `stair:<kind>/<way up>` or `soil`. */
   readonly look: string;
   /** Tile on the farm's land, from its north-west corner. */
   readonly x: number; readonly y: number;

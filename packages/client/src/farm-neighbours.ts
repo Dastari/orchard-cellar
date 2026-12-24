@@ -3,9 +3,10 @@ import { FARM_PLOT, type FarmPlotPlace } from '@orchard/sim/farm-land-plots';
 import { farmShift } from '@orchard/sim/farm-site';
 import { decodeFarmSnapshot } from '@orchard/sim/farm-snapshot';
 import { FARM_BLOCK } from '@orchard/sim/farm-land';
-import { FARM_SPACE_SIZE_TILES as SPACE } from '@orchard/sim/spaces';
+import { isFarmStairClimb, isFarmStairKind, type FarmStair } from '@orchard/sim/farm-stairs';
+import { FARM_SPACE_FIRST_TILE as FIRST, FARM_SPACE_SIZE_TILES as SPACE } from '@orchard/sim/spaces';
 import { loadGeneratedAsset, type LoadedAsset } from '@orchard/ui';
-import { seenResource } from './farm-land-space.js';
+import { seenResource, type FarmNextStairs } from './farm-land-space.js';
 import type { FarmLayoutRow } from './farm-miniature.js';
 import { FARM_TENT_ASSET, farmMiniaturePlan, type FarmPiece } from './farm-miniature-plan.js';
 import { farmPlotTargets, type FarmPlotHome } from './farm-plot.js';
@@ -21,11 +22,13 @@ export interface FarmNeighbours {
   readonly pieces: readonly FarmPiece[];
   readonly soil: readonly { readonly tileX: number; readonly tileY: number; readonly watered: false }[];
   readonly resources: readonly RenderWorldResource[];
+  /** Stairs their owners built, in tiles of their own space. */
+  readonly stairs: readonly FarmNextStairs[];
   readonly lamps: readonly { readonly tileX: number; readonly tileY: number }[];
   /** Whether a tile lies on a farm whose layout is known. What the map has there is on that farm now, or gone. */
   readonly holds: (tileX: number, tileY: number) => boolean;
 }
-export const NO_FARM_NEIGHBOURS: FarmNeighbours = { key: '', pieces: [], soil: [], resources: [], lamps: [], holds: () => false };
+export const NO_FARM_NEIGHBOURS: FarmNeighbours = { key: '', pieces: [], soil: [], resources: [], lamps: [], stairs: [], holds: () => false };
 const SIDE = FARM_PLOT * FARM_BLOCK;
 
 export function farmNeighbours(spaceId: number, plot: FarmPlotPlace, homes: Iterable<FarmPlotHome>, layoutOf: (spaceId: number) => FarmLayoutRow | undefined, registry: ContentRegistry, known: FarmNeighbours = NO_FARM_NEIGHBOURS): FarmNeighbours {
@@ -34,11 +37,16 @@ export function farmNeighbours(spaceId: number, plot: FarmPlotPlace, homes: Iter
   if (next.length === 0) return NO_FARM_NEIGHBOURS;
   const key = `${spaceId}:${registry.contentHash}:${next.map(({ spaceId: id, x, y, house, row }) => `${id},${x},${y},${house.x},${house.y},${row?.revision ?? 'none'}`).join(';')}`;
   if (key === known.key) return known;
-  const pieces: FarmPiece[] = [], soil: { tileX: number; tileY: number; watered: false }[] = [], resources: RenderWorldResource[] = [], lamps: { tileX: number; tileY: number }[] = [];
+  const pieces: FarmPiece[] = [], soil: { tileX: number; tileY: number; watered: false }[] = [], resources: RenderWorldResource[] = [], lamps: { tileX: number; tileY: number }[] = [], stairs: FarmNextStairs[] = [];
   const seen = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < SPACE && y < SPACE;
-  for (const { x, y, house, row } of next) {
+  for (const { x, y, house, plot: place, row } of next) {
     // The trees and stones are drawn as all others beyond the line, with their shadows and in the colours of the season.
     const entries = (row?.layout ?? '').split(';'), wild = entries.filter(entry => entry.startsWith('resource:')), plan = farmMiniaturePlan(entries.filter(entry => !entry.startsWith('resource:')).join(';'), registry, house)!;
+    const built = decodeFarmSnapshot(entries.filter(entry => entry.startsWith('stair:')).join(';')).flatMap(({ look, x: tileX, y: tileY }): FarmStair[] => {
+      const [kind = '', climb = ''] = look.slice('stair:'.length).split('/');
+      return isFarmStairKind(kind) && isFarmStairClimb(climb) ? [{ kind, climb, tileX: tileX + FIRST, tileY: tileY + FIRST }] : [];
+    });
+    if (built.length > 0) stairs.push({ plot: place, stairs: built });
     for (const piece of plan.pieces) {
       // In the small picture the house stands one tile further up.
       const at = { x: piece.x + x, y: piece.y + y + (piece.asset === FARM_TENT_ASSET ? 1 : 0) };
@@ -53,7 +61,7 @@ export function farmNeighbours(spaceId: number, plot: FarmPlotPlace, homes: Iter
     }
   }
   const told = next.filter(({ row }) => row !== undefined);
-  return { key, pieces, soil, resources, lamps, holds: (tileX, tileY) => told.some(({ x, y }) => tileX >= x && tileY >= y && tileX < x + SIDE && tileY < y + SIDE) };
+  return { key, pieces, soil, resources, lamps, stairs, holds: (tileX, tileY) => told.some(({ x, y }) => tileX >= x && tileY >= y && tileX < x + SIDE && tileY < y + SIDE) };
 }
 
 /** The drawings of the farms next door. A drawing is asked for when it is first seen; until it is there nothing stands in its place. */

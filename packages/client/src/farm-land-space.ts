@@ -27,19 +27,24 @@ export interface FarmSpace {
   readonly flowers: readonly GeneratedSurvivalDecoration[];
 }
 
+/** The stairs of a farm next door, in tiles of its own space. */
+export interface FarmNextStairs { readonly plot: FarmPlotPlace; readonly stairs: readonly FarmStair[] }
+const named = (stairs: readonly FarmStair[]): string => stairs.map(({ kind, climb, tileX, tileY }) => `${kind} ${climb} ${tileX} ${tileY}`).sort().join();
 /** Island tiles round the plot that decide what is seen beyond the line. */
 const REACH = 26;
+/** No stair is longer than this, so one that begins so far inside what is seen lies in it wholly. */
+const HIGHEST = 16;
 const STAGE = { mature: 3, young: 2, sapling: 1 } as const;
 /** The land of the farm the player is on, made once for each state of the island and of the content. */
 export class FarmSpaceKeeper {
   #key = '';
   #space: FarmSpace | null = null;
   #made = 0;
-  of(row: FarmPlotRow | null, patch: { readonly key: string; readonly source?: FarmChunkSource } | undefined, version: number, registry: ContentRegistry, stairs: readonly FarmStair[] = []): FarmSpace | null {
+  of(row: FarmPlotRow | null, patch: { readonly key: string; readonly source?: FarmChunkSource } | undefined, version: number, registry: ContentRegistry, stairs: readonly FarmStair[] = [], next: readonly FarmNextStairs[] = []): FarmSpace | null {
     if (row === null || patch?.source === undefined) return null;
-    const key = `${row.spaceId}:${row.tileX}:${row.tileY}:${patch.key}:${version}:${registry.contentHash}:${stairs.map(({ kind, climb, tileX, tileY }) => `${kind} ${climb} ${tileX} ${tileY}`).sort().join()}`;
+    const key = `${row.spaceId}:${row.tileX}:${row.tileY}:${patch.key}:${version}:${registry.contentHash}:${named(stairs)}:${next.map(({ plot, stairs: theirs }) => `${plot.tileX},${plot.tileY}=${named(theirs)}`).join(';')}`;
     // Everything drawn from this land is kept under its version, so land with other stairs is another version.
-    if (key !== this.#key) { this.#key = key; this.#space = farmSpace(row, patch.source, version * 1_000_003 + this.#made, registry, stairs); this.#made += 1; }
+    if (key !== this.#key) { this.#key = key; this.#space = farmSpace(row, patch.source, version * 1_000_003 + this.#made, registry, stairs, next); this.#made += 1; }
     return this.#space;
   }
 }
@@ -49,12 +54,15 @@ const near = (tileX: number, tileY: number): boolean => tileX >= FIRST - 1 && ti
 const roll = (x: number, y: number): number => { const mixed = Math.imul(x, 0x27d4eb2d) ^ Math.imul(y, 0x165667b1); return ((mixed ^ mixed >>> 15) >>> 0) % 1_000; };
 
 /** Null while a piece of the map round the farm is not there yet. */
-export function farmSpace(row: FarmPlotRow, source: FarmChunkSource, version: number, registry: ContentRegistry, built: readonly FarmStair[] = []): FarmSpace | null {
+export function farmSpace(row: FarmPlotRow, source: FarmChunkSource, version: number, registry: ContentRegistry, built: readonly FarmStair[] = [], next: readonly FarmNextStairs[] = []): FarmSpace | null {
   const bare = readFarmLand(Uint8Array.from(row.ground));
   if (bare === null) throw new Error(`farm_land_unreadable:${row.spaceId}`);
   const plot = { tileX: row.tileX, tileY: row.tileY }, shift = farmShift(plot), land = farmLandWithStairs(bare, plot, built), island = farmGroundFromChunks(source, plot, REACH);
   if (island === null) return null;
-  const wide = farmLand(island, shift.x, shift.y, SPACE, SPACE), size = SPACE * SPACE;
+  const wide = next.reduce((all, { plot: place, stairs }) => {
+    const { x, y } = farmShift(place), seen = (at: number, from: number): boolean => at - from >= HIGHEST && at - from < SPACE - HIGHEST;
+    return farmLandWithStairs(all, place, stairs.filter(({ tileX, tileY }) => seen(tileX + x, shift.x) && seen(tileY + y, shift.y)));
+  }, farmLand(island, shift.x, shift.y, SPACE, SPACE)), size = SPACE * SPACE;
   const biomes = new Uint8Array(size), elevations = new Int16Array(size), cliffFamilies = new Uint8Array(size), families = [...new Set([...land.cliffs, ...wide.cliffs])];
   const own = (x: number, y: number): boolean => x >= land.x && y >= land.y && x < land.x + land.width && y < land.y + land.height;
   for (let tileY = 0; tileY < SPACE; tileY += 1) for (let tileX = 0; tileX < SPACE; tileX += 1) {

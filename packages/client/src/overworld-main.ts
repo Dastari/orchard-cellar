@@ -2252,15 +2252,15 @@ const onFarmLand = (): boolean => activeSpaceDefinition.generator === 'homestead
 const farmSpaces = new FarmSpaceKeeper();
 /** The land of that farm; null on every other place, and while it is on its way. */
 function farmSpaceNow(): FarmSpace | null {
-  const site = activeSpaceDefinition.homesteadSite;
-  return !onFarmLand() || site === undefined ? null : farmSpaces.of(network.farmPlot(activeSpaceDefinition.spaceId), network.homesteadIslandPatch(site, activeSpaceDefinition.sizeTiles),
-    latestSnapshot.worldSeed?.version ?? SURVIVAL_WORLD_VERSION, latestSnapshot.content.registry, farmStairsOf(network.farmStairs(activeSpaceDefinition.spaceId)));
+  const site = activeSpaceDefinition.homesteadSite, row = onFarmLand() ? network.farmPlot(activeSpaceDefinition.spaceId) : null;
+  return row === null || site === undefined ? null : farmSpaces.of(row, network.homesteadIslandPatch(site, activeSpaceDefinition.sizeTiles),
+    latestSnapshot.worldSeed?.version ?? SURVIVAL_WORLD_VERSION, latestSnapshot.content.registry, farmStairsOf(network.farmStairs(activeSpaceDefinition.spaceId)), farmNeighboursNow({ plot: row }).stairs);
 }
 
 let farmNextDoor = NO_FARM_NEIGHBOURS;
 const farmNeighbourArt = new FarmNeighbourArt();
 /** What stands on the farms round the one the player is on. */
-function farmNeighboursNow(farm: FarmSpace | null, snapshot: OverworldView = latestSnapshot): FarmNeighbours {
+function farmNeighboursNow(farm: Pick<FarmSpace, 'plot'> | null, snapshot: OverworldView = latestSnapshot): FarmNeighbours {
   return farmNextDoor = farm === null ? NO_FARM_NEIGHBOURS : farmNeighbours(activeSpaceDefinition.spaceId, farm.plot, snapshot.homesteads, id => snapshot.homesteadLayouts.get(id), snapshot.content.registry, farmNextDoor);
 }
 
