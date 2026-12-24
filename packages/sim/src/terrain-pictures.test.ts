@@ -34,6 +34,12 @@ describe('painted terrain in a chunk', () => {
     expect(changed(value => { value['images'] = []; })).toBeNull();
     expect(() => terrainPictureRecord({ ...picture, images: picture.images.slice(0, 1) }, 0)).toThrow('terrain_picture_invalid');
   });
+  it('carries the outline of a picture, and takes none that is not as long as the picture is large', () => {
+    // 16 x 20 tiles, two bytes each, in letters of six bits.
+    const outline = 'A'.repeat(Math.ceil(16 * 20 * 2 / 3) * 4), [first, ...rest] = picture.images, outlined = { ...picture, images: [{ ...first!, outline }, ...rest] };
+    expect(parseTerrainPicture(terrainPictureRecord(outlined, 0))).toEqual(outlined);
+    for (const wrong of [outline.slice(4), outline.replace('A', '='), 7]) expect(changed(value => { (value['images'] as Record<string, ChunkJson>[])[0]!['outline'] = wrong; })).toBeNull();
+  });
   it('says which pictures it needs, also in a version this code does not know', () => {
     const value = { schema: 9, images: [{ hash, byteLength: 5, something: true }] };
     expect(terrainPictureImages({ value })).toEqual([{ hash, byteLength: 5 }]);

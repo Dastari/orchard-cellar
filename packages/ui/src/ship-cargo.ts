@@ -5,11 +5,13 @@ export function shipInventoryFrame() {
   let previous: { source: FrameContentDefinition; id: bigint; capacity: number; frame: FrameContentDefinition } | undefined;
   return (source: FrameContentDefinition, hold: ShipCargo): FrameContentDefinition => {
     if (previous?.source === source && previous.id === hold.id && previous.capacity === hold.capacity) return previous.frame;
+    // A larger hold is wider where the screen has room for it.
+    const columns = hold.capacity > 16 ? 6 : 4;
     const frame: FrameContentDefinition = {
       ...source,
       title: 'Ship inventory',
       panes: [...source.panes, {
-        id: 'cargo', kind: 'slots', label: 'Cargo hold', columns: 4, rows: Math.min(4, Math.ceil(hold.capacity / 4)),
+        id: 'cargo', kind: 'slots', label: 'Cargo hold', columns, rows: Math.min(4, Math.ceil(hold.capacity / columns)),
         bind: { entitySlots: Array.from({ length: hold.capacity }, (_, i) => i) },
       }],
     };

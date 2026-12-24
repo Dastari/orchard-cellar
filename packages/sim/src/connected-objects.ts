@@ -1,5 +1,10 @@
+import boundsJson from '../../assets/content/object-bounds.json' with { type: 'json' };
 import tilesetsJson from '../../assets/content/tilesets.json' with { type: 'json' };
-import { parseRuleCatalogue, resolveRuleFrame, type RuleCatalogue, type AvailableRuleFamily } from './rule-catalogue.js';
+import {
+  JOIN_EAST, JOIN_NORTH, JOIN_NORTH_EAST, JOIN_NORTH_WEST, JOIN_SOUTH, JOIN_SOUTH_EAST, JOIN_SOUTH_WEST, JOIN_WEST,
+  parseRuleCatalogue, resolveRuleFrame, type RuleCatalogue, type AvailableRuleFamily,
+} from './rule-catalogue.js';
+export { JOIN_EAST, JOIN_NORTH, JOIN_NORTH_EAST, JOIN_NORTH_WEST, JOIN_SOUTH, JOIN_SOUTH_EAST, JOIN_SOUTH_WEST, JOIN_WEST, JOIN_MASKS } from './rule-catalogue.js';
 import type { ObjectContentDefinition } from './content/object-definition.js';
 import type { TilesetContentDefinition } from './content/definitions.js';
 import { fenceJoinMask } from './crafting.js';
@@ -32,6 +37,9 @@ export function connectedObjectDefinitionFamily(definition: ObjectContentDefinit
   return (families.find(f => f.members.definitionIds.includes(definition.id))
     ?? families.find(f => f.members.tags.some(tag => definition.components.identity?.tags.includes(tag))))?.id ?? null;
 }
+const joinHeights = boundsJson.joins as Readonly<Record<string, { readonly height?: number } | undefined>>;
+/** A wall taller than a person covers whoever stands behind it; a fence or hedge only reaches to the waist. */
+export const connectedObjectIsTall = (family: ConnectedObjectFamily): boolean => joinHeights[family]?.height !== undefined;
 export function connectedObjectIsExact(assetName: string, catalogue = bootstrapCatalogue): boolean {
   return availableFamilies(catalogue).some(f => f.members.exactAssetIds.includes(assetName));
 }
@@ -51,12 +59,20 @@ export interface ConnectedObjectCell {
   readonly family: ConnectedObjectFamily; readonly space: string | number;
   readonly definition?: ObjectContentDefinition;
 }
+/** The neighbours a piece joins. Where slants count, one does only if the wall does not already go round that corner. */
+export function joinMask(slants: boolean, tileX: number, tileY: number, connectsAt: (tileX: number, tileY: number) => boolean): number {
+  const mask = fenceJoinMask(tileX, tileY, connectsAt);
+  if (!slants) return mask;
+  const slant = (bit: number, beside: number, x: number, y: number) => (mask & beside) === 0 && connectsAt(tileX + x, tileY + y) ? bit : 0;
+  return mask | slant(JOIN_NORTH_EAST, JOIN_NORTH | JOIN_EAST, 1, -1) | slant(JOIN_SOUTH_EAST, JOIN_SOUTH | JOIN_EAST, 1, 1)
+    | slant(JOIN_SOUTH_WEST, JOIN_SOUTH | JOIN_WEST, -1, 1) | slant(JOIN_NORTH_WEST, JOIN_NORTH | JOIN_WEST, -1, -1);
+}
 export function connectedObjectIndex(cells: readonly ConnectedObjectCell[], catalogue = bootstrapCatalogue): (cell: ConnectedObjectCell) => number {
   const key = (cell: ConnectedObjectCell, x = cell.tileX, y = cell.tileY) => `${cell.space}:${cell.elevation}:${x}:${y}`;
   const occupied = new Map<string, ConnectedObjectCell[]>();
   for (const cell of cells) { const k=key(cell); const at=occupied.get(k) ?? []; at.push(cell); occupied.set(k,at); }
   const families = new Map(availableFamilies(catalogue).map(f => [f.id,f]));
-  return cell => fenceJoinMask(cell.tileX,cell.tileY,(x,y) => (occupied.get(key(cell,x,y)) ?? []).some(neighbor => {
+  return cell => joinMask(families.get(cell.family)?.topology === 'eight-way',cell.tileX,cell.tileY,(x,y) => (occupied.get(key(cell,x,y)) ?? []).some(neighbor => {
     const family = families.get(cell.family); if (!family) return false;
     if (cell.family !== neighbor.family && !family.compatibleFamilies.includes(neighbor.family)) return false;
     if (family.neighbourPredicate === 'same-family') return cell.family === neighbor.family;
@@ -91,6 +107,12 @@ export function mapObjectConnectionMasks(document: MapObjectConnectionRecords): 
 export const CONNECTED_OBJECT_LABELS: Readonly<Record<ConnectedObjectFamily,string>> = {
  wood_fence:'Wooden fence',white_fence:'White picket fence',hedge:'Hedge',
  wood_small_fence:'Small wooden fence',stone_fence:'Stone fence',stone_large_fence:'Large stone fence',
+ garden_wall:'Garden wall, 3 steps high',garden_wall_ivy:'Garden wall with ivy',garden_wall_pier:'Garden wall pier',
+ garden_wall_pier_lamp:'Garden wall pier with a lamp',garden_wall_gate_pier:'Garden gate pier with a lamp',
+ garden_wall_buttress:'Garden wall with a buttress',garden_low_wall:'Low garden wall, 1 step high',garden_low_wall_pier:'Low garden wall pier',
+ old_stone_wall:'Old stone wall, 6 steps high',old_stone_wall_ivy:'Old stone wall with ivy',old_stone_wall_buttress:'Old stone wall with a buttress',
+ old_stone_wall_pier:'Old stone wall pier',old_stone_wall_pier_lamp:'Old stone wall pier with a lamp',
+ old_stone_low_wall:'Low old stone wall, 2 steps high',old_stone_low_wall_pier:'Low old stone wall pier',
 };
 
 /** Canonical palette entries have semantic one-cell geometry, independent of

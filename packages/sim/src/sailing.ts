@@ -134,6 +134,11 @@ function overlap(ship: Ship, place: ShipPlace, solids: readonly Box[]): number {
   return depth;
 }
 const hullReach = (ship: Ship): number => ship.radius + ship.keel.at(-1)!;
+/** How far the hull reaches to the sides and up and down the map when it lies on a heading. */
+export function hullBounds(ship: Ship, heading: number): Vec2Fixed {
+  const { x, y } = along(heading, ship.keel.at(-1)!);
+  return { x: Math.abs(x) + ship.radius, y: Math.abs(y) + ship.radius };
+}
 export const shipClear = (ship: Ship, place: ShipPlace, water: CollisionMap): boolean => overlap(ship, place, solidsNear(water, place, hullReach(ship))) === 0;
 
 const roomToTurn = (ship: Ship, { x, y }: Vec2Fixed, solids: readonly Box[]): boolean => {

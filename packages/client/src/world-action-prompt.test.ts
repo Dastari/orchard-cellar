@@ -41,3 +41,7 @@ it('keeps desktop keyboard and mouse build instructions', () => {
   expect(buildModePrompt(false, false, '[E] Open chest')).toBe('[B] Exit build mode  [E] Open chest');
   expect(buildModePrompt(false, true, null)).toBe('[B] Exit furnishing  [Click] Place / pick up / move');
 });
+it('keeps a second line under all the keys', () => {
+  expect(worldActionPrompt('[E] Open the crate\nOnly you see this', '[E] Open the crate\nOnly you see this  [F] Equip Torch')).toBe('[E] Open the crate  [F] Equip Torch\nOnly you see this');
+  expect(worldActionPrompt('[E] Open the crate\nOnly you see this', '[E] Open the crate\nOnly you see this')).toBe('[E] Open the crate\nOnly you see this');
+});

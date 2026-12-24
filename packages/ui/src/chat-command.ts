@@ -8,6 +8,8 @@ export type ParsedChatSubmission =
   | { readonly kind: 'whisper'; readonly playerName: string; readonly body: string }
   | { readonly kind: 'reply'; readonly body: string }
   | { readonly kind: 'speech'; readonly speechKind: 'say' | 'shout'; readonly body: string }
+  /** Only for people who test the game. */
+  | { readonly kind: 'test-scene' }
   | { readonly kind: 'error'; readonly message: string };
 
 function commandBody(value: string, commands: readonly string[]): string | null {
@@ -60,6 +62,7 @@ export function parseChatSubmission(
   if (shout !== null) return shout.length > 0
     ? { kind: 'speech', speechKind: 'shout', body: shout }
     : { kind: 'error', message: 'Usage: /shout <message>' };
+  if (canAdministerWorld && commandBody(body, ['testscene']) === '') return { kind: 'test-scene' };
   return { kind: 'error', message: 'Unknown command' };
 }
 
@@ -78,7 +81,7 @@ function playerSuggestions(
 export function chatCommandSuggestions(
   value: string,
   onlinePlayerNames: readonly string[],
-  _canAdministerWorld: boolean,
+  canAdministerWorld: boolean,
   replyPlayerName: string | null = null,
 ): readonly ChatCommandSuggestion[] {
   if (!value.startsWith('/')) return [];
@@ -94,6 +97,7 @@ export function chatCommandSuggestions(
     { name: 'w', usage: '/w <player> <message>' },
     { name: 'reply', usage: '/reply <message>' },
     { name: 'r', usage: '/r <message>' },
+    ...(canAdministerWorld ? [{ name: 'testscene', usage: '/testscene  Plays a scene only you see' }] : []),
   ];
   const lower = value.toLocaleLowerCase('en-US');
   if (lower === '/') return primaryCommands

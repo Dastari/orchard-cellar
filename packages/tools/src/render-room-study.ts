@@ -1,15 +1,18 @@
 /** Draws a space of planned rooms with the renderer of the game, for a look beside its approved picture. No network, no player data.
- * Run: npx tsx packages/tools/src/render-room-study.ts <space id> <out.png> [--unlit] [--native] [--day] [--webgl] [--player=<tile x>,<tile y>] [--check]
+ * Run: npx tsx packages/tools/src/render-room-study.ts <space id or plan.json> <out.png> [--style=<style>] [--unlit] [--native] [--day] [--webgl] [--player=<tile x>,<tile y>] [--check]
  * `--check`: left the game, with people who walked as far as they can to every piece; right the ground: footprints and walls red,
  * free floor that something covers blue, what floats above everybody green, and the feet of the same people white.
+ * A plan of your own is a file with `sizeTiles`, `ambient` and `roomPlan`, as in `spaces.json`; it never enters the game.
+ * `--style` turns all its rooms into another style, for a set that has more than one.
  * Needs `npm run assets:build` once, and Chrome.
  */
 import { spawn } from 'node:child_process';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { createServer } from 'vite';
-import { bootstrapContentRegistry, FIXED_UNITS_PER_PIXEL } from '@orchard/sim';
+import { bootstrapContentRegistry, FIXED_UNITS_PER_PIXEL, type ContentRegistry } from '@orchard/sim';
+import { roomPlanProblems, type RoomPlan } from '@orchard/sim/room-plan';
 import { roomPlanCollisionForSpace } from '@orchard/sim/room-plan-space';
 import { SpritePixels } from './bounds/pixels.js';
 import { roomCheck, standingPlaces } from './bounds/room.js';
@@ -17,9 +20,20 @@ import { roomCheck, standingPlaces } from './bounds/room.js';
 const root = resolve(import.meta.dirname, '../../..'), [space, target] = process.argv.slice(2).filter(arg => !arg.startsWith('--'));
 if (space === undefined || target === undefined) throw new Error('usage: render-room-study.ts <space id> <out.png>');
 const flag = (name: string) => process.argv.find(arg => arg === `--${name}` || arg.startsWith(`--${name}=`));
+type Space = ContentRegistry['spaces'] extends ReadonlyMap<string, infer Value> ? Value : never;
+type OwnPlan = Space & { readonly roomPlan: RoomPlan };
+async function readPlan(file: string): Promise<OwnPlan> {
+  const { sizeTiles, ambient, roomPlan } = JSON.parse(await readFile(file, 'utf8')) as OwnPlan, style = flag('style')?.split('=')[1];
+  const plan = style === undefined ? roomPlan : { ...roomPlan, rooms: roomPlan.rooms.map(room => ({ ...room, style })), doors: roomPlan.doors.map(door => ({ ...door, style })) } as RoomPlan;
+  const problems = roomPlanProblems(plan, sizeTiles);
+  if (problems.length > 0) throw new Error(problems.join('\n'));
+  return { id: 'space:study', kind: 'space', schemaVersion: 1, spaceId: 64_999, name: 'Study', sizeTiles, generator: 'room_plan', environment: 'indoor', ambient, weather: false, audioBed: 'homestead', portals: [], roomPlan: plan };
+}
+const own = space.endsWith('.json') ? await readPlan(space) : null, spaceId = own?.id ?? space;
+const withPlan = (registry: ContentRegistry): ContentRegistry => own === null ? registry : { ...registry, spaces: new Map([...registry.spaces, [own.id, own]]) } as ContentRegistry;
 /** For `--check`: where people stand, and the areas as boxes `[left, top, right, bottom, area]`. */
-function areas(spaceId: string) {
-  const registry = bootstrapContentRegistry(), check = roomCheck(registry, registry.spaces.get(spaceId)!.spaceId, new SpritePixels()), boxes: (readonly number[])[] = [], people: { x: number; y: number }[] = [];
+function areas() {
+  const registry = withPlan(bootstrapContentRegistry()), check = roomCheck(registry, registry.spaces.get(spaceId)!.spaceId, new SpritePixels()), boxes: (readonly number[])[] = [], people: { x: number; y: number }[] = [];
   check.front.forEach((foot, at) => { const x = at % check.size, y = Math.floor(at / check.size); if (foot > 0) boxes.push([x, y, x + 1, y + 1, 1]); });
   for (const { x, foot, up, feet, outline: { width, anchor, solid } } of check.pieces) if (feet.length === 0) solid.forEach((filled, at) => {
     const left = x + at % width - anchor[0], top = foot - up + Math.floor(at / width) - anchor[1];
@@ -30,7 +44,7 @@ function areas(spaceId: string) {
   for (const wanted of ['north', 'south', 'west', 'east']) for (const { side, x, y } of places) if (side === wanted && !people.some(other => Math.abs(other.x - x) < 12 && Math.abs(other.y - y) < 14)) people.push({ x, y });
   return { boxes, people, blocked: [...roomPlanCollisionForSpace(registry, registry.spaces.get(spaceId)!.spaceId)!.blocked] };
 }
-const settings = { check: flag('check') === undefined ? null : areas(space), space, scale: flag('native') === undefined ? 2 : 1, lit: flag('unlit') === undefined, night: flag('day') === undefined, webgl: flag('webgl') !== undefined, player: flag('player')?.split('=')[1]?.split(',').map(Number) ?? null };
+const settings = { check: flag('check') === undefined ? null : areas(), space: spaceId, own, scale: flag('native') === undefined ? 2 : 1, lit: flag('unlit') === undefined, night: flag('day') === undefined, webgl: flag('webgl') !== undefined, player: flag('player')?.split('=')[1]?.split(',').map(Number) ?? null };
 
 const scene = `
 import {TileLightmap} from '/packages/engine/src/lighting.ts';
@@ -52,7 +66,7 @@ import {bootstrapContentRegistry} from '/packages/sim/src/index.ts';
 const settings=${JSON.stringify(settings)},post=body=>fetch('/__room-result',{method:'POST',body:JSON.stringify(body)});
 try{
  const art=await loadOverworldArt();const lazyArt=await import('/packages/engine/src/lazy-art.ts');lazyArt.warmLazyArt(art,6);await lazyArt.loadAllLazyArt();
- const registry=bootstrapContentRegistry(),space=registry.spaces.get(settings.space);
+ const known=bootstrapContentRegistry(),registry=settings.own?{...known,spaces:new Map([...known.spaces,[settings.own.id,settings.own]])}:known,space=registry.spaces.get(settings.space);
  if(!space?.roomPlan)throw new Error('not a space of planned rooms: '+settings.space);
  const {scale}=settings,shapes=[...space.roomPlan.rooms.flatMap(room=>room.shapes.map(shape=>({shape,height:room.height}))),...space.roomPlan.doors.map(door=>({shape:door.bounds,height:0}))]
    .map(({shape,height})=>shape.length===3?[shape[0]-shape[2],shape[1]-shape[2]-height,shape[0]+shape[2],shape[1]+shape[2]]:[shape[0],shape[1]-height,shape[2],shape[3]]);

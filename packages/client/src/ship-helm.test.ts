@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TILE_SIZE_FIXED, type CollisionMap, type Direction } from '@orchard/sim';
 import { HEADING_TURN, sailingShip, startSailing, type HelmOrder, type SailingWeather } from '@orchard/sim/sailing';
-import { ShipHelm, SteeringChoice, glideSeconds, helmLine, type ShipHelmRow } from './ship-helm.js';
+import { ShipHelm, SteeringChoice, glideSeconds, helmHint, helmLine, helmModel, type ShipHelmRow } from './ship-helm.js';
 
 const ship = sailingShip('orchard_sloop')!, weather: SailingWeather = { wind: HEADING_TURN / 4, legs: 0, trim: 0 };
 /** Water with land from the 60th column on. */
@@ -150,4 +150,20 @@ describe('the helm under the keys', () => {
     const seen = [0, 1, 2, 3, 4, 5, 6, 7].map(turn => helmLine({ ...startSailing(ship, { x: 0, y: 0, heading: turn * HEADING_TURN / 8 }), throttle: 2 }, ship, weather, false));
     expect(seen.map(line => line.replace('Full sail, wind from ', ''))).toEqual(['the side', 'behind', 'behind', 'behind', 'the side', 'ahead', 'ahead', 'ahead']);
   });
+  it('gives the display the ship as it is: heading and wind in turns, the sail, the anchor, and words without a course', () => {
+    const state = { ...startSailing(ship, { x: 0, y: 0, heading: HEADING_TURN / 8 }), throttle: 2 };
+    expect(helmModel(state, ship, weather, true, false)).toEqual({ heading: .125, windFrom: .75, steer: 0, compass: true, anchorRefused: false, sail: 2, anchor: 'up', words: 'Full sail, wind from behind' });
+    expect(helmModel({ ...state, throttle: 0, anchor: 'falling' }, ship, weather, false, false)).toMatchObject({ compass: false, sail: 0, anchor: 'dropping', words: 'Anchor going down' });
+  });
+  it('shows whether the anchor may go down here', () => {
+    const near = helmsman(row({ x: 57 * TILE_SIZE_FIXED })), far = helmsman(row({ x: 20 * TILE_SIZE_FIXED }));
+    near.hold('idle'); far.hold('idle');
+    expect([near.helm.anchorRefused, far.helm.anchorRefused]).toEqual([false, true]);
+  });
+});
+
+it('tells people with a touch screen nothing about keys', () => {
+  expect(helmHint(true)).toBe('Drag the tiller to steer, tap the sails');
+  expect(helmHint(true)).not.toMatch(/\b[WASD]\b/);
+  expect(helmHint(false)).toMatch(/\bW\b.*\bS\b.*\bA\b.*\bD\b/);
 });

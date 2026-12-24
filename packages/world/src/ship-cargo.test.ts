@@ -1,29 +1,28 @@
 import { Identity } from 'spacetimedb';
 import { expect, it, vi } from 'vitest';
+import { holdTables } from './memory-table.fixture.js';
 import { ensureShipHold, pilotHold, recoverShipCargo } from './ship-cargo.js';
 
 type Db = Parameters<typeof ensureShipHold>[0];
-type Hold = NonNullable<ReturnType<Db['ship_hold']['boatId']['find']>>;
 const owner = Identity.fromString('a'.repeat(64));
 const visitor = Identity.fromString('b'.repeat(64));
 const boat = { id: 100n, health: 10, rider: owner };
 
 function fixture(kind = 'boat') {
-  const rows = new Map<bigint, Hold>();
-  let next = 0n;
   const overflow = vi.fn();
   const retry = vi.fn();
   const db = {
-    ship_hold: {
-      boatId: { find: (id: bigint) => [...rows.values()].find(row => row.boatId === id) ?? null },
-      insert: (row: Hold) => rows.set(++next, { ...row, id: next }),
-      id: { delete: (id: bigint) => rows.delete(id), update: (row: Hold) => rows.set(row.id, row) },
-    },
+    ...holdTables(),
     inventory_overflow: { insert: overflow },
     inventory_overflow_retry: { identity: { find: () => ({}), delete: retry } },
   } as unknown as Db;
   ensureShipHold(db, boat.id, kind, owner);
   return { db, overflow, retry };
+}
+
+/** As an older version of the game stores goods: only in the list. */
+function store(db: Db, cells: { index: number; itemKind: string; quantity: number; durability: number; lit: boolean }[]) {
+  db.ship_hold.id.update({ ...db.ship_hold.boatId.find(boat.id)!, cells });
 }
 
 it('requires both current piloting and ownership, including after a different rider boards', () => {
@@ -44,7 +43,7 @@ it('recovers each stack once for its owner and never reuses the address of a los
   const hold = pilotHold(db, owner, boat)!;
   const tool = { itemKind: 'axe', quantity: 1, durability: 14, lit: false };
   const fruit = { itemKind: 'apple', quantity: 8, durability: 0, lit: false };
-  hold.cells.push({ index: 2, ...tool }, { index: 7, ...fruit });
+  store(db, [{ index: 2, ...tool }, { index: 7, ...fruit }]);
   recoverShipCargo(db, boat.id);
   recoverShipCargo(db, boat.id);
   expect(overflow.mock.calls).toEqual([[{ id: 0n, identity: owner, ...tool }], [{ id: 0n, identity: owner, ...fruit }]]);
@@ -62,7 +61,7 @@ it('keeps the sixteenth sloop cell across reboarding and recovers it once on sin
   const { db, overflow } = fixture('orchard_sloop');
   const hold = pilotHold(db, owner, boat)!;
   const stack = { itemKind: 'apple', quantity: 12, durability: 0, lit: false };
-  hold.cells.push({ index: 15, ...stack });
+  store(db, [{ index: 15, ...stack }]);
   ensureShipHold(db, boat.id, 'orchard_sloop', visitor);
   expect(pilotHold(db, visitor, { ...boat, rider: visitor })).toBeNull();
   ensureShipHold(db, boat.id, 'orchard_sloop', owner);
@@ -83,12 +82,11 @@ it.each([[0, 16], [1, 18], [3, 22]])('Stowage rank %i gives a sloop %i slots, an
 it('loses no cargo when the skill is unlearned: filled slots stay until they are emptied', () => {
   const { db } = fixture();
   ensureShipHold(db, boat.id, 'boat', owner, 3);
-  const hold = pilotHold(db, owner, boat)!;
   const apples = { index: 11, itemKind: 'apple', quantity: 3, durability: 0, lit: false };
-  db.ship_hold.id.update({ ...hold, cells: [apples] });
+  store(db, [apples]);
   ensureShipHold(db, boat.id, 'boat', owner);
   expect(pilotHold(db, owner, boat)).toMatchObject({ capacity: 12, cells: [apples] });
-  db.ship_hold.id.update({ ...pilotHold(db, owner, boat)!, cells: [] });
+  store(db, []);
   ensureShipHold(db, boat.id, 'boat', owner);
   expect(pilotHold(db, owner, boat)!.capacity).toBe(8);
 });

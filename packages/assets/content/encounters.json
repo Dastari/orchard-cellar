@@ -61,7 +61,7 @@
     "tileX": 721,
     "tileY": 117,
     "radiusTiles": 11,
-    "elevation": 3,
+    "elevation": 4,
     "activation": "interact",
     "respawnDelayTicks": 18000,
     "roles": [

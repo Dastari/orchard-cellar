@@ -13,7 +13,7 @@ import { AUTHORITY_TICK_MS } from '@orchard/sim/net-timing';
 import { bowHeldAnimationFrame } from '@orchard/sim/ranged';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import { AvatarAnimationController } from './net/netcode.js';
-import { drawOrchardSloop, drawAuthoredOverworldObject, drawOverworldArcheryTarget, drawOverworldAvatar, drawOverworldChest, drawOverworldHorse, drawOverworldBoat, drawOverworldBoatMountedAction, drawOverworldMountedAction, actionVisualForDirection, avatarAnimationForDirection, horseJumpPose, heldLightAnimationForDirection } from '@orchard/engine/overworld-art';
+import { drawAuthoredOverworldObject, drawOverworldArcheryTarget, drawOverworldAvatar, drawOverworldChest, drawOverworldHorse, drawOverworldBoat, drawOverworldBoatMountedAction, drawOverworldMountedAction, actionVisualForDirection, avatarAnimationForDirection, horseJumpPose, heldLightAnimationForDirection } from '@orchard/engine/overworld-art';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { drawFishingLine, fishingRodTipOffset } from '@orchard/engine/fishing-line';
 import { playerLightPosition } from '@orchard/engine/lighting';
@@ -23,6 +23,7 @@ import { interpolateFixedPosition, presentationMoving } from './overworld-predic
 import { worldPlayerIsOffline } from './player-presence.js';
 import { withPlayerArt } from '@orchard/engine/player-figure';
 import type { CastStance } from './spell-bar.js';
+import { drawShip, shipArtOf } from './ship-view.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 
 function carriedObjectStateJson(
@@ -50,7 +51,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'nameplates' | 'profileName' | 'enqueueWorldDepth' | 'avatarAnimations' | 'bowChargeStartedAtMs' |
   'localActionPresentation' | 'authoredActionArt' | 'art' | 'unknownActionKinds' | 'currentBowChargeMs' |
   'context' | 'horseAnimationFrame' | 'cameraX' | 'cameraY' | 'scale' |
-  'reducedMotionPreference' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'objectPresentations'
+  'reducedMotionPreference' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'objectPresentations' | 'shipPose' | 'shipOnWater'
 > & {
   passengerAt?: (local: boolean, x: number, y: number) => boolean;
   /** Drawn elsewhere now, as light: somebody who goes or comes by magic. */
@@ -71,7 +72,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     nameplates, profileName, enqueueWorldDepth, avatarAnimations, bowChargeStartedAtMs,
     localActionPresentation, authoredActionArt, art, unknownActionKinds, currentBowChargeMs,
     context, horseAnimationFrame, cameraX, cameraY, scale,
-    reducedMotionPreference, frameLightingModel, drawSouthFacingReceiver, objectPresentations,
+    reducedMotionPreference, frameLightingModel, drawSouthFacingReceiver, objectPresentations, shipPose, shipOnWater,
   } = input;
   if (!debugEntitiesHidden) {
     let mountsByRider: Map<string, typeof snapshot.npcs extends Iterable<infer T> ? T : never> | undefined;
@@ -227,6 +228,9 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
         lit: handsLit,
         stateJson: carriedObjectStateJson(handsDefinition, handsPlaceable.stateJson, handsLit),
       });
+    // The water at a ship is drawn with the ground, so it has to know of the ship before anything of this frame is drawn.
+    const ship = mount === null || runtimeNpcMount(snapshot.content.registry, mount)?.adapter !== 'boat' ? null : shipArtOf(mount.kind), pose = ship === null || mount === null ? null : shipPose(mount, mountFacing, moving);
+    if (pose !== null && mount !== null) shipOnWater(mount, pose, x, y);
     enqueueWorldDepth(x, footY, {
       footY,
       tie: `player:${id}`,
@@ -291,10 +295,9 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
         const drawPlayer = (): void => {
           if (mount !== null) {
             if (runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'boat') {
-              if (mount.kind === 'orchard_sloop') {
-                drawOrchardSloop(context, art, x, y, mountFacing, moving, horseAnimationFrame,
-                  cameraX, cameraY, scale, Boolean(snapshot.shipHolds?.get(mount.id)?.cells.length),
-                  { facing, appearance, actionFrame, actionVisual });
+              if (ship !== null && pose !== null) {
+                drawShip(context, ship, pose, x, y, cameraX, cameraY, scale, { ship: String(mount.id), water: false,
+                  helmsman: (feetX, feetY) => { drawOverworldAvatar(context, art, feetX, feetY, facing, false, 0, cameraX, cameraY, scale, actionFrame, actionVisual, appearance); } });
               } else if (actionKind === 'ranged_weapon' && actionFrame !== null && actionVisual !== null) {
                 drawOverworldBoatMountedAction(
                   context, art, x, y, mountFacing, facing, moving, horseAnimationFrame,

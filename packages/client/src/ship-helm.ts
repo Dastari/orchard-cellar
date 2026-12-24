@@ -2,6 +2,7 @@ import { HEADING_TURN, anchorRefusal, headingBetween, headingPicture, sailingShi
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import type { CollisionMap, Direction, Vec2Fixed } from '@orchard/sim';
 import type { ShipHelm as ShipHelmTableRow } from '@orchard/world-bindings/types';
+import type { UiHelmModel } from '@orchard/ui/game';
 import { HelmPrediction, type HelmReport, type HelmSea } from './net/helm-prediction.js';
 
 /** The way a ship is steered is settled when its pilot boards it: the setting may change on board, but takes effect the next time. */
@@ -59,6 +60,8 @@ export class ShipHelm {
   constructor(private readonly send: SendHelm) {}
 
   get state(): Sailing | null { return this.manned ? this.prediction.state : null; }
+  /** The ship this player is on, while it goes by this helm. */
+  get boat(): bigint | null { return this.boatId; }
   get ship(): Ship | null { return this.sea?.ship ?? null; }
 
   /** A key that went down, for one that is let go again before the next step looks. */
@@ -72,6 +75,8 @@ export class ShipHelm {
     if (refusal === null) this.wantsAnchor = 1;
     return refusal;
   }
+  /** Whether the anchor would be refused here, for the picture of it. */
+  get anchorRefused(): boolean { const { state, sea } = this; return state !== null && sea !== null && state.anchor === 'up' && anchorRefusal(state, sea.ship, sea.water, sea.keepOpen) !== null; }
   /** Lowers the sails for somebody who wants to get off. Setting a sail again takes that back. */
   tieUp(): void { this.tying = true; }
   /** True once: the ship lies still and its pilot still wants to get off. */
@@ -147,12 +152,24 @@ function windOnDeck(state: Sailing, weather: SailingWeather): string {
   const off = Math.abs(headingBetween(state.heading, weather.wind));
   return off <= HEADING_TURN / 8 ? 'wind from behind' : off < HEADING_TURN * 3 / 8 ? 'wind from the side' : 'wind from ahead';
 }
-/** One line for the player until the helm has its own display. Course and winds by name only for a captain with a compass (UI-D6). */
-export function helmLine(state: Sailing, ship: Ship, weather: SailingWeather, compass: boolean): string {
-  const sail = SAILS[ship.throttleIds[state.throttle] ?? ''] ?? '', from = POINTS[(headingPicture(weather.wind, 8) + 4) % 8]!;
-  const doing = ANCHORS[state.anchor] || (state.pole === 0 ? sail : 'Pushing astern');
-  return `${doing.charAt(0).toUpperCase()}${doing.slice(1)}, ${compass ? `heading ${POINTS[headingPicture(state.heading, 8)]!}, wind from the ${from}` : windOnDeck(state, weather)}`;
+function doing(state: Sailing, ship: Ship): string {
+  const words = ANCHORS[state.anchor] || (state.pole === 0 ? SAILS[ship.throttleIds[state.throttle] ?? ''] ?? '' : 'Pushing astern');
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
 }
+/** What the helm display shows. */
+export function helmModel(state: Sailing, ship: Ship, weather: SailingWeather, compass: boolean, anchorRefused: boolean): UiHelmModel {
+  const words = doing(state, ship);
+  return { heading: state.heading / HEADING_TURN, windFrom: (weather.wind / HEADING_TURN + .5) % 1, steer: state.steer, compass, anchorRefused,
+    sail: Math.max(0, Math.min(2, state.throttle - ship.neutral)) as UiHelmModel['sail'], anchor: state.anchor === 'falling' ? 'dropping' : state.anchor,
+    words: state.anchor === 'up' ? `${words}, ${windOnDeck(state, weather)}` : words };
+}
+/** One line for screens too small for the display. Course and winds by name only for a captain with a compass (UI-D6). */
+export function helmLine(state: Sailing, ship: Ship, weather: SailingWeather, compass: boolean): string {
+  const from = POINTS[(headingPicture(weather.wind, 8) + 4) % 8]!;
+  return `${doing(state, ship)}, ${compass ? `heading ${POINTS[headingPicture(state.heading, 8)]!}, wind from the ${from}` : windOnDeck(state, weather)}`;
+}
+/** How to steer, told once on the first ship of a visit. On a phone nobody has keys. */
+export const helmHint = (touch: boolean): string => touch ? 'Drag the tiller to steer, tap the sails' : 'W and S set the sails, A and D steer';
 export const ANCHOR_REFUSALS: Readonly<Record<AnchorRefusal, string>> = {
   no_anchor: 'This boat has no anchor', busy: 'The anchor is still moving', too_deep: 'Too deep for the anchor here. Try closer to land',
   ferry: 'The ferry needs this water', harbour_mouth: 'Other ships need this way into the harbour',

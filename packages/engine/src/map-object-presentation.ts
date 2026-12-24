@@ -25,23 +25,25 @@ import type {
   StateValues,
 } from '@orchard/sim';
 import { resolveObjectLight } from '@orchard/sim/behaviour/data-graph';
-import { mapObjectConnectionMasks, type MapObjectConnectionRecords } from '@orchard/sim/connected-objects';
+import { connectedObjectIsTall, mapObjectConnectionMasks, type MapObjectConnectionRecords } from '@orchard/sim/connected-objects';
 import { NATURAL_OBJECT_ASSET_ALIASES } from '@orchard/sim/content/natural-object';
 import { resolveObjectDefinitionAppearance } from '@orchard/sim/content/object-archetype';
 import { authoredMapContentPainterTie, mapObjectCollisionCells, mapObjectPrefab } from '@orchard/sim/map-object-records';
+import { objectBounds } from '@orchard/sim/object-bounds';
 import { resolveObjectAppearance } from '@orchard/sim/object-presentation';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import { isClockLampAsset, STREETLAMP_ASSET, streetlampState } from '@orchard/sim/streetlamp';
 import { emissiveFrameSpans, loadGeneratedAsset, selectAtlasFrame, type AssetFrameSource, type AtlasFrame, type LoadedAsset } from '@orchard/ui';
-import { cinderwakeSeaField, cinderwakeSeaSize, drawCinderwakeSea } from './cinderwake-sea.js';
+import { isCinderwakeShore, cinderwakeSeaField, cinderwakeSeaSize, drawCinderwakeSea } from './cinderwake-sea.js';
 import { cinderwakeTerrainOverrideSource, isCinderwakeBridgePost } from './cinderwake-terrain.js';
-import { drawConnectedObject, preloadConnectedObjectArt } from './connected-objects.js';
+import { columnFrame, connectedObjectPicture, drawConnectedObject, preloadConnectedObjectArt, slantColumns, type PictureColumn } from './connected-objects.js';
 import { groundSpriteSource, hasGroundSpriteSource } from './ground-light-source.js';
 import type { ActorCover } from './player-cover.js';
 import { createFrameLightOccluder, type LightTrunkOccluder } from './light-occlusion.js';
 import { placeablePointLight } from './light-sources.js';
 import type { PointLight } from './lighting.js';
 import { mapShadowContacts } from './map-shadow-contacts.js';
+import { highFires } from './high-fires.js';
 import { receiverFrameSource } from './receiver-frame-source.js';
 import type { WorldDepthItem } from './renderer.js';
 import { TransformedLightSpriteCache } from './transformed-light-sprite.js';
@@ -189,7 +191,9 @@ export interface MapObjectRenderOptions {
   readonly timeMs: number;
   readonly visible: (worldX: number, worldY: number) => boolean;
   /** Objects of the map that something else shows now. */
-  readonly replaced?: (assetName: string, tileX: number, tileY: number) => boolean;
+  readonly replaced?: (assetName: string, tileX: number, tileY: number, frame: number) => boolean;
+  /** The ground has a painted sea here: water that was laid out in stamps stays away. */
+  readonly seaPainted?: (tileX: number, tileY: number) => boolean;
   readonly enqueue: (worldX: number, worldFootY: number, item: WorldDepthItem) => void;
 }
 
@@ -546,13 +550,13 @@ export function enqueueMapObjects(
   let count = 0;
   for (const stamp of candidates) {
     const { worldX, worldFootY, object } = stamp;
-    if (options.replaced?.(stamp.appearance.placement.assetName, object.tileX, object.tileY)) continue;
+    if (options.replaced?.(stamp.appearance.placement.assetName, object.tileX, object.tileY, stamp.appearance.placement.visual.frameIndex)) continue;
     const connection = connections.get(object.id);
     if (!cullBeforeEnqueue || connection !== undefined) {
       if (!options.visible(worldX, worldFootY)) continue;
     }
     const sprite = stamp.fixed ?? resolveStampFrame(stamp, options);
-    if (sprite === null) continue;
+    if (sprite === null || ((sprite.seaSize > 0 || isCinderwakeShore(object.id, stamp.appearance.placement.assetName)) && options.seaPainted?.(object.tileX, object.tileY) === true)) continue;
     const screenX = Math.round((worldX - options.cameraX) * scale);
     const screenY = Math.round((worldFootY - options.cameraY) * scale);
     if (cullBeforeEnqueue && connection === undefined) {
@@ -570,10 +574,13 @@ export function enqueueMapObjects(
         worldX + sprite.maxLocalX, worldFootY + sprite.maxLocalY - projection,
       )) continue;
     }
-    const draw = () => {
+    // The pier of a wall can carry a lamp, which burns by the same clock as any other.
+    const joinedPicture = connection !== undefined && isClockLampAsset(stamp.appearance.placement.assetName)
+      && streetlampState('{}', options.calendarTick ?? 0n).lit ? 'on' : 'base';
+    const draw = (column?: PictureColumn) => {
       const { asset, frame, groundTopOffset, objectScale, seaSize, aligned } = sprite;
       const { placement } = stamp.appearance;
-      if (connection && drawConnectedObject(options.context,connection.family,connection.mask,worldX,worldFootY,options.cameraX,options.cameraY,options.scale)) return;
+      if (connection && drawConnectedObject(options.context,connection.family,connection.mask,worldX,worldFootY,options.cameraX,options.cameraY,options.scale,undefined,joinedPicture,...(column ? [column] as const : []))) return;
       const flatLighting = hasGroundSpriteSource(options.context);
       // Upright receivers already carry their lighting in the source. Place
       // untransformed stamps directly in the caller's projected coordinates.
@@ -634,28 +641,47 @@ export function enqueueMapObjects(
       records, object.layer, 'object', object.id, stamp.appearance.placement.id,
     );
     const depthPhase = object.layer === 'ground' ? 'surface' : 'entity';
-    // What lies flat or on its side hides nobody, and a fence or hedge reaches to the waist.
-    const cover = depthPhase === 'surface' || connection !== undefined
-      || object.quarterTurns + stamp.appearance.placement.quarterTurns !== 0 ? undefined : (): ActorCover => ({
+    // What lies flat or on its side hides nobody, and a fence or hedge reaches to the waist. A tall wall does cover
+    // people, with the picture that it takes from its neighbours.
+    const cover = connection !== undefined ? !connectedObjectIsTall(connection.family) ? undefined : (column?: PictureColumn): ActorCover | undefined => {
+      const picture = connectedObjectPicture(connection.family, connection.mask, worldX, worldFootY);
+      const frame = picture && selectAtlasFrame(picture.asset.metadata, joinedPicture, picture.frame);
+      if (!frame) return undefined;
+      const part = column === undefined ? { frame, shift: 0 } : columnFrame(picture.asset, frame, column);
+      return part.frame.width > 0 ? { asset: picture.asset, frame: part.frame, left: worldX - picture.asset.anchor[0] + part.shift, top: worldFootY - picture.asset.anchor[1], scale: 1 } : undefined;
+    } : depthPhase === 'surface' || object.quarterTurns + stamp.appearance.placement.quarterTurns !== 0 ? undefined : (): ActorCover => ({
       asset: sprite.asset, frame: sprite.frame, left: worldX + sprite.minLocalX, top: worldFootY + sprite.minLocalY,
       scale: sprite.objectScale, flipX: object.flipX !== stamp.appearance.placement.flipX,
     });
+    const columns = connection && slantColumns(connection.mask);
+    if (columns) {
+      columns.forEach(([column, foot], index) => {
+        options.enqueue(worldX, worldFootY, {
+          footY: worldFootY, depthOffset: foot, depthPhase, tie: `${tie}:${index}`,
+          ...(cover && { cover: () => (cover as (part?: PictureColumn) => ActorCover | undefined)(column) }), draw: () => { draw(column); },
+        });
+      });
+      count += 1;
+      continue;
+    }
+    // Two pieces on one row that overlap: the pier of a gate stands before the end of the wall.
+    const front = connection === undefined && objectBounds(stamp.appearance.placement.assetName)?.front === true ? { depthOffset: 0.5 } : {};
     // The broad visibility margin admits tall sprites and raised ground.
     // Only skip the receiver pass when the actual destination misses the
     // viewport. Connected art can substitute a different frame and anchor.
     if (!cullBeforeEnqueue && viewport && sprite.aligned && !connection) {
       options.enqueue(worldX, worldFootY, {
-        footY: worldFootY, depthPhase, tie, ...(cover && { cover }),
+        footY: worldFootY, ...front, depthPhase, tie, ...(cover && { cover }),
         visibleAtProjection: (projection: number) => {
           const left = screenX + sprite.minLocalX * scale;
           const top = screenY + (sprite.minLocalY - projection) * scale;
           return left < viewport.width && top < viewport.height &&
             screenX + sprite.maxLocalX * scale > 0 && screenY + (sprite.maxLocalY - projection) * scale > 0;
         },
-        draw,
+        draw: () => { draw(); },
       });
     } else {
-      options.enqueue(worldX, worldFootY, { footY: worldFootY, depthPhase, tie, ...(cover && { cover }), draw });
+      options.enqueue(worldX, worldFootY, { footY: worldFootY, ...front, depthPhase, tie, ...(cover && { cover }), draw: () => { draw(); } });
     }
     count += 1;
   }
@@ -807,32 +833,37 @@ function mapLightingIndex(records: MapObjectRecords, registry: ContentRegistry):
       const x = (object.tileX + delta.tileX) * 16 + 8;
       const y = (object.tileY + delta.tileY + 1) * 16;
       const scale = (object.scale ?? 1) * scalePermille / 1000;
-      const emitter: MapEmitter = {
-        order: index.emitters.length,
-        asset, visual, component, ground, lamp: isClockLampAsset(assetName),
-        seed, kind: binding?.definition.id ?? 'native.lava', placement, object,
-        x, y, scale,
-      };
-      index.emitters.push(emitter);
-      const cellX = Math.floor(x / SPATIAL_CELL_PIXELS);
-      const cellY = Math.floor(y / SPATIAL_CELL_PIXELS);
-      if (cellX < index.minEmitterCellX) index.minEmitterCellX = cellX;
-      if (cellX > index.maxEmitterCellX) index.maxEmitterCellX = cellX;
-      if (cellY < index.minEmitterCellY) index.minEmitterCellY = cellY;
-      if (cellY > index.maxEmitterCellY) index.maxEmitterCellY = cellY;
-      const key = spatialCellKey(cellX, cellY);
-      let bucket = index.emitterCells.get(key);
-      if (bucket === undefined) {
-        bucket = [];
-        index.emitterCells.set(key, bucket);
+      // The light of the content, and the fires high on a tall building: the same fire, each with a flicker of its own.
+      const own = component, fires = own === null ? [own]
+        : [own, ...highFires(assetName).map(([offsetX, offsetY, radiusTiles]) => ({ ...own, offsetX, offsetY, radiusTiles }))];
+      for (const [part, lit] of fires.entries()) {
+        const emitter: MapEmitter = {
+          order: index.emitters.length,
+          asset, visual, component: lit, ground, lamp: isClockLampAsset(assetName),
+          seed: seed + BigInt(part), kind: binding?.definition.id ?? 'native.lava', placement, object,
+          x, y, scale,
+        };
+        index.emitters.push(emitter);
+        const cellX = Math.floor(x / SPATIAL_CELL_PIXELS);
+        const cellY = Math.floor(y / SPATIAL_CELL_PIXELS);
+        if (cellX < index.minEmitterCellX) index.minEmitterCellX = cellX;
+        if (cellX > index.maxEmitterCellX) index.maxEmitterCellX = cellX;
+        if (cellY < index.minEmitterCellY) index.minEmitterCellY = cellY;
+        if (cellY > index.maxEmitterCellY) index.maxEmitterCellY = cellY;
+        const key = spatialCellKey(cellX, cellY);
+        let bucket = index.emitterCells.get(key);
+        if (bucket === undefined) {
+          bucket = [];
+          index.emitterCells.set(key, bucket);
+        }
+        bucket.push(emitter);
+        const radiusPx = ((lit?.radiusTiles ?? (ground ? 5 : 4)) + 1) * 16;
+        const offsetPx = lit !== null
+          ? Math.hypot(lit.offsetX ?? 0, lit.offsetY ?? 0) * scale
+          : Math.max(asset.anchor[0], asset.anchor[1], 64) * scale;
+        const reachPx = radiusPx + offsetPx + 16;
+        if (reachPx > index.maxEmitterReachPx) index.maxEmitterReachPx = reachPx;
       }
-      bucket.push(emitter);
-      const radiusPx = ((component?.radiusTiles ?? (ground ? 5 : 4)) + 1) * 16;
-      const offsetPx = component !== null
-        ? Math.hypot(component.offsetX ?? 0, component.offsetY ?? 0) * scale
-        : Math.max(asset.anchor[0], asset.anchor[1], 64) * scale;
-      const reachPx = radiusPx + offsetPx + 16;
-      if (reachPx > index.maxEmitterReachPx) index.maxEmitterReachPx = reachPx;
     }
     if (!ground) index.casters.push({ object, prefab, animations: index.animations.slice(firstAnimation) });
   }
