@@ -23,8 +23,8 @@ const flag = (name: string) => process.argv.find(arg => arg === `--${name}` || a
 type Space = ContentRegistry['spaces'] extends ReadonlyMap<string, infer Value> ? Value : never;
 type OwnPlan = Space & { readonly roomPlan: RoomPlan };
 async function readPlan(file: string): Promise<OwnPlan> {
-  const { sizeTiles, ambient, roomPlan } = JSON.parse(await readFile(file, 'utf8')) as OwnPlan, style = flag('style')?.split('=')[1];
-  const plan = style === undefined ? roomPlan : { ...roomPlan, rooms: roomPlan.rooms.map(room => ({ ...room, style })), doors: roomPlan.doors.map(door => ({ ...door, style })) } as RoomPlan;
+  const { sizeTiles, ambient, roomPlan } = JSON.parse(await readFile(file, 'utf8')) as OwnPlan, style = flag('style')?.split('=')[1], known = bootstrapContentRegistry().objects;
+  const plan = style === undefined ? roomPlan : { ...roomPlan, rooms: roomPlan.rooms.map(room => ({ ...room, style })), things: roomPlan.things?.map(thing => style === 'country' && known.has(`${thing.object}_pale` as never) ? { ...thing, object: `${thing.object}_pale` } : thing), doors: roomPlan.doors.map(door => ({ ...door, style })) } as RoomPlan;
   const problems = roomPlanProblems(plan, sizeTiles);
   if (problems.length > 0) throw new Error(problems.join('\n'));
   return { id: 'space:study', kind: 'space', schemaVersion: 1, spaceId: 64_999, name: 'Study', sizeTiles, generator: 'room_plan', environment: 'indoor', ambient, weather: false, audioBed: 'homestead', portals: [], roomPlan: plan };

@@ -60,8 +60,8 @@ describe('bootstrap authored object behaviour parity', () => {
   it('contains the exact reviewed object graph migration batch', () => {
     // Scenery is only looked at: validate.ts refuses any behaviour on it, so it has nothing to migrate.
     const scenery = objects.filter(({ components }) => components.identity?.tags.includes('scenery.only'));
-    // Pieces of the mage tower that only its rooms hold; nobody places or uses them.
-    const rooms = objects.filter(({ components }) => components.identity?.tags.includes('tower') && components.placement === undefined);
+    // Pieces of the mage tower and of the old house that only their rooms hold; nobody places or uses them.
+    const rooms = objects.filter(({ components }) => components.identity?.tags.some(tag => tag === 'tower' || tag === 'old_house') && components.placement === undefined);
     expect(rooms.every(({ components }) => components.interactions === undefined && components.container === undefined)).toBe(true);
     expect(objects.filter((definition) => !scenery.includes(definition) && !rooms.includes(definition)).map(({ id }) => id)).toEqual([
       'object:anvil', 'object:archery_target', 'object:barn', 'object:barrel', 'object:beehive', 'object:bread_oven',

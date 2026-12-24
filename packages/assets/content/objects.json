@@ -3417,6 +3417,490 @@
     }
   },
   {
+    "id": "object:furniture_old_house_arch",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Gallery Arch",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "old_house",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_arch"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_door",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Old House Door",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "old_house",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_door"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_door_double",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Old House Double Door",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "old_house",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_door_double"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_door_double_open",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Old House Double Door, Open",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "old_house",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_door_double_open"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_door_low",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Low Old House Door",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "old_house",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_door_low"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_door_low_open",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Low Old House Door, Open",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "old_house",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_door_low_open"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_door_open",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Old House Door, Open",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "old_house",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_door_open"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_main_stair",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Main Stairs",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "old_house",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_main_stair"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ],
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_rail",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Gallery Rail",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "old_house",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_rail"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_stair_arch",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Arch over the Main Stairs",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "old_house",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_stair_arch"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_stair_down",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Old House Stairs Down",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "old_house",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_stair_down"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_stair_up",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Old House Stairs Up",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "old_house",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_stair_up"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_window",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Old House Window",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "old_house",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_window"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_window_attic",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Old House Attic Window",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "old_house",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_window_attic"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_window_attic_pale",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Country House Attic Window",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "old_house",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_window_attic_pale"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_window_great",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Great Old House Window",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "old_house",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_window_great"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_window_great_pale",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Great Country House Window",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "old_house",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_window_great_pale"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_window_pale",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Country House Window",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "old_house",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_window_pale"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_window_slit",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Narrow Old House Window",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "old_house",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_window_slit"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_window_slit_pale",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Narrow Country House Window",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "old_house",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_window_slit_pale"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_window_tall",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tall Old House Window",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "old_house",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_window_tall"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_window_tall_pale",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tall Country House Window",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "old_house",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_window_tall_pale"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_window_wide",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Wide Old House Window",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "old_house",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_window_wide"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_window_wide_curtains",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Old House Window with Curtains",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "old_house",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_window_wide_curtains"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_window_wide_curtains_pale",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Country House Window with Curtains",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "old_house",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_window_wide_curtains_pale"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_old_house_window_wide_pale",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Wide Country House Window",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "old_house",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_old_house_window_wide_pale"
+      }
+    }
+  },
+  {
     "id": "object:furniture_rustic_apple_barrel",
     "kind": "object",
     "schemaVersion": 1,
