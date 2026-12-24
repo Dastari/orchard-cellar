@@ -1,14 +1,15 @@
 import type { Exploration } from './exploration.js';
 import { BIOME_COLORS } from '@orchard/engine/terrain-sampling';
+import type { MapRegion } from '@orchard/sim';
+import { chartNames, drawChartNames, type ChartName } from './exploration-map-names.js';
 
 type Point = { x: number; y: number };
-type Rows = Iterable<{ itemKind: string; quantity: number }>;
-function carries(rows: Rows, kind: string): boolean {
-  for (const row of rows) if (row.itemKind === kind && row.quantity > 0) return true;
-  return false;
+/** The two instruments of the round map (UI-D6). */
+export function mapInstruments(rows: Iterable<{ itemKind: string; quantity: number }>): { readonly compass: boolean; readonly fieldMap: boolean } {
+  let compass = false, fieldMap = false;
+  for (const { itemKind, quantity } of rows) if (quantity > 0) { compass ||= itemKind === 'compass'; fieldMap ||= itemKind === 'field_map'; }
+  return { compass, fieldMap };
 }
-export const hasFieldMap = (rows: Rows): boolean => carries(rows, 'field_map');
-export const hasCompass = (rows: Rows): boolean => carries(rows, 'compass');
 
 export class ChartView {
   zoom = 4;
@@ -44,7 +45,7 @@ export function chartPixels(cells: Uint8Array, pixels: Uint8ClampedArray) {
   return known;
 }
 
-export function openExplorationMap(memory: Exploration, player: Point, onClose: () => void) {
+export function openExplorationMap(memory: Exploration, player: Point, onClose: () => void, regions: readonly MapRegion[] = []) {
   const dialog = document.createElement('dialog');
   dialog.className = 'exploration-map';
   const title = 'Field Map';
@@ -61,6 +62,7 @@ export function openExplorationMap(memory: Exploration, player: Point, onClose: 
   const view = new ChartView(memory.width, memory.height, player.x, player.y);
   const sheet = document.createElement('canvas');
   let version = -1;
+  let names: readonly ChartName[] = [];
   function draw() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
@@ -77,6 +79,7 @@ export function openExplorationMap(memory: Exploration, player: Point, onClose: 
       const seen = chartPixels(memory.cells, page.data);
       ink.putImageData(page, 0, 0);
       status.textContent = (100 * seen / memory.cells.length).toFixed(1) + '% charted';
+      names = chartNames(regions, memory.cells, memory.width);
       version = memory.revision;
     }
     const s = view.scale(w, h);
@@ -84,6 +87,7 @@ export function openExplorationMap(memory: Exploration, player: Point, onClose: 
     ctx.strokeStyle = '#ae754a';
     ctx.strokeRect(x, y, sheet.width*s, sheet.height*s);
     ctx.drawImage(sheet, x, y, sheet.width*s, sheet.height*s);
+    drawChartNames(ctx, names, x, y, s);
     ctx.beginPath();
     ctx.arc(x + player.x*s, y + player.y*s, 6, 0, Math.PI*2);
     ctx.fillStyle = '#fff9ce'; ctx.fill();

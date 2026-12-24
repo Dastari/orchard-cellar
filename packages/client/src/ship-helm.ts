@@ -168,6 +168,8 @@ export function helmLine(state: Sailing, ship: Ship, weather: SailingWeather, co
   const from = POINTS[(headingPicture(weather.wind, 8) + 4) % 8]!;
   return `${doing(state, ship)}, ${compass ? `heading ${POINTS[headingPicture(state.heading, 8)]!}, wind from the ${from}` : windOnDeck(state, weather)}`;
 }
+/** How to steer, told once on the first ship of a visit. On a phone nobody has keys. */
+export const helmHint = (touch: boolean): string => touch ? 'Drag the tiller to steer, tap the sails' : 'W and S set the sails, A and D steer';
 export const ANCHOR_REFUSALS: Readonly<Record<AnchorRefusal, string>> = {
   no_anchor: 'This boat has no anchor', busy: 'The anchor is still moving', too_deep: 'Too deep for the anchor here. Try closer to land',
   ferry: 'The ferry needs this water', harbour_mouth: 'Other ships need this way into the harbour',

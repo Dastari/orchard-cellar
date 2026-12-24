@@ -183,19 +183,21 @@ export function touchControlLayout(
 /** At the helm of a ship other controls stand in the same corners: the tiller for the stick, four larger discs for the five actions. */
 export interface TouchHelmLayout { readonly tiller: UiRect; readonly more: UiRect; readonly less: UiRect; readonly anchor: UiRect; readonly leave: UiRect }
 /** The four discs as drawn for a screen with room, from the outer bottom corner: right, bottom, size. */
-const HELM_BANK = { width: 92, height: 92, leave: [0, 0, 44], less: [50, 0, 42], more: [50, 48, 42], anchor: [4, 52, 38] } as const;
+const HELM_BANK = { width: 92, height: 92, leave: [0, 0, 44], less: [48, 0, 42], more: [48, 48, 42], anchor: [4, 52, 38] } as const;
 export function touchHelmLayout(width: number, height: number, preferences: TouchControlPreferences = DEFAULT_TOUCH_CONTROL_PREFERENCES): TouchHelmLayout {
   const { joystickCenter, joystickRadius, interactButton, dodgeButton } = touchControlLayout(width, height, preferences), swapped = preferences.swapped === true;
   const compact = touchControlsUseCompactLayout(width, height), reach = joystickRadius + 8, tillerWidth = compact ? reach * 2 : 104;
   const edge = compact ? joystickCenter.x : swapped ? width - 14 - tillerWidth / 2 : 14 + tillerWidth / 2;
-  const bottom = Math.max(interactButton.y + interactButton.height, dodgeButton.y + dodgeButton.height);
+  // Upright phones have two rows of slots with the switch of the bars beside them, as wide as the thumbs leave: everything stands above those.
+  const slots = hudHotbarSize(width), upright = !compact && slots.width < 200, floor = upright ? height - 6 - slots.height - 4 : height;
+  const bottom = Math.min(floor, Math.max(interactButton.y + interactButton.height, dodgeButton.y + dodgeButton.height));
   // Small screens get smaller discs, never ones that reach into the strip at the top.
   const scale = Math.min(1, (compact ? 84 : HELM_BANK.width) / HELM_BANK.width, Math.max(.5, (bottom - 32) / HELM_BANK.height));
   const disc = ([right, up, size]: readonly [number, number, number]): UiRect => {
-    const side = Math.floor(size * scale), x = width - 10 - Math.floor(right * scale) - side;
+    const side = Math.floor(size * scale), x = width - (upright ? 4 : 10) - Math.floor(right * scale) - side;
     return { x: swapped ? width - x - side : x, y: bottom - Math.floor(up * scale) - side, width: side, height: side };
   };
-  return { tiller: { x: Math.round(edge - tillerWidth / 2), y: Math.round(joystickCenter.y - 24), width: tillerWidth, height: 48 },
+  return { tiller: { x: Math.round(edge - tillerWidth / 2), y: Math.min(floor - 48, Math.round(joystickCenter.y - 24)), width: tillerWidth, height: 48 },
     more: disc(HELM_BANK.more), less: disc(HELM_BANK.less), anchor: disc(HELM_BANK.anchor), leave: disc(HELM_BANK.leave) };
 }
 
