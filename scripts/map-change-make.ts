@@ -18,20 +18,20 @@ interface Box { readonly minX: number; readonly minY: number; readonly maxX: num
 export interface MapChange {
   /** Where people walk, and where they arrive. */ readonly island: Box & { readonly arrival: { readonly tileX: number; readonly tileY: number } };
   /** Where the ground is looked over for faults. */ readonly survey: Box;
-  readonly change: (map: MapDocumentV3) => MapDocumentV3;
+  readonly change: (map: MapDocumentV3, tables: RowTables) => MapDocumentV3;
   /** Everybody must get here from the arrival, and back. */ readonly reaches: readonly Tile[];
-  /** Tiles that become the edge of a cliff, where nobody stands. */ readonly closes?: readonly Tile[];
+  /** Tiles that become the edge of a cliff, where nobody stands. */ readonly closes?: () => readonly Tile[];
   /** New faults that begin like this are meant. */ readonly mayBe?: string;
   readonly says: (base: MapDocumentV3, target: MapDocumentV3) => string;
 }
 const key = ([x, y]: Tile): string => `${x},${y}`;
 
-export function makeMapChange(words: readonly string[], { island: { minX, minY, maxX, maxY, arrival }, survey: box, change, reaches, closes = [], mayBe, says }: MapChange): void {
+export function makeMapChange(words: readonly string[], { island: { minX, minY, maxX, maxY, arrival }, survey: box, change, reaches, closes, mayBe, says }: MapChange): void {
   const directory = resolve(words[0] ?? ''), at = words.indexOf('--rows'); if (at < 0 || words[at + 1] === undefined) throw new Error('--rows is missing');
   const state = JSON.parse(readFileSync(join(directory, 'live-state.json'), 'utf8')) as { mapRow: { revision: number | string; contentHash: string; documentJson: string }; contentRows: ContentDefinitionRow[] | null };
   const { tables } = JSON.parse(readFileSync(resolve(words[at + 1]!), 'utf8')) as { tables: RowTables };
   const { registry, report } = buildContentRegistry([...state.contentRows ?? bootstrapContentRows()]); if (!report.valid) throw new Error('the live content is not valid');
-  const landmarks = activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID), base = parseMapDocumentV3(state.mapRow.documentJson, landmarks), target = parseMapDocumentV3(JSON.stringify(change(base)), landmarks);
+  const landmarks = activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID), base = parseMapDocumentV3(state.mapRow.documentJson, landmarks), target = parseMapDocumentV3(JSON.stringify(change(base, tables)), landmarks);
   for (const [from, to, what] of [[base, target, 'map'], [target, base, 'undo']] as const) { const refusal = terrainPlacementRefusal(from, to); if (refusal !== null) throw new Error(`the ground rules refuse the ${what}: ${JSON.stringify(refusal).slice(0, 600)}`); }
 
   const survey = (map: MapDocumentV3) => new Set(surveyMapDocument(map, box).flatMap(({ kind, detail, tiles }) => tiles.map(tile => `${kind} (${detail}) at ${tile.join(',')}`))), before = survey(base), after = survey(target);
@@ -44,7 +44,7 @@ export function makeMapChange(words: readonly string[], { island: { minX, minY, 
     for (const [x, y] of queue) for (const [a, b] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) { const next = `${x + a},${y + b}`; if (seen.has(next) || x + a < minX || x + a > maxX || y + b < minY || y + b > maxY || !walk(x, y, a, b) || !walk(x + a, y + b, -a, -b)) continue; seen.add(next); queue.push([x + a, y + b]); }
     return seen;
   };
-  const walkedBefore = reach(base), walked = reach(target), solid = solidTiles(target), closed = new Set(closes.map(key)), far = reaches.filter(tile => !walked.has(key(tile))); if (far.length > 0) throw new Error(`nobody can walk to ${far.map(key).join(' and ')}`);
+  const walkedBefore = reach(base), walked = reach(target), solid = solidTiles(target), closed = new Set((closes?.() ?? []).map(key)), far = reaches.filter(tile => !walked.has(key(tile))); if (far.length > 0) throw new Error(`nobody can walk to ${far.map(key).join(' and ')}`);
   const cut = [...walkedBefore].filter(tile => { const [x, y] = tile.split(',').map(Number) as [number, number]; return !walked.has(tile) && !solid(x, y) && !closed.has(tile); }); if (cut.length > 0) throw new Error(`${cut.length} open tiles can no longer be reached, such as ${cut.slice(0, 40).join('; ')}`);
 
   const lost = rowsUnderMapChange(base, target, tables, { minX, minY, maxX, maxY }, [arrival.tileX, arrival.tileY]).rows.filter(({ fate, table }) => fate !== 'stays' && !(words.includes('--walkers-later') && (table === 'player_position' || table === 'world_npc')));

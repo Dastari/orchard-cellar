@@ -84,7 +84,7 @@ export function main(words: readonly string[]): void {
     survey: { minX: Math.min(...xs) - around, minY: Math.min(...ys) - around, maxX: Math.max(...xs) + around, maxY: Math.max(...ys) + around },
     // The top of each ramp: nobody loses a hill, and on one of them people live.
     reaches: facts.ramps.map(({ foot: [x, y] }) => [x, y - 1]),
-    closes: facts.ramps.flatMap(ramp => closedLanes(ramp).map(lane => [lane, ramp.foot[1] - 1] as const)),
+    closes: () => facts.ramps.flatMap(ramp => closedLanes(ramp).map(lane => [lane, ramp.foot[1] - 1] as const)),
     says: () => `${facts.ramps.length} built stairs become ramps, ${facts.trails.flatMap(trailTiles).length} tiles get a trodden trail, no tile changes its height`,
   });
 }

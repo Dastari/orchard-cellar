@@ -47,6 +47,8 @@
     "main-island-plants.test.ts",
     "main-island/ramps.ts",
     "main-island-ramps.test.ts",
+    "main-island/quarry-wall.ts",
+    "main-island-quarry-wall.test.ts",
     "willowharbour-village/ways-out.ts",
     "willowharbour-ways-out.test.ts",
     "cinderwake/apply.ts",
