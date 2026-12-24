@@ -5,6 +5,7 @@ import { FARM_LAND_OPEN } from '@orchard/sim/farm-land-plots';
 import { writeFarmLand } from '@orchard/sim/farm-land-record';
 import { farmKeepsOff } from '@orchard/sim/farm-places';
 import { farmHouseCovers, farmPlotOfMarker, planFarm, type FarmPlan } from '@orchard/sim/farm-site';
+import { farmShutsIn, farmStairRefusal } from '@orchard/sim/farm-stairs';
 import { FARM_LAND_TIER } from '@orchard/sim/spaces';
 import { describe, expect, it } from 'vitest';
 import { farmChunks, farmGrowth, farmLandOf, farmPlotsOf, farmTakesFromIsland, farmUseRefusal, islandChunks, openFarmPlots } from './farm-land.js';
@@ -27,6 +28,19 @@ describe('a farm on the land of the island, in the world', () => {
     expect(other).not.toBe(farm);
     expect(new Set(other.land.levels)).toEqual(new Set([0]));
     expect(() => farmLandOf({ ...row, ground: [9, 9] })).toThrow('farm_land_unreadable');
+  });
+  it('knows the stairs its owner built, and the ground under them', () => {
+    const plain = farmLandOf(row), at = Array.from({ length: 1_600 }, (_, n) => ({ kind: 'wood' as const, climb: 'up' as const, tileX: 80 + n % 40, tileY: 80 + Math.floor(n / 40) })).find(stair => farmStairRefusal(plain, stair) === null)!;
+    const farm = farmLandOf(row, [{ ...at }]), spot = (tileY: number) => ({ x: (at.tileX + .5) * T, y: (tileY + .5) * T });
+    expect(farmLandOf(row, [{ ...at }])).toBe(farm);
+    expect(farm.bare).toBe(plain.bare);
+    expect([farm.land.stairs.length - plain.land.stairs.length, farm.bare.stairs]).toEqual([1, plain.land.stairs]);
+    expect(farmUseRefusal(farm, [at], 'machine')).toBe('stair');
+    // The rise goes on over the line in the north, so nobody is shut in up there without the stair.
+    expect(farmShutsIn(farm.collision('ground'), plain.collision('ground'), [spot(at.tileY - 3)])).toBe(false);
+    expect(farmLandOf(row).land.stairs).toEqual(plain.land.stairs);
+    // A kind nobody knows is no stair, whatever a row says.
+    expect(farmLandOf(row, [{ ...at, kind: 'gold' }]).land.stairs).toEqual(plain.land.stairs);
   });
   it('gives its ground to the same check that moves everybody', () => {
     const farmLand = farmLandOf(row), ground = createAuthoritySpaceCollisionMap(registry, home.spaceId, [{ kind: 'tree_oak', tileX: 90, tileY: 110, depleted: false }], [], 'ground', [], { ...home, farmLand });
@@ -96,6 +110,15 @@ describe('the ways in and out', () => {
     const enter = between('export const enterFarm =', '/** Stepped over the line');
     const order = ['requireAuthorizedSender(', "'farm_not_found'", "'farm_out_of_range'", "'homestead_private'", 'teleportPlayer('].map(part => enter.indexOf(part));
     expect(order.every((at, n) => at > (order[n - 1] ?? 0))).toBe(true);
+  });
+  it('builds stairs only for builders on their own farm, for a price, and lets nobody be shut in', () => {
+    const who = source.slice(source.indexOf('function requireFarmStairBuilder'), source.indexOf('function changeFarmStairs'));
+    expect(who).toMatch(/requireAuthorizedSender[\s\S]*requireWorldModificationAuthorized[\s\S]*isFarmLand\(home\)[\s\S]*'builder'/);
+    const build = source.slice(source.indexOf('export const buildFarmStair'), source.indexOf('export const removeFarmStair'));
+    expect(build).toMatch(/requireFarmStairBuilder[\s\S]*farmStairRefusal[\s\S]*out_of_range[\s\S]*farm_stair_somebody[\s\S]*farm_stair_occupied[\s\S]*farm_stair_materials[\s\S]*removePlayerCarriedItem[\s\S]*changeFarmStairs/);
+    const remove = source.slice(source.indexOf('export const removeFarmStair'), source.indexOf("/** Permanent estate upgrades"));
+    // Taken down first and paid back after, so a refusal gives nothing.
+    expect(remove).toMatch(/requireFarmStairBuilder[\s\S]*farm_stair_somebody[\s\S]*changeFarmStairs[\s\S]*farmStairPrice/);
   });
   it('makes the farm from the published map, never from what a player sent', () => {
     const plans = between('function planFarmAt(', 'function foundFarmAt(');
