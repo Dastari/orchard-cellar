@@ -8,6 +8,9 @@ export const WHITE = 0xffffff, red = (colour: number): number => colour >> 16, g
 /** Closer than this nobody can tell two lights apart. */
 export const NEAR = 5;
 export const alike = (a: number, b: number): boolean => a === b || (Math.abs(red(a) - red(b)) < NEAR && Math.abs(green(a) - green(b)) < NEAR && Math.abs(blue(a) - blue(b)) < NEAR);
+/** So different that nobody should see the old one next to the new: a wood last seen by day, entered again at night. */
+const LEAP = 40;
+const apart = (a: number, b: number): boolean => Math.max(Math.abs(red(a) - red(b)), Math.abs(green(a) - green(b)), Math.abs(blue(a) - blue(b))) > LEAP;
 
 /** Paints a picture once. A finished bitmap is drawn many times faster than a canvas, of which the browser takes a new snapshot for every piece. */
 export function finished(width: number, height: number, density: number, paint: (pen: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D) => void): CanvasImageSource | null {
@@ -69,11 +72,11 @@ export class WoodSheet {
     }
     return this.#native ?? this.image;
   }
-  /** For the Canvas painter: the whole picture in the light of the hour. It is made again when that light has changed visibly; until its turn comes it keeps the one before. */
+  /** For the Canvas painter: the whole picture in the light of the hour. It is made again when that light has changed visibly; until its turn comes it keeps the one before, unless the light has made a leap. */
   hour(context: CanvasRenderingContext2D, colour: number, turn: () => boolean): CanvasImageSource {
     const own = this.for(context), density = canvasDensity(own);
     if (alike(colour, WHITE)) { this.#hour = null; return own; }
-    if (this.#hour === null || this.#hour.density !== density || (!alike(this.#hour.colour, colour) && turn())) {
+    if (this.#hour === null || this.#hour.density !== density || apart(this.#hour.colour, colour) || (!alike(this.#hour.colour, colour) && turn())) {
       if (this.#hour !== null) discard(this.#hour.image);
       this.#hour = this.#lit(own, density, colour);
     }

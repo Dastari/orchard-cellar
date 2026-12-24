@@ -15,12 +15,12 @@ const SOLID = 'solid', HIGHEST = 15;
 /** A square and the edges its painting gave: none for a square without a picture. */
 export interface JudgedSquare extends SquarePlace { readonly edges: readonly WoodEdge[] }
 
-/** Everything there is to judge on a map: squares near a forest are not enough, because one that was cut down leaves closed quarters behind. */
-export function squaresToJudge(terrain: WoodTerrain, squares: readonly SquarePlace[]): readonly SquarePlace[] {
-  const { level } = woodTiles(terrain), left = terrain.originX ?? 0, top = terrain.originY ?? 0, size = TERRAIN_PICTURE_SQUARE, found = new Map(squares.map(({ squareX, squareY }) => [`${squareX},${squareY}`, { squareX, squareY }]));
-  for (const [at, parts] of terrain.cellParts ?? []) {
-    if (!parts.some(({ slot }) => slot === SOLID || slot === WOOD_SLOT)) continue;
-    const x = left + at % terrain.width, y = top + Math.floor(at / terrain.width), squareX = Math.floor(x / size), squareY = Math.floor((y - level(x, y)) / size);
+/** Everything there is to judge on a map: squares near a forest are not enough, because one that was cut down leaves closed ground behind. */
+export function squaresToJudge(cells: Readonly<Record<string, MapCellOverride>>, terrain: WoodTerrain, squares: readonly SquarePlace[]): readonly SquarePlace[] {
+  const { level } = woodTiles(terrain), size = TERRAIN_PICTURE_SQUARE, found = new Map(squares.map(({ squareX, squareY }) => [`${squareX},${squareY}`, { squareX, squareY }]));
+  for (const [key, { collisionReason, parts }] of Object.entries(cells)) {
+    if (collisionReason !== WOOD_REASON && parts?.some(({ slot }) => slot === SOLID || slot === WOOD_SLOT) !== true) continue;
+    const [x, y] = key.split(',').map(Number) as [number, number], squareX = Math.floor(x / size), squareY = Math.floor((y - level(x, y)) / size);
     found.set(`${squareX},${squareY}`, { squareX, squareY });
   }
   return [...found.values()];

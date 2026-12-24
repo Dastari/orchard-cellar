@@ -1,13 +1,14 @@
-/** The finished pictures a map shows, of its ground, its cliffs and its sea (wiki: Roadmap/Cliffs, Roadmap/Oceans), and how they get through a publication. */
+/** The finished pictures a map shows, of its ground, its cliffs, its sea and its dense forest (wiki: Roadmap/Cliffs, Roadmap/Oceans), and how they get through a publication. */
 import { TERRAIN_PICTURE_RECORD, parseTerrainPicture, terrainPictureRecord, type TerrainPicture } from '@orchard/sim/terrain-pictures';
 import type { WorldChunk } from '@orchard/sim/world-chunk';
 import { WALL_PAINTER_VERSION } from '@orchard/terrain-painter';
 import { GROUND_PAINTER, fitGroundPictures, type PictureFit, type SquarePlace } from './ground-pictures.js';
 import { SEA_PAINTER, fitSeaPictures } from './sea-pictures.js';
 import type { WorldChunkSnapshot } from './materialize.js';
+import { WOOD_PAINTER, fitWoodPictures } from './wood-pictures.js';
 import { WALL_PAINTER, sameWalls, wallSquares, type WallTerrain } from './wall-pictures.js';
 
-const PAINTERS: ReadonlySet<string> = new Set([GROUND_PAINTER, WALL_PAINTER, SEA_PAINTER]);
+const PAINTERS: ReadonlySet<string> = new Set([GROUND_PAINTER, WALL_PAINTER, SEA_PAINTER, WOOD_PAINTER]);
 
 /** The pictures that chunks speak of. */
 export const mapPicturesIn = (chunks: Iterable<Pick<WorldChunk, 'records'>>): TerrainPicture[] => [...chunks].flatMap(({ records }) => records.filter(({ kind }) => kind === TERRAIN_PICTURE_RECORD)
@@ -32,11 +33,11 @@ export function fitWallPictures(terrain: WallTerrain, painted: Iterable<TerrainP
   return { pictures, older, stale };
 }
 
-export interface MapPictureFit extends PictureFit { readonly walls: PictureFit; readonly sea: PictureFit }
+export interface MapPictureFit extends PictureFit { readonly walls: PictureFit; readonly sea: PictureFit; readonly wood: PictureFit }
 /** Which of the pictures still fit the terrain. Each is known by its key, which names everything the painter read: a wrong one cannot slip through. */
 export function fitMapPictures(terrain: WallTerrain, painted: Iterable<TerrainPicture>): MapPictureFit {
-  const all = [...painted], cliffs = hasWallPictures(all), ground = fitGroundPictures(terrain, all, cliffs), walls = fitWallPictures(terrain, all), sea = fitSeaPictures(terrain, all, cliffs);
-  return { pictures: [...ground.pictures, ...walls.pictures, ...sea.pictures], older: [...ground.older, ...walls.older, ...sea.older], stale: [...ground.stale, ...walls.stale, ...sea.stale], walls, sea };
+  const all = [...painted], cliffs = hasWallPictures(all), ground = fitGroundPictures(terrain, all, cliffs), walls = fitWallPictures(terrain, all), sea = fitSeaPictures(terrain, all, cliffs), wood = fitWoodPictures(terrain, all);
+  return { pictures: [...ground.pictures, ...walls.pictures, ...sea.pictures, ...wood.pictures], older: [...ground.older, ...walls.older, ...sea.older, ...wood.older], stale: [...ground.stale, ...walls.stale, ...sea.stale, ...wood.stale], walls, sea, wood };
 }
 
 /**

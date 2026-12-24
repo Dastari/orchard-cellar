@@ -42,7 +42,7 @@ export const writeEdges = (out: string, edges: WoodEdges): void => { writeFileSy
 /** The cells of the map that are not closed as its forest is painted. `squares`: all of its forest. Those that `wanted` picks have their edges known, and only they are judged. */
 export const groundToClose = (cells: Readonly<Record<string, MapCellOverride>>, terrain: WoodTerrain, squares: readonly WoodSquare[], edges: WoodEdges, wanted: (square: SquarePlace) => boolean = () => true): ReadonlyMap<string, MapCellOverride> => {
   const keys = new Map(squares.map(({ squareX, squareY, key }) => [`${squareX},${squareY}`, key]));
-  return woodCellChanges(cells, terrain, squaresToJudge(terrain, squares).filter(wanted).map(({ squareX, squareY }) => ({ squareX, squareY, edges: edges[keys.get(`${squareX},${squareY}`) ?? ''] ?? [] })));
+  return woodCellChanges(cells, terrain, squaresToJudge(cells, terrain, squares).filter(wanted).map(({ squareX, squareY }) => ({ squareX, squareY, edges: edges[keys.get(`${squareX},${squareY}`) ?? ''] ?? [] })));
 };
 
 /** The same map with these cells. */
