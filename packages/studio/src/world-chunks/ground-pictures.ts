@@ -22,6 +22,8 @@ const NEAR = 5;
 const KINDS: ReadonlySet<string> = new Set(GROUND_KINDS);
 /** This near the sea a quay or a pier stands in the water. */
 const QUAY = 2;
+/** The part of a tile that carries a trodden trail. Its family says nothing: the colours come from the ground below. */
+export const TRAIL_SLOT = 'path:trodden';
 
 export interface GroundSquare { readonly squareX: number; readonly squareY: number; readonly key: string; readonly input: GroundSquareInput }
 
@@ -34,6 +36,8 @@ export interface GroundTiles {
   /** Something lies on it: no flowers and stones there. */
   readonly quiet: (x: number, y: number) => boolean;
   readonly level: (x: number, y: number) => number;
+  /** A trodden trail runs over it, whatever its ground is. */
+  readonly trail: (x: number, y: number) => boolean;
   /** Water runs over the edge to the south here, down to water. Only told on a map with painted cliffs. */
   readonly crest: (x: number, y: number) => boolean;
   /** A biome that no painter may touch. */
@@ -86,12 +90,13 @@ export function groundTiles(terrain: GroundTerrain, cliffs: boolean): GroundTile
     const i = at(x, y);
     return i >= 0 && (((terrain.dirtTerraces[i] ?? 0) !== 0 && !EARTH.has(biome(x, y))) || (terrain.authoredFarmland?.[i] ?? 0) !== 0 || biome(x, y) === 'paving' || pavingFamilyOf(terrain.cellParts?.get(i)) !== null);
   };
-  return { kind, quiet, level, crest, biome, ownLook: name => OWN_LOOK.has(name) };
+  const trail = (x: number, y: number): boolean => { const i = at(x, y); return i >= 0 && (terrain.cellParts?.get(i)?.some(({ slot }) => slot === TRAIL_SLOT) ?? false); };
+  return { kind, quiet, level, trail, crest, biome, ownLook: name => OWN_LOOK.has(name) };
 }
 
 /** Reads single squares of a terrain. Null where no picture is needed or allowed: open sea, and lands with a look of their own. */
 export function groundSquareReader(terrain: GroundTerrain, cliffs = false): (squareX: number, squareY: number) => GroundSquare | null {
-  const { kind, quiet, level, biome } = groundTiles(terrain, cliffs);
+  const { kind, quiet, level, trail, biome } = groundTiles(terrain, cliffs);
   const ownLook = (x0: number, y0: number): boolean => {
     for (let y = y0 - NEAR; y < y0 + TERRAIN_PICTURE_SQUARE + NEAR; y += 1) for (let x = x0 - NEAR; x < x0 + TERRAIN_PICTURE_SQUARE + NEAR; x += 1) if (OWN_LOOK.has(biome(x, y))) return true;
     return false;
@@ -99,7 +104,7 @@ export function groundSquareReader(terrain: GroundTerrain, cliffs = false): (squ
   return (squareX, squareY) => {
     const x0 = squareX * TERRAIN_PICTURE_SQUARE, y0 = squareY * TERRAIN_PICTURE_SQUARE;
     if (ownLook(x0, y0)) return null;
-    const input: GroundSquareInput = { x0, y0, kind, quiet, level }, key = groundSquareKey(input);
+    const input: GroundSquareInput = { x0, y0, kind, quiet, level, trail }, key = groundSquareKey(input);
     return key === null ? null : { squareX, squareY, key, input };
   };
 }

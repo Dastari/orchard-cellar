@@ -51,6 +51,9 @@ const DEEP_SEA_FOG = faded(DEEP_SEA_COLOR);
 const FOG_FADE_TILES = 10,
   FOG_FADE_ALPHA = 0.75;
 
+/** Land of the round map that nobody sees and no field map remembers. */
+export const UNSEEN_LAND = UNKNOWN;
+
 export interface Sight {
   x: number;
   y: number;

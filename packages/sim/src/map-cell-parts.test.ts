@@ -87,6 +87,13 @@ describe('cell part parsing', () => {
       { slot: 'layer:', family: 'plain' }, { slot: 'layer:Moss', family: 'plain' }]) expect(parseCellPart(value)).toBeNull();
   });
 
+  it('takes which land a tile is, how wide it runs into the next, and its water and rock', () => {
+    const parts: readonly CellPart[] = [{ slot: 'land', family: 'snow' }, { slot: 'belt', family: '0' }, { slot: 'kind_of_water', family: 'cold' }, { slot: 'rock', family: 'snow' }];
+    expect(parseCellParts(parts)).toEqual(parts);
+    for (const family of ['9', '-1', '06', '', 'wide']) expect(parseCellPart({ slot: 'belt', family })).toBeNull();
+    for (const value of [{ slot: 'land' }, { slot: 'land', family: 'Snow' }, { slot: 'rock', family: 'snow', exact: { frame: 1 } }]) expect(parseCellPart(value)).toBeNull();
+  });
+
   it('states what is blocked of an open tile in quarter tiles', () => {
     const trunk = solidPartFamily(['....', '.##.', '.##.', '####']);
     expect(trunk).toBe('066f');

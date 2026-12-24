@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { AUTHORITY_TICKS_PER_DAY, bootstrapContentRegistry, runtimeHearthInteriorForSpace, TILE_SIZE_FIXED } from '@orchard/sim';
+import { AUTHORITY_TICKS_PER_DAY, bootstrapContentRegistry, runtimeHearthInteriorForSpace, TILE_SIZE_FIXED, type SupportedContentDefinition } from '@orchard/sim';
 import { decodeInnServiceNotice, discoverInnLayout } from '../../sim/src/living/inn-service.js';
 import { activateEconomy, household } from './economy.js';
 import { advanceEconomy, innAttendance, innBoard, openInn, runInn, type InnState } from './inn-orders.js';
@@ -716,5 +716,14 @@ describe('Willow Lantern six-supper service loop', () => {
     const decoded = decodeInnServiceNotice(boardForBob, state.revision);
     expect(decoded?.counts.paid).toBe(1);
     expect(decoded?.seats[0]?.guestLabel).toBe('Guest');
+
+    // The board names people as the content calls them today.
+    expect(innBoard(state, 'bob', true, registry.definitions)).toContain('Nell’s supper · 30 bronze');
+    const cook = { ...registry.definitions.get('npc:willow_cook')!, displayName: 'Somebody' } as SupportedContentDefinition;
+    const renamed = innBoard(state, 'bob', true, new Map([...registry.definitions, [cook.id, cook]]));
+    expect(renamed).toContain('Somebody’s supper · 30 bronze');
+    // A meal that was served keeps who served it, as it was written down then.
+    expect(renamed.replaceAll('served by Nell', '')).not.toContain('Nell');
+    expect(decodeInnServiceNotice(renamed, state.revision)?.dialogue.map((line) => line.speakerName).slice(0, 2)).toEqual(['Somebody', 'Mara']);
   });
 });

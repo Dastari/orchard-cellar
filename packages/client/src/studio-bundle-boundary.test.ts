@@ -57,6 +57,8 @@ describe('independent game bundle', () => {
 
   it.each([
     'packages/studio/src/shell/app.ts',
+    'packages/studio/src/embedded/talk.ts',
+    'packages/client/src/developer-mode.ts',
     'packages/ui/src/studio-entry.ts',
     'packages/ui/src/kit/components/workbench.ts',
     'packages/ui/src/kit/lab/registry.ts',

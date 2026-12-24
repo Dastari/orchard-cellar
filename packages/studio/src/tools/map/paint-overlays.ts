@@ -1,7 +1,7 @@
 import { TILE_SIZE_PIXELS, type MapPoint } from '@orchard/sim';
 import { terrainElevationAt, terrainProjectedDepthForElevation, type TerrainArray } from '@orchard/engine';
 import type { UiRect } from '@orchard/ui/studio';
-import { PAINT_MARKS } from './spatial-colours.js';
+import { PAINT_MARKS, REGION_COLOURS } from './spatial-colours.js';
 
 /** Marks that stand on the map while painting: what the hand covers, what stays, what no tile can draw. */
 export interface PaintView { readonly viewport: UiRect; readonly camera: { readonly x: number; readonly y: number; readonly zoom: number }; readonly terrain: TerrainArray | null }
@@ -55,3 +55,29 @@ export function drawPaintCurtain(context: CanvasRenderingContext2D, viewport: Ui
 export function clipPaintSide(context: CanvasRenderingContext2D, side: UiRect, draw: () => void): void { context.save(); context.beginPath(); context.rect(side.x, side.y, side.width, side.height); context.clip(); draw(); context.restore(); }
 /** The map behind a page: darkened, so the page reads. */
 export function drawPaintDusk(context: CanvasRenderingContext2D, r: UiRect, share: number): void { context.save(); context.globalAlpha = share; context.fillStyle = PAINT_MARKS.hand.shade; context.fillRect(r.x, r.y, r.width, r.height); context.restore(); }
+
+/** Named land as a wash of its own colour with a line where one name ends. `owner` holds a number per tile, 0 for no name;
+ * `colors` the colour of each number from 1 on. The chosen one is washed more strongly. */
+export function drawPaintRegions(context: CanvasRenderingContext2D, view: PaintView, land: { readonly width: number; readonly height: number; readonly owner: Uint16Array; readonly colors: readonly (string | undefined)[]; readonly chosen: number; readonly wash?: boolean }): void {
+  const { viewport, camera, terrain } = view, size = TILE_SIZE_PIXELS * camera.zoom, { width, height, owner, chosen } = land;
+  // High ground is drawn further up, so rows below the picture may still show in it.
+  const lift = 8, left = Math.max(0, Math.floor(camera.x / TILE_SIZE_PIXELS)), right = Math.min(width - 1, Math.ceil(left + viewport.width / size) + 1), top = Math.max(0, Math.floor(camera.y / TILE_SIZE_PIXELS)), bottom = Math.min(height - 1, Math.ceil(top + viewport.height / size) + lift);
+  const lines: [number, number, number, number][] = [], level = (x: number, y: number) => terrain === null ? 0 : terrainElevationAt(terrain, x, y), corner = (x: number, y: number) => paintTileCorner(view, x, y);
+  context.save(); context.beginPath(); context.rect(viewport.x, viewport.y, viewport.width, viewport.height); context.clip();
+  for (let tileY = top; tileY <= bottom; tileY += 1) for (let tileX = left; tileX <= right; tileX += 1) {
+    const who = owner[tileY * width + tileX]!; if (who === 0) continue;
+    const { x, y } = corner(tileX, tileY); if (y > viewport.y + viewport.height || y + size < viewport.y) continue;
+    // Tiles of one height and one name are washed in one go, so no seams show between them.
+    if (land.wash !== false) { const here = level(tileX, tileY); if (tileX === left || owner[tileY * width + tileX - 1] !== who || level(tileX - 1, tileY) !== here) {
+      let to = tileX; while (to < right && owner[tileY * width + to + 1] === who && level(to + 1, tileY) === here) to += 1;
+      const x0 = Math.round(x), y0 = Math.round(y); context.globalAlpha = who === chosen ? .46 : .26; context.fillStyle = land.colors[who - 1] ?? REGION_COLOURS[(who - 1) % REGION_COLOURS.length]!; context.fillRect(x0, y0, Math.round(x + (to - tileX + 1) * size) - x0, Math.round(y + size) - y0);
+    } }
+    if (tileY === 0 || owner[(tileY - 1) * width + tileX] !== who) lines.push([x, y, x + size, y]); if (tileX === 0 || owner[tileY * width + tileX - 1] !== who) lines.push([x, y, x, y + size]);
+    if (tileX === width - 1 || owner[tileY * width + tileX + 1] === 0) lines.push([x + size, y, x + size, y + size]); if (tileY === height - 1 || owner[(tileY + 1) * width + tileX] === 0) lines.push([x, y + size, x + size, y + size]);
+  }
+  context.globalAlpha = 1; const thick = camera.zoom < 1 ? 1 : 2;
+  for (const [wide, ink] of [[thick * 2, PAINT_MARKS.hand.shade], [thick, PAINT_MARKS.hand.line]] as const) {
+    context.lineWidth = wide; context.strokeStyle = ink; context.lineCap = 'square'; context.beginPath(); for (const [x0, y0, x1, y1] of lines) { context.moveTo(Math.round(x0), Math.round(y0)); context.lineTo(Math.round(x1), Math.round(y1)); } context.stroke();
+  }
+  context.restore();
+}
