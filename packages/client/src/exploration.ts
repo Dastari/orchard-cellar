@@ -6,9 +6,10 @@ import {
   runtimeObjectFootprintTiles,
 } from '@orchard/sim';
 import { webglFrameSource } from '@orchard/engine/webgl/hooks';
+import { DEEP_SEA_COLOR, seaPicturesOn } from '@orchard/engine/ground-pictures';
 import { terrainIndexAt } from '@orchard/engine/terrain-index';
 import {
-  BIOME_COLORS, terrainElevationCacheRevision, terrainMaximumElevation, terrainMinimumElevation,
+  BIOME_COLORS, SURVIVAL_BIOMES, terrainElevationCacheRevision, terrainMaximumElevation, terrainMinimumElevation,
   terrainProjectedDepthAtFoot, terrainProjectedDepthForElevation, type TerrainArray,
 } from '@orchard/engine/terrain-sampling';
 import type { TopsideMapRecords } from './topside-map-records.js';
@@ -41,6 +42,10 @@ colors[WALL] = '#c6a37b';
 const fogColors = [...colors];
 fogColors[ROOF] = faded(colors[ROOF]);
 fogColors[WALL] = faded(colors[WALL]);
+/** The value of a cell with sea water in it. */
+const SEA = 1 + SURVIVAL_BIOMES.indexOf('water');
+/** The painted sea is much darker than the old water. Fog in the colour of the old one lay round it as a pale ring. */
+const DEEP_SEA_FOG = faded(DEEP_SEA_COLOR);
 /** Remembered ground sinks into the dark over this distance past the sight rim, and
  * keeps a trace of itself beyond it, so that a wide view still shows where you were. */
 const FOG_FADE_TILES = 10,
@@ -233,6 +238,8 @@ export class Exploration {
   private initialPages = new Set<number>();
   private overlay?: CanvasRenderingContext2D;
   private softened?: CanvasRenderingContext2D;
+  /** The fog has the colour of the painted sea. */
+  private deepSea = false;
   private stamp = '';
   private textureVersion = 0;
   constructor(
@@ -246,12 +253,32 @@ export class Exploration {
       ? (colors[this.cells[y * this.width + x]!] ?? UNKNOWN)
       : UNKNOWN;
   }
+  private fogColor(value: number) {
+    return value === SEA && this.deepSea ? DEEP_SEA_FOG : (fogColors[value] ?? UNKNOWN);
+  }
+  /** Chunks inland have no pictures of the sea; that does not turn the fog back. */
+  private followSea(terrain: TerrainArray) {
+    const deepSea = seaPicturesOn() && (this.deepSea || (terrain.seaPictures?.size ?? 0) > 0);
+    if (deepSea === this.deepSea) return;
+    this.deepSea = deepSea;
+    this.revision++;
+    if (!this.atlas) return;
+    this.atlas.fillStyle = this.fogColor(SEA);
+    for (let y = 0; y < this.height; y++)
+      for (let x = 0; x < this.width; x++) {
+        const row = y * this.width;
+        if (this.cells[row + x] !== SEA) continue;
+        const from = x;
+        while (x < this.width && this.cells[row + x] === SEA) x++;
+        this.atlas.fillRect(from, y, x - from, 1);
+      }
+  }
   private put(x: number, y: number, value: number) {
     const i = y * this.width + x;
     if (this.cells[i] === value) return false;
     this.cells[i] = value;
     if (this.atlas) {
-      this.atlas.fillStyle = fogColors[value] ?? UNKNOWN;
+      this.atlas.fillStyle = this.fogColor(value);
       this.atlas.fillRect(x, y, 1, 1);
     } else this.initialPages.add(Math.floor(y / side) * 65536 + Math.floor(x / side));
     return true;
@@ -264,6 +291,7 @@ export class Exploration {
     structures?: Pick<OverworldView, 'placeables' | 'content'>,
     present?: ReadonlySet<string>,
   ) {
+    this.followSea(terrain);
     const cx = Math.floor(sight.x),
       cy = Math.floor(sight.y);
     const key = [cx, cy, terrain.version, terrain.originX, terrain.originY, sight.projection?.revision].join('/');
@@ -408,7 +436,7 @@ export class Exploration {
             for (let x = startX; x < Math.min(startX + side, this.width); x++) {
               const v = this.cells[y * this.width + x]!;
               if (!v) continue;
-              atlas.fillStyle = fogColors[v]!;
+              atlas.fillStyle = this.fogColor(v);
               atlas.fillRect(x, y, 1, 1);
             }
         }

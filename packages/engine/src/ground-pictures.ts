@@ -33,8 +33,11 @@ export const isSeaPicture = ({ painter }: Pick<TerrainPicture, 'painter'>): bool
 let sea = true;
 /** False is the switch back to the old water: the sea pictures of the map are ignored, and nothing moves over them. */
 export function setSeaPictures(on: boolean): void { if (on !== sea) { sea = on; version += 1; } }
+/** The open sea far from land. The painter of the sea has this colour too; a test in Studio holds the two together. */
+export const DEEP_SEA_COLOR = '#144c7d';
+export const seaPicturesOn = (): boolean => sea && store !== null;
 export const seaPictureRecord = (terrain: Pick<TerrainArray, 'seaPictures'>, squareX: number, squareY: number): TerrainPicture | null =>
-  sea && store !== null ? terrain.seaPictures?.get(terrainPictureKey(squareX, squareY)) ?? null : null;
+  seaPicturesOn() ? terrain.seaPictures?.get(terrainPictureKey(squareX, squareY)) ?? null : null;
 export const seaPaintedAt = (terrain: Pick<TerrainArray, 'seaPictures'>, tileX: number, tileY: number): boolean =>
   seaPictureRecord(terrain, Math.floor(tileX / TERRAIN_PICTURE_SQUARE), Math.floor(tileY / TERRAIN_PICTURE_SQUARE)) !== null;
 /** `pending`: the picture is still on its way, and the square shows its old water. */
