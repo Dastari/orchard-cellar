@@ -12,7 +12,7 @@ const PLANTS = /\b(?:Potted|Table) Fern\b/u;
 
 /** Everybody a quest needs: who gives it, whom one speaks with, and whom the quest or the talk about it names. */
 const inQuests = () => {
-  const people = new Map(content.filter(({ kind }) => kind === 'npc').map((person) => [person.id, person])), found = new Set<string>();
+  const people = new Map<string, SupportedContentDefinition>(content.filter(({ kind }) => kind === 'npc').map((person) => [person.id, person])), found = new Set<string>();
   for (const entry of content) {
     const words = JSON.stringify(entry), speakers = [...people.values()].filter((person) => 'dialogue' in person && person.dialogue === entry.id).map(({ id }) => id);
     if (entry.kind !== 'quest' && !(entry.kind === 'dialogue' && words.includes('"quest:'))) continue;
