@@ -32,7 +32,7 @@ import { CINDERWAKE_SHEET, cinderwakeGroundFrame } from './cinderwake-terrain.js
 import { pavingLayersAt } from './paving-ground.js';
 import type { SeaWind } from './sea-field.js';
 import { SeaWash, type SeenSquare } from './sea-wash.js';
-import { groundPictureArrivals, groundPictureAt, groundPicturesVersion, seaPictureAt, waterUnder } from './ground-pictures.js';
+import { groundGlowAt, groundPictureArrivals, groundPictureAt, groundPicturesVersion, seaPictureAt, waterUnder } from './ground-pictures.js';
 import type { LoadedAsset } from '@orchard/ui';
 import { selectAtlasFrame, snapRectForContext, worldArt, worldArtVersion, drawArt } from '@orchard/ui';
 import { denseCanvas, installCanvasDetail, removeCanvasDetail, worldDetailScale } from './world-detail.js';
@@ -798,6 +798,21 @@ export class GroundChunkCache {
     return drawCalls;
   }
 
+  /** Fire in the painted ground, drawn once more after the light of the hour is on it. */
+  drawGlow(context: CanvasRenderingContext2D, terrain: TerrainArray, cameraX: number, cameraY: number, scale: number, viewportWidth: number, viewportHeight: number): number {
+    if (terrain.groundPictures === undefined || terrain.groundPictures.size === 0) return 0;
+    const shown = worldDetailScale(context) > 1 ? GROUND_DETAIL : 1, size = GROUND_CHUNK_PIXELS;
+    let drawCalls = 0;
+    for (let y = Math.floor(cameraY / size); y * size < cameraY + viewportHeight / scale; y += 1) for (let x = Math.floor(cameraX / size); x * size < cameraX + viewportWidth / scale; x += 1) {
+      const glow = groundGlowAt(terrain, x, y, shown, this.createCanvas);
+      if (glow === null) continue;
+      const at = snapRectForContext(context, { x: (x * size - cameraX) * scale, y: (y * size - cameraY) * scale, width: size * scale, height: size * scale });
+      context.drawImage(glow, 0, 0, size, size, at.x, at.y, at.width, at.height);
+      drawCalls += 1;
+    }
+    return drawCalls;
+  }
+
   private chunkCanvas(art: OverworldArt, terrain: TerrainArray, chunkX: number, chunkY: number): HTMLCanvasElement {
     return this.chunks.getOrCreate(chunkX, chunkY, () => {
       const standIns = lazyArtStandInReads();
@@ -869,6 +884,9 @@ export class GroundChunkCache {
       TILE_SIZE_PIXELS,
       destination.x, destination.y, destination.width, destination.height,
     );
+    // The light of the hour lies on the ground only, not on the fire in it.
+    const glow = source.image === canvas ? null : groundGlowAt(terrain, chunkX, chunkY, this.density, this.createCanvas);
+    if (glow !== null) context.drawImage(glow, sourceX, sourceY, width, TILE_SIZE_PIXELS, destination.x, destination.y, destination.width, destination.height);
   }
 
   /** Draws the exact baked source tile for terrain-composition diagnostics.

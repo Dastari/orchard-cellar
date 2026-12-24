@@ -43,15 +43,19 @@ export function terrainOf(source: object, contentRows: readonly ContentDefinitio
   return terrain;
 }
 
-type Painted = { readonly width: number; readonly height: number; readonly data: Uint8ClampedArray };
-function toFile({ width, height, data }: Painted, out: string): TerrainPictureImage {
+type Painted = { readonly width: number; readonly height: number; readonly data: Uint8ClampedArray; readonly glow?: Uint8ClampedArray };
+/** The picture, and the one of the light in it when something in it shines. */
+function toFiles({ width, height, data, glow }: Painted, out: string): readonly TerrainPictureImage[] {
+  return [toFile(width, height, data, out), ...(glow === undefined ? [] : [{ ...toFile(width, height, glow, out), glowOf: 0 }])];
+}
+function toFile(width: number, height: number, data: Uint8ClampedArray, out: string): TerrainPictureImage {
   const bytes = pictureBytes(width, height, data), hash = terrainPictureHash(bytes), path = resolve(out, `${hash}.png`);
   if (!existsSync(path)) writeFileSync(path, bytes);
   return { hash, byteLength: bytes.length, width, height };
 }
 export function paintToFile(square: GroundSquare, out: string): TerrainPicture {
   const painted = paintGround(square);
-  return groundPicture(square, painted, toFile(painted, out));
+  return groundPicture(square, painted, ...toFiles(painted, out));
 }
 
 /** Squares to paint: of the ground, of the cliffs on the screen grid, and of the sea. */
@@ -66,20 +70,20 @@ function paintAll({ terrain, cliffs, ground, walls, seas, out }: Work): Result {
   const pictures = ground.map(([x, y]) => paintToFile(read(x, y)!, out));
   for (const [x, y] of walls) {
     const square = readWalls(x, y)!, painted = paint(square);
-    if (painted === null) empty.push(square.key); else pictures.push(wallPicture(square, painted, toFile(painted, out)));
+    if (painted === null) empty.push(square.key); else pictures.push(wallPicture(square, painted, ...toFiles(painted, out)));
   }
   const readSea = seas.length === 0 ? null : seaSquareReader(terrain, cliffs);
   for (const [x, y] of seas) {
     const square = readSea!(x, y)!, painted = paintSea(square);
-    if (painted === null) empty.push(square.key); else pictures.push(seaPicture(square, painted, [painted.sea, ...(painted.shore === null ? [] : [painted.shore])].map(picture => toFile(picture, out))));
+    if (painted === null) empty.push(square.key); else pictures.push(seaPicture(square, painted, [painted.sea, ...(painted.shore === null ? [] : [painted.shore])].map(({ width, height, data }) => toFile(width, height, data, out))));
   }
   return { pictures, empty };
 }
 
 /** Paints in `jobs` processes. The terrain is read once and handed to them. Each gets a run of neighbours, because walls take their colours from the ground round them. */
 async function paintApart(work: Work & { readonly terrain: TerrainArray }, jobs: number): Promise<Result> {
-  const { width, height, originX, originY, biomes, elevations, dirtTerraces, authoredFarmland, cellParts, cliffStamps, cliffFamilies, cliffFamilyIds, defaultCliffFamily, terrainOverrides, terrainTransitions } = work.terrain;
-  const terrain = Object.fromEntries(Object.entries({ width, height, originX, originY, biomes, elevations, dirtTerraces, authoredFarmland, cellParts, cliffStamps, cliffFamilies, cliffFamilyIds, defaultCliffFamily, terrainOverrides, terrainTransitions })
+  const { width, height, originX, originY, biomes, elevations, dirtTerraces, authoredFarmland, cellParts, masonryStamps, cliffStamps, cliffFamilies, cliffFamilyIds, defaultCliffFamily, terrainOverrides, terrainTransitions } = work.terrain;
+  const terrain = Object.fromEntries(Object.entries({ width, height, originX, originY, biomes, elevations, dirtTerraces, authoredFarmland, cellParts, masonryStamps, cliffStamps, cliffFamilies, cliffFamilyIds, defaultCliffFamily, terrainOverrides, terrainTransitions })
     .filter(([, value]) => value !== undefined)) as unknown as WallTerrain;
   const share = (places: readonly Place[], nth: number): readonly Place[] => places.slice(Math.floor(places.length * nth / jobs), Math.floor(places.length * (nth + 1) / jobs));
   const parts = await Promise.all(Array.from({ length: jobs }, (_, nth) => ({ ...work, terrain, ground: share(work.ground, nth), walls: share(work.walls, nth), seas: share(work.seas, nth) }))

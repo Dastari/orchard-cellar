@@ -12,29 +12,31 @@ const CLIMATE_OF_BIOME: Readonly<Record<string, string>> = { volcanic_ash: 'volc
 const CLIMATE_OF_LAND: Readonly<Record<string, string>> = { snow: 'cold', swamp: 'swamp', jungle: 'warm', desert: 'warm', volcanic: 'volcanic' };
 /** Ground one can wade in from. */
 const SAND: ReadonlySet<string> = new Set(['sand', 'dsand']);
-/** The painted ground stays this far away from land with a look of its own, and there the sea ends along the tiles. */
+/** Without painted cliffs the land of ash shows tiles, and this near to it the sea ends along them. */
 const NEAR = 5;
 
 export interface SeaSquare { readonly squareX: number; readonly squareY: number; readonly key: string; readonly input: SeaSquareInput }
 
 /** Reads single squares of a terrain. Null where there is no sea. */
 export function seaSquareReader(terrain: GroundTerrain, cliffs = false): (squareX: number, squareY: number) => SeaSquare | null {
-  const { kind, quiet, level, biome, ownLook } = groundTiles(terrain, cliffs), { width: w, height: h } = terrain, left = terrain.originX ?? 0, top = terrain.originY ?? 0;
+  const { kind, quiet, level, biome, ember } = groundTiles(terrain, cliffs), { width: w, height: h } = terrain, left = terrain.originX ?? 0, top = terrain.originY ?? 0;
   const biomes = Array.from({ length: w * h }, (_, i) => biome(left + i % w, top + Math.floor(i / w)));
   const kinds = biomes.map((land, i) => land === 'water' ? 'sea' : kind(left + i % w, top + Math.floor(i / w)));
   const climateOf = (i: number): string | null => CLIMATE_OF_BIOME[biomes[i]!] ?? CLIMATE_OF_LAND[kinds[i]!.split('.')[0]!] ?? null;
   // A quay is a shore too: the water beside it is not the deep sea.
   const sea = seaOfMap({ w, h, wet: i => biomes[i] === 'water', sand: i => terrain.elevations[i] === 0 && SAND.has(kinds[i]!), climate: climateOf });
   const tile = (f: (x: number, y: number) => number) => (x: number, y: number): number => f(x - left, y - top);
-  const alone = (x0: number, y0: number): boolean => {
-    for (let y = y0 - NEAR; y < y0 + TERRAIN_PICTURE_SQUARE + NEAR; y += 1) for (let x = x0 - NEAR; x < x0 + TERRAIN_PICTURE_SQUARE + NEAR; x += 1) if (ownLook(biome(x, y))) return true;
-    return false;
-  };
   // Such a cliff has no height, but where it stands in the water the sea breaks on it all the same.
-  const stamps = terrain.cliffStamps, standing = (x: number, y: number): boolean => x >= left && y >= top && x < left + w && y < top + h && stamps?.[(y - top) * w + x - left] === 1 && biome(x, y) === 'water';
+  const stamps = terrain.cliffStamps, stamped = (x: number, y: number): boolean => x >= left && y >= top && x < left + w && y < top + h && stamps?.[(y - top) * w + x - left] === 1 && biome(x, y) === 'water';
+  // The land of ash stands on painted cliffs over a lower sea: its wall hides one row of water, and at its round corners the water goes on below the land.
+  const steep = cliffs && ember !== null, coast = (x: number, y: number): boolean => steep && ember.near(x, y) && !ember.lowSea(x, y);
+  const washed = (x: number, y: number): boolean => { if (!coast(x, y) || level(x, y) !== 0) return false; for (let b = -1; b <= 1; b += 1) for (let a = -1; a <= 1; a += 1) if (ember!.lowSea(x + a, y + b)) return true; return false; };
+  const standing = steep ? (x: number, y: number): boolean => coast(x, y) || coast(x, y - 1) : stamps === undefined ? undefined : stamped;
+  const seen = steep ? (x: number, y: number): string => washed(x, y) ? 'sea' : kind(x, y) : kind, height = steep ? (x: number, y: number): number => coast(x, y) && !washed(x, y) ? Math.max(1, level(x, y)) : Math.max(0, level(x, y)) : level;
   return (squareX, squareY) => {
-    const x0 = squareX * TERRAIN_PICTURE_SQUARE, y0 = squareY * TERRAIN_PICTURE_SQUARE;
-    const input: SeaSquareInput = { x0, y0, kind, quiet, level, depth: tile(sea.depth), sand: tile(sea.sand), climate: (x, y) => sea.climate(x - left, y - top), ...(stamps === undefined ? {} : { standing }), ...(alone(x0, y0) ? { own: () => true } : {}) };
+    const x0 = squareX * TERRAIN_PICTURE_SQUARE, y0 = squareY * TERRAIN_PICTURE_SQUARE, end = TERRAIN_PICTURE_SQUARE + NEAR;
+    const alone = !cliffs && ember?.landIn(x0 - NEAR, y0 - NEAR, x0 + end, y0 + end) === true;
+    const input: SeaSquareInput = { x0, y0, kind: seen, quiet, level: height, depth: tile(sea.depth), sand: tile(sea.sand), climate: (x, y) => sea.climate(x - left, y - top), ...(standing === undefined ? {} : { standing }), ...(alone ? { own: () => true } : {}) };
     const key = seaSquareKey(input);
     return key === null ? null : { squareX, squareY, key, input };
   };
