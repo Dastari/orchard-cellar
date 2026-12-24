@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { tables, type DbConnection } from '@orchard/world-bindings';
+import type { DbConnection } from '@orchard/world-bindings';
 import { bootstrapContentRows, contentDefinitionRowsHash } from '@orchard/sim';
 import { openAuthoring } from '../packages/studio/src/embedded/authoring.js';
 import { mapDrafts } from '../packages/studio/src/embedded/map.js';
@@ -44,7 +44,7 @@ describe('developer authoring', () => {
     const { game, overrides, next, unsubscribe, subscribe } = fixture();
     const drafts = mapDrafts(game.connection), author = await openAuthoring(game, drafts);
     expect(subscribe).toHaveBeenCalledOnce();
-    expect(subscribe).toHaveBeenCalledWith([tables.ownStudioScopeGrants, tables.ownContentRevisions]);
+    expect(subscribe).toHaveBeenCalledWith(['SELECT * FROM own_studio_scope_grants', 'SELECT * FROM own_content_revisions']);
     const live = liveMap(game, () => {}, author);
     const controller = new StudioShellController(async () => live.adapter, undefined, () => {});
     controller.chooseEnvironment('local');

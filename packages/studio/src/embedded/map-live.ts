@@ -19,7 +19,7 @@ export type LiveGame = Pick<MapHost<DbConnection>, 'connection' | 'role' | 'hash
 
 /** Borrow the game socket and its existing topside manifest subscription. The map needs all the
  * chunks, but only the ones by the character have live markers. The world checks the whole island. */
-export function liveMap(game: LiveGame, changed: () => void, author?: Awaited<ReturnType<typeof openAuthoring>>) {
+export function liveMap(game: LiveGame, changed: () => void, author?: Awaited<ReturnType<typeof openAuthoring>>, production = false) {
   const { connection } = game, { db } = connection, rows = new StudioRowsProjection();
   const read = studioChunkBlobReader(connection, gameFetch);
   const shadow = () => db.worldChunkShadow.spaceId.find(0n);
@@ -91,7 +91,7 @@ export function liveMap(game: LiveGame, changed: () => void, author?: Awaited<Re
       const contentRows = [...active().db.runtimeContentDefinitions.iter()];
       const port = studioChunkPublicationPort(connection, gameFetch);
       try {
-        await publishLiveMapWithChunks({ head, expectedRevision, deltaJson, contentRows, repaint: true, clientMutationId: crypto.randomUUID() }, {
+        await publishLiveMapWithChunks({ head, expectedRevision, deltaJson, contentRows, repaint: !production, clientMutationId: crypto.randomUUID() }, {
           ...port,
           publishedChunks: async () => ({
             revision: Number(from.revision), assetRevision: manifest.assetRevision,

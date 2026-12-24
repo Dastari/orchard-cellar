@@ -5,6 +5,18 @@ import { validChunkRuntimeBuildAudit } from '../packages/client/src/chunk-shadow
 
 const assetsDirectory = resolve('packages/client/dist/assets');
 const JavaScriptFiles = readdirSync(assetsDirectory).filter((file) => file.endsWith('.js'));
+// The developer frame is a separate graph. Its only entry point is the URL
+// chosen after server admission, never an index preload or service worker install.
+const developerDirectory = resolve(assetsDirectory, '../developer');
+const releases = readdirSync(developerDirectory);
+if (releases.length !== 1) throw new Error('Expected one version of the developer frame');
+const framePath = '/developer/' + releases[0] + '/frame.js';
+const frame = readFileSync(resolve(developerDirectory, releases[0]!, 'frame.js'), 'utf8');
+if (!frame.includes('start') || !frame.includes('end_developer_mode')) throw new Error('Incomplete developer frame');
+for (const file of ['index.html', 'service-worker.js']) {
+  if (readFileSync(resolve(assetsDirectory, '..', file), 'utf8').includes('/developer/'))
+    throw new Error('Developer Mode would load during game startup');
+}
 const forbiddenToolChunks = [
   'editor', 'design-studio', 'offline-editor', 'item-studio', 'ui-lab', 'character-studio', 'audio-preview',
 ] as const;
@@ -43,6 +55,7 @@ for (const chunk of stableChunks) oneChunkNamed(chunk);
 
 const overworldChunk = oneChunkNamed('overworld-main');
 const overworldSource = readFileSync(resolve(assetsDirectory, overworldChunk), 'utf8');
+if (!overworldSource.includes(framePath)) throw new Error('The game does not point to this developer frame');
 const overworldStaticImports = staticImports(overworldSource);
 const overworldDynamicImports = dynamicImports(overworldSource);
 

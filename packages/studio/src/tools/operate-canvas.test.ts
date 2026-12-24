@@ -7,6 +7,7 @@ import { kitElement, kitElements, pressKit, chooseKit } from './kit-test-driver.
 import { MembershipManagerModel } from './membership/model.js';
 import { PlayerManagerModel } from './players/model.js';
 import { StudioShellController } from '../shell/controller.js';
+import type { StudioLiveAdapter } from '../shell/studio-connection.js';
 import type { StudioToolRoute } from '../shell/tool-registry.js';
 import { buildOperateObserveCanvasTool } from './operate-canvas.js';
 const IDS = ['players', 'playbooks', 'containers', 'objects', 'npcs', 'world', 'membership', 'observe'] as const;
@@ -136,6 +137,23 @@ describe('Operate and Observe kit tools', () => {
     expect(node('containers-commit')?.disabled).toBe(true);
     enter('containers-entity', '11');
     expect(node('containers-preview-repair')?.disabled).toBe(true);
+  });
+
+  it('presents the live switch only to an owner and follows the world setting', async () => {
+    const { options, node, press } = fixture('world');
+    const setDeveloperMode = vi.fn(async () => {});
+    let enabled = false;
+    expect(node('world-developer-mode')).toBeUndefined();
+    vi.spyOn(options.controller, 'liveAdapter').mockReturnValue({
+      view: () => ({ developerMode: enabled }), setDeveloperMode,
+    } as unknown as StudioLiveAdapter);
+    await press('world-developer-mode');
+    expect(setDeveloperMode).toHaveBeenLastCalledWith(true);
+    enabled = true;
+    await press('world-developer-mode');
+    expect(setDeveloperMode).toHaveBeenLastCalledWith(false);
+    options.controller.session.connected({ identity: 'test-admin', role: 'admin', contentRevision: null, mapRevision: null });
+    expect(node('world-developer-mode')).toBeUndefined();
   });
 
   it('requires every safe world repair and leaves unsafe issues out', async () => {
