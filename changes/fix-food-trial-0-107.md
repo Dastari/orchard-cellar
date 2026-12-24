@@ -1,5 +1,0 @@
-- A good dish can be eaten when you are not hungry, so its hours of help are never out of reach.
-- The bench says how much a recipe really needs: 2 wheat for flour, 2 flour for dough.
-- On an upright phone the Sell window shows the goods above the bag, so every slot is on the screen.
-- Willowharbour's work list no longer covers the bag while you trade, wishes read "Wants 2 vegetable pies", and an empty cask says that it also ages wine.
-- A job on the work board says how many minutes are left for it.

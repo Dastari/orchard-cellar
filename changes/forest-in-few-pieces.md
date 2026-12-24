@@ -1,1 +1,0 @@
-- Painted dense forest is drawn from few finished pieces, and lamps shine smoothly on its trees. On a computer without a graphics card that makes it about four times as fast.

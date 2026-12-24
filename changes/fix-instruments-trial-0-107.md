@@ -1,4 +1,0 @@
-- Indoors the round map shows the room: a wooden floor inside dark walls at home and in the village houses, stone in a cellar. It used to paint a meadow with the sea around it.
-- Wall clocks, landscape paintings, pan racks, oven cloths and towel rails hang at eye level in your home, no longer on the skirting board.
-- With furniture in hand, F says "Move closer to place it" when you point at a spot out of reach.
-- On the large map the name of a land no longer lies under your own dot.

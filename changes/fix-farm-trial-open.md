@@ -1,4 +1,0 @@
-- F at the gate of a farm opens and closes it whatever tool is in your hand. Before, F swung the axe there although the hint offered the gate.
-- On a farm on the land of the island the hint at the house door says what the key does: open the farm to visitors, or close it.
-- On a phone or in a low window the Build menu folds up after you choose something, so the tiles around you are free to build on. "Change selection" opens it again.
-- A friend who builds on your farm can open the Build menu there even when they have a farm of their own. The list of players shows roles only for the farm they belong to, and knows a helper whichever character they play.

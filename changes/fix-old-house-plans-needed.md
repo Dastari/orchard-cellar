@@ -1,1 +1,0 @@
-- Pieces of the old house can only be made by those who have read the book of plans that teaches them.

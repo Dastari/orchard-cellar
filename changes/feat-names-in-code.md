@@ -1,1 +1,0 @@
-- The supper board, the work board, the guide, the delve and the hints call people by the name they have in the content. Before, the program spelled a dozen names itself, so somebody with a new name kept the old one there.

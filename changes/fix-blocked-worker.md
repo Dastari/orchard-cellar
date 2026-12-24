@@ -1,1 +1,0 @@
-- The game no longer stumbles over a browser that blocks its update worker.

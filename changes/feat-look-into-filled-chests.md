@@ -1,1 +1,0 @@
-- You can look into a filled chest or barrel that stands in your ship or your freight car. In the ship's hold open it like a pouch, in a freight car press it: a window shows what is inside, only to look at. **Take in my arms** takes it off with everything in it. With a chest or a barrel in the arms, **E** beside your own ship or freight car loads it.

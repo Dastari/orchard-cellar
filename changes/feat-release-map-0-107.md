@@ -1,2 +1,0 @@
-- The map changes of a release go out as one change with one way back, made and checked by one command.
-- The check for missing pictures of the sea no longer names squares that have no water to show, so Studio can publish painted land there.

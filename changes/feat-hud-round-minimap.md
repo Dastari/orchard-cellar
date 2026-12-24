@@ -1,4 +1,0 @@
-- The minimap is round. The name of the place, the time and the number of players stand under it, and the moon sits at its rim. Press the map to fold it away.
-- What the map can do now depends on what you carry. A Pocket Compass adds arrows to your followed quests, to your farm and, below ground, to the way out. A Field Map remembers the ground you have seen and brings the zoom and the large map. Both work from the bag.
-- The time and the date show only while you wear a Watch, or where a clock stands in the room. The moon shows for everyone.
-- On a phone the followed quests stand under the map and no longer cover your character.

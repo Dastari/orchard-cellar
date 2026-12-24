@@ -1,3 +1,0 @@
-- The game is called **Vespertine** now, *of the evening*. The sign-in screen and the camp show the new name in moonlit letters, the moon stands lower behind the pines, and tab, phone icon and start pictures have a sign of their own.
-- While the game loads, only the logo, the bar and the per cent are shown. Words come when something went wrong or takes long.
-- Whoever has the game on the home screen of an iPhone or iPad keeps the old icon and name there until they add it again; everywhere else they change by themselves after the update. Characters, settings and the address stay as they were.
