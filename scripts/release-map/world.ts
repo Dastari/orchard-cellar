@@ -13,6 +13,7 @@ import { parseArgs } from 'node:util';
 import type { ContentDefinitionRow } from '../../packages/sim/src/index.js';
 import { materializeLiveMapPublication } from '../../packages/studio/src/world-chunks/publication-materialize.js';
 import { fileChunkStore, readPaintedGround } from '../world-chunks-publish.js';
+import { manifestRoom } from './manifest-room.js';
 
 const { values, positionals } = parseArgs({ args: process.argv.slice(2), options: { pictures: { type: 'string' }, out: { type: 'string' } }, allowPositionals: true });
 if (positionals.length !== 1 || values.pictures === undefined || values.out === undefined) throw new Error('world.ts <directory of make.ts> --pictures <folder> --out <folder>');
@@ -23,6 +24,7 @@ const publication = materializeLiveMapPublication({
   painted: painted.pictures, atlasIndexSource: readFileSync(fileURLToPath(new URL('../../packages/assets/generated/atlas.packs.json', import.meta.url)), 'utf8'),
 }, phase => console.log(phase));
 const stale = publication.stalePictures ?? []; if (stale.length > 0) throw new Error(`${stale.length} squares have no picture that fits, such as ${stale.slice(0, 8).map(({ squareX, squareY }) => `${squareX},${squareY}`).join(' ')}: paint the map again`);
+console.log(manifestRoom(publication.manifestJson));
 
 mkdirSync(out, { recursive: true, mode: 0o700 });
 const store = fileChunkStore(join(out, 'world-chunks')), hashes = [...new Set(painted.pictures.flatMap(({ images }) => images.map(({ hash }) => hash)))];
