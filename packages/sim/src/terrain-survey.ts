@@ -81,7 +81,7 @@ const FACTS: Readonly<Record<TerrainFaultKind, { readonly source: TerrainFaultSo
   wall_too_high: { source: 'map', message: `One sheer wall takes ${TERRAIN_WALL_STEPS.highest} steps at most; put a ledge in between` },
 };
 export const terrainFaultMessage = (fault: Pick<TerrainFault, 'kind' | 'detail'>): string =>
-  `${MISSING_ART.has(fault.detail) ? 'No tile joins these two grounds yet' : FACTS[fault.kind].message} (${fault.detail.replaceAll('_', ' ')})`;
+  `${MISSING_ART.has(fault.detail) ? 'No tile joins these two grounds yet' : NEEDS_SHORE.has(fault.detail) ? 'Bare desert has no waterline; put two tiles of desert shore between them' : FACTS[fault.kind].message} (${fault.detail.replaceAll('_', ' ')})`;
 
 /** Biomes that are drawn as one ground, so a seam between them does not show. */
 const GROUND: Readonly<Record<string, string>> = {
@@ -90,12 +90,15 @@ const GROUND: Readonly<Record<string, string>> = {
   dirt_terrace: 'dirt', dirt_ridge: 'dirt', freshwater: 'fresh_water', waterfall: 'fresh_water', water: 'sea',
 };
 const groundOf = (biome: string): string => GROUND[biome] ?? biome;
-/** Pairs that belong side by side and lack their tiles: two sands on one coast, and the shore of the desert, whose tiles know only the lagoon. */
-const MISSING_ART: ReadonlySet<string> = new Set(['beach_and_desert', 'desert_and_sea', 'desert_and_oasis_water']);
+/** Pairs that belong side by side and lack their tiles: two sands on one coast. */
+const MISSING_ART: ReadonlySet<string> = new Set(['beach_and_desert']);
+const NEEDS_SHORE: ReadonlySet<string> = new Set(['desert_and_sea', 'desert_and_oasis_water']);
+/** The shore of the desert has a waterline towards the sea and the pool of an oasis. Bare desert has none, and neither has a river: its banks are grass. */
+const hasWaterline = (biome: string, other: string): boolean => biome === 'desert_shore' && (other === 'water' || other === 'oasis_water');
 /** Pairs the tile sets have no piece for. The banks of a river are grass, so anything else beside them shows a square edge.
- * Desert has its edge towards dry grass and dirt its edge towards grass, and both draw it around any other neighbour too, with square corners. */
+ * Dirt has its edge towards grass and draws it around any other neighbour too, with square corners. */
 const BORDERLESS: ReadonlySet<string> = new Set([
-  'beach|desert', 'desert|sea', 'desert|oasis_water', 'desert|grass', 'desert|dirt', 'dirt|dry_grass', 'beach|dirt', 'beach|fresh_water', 'desert|fresh_water', 'dirt|fresh_water', 'dry_grass|fresh_water',
+  'beach|desert', 'desert|sea', 'desert|oasis_water', 'desert|dirt', 'dirt|dry_grass', 'beach|dirt', 'beach|fresh_water', 'desert|fresh_water', 'dirt|fresh_water', 'dry_grass|fresh_water',
   'dry_grass|sea', 'grass|sea', 'dirt|sea', 'grass|oasis_water', 'dry_grass|oasis_water', 'beach|oasis_water',
 ]);
 /** Grounds whose edges are drawn on their own cells and need two of them side by side. */
@@ -223,7 +226,7 @@ export function surveyTerrain(input: TerrainSurveyInput, box: TerrainSurveyBox =
       && [[0, -1], [-1, 0], [1, 0], [0, 1]].every(([dx, dy]) => level(x + dx!, y + dy!) === high)) mark('unseen_wall', own, x, y);
     for (const [dx, dy] of [[1, 0], [0, 1]] as const) {
       const other = ground(x + dx, y + dy), pair = [own, other].sort().join('|');
-      if (own !== other && BORDERLESS.has(pair)) mark('ground_border_missing', pair.replace('|', '_and_'), x, y);
+      if (own !== other && BORDERLESS.has(pair) && !hasWaterline(biome(x, y), biome(x + dx, y + dy)) && !hasWaterline(biome(x + dx, y + dy), biome(x, y))) mark('ground_border_missing', pair.replace('|', '_and_'), x, y);
     }
     if (RIMLESS.has(own) && AROUND.some(([dx, dy]) => level(x + dx, y + dy) < high)) mark('ground_on_cliff_rim', own, x, y);
     // The coast: a run of three tiles or more both ways, on land and at sea.
