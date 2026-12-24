@@ -2,12 +2,13 @@
  * Puts the new Willowharbour on a live world, or takes it off again, in one command.
  *
  *   npx tsx scripts/willowharbour-village/publish.ts <directory> --host URL --database NAME --token-file FILE [--token-label LABEL]
- *     [--change village | main-island | cinderwake | willow-green | willow-harbour | willow-basin | willow-works | marlow | plants | regions] [--dry-run | --undo] [--revision N] [--content HASH] [--tries N]
+ *     [--change village | main-island | cinderwake | willow-green | willow-harbour | willow-basin | willow-cart | willow-works | marlow | plants | regions] [--dry-run | --undo] [--revision N] [--content HASH] [--tries N]
  *
  * `--change main-island` does the same with the mended terrain of the main island (scripts/main-island/apply.ts),
  * `--change cinderwake` with the mended cliffs, coasts and rivers of Cinderwake (scripts/cinderwake/apply.ts),
  * `--change willow-green` and `--change willow-harbour` with one hero place of the village each (scripts/willowharbour-village/hero.ts), in any order,
  * `--change willow-basin` opens the basins of the harbour, after `willow-harbour`, so that every boat gets out,
+ * `--change willow-cart` clears the road of the freight cart (BUG-190) and the head of the freight quay, in any order with the others,
  * `--change willow-works` with the works, the smithy and the charcoal burner (scripts/willowharbour-village/hero.ts), in any order with the others,
  * `--change marlow` with Marlow's camp, the first place of the story of the main island (scripts/main-island/place.ts),
  * `--change plants` without the wild grass and flowers that stand in water since the coasts and rivers were mended (scripts/main-island/plants.ts),
@@ -48,7 +49,7 @@ import { PRODUCTION_DATABASE, PRODUCTION_HOST, PRODUCTION_ORIGIN, readTokenFile,
 const root = fileURLToPath(new URL('../../', import.meta.url)), WAIT_MS = 15_000;
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
-type Change = 'village' | 'main-island' | 'cinderwake' | 'willow-green' | 'willow-harbour' | 'willow-basin' | 'willow-works' | 'marlow' | 'plants' | 'regions';
+type Change = 'village' | 'main-island' | 'cinderwake' | 'willow-green' | 'willow-harbour' | 'willow-basin' | 'willow-cart' | 'willow-works' | 'marlow' | 'plants' | 'regions';
 // Everybody on the main island arrives below the travel stone at 386,398.
 const MAIN_PLACE = { ...MAIN_ISLAND, arrival: { tileX: 386, tileY: 400 } };
 /** A place of the main island as a change of its own, with the pieces it stands on. */
@@ -67,6 +68,7 @@ export const CHANGES: Readonly<Record<Change, ChangeFacts>> = {
   'willow-green': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/hero.ts', '--place', 'green'], mutation: 'willow-green', pieces: piecesOf('green') },
   'willow-harbour': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/hero.ts', '--place', 'harbour'], mutation: 'willow-harbour', pieces: piecesOf('harbour') },
   'willow-basin': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/hero.ts', '--place', 'basin'], mutation: 'willow-basin', pieces: piecesOf('basin') },
+  'willow-cart': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/hero.ts', '--place', 'cart'], mutation: 'willow-cart', pieces: piecesOf('cart') },
   'willow-works': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/hero.ts', '--place', 'works'], mutation: 'willow-works', pieces: piecesOf('works') },
   marlow: { place: MAIN_PLACE, ...storyPlace('marlow') },
   plants: { place: MAIN_PLACE, make: ['scripts/main-island/plants.ts'], mutation: 'plants', pieces: async () => new Set() },
