@@ -640,7 +640,9 @@
           "topology": "cardinal",
           "neighbourPredicate": "connects-to",
           "members": {
-            "definitionIds": [],
+            "definitionIds": [
+              "object:hedge"
+            ],
             "assetIds": [
               "prop_cf_hearth_hedge_horizontal",
               "prop_cf_hearth_hedge_vertical",

@@ -60,7 +60,7 @@ export function walkAreaOf({ hidden, under }: WalkSight): number {
   return under > WALK_SHARES.under ? WALK_UNDER : hidden > WALK_SHARES.hidden ? WALK_HIDDEN : hidden > WALK_SHARES.behind ? WALK_BEHIND : 0;
 }
 
-type Depth = Pick<WorldDepthItem, 'footY' | 'tie' | 'depthOffset' | 'elevationLayer' | 'depthPhase'>;
+type Depth = Pick<WorldDepthItem, 'footY' | 'mapY' | 'tie' | 'depthOffset' | 'elevationLayer' | 'depthPhase'>;
 /** How many of the sorted drawings lie behind somebody with this depth. */
 export function walkDrawnBefore(sorted: readonly Depth[], person: Depth): number {
   let low = 0, high = sorted.length;

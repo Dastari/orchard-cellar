@@ -13,6 +13,8 @@ const SHAPELESS_ALLOWED = new Set([
   'recipe:beam', 'recipe:cut_stone',
   'recipe:fire_salt', 'recipe:charged_dust', 'recipe:moon_powder', 'recipe:grave_dust', 'recipe:crystal_shard',
   'recipe:ember_phial', 'recipe:storm_glass', 'recipe:moon_oil', 'recipe:cinder_heart', 'recipe:bottled_storm', 'recipe:full_moon_draught',
+  // A whole building of 42 pieces does not fit into nine cells (Guild-D4).
+  'recipe:garden_pavilion',
   'recipe:flour', 'recipe:dough', 'recipe:hearty_stew', 'recipe:meat_pie', 'recipe:vegetable_pie', 'recipe:fruit_tart', 'recipe:fish_pie',
 ]);
 /** Deliberate value-adding products and tiny material conversions. Good dishes are meant to earn (Farm-D4): each needs

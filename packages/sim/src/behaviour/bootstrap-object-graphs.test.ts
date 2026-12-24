@@ -71,15 +71,18 @@ describe('bootstrap authored object behaviour parity', () => {
       'object:fermentation_cask', 'object:forge_hearth', 'object:fruit_press', 'object:furnace', 'object:greenhouse',
       'object:lantern', 'object:ore_mortar', 'object:quench_trough', 'object:sawbench', 'object:shed', 'object:sign', 'object:silo', 'object:sprinkler',
       'object:standing_torch', 'object:workbench',
+      // What players build in a garden.
+      'object:garden_wall', 'object:old_stone_wall', 'object:hedge', 'object:garden_bench', 'object:garden_bench_side', 'object:garden_urn',
+      'object:garden_rose_arch_red', 'object:garden_rose_arch_white', 'object:garden_pavilion',
       'object:hearth_streetlamp', 'object:willow_farm_hay_bale',
       'object:willow_farm_hay_stack', 'object:willow_farm_potted_flowers',
       ...Object.keys(HEARTH_FURNITURE_SHAPES).map(id => `object:${id}`),
     ].sort());
     // Counted, so that a thing with a use cannot slip out of the batch above by the scenery tag. 77 before the hero places.
     // The 34 pieces of Willowharbour (houses, lamps, quay goods, the works), the 22 of Marlow's camp, the 37 of Cinderwake,
-    // the 30 of the country house and its garden and the 15 of the old stone walls have a picture, a foot and at most a light.
+    // the 23 of the country house and its garden and the 14 of the old stone walls that nobody can build have a picture, a foot and at most a light.
     const heroes = scenery.filter(({ id }) => /^object:(?:willow|isle|cinder|garden|country|old_stone)_/u.test(id));
-    expect(heroes).toHaveLength(34 + 22 + 37 + 30 + 15);
+    expect(heroes).toHaveLength(34 + 22 + 37 + 23 + 14);
     expect(scenery).toHaveLength(77 + heroes.length);
     const looks = new Set(['identity', 'sprite', 'collision', 'states', 'light', 'lighting']);
     expect(heroes.flatMap(({ id, components }) => Object.keys(components).filter(name => !looks.has(name)).map(name => `${id} ${name}`))).toEqual([]);
