@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {AUTHORITY_HZ,bootstrapContentRegistry,FIXED_UNITS_PER_PIXEL as P} from '@orchard/sim';
-import {facedHearthSeat,hearthSeatedFrame,isSeat,outdoorSeatOfPlayer,seatedFurnitureForPlayer} from './hearth-seating.js';
+import {facedHearthSeat,hearthSeatedFrame,isSeat,outdoorSeatOfPlayer,seatHasRoom,seatedFurnitureForPlayer} from './hearth-seating.js';
 const registry=bootstrapContentRegistry();
 const row={id:1n,kind:'furniture_townhouse_loveseat',definitionId:'object:furniture_townhouse_loveseat',tileX:7,tileY:7,spaceId:2,stateJson:'{}'};
 const player={actionKind:'sitting',spaceId:2,x:128*P,y:134*P};
@@ -45,5 +45,11 @@ describe('a bench in the garden',()=>{
     expect(outdoorSeatOfPlayer({...sitter,x:128*P},[bench],registry)).toMatchObject({place:1,x:128});
     for(const other of [{...sitter,x:sitter.x+1},{...sitter,actionKind:'none'},{...sitter,spaceId:8}])expect(outdoorSeatOfPlayer(other,[bench],registry)).toBeNull();
     expect(outdoorSeatOfPlayer(sitter,[],registry)).toBeNull();
+  });
+  it('has room until both halves are taken; a chair has one place, an urn none',()=>{
+    const other={...sitter,x:128*P},passer={...sitter,actionKind:'none'};
+    expect(seatHasRoom(registry,bench,[])).toBe(true);expect(seatHasRoom(registry,bench,[sitter,passer])).toBe(true);expect(seatHasRoom(registry,bench,[sitter,other])).toBe(false);
+    expect(seatHasRoom(registry,row,[])).toBe(true);expect(seatHasRoom(registry,row,[player])).toBe(false);
+    expect(seatHasRoom(registry,{...bench,kind:'garden_urn',definitionId:'object:garden_urn'},[])).toBe(false);
   });
 });

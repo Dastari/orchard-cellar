@@ -87,7 +87,7 @@ import { SOLES } from './travel-stage.js';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { lodestoneNetwork, lodestoneObstacles } from '@orchard/sim/travel';
 import {hearthConstructionToolEdits,hearthConstructionToolFootprint,planHearthArchitectureEdits,EMPTY_HEARTH_ARCHITECTURE_JSON} from '@orchard/sim';
-import {facedHearthSeat,isSeat} from './hearth-seating.js';
+import {facedHearthSeat,isSeat,seatHasRoom} from './hearth-seating.js';
 import {hearthInteriorForSpace,hearthInteriorFurnitureObstacles,roomPlanCollisionForSpace} from '@orchard/sim';
 import { PLAYER_HITBOX_FOOT_OFFSET } from '@orchard/sim/movement';
 import { FORECAST_TAG, TIME_TAG, roomHasInstrument } from '@orchard/sim/room-clock';
@@ -4772,8 +4772,9 @@ function collectLegacyInteractions(snapshot: OverworldView): EInteractionTarget[
     kind: 'portal', ...tileInteractionPoint(portal.fromTileX, portal.fromTileY),
     stableId: `portal:${portal.id}`, portal,
   });
-  const placeable = (predicted===null?null:facedHearthSeat(snapshot.placeables,snapshot.content.registry,activeSpaceDefinition.spaceId,
-    facedInteractionTile(predicted.position.x,predicted.position.y,predicted.facing)))??targetPlaceable(snapshot);
+  const facedSeat=facedHearthSeat(snapshot.placeables,snapshot.content.registry,activeSpaceDefinition.spaceId,
+    facedInteractionTile(predicted.position.x,predicted.position.y,predicted.facing));
+  const placeable = facedSeat??targetPlaceable(snapshot);
   if (placeable !== null) {
     const presentation = objectUseMetadata(snapshot.content.registry, placeable,
       objectPresentations.resolve(snapshot.content, placeable).state);
@@ -4781,6 +4782,8 @@ function collectLegacyInteractions(snapshot: OverworldView): EInteractionTarget[
       || presentation !== null) candidates.push({
       kind: 'placeable', ...tileInteractionPoint(placeable.tileX, placeable.tileY),
       stableId: `placeable:${placeable.id}`, placeable, presentation,
+      // Whoever faces a free place beside a friend wants to sit there, not to trade.
+      ...(facedSeat !== null && seatHasRoom(snapshot.content.registry, facedSeat, snapshot.players) && { beforePeople: true }),
     });
   }
   for (const radial of snapshot.placeables) {

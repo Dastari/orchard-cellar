@@ -1,0 +1,1 @@
+- Pressing E before the free half of a bench sits you down beside a friend; it no longer asks them for a trade.
