@@ -18,7 +18,7 @@ describe('world chunk server oracle mirror guard', () => {
     const body = ts.transpile(`${source.slice(source.indexOf('function placedLiveIslandResources('), source.indexOf('\n}\n', source.indexOf('function placedLiveIslandResources(')))}\n}`, { target: ts.ScriptTarget.ES2022 });
     const generated = [{ id: 1, kind: 'tree_oak', tileX: 3, tileY: 4 }, { id: 2, kind: 'tree_oak', tileX: 5, tileY: 4 }, { id: 3, kind: 'tree_birch', tileX: 7, tileY: 4 }];
     const resourcePlacements = [{ id: '1', originTileX: 3, originTileY: 4, tileX: 3, tileY: 4, originKind: 'tree_oak', kind: 'tree_spruce' }, { id: '2', originTileX: 5, originTileY: 4, tileX: 6, tileY: 4 }];
-    const server = new Function('liveIslandGeneratedResources', `${body};return placedLiveIslandResources;`)(() => generated) as (ctx: null, runtime: unknown) => { readonly desired: ReadonlyMap<bigint, (typeof generated)[number]> };
+    const server = new Function('liveIslandGeneratedResources', 'islandFarmPlots', 'contentRegistry', 'farmPlotOver', `${body};return placedLiveIslandResources;`)(() => generated, () => [], () => ({}), () => null) as (ctx: null, runtime: unknown) => { readonly desired: ReadonlyMap<bigint, (typeof generated)[number]> };
     const placements = new Map(resourcePlacements.map(placement => [placement.id, placement])), { desired } = server(null, { staticView: { resourcePlacements } });
     expect(generated.map(({ id }) => desired.get(BigInt(id))!.kind)).toEqual(['tree_spruce', 'tree_oak', 'tree_birch']);
     expect(generated.map(resource => placedKind(resource, placements))).toEqual(['tree_spruce', 'tree_oak', 'tree_birch']);

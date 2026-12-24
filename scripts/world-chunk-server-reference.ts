@@ -33,7 +33,7 @@ export const SERVER_MIRRORED_FRAGMENTS: Readonly<Record<string, string>> = Objec
   // farms, and with no plot the filter keeps every row.
   // Re-pinned for trees that change with their land: a placement may name a kind. The chunk records keep the generator's kind,
   // as they keep its tile, and the placement of the document says the new one (placedKind).
-  'placedLiveIslandResources': 'bec6a2ec0b916c6d26fd6e5a219dad8caeb919649a3a323eaaca561d5f71307b',
+  'placedLiveIslandResources': '60b94a9c4957b2ba8837e3e76386fd29e5fcd0477e14c2e08540fc9b9d7faa34',
   'reconcileGeneratedSurvivalResources:placed': 'cd0d34a8a86710e20fddc923093c595813483b238fb3b9632359a8fff9ec2f4b',
   'reconcileGeneratedSurvivalResources:orphan-keep': 'd89e3767d6eecf15a37dca8909ca55343bf676f8db621a37d5b54ddc0c1c19ea',
   // Row construction reads only generator fields that authority.resource carries.

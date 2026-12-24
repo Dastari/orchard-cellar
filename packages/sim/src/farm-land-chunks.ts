@@ -63,6 +63,8 @@ export function farmGroundFromChunks(source: FarmChunkSource, plot: FarmPlotPlac
       const i = at(left + Number(local) % WORLD_CHUNK_SIZE, top + Math.floor(Number(local) / WORLD_CHUNK_SIZE));
       if (i >= 0 && (parts as readonly Fields[]).some(part => part['slot'] === 'surface')) kinds[i] = 'paving';
     }
+    /** Trees the map made another kind of; their own records still name the first one. */
+    const changed: (readonly [number, string])[] = [];
     for (const record of chunk.records) {
       const { tileX: x, tileY: y } = record, value = record.value as Fields, i = at(x, y);
       if (record.kind === 'authority.ground.transition') { if (i >= 0) stairs.push({ ordinal: record.ordinal, stair: value as unknown as TerrainTransition }); continue; }
@@ -78,8 +80,9 @@ export function farmGroundFromChunks(source: FarmChunkSource, plot: FarmPlotPlac
       } else if (record.kind === 'landmarks') {
         const kind = String(value['kind']);
         if (!WILD_LANDMARK.test(kind)) places.push({ tileX: x, tileY: y });
-      }
+      } else if (record.kind === 'resourcePlacements' && typeof value['kind'] === 'string') changed.push([i, value['kind']]);
     }
+    for (const [i, kind] of changed) if (trees.has(i)) trees.set(i, kind);
   }
   const read = <T>(list: ArrayLike<T>, x: number, y: number): T => {
     const i = at(x, y);

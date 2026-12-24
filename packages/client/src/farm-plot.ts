@@ -77,12 +77,15 @@ export function openFarmPlotCover(items: readonly WorldDepthItem[], plots: reado
       if (item.cover === undefined || item.place === undefined || item.footY <= top || item.place.x < left - 3 * TILE || item.place.x > right + 3 * TILE) continue;
       const cover = item.cover();
       if (cover === undefined) continue;
-      const over = { left: cover.left, top: cover.top - item.place.projection, right: cover.left + cover.frame.width * cover.scale, bottom: cover.top - item.place.projection + cover.frame.height * cover.scale };
+      // A finished picture of many trees says its place as it is drawn, and opens only the pieces that touch the plot.
+      const painted = 'opaque' in cover ? cover : null;
+      const over = 'opaque' in cover ? cover : { left: cover.left, top: cover.top - item.place.projection, right: cover.left + cover.frame.width * cover.scale, bottom: cover.top - item.place.projection + cover.frame.height * cover.scale };
       // Only what reaches over the plot itself, not what merely stands beside it.
       if (over.right <= left || over.left >= right || over.bottom <= top || over.top >= bottom) continue;
       const { draw } = item;
       opened += 1;
-      const through = (): void => { mask ??= createTerrainCutawayMask(context, focus, cameraX, cameraY, scale); drawWithTerrainCutaway(context, mask, draw); };
+      const masked = (part: () => void): void => { drawWithTerrainCutaway(context, mask ??= createTerrainCutawayMask(context, focus, cameraX, cameraY, scale), part); };
+      const through = (): void => { if (painted === null) masked(draw); else painted.open(rect => terrainCutawayOverlapsRect(focus, rect), masked); };
       // Two openings cannot lie in one drawing: beside the plot the player's own is the one that counts.
       (item as { draw: () => void }).draw = item.opened === true && !inside ? draw : through;
     }

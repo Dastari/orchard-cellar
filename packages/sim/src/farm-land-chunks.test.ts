@@ -33,6 +33,12 @@ describe('the island read from the published map', () => {
     expect(farmGroundFromChunks(map, plot)).toBeNull();
     expect(farmGroundFromChunks(map, { tileX: 20, tileY: 30 })).not.toBeNull();
   });
+  it('takes a tree as the kind the map made of it', () => {
+    const map = pieces(land, () => 0, [{ kind: 'resourcePlacements', tileX: 62, tileY: 30, value: { id: '7', originKind: 'tree_oak', kind: 'tree_spruce' } }, { kind: 'authority.resource', tileX: 62, tileY: 30, value: { kind: 'tree_oak', suppressed: false } },
+      { kind: 'authority.resource', tileX: 63, tileY: 30, value: { kind: 'tree_oak', suppressed: true } }, { kind: 'resourcePlacements', tileX: 63, tileY: 30, value: { id: '8', originKind: 'tree_oak', kind: 'tree_spruce' } }]);
+    const ground = farmGroundFromChunks(map, plot)!;
+    expect([ground.tree(62, 30), ground.tree(63, 30)]).toEqual(['tree_spruce', null]);
+  });
   it('knows trees, stones, stairs and paths, and keeps a distance only from what people put there', () => {
     const object = (prefabId: string, tileX: number, tileY: number): Omit<WorldChunkRecord, 'ordinal'> => ({ kind: 'objects', tileX, tileY, value: { prefabId } });
     const resource = (kind: string, tileX: number, tileY: number, suppressed = false): Omit<WorldChunkRecord, 'ordinal'> => ({ kind: 'authority.resource', tileX, tileY, value: { kind, suppressed } });

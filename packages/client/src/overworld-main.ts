@@ -1703,7 +1703,7 @@ function hudObstacles(width: number, height: number): { readonly keep: readonly 
   const places = overworldUi.hudPlaces, thumbs = thumbControlRects(width, height);
   if (places === null) return { keep: thumbs, cover: [] };
   const [hotbar, ...small] = places.rest;
-  return { keep: [places.ribbon, places.map, places.bars, places.effects, places.target, hotbar, ...thumbs].filter(rect => rect !== null && rect !== undefined), cover: small };
+  return { keep: [places.map, places.bars, places.effects, places.target, hotbar, ...thumbs].filter(rect => rect !== null && rect !== undefined), cover: small };
 }
 function delveModel(snapshot: OverworldView, width: number, height: number, toScreen: (x: number, y: number) => { readonly x: number; readonly y: number }): DelveGateModel | null {
   const vitals = resolvedPlayerVitals(snapshot);

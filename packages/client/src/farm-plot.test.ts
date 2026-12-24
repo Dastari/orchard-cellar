@@ -77,6 +77,13 @@ describe('a tree in front of a plot', () => {
     expect(run([behind, front, aside, south])).toBe(1);
     expect([times(front, draw), times(behind, draw), times(aside, draw), times(south, draw)]).toEqual([3, 1, 1, 1]);
   });
+  it('is seen through where a finished picture of many trees hides it', () => {
+    const draw = vi.fn(), wood = (top: number): WorldDepthItem => ({ ...tree(22, 34, draw), cover: () => ({ left: 300, right: 420, top, bottom: top + 166, opaque: () => true, open: (touches, masked) => { for (const y of [0, 150]) { const part = { left: 340, right: 372, top: top + y, bottom: top + y + 16 }; if (touches(part)) masked(draw); else draw(); } } }) });
+    const front = wood(470), south = wood(620);
+    expect(run([front, south])).toBe(1);
+    // One piece lies over the plot and is drawn through the mask, the other further south as ever.
+    expect([times(front, draw), times(south, draw)]).toEqual([4, 1]);
+  });
   it('leaves the opening round the player alone while they stand beside the plot', () => {
     const draw = vi.fn(), one = tree(22, 34, draw, true), two = tree(22, 34, draw, true);
     run([one], { x: 400, y: 600 }); expect(times(one, draw)).toBe(1);
