@@ -2,7 +2,7 @@
  * Puts the new Willowharbour on a live world, or takes it off again, in one command.
  *
  *   npx tsx scripts/willowharbour-village/publish.ts <directory> --host URL --database NAME --token-file FILE [--token-label LABEL]
- *     [--change village | main-island | oases | cinderwake | willow-green | willow-harbour | willow-basin | willow-cart | willow-works | willow-bridges | willow-jetty | north-jetty | willow-shores | willow-ramps | ramps | quarry-wall | moor-wall | red-wall | woods | tower | marlow | bob-farm | fin-dock | place-woods | farmers-union | country-house | plants | hides | regions | cinder-gate | cinder-ways | cinder-dock | cinder-path | cinder-woods | release-map] [--dry-run | --undo] [--revision N] [--content HASH] [--tries N]
+ *     [--change village | main-island | oases | cinderwake | willow-green | willow-harbour | willow-basin | willow-cart | willow-works | willow-bridges | willow-jetty | north-jetty | willow-shores | willow-ramps | ramps | quarry-wall | moor-wall | red-wall | woods | tower | marlow | bob-farm | fin-dock | place-woods | farmers-union | country-house | plants | hides | wild-trees-right | regions | cinder-gate | cinder-ways | cinder-dock | cinder-path | cinder-woods | release-map] [--dry-run | --undo] [--revision N] [--content HASH] [--tries N]
  *
  * `--change main-island` does the same with the mended terrain of the main island (scripts/main-island/apply.ts),
  * `--change oases` with the shores of its two oases (scripts/main-island/oases.ts),
@@ -26,6 +26,7 @@
  * `--change place-woods` with the closed woods around the farm and the lake (scripts/main-island/place-woods.ts), after `bob-farm` and `fin-dock`. Its pictures have to follow at once, as with `woods`,
  * `--change plants` without the wild grass and flowers that stand in water since the coasts and rivers were mended (scripts/main-island/plants.ts),
  * `--change hides` with bushes and tall grass people can stand in (scripts/main-island/hides.ts),
+ * `--change wild-trees-right` puts the wild trees right that the map of 0.108 does not know (scripts/main-island/wild-trees.ts),
  * `--change regions` with the names of the land (scripts/map-regions/apply.ts); it moves no tile and no thing, and a world before the named regions does not know it,
  * `--change cinder-gate` with the Founders' gate and the ash shore of Cinderwake (scripts/cinderwake/place.ts), once the content of the same release is live and while the Warden is at home,
  * `--change cinder-ways` with the charred timber dock of Cinderwake in the place of its masonry dock and the ways of basalt and ash in the place of the bright paving, before the forest grows.
@@ -64,6 +65,7 @@ import { SHORE_PIECES } from '../cinderwake/shores.js';
 import { STACK_PIECES } from '../cinderwake/stacks.js';
 import { savePublishedChunks } from '../ground-pictures/published.js';
 import { boatLine, boatsIn, isBoat, isWildAnimal, NEEDS_NO_GROUND, solidTiles, takenTiles, type HarmedBoat, type RoomReport } from '../map-change-room.js';
+import { createDayRows } from '../map-change-day-rows.js';
 import { readRows, type MapChangeReport, type RowReport, type RowTables } from '../map-change-rows.js';
 import { FARMERS_UNION_PIECES } from '../main-island/farmers-union.js';
 import { MAIN_PLACE } from '../main-island/ground.js';
@@ -73,10 +75,10 @@ import { LANES, RELEASE_STEPS } from '../release-map/steps.js';
 import { heroNews, type HeroFacts } from './heroes.js';
 import { PRODUCTION_DATABASE, PRODUCTION_HOST, PRODUCTION_ORIGIN, readTokenFile, redact } from '../world-chunks-publish.js';
 
-const root = fileURLToPath(new URL('../../', import.meta.url)), WAIT_MS = 15_000, LOOKS_BEFORE_MAKING = 8;
+const root = fileURLToPath(new URL('../../', import.meta.url)), WAIT_MS = 15_000, LOOKS_BEFORE_MAKING = 8, KEY_WAIT_MS = 15_000;
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
-type Change = 'village' | 'main-island' | 'oases' | 'cinderwake' | 'willow-green' | 'willow-harbour' | 'willow-basin' | 'willow-cart' | 'willow-works' | 'willow-bridges' | 'willow-jetty' | 'north-jetty' | 'willow-shores' | 'willow-ramps' | 'ramps' | 'quarry-wall' | 'moor-wall' | 'red-wall' | 'woods' | 'tower' | 'marlow' | 'bob-farm' | 'fin-dock' | 'place-woods' | 'farmers-union' | 'country-house' | 'plants' | 'hides' | 'regions' | 'cinder-gate' | 'cinder-ways' | 'cinder-dock' | 'cinder-path' | 'cinder-woods' | 'release-map' | 'cinder-shores' | 'cinder-stacks';
+type Change = 'village' | 'main-island' | 'oases' | 'cinderwake' | 'willow-green' | 'willow-harbour' | 'willow-basin' | 'willow-cart' | 'willow-works' | 'willow-bridges' | 'willow-jetty' | 'north-jetty' | 'willow-shores' | 'willow-ramps' | 'ramps' | 'quarry-wall' | 'moor-wall' | 'red-wall' | 'woods' | 'tower' | 'marlow' | 'bob-farm' | 'fin-dock' | 'place-woods' | 'farmers-union' | 'country-house' | 'plants' | 'hides' | 'wild-trees-right' | 'regions' | 'cinder-gate' | 'cinder-ways' | 'cinder-dock' | 'cinder-path' | 'cinder-woods' | 'release-map' | 'cinder-shores' | 'cinder-stacks';
 /** A place of the main island as a change of its own, with the pieces it stands on. */
 const storyPlace = (id: string, mutation = id) => ({ make: ['scripts/main-island/place.ts', '--place', id], mutation, pieces: async () => new Set((JSON.parse(await readFile(new URL(`../main-island/places/${id}.json`, import.meta.url), 'utf8')) as { things: { art: string }[] }).things.map(({ art }) => art).filter(art => art.startsWith('prop_isle_'))) });
 interface Place { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number; readonly arrival: { readonly tileX: number; readonly tileY: number } }
@@ -115,6 +117,7 @@ export const CHANGES: Readonly<Record<Change, ChangeFacts>> = {
   'place-woods': { place: MAIN_PLACE, make: ['scripts/main-island/place-woods.ts'], mutation: 'place-woods', pieces: async () => new Set() },
   'country-house': { place: MAIN_PLACE, make: ['scripts/main-island/country-house.ts'], mutation: 'country-house', pieces: async () => new Set(COUNTRY_HOUSE_ASSETS) },
   plants: { place: MAIN_PLACE, make: ['scripts/main-island/plants.ts'], mutation: 'plants', pieces: async () => new Set() },
+  'wild-trees-right': { place: MAIN_PLACE, make: ['scripts/main-island/wild-trees.ts'], mutation: 'wild-trees-right', pieces: async () => new Set() },
   hides: { place: MAIN_PLACE, make: ['scripts/main-island/hides.ts'], mutation: 'hides', pieces: async () => new Set() },
   regions: { place: MAIN_PLACE, make: ['scripts/map-regions/apply.ts'], mutation: 'regions', pieces: async () => new Set() },
   'cinder-gate': { place: HEARTH_ISLANDS.cinderwake, make: ['scripts/cinderwake/place.ts', '--place', 'gate,shore'], mutation: 'cinder-gate', pieces: async () => new Set([foundersGate(), ashShore()].flatMap(({ things }) => things.map(({ art }) => `prop_cinder_${art}`))) },
@@ -234,7 +237,7 @@ export async function main(argv: readonly string[]): Promise<void> {
   if (!undo && done !== null) throw new Error('this directory already holds a publication, and how to undo it; take a new one');
   if (undo && existsSync(at('undone.json'))) throw new Error('this publication is already undone');
 
-  const token = await readTokenFile(options.tokenFile, options.tokenLabel), world = await connectWorld(target, token), started = Date.now();
+  let token = await readTokenFile(options.tokenFile, options.tokenLabel); const world = await connectWorld(target, token), started = Date.now();
   const say = (text: string) => console.log(`[${options.change} ${((Date.now() - started) / 1000).toFixed(0).padStart(3)} s] ${redact(text, token)}`);
   /** Heavy steps run beside this process, so the connection to the world stays alive. Resolves with the exit code. */
   const run = async (script: string, ...args: string[]): Promise<{ code: number; out: string }> => {
@@ -243,12 +246,11 @@ export async function main(argv: readonly string[]): Promise<void> {
   };
   const must = async (script: string, ...args: string[]) => { const { code, out } = await run(script, ...args); if (code === 0) return out;
     const why = /^(?:\w*Error: )(.*)/mu.exec(out)?.[1] ?? out.trim().slice(-600); throw why.includes('need a decision') ? new NeedsDecision(`nothing was published: ${why}`) : new Error(`${script}: ${why}`); };
-  const rows = async () => { let { tables, refused } = await readRows(options.host, options.database, token);
-    // Wake-up places, memory stones and the like are private. The world names their places to an Admin, without a word about whose they are.
-    if (refused.length > 0) try { const things = JSON.parse(await withTimeout('things_on_the_island', world.connection.procedures.thingsOnTheIsland({}), 60_000)) as RowTables;
-      tables = { ...tables, ...Object.fromEntries(refused.flatMap(table => things[table] === undefined ? [] : [[table, [...things[table]]]])) }; refused = refused.filter(table => things[table] === undefined);
-    } catch (error) { if (/timeout/u.test(String(error))) throw error; /* An older world has no such answer; what is not checked is said below. */ }
-    await save(at('rows.json'), { capturedAt: new Date().toISOString(), tables }); return { tables, refused }; };
+  // Wake-up places, memory stones and the like are private. The world names their places to an Admin, without a word about whose they are.
+  const today = createDayRows({ say, pause: () => sleep(KEY_WAIT_MS), read: async () => { token = await readTokenFile(options.tokenFile, options.tokenLabel); return readRows(options.host, options.database, token); },
+    things: async () => { try { return JSON.parse(await withTimeout('things_on_the_island', world.connection.procedures.thingsOnTheIsland({}), 60_000)) as RowTables; }
+      catch (error) { if (/timeout/u.test(String(error))) throw error; return null; /* An older world has no such answer; what is not checked is said below. */ } } });
+  const rows = async () => { const day = await today(); await save(at('rows.json'), { capturedAt: new Date().toISOString(), tables: day.tables }); return day; };
   /** What the new map does to rows of a file. */
   const fates = async (file: string): Promise<RowReport[]> => {
     const report = (nth: number) => file.replace(/\.json$/u, nth === 0 ? '-report.json' : `-report-${nth}.json`);

@@ -44,7 +44,14 @@ fi
 : "${RELEASE_MAP_HOST:?}" "${RELEASE_MAP_DATABASE:?}" "${RELEASE_MAP_ORIGIN:?}" "${ORCHARD_WORLD_CHUNK_DIR:?}" "${WORLD_CHUNKS_TOKEN_FILE:?}"
 W=(--host "$RELEASE_MAP_HOST" --database "$RELEASE_MAP_DATABASE") T=("${W[@]}" --origin "$RELEASE_MAP_ORIGIN")
 fresh() { [[ -z ${WORLD_REJOIN_TOKENS_FILE:-} ]] || WORLD_REJOIN_REQUIRE_REFRESH=1 npm run -s world:rejoin-smoke -- refresh | tail -n 1 | cut -c1-200; }
-publish() { fresh || return; "${H[@]}" npx tsx scripts/willowharbour-village/publish.ts "$F/day" --change release-map "${W[@]}" --token-file "$WORLD_CHUNKS_TOKEN_FILE" ${WORLD_CHUNKS_TOKEN_LABEL:+--token-label "$WORLD_CHUNKS_TOKEN_LABEL"} --tries 20 "$@"; }
+# Making the map takes longer than a key lives, and it reads the rows of the world again in between. So the key is kept fresh beside it. The refresh is
+# locked and is never broken off: it hands out a new sign-in each time, and the old one is worth nothing then.
+beside() { # beside <command...>: runs it with a fresh key all the while
+  if [[ -z ${WORLD_REJOIN_TOKENS_FILE:-} ]]; then "$@"; return; fi
+  local on; on=$(mktemp "$F/.fresh.XXXXXX") || return
+  ( s=0; while [[ -e $on ]]; do sleep 1; s=$((s + 1)); if ((s >= ${RELEASE_MAP_FRESH_SECONDS:-240})); then s=0; fresh || echo "the key was not refreshed" >&2; fi; done ) & local keeper=$! rc=0
+  "$@" || rc=$?; rm -f "$on"; wait $keeper || true; return $rc; }
+publish() { fresh || return; beside "${H[@]}" npx tsx scripts/willowharbour-village/publish.ts "$F/day" --change release-map "${W[@]}" --token-file "$WORLD_CHUNKS_TOKEN_FILE" ${WORLD_CHUNKS_TOKEN_LABEL:+--token-label "$WORLD_CHUNKS_TOKEN_LABEL"} --tries 20 "$@"; }
 chunks() { local command=$1; shift; fresh || return; ts scripts/world-chunks-publish.ts "$command" "${T[@]}" "$@"; }
 # The tool writes no report over an old one. A second pass, such as the pictures of `undo` after `live`, keeps the earlier one beside it.
 aside() { local report; for report in "$@"; do [[ ! -e $report ]] || mv "$report" "${report%.json}-$(date -u -r "$report" +%Y%m%dT%H%M%S)-$$.json" || return; done; }

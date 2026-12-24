@@ -16,6 +16,7 @@ New entries go into a file of their own in [`changes/`](changes/README.md), not 
 - Carts have worn their tracks into the roads to the farm and the dock, old stones lie under the water of the lake, and at night the farmhouse and the barn light the ground before their doors.
 - The Farmers' Union hall, stone yard, public weighbridge, fenced trial garden and cart road now stand south-west of the Middle Stone on the main island, with lit windows and lanterns at night.
 - The hall gateway opens into the Farmers' Union hall, office and seed room for every visitor and returns them to the doorstep outside.
+- The woods of the main island no longer hide wild trees, stones and herbs inside them. Four moonworts that the woods had closed in can be picked again.
 - White picket fences are white on their sides too: the posts no longer shade one another.
 - Added the country house grounds east of the river on the main island: tall dark stone walls with an open iron gate and gatehouse, a winding cobble drive through dark pine woods, the country house and forecourt, stables, chapel, kitchen garden and pond.
 - Opened the country house on the main island: Entrance Hall, Great Hall, Dining Room, Library, Music Room, and Winter Garden, connected through the front door and interior doorways.
