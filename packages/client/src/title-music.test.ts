@@ -13,7 +13,13 @@ vi.mock('@orchard/engine/audio/audio-bus', () => ({
 
 it('claims the already unlocked camp context once during same-page loading', () => {
   const dispose = vi.fn(), proceed = vi.fn();
-  titleMusic.wake();
+  titleMusic.wake('title');
+  titleMusic.wake('camp');
+  const bus = buses[0] as { setMusicContext: ReturnType<typeof vi.fn> };
+  expect(bus.setMusicContext.mock.calls).toEqual([
+    [{ scene: 'title', tags: [] }],
+    [{ scene: 'title', tags: ['camp'] }],
+  ]);
   keepCampUntilWorld(dispose);
   titleMusic.leave(proceed);
   expect(proceed).toHaveBeenCalledOnce();

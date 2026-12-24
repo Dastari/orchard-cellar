@@ -1,25 +1,40 @@
 import { worldHandoffPending } from './camp-session.js';
 import { AudioBus, type AudioSettings } from '@orchard/engine/audio/audio-bus';
 
-/** The title song, from the first screen to the gate of the world. Browsers let it begin with the first press. */
+export type TitleMusicScreen = 'title' | 'camp';
+
+/** The title and camp music, from the first screen to the gate of the world. Browsers let it begin with the first press. */
 class TitleMusic {
   private bus: AudioBus | null = null;
+  private screen: TitleMusicScreen = 'title';
   private leaving = false;
-  wake(): void {
+  wake(screen?: TitleMusicScreen): void {
     if (this.leaving) return;
-    void this.ready().unlock().catch(() => undefined);
+    const bus = this.ready();
+    if (screen !== undefined && screen !== this.screen) {
+      this.screen = screen;
+      bus.setMusicContext(this.contextFor(screen));
+    }
+    void bus.unlock().catch(() => undefined);
   }
   /** The saved volumes, for the settings of the camp. */
   volumes(): Pick<AudioSettings, 'master' | 'music' | 'sfx'> { return this.ready().getSettings(); }
   setVolume(bus: 'master' | 'music' | 'sfx', value: number): void { this.ready().setVolume(bus, value); }
+  private contextFor(screen: TitleMusicScreen) {
+    return { scene: 'title' as const, tags: screen === 'camp' ? ['camp'] : [] };
+  }
   private ready(): AudioBus {
-    if (this.bus === null) { this.bus = new AudioBus(false); this.bus.setMusicContext({ scene: 'title' }); }
+    if (this.bus === null) {
+      this.bus = new AudioBus(false);
+      this.bus.setMusicContext(this.contextFor(this.screen));
+    }
     return this.bus;
   }
   /** The dynamic import keeps our unlocked context alive until the world claims it. */
   claim(): AudioBus {
     const bus = this.bus;
     this.bus = null;
+    this.screen = 'title';
     this.leaving = false;
     return bus ?? new AudioBus(false);
   }
@@ -28,6 +43,7 @@ class TitleMusic {
     if (worldHandoffPending()) { then(); return; }
     const { bus } = this;
     this.bus = null;
+    this.screen = 'title';
     if (bus === null) { this.leaving = false; then(); return; }
     void bus.fadeOutForNavigation().catch(() => undefined).finally(() => { bus.stop(); this.leaving = false; then(); });
   }

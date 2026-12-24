@@ -59,7 +59,7 @@ else {
   await stage.prepare(host?.clientWidth || innerWidth, host?.clientHeight || innerHeight, { hour: 'night', empty: true });
   offerCampSettings(stage);
   stage.show(back => desk.screen(back));
-  await takeCamp({ onKey: () => titleMusic.wake(), onPress: () => titleMusic.wake() });
+  await takeCamp({ onKey: () => titleMusic.wake('title'), onPress: () => titleMusic.wake('title') });
   document.querySelector('#game')?.setAttribute('aria-label', `${GAME_NAME}, signing in`);
-  titleMusic.wake();
+  titleMusic.wake('title');
 }
