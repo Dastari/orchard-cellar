@@ -622,6 +622,16 @@ export class MapEditorRenderer {
     this.terrainFor(document, terrainIdentity);
   }
 
+  /** The drawings of a part of the map at their own size, sorted as the game sorts them; `context` is where each of them draws
+   * itself. Null while the ground or a drawing is still on its way. People and animals are left out: they walk on. */
+  walkDrawings(context: CanvasRenderingContext2D, model: MapEditorModel, interaction: MapEditorController, part: UiRect): { readonly sorted: readonly WorldDepthItem[]; readonly terrain: TerrainArray } | null {
+    const terrain = this.inspectionTerrain(model.terrainIdentity()), document = model.document(); if (terrain === null || this.#art === null || !liveMapObjectAssetsReady(document)) return null;
+    const markers = interaction.liveMarkers().filter(({ entityKind }) => entityKind !== 'npc' && entityKind !== 'player');
+    const { queue } = this.depthQueue(context, this.#art, terrain, document, model, { liveMarkers: () => markers } as unknown as MapEditorController,
+      { x: part.x, y: part.y, zoom: 1 }, part, { terrain, groundCache: this.#groundCache, clipRuns: null }, true, true);
+    return { sorted: sortWorldDepthItems(queue), terrain };
+  }
+
   /** Starts from the ground another renderer already has, so a map that differs in a few tiles is there at once. */
   startFrom(other: MapEditorRenderer): void {
     if (this.#terrain !== null || other.#strokeBase !== null || !other.#terrainDerivativesReady) return;
@@ -1115,13 +1125,6 @@ export class MapEditorRenderer {
   ): void {
     const viewportWorldWidth = viewport.width / camera.zoom;
     const viewportWorldHeight = viewport.height / camera.zoom;
-    const cull = editorWorldCullBounds(
-      camera.x,
-      camera.y,
-      viewportWorldWidth,
-      viewportWorldHeight,
-      TILE_SIZE_PIXELS * 8,
-    );
     context.save();
     context.beginPath();
     context.rect(viewport.x, viewport.y, viewport.width, viewport.height);
@@ -1168,6 +1171,42 @@ export class MapEditorRenderer {
       model.isLayerVisible('generated_base'), camera, viewport,
     );
 
+    const { queue, terrainQueue } = this.depthQueue(context, art, terrain, mapDocument, model, interaction, camera, viewport, detailedTerrain, drawPrefabs, drawLiveArtwork);
+    const clippedTerrainItems = terrainClip === null ? null : new Set(terrainQueue);
+    let terrainClipActive = false;
+    for (const item of sortWorldDepthItems(queue)) {
+      const itemNeedsTerrainClip = clippedTerrainItems?.has(item) === true;
+      if (itemNeedsTerrainClip && !terrainClipActive) {
+        context.save();
+        context.clip(terrainClip!);
+        terrainClipActive = true;
+      } else if (!itemNeedsTerrainClip && terrainClipActive) {
+        context.restore();
+        terrainClipActive = false;
+      }
+      item.draw();
+    }
+    if (terrainClipActive) context.restore();
+    context.restore();
+  }
+
+  /** Everything of this view that stands up, as the game puts it into its drawing order. */
+  private depthQueue(
+    context: CanvasRenderingContext2D,
+    art: OverworldArt,
+    terrain: TerrainArray,
+    mapDocument: MapDocumentV3,
+    model: MapEditorModel,
+    interaction: MapEditorController,
+    camera: { readonly x: number; readonly y: number; readonly zoom: number },
+    viewport: { readonly width: number; readonly height: number },
+    detailedTerrain: MapEditorDetailedTerrainPass | null,
+    drawPrefabs: boolean,
+    drawLiveArtwork: boolean,
+  ): { readonly queue: WorldDepthItem[]; readonly terrainQueue: readonly WorldDepthItem[] } {
+    const viewportWorldWidth = viewport.width / camera.zoom;
+    const viewportWorldHeight = viewport.height / camera.zoom;
+    const cull = editorWorldCullBounds(camera.x, camera.y, viewportWorldWidth, viewportWorldHeight, TILE_SIZE_PIXELS * 8);
     const queue: WorldDepthItem[] = [];
     const terrainQueue: WorldDepthItem[] = [];
     if (detailedTerrain !== null) {
@@ -1288,22 +1327,7 @@ export class MapEditorRenderer {
         );
       }
     }
-    const clippedTerrainItems = terrainClip === null ? null : new Set(terrainQueue);
-    let terrainClipActive = false;
-    for (const item of sortWorldDepthItems(queue)) {
-      const itemNeedsTerrainClip = clippedTerrainItems?.has(item) === true;
-      if (itemNeedsTerrainClip && !terrainClipActive) {
-        context.save();
-        context.clip(terrainClip!);
-        terrainClipActive = true;
-      } else if (!itemNeedsTerrainClip && terrainClipActive) {
-        context.restore();
-        terrainClipActive = false;
-      }
-      item.draw();
-    }
-    if (terrainClipActive) context.restore();
-    context.restore();
+    return { queue, terrainQueue };
   }
 
   private terrainClipPath(

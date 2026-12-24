@@ -57,6 +57,7 @@ function hudLine(kind: string, ink: string): UiElement {
     } });
 }
 export interface UiZoneHeaderModel {
+  /** Without a title there is no flag; the players online stay. */
   readonly title: string; readonly subtitle?: string;
   readonly watch?: { readonly time: string; readonly date: string; readonly moon: string };
   readonly onlineCount?: number; readonly collapsed?: boolean;
@@ -107,7 +108,7 @@ export function uiZoneHeader(options: UiZoneHeaderOptions & { readonly reserve?:
   const watch = hudLine('badge', UI_HUD_INK.cream);
   const root = uiFlex({ gap: 2, ...options.layout }, [collapsed, row, subtitle, watch]);
   const updateZoneHeader = (model: UiZoneHeaderModel) => {
-    if (model.title !== title) { title = model.title; toggle.invalidate(); } toggle.label = `Collapse ${model.title}`;
+    if (model.title !== title) { title = model.title; toggle.invalidate(); } toggle.label = `Collapse ${model.title}`; toggle.setStyle({ visible: model.title !== '' });
     subtitle.label = model.subtitle ?? ' '; subtitle.setStyle({ visible: Boolean(model.subtitle) && !model.collapsed }); subtitle.invalidateRoot?.(false);
     online.setProps({ label: String(model.onlineCount ?? 0) }); online.label = `Online players · ${model.onlineCount ?? 0}`;
     watch.label = model.watch ? `${model.watch.time} ${model.watch.date} ${model.watch.moon}` : '';
