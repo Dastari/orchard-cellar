@@ -109,6 +109,16 @@ describe('asset pipeline', () => {
       expect(frame.slice(0, 16).every((row) => /^[. ]+$/.test(row)), `${name} top padding`).toBe(true);
       expect(frame.slice(48).every((row) => /^[. ]+$/.test(row)), `${name} bottom padding`).toBe(true);
     }
+    const capybaras = assets.filter((asset) => asset.name.startsWith('wildlife_cf_capybara_'));
+    expect(capybaras.length).toBeGreaterThanOrEqual(12);
+    for (const capybara of capybaras) {
+      // No swimming capybara frame may carry an opaque blue background square (BUG-215).
+      for (const frame of Object.values(capybara.frames).flat()) {
+        expect(/^[. ]+$/.test(frame[0]!), `${capybara.name} top edge`).toBe(true);
+        expect(/^[. ]+$/.test(frame[frame.length - 1]!), `${capybara.name} bottom edge`).toBe(true);
+        expect(frame.every((row) => row[0] === '.' && row[row.length - 1] === '.'), `${capybara.name} side edges`).toBe(true);
+      }
+    }
     expect(assets.find((asset) => asset.name === 'enemy_cf_shroomling_blue')?.frames).toHaveProperty('state_26');
   });
 });
