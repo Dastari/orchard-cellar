@@ -14,7 +14,6 @@ import {
 } from './terrain.js';
 import { terrainIndexAt, terrainIsWindow, terrainSparseKey, terrainSparseKeyTile } from './terrain-index.js';
 import { recordGroundDrawList, recordingArt, recordingCanvasFactory, recordingGroundCache } from './testing/draw-list-recorder.js';
-import type { WoodTerrain } from './wood-pictures.js';
 
 function paint(document: MapDocumentV2, points: readonly { tileX: number; tileY: number }[], patch: MapCellPatch): MapDocumentV2 {
   return applyMapEdit(document, { kind: 'paint', points, patch } as MapEditCommand).document;
@@ -115,7 +114,7 @@ describe('chunk render window (static world S4c)', () => {
     const later = picture('wall', 6), records = [picture('ground', 4), picture('wall', 4), picture('wall', 5), { ...later, value: { ...(later.value as object), schema: 2 } }, picture('clouds', 7), picture('wood', 5)];
     const store = source(manifest, new Map([...chunks].map(([key, chunk]) => [key, key === '1:1' ? { ...chunk, records } : chunk])));
     const { terrain } = buildChunkTerrainWindow(store, { cx: 1, cy: 1, columns: 1, rows: 1 });
-    expect([[...terrain.groundPictures!.keys()], [...terrain.wallPictures!.keys()], [...(terrain as WoodTerrain).woodPictures!.keys()]]).toEqual([['4,4'], ['4,4', '5,4'], ['5,4']]);
+    expect([[...terrain.groundPictures!.keys()], [...terrain.wallPictures!.keys()], [...terrain.woodPictures!.keys()]]).toEqual([['4,4'], ['4,4', '5,4'], ['5,4']]);
     expect(buildChunkTerrainWindow(store, { cx: 2, cy: 1, columns: 1, rows: 1 }).terrain.wallPictures).toBeUndefined();
   });
 
