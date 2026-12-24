@@ -2,6 +2,7 @@ import type { UiPoint, UiRect } from '../../../geometry.js';
 import { UiElement } from '../../runtime/element.js';
 import type { UiStyle } from '../../layout/box.js';
 import type { UiScale } from '../../tokens.js';
+import { drawOutlinedPixelText, measurePixelText } from '../../../pixel-ui.js';
 
 /** The room for the thing being made. It draws spatial content and hands on what the hand does there; points and sizes
  * are in the host's own spatial units, `coordinateScale` of them per logical pixel. */
@@ -14,8 +15,11 @@ export interface UiStudioStageHand {
   readonly hover?: (point: UiPoint | null) => void;
   readonly wheel?: (point: UiPoint, deltaY: number) => void;
 }
+/** A name that lies on the stage, by the middle of its line in spatial units. */
+export interface UiStudioStageName { readonly text: string; readonly at: UiPoint; readonly chosen?: boolean }
 export function uiStudioStage(options: { readonly id?: string; readonly label: string; readonly coordinateScale: UiScale; readonly layout?: UiStyle; readonly hand: UiStudioStageHand;
-  readonly render: (context: CanvasRenderingContext2D, bounds: UiRect, now: number) => void }): UiElement {
+  readonly render: (context: CanvasRenderingContext2D, bounds: UiRect, now: number) => void;
+  /** Asked after every picture, so names follow the camera. They stay the same size however near one looks. */ readonly names?: () => readonly UiStudioStageName[] }): UiElement {
   const scale = options.coordinateScale, at = (point: UiPoint): UiPoint => ({ x: point.x * scale, y: point.y * scale }), held = new Set<number>();
   return new UiElement({ id: options.id, kind: 'studio-stage', label: options.label, focusable: true, pointerMode: 'capture', props: { focusChrome: true },
     style: { width: 'grow', height: 'grow', ...options.layout },
@@ -27,5 +31,11 @@ export function uiStudioStage(options: { readonly id?: string; readonly label: s
     },
     onHover(hovered) { if (!hovered) options.hand.hover?.(null); },
     onWheel(event) { if (!options.hand.wheel) return false; options.hand.wheel(at(event.point), event.deltaY); return true; },
-    paint(element, { context, now }) { const r = element.rect; context.scale(1 / scale, 1 / scale); options.render(context, { x: r.x * scale, y: r.y * scale, width: r.width * scale, height: r.height * scale }, now); } });
+    paint(element, { context, now, art }) {
+      const r = element.rect; context.save(); context.scale(1 / scale, 1 / scale); options.render(context, { x: r.x * scale, y: r.y * scale, width: r.width * scale, height: r.height * scale }, now); context.restore();
+      const names = options.names?.() ?? []; if (!art || names.length === 0) return;
+      context.save(); context.beginPath(); context.rect(r.x, r.y, r.width, r.height); context.clip();
+      for (const { text, at: { x, y }, chosen } of names) { const font = chosen ? 'title' : 'bold'; drawOutlinedPixelText(context, art.pixel, text, Math.round(x / scale - measurePixelText(text, 1, font) / 2), Math.round(y / scale) - 4, { font, color: chosen ? '#ffd35a' : '#fff0cd', outlineColor: '#1b1120' }); }
+      context.restore();
+    } });
 }

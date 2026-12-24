@@ -16,6 +16,7 @@ import { drawAuthoredOverworldObject, drawOverworldChest, drawOverworldHive, dra
 import { placedPicture } from '@orchard/engine/dressed-art';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { isLightEmitterKind } from '@orchard/engine/light-sources';
+import { clockFace } from '@orchard/engine/clock-faces';
 import { litHousePicture, windowsLitAt } from '@orchard/engine/window-lights';
 import { calendarTickForSnapshot } from './content/timing-clock.js';
 import { fruitPressContentsAnimation } from './fruit-press-presentation.js';
@@ -45,7 +46,8 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
     animatedOpenChestId, closingChestId, chestAnimationStartedAtMs,
   } = input;
   const nowMs = performance.now();
-  const windowsLit = windowsLitAt(calendarTickForSnapshot(snapshot));
+  const calendarTick = calendarTickForSnapshot(snapshot);
+  const windowsLit = windowsLitAt(calendarTick);
   const activeChestId = snapshot.activeChest?.id ?? null;
   if (activeChestId !== animatedOpenChestId) {
     if (animatedOpenChestId !== null) closingChestId = animatedOpenChestId;
@@ -200,7 +202,8 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
               if (!row) continue;
               const { sprite, state } = objectPresentations.resolve(snapshot.content, row);
               if (!sprite?.asset) continue;
-              const shown = placedPicture(sprite.asset, sprite.animation, state['style'], performance.now());
+              const face = clockFace(sprite.asset, calendarTick);
+              const shown = face === null ? placedPicture(sprite.asset, sprite.animation, state['style'], performance.now()) : { asset: sprite.asset, ...face };
               const draw = () => { drawAuthoredOverworldObject(context, shown.asset, shown.animation, shown.frame, member.anchor.x, member.anchor.y, cameraX, cameraY, scale, sprite.scale); };
               if (member.placement.shape.layer === 'floor') draw();
               else drawSouthFacingReceiver(member.contact.x, member.contact.y, draw);
