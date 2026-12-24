@@ -1,0 +1,1 @@
+- The painter of dense forest is a part of its own now. Whatever only paints ground and cliffs does not load it.

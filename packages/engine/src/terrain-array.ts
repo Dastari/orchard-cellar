@@ -66,6 +66,8 @@ export interface TerrainArray {
   readonly groundPictures?: ReadonlyMap<string, import('@orchard/sim/terrain-pictures').TerrainPicture>;
   /** Finished pictures of the cliffs, by square of the screen grid: height l is drawn l rows further north (wall-pictures.ts). */
   readonly wallPictures?: ReadonlyMap<string, import('@orchard/sim/terrain-pictures').TerrainPicture>;
+  /** Finished pictures of dense forest, by square of the screen grid like the cliffs (wood-pictures.ts). */
+  readonly woodPictures?: ReadonlyMap<string, import('@orchard/sim/terrain-pictures').TerrainPicture>;
   /** Visual-only authored farmland from MapDocument features. This dry mask is
    * deliberately separate from authority-backed world soil and crop state. */
   readonly authoredFarmland?: Uint8Array;

@@ -31,6 +31,20 @@ function plain(s: Stack) {
     s.count <= max
   );
 }
+/** Puts the goods in order: begun stacks of a kind together, then by the name a player reads. Nothing is lost: a car
+ * that holds something unknown stays as it is. */
+export function tidy(stock: Stock, name: (kind: string) => string) {
+  if (!stock.stacks.every(plain)) return false;
+  const kinds = new Map<string, number>();
+  for (const { kind, count } of stock.stacks) kinds.set(kind, (kinds.get(kind) ?? 0) + count);
+  const named = [...kinds].map(([kind, count]) => ({ kind, count, name: name(kind) }));
+  named.sort((a, b) => (a.name !== b.name ? (a.name < b.name ? -1 : 1) : a.kind < b.kind ? -1 : 1));
+  stock.stacks = named.flatMap(({ kind, count }) => {
+    const most = maxStackFor(kind)!;
+    return Array.from({ length: Math.ceil(count / most) }, (_, at) => ({ kind, count: Math.min(most, count - at * most) }));
+  });
+  return true;
+}
 // Work on copies so a full or stale destination cannot consume the source.
 // The caller persists both snapshots and the receipt in one authority transaction.
 export function move(source: Stock, target: Stock, s: Stack) {

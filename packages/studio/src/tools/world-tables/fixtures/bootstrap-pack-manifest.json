@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
   "engineVersion": 1,
-  "contentHash": "ddd549ae",
-  "definitionCount": 2149,
+  "contentHash": "996f7495",
+  "definitionCount": 2194,
   "kindCounts": {
     "item": 798,
     "recipe": 482,
     "process": 59,
     "shop": 10,
     "tileset": 14,
-    "object": 387,
+    "object": 432,
     "frame": 12,
     "loot": 41,
     "npc": 19,

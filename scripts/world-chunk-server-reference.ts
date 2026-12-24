@@ -29,7 +29,9 @@ export const SERVER_MIRRORED_FRAGMENTS: Readonly<Record<string, string>> = Objec
   'waterCollisionForSpace:water-composition': '7e46f9b291620dbd12e5eddbbd659b65c62b7e0a04d99723a4955c5951d22a94',
   // Resource placement, desired set and the orphan-placement keep rule. S3c: re-pinned after review; the
   // oracle mirrors them over the compiled runtime (staticView placements, generatedResources()).
-  'placedLiveIslandResources': 'ad7076e54ceeb6ef94a7a84052d711998c7eae7d7491e37dd186250db9e80574',
+  // Re-pinned for trees that change with their land: a placement may name a kind. The chunk records keep the generator's kind,
+  // as they keep its tile, and the placement of the document says the new one (placedKind).
+  'placedLiveIslandResources': 'bec6a2ec0b916c6d26fd6e5a219dad8caeb919649a3a323eaaca561d5f71307b',
   'reconcileGeneratedSurvivalResources:placed': 'cd0d34a8a86710e20fddc923093c595813483b238fb3b9632359a8fff9ec2f4b',
   'reconcileGeneratedSurvivalResources:orphan-keep': 'd89e3767d6eecf15a37dca8909ca55343bf676f8db621a37d5b54ddc0c1c19ea',
   // Row construction reads only generator fields that authority.resource carries.

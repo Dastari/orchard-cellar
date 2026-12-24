@@ -134,6 +134,11 @@ function overlap(ship: Ship, place: ShipPlace, solids: readonly Box[]): number {
   return depth;
 }
 const hullReach = (ship: Ship): number => ship.radius + ship.keel.at(-1)!;
+/** How far the hull reaches to the sides and up and down the map when it lies on a heading. */
+export function hullBounds(ship: Ship, heading: number): Vec2Fixed {
+  const { x, y } = along(heading, ship.keel.at(-1)!);
+  return { x: Math.abs(x) + ship.radius, y: Math.abs(y) + ship.radius };
+}
 export const shipClear = (ship: Ship, place: ShipPlace, water: CollisionMap): boolean => overlap(ship, place, solidsNear(water, place, hullReach(ship))) === 0;
 
 const roomToTurn = (ship: Ship, { x, y }: Vec2Fixed, solids: readonly Box[]): boolean => {
@@ -224,6 +229,25 @@ export const lowerAnchor = (state: Sailing, ship: Ship): Sailing => ship.anchor 
   : { ...state, anchor: 'falling', anchorSteps: 0, throttle: ship.neutral, pole: 0 };
 export const raiseAnchor = (state: Sailing, ship: Ship): Sailing => ship.anchor === null || (state.anchor !== 'falling' && state.anchor !== 'down') ? state
   : { ...state, anchor: 'raising', anchorSteps: ship.anchor.raiseSteps };
+
+// ---- orders --------------------------------------------------------------------------------------------------------------
+/** What a helmsman sends. Sail, rudder and pole are wishes that stay; the anchor is asked for once: 1 lets it go, -1 hauls it up. */
+export interface HelmOrder { readonly throttle: number; readonly steer: Helm; readonly pole: Helm; readonly anchor: Helm }
+/** The world and the prediction take an order in the same way. What is not possible here is left out. */
+export function takeOrder(state: Sailing, ship: Ship, order: HelmOrder, water: CollisionMap, keepOpen: readonly NoAnchor[]): Sailing {
+  const anchored = order.anchor === 0 ? state : order.anchor < 0 ? raiseAnchor(state, ship)
+    : anchorRefusal(state, ship, water, keepOpen) === null ? lowerAnchor(state, ship) : state;
+  return orderPole(orderSteer(orderThrottle(anchored, ship, order.throttle), order.steer), ship, order.pole);
+}
+/** For a ship that nobody will move from now on: it lies still, and an anchor on its way down is down. */
+export const layUp = (state: Sailing, ship: Ship): Sailing => ({
+  ...leaveHelm(state, ship), speed: 0, rudder: 0, partX: 0, partY: 0, touching: 0, anchor: state.anchor === 'falling' ? 'down' : state.anchor,
+});
+/** Ferries need this much water round their landings, in tiles. At Willowharbour that covers the mouth of the harbour too. */
+export const FERRY_WATER_TILES = 6;
+export function keptOpen(ferry: { readonly spaceId: number; readonly destinations: readonly { readonly threshold: { readonly tileX: number; readonly tileY: number } }[] } | null, spaceId: number): readonly NoAnchor[] {
+  return ferry?.spaceId !== spaceId ? [] : ferry.destinations.map(({ threshold }) => ({ why: 'ferry', ...threshold, radius: FERRY_WATER_TILES }));
+}
 
 // ---- one step ------------------------------------------------------------------------------------------------------------
 export interface SailingWeather {

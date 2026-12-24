@@ -44,6 +44,13 @@ describe('semantic atlas packs', () => {
     expect(semanticAtlasPack({ category: 'props', name: 'prop_tower_orrery' })).toBe('props-tower');
     expect(semanticAtlasPack({ category: 'props', name: 'prop_cf_towel' })).not.toBe('props-tower');
   });
+  it('keeps the walls of each stone apart from the other stone and from everything else', () => {
+    const pack = (name: string) => semanticAtlasPack({ category: 'props', name });
+    for (const wall of ['garden_wall', 'garden_low_wall', 'garden_wall_pier_lamp']) expect(pack(`prop_${wall}`), wall).toBe('props-garden-wall');
+    for (const wall of ['old_stone_wall', 'old_stone_low_wall_pier', 'old_stone_wall_ivy']) expect(pack(`prop_${wall}`), wall).toBe('props-old-stone-wall');
+    expect(pack('prop_garden_bench')).toBe('props-garden');
+    expect(pack('prop_old_stone_gate_open')).toBe('props-old-stone');
+  });
   it('keeps every kind of sailing ship in a pack of its own', () => {
     const pack = (name: string) => semanticAtlasPack({ category: 'props', name });
     expect(pack('ship_sloop_n')).toBe('props-ship-sloop');

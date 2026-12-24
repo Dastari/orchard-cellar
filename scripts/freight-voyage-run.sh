@@ -3,6 +3,7 @@
 # disposable local SpacetimeDB world. Only the disposable local auth seams
 # change inside the temporary workspace; client 1 is an unenrolled regular player.
 # Pass orchard or cinderwake as the second argument to choose the voyage.
+# WORLD_CHECK=sailing-trial runs the new helm of ships (Ship-D1) in the same kind of world instead.
 set -euo pipefail
 umask 077
 
@@ -26,6 +27,8 @@ test -x "$bin/spacetimedb-standalone"
 test -x "$bin/spacetimedb-cli"
 test -f "$deps/tsx/dist/cli.mjs"
 
+# shellcheck source=scripts/trial-checkout.sh
+source "$root/scripts/trial-checkout.sh"
 work=$(mktemp -d /tmp/orchard-freight-voyage.XXXXXXXX)
 pid=
 stop() {
@@ -44,14 +47,6 @@ trap 'exit 130' INT TERM
 
 cd "$work"
 export HOME="$work" XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/share" RAYON_NUM_THREADS=1
-
-mkdir packages scripts node_modules node_modules/@orchard
-for dep in "$deps"/*; do
-  [[ ${dep##*/} == @orchard ]] || ln -s "$dep" node_modules/
-done
-for name in world sim lifecycle-authoring world-bindings studio engine ui; do
-  ln -s "$work/packages/$name" node_modules/@orchard/
-done
 
 port=$(node -e 'const s=require("net").createServer().listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close()})')
 (( port > 3000 ))
@@ -94,17 +89,7 @@ cli="$bin/spacetimedb-cli"
 
 ref=${FREIGHT_VOYAGE_REF:-$(git -C "$root" rev-parse HEAD)}
 echo "Publishing freight-voyage module from $ref"
-rm -rf "$work/packages"
-git -C "$root" archive "$ref" \
-  package.json \
-  scripts/chunk-authority-live-rows.ts \
-  scripts/chunk-fixture-publication.ts \
-  scripts/materialize-world-chunks.ts \
-  packages/{world,sim,lifecycle-authoring,world-bindings,studio,engine,ui}/{src,package.json} \
-  packages/lifecycle-authoring/{generated,source} \
-  packages/world/tsconfig.json \
-  packages/assets/{content,props/vehicle_orchard_sloop.ship.json} | tar -x
-find packages/world/src -name '*.test.ts' -delete
+trial_checkout "$ref"
 
 auth=packages/world/src/auth-policy.ts
 index=packages/world/src/index.ts
@@ -128,5 +113,9 @@ if grep -E '(^Error: Uncaught|^Error: Errors occurred:|could not extract schema|
 fi
 grep -E "Created new database|Updated database|Migrat|Updating database" publish.log || true
 
-cp "$root"/scripts/freight-voyage-check.ts "$root"/scripts/freight-voyage-helpers.ts scripts/
-timeout 600 node node_modules/tsx/dist/cli.mjs scripts/freight-voyage-check.ts "$port" "$map" "${2:-cinderwake}"
+check=${WORLD_CHECK:-freight-voyage}
+# A live map moves trees and rocks by the row numbers of its own world; a new world has other rows, and the voyages need none of them.
+jq -c 'del(.resourcePlacements)' "$map" >map.json
+cp "$root"/scripts/{freight-voyage,sailing-trial}-*.ts scripts/
+git -C "$root" archive "$ref" packages/client/src/{ship-helm.ts,net/helm-prediction.ts,net/netcode.ts} | tar -x
+timeout 600 node node_modules/tsx/dist/cli.mjs "scripts/$check-check.ts" "$port" "$work/map.json" "${2:-cinderwake}"

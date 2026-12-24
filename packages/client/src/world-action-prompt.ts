@@ -7,6 +7,9 @@ export function worldActionPrompt(nearby: string | null, contextual: string | nu
   const eAction = /\[E\][\s\S]*?(?=\s+\[[A-Z]+\]|$)/g;
   const primary = nearby.match(eAction)?.[0]?.trim() ?? nearby;
   const secondary = contextual.replace(eAction, '').trim();
+  // A second line is about what stands there, not about a key: it stays last.
+  const line = primary.indexOf('\n');
+  if (line >= 0 && secondary !== '') return `${primary.slice(0, line)}  ${secondary}${primary.slice(line)}`;
   if (secondary.startsWith(`${primary}  `)) return secondary;
   return secondary === '' || secondary === primary ? primary : `${primary}  ${secondary}`;
 }

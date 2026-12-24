@@ -182,7 +182,7 @@ export function runTopsideFogBenchmark(): TopsideFogBenchmarkReport {
   // A regional table added since then costs one query either way, so it counts on both sides.
   const legacyGlobalAndRegionalQueries = 12 + 20 + (TOPSIDE_DYNAMIC_CORE_BASE_QUERIES - PRE_FOG_DYNAMIC_CORE_QUERIES) + (TOPSIDE_STATIC_AUXILIARY_QUERIES - PRE_FOG_STATIC_AUXILIARY_QUERIES);
   // Post-fog globals = 7 + 2 (time) = 9 (activeFishingCasts/willowCart scoped, ownShipment moved to self);
-  // Post-fog topside regional = dynamicBuilt.queryCount + staticBuilt.queryCount (25 outside Willowharbour, 26 inside).
+  // Post-fog topside regional = dynamicBuilt.queryCount + staticBuilt.queryCount (26 outside Willowharbour, 27 inside).
   const fogGlobalAndRegionalQueries = 9 + dynamicBuilt.queryCount + staticBuilt.queryCount;
 
   const fogMovingRows = population.movingActors.filter((actor) =>

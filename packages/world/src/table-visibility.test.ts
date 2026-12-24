@@ -22,6 +22,8 @@ const PUBLIC_TABLES = [
   // Creatures and combat.
   'world_npc', 'world_wildlife_profile', 'outdoor_enemy_profile', 'rogue_enemy_profile', 'enemy_attack',
   'world_projectile', 'world_combat_target', 'magic_cast', 'spell_state',
+  // How a ship lies and moves and who steers it, as anybody near it sees. Not what it carries or whose it is.
+  'ship_helm',
   // Travellers as others see them: who gathers light, and who has just come out where. Never what they carry or have woken.
   'travel_cast', 'travel_passage', 'travel_portal',
   // How often a character came back up from the Delve: the marks on their planter show it to every visitor.

@@ -133,7 +133,7 @@ export function ownTravelSnapshot(db: OwnDb, identity: Identity) {
 const seconds = (ticks: bigint): string => { const all = Number((ticks + BigInt(AUTHORITY_HZ) - 1n) / BigInt(AUTHORITY_HZ)); return all >= 90 ? `${Math.ceil(all / 60)} minutes` : all === 1 ? '1 second' : `${all} seconds`; };
 
 /** Why this character cannot give its whole mind to a journey now, or null. `walks`: it may be on its feet. */
-function refuseStanding(ctx: Context, s: TravelServices, p: Traveller, tick: bigint, walks = false): string | null {
+export function refuseStanding(ctx: Context, s: TravelServices, p: Traveller, tick: bigint, walks = false): string | null {
   const id = p.identity;
   if (ctx.db.player_public.identity.find(id)?.online !== true) return 'You are away';
   if (s.advancePlayerStats(ctx, id, tick).healthCenti <= 0) return 'You are knocked out';

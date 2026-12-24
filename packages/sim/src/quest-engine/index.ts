@@ -2,6 +2,9 @@ export * from './model.js';
 export * from './conditions.js';
 export * from './engine.js';
 export * from './talk.js';
+export * from './shown.js';
+export * from './scene.js';
+export * from './test-scene.js';
 export * from './flat.js';
 export * from './check.js';
 export * from './content.js';
@@ -12,4 +15,6 @@ export { contentPlaces, questCheckWorld, questDefinitionIssues } from '../conten
 export type * from '../content/quest-definition.js';
 export { questContentTalks } from '../content/quest-definition.js';
 export * from '../content/quest-letters.js';
+export * from '../content/quest-shown.js';
+export * from '../content/quest-scene.js';
 export * from '../content/quest-open-names.js';

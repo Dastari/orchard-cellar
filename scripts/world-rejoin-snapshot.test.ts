@@ -6,7 +6,7 @@ import {
   PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
   PRE_LIVING_REJOIN_EXCLUSIONS,
   PRE_INDUSTRY_REJOIN_EXCLUSIONS,
-  PRE_QUEST_TALK_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS,
+  PRE_OWN_SCENE_REJOIN_EXCLUSIONS, PRE_OWN_SHOWN_REJOIN_EXCLUSIONS, PRE_QUEST_TALK_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS,
   REQUIRED_REJOIN_TABLES,
   WORLD_REJOIN_EXCLUSIONS,
   RETIRED_CHEST_ACCESSORS,
@@ -87,6 +87,8 @@ describe('world rejoin snapshot normalization', () => {
     const before = capture([hold]);
     const saved = parseWorldRejoinSnapshot(JSON.parse(JSON.stringify(before)));
     expect(compareWorldRejoinSnapshots(saved, before)).toEqual([]);
+    // Coming back aboard gives the hold a number; its goods are the same.
+    expect(compareWorldRejoinSnapshots(saved, capture([{ ...hold, container: 5n } as typeof hold]))).toEqual([]);
     for (const holds of [[], [{ ...hold, cells: [] }], [{ ...hold, boatId: 203n }],
       [{ ...hold, cells: [{ ...cell, quantity: 2 }] }], [{ ...hold, cells: [{ ...cell, durability: 1 }] }]]) {
       expect(compareWorldRejoinSnapshots(saved, capture(holds))).toEqual([
@@ -263,7 +265,7 @@ describe('world rejoin snapshot normalization', () => {
       'worldChest', 'ownActiveChest', 'ownOpenChestSlots',
       'ownActivePlaceable', 'ownOpenPlaceableSlots', 'ownOpenPlaceableContainerCells', 'visibleWorldSpeech', 'observer statistics', 'ownInnBoard',
       'activeRailway', 'ownWorkshop', 'ownOpenStationFire',
-      'visitedWorkshop', 'visitedMachine', 'ownQuestTalk',
+      'visitedWorkshop', 'visitedMachine', 'ownQuestTalk', 'ownShown', 'ownScene',
     ]);
     const tables = rawTables();
     tables['ownPlayerStatistics'] = [
@@ -360,8 +362,24 @@ describe('world rejoin snapshot normalization', () => {
     const current = snapshot();
     const previous = { ...current, exclusions: PRE_INDUSTRY_REJOIN_EXCLUSIONS };
     expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot(previous), current)).toEqual([]);
-    expect(() => parseWorldRejoinSnapshot({ ...current, exclusions: WORLD_REJOIN_EXCLUSIONS.slice(0, -2) }))
+    expect(() => parseWorldRejoinSnapshot({ ...current, exclusions: WORLD_REJOIN_EXCLUSIONS.slice(0, -4) }))
       .toThrow('invalid_world_rejoin_snapshot');
+  });
+
+  it('accepts the exact exclusion list from before scenes only one player sees', () => {
+    expect(createHash('sha256').update(JSON.stringify(PRE_OWN_SCENE_REJOIN_EXCLUSIONS)).digest('hex'))
+      .toBe('65eb85bb1c522b21b56d1eccdc97c1fe07d43cd883f5f0693e2332635d4b381e');
+    const current = snapshot();
+    const previous = { ...current, exclusions: PRE_OWN_SCENE_REJOIN_EXCLUSIONS };
+    expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot(previous), current)).toEqual([]);
+  });
+
+  it('accepts the exact exclusion list from before people only one player sees', () => {
+    expect(createHash('sha256').update(JSON.stringify(PRE_OWN_SHOWN_REJOIN_EXCLUSIONS)).digest('hex'))
+      .toBe('b9c45b6c457016071b7f53848eea44c3d5d63d2e8344dbae288aeef258411d8b');
+    const current = snapshot();
+    const previous = { ...current, exclusions: PRE_OWN_SHOWN_REJOIN_EXCLUSIONS };
+    expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot(previous), current)).toEqual([]);
   });
 
   it('accepts the exact exclusion list from before quests had talk of their own', () => {

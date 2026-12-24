@@ -1,7 +1,7 @@
 import { bootstrapDefinitionsOfKind } from './content/bootstrap-pack-loader.js';
 import { BOOTSTRAP_COMPILED_CONTENT } from './content/bootstrap-projection.js';
 import type { Modifier } from './modifiers.js';
-import { CURSOR_SIZE, mayGoInto, type ContainerSize } from './container-sizes.js';
+import { CURSOR_SIZE, goodsRuleAccepts, mayGoInto, type ContainerSize, type GoodsRule } from './container-sizes.js';
 import { compareGearInstanceIds, type ItemGear } from './item-gear.js';
 import type { ContentRegistry } from './content/registry.js';
 import {
@@ -212,6 +212,8 @@ export interface ContainerSnapshot {
   readonly restrictions?: Readonly<Record<number, SlotRestriction>>;
   /** How big a container this is (`mayGoInto`). A container without a size takes nothing filled. */
   readonly size?: ContainerSize;
+  /** The goods this container takes, whatever the slot. Missing: all of them. */
+  readonly goods?: GoodsRule;
   /** Set while this container itself lies in another one: the size of that place, or null if it has none. Then it may
    * only be filled where it could also have been put with things in it. */
   readonly lyingIn?: ContainerSize | null;
@@ -384,6 +386,10 @@ export function slotIsTakeOnly(container: ContainerSnapshot, index: number): boo
   return container.restrictions?.[index]?.readOnly === true;
 }
 
+function takesGoods(container: Pick<ContainerSnapshot, 'goods'>, itemKind: string, content: ItemContainerContentResolver): boolean {
+  return container.goods === undefined || goodsRuleAccepts(container.goods, tag => content.hasTag(itemKind, tag));
+}
+
 export function slotAcceptsItem(
   container: ContainerSnapshot, index: number, itemKind: string,
   content: ItemContainerContentResolver = BOOTSTRAP_ITEM_CONTAINER_CONTENT,
@@ -392,6 +398,7 @@ export function slotAcceptsItem(
     || !Number.isSafeInteger(index) || index < 0 || index >= container.capacity) return false;
   const restriction = container.restrictions?.[index];
   if (slotIsTakeOnly(container, index)) return false;
+  if (!takesGoods(container, itemKind, content)) return false;
   if (!restriction) return true;
   // Deny lists are checked first and always win: an item on both lists, or
   // carrying a rejected tag and every required one, is refused.
@@ -401,12 +408,13 @@ export function slotAcceptsItem(
   return (restriction.requiredTags ?? []).every((tag) => content.hasTag(itemKind, tag));
 }
 
-/** Whether the storage rule lets this stack into the container at all, whatever the slot. */
+/** Whether the size and the goods of the container let this stack in at all, whatever the slot. */
 export function containerAcceptsStack(
-  container: Pick<ContainerSnapshot, 'size' | 'lyingIn'>, stack: ItemStack, content: ItemContainerContentResolver,
+  container: Pick<ContainerSnapshot, 'size' | 'lyingIn' | 'goods'>, stack: ItemStack, content: ItemContainerContentResolver,
 ): boolean {
   const size = container.size ?? null;
-  // A bag that lies in a bag stays empty: filling it there would be the same as putting it in filled.
+  if (!takesGoods(container, stack.itemKind, content)) return false;
+  // A chest that lies in a chest stays empty: filling it there would be the same as putting it in filled.
   if (container.lyingIn !== undefined && !mayGoInto({ size, filled: true }, container.lyingIn)) return false;
   return stack.contents === undefined
     || mayGoInto({ size: content.containerSizeFor?.(stack.itemKind) ?? null, filled: true }, size);

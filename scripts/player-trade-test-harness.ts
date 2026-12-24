@@ -150,7 +150,7 @@ export function tradeHarness() {
   const noop = () => {};
   const dependencies = { ...sim, ...auth, ...cells, SenderError: Error, contentRegistry: () => registry,
     updateEquippedForIdentity: noop, refreshPlayerQuests: noop, recordPlayerStatistic: noop,
-    deleteSessionChatNoticesForConnection: noop, interruptMagic: noop, interruptTravel: noop, leaveRailSeat: noop,
+    deleteSessionChatNoticesForConnection: noop, interruptMagic: noop, interruptTravel: noop, refuseInScene: noop, pauseScenes: noop, leaveRailSeat: noop,
     clearBowCharge: noop, cancelFishingCastFor: noop, deepPocketsRank: () => 0, updateCounters: {}, recordTickRowScan: noop,
     spellSlotRestrictions: () => undefined, settleSpellSlots: noop, ensureLearnedSpells: noop,
   };
