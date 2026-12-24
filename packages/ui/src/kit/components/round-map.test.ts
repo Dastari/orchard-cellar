@@ -65,3 +65,13 @@ it('gives a long name room without moving the glass', () => {
   const at = (size: typeof small, model: UiRoundMapModel) => uiRoundMapPlaces('small', { x: 296 - size.width, y: 4, ...size }, model), short = at(small, bare), long = at(wide, { ...bare, zone });
   expect(long.glass).toEqual(short.glass); expect(long.name!.x + 2).toBeGreaterThanOrEqual(296 - wide.width); expect(long.name!.width).toBeGreaterThan(small.width);
 });
+it('gives the weather glass a line of its own, inside the map in both sizes', () => {
+  const forecast = { sky: 'rain', rain: [10, 18], wind: 1 } as const;
+  for (const size of ['full', 'small'] as const) {
+    expect(uiRoundMapSize(size, { ...rich, forecast }).height).toBe(uiRoundMapSize(size, rich).height + 11);
+    expect(uiRoundMapSize(size, { ...rich, forecast }).width).toBe(uiRoundMapSize(size, rich).width);
+    const f = shown(rich, size), row = { from: f.map.rect.y + f.map.rect.height, left: f.map.rect.x };
+    const ink = (data: Uint8ClampedArray, from: number, until: number): number => { let count = 0; for (let y = from; y < until; y++) for (let x = 0; x < 300; x++) if (painted(data, x, y)) { count++; if (x < row.left) return -1; } return count; };
+    expect(ink(f.draw({ ...rich, forecast }), row.from, row.from + 11), size).toBeGreaterThan(60);
+  }
+});

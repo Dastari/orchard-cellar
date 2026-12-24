@@ -50,6 +50,8 @@ export interface GameplayPainterInputs {
   readonly viewportHeight: number;
   readonly debugEntitiesHidden: boolean;
   readonly projectedLocalY: number;
+  /** The picture is of a place where the player does not stand, so no cliff is opened for them. */
+  readonly farView?: boolean;
   readonly snapshot: OverworldView;
   readonly celestialPass: GameplayCelestialPass;
   readonly activeSpaceDefinition: SpaceDefinition;

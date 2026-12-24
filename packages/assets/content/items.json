@@ -23599,6 +23599,62 @@
     }
   },
   {
+    "id": "item:spyglass",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Spyglass",
+    "icon": {
+      "asset": "icon_craft_spyglass"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "utility.spyglass"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 200
+    }
+  },
+  {
+    "id": "item:spyglass_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Spyglass Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "equipment.plan"
+    ],
+    "economy": {
+      "buy": 350,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:spyglass"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:staff_crook",
     "kind": "item",
     "schemaVersion": 1,
@@ -26019,6 +26075,61 @@
       "buy": 44,
       "sell": 11
     }
+  },
+  {
+    "id": "item:weather_glass",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Weather Glass",
+    "icon": {
+      "asset": "icon_craft_weather_glass"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 120
+    }
+  },
+  {
+    "id": "item:weather_glass_plan",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Weather Glass Plan",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 190,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLAN",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:weather_glass"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:wheat",

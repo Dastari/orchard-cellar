@@ -167,10 +167,12 @@
       "item:tower_lamp_plans",
       "item:tower_potion_plans",
       "item:tower_silent_plans",
+      "item:spyglass_plan",
       "item:tower_star_plans",
       "item:tower_study_plans",
       "item:tower_wall_plans",
-      "item:vegetable_pie"
+      "item:vegetable_pie",
+      "item:weather_glass_plan"
     ],
     "trigger": "secondary",
     "reason": "Consumable plans, gem dust and wines are owned by active compiled item onUse data graphs; learning, effects and consumption use the production behaviour effect writer."
@@ -350,7 +352,8 @@
       "item:furniture_townhouse_towel_rail",
       "item:furniture_townhouse_wall_mirror",
       "item:furniture_townhouse_wardrobe",
-      "item:furniture_townhouse_washstand"
+      "item:furniture_townhouse_washstand",
+      "item:weather_glass"
     ],
     "reducers": [
       "placeHearthFurniture",

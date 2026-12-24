@@ -117,17 +117,17 @@ describe('bootstrap item lifecycle catalog ownership', () => {
 
     expect(inertManifest.format).toBe('orchard-reviewed-inert-items-v1');
     expect(lifecycleSource.revision).toBe(30);
-    expect(items).toHaveLength(822);
+    expect(items).toHaveLength(826);
     expect(callbackIds).toHaveLength(235);
-    expect(inertIds).toHaveLength(232);
+    expect(inertIds).toHaveLength(233);
     expect(inertManifest.reviewedAgainst).toEqual({
-      bootstrapItemCount: 822,
-      dataGraphItemCount: 169,
-      transactionItemCount: 186,
+      bootstrapItemCount: 826,
+      dataGraphItemCount: 171,
+      transactionItemCount: 187,
       lifecycleRevision: 30,
       lifecycleBundleSha256: AUTHORED_LIFECYCLE_BUNDLE_SHA256,
       authoredCallbackCount: 235,
-      inertItemCount: 232,
+      inertItemCount: 233,
     });
     expect([...callbackCounts].filter(([, count]) => count !== 1)).toEqual([]);
     expect(callbackIds.filter((itemId) => !catalogIdSet.has(itemId))).toEqual([]);
@@ -199,8 +199,8 @@ it('proves the additional action owners against the actual registry and resolved
   const code = createHandlerRegistry(AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS);
   const runtime = objectGraphRegistryForContent(code, {key:'four-owner-audit',revision:1n,contentHash:built.registry.contentHash,registry:built.registry},1);
   expect(actionOwners.format).toBe('orchard-reviewed-item-action-owners-v1');
-  expect(actionOwners.dataGraph.itemIds).toHaveLength(169);
-  expect(actionOwners.furnitureTransactions.itemIds).toHaveLength(174);
+  expect(actionOwners.dataGraph.itemIds).toHaveLength(171);
+  expect(actionOwners.furnitureTransactions.itemIds).toHaveLength(175);
   // Gem dust gives a piece of furniture another style; the plans for the mage tower teach a whole room at once.
   const styles: Readonly<Record<string, string>> = {'item:topaz_dust':'tower','item:emerald_dust':'grave','item:sapphire_dust':'frost'};
   const towerRecipes=[...built.registry.recipes.keys()].filter(id=>id.startsWith('recipe:furniture_tower_')), learned: string[]=[];

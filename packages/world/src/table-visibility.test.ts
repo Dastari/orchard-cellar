@@ -31,6 +31,8 @@ const PUBLIC_TABLES = [
   'travel_cast', 'travel_passage', 'travel_portal',
   // Ropes on the walls, which everybody sees and may climb.
   'climbing_rope',
+  // Who holds a spyglass up, and which way, as anybody near sees it. The far land itself is public.
+  'spyglass_look',
   // How often a character came back up from the Delve: the marks on their planter show it to every visitor.
   'delve_wins',
 ];

@@ -7,6 +7,9 @@ import { residencePlayableTile, type SpaceDefinition } from './spaces.js';
 
 /** The tag of a thing that tells the time: on a ring for its wearer, on furniture for everyone in the room. */
 export const TIME_TAG = 'utility.time';
+/** The tag of a thing on the wall that shows tomorrow's weather to everyone in the room. */
+export const FORECAST_TAG = 'utility.forecast';
+type RoomInstrument = typeof TIME_TAG | typeof FORECAST_TAG;
 
 interface Tile { readonly tileX: number; readonly tileY: number }
 /** A room ends at its walls and at its openings: doorways and the short halls between two rooms. */
@@ -55,20 +58,21 @@ function tilesOfRoom(tiles: RoomTiles, start: Tile): ReadonlySet<string> {
   return seen;
 }
 
-const tellsTime = (registry: ContentRegistry, row: HearthFurnitureRowReference): boolean =>
-  runtimeObjectDefinition(registry, row)?.components.identity?.tags.includes(TIME_TAG) === true;
+const isInstrument = (registry: ContentRegistry, row: HearthFurnitureRowReference, tag: RoomInstrument): boolean =>
+  runtimeObjectDefinition(registry, row)?.components.identity?.tags.includes(tag) === true;
 
-/** The clocks and rooms of a village house come from content alone, so they are worked out once per content. */
-const villageClocks = new WeakMap<ContentRegistry, Map<number, { readonly tiles: RoomTiles; readonly clocks: readonly Tile[] }>>();
-function villageClocksOf(registry: ContentRegistry, spaceId: number) {
-  let known = villageClocks.get(registry);
-  if (known === undefined) villageClocks.set(registry, known = new Map());
-  let house = known.get(spaceId);
+/** The instruments and rooms of a village house come from content alone, so they are worked out once per content. */
+const villageHouses = new WeakMap<ContentRegistry, Map<string, { readonly tiles: RoomTiles; readonly instruments: readonly Tile[] }>>();
+function villageHouse(registry: ContentRegistry, spaceId: number, tag: RoomInstrument) {
+  let known = villageHouses.get(registry);
+  if (known === undefined) villageHouses.set(registry, known = new Map());
+  const key = `${tag}:${spaceId}`;
+  let house = known.get(key);
   if (house === undefined) {
     const interior = runtimeHearthInteriorForSpace(registry, spaceId);
-    known.set(spaceId, house = {
+    known.set(key, house = {
       tiles: villageTiles(interior?.rooms ?? []),
-      clocks: interior?.furniture.filter(item => tellsTime(registry, item)) ?? [],
+      instruments: interior?.furniture.filter(item => isInstrument(registry, item, tag)) ?? [],
     });
   }
   return house;
@@ -77,18 +81,22 @@ function villageClocksOf(registry: ContentRegistry, spaceId: number) {
 export type RoomClockSpace = Pick<SpaceDefinition, 'spaceId' | 'generator' | 'residenceExpansionRank' | 'residenceArchitectureJson'>;
 export type RoomClockRow = HearthFurnitureRowReference & Tile & { readonly spaceId: number; readonly carriedBy?: unknown };
 
-/** Whether somebody who stands at `at` has a clock in the same room. It then tells them time, date and season, as a
- * worn Watch does, whoever owns the house. */
-export function roomHasClock(registry: ContentRegistry, space: RoomClockSpace, at: Tile, placeables: Iterable<RoomClockRow>): boolean {
-  let tiles: RoomTiles, clocks: readonly Tile[];
-  if (space.generator === 'village_interior') ({ tiles, clocks } = villageClocksOf(registry, space.spaceId));
+/** Whether a clock (or another instrument) is in the room of somebody who stands at `at`. A clock then tells them time,
+ * date and season, as a worn Watch does, whoever owns the house. */
+export function roomHasInstrument(registry: ContentRegistry, space: RoomClockSpace, at: Tile, placeables: Iterable<RoomClockRow>,
+  tag: RoomInstrument): boolean {
+  let tiles: RoomTiles, instruments: readonly Tile[];
+  if (space.generator === 'village_interior') ({ tiles, instruments } = villageHouse(registry, space.spaceId, tag));
   else if (space.generator === 'residence') {
-    clocks = [...placeables].filter(row => row.spaceId === space.spaceId && row.carriedBy === undefined && tellsTime(registry, row));
-    if (clocks.length === 0) return false;
+    instruments = [...placeables].filter(row => row.spaceId === space.spaceId && row.carriedBy === undefined && isInstrument(registry, row, tag));
+    if (instruments.length === 0) return false;
     tiles = residenceTiles(space.residenceExpansionRank, space.residenceArchitectureJson);
   } else return false;
-  if (clocks.length === 0) return false;
+  if (instruments.length === 0) return false;
   const room = tilesOfRoom(tiles, at);
-  // A clock hangs on the wall above the floor it belongs to.
-  return clocks.some(({ tileX, tileY }) => room.has(tileKey(tileX, tiles(tileX, tileY) === null ? tileY + 1 : tileY)));
+  // What hangs on the wall is stored above the floor it belongs to.
+  return instruments.some(({ tileX, tileY }) => room.has(tileKey(tileX, tiles(tileX, tileY) === null ? tileY + 1 : tileY)));
 }
+
+export const roomHasClock = (registry: ContentRegistry, space: RoomClockSpace, at: Tile, placeables: Iterable<RoomClockRow>): boolean =>
+  roomHasInstrument(registry, space, at, placeables, TIME_TAG);

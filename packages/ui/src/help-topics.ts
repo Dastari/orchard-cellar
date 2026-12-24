@@ -196,6 +196,8 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Furniture goes inside your home. Go in, select the piece, aim at a clear spot and press F. Wall pieces need a wall and small lamps need a tabletop.',
     'Press B or the hammer at home to furnish: place, move or pick up any piece from one list.',
     'A clock tells time, date and season to everyone in its room: the Wall Clock, the Grandfather Clock and the clocks in the houses of Willowharbour. A worn Watch does so everywhere.',
+    'A Weather Glass on the wall shows everyone in its room tomorrow\'s weather: the higher the water, the wetter the day, and the arrow points where the wind will blow. The rain days change every year. Ada in Willowharbour sells the plan.',
+    'With a clock in your room or a Watch on your hand you also see how long a machine still takes. Without one its words and its bar tell how far the work is.',
     'Your estate includes a garden, residence and cellar. Home improvements add useful space. Use the player list to manage the visitor roles available at your homestead.',
   ], illustrations: [{ itemKind: 'workbench', caption: 'Place stations where you can reach them and work nearby.' }] },
   { title: 'Workshop', entries: [
@@ -208,10 +210,12 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Select a hoe and tap grass to till a plot.',
     'Plant seeds, then water the soil. Rain helps. Winter pauses most crops.',
     'Harvest ripe crops to cook, preserve, sell or fill orders.',
+    'Wear a Watch to see how long a crop still takes.',
   ], entries: [
     'Select a hoe and target grass to till a plot. Right-click tilled soil to restore grass when the plot is clear.',
     'Plant suitable seeds on your prepared soil, then water it with the watering can. Read seed descriptions and shops for what you can grow.',
-    'Watch your crops as they grow and harvest them when ready. Rain helps water plots; winter pauses ordinary crop growth.',
+    'Point at a crop to see its stage and how far it has grown. How long it still takes is for whoever wears a Watch: on open ground no clock helps.',
+    'Harvest crops when they are ready. Rain helps water plots; winter pauses ordinary crop growth.',
     'Compost supports crop care. Crops can become food, preserving batches, merchant goods or village-order deliveries.',
     'Neighbouring soil joins into larger plots, so leave room to tend the garden and reach every crop.',
   ], illustrations: [{ itemKind: 'hoe', caption: 'Prepare soil, plant, water and harvest.' }, { itemKind: 'watering_can', caption: 'Water your growing plots.' }] },
@@ -297,6 +301,17 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Approach until Board Boat appears. Press E to board and use the movement keys to steer.',
     'Press I aboard your boat. Shift-click a stack to move it between your pack and the Cargo hold.',
     'Stop beside clear ground and press E to step ashore.',
+  ] },
+  { title: 'Spyglass', touchEntries: [
+    'Stand on a hill or board a boat, choose the Spyglass on your hotbar and tap F.',
+    'Turn it with the thumb pad, or hold a finger where you want to look. Tap E to lower it.',
+    'Everything near you is dark while you look, and you cannot steer.',
+  ], entries: [
+    'Stand on a hill or board a boat, choose the Spyglass and press F. You see a round piece of land or sea 30 to 50 tiles away.',
+    'Turn it with the movement keys, or hold the mouse button where you want to look. Press E to lower it.',
+    'Everything near you is dark while you look. On land a step or a hit lowers the glass; aboard you cannot steer until you lower it.',
+    'With a Field Map in your pack, the land you see through the glass is drawn on it.',
+    'Iona, the archivist in Willowharbour, sells the plan. A jeweller makes the Spyglass at an anvil.',
   ] },
   { title: 'Railway', entries: [
     'Open Railway on your plot or in your mine. Choose Track and lay a line.',

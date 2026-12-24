@@ -1,5 +1,5 @@
 import { worldAssetFrameSource } from './world-asset-presentation.js';
-import { SIM_TICKS_PER_SECOND, scheduledRainAtTick } from '@orchard/sim';
+import { SIM_TICKS_PER_SECOND } from '@orchard/sim';
 import type { LoadedAsset } from '@orchard/ui';
 import { selectAtlasFrame } from '@orchard/ui';
 
@@ -240,10 +240,6 @@ export class ParticlePool {
     }
     return draws;
   }
-}
-
-export function rainActiveAtTick(authorityTick: bigint): boolean {
-  return scheduledRainAtTick(authorityTick);
 }
 
 export function animationFrameForProgress(frameCount: number, progress: number): number {

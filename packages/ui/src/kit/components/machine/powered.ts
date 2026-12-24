@@ -10,6 +10,7 @@ import { list, round, share } from './words.js';
 export interface UiPoweredMachineFacts {
   readonly view: MachineView;
   /** The tick of the view, for the time that is left. */ readonly tick: number;
+  /** False for somebody without a watch or a clock in the room: bars and words, but no time that is left. */ readonly clock?: boolean;
   readonly name: (itemKind: string) => string;
   /** How many the player carries. */ readonly carried: (itemKind: string) => number;
   /** What the player may do with it. Left out for its owner. */ readonly may?: (op: 'withdraw' | 'start' | 'stop' | 'choose' | 'remove') => boolean;
@@ -81,7 +82,7 @@ export function uiMachineHero(facts: UiPoweredMachineFacts, drawn?: Omit<UiMachi
 }
 /** The machines that work, burn or turn. */
 function engineModel(facts: UiPoweredMachineFacts): UiMachineModel {
-  const { view, tick } = facts, { state, recipe, power, fuel, work, production } = view;
+  const { view, tick, clock } = facts, { state, recipe, power, fuel, work, production } = view;
   const low = (kind: string) => facts.name(kind).toLowerCase(), source = view.type === 'steam_engine' || view.type === 'wheel' || view.type === 'jar', hand = view.turns !== null;
   const running = atWork(view), product = recipe?.outputs[0], full = fullest(view), stored = full?.stock ?? 0;
   const take: UiMachineAction = { id: UI_POWERED_ACTIONS.take, label: stored > 0 ? `Take ${stored}` : 'Take', icon: 'collect', disabled: stored < 1 };
@@ -99,7 +100,7 @@ function engineModel(facts: UiPoweredMachineFacts): UiMachineModel {
 
   const done = work && recipe ? share(work.endTick === null ? work.done : recipe.unitTicks - (work.endTick - tick), recipe.unitTicks) : undefined;
   const status = ((): UiMachineModel['status'] => {
-    const progress = done === undefined ? {} : { progress: done }, time = work?.endTick == null ? {} : { time: uiMachineCountdown((work.endTick - tick) / AUTHORITY_HZ) };
+    const progress = done === undefined ? {} : { progress: done }, time = work?.endTick == null || clock === false ? {} : { time: uiMachineCountdown((work.endTick - tick) / AUTHORITY_HZ) };
     const missing = view.missing.map(low), lead = power ? `It needs ${round(power.need)} and gets ${round(power.has)}` : '';
     switch (state) {
       case 'working': return source && power
@@ -121,9 +122,9 @@ function engineModel(facts: UiPoweredMachineFacts): UiMachineModel {
 
   const supplies: UiMachineCardPart[] = [];
   if (fuel) { const { burning } = fuel, left = burning ? share(burning.leftTicks, burning.totalTicks) : 0;
-    supplies.push({ kind: 'fuel', slot: UI_POWERED_FUEL, itemKind: burns, count: waiting, head: burning ? `Burns ${uiMachineSpan(burning.leftTicks / AUTHORITY_HZ)} more` : 'Nothing burns', line: fuel.lastsTicks > 0 ? `Enough for ${uiMachineSpan(fuel.lastsTicks / AUTHORITY_HZ)}` : 'Nothing left to burn', left, state: burning ? running ? 'burn' : 'rest' : waiting ? 'new' : 'out', enough: fuel.lastsTicks > 0 }); }
+    supplies.push({ kind: 'fuel', slot: UI_POWERED_FUEL, itemKind: burns, count: waiting, head: burning ? clock === false ? 'Burning' : `Burns ${uiMachineSpan(burning.leftTicks / AUTHORITY_HZ)} more` : 'Nothing burns', line: fuel.lastsTicks > 0 ? clock === false ? waiting ? `${waiting} ${low(burns)} waiting` : 'The last piece' : `Enough for ${uiMachineSpan(fuel.lastsTicks / AUTHORITY_HZ)}` : 'Nothing left to burn', left, state: burning ? running ? 'burn' : 'rest' : waiting ? 'new' : 'out', enough: fuel.lastsTicks > 0 }); }
   if (view.charge) { const { leftTicks, totalTicks } = view.charge;
-    supplies.push({ kind: 'supply', icon: 'turn', name: 'Storm in the jar', value: leftTicks > 0 ? uiMachineSpan(leftTicks / AUTHORITY_HZ) : 'Empty', share: share(leftTicks, totalTicks), bar: 'power', ...(leftTicks > 0 ? {} : { short: true }),
+    supplies.push({ kind: 'supply', icon: 'turn', name: 'Storm in the jar', value: leftTicks <= 0 ? 'Empty' : clock === false ? 'Charged' : uiMachineSpan(leftTicks / AUTHORITY_HZ), share: share(leftTicks, totalTicks), bar: 'power', ...(leftTicks > 0 ? {} : { short: true }),
       note: leftTicks <= 0 ? 'It waits for lightning.' : running ? 'It runs down while a machine uses it.' : 'It keeps while no machine uses it.' }); }
   if (power && !source) {
     // A machine that stands still for another reason takes no power. That is no fault: the bar then shows what it could have.

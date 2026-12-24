@@ -29,7 +29,7 @@ function fixture(){
   const deps={...sim,...rules,advancePlayerStats:()=>{},SenderError:Error,requireAuthorizedSender:()=>{},requirePersistentInventoryAvailable:()=>{},mountedNpcFor:()=>null,handsOccupiedFor:()=>false,
     homesteadForSpace:()=>({residenceSpaceId:2}),homesteadRoleFor:()=>role,requireCombatActionReady:()=>{},contentRegistry:()=>registry,
     authoredPlaceableDefinition:()=>registry.objects.get(chair.definitionId),furnitureInResidence:()=>missing?[]:[sim.hearthFurniturePlacementFromRow(chair)!],
-    collisionForSpace:()=>collision,chunkAt:(value:number)=>Math.floor(value/(16*sim.TILE_SIZE_FIXED)),cancelFishingCastFor:()=>{}};
+    collisionForSpace:()=>collision,chunkAt:(value:number)=>Math.floor(value/(16*sim.TILE_SIZE_FIXED)),cancelFishingCastFor:()=>{},steersBlind:()=>false};
   const code=ts.transpileModule(`${implementation('parseDirection')}\n${implementation('resetHearthSeatMovement')}\n${implementation('standHearthSeat')}\n${implementation('sitHearthFurniture')}\n${implementation('acceptMovementIntent')}\n${implementation('setInput')}\nreturn {sitHearthFurniture,standHearthSeat,setInput};`,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
   const run=new Function(...Object.keys(deps),code)(...Object.values(deps));
   return {writes,collision,sit:()=>run.sitHearthFurniture(ctx,{placeableId:1n}),stand:()=>run.standHearthSeat(ctx,identity),

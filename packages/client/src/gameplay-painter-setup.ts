@@ -26,7 +26,7 @@ import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 type Inputs = Pick<GameplayPainterInputs,
   'terrain' | 'cameraX' | 'cameraY' | 'frame' | 'scale' |
   'context' | 'seasonalDynamic' | 'localX' | 'localTerrainContactY' | 'art' |
-  'groundCache' | 'viewportWidth' | 'viewportHeight' | 'debugEntitiesHidden' | 'projectedLocalY' |
+  'groundCache' | 'viewportWidth' | 'viewportHeight' | 'debugEntitiesHidden' | 'projectedLocalY' | 'farView' |
   'snapshot' | 'topsideMapRecords' | 'celestialPass' | 'activeSpaceDefinition' | 'renderItems' | 'weatherVisualTick' |
   'lightingPreview' | 'renderWeatherTick' | 'renderWeather' | 'alpha'
 > & { sightCrop?: ReturnType<typeof import('./exploration.js').visibleGround>; nightEyes?: number; /** The light of a scene that only this player sees, from 0 to 1. */ brightness?: number };
@@ -36,7 +36,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
   const {
     terrain, cameraX, cameraY, frame, scale,
     context, seasonalDynamic, localX, localTerrainContactY, art,
-    groundCache, viewportWidth, viewportHeight, debugEntitiesHidden, projectedLocalY,
+    groundCache, viewportWidth, viewportHeight, debugEntitiesHidden, projectedLocalY, farView,
     snapshot, topsideMapRecords, celestialPass, activeSpaceDefinition, weatherVisualTick, lightingPreview,
     renderWeatherTick, renderWeather, alpha,
   } = input;
@@ -106,7 +106,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
     scale,
     viewportWidth,
     viewportHeight,
-    debugEntitiesHidden ? undefined : {
+    debugEntitiesHidden || farView === true ? undefined : {
       worldX: localX,
       projectedFootY: projectedLocalY,
       layers: terrainLevelsOver(terrain, localX, projectedLocalY, Math.ceil(Math.max(0, localCutawayElevation - 0.001))),

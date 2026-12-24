@@ -189,6 +189,9 @@
       },
       {
         "item": "item:hearth_wayfarer_pendant_plan"
+      },
+      {
+        "item": "item:spyglass_plan"
       }
     ],
     "currency": {
@@ -528,6 +531,9 @@
       },
       {
         "item": "item:furniture_rustic_round_clock_plan"
+      },
+      {
+        "item": "item:weather_glass_plan"
       },
       {
         "item": "item:furniture_rustic_landscape"
