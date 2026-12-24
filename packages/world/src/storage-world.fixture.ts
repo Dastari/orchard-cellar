@@ -39,7 +39,8 @@ export const CHEST = 40n, FURNACE = 41n, BOAT = 99n;
 export interface Stack { readonly itemKind: string; readonly quantity?: number; readonly contents?: bigint; readonly durability?: number; readonly lit?: boolean }
 export const row = (stack: Stack) => ({ durability: 0, lit: true, quantity: 1, contents: undefined, ...stack });
 
-export function storageWorld({ ship = false, aboard = ship }: { readonly ship?: boolean; readonly aboard?: boolean } = {}) {
+export function storageWorld({ ship = false, aboard = ship, content = registry }: { readonly ship?: boolean; readonly aboard?: boolean; readonly content?: sim.ContentRegistry } = {}) {
+  const rest = { now: true };
   const byOwner = (found: Row) => found['identity'], byPlaceable = (found: Row) => found['placeableId'], byCarrier = (found: Row) => found['carriedBy'];
   const log: WriteLog = { done: 0, stopAt: null };
   const plain = (primary: string, indexes: Record<string, (found: Row) => unknown> = {}, unique: readonly string[] = []) => memoryTable(primary, indexes, unique, log);
@@ -87,10 +88,10 @@ export function storageWorld({ ship = false, aboard = ship }: { readonly ship?: 
     'stashOverflow', 'planPlayerOverflowDrain', 'applyPlayerOverflowDrain', 'putInventoryCell', 'writeInventorySlot', 'selectedInventorySlot',
     'hotbarAndBackpackCells', 'carriedCellsInSlotOrder', 'removePlayerCarriedItem', 'removePlayerBuildItem', 'carriedPickupContainer', 'insertPlayerCarriedItem',
     'setTradeOfferItem', 'insertEscrowStacksIntoInventory', 'tradeStack', 'tradeOfferId', 'carriedPlaceableFor',
-    'carriedInventoryFor', 'carriedAmmunitionRows', 'cellsInReach', 'goodsInPouches', 'takeFromPouches', 'spendAmmunition', 'goodsForBench', 'makeFromBag', 'itemsWithPlayer',
+    'carriedInventoryFor', 'carriedAmmunitionRows', 'cellsInReach', 'goodsInPouches', 'takeFromPouches', 'spendAmmunition', 'senderRests', 'goodsForBench', 'makeFromBag', 'itemsWithPlayer',
     'packArms', 'unpackIntoArms', 'shipBeside', 'stowCarriedContainer', 'takeStowedContainer', 'takeWaitingChest',
   ], {
-    ...sim, ...cells, ...filled, ownHold, SenderError: Error, contentRegistry: () => registry, DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY, checkManifest, makePieces, recordCrafted: nothing,
+    ...sim, ...cells, ...filled, ownHold, SenderError: Error, contentRegistry: () => content, isResting: () => rest.now, DEFAULT_BACKPACK_CAPACITY: sim.BASE_BACKPACK_CAPACITY, checkManifest, makePieces, recordCrafted: nothing,
     riddenShipHold: (ctx: { sender: Who }) => mounted(ctx, ctx.sender) === null ? null : ownHold(db as never, ctx.sender as never, BOAT),
     spellSlotRestrictions: () => undefined, settleSpellSlots: nothing, requireAuthorizedSender: nothing, accountOf: (who: unknown) => who,
     requirePersistentInventoryAvailable: nothing, hearthStashSessionAvailable: () => true, activeHearthLobbyDefinition: () => ({ stashCapacity: 20 }),
@@ -119,14 +120,14 @@ export function storageWorld({ ship = false, aboard = ship }: { readonly ship?: 
   const everyStack = (): Row[] => [...db.player_container_cell.all(), ...db.placeable_container_cell.all(), ...db.inventory_cursor.all(), ...db.inventory_overflow.all(),
     ...db.world_item.all(), ...db.player_trade_offer.all(), ...db.ship_hold.all().filter(hold => hold['container'] === undefined).flatMap(hold => hold['cells'] as Row[])];
   return {
-    db, api, call, transaction, log, put, placed,
+    db, api, call, transaction, log, put, placed, /** Whether the players rest. */ rest,
     give: (who: Who, container: sim.PlayerContainerId, index: number, stack: Stack) => db.player_container_cell.insert({ id: cells.playerCellId(who as never, container, index), identity: who, container, index, ...row(stack) }),
     open: (who: Who, placeableId: bigint) => { db.active_placeable.id.delete(who); db.active_placeable.insert({ identity: who, placeableId }); },
     hold: (who: Who, stack: Stack) => db.inventory_cursor.insert({ identity: who, ...row(stack) }),
     wait: (who: Who, stack: Stack) => db.inventory_overflow.insert({ id: 0n, identity: who, ...row(stack) }),
     /** A container with things in it that is no placed object: what the world stores for `contents`. */
     filled: (itemKind: string, number: bigint, goods: readonly Stack[]): Stack => {
-      const kind = sim.runtimeItemContainerSize(registry, itemKind) === 'small' ? 'pouch' : 'packed';
+      const kind = sim.runtimeItemContainerSize(content, itemKind) === 'small' ? 'pouch' : 'packed';
       db.container.insert({ id: 0n, number, kind, itemKind, owner: alice, stateJson: kind === 'pouch' ? '{}'
         : JSON.stringify({ kind: itemKind, definitionId: `object:${itemKind}`, facing: 'down', lit: true, stateJson: '{}' }) });
       goods.forEach((stack, index) => put(number, index, stack));

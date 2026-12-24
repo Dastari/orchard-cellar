@@ -11,6 +11,7 @@ import { coveredShare, coverOpacity } from './person-cover.js';
 import type { WorldDepthItem } from './renderer.js';
 import { FITTING_SHADOW, fittingPaint } from './room-fitting-paint.js';
 import { nearFittings } from './room-fittings.js';
+import { insidePicture } from './window-lights.js';
 
 /** Everything that stands and hangs in planned rooms (wiki: Roadmap/Mage Tower). It belongs to the plan; no row is stored for it. */
 interface Placed {
@@ -48,6 +49,7 @@ export interface RoomThingsFrame {
   readonly cameraX: number; readonly cameraY: number; readonly scale: number;
   /** Milliseconds, for things that move. */
   readonly now: number;
+  /** The hours in which windows are lit, `windowsLitAt`. */
   readonly night: boolean;
   /** Everybody in the room, by their foot point. Asked when a piece is drawn, after all of them have moved. */
   readonly people?: () => Iterable<{ readonly x: number; readonly y: number }>;
@@ -56,7 +58,7 @@ export interface RoomThingsFrame {
 }
 /** Which animation and frame an asset shows now, by its own pace. */
 export function thingFrame(asset: LoadedAsset, now: number, night: boolean, phase = 0): { readonly animation: string; readonly frame: number } {
-  const { metadata } = asset, animation = night && atlasFrames(metadata, 'night').length > 0 ? 'night' : 'base', count = atlasFrames(metadata, animation).length;
+  const { metadata } = asset, animation = insidePicture(asset, 'base', night), count = atlasFrames(metadata, animation).length;
   return { animation, frame: count > 1 ? (Math.floor(now / 1000 * (metadata.animationMeta?.[animation]?.fps ?? 8)) + phase) % count : 0 };
 }
 export function enqueueRoomThings(registry: ContentRegistry, plan: RoomPlan, { context, cameraX, cameraY, scale, now, night, people, visible, enqueue }: RoomThingsFrame): void {

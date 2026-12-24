@@ -1,0 +1,65 @@
+{
+  "name": "prop_old_house_stool",
+  "category": "props",
+  "size": [
+    16,
+    17
+  ],
+  "anchor": [
+    7,
+    16
+  ],
+  "frames": {
+    "base": [
+      [
+        ".111111111111...",
+        "10000000000001..",
+        "10000000000001..",
+        "10000000000001..",
+        "10000000000001..",
+        "10000000000001..",
+        "10000000000001..",
+        "13333333333331..",
+        "12222222222221..",
+        ".142111111241...",
+        ".121......121...",
+        ".121......121...",
+        ".121......121...",
+        ".121......121...",
+        ".121......121...",
+        ".121......121...",
+        "..1........1...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "furniture",
+    "old_house"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#86614c",
+    "1": "#090508",
+    "2": "#452a24",
+    "3": "#624034",
+    "4": "#0e080c"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_old_house_stool.hd2.png",
+  "sourcePath": "packages/assets/detail/old-house/prop_old_house_stool.hd2.png"
+}

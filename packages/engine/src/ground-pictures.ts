@@ -1,6 +1,9 @@
 import { TERRAIN_PICTURE_SQUARE, type TerrainPicture, type TerrainPicturePiece } from '@orchard/sim/terrain-pictures';
 import type { TerrainArray } from './terrain-array.js';
 import { terrainBiomeAt } from './terrain-sampling.js';
+import { TILE_SIZE_PIXELS } from '@orchard/sim';
+import { markCanvasRevision } from './webgl/hooks.js';
+import { denseCanvas } from './world-detail.js';
 
 /**
  * Painted ground (wiki: Roadmap/Cliffs). A map square of 16 x 16 tiles may carry a finished picture of its ground, with banks and seams. The ground
@@ -25,11 +28,41 @@ let arrived = 0;
 export function groundPictureArrived(): void { arrived += 1; }
 export function groundPictureArrivals(): number { return arrived; }
 
+/** Images of pictures that were painted on this machine and are nowhere to be loaded from: a map that somebody is working on. */
+const brought = new WeakMap<object, readonly CanvasImageSource[]>();
+/** Pixels as an image, with the colours exactly as painted, whatever the screen's profile. Works in a worker. */
+export const paintedImage = (width: number, height: number, data: Uint8ClampedArray): Promise<ImageBitmap> => createImageBitmap(new ImageData(new Uint8ClampedArray(data), width, height), { colorSpaceConversion: 'none' });
+export function bringPictureImages(picture: Pick<TerrainPicture, 'images'>, images: readonly CanvasImageSource[]): void { brought.set(picture, images); }
+
 export const terrainPictureKey = (squareX: number, squareY: number): string => `${squareX},${squareY}`;
 export const isGroundPicture = ({ painter }: Pick<TerrainPicture, 'painter'>): boolean => GROUND_PAINTERS.has(painter);
 
+/** Painted sea (wiki: Roadmap/Oceans): it covers the open water of a square, over whatever ground the square has. */
+export const isSeaPicture = ({ painter }: Pick<TerrainPicture, 'painter'>): boolean => painter === 'sea';
+let sea = true;
+/** False is the switch back to the old water: the sea pictures of the map are ignored, and nothing moves over them. */
+export function setSeaPictures(on: boolean): void { if (on !== sea) { sea = on; version += 1; } }
+/** The open sea far from land. The painter of the sea has this colour too; a test in Studio holds the two together. */
+export const DEEP_SEA_COLOR = '#144c7d';
+export const seaPicturesOn = (): boolean => sea && store !== null;
+export const seaPictureRecord = (terrain: Pick<TerrainArray, 'seaPictures'>, squareX: number, squareY: number): TerrainPicture | null => {
+  const picture = sea ? terrain.seaPictures?.get(terrainPictureKey(squareX, squareY)) : undefined;
+  return picture !== undefined && (store !== null || brought.has(picture)) ? picture : null;
+};
+export const seaPaintedAt = (terrain: Pick<TerrainArray, 'seaPictures'>, tileX: number, tileY: number): boolean =>
+  seaPictureRecord(terrain, Math.floor(tileX / TERRAIN_PICTURE_SQUARE), Math.floor(tileY / TERRAIN_PICTURE_SQUARE)) !== null;
+/** `pending`: the picture is still on its way, and the square shows its old water. */
+export function seaPictureAt(terrain: Pick<TerrainArray, 'seaPictures'>, squareX: number, squareY: number): PaintedGroundSquare | 'pending' | null {
+  const picture = seaPictureRecord(terrain, squareX, squareY);
+  if (picture === null) return null;
+  const images = pictureImages(picture);
+  return images === null || images === 'pending' ? images : new PaintedGroundSquare(picture, images, 'sea');
+}
+
 /** The images of a picture once all of them are here; null when one cannot be had or pictures are off. */
 export function pictureImages(picture: Pick<TerrainPicture, 'images'>): readonly CanvasImageSource[] | 'pending' | null {
+  const here = brought.get(picture);
+  if (here !== undefined) return here;
   if (store === null) return null;
   // Every picture is asked for at once, so that the second does not wait for the first.
   const images = picture.images.map(({ hash }) => store!.image(hash));
@@ -47,8 +80,8 @@ export function groundPictureAt(terrain: Pick<TerrainArray, 'groundPictures'>, s
 
 export class PaintedGroundSquare {
   readonly #pieces = new Map<number, TerrainPicturePiece[]>();
-  constructor(readonly picture: TerrainPicture, readonly images: readonly CanvasImageSource[]) {
-    for (const piece of picture.pieces) for (let y = piece.y; y < piece.y + piece.h; y += 1) for (let x = piece.x; x < piece.x + piece.w; x += 1) {
+  constructor(readonly picture: TerrainPicture, readonly images: readonly CanvasImageSource[], only?: string) {
+    for (const piece of picture.pieces) if (only === undefined || piece.layer === only) for (let y = piece.y; y < piece.y + piece.h; y += 1) for (let x = piece.x; x < piece.x + piece.w; x += 1) {
       const at = y * TERRAIN_PICTURE_SQUARE + x, here = this.#pieces.get(at);
       if (here === undefined) this.#pieces.set(at, [piece]); else here.push(piece);
     }
@@ -69,6 +102,31 @@ export class PaintedGroundSquare {
     }
     context.imageSmoothingEnabled = smooth;
   }
+}
+
+/** Which picture of the list holds the light in picture `image`: fire that the night does not dim. */
+export const glowIndex = ({ images }: Pick<TerrainPicture, 'images'>, image = 0): number => images.findIndex(({ glowOf }) => glowOf === image);
+
+interface Glow { readonly version: number; readonly shown: number; readonly canvas: HTMLCanvasElement }
+const glows = new WeakMap<TerrainPicture, Glow>();
+/** The light of a square's ground, laid out like the square: 16 x 16 native tiles with `shown` canvas pixels in a native one. Null where nothing shines, or not yet. */
+export function groundGlowAt(terrain: Pick<TerrainArray, 'groundPictures'>, squareX: number, squareY: number, shown: number, createCanvas: () => HTMLCanvasElement): HTMLCanvasElement | null {
+  const picture = terrain.groundPictures?.get(terrainPictureKey(squareX, squareY)), image = picture === undefined ? -1 : glowIndex(picture);
+  if (picture === undefined || image < 0) return null;
+  const known = glows.get(picture);
+  if (known !== undefined && known.version === version && known.shown === shown) return known.canvas;
+  const images = pictureImages(picture);
+  if (images === null || images === 'pending') return null;
+  const { density } = picture, tile = TILE_SIZE_PIXELS * shown, canvas = createCanvas();
+  canvas.width = canvas.height = TERRAIN_PICTURE_SQUARE * tile;
+  const context = canvas.getContext('2d');
+  if (context === null) return null;
+  context.imageSmoothingEnabled = density > tile;
+  for (const { x, y, w, h, sheetX, sheetY } of picture.pieces) context.drawImage(images[image]!, sheetX * density, sheetY * density, w * density, h * density, x * tile, y * tile, w * tile, h * tile);
+  denseCanvas(canvas, shown);
+  markCanvasRevision(canvas);
+  glows.set(picture, { version, shown, canvas });
+  return canvas;
 }
 
 const WATERS: ReadonlySet<string> = new Set(['water', 'freshwater', 'waterfall', 'oasis_water']);

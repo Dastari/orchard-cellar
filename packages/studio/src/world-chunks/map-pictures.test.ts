@@ -53,11 +53,10 @@ describe('painted cliffs of a map', () => {
     expect(way!.equals(sheer!)).toBe(false);
   });
 
-  it('leaves cliffs and ground with a look of their own alone, and steps the painter does not have', () => {
-    expect(wallSquareReader(hill(({ family }) => { family(40, 40, 'volcanic'); }))(2, 2)).toBeNull();
+  it('leaves cliffs with a look of their own alone, and steps the painter does not have', () => {
+    expect(wallSquareReader(hill(({ family }) => { family(40, 40, 'volcanic_interior'); }))(2, 2)).toBeNull();
     // On flat ground the name of a cliff says nothing.
-    expect(wallSquareReader(hill(({ family }) => { family(40, 30, 'volcanic'); }))(2, 2)).not.toBeNull();
-    expect(wallSquareReader(hill(({ biome }) => { biome(52, 50, 'volcanic_ash'); }))(2, 2)).toBeNull();
+    expect(wallSquareReader(hill(({ family }) => { family(40, 30, 'volcanic_interior'); }))(2, 2)).not.toBeNull();
     expect(wallSquareReader(hill(undefined, [{ direction: 'left', lowerTileX: 35, upperTileX: 36, lowerTileY: 39, upperTileY: 39 }]))(2, 2)).toBeNull();
     expect(wallSquareReader(hill(undefined, [{ kind: 'ladder', lowerTileX: 38, upperTileX: 38 }]))(2, 2)).not.toBeNull();
   });

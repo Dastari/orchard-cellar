@@ -189,6 +189,9 @@
       },
       {
         "item": "item:hearth_wayfarer_pendant_plan"
+      },
+      {
+        "item": "item:spyglass_plan"
       }
     ],
     "currency": {
@@ -245,6 +248,9 @@
       },
       {
         "item": "item:cooked_pork"
+      },
+      {
+        "item": "item:salt"
       }
     ],
     "currency": {
@@ -527,6 +533,9 @@
         "item": "item:furniture_rustic_round_clock_plan"
       },
       {
+        "item": "item:weather_glass_plan"
+      },
+      {
         "item": "item:furniture_rustic_landscape"
       },
       {
@@ -717,6 +726,18 @@
       },
       {
         "item": "item:tower_silent_plans"
+      },
+      {
+        "item": "item:old_house_room_plans"
+      },
+      {
+        "item": "item:old_house_chamber_plans"
+      },
+      {
+        "item": "item:old_house_wall_plans"
+      },
+      {
+        "item": "item:old_house_window_plans"
       }
     ],
     "currency": {

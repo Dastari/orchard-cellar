@@ -307,7 +307,11 @@ export function surveyMapDocument(document: MapDocumentV3, box?: TerrainSurveyBo
   // A way out may lie anywhere, so this is only asked of the whole map.
   return registry === undefined || box !== undefined ? faults : [...faults, ...placesWithoutWayOut(document, compiled, registry)];
 }
-
+/** Ground that a painted forest closes. A trunk may take a tile beside its own, so its neighbours count; without any tree in sight the ground is shut for nothing. */
+function belowTrees({ cells }: MapDocumentV3, tileX: number, tileY: number): boolean {
+  if (cells[`${tileX},${tileY}`]?.collisionReason !== 'forest') return false;
+  return [[0, 0], ...AROUND].some(([dx, dy]) => cells[`${tileX + dx!},${tileY + dy!}`]?.parts?.some(({ slot, family }) => slot === 'forest' && family !== 'under') === true);
+}
 /** Down any wall one can climb, so every place below one needs a way up again. */
 function placesWithoutWayOut(document: MapDocumentV3, compiled: ReturnType<typeof compileMapDocument>, registry: ContentRegistry): TerrainFault[] {
   const collision = collisionMapForCompiledMapDocument(compiled), walker = createTileWalker(collision, document.objects.flatMap(object => mapObjectCollisionObstacles(document, object)));
@@ -324,7 +328,7 @@ function surveyInputOf(document: MapDocumentV3, compiled: ReturnType<typeof comp
     width: document.width, height: document.height, transitions: compiled.transitions,
     biomeAt: (x, y) => resolvedMapBiomeAt(document, x, y),
     elevationAt: (x, y) => compiledMapElevationAt(compiled, x, y),
-    blockedAt: (x, y) => compiled.blocked[y * document.width + x] === 1,
+    blockedAt: (x, y) => compiled.blocked[y * document.width + x] === 1 && !belowTrees(document, x, y),
     rocks: document.objects.flatMap(({ prefabId, tileX, tileY, enabled }) => { const wet = rocks.get(prefabId); return !enabled || wet === undefined ? [] : [{ tileX, tileY, wet }]; }),
     fallObjectAt: (x, y) => crests.has(`${x},${y}`),
     sought: soughtOnMap(document, compiled.transitions, registry), rowsPerLevel: cliffs === null ? 0 : raisedTerrainProjectionRowsPerLevel(cliffs),

@@ -1,6 +1,6 @@
 import { expectArtDetail, registerArtDetail, type ArtDensity, type ArtDetailBand } from './art-density.js';
+import { loadArtImage } from './art-image.js';
 import { assetRequestQueue } from './asset-request-queue.js';
-import { loadHtmlImage } from './html-image.js';
 
 export type AtlasDetailBand = readonly [y: number, height: number, file: string, peers?: readonly number[]];
 /** `atlas.detail.json`: the denser copies of immutable 1x pages, keyed by the 1x file name. It is separate from the
@@ -38,15 +38,15 @@ export function attachAtlasDetail(image: HTMLImageElement, filename: string, ind
     const files = manifest?.pages[filename] ?? {};
     const bands = (density: ArtDensity): readonly ArtDetailBand[] => (files[density] ?? []).map(([y, height, file, peers]) => ({ y, height,
       key: file, bytes: image.naturalWidth * height * density * density * 4, ...(peers === undefined ? {} : { peers }),
-      load: () => assetRequestQueue.run(async () => {
-        const detail = await loadHtmlImage(`/generated/${file}`, `detail atlas image ${file}`);
+      load: async () => {
+        const detail = await loadArtImage(`/generated/${file}`, `detail atlas image ${file}`);
         if (detail.naturalWidth !== image.naturalWidth * density || detail.naturalHeight !== height * density) {
           throw new Error(`Detail band does not match its native page: ${file}`);
         }
         // Decoded before its first frame, so that frame does not wait for it.
         await detail.decode?.().catch(() => undefined);
         return detail;
-      }) }));
+      } }));
     registerArtDetail(image, { 2: bands(2), 4: bands(4) });
   });
 }

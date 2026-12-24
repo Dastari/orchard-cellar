@@ -31,7 +31,7 @@ function create(controller: StudioShellController, routeAccess: StudioAccess, dr
   const head = view === undefined ? null : itemsHeadFromConnection(view);
   const history = view === undefined ? [] : itemsHistoryFromConnection(view);
   const warn = (detail: string) => controller.notifications.push('error', `${draft.name} draft storage`, detail);
-  const persistence = access === 'write' && head !== null && identity ? named(browserItemsDraft(environment, identity, warn), draft.key) : undefined;
+  const persistence = access === 'write' && head !== null && identity ? named(live?.contentDrafts ?? browserItemsDraft(environment, identity, warn), draft.key) : undefined;
   const makeModel = (restore: boolean) => createItemsTool({
     ...(restore && persistence ? { persistence } : {}),
     access,

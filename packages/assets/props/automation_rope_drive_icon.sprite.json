@@ -1,0 +1,67 @@
+{
+  "name": "automation_rope_drive_icon",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "..........0000..",
+        "........00111300",
+        "......0044116110",
+        ".....04400331140",
+        "...00100..01140.",
+        ".003222300.040..",
+        "03221112230410..",
+        "04216662241120..",
+        "03421122440000..",
+        "01133333120.....",
+        ".051111100......",
+        "..0077800.......",
+        ".055111550......",
+        ".055555550......",
+        "..0000000......."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#260f1c",
+    "1": "#331522",
+    "2": "#86412b",
+    "3": "#d68d49",
+    "4": "#f3bb6b",
+    "5": "#b06436",
+    "6": "#ffcb3a",
+    "7": "#5a1a1c",
+    "8": "#3a1018"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "automation_rope_drive_icon.hd2.png",
+  "sourcePath": "packages/assets/detail/machines/automation_rope_drive_icon.hd2.png"
+}

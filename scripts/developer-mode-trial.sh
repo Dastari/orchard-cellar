@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # Prepare a throwaway module, without starting a host, publishing or touching sign-in in this checkout.
-# Supply only the public identity of a new private-world owner. The caller owns cleanup of the returned directory.
+# Pass the disposable owner's public identity and optionally the public identities of an admin
+# and ordinary player. The caller owns cleanup of the returned directory.
 set -euo pipefail
 umask 077
-[[ $# == 1 && $1 =~ ^[0-9a-f]{64}$ ]] || { echo 'Expected a disposable public identity' >&2; exit 64; }
+[[ $# == 1 || $# == 3 ]] || exit 64
+for identity in "$@"; do [[ $identity =~ ^[0-9a-f]{64}$ ]] || exit 64; done
+if [[ $# == 3 ]]; then [[ $1 != "$2" && $1 != "$3" && $2 != "$3" ]] || exit 64; fi
 root=$(cd "$(dirname "$0")/.." && pwd)
 work=$(mktemp -d /tmp/orchard-developer-mode.XXXXXXXX)
 trap 'rm -rf -- "$work"' ERR
@@ -23,5 +26,8 @@ grep -q '^export const BOOTSTRAP_OWNER_IDENTITIES: readonly string\[\] = \[$' "$
 sed -i "s/^export const OIDC_CLIENT_IDS: .*/export const OIDC_CLIENT_IDS: readonly string[] = [];/;
   /^export const BOOTSTRAP_OWNER_IDENTITIES: readonly string\[\] = \[$/,/^\];$/c export const BOOTSTRAP_OWNER_IDENTITIES: readonly string[] = ['$1'];" "$auth"
 sed -i 's/^  if (productionAuthEnabled()$/  if (true/' "$index"
-cat "$root/scripts/developer-mode-world.txt" >> "$index"
+if [[ $# == 3 ]]; then
+  grep -q '^  const registrationRole = automaticRegistrationRole(ctx.senderAuth.jwt, member !== null);$' "$index"
+  sed -i "s/^  const registrationRole = automaticRegistrationRole(ctx.senderAuth.jwt, member !== null);$/  const registrationRole = member ? null : account.toHexString() === '$2' ? 'admin' : account.toHexString() === '$3' ? 'friend' : null;/" "$index"
+fi
 printf '%s\n' "$work"

@@ -22,12 +22,15 @@ export class TouchControls {
   private preferences = DEFAULT_TOUCH_CONTROL_PREFERENCES;
   private width = 0;
   private height = 0;
+  /** The thumb pad was touched and let go without a direction: the low walk, on and off. */
+  onPadTap: () => void = () => undefined;
   constructor(art: UiKitArt, onAction: (action: Exclude<TouchControlAction, 'movement'>) => void,
     enabled = browserPrefersTouchControls()) {
     this.enabled = enabled;
     this.root = new UiRoot({ art, scale: 1, label: 'Touch controls' });
     this.view = uiTouchControls({ id: 'game.touch-controls', placement: 'hud', keyboard: false,
-      preferences: this.preferences, onAction: action => { if (this.visible) onAction(action); } });
+      preferences: this.preferences, onAction: action => { if (this.visible) onAction(action); },
+      onPadTap: () => { if (this.visible) this.onPadTap(); } });
     this.helm = touchHelm(() => this.helmModel, () => this.preferences, what => {
       if (this.visible) { if (what === 'more' || what === 'less') this.onSail(what === 'more' ? 'up' : 'down'); else onAction(what === 'anchor' ? 'dodge' : 'interact'); }
     });
@@ -58,6 +61,8 @@ export class TouchControls {
     const enabled = pointerType === 'touch'; if (enabled === this.enabled) return;
     this.enabled = enabled; if (!enabled) this.reset(); this.show(); this.root.arrange();
   }
+  /** Leaves the stick and one button, for a while when the others would do nothing; null brings them back. */
+  showOnly(action: Exclude<TouchControlAction, 'movement'> | null): void { if (this.view.showOnly(action)) this.root.arrange(); }
   setBounds(width: number, height: number): void {
     if (this.width !== width || this.height !== height) { this.reset(); this.width = width; this.height = height; }
     this.root.resize(width, height); this.root.arrange();

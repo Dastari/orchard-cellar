@@ -212,7 +212,7 @@ export interface ContainerSnapshot {
   readonly restrictions?: Readonly<Record<number, SlotRestriction>>;
   /** How big a container this is (`mayGoInto`). A container without a size takes nothing filled. */
   readonly size?: ContainerSize;
-  /** The goods this container takes, whatever the slot. Missing: all of them. */
+  /** The goods this container takes, in every slot or part by part. Missing: all of them. */
   readonly goods?: GoodsRule;
   /** Set while this container itself lies in another one: the size of that place, or null if it has none. Then it may
    * only be filled where it could also have been put with things in it. */
@@ -386,8 +386,8 @@ export function slotIsTakeOnly(container: ContainerSnapshot, index: number): boo
   return container.restrictions?.[index]?.readOnly === true;
 }
 
-function takesGoods(container: Pick<ContainerSnapshot, 'goods'>, itemKind: string, content: ItemContainerContentResolver): boolean {
-  return container.goods === undefined || goodsRuleAccepts(container.goods, tag => content.hasTag(itemKind, tag));
+function takesGoods(container: Pick<ContainerSnapshot, 'goods'>, itemKind: string, content: ItemContainerContentResolver, index?: number): boolean {
+  return container.goods === undefined || goodsRuleAccepts(container.goods, tag => content.hasTag(itemKind, tag), index);
 }
 
 export function slotAcceptsItem(
@@ -398,7 +398,7 @@ export function slotAcceptsItem(
     || !Number.isSafeInteger(index) || index < 0 || index >= container.capacity) return false;
   const restriction = container.restrictions?.[index];
   if (slotIsTakeOnly(container, index)) return false;
-  if (!takesGoods(container, itemKind, content)) return false;
+  if (!takesGoods(container, itemKind, content, index)) return false;
   if (!restriction) return true;
   // Deny lists are checked first and always win: an item on both lists, or
   // carrying a rejected tag and every required one, is refused.

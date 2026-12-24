@@ -5998,7 +5998,7 @@
         "path": "packages/assets/props/prop_bread_oven.sprite.json",
         "sourcePR": 94,
         "sourceCommit": "90ca81af4e33e2540004148af2dd044e1901db64",
-        "sha256": "ce5c0fd044ae5d188da18733587993598426bf283560e0791a2f48210883ee90",
+        "sha256": "983b7368aca88a702526100692f5930b22ab70c15e3bf6ac7bd5832583a959b3",
         "frameCounts": {
           "idle": 1,
           "working": 4,

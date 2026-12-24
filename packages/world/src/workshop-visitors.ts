@@ -1,6 +1,6 @@
 import type { CollisionObstacle } from '@orchard/sim';
 import {
-  createWorks, machineObstacles, readWorks, shareLayout, shareStates, type MachineCatalogue, type Works,
+  createWorks, feet, machineObstacles, readWorks, shareLayout, shareStates, type MachineCatalogue, type Works,
 } from '@orchard/sim/automation';
 
 /** Tiles in a chunk, and how many chunks around somebody count as near. Belts change with every piece they carry, so
@@ -51,11 +51,14 @@ export function visitorMachines(row: Row, machines: MachineCatalogue, viewer: { 
   if (row === null) return [];
   const held = rememberWorkshop(row.spaceId, row.stateJson, machines);
   const states = held.states ??= shareStates(held.works, machines);
-  return held.works.machines.flatMap(({ id, kind, tileX, tileY }) => {
+  return held.works.machines.flatMap((machine) => {
+    const { id, kind } = machine;
     const stateJson = states.get(id);
     if (stateJson === undefined) return [];
     const reach = NEAR_CHUNKS[machines.machines.get(kind)?.engine.type === 'belt' ? 'belt' : 'machine'];
-    const away = Math.max(Math.abs(Math.floor(tileX / CHUNK_TILES) - viewer.chunkX), Math.abs(Math.floor(tileY / CHUNK_TILES) - viewer.chunkY));
+    // A rope is seen from either end.
+    const away = Math.min(...feet(machine).map(({ tileX, tileY }) => Math.max(
+      Math.abs(Math.floor(tileX / CHUNK_TILES) - viewer.chunkX), Math.abs(Math.floor(tileY / CHUNK_TILES) - viewer.chunkY))));
     return away <= reach ? [{ id, stateJson }] : [];
   });
 }

@@ -13,6 +13,9 @@ it('explains picking, growth and ripening in the same keyboard/touch prompt', ()
   // An empty tree counts down to its next fruit, not to the last.
   const empty = { ...tree, fruitReadyAtTick: 5n * 9_000n + BigInt(61 * AUTHORITY_HZ) };
   expect(orchardHarvestPrompt(registry, empty, 0n)).toBe('Fruit ripening - 1:01');
+  // Without a watch it still says that something is coming, and what is ripe can be picked all the same.
+  expect(orchardHarvestPrompt(registry, empty, 0n, false)).toBe('Fruit ripening');
+  expect(orchardHarvestPrompt(registry, picked, 0n, false)).toBe('[E] Pick Apple (1 on the tree)');
   expect(orchardHasFruit(registry, empty, 0n)).toBe(false);
   expect(orchardHarvestPrompt(registry, empty, BigInt(61 * AUTHORITY_HZ))).toBe('[E] Pick Apple (1 on the tree)');
   expect(orchardHarvestPrompt(registry, { ...tree, kind: 'tree_oak' }, 0n)).toBeNull();

@@ -39,7 +39,7 @@ describe('fishing authority schema', () => {
       .toBeLessThan(adapters.indexOf('applyLootDropsBehaviour('));
     expect(adapters).not.toContain("drop.itemKind === 'raw_fish'");
     expect(adapters).toContain("poolDefinition?.interaction.mode !== 'fish'");
-    expect(adapters).toMatch(/\[\.\.\.modifiers, \.\.\.anglerCatchModifiers\(masterAngler\)\],\s+poolDefinition\.loot/u);
+    expect(adapters).toMatch(/\[\.\.\.modifiers, \.\.\.anglerCatchModifiers\(masterAngler\), \.\.\.catchBonusModifiers\(modifiers\)\],\s+poolDefinition\.loot/u);
     expect(adapters).toContain(
       "runtimeToolSpecialization(registry, selected.itemKind) !== 'fishing'",
     );

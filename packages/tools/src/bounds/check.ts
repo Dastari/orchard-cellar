@@ -2,7 +2,7 @@
 import {
   JOIN_BOUNDS, LOW_OBJECTS, OBJECT_BOUNDS, OBJECT_BOUNDS_KINDS, bootstrapContentRegistry, connectedObjectCatalogue, connectedObjectDefinitionFamily,
   FIXED_UNITS_PER_PIXEL, HANG_POINTS, hearthFurnitureShapeForPlaceable, objectBounds, objectBoundsFaults, objectBoundsForKind, runtimeResourceObstacle,
-  FOOT_FIT_PIXELS, FOOT_HEAD, FOOT_SOLE, type ContentRegistry, type ObjectBounds,
+  FOOT_FIT_PIXELS, FOOT_HALF, FOOT_HEAD, FOOT_SOLE, STAND_IN, type ContentRegistry, type ObjectBounds, type StandIn,
 } from '@orchard/sim';
 import { NATURAL_OBJECT_ASSET_ALIASES, isNaturalObjectProjection } from '@orchard/sim/content/natural-object';
 import machineDrawings from '../../../assets/props/automation_mapping.json' with { type: 'json' };
@@ -73,6 +73,16 @@ export function resourceBoundsProblems(registry: ContentRegistry): readonly stri
     });
   });
 }
+/** A plant to stand in: two halves with room for feet between their foot lines, and leaves over all of that room. */
+export function standInProblems(name: string, { area: [left, top, right, bottom] }: StandIn, front: DrawnFoot | null, back: DrawnFoot | null): readonly string[] {
+  if (!name.endsWith('_front') || front === null || back === null) return [`${name}: a plant to stand in needs the drawings ..._front and ..._back`];
+  const problems: string[] = [], box = `[${left}, ${top}, ${right}, ${bottom}]`;
+  // The half behind is placed one tile further north, so it is drawn before everybody whose foot line lies above -16.
+  if (left >= right || top >= bottom || top <= -16 || bottom > 0) problems.push(`${name}: ${box} must lie between the two halves, from -15 to 0`);
+  if (left - FOOT_HALF < front.body.left - FIT_PIXELS || right + FOOT_HALF > front.body.right + FIT_PIXELS) problems.push(`${name}: somebody at the edge of ${box} stands outside the drawing ${front.body.left}..${front.body.right}`);
+  if (objectBounds(name) !== null) problems.push(`${name}: a plant to stand in blocks nothing, so it has no feet`);
+  return problems;
+}
 /** Solid objects of the content registry that state no foot area. */
 export function objectsWithoutBounds(registry: ContentRegistry): readonly string[] {
   const catalogue = connectedObjectCatalogue(registry.tilesets), problems: string[] = [];
@@ -114,6 +124,8 @@ export function objectBoundsProblems(registry = bootstrapContentRegistry(), pict
     else problems.push(...boundsFitProblems(name, bounds, foot));
     problems.push(...hangProblems(name, bounds, pictures));
   }
+  const drawn = (asset: string): DrawnFoot | null => { const frame = pictures.frame({ asset, animation: 'base', frame: 0 }); return frame === null ? null : drawnFoot(frame); };
+  for (const [name, plant] of Object.entries(STAND_IN)) problems.push(...standInProblems(name, plant, drawn(name), drawn(name.replace(/_front$/u, '_back'))));
   for (const name of LOW_OBJECTS) {
     const frame = pictures.frame({ asset: name, animation: 'base', frame: 0 }), foot = frame && drawnFoot(frame), bounds = objectBounds(name);
     if (foot === null || bounds === null) problems.push(`${name}: listed as low, but has no ${foot === null ? 'drawing' : 'entry'}`);
