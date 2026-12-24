@@ -308,28 +308,28 @@
           "object": "object:ashguard_bed_1",
           "at": [
             66,
-            216
+            199
           ]
         },
         {
           "object": "object:ashguard_bed_2",
           "at": [
             90,
-            216
+            199
           ]
         },
         {
           "object": "object:ashguard_bed_3",
           "at": [
             114,
-            216
+            199
           ]
         },
         {
           "object": "object:ashguard_bed_4",
           "at": [
             138,
-            216
+            199
           ]
         },
         {
@@ -360,14 +360,14 @@
           "object": "object:ashguard_trunk",
           "at": [
             66,
-            270
+            276
           ]
         },
         {
           "object": "object:ashguard_trunk",
           "at": [
             90,
-            270
+            276
           ]
         },
         {
@@ -410,7 +410,7 @@
           "object": "object:ashguard_grindstone",
           "at": [
             443,
-            272
+            278
           ]
         },
         {
