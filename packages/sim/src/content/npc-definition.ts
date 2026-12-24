@@ -140,6 +140,8 @@ export interface NpcContentDefinition extends AuthoredBase<'npc', NpcDefinitionI
   readonly runtimeId: string;
   readonly actorAsset: string;
   readonly displayName: string;
+  /** What people call them, if that is not the whole name: Farmer Bob is Bob. A text says it with `{first:npc:…}`. */
+  readonly shortName?: string;
   readonly home: { readonly spaceId: number; readonly tileX: number; readonly tileY: number };
   readonly facing: 'up' | 'down' | 'left' | 'right';
   readonly ai: NpcAiContentDefinition;
@@ -445,6 +447,7 @@ export function parseNpcDefinition(value: string | unknown): NpcContentDefinitio
     runtimeId,
     actorAsset: string(source.actorAsset, '$.actorAsset'),
     displayName: string(source.displayName, '$.displayName'),
+    ...(source.shortName === undefined ? {} : { shortName: string(source.shortName, '$.shortName') }),
     home: { spaceId: integer(home.spaceId, '$.home.spaceId'), tileX: integer(home.tileX, '$.home.tileX'), tileY: integer(home.tileY, '$.home.tileY') },
     facing: facing as NpcContentDefinition['facing'],
     ai: parsedAi,

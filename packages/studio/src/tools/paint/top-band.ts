@@ -5,9 +5,10 @@ import { studioTools } from './tools.js';
 /** What the strip says of the work on this page: the last step, what waits and what is live. */
 interface Work { readonly undoName: string | null; readonly redoName: string | null; readonly undo: () => void; readonly redo: () => void; readonly many: number; readonly sending: boolean; readonly overtaken: boolean; readonly live: string; readonly short: string; readonly before: boolean; readonly wrong: number; readonly showWrong: () => void; readonly open: (panel: 'publish' | 'before') => void }
 function mapWork(app: StudioFrameApp): Work {
-  const map = app.map!, { session, goLive } = map, revision = session.model.publishedDocument()?.revision ?? 0;
-  return { undoName: session.undoName, redoName: session.redoName, undo: () => session.undo(), redo: () => session.redo(), many: session.changes.length, sending: goLive.sending !== null, overtaken: goLive.overtaken, live: `Live: map ${revision}`, short: `Map ${revision}`, before: app.screen === 'map' && map.panel === 'before', wrong: map.wrong, showWrong: () => { app.go('map'); map.showWrong(); },
-    open: panel => { if (app.screen !== 'map') { app.go('map'); map.panel = null; } map.togglePanel(panel); } };
+  const map = app.map!, { session, goLive } = map, marks = map.thingPage?.footprints, revision = session.model.publishedDocument()?.revision ?? 0;
+  return { ...(marks ? { undoName: marks.undoName, redoName: marks.redoName, undo: () => marks.undo(), redo: () => marks.redo() } : { undoName: session.undoName, redoName: session.redoName, undo: () => session.undo(), redo: () => session.redo() }),
+    many: session.changes.length, sending: goLive.sending !== null, overtaken: goLive.overtaken, live: `Live: map ${revision}`, short: `Map ${revision}`, before: app.screen === 'map' && map.panel === 'before', wrong: map.wrong, showWrong: () => { app.go('map'); map.showWrong(); },
+    open: panel => { if (app.screen !== 'map') { app.go('map'); map.panel = null; } if (map.thingPage) map.closeThing(); map.togglePanel(panel); } };
 }
 function contentWork(app: StudioFrameApp): Work | null {
   const { content: page } = app, session = page?.session; if (!page || !session) return null; const { headRevision, conflict, validation } = session.model.snapshot(), many = session.changes.length, stuck = many > 0 && validation.errors.length === 0 ? page.unready?.().length ?? 0 : 0;

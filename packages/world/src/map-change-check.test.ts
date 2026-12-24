@@ -12,7 +12,7 @@ function island(solid: readonly (readonly [number, number])[] = [], { biome = []
   const ground: CollisionMap = { width: SIZE, height: SIZE, blocked: bytes(0, [...solid, ...wet], 1), elevations: new Int16Array(SIZE * SIZE), terrainTransitions: [], obstacles: walls };
   const paved = new Set(biome.map(String));
   return { ground, water: { width: SIZE, height: SIZE, blocked: bytes(1, wet, 0) }, baseObstacles: { ground: [], water: [] }, suppressedDecorationObstacleKeys: { ground: new Set(), water: new Set() },
-    staticView: { id: 'live-island', objects: [], landmarks: [], prefabs: [], resourcePlacements: [], combatRegions: [], generatedSuppressions: [], biomeAt: (x, y) => paved.has(`${x},${y}`) ? 'paving' : 'plains' } };
+    staticView: { id: 'live-island', objects: [], landmarks: [], prefabs: [], resourcePlacements: [], combatRegions: [], generatedSuppressions: [], regions: [], biomeAt: (x, y) => paved.has(`${x},${y}`) ? 'paving' : 'plains' } };
 }
 const GRASS = island();
 type Db = Parameters<typeof thingsOnTheIsland>[0];
