@@ -58,7 +58,7 @@ export const PAINT_SETS: readonly PaintSet[] = [
   height('raise', 'Raise', 'One step up', always({ kind: 'height', change: 1 }), { kind: 'height', change: 1 }),
   height('lower', 'Lower', 'One step down', always({ kind: 'height', change: -1 }), { kind: 'height', change: -1 }, rect(6, 5, 4, 5), { x: 6, y: 4, width: 4, height: 3 }),
   height('level', 'Level', 'As high as where the stroke begins', elevation => ({ kind: 'level', elevation }), { kind: 'height', change: 1 }, rect(3, 5, 12, 3), { x: 6, y: 4, width: 4, height: 3 }),
-  ...([['stone_1', 'Grey'], ['stone_2', 'Pale'], ['stone_3', 'Dark'], ['desert_1', 'Red']] as const).map(([cliffFamily, name]) => height(cliffFamily, name, `Raises land with a ${name.toLowerCase()} cliff`, always({ kind: 'height', change: 1, cliffFamily }), { kind: 'height', change: 1, cliffFamily })),
+  ...([['stone_1', 'Grey'], ['stone_2', 'Pale'], ['stone_3', 'Dark'], ['stone_4', 'Slate'], ['desert_1', 'Red']] as const).map(([cliffFamily, name]) => height(cliffFamily, name, `Raises land with a ${name.toLowerCase()} cliff`, always({ kind: 'height', change: 1, cliffFamily }), { kind: 'height', change: 1, cliffFamily })),
 ];
 export const paintSetsOf = (job: PaintJob): readonly PaintSet[] => PAINT_SETS.filter(set => set.job === job);
 export const paintSet = (id: string): PaintSet => PAINT_SETS.find(set => set.id === id)!;

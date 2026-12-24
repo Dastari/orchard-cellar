@@ -13,6 +13,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { activeSurvivalLandmarks, applyMapDocumentDelta, buildContentRegistry, createMapDocumentDelta, mapDocumentSemanticHash, parseMapDocumentV3, terrainPlacementRefusal, TOPSIDE_SPACE_ID, type ContentDefinitionRow, type MapDocumentV3 } from '../../packages/sim/src/index.js';
+import { wayBackFrom } from '../map-change-make.js';
 import { CHANGES } from '../willowharbour-village/publish.js';
 import { mergeLanes, words as wordsOf, type Delta } from './merge.js';
 import { LANES, leftOutSteps, type ReleaseStep } from './steps.js';
@@ -51,9 +52,9 @@ const lanes = await Promise.allSettled(LANES.map(async ({ island, steps }) => {
   return { name: island, made, delta: createMapDocumentDelta(base, parse(documentJson)) };
 }));
 const failed = lanes.flatMap(lane => lane.status === 'rejected' ? [lane.reason instanceof Error ? lane.reason.message : String(lane.reason)] : []); if (failed.length > 0) throw new Error(failed.join('; '));
-const done = lanes.flatMap(lane => lane.status === 'fulfilled' ? [lane.value] : []), target = mergeLanes(base, done, parse);
+const done = lanes.flatMap(lane => lane.status === 'fulfilled' ? [lane.value] : []), target = mergeLanes(base, done, parse), back = wayBackFrom(target, base);
 
-for (const [from, to, what] of [[base, target, 'map'], [target, base, 'undo']] as const) { const refusal = terrainPlacementRefusal(from, to); if (refusal !== null) throw new Error(`the ground rules refuse the ${what}: ${JSON.stringify(refusal).slice(0, 600)}`); }
+for (const [from, to, what] of [[base, target, 'map'], [target, back, 'undo']] as const) { const refusal = terrainPlacementRefusal(from, to); if (refusal !== null) throw new Error(`the ground rules refuse the ${what}: ${JSON.stringify(refusal).slice(0, 600)}`); }
 const delta = createMapDocumentDelta(base, target); if (mapDocumentSemanticHash(parse(applyMapDocumentDelta(base, delta))) !== mapDocumentSemanticHash(target)) throw new Error('the change does not lead to the same map');
 
 // Everything a step placed or changed stands in the finished map as the step left it, unless a later step of the same island changed it again.
@@ -65,6 +66,6 @@ const checked = done.flatMap(({ made }) => made.map(({ step, seconds, says, delt
   const objects = Object.entries((mine.collections?.objects ?? {}) as Record<string, unknown>);
   return { step, seconds, says, tiles: Object.keys(mine.collections?.cells ?? {}).length, placed: objects.filter(([, value]) => value !== null).length, taken: objects.filter(([, value]) => value === null).length, trees: Object.keys(mine.collections?.resourcePlacements ?? {}).length, changedAgain: again };
 }));
-for (const [file, value] of [['candidate-map.json', target], ['candidate-delta.json', delta], ['way-back-map.json', base], ['release-map.json', { from: { revision: state.mapRow.revision, contentHash: state.mapRow.contentHash }, content: registry.contentHash, map: mapDocumentSemanticHash(target), steps: checked, leftOut: [...leftOut] }]] as const) writeFileSync(join(directory, file), JSON.stringify(value));
+for (const [file, value] of [['candidate-map.json', target], ['candidate-delta.json', delta], ['way-back-map.json', back], ['release-map.json', { from: { revision: state.mapRow.revision, contentHash: state.mapRow.contentHash }, content: registry.contentHash, map: mapDocumentSemanticHash(target), steps: checked, leftOut: [...leftOut] }]] as const) writeFileSync(join(directory, file), JSON.stringify(value));
 console.log([`revision ${state.mapRow.revision} (${state.mapRow.contentHash}) + ${checked.map(({ step }) => step).join(' + ')} -> ${mapDocumentSemanticHash(target)}`,
   ...checked.map(({ step, seconds, tiles, placed, taken, trees, changedAgain }) => `${step}: ${seconds} s, ${tiles} tiles, ${placed} things placed or changed, ${taken} taken away, ${trees} wild trees; all there${changedAgain > 0 ? ` (${changedAgain} changed again by a later step)` : ''}`)].join('\n'));

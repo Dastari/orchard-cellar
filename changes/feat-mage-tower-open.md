@@ -1,0 +1,1 @@
+- The mage tower stands on its hill on the main island, with its yard, its lit windows and a tall dark forest behind it. Everybody can walk up, go in at the door and visit all five floors.

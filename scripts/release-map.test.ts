@@ -27,7 +27,7 @@ describe('the map of a release', () => {
   });
 
   it('can leave a step out, by its name', () => {
-    expect([...leftOutSteps('cinder-woods,ramps')]).toEqual(['cinder-woods', 'ramps']); expect(leftOutSteps(undefined).size).toBe(0);
+    expect([...leftOutSteps(RELEASE_STEPS.join(','))]).toEqual([...RELEASE_STEPS]); expect(leftOutSteps(undefined).size).toBe(0);
     expect(() => leftOutSteps('hides')).toThrow('names no step of this release: hides');
   });
 });

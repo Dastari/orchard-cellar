@@ -15,8 +15,8 @@ import { landTiles, type LandTiles } from './land-tiles.js';
 type WallFall = NonNullable<WallSquareInput['falls']>[number];
 type WallWay = NonNullable<WallSquareInput['ways']>[number];
 export const WALL_PAINTER = 'wall';
-/** The rock of each kind of cliff on the map. A square near any other keeps its tiles: the caves have a look of their own. */
-const ROCK: Readonly<Record<string, string>> = { ...Object.fromEntries(PAINTED_CLIFF_FAMILIES.map(family => [family, 'layers'])), volcanic: 'basalt' };
+/** The rock of each kind of cliff on the map: `stone_4` is the wet dark slate of the pine hills. A square near any other keeps its tiles: the caves have a look of their own. */
+const ROCK: Readonly<Record<string, string>> = { ...Object.fromEntries(PAINTED_CLIFF_FAMILIES.map(family => [family, 'layers'])), stone_4: 'forest', volcanic: 'basalt' };
 /** The painter looks at most this far, and so does the ground under it. */
 const REACH = 12, HIGHEST = 15;
 

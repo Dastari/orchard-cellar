@@ -42,6 +42,20 @@
     "shown": "always"
   },
   {
+    "id": "place:mage_tower",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "The Mage Tower",
+    "words": "The tower on the hill under the tall pines, with a paved yard before it.",
+    "space": "space:island",
+    "at": {
+      "tileX": 474,
+      "tileY": 405
+    },
+    "radius": 14,
+    "shown": "always"
+  },
+  {
     "id": "place:marlow_camp",
     "kind": "place",
     "schemaVersion": 1,
