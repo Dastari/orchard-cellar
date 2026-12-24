@@ -258,6 +258,7 @@ import { clearMapObjectShadowCaches as clearLiveMapShadowCaches } from '@orchard
 import { spaceTerrain, terrainWithCellarExcavations } from '@orchard/engine/space-terrain';
 import { homesteadExteriorBiomeAt, homesteadTerrainGenerators, homesteadTreeKindAt } from './homestead-terrain-source.js';
 import { mapObjectLightFrameKey, mapObjectLightOccluders } from '@orchard/engine/map-object-presentation';
+import { clearedStandScreenTiles } from '@orchard/engine/raised-terrain-depth';
 import type { RenderBenchmarkScenarioId } from '@orchard/engine/render-benchmark-scenarios';
 import { WeatherEffects, windDirectionLabel } from '@orchard/engine/weather-effects';
 import { drawPixelPanel, drawPixelText, measurePixelText } from '@orchard/ui';
@@ -395,6 +396,25 @@ function releaseDynamicLighting(): void {
   worldStaticProjection.releaseLighting(); resetSpriteLightMasks(); clearLiveMapShadowCaches();
 }
 const rain = new RainWeather(art.rainStreak, art.rainSplash);
+let cachedClearStand: {
+  readonly terrain: TerrainArray;
+  readonly version: number;
+  readonly occupied: readonly { readonly tileX: number; readonly tileY: number }[];
+  readonly cleared: ReadonlySet<string> | undefined;
+} | null = null;
+function clearStandTilesFor(
+  terrain: TerrainArray,
+  occupied: readonly { readonly tileX: number; readonly tileY: number }[],
+): ReadonlySet<string> | undefined {
+  if (occupied.length === 0) return undefined;
+  if (cachedClearStand?.terrain === terrain && cachedClearStand.version === terrain.version && cachedClearStand.occupied === occupied) {
+    return cachedClearStand.cleared;
+  }
+  const set = clearedStandScreenTiles(terrain, occupied);
+  const cleared = set.size === 0 ? undefined : set;
+  cachedClearStand = { terrain, version: terrain.version, occupied, cleared };
+  return cleared;
+}
 const weatherEffects = new WeatherEffects(art.cloudShadow, art.windGust, art.oakLeaf, art.birchLeaf, art.spruceLeaf);
 const stopLongTaskObserver = import.meta.env.DEV ? renderMetrics.observeLongTasks() : null;
 if (import.meta.hot !== undefined && stopLongTaskObserver !== null) {
@@ -6221,8 +6241,9 @@ function renderFrame(alpha = 1): void {
   const painterBuildStartedAt = performance.now();
   const sea = helmWeather(snapshot), shipRow = (id: bigint) => { const row = network.shipHelmOf(id); return row === null ? null : helmRow(row); };
   const farmPlots = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? farmPlotTargets(snapshot.homesteads) : [];
+  const clearStandTiles = clearStandTilesFor(terrain, debugEntitiesHidden ? [] : industry.occupiedTiles());
   const painterInput = {
-    terrain, cameraX, cameraY, frame, scale, sightCrop, nightEyes: explorerSkills(snapshot).nightEyes, brightness: sceneStage.brightness,
+    terrain, cameraX, cameraY, frame, scale, sightCrop, nightEyes: explorerSkills(snapshot).nightEyes, brightness: sceneStage.brightness, clearStandTiles,
     context, seasonalDynamic, localX, localTerrainContactY, art,
     groundCache, viewportWidth, viewportHeight, debugEntitiesHidden, projectedLocalY, farView: far !== null,
     snapshot, celestialPass, activeSpaceDefinition, renderItems, weatherVisualTick,

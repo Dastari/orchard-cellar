@@ -4,7 +4,7 @@ import type { TerrainPicture, TerrainPicturePiece } from '@orchard/sim/terrain-p
 import type { GroundChunkCache } from './ground-cache.js';
 import { setGroundPictures } from './ground-pictures.js';
 import type { OverworldArt } from './overworld-art.js';
-import { enqueueRaisedTerrainDepth } from './raised-terrain-depth.js';
+import { clearedStandScreenTiles, enqueueRaisedTerrainDepth } from './raised-terrain-depth.js';
 import { sortWorldDepthItems, type WorldDepthItem } from './renderer.js';
 import type { TerrainArray } from './terrain-array.js';
 import { underPaintedFall, underPaintedLand, wallPictureAt, wallStrips } from './wall-pictures.js';
@@ -30,12 +30,15 @@ function hill(pieces: readonly TerrainPicturePiece[]) {
   const terrain = { spaceId: 1, seed: 1, version: 1, width: 16, height: 16, biomes: new Uint8Array(256).fill(SURVIVAL_BIOMES.indexOf('meadow')), blocked: new Uint8Array(256), horseJumpableTerrain: new Uint8Array(256),
     elevations, dirtTerraces: new Uint8Array(256), dirtCliffRoles: new Uint8Array(256), defaultCliffFamily: 'stone_1', tilesets: runtimeTilesetResolver(bootstrapContentRegistry().tilesets),
     wallPictures: new Map([['0,0', pictureOf(pieces)]]) } as unknown as TerrainArray;
-  return (light?: (x: number, y: number, level: number, face: 'flat' | 'south') => void) => {
+  return (
+    light?: (x: number, y: number, level: number, face: 'flat' | 'south') => void,
+    clearStand?: ReadonlySet<string>,
+  ) => {
     const drawn: string[] = [], ground: number[][] = [], items: WorldDepthItem[] = [];
     const cache = { drawProjectedRun: (...n: unknown[]) => { ground.push([n[3], n[4], n[5]] as number[]); } } as unknown as GroundChunkCache;
-    enqueueRaisedTerrainDepth(items, canvasContext({ name: 'screen' }, name => { drawn.push(name); }), art, terrain, cache, 0, 0, 1, 256, 256, undefined, light && ((x, y, level, face, paint) => { light(x, y, level, face); paint(); }));
+    enqueueRaisedTerrainDepth(items, canvasContext({ name: 'screen' }, name => { drawn.push(name); }), art, terrain, cache, 0, 0, 1, 256, 256, undefined, light && ((x, y, level, face, paint) => { light(x, y, level, face); paint(); }), undefined, undefined, clearStand);
     for (const item of sortWorldDepthItems(items)) item.draw();
-    return { drawn, ground, items };
+    return { drawn, ground, items, terrain };
   };
 }
 const image = { name: 'picture' } as unknown as CanvasImageSource;
@@ -170,5 +173,38 @@ describe('the old look of a land of fire, made of objects of one tile', () => {
     expect([35, 130, 131, 140, 141].map(frame => underPaintedLand(terrain, ash, 5, 5, frame))).toEqual([false, false, true, true, false]);
     setGroundPictures(null);
     expect(underPaintedLand(terrain, ash, 3, 3)).toBe(false);
+  });
+});
+
+describe('cliff-edge rocks beside machines or tracks (BUG-210)', () => {
+  it('leaves out an entire standing rock cluster where a machine or track sits, keeps the cliff rim intact, and keeps rocks covering tiles behind a hill', () => {
+    globalThis.document = { createElement: canvas } as unknown as Document;
+    setGroundPictures({ image: () => image });
+    // Hill occupies map tiles 4..9 x 5..8 at elevation 1 (screen rows 4..7).
+    // Rock A spans screen (4, 4) and (5, 4) with foot=144 (same rock cluster on the north-west rim).
+    // Rock B sits separately at screen (9, 7) on the south-east rim.
+    const draw = hill([
+      piece('cap', 4, 4, 6),
+      piece('face', 4, 8, 6),
+      piece('stand', 4, 4, 1, 1, { foot: 144 }),
+      piece('stand', 5, 4, 1, 1, { foot: 144 }),
+      piece('stand', 9, 7, 1, 1, { foot: 240 }),
+    ]);
+    const all = draw();
+    const standTies = (items: readonly WorldDepthItem[]) => items.map(({ tie }) => String(tie)).filter((tie) => tie.includes(':stand:'));
+    expect(standTies(all.items)).toHaveLength(3);
+
+    // A track on map tile (4, 5) (elevation 1 -> screen 4, 4) clears BOTH cells of Rock A, leaves Rock B and all caps/faces intact.
+    const clearedOnRim = clearedStandScreenTiles(all.terrain, [{ tileX: 4, tileY: 5 }]);
+    expect([...clearedOnRim]).toEqual(['4,4']);
+    const afterRim = draw(undefined, clearedOnRim);
+    expect(standTies(afterRim.items)).toEqual(['0-painted:1:stand:112:144']);
+    expect(afterRim.items.some(({ tie }) => String(tie).includes(':cap:'))).toBe(true);
+    expect(afterRim.items.some(({ tie }) => String(tie).includes(':face:'))).toBe(true);
+
+    // A machine on map tile (4, 4) (elevation 0, directly north/behind the hill at (4, 5)) is behind the hill and must NOT clear Rock A.
+    const clearedBehind = clearedStandScreenTiles(all.terrain, [{ tileX: 4, tileY: 4 }]);
+    expect([...clearedBehind]).toEqual([]);
+    expect(standTies(draw(undefined, clearedBehind).items)).toHaveLength(3);
   });
 });
