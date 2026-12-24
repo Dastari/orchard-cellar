@@ -12,8 +12,10 @@ import { UI_STORE_SEARCH, type UiMachineAction, type UiMachineModel } from '../k
 import { UI_POWERED_ACTIONS, UI_POWERED_FUEL, uiMachineTakes, uiPoweredMachineModel, type UiPoweredMachineFacts } from '../kit/components/machine/powered.js';
 import { uiStoreSearch, type UiStoreSearch } from '../kit/components/machine/store-search.js';
 import { uiMachineWindow, type UiMachineWindowElement } from '../kit/components/machine/window.js';
-import type { UiWindowElement } from '../kit/components/window.js';
+import { UI_STORE_LOOK_FOOT, uiStoreLook, type UiStoreLook } from '../kit/components/store-look.js';
+import { uiWindow, type UiWindowElement } from '../kit/components/window.js';
 import { uiFixed } from '../kit/layout/box.js';
+import { measurePixelText } from '../pixel-ui.js';
 import { UiElement } from '../kit/runtime/element.js';
 import { UiRoot } from '../kit/runtime/root.js';
 import { inventoryMenuZoom } from './inventory-menus.js';
@@ -25,12 +27,21 @@ export type { UiMachineWorldPicture } from '../kit/components/machine/model.js';
 /** What the window shows, whatever it belongs to: a machine of the workshop or a freight car. */
 export interface GameMachinePane {
   readonly model: UiMachineModel; readonly fuel: ItemStack | null;
-  /** What lies in the places of a store. */ readonly hold: readonly ItemStack[];
+  /** What lies in the places of a store. */ readonly hold: readonly (ItemStack | null)[];
+  /** The filled chest in it that is open, to look inside. */ readonly inside?: GameLookInside;
   /** What the player carries, where goods go in from the backpack. */ readonly bag: readonly (ItemStack | null)[] | undefined;
   readonly takes: (item: ItemStack) => boolean;
   readonly name: (itemKind: string) => string;
   /** The places can be put in order. A bin keeps its goods in order by itself. */ readonly sort?: { readonly disabled: boolean };
 }
+/** A filled chest in a freight car, opened to look into it. It stands in the place of the backpack. */
+export interface GameLookInside {
+  /** Another one builds the window anew. */ readonly key: string; readonly title: string; readonly look: UiStoreLook;
+  readonly capacity: number; readonly columns: number; readonly rows: number; readonly cells: readonly (ItemStack & { readonly index: number })[];
+  /** Nobody beside the car, or it moves. */ readonly takeDisabled: boolean;
+}
+/** Closes the chest that is open, and takes it into the arms. */
+export const UI_LOOK_ACTIONS = { close: 'look:close', take: 'look:take' } as const;
 /** Puts the goods of a freight car in order. */
 export const UI_FREIGHT_SORT = 'sort';
 /** Whether there is something to put in order, and somebody beside the car who may. */
@@ -39,8 +50,9 @@ export function gameMachinePane(facts: UiPoweredMachineFacts): GameMachinePane {
   const waiting = facts.view.fuel?.stock[0];
   return { model: uiPoweredMachineModel(facts), fuel: waiting ? { itemKind: waiting.kind, quantity: waiting.count } : null, hold: uiMachineHold(facts.view), bag: facts.bag, takes: item => uiMachineTakes(facts, item), name: facts.name };
 }
-export function gameFreightPane(facts: UiFreightFacts): GameMachinePane {
-  return { model: uiFreightModel(facts), fuel: null, hold: facts.cargo, bag: facts.bag, takes: item => uiFreightCommand('put', facts, item) !== null && uiFreightRoom(facts, item) > 0, name: facts.name, sort: { disabled: !uiFreightSorts(facts) } };
+export function gameFreightPane(facts: UiFreightFacts, inside?: GameLookInside | null): GameMachinePane {
+  const { cargo, stowed = [], places } = facts;
+  return { ...(inside ? { inside } : {}), model: uiFreightModel(facts), fuel: null, hold: [...cargo, ...Array<null>(Math.max(0, places - cargo.length - stowed.length)).fill(null), ...stowed], bag: facts.bag, takes: item => uiFreightCommand('put', facts, item) !== null && uiFreightRoom(facts, item) > 0, name: facts.name, sort: { disabled: !uiFreightSorts(facts) } };
 }
 export interface GameMachineWindowOptions {
   readonly pane: GameMachinePane; readonly art?: UiKitArt; readonly artwork?: Readonly<Record<string, LoadedAsset>>;
@@ -88,7 +100,7 @@ export class GameMachineWindow {
     this.place(); root.arrange();
   }
   /** Puts away the backpack that was opened over the machine. False when there is none. */
-  back(): boolean { if (!this.bagOpen) return false; this.bagOpen = false; this.place(); return true; }
+  back(): boolean { if (this.pane.inside) { this.options.onAction(UI_LOOK_ACTIONS.close); return true; } if (!this.bagOpen) return false; this.bagOpen = false; this.place(); return true; }
   dispose(): void { this.root.dispose(); }
   /** What lies in a place. A bin may keep more kinds than its window has places: while the player searches, what matches comes first. */
   private held(key: string): ItemStack | null {
@@ -102,21 +114,29 @@ export class GameMachineWindow {
     return { ...model, ...(search.open ? { searching: true } : {}), tools };
   }
   private place(): void {
-    const { root, host, window, pane } = this, { width, height } = root.viewport, own = pane.model.size === 'full' ? 'full' : 'belts', bag = pane.bag !== undefined;
+    const { root, host, window, pane } = this, { inside } = pane, { width, height } = root.viewport, own = pane.model.size === 'full' ? 'full' : 'belts', bag = pane.bag !== undefined;
     const arrangement: UiMachineArrangement = width >= UI_MACHINE_WIDTHS[own] && height >= 292 ? own : width >= UI_MACHINE_WIDTHS.wide ? 'wide' : 'phone';
     const beside = bag && width >= UI_MACHINE_WIDTHS[arrangement] + GAP + BAG_WIDTH && height >= 230;
     window.arrange(arrangement, { width, height, bag: bag && !beside });
-    const shown = bag && (beside || this.bagOpen), low = !beside && height < 300 && width >= 344, columns = low ? 10 : 5, cells = pane.bag?.length ?? 0;
-    const rows = Math.max(1, Math.min(low ? 3 : 4, Math.floor((height - (low ? 98 : 116)) / 33), Math.ceil(cells / columns))), key = `${shown}:${beside}:${low}:${rows}:${cells}`;
+    const shown = inside !== undefined || bag && (beside || this.bagOpen), low = !beside && height < 300 && width >= 344, columns = low ? 10 : 5, cells = pane.bag?.length ?? 0;
+    const rows = Math.max(1, Math.min(low ? 3 : 4, Math.floor((height - (low ? 98 : 116)) / 33), Math.ceil(cells / columns))), key = `${shown}:${beside}:${low}:${rows}:${cells}:${inside ? `${inside.key}:${inside.capacity}:${inside.takeDisabled}:${height}` : ''}`;
     if (key === this.arranged) return; this.arranged = key;
     // A phone's keyboard makes the screen lower: the search stays under the player's typing.
-    const typing = this.bagFilter.editor.snapshot().focused; this.backpack?.dispose(); this.backpack = shown ? this.bag(rows, columns, !beside, cells) : null;
+    const typing = this.bagFilter.editor.snapshot().focused; this.backpack?.dispose(); this.backpack = inside ? this.lookInside(inside, width, height, low) : shown ? this.bag(rows, columns, !beside, cells) : null;
     // Where there is no room beside the machine the backpack lies over it, as it does over a furnace.
     host.setStyle(beside ? { display: 'flex', direction: 'row', gap: GAP, align: 'stretch' } : { display: 'stack' });
     for (const child of [...host.children]) if (child !== window) host.remove(child);
     if (this.backpack) host.append(beside ? this.backpack : new UiElement({ kind: 'station-bag', pointerMode: 'passthrough', style: { display: 'flex', position: 'absolute', inset: { right: uiFixed(0), bottom: uiFixed(0) } }, children: [this.backpack] }));
     if (typing && this.backpack) find(this.backpack, 'machine.bag.filter')?.requestFocus();
     root.invalidate(true);
+  }
+  private lookInside({ title, look, capacity, columns, rows, takeDisabled }: GameLookInside, width: number, height: number, low: boolean): UiWindowElement {
+    const { options } = this, close = () => options.onAction(UI_LOOK_ACTIONS.close);
+    return uiWindow({ id: 'machine.look', title, onClose: close, closeLabel: `Close ${title}`, layout: { direction: 'column', align: 'center', minWidth: uiFixed(measurePixelText(title, 1, 'bold') + 60) }, children: [
+      uiStoreLook({ id: 'machine.look.in', container: 'inside', label: 'In it', count: capacity, columns: low ? Math.max(8, columns) : columns, fixedColumns: true, rows, maxWidth: width - 66, maxRows: Math.max(1, Math.floor((height - 116 - UI_STORE_LOOK_FOOT) / 33)),
+        look, takeDisabled, onTake: () => options.onAction(UI_LOOK_ACTIONS.take), itemLabel: item => this.pane.name(item.itemKind), artwork: options.artwork, iconAnimation: animation,
+        stack: index => this.pane.inside?.cells.find(cell => cell.index === index) ?? null }),
+    ] });
   }
   private bag(rows: number, columns: number, closable: boolean, count: number): UiWindowElement {
     const { options } = this, at = (index: number) => this.pane.bag?.[index] ?? null;

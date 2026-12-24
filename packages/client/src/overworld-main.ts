@@ -42,6 +42,7 @@ import { nearestStation, stationLine, tilesAway } from './content/station-labels
 import { cachedProcessorRuntime, projectProcessorTiming, projectStationFire, type ProcessorTimingContext } from './content/processor-timing.js';
 import { placeableReach, placeableWorkedAt, runtimeObjectFootprintTiles } from '@orchard/sim';
 import { WorldInteractionRegistry } from './world-interactions.js';
+import { goesAboard, shipLoading, shownHold } from './ship-loading.js';
 import { buildGuidance, buildModePrompt, worldActionPrompt } from './world-action-prompt.js';
 import { orchardHarvestPrompt, orchardHasFruit } from './orchard-presentation.js';
 import { glancingSwingNodes, miningToolNeeded, miningWorkAdvanced, MINING_GLANCE_TICKS } from './mining-feedback.js';
@@ -673,7 +674,8 @@ function inSight(x: number, y: number) {
   return !sight || within(sight, x / 16, y / 16);
 }
 // Bind commands to the hull shown in the frame, even if the next snapshot changes mounts before delivery.
-let shownCargoId: bigint | undefined;
+let shownCargoId: bigint | undefined, shownCargoBoat: bigint | undefined;
+const cargoShown = shownHold();
 function inventoryAddress(container: string): string {
   if (container === 'pouch') {
     // An open pouch is named by the slot it lies in.
@@ -1268,6 +1270,7 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   inventoryCursorClick: (container, index, button) => showPredictedInventoryResult(
     network.inventoryCursorClick(inventoryAddress(container), index, button), null,
   ),
+  takeStowedContainer: (place) => { if (shownCargoBoat !== undefined) showResult(network.takeStowedContainer(shownCargoBoat, place), 'Taken off the ship'); },
   sortInventoryContainer: (container) => showPredictedInventoryResult(
     network.sortMenuContainer(inventoryAddress(container)), 'Storage sorted',
   ),
@@ -4043,6 +4046,12 @@ function carriedPlaceable(snapshot: OverworldView): WorldPlaceable | null {
   ) ?? null;
 }
 
+/** The chest or barrel in the arms, by name, when it goes into a ship or a freight car. */
+function loadInArms(snapshot: OverworldView): string | null {
+  const carried = carriedPlaceable(snapshot) ?? (carriedChest(snapshot) === null ? null : { kind: 'chest' });
+  return carried !== null && goesAboard(snapshot.content.registry, carried) ? liveItemLabel(snapshot, carried.kind).toLowerCase() : null;
+}
+
 function carriedCarriablePlaceable(snapshot: OverworldView): WorldPlaceable | null {
   const placeable = carriedPlaceable(snapshot);
   return placeable !== null
@@ -4740,10 +4749,14 @@ worldInteractions.register('existing-world-entities', snapshot => {
 });
 worldInteractions.register('lodestone', snapshot => predicted === null || localMount(snapshot) !== null ? []
   : travel.interactions(travelView(snapshot, Number(snapshot.clock?.authorityTick ?? 0n)), predicted.position));
-worldInteractions.register('workshop', snapshot => localMount(snapshot) !== null ? [] : industry.interactions());
 worldInteractions.register('own-shown', snapshot => localMount(snapshot) !== null ? [] : ownShownInteractions(snapshot.ownShown, activeSpaceDefinition.spaceId, row => {
   overworldUi.openWindow = null;
   showResult(network.interactNpc(row.npcId), null);
+}));
+worldInteractions.register('workshop', snapshot => localMount(snapshot) !== null ? [] : industry.interactions(loadInArms(snapshot)));
+worldInteractions.register('ship-loading', snapshot => predicted === null || localMount(snapshot) !== null ? [] : shipLoading({
+  registry: snapshot.content.registry, npcs: snapshot.npcs, holds: snapshot.shipHolds, player: predicted.position, load: loadInArms(snapshot),
+  stow: boatId => showResult(network.stowCarriedContainer(boatId), 'Loaded onto the ship', undefined, [['container_full', 'The hold is full']]),
 }));
 worldInteractions.register('farm-life', snapshot => {
   if (predicted === null || localMount(snapshot) !== null) return [];
@@ -6470,8 +6483,8 @@ function renderFrame(alpha = 1): void {
   renderMetrics.recordStage('uiModel', performance.now() - uiModelStartedAt);
   const cargoMount = localMount(snapshot);
   const shipHold = cargoMount && runtimeNpcMount(snapshot.content.registry, cargoMount)?.adapter === 'boat'
-    ? snapshot.shipHolds?.get(cargoMount.id) : undefined;
-  shownCargoId = shipHold?.id;
+    ? cargoShown(snapshot.shipHolds?.get(cargoMount.id), snapshot.filledCells) : undefined;
+  shownCargoId = shipHold?.id; shownCargoBoat = shipHold?.boatId;
   const uiLayoutStartedAt = performance.now();
   readHomesteadMenus();
   const instruments = carriedInstruments(snapshot);

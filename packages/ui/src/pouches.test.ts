@@ -3,7 +3,7 @@ import { bootstrapContentRegistry, EQUIPMENT_SLOTS, type ContentRegistry, type I
 import { cursor, fixture } from './game-host/overworld-menus.fixture.js';
 import { touchMenu } from './game-host/touch-menu.fixture.js';
 import type { OverworldUiInventorySlot } from './overworld-ui.js';
-import { carriedPouches, openPouchAt, pouchHolds, pouchLines, pouchWords } from './pouches.js';
+import { CAR_CARRIER, carriedPouches, lookInside, openPouchAt, pouchHolds, pouchLines, pouchWords } from './pouches.js';
 
 const registry = bootstrapContentRegistry();
 const quiver = (index: number, contents?: bigint, itemKind = 'quiver_hunter'): OverworldUiInventorySlot => ({ container: 'backpack', index, itemKind, quantity: 1, ...(contents === undefined ? {} : { contents }) });
@@ -128,5 +128,64 @@ describe('a pouch in the inventory', () => {
   it('has no button to open where nothing can be opened', () => {
     const f = fixture('inventory', { width: 390, height: 844, touchControls: true });
     try { expect(f.root.entries().some(({ element }) => element.id === 'inventory.mode.Open')).toBe(false); } finally { f.dispose(); }
+  });
+});
+
+describe('a filled chest in the hold of the ship', () => {
+  const cell = (index: number, itemKind: string, contents?: bigint) => ({ index, itemKind, quantity: 1, durability: 0, lit: true, contents });
+  const inHold = filled({ 20: [[0, 'wood', 50], [4, 'apple', 9]], 21: [[0, 'arrow', 5]] });
+  const shipHold = { id: 1n, boatId: 2n, capacity: 24, cells: [cell(0, 'chest', 20n), cell(1, 'quiver_hunter', 21n), cell(2, 'chest'), cell(3, 'wood')] };
+  const aboard = (more = {}) => fixture('inventory', { shipHold, filledCells: inHold, inventory, ...more });
+  const node = (f: ReturnType<typeof fixture>, id: string) => f.root.entries().find(({ element }) => element.id === id)?.element;
+  const look = (f: ReturnType<typeof fixture>, index = 0) => { f.click(f.slot('cargo', index), { button: 2 }); f.update({}); };
+
+  it('has its places, its words and its button, whatever carries it', () => {
+    expect(lookInside(registry, cell(0, 'chest', 20n), inHold, CAR_CARRIER)).toMatchObject({ title: 'Chest in the Car', capacity: 16, columns: 4, take: 'Take in my arms' });
+    // A chest whose places content has cut still shows all that lies in it.
+    expect(lookInside(registry, cell(0, 'chest', 1n), filled({ 1: [[30, 'wood', 1]] }), CAR_CARRIER)!.capacity).toBe(31);
+    expect([lookInside(registry, cell(0, 'chest'), inHold, CAR_CARRIER), lookInside(registry, cell(0, 'wood', 20n), inHold, CAR_CARRIER)]).toEqual([null, null]);
+    expect(pouchLines(registry, cell(0, 'chest', 20n), inHold, 'Right-click to open')).toEqual(['Filled, 2 of 16 places', '50 Wood', '9 Apple', 'Right-click to open']);
+    expect(pouchLines(registry, cell(0, 'chest'), inHold)).toBeNull();
+    expect(carriedPouches(registry, [], inHold, shipHold.cells)).toEqual({ any: true, inside: new Map([['cargo:1', 5]]) });
+  });
+  it('is looked into and not changed', () => {
+    const f = aboard();
+    try {
+      look(f); expect(f.slot('pouch', 15)).toBeDefined(); expect(node(f, 'inventory.pouch.sort')).toBeUndefined();
+      f.click(f.slot('pouch', 0)); f.click(f.slot('pouch', 0), { button: 2 }); f.click(f.slot('pouch', 0), { shiftKey: true }); f.click(f.slot('pouch', 0), { shiftKey: true });
+      expect(cursor(f.ui) ?? null).toBeNull();
+      for (const handler of ['inventoryCursorClick', 'quickMoveInventoryItem', 'quickMoveAllInventoryItems', 'inventoryCursorPickupAll'] as const) expect(f.handlers[handler], handler).not.toHaveBeenCalled();
+      // What the player holds stays in the hand, and nothing quick-moves into it.
+      const now = vi.spyOn(performance, 'now').mockReturnValue(10_000); f.click(f.slot('backpack', 6)); now.mockReturnValue(20_000); f.click(f.slot('pouch', 9)); now.mockRestore();
+      expect(calls(f.handlers.inventoryCursorClick)).toEqual([['backpack', 6, 'left']]);
+      f.click(f.slot('backpack', 5), { shiftKey: true });
+      expect(calls(f.handlers.quickMoveInventoryItem)[0]![2]).not.toContain('pouch');
+    } finally { f.dispose(); }
+  });
+  it('is taken into the arms with the button, and a pouch in the hold has none', () => {
+    const f = aboard(), take = vi.fn(); Object.assign(f.handlers, { takeStowedContainer: take });
+    try {
+      look(f, 1); expect(has(f, 'pouch')).toBe(true); expect(node(f, 'inventory.pouch.take')).toBeUndefined();
+      look(f); f.click(node(f, 'inventory.pouch.take')!); f.update({});
+      expect(take).toHaveBeenCalledExactlyOnceWith(0); expect(f.ui.openWindow).toBeNull();
+      // An empty chest is an ordinary item: the click takes it.
+      f.ui.openWindow = 'inventory'; f.update({}); look(f, 2); expect(has(f, 'pouch')).toBe(false); expect(f.handlers.inventoryCursorClick).toHaveBeenCalledExactlyOnceWith('cargo', 2, 'right');
+    } finally { f.dispose(); }
+  });
+  it('closes when the chest is gone, and with the ship', () => {
+    const f = aboard();
+    try {
+      look(f); f.update({ shipHold: { ...shipHold, cells: shipHold.cells.slice(1) } }); expect(has(f, 'pouch')).toBe(false);
+      f.update({ shipHold }); look(f); expect(has(f, 'pouch')).toBe(true); f.update({ shipHold: undefined }); expect(has(f, 'pouch')).toBe(false);
+    } finally { f.dispose(); }
+  });
+  it.each([[390, 844], [844, 390], [320, 568], [568, 320]])('opens by touch at %sx%s, with its button on the screen', (width, height) => {
+    const f = fixture('inventory', { width, height, touchControls: true, shipHold, filledCells: inHold, inventory: [] }), take = vi.fn(); Object.assign(f.handlers, { takeStowedContainer: take });
+    try {
+      const tap = touchMenu(f.root);
+      tap('inventory.mode.Open'); tap(f.slot('cargo', 0)); f.update({});
+      expect(f.ui.openPouchPlace).toEqual({ container: 'cargo', index: 0 });
+      tap('inventory.pouch.take'); expect(take).toHaveBeenCalledExactlyOnceWith(0);
+    } finally { f.dispose(); }
   });
 });

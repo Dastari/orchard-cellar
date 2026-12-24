@@ -316,10 +316,12 @@ export interface WagonHold {
 }
 type WagonDb = Pick<Db, 'container' | 'placeable_container_cell'>;
 
+const FREIGHT_CAR = 'freight_car';
+
 /** Puts a chest into a car. The first one gives the car its number. */
 export function stowInWagon(db: WagonDb, car: WagonHold, stack: ContainerCellStack, places: number, owner: Identity): void {
   if (car.cargo.stacks.length >= car.cargo.slots) fail('container_full');
-  const number = car.hold === undefined ? newContainer(db, 'hold', 'freight_car', owner) : BigInt(car.hold);
+  const number = car.hold === undefined ? newContainer(db, 'hold', FREIGHT_CAR, owner) : BigInt(car.hold);
   const taken = new Set(placeableCellRows(db, number).map(cell => cell.index));
   const place = Array.from({ length: places }, (_, index) => index).find(index => !taken.has(index));
   if (place === undefined) fail('container_full');
@@ -414,16 +416,19 @@ export interface SightDb {
   readonly active_placeable: { readonly identity: { find(identity: Identity): { readonly placeableId: bigint } | null } };
   readonly ship_hold: { readonly by_owner: Listed<Identity, { readonly container: bigint | undefined }> };
   readonly player_trade_offer: { readonly by_trade: Listed<string, Filled> };
+  readonly container: { readonly by_owner: Listed<Identity, { readonly number: bigint; readonly kind: string; readonly itemKind: string }> };
 }
 
 /** All goods in filled containers that `viewer` may see. Both sides of a trade see what is in an offered pouch, or
- * nobody could tell a full one from one with a single arrow in it. */
-export function filledCellsInSight(db: SightDb, viewer: Identity, trade: string | undefined): PlaceableCellRow[] {
+ * nobody could tell a full one from one with a single arrow in it. `keeper` is the account the freight cars belong to. */
+export function filledCellsInSight(db: SightDb, viewer: Identity, trade: string | undefined, keeper: Identity): PlaceableCellRow[] {
   const cursor = db.inventory_cursor.identity.find(viewer), open = db.active_placeable.identity.find(viewer);
   const shipped = [...db.ship_hold.by_owner.filter(viewer)].flatMap(({ container }) => (container === undefined ? []
     : [...db.placeable_container_cell.by_placeable.filter(container)].filter(hasContents)));
+  const cars = [...db.container.by_owner.filter(keeper)].filter(({ kind, itemKind }) => kind === 'hold' && itemKind === FREIGHT_CAR);
   return [...shipped, ...cellsInside(db, [
     ...shipped,
+    ...cars.flatMap(({ number }) => [...db.placeable_container_cell.by_placeable.filter(number)]),
     ...db.player_container_cell.by_identity.filter(viewer),
     ...(cursor === null ? [] : [cursor]),
     ...db.inventory_overflow.by_identity.filter(viewer),

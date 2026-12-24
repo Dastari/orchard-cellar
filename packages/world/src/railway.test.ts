@@ -161,8 +161,8 @@ describe('saved railway authority', () => {
     expect(taken).toEqual([0]);
     a.actor = 'guest';
     expect(send('unstow', { ...chest, place: 0 })).toBe('rejected');
-    const stowed = (hold: string) => [{ place: 0, item: 'chest in ' + hold }];
-    expect(railSnapshot(read().state, 'builder', 'builder', stowed).trains[0]).toMatchObject({ stowed: [[], [{ item: 'chest in 9' }]] });
+    const stowed = (hold: string) => [{ place: 0, item: 'chest in ' + hold, contents: '7' }];
+    expect(railSnapshot(read().state, 'builder', 'builder', stowed).trains[0]).toMatchObject({ stowed: [[], [{ item: 'chest in 9', contents: '7' }]] });
     expect(JSON.stringify(railSnapshot(read().state, 'guest', 'guest', stowed))).not.toContain('chest');
   });
 });

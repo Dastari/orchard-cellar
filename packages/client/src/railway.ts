@@ -56,11 +56,8 @@ export type RailAction =
   | { op: 'disembark' }
   | { op: 'go' | 'brake' | 'reverse' | 'coal' | 'water'; train: string }
   | { op: 'schedule'; train: string; stops: Stop[] }
-  | {
-      op: 'sort';
-      train: string;
-      car: number;
-    }
+  | { op: 'sort' | 'stow'; train: string; car: number }
+  | { op: 'unstow'; train: string; car: number; place: number }
   | {
       op: 'load' | 'unload';
       train: string;
@@ -90,6 +87,8 @@ export interface RailProjection {
   trains: (Pick<Train, 'id' | 'status' | 'running' | 'fuel' | 'water'> & {
     mine: boolean;
     cargo?: Stack[][];
+    /** The chests in each car, and the number of what lies in a filled one. */
+    stowed?: { place: number; item: string; contents?: string }[][];
     schedule?: Stop[];
     cursor?: number;
   })[];
@@ -234,10 +233,10 @@ export class RailwayClient {
       const train = c.visual === 'freight_car' && c.spaceId === snapshot.spaceId
         ? this.rail!.trains.find((t) => t.id === c.train && t.owner === snapshot.actor) : undefined;
       if (!train) return [];
-      const tileX = c.x - 0.5, tileY = c.y - 0.5;
+      const tileX = c.x - 0.5, tileY = c.y - 0.5, stowed = 'stowed' in train ? train.stowed?.[c.index] : undefined;
       const stands = train.status !== 'running' && train.status !== 'braking' && Number.isInteger(tileX) && Number.isInteger(tileY);
       return [{ train: c.train, index: c.index, facing: c.facing, cargo: train.cars[c.index]?.cargo.stacks ?? [],
-        at: stands ? { spaceId: c.spaceId, tileX, tileY } : null }];
+        chests: (stowed ?? []).map(({ place, item, contents }) => ({ place, itemKind: item, quantity: 1, ...(contents === undefined ? {} : { contents: BigInt(contents) }) })), at: stands ? { spaceId: c.spaceId, tileX, tileY } : null }];
     });
   }
   freightCar(train: string, index: number) {

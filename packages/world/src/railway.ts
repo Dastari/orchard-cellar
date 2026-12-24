@@ -232,8 +232,8 @@ export function applyRailCommand(rail: Railway, a: RailAuthority, q: RailCommand
 /** `keeper` is whose trains the viewer runs: their account, when they play one of its other characters. */
 export function railSnapshot(
   state: RailwayState, viewer: string, keeper = viewer,
-  /** The chests in a hold, by its number. */
-  stowed: (hold: string) => readonly { readonly place: number; readonly item: string }[] = () => [],
+  /** The chests in a hold, by its number, and the number of what lies in each filled one. */
+  stowed: (hold: string) => readonly { readonly place: number; readonly item: string; readonly contents?: string }[] = () => [],
 ) {
   const { rails, cars } = new Railway(
     {
