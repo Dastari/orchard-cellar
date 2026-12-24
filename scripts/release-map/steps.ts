@@ -7,7 +7,7 @@ import { MAIN_PLACE } from '../main-island/ground.js';
 
 export const LANES = [
   { island: 'Willowharbour', place: HEARTH_ISLANDS.willowharbour, steps: ['willow-cart', 'willow-shores', 'willow-ramps', 'willow-works'] },
-  { island: 'the main island', place: MAIN_PLACE, steps: ['ramps'] },
+  { island: 'the main island', place: MAIN_PLACE, steps: ['ramps', 'country-house'] },
   // The forest last: it keeps clear of what the other steps build.
   { island: 'Cinderwake', place: HEARTH_ISLANDS.cinderwake, steps: ['cinder-gate', 'cinder-ways', 'cinder-woods'] },
 ] as const;
