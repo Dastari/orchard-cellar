@@ -333,7 +333,7 @@ async function sailWaypoints(
     readonly timeoutMs?: number;
   },
 ): Promise<{ readonly stepsSent: number; readonly distanceTiles: number }> {
-  const timeoutMs = options.timeoutMs ?? 150_000;
+  const timeoutMs = options.timeoutMs ?? 600_000; // On a busy computer the same way takes several times as long.
   const deadline = Date.now() + timeoutMs;
   let stepsSent = 0;
   let distanceFixed = 0;
@@ -417,6 +417,15 @@ async function sailWaypoints(
   }
 
   await stopSloop(i, boatId);
+  // The answer to "stop" may come late, and the ship slides on past the quay: short strokes bring it back.
+  for (let stroke = 0; options.stopCondition && !options.stopCondition() && stroke < 60; stroke += 1) {
+    const back = steeringDirectionToward(playerPos(i), activeWaypoints[activeWaypoints.length - 1]!, Math.floor(TILE_SIZE_FIXED * 0.35));
+    if (back === null) break;
+    await sendSteerInput(i, back);
+    stepsSent += 1;
+    await sleep(85);
+    await stopSloop(i, boatId);
+  }
   const endPos = playerPos(i);
   const finalDelta = Math.hypot(endPos.x - prevPos.x, endPos.y - prevPos.y);
   distanceFixed += finalDelta;

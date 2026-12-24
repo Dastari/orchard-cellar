@@ -48,6 +48,13 @@ describe('static island materialization golden parity', () => {
     expect(hashJson(snapshot.metadata['authority']), 'authority metadata').toBe(goldens['authority.metadata']);
   }, 120_000);
 
+  it('takes a map whose roads, quays and cliffs are laid out in stamps, as the live map is, and still sees a wrong tile', () => {
+    const { terrain } = snapshot, stamps = new Uint8Array(terrain.width * terrain.height); stamps[414] = 1;
+    expect(() => verifyWorldChunkParity({ ...snapshot, terrain: { ...terrain, masonryStamps: stamps, cliffStamps: stamps } }, published)).not.toThrow();
+    const elevations = terrain.elevations!.slice(); elevations[414] = elevations[414]! + 1;
+    expect(() => verifyWorldChunkParity({ ...snapshot, terrain: { ...terrain, elevations } }, published)).toThrow('TerrainArray parity failed: elevations');
+  });
+
   it('publishes authority channels, not audit oracle channels, and rebuilds the full server composition from them', () => {
     expect(published.blobs).toHaveLength(169);
     verifyWorldChunkParity(snapshot, published);
