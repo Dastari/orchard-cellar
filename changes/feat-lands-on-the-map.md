@@ -1,0 +1,1 @@
+- A land that is painted on the map (snow, swamp, jungle, mushrooms, desert) now shows in the ground, the rivers, the paths and the cliffs of its island, and thins out into the land beside it. Nothing changes on an island where no land is painted.

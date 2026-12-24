@@ -2,14 +2,16 @@
  * Which squares of a map get a painted ground, and what the painter is told about them (wiki: Roadmap/Cliffs). The map says what lies on each tile;
  * the picture follows from that alone, so the same map always gives the same pictures and a change reaches only the squares that read the changed tile.
  */
-import { SURVIVAL_BIOMES } from '@orchard/sim';
+import { landIsWritten, SURVIVAL_BIOMES } from '@orchard/sim';
 import { pavingFamilyOf } from '@orchard/sim/paving-ground';
 import { TERRAIN_PICTURE_SQUARE, type TerrainPicture, type TerrainPictureImage } from '@orchard/sim/terrain-pictures';
 import type { TerrainArray } from '@orchard/engine/terrain-array';
 import { emberLand, type EmberLand } from './ember-land.js';
-import { GROUND_KINDS, GROUND_OF_BIOME, GROUND_PAINTER_VERSION, TILE_PIXELS, groundSquareKey, paintGroundSquare, type GroundSquareInput, type PaintedGround } from '@orchard/terrain-painter';
+import { landTiles } from './land-tiles.js';
+import { GROUND_KINDS, GROUND_OF_BIOME, GROUND_PAINTER_VERSION, TILE_PIXELS, LAND_PAINTER_VERSION, groundSquareKey, landSquareKey, paintGroundSquare, paintLandSquare, type GroundSquareInput, type LandSquareInput, type PaintedGround } from '@orchard/terrain-painter';
 
-export const GROUND_PAINTER = 'ground';
+export const GROUND_PAINTER = 'ground', LAND_PAINTER = 'land';
+const GROUND_PAINTERS: ReadonlySet<string> = new Set([GROUND_PAINTER, LAND_PAINTER]);
 /** Heights are green as long as they stand on today's cliffs: their rims bring a strip of that green with them. A tile that names its ground gets that one. */
 const GREEN: ReadonlySet<string> = new Set(['highland', 'ridge']);
 /** Earth is part of the picture; every other path is laid on top of it. */
@@ -24,7 +26,8 @@ const QUAY = 2;
 /** The part of a tile that carries a trodden trail. Its family says nothing: the colours come from the ground below. */
 export const TRAIL_SLOT = 'path:trodden';
 
-export interface GroundSquare { readonly squareX: number; readonly squareY: number; readonly key: string; readonly input: GroundSquareInput }
+export interface GroundSquare { readonly squareX: number; readonly squareY: number; readonly key: string; readonly input: GroundSquareInput; /** On an island with painted lands: what their painter is told instead. */ readonly lands?: LandSquareInput }
+const versionOf = ({ lands }: Pick<GroundSquare, 'lands'>): number => (lands === undefined ? GROUND_PAINTER_VERSION : LAND_PAINTER_VERSION);
 
 /** What a square's picture depends on. */
 export type GroundTerrain = Pick<TerrainArray, 'width' | 'height' | 'originX' | 'originY' | 'biomes' | 'elevations' | 'dirtTerraces' | 'authoredFarmland' | 'cellParts' | 'cliffStamps'>;
@@ -48,7 +51,8 @@ export function groundTiles(terrain: GroundTerrain, cliffs: boolean): GroundTile
   const at = (x: number, y: number): number => x < left || y < top || x >= left + width || y >= top + height ? -1 : (y - top) * width + x - left;
   const biome = (x: number, y: number): string => { const i = at(x, y); return i < 0 ? 'water' : SURVIVAL_BIOMES[terrain.biomes[i]!] ?? 'water'; };
   const heightOf = (x: number, y: number): number => { const i = at(x, y); return i < 0 ? 0 : terrain.elevations[i]!; };
-  const ember = emberLand({ left, top, width, height, biome, level: heightOf });
+  // Ash that somebody painted as a land is drawn by the painter of lands.
+  const ember = emberLand({ left, top, width, height, biome: (x, y) => { const own = biome(x, y); return EMBER.has(own) && landIsWritten(terrain.cellParts?.get(at(x, y))) ? 'plains' : own; }, level: heightOf });
   const level = (x: number, y: number): number => cliffs && ember?.lowSea(x, y) === true ? -1 : heightOf(x, y);
   /** Beside a drop to dry land. The ground of such a tile shows a little beyond the drawn wall, where water would hang in the air. */
   const onRim = (x: number, y: number): boolean => {
@@ -100,10 +104,12 @@ export function groundTiles(terrain: GroundTerrain, cliffs: boolean): GroundTile
 
 /** Reads single squares of a terrain. Null where no picture is needed: open sea. */
 export function groundSquareReader(terrain: GroundTerrain, cliffs = false): (squareX: number, squareY: number) => GroundSquare | null {
-  const { kind, quiet, level, trail } = groundTiles(terrain, cliffs);
+  const tiles = groundTiles(terrain, cliffs), { kind, quiet, level, trail } = tiles, lands = landTiles(terrain, tiles);
   return (squareX, squareY) => {
     const x0 = squareX * TERRAIN_PICTURE_SQUARE, y0 = squareY * TERRAIN_PICTURE_SQUARE;
-    const input: GroundSquareInput = { x0, y0, kind, quiet, level, trail }, key = groundSquareKey(input);
+    const input: GroundSquareInput = { x0, y0, kind, quiet, level, trail };
+    if (lands?.here(squareX, squareY)) { const own = lands.input(x0, y0), key = landSquareKey(own); return key === null ? null : { squareX, squareY, key, input, lands: own }; }
+    const key = groundSquareKey(input);
     return key === null ? null : { squareX, squareY, key, input };
   };
 }
@@ -120,15 +126,15 @@ export function groundSquares(terrain: GroundTerrain, cliffs = false): readonly 
   return found;
 }
 
-export function paintGround({ input }: GroundSquare): PaintedGround {
-  const painted = paintGroundSquare(input);
+export function paintGround({ input, lands }: GroundSquare): PaintedGround {
+  const painted = lands === undefined ? paintGroundSquare(input) : paintLandSquare(lands);
   if (painted === null) throw new Error('ground_square_empty');
   return painted;
 }
 
 /** The record of a painted square, once its picture has a name. */
-export const groundPicture = ({ squareX, squareY, key }: GroundSquare, { pieces }: Pick<PaintedGround, 'pieces'>, ...images: readonly TerrainPictureImage[]): TerrainPicture =>
-  ({ squareX, squareY, painter: GROUND_PAINTER, version: GROUND_PAINTER_VERSION, key, density: TILE_PIXELS, images, pieces });
+export const groundPicture = ({ squareX, squareY, key, lands }: GroundSquare, { pieces }: Pick<PaintedGround, 'pieces'>, ...images: readonly TerrainPictureImage[]): TerrainPicture =>
+  ({ squareX, squareY, painter: lands === undefined ? GROUND_PAINTER : LAND_PAINTER, version: versionOf({ lands }), key, density: TILE_PIXELS, images, pieces });
 
 export interface SquarePlace { readonly squareX: number; readonly squareY: number }
 export interface PictureFit {
@@ -142,12 +148,12 @@ export interface PictureFit {
 
 /** Which of the painted squares still fit the terrain. A picture is known by its key, which names everything the painter read: a wrong one cannot slip through. */
 export function fitGroundPictures(terrain: GroundTerrain, painted: Iterable<TerrainPicture>, cliffs = false): PictureFit {
-  const ground = [...painted].filter(({ painter }) => painter === GROUND_PAINTER), known = new Map(ground.map(picture => [picture.key, picture]));
+  const ground = [...painted].filter(({ painter }) => GROUND_PAINTERS.has(painter)), known = new Map(ground.map(picture => [picture.key, picture]));
   const pictures: TerrainPicture[] = [], older: SquarePlace[] = [], stale: SquarePlace[] = [];
   if (ground.length === 0) return { pictures, older, stale };
-  const before = ground.filter(({ version }) => version !== GROUND_PAINTER_VERSION);
-  for (const { squareX, squareY, key, input } of groundSquares(terrain, cliffs)) {
-    const now = known.get(key), picture = now ?? before.find(old => old.squareX === squareX && old.squareY === squareY && groundSquareKey(input, old.version) === old.key);
+  for (const { squareX, squareY, key, input, lands } of groundSquares(terrain, cliffs)) {
+    const painter = lands === undefined ? GROUND_PAINTER : LAND_PAINTER, keyBy = (version: number): string | null => (lands === undefined ? groundSquareKey(input, version) : landSquareKey(lands, version));
+    const now = known.get(key), picture = now ?? ground.find(old => old.squareX === squareX && old.squareY === squareY && old.painter === painter && old.version !== versionOf({ lands }) && keyBy(old.version) === old.key);
     if (picture === undefined) { stale.push({ squareX, squareY }); continue; }
     pictures.push(picture);
     if (now === undefined) older.push({ squareX, squareY });
