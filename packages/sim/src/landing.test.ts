@@ -9,7 +9,7 @@ import { isMountWithinReach } from './npc.js';
 import { buildShip, facingHeading, sailingShip, SHIP_DATA, startSailing } from './sailing.js';
 import { DIRECTIONS, TILE_SIZE_FIXED as T, type CollisionObstacle } from './state.js';
 
-const LAND: Readonly<Record<string, MapBiomeId>> = { s: 'beach', g: 'meadow', d: 'paving', a: 'volcanic_ash', r: 'ridge', '~': 'water', '=': 'water', G: 'meadow', S: 'beach', A: 'volcanic_ash', x: 'meadow' };
+const LAND: Readonly<Record<string, MapBiomeId>> = { s: 'beach', b: 'black_beach', g: 'meadow', d: 'paving', a: 'volcanic_ash', r: 'ridge', '~': 'water', '=': 'water', G: 'meadow', S: 'beach', A: 'volcanic_ash', x: 'meadow' };
 /** Letters as above; capitals lie one step higher, `x` is grass nobody can stand on, `=` a pier over water. */
 function chart(rows: readonly string[], obstacles: readonly CollisionObstacle[] = [], docks?: ReadonlySet<string>): Shore {
   const width = rows[0]!.length, height = rows.length, letters = rows.join('');
@@ -25,7 +25,7 @@ const tile = (at: ReturnType<typeof leaveBoat> | null) => at === null || typeof 
 const box = (x: number, y: number, width = 1, height = 1): CollisionObstacle => ({ left: x * T, top: y * T, right: (x + width) * T - 1, bottom: (y + height) * T - 1 });
 
 describe('where one gets off a boat', () => {
-  it.each([['s', 'beach'], ['g', 'bank'], ['d', 'dock'], ['=', 'dock'], ['a', null], ['r', null], ['x', null]] as const)('knows %s as %s', (letter, kind) => {
+  it.each([['s', 'beach'], ['b', 'beach'], ['g', 'bank'], ['d', 'dock'], ['=', 'dock'], ['a', null], ['r', null], ['x', null]] as const)('knows %s as %s', (letter, kind) => {
     const shore = chart([`~${letter.repeat(3)}`, `~${letter.repeat(3)}`, `~${letter.repeat(3)}`]); expect(landingKind(shore, 1, 1)).toBe(kind);
     const landing = boatLanding(on(0, 1), 'up', shore); expect(typeof landing === 'string' ? null : landing.kind).toBe(kind);
   });

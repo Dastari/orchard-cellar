@@ -13,7 +13,7 @@ import { terrainWalkingStepAllowed } from './terrain-elevation.js';
 export type LandingKind = 'beach' | 'bank' | 'dock';
 /** Every ground says what it is to a boat. `water` that people can stand on carries something made: a pier, a bridge or a row of planks. */
 const SHORE: Readonly<Record<MapBiomeId, LandingKind | 'rock' | 'water'>> = {
-  beach: 'beach', desert: 'beach', desert_shore: 'beach',
+  beach: 'beach', desert: 'beach', desert_shore: 'beach', black_beach: 'beach',
   plains: 'bank', meadow: 'bank', forest: 'bank', valley: 'bank', savanna: 'bank', oasis: 'bank', dirt_terrace: 'bank',
   paving: 'dock',
   highland: 'rock', ridge: 'rock', desert_ridge: 'rock', dirt_ridge: 'rock', coastal_cliff: 'rock', volcanic_ash: 'rock', lava: 'rock',
