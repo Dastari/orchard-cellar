@@ -4,6 +4,8 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 ## Unreleased
 
+New entries go into a file of their own in [`changes/`](changes/README.md), not here.
+
 - The land has names in the game, as soon as a map with names is live: the ribbon at the top says where you are, a name shows softly over the world when you walk into another region, and your Field Map carries the names of the land you have seen.
 - The map can carry names for its land: islands, regions and places. The names come to the world and to the game with the published map; nothing shows them yet. A first painting of all three islands lies ready as a map change of its own.
 - The Wall Clock and the Grandfather Clock are useful now: they tell time, date and season to everyone in their room, guests too, in the same line as a worn Watch. Their hands show the time of day. The clocks in Willowharbour's inn, at the carpenter's and at the furnisher's do the same.
