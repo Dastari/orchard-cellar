@@ -9,6 +9,7 @@ import { profilePainterProducer } from './painter-producer-profile.js';
 import { drawLandmarkTransform } from './gameplay-painter-effects.js';
 import { HEARTH_DELVE_APPROACH, activeHearthLobbyDefinition, AUTHORITY_HZ, TOPSIDE_SPACE_ID, authoredMapContentPainterTie, CELLAR_ENTRY_TILE, RESIDENCE_BED_TILE, RESIDENCE_BOOKSHELF_TILE, MARLOW_TENT_BOOKSHELF_TILE, homesteadBoundaryTiles, survivalDecorationResource, survivalDecorationBlocksTraversal, runtimeLandmarkCampfirePlans, fenceJoinMask } from '@orchard/sim';
 import { drawAuthoredOverworldObject, drawOverworldPlaceable, drawOverworldPoiDecoration, natureDecorationFrame, overworldPoiDecorationDepthY, pondShimmerFrameAtTick } from '@orchard/engine/overworld-art';
+import { terrainElevationAt } from '@orchard/engine/terrain-sampling';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { unifiedDecorationLightReceiver } from '@orchard/engine/lighting';
 import { enqueueRoomThings, roomPlanLights } from '@orchard/engine/room-things';
@@ -182,7 +183,7 @@ function visibleDecorations(
 }
 
 type Inputs = Pick<GameplayPainterInputs,
-  'collectLights' | 'snapshot' | 'objectPresentations' | 'lightVisible' | 'pointLights' |
+  'collectLights' | 'snapshot' | 'terrain' | 'objectPresentations' | 'lightVisible' | 'pointLights' |
   'projectedLight' | 'debugEntitiesHidden' | 'activeSpaceDefinition' | 'homesteadSurroundingDecorations' | 'seed' |
   'topsideDecorations' | 'topsideMapRecords' | 'roomsShown' | 'visible' | 'enqueueWorldDepth' | 'context' | 'art' |
   'cameraX' | 'cameraY' | 'scale' | 'visualTickClock' | 'renderWeather' |
@@ -195,7 +196,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
     collectLights, snapshot, objectPresentations, lightVisible, pointLights,
     projectedLight, debugEntitiesHidden, activeSpaceDefinition, homesteadSurroundingDecorations, seed,
     topsideDecorations, topsideMapRecords, roomsShown, visible, enqueueWorldDepth, context, art,
-    cameraX, cameraY, scale, visualTickClock, renderWeather,
+    terrain, cameraX, cameraY, scale, visualTickClock, renderWeather,
     frameLightingModel, drawSouthFacingReceiver, farmMiniature, farmPlots = [], farmPlotPicture, farmNeighbours, farmNeighbourArt,
   } = input;
   const calendarTick = calendarTickForSnapshot(snapshot);
@@ -238,8 +239,8 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
         && portal.fromTileY === threshold.tileY && authoredSpacePortalPrompt(registry, portal).prompt !== null)) {
         enqueueWorldDepth(x, y, {
           footY: y, elevationLayer: 1, depthPhase: 'entity', tie: 'hearth-lobby:cliff-entrance',
-          draw: () => drawCliffsideEntrance(context, x, y, cameraX, cameraY, scale),
-          // The hill may be cut right behind the front: it stands on the ground before the door, not on the hill.
+          // Where the hill reaches as far as the front, its cliff ends one row further south: the front stands at that foot, on the ground before the door.
+          draw: () => drawCliffsideEntrance(context, x, terrainElevationAt(terrain, facade.tileX, facade.tileY) > terrainElevationAt(terrain, threshold.tileX, threshold.tileY) ? y + 16 : y, cameraX, cameraY, scale),
         }, (threshold.tileY + 1) * 16 - 1);
       }
     }
