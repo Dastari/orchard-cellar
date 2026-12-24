@@ -405,6 +405,22 @@ function returnToCamp(arrival: CampArrival): void {
   location.assign(campUrl(arrival));
 }
 network.onSentToCamp = () => returnToCamp('elsewhere');
+const developerMode = import.meta.env.DEV && import.meta.env.VITE_DEVELOPER_MODE === 'talk'
+  && localProfilesEnabled && location.hostname === '127.0.0.1' && network.trialConnection
+  ? (await import('./developer-mode.js')).installDeveloperMode({
+    canvas, art: kitArt, connection: network.trialConnection, view: () => network.view(),
+    ready: () => worldClientReady() && !characterNamePrompt.isActive && !chatOverlay.isOpen
+      && !overworldUi.openWindow && !npcInteractionUi.active && !tradeUi.active && !delve.blocking,
+    dialogueAt: event => {
+      const [x, y] = pointerCanvasPosition(event);
+      const target = entityTargetAtWorldPoint(latestCameraX + x / latestRenderedZoom,
+        latestCameraY + y / latestRenderedZoom, latestTargetableEntities);
+      return target?.kind === 'npc' ? latestSnapshot.merchants.get(target.id)?.dialogueId : undefined;
+    },
+    suspend: () => { clearConnectionInput(); releaseDefenseHold(); },
+    notice: words => setToast(words, 'failure'),
+  }) : null;
+if (import.meta.hot) import.meta.hot.dispose(() => developerMode?.dispose());
 setLoadingTraveller({ hero: rememberedHero(), account: readOidcSession()?.displayName, back: () => returnToCamp('change') });
 const industry = industryHud(network, () => {
   // A held key or thumb stick must not keep the owner walking during payroll.
@@ -2705,6 +2721,7 @@ function refreshChunkCollision(snapshot: OverworldView, chunks: WorldSourceColli
 }
 
 function update(): void {
+  if (developerMode?.active) return;
   resetTopsideMapResolution();
   let previous = predicted;
   effectPhase = (effectPhase + 1) % 4;
@@ -5361,7 +5378,7 @@ function render(alpha = 1): void {
 const gamepadPaging = new GamepadPaging();
 
 function renderFrame(alpha = 1): void {
-  gamepadPaging.poll(overworldUi.openWindow !== null || tradeUi.active || npcInteractionUi.active);
+  if (!developerMode?.active) gamepadPaging.poll(overworldUi.openWindow !== null || tradeUi.active || npcInteractionUi.active);
   resetTopsideMapResolution();
   const renderStarted = performance.now();
   let renderItems = 0;
@@ -6100,6 +6117,11 @@ function renderFrame(alpha = 1): void {
   const uiOriginX = safeAreaInsets.left / uiScale;
   const uiOriginY = safeAreaInsets.top / uiScale;
   const uiContext = renderer.beginUi(uiScale);
+  if (developerMode?.active) {
+    developerMode.draw(uiContext, canvasUiWidth, canvasUiHeight, uiScale);
+    renderer.endUi();
+    return;
+  }
   const interaction = targetInteraction(snapshot);
   const handsChest = carriedChest(snapshot);
   const handsCombatTarget = carriedCombatTarget(snapshot);

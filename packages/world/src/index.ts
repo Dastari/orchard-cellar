@@ -26895,11 +26895,11 @@ function activePresenceLeases(ctx: WorldReducerContext): ConnectionPresenceRow[]
 }
 
 /** The last connection of a character is gone: it is offline, stands still and leaves its seat and horse. */
-function takeCharacterOutOfWorld(ctx: WorldReducerContext, identity: Identity, authorityTick: bigint): void {
+function takeCharacterOutOfWorld(ctx: WorldReducerContext, identity: Identity, authorityTick: bigint, announce = true): void {
   leaveRailSeat(ctx, identity);
   const profile = ctx.db.player_public.identity.find(identity);
   if (profile !== null) {
-    if (ctx.db.character_profile.identity.find(identity)?.nameChosen === true) {
+    if (announce && ctx.db.character_profile.identity.find(identity)?.nameChosen === true) {
       broadcastSessionChatNotice(ctx, 'disconnect', worldDisconnectMessage(profile.displayName));
     }
     ctx.db.player_public.identity.update({ ...profile, online: false });
