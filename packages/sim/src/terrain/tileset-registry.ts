@@ -79,6 +79,9 @@ export interface RuntimeTilesetResolver {
   tileSetFor(familyId: string): RaisedTerrainTileSet | null;
 }
 
+/** Kinds of cliff whose walls are painted as whole pictures. Only the wall painter draws a trail; all others keep their tiles. */
+export const PAINTED_CLIFF_FAMILIES: readonly string[] = ['basic', 'stone_1', 'stone_2', 'stone_3', 'stone_4'];
+
 export type TerrainTransitionCapabilityCode =
   | 'transition_supported'
   | 'transition_direction_art_unavailable'
@@ -112,8 +115,8 @@ export interface TerrainTransitionCapabilityRequest {
 /** Exact transition capability shared by publication and authoring.
  *
  * This is deliberately narrower than movement authority: cardinal movement
- * already understands every direction, but the shipped painter has only a
- * north/up multi-lane slope-bank contract. Stairs must not silently borrow
+ * already understands every direction, but the tiles have only a north/up
+ * multi-lane slope-bank contract, and the painted walls add trails sideways. Stairs must not silently borrow
  * slope art, and ladder/rope semantics have no traversable runtime authority.
  */
 export function terrainTransitionCapability(
@@ -135,10 +138,14 @@ export function terrainTransitionCapability(
     code: 'transition_kind_runtime_unavailable',
     message: `Transition kind ${kind} has no reproducible runtime art and authority contract.`,
   };
-  if (look === 'trail') return {
+  if (look === 'trail') return PAINTED_CLIFF_FAMILIES.includes(familyId) ? {
+    supported: true,
+    code: 'transition_supported',
+    message: `Cliff family ${familyId} has painted walls, and those have trails.`,
+  } : {
     supported: false,
     code: 'transition_trail_art_unavailable',
-    message: 'The wall painter does not draw trails along a wall yet.',
+    message: `Cliff family ${familyId} has no painted walls, and only those have trails along them.`,
   };
   if (direction !== 'up') return {
     supported: false,
