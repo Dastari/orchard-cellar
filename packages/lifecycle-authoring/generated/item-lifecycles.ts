@@ -1,7 +1,7 @@
 /* This file is generated from validated Orchard lifecycle source. Do not edit. */
 import { defineItemOnUse, defineItemOnUseHandlers, type AnyHandlerRegistration } from '@orchard/sim';
 
-export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "a3fc30d4eb8d243f7bf3443f68425f8dc4ef6f6dd0f2053017636a2695e19294" as const;
+export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "638660b4d118972a36f22bac896f776700c1ceb4ef30946f4b327466404e48a0" as const;
 
 export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistration[] = Object.freeze([
   ...defineItemOnUseHandlers({
@@ -1751,6 +1751,40 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
     },
   }),
   ...defineItemOnUseHandlers({
+    itemId: "item:garden_gate",
+    id: "item:garden_gate.place",
+    prompt: "PLACE GARDEN GATE",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:garden_gate', at: targetTile } });
+          context.item.consume();
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:garden_low_wall",
+    id: "item:garden_low_wall.place",
+    prompt: "PLACE LOW GARDEN WALL",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:garden_low_wall', at: targetTile } });
+          context.item.consume();
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
     itemId: "item:garden_pavilion",
     id: "item:garden_pavilion.place",
     prompt: "PLACE PAVILION",
@@ -3156,6 +3190,23 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
           }
         }
       } else context.pass();
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:old_stone_low_wall",
+    id: "item:old_stone_low_wall.place",
+    prompt: "PLACE LOW OLD STONE WALL",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:old_stone_low_wall', at: targetTile } });
+          context.item.consume();
+        }
+      }
     },
   }),
   ...defineItemOnUseHandlers({
@@ -5495,6 +5546,8 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:furnace","event":"onUse","id":"item:furnace.place","prompt":"PLACE FURNACE","triggers":["place"]}),
   Object.freeze({"itemId":"item:garden_bench","event":"onUse","id":"item:garden_bench.place","prompt":"PLACE STONE BENCH","triggers":["place"]}),
   Object.freeze({"itemId":"item:garden_bench_side","event":"onUse","id":"item:garden_bench_side.place","prompt":"PLACE STONE BENCH, FROM THE SIDE","triggers":["place"]}),
+  Object.freeze({"itemId":"item:garden_gate","event":"onUse","id":"item:garden_gate.place","prompt":"PLACE GARDEN GATE","triggers":["place"]}),
+  Object.freeze({"itemId":"item:garden_low_wall","event":"onUse","id":"item:garden_low_wall.place","prompt":"PLACE LOW GARDEN WALL","triggers":["place"]}),
   Object.freeze({"itemId":"item:garden_pavilion","event":"onUse","id":"item:garden_pavilion.place","prompt":"PLACE PAVILION","triggers":["place"]}),
   Object.freeze({"itemId":"item:garden_rose_arch_red","event":"onUse","id":"item:garden_rose_arch_red.place","prompt":"PLACE RED ROSE ARCH","triggers":["place"]}),
   Object.freeze({"itemId":"item:garden_rose_arch_white","event":"onUse","id":"item:garden_rose_arch_white.place","prompt":"PLACE WHITE ROSE ARCH","triggers":["place"]}),
@@ -5553,6 +5606,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:marlow_book","event":"onUse","id":"item:marlow_book.on_use","prompt":"READ","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:moonwort_seeds","event":"onUse","id":"item.moonwort-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:morning_star","event":"onUse","id":"item:morning_star.on_use","prompt":"USE MORNING STAR","triggers":["secondary","useWith"]}),
+  Object.freeze({"itemId":"item:old_stone_low_wall","event":"onUse","id":"item:old_stone_low_wall.place","prompt":"PLACE LOW OLD STONE WALL","triggers":["place"]}),
   Object.freeze({"itemId":"item:old_stone_wall","event":"onUse","id":"item:old_stone_wall.place","prompt":"PLACE TALL OLD STONE WALL","triggers":["place"]}),
   Object.freeze({"itemId":"item:onion","event":"onUse","id":"item:onion.on_use","prompt":"EAT ONION","triggers":["secondary"]}),
   Object.freeze({"itemId":"item:onion_seeds","event":"onUse","id":"item.onion-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),

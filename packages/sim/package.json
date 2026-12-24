@@ -157,6 +157,7 @@
     "./homestead-upgrades": "./src/homestead-upgrades.ts",
     "./content/object-capabilities": "./src/content/object-capabilities.ts",
     "./hearth-furniture-scene": "./src/hearth-furniture-scene.ts",
+    "./hearth-seating": "./src/hearth-seating.ts",
     "./content/npc-runtime": "./src/content/npc-runtime.ts",
     "./ranged": "./src/ranged.ts",
     "./crops": "./src/crops.ts",
