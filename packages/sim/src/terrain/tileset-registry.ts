@@ -21,9 +21,11 @@ import type {
   TilesetRoleGroup,
   TilesetTransitionDefinition,
 } from '../content/definitions.js';
-import type {
-  TerrainTransitionDirection,
-  TerrainTransitionKind,
+import {
+  TERRAIN_WAY_LOOKS,
+  type TerrainTransitionDirection,
+  type TerrainTransitionKind,
+  type TerrainWayLook,
 } from '../terrain-elevation.js';
 
 export const TILESET_CONTENT_ENGINE_VERSION = 1 as const;
@@ -77,6 +79,9 @@ export interface RuntimeTilesetResolver {
   tileSetFor(familyId: string): RaisedTerrainTileSet | null;
 }
 
+/** Kinds of cliff whose walls are painted as whole pictures. Only the wall painter draws a trail; all others keep their tiles. */
+export const PAINTED_CLIFF_FAMILIES: readonly string[] = ['basic', 'stone_1', 'stone_2', 'stone_3', 'stone_4'];
+
 export type TerrainTransitionCapabilityCode =
   | 'transition_supported'
   | 'transition_direction_art_unavailable'
@@ -84,6 +89,7 @@ export type TerrainTransitionCapabilityCode =
   | 'transition_bank_width_unavailable'
   | 'transition_stair_art_unavailable'
   | 'transition_ladder_runtime_unavailable'
+  | 'transition_trail_art_unavailable'
   | 'transition_kind_runtime_unavailable';
 
 export type TerrainTransitionCapability = Readonly<{
@@ -102,20 +108,21 @@ export interface TerrainTransitionCapabilityRequest {
   readonly familyId: string;
   /** Current composable ramp banks require at least two contiguous lanes. */
   readonly width?: number;
+  readonly look?: TerrainWayLook;
   readonly tilesets?: RuntimeTilesetResolver;
 }
 
 /** Exact transition capability shared by publication and authoring.
  *
  * This is deliberately narrower than movement authority: cardinal movement
- * already understands every direction, but the shipped painter has only a
- * north/up multi-lane slope-bank contract. Stairs must not silently borrow
+ * already understands every direction, but the tiles have only a north/up
+ * multi-lane slope-bank contract, and the painted walls add trails sideways. Stairs must not silently borrow
  * slope art, and ladder/rope semantics have no traversable runtime authority.
  */
 export function terrainTransitionCapability(
   request: TerrainTransitionCapabilityRequest,
 ): TerrainTransitionCapability {
-  const { kind, direction, familyId, width = 2, tilesets } = request;
+  const { kind, direction, familyId, width = 2, look, tilesets } = request;
   if (kind === 'stairs') return {
     supported: false,
     code: 'transition_stair_art_unavailable',
@@ -131,15 +138,25 @@ export function terrainTransitionCapability(
     code: 'transition_kind_runtime_unavailable',
     message: `Transition kind ${kind} has no reproducible runtime art and authority contract.`,
   };
+  if (look === 'trail') return PAINTED_CLIFF_FAMILIES.includes(familyId) ? {
+    supported: true,
+    code: 'transition_supported',
+    message: `Cliff family ${familyId} has painted walls, and those have trails.`,
+  } : {
+    supported: false,
+    code: 'transition_trail_art_unavailable',
+    message: `Cliff family ${familyId} has no painted walls, and only those have trails along them.`,
+  };
   if (direction !== 'up') return {
     supported: false,
     code: 'transition_direction_art_unavailable',
     message: `Slope direction ${direction} has no exact registered directional art contract; only north/up is available.`,
   };
-  if (!Number.isInteger(width) || width < 2) return {
+  const { narrowest, widest } = look === undefined ? { narrowest: 2, widest: Infinity } : TERRAIN_WAY_LOOKS[look];
+  if (!Number.isInteger(width) || width < narrowest || width > widest) return {
     supported: false,
     code: 'transition_bank_width_unavailable',
-    message: 'Slope ramp-bank rendering requires at least two contiguous lanes.',
+    message: look === undefined ? 'Slope ramp-bank rendering requires at least two contiguous lanes.' : `A ${look} is ${narrowest} to ${widest} tiles wide.`,
   };
   const tileSet = tilesets?.tileSetFor(familyId) ?? terrainCliffTileSet(familyId);
   if (tileSet === null || tileSet.rampBank === null) return {
@@ -147,7 +164,7 @@ export function terrainTransitionCapability(
     code: 'transition_family_art_unavailable',
     message: `Cliff family ${familyId} has no registered north/up slope ramp-bank art.`,
   };
-  if (tileSet.rampBank.crest.middle.length === 0 && width !== 2) return {
+  if (look === undefined && tileSet.rampBank.crest.middle.length === 0 && width !== 2) return {
     supported: false,
     code: 'transition_bank_width_unavailable',
     message: `Cliff family ${familyId} has a fixed two-lane stair block (no middle lane art).`,

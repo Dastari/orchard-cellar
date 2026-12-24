@@ -1,6 +1,6 @@
 /** The kinds of cliff. One entry = one look; the painter is the same for all. */
 import { crag, layers, columns, cavern } from './facade.mjs';
-import * as N from './lands.mjs'; import * as R from './ramps.mjs';
+import * as N from './lands.mjs'; import * as Q from './wild.mjs'; import * as R from './ramps.mjs';
 export * from './ramps.mjs';
 const { GREY, HONEY, UMBER, LOAM, SLATE, MOSS, GRANITE, HEATH, SANDSTONE, TERRA, PALE, DUNES, DRY, BASALT, ASHES, EMBER, CHALK, CAVE, DAMP, TURF: G } = R, M = { foliage: R.FOLIAGE, pink: R.PINK, yellow: R.YELLOW }, memo = f => { let v; return () => (v ??= f()); };
 export const STYLES = {
@@ -28,4 +28,10 @@ export const STYLES = {
   jungle: memo(() => ({ name: 'jungle', calm: 14, rock: N.ribRock(), turf: R.JADE, side: R.LIANA, earth: { d: 5, ramp: R.REDEARTH }, grown: .42, hang: 14, leaf: R.JADE, bush: R.JADE, flower: R.ORCHID, loose: [R.LIANA, R.JADE], stones: { moss: 1.2 }, plant: N.bigLeaves, hangs: N.lianas, dress: { foot: 1, crest: 1, lip: .8, vine: 2, tuft: 1.1, big: 40 } })),
   /** Giant mushrooms: swollen violet lumps with pale threads in the joints, shelves of fungus. */
   mushroom: memo(() => ({ name: 'mushroom', calm: 14, rock: N.swollenRock(), turf: R.SHROOMS, side: R.SWOLLEN, grown: .4, hang: 8, leaf: R.SHROOMS, bush: R.SHROOMS, loose: [R.SWOLLEN, R.SWOLLEN], plant: N.shrooms, hangs: N.webs, grows: { often: .0032, room: 84, draw: N.brackets }, dress: { foot: 1, crest: .9, lip: .6, vine: 1.2, tuft: .9, big: 34 } })),
+  /** Ethereal land: pale blue stone in thick beds, moss in the joints, flat cut faces, pale roots over the edge. */
+  hither: memo(() => ({ name: 'hither', calm: 14, rock: Q.moonRock(), turf: R.PALETURF, side: R.MOONROCK, leaf: R.SEAM, bush: R.SEAM, loose: [R.MOONROCK, R.SEAM], stones: { flat: 1, moss: 1.2, gable: .12 }, plant: Q.fern, hangs: Q.rootsOf(R.PALEWOOD), grown: .5, hang: 11, dress: { foot: 1, crest: .9, lip: .9, vine: 1.3, tuft: .9, big: 44 } })),
+  /** Crystal place: dark glass with clear seams, crystals that grow out of it. */
+  clamour: memo(() => ({ name: 'clamour', calm: 14, rock: Q.glassRock(), turf: R.GLASSROCK, grassy: false, side: R.GLASSROCK, leaf: R.RIM, bush: R.RIM, loose: [R.GLASSROCK, R.GLASSROCK], grown: .1, hang: 3, foot: 0, plant: Q.cluster, grows: { often: .0009, room: 170, draw: Q.druse }, dress: { foot: .9, crest: .8, lip: .5, vine: 0, tuft: .45, big: 40 } })),
+  /** Dead lands: black stone, wet and worn hollow, dead roots over the edge. */
+  yonder: memo(() => ({ name: 'yonder', calm: 14, rock: Q.tarRock(), turf: R.DEADSEDGE, side: R.TARSTONE, leaf: R.DEADMOSS, bush: R.DEADMOSS, loose: [R.TARSTONE, R.TARSTONE], stones: { flat: 1, gable: .16 }, hangs: Q.rootsOf(R.DEADROOT), grown: .5, hang: 14, dress: { foot: 1.2, crest: .8, lip: .9, vine: 1.7, tuft: .4, big: 46 } })),
 };

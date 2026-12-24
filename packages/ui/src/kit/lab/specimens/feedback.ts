@@ -21,3 +21,13 @@ export const feedbackSpecimen: UiLabSpecimen = {
     ] });
   },
 };
+
+/** The name of the land one walks into, over the world and without a plate. */
+export const arrivalSpecimen: UiLabSpecimen = {
+  id: 'hud-arrival', title: 'Name of the land', district: 'playground', size: { width: 320, height: 80 }, matrix: { above: [false, true] },
+  build(ui, props, mock) {
+    let from = performance.now(), again = false;
+    const name = ui.arrival({ arrival: () => ({ title: props['above'] ? 'The Quays' : 'The Home Meadows', ...(props['above'] ? { above: 'Willowharbour' } : {}), ...(again ? { at: from } : {}) }) });
+    return ui.flex({ width: 'grow', gap: 6, align: 'center' }, [name, ui.button({ label: 'Walk in again', onPress: () => { from = performance.now(); again = true; mock.activate('arrival'); } })]);
+  },
+};

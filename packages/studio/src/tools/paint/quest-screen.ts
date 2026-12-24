@@ -210,7 +210,7 @@ export class QuestScreen implements ContentPage {
   #newQuest(session: TalkSession, like: QuestContentDefinition): UiElement[] {
     const { desk } = this, name = this.#name.snapshot().value.trim(), slug = name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/gu, '_').replace(/^[^a-z]+|_+$/gu, '').slice(0, 40), taken = session.definitions; let id = `quest:${slug}` as QuestContentDefinition['id']; for (let more = 2; taken.has(id); more++) id = `quest:${slug}_${more}`;
     const make = () => { if (slug === '') return; const quest = newQuest(id, name, like.giver, desk.words.person(like.giver)); if (this.#edit(null, 'new quest', quest)) this.show(id, 'facts'); };
-    return [ui.text('What is it called?'), ui.input({ id: 'quest.new.name', label: 'Name', placeholder: 'A Loaf for Marlow', editor: this.#name, onSubmit: make, layout: wide }), ui.studio.quiet(slug ? `The game calls it ${slug}. That stays for good.` : 'The name can be changed later.', { layout: wide }),
+    return [ui.text('What is it called?'), ui.input({ id: 'quest.new.name', label: 'Name', placeholder: 'A Loaf for the Miller', editor: this.#name, onSubmit: make, layout: wide }), ui.studio.quiet(slug ? `The game calls it ${slug}. That stays for good.` : 'The name can be changed later.', { layout: wide }),
       ui.button({ id: 'quest.new.make', label: `Begin with ${desk.words.person(like.giver)}`, icon: 'check', tone: 'success', size: 'lg', disabled: slug === '', layout: wide, onPress: make }), ui.text('It begins with one stage and one ending. Then the board says what is still missing.', { wrap: true, layout: wide })];
   }
   /** Only a quest that is not live yet: players may be in the others. */

@@ -27,6 +27,8 @@ export const MAP_SPATIAL_COLOURS = Object.freeze({
   liveSelectionMask: 'rgba(255,206,82,0.48)',
 });
 
+/** Colours that new regions of the map take in turn. Each region keeps its own in the map. */
+export const REGION_COLOURS: readonly string[] = Object.freeze(['#f2c14e', '#5fc4d6', '#d95d73', '#8fd98a', '#b98cc9', '#f08c3c', '#6d8fe0', '#c7e05a', '#e58a6b', '#4fb48c', '#e5c07a', '#e07ab8']);
 /** Marks of a stroke: the hand itself, water, high and low ground, what is held as it is, faults, and where a thing may stand. */
 export const PAINT_MARKS = Object.freeze({
   hand: Object.freeze({ fill: 'rgba(255, 240, 205, 0.16)', line: '#fff0cd', shade: '#1b1120' }),
