@@ -52,7 +52,9 @@ export type LightingModel = (typeof LIGHTING_MODELS)[number];
 /** Unified's directional correction belongs to upright artwork, not to
  * ground-plane decals. Keeping this semantic beside the lighting model makes
  * receiver intent explicit at painter-queue insertion sites. */
-export type UnifiedLightReceiver = 'flat' | 'south';
+/** Which light a thing takes: the ground its own pixels lie on, the side turned to the viewer, or, for something as
+ * small as an arrow, whatever falls on the place where it is. */
+export type UnifiedLightReceiver = 'flat' | 'south' | 'omni';
 
 export function unifiedDecorationLightReceiver(kind: string): UnifiedLightReceiver {
   if (kind === 'camp_pond' || kind === 'nature_fish_shadow' || kind === 'nature_lily_pad'

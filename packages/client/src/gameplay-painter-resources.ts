@@ -399,7 +399,7 @@ function buildEnqueueGameplayResources(input: Inputs): void {
           context, art, item.itemKind, x + shiftX, y, arcHeight, cameraX, cameraY, scale, item.lit,
         );
       },
-    });
+    }, undefined, landedArrowDirection === null ? undefined : 'omni');
   }
 }
 

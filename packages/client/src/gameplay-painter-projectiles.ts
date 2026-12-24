@@ -68,7 +68,8 @@ function buildEnqueueGameplayProjectiles(input: Inputs): void {
         hit,
         emissive,
       ),
-    });
+      // Too small for a front and a back: just south of a lamp it must not turn black.
+    }, undefined, 'omni');
   };
   if (!debugEntitiesHidden) {
     // Advance local flights first so any newly deleted or bound server rows are

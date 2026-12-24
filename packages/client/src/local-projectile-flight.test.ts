@@ -340,9 +340,11 @@ describe('local projectile flight smoothness (BUG-221)', () => {
     });
     const display = new Map<bigint, SampledProjectile>([[999n, buf.sample(clock.renderTick)!]]);
     const queued: Array<{ x: number; y: number; item: WorldDepthItem }> = [];
+    // Just south of a lamp the side turned to the viewer is black. Something as small as a shot takes the light of its place.
+    const faces = new Set<string | undefined>();
     enqueueGameplayProjectiles({
       visible: visibleWorldBounds(0, 0, 800, 600, 1, 64),
-      enqueueWorldDepth: (x: number, y: number, item: WorldDepthItem) => { queued.push({ x, y, item }); },
+      enqueueWorldDepth: (x: number, y: number, item: WorldDepthItem, _sampleY?: number, face?: string) => { queued.push({ x, y, item }); faces.add(face); },
       context: {}, art: {}, cameraX: 0, cameraY: 0, scale: 1,
       debugEntitiesHidden: false,
       snapshot: {
@@ -360,6 +362,7 @@ describe('local projectile flight smoothness (BUG-221)', () => {
       localProjectileNowMs: 100,
       projectileCollision: emptyCollision,
     } as unknown as Parameters<typeof enqueueGameplayProjectiles>[0]);
+    expect([...faces]).toEqual(['omni']);
 
     expect(queued).toHaveLength(1);
     expect(queued[0]!.item.tie).toBe('projectile:999');
