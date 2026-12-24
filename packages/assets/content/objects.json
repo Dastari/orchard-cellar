@@ -24524,7 +24524,8 @@
           [
             15
           ]
-        ]
+        ],
+        "returnsWholeOnRemoval": true
       },
       "lighting": {
         "receivesGlobal": true,

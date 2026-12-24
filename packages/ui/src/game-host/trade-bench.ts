@@ -1,6 +1,7 @@
 import type { CarriedContainers, ContentRegistry } from '@orchard/sim';
 import { itemDefinition } from '@orchard/sim/item-containers';
 import { runtimeRecipeSkillSatisfied } from '@orchard/sim/content/farming-runtime';
+import { recipeKnowledgeRequirementText } from '@orchard/sim/content/runtime';
 import { BLOW_TICKS, HEARTH_FUEL, hotWorkExperience, metalHeat, blowsLeft, RED_TICKS, type Blow, type HotPiece } from '@orchard/sim/smithing';
 import { BENCH_BATCH_MAXIMUM, benchNeeds, benchPieces, benchRecipes, pieceResult, TRADE_NAMES } from '@orchard/sim/trades';
 import type { LoadedAsset } from '../assets.js';
@@ -40,8 +41,8 @@ export function tradeBenchPieces({ registry, station, carried, made, known, rank
   return benchRecipes(registry, station).map((recipe): UiTradeBenchPiece => {
     const item = registry.items.get(`item:${recipe.output.itemKind}`), needs = benchNeeds(recipe, carried), result = pieceResult(recipe, 1, made);
     const name = (kind: string) => registry.items.get(`item:${kind}`)?.displayName ?? sentenceCase(kind.replaceAll('_', ' ')), level = item?.equip?.itemLevel;
-    const book = registry.recipes.get(`recipe:${recipe.id}`)?.unlockHint?.book;
-    const locked = recipe.requiresKnowledge === true && !known.has(recipe.id) ? book ? `Read ${registry.items.get(book)?.displayName ?? 'its book'} first` : 'You do not know this yet'
+    const locked = recipe.requiresKnowledge === true && !known.has(recipe.id)
+      ? recipeKnowledgeRequirementText(registry, recipe.id, 'You do not know this yet')
       : runtimeRecipeSkillSatisfied(registry, recipe.id, ranks) ? undefined : 'You need a skill for this';
     const dish = courseNote(registry, recipe.output.itemKind)?.split('\n');
     const line = [recipe.trade === undefined ? '' : TRADE_NAMES[recipe.trade], level === undefined ? '' : `level ${level}`].filter(Boolean).join(', ');

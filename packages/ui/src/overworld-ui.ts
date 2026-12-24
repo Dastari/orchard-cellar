@@ -49,7 +49,7 @@ import { BarHover, SpellBars, type BarStep } from './spell-bars.js';
 import { changeTwoBars, readTwoBars } from './bars-setting.js';
 import { paintUiItemPicture, type UiSlotStatus } from './kit/components/inventory.js';
 import { runtimeRecipeSkillSatisfied } from '@orchard/sim/content/farming-runtime';
-import { runtimeCraftingRecipeOutput, runtimeItemDefinition, runtimeItemInventoryCapacity, runtimeMatchingRecipeId, runtimeMaxStack, runtimeRecipeDefinition } from '@orchard/sim/content/runtime';
+import { recipeKnowledgeRequirementText, runtimeCraftingRecipeOutput, runtimeItemDefinition, runtimeItemInventoryCapacity, runtimeMatchingRecipeId, runtimeMaxStack, runtimeRecipeDefinition } from '@orchard/sim/content/runtime';
 import { MAIN_HAND_EQUIPMENT_INDEX, MAIN_HAND_SELECTED_SLOT, isMainHandSelectedSlot, type PlayerContainerId } from '@orchard/sim/container-addressing';
 import { CRAFTING_SLOT_COUNT, EQUIPMENT_SLOTS, HOTBAR_SLOT_COUNT, accessibleBackpackCapacity, barSlot, isSpellBarSlot, hotbarSlotForInputCode, hotbarSlotLabel, inventoryContainerSlotCount } from '@orchard/sim/inventory-layout';
 import { BOOTSTRAP_ITEM_CONTAINER_CONTENT, CHEST_STORAGE_CAPACITY, CHEST_STORAGE_COLUMNS, clickContainerSlot, craftingRecipeOutput, itemContainerContentResolver, itemDefinition, maxStackFor, pickupAllToCursor, quickCraftCursorStack, quickMoveAllMatchingStacks, type SlotRestriction } from '@orchard/sim/item-containers';
@@ -4024,7 +4024,7 @@ export class OverworldUi {
       }
       if (hoveredRecipe?.skillAvailable === false) return this.recipeSkillRequirement(hoveredRecipe.recipeId);
       if (containsPoint(this.layout.craftingResult, this.pointer) && this.currentRecipeLocked()) {
-        if(this.currentRecipeKnowledgeMissing())return 'Learn this recipe first';
+        if (this.currentRecipeKnowledgeMissing()) return this.recipeKnowledgeRequirement(this.currentRecipeId()!);
         const station = this.recipeDefinition(this.currentRecipeId() ?? '')?.station;
         if (station !== undefined && !(this.model.nearbyCraftingStations ?? []).includes(station)) {
           return this.craftingStationRequirement(station);
@@ -4610,9 +4610,14 @@ export class OverworldUi {
       && !(this.model.knownRecipeIds??[]).includes(id);
   }
 
+  private recipeKnowledgeRequirement(recipeId: string): string {
+    const registry = this.model.contentRegistry ?? bootstrapContentRegistry();
+    return recipeKnowledgeRequirementText(registry, recipeId, 'Learn this recipe first');
+  }
+
   /** Why the crafting result can't be taken: an unlearned recipe, a station out of reach or a missing skill rank. */
   private craftResultRequirement(): string | null {
-    if (this.currentRecipeKnowledgeMissing()) return 'Learn this recipe first';
+    if (this.currentRecipeKnowledgeMissing()) return this.recipeKnowledgeRequirement(this.currentRecipeId()!);
     const station = this.recipeDefinition(this.currentRecipeId() ?? '')?.station;
     if (station !== undefined && !(this.model.nearbyCraftingStations ?? []).includes(station)) return this.craftingStationRequirement(station);
     return this.recipeSkillRequirement(this.currentRecipeId() ?? '');
