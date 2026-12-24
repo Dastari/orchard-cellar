@@ -6,7 +6,6 @@ import { decodeFarmSnapshot } from '@orchard/sim/farm-snapshot';
 import type { ResourceVisualState } from '@orchard/sim/resource-visual-state';
 import type { Rail } from '@orchard/sim/railway';
 import { PLOT_TILES, type MiniatureRole } from '@orchard/engine/farm-miniature-pixels';
-import { LEGACY_LANDMARK_ASSET_NAMES } from '@orchard/engine/legacy-landmark-assets';
 import { treeArtName } from '@orchard/engine/tree-art';
 import machineMapping from '../../assets/props/automation_mapping.json' with { type: 'json' };
 import { trackGroup } from './rail-render.js';
@@ -31,7 +30,7 @@ export const FARM_TILES = 32, FARM_GATE_X = 16, FARM_TENT = { x: 16, y: 7 } as c
 export const FARM_TENT_ASSET = 'prop_cf_homestead_tent_large';
 const MOST_LIGHTS = 3;
 /** The loose stones that lie on the land, by the name in the content. */
-const ROCKS: Readonly<Record<string, string>> = { poi_rock_small: LEGACY_LANDMARK_ASSET_NAMES.poi_rock_small, rock_basalt: 'resource_cf_hearth_basalt' };
+const ROCKS: Readonly<Record<string, string>> = { poi_rock_small: 'prop_cf_poi_rock_small', rock_basalt: 'resource_cf_hearth_basalt' };
 const FRUIT = new Set(['tree_apple', 'tree_pear', 'tree_peach', 'tree_cherry']);
 interface MachineArt { readonly asset: string; readonly idle: string; readonly rootCenter: readonly number[] }
 const MACHINES: Readonly<Record<string, Readonly<Record<string, MachineArt>>>> = machineMapping;
