@@ -1,0 +1,1 @@
+- The world takes maps with a larger list of pieces: the limit of the chunk manifest is now 4 MiB in one place, and the trial run of a release map says how full it is.

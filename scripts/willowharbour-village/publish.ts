@@ -56,6 +56,7 @@ import { gunzipSync } from 'node:zlib';
 import { bootstrapContentRegistry, buildContentRegistry, createMapDocumentDelta, HEARTH_ISLANDS, activeSurvivalLandmarks, mapDocumentSemanticHash, normalizeMapDocumentV3, parseMapDocumentV3, readMapChangeRefusal, walksOn, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, type ContentRegistry, type MapDocumentV3 } from '../../packages/sim/src/index.js';
 import { worldChunkHash } from '../../packages/sim/src/world-chunk.js';
 import { connectWorld, readLiveRows, refreshLiveMapBase, subscribeChunkInputs, withTimeout, type LiveMapRowJson, type LiveRows } from '../chunk-authority-live-rows.js';
+import { manifestRoom } from '../release-map/manifest-room.js';
 import { HARBOUR_SET } from '../cinderwake/harbour.js';
 import { ashShore, foundersGate } from '../cinderwake/places.js';
 import { SHORE_PIECES } from '../cinderwake/shores.js';
@@ -288,7 +289,8 @@ export async function main(argv: readonly string[]): Promise<void> {
         say((await must('scripts/resident-ways.ts', '--before', join(work, 'live-state.json'), join(work, 'candidate-map.json'))).trim()); // Bed, work, meals: a wall in the way of a resident stops the step (BUG-205).
       }
       await must('scripts/native-island-publication.ts', work);
-      const manifest = await readJson<{ chunks: { contentHash: string }[] }>(join(work, 'candidate-manifest.json'));
+      const manifestJson = await readFile(join(work, 'candidate-manifest.json'), 'utf8'), manifest = JSON.parse(manifestJson) as { chunks: { contentHash: string }[] };
+      say(manifestRoom(manifestJson));
       changed = [...new Set(manifest.chunks.map(head => head.contentHash))].filter(hash => !known.has(hash)); say(`${changed.length} of ${manifest.chunks.length} chunks change`);
       await save(at(undo ? 'undo-changed-chunks.json' : 'changed-chunks.json'), changed);
       if (mode === 'dry-run') return;
