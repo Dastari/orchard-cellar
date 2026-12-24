@@ -1,5 +1,5 @@
 import { QUEST_SCENE_LIMITS, type QuestScene, type QuestSceneAnswer, type QuestSceneAsk, type QuestSceneMove, type QuestSceneStep } from '../content/quest-scene.js';
-import type { QuestShown, QuestShownPerson, QuestShownThing } from '../content/quest-shown.js';
+import type { QuestShownFigure, QuestShownPerson, QuestShownThing } from '../content/quest-shown.js';
 
 /** Where a scene is: every step that was taken, the last one runs now. It is all that has to be kept. */
 export type QuestScenePath = readonly number[];
@@ -35,7 +35,7 @@ export function questSceneMark(scene: QuestScene, path: QuestScenePath): QuestSc
   return QUEST_SCENE_BEGIN;
 }
 
-export interface QuestSceneFigure { readonly entry: QuestShown; readonly tileX: number; readonly tileY: number; readonly facing: string; readonly lit?: boolean; readonly open?: boolean }
+export interface QuestSceneFigure { readonly entry: QuestShownFigure; readonly tileX: number; readonly tileY: number; readonly facing: string; readonly lit?: boolean; readonly open?: boolean }
 export interface QuestSceneDoor { readonly id: string; readonly tileX: number; readonly tileY: number }
 /** How somebody or something looks: no name, no place and no word. */
 export type QuestSceneLook = Pick<QuestShownPerson, 'kind'> & { readonly look: QuestShownPerson['outfit'] } | Pick<QuestShownThing, 'kind' | 'look'>;

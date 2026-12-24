@@ -18,7 +18,7 @@ import type { WorldInteraction } from './world-interactions.js';
  * People and things of a quest that only this player sees. Design: wiki `Roadmap/Private Scenes`, "Behind a curtain".
  * They are drawn like everybody else and never block the way: other players walk through them, so this one can too.
  */
-export type OwnRow = Pick<QuestOwnShown, 'npcId' | 'kind' | 'spaceId' | 'tileX' | 'tileY' | 'facing' | 'name' | 'line' | 'look' | 'answers' | 'glint'> & { /** Only somebody in a scene walks. */ readonly moving?: boolean };
+export type OwnRow = Pick<QuestOwnShown, 'npcId' | 'kind' | 'spaceId' | 'tileX' | 'tileY' | 'facing' | 'name' | 'line' | 'look' | 'answers' | 'glint'> & Partial<Pick<QuestOwnShown, 'standsFor'>> & { /** Only somebody in a scene walks. */ readonly moving?: boolean };
 const REACH = 3 * TILE_SIZE_FIXED;
 /** How far a glint shows. */
 export const GLINT_TILES = 10;
@@ -53,7 +53,7 @@ export function glintSize(nowMs: number, still: boolean): number {
 }
 
 /** What the quest says of the thing counts, and for the rest its own states: a torch burns unless it is said to be out. */
-function objectOf(content: LiveContentState, look: Extract<QuestShownLook, { object: string }>, id: bigint) {
+export function objectOf(content: LiveContentState, look: Extract<QuestShownLook, { object: string }>, id: bigint) {
   const states = content.registry.objects.get(look.object)?.components.states, says = Object.fromEntries((['open', 'lit'] as const).flatMap((name) => look[name] === undefined || states?.[name] === undefined ? [] : [[name, look[name]]]));
   return { id, kind: look.object.slice('object:'.length), definitionId: look.object, open: look.open === true, lit: look.lit === true, stateJson: JSON.stringify(says) };
 }
@@ -87,7 +87,7 @@ function buildEnqueueOwnShown(input: Inputs): void {
     const { x, y } = footOf(row), tie = `own:${row.npcId}`;
     if (row.kind === 'person') {
       if (!worldPointVisible(x, y, visible)) continue;
-      const marker = questMarkerForNpc(snapshot, row.npcId), figure = ownFigure(row);
+      const marker = questMarkerForNpc(snapshot, row.standsFor ?? row.npcId), figure = ownFigure(row);
       if (marker !== null) questMarkerAnchors.push({ x, y: projectedWorldY(x, y), kind: marker });
       nameplates.push({ x, y: projectedWorldY(x, y), name: row.name });
       enqueueWorldDepth(x, y, {

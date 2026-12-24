@@ -52,6 +52,11 @@ describe('painting a land', () => {
     expect(at(stroke(before, land('desert'), box(0, 0, 6, 6)), 2, 2)).toContain('forest=oak');
   });
 
+  it('turns a way of basalt and ash into a path of the new land, and keeps it in a volcanic one', () => {
+    const start = lay(field(), [path('oldroad'), box(8, 8, 4, 1)]), look = (name: string) => at(stroke(start, land(name), box(4, 4, 12, 12)), 9, 8);
+    expect(look('snow').filter(part => part.startsWith('path:'))).toEqual(['path:cobble=snow']); expect(look('volcanic').filter(part => part.startsWith('path:'))).toEqual(['path:oldroad=volcanic']);
+  });
+
   it('writes down the old look of every part that is not painted along', () => {
     const made = stroke(place(), land('snow', { ground: 'own' }), box(0, 0, 26, 28));
     expect(at(made, 7, 10)).toEqual(['kind_of_water=fresh', 'land=snow']);

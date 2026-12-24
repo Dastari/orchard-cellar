@@ -1,0 +1,1 @@
+- The work panel of Willowharbour stands below the round map and no longer covers the number of players (BUG-202).

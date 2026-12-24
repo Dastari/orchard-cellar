@@ -10,6 +10,7 @@ import {
   cinderwakeTerrainTopology,
   isCinderwakeBridgePost,
   isCinderwakeLavaStamp,
+  masonryStampTiles,
 } from './cinderwake-terrain.js';
 
 function ensureCanvasDom(): void {
@@ -270,5 +271,14 @@ describe('Cinderwake lava river corners and bridge presentation', () => {
     expect(cinderwakeTerrainOverrideSource(records, 'tile_cf_quay_span', 0, 'ground', 'summit-12', 697, 201, () => undefined)).not.toBeNull();
     expect(cinderwakeTerrainOverrideSource(records, 'tile_cf_quay_rail', 0, 'ground', 'summit-10', 697, 200, () => undefined)).not.toBeNull();
     expect(cinderwakeTerrainOverrideSource(records, 'tile_cf_masonry_overlay', 1, 'ground', 'summit-18', 698, 199, () => undefined)).not.toBeNull();
+  });
+
+  it('counts the floor and the planks of the harbour as built ground, not what stands on them', () => {
+    const names = ['tile_cf_masonry_overlay', 'prop_cinder_harbour_floor', 'prop_cinder_harbour_floor_joined', 'prop_cinder_harbour_jetty_across', 'prop_cinder_harbour_jetty_along', 'prop_cinder_harbour_jetty_pile', 'prop_cinder_harbour_lamp'];
+    const records = {
+      prefabs: names.map((assetName, i) => ({ id: `p${i}`, placements: [{ assetName }] })),
+      objects: names.map((_, i) => ({ enabled: true, prefabId: `p${i}`, tileX: i, tileY: 0 })),
+    } as unknown as MapObjectConnectionRecords;
+    expect([...masonryStampTiles(records, 7, 1)!]).toEqual([1, 1, 1, 1, 1, 0, 0]);
   });
 });

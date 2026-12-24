@@ -11,22 +11,19 @@
  * (wiki: Roadmap/How People Hold Things). `carry.json` says how every design is carried.
  * The sheets are PNG files, not `*.sprite.json`: as text they would be about 180 MB.
  */
-import { createHash } from 'node:crypto';
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { workspaceRoot } from './assets/load.js';
 import { reduceCell, type Cell } from './wardrobe/reduce.js';
-import { encodeSheet } from './wardrobe/sheet-format.js';
+import { cutStrip as cut, decodePng, padWorn as pad, storeSheet, type Groups, type SheetTables } from './wardrobe/sheet-store.js';
+import { addVillagers } from './wardrobe/villagers.js';
 
-type Groups = Record<string, Cell[]>;
 interface Source { readonly size: readonly [number, number]; readonly frames: Readonly<Record<string, number>>; readonly [key: string]: unknown }
 const ROLES = ['main', 'trim', 'accent', 'lining'] as const;
 /** Two names for the same wood, from before there was one table. */
 const SAME_WOOD: Readonly<Record<string, string>> = { walnut: 'dark', cherry: 'red' };
-const SHADOWLESS = 255;
 
 const art = resolve(process.argv[2] ?? '');
 if (!existsSync(join(art, 'out/player/new/wardrobe.json'))) throw new Error('Usage: import:wardrobe -- <art/hd folder>');
@@ -34,25 +31,6 @@ const target = fileURLToPath(new URL('packages/assets/wardrobe/', workspaceRoot)
 const json = async <T>(path: string): Promise<T> => JSON.parse(await readFile(path, 'utf8')) as T;
 const module = async <T>(path: string): Promise<T> => await import(pathToFileURL(join(art, 'families', path)).href) as T;
 
-/** Every pixel of these sheets is either clear, opaque or a shadow that is dropped, so a canvas gives the exact colours back. */
-async function decodePng(bytes: Buffer): Promise<{ width: number; height: number; rgba: Uint8Array }> {
-  const image = await loadImage(bytes), context = createCanvas(image.width, image.height).getContext('2d'); context.drawImage(image, 0, 0);
-  return { width: image.width, height: image.height, rgba: new Uint8Array(context.getImageData(0, 0, image.width, image.height).data.buffer) };
-}
-function cut(png: { width: number; height: number; rgba: Uint8Array }, width: number, height: number, frames: Readonly<Record<string, number>>): Groups {
-  const pixels = new Uint32Array(png.rgba.slice().buffer), groups: Groups = {}; let index = 0;
-  for (const [group, count] of Object.entries(frames)) groups[group] = Array.from({ length: count }, () => {
-    const rgba = new Uint32Array(width * height);
-    for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) {
-      const colour = pixels[y * png.width + index * width + x]!;
-      // The shipped base sheets carry a baked ground shadow. The world draws its own.
-      if (colour >>> 24 === SHADOWLESS) rgba[y * width + x] = colour;
-    }
-    index += 1; return { width, height, rgba };
-  });
-  if (index * width !== png.width || png.height !== height) throw new Error(`Sheet is ${png.width}x${png.height}, expected ${index * width}x${height}`);
-  return groups;
-}
 async function sheet(name: string): Promise<Groups> {
   const file = join(art, 'out/player/new', name), shipped = join(art, 'out/player', `${name}.hd2.png`);
   const source = existsSync(`${file}.json`) ? await json<Source>(`${file}.json`) : null;
@@ -60,21 +38,9 @@ async function sheet(name: string): Promise<Groups> {
   const asset = await json<{ size: [number, number]; frames: Record<string, unknown[]> }>(fileURLToPath(new URL(`packages/assets/characters/${name}.sprite.json`, workspaceRoot)));
   return cut(await decodePng(await readFile(shipped)), asset.size[0] * 2, asset.size[1] * 2, Object.fromEntries(Object.entries(asset.frames).map(([group, frames]) => [group, frames.length])));
 }
-/** Worn cells share one 40x40 canvas: a standing actor keeps its 32 px cell in the middle, a lying one uses all of it. */
-function pad(groups: Groups): Groups {
-  return Object.fromEntries(Object.entries(groups).map(([group, cells]) => [group, cells.map(cell => {
-    if (cell.width === 80) return cell;
-    const rgba = new Uint32Array(80 * 80);
-    for (let y = 0; y < 80; y += 1) rgba.set(cell.rgba.subarray(y * 64, (y + 1) * 64), y * 80 + 8);
-    return { width: 80, height: 80, rgba };
-  })]));
-}
 const worn = async (...names: string[]): Promise<Groups> => Object.assign({}, ...(await Promise.all(names.map(sheet))).map(pad)) as Groups;
 
-interface Tables { readonly frameLists: string[][]; readonly maps: number[][] }
-interface SheetRecord { readonly layout: number; readonly map: number; readonly cells: number; readonly size: number }
-const tables: Tables = { frameLists: [], maps: [] }, sheets: Record<string, SheetRecord> = {};
-const intern = <T>(list: T[], value: T): number => { const key = JSON.stringify(value), found = list.findIndex(item => JSON.stringify(item) === key); return found >= 0 ? found : list.push(value) - 1; };
+const tables: SheetTables = { frameLists: [], maps: [], sheets: {} }, { sheets } = tables;
 /** Poses that nobody takes any more: the arm held out to the side, and the bow beside the face. */
 const RETIRED = /^(hold_idle|hold_walk|ranged_weapon)_/;
 const files = new Set((await readdir(join(art, 'out/player/new'))).filter(name => name.endsWith('.json')).map(name => name.slice(0, -5)));
@@ -87,18 +53,7 @@ let written = 0;
 /** The bare body in native pixels, for every worn frame. It tells the reduction what lies under a piece. */
 let body: Groups = {};
 async function store(name: string, drawn: Groups, over: 'clothes' | 'head' | 'nothing' = 'nothing'): Promise<string> {
-  const groups = await posed(name, drawn);
-  const seen = new Map<string, number>(), cells: Cell[] = [], small: Cell[] = [], map: number[] = [];
-  for (const [group, list] of Object.entries(groups)) for (const [index, cell] of list.entries()) {
-    const native = reduceCell(cell, over === 'nothing' ? undefined : body[group]?.[index], over === 'head');
-    const key = createHash('sha1').update(new Uint8Array(cell.rgba.buffer)).update(new Uint8Array(native.rgba.buffer)).digest('latin1');
-    if (!seen.has(key)) { seen.set(key, cells.length); cells.push(cell); small.push(native); }
-    map.push(seen.get(key)!);
-  }
-  const detail = encodeSheet(cells), native = encodeSheet(small);
-  await Promise.all([writeFile(join(target, 'detail', `${name}.png`), detail), writeFile(join(target, 'native', `${name}.png`), native)]);
-  written += detail.length + native.length;
-  sheets[name] = { layout: intern(tables.frameLists, Object.entries(groups).map(([group, list]) => `${group}:${list.length}`)), map: intern(tables.maps, map), cells: cells.length, size: cells[0]!.width / 2 };
+  written += await storeSheet(target, tables, name, await posed(name, drawn), over, body);
   return name;
 }
 
@@ -184,4 +139,5 @@ for (const strap of ['strap', 'strap_bow']) await store(strap, await worn(`carry
 const hands = Object.fromEntries(Object.entries(carry.hand).filter(([group]) => bare[group] !== undefined));
 await writeFile(join(target, 'colours.json'), `${JSON.stringify(colours)}\n`);
 await writeFile(join(target, 'catalogue.json'), `${JSON.stringify({ schemaVersion: 2, pieces, held, carries: carry.classes, hands, quivers, hair, beards, starters, layouts: tables.frameLists, maps: tables.maps.map(map => map.join(' ')), sheets })}\n`);
+written += await addVillagers(art, target);
 console.log(`Imported ${Object.keys(sheets).length} wardrobe sheets, ${(written / 1024 / 1024).toFixed(1)} MB.`);

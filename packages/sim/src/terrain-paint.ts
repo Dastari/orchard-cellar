@@ -9,6 +9,7 @@ import {
 } from './map-document-v3.js';
 import type { MapPoint } from './map-editing.js';
 import { mapObjectCollisionCells } from './map-object-records.js';
+import { MADE_WAY_LAND, MADE_WAYS } from './made-ways.js';
 import { PAVING_FAMILIES, pavingFamilyOf } from './paving-ground.js';
 import { northRampBanks, TERRAIN_ELEVATION_LIMIT, TERRAIN_WALL_STEPS } from './terrain-elevation.js';
 import { surveyTerrain, terrainFaultMessage, type TerrainFaultKind, type TerrainSurveyBox } from './terrain-survey.js';
@@ -80,6 +81,10 @@ function applyPaint(cell: Cell, paint: Exclude<TerrainPaint, LandPaint>): Cell {
   const bare = cell.parts?.filter(({ slot }) => cellPartContourLevel(slot) !== null);
   if (paint.kind === 'ground') return { ...cell, biome: paint.biome, surface: paint.surface, feature: 'none', surfaceFamily: paint.surfaceFamily, parts: bare };
   if (paint.kind === 'water') return { ...cell, biome: paint.biome, surface: 'water', feature: 'none', surfaceFamily: undefined, parts: bare };
+  const way = MADE_WAYS.find(({ id }) => id === paint.family);
+  // It lies on the ground that is there. Only fire has to make room for it: a strip of ash across a river of lava is a bridge.
+  if (way !== undefined) return wetSurface(cell) ? cell : { ...cell, biome: cell.biome === 'lava' ? 'volcanic_ash' : cell.biome,
+    parts: upsertCellPart(cell.parts?.filter(({ slot }) => slot !== 'surface' && !slot.startsWith('path:')), { slot: `path:${way.id}`, family: MADE_WAY_LAND }) };
   const family = PAVING_FAMILIES.find(({ id }) => id === paint.family);
   if (family === undefined) throw new RangeError(`unknown_path:${paint.family}`);
   return { ...cell, biome: !family.paved && GRASSES.has(cell.biome) ? cell.biome : family.biome, surface: family.surface, feature: 'none', surfaceFamily: undefined,

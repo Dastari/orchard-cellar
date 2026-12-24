@@ -14,15 +14,16 @@ export { packSquare, SQUARE_TILES, TILE_PIXELS, type PackedPiece, type PackedSqu
 export type { WallSquareInput, WallStair } from './cliffs/square.mjs';
 export type { MeetingLand } from './cliffs/mix.mjs';
 export {
-  GROUND_KINDS, GROUND_OF_BIOME, GROUND_PAINTER_VERSION, groundSquareKey, paintGroundSquare, type GroundSquareInput, type PaintedGround,
+  GROUND_KINDS, GROUND_OF_BIOME, GROUND_PAINTER_VERSION, GROUND_WAYS, groundSquareKey, paintGroundSquare, type GroundSquareInput, type PaintedGround,
 } from './ground.js';
 export {
   LAND_CLEAR_WATERS, LAND_GROUNDS, LAND_PAINTER_VERSION, LAND_PATHS, LAND_WATERS, landCarries, landSquareKey, paintLandSquare, type LandSquareInput,
 } from './land.js';
 /** Ash, cooled lava and fire: which ground a tile of ash shows, and how far it looks for fire and sea. */
+export { waySample } from './volcano/ways.mjs';
 export { soil as emberSoil, REACH as EMBER_REACH } from './volcano/soil.mjs';
 export {
-  paintSeaSquare, sameSeaShape, SEA_CLIMATES, SEA_PAINTER_VERSION, seaOfMap, seaSquareKey, type PaintedSea, type SeaFields, type SeaMap, type SeaSquareInput,
+  CURRENT_CELLS, paintSeaSquare, sameSeaShape, SEA_CLIMATES, SEA_PAINTER_VERSION, seaOfMap, seaSquareKey, type PaintedSea, type SeaFields, type SeaMap, type SeaSquareInput,
 } from './sea.js';
 /** The one table of lands, and the rule by which two of them meet: a belt in which each thins out into the other. */
 export { LAND_NAMES, TABLE as LAND_TABLE, type LandRow } from './ground/table.mjs';

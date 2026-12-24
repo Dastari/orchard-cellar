@@ -123,6 +123,9 @@ export class LiveObjectPresentationCache {
   #presentations = new Map<string, ObjectPresentation>();
   /** The hearth this character's own metal is in. Hot work belongs to one player, so no row says that it burns. */
   litHearth: bigint | null = null;
+  /** What looks different for this player only, by the row it is about. Its picture and its light, and nothing else. */
+  altered: ReadonlyMap<bigint | string, ObjectPresentationRow> = new Map();
+  #seen = new WeakMap<ObjectPresentation, { readonly as: ObjectPresentation; readonly seen: ObjectPresentation }>();
 
   constructor(onAssetReady: () => void = () => undefined, loadAsset: AssetLoader = loadGeneratedAsset) {
     this.#onAssetReady = onAssetReady;
@@ -130,6 +133,18 @@ export class LiveObjectPresentationCache {
   }
 
   resolve(content: LiveContentState, row: ObjectPresentationRow): ObjectPresentation {
+    const own = this.#resolve(content, row), other = this.altered.size === 0 ? undefined : this.altered.get(row.id);
+    if (other === undefined) return own;
+    const as = this.#resolve(content, other), known = this.#seen.get(own);
+    // Until the other picture is here, the usual one stays.
+    if (as.sprite?.asset == null) return own;
+    if (known?.as === as) return known.seen;
+    const seen = Object.freeze({ ...own, sprite: as.sprite, light: as.light });
+    this.#seen.set(own, { as, seen });
+    return seen;
+  }
+
+  #resolve(content: LiveContentState, row: ObjectPresentationRow): ObjectPresentation {
     const mine = this.litHearth !== null && row.id === this.litHearth && row.definitionId === 'object:forge_hearth';
     const working = 'smeltStartTick' in row ? row.smeltStartTick !== undefined : undefined;
     const nextRevisionKey = contentKey(content);
