@@ -249,7 +249,8 @@ function itemReferences(definition: SupportedContentDefinition): readonly ItemDe
     case 'balance': return 'profile' in definition && definition.profile === 'residence_construction'
       ? [definition.fields.wood, definition.fields.stone, definition.fields.copper] as readonly ItemDefinitionId[]
       : 'profile' in definition && definition.profile === 'shop_appetite' && definition.fields.sparedItem !== undefined
-        ? [definition.fields.sparedItem] : [];
+        ? [definition.fields.sparedItem]
+        : 'profile' in definition && definition.profile === 'shop_wish' ? definition.fields.choices.flatMap(({ items }) => items) : [];
     case 'dialogue': case 'creature': case 'spawn':
     case 'space': case 'skill_tree': case 'effect': case 'statistic': case 'upgrade':
     case 'balance_group': case 'enemy': case 'progression': case 'place': return [];
@@ -1750,6 +1751,10 @@ export function validateContentDefinitions(
   const shopAppetiteOwners = new Map<string, string>();
   for (const definition of definitions) {
     if (definition.kind !== 'balance' || definition.retired === true) continue;
+    if ('profile' in definition && definition.profile === 'shop_wish' && !definitions.some((entry) => (
+      entry.kind === 'npc' && entry.id === definition.fields.npc && entry.retired !== true))) {
+      errors.push(issue('error', 'unresolved_reference', `${definition.fields.npc} is not in the world`, definition.id, 'fields.npc'));
+    }
     if ('profile' in definition && definition.profile === 'shop_appetite') {
       // Each tag, and the goods without a row of their own, belong to exactly one row.
       for (const tag of definition.fields.tags.length === 0 ? [''] : definition.fields.tags) {

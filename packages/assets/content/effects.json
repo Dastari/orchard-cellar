@@ -123,6 +123,7 @@
         "target": "manaRegen",
         "layer": "pctAdd",
         "value": 500,
+        "family": "course.mana_regen",
         "source": "effect"
       }
     ],
@@ -141,6 +142,7 @@
         "target": "maxHealth",
         "layer": "pctAdd",
         "value": 800,
+        "family": "course.max_health",
         "source": "effect"
       }
     ],
@@ -163,6 +165,43 @@
       }
     ],
     "course": "drink"
+  },
+  {
+    "id": "effect:fish_pie",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Fish Pie",
+    "maxStacks": 1,
+    "durationTicks": 72000,
+    "modifiers": [
+      {
+        "id": "effect.fish_pie.catch_bonus",
+        "target": "catchBonus",
+        "layer": "flat",
+        "value": 2,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:fruit_tart",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Fruit Tart",
+    "maxStacks": 1,
+    "durationTicks": 72000,
+    "modifiers": [
+      {
+        "id": "effect.fruit_tart.mana_regen",
+        "target": "manaRegen",
+        "layer": "pctAdd",
+        "value": 1000,
+        "family": "course.mana_regen",
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
   },
   {
     "id": "effect:fruitful_energy",
@@ -201,10 +240,48 @@
         "target": "manaRegen",
         "layer": "pctAdd",
         "value": 300,
+        "family": "course.mana_regen",
         "source": "effect"
       }
     ],
     "course": "drink"
+  },
+  {
+    "id": "effect:hearty_stew",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Hearty Stew",
+    "maxStacks": 1,
+    "durationTicks": 72000,
+    "modifiers": [
+      {
+        "id": "effect.hearty_stew.max_health",
+        "target": "maxHealth",
+        "layer": "pctAdd",
+        "value": 800,
+        "family": "course.max_health",
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:meat_pie",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Meat Pie",
+    "maxStacks": 1,
+    "durationTicks": 72000,
+    "modifiers": [
+      {
+        "id": "effect.meat_pie.max_vigour",
+        "target": "maxVigour",
+        "layer": "pctAdd",
+        "value": 800,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
   },
   {
     "id": "effect:orchard_tea",
@@ -237,6 +314,7 @@
         "target": "maxHealth",
         "layer": "pctAdd",
         "value": 500,
+        "family": "course.max_health",
         "source": "effect"
       }
     ],
@@ -323,6 +401,7 @@
         "target": "manaRegen",
         "layer": "pctAdd",
         "value": 750,
+        "family": "course.mana_regen",
         "source": "effect"
       }
     ],
@@ -341,6 +420,7 @@
         "target": "maxHealth",
         "layer": "pctAdd",
         "value": 1200,
+        "family": "course.max_health",
         "source": "effect"
       }
     ],
@@ -363,6 +443,24 @@
       }
     ],
     "course": "drink"
+  },
+  {
+    "id": "effect:vegetable_pie",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Vegetable Pie",
+    "maxStacks": 1,
+    "durationTicks": 72000,
+    "modifiers": [
+      {
+        "id": "effect.vegetable_pie.hunger_cost",
+        "target": "hungerCost",
+        "layer": "pctAdd",
+        "value": -2000,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
   },
   {
     "id": "effect:well_rested",

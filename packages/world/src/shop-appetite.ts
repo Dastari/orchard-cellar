@@ -1,5 +1,5 @@
 import {
-  shopAppetiteFor, shopAppetites, shopHungerGroup, shopHungryAgainMicros,
+  shopAppetiteFor, shopAppetites, shopHungerGroup, shopHungryAgainMicros, shopWishOver,
   type ContentRegistry, type ShopSalePlan, type ShopSaleState,
 } from '@orchard/sim';
 import { sameAccount } from './account-characters.js';
@@ -32,9 +32,9 @@ export function storeShopSale(ctx: Context, registry: ContentRegistry, account: 
   // A shop that is hungry again needs no row, so an account never keeps one for everything it ever sold.
   const longest = [...shopAppetites(registry)].sort((left, right) => right.fields.hours - left.fields.hours)[0];
   for (const row of [...ctx.db.shop_hunger.by_account.filter(account)]) {
-    const appetite = appetites.get(row.group) ?? longest;
-    if (!sold.has(row.group) && (appetite === undefined
-      || shopHungryAgainMicros(appetite, row, ctx.timestamp.microsSinceUnixEpoch) === null)) ctx.db.shop_hunger.id.delete(row.id);
+    const appetite = appetites.get(row.group) ?? longest, now = ctx.timestamp.microsSinceUnixEpoch;
+    if (!sold.has(row.group) && (shopWishOver(registry, row, now)
+      ?? (appetite === undefined || shopHungryAgainMicros(appetite, row, now) === null))) ctx.db.shop_hunger.id.delete(row.id);
   }
   for (const [group, meter] of sold) {
     const id = rowId(account, group), row = { ...meter, id, account };

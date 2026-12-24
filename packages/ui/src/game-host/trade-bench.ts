@@ -4,7 +4,7 @@ import { runtimeRecipeSkillSatisfied } from '@orchard/sim/content/farming-runtim
 import { BLOW_TICKS, HEARTH_FUEL, hotWorkExperience, metalHeat, blowsLeft, RED_TICKS, type Blow, type HotPiece } from '@orchard/sim/smithing';
 import { BENCH_BATCH_MAXIMUM, benchNeeds, benchPieces, benchRecipes, pieceResult, TRADE_NAMES } from '@orchard/sim/trades';
 import type { LoadedAsset } from '../assets.js';
-import { equipmentModifierLabel } from '../equipment-description.js';
+import { courseNote, equipmentModifierLabel } from '../equipment-description.js';
 import type { UiKitArt } from '../kit/components/art.js';
 import { uiFlex } from '../kit/components/layout.js';
 import { UI_BLOWS, uiForge, type UiForgeElement, type UiForgeModel } from '../kit/components/forge.js';
@@ -31,9 +31,9 @@ function groupOf(tags: readonly string[], slot: string | undefined): string {
   if (tags.includes('item.weapon')) return 'Weapons';
   if (tags.includes('item.tool')) return 'Tools';
   if (tags.includes('item.shield') || tags.includes('item.armor') || slot !== undefined && slot !== 'hand') return 'Worn';
-  return 'Parts';
+  return tags.includes('food.dish') ? 'Dishes' : 'Parts';
 }
-const GROUPS = ['Weapons', 'Worn', 'Tools', 'Parts'];
+const GROUPS = ['Weapons', 'Worn', 'Tools', 'Dishes', 'Parts'];
 
 /** Everything that can be made at a station, worked out with the rules the server uses. */
 export function tradeBenchPieces({ registry, station, carried, made, known, ranks, hearth }: TradeBenchFacts): readonly UiTradeBenchPiece[] {
@@ -43,12 +43,14 @@ export function tradeBenchPieces({ registry, station, carried, made, known, rank
     const book = registry.recipes.get(`recipe:${recipe.id}`)?.unlockHint?.book;
     const locked = recipe.requiresKnowledge === true && !known.has(recipe.id) ? book ? `Read ${registry.items.get(book)?.displayName ?? 'its book'} first` : 'You do not know this yet'
       : runtimeRecipeSkillSatisfied(registry, recipe.id, ranks) ? undefined : 'You need a skill for this';
+    const dish = courseNote(registry, recipe.output.itemKind)?.split('\n');
     const line = [recipe.trade === undefined ? '' : TRADE_NAMES[recipe.trade], level === undefined ? '' : `level ${level}`].filter(Boolean).join(', ');
     return {
-      id: recipe.id, name: name(recipe.output.itemKind), output: recipe.output, group: groupOf(item?.tags ?? [], item?.equip?.slot), line: line || 'Goods',
+      id: recipe.id, name: name(recipe.output.itemKind), output: recipe.output, group: groupOf(item?.tags ?? [], item?.equip?.slot), line: line || dish?.[0] || 'Goods',
       gives: [
         ...(item?.combat === undefined ? [] : [`Damage ${item.combat.baseDamageCenti / 100}`]),
         ...(item?.modifiers ?? []).map(equipmentModifierLabel),
+        ...(dish ?? []),
         ...(item?.durability === undefined ? [] : [`Lasts ${item.durability.max} uses`]),
       ],
       quality: result.quality === 'common' ? 'Plain' : sentenceCase(result.quality),

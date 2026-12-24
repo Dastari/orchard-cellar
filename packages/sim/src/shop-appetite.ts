@@ -1,4 +1,4 @@
-import type { ShopAppetiteContentDefinition } from './content/balance-definition.js';
+import type { ShopAppetiteContentDefinition, ShopWishContentDefinition } from './content/balance-definition.js';
 import type { ContentRegistry } from './content/registry.js';
 
 /** Shops get full (wiki Decisions/Farm-D5). One content row (`balance`, profile `shop_appetite`) says for a group of
@@ -44,6 +44,8 @@ export interface ShopSaleState {
   readonly spared: Readonly<Record<string, number>>;
   readonly vintageRank: number;
   readonly nowMicros: bigint;
+  /** The runtime id of the villager who buys: some pay extra for certain goods. */
+  readonly buyer?: bigint;
 }
 
 const HOUR_MICROS = 3_600_000_000n;
@@ -72,6 +74,49 @@ export function shopAppetiteStep(appetite: ShopAppetiteContentDefinition, vintag
   return steps[Math.max(0, Math.min(steps.length - 1, Math.floor(vintageRank)))]!;
 }
 
+/** What a villager pays extra for now, and how many more of them this player can bring. */
+export interface ShopWish {
+  readonly group: string;
+  /** Set when any of several goods will do. */
+  readonly name?: string;
+  readonly itemKinds: readonly string[];
+  readonly percent: number;
+  readonly limit: number;
+  readonly left: number;
+  readonly sinceMicros: bigint;
+  readonly untilMicros: bigint;
+}
+
+const DAY_MICROS = 24n * HOUR_MICROS, WISH = 'shop_wish/';
+/** 1 January 1970 was a Thursday; counted from three days before it, weeks begin on Monday. */
+const MONDAY = 3n * DAY_MICROS;
+
+function wishTurn({ fields }: ShopWishContentDefinition, nowMicros: bigint) {
+  const long = BigInt(fields.days) * DAY_MICROS, turn = (nowMicros + MONDAY) / long, sinceMicros = turn * long - MONDAY;
+  return { sinceMicros, untilMicros: sinceMicros + long, choice: fields.choices[Number(turn % BigInt(fields.choices.length))]! };
+}
+const wishRows = (registry: ContentRegistry) => [...registry.balances.values()].filter((row): row is ShopWishContentDefinition => (
+  row.retired !== true && 'profile' in row && row.profile === 'shop_wish'));
+const wishGroup = (row: ShopWishContentDefinition) => `${WISH}${row.id.slice('balance:'.length)}`;
+
+export function shopWishes(registry: ContentRegistry, state: Pick<ShopSaleState, 'meters' | 'nowMicros' | 'buyer'>): readonly ShopWish[] {
+  if (state.buyer === undefined) return [];
+  const buyer = String(state.buyer);
+  return wishRows(registry).filter(({ fields }) => registry.npcs.get(fields.npc)?.runtimeId === buyer).map((row) => {
+    const { sinceMicros, untilMicros, choice } = wishTurn(row, state.nowMicros), group = wishGroup(row), { percent, limit } = row.fields;
+    const meter = state.meters.find((entry) => entry.group === group && entry.sinceMicros === sinceMicros);
+    return { group, ...(choice.name === undefined ? {} : { name: choice.name }), itemKinds: choice.items.map((item) => item.slice('item:'.length)),
+      percent, limit, left: Math.max(0, limit - Number(meter?.sold ?? 0n)), sinceMicros, untilMicros };
+  });
+}
+
+/** True for what is stored about goods brought for a wish whose time is over. */
+export function shopWishOver(registry: ContentRegistry, meter: ShopHungerMeter, nowMicros: bigint): boolean | null {
+  if (!meter.group.startsWith(WISH)) return null;
+  const row = wishRows(registry).find((entry) => wishGroup(entry) === meter.group);
+  return row === undefined || wishTurn(row, nowMicros).sinceMicros !== meter.sinceMicros;
+}
+
 /** When the shops are hungry again, or null when they are now. */
 export function shopHungryAgainMicros(
   appetite: ShopAppetiteContentDefinition, meter: ShopHungerMeter | undefined, nowMicros: bigint,
@@ -92,6 +137,7 @@ export function planShopSale(
   registry: ContentRegistry, lines: readonly ShopSaleLine[], state: ShopSaleState,
 ): ShopSalePlan {
   const meters = new Map<string, ShopHungerMeter>(), sparedUsed: Record<string, number> = {};
+  const wishes = shopWishes(registry, state).map((wish) => ({ ...wish }));
   const planned = [...lines].sort((left, right) => right.unitPriceBronze - left.unitPriceBronze
     || (left.itemKind < right.itemKind ? -1 : left.itemKind > right.itemKind ? 1 : 0)).map((line): ShopSaleLinePlan => {
     const parts: ShopSalePart[] = [];
@@ -101,10 +147,17 @@ export function planShopSale(
       if (last?.percent === percent) parts[parts.length - 1] = { ...last, quantity: last.quantity + quantity };
       else parts.push({ percent, quantity, unitBronze: priceAt(line.unitPriceBronze, percent) });
     };
-    const spared = Math.min(line.quantity, Math.max(0, state.spared[line.itemKind] ?? 0));
+    let open = line.quantity;
+    for (const wish of line.unitPriceBronze > 0 ? wishes : []) {
+      const brought = wish.itemKinds.includes(line.itemKind) ? Math.min(open, wish.left) : 0;
+      if (brought <= 0) continue;
+      pay(wish.percent, brought); open -= brought; wish.left -= brought;
+      meters.set(wish.group, { group: wish.group, sold: BigInt(wish.limit - wish.left), sinceMicros: wish.sinceMicros });
+    }
+    const spared = Math.min(open, Math.max(0, state.spared[line.itemKind] ?? 0));
     if (spared > 0) sparedUsed[line.itemKind] = spared;
     pay(100, spared);
-    let left = line.quantity - spared;
+    let left = open - spared;
     const appetite = left > 0 ? shopAppetiteFor(registry, line.itemKind) : null;
     if (appetite === null || line.unitPriceBronze <= 0) pay(100, left);
     else {

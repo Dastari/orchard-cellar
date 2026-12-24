@@ -1287,6 +1287,25 @@
     }
   },
   {
+    "id": "item:bread_oven",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bread Oven",
+    "icon": {
+      "asset": "icon_alchemy_oven"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.oven"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 160
+    }
+  },
+  {
     "id": "item:breeches",
     "kind": "item",
     "schemaVersion": 1,
@@ -3972,6 +3991,24 @@
     }
   },
   {
+    "id": "item:dough",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Dough",
+    "icon": {
+      "asset": "icon_food_dough"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.dough"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 29
+    }
+  },
+  {
     "id": "item:dungarees",
     "kind": "item",
     "schemaVersion": 1,
@@ -4617,6 +4654,57 @@
     }
   },
   {
+    "id": "item:fish_pie",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fish Pie",
+    "icon": {
+      "asset": "icon_food_fish_pie"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.food",
+      "item.consumable",
+      "food.cooked",
+      "food.dish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 900
+    },
+    "food": {
+      "restoreCenti": 5000
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT FISH PIE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "fish_pie"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 5000
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "fish_pie"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:fishing_handbook",
     "kind": "item",
     "schemaVersion": 1,
@@ -4851,6 +4939,24 @@
     }
   },
   {
+    "id": "item:flour",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Flour",
+    "icon": {
+      "asset": "icon_food_flour"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.flour"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 14
+    }
+  },
+  {
     "id": "item:flower_garland",
     "kind": "item",
     "schemaVersion": 1,
@@ -4922,6 +5028,57 @@
       "buy": null,
       "sell": 152
     }
+  },
+  {
+    "id": "item:fruit_tart",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fruit Tart",
+    "icon": {
+      "asset": "icon_food_fruit_tart"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.food",
+      "item.consumable",
+      "food.cooked",
+      "food.dish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 900
+    },
+    "food": {
+      "restoreCenti": 4000
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT FRUIT TART",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "fruit_tart"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 4000
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "fruit_tart"
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:frying_pan",
@@ -16444,6 +16601,57 @@
     ]
   },
   {
+    "id": "item:hearty_stew",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hearty Stew",
+    "icon": {
+      "asset": "icon_food_hearty_stew"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.food",
+      "item.consumable",
+      "food.cooked",
+      "food.dish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 900
+    },
+    "food": {
+      "restoreCenti": 6000
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT HEARTY STEW",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "hearty_stew"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 6000
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "hearty_stew"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:helm",
     "kind": "item",
     "schemaVersion": 1,
@@ -18143,6 +18351,57 @@
           },
           {
             "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:meat_pie",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Meat Pie",
+    "icon": {
+      "asset": "icon_food_meat_pie"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.food",
+      "item.consumable",
+      "food.cooked",
+      "food.dish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 900
+    },
+    "food": {
+      "restoreCenti": 5000
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT MEAT PIE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "meat_pie"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 5000
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "meat_pie"
+            }
           }
         ]
       }
@@ -21856,8 +22115,7 @@
     "tags": [
       "item.resource",
       "material.raw",
-      "material.mineral",
-      "material.pending_source"
+      "material.mineral"
     ],
     "economy": {
       "buy": 8,
@@ -25229,6 +25487,57 @@
       "buy": 18,
       "sell": 4
     }
+  },
+  {
+    "id": "item:vegetable_pie",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Vegetable Pie",
+    "icon": {
+      "asset": "icon_food_vegetable_pie"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.food",
+      "item.consumable",
+      "food.cooked",
+      "food.dish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 900
+    },
+    "food": {
+      "restoreCenti": 5000
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT VEGETABLE PIE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "vegetable_pie"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 5000
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "vegetable_pie"
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:vest",

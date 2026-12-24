@@ -11,10 +11,11 @@ const labels: Partial<Record<Modifier['target'],string>> = {
   criticalChance:'critical chance',armor:'armor',armorPct:'damage reduction',
   sprintSpeed:'running speed',manaRegen:'mana regeneration',
   toolVigourCost:'action vigour cost',sprintVigourCost:'sprint vigour cost',swingSpeed:'attack interval',
+  hungerCost:'hunger from effort',
 };
-/** Attribute modifiers are whole points, not centi-units (Gear-D3). */
+/** Attribute modifiers are whole points, not centi-units (Gear-D3); so is the bonus to the roll for a catch. */
 const attributeLabels: Partial<Record<Modifier['target'],string>> = {
-  str:'strength',dex:'dexterity',con:'constitution',int:'intelligence',wis:'wisdom',cha:'charisma',
+  catchBonus:'luck with the fishing rod',str:'strength',dex:'dexterity',con:'constitution',int:'intelligence',wis:'wisdom',cha:'charisma',
 };
 /** Flat regeneration is centi-units per second. */
 const regenLabels: Partial<Record<Modifier['target'],string>> = {

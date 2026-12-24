@@ -46,6 +46,7 @@ import type {
   BalanceUnit,
   ResidenceConstructionBalanceTuple,
   ShopAppetiteFields,
+  ShopWishFields,
   SupportCapCapability,
 } from './balance-definition.js';
 import {
@@ -917,6 +918,24 @@ export function parseShopDefinition(json: string | unknown): ShopContentDefiniti
   });
 }
 
+function parseShopWishFields(value: unknown): ShopWishFields {
+  const at = '$.fields', source = record(value, at);
+  if (Object.keys(source).some((key) => !['npc', 'choices', 'days', 'limit', 'percent'].includes(key))) fail('invalid_type', at, 'unknown balance field');
+  const choices = array(source.choices, `${at}.choices`).map((entry, index) => {
+    const path = `${at}.choices[${index}]`, choice = record(entry, path);
+    const items = array(choice.items, `${path}.items`).map((item, position) => itemId(item, `${path}.items[${position}]`));
+    if (items.length < 1 || (items.length > 1 && choice.name === undefined)) fail('invalid_type', path, 'expected goods, and a name for more than one');
+    return Object.freeze({ ...(choice.name === undefined ? {} : { name: stringValue(choice.name, `${path}.name`) }), items: Object.freeze(items) });
+  });
+  if (choices.length < 1) fail('invalid_type', `${at}.choices`, 'expected at least one choice');
+  const npc = stringValue(source.npc, `${at}.npc`);
+  if (!npc.startsWith('npc:')) fail('invalid_type', `${at}.npc`, 'expected an npc');
+  return Object.freeze({
+    npc: npc as ShopWishFields['npc'], choices: Object.freeze(choices), days: integer(source.days, `${at}.days`, 1, 28),
+    limit: integer(source.limit, `${at}.limit`, 1, 1_000), percent: integer(source.percent, `${at}.percent`, 101, 1_000),
+  });
+}
+
 function parseShopAppetiteFields(value: unknown): ShopAppetiteFields {
   const at = '$.fields', source = record(value, at);
   const known = ['tags', 'together', 'countBy', 'step', 'percents', 'restPercent', 'hours', 'sparedItem'];
@@ -951,6 +970,11 @@ export function parseBalanceDefinition(json: string | unknown): BalanceContentDe
   const description = stringValue(source.description, '$.description');
   if (source.profile !== undefined) {
     const profile = stringValue(source.profile, '$.profile');
+    if (profile === 'shop_wish') {
+      return Object.freeze({
+        ...base(source, 'balance'), group, description, profile, fields: parseShopWishFields(source.fields),
+      });
+    }
     if (profile === 'shop_appetite') {
       return Object.freeze({
         ...base(source, 'balance'), group, description, profile, fields: parseShopAppetiteFields(source.fields),
@@ -1384,6 +1408,7 @@ export {
   type CharacterCombatBalanceTuple,
   type ScalarBalanceContentDefinition,
   type ShopAppetiteContentDefinition,
+  type ShopWishContentDefinition,
   type SupportCapCapability,
   type WorldPolicyBalanceContentDefinition,
   type WorldPolicyBalanceTuple,

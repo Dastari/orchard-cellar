@@ -1,4 +1,11 @@
 import { activityExperience, BOOTSTRAP_PROGRESSION } from './progression.js';
+import { resolveModifierTarget, type Modifier } from './modifiers.js';
+
+/** A fish dish helps only with the catch: one point is one point on the d20 that decides how good a catch is. */
+export function catchBonusModifiers(modifiers: readonly Modifier[]): readonly Modifier[] {
+  const value = resolveModifierTarget('catchBonus', 0, modifiers);
+  return value === 0 ? [] : [{ id: 'food.catch', target: 'checkBonus', layer: 'flat', value, source: 'effect' }];
+}
 export const FISHING_CAST_TICKS = 80n;
 
 /** Master Angler: the fish bites half a second sooner per rank. */

@@ -67,6 +67,7 @@
     "nature_village_searock_f": { "line": 0, "height": 30, "feet": [[-16, -12, 12, 0]] },
     "nature_village_tide_pool": { "line": 0, "feet": [[-22, -22, 6, -2]] },
     "prop_basket_press": { "line": 0, "feet": [[-13, -12, 12, 0]], "use": [["south", -8, 8]] },
+    "prop_bread_oven": { "line": 0, "height": 18, "feet": [[-7, -13, 23, 0]], "use": [["south", -4, 20]] },
     "prop_cf_anvil": { "line": 0, "feet": [[-7, -11, 7, -1]], "use": [["south", -4, 4]] },
     "prop_cf_archery_target": { "line": 0, "feet": [[-10, -11, 10, -2]] },
     "prop_cf_barrel": { "line": 0, "height": 6, "feet": [[-6, -12, 6, 0]], "use": [["south", -4, 4]] },

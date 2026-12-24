@@ -405,6 +405,8 @@ import {
   miningWorkPerHit,
   resolveMiningLoot,
   resolveMiningRockBonus,
+  catchBonusModifiers,
+  hungerCostAfterMeal,
   resolveFishingLoot,
   statelessRoll,
   surfaceOreRespawnCandidates,
@@ -6211,7 +6213,10 @@ function spendPlayerHunger(
 ): void {
   const row = ctx.db.player_survival.identity.find(identity);
   if (row === null) throw new SenderError('player_not_ready');
-  const next = spendHunger(row, amountCenti);
+  const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, registry = contentRegistry(ctx);
+  const eaten = modifiersForEffects([...ctx.db.player_effect.by_identity.filter(identity)], tick,
+    (effectKind) => runtimeEffectDefinition(registry, effectKind), rogueRunForIdentity(ctx, identity) === null ? 1 : DELVE_COURSE_SHARE);
+  const next = spendHunger(row, hungerCostAfterMeal(amountCenti, eaten, tick));
   if (next.hungerCenti !== row.hungerCenti) ctx.db.player_survival.identity.update({ ...row, ...next });
 }
 
@@ -22661,7 +22666,7 @@ function sellMerchantCartTransaction(ctx: WorldReducerContext, lines: readonly M
     ))?.ticksPerUnit;
     if (fermentationTicks === undefined) throw new SenderError('item_processor_missing');
     return { ...line, unitPriceBronze: estateVintageTier(estateVintageRank, BigInt(fermentationTicks), basePrice).sellPriceBronze };
-  }), { ...shopSaleState(ctx.db, account), vintageRank: estateVintageRank, nowMicros: ctx.timestamp.microsSinceUnixEpoch });
+  }), { ...shopSaleState(ctx.db, account), vintageRank: estateVintageRank, nowMicros: ctx.timestamp.microsSinceUnixEpoch, buyer: active.npcId });
   const saleTotal = sale.totalBronze;
   const nextBalance = wallet.balanceBronze + saleTotal;
   if (nextBalance > (1n << 64n) - 1n) throw new SenderError('wallet_full');
@@ -25960,7 +25965,7 @@ function applyFishingReelLifecycle(ctx: WorldReducerContext, mutate = true): voi
     pool.id,
     pool.richness,
     'fishing.catch',
-  ], resolvedStats.attributes.dex, pool.richness, [...modifiers, ...anglerCatchModifiers(masterAngler)],
+  ], resolvedStats.attributes.dex, pool.richness, [...modifiers, ...anglerCatchModifiers(masterAngler), ...catchBonusModifiers(modifiers)],
   poolDefinition.loot, characterBalance);
   const fishCaught = runtimeTaggedLootTotals(registry, catchResult.drops, 'food.fish');
   if (fishCaught === null) throw new SenderError('loot_item_definition_missing');

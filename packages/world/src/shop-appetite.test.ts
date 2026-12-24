@@ -80,6 +80,21 @@ describe('shops that get full, in the world', () => {
     expect(sell(context(1_020n), 'cherry_wine', 1, 5_500)).toBe(5_500n);
   });
 
+  it('remembers what a villager got for a wish until the day is over', () => {
+    const { db, context } = world(), DAY = 24n, mara = 4294966930n;
+    const sell = (hour: bigint) => {
+      const at = context(hour), plan = planShopSale(registry, [{ itemKind: 'cherry_wine', quantity: 2, unitPriceBronze: 5_500 }],
+        { ...shopSaleState(at.db, account), vintageRank: 0, nowMicros: at.timestamp.microsSinceUnixEpoch, buyer: mara });
+      storeShopSale(at, registry, account, plan); return plan.lines[0]!.parts[0]!.percent;
+    };
+    expect([sell(100n * DAY), sell(100n * DAY + 23n)]).toEqual([110, 100]);
+    expect(db.shop_hunger.rows.map((row) => row['group']).sort()).toEqual(['shop_appetite_wine', 'shop_wish/shop_wish_inn_wine']);
+    expect(sell(101n * DAY)).toBe(110);
+    const at = context(103n * DAY);
+    storeShopSale(at, registry, account, planShopSale(registry, [{ itemKind: 'apple', quantity: 1, unitPriceBronze: 5 }], { ...shopSaleState(at.db, account), vintageRank: 0, nowMicros: at.timestamp.microsSinceUnixEpoch }));
+    expect(db.shop_hunger.rows.map((row) => row['group'])).toEqual(['shop_appetite_goods/apple']);
+  });
+
   it('is asked in the one place that pays a merchant sale, after the bottles from before were counted', () => {
     const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
     const sale = source.slice(source.indexOf('function sellMerchantCartTransaction('), source.indexOf("const innTown = 'willowharbour';"));

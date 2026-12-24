@@ -159,6 +159,13 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     { itemKind: 'cooking_fire', caption: 'Cooking fire: collect meals from its output.' },
     { itemKind: 'furniture_rustic_cooking_range', caption: 'Cooking range: a cooking station for the home.' },
   ] },
+  { title: 'Bread Oven', entries: [
+    'Build a Bread Oven at a workbench: three bricks in the top row, a brick on the left and right of the middle row, and a stone, an iron plate and a stone at the bottom.',
+    'Two wheat make flour. Two flour and salt make dough. Both are made by hand.',
+    'Press E at the oven to bake a dish. A good dish helps you for an hour: Hearty Stew with Health, Meat Pie with Vigour, Vegetable Pie against hunger, Fruit Tart with Mana, Fish Pie when you fish.',
+    'You can have one meal and one drink at a time. If both help with the same thing, only the stronger one counts. In the Delve they work at half strength.',
+    'Shops pay well for good dishes, but they soon have enough of each. Mara and Nell pay extra for the dish they want that day.',
+  ], illustrations: [{ itemKind: 'bread_oven', caption: 'Bread Oven: garden goods become dishes that help you.' }] },
   { title: 'Fruit Press', entries: [
     'Apples, pears, peaches, cherries and grapes can be pressed. Strawberries cannot. Open a placed fruit press with E and put the fruit into its input.',
     'Pressing starts automatically. When it finishes, collect the must and pomace from their output slots.',

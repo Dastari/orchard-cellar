@@ -1,5 +1,5 @@
 import type { ContentRegistry } from '@orchard/sim';
-import { shopAppetiteFor, shopAppetiteStep, shopHungerGroup, shopHungryAgainMicros,
+import { shopAppetiteFor, shopAppetiteStep, shopHungerGroup, shopHungryAgainMicros, shopWishes,
   type ShopSalePlan, type ShopSaleState } from '@orchard/sim/shop-appetite';
 
 const HOUR_MICROS = 3_600_000_000n;
@@ -38,10 +38,23 @@ export function shopFullness(registry: ContentRegistry, plan: ShopSalePlan, stat
   }
   if (hungryAt > 0n) {
     const hours = Number((hungryAt - state.nowMicros + HOUR_MICROS - 1n) / HOUR_MICROS);
-    const parts = [...byPercent].sort(([left], [right]) => right - left)
+    const wanted = [...byPercent].reduce((sum, [percent, quantity]) => sum + (percent > 100 ? quantity : 0), 0);
+    const parts = [...byPercent].filter(([percent]) => percent <= 100).sort(([left], [right]) => right - left)
       .map(([percent, quantity]) => percent === 100 ? `${quantity} at full price` : `${quantity} at ${percent}%`);
-    return { reduced, text: `Shops get full: ${parts.join(', ')}. Hungry again in ${hours} ${hours === 1 ? 'hour' : 'hours'}.` };
+    return { reduced, text: `${wanted > 0 ? `${wanted} wanted here, ` : 'Shops get full: '}${parts.join(', ')}. Hungry again in ${hours} ${hours === 1 ? 'hour' : 'hours'}.` };
   }
+  const extra = [...byPercent].filter(([percent]) => percent > 100).map(([percent, quantity]) => `${quantity} at ${percent}%`);
+  if (extra.length > 0) return { reduced, text: `Wanted here: ${extra.join(', ')} of the price.` };
   return { reduced, text: room === null ? '' : room.left === 0 ? `More ${room.name} would sell for less today.`
     : `${room.left} more ${room.name} would still sell at the full price.` };
+}
+
+/** What this villager pays extra for, for the empty Sell window: the goods to draw, how many, and for how much longer. */
+export function shopWishRows(registry: ContentRegistry, state: ShopSaleState): readonly { readonly itemKind: string; readonly title: string; readonly detail: string }[] {
+  return shopWishes(registry, state).filter(({ left }) => left > 0).map((wish) => {
+    const hours = Math.max(1, Math.ceil(Number((wish.untilMicros - state.nowMicros) / 1_000_000n) / 3_600)), days = Math.ceil(hours / 24);
+    const name = wish.name ?? registry.items.get(`item:${wish.itemKinds[0]!}`)?.displayName ?? '';
+    return { itemKind: wish.itemKinds[0]!, title: `Wants ${wish.left} ${name}`,
+      detail: `Pays ${wish.percent - 100}% more for ${hours < 24 ? `${hours} ${hours === 1 ? 'hour' : 'hours'}` : `${days} ${days === 1 ? 'day' : 'days'}`}` };
+  });
 }

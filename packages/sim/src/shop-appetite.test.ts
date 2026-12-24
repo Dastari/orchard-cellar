@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { bootstrapContentDefinitions } from './content/bootstrap-registry.js';
 import { parseContentDefinition } from './content/definitions.js';
 import { buildContentRegistry } from './content/registry.js';
-import { planShopSale, shopAppetiteFor, shopHungryAgainMicros, type ShopSaleState } from './shop-appetite.js';
+import { shopWishes, shopWishOver, planShopSale, shopAppetiteFor, shopHungryAgainMicros, type ShopSaleState } from './shop-appetite.js';
 
 const { registry } = buildContentRegistry(bootstrapContentDefinitions().map((json) => ({ id: json.id, kind: json.kind, json })));
 const HOUR = 3_600_000_000n;
@@ -85,5 +85,50 @@ describe('shops that get full', () => {
     const row = bootstrapContentDefinitions().find(({ id }) => id === 'balance:shop_appetite_wine') as unknown as { fields: object };
     expect(() => parseContentDefinition('balance', { ...row, fields: { ...row.fields, percents: [50, 100] } })).toThrow('never pays more');
     expect(() => parseContentDefinition('balance', { ...row, fields: { ...row.fields, luck: 1 } })).toThrow('unknown balance field');
+  });
+});
+
+describe('what a villager pays extra for', () => {
+  const MARA = 4294966930n, NELL = 4294966931n, TAVI = 4294966932n, DAY = 24n * HOUR;
+  const at = (buyer: bigint, nowMicros: bigint, meters: ShopSaleState['meters'] = []): ShopSaleState => ({ ...fresh, buyer, nowMicros, meters });
+  const monday = 20_003n * DAY; // 7 October 2024
+
+  it('asks for one dish a day, a different one from Nell, and starts again after the last', () => {
+    const dish = (buyer: bigint, day: bigint) => shopWishes(registry, at(buyer, monday + day * DAY + 5n * HOUR)).find(({ group }) => group.endsWith('dish'))!;
+    const week = [0n, 1n, 2n, 3n, 4n, 5n].map((day) => dish(MARA, day).itemKinds[0]);
+    expect(new Set(week.slice(0, 5)).size).toBe(5); expect(week[5]).toBe(week[0]);
+    for (const day of [0n, 1n, 2n, 3n, 4n]) expect(dish(NELL, day).itemKinds).not.toEqual(dish(MARA, day).itemKinds);
+    expect(dish(MARA, 0n)).toMatchObject({ left: 2, percent: 125, sinceMicros: monday, untilMicros: monday + DAY });
+    expect(shopWishes(registry, fresh)).toEqual([]);
+  });
+
+  it('changes the wine for the ship on Monday', () => {
+    const [week] = shopWishes(registry, at(TAVI, monday + 3n * DAY)), [before] = shopWishes(registry, at(TAVI, monday - 1n));
+    expect(week).toMatchObject({ left: 6, sinceMicros: monday, untilMicros: monday + 7n * DAY });
+    expect(week!.itemKinds).toHaveLength(3); expect(before!.itemKinds).not.toEqual(week!.itemKinds);
+  });
+
+  it('pays more for as many as it wants, and these do not fill the shops', () => {
+    const now = monday + HOUR, plan = planShopSale(registry, [wine(30)], at(MARA, now));
+    expect(plan.lines[0]!.parts).toEqual([
+      { percent: 110, quantity: 2, unitBronze: 6_050 }, { percent: 100, quantity: 24, unitBronze: 5_500 }, { percent: 50, quantity: 4, unitBronze: 2_750 }]);
+    expect(plan.meters).toEqual(expect.arrayContaining([
+      { group: 'shop_wish/shop_wish_inn_wine', sold: 2n, sinceMicros: monday }, { group: 'shop_appetite_wine', sold: 28n, sinceMicros: now }]));
+    expect(planShopSale(registry, [wine(1)], at(MARA, now + HOUR, plan.meters)).lines[0]!.parts).toEqual([{ percent: 50, quantity: 1, unitBronze: 2_750 }]);
+    const tomorrow = at(MARA, now + DAY, plan.meters);
+    expect(planShopSale(registry, [wine(1)], tomorrow).lines[0]!.parts[0]!.percent).toBe(110);
+    expect(plan.meters.map((meter) => shopWishOver(registry, meter, now))).toEqual([false, null]);
+    expect(plan.meters.map((meter) => shopWishOver(registry, meter, tomorrow.nowMicros))).toEqual([true, null]);
+  });
+
+  it('takes the dearest bottles first and leaves Estate Bottles to the shops', () => {
+    const plan = planShopSale(registry, [wine(2), wine(1, 7_500, 'select_cherry_wine'), wine(3, 5_000, 'bottles')], at(MARA, monday));
+    expect(plan.lines.map(({ itemKind, parts }) => [itemKind, parts.map(({ percent, quantity }) => [percent, quantity])])).toEqual([
+      ['select_cherry_wine', [[110, 1]]], ['cherry_wine', [[110, 1], [100, 1]]], ['bottles', [[100, 3]]]]);
+  });
+
+  it('pays the full price for three of each good dish', () => {
+    const plan = planShopSale(registry, [wine(4, 900, 'meat_pie'), wine(3, 900, 'fish_pie')], fresh);
+    expect(plan.totalBronze).toBe(3n * 900n + 450n + 3n * 900n);
   });
 });

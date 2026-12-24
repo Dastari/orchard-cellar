@@ -245,6 +245,9 @@
       },
       {
         "item": "item:cooked_pork"
+      },
+      {
+        "item": "item:salt"
       }
     ],
     "currency": {

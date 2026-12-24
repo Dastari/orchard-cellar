@@ -52,7 +52,10 @@ export interface UiMerchantModel {
     /** The Sell tab picks from the player's inventory with the shared pane (BUG-067): what the player carries, by
      * inventory slot, the bag's open cells, and which items this merchant buys. */
     readonly sell?: UiMerchantSellInventory;
+    /** What this merchant pays extra for. The Sell tab shows it as long as nothing is picked. */
+    readonly wishes?: readonly UiMerchantWish[];
 }
+export interface UiMerchantWish { readonly itemKind: string; readonly title: string; readonly detail: string }
 /** A carried cell the Sell tab offers: a hotbar or open backpack cell, by container and index. */
 export interface UiMerchantSellCell {
     readonly container: 'hotbar' | 'backpack';
@@ -92,7 +95,7 @@ export interface UiMerchantElement extends UiElement {
     updateMerchant(model: UiMerchantModel): void;
     readonly filterEditor: CanvasTextEditor;
 }
-const INK = '#3f2832', MUTED = '#7a4632', LIST_WIDTH = 300, SELL_LIST_WIDTH = 226, ROW_HEIGHT = 22, VISIBLE_ROWS = 7;
+const WISH_INK = '#3e6b3a', INK = '#3f2832', MUTED = '#7a4632', LIST_WIDTH = 300, SELL_LIST_WIDTH = 226, ROW_HEIGHT = 22, VISIBLE_ROWS = 7;
 /** Selling, a row is two lines (the name over its price) so whole names fit the narrow ledger; the list gives up some
  * height to the note under it, which says how full the shops are. */
 const SELL_ROW_HEIGHT = 28, SELL_LIST_HEIGHT = 60, SELL_NOTE_HEIGHT = 19;
@@ -207,13 +210,16 @@ export function uiMerchant(options: UiMerchantOptions): UiMerchantElement {
                 uiFlex({ direction: 'column', gap: 4, shrink: 0 }, [uiStack({ shrink: 0 }, [uiFlex({ direction: 'column', padding: { top: 16 } }, [panel]), header]), notice, totals, buttons]),
                 sellHost]),
         ] });
-    const shopRow = (row: UiMerchantRow): UiElement => {
-        const art = new UiElement({ kind: 'item-image', label: row.name, style: { width: uiFixed(20), height: uiFixed(20), shrink: 0 },
+    const itemImage = (row: { readonly itemKind: string; readonly name: string }) => new UiElement({ kind: 'item-image', label: row.name, style: { width: uiFixed(20), height: uiFixed(20), shrink: 0 },
             paint(element, { context }) {
                 const asset = options.artwork?.[row.itemKind], source = asset && uiItemFrame(asset, itemDefinition(row.itemKind)?.iconAnimation); if (!asset || !source) return;
                 const f = Math.min(1, 16 / source.width, 16 / source.height), w = Math.round(source.width * f), h = Math.round(source.height * f);
                 drawArt(context, asset.image, source.x, source.y, source.width, source.height, element.rect.x + Math.floor((20 - w) / 2), element.rect.y + Math.floor((20 - h) / 2), w, h);
             } });
+    const wishRow = (wish: UiMerchantWish): UiElement => uiFlex({ id: `merchant.wish:${wish.itemKind}`, direction: 'row', gap: 4, align: 'center', height: uiFixed(SELL_ROW_HEIGHT), alignSelf: 'stretch', shrink: 0, padding: { left: 2, right: 2 } }, [
+        itemImage({ itemKind: wish.itemKind, name: wish.title }), uiFlex({ direction: 'column', grow: 1, gap: 0 }, [uiText(wish.title, { wrap: false, layout: { width: 'grow' } }), uiText(wish.detail, { wrap: false, layout: { width: 'grow' } }).setProps({ ink: WISH_INK })])]);
+    const shopRow = (row: UiMerchantRow): UiElement => {
+        const art = itemImage(row);
         const inspectable = model.tab === 'buy' && options.onInspect !== undefined && options.canInspect?.(row.itemKind) === true;
         const paintName = (element: UiElement, context: CanvasRenderingContext2D, pixel: Parameters<typeof drawPixelText>[1], lit: boolean) => {
             const r = element.rect, live = current(row.itemKind) ?? row;
@@ -266,7 +272,8 @@ export function uiMerchant(options: UiMerchantOptions): UiMerchantElement {
             tabsHost.append(tabs); tabsHost.setProps({ tab: next.tab });
             if (focused) tabs.children.find(tab => tab.props['selected'])?.requestFocus();
         }
-        notice.setProps({ text: next.notice ?? '' }).setStyle({ visible: !!next.notice });
+        const wishes = next.rows.length === 0 && next.wishes?.length ? next.wishes : null, words = next.notice || (wishes ? 'Pick items from your bag to sell.' : '');
+        notice.setProps({ text: words }).setStyle({ visible: words !== '' });
         const selling = next.tab === 'sell' && next.sell !== undefined;
         // The note keeps its place while selling, so picking goods never moves the window.
         if (selling) notice.setStyle({ visible: true });
@@ -289,7 +296,7 @@ export function uiMerchant(options: UiMerchantOptions): UiMerchantElement {
         const items = next.rows.reduce((sum, row) => sum + row.quantity, 0), verb = next.tab === 'buy' ? 'Buy' : 'Sell';
         commit.setProps({ label: next.pending ? 'Processing' : items > 0 ? `${verb} ${items} item${items === 1 ? '' : 's'}` : verb }).setDisabled(!next.canCommit || next.pending);
         // Owned counts and quantities paint live, so only the set of wares rebuilds the list (keeping focus and held steppers).
-        const nextKey = JSON.stringify([next.tab, next.filter, next.compact, next.touch, next.rows.map(row => [row.itemKind, row.name, row.unitPrice, row.maximumQuantity, row.ownedQuantity !== undefined])]);
+        const nextKey = JSON.stringify([next.tab, next.filter, next.compact, next.touch, next.rows.map(row => [row.itemKind, row.name, row.unitPrice, row.maximumQuantity, row.ownedQuantity !== undefined]), next.wishes]);
         if (nextKey !== key) {
             key = nextKey;
             if (reset) { list.scroll.y = 0; list.scroll.x = 0; }
@@ -297,7 +304,7 @@ export function uiMerchant(options: UiMerchantOptions): UiMerchantElement {
                 child.dispose();
             controls.clear();
             list.replaceChildren(next.rows.length ? next.rows.map(shopRow)
-                : [uiText(next.filter ? `Nothing matches "${next.filter}".` : next.tab === 'buy' ? 'Nothing for sale.'
+                : wishes ? wishes.map(wishRow) : [uiText(next.filter ? `Nothing matches "${next.filter}".` : next.tab === 'buy' ? 'Nothing for sale.'
                     : next.sell ? 'Pick items from your bag to sell.' : 'Nothing to sell.', { align: 'center', wrap: true, layout: { width: 'grow' } })]);
         }
         for (const row of next.rows) {

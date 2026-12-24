@@ -18,15 +18,17 @@ const fresh: ShopSaleState = { meters: [], spared: {}, vintageRank: 0, nowMicros
 let art: UiKitArt;
 const itemArt: Record<string, LoadedAsset> = {};
 const carried = [['select_cherry_wine', 10], ['fine_grape_wine', 24], ['peach_wine', 12], ['bottles', 6], ['apple', 60], ['wood', 40]] as const;
+const larder = [['hearty_stew', 5], ['fine_cherry_wine', 3], ['fish_pie', 4], ['fruit_tart', 2], ['vegetable_pie', 3], ['bottles', 6]] as const;
+const rows = (goods: readonly (readonly [string, number])[]) => goods.map(([itemKind, quantity], index) => ({ container: 'backpack' as const, index, itemKind, quantity }));
 const inventory = carried.map(([itemKind, quantity], index) => ({ container: 'backpack' as const, index, itemKind, quantity }));
 
 beforeAll(async () => {
-  art = await uiTestArt(); useUiTestDetailArt();
-  for (const [kind] of [...carried, ['axe', 1] as const]) {
+  art = await uiTestArt();
+  for (const [kind] of [...carried, ...larder, ['axe', 1] as const, ['cherry_wine', 1] as const, ['apple_wine', 1] as const, ['meat_pie', 1] as const]) {
     const name = registry.items.get(`item:${kind}`)?.icon.asset ?? itemDefinition(kind)!.iconKey;
     itemArt[kind] = uiTestAsset(name, name.startsWith('item_') || name.startsWith('prop_') ? 'props' : 'ui');
   }
-  vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) });
+  useUiTestDetailArt(); vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) });
 });
 afterAll(() => vi.unstubAllGlobals());
 
@@ -43,6 +45,8 @@ function sellWindow(overrides: Partial<NpcInteractionModel> = {}) {
   press('merchant.sell');
   return { ui, model, press, pick: (index: number) => press(`merchant.backpack.slot.${index}`) };
 }
+/** Mara's Sell window at ten in the morning of a day on which she asks for Hearty Stew. */
+const mara = { npcId: 4294966930n, dialogueId: 'willow_innkeeper', shopId: 'willow_innkeeper', inventory: rows(larder), shopSale: { ...fresh, nowMicros: 20_002n * 24n * HOUR + 10n * HOUR } };
 const says = (ui: NpcInteractionUi, words: string) => ui.root.entries().some(({ element }) => element.style.display !== 'none'
   && (element.label.includes(words) || String(element.props['text'] ?? '').includes(words)));
 
@@ -97,9 +101,24 @@ describe('the Sell window when shops get full', () => {
     expect(ui.shopState.totalBronze).toBe(24n * 6_250n); ui.dispose();
   });
 
+  it('shows what Mara pays extra for, and counts it in the total', () => {
+    const { ui, pick } = sellWindow(mara);
+    expect(says(ui, 'Wants 2 Hearty Stew')).toBe(true); expect(says(ui, 'Pays 25% more for 14 hours')).toBe(true);
+    expect(says(ui, 'Wants 2 bottles of wine')).toBe(true); expect(says(ui, 'Pays 10% more for 14 hours')).toBe(true);
+    pick(0);
+    expect(ui.shopState.totalBronze).toBe(2n * 1_125n + 3n * 900n);
+    expect(says(ui, 'Wanted here: 2 at 125% of the price.')).toBe(true); expect(says(ui, 'Pays 25% more')).toBe(false);
+    ui.dispose();
+  });
+
+  it('shows nothing of that at a merchant who wants nothing special', () => {
+    const { ui } = sellWindow(); expect(says(ui, 'Pays')).toBe(false); expect(says(ui, 'Pick items from your bag to sell.')).toBe(true); ui.dispose();
+  });
+
   it('tells what a glass of wine does', () => {
     expect(courseNote(registry, 'fine_cherry_wine')).toBe('2 of 3 stars\n+5% melee power\n+5% ranged power\nLasts 120 minutes\nOne drink at a time');
     expect(courseNote(registry, 'select_apple_wine')).toContain('running speed');
+    expect(courseNote(registry, 'vegetable_pie')).toBe('-20% hunger from effort\nLasts 60 minutes\nOne meal at a time');
     expect(courseNote(registry, 'apple')).toBeNull();
   });
 
@@ -108,8 +127,9 @@ describe('the Sell window when shops get full', () => {
     const out = process.env['DESIGN_RENDER_OUT'] ?? new URL('../../../output/ui-design/renders', import.meta.url).pathname;
     mkdirSync(out, { recursive: true });
     for (const [name, width, height, picks, state] of [['sell-warm', 480, 270, [0], fresh], ['sell-full', 480, 270, [0, 1, 2], fresh], ['sell-720p', 640, 360, [0, 1, 2, 3, 4], fresh], ['sell-room', 480, 270, [0], { ...fresh, meters: [{ group: 'shop_appetite_wine', sold: 13n, sinceMicros: now - 6n * HOUR }] }],
-      ['sell-spared', 480, 270, [3, 1], { ...fresh, spared: { bottles: 6 }, meters: [{ group: 'shop_appetite_wine', sold: 24n, sinceMicros: now - 6n * HOUR }] }]] as const) {
-      const { ui, pick } = sellWindow({ width, height, shopSale: state });
+      ['sell-spared', 480, 270, [3, 1], { ...fresh, spared: { bottles: 6 }, meters: [{ group: 'shop_appetite_wine', sold: 24n, sinceMicros: now - 6n * HOUR }] }],
+      ['wish-empty', 640, 360, [], mara], ['wish-low', 480, 270, [], mara], ['wish-picked', 640, 360, [0, 1, 2, 3], mara]] as const) {
+      const { ui, pick } = sellWindow({ width, height, ...('npcId' in state ? state : { shopSale: state }) });
       for (const index of picks) pick(index);
       const image = createCanvas(width * 3, height * 3), context = image.getContext('2d') as unknown as CanvasRenderingContext2D;
       for (let pass = 0; pass < 3; pass += 1) {

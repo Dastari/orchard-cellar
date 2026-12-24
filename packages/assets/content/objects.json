@@ -388,6 +388,82 @@
     }
   },
   {
+    "id": "object:bread_oven",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Bread Oven",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "station.oven",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_bread_oven",
+        "animationByState": {
+          "default": "working"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:bread_oven",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ]
+      },
+      "light": {
+        "color": [
+          255,
+          176,
+          84
+        ],
+        "radiusTiles": 3,
+        "profile": "flicker",
+        "offsetY": -6
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "reachTiles": 1.5,
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:bench"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:bench"
+      },
+      "carry": {
+        "mode": "preserve_entity"
+      }
+    }
+  },
+  {
     "id": "object:camp_cooking_fire",
     "kind": "object",
     "schemaVersion": 1,
