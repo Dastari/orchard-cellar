@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { HEARTH_COMBAT_REGIONS, HEARTH_ISLANDS, mapRegionAt, mapRegionWarnings, parseMapRegions, SURVIVAL_WORLD_SIZE } from '../packages/sim/src/index.js';
+import { bootstrapContentRegistry, HEARTH_COMBAT_REGIONS, HEARTH_ISLANDS, mapRegionAt, mapRegionWarnings, parseMapRegions, runtimeHearthFerryNetwork, SURVIVAL_WORLD_SIZE } from '../packages/sim/src/index.js';
 
 const regions = parseMapRegions(JSON.parse(readFileSync(new URL('./map-regions/regions.json', import.meta.url), 'utf8')), SURVIVAL_WORLD_SIZE, SURVIVAL_WORLD_SIZE);
 
@@ -15,6 +15,10 @@ describe('the first painting of the regions', () => {
       const { tileX, tileY } = HEARTH_ISLANDS[id].arrival;
       expect(mapRegionAt(regions, tileX, tileY, 'island')?.id).toBe(id);
     }
+  });
+  it('names the land the ferry of the main island stops in as the ferry does', () => {
+    const { name, threshold, arrival } = runtimeHearthFerryNetwork(bootstrapContentRegistry())!.byId.get('orchard')!;
+    for (const { tileX, tileY } of [threshold, arrival]) expect(mapRegionAt(regions, tileX, tileY)?.name).toBe(name);
   });
   it('lets The Landing be the safe ground of Cinderwake: nothing of it lies outside', () => {
     const safe = HEARTH_COMBAT_REGIONS.find(({ policy, minX }) => policy === 'sanctuary' && minX > 600)!;
