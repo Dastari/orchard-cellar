@@ -717,6 +717,18 @@
       },
       {
         "item": "item:tower_silent_plans"
+      },
+      {
+        "item": "item:old_house_room_plans"
+      },
+      {
+        "item": "item:old_house_chamber_plans"
+      },
+      {
+        "item": "item:old_house_wall_plans"
+      },
+      {
+        "item": "item:old_house_window_plans"
       }
     ],
     "currency": {

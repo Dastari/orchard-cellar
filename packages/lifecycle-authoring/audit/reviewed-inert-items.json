@@ -1,17 +1,17 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 798,
+    "bootstrapItemCount": 861,
     "lifecycleRevision": 29,
     "lifecycleBundleSha256": "31604dbbee3092da7b6a8fc4659e9250ed8f2b41f9fa622acbf1e6646ea3fc65",
     "authoredCallbackCount": 234,
-    "inertItemCount": 229,
-    "dataGraphItemCount": 149,
-    "transactionItemCount": 186
+    "inertItemCount": 228,
+    "dataGraphItemCount": 154,
+    "transactionItemCount": 245
   },
   "reattestation": {
-    "date": "2026-12-23",
-    "note": "The first pieces of Smithing: the Bronze Pickaxe uses the callback of its kind and the Crucible is placed as the furnace is; bolts, plates, pipes, rods and candles are goods to craft with. Hot work: the Forge Hearth and the Quench Trough are placed as the Crucible is, and Bellows are a part to craft with."
+    "date": "2026-12-24",
+    "note": "The first pieces of Smithing: the Bronze Pickaxe uses the callback of its kind and the Crucible is placed as the furnace is; bolts, plates, pipes, rods and candles are goods to craft with. Hot work: the Forge Hearth and the Quench Trough are placed as the Crucible is, and Bellows are a part to craft with. The furniture of the old house: 59 pieces that are placed, four books of plans, and amethyst dust, which now gives furniture its pale colours."
   },
   "groups": [
     {
@@ -49,7 +49,6 @@
       "advertisedCapabilities": [],
       "reason": "Inventory materials are consumed by recipes, processors, or fuel systems rather than direct use.",
       "itemIds": [
-        "item:amethyst_dust",
         "item:ashwood",
         "item:basalt",
         "item:beam",
