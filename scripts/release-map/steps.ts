@@ -9,6 +9,7 @@ export const LANES = [
   { island: 'Willowharbour', place: HEARTH_ISLANDS.willowharbour, steps: ['willow-bridges', 'willow-jetty'] },
   // Ground and cliff changes first, then the woods; plants to stand in last so they keep clear of new walls, trails, shores and moved trees.
   { island: 'the main island', place: MAIN_PLACE, steps: ['oases', 'quarry-wall', 'moor-wall', 'red-wall', 'north-jetty', 'woods', 'hides'] },
+  { island: 'Cinderwake', place: HEARTH_ISLANDS.cinderwake, steps: ['cinder-shores', 'cinder-stacks'] },
 ] as const;
 export type ReleaseStep = typeof LANES[number]['steps'][number];
 export const RELEASE_STEPS: readonly ReleaseStep[] = LANES.flatMap(({ steps }) => [...steps]);
