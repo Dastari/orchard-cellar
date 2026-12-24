@@ -47,6 +47,7 @@ import { chooseInQuestTalk, keepQuestTalksOnTime, questTalkRow, questTalkShown }
 import { isQuestOwnNpcId, readQuestTalkNode, runtimeQuestGraph } from '@orchard/sim/quest-engine';
 import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, noteFight, ownTravelRow, ownTravelSnapshot, memory_mark, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
 import { tendMemoryStone as tendStone } from './memory-stones.js';
+import { climbing_rope, hangRope, ropeSteps, takeRope, type RopeServices } from './climbing-rope.js';
 import { oreGroundOpen } from './content/ore-ground.js';
 import { stepWildPlants } from './wild-herbs.js';
 import { magic_cast, spell_book, magic_practice, requestMagic, interruptMagic, stepMagic } from './overworld-magic.js';
@@ -333,6 +334,20 @@ import {
   findHorseDismountPosition,
   findHorseJumpLanding,
   findPlayerJumpLanding,
+  climbPush,
+  climbFacing,
+  climbTicks,
+  climbHungerCenti,
+  climbingBalance,
+  climbOutcome,
+  climbOutcomeTicks,
+  climbStepCostCenti,
+  throwSteps,
+  type ClimbOutcome,
+  findClimbDownLanding,
+  findClimbUpLanding,
+  isClimbDirection,
+  terrainPlaneAtPosition,
   BOAT_FIRST_NPC_ID,
   BOAT_LAST_NPC_ID,
   boatFacingForDirection, cargoChanges, cargoContainer,
@@ -3690,7 +3705,7 @@ const spacetimedb = schema({
   world_crop,
   world_item,
   magic_cast, spell_book, magic_practice, character_spell, spell_state,
-  player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence,
+  player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope,
   world_projectile,
   projectile_charge,
   world_combat_target,
@@ -6375,6 +6390,8 @@ function activitySuppressesVigourRegen(
   const defense = ctx.db.player_combat_state.identity.find(identity);
   if (defense?.kind === 'block' || defense?.kind === 'dodge') return true;
   if (ctx.db.bow_charge.identity.find(identity) !== null) return true;
+  // Nobody rests while they hang on a wall.
+  if (climbsNow(ctx, identity, authorityTick)) return true;
   const input = ctx.db.player_input.identity.find(identity);
   if (input === null || !((input.sprinting && input.direction !== 'idle')
     || input.settleDirection.includes('!'))
@@ -20075,8 +20092,33 @@ export const heartbeat = spacetimedb.reducer({ active: t.bool() }, (ctx, { activ
 function requireCombatActionReady(ctx: WorldReducerContext, identity: WorldReducerContext['sender'], tick: bigint): void {
   if (ctx.db.rail_rider?.identity.find(identity)) throw new SenderError('disembark_first');
   if(ctx.db.player_seat.identity.find(identity)!==null)throw new SenderError('stand_before_action');
+  if (climbsNow(ctx, identity, tick)) throw new SenderError('action_in_progress');
   const state = ctx.db.player_combat_state.identity.find(identity);
   if (state !== null && (state.kind === 'block' || tick < state.readyTick)) throw new SenderError('combat_recovery');
+}
+
+/** The way begins: the row says from where, the place itself is already the one at its end. Whoever slides back ends where they began. */
+function startClimb(ctx: WorldReducerContext, from: PlayerPositionRow, to: { readonly x: number; readonly y: number }, tick: bigint, ticks: number): void {
+  const row = { identity: from.identity, fromX: from.x, fromY: from.y, untilTick: tick + BigInt(ticks),
+    spaceId: from.spaceId, chunkX: chunkAt(to.x), chunkY: chunkAt(to.y) };
+  if (ctx.db.player_jump_state.identity.find(from.identity) === null) ctx.db.player_jump_state.insert(row);
+  else ctx.db.player_jump_state.identity.update(row);
+}
+
+/** Climbing up is paid for as a whole when it begins. Null for whoever has not even the strength for one step. */
+function payForClimb(ctx: WorldReducerContext, identity: WorldReducerContext['sender'], steps: number, tick: bigint): ClimbOutcome | null {
+  const stats = advancePlayerStats(ctx, identity, tick), { attributes } = resolvedStatsForRow(ctx, stats, identity, tick);
+  const balance = climbingBalance(contentRegistry(ctx)), way = climbOutcome(steps, stats.vigourCenti, climbStepCostCenti(balance, attributes, activeCharacterCombatBalance(ctx).baseAttribute));
+  if (way.climbed === 0) return null;
+  ctx.db.player_stats.identity.update({ ...stats, vigourCenti: stats.vigourCenti - way.costCenti, vigourRemainder: 0 });
+  spendPlayerHunger(ctx, identity, climbHungerCenti(balance, way.costCenti));
+  return way;
+}
+
+/** Both hands are on the wall. A leap is over so soon that nobody has to wait for it. */
+function climbsNow(ctx: WorldReducerContext, identity: WorldReducerContext['sender'], tick: bigint): boolean {
+  const way = ctx.db.player_jump_state.identity.find(identity), position = way === null ? null : ctx.db.player_position.identity.find(identity);
+  return way !== null && position !== null && tick <= way.untilTick && way.untilTick > position.actionStartedTick + BigInt(PLAYER_JUMP_DURATION_TICKS);
 }
 
 function combatRecovery(ctx: WorldReducerContext, identity: WorldReducerContext['sender'], tick: bigint, readyTick: bigint): void {
@@ -23642,7 +23684,7 @@ export const jumpHorse = spacetimedb.reducer((ctx) => {
   const facing = mountedHorse === null
     ? parseDirection(position.facing) ?? 'down'
     : parseNpcFacing(mountedHorse.npc.facing);
-  const landing = mountedHorse === null
+  const over = mountedHorse === null
     ? findPlayerJumpLanding(
         { x: position.x, y: position.y }, facing, collision,
         skillCapabilities.maximumFootGapTiles,
@@ -23656,9 +23698,15 @@ export const jumpHorse = spacetimedb.reducer((ctx) => {
     && skillCapabilities.maximumFootCliffLevels < 1) {
     throw new SenderError('surefooted_required');
   }
-  if (landing === null) throw new SenderError('jump_no_safe_landing');
+  if (over === null) throw new SenderError('jump_no_safe_landing');
+  // Over a gap one leaps; a wall takes its time, up as well as down. Up it also takes strength, as for everybody who climbs.
+  const steps = mountedHorse === null ? terrainPlaneAtPosition(over, collision) - terrainPlaneAtPosition(position, collision) : 0;
+  const strength = steps > 0 ? payForClimb(ctx, ctx.sender, steps, clock.authorityTick) : null;
+  if (steps > 0 && strength === null) throw new SenderError('climb_too_tired');
+  const landing = strength === null || strength.reaches ? over : { x: position.x, y: position.y };
+  const wallTicks = strength === null ? climbTicks(steps, 0) : climbOutcomeTicks(strength);
   const jumpUntilTick = clock.authorityTick + BigInt(
-    mountedHorse === null ? PLAYER_JUMP_DURATION_TICKS : mountedHorse.mount.jump.durationTicks,
+    mountedHorse === null ? wallTicks || PLAYER_JUMP_DURATION_TICKS : mountedHorse.mount.jump.durationTicks,
   );
   const jumpState = {
     identity: ctx.sender,
@@ -27842,9 +27890,23 @@ export const stepWorld = spacetimedb.reducer(
         ctx.timestamp.microsSinceUnixEpoch,
       );
       const jumpState = ctx.db.player_jump_state.identity.find(row.identity);
-      const jumpActive = jumpState !== null && authorityTick <= jumpState.untilTick;
-      if (jumpState !== null && !jumpActive) ctx.db.player_jump_state.identity.delete(row.identity);
-      let player: PlayerState = {
+      const jumping = jumpState !== null && authorityTick <= jumpState.untilTick;
+      if (jumpState !== null && !jumping) ctx.db.player_jump_state.identity.delete(row.identity);
+      // Whoever pushes against an edge or a wall for a while climbs there; from then on it is a jump that takes longer.
+      const pushes = input !== null && !stale && !jumping && !mounted && defended === null && row.spaceId === TOPSIDE_SPACE_ID
+        && isClimbDirection(input.direction) && ctx.db.fishing_cast.identity.find(row.identity) === null ? input.direction : null;
+      // Down any wall, up only as far as the skill goes or a rope hangs.
+      const landing = () => pushes === null ? null : findClimbDownLanding(row, pushes, walking)
+        ?? findClimbUpLanding(row, pushes, walking, () => Math.max(ropeSteps(ctx.db, row.spaceId, row, pushes),
+          runtimeSkillCapabilities(wildlifeRegistry, playerSkillRanks(ctx, row.identity)).maximumFootCliffLevels));
+      const over = pushes !== null && climbPush(row, authorityTick) === 'go' ? landing() : null;
+      const steps = over === null ? 0 : terrainPlaneAtPosition(over, walking) - terrainPlaneAtPosition(row, walking);
+      // Down is free. Up it costs Vigour, and whoever runs out of it slides back to the foot.
+      const strength = steps > 0 ? payForClimb(ctx, row.identity, steps, authorityTick) : null;
+      const climb = over === null || steps <= 0 ? over : strength === null ? null : strength.reaches ? over : { x: row.x, y: row.y };
+      if (climb !== null) startClimb(ctx, row, climb, authorityTick, strength === null ? climbTicks(steps, 0) : climbOutcomeTicks(strength));
+      const jumpActive = jumping || climb !== null;
+      let player: PlayerState = climb !== null && pushes !== null ? { position: climb, facing: terrainPlaneAtPosition(climb, walking) < terrainPlaneAtPosition(row, walking) ? climbFacing(pushes) : pushes, moving: false, location: 'estate' } : {
         position: { x: defended?.x ?? row.x, y: defended?.y ?? row.y },
         facing: parseDirection(defended?.facing ?? row.facing) ?? 'down',
         moving: row.moving,
@@ -28005,8 +28067,11 @@ export const stepWorld = spacetimedb.reducer(
       }
       const fishingInterrupted = moved && ctx.db.fishing_cast.identity.find(row.identity) !== null;
       if (fishingInterrupted) ctx.db.fishing_cast.identity.delete(row.identity);
-      const nextActionKind = defended !== null ? defended.actionKind
-        : row.actionKind === 'dodge' || row.actionKind === 'block' ? 'none'
+      const atEdge = pushes !== null && climb === null && !moved && ctx.db.bow_charge.identity.find(row.identity) === null
+        && climbPush(row, authorityTick) !== 'busy'
+        && landing() !== null;
+      const nextActionKind = atEdge ? 'edge' : defended !== null ? defended.actionKind
+        : row.actionKind === 'dodge' || row.actionKind === 'block' || (row.actionKind === 'edge' && !jumpActive) ? 'none'
         : fishingInterrupted
         ? 'none'
         : jumpActive
@@ -28027,7 +28092,7 @@ export const stepWorld = spacetimedb.reducer(
         moving: jumpActive ? false : moved,
         authorityTick,
         actionKind: nextActionKind,
-        actionStartedTick: defended?.actionStartedTick ?? (clearAction ? authorityTick : row.actionStartedTick),
+        actionStartedTick: defended?.actionStartedTick ?? (clearAction || climb !== null || (atEdge && row.actionKind !== 'edge') ? authorityTick : row.actionStartedTick),
       };
       if (moved && (Math.floor(row.x / TILE_SIZE_FIXED) !== Math.floor(nextPosition.x / TILE_SIZE_FIXED)
         || Math.floor(row.y / TILE_SIZE_FIXED) !== Math.floor(nextPosition.y / TILE_SIZE_FIXED))) {
@@ -29198,6 +29263,33 @@ export const lookAtScene = spacetimedb.reducer({}, (ctx) => {
 export const playTestScene = spacetimedb.reducer({}, (ctx) => {
   requireStudioScope(ctx, 'operate.players');
   startTestScene(ctx, magicServices, sceneTick(ctx));
+});
+const ropeServices: RopeServices = {
+  requireReady: (ctx, position) => {
+    requireWorldModificationAuthorized(ctx, position);
+    if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
+  },
+  busyHands: ctx => handsOccupiedFor(ctx, ctx.sender),
+  collision: (ctx, spaceId) => collisionForSpace(ctx, spaceId),
+  throwSteps: ctx => {
+    const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, stats = ensurePlayerStats(ctx, ctx.sender, tick);
+    return throwSteps(climbingBalance(contentRegistry(ctx)), resolvedStatsForRow(ctx, stats, ctx.sender, tick).attributes.dex);
+  },
+  climberRank: ctx => runtimeSkillCapabilities(contentRegistry(ctx), playerSkillRanks(ctx, ctx.sender)).maximumFootCliffLevels,
+  take: (ctx, itemKind) => { removePlayerBuildItem(ctx, itemKind); },
+  give: (ctx, itemKind) => insertPlayerCarriedItem(ctx, itemKind, 1),
+  keep: (ctx, itemKind) => { stashOverflow(ctx, ctx.sender, { itemKind, quantity: 1 }); drainPlayerOverflowSafely(ctx, ctx.sender); },
+};
+/** Throws a climbing rope up the wall ahead, or lets it down over the edge. The world finds the place itself. */
+export const hangClimbingRope = spacetimedb.reducer({}, ctx => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  requirePersistentInventoryAvailable(ctx, ctx.sender);
+  hangRope(ctx, ropeServices);
+});
+export const takeClimbingRope = spacetimedb.reducer({ rope: t.u64() }, (ctx, { rope }) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  requirePersistentInventoryAvailable(ctx, ctx.sender);
+  takeRope(ctx, ropeServices, rope);
 });
 /** The traveller's screen has the far land, so nobody comes out into an empty world. */
 export const travelLandReady = spacetimedb.reducer({ cast: t.u64() }, (ctx, { cast }) => travelReady(ctx, cast));

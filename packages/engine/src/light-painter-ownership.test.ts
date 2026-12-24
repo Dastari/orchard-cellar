@@ -22,7 +22,7 @@ it('assigns overlapping alpha to the actual painter winner, including equal-foot
     expect(map.trunkOccluders[owners[0]!-1]!.painterOrder!.tie).toBe('resource:7');
   }
   // The physical shadow contact stays fixed while visible sort depth differs.
-  const elevated=caster('high',2,1),lower=caster('low',90,0);
+  const elevated=caster('high',80,1),lower=caster('low',90,0); // drawn 16 px higher, so its row on the map is 96
   expect(createLightOcclusionMap({} as TerrainArray,[],[],[elevated,lower],undefined,prepared).trunkOccluders).toEqual([lower,elevated]);
 });
 it('uses a total fallback order for mixed producers and retains stable legacy equal-foot order',()=>{

@@ -111,6 +111,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
       layers: terrainLevelsOver(terrain, localX, projectedLocalY, Math.ceil(Math.max(0, localCutawayElevation - 0.001))),
       depth: {
         footY: projectedLocalY,
+        mapY: projectedLocalY + projectionAt(localX, localTerrainContactY),
         depthOffset: terrainProjectedSortOffset(localCutawayElevation),
         elevationLayer: Math.ceil(Math.max(0, localCutawayElevation - 0.001)),
         depthPhase: 'entity',
