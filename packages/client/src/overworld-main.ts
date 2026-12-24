@@ -8698,15 +8698,15 @@ for (const name of ['keydown', 'keyup', 'pointermove', 'pointerdown'] as const) 
 }
 window.addEventListener('blur', () => barWheel.release());
 canvas.addEventListener('wheel', (event) => {
+  const [x, y] = pointerUiPosition(event);
   if (!interfaceHidden && overworldUi.openWindow === null && overworldUi.spellBars.usable) {
-    const turn = barWheel.wheel(event);
-    if (turn !== 'pass') {
+    const turn = barWheel.wheel(event, retainedUi.panelAt({ x, y }, 'hud-hotbarVitals'));
+    if (turn !== 'pass') event.preventDefault();
+    if (turn !== 'pass' && turn !== 'panel') {
       if (turn !== 'hold' && retainedUiAvailable()) overworldUi.turnBar(turn, true);
-      event.preventDefault();
       return;
     }
   }
-  const [x, y] = pointerUiPosition(event);
   if (!interfaceHidden) {
     const overlayWheel = { point: { x, y },
       deltaX: event.deltaX * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? renderer.cssHeight : 1) / currentUiScale(),

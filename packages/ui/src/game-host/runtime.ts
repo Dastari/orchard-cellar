@@ -2,7 +2,7 @@ import { reportUiFailure, UiFailureLog, uiFailurePolicy } from '../kit/runtime/f
 import type { UiElement, UiElementKey, UiElementWheel } from '../kit/runtime/element.js';
 import type { UiRootPointer } from '../kit/runtime/input.js';
 import type { UiRoot } from '../kit/runtime/root.js';
-import type { UiRect } from '../geometry.js';
+import type { UiPoint, UiRect } from '../geometry.js';
 
 /** Hosts share the game's canvas, frame loop and logical UI coordinate space.
  * Higher priority receives input first. Host models remain authoritative. */
@@ -144,6 +144,13 @@ export class GameUiRuntime {
     this.reconcile();
     for (const host of this.eligible()) if ((!hostId || host.id === hostId) && (this.guard(host, false, () => host.root.wheel(event)) || host.blocking())) return true;
     return false;
+  }
+
+  /** Whether a panel lies under the pointer: a window that blocks, a control, or a list that scrolls, also at its end.
+   * `except` is the host that does not count. */
+  panelAt(point: UiPoint, except?: string): boolean {
+    this.reconcile();
+    return this.eligible().some(host => host.blocking() || (host.id !== except && this.guard(host, false, () => host.root.panelAt(point))));
   }
 
   private keyboardHost(): GameUiHost | undefined {
