@@ -40,4 +40,27 @@ describe('E-key interaction targeting', () => {
     const item = { kind: 'world_item', x: 9, y: 0, stableId: 'item:2' } as const;
     expect(nearestInteractionCandidate(0, 0, [item, crop])).toBe(crop);
   });
+
+  it('prefers doorsteps, ferries, chests, NPCs, and free benches over two closer players in reach (BUG-216)', () => {
+    const playerA = { kind: 'player', x: 1, y: 0, stableId: 'player:a' } as const;
+    const playerB = { kind: 'player', x: 2, y: 0, stableId: 'player:b' } as const;
+    const targets: readonly InteractionCandidate[] = [
+      { kind: 'portal', x: 24, y: 0, stableId: 'portal:1' },
+      { kind: 'rogue_door', x: 24, y: 0, stableId: 'rogue-door:1' },
+      { kind: 'rogue_entrance', x: 24, y: 0, stableId: 'run-entrance:1' },
+      { kind: 'ferry', x: 24, y: 0, stableId: 'ferry:willowharbour' },
+      { kind: 'chest', x: 24, y: 0, stableId: 'chest:1' },
+      { kind: 'hearth_stash', x: 24, y: 0, stableId: 'hearth:personal-stash' },
+      { kind: 'hearth_supply_cache', x: 24, y: 0, stableId: 'hearth:supply-cache:1' },
+      { kind: 'merchant', x: 24, y: 0, stableId: 'merchant:1' },
+      { kind: 'own-shown', x: 24, y: 0, stableId: 'own:1' },
+      { kind: 'placeable', x: 24, y: 0, stableId: 'placeable:bench', beforePeople: true },
+    ];
+    for (const target of targets) {
+      expect(nearestInteractionCandidate(0, 0, [playerA, playerB, target]), target.kind).toBe(target);
+    }
+    // With only two players in reach (or a full bench with no room), the closer player wins deterministically.
+    expect(nearestInteractionCandidate(0, 0, [playerB, playerA])).toBe(playerA);
+    expect(nearestInteractionCandidate(0, 0, [playerB, playerA, { kind: 'placeable', x: 24, y: 0, stableId: 'placeable:full-bench' }])).toBe(playerA);
+  });
 });

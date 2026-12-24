@@ -4859,8 +4859,10 @@ function collectLegacyInteractions(snapshot: OverworldView): EInteractionTarget[
       || presentation !== null) candidates.push({
       kind: 'placeable', ...tileInteractionPoint(placeable.tileX, placeable.tileY),
       stableId: `placeable:${placeable.id}`, placeable, presentation,
-      // Whoever faces a free place beside a friend wants to sit there, not to trade.
-      ...(facedSeat !== null && seatHasRoom(snapshot.content.registry, facedSeat, snapshot.players) && { beforePeople: true }),
+      // Whoever reaches a free seat beside a friend wants to sit there, not to trade.
+      ...(isSeat(snapshot.content.registry, placeable)
+        && seatHasRoom(snapshot.content.registry, placeable, snapshot.players)
+        && { beforePeople: true }),
     });
   }
   for (const radial of snapshot.placeables) {
