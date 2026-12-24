@@ -355,6 +355,13 @@ function floodSurfacePoints(document: MapDocumentV2, start: MapPoint): readonly 
   return result;
 }
 
+/** The ways of a map with others added. One in the same place with another look takes the place of the old one. Null: nothing is new. */
+function withTransitions(known: readonly TerrainTransition[], added: readonly TerrainTransition[]): readonly TerrainTransition[] | null {
+  const fresh = added.filter((transition) => !known.some((one) => sameTransition(one, transition) && one.look === transition.look && one.long === transition.long));
+  return fresh.length === 0 ? null : [...known.filter((one) => !fresh.some((transition) => sameTransition(one, transition))), ...fresh];
+}
+
+/** The same place on the map, whatever it looks like. */
 function sameTransition(left: TerrainTransition, right: TerrainTransition): boolean {
   return left.contourLevel === right.contourLevel && left.kind === right.kind
     && left.direction === right.direction && left.lowerTileX === right.lowerTileX
@@ -494,13 +501,12 @@ export function applyMapEdit(document: MapDocumentV2, command: MapEditCommand): 
   }
   if (command.kind === 'add_transition') {
     if (!terrainTransitionValid(command.transition)) return { document, changed: [] };
-    if (document.transitions.some((candidate) => sameTransition(candidate, command.transition))) {
-      return { document, changed: [] };
-    }
+    const transitions = withTransitions(document.transitions, [command.transition]);
+    if (transitions === null) return { document, changed: [] };
     return {
       document: normalizeMapDocument({
         ...document, revision: document.revision + 1,
-        transitions: [...document.transitions, command.transition],
+        transitions,
       }),
       changed: [
         { tileX: command.transition.lowerTileX, tileY: command.transition.lowerTileY },
@@ -513,17 +519,15 @@ export function applyMapEdit(document: MapDocumentV2, command: MapEditCommand): 
       || command.transitions.some((transition) => !terrainTransitionValid(transition))) {
       return { document, changed: [] };
     }
-    const additions = command.transitions.filter((transition) => !document.transitions.some(
-      (candidate) => sameTransition(candidate, transition),
-    ));
-    if (additions.length === 0) return { document, changed: [] };
+    const transitions = withTransitions(document.transitions, command.transitions);
+    if (transitions === null) return { document, changed: [] };
     return {
       document: normalizeMapDocument({
         ...document,
         revision: document.revision + 1,
-        transitions: [...document.transitions, ...additions],
+        transitions,
       }),
-      changed: additions.flatMap((transition) => [
+      changed: command.transitions.flatMap((transition) => [
         { tileX: transition.lowerTileX, tileY: transition.lowerTileY },
         { tileX: transition.upperTileX, tileY: transition.upperTileY },
       ]),
