@@ -1,7 +1,6 @@
 import { access, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { createPwaServiceWorker } from '../../client/pwa-service-worker.js';
 import { decodePng } from './assets/png.js';
 
 const workspace = path.resolve(import.meta.dirname, '../../..');
@@ -46,14 +45,27 @@ describe('PWA install assets', () => {
     }
   });
 
+  it('gives the tab a drawing for each of its sizes, and no picture that would be squeezed', async () => {
+    const html = await readFile(path.join(clientRoot, 'index.html'), 'utf8');
+    const links = [...html.matchAll(/<link rel="icon" href="([^"]+)" sizes="(\d+)x\2" type="image\/png" \/>/gu)];
+    expect(links.map(([, , size]) => size)).toEqual(['16', '32']);
+    expect(html.match(/<link rel="icon"/gu)).toHaveLength(links.length);
+    for (const [, file, size] of links) {
+      const { width, height } = decodePng(await readFile(path.join(clientRoot, 'public', file!.slice(1))));
+      expect([width, height]).toEqual([Number(size), Number(size)]);
+    }
+  });
+
   it('has addresses no browser has kept from the time of the old name', async () => {
     // The service worker of an older release answers these from its own copy, so new pictures need new addresses.
     const html = await readFile(path.join(clientRoot, 'index.html'), 'utf8');
     const manifest = await readFile(path.join(clientRoot, 'public/manifest.webmanifest'), 'utf8');
-    const worker = createPwaServiceWorker('test');
+    const worker = await readFile(path.join(clientRoot, 'pwa-service-worker.ts'), 'utf8');
     for (const source of [html, manifest, worker]) expect(source).not.toMatch(/\/pwa\/(?:splash\/|icons\/(?:apple|favicon))/u);
     // An installed app is recognised by its id; with another one it would be a second app beside the first.
     expect(JSON.parse(manifest)).toMatchObject({ id: '/', start_url: '/', scope: '/' });
-    for (const [, kept] of worker.matchAll(/'(\/pwa\/[^']+)'/gu)) await access(path.join(clientRoot, 'public', kept!.slice(1)));
+    const kept = [...worker.matchAll(/'(\/pwa\/[^']+\.png)'/gu)].map(match => match[1]!);
+    expect(kept.length).toBeGreaterThan(0);
+    for (const file of kept) await access(path.join(clientRoot, 'public', file.slice(1)));
   });
 });
