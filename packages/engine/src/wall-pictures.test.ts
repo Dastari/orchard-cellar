@@ -30,10 +30,10 @@ function hill(pieces: readonly TerrainPicturePiece[]) {
   const terrain = { spaceId: 1, seed: 1, version: 1, width: 16, height: 16, biomes: new Uint8Array(256).fill(SURVIVAL_BIOMES.indexOf('meadow')), blocked: new Uint8Array(256), horseJumpableTerrain: new Uint8Array(256),
     elevations, dirtTerraces: new Uint8Array(256), dirtCliffRoles: new Uint8Array(256), defaultCliffFamily: 'stone_1', tilesets: runtimeTilesetResolver(bootstrapContentRegistry().tilesets),
     wallPictures: new Map([['0,0', pictureOf(pieces)]]) } as unknown as TerrainArray;
-  return () => {
+  return (light?: (x: number, y: number, level: number, face: 'flat' | 'south') => void) => {
     const drawn: string[] = [], ground: number[][] = [], items: WorldDepthItem[] = [];
     const cache = { drawProjectedRun: (...n: unknown[]) => { ground.push([n[3], n[4], n[5]] as number[]); } } as unknown as GroundChunkCache;
-    enqueueRaisedTerrainDepth(items, canvasContext({ name: 'screen' }, name => { drawn.push(name); }), art, terrain, cache, 0, 0, 1, 256, 256);
+    enqueueRaisedTerrainDepth(items, canvasContext({ name: 'screen' }, name => { drawn.push(name); }), art, terrain, cache, 0, 0, 1, 256, 256, undefined, light && ((x, y, level, face, paint) => { light(x, y, level, face); paint(); }));
     for (const item of sortWorldDepthItems(items)) item.draw();
     return { drawn, ground, items };
   };
@@ -54,10 +54,19 @@ describe('the painter order of a painted wall', () => {
     expect(strips.map(({ layer, left, top, width, elevationLayer, depthPhase }) => [layer, left, top, width, elevationLayer, depthPhase])).toEqual([
       ['cap', 0, 0, 16, 1, 'surface'], ['cap', 16, 0, 32, 0, 'surface'], ['cap', 48, 0, 16, 1, 'surface'],
       ['face', 16, 16, 16, 0, 'surface'], ['face', 48, 16, 16, 0, 'boundary'],
-      ['stair', 16, 0, 32, 0, 'surface'], ['stair', 16, 16, 32, 0, 'surface']]);
+      ['stair', 16, 0, 16, 0, 'surface'], ['stair', 32, 0, 16, 0, 'surface'], ['stair', 16, 16, 16, 0, 'surface'], ['stair', 32, 16, 16, 0, 'surface']]);
     const crossing = strips.filter(({ left, top }) => left === 16 && top === 16), at = (layer: string) => crossing.find(strip => strip.layer === layer)!.order;
     expect(at('face')).toBeLessThan(at('stair'));
   });
+});
+
+it('lights the steps like the rock beside them, tile by tile, and only the ground as lying ground', () => {
+  setGroundPictures({ image: () => image }); globalThis.document = { createElement: canvas } as unknown as Document;
+  const lit: [number, number, number, string][] = [], draw = hill([piece('cap', 4, 4, 6), piece('face', 4, 8, 2), piece('stair', 6, 8, 2)]);
+  draw((x, y, level, face) => { lit.push([x, y, level, face]); });
+  expect(lit).toEqual(expect.arrayContaining([[72, 152, 0, 'south'], [88, 152, 0, 'south'], [104, 152, 0, 'south'], [120, 152, 0, 'south']]));
+  expect(lit.filter(([, y, level]) => y === 152 && level === 0)).toHaveLength(4);
+  expect(lit.some(([, , level, face]) => level === 1 && face === 'flat')).toBe(true);
 });
 
 describe('falling water', () => {

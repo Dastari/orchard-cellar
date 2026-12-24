@@ -79,8 +79,8 @@ export function wallStrips(picture: Pick<TerrainPicture, 'squareX' | 'squareY' |
     for (let j = y; j < y + h; j += 1) for (let i = x; i < x + w;) {
       const underStair = layer !== 'stair' && layer !== 'fall' && stairs.has(tileKey(level, i, j));
       let end = i + 1;
-      // Rock and falling water take one light for each tile; everything else lies flat and may be one long strip.
-      if (layer !== 'face' && layer !== 'fall') while (end < x + w && (layer !== 'stair' && stairs.has(tileKey(level, end, j))) === underStair) end += 1;
+      // Rock, steps and falling water take one light for each tile; everything else lies flat and may be one long strip.
+      if (layer !== 'face' && layer !== 'fall' && layer !== 'stair') while (end < x + w && stairs.has(tileKey(level, end, j)) === underStair) end += 1;
       add({ piece, layer, x: i, y: j, underStair }, end - i, 1);
       i = end;
     }
