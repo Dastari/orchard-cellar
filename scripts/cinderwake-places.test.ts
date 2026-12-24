@@ -5,7 +5,7 @@ import { liveMapObjectCollisionObstacles } from '../packages/engine/src/live-map
 import { parseMapDocumentV3, surveyMapDocument, terrainPlacementRefusal, TILE_SIZE_FIXED, type MapDocumentV3 } from '../packages/sim/src/index.js';
 import { CLIFF, GEOLOGY, inIsland, ISLAND, PAVING, readCinderGround } from './cinderwake/ground.js';
 import { type ArtEntry, mendCinderwake } from './cinderwake/mend.js';
-import { misplacedFights, newPockets, onFoot, type OnFoot } from './cinderwake/on-foot.js';
+import { guardsAway, misplacedFights, newPockets, onFoot, type OnFoot } from './cinderwake/on-foot.js';
 import { ashShore, buildPlace, BURNS, type CinderPlace, FLAT, foundersGate, placeMark } from './cinderwake/places.js';
 import { reshape } from './cinderwake/reshape.js';
 import { cliffSheet, surveyCinderwake } from './cinderwake/survey.js';
@@ -70,6 +70,12 @@ describe('the places of Cinderwake', () => {
   it('puts nothing on the ground layer that hangs below its foot line', () => { for (const art of FLAT) { const { size: [, height], anchor: [, up] } = sprite(art); expect(height - 1 - up, art).toBeLessThanOrEqual(0); } });
 
   it('lets every fire burn', () => { for (const { art } of [...foundersGate().things, ...ashShore().things]) expect(Object.keys(sprite(art).frames), art).toEqual([BURNS.has(art) ? 'burn' : 'base']); });
+
+  it('waits for a guard who is away from home', () => {
+    const fight = { id: 'encounter:cinder_caldera_warden', tileX: 721, tileY: 117, elevation: 4, members: [{ enemy: 'enemy:caldera_warden', tileX: 721, tileY: 117 }] } as const, home = { displayName: 'Caldera Warden', spaceId: 0, x: 184704, y: 30080, homeX: 184704, homeY: 30080 };
+    expect(guardsAway([fight], [home, { ...home, homeX: 140000, x: 150000 }, { ...home, spaceId: 3, x: 0 }])).toEqual([]);
+    expect(guardsAway([fight], [{ ...home, y: 31360 }])).toEqual(['Caldera Warden is at 721,122, at home at 721,117']); expect(guardsAway([], [{ ...home, y: 31360 }])).toEqual([]);
+  });
 
   it('sees holes in the dark water', () => {
     const swells = new Set(today.prefabs.filter(({ placements }) => placements.length === 1 && placements[0]!.assetName === 'prop_cf_cinder_swell').map(({ id }) => id)), dry = { ...today, objects: today.objects.filter(({ prefabId }) => !swells.has(prefabId)) };
