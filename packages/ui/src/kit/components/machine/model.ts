@@ -103,6 +103,8 @@ export function uiMachineCountdown(seconds: number): string {
   const s = Math.max(0, Math.ceil(seconds));
   return s >= 300 && s < 3600 ? `${Math.ceil(s / 60)} min` : uiMachineSpan(s);
 }
+/** What stands in the place of a time that is left when there is no watch and no clock. */
+export const UI_NO_CLOCK = 'no clock';
 /** "12 an hour", "30 a min": how much a machine makes when nothing stops it. */
 export function uiMachineRate(secondsForOne: number, count = 1): string {
   if (!(secondsForOne > 0)) return 'nothing yet';

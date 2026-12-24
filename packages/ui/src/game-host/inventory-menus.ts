@@ -36,6 +36,7 @@ export interface InventoryMenuSnapshot {
   readonly progress?: number;
   /** The open station's fire, and the kind of object it is. */
   readonly fire?: StationFireView | null; readonly object?: string;
+  /** False when nobody here can tell the time: no watch is worn and no clock stands in the room. */ readonly clock?: boolean;
   readonly crafting?: UiCraftingSnapshot;
   readonly backpackCapacity: number;
   /** The open entity's container size (a chest's or placeable's slot count, the stash's capacity), which a pane bound
@@ -250,7 +251,7 @@ export class InventoryMenus {
       },
       onInvoke: (id: string) => this.authority.invoke(id), onClose: () => this.authority.close(),
       portrait: uiViewport({ label: 'Character preview', render: (context, bounds) => this.snapshot?.portrait?.(context, bounds) }),
-      station: () => ({ fire: this.snapshot?.fire ?? null, ...(this.snapshot?.object === undefined ? {} : { object: this.snapshot.object }) }),
+      station: () => ({ fire: this.snapshot?.fire ?? null, ...(this.snapshot?.object === undefined ? {} : { object: this.snapshot.object }), clock: this.snapshot?.clock !== false }),
       hotbarSelected: () => this.snapshot?.selectedHotbar ?? -1,
       hotbarStatus: (index: number) => this.authority.slotStatus?.({ container: snapshot.aliases.hotbar ?? 'hotbar', index }) ?? null,
       ...(this.spells > 0 ? { section: uiFlex({ direction: 'column', gap: 4, shrink: 0 }, [uiHeading('Spells'),

@@ -19,7 +19,7 @@ const LOOK_NOTE = 'Only the people who work here use it.';
 type StaffSummary = ReturnType<typeof enterpriseMachineStaffSummary>;
 
 /** The selected machine as its window needs it, or null when none is selected. */
-export function selectedMachineFacts(workshop: Workshop, art?: WorkshopArt, staff?: StaffSummary | null): UiPoweredMachineFacts | null {
+export function selectedMachineFacts(workshop: Workshop, art?: WorkshopArt, staff?: StaffSummary | null, clock = true): UiPoweredMachineFacts | null {
   const { machine } = workshop;
   if (!machine) return null;
   const { works, site: { machines }, available, bag, skills, may, mayLoad } = workshop.read();
@@ -30,7 +30,7 @@ export function selectedMachineFacts(workshop: Workshop, art?: WorkshopArt, staf
   const boost = machine.boostUntil !== undefined && machine.boostUntil > works.tick ? 'on' as const
     : makes && skills?.engineer && view.enabled && may?.('boost') !== false ? 'ready' as const : null;
   return {
-    view, tick: works.tick, name: (kind) => machines.itemName(kind), carried: (kind) => available?.(kind) ?? 0,
+    view, tick: works.tick, clock, name: (kind) => machines.itemName(kind), carried: (kind) => available?.(kind) ?? 0,
     ...(may ? { may } : {}),
     mayLoad: (kind, store) => roomFor(machine, kind, machines, store) !== null && mayLoad?.(machine.id, kind, store) !== false,
     ...(helps ? {} : { note: view.type === 'process' || view.type === 'boiler' ? VISITOR_NOTE : LOOK_NOTE }),
@@ -52,6 +52,8 @@ export interface WorkshopSubjectHooks {
   readonly send: (command: Command) => Promise<void>;
   readonly art: () => WorkshopArt | undefined;
   readonly staff: () => StaffSummary | null;
+  /** Whether the player can tell the time: only then the window says how long something still takes. */
+  readonly clock?: () => boolean;
   readonly openStaff: (staffed: boolean) => void;
   /** The page behind the wrench was opened or closed. */
   readonly tools: (open: boolean) => void;
@@ -62,7 +64,7 @@ export function workshopSubject(workshop: Workshop, hooks: WorkshopSubjectHooks)
   let tools = false, turning = false, again = false;
   const facts = () => {
     if (workshop.machine?.id !== id) return null;
-    const now = selectedMachineFacts(workshop, hooks.art(), hooks.staff());
+    const now = selectedMachineFacts(workshop, hooks.art(), hooks.staff(), hooks.clock?.());
     return now && { ...now, tools };
   };
   /** One stroke at a time, each as long as a hand takes. A press during a stroke asks for one more. */

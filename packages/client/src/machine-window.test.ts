@@ -21,6 +21,8 @@ describe('machine window of a selected workshop machine', () => {
     const facts = selectedMachineFacts(workshop)!;
     expect(facts.view).toMatchObject({ kind: 'sawmill', name: 'Powered Sawmill', state: 'idle', power: { need: 2 } });
     expect(facts.name('plank')).toBe('Wooden Planks');
+    expect(facts.clock).toBe(true);
+    expect(selectedMachineFacts(workshop, undefined, null, false)?.clock).toBe(false);
     workshop.press({ spaceId: 1, tileX: 8, tileY: 3 });
     expect(selectedMachineFacts(workshop)?.view).toMatchObject({ kind: 'belt_straight', type: 'belt' });
   });

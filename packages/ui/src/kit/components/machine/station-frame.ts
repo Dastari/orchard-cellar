@@ -22,6 +22,7 @@ type Pane = UiContentFrameOptions['definition']['panes'][number];
 export interface UiStationLive {
   /** The kind of object that is open: a camp fire has the small window, a cooking fire the full one. */ readonly object?: string;
   readonly fire?: StationFireView | null;
+  /** False hides the time that is left: there is no watch and no clock. */ readonly clock?: boolean;
 }
 export interface UiStationFrameOptions extends UiContentFrameOptions {
   readonly station?: () => UiStationLive;
@@ -85,7 +86,7 @@ export function uiStationFrame(options: UiStationFrameOptions): UiStationFrameEl
   const entitySort = () => base === 'barrel' ? options.inventoryControls?.[entity] : undefined;
   const facts = (): UiStationFacts => { const live = options.station?.(), object = live?.object, kind = kindOf(), bench = options.bench?.crafting();
     return { kind, id: definition.id, title: heading(kind === 'campfire' ? 'Campfire' : object === 'camp_cooking_fire' ? 'Camp cooking fire' : bench?.byHand === false ? 'Workbench' : definition.title), ...roles, stack: index => stackAt(entity, index), carried: kind => carried.get(kind) ?? 0, name,
-      most: kind => definitionOf(kind)?.maxStack ?? itemDefinition(kind)?.maxStack, processes, fire: live?.fire, ...(timing ? { timing } : {}), sealed: state['sealed'] === true, ...(entitySort()?.onSort ? { sort: { disabled: state['sealed'] === true || entitySort()?.sortEnabled?.() === false } } : {}),
+      most: kind => definitionOf(kind)?.maxStack ?? itemDefinition(kind)?.maxStack, processes, fire: live?.fire, ...(live?.clock === false ? { clock: false } : {}), ...(timing ? { timing } : {}), sealed: state['sealed'] === true, ...(entitySort()?.onSort ? { sort: { disabled: state['sealed'] === true || entitySort()?.sortEnabled?.() === false } } : {}),
       actions: (definition.buttons ?? []).filter(button => button.visibleWhen && shown(button.visibleWhen) && button.interaction !== 'seal').map(button => ({ id: button.interaction, label: sentenceCase(button.label), tone: button.tone === 'danger' ? 'red' as const : 'peach' as const })),
       ...(state['processJobPending'] === true ? { job: { label: String(state['processJobLabel'] ?? 'Your batch'), progress: Number(state['processJobProgress'] ?? 0) } } : {}),
       ...(bench ? { bench, benchStack: index => stackAt(refs.get(`crafting:${index}`)?.container ?? 'crafting', index) } : {}) }; };
