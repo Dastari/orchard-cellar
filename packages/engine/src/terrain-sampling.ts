@@ -1079,6 +1079,9 @@ const LAID_SEARCH_ROWS = [0, 1, -1, -2, -3];
 /** The same for something flat on the ground, a plank or a glow: over the ground below it and below everybody on it. */
 export function terrainLyingMapY(terrain: TerrainArray, worldX: number, worldFootY: number): number {
   const tileX = Math.floor(worldX / 16), tileY = Math.floor((worldFootY - 0.001) / 16), level = terrainElevationAt(terrain, tileX, tileY);
+  // At the foot of a stair it lies on the steps, which belong to the hill above: a stair of better stone over the plain one.
+  const flight = terrainStairFlightAtTile(terrain, tileX, tileY);
+  if (flight !== null && level === flight.bottomLevel) return Math.max(terrainLaidMapY(terrain, tileX, tileY, flight.topLevel), (tileY + flight.topLevel - level - LAID_AHEAD_ROWS) * 16) + 1;
   if (level <= terrainBaseDatum(terrain)) return LAID_FIRST;
   let mapY = terrainLaidMapY(terrain, tileX, tileY, level);
   // It may reach over the edges of its tile.

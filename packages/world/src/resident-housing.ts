@@ -44,7 +44,8 @@ export const delveTrail = [
   site(0, 456, 310),
   site(0, 484, 352),
   site(0, 510, 368),
-  site(0, 485, 415),
+  // Before the foot of the hill of the mage tower, on open ground with and without the hill.
+  site(0, 483, 418),
 ];
 export function delveWaypoint(state: { trail?: number }, here: Site, target: Site, returning: boolean) {
   const step = returning ? -1 : 1;
