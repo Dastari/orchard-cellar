@@ -64,7 +64,7 @@ it('lights the steps like the rock beside them, in narrow parts, and the top one
   setGroundPictures({ image: () => image }); globalThis.document = { createElement: canvas } as unknown as Document;
   const lit: [number, number, number, string][] = [], draw = hill([piece('cap', 4, 7, 6), piece('face', 4, 8, 2), piece('stair', 6, 7, 2), piece('stair', 6, 8, 2)]);
   draw((x, y, level, face) => { lit.push([x, y, level, face]); });
-  const steps = lit.filter(([x, y, level]) => y === 152 && level === 0);
+  const steps = lit.filter(([, y, level]) => y === 152 && level === 0);
   expect(steps.map(([x, , , face]) => [x, face])).toEqual(expect.arrayContaining([[72, 'south'], [88, 'south'], ...[98, 102, 106, 110, 114, 118, 122, 126].map(x => [x, 'south'])]));
   expect(steps).toHaveLength(10);
   expect(lit).toContainEqual([112, 136, 1, 'flat']);

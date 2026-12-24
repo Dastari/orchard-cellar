@@ -738,13 +738,14 @@ function placeWalls(terrain: TerrainArray, square: PaintedWallSquare): PlacedWal
     // Water takes the height of the rim or rock it falls over; the ground at the foot of a wall is one height lower than the wall.
     const level = strip.layer === 'foot' ? strip.level - 1 : strip.layer === 'fall' ? strip.elevationLayer + (strip.depthPhase === 'surface' ? 0 : 1) : strip.level;
     if (level <= 0) return [{ strip, mapY: LAID_FIRST }];
-    const tileY = strip.top / size + level - (strip.layer === 'face' ? 1 : 0), first = strip.left / size, cut: { strip: WallStrip; mapY: number }[] = [];
+    const tileY = strip.top / size + level - (strip.layer === 'face' ? 1 : 0), first = Math.floor(strip.left / size), wide = Math.min(size, strip.width), cut: { strip: WallStrip; mapY: number }[] = [];
     for (let at = 0; at < strip.width / size; at += 1) {
       const place = `${first + at},${strip.top}`, laid = terrainLaidMapY(terrain, first + at, tileY, level), known = under.get(place) ?? laid, last = cut.at(-1);
       const mapY = strip.layer === 'stair' ? Math.max(laid, known) : laid;
       if (strip.layer !== 'stair' && strip.layer !== 'fall') under.set(place, Math.max(laid, known));
       if (last?.mapY === mapY) last.strip = { ...last.strip, width: last.strip.width + size };
-      else cut.push({ mapY, strip: { ...strip, left: strip.left + at * size, sourceX: strip.sourceX + at * size, width: size } });
+      // Steps come in parts of a tile, which stay as narrow as they are.
+      else cut.push({ mapY, strip: { ...strip, left: strip.left + at * size, sourceX: strip.sourceX + at * size, width: wide } });
     }
     return cut;
   });
