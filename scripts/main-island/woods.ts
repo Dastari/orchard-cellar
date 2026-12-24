@@ -23,7 +23,7 @@ import { GroundPlan, inMainIsland, key, MAIN_PLACE } from './ground.js';
 type Tile = readonly [x: number, y: number];
 export interface Wood { readonly name: string; /** Kinds of trees; several of them take turns in large patches. */ readonly kinds: readonly string[]; /** A lower kind, where open ground lies close behind the trees: they would hide it. */ readonly lower?: string; /** Nothing keeps a hole open in it: small stones and rocks go. */ readonly closed?: true; readonly outline: readonly Tile[] }
 /** Old giants, and dark pines beside the ways. */
-const OLD = { kinds: ['redwood', 'redwood', 'redwood', 'dead'], lower: 'pine' } as const;
+const OLD = { kinds: ['pine_old'], lower: 'pine' } as const;
 export const WOODS: readonly Wood[] = [
   { name: 'behind the tower hill', kinds: ['pine'], outline: [[430, 376], [444, 377], [458, 376], [470, 379], [488, 376], [506, 380], [509, 394], [500, 399], [497, 390], [488, 384], [462, 383], [452, 390], [451, 405], [440, 409], [429, 403], [426, 390]] },
   { name: 'east of the tower hill', kinds: ['pine'], outline: [[500, 397], [512, 396], [533, 394], [542, 402], [543, 418], [533, 428], [512, 429], [502, 427], [494, 419], [499, 412], [494, 405]] },

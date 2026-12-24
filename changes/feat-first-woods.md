@@ -1,1 +1,2 @@
 - The main island can get its first dense woods, as a map change of its own: dark pines behind the tower hill and to its east, five mixed woods with thin paths below the crowns, and in the south-east old giants in several blocks with wide open ways and glades between them. Wild trees on the open ways step aside.
+- The painter knows the old dark forest: giants with huge trunks, pines and grey dead trees between them.

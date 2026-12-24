@@ -9,6 +9,7 @@ const flat = () => 0, dry = () => true;
 /** One square of every kind, then what forests do beside each other, on hills, at the water and over paths. `roof`: insides are cut from the closed roof. */
 export const CASES = [
   ...['ash', 'birch', 'cedar', 'charred', 'crystal', 'crystal_violet', 'cypress', 'dead', 'ethereal', 'jungle', 'mixed', 'mushroom', 'oak', 'pine', 'redwood', 'snowpine'].map((k, i) => ({ name: 'patches of ' + k, x0: 16 * (i - 5), y0: 16 * (i % 3), level: flat, wood: (x, y) => patch(x, y, 20 + i) ? k : null, dry })),
+  { name: 'patches of pine_old', x0: 176, y0: 16, level: flat, wood: (x, y) => patch(x, y, 36) ? 'pine_old' : null, dry },
   { name: 'inside a large pine forest', x0: 32, y0: 48, level: flat, wood: (x, y) => x > 28 ? 'pine' : null, dry, roof: true },
   { name: 'three kinds beside each other', x0: 0, y0: 0, level: flat, wood: (x, y) => patch(x, y, 41, .36) ? (x + y < 12 ? 'oak' : x > 10 ? 'birch' : 'cedar') : null, dry },
   { name: 'on two terraces', x0: 64, y0: 32, level: (x, y) => y < 40 ? 2 : y < 48 ? 1 : 0, wood: (x, y) => (y < 38 || y > 42 && y < 47 || y > 52) && patch(x, y, 42, .34) ? 'pine' : null, dry },
