@@ -187,7 +187,7 @@ import {
   stepWorldZoom,
   type CanvasViewportInsets,
 } from '@orchard/engine/display';
-import { changeInterfaceSize, interfaceScale, interfaceSizeModel, readInterfaceSize, steppedInterfaceSize, type InterfaceView } from '@orchard/ui/interface-size';
+import { changeInterfaceSize, createAutoInterfaceScale, interfaceSizeModel, readInterfaceSize, steppedInterfaceSize, type InterfaceView } from '@orchard/ui/interface-size';
 import { createGameplayLoop } from './gameplay-loop.js';
 import { WorldUpdateOverlay } from './world-update-overlay.js';
 import { WORLD_GAP_GRACE_MS, worldGapPresentation, type ConnectionRecoveryAction, type ConnectionRecoveryState, type WorldGapPresentation } from './world-gap.js';
@@ -2136,8 +2136,9 @@ function interfaceView(): InterfaceView {
   return { ...hudViewportCss(), dpr: renderer.dpr, touch: touchControls.available };
 }
 
+const autoUiScale = createAutoInterfaceScale();
 function currentUiScale(): number {
-  return heldUiScale ?? interfaceScale(readInterfaceSize(), interfaceView());
+  return heldUiScale ?? autoUiScale(readInterfaceSize(), interfaceView());
 }
 
 function softwareKeyboardInset(uiScale: number): number {
@@ -6838,7 +6839,7 @@ function renderFrame(alpha = 1): void {
       && snapshot.activePlaceable?.barrelSealedTick !== undefined,
     hasBackpack: authoredInventoryCapacity > BASE_BACKPACK_CAPACITY,
     backpackSlotCapacity,
-    interfaceSize: interfaceSizeModel(interfaceView()),
+    interfaceSize: interfaceSizeModel(interfaceView(), readInterfaceSize(), currentUiScale()),
     audioVolumes: audio.getSettings(),
     audioBackground: {
       music: audio.getSettings().musicInBackground,
@@ -8054,7 +8055,7 @@ window.addEventListener('keydown', (event) => {
     return;
   }
   if ((event.code === 'Minus' || event.code === 'NumpadSubtract') && !event.repeat) {
-    if (event.shiftKey) changeInterfaceSize(steppedInterfaceSize(readInterfaceSize(), interfaceView(), -1));
+    if (event.shiftKey) changeInterfaceSize(steppedInterfaceSize(readInterfaceSize(), interfaceView(), -1, currentUiScale()));
     else worldZoomTarget = stepWorldZoom(
       worldZoomTarget,
       -1,
@@ -8065,7 +8066,7 @@ window.addEventListener('keydown', (event) => {
     return;
   }
   if ((event.code === 'Equal' || event.code === 'NumpadAdd') && !event.repeat) {
-    if (event.shiftKey) changeInterfaceSize(steppedInterfaceSize(readInterfaceSize(), interfaceView(), 1));
+    if (event.shiftKey) changeInterfaceSize(steppedInterfaceSize(readInterfaceSize(), interfaceView(), 1, currentUiScale()));
     else worldZoomTarget = stepWorldZoom(
       worldZoomTarget,
       1,
