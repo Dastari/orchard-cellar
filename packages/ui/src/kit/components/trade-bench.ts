@@ -29,6 +29,9 @@ export interface UiTradeBenchPiece {
   /** How often the carried goods are enough. */ readonly pieces: number;
   /** Journeyman experience for one piece, and the part of it that comes from it being the first of its kind. */
   readonly experience: number; readonly firstBonus: number;
+  /** How many times a first piece counts, from balance content. */ readonly firstPieceFactor?: number;
+  /** Trade book record for this piece's trade: distinct pieces made so far out of the trade's total. */
+  readonly tradeBook?: { readonly name: string; readonly made: number; readonly total: number };
   /** For a piece that can be forged hot: whether a hearth stands near enough, and the experience for clean work. */
   readonly forge?: { readonly near: boolean; readonly experience: number };
   /** Why it cannot be made here, whatever is carried. */ readonly locked?: string;
@@ -54,6 +57,9 @@ const ALL = 'All', READY = 'Ready';
 const LIST = 148, PIECE = 166, GAP = 6, FRAME_WIDTH = 34, FRAME_HEIGHT = 48, BODY = 226;
 /** A finger needs more room than a pointer. */
 const ROW = 17, TOUCH_ROW = 21;
+
+const FACTOR_WORDS: Readonly<Record<number, string>> = { 2: 'twice', 3: 'three times', 4: 'four times', 5: 'five times' };
+const firstPieceNote = (factor = 5) => `Your first one counts ${FACTOR_WORDS[factor] ?? `${factor} times`}.`;
 
 const shortOf = (piece: UiTradeBenchPiece) => piece.needs.find(need => need.carried < need.needed);
 function stateOf(piece: UiTradeBenchPiece): { readonly state: UiStatusState; readonly text: string } {
@@ -153,7 +159,8 @@ export function uiTradeBench(options: UiTradeBenchOptions): UiTradeBenchElement 
       ...(piece.output.quantity > 1 ? [uiFact({ name: 'At once', value: String(piece.output.quantity) })] : []),
       ...(piece.experience > 0 ? [uiFact({ name: 'Journeyman experience', value: `+${piece.experience}`, tone: 'good' })] : []),
       ...(piece.forge ? [uiFact({ name: 'Forged hot, up to', value: `+${piece.forge.experience}`, tone: 'good' }), ...(piece.forge.near ? [] : [quiet('Needs a Forge Hearth near the anvil.')])] : []),
-      ...(piece.firstBonus > 0 ? [quiet('Your first one counts five times.', 'accent')] : []),
+      ...(piece.firstBonus > 0 ? [quiet(firstPieceNote(piece.firstPieceFactor), 'accent')] : []),
+      ...(piece.tradeBook ? [uiFact({ name: `${piece.tradeBook.name} book`, value: `${piece.tradeBook.made} of ${piece.tradeBook.total}` })] : []),
       ...(piece.gives.length > 0 ? [quiet(piece.gives.join('\n'))] : []),
     ];
   };

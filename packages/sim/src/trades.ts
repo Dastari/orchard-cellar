@@ -13,10 +13,32 @@ export const TRADE_NAMES: Readonly<Record<TradeId, string>> = {
   smithing: 'Smithing', leather: 'Leather', tailoring: 'Tailoring', woodwork: 'Woodwork', jewels: 'Jewels',
 };
 
-/** The first piece of its kind counts this many times. */
+/** The first piece of its kind counts this many times when no balance row overrides it. */
 export const FIRST_PIECE_FACTOR = 5;
-/** The most pieces one request makes. */
+/** The most pieces one request makes when no balance row overrides it. */
 export const BENCH_BATCH_MAXIMUM = 99;
+
+export interface TradeBalance {
+  /** How many times the first piece of a kind counts for Journeyman experience. 1 turns the bonus off. */
+  readonly firstPieceFactor: number;
+  /** The most pieces one request at a trade bench may make at once. */
+  readonly benchBatchMaximum: number;
+}
+const USUAL_TRADE_BALANCE: TradeBalance = { firstPieceFactor: FIRST_PIECE_FACTOR, benchBatchMaximum: BENCH_BATCH_MAXIMUM };
+
+/** Authored trade crafting numbers from `balance.json`, falling back to defaults when absent or retired. */
+export function tradeBalance(registry?: Pick<ContentRegistry, 'balances'>): TradeBalance {
+  if (registry === undefined) return USUAL_TRADE_BALANCE;
+  const read = (id: string, usual: number): number => {
+    const row = registry.balances.get(`balance:${id}`);
+    const value = row !== undefined && row.retired !== true && 'value' in row ? row.value : undefined;
+    return typeof value === 'number' && Number.isFinite(value) && value >= 1 ? Math.floor(value) : usual;
+  };
+  return {
+    firstPieceFactor: read('trade_first_piece_factor', USUAL_TRADE_BALANCE.firstPieceFactor),
+    benchBatchMaximum: read('trade_bench_batch_maximum', USUAL_TRADE_BALANCE.benchBatchMaximum),
+  };
+}
 
 const FIRST_PIECE = 'made:';
 /** How a first piece stands in the record that also holds the first machines (`player_industry.machineKinds`). */
@@ -24,6 +46,36 @@ export const firstPieceKey = (itemKind: string): string => `${FIRST_PIECE}${item
 /** The kinds of piece that record says somebody has made. */
 export function madeItemKinds(record: readonly string[]): ReadonlySet<string> {
   return new Set(record.flatMap((key) => key.startsWith(FIRST_PIECE) ? [key.slice(FIRST_PIECE.length)] : []));
+}
+
+/** A trade book record: how many distinct pieces of one trade a character has made. It is a record, not a level. */
+export interface TradeBookSummary {
+  readonly trade: TradeId;
+  readonly name: string;
+  readonly made: number;
+  readonly total: number;
+  readonly madeKinds: readonly string[];
+}
+
+/** Counts the distinct non-retired, experience-bearing pieces of one trade, and how many of them are in `made`. */
+export function tradeBookSummary(
+  registry: Pick<ContentRegistry, 'compiled' | 'recipes'>, trade: TradeId, made: ReadonlySet<string>,
+): TradeBookSummary {
+  const kinds = new Set<string>();
+  for (const recipe of Object.values(registry.compiled.recipes)) {
+    if (recipe.trade !== trade || recipe.experience === undefined || recipe.experience <= 0) continue;
+    if (registry.recipes.get(`recipe:${recipe.id}`)?.retired === true) continue;
+    kinds.add(recipe.output.itemKind);
+  }
+  const madeKinds = [...kinds].filter((kind) => made.has(kind)).sort();
+  return { trade, name: TRADE_NAMES[trade], made: madeKinds.length, total: kinds.size, madeKinds };
+}
+
+/** The five trade books in canonical trade order. */
+export function tradeBooks(
+  registry: Pick<ContentRegistry, 'compiled' | 'recipes'>, made: ReadonlySet<string>,
+): readonly TradeBookSummary[] {
+  return TRADES.map((trade) => tradeBookSummary(registry, trade, made));
 }
 
 /** What making `pieces` of one recipe gives. The server hands this out and the bench shows it beforehand, so a later
@@ -37,9 +89,13 @@ export interface PieceResult {
   /** The part of `experience` that comes from it being the first of its kind. */
   readonly firstBonus: number;
 }
-export function pieceResult(recipe: RecipeDefinition, pieces: number, made: ReadonlySet<string>): PieceResult {
-  const each = recipe.experience ?? 0, { itemKind, quantity } = recipe.output;
-  const firstBonus = pieces > 0 && !made.has(itemKind) ? each * (FIRST_PIECE_FACTOR - 1) : 0;
+export function pieceResult(
+  recipe: RecipeDefinition, pieces: number, made: ReadonlySet<string>, firstPieceFactor = FIRST_PIECE_FACTOR,
+): PieceResult {
+  const each = recipe.experience !== undefined && recipe.experience > 0 ? recipe.experience : 0;
+  const { itemKind, quantity } = recipe.output;
+  const factor = Math.max(1, Math.floor(firstPieceFactor));
+  const firstBonus = pieces > 0 && each > 0 && !made.has(itemKind) ? each * (factor - 1) : 0;
   return { itemKind, quantity: quantity * pieces, quality: 'common', experience: each * pieces + firstBonus, firstBonus };
 }
 
@@ -81,8 +137,9 @@ export function benchNeeds(recipe: RecipeDefinition, containers: CarriedContaine
   }));
 }
 /** How often the carried goods are enough. There may still be no room for the result. */
-export function benchPieces(needs: readonly BenchNeed[]): number {
-  return needs.length === 0 ? 0 : Math.min(BENCH_BATCH_MAXIMUM, ...needs.map(({ needed, carried }) => Math.floor(carried / needed)));
+export function benchPieces(needs: readonly BenchNeed[], batchMaximum = BENCH_BATCH_MAXIMUM): number {
+  const cap = Math.max(1, Math.floor(batchMaximum));
+  return needs.length === 0 ? 0 : Math.min(cap, ...needs.map(({ needed, carried }) => Math.floor(carried / needed)));
 }
 
 export type MakePieceResult =

@@ -1,0 +1,1 @@
+- Trade benches now show your trade book tally for each trade, the workbench notes when a recipe carries the first-piece experience bonus, and making beams at a Sawbench awards Woodwork experience.
