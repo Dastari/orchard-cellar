@@ -16,10 +16,12 @@ New entries go into a file of their own in [`changes/`](changes/README.md), not 
 - Carts have worn their tracks into the roads to the farm and the dock, old stones lie under the water of the lake, and at night the farmhouse and the barn light the ground before their doors.
 - The Farmers' Union hall, stone yard, public weighbridge, fenced trial garden and cart road now stand south-west of the Middle Stone on the main island, with lit windows and lanterns at night.
 - The hall gateway opens into the Farmers' Union hall, office and seed room for every visitor and returns them to the doorstep outside.
-- The woods of the main island no longer hide wild trees, stones and herbs inside them. Four moonworts that the woods had closed in can be picked again.
+- The woods of the main island no longer hide wild trees and stones inside them.
 - White picket fences are white on their sides too: the posts no longer shade one another.
 - Added the country house grounds east of the river on the main island: tall dark stone walls with an open iron gate and gatehouse, a winding cobble drive through dark pine woods, the country house and forecourt, stables, chapel, kitchen garden and pond.
 - Opened the country house on the main island: Entrance Hall, Great Hall, Dining Room, Library, Music Room, and Winter Garden, connected through the front door and interior doorways.
+- Quench on Cinderwake has its first building: the Ashguard Hall. A dark basalt hall with a watch fire on its tower, a paved yard with braziers, a notice board, straw men and a grindstone, and a training ring with stone seats behind it. Go in through the front door: the contract board, the ember pit and the long table, beds on the left, the store on the right. At night the fires and lamps burn.
+- The safe ground of Cinderwake's landing now covers the town as well. It ends at the torches of the upper gate; from the first tile of the bridge on you are on your own again.
 - Ore no longer stands or comes back on paved yards and other ground that people have built on.
 
 ### The longer day
