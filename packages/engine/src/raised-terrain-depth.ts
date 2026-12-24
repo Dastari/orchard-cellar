@@ -727,14 +727,18 @@ interface CachedRaisedEntry {
 interface PlacedWalls { readonly square: PaintedWallSquare; readonly strips: readonly { readonly strip: WallStrip; readonly mapY: number }[] }
 
 function placeWalls(terrain: TerrainArray, square: PaintedWallSquare): PlacedWalls {
-  const size = TILE_SIZE_PIXELS, strips = square.strips.flatMap((strip) => {
+  // A flight is cut into the hill, so the ground of every step lies in its tiles too. It comes after all of that.
+  const size = TILE_SIZE_PIXELS, under = new Map<string, number>(), stairsLast = [...square.strips].sort((a, b) => Number(a.layer === 'stair') - Number(b.layer === 'stair'));
+  const strips = stairsLast.flatMap((strip) => {
     if (strip.layer === 'stand') return [{ strip, mapY: strip.footY + strip.level * size }];
     // Water takes the height of the rim or rock it falls over; the ground at the foot of a wall is one height lower than the wall.
     const level = strip.layer === 'foot' ? strip.level - 1 : strip.layer === 'fall' ? strip.elevationLayer + (strip.depthPhase === 'surface' ? 0 : 1) : strip.level;
     if (level <= 0) return [{ strip, mapY: LAID_FIRST }];
     const tileY = strip.top / size + level - (strip.layer === 'face' ? 1 : 0), first = strip.left / size, cut: { strip: WallStrip; mapY: number }[] = [];
     for (let at = 0; at < strip.width / size; at += 1) {
-      const mapY = terrainLaidMapY(terrain, first + at, tileY, level), last = cut.at(-1);
+      const place = `${first + at},${strip.top}`, laid = terrainLaidMapY(terrain, first + at, tileY, level), known = under.get(place) ?? laid, last = cut.at(-1);
+      const mapY = strip.layer === 'stair' ? Math.max(laid, known) : laid;
+      if (strip.layer !== 'stair' && strip.layer !== 'fall') under.set(place, Math.max(laid, known));
       if (last?.mapY === mapY) last.strip = { ...last.strip, width: last.strip.width + size };
       else cut.push({ mapY, strip: { ...strip, left: strip.left + at * size, sourceX: strip.sourceX + at * size, width: size } });
     }
