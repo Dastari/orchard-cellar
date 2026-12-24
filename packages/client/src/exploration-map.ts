@@ -4,13 +4,12 @@ import type { MapRegion } from '@orchard/sim';
 import { chartNames, drawChartNames, type ChartName } from './exploration-map-names.js';
 
 type Point = { x: number; y: number };
-type Rows = Iterable<{ itemKind: string; quantity: number }>;
-function carries(rows: Rows, kind: string): boolean {
-  for (const row of rows) if (row.itemKind === kind && row.quantity > 0) return true;
-  return false;
+/** The two instruments of the round map (UI-D6). */
+export function mapInstruments(rows: Iterable<{ itemKind: string; quantity: number }>): { readonly compass: boolean; readonly fieldMap: boolean } {
+  let compass = false, fieldMap = false;
+  for (const { itemKind, quantity } of rows) if (quantity > 0) { compass ||= itemKind === 'compass'; fieldMap ||= itemKind === 'field_map'; }
+  return { compass, fieldMap };
 }
-export const hasFieldMap = (rows: Rows): boolean => carries(rows, 'field_map');
-export const hasCompass = (rows: Rows): boolean => carries(rows, 'compass');
 
 export class ChartView {
   zoom = 4;
