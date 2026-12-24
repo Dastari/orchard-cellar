@@ -52,6 +52,8 @@ export const windHeading = ([x, y]: readonly [number, number]): number => Math.m
 /** One ship as written in sailing-ships.json: pixels, seconds and degrees. */
 export interface ShipData {
   /** At the waterline. A longer hull turns more slowly by itself. */ readonly hull: { readonly length: number; readonly beam: number };
+  /** The kind of rowing boat it carries. Its people go ashore in it wherever there is no dock. A ship without one lands them at beaches too, or they would be caught aboard. */
+  readonly boat?: string;
   /** Pixels a second with everything up and no wind. */ readonly speed: number;
   /** From the least to the most, and which of them rests. Sails, or the lever of an engine with a step astern. */
   readonly throttle: readonly { readonly id: string; readonly permille: number }[]; readonly neutral: number;
@@ -67,7 +69,7 @@ export interface ShipData {
 }
 /** The same in whole numbers for one step of 1/60 second. Speeds are in 256ths of a fixed unit. */
 export interface Ship {
-  readonly length: number; readonly beam: number;
+  readonly length: number; readonly beam: number; readonly boat: string | null; /** The landings its people step off at. */ readonly landsAt: readonly string[];
   readonly topSpeed: number; readonly speedUp: number; readonly slowDown: number;
   readonly throttle: readonly number[]; readonly throttleIds: readonly string[]; readonly neutral: number;
   readonly wind: readonly number[] | null;
@@ -91,7 +93,7 @@ export function buildShip(from: ShipData): Ship {
   const topSpeed = perStep(from.speed), within = (seconds: number) => Math.max(1, Math.round(topSpeed / (seconds * steps)));
   const radius = Math.round(beam * FIXED_UNITS_PER_PIXEL / 2), reach = Math.round(length * FIXED_UNITS_PER_PIXEL / 2) - radius, gaps = Math.ceil(2 * reach / radius);
   return Object.freeze({
-    length, beam, topSpeed, speedUp: within(from.speedUpSeconds), slowDown: within(from.slowDownSeconds),
+    length, beam, boat: from.boat ?? null, landsAt: from.boat === undefined ? ['dock', 'beach'] : ['dock'], topSpeed, speedUp: within(from.speedUpSeconds), slowDown: within(from.slowDownSeconds),
     throttle: throttle.map(({ permille }) => permille), throttleIds: throttle.map(({ id }) => id), neutral, wind: wind ?? null,
     turn: degrees(from.steering / length), steeringSpeed: Math.max(1, Math.round(topSpeed * from.steeringSpeed)), rudderStep: Math.max(1, Math.ceil(RUDDER / (from.rudderSeconds * steps))),
     poleSpeed: perStep(from.pole.speed), poleTurn: degrees(from.pole.turn),
