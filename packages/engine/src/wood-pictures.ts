@@ -5,6 +5,7 @@ import { outsideWorldCircle, type VisibleWorldBounds, type VisibleWorldCircle } 
 import { groundPicturesVersion, pictureImages, terrainPictureKey } from './ground-pictures.js';
 import { groundSpriteSource } from './ground-light-source.js';
 import type { RgbColor } from './lighting.js';
+import { outlineReader } from './picture-outline.js';
 import type { PaintedCover } from './player-cover.js';
 import type { WorldDepthItem } from './renderer.js';
 import type { TerrainArray } from './terrain-array.js';
@@ -35,25 +36,22 @@ interface LitCopy { readonly image: CanvasImageSource; readonly colour: number; 
 /** One finished picture. Many squares share one, such as the closed roof of a forest. */
 class WoodSheet {
   #native: HTMLCanvasElement | null = null;
-  #opaque: Uint8Array | null | undefined;
+  #closed: ((x: number, y: number) => boolean) | undefined;
   #hour: LitCopy | null = null;
   readonly #lamps: LitCopy[] = [];
   readonly width: number; readonly height: number;
   /** `density`: picture pixels in one native pixel. */
-  constructor(readonly image: CanvasImageSource, width: number, height: number, private readonly density: number) {
+  constructor(readonly image: CanvasImageSource, width: number, height: number, private readonly density: number, private readonly outline: unknown) {
     this.width = width / density; this.height = height / density;
     if (density > 1) markCanvasDensity(image, density);
   }
-  /** Averaged to one pixel for each native one. */
-  #average(read: boolean): CanvasRenderingContext2D | null {
-    const canvas = document.createElement('canvas'); canvas.width = this.width; canvas.height = this.height;
-    const context = canvas.getContext('2d', { willReadFrequently: read });
-    if (context !== null) { context.imageSmoothingEnabled = true; context.drawImage(this.image, 0, 0, this.width, this.height); }
-    return context;
-  }
   for(context: CanvasRenderingContext2D): CanvasImageSource {
     if (this.density === 1 || worldDetailScale(context) > 1) return this.image;
-    if (this.#native === null) { this.#native = this.#average(false)?.canvas ?? null; if (this.#native !== null) markCanvasRevision(this.#native); }
+    if (this.#native === null) { 
+      // Averaged to one pixel for each native one.
+      const canvas = document.createElement('canvas'), pen = canvas.getContext('2d'); canvas.width = this.width; canvas.height = this.height;
+      if (pen !== null) { pen.imageSmoothingEnabled = true; pen.drawImage(this.image, 0, 0, this.width, this.height); markCanvasRevision(canvas); this.#native = canvas; }
+    }
     return this.#native ?? this.image;
   }
   /** For the Canvas painter: the whole picture in the light of the hour. It is made again when that light has changed visibly; until its turn comes it keeps the one before. */
@@ -95,13 +93,10 @@ class WoodSheet {
     if (density > 1) markCanvasDensity(image, density);
     return { image, colour, density };
   }
-  /** Read once, and only for pictures that hang over the player. */
+  /** Is it closed at this native pixel? Told by the outline that was made with the picture, to a quarter tile; a picture without one covers everything. */
   opaque(x: number, y: number): boolean {
-    if (this.#opaque === undefined) {
-      const data = this.#average(true)?.getImageData(0, 0, this.width, this.height).data;
-      this.#opaque = data === undefined ? null : Uint8Array.from({ length: data.length / 4 }, (_, at) => data[at * 4 + 3]! >> 7);
-    }
-    return this.#opaque === null || this.#opaque[y * this.width + x] === 1;
+    this.#closed ??= outlineReader(this.outline, this.width / SIZE, this.height / SIZE) ?? (() => true);
+    return this.#closed(x >> 2, y >> 2);
   }
 }
 
@@ -136,11 +131,11 @@ function woodRows(picture: TerrainPicture, sheets: readonly WoodSheet[]): readon
 
 /** The same picture in many squares is one sheet: one texture, read once. */
 const sheets = new Map<string, WeakRef<WoodSheet>>();
-function sheetOf({ hash, width, height }: TerrainPicture['images'][number], image: CanvasImageSource, density: number): WoodSheet {
+function sheetOf({ hash, width, height, outline }: TerrainPicture['images'][number] & { readonly outline?: unknown }, image: CanvasImageSource, density: number): WoodSheet {
   const known = sheets.get(hash)?.deref();
   if (known !== undefined) return known;
   for (const [name, sheet] of sheets) if (sheet.deref() === undefined) sheets.delete(name);
-  const sheet = new WoodSheet(image, width, height, density);
+  const sheet = new WoodSheet(image, width, height, density, outline);
   sheets.set(hash, new WeakRef(sheet));
   return sheet;
 }

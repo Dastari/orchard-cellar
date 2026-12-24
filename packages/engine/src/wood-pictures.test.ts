@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { TerrainPicture, TerrainPicturePiece } from '@orchard/sim/terrain-pictures';
 import { setGroundPictures } from './ground-pictures.js';
 import { WorldItemIdentities, prepareWorldDepthItem } from './painter-depth.js';
+import { pictureOutline } from './picture-outline.js';
 import { openCoverRoundPlayer } from './player-cover.js';
 import { compareWorldDepthItems, sortWorldDepthItems, type WorldDepthItem } from './renderer.js';
 import type { TerrainArray } from './terrain-array.js';
@@ -22,19 +23,14 @@ function viewOf(more: Partial<WoodView> = {}): { view: WoodView; drawn: Drawn[] 
   return { drawn, view: { context, cameraX: 0, cameraY: 0, scale: 1, visible: { left: 0, top: 0, right: 256, bottom: 256 }, ...more } };
 }
 const here = { width: 512, height: 512 } as unknown as CanvasImageSource;
-/** A canvas whose pixels are clear where `clear` says so; it counts how often they are read. */
-const reads = { count: 0 };
-const canvas = (clear: (x: number, y: number) => boolean) => (): HTMLCanvasElement => {
-  const own = { width: 0, height: 0, getContext: () => ({ canvas: own, drawImage: () => undefined, getImageData: () => { reads.count += 1;
-    return { data: Uint8ClampedArray.from({ length: own.width * own.height * 4 }, (_, at) => (clear((at >> 2) % own.width, Math.floor((at >> 2) / own.width)) ? 0 : 255)) }; } }) };
-  return own as unknown as HTMLCanvasElement;
-};
+/** A canvas that takes everything and shows nothing. Nobody may read from it. */
+const canvas = (): HTMLCanvasElement => { const own = { width: 0, height: 0, getContext: () => ({ canvas: own, drawImage: () => undefined }) }; return own as unknown as HTMLCanvasElement; };
 const document_ = globalThis.document;
+beforeEach(() => { globalThis.document = { createElement: canvas } as unknown as Document; });
 afterEach(() => { setGroundPictures(null); globalThis.document = document_; });
 
 describe('painted forest in the painter order', () => {
   it('draws people before and behind the trees by their feet, and the shade below both', () => {
-    globalThis.document = { createElement: canvas(() => false) } as unknown as Document;
     setGroundPictures({ image: () => here });
     const items: WorldDepthItem[] = [], names: string[] = [], { view } = viewOf();
     expect(enqueueWoodPictures(items, landOf(pictureOf([tree(2, 1, 3, 4, 160), tree(3, 4, 3, 4, 256), tree(6, 4, 2, 4, 256), { ...tree(2, 4, 4, 2, 0), layer: 'foot', level: 1 }])), view)).toBe(3);
@@ -45,7 +41,6 @@ describe('painted forest in the painter order', () => {
   });
 
   it('cuts both density and place from the picture and leaves out what is not in view', () => {
-    globalThis.document = { createElement: canvas(() => false) } as unknown as Document;
     setGroundPictures({ image: () => here });
     const items: WorldDepthItem[] = [], { view, drawn } = viewOf({ scale: 2, cameraX: 16, cameraY: 0, visible: { left: 16, top: 0, right: 144, bottom: 128 } });
     enqueueWoodPictures(items, landOf(pictureOf([tree(2, 1, 3, 4, 160, { sheetX: 5, sheetY: 7 }), tree(12, 1, 2, 4, 160)])), view);
@@ -54,7 +49,6 @@ describe('painted forest in the painter order', () => {
   });
 
   it('lays the shade of high ground over that ground, and gives trees the light of their height', () => {
-    globalThis.document = { createElement: canvas(() => false) } as unknown as Document;
     setGroundPictures({ image: () => here });
     const items: WorldDepthItem[] = [], lit: number[] = [], { view } = viewOf({ light: { ground: (level, draw) => { lit.push(level); draw(); }, at: () => undefined } });
     registerWebGLWorldBackend(view.context, {} as WebGLWorldPassBackend);
@@ -69,7 +63,6 @@ describe('painted forest in the painter order', () => {
   });
 
   it('shows nothing while a picture is on its way or cannot be had, and asks one square further than the view', () => {
-    globalThis.document = { createElement: canvas(() => false) } as unknown as Document;
     let answer: CanvasImageSource | 'pending' | null = 'pending';
     const asked: string[] = [], { view } = viewOf({ visible: { left: 0, top: 0, right: 200, bottom: 200 } });
     const land = landOf(pictureOf([tree(2, 1, 3, 4, 160)]), pictureOf([tree(2, 1, 3, 4, 160)], 1, 0, 'next'), pictureOf([tree(2, 1, 3, 4, 160)], 2, 0, 'far'));
@@ -84,27 +77,29 @@ describe('painted forest in the painter order', () => {
 
   it('opens a crown over the player where it covers them, with every other crown over the same place', () => {
     // The left half of the first crown is clear.
-    globalThis.document = { createElement: canvas((x, y) => x < 48 && y < 80) } as unknown as Document;
+    const outline = pictureOutline(Uint8Array.from({ length: 512 * 512 * 4 }, (_, at) => ((at >> 2) % 512 < 96 && at >> 2 < 512 * 160 ? 0 : 255)), 512, 512, 32);
+    const near = tree(2, 1, 4, 4, 256), closed = tree(2, 1, 4, 4, 288, { sheetY: 6 });
+    const told = (...pieces: readonly TerrainPicturePiece[]): TerrainPicture => { const own = pictureOf(pieces); return { ...own, images: own.images.map(one => ({ ...one, hash: 'told', outline })) }; };
     setGroundPictures({ image: () => here });
-    const land = landOf(pictureOf([tree(2, 1, 4, 4, 256), tree(2, 1, 4, 4, 288, { sheetY: 6 })]));
-    const at = (x: number): { tests: number; opened: number } => {
+    const at = (x: number, picture: TerrainPicture): { tests: number; opened: number } => {
       const items: WorldDepthItem[] = [], identities = new WorldItemIdentities(), { view } = viewOf();
-      enqueueWoodPictures(items, land, view);
+      enqueueWoodPictures(items, landOf(picture), view);
       items.push({ footY: 70, tie: 'player:me', elevationLayer: 0, depthPhase: 'entity', place: { x, projection: 0 }, draw: () => undefined });
       for (const item of items) prepareWorldDepthItem(item, identities);
       identities.prepareOrder(); items.sort(compareWorldDepthItems);
       globalThis.Path2D ??= class { ellipse(): void { /* only counted */ } rect(): void { /* only counted */ } } as unknown as typeof Path2D;
       return openCoverRoundPlayer(items, { context: view.context, cameraX: 0, cameraY: 0, scale: 1, now: 0, localTie: 'player:me' });
     };
-    reads.count = 0;
-    expect(at(64)).toEqual({ tests: 2, opened: 2 });
-    expect(at(200)).toEqual({ tests: 0, opened: 0 });
-    // The picture is read once, however often somebody walks below it.
-    expect(at(40)).toEqual({ tests: 2, opened: 2 }); expect(reads.count).toBe(1);
+    expect(at(64, told(near, closed))).toEqual({ tests: 2, opened: 2 });
+    expect(at(200, told(near, closed))).toEqual({ tests: 0, opened: 0 });
+    // Below the clear half nothing opens; a crown further in front covers that place as well.
+    expect(at(40, told(near))).toEqual({ tests: 1, opened: 0 }); expect(at(64, told(near))).toEqual({ tests: 1, opened: 1 });
+    expect(at(40, told(near, closed))).toEqual({ tests: 2, opened: 2 });
+    // A picture without an outline covers everything.
+    expect(at(40, pictureOf([near]))).toEqual({ tests: 1, opened: 1 });
   });
 
   it('sends only the trees round the player through the mask of the opening', () => {
-    globalThis.document = { createElement: canvas(() => false) } as unknown as Document;
     globalThis.Path2D ??= class { ellipse(): void { /* only counted */ } rect(): void { /* only counted */ } } as unknown as typeof Path2D;
     setGroundPictures({ image: () => here });
     let clipped = false; const drawn: { clipped: boolean; left: number }[] = [];
@@ -125,7 +120,7 @@ describe('painted forest in the painter order', () => {
     let copies = 0;
     globalThis.document = { createElement: () => { copies += 1; const own = { width: 0, height: 0, getContext: () => new Proxy({ canvas: own }, { get: (target, key) => (target as Record<PropertyKey, unknown>)[key] ?? (() => undefined), set: () => true }) }; return own; } } as unknown as Document;
     setGroundPictures({ image: () => here });
-    const land = landOf(pictureOf([tree(0, 0, 16, 1, 160), tree(0, 12, 16, 1, 480)])), night = { r: 80, g: 90, b: 200 };
+    const land = landOf(pictureOf([tree(0, 0, 16, 1, 160), tree(0, 12, 16, 1, 480)], 0, 0, 'lamp')), night = { r: 80, g: 90, b: 200 };
     const drawn: { alpha: number; mode: string; to: readonly number[] }[] = [];
     // A lamp shines round 40,20 as far as 48 pixels.
     const frame = (hour: { r: number; g: number; b: number }): void => {
@@ -144,9 +139,10 @@ describe('painted forest in the painter order', () => {
     expect(Math.max(...light.map(({ alpha }) => alpha))).toBeGreaterThan(0.5);
     // Far from the lamp a piece is drawn once and whole.
     expect(rest.filter(({ to }) => to[1] === 192)).toEqual([{ alpha: 1, mode: 'source-over', to: [0, 192, 256, 16] }]);
-    expect(copies).toBe(2);
-    frame(night); frame({ ...night, r: 82 }); expect(copies).toBe(2);
-    frame({ ...night, r: 120 }); expect(copies).toBe(3);
+    // One in native pixels, one in the light of the hour, one in that of the lamp.
+    expect(copies).toBe(3);
+    frame(night); frame({ ...night, r: 82 }); expect(copies).toBe(3);
+    frame({ ...night, r: 120 }); expect(copies).toBe(4);
   });
 
   it('knows its own pictures', () => { expect([{ painter: 'wood' }, { painter: 'wall' }].map(isWoodPicture)).toEqual([true, false]); });
