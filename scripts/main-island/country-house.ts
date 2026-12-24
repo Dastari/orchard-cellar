@@ -600,7 +600,9 @@ export function buildCountryHouseGrounds(
   };
 
   // Outer tall dark stone wall and kitchen garden low wall
-  const wallSpecs = [...outerWallSpecs(), ...kitchenGardenWallSpecs()];
+  // Where animals stand and live. A thin wall lets one out to either side, a buttress does not.
+  const lairs = (tables.world_npc ?? []).filter(row => Number(row.spaceId ?? 0) === TOPSIDE_SPACE_ID).flatMap(({ x, y, homeX, homeY }) => [[x, y], [homeX, homeY]]).map(([x, y]) => [Math.floor(Number(x) / TILE_SIZE_FIXED), Math.floor(Number(y) / TILE_SIZE_FIXED)] as const);
+  const wallSpecs = [...outerWallSpecs(), ...kitchenGardenWallSpecs()].map(({ tile, asset }) => ({ tile, asset: asset === 'prop_old_stone_wall_buttress' && lairs.some(([x, y]) => x === tile[0] && y === tile[1]) ? 'prop_old_stone_wall' : asset }));
   for (const { tile, asset } of wallSpecs) {
     const prefab = registerPrefab(wallPrefab(entry(asset), assetRegistryRevision));
     pushObject(`${MARK}${asset.replace(/^prop_/u, '').replaceAll('_', '-')}-${tile[0]}-${tile[1]}`, prefab, tile);
@@ -611,7 +613,6 @@ export function buildCountryHouseGrounds(
     pushObject(`${MARK}${asset.replace(/^crop_cf_/u, 'bed-')}-${at[0]}-${at[1]}`, registerPrefab(plantPrefab(entry(asset), assetRegistryRevision)), at);
   }
   // A bush gives way to an animal that stands or lives there.
-  const lairs = (tables.world_npc ?? []).filter(row => Number(row.spaceId ?? 0) === TOPSIDE_SPACE_ID).flatMap(({ x, y, homeX, homeY }) => [[x, y], [homeX, homeY]]).map(([x, y]) => [Math.floor(Number(x) / TILE_SIZE_FIXED), Math.floor(Number(y) / TILE_SIZE_FIXED)] as const);
   const undergrowth = UNDERGROWTH.filter(({ asset, at }) => FERN.test(asset) || !lairs.some(([x, y]) => Math.abs(x - at[0]) <= 1 && Math.abs(y - at[1]) <= 1));
   for (const { asset, at } of [...GROUNDS_SCENERY, ...undergrowth]) {
     const prefab = registerPrefab((FERN.test(asset) ? fernPrefab : sceneryPrefab)(entry(asset), assetRegistryRevision));
