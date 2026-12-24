@@ -100,6 +100,10 @@ describe('production shared HUD compositions', () => {
     // A click leaves no keyboard ring behind.
     f.click('zoneMinimap', 'hud.minimap'); expect(f.host.minimapBounds.height).toBe(26); expect(root.focus.inputSource).toBe('pointer');
   });
+  it('opens the folded map again by a press on the moon, all that is left of it where the land has no name', () => {
+    const f = fixture(640, 360), { zone } = model(); f.host.update({ ...model(), zone: { ...zone, title: '', moon: { phase: 1, label: 'Full moon' } } }); const open = f.host.minimapBounds;
+    f.click('zoneMinimap', 'hud.minimap'); expect(f.host.minimapBounds).toMatchObject({ width: 26, height: 26 }); f.click('zoneMinimap', 'hud.minimap.expand'); expect(f.host.minimapBounds).toEqual(open);
+  });
   it('gives the zoom and the large map to the Field Map alone, and the winds and the arrows to the compass', () => {
     const f = fixture(640, 360), ids = () => { f.host.roots.zoneMinimap.arrange(); return f.host.roots.zoneMinimap.entries().filter(row => row.element.visible && row.element.id.startsWith('hud.minimap.')).map(row => row.element.id); };
     const context = createCanvas(640, 360).getContext('2d') as unknown as CanvasRenderingContext2D, tile = () => { f.painters.drawMinimap.mockClear(); f.host.draw(context); return f.painters.drawMinimap.mock.calls[0]![2] as number; };
