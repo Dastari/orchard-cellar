@@ -3,11 +3,11 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { parseQuestDefinition, type ContentRegistry } from '@orchard/sim';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
-import { sealQuest } from '@orchard/sim/quest-engine';
-import { ownCrate, ownErrand, ownHelper, ownPost } from '../../sim/src/quest-engine/shown.fixture.js';
+import { questOwnNpcId, sealQuest } from '@orchard/sim/quest-engine';
+import { awayErrand, ownCrate, ownErrand, ownHelper, ownPost } from '../../sim/src/quest-engine/shown.fixture.js';
 import { acceptQuest, refreshQuests } from './quest-runs.js';
 import { QuestWorld } from './quest-runs.fixture.js';
-import { openOwnTalk, QUEST_OWN_MENU, questShownRows, questShownTo } from './quest-shown.js';
+import { openOwnTalk, QUEST_OWN_MENU, questPersonSeen, questShownRows, questShownTo, questStandsFor } from './quest-shown.js';
 import { chooseInQuestTalk, questTalkShown } from './quest-talk.js';
 
 const base = bootstrapContentRegistry(), { quest, letters } = sealQuest(parseQuestDefinition(ownErrand))!;
@@ -38,7 +38,7 @@ describe('people and things only one player sees', () => {
     expect(player.rows).toEqual([]);
     acceptQuest(player.world.ctx, player.world.services, 'own_errand', 1n);
     expect(player.seen).toEqual(['A sample crate 10 (key)', 'A sample post 11']);
-    expect(player.rows[0]).toEqual({ npcId: ownCrate, kind: 'thing', spaceId: 0, tileX: 10, tileY: 12, facing: 'down', name: 'A sample crate', line: 'Open the crate', look: '{"item":"item:wood"}', answers: true, glint: true });
+    expect(player.rows[0]).toEqual({ npcId: ownCrate, kind: 'thing', spaceId: 0, tileX: 10, tileY: 12, facing: 'down', name: 'A sample crate', line: 'Open the crate', look: '{"item":"item:wood"}', answers: true, glint: true, standsFor: undefined });
     // What is sent names no quest.
     expect(JSON.stringify(player.rows, (_, value: unknown) => typeof value === 'bigint' ? '' : value)).not.toContain('errand');
   });
@@ -74,5 +74,49 @@ describe('people and things only one player sees', () => {
     const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), part = source.slice(source.indexOf('function ownShownWithinReach('), source.indexOf('function interactWithOwn('));
     expect(part).toContain('spaceId !== position.spaceId'); expect(part).toContain('npcWithinInteractionReach(position'); expect(part).toContain("'mounted_action_forbidden'");
     expect(source).toContain('questShownRows(view as unknown as WorldReducerContext, { registry: contentRegistry, words:');
+  });
+});
+
+describe('what one player finds different', () => {
+  const away = sealQuest(parseQuestDefinition(awayErrand))!, content = { ...base, quests: new Map([...base.quests, [away.quest.id, away.quest]]) } as ContentRegistry;
+  const idOf = (npc: `npc:${string}`) => BigInt(base.npcs.get(npc)!.runtimeId), keeper = idOf('npc:willow_furnisher'), reader = idOf('npc:willow_resident_reader'), helper = questOwnNpcId('away_errand', 'helper');
+  const begin = () => { const world = new QuestWorld(content); world.letters.set(away.letters.seal, away.letters.words); world.onCount = (kind, subject) => refreshQuests(world.ctx, world.services, world.identity, world.tick, { kind, subject }); acceptQuest(world.ctx, world.services, 'away_errand', 1n); return world; };
+  const shown = (world: QuestWorld, npcId: bigint, nodeId = 'greeting') => questTalkShown(world.ctx, world.services, { npcId, nodeId }, nodeId === 'greeting', () => 0n);
+  const choose = (world: QuestWorld, nodeId: string, choice: string) => { world.tick += 1n; return chooseInQuestTalk(world.ctx, world.services, { npcId: keeper, nodeId }, 'greeting', choice, world.tick).nodeId!; };
+
+  it('is told with the talk, and only to them', () => {
+    const world = begin();
+    expect(questShownRows(world.ctx, world.services)).toEqual([]);
+    expect(shown(world, reader)).toMatchObject({ greeting: 'Sample: have you heard?', standIn: undefined });
+    expect(shown(new QuestWorld(content), reader)).toMatchObject({ greeting: undefined, standIn: undefined });
+  });
+
+  it('hears out whoever leaves, and then finds the one who does their work', () => {
+    const world = begin(), speak = () => { world.count('quest_npc_talks', keeper.toString()); };
+    speak(); const first = choose(world, 'greeting', shown(world, keeper).menu[0]!.id), two = choose(world, first, 'on');
+    // They are gone for this player, and still say the rest under their own name.
+    expect(shown(world, keeper, two)).toMatchObject({ standIn: undefined, page: { body: 'Sample: and be well.', speaker: base.npcs.get('npc:willow_furnisher')!.displayName } });
+    expect(questPersonSeen(world.ctx, world.services, keeper, two).gone).toBe(false); expect(questPersonSeen(world.ctx, world.services, keeper).gone).toBe(true);
+    const rows = questShownRows(world.ctx, world.services);
+    expect(rows.map(({ kind, npcId, standsFor, answers }) => [kind, npcId, standsFor, answers])).toEqual([['gone', keeper, undefined, false], ['person', helper, keeper, true], ['object', questOwnNpcId('away_errand', 'lamp'), undefined, false]]);
+    expect(JSON.parse(rows[2]!.look)).toEqual({ object: 'object:willow_street_lamp', lit: false, there: 'object:willow_street_lamp' });
+    expect(questStandsFor(world.ctx, world.services, helper)).toBe(keeper); expect(questStandsFor(world.ctx, world.services, ownHelper)).toBeUndefined();
+
+    // Speaking to the helper is speaking to the one who left: the quest goes on, under the helper's name.
+    speak();
+    const menu = shown(world, keeper);
+    expect(menu).toMatchObject({ greeting: 'Sample: I keep the shop now.', standIn: 'Sample Helper', menu: [{ label: 'Sample: all is well' }] });
+    const last = choose(world, 'greeting', menu.menu[0]!.id); expect(shown(world, keeper, last).page).toMatchObject({ speaker: 'Sample Helper', body: 'Sample: then all is well.' });
+    choose(world, last, 'end');
+    expect(world.quest('away_errand')).toMatchObject({ state: 'turned_in' }); expect(questShownRows(world.ctx, world.services).map(({ kind }) => kind)).toEqual(['gone', 'person', 'object']);
+  });
+
+  it('is judged by the world at both doors: where a talk begins, and where a shop or an answer goes on', () => {
+    const source = readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), part = (from: string, to: string) => source.slice(source.indexOf(from), source.indexOf(to, source.indexOf(from)));
+    expect(part('function activeMerchantSession(', 'function personWithinReach(')).toContain('personWithinReach(position, npc, seen)');
+    expect(part('function personWithinReach(', 'function questRequirementMatches(')).toContain("if (gone && standIn === undefined) throw new SenderError('npc_not_interactable')");
+    expect(part('export const interactNpc =', 'export const chooseDialogueOption =')).toContain('personWithinReach(position, npc, seen)');
+    // What the one who left tells about themselves is not offered by somebody else.
+    expect(part('export const chooseDialogueOption =', 'recordPlayerStatistic(\n      ctx, ctx.sender, \'dialogue_choices\'')).toContain('!dialogueWorkChoice(definition, choice)');
   });
 });

@@ -28,6 +28,8 @@ describe('what only one player sees', () => {
     expect(queued).toEqual(['own:1', 'own:2', 'own:3']); expect(nameplates.map(({ name }) => name)).toEqual(['Sample Helper']); expect(questMarkerAnchors).toEqual([{ x: 184, y: 208, kind: 'complete' }]);
     expect(resolve).toHaveBeenCalledExactlyOnceWith(content, expect.objectContaining({ definitionId: 'object:lamp', lit: true, open: false, stateJson: '{"lit":true}' }));
     enqueueOwnShown({ ...input, debugEntitiesHidden: true }); enqueueOwnShown({ ...input, visible: { left: 900, top: 900, right: 999, bottom: 999 }, lightVisible: { left: 900, top: 900, right: 999, bottom: 999 } } as typeof input); expect(queued).toHaveLength(3);
+    // Over a stand-in stands the sign of the one whose work they do.
+    questMarkerAnchors.length = 0; enqueueOwnShown({ ...input, rows: [{ ...helper, npcId: 9n, standsFor: 2n }] } as typeof input); expect(questMarkerAnchors).toHaveLength(1);
   });
 
   it('shows a thing as the quest says, whatever it is like in the world', () => {

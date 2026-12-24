@@ -30,6 +30,9 @@ describe('where a quest wants its player', () => {
   it('has no place for work that can be done anywhere, or for a person nobody knows', () => {
     expect(questGoalPlace({ npcs: new Map() }, { ...quest, objectives: [quest.objectives[0]!] }, false, () => false, live)).toBeNull();
     expect(questGoalPlace({ npcs: new Map() }, quest, true, () => true, () => undefined)).toBeNull();
+    // Gone for this player: not even their house is a place to look.
+    const [somebody] = [...registry.npcs.values()].filter(({ home, retired }) => home && !retired), asks = { ...quest, giverNpcId: BigInt(somebody!.runtimeId) };
+    expect(questGoalPlace(registry, asks, true, () => true, () => undefined)).not.toBeNull(); expect(questGoalPlace(registry, asks, true, () => true, () => null)).toBeNull();
   });
   it('finds a person far away at the home the content gives them', () => {
     const known = [...registry.npcs.values()].find(row => row.retired !== true && row.home && row.runtimeId)!;
