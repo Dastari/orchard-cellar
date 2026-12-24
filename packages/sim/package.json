@@ -32,6 +32,7 @@
     "./farm-land-plots": "./src/farm-land-plots.ts",
     "./farm-land-record": "./src/farm-land-record.ts",
     "./farm-site": "./src/farm-site.ts",
+    "./farm-stairs": "./src/farm-stairs.ts",
     "./farm-places": "./src/farm-places.ts",
     "./resource-visual-state": "./src/resource-visual-state.ts",
     "./world-chunk-document": "./src/world-chunk-document.ts",

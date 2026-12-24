@@ -181,6 +181,12 @@ export function farmArrival(map: CollisionMap, plot: FarmPlotPlace, from: Vec2Fi
   return best === null ? null : middle(best.tileX, best.tileY);
 }
 
+/** Which tiles of a farm one can walk to from over its line. Somebody at a tree stands on a tile whose middle is closed; the tiles they can step to count for them. */
+export function farmTilesReached(map: CollisionMap): (tile: FarmTile) => boolean {
+  const step = stepIn(map), name = (x: number, y: number): string => `${x},${y}`, reached = new Set(spread(BEYOND, (x, y) => !positionCollides(middle(x, y), map), step).map(({ tileX, tileY }) => name(tileX, tileY)));
+  return ({ tileX: x, tileY: y }) => reached.has(name(x, y)) || SIDES.some(([dx, dy]) => reached.has(name(x + dx, y + dy)) && step(x, y, x + dx, y + dy));
+}
+
 /** So far somebody is set down from where they went in, when that place is taken. */
 const NEAR = 24;
 /**

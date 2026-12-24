@@ -143,11 +143,16 @@ export function farmBuildRefusal(land: FarmLand, plots: readonly FarmPlotPlace[]
 export interface FarmPiece { readonly tiles: number; readonly x: number; readonly y: number }
 /** Sides from which one can go up a stair the owner builds. From the north nobody would see it. */
 const CLIMBS = { up: [0, -1], right: [1, 0], left: [-1, 0] } as const;
-/** Whether the owner can put a stair of one tile from this tile up to the next, however high. Wider stairs are several of them side by side. */
+/**
+ * Whether the edge between this tile and the next one up takes a stair of one tile, however high: room to step on and off straight ahead, and for a stair that runs
+ * sideways one more row of hill south of it, or the shoes have no room. Everything else about the stairs an owner builds is in farm-stairs.ts.
+ */
 export function farmStairFits(land: FarmLand, x: number, y: number, direction: keyof typeof CLIMBS): boolean {
-  const [dx, dy] = CLIMBS[direction], ux = x + dx, uy = y + dy;
-  if (ux < land.x || uy < land.y || ux >= land.x + land.width || uy >= land.y + land.height) return false;
-  return farmLevelAt(land, ux, uy) > farmLevelAt(land, x, y) && ruleOf(farmKindAt(land, x, y)).walk && ruleOf(farmKindAt(land, ux, uy)).walk;
+  const [dx, dy] = CLIMBS[direction], inside = (a: number, b: number): boolean => a >= land.x && b >= land.y && a < land.x + land.width && b < land.y + land.height;
+  if (!inside(x - dx, y - dy) || !inside(x + 2 * dx, y + 2 * dy)) return false;
+  const low = farmLevelAt(land, x, y), high = farmLevelAt(land, x + dx, y + dy);
+  return high > low && [-1, 0, 1, 2].every(n => farmLevelAt(land, x + dx * n, y + dy * n) === (n < 1 ? low : high) && ruleOf(farmKindAt(land, x + dx * n, y + dy * n)).walk)
+    && (dx === 0 || (inside(x + dx, y + 1) && farmLevelAt(land, x + dx, y + 1) >= high));
 }
 /** Pieces of walkable land of at least `least` tiles, largest first. `built`: with every stair the owner could still put there, and with a boat or a bridge. */
 export function farmPieces(land: FarmLand, { built = false, least = FARM_PIECE } = {}): readonly FarmPiece[] {

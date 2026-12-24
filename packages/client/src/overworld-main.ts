@@ -264,11 +264,13 @@ import {
 } from './selected-item-use.js';
 import { worldDetailScale } from '@orchard/engine/world-detail';
 import { FarmDeedGate } from './farm-deed-gate.js';
+import { drawFarmStairPreview, FARM_STAIR_ENTRIES, farmStairCounts, farmStairIcon, farmStairOfEntry, farmStairOver, farmStairPreview, farmStairsOf } from './farm-stairs-build.js';
 import { drawFarmBuildGrid, FarmSpaceKeeper, type FarmSpace } from './farm-land-space.js';
 import { drawFarmPlot, FarmDeedPreview, farmDeedWorld, type FarmDeedAim } from './farm-deed-preview.js';
 import { BRONZE_PER_GOLD } from '@orchard/sim/commerce';
 import { FARM_LAND_OPEN } from '@orchard/sim/farm-land-plots';
 import { farmPlotsOf, farmUseRefusal, openFarmPlots } from '@orchard/sim/farm-site';
+import { FARM_STAIRS } from '@orchard/sim/farm-stairs';
 import { FARM_SPACE_SIZE_TILES, isFarmLand } from '@orchard/sim/spaces';
 import { FarmMiniatures } from './farm-miniature.js';
 import { clearFarmPlots, farmLandDoor, farmPlotTargets, farmUnder, openFarmPlotCover, type FarmPlotTarget } from './farm-plot.js';
@@ -1003,8 +1005,8 @@ let minimapTerrainCache: {
  * slot first draws it, and live content changes show through). */
 const itemArt = new Proxy({} as OverworldUiItemArt, {
   get: (_target, key) => key === 'missing' ? art.missingItem : key === 'avatar' ? art.avatar
-    : typeof key === 'string' ? art.itemIcons[key] : undefined,
-  has: (_target, key) => key === 'missing' || key === 'avatar' || key in art.itemIcons,
+    : typeof key === 'string' ? art.itemIcons[farmStairIcon(key) ?? key] : undefined,
+  has: (_target, key) => key === 'missing' || key === 'avatar' || (typeof key === 'string' ? farmStairIcon(key) ?? key : key) in art.itemIcons,
 });
 
 /** First-arrival art settle (see settleWorldArt). */
@@ -2251,7 +2253,7 @@ const farmSpaces = new FarmSpaceKeeper();
 function farmSpaceNow(): FarmSpace | null {
   const site = activeSpaceDefinition.homesteadSite;
   return !onFarmLand() || site === undefined ? null : farmSpaces.of(network.farmPlot(activeSpaceDefinition.spaceId), network.homesteadIslandPatch(site, activeSpaceDefinition.sizeTiles),
-    latestSnapshot.worldSeed?.version ?? SURVIVAL_WORLD_VERSION, latestSnapshot.content.registry);
+    latestSnapshot.worldSeed?.version ?? SURVIVAL_WORLD_VERSION, latestSnapshot.content.registry, farmStairsOf(network.farmStairs(activeSpaceDefinition.spaceId)));
 }
 
 function ensureHomesteadSurroundings(seed: number): void {
@@ -5202,6 +5204,29 @@ function drawFurniturePreview(context: CanvasRenderingContext2D, cameraX: number
     preview && previewItemKind ? { candidate: preview.candidate, itemKind: previewItemKind } : null, cameraX, cameraY, scale);
 }
 
+let farmPalette: { readonly plain: typeof homesteadPaletteEntries; readonly entries: typeof homesteadPaletteEntries } | null = null;
+/** On the land of the island the build menu has stairs for its cliffs as well. */
+function farmPaletteEntries(): typeof homesteadPaletteEntries {
+  if (farmPalette?.plain !== homesteadPaletteEntries) farmPalette = { plain: homesteadPaletteEntries, entries: [...FARM_STAIR_ENTRIES, ...homesteadPaletteEntries] };
+  return farmPalette.entries;
+}
+function paletteCounts(snapshot: OverworldView): Readonly<Record<string, number>> {
+  const counts: Record<string, number> = {};
+  for (const row of bagAndHotbarRows(snapshot)) if (row.itemKind !== 'empty' && row.quantity > 0) counts[row.itemKind] = (counts[row.itemKind] ?? 0) + row.quantity;
+  return onFarmLand() ? { ...counts, ...farmStairCounts(counts) } : counts;
+}
+/** The stair that a click would build now; null while something else is chosen. */
+function farmStairPreviewNow() {
+  const selection = homesteadBuildPalette.selection, kind = selection.kind === 'place' ? farmStairOfEntry(selection.itemKind) : null, farm = kind === null ? null : farmSpaceNow();
+  return kind === null || farm === null || hoveredInteractionTile === null ? null : farmStairPreview(farm, kind, hoveredInteractionTile, predicted?.facing ?? 'up', activeSpaceDefinition.homesteadTent ?? null);
+}
+
+/** The stair an owner built on this tile. */
+function farmStairAtTile(tile: { readonly tileX: number; readonly tileY: number }) {
+  const farm = farmSpaceNow();
+  return farm === null ? null : farmStairOver(farm, farmStairsOf(network.farmStairs(activeSpaceDefinition.spaceId)), tile);
+}
+
 function drawHomesteadBuildGrid(
   context: CanvasRenderingContext2D,
   cameraX: number,
@@ -5242,8 +5267,10 @@ function drawHomesteadBuildGrid(
   context.lineWidth = Math.max(1, scale);
   context.strokeRect(left, top, right - left, bottom - top);
   }
+  const stair = farmStairPreviewNow();
+  if (stair !== null) drawFarmStairPreview(context, stair, lift, cameraX, cameraY, scale);
   const tile = hoveredInteractionTile;
-  if (tile !== null) {
+  if (tile !== null && stair === null) {
     const selection = homesteadBuildPalette.selection;
     const door = activeSpaceDefinition.homesteadTent ?? HOMESTEAD_TENT_TILE, tent = homesteadTentFootprint(door.tileX, door.tileY, true);
     const selectedBuild = selection.kind === 'place'
@@ -5262,7 +5289,7 @@ function drawHomesteadBuildGrid(
       ).some((footprintTile) => footprintTile.tileX === tile.tileX && footprintTile.tileY === tile.tileY);
     });
     const valid = selection.kind === 'remove'
-      ? existing !== undefined
+      ? existing !== undefined || farmStairAtTile(tile) !== null
       : previewTiles.every((previewTile) => {
         const residenceBlocked = previewTile.tileX >= tent.minX && previewTile.tileX <= tent.maxX
           && previewTile.tileY >= tent.minY && previewTile.tileY <= tent.maxY;
@@ -6622,14 +6649,9 @@ function renderFrame(alpha = 1): void {
     height: uiHeight,
     entries: activeSpaceDefinition.generator === 'residence'
       ? furnishingPaletteEntries
-      : activeSpaceDefinition.generator === 'cellar' ? [] : homesteadPaletteEntries,
+      : activeSpaceDefinition.generator === 'cellar' ? [] : onFarmLand() ? farmPaletteEntries() : homesteadPaletteEntries,
     upgrades: homesteadPaletteUpgrades,
-    counts: bagAndHotbarRows(snapshot)
-      .filter((row) => row.itemKind !== 'empty' && row.quantity > 0)
-      .reduce<Record<string, number>>((counts, row) => {
-        counts[row.itemKind] = (counts[row.itemKind] ?? 0) + row.quantity;
-        return counts;
-      }, {}),
+    counts: paletteCounts(snapshot),
     upgradeRanks: Object.fromEntries(
       [...(snapshot.activeFarmUpgrades ?? snapshot.homesteadUpgrades)].map((row) => [row.upgradeKind, row.rank]),
     ),
@@ -8491,8 +8513,14 @@ function performWorldPointerAction(
         ).some((tile) => tile.tileX === hoveredInteractionTile!.tileX
           && tile.tileY === hoveredInteractionTile!.tileY);
       });
-      if (target === undefined) setToast('Select a built object to remove', 'failure', 90);
+      const stair = farmStairAtTile(hoveredInteractionTile);
+      if (stair !== null) showResult(network.removeFarmStair(stair.id), 'Stair taken down, all material returned');
+      else if (target === undefined) setToast('Select a built object to remove', 'failure', 90);
       else showResult(network.removeHomesteadBuildable(target.id), 'Build removed — refund delivered');
+    } else if (selection.kind === 'place' && farmStairOfEntry(selection.itemKind) !== null) {
+      const preview = farmStairPreviewNow();
+      if (preview?.refusal != null) setToast(failureToastText(`farm_stair_${preview.refusal}`), 'failure', 120);
+      else if (preview !== null) showResult(network.buildFarmStair(preview.stair), `${FARM_STAIRS[preview.stair.kind].displayName} built`);
     } else if (selection.kind === 'place') {
       showResult(
         network.placeHomesteadBuildable(

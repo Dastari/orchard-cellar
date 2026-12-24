@@ -6,6 +6,7 @@ import type { FarmLand } from '@orchard/sim/farm-land';
 import type { FarmChunkSource } from '@orchard/sim/farm-land-chunks';
 import { readFarmLand } from '@orchard/sim/farm-land-record';
 import { farmCollision, farmHouseCovers, farmOwnsTile, farmShift, type FarmTile } from '@orchard/sim/farm-site';
+import { farmLandWithStairs, isFarmStairClimb, isFarmStairKind, type FarmStair } from '@orchard/sim/farm-stairs';
 import { FARM_SPACE_FIRST_TILE, FARM_SPACE_PLOT_TILES } from '@orchard/sim/spaces';
 import type { WorldChunk } from '@orchard/sim/world-chunk';
 import type { FarmLandSource } from './world-rules.js';
@@ -33,23 +34,27 @@ export function publishedFarmSource(shadow: { readonly manifestJson: string } | 
 }
 
 export interface FarmPlotRow { readonly spaceId: number; readonly tileX: number; readonly tileY: number; readonly ground: ArrayLike<number> }
-/** The land of a farm and what it stops, kept while this copy of the world runs. */
-export interface FarmLandHeld extends FarmLandSource { readonly plot: FarmPlotPlace; readonly land: FarmLand; collision(medium: 'ground' | 'water' | 'air'): CollisionMap }
-const held = new Map<number, { readonly ground: Uint8Array; readonly farm: FarmLandHeld }>();
+export interface FarmStairRow extends FarmTile { readonly kind: string; readonly climb: string }
+/** The land of a farm and what it stops, kept while this copy of the world runs. `land` with the stairs of the owner, `bare` without. */
+export interface FarmLandHeld extends FarmLandSource { readonly plot: FarmPlotPlace; readonly land: FarmLand; readonly bare: FarmLand; collision(medium: 'ground' | 'water' | 'air'): CollisionMap }
+const held = new Map<number, { readonly ground: Uint8Array; readonly stairs: string; readonly farm: FarmLandHeld }>();
 const same = (one: Uint8Array, two: Uint8Array): boolean => one.length === two.length && one.every((byte, i) => byte === two[i]);
-export function farmLandOf(row: FarmPlotRow): FarmLandHeld {
+export function farmLandOf(row: FarmPlotRow, stairRows: readonly FarmStairRow[] = []): FarmLandHeld {
   const ground = row.ground instanceof Uint8Array ? row.ground : Uint8Array.from(row.ground), known = held.get(row.spaceId);
+  const built = stairRows.flatMap(({ kind, climb, tileX, tileY }): FarmStair[] => isFarmStairKind(kind) && isFarmStairClimb(climb) ? [{ kind, climb, tileX, tileY }] : []);
+  const stairs = built.map(({ kind, climb, tileX, tileY }) => `${kind} ${climb} ${tileX} ${tileY}`).sort().join();
   // A founding that was rolled back may have left another ground here, so the bytes are compared and not the number of the farm.
-  if (known !== undefined && known.farm.plot.tileX === row.tileX && known.farm.plot.tileY === row.tileY && same(known.ground, ground)) return known.farm;
-  const land = readFarmLand(ground);
-  if (land === null) throw new Error(`farm_land_unreadable:${row.spaceId}`);
-  const plot = { tileX: row.tileX, tileY: row.tileY }, maps = new Map<string, CollisionMap>();
-  const farm: FarmLandHeld = { plot, land, collision: medium => {
+  const kept = known !== undefined && known.farm.plot.tileX === row.tileX && known.farm.plot.tileY === row.tileY && same(known.ground, ground) ? known : undefined;
+  if (kept !== undefined && kept.stairs === stairs) return kept.farm;
+  const bare = kept?.farm.bare ?? readFarmLand(ground);
+  if (bare === null) throw new Error(`farm_land_unreadable:${row.spaceId}`);
+  const plot = { tileX: row.tileX, tileY: row.tileY }, land = farmLandWithStairs(bare, plot, built), maps = new Map<string, CollisionMap>();
+  const farm: FarmLandHeld = { plot, land, bare, collision: medium => {
     let map = maps.get(medium);
     if (map === undefined) maps.set(medium, map = farmCollision(land, plot, medium));
     return map;
   } };
-  held.set(row.spaceId, { ground, farm });
+  held.set(row.spaceId, { ground, stairs, farm });
   // A map of a farm takes about half a megabyte.
   if (held.size > 64) held.delete(held.keys().next().value!);
   return farm;
