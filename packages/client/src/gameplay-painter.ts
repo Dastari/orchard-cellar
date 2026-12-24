@@ -1,3 +1,4 @@
+import { joinWoodPictures } from '@orchard/engine/wood-join';
 import { protocolPainterWitness } from './render-protocol-painter-witness.js';
 import { beginPainterItem, endPainterItem } from '@orchard/engine/painter-context';
 import { WorldItemIdentities, WorldItemKind, prepareWorldDepthItem } from '@orchard/engine/painter-depth';
@@ -79,11 +80,10 @@ export function createGameplayPainter(input: GameplayPainterInput) {
         heightSubunits: Math.max(1, Math.round((shadowBody?.heightPixels ?? (boat ? 12 : 22)) / (terrainVisualProjectionRowsPerLevel(terrain) * 4))),
         footprint: { left: -(shadowBody?.halfWidth ?? (boat ? 12 : 4)), right: shadowBody?.halfWidth ?? (boat ? 12 : 4), top: -2, bottom: 1 }, contact: shadowBody?.contact ?? true });
     }
-    // What can cover the player, and the players themselves; see player-cover.ts.
-    const placed = item.cover !== undefined || identity.kind === WorldItemKind.Player;
     const queued: WorldDepthItem = {
       ...item,
-      ...(placed && { place: { x: worldX, projection } }),
+      // For player-cover.ts and wood-join.ts.
+      place: { x: worldX, projection },
       sortIdentity: identity,
       footY: item.footY - projection,
       depthOffset: terrainProjectedSortOffset(elevation),
@@ -113,6 +113,7 @@ export function sortGameplayWorldDepthItems(items: WorldDepthItem[]): WorldDepth
   identities.prepareOrder();
   items.sort(compareWorldDepthItems);
   identities.finishFrame();
+  joinWoodPictures(items);
   return items;
 }
 
