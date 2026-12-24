@@ -30,13 +30,17 @@ function world() {
       { id: 'a', identity: account, container: 'backpack', itemKind: 'bottles', quantity: 5 }, { id: 'b', identity: second, container: 'hearth_stash', itemKind: 'bottles', quantity: 7 },
       { id: 'c', identity: account, container: 'backpack', itemKind: 'apple', quantity: 99 }, { id: 'd', identity: stranger, container: 'backpack', itemKind: 'bottles', quantity: 1_000 },
     ], 'id', { by_identity: 'identity' }),
+    inventory_overflow: table([{ id: 1n, identity: second, itemKind: 'bottles', quantity: 3 }], 'id', { by_identity: 'identity' }),
+    inventory_cursor: table([{ identity: account, itemKind: 'bottles', quantity: 1 }], 'identity'),
     ship_hold: table([{ id: 1n, owner: account, cells: [{ itemKind: 'bottles', quantity: 11 }] }], 'id', { by_owner: 'owner' }),
     world_placeable: table([{ id: 1n, kind: 'chest', placedBy: account }, { id: 2n, kind: 'fermentation_cask', placedBy: second }, { id: 3n, kind: 'chest', placedBy: stranger }], 'id', { by_placer: 'placedBy' }),
     // A chest of bottles, and a cask with two finished bottles and must for more; must in a chest is only must.
     placeable_container_cell: table([cell(1n, 0, 'bottles', 13), cell(1n, 1, 'must', 30), cell(2n, 0, 'must', 13), cell(2n, 1, 'bottles', 2), cell(3n, 0, 'bottles', 500)], 'id', { by_placeable: 'placeableId' }),
     placeable_container_copy: table([1n, 2n, 3n].map((placeableId) => ({ placeableId })), 'placeableId'),
-    world_chest: table([{ id: 9n, owner: account }, { id: 10n, owner: stranger }], 'id'),
-    world_chest_slot: table([{ id: 'x', chestId: 9n, itemKind: 'bottles', quantity: 17 }, { id: 'y', chestId: 10n, itemKind: 'bottles', quantity: 300 }], 'id', { by_chest: 'chestId' }),
+    world_chest: table([{ id: 9n, owner: account }, { id: 10n, owner: stranger }, { id: 11n, owner: account }], 'id'),
+    // Chest 11 was moved to the new storage: its old rows are copies.
+    chest_migration_mapping: table([{ chestId: 11n }], 'chestId'),
+    world_chest_slot: table([{ id: 'x', chestId: 9n, itemKind: 'bottles', quantity: 17 }, { id: 'y', chestId: 10n, itemKind: 'bottles', quantity: 300 }, { id: 'z', chestId: 11n, itemKind: 'bottles', quantity: 900 }], 'id', { by_chest: 'chestId' }),
   };
   const context = (hours: bigint) => ({ db, timestamp: { microsSinceUnixEpoch: hours * HOUR } }) as unknown as WorldReducerContext;
   return { db, context };
@@ -48,10 +52,10 @@ describe('shops that get full, in the world', () => {
     const process = registry.processes.get('process:ferment_estate_bottles') ?? [...registry.processes.values()].find((row) => row.outputs.some(({ item }) => item === 'item:bottles'))!;
     const inCask = Math.floor(13 / process.input.count) * process.outputs[0]!.count;
     countSparedGoods(ctx, registry, account);
-    expect(shopSaleState(ctx.db, account).spared).toEqual({ bottles: 5 + 7 + 11 + 13 + 2 + inCask + 17 });
+    expect(shopSaleState(ctx.db, account).spared).toEqual({ bottles: 5 + 7 + 3 + 1 + 11 + 13 + 2 + inCask + 17 });
     db.player_container_cell.rows.push({ id: 'e', identity: account, container: 'backpack', itemKind: 'bottles', quantity: 400 });
     countSparedGoods(ctx, registry, account);
-    expect(shopSaleState(ctx.db, account).spared).toEqual({ bottles: 55 + inCask });
+    expect(shopSaleState(ctx.db, account).spared).toEqual({ bottles: 59 + inCask });
     const nobody = new Identity((0xc200n << 240n) + 9n);
     countSparedGoods(ctx, registry, nobody);
     expect(shopSaleState(ctx.db, nobody).spared).toEqual({ bottles: 0 });

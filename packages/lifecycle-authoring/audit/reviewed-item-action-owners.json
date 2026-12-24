@@ -2,7 +2,14 @@
   "format": "orchard-reviewed-item-action-owners-v1",
   "dataGraph": {
     "itemIds": [
+      "item:apple_wine",
+      "item:cherry_wine",
       "item:emerald_dust",
+      "item:fine_apple_wine",
+      "item:fine_cherry_wine",
+      "item:fine_grape_wine",
+      "item:fine_peach_wine",
+      "item:fine_pear_wine",
       "item:furniture_rustic_apple_barrel_plan",
       "item:furniture_rustic_bed_plan",
       "item:furniture_rustic_bench_plan",
@@ -104,6 +111,7 @@
       "item:furniture_townhouse_wall_mirror_plan",
       "item:furniture_townhouse_wardrobe_plan",
       "item:furniture_townhouse_washstand_plan",
+      "item:grape_wine",
       "item:hearth_angler_pendant_plan",
       "item:hearth_common_body_plan",
       "item:hearth_common_bow_plan",
@@ -141,7 +149,14 @@
       "item:hearth_uncommon_shield_plan",
       "item:hearth_uncommon_sword_plan",
       "item:hearth_wayfarer_pendant_plan",
+      "item:peach_wine",
+      "item:pear_wine",
       "item:sapphire_dust",
+      "item:select_apple_wine",
+      "item:select_cherry_wine",
+      "item:select_grape_wine",
+      "item:select_peach_wine",
+      "item:select_pear_wine",
       "item:topaz_dust",
       "item:tower_bone_plans",
       "item:tower_enchanting_plans",
@@ -153,7 +168,7 @@
       "item:tower_wall_plans"
     ],
     "trigger": "secondary",
-    "reason": "Consumable plans are owned by active compiled item onUse data graphs; learning and consumption use the production behaviour effect writer."
+    "reason": "Consumable plans, gem dust and wines are owned by active compiled item onUse data graphs; learning, effects and consumption use the production behaviour effect writer."
   },
   "furnitureTransactions": {
     "itemIds": [

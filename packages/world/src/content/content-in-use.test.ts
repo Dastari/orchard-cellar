@@ -104,6 +104,7 @@ describe('the world as a whole', () => {
   it('knows every table with goods in it: a new one is read here, or named with the reason why not', () => {
     const NOT_READ: Readonly<Record<string, string>> = {
       bow_charge: 'the bow in the hand, which is in the bag', player_process_job_receipt: 'a note of a job that is done', quest_world_item: 'things of a quest, which names them itself',
+      shop_spared: 'a number of goods that are counted where they lie',
     };
     const tables = [...source.matchAll(/^const \w+ = table\(\s*\{[\s\S]*?name: '(\w+)'[\s\S]*?^\);/gmu)].filter(([text]) => /\b(?:item|output|input|ammunitionItem)Kind: t\./u.test(text)).map(([, name]) => name!);
     expect(tables.length).toBeGreaterThan(12); expect(tables.filter(name => !(name in NOT_READ) && !check.includes(`db.${name}.`))).toEqual([]);

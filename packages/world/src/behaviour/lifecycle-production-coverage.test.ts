@@ -95,8 +95,8 @@ describe('lifecycle registration versus production raise coverage', () => {
       use: { registrations: 61, production: 'raised' },
       // Three process-job callbacks plus the authored container-seal command.
       frameAction: { registrations: 4, production: 'raised' },
-      // Seventy-five plan graphs, three dusts that tint, cooking-range light/put_out.
-      secondary: { registrations: 281, production: 'raised' },
+      // Seventy-five plan graphs, three dusts that tint, fifteen wines to drink, cooking-range light/put_out.
+      secondary: { registrations: 296, production: 'raised' },
       equipmentUse: { registrations: 4, production: 'raised' },
       worldItemUse: { registrations: 4, production: 'raised' },
       useWith: { registrations: 110, production: 'raised' },
@@ -172,5 +172,5 @@ it('identifies every additional furniture, plan and gathering registration',()=>
   expect(ids('secondary').filter(id=>id.startsWith('object:furniture_'))).toEqual(["object:furniture_rustic_cooking_range.data_graph.light", "object:furniture_rustic_cooking_range.data_graph.put_out"]);
   expect(ids('break').filter(id=>["loot.break.resource.ore_cinder", "loot.break.resource.ore_emberglass", "loot.break.resource.rock_basalt", "loot.break.resource.tree_ashwood"].includes(id))).toEqual(["loot.break.resource.ore_cinder", "loot.break.resource.ore_emberglass", "loot.break.resource.rock_basalt", "loot.break.resource.tree_ashwood"]);
   const owners=JSON.parse(readFileSync(new URL('../../../lifecycle-authoring/audit/reviewed-item-action-owners.json',import.meta.url),'utf8')) as {dataGraph:{itemIds:string[]}};
-  expect(ids('secondary').filter(id=>/(_plans?\.data_graph\.read|_dust\.data_graph\.\w+)$/u.test(id)).map(id=>id.replace(/\.\w+$/u,'.read')).sort()).toEqual(owners.dataGraph.itemIds.map(id=>`${id}.data_graph.read`).sort());
+  expect(ids('secondary').filter(id=>/(_plans?\.data_graph\.read|_dust\.data_graph\.\w+|_wine\.data_graph\.drink)$/u.test(id)).map(id=>id.replace(/\.\w+$/u,'.read')).sort()).toEqual(owners.dataGraph.itemIds.map(id=>`${id}.data_graph.read`).sort());
 });

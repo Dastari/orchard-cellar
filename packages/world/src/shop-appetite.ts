@@ -63,7 +63,8 @@ export function countSparedGoods(ctx: Context, registry: ContentRegistry, accoun
   const people = new Map([account, ...[...ctx.db.account_character.by_account.filter(account)].map(({ identity }) => identity)]
     .map((identity) => [identity.toHexString(), identity]));
   for (const person of people.values()) {
-    count(ctx.db.player_container_cell.by_identity.filter(person));
+    count(ctx.db.player_container_cell.by_identity.filter(person)); count(ctx.db.inventory_overflow.by_identity.filter(person));
+    const held = ctx.db.inventory_cursor.identity.find(person); if (held !== null) count([held]);
     for (const hold of ctx.db.ship_hold.by_owner.filter(person)) count(hold.cells);
     for (const placeable of ctx.db.world_placeable.by_placer.filter(person)) {
       copyPlaceableToContainerCells(ctx.db, placeable.id, ctx.timestamp);
@@ -80,9 +81,10 @@ export function countSparedGoods(ctx: Context, registry: ContentRegistry, accoun
       }
     }
   }
-  // Old chests carry no index of their owner. This runs once in the life of an account.
+  // Old chests carry no index of their owner. This runs once in the life of an account. What a moved chest still has
+  // here is a copy: its goods were counted with the furniture.
   for (const chest of ctx.db.world_chest.iter()) {
-    if (sameAccount(chest.owner, account)) count(ctx.db.world_chest_slot.by_chest.filter(chest.id));
+    if (ctx.db.chest_migration_mapping.chestId.find(chest.id) === null && sameAccount(chest.owner, account)) count(ctx.db.world_chest_slot.by_chest.filter(chest.id));
   }
   for (const [itemKind, quantity] of counts) {
     ctx.db.shop_spared.insert({ id: rowId(account, itemKind), account, itemKind, quantity: Math.min(MOST_SPARED, quantity) });
