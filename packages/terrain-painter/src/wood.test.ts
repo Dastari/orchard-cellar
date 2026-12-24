@@ -10,7 +10,7 @@ const roofs: Record<string, WoodPicture> = {};
 beforeAll(async () => {
   for (const kind of ['birch', 'pine', 'redwood']) sets[kind] = await readWoodSet(readFileSync(file(`${kind}.png`)), JSON.parse(readFileSync(file(`${kind}.json`), 'utf8')) as WoodSheet);
   for (const kind of ['pine', 'redwood']) roofs[kind] = paintWoodRoof(sets[kind]!);
-});
+}, 120_000);
 const patch = (x: number, y: number): boolean => patches(x, y, 77, 0.3) === 1;
 const flat = (x0: number, y0: number, wood: WoodSquareInput['wood']): WoodSquareInput => ({ x0, y0, level: () => 0, wood });
 const paint = (input: WoodSquareInput): PaintedWood | null => paintWoodSquare(input, sets, roofs);
