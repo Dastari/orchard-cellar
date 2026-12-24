@@ -46,7 +46,6 @@ export class CampDesk {
   private greeted = false;
   private later = false;
   private entered = false;
-  private readonly opened = performance.now();
   constructor(private readonly host: CampDeskHost) {}
 
   get people(): readonly CampCharacter[] { return campPeople(this.host.world.rows, this.host.world.elsewhere, this.now()); }
@@ -72,7 +71,7 @@ export class CampDesk {
     if (world.state === 'sign-in-required' || world.state === 'update-required') return this.card(back, world.state);
     if (!this.greeted) {
       return world.state === 'offline' || world.state === 'reconnecting' ? this.card(back, world.state)
-        : arrivalScreen(back, { words: 'Looking for your characters…', since: this.opened });
+        : arrivalScreen(back);
     }
     if (update.ready() && !this.later && this.view === 'choose' && this.busy === undefined) {
       const { who } = this;

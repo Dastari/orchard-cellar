@@ -1,3 +1,4 @@
+import { GAME_NAME } from '@orchard/sim/game-name';
 import {
   completeOidcCallback,
   endOidcSession,
@@ -59,6 +60,6 @@ else {
   offerCampSettings(stage);
   stage.show(back => desk.screen(back));
   await takeCamp({ onKey: () => titleMusic.wake(), onPress: () => titleMusic.wake() });
-  document.querySelector('#game')?.setAttribute('aria-label', 'Orchard and Cellar account');
+  document.querySelector('#game')?.setAttribute('aria-label', `${GAME_NAME}, signing in`);
   titleMusic.wake();
 }

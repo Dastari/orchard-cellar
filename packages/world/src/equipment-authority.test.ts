@@ -17,7 +17,8 @@ function authority(names: readonly string[], dependencies: Record<string, unknow
       if (!ts.isVariableStatement(statement)) continue;
       const declaration=statement.declarationList.declarations.find(node=>node.name.getText(source)===name);
       if (!declaration?.initializer || !ts.isCallExpression(declaration.initializer)) continue;
-      const callback=declaration.initializer.arguments.find(ts.isArrowFunction);
+      // The callback may stand in a `whileTrying(…)` of its own.
+      const callback=declaration.initializer.arguments.flatMap(node=>ts.isCallExpression(node)?[...node.arguments]:[node]).find(ts.isArrowFunction);
       if (callback) return `const ${name} = ${callback.getText(source)};`;
     }
     throw new Error(`Missing authority ${name}`);
