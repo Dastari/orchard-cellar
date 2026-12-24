@@ -25,7 +25,7 @@ import type {
   StateValues,
 } from '@orchard/sim';
 import { resolveObjectLight } from '@orchard/sim/behaviour/data-graph';
-import { mapObjectConnectionMasks, type MapObjectConnectionRecords } from '@orchard/sim/connected-objects';
+import { connectedObjectIsTall, mapObjectConnectionMasks, type MapObjectConnectionRecords } from '@orchard/sim/connected-objects';
 import { NATURAL_OBJECT_ASSET_ALIASES } from '@orchard/sim/content/natural-object';
 import { resolveObjectDefinitionAppearance } from '@orchard/sim/content/object-archetype';
 import { authoredMapContentPainterTie, mapObjectCollisionCells, mapObjectPrefab } from '@orchard/sim/map-object-records';
@@ -35,7 +35,7 @@ import { isClockLampAsset, STREETLAMP_ASSET, streetlampState } from '@orchard/si
 import { emissiveFrameSpans, loadGeneratedAsset, selectAtlasFrame, type AssetFrameSource, type AtlasFrame, type LoadedAsset } from '@orchard/ui';
 import { cinderwakeSeaField, cinderwakeSeaSize, drawCinderwakeSea } from './cinderwake-sea.js';
 import { cinderwakeTerrainOverrideSource, isCinderwakeBridgePost } from './cinderwake-terrain.js';
-import { drawConnectedObject, preloadConnectedObjectArt } from './connected-objects.js';
+import { connectedObjectPicture, drawConnectedObject, preloadConnectedObjectArt } from './connected-objects.js';
 import { groundSpriteSource, hasGroundSpriteSource } from './ground-light-source.js';
 import type { ActorCover } from './player-cover.js';
 import { createFrameLightOccluder, type LightTrunkOccluder } from './light-occlusion.js';
@@ -570,10 +570,13 @@ export function enqueueMapObjects(
         worldX + sprite.maxLocalX, worldFootY + sprite.maxLocalY - projection,
       )) continue;
     }
+    // The pier of a wall can carry a lamp, which burns by the same clock as any other.
+    const joinedPicture = connection !== undefined && isClockLampAsset(stamp.appearance.placement.assetName)
+      && streetlampState('{}', options.calendarTick ?? 0n).lit ? 'on' : 'base';
     const draw = () => {
       const { asset, frame, groundTopOffset, objectScale, seaSize, aligned } = sprite;
       const { placement } = stamp.appearance;
-      if (connection && drawConnectedObject(options.context,connection.family,connection.mask,worldX,worldFootY,options.cameraX,options.cameraY,options.scale)) return;
+      if (connection && drawConnectedObject(options.context,connection.family,connection.mask,worldX,worldFootY,options.cameraX,options.cameraY,options.scale,undefined,joinedPicture)) return;
       const flatLighting = hasGroundSpriteSource(options.context);
       // Upright receivers already carry their lighting in the source. Place
       // untransformed stamps directly in the caller's projected coordinates.
@@ -634,9 +637,13 @@ export function enqueueMapObjects(
       records, object.layer, 'object', object.id, stamp.appearance.placement.id,
     );
     const depthPhase = object.layer === 'ground' ? 'surface' : 'entity';
-    // What lies flat or on its side hides nobody, and a fence or hedge reaches to the waist.
-    const cover = depthPhase === 'surface' || connection !== undefined
-      || object.quarterTurns + stamp.appearance.placement.quarterTurns !== 0 ? undefined : (): ActorCover => ({
+    // What lies flat or on its side hides nobody, and a fence or hedge reaches to the waist. A tall wall does cover
+    // people, with the picture that it takes from its neighbours.
+    const cover = connection !== undefined ? !connectedObjectIsTall(connection.family) ? undefined : (): ActorCover | undefined => {
+      const picture = connectedObjectPicture(connection.family, connection.mask, worldX, worldFootY);
+      const frame = picture && selectAtlasFrame(picture.asset.metadata, joinedPicture, picture.frame);
+      return frame ? { asset: picture.asset, frame, left: worldX - picture.asset.anchor[0], top: worldFootY - picture.asset.anchor[1], scale: 1 } : undefined;
+    } : depthPhase === 'surface' || object.quarterTurns + stamp.appearance.placement.quarterTurns !== 0 ? undefined : (): ActorCover => ({
       asset: sprite.asset, frame: sprite.frame, left: worldX + sprite.minLocalX, top: worldFootY + sprite.minLocalY,
       scale: sprite.objectScale, flipX: object.flipX !== stamp.appearance.placement.flipX,
     });

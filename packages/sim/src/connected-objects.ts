@@ -1,3 +1,4 @@
+import boundsJson from '../../assets/content/object-bounds.json' with { type: 'json' };
 import tilesetsJson from '../../assets/content/tilesets.json' with { type: 'json' };
 import { parseRuleCatalogue, resolveRuleFrame, type RuleCatalogue, type AvailableRuleFamily } from './rule-catalogue.js';
 import type { ObjectContentDefinition } from './content/object-definition.js';
@@ -32,6 +33,9 @@ export function connectedObjectDefinitionFamily(definition: ObjectContentDefinit
   return (families.find(f => f.members.definitionIds.includes(definition.id))
     ?? families.find(f => f.members.tags.some(tag => definition.components.identity?.tags.includes(tag))))?.id ?? null;
 }
+const joinHeights = boundsJson.joins as Readonly<Record<string, { readonly height?: number } | undefined>>;
+/** A wall taller than a person covers whoever stands behind it; a fence or hedge only reaches to the waist. */
+export const connectedObjectIsTall = (family: ConnectedObjectFamily): boolean => joinHeights[family]?.height !== undefined;
 export function connectedObjectIsExact(assetName: string, catalogue = bootstrapCatalogue): boolean {
   return availableFamilies(catalogue).some(f => f.members.exactAssetIds.includes(assetName));
 }
@@ -91,6 +95,8 @@ export function mapObjectConnectionMasks(document: MapObjectConnectionRecords): 
 export const CONNECTED_OBJECT_LABELS: Readonly<Record<ConnectedObjectFamily,string>> = {
  wood_fence:'Wooden fence',white_fence:'White picket fence',hedge:'Hedge',
  wood_small_fence:'Small wooden fence',stone_fence:'Stone fence',stone_large_fence:'Large stone fence',
+ garden_wall:'Garden wall',garden_wall_ivy:'Garden wall with ivy',garden_wall_pier:'Garden wall pier',
+ garden_wall_pier_lamp:'Garden wall pier with a lamp',garden_wall_gate_pier:'Garden gate pier with a lamp',
 };
 
 /** Canonical palette entries have semantic one-cell geometry, independent of

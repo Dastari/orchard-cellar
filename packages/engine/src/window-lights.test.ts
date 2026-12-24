@@ -20,7 +20,7 @@ it('leaves a house with one drawing as it is', () => {
   }
 });
 
-it.each(['building_cf_farmhouse', 'building_cf_barn'])('%s: every light sits in a window that the evening drawing lights', name => {
+it.each(['building_cf_farmhouse', 'building_cf_barn', 'building_country_house', 'building_country_house_rose'])('%s: every light sits in a window that the evening drawing lights', name => {
   const sprite = JSON.parse(readFileSync(new URL(`../../assets/buildings/${name}.sprite.json`, import.meta.url), 'utf8')) as {
     anchor: [number, number]; frames: Record<string, string[][]> };
   const [day, night] = [sprite.frames['base']![0]!, sprite.frames['on']![0]!], [ax, ay] = sprite.anchor;

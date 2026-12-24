@@ -4910,6 +4910,1560 @@
             ]
           },
           "compatibleFamilies": []
+        },
+        {
+          "id": "garden_wall",
+          "kind": "connect4",
+          "topology": "cardinal",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:garden_wall"
+            ],
+            "assetIds": [
+              "prop_garden_wall"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [
+            {
+              "mask": 0,
+              "roles": [
+                "mask_0"
+              ]
+            },
+            {
+              "mask": 1,
+              "roles": [
+                "mask_1"
+              ]
+            },
+            {
+              "mask": 2,
+              "roles": [
+                "mask_2"
+              ]
+            },
+            {
+              "mask": 3,
+              "roles": [
+                "mask_3"
+              ]
+            },
+            {
+              "mask": 4,
+              "roles": [
+                "mask_4"
+              ]
+            },
+            {
+              "mask": 5,
+              "roles": [
+                "mask_5"
+              ]
+            },
+            {
+              "mask": 6,
+              "roles": [
+                "mask_6"
+              ]
+            },
+            {
+              "mask": 7,
+              "roles": [
+                "mask_7"
+              ]
+            },
+            {
+              "mask": 8,
+              "roles": [
+                "mask_8"
+              ]
+            },
+            {
+              "mask": 9,
+              "roles": [
+                "mask_9"
+              ]
+            },
+            {
+              "mask": 10,
+              "roles": [
+                "mask_10"
+              ]
+            },
+            {
+              "mask": 11,
+              "roles": [
+                "mask_11"
+              ]
+            },
+            {
+              "mask": 12,
+              "roles": [
+                "mask_12"
+              ]
+            },
+            {
+              "mask": 13,
+              "roles": [
+                "mask_13"
+              ]
+            },
+            {
+              "mask": 14,
+              "roles": [
+                "mask_14"
+              ]
+            },
+            {
+              "mask": 15,
+              "roles": [
+                "mask_15"
+              ]
+            }
+          ],
+          "fallback": [],
+          "roles": {
+            "mask_0": {
+              "frame": {
+                "assetId": "prop_garden_wall",
+                "frame": 0
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_1": {
+              "frame": {
+                "assetId": "prop_garden_wall",
+                "frame": 1
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_2": {
+              "frame": {
+                "assetId": "prop_garden_wall",
+                "frame": 2
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_3": {
+              "frame": {
+                "assetId": "prop_garden_wall",
+                "frame": 3
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_4": {
+              "frame": {
+                "assetId": "prop_garden_wall",
+                "frame": 4
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_5": {
+              "frame": {
+                "assetId": "prop_garden_wall",
+                "frame": 5
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [
+                {
+                  "assetId": "prop_garden_wall",
+                  "frame": 5,
+                  "weight": 5
+                },
+                {
+                  "assetId": "prop_garden_wall",
+                  "frame": 21,
+                  "weight": 4
+                },
+                {
+                  "assetId": "prop_garden_wall",
+                  "frame": 22,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_garden_wall",
+                  "frame": 23,
+                  "weight": 2
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_6": {
+              "frame": {
+                "assetId": "prop_garden_wall",
+                "frame": 6
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_7": {
+              "frame": {
+                "assetId": "prop_garden_wall",
+                "frame": 7
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_8": {
+              "frame": {
+                "assetId": "prop_garden_wall",
+                "frame": 8
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_9": {
+              "frame": {
+                "assetId": "prop_garden_wall",
+                "frame": 9
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_10": {
+              "frame": {
+                "assetId": "prop_garden_wall",
+                "frame": 10
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [
+                {
+                  "assetId": "prop_garden_wall",
+                  "frame": 10,
+                  "weight": 5
+                },
+                {
+                  "assetId": "prop_garden_wall",
+                  "frame": 16,
+                  "weight": 4
+                },
+                {
+                  "assetId": "prop_garden_wall",
+                  "frame": 17,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_garden_wall",
+                  "frame": 18,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_garden_wall",
+                  "frame": 19,
+                  "weight": 2
+                },
+                {
+                  "assetId": "prop_garden_wall",
+                  "frame": 20,
+                  "weight": 2
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_11": {
+              "frame": {
+                "assetId": "prop_garden_wall",
+                "frame": 11
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_12": {
+              "frame": {
+                "assetId": "prop_garden_wall",
+                "frame": 12
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_13": {
+              "frame": {
+                "assetId": "prop_garden_wall",
+                "frame": 13
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_14": {
+              "frame": {
+                "assetId": "prop_garden_wall",
+                "frame": 14
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_15": {
+              "frame": {
+                "assetId": "prop_garden_wall",
+                "frame": 15
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            }
+          },
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "garden_wall_ivy",
+            "garden_wall_pier",
+            "garden_wall_pier_lamp",
+            "garden_wall_gate_pier"
+          ]
+        },
+        {
+          "id": "garden_wall_ivy",
+          "kind": "connect4",
+          "topology": "cardinal",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:garden_wall_ivy"
+            ],
+            "assetIds": [
+              "prop_garden_wall_ivy"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [
+            {
+              "mask": 0,
+              "roles": [
+                "mask_0"
+              ]
+            },
+            {
+              "mask": 1,
+              "roles": [
+                "mask_1"
+              ]
+            },
+            {
+              "mask": 2,
+              "roles": [
+                "mask_2"
+              ]
+            },
+            {
+              "mask": 3,
+              "roles": [
+                "mask_3"
+              ]
+            },
+            {
+              "mask": 4,
+              "roles": [
+                "mask_4"
+              ]
+            },
+            {
+              "mask": 5,
+              "roles": [
+                "mask_5"
+              ]
+            },
+            {
+              "mask": 6,
+              "roles": [
+                "mask_6"
+              ]
+            },
+            {
+              "mask": 7,
+              "roles": [
+                "mask_7"
+              ]
+            },
+            {
+              "mask": 8,
+              "roles": [
+                "mask_8"
+              ]
+            },
+            {
+              "mask": 9,
+              "roles": [
+                "mask_9"
+              ]
+            },
+            {
+              "mask": 10,
+              "roles": [
+                "mask_10"
+              ]
+            },
+            {
+              "mask": 11,
+              "roles": [
+                "mask_11"
+              ]
+            },
+            {
+              "mask": 12,
+              "roles": [
+                "mask_12"
+              ]
+            },
+            {
+              "mask": 13,
+              "roles": [
+                "mask_13"
+              ]
+            },
+            {
+              "mask": 14,
+              "roles": [
+                "mask_14"
+              ]
+            },
+            {
+              "mask": 15,
+              "roles": [
+                "mask_15"
+              ]
+            }
+          ],
+          "fallback": [],
+          "roles": {
+            "mask_0": {
+              "frame": {
+                "assetId": "prop_garden_wall_ivy",
+                "frame": 0
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_1": {
+              "frame": {
+                "assetId": "prop_garden_wall_ivy",
+                "frame": 1
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_2": {
+              "frame": {
+                "assetId": "prop_garden_wall_ivy",
+                "frame": 2
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_3": {
+              "frame": {
+                "assetId": "prop_garden_wall_ivy",
+                "frame": 3
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_4": {
+              "frame": {
+                "assetId": "prop_garden_wall_ivy",
+                "frame": 4
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_5": {
+              "frame": {
+                "assetId": "prop_garden_wall_ivy",
+                "frame": 5
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [
+                {
+                  "assetId": "prop_garden_wall_ivy",
+                  "frame": 5,
+                  "weight": 5
+                },
+                {
+                  "assetId": "prop_garden_wall_ivy",
+                  "frame": 17,
+                  "weight": 4
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_6": {
+              "frame": {
+                "assetId": "prop_garden_wall_ivy",
+                "frame": 6
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_7": {
+              "frame": {
+                "assetId": "prop_garden_wall_ivy",
+                "frame": 7
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_8": {
+              "frame": {
+                "assetId": "prop_garden_wall_ivy",
+                "frame": 8
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_9": {
+              "frame": {
+                "assetId": "prop_garden_wall_ivy",
+                "frame": 9
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_10": {
+              "frame": {
+                "assetId": "prop_garden_wall_ivy",
+                "frame": 10
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [
+                {
+                  "assetId": "prop_garden_wall_ivy",
+                  "frame": 10,
+                  "weight": 5
+                },
+                {
+                  "assetId": "prop_garden_wall_ivy",
+                  "frame": 16,
+                  "weight": 4
+                }
+              ],
+              "seasonalRemaps": {}
+            },
+            "mask_11": {
+              "frame": {
+                "assetId": "prop_garden_wall_ivy",
+                "frame": 11
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_12": {
+              "frame": {
+                "assetId": "prop_garden_wall_ivy",
+                "frame": 12
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_13": {
+              "frame": {
+                "assetId": "prop_garden_wall_ivy",
+                "frame": 13
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_14": {
+              "frame": {
+                "assetId": "prop_garden_wall_ivy",
+                "frame": 14
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_15": {
+              "frame": {
+                "assetId": "prop_garden_wall_ivy",
+                "frame": 15
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            }
+          },
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "garden_wall",
+            "garden_wall_pier",
+            "garden_wall_pier_lamp",
+            "garden_wall_gate_pier"
+          ]
+        },
+        {
+          "id": "garden_wall_pier",
+          "kind": "connect4",
+          "topology": "cardinal",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:garden_wall_pier"
+            ],
+            "assetIds": [
+              "prop_garden_wall_pier"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [
+            {
+              "mask": 0,
+              "roles": [
+                "mask_0"
+              ]
+            },
+            {
+              "mask": 1,
+              "roles": [
+                "mask_1"
+              ]
+            },
+            {
+              "mask": 2,
+              "roles": [
+                "mask_2"
+              ]
+            },
+            {
+              "mask": 3,
+              "roles": [
+                "mask_3"
+              ]
+            },
+            {
+              "mask": 4,
+              "roles": [
+                "mask_4"
+              ]
+            },
+            {
+              "mask": 5,
+              "roles": [
+                "mask_5"
+              ]
+            },
+            {
+              "mask": 6,
+              "roles": [
+                "mask_6"
+              ]
+            },
+            {
+              "mask": 7,
+              "roles": [
+                "mask_7"
+              ]
+            },
+            {
+              "mask": 8,
+              "roles": [
+                "mask_8"
+              ]
+            },
+            {
+              "mask": 9,
+              "roles": [
+                "mask_9"
+              ]
+            },
+            {
+              "mask": 10,
+              "roles": [
+                "mask_10"
+              ]
+            },
+            {
+              "mask": 11,
+              "roles": [
+                "mask_11"
+              ]
+            },
+            {
+              "mask": 12,
+              "roles": [
+                "mask_12"
+              ]
+            },
+            {
+              "mask": 13,
+              "roles": [
+                "mask_13"
+              ]
+            },
+            {
+              "mask": 14,
+              "roles": [
+                "mask_14"
+              ]
+            },
+            {
+              "mask": 15,
+              "roles": [
+                "mask_15"
+              ]
+            }
+          ],
+          "fallback": [],
+          "roles": {
+            "mask_0": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier",
+                "frame": 0
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_1": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier",
+                "frame": 1
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_2": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier",
+                "frame": 2
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_3": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier",
+                "frame": 3
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_4": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier",
+                "frame": 4
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_5": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier",
+                "frame": 5
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_6": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier",
+                "frame": 6
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_7": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier",
+                "frame": 7
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_8": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier",
+                "frame": 8
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_9": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier",
+                "frame": 9
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_10": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier",
+                "frame": 10
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_11": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier",
+                "frame": 11
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_12": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier",
+                "frame": 12
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_13": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier",
+                "frame": 13
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_14": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier",
+                "frame": 14
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_15": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier",
+                "frame": 15
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            }
+          },
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "garden_wall",
+            "garden_wall_ivy",
+            "garden_wall_pier_lamp",
+            "garden_wall_gate_pier"
+          ]
+        },
+        {
+          "id": "garden_wall_pier_lamp",
+          "kind": "connect4",
+          "topology": "cardinal",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:garden_wall_pier_lamp"
+            ],
+            "assetIds": [
+              "prop_garden_wall_pier_lamp"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [
+            {
+              "mask": 0,
+              "roles": [
+                "mask_0"
+              ]
+            },
+            {
+              "mask": 1,
+              "roles": [
+                "mask_1"
+              ]
+            },
+            {
+              "mask": 2,
+              "roles": [
+                "mask_2"
+              ]
+            },
+            {
+              "mask": 3,
+              "roles": [
+                "mask_3"
+              ]
+            },
+            {
+              "mask": 4,
+              "roles": [
+                "mask_4"
+              ]
+            },
+            {
+              "mask": 5,
+              "roles": [
+                "mask_5"
+              ]
+            },
+            {
+              "mask": 6,
+              "roles": [
+                "mask_6"
+              ]
+            },
+            {
+              "mask": 7,
+              "roles": [
+                "mask_7"
+              ]
+            },
+            {
+              "mask": 8,
+              "roles": [
+                "mask_8"
+              ]
+            },
+            {
+              "mask": 9,
+              "roles": [
+                "mask_9"
+              ]
+            },
+            {
+              "mask": 10,
+              "roles": [
+                "mask_10"
+              ]
+            },
+            {
+              "mask": 11,
+              "roles": [
+                "mask_11"
+              ]
+            },
+            {
+              "mask": 12,
+              "roles": [
+                "mask_12"
+              ]
+            },
+            {
+              "mask": 13,
+              "roles": [
+                "mask_13"
+              ]
+            },
+            {
+              "mask": 14,
+              "roles": [
+                "mask_14"
+              ]
+            },
+            {
+              "mask": 15,
+              "roles": [
+                "mask_15"
+              ]
+            }
+          ],
+          "fallback": [],
+          "roles": {
+            "mask_0": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier_lamp",
+                "frame": 0
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_1": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier_lamp",
+                "frame": 1
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_2": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier_lamp",
+                "frame": 2
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_3": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier_lamp",
+                "frame": 3
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_4": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier_lamp",
+                "frame": 4
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_5": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier_lamp",
+                "frame": 5
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_6": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier_lamp",
+                "frame": 6
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_7": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier_lamp",
+                "frame": 7
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_8": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier_lamp",
+                "frame": 8
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_9": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier_lamp",
+                "frame": 9
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_10": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier_lamp",
+                "frame": 10
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_11": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier_lamp",
+                "frame": 11
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_12": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier_lamp",
+                "frame": 12
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_13": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier_lamp",
+                "frame": 13
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_14": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier_lamp",
+                "frame": 14
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_15": {
+              "frame": {
+                "assetId": "prop_garden_wall_pier_lamp",
+                "frame": 15
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            }
+          },
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "garden_wall",
+            "garden_wall_ivy",
+            "garden_wall_pier",
+            "garden_wall_gate_pier"
+          ]
+        },
+        {
+          "id": "garden_wall_gate_pier",
+          "kind": "connect4",
+          "topology": "cardinal",
+          "neighbourPredicate": "connects-to",
+          "members": {
+            "definitionIds": [
+              "object:garden_wall_gate_pier"
+            ],
+            "assetIds": [
+              "prop_garden_wall_gate_pier"
+            ],
+            "tags": [],
+            "exactAssetIds": []
+          },
+          "masks": [
+            {
+              "mask": 0,
+              "roles": [
+                "mask_0"
+              ]
+            },
+            {
+              "mask": 1,
+              "roles": [
+                "mask_1"
+              ]
+            },
+            {
+              "mask": 2,
+              "roles": [
+                "mask_2"
+              ]
+            },
+            {
+              "mask": 3,
+              "roles": [
+                "mask_3"
+              ]
+            },
+            {
+              "mask": 4,
+              "roles": [
+                "mask_4"
+              ]
+            },
+            {
+              "mask": 5,
+              "roles": [
+                "mask_5"
+              ]
+            },
+            {
+              "mask": 6,
+              "roles": [
+                "mask_6"
+              ]
+            },
+            {
+              "mask": 7,
+              "roles": [
+                "mask_7"
+              ]
+            },
+            {
+              "mask": 8,
+              "roles": [
+                "mask_8"
+              ]
+            },
+            {
+              "mask": 9,
+              "roles": [
+                "mask_9"
+              ]
+            },
+            {
+              "mask": 10,
+              "roles": [
+                "mask_10"
+              ]
+            },
+            {
+              "mask": 11,
+              "roles": [
+                "mask_11"
+              ]
+            },
+            {
+              "mask": 12,
+              "roles": [
+                "mask_12"
+              ]
+            },
+            {
+              "mask": 13,
+              "roles": [
+                "mask_13"
+              ]
+            },
+            {
+              "mask": 14,
+              "roles": [
+                "mask_14"
+              ]
+            },
+            {
+              "mask": 15,
+              "roles": [
+                "mask_15"
+              ]
+            }
+          ],
+          "fallback": [],
+          "roles": {
+            "mask_0": {
+              "frame": {
+                "assetId": "prop_garden_wall_gate_pier",
+                "frame": 0
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_1": {
+              "frame": {
+                "assetId": "prop_garden_wall_gate_pier",
+                "frame": 1
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_2": {
+              "frame": {
+                "assetId": "prop_garden_wall_gate_pier",
+                "frame": 2
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_3": {
+              "frame": {
+                "assetId": "prop_garden_wall_gate_pier",
+                "frame": 3
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_4": {
+              "frame": {
+                "assetId": "prop_garden_wall_gate_pier",
+                "frame": 4
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_5": {
+              "frame": {
+                "assetId": "prop_garden_wall_gate_pier",
+                "frame": 5
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_6": {
+              "frame": {
+                "assetId": "prop_garden_wall_gate_pier",
+                "frame": 6
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_7": {
+              "frame": {
+                "assetId": "prop_garden_wall_gate_pier",
+                "frame": 7
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_8": {
+              "frame": {
+                "assetId": "prop_garden_wall_gate_pier",
+                "frame": 8
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_9": {
+              "frame": {
+                "assetId": "prop_garden_wall_gate_pier",
+                "frame": 9
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_10": {
+              "frame": {
+                "assetId": "prop_garden_wall_gate_pier",
+                "frame": 10
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_11": {
+              "frame": {
+                "assetId": "prop_garden_wall_gate_pier",
+                "frame": 11
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_12": {
+              "frame": {
+                "assetId": "prop_garden_wall_gate_pier",
+                "frame": 12
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_13": {
+              "frame": {
+                "assetId": "prop_garden_wall_gate_pier",
+                "frame": 13
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_14": {
+              "frame": {
+                "assetId": "prop_garden_wall_gate_pier",
+                "frame": 14
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            },
+            "mask_15": {
+              "frame": {
+                "assetId": "prop_garden_wall_gate_pier",
+                "frame": 15
+              },
+              "blocksMovement": true,
+              "blocksLight": true,
+              "variants": [],
+              "seasonalRemaps": {}
+            }
+          },
+          "transforms": [
+            0
+          ],
+          "smart": {
+            "halo": 1,
+            "formations": [
+              "isolated",
+              "line",
+              "corner",
+              "tee",
+              "cross"
+            ]
+          },
+          "compatibleFamilies": [
+            "garden_wall",
+            "garden_wall_ivy",
+            "garden_wall_pier",
+            "garden_wall_pier_lamp"
+          ]
         }
       ]
     },

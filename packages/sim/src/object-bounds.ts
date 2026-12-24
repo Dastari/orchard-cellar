@@ -16,7 +16,7 @@ import { runtimeSpaceSurfaceObstacle, type RuntimeSpaceSurfaceReference } from '
 import { MARLOW_TENT_BOOKSHELF_TILE, RESIDENCE_BED_TILE, RESIDENCE_BOOKSHELF_TILE } from './spaces.js';
 import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED, type CollisionObstacle } from './state.js';
 import {
-  connectedObjectCatalogue, connectedObjectDefinitionFamily, connectedObjectIndex,
+  connectedObjectCatalogue, connectedObjectDefinitionFamily, connectedObjectIndex, connectedObjectIsTall,
   mapObjectConnectionMasks, type ConnectedObjectCell, type MapObjectConnectionRecords,
 } from './connected-objects.js';
 import {
@@ -61,6 +61,8 @@ export interface JoinBounds {
   /** The drawing fills the whole tile width as soon as it joins east or west. */
   readonly wholeRail?: boolean;
   readonly solid?: boolean;
+  /** Taller than a person, for a wall: it covers whoever stands behind it, opens round them like a house, and stops shots. */
+  readonly height?: number;
 }
 const table = boundsJson as unknown as {
   readonly objects: Readonly<Record<string, ObjectBounds>>;
@@ -72,7 +74,7 @@ export const OBJECT_BOUNDS = table.objects;
 export const JOIN_BOUNDS = table.joins;
 /** Older rows name a kind instead of a drawing. */
 export const OBJECT_BOUNDS_KINDS = table.kinds;
-/** Drawings no taller than an arrow flies: shots pass over them. A fence or hedge of any family is one. */
+/** Drawings no taller than an arrow flies: shots pass over them. A fence or hedge of any family is one, unless it states a height. */
 export const LOW_OBJECTS: ReadonlySet<string> = new Set(table.low);
 const own = <T>(record: Readonly<Record<string, T>>, key: string): T | null => (Object.hasOwn(record, key) ? record[key]! : null);
 export const objectBounds = (assetName: string): ObjectBounds | null => own(OBJECT_BOUNDS, assetName);
@@ -210,7 +212,7 @@ export function placedObjectObstacles(registry: ContentRegistry, rows: readonly 
       // A gate is drawn across its whole tile whatever stands beside it.
       const gate = definitions[index]!.components.sprite?.fenceJoin !== true;
       const feet = joinFeet(cell.family, mask(cell) | (gate ? FENCE_JOIN_EAST | FENCE_JOIN_WEST : 0));
-      if (feet !== null) return footObstacles(feet, row.tileX, row.tileY, true);
+      if (feet !== null) return footObstacles(feet, row.tileX, row.tileY, !connectedObjectIsTall(cell.family));
     }
     const asset = definitions[index]?.components.sprite?.asset, bounds = asset === undefined ? null : objectBounds(asset);
     if (bounds !== null) return footObstacles(bounds.feet, row.tileX, row.tileY, LOW_OBJECTS.has(asset!));

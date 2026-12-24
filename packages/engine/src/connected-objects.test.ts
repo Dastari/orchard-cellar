@@ -4,7 +4,7 @@ vi.mock('./overworld-art.js',()=>({drawAuthoredOverworldObject:vi.fn(()=>true)})
 import {drawAuthoredOverworldObject} from './overworld-art.js';
 import {loadGeneratedAsset} from '@orchard/ui';
 import {connectedObjectCatalogue,type AvailableRuleFamily} from '@orchard/sim';
-import {drawConnectedObject,preloadConnectedObjectArt} from './connected-objects.js';
+import {connectedObjectPicture,drawConnectedObject,preloadConnectedObjectArt} from './connected-objects.js';
 
 describe('connected native sprite rendering',()=>{
  it('uses the common topology sheet for a corner instead of cycling a one-frame original',async()=>{
@@ -36,6 +36,21 @@ describe('connected native sprite rendering',()=>{
   expect(ctx.rotate).toHaveBeenCalledWith(Math.PI/2);
   expect(drawAuthoredOverworldObject).toHaveBeenLastCalledWith(ctx,{name:'turned_fence'},'base',4,0,8,0,0,2);
   expect(ctx.restore).toHaveBeenCalledOnce();
+ });
+ it('draws the pier of a wall with its lamp lit, and says which picture stands at a place',async()=>{
+  const ctx={} as CanvasRenderingContext2D;
+  expect(connectedObjectPicture('garden_wall_pier_lamp',10,24,32)).toBeNull();
+  await preloadConnectedObjectArt('garden_wall_pier_lamp');
+  expect(drawConnectedObject(ctx,'garden_wall_pier_lamp',10,24,32,0,0,2,undefined,'on')).toBe(true);
+  expect(drawAuthoredOverworldObject).toHaveBeenLastCalledWith(ctx,{name:'prop_garden_wall_pier_lamp'},'on',10,24,32,0,0,2);
+  // A straight run has several pictures: the one that covers people is the one that is drawn.
+  await preloadConnectedObjectArt('garden_wall');const frames=new Set<number>();
+  for(let tile=0;tile<40;tile++){
+   drawConnectedObject(ctx,'garden_wall',10,tile*16+8,32,0,0,2);
+   const picture=connectedObjectPicture('garden_wall',10,tile*16+8,32)!;frames.add(picture.frame);
+   expect(drawAuthoredOverworldObject).toHaveBeenLastCalledWith(ctx,picture.asset,'base',picture.frame,tile*16+8,32,0,0,2);
+  }
+  expect(frames.size).toBeGreaterThan(3);
  });
 
 });
