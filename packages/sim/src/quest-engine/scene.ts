@@ -23,6 +23,9 @@ export function questSceneAnswered(scene: QuestScene, path: QuestScenePath, answ
 }
 /** Every way on from here: silence or the end of the step first, then each answer. */
 const ways = (scene: QuestScene, path: QuestScenePath): readonly (QuestScenePath | null)[] => [questSceneNext(scene, path), ...(at(scene, path)?.ask?.answers ?? []).map(({ id }) => questSceneAnswered(scene, path, id)!)];
+/** Whether somebody can have come this way through the scene. */
+export const questSceneLeads = (scene: QuestScene, path: QuestScenePath): boolean => path.length > 0 && path[0] === QUEST_SCENE_BEGIN[0] && at(scene, path) !== undefined
+  && path.every((step, index) => index === 0 || ways(scene, path.slice(0, index)).some((next) => next?.at(-1) === step));
 /** Whether the last step of this path is where only an answer leads, and not silence. */
 function spokenFor(scene: QuestScene, path: QuestScenePath): boolean {
   const before = path.slice(0, -1), ask = at(scene, before)?.ask, here = path.at(-1);

@@ -4,6 +4,7 @@ import {
   QUEST_TALK_MENU,
   type QuestCondition, type QuestCounter, type QuestEffect, type QuestEnding, type QuestGoal, type QuestGraph, type QuestLine, type QuestStage, type QuestTalk, type QuestTalkAnswer,
 } from './model.js';
+import { questCondition } from './content.js';
 import { questSceneEnds, questSceneIssues } from './scene.js';
 
 export type QuestIssueCode =
@@ -205,6 +206,7 @@ export function checkQuestGraph(graph: QuestGraph, world: QuestCheckWorld = {}):
     // A sealed scene was looked at before it was sealed.
     const sceneLeads = scene === undefined ? after.length > 0 : questSceneEnds(scene).every((index) => covers(after.filter(({ trigger }) => trigger.kind === 'scene' && (trigger.ends === undefined || trigger.ends === scene.steps[index]!.ends))));
     if (scene !== undefined) for (const message of questSceneIssues(scene)) add({ code: 'bad_scene', at, message });
+    scene?.when?.map(questCondition).forEach((condition) => checkCondition(condition, world, add, { at }));
     if (after.length > 0 && !sceneLeads && !stage.lines.some((line) => falls(stage, line))) add({ code: 'may_stick', at, message: 'the scene can end in a way that leads nowhere' });
     if (stage.lines.length === 0) add({ code: 'dead_end', at, message: 'no line leads on' });
     // A player can always do something only if some way on asks for nothing beyond itself.
