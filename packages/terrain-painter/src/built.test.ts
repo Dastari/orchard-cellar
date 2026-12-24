@@ -42,19 +42,23 @@ describe('stairs built into a cliff', () => {
     expect(builtSquareKey(hill(1, [stair('wood', 'up', 8, 14, 1)]))).toBe(keys[1]);
   });
 
-  // The stair stands in the row before last, so only one row of hill goes on south of it.
-  for (const steps of [1, 2, 4]) it.each(SIDEWAYS)(`cuts ${steps} steps of a %s stair going %s into the hill without a hole`, (kind, climb, x, wide) => {
-    const y = 13 - wide, built = [stair(kind, climb, x, y, wide, steps)], picture = paintBuiltSquare(hill(steps, built))!, shown = flat(picture), caps = new Set<string>();
+  // Once with a single row of hill south of the stair, once at the very corner of the hill in the north.
+  for (const place of ['south', 'corner'] as const) for (const steps of [1, 2, 4]) it.each(SIDEWAYS)(`cuts ${steps} steps of a %s stair going %s into the hill without a hole (${place})`, (kind, climb, x, wide) => {
+    const y = place === 'south' ? 13 - wide : 5, built = [stair(kind, climb, x, y, wide, steps)], input = hill(steps, built), picture = paintBuiltSquare(input)!, shown = flat(picture), caps = new Set<string>();
     for (const piece of picture.pieces) if (piece.layer === 'cap') for (let j = 0; j < piece.h; j += 1) for (let i = 0; i < piece.w; i += 1) caps.add(`${piece.level},${piece.x + i},${piece.y + j}`);
+    let past = 0;
     for (let lane = 0; lane < wide; lane += 1) for (let ahead = 1; ahead <= steps; ahead += 1) {
       const tileX = climb === 'right' ? x + ahead : x - ahead, row = y + lane - ahead;
       if (row < 0) continue;
       // The game keeps its own ground out of these tiles, so the picture fills them wholly.
       expect(caps.has(`${ahead},${tileX},${row}`)).toBe(true);
+      // Unless one looks past the stair on ground that the game draws: low ground behind it, or the hill before it.
+      if (Array.from({ length: steps + 1 }, (_, at) => at).some(at => input.level(tileX, row + at) === at && !caps.has(`${at},${tileX},${row}`))) { past += 1; continue; }
       let open = 0;
       for (let j = 0; j < 32; j += 1) for (let i = 0; i < 32; i += 1) if (shown[((row * 32 + j) * 512 + tileX * 32 + i) * 4 + 3] !== 255) open += 1;
       expect(open, `${tileX},${row}`).toBe(0);
     }
+    if (place === 'south' && steps < 4) expect(past).toBe(0);
   });
 
   it('ends at the grass and lies behind the rock further south', () => {
