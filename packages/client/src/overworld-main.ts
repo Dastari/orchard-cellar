@@ -67,6 +67,7 @@ import { CombatRegionPolicy, hearthGatheringContentReady, runtimeHearthSupplyCac
 import { hearthResourceTargetAllowed } from './hearth-resource-targeting.js';
 import {HearthConstructionRequest} from './hearth-construction-request.js';
 import { lightCasterPainterOrder } from './light-caster-painter-order.js';
+import { WatchMarks } from './watch-marks.js';
 import { LOW_WALK_KEY, LowWalkInput } from './low-walk.js';
 import { TravelClient, type TravelView } from './travel.js';
 import { SOLES } from './travel-stage.js';
@@ -2020,6 +2021,7 @@ function activeTopsideLandmarks(snapshot: OverworldView) {
 
 const encounter = new EncounterMusic();
 const musicCombat = new CombatMusicSignal();
+const watchMarks = new WatchMarks();
 const MUSIC_COMBAT_RADIUS_FIXED = 6 * TILE_SIZE_FIXED;
 let musicStruckEnemy = false;
 let musicBiomeTile = '';
@@ -6722,6 +6724,18 @@ function renderFrame(alpha = 1): void {
     feedbackEntries.push({ id: `quest:${marker.kind}:${marker.x}:${marker.y}`, kind: 'quest', artwork: asset,
       x: (marker.x - cameraX) * worldZoom / uiScale,
       y: (marker.y - cameraY - 40) * worldZoom / uiScale });
+  }
+  const watchers = [...snapshot.npcs].filter((npc) => npc.wanderDirection === 'alert' || snapshot.outdoorEnemyProfiles?.get(npc.id) !== undefined);
+  const seenMarks = watchMarks.observe(watchers, feedbackNow);
+  if (!interfaceHidden && seenMarks.size > 0) for (const npc of watchers) {
+    const mark = seenMarks.get(npc.id), asset = mark === undefined ? undefined : art.itemIcons[`watch_${mark}`];
+    if (asset === undefined) continue;
+    const display = npcDisplay.get(npc.id);
+    const at = display === undefined ? npc : interpolateFixedPosition(previousNpcDisplay.get(npc.id) ?? display, display, alpha);
+    const x = at.x / FIXED_UNITS_PER_PIXEL, y = at.y / FIXED_UNITS_PER_PIXEL;
+    if (!inSight(x, y)) continue;
+    feedbackEntries.push({ id: `watch:${npc.id}`, kind: 'quest', artwork: asset, label: mark === 'alarm' ? 'Has noticed somebody' : 'Wonders',
+      x: anchorOffsetX(x) * worldZoom / uiScale, y: (anchorOffsetY(terrainProjectedWorldYAtFoot(terrain, x, y)) - 34) * worldZoom / uiScale });
   }
   const hoveredDetectedOre = !interfaceHidden && worldPointer !== null
     && overworldUi.openWindow === null && !chatOverlay.isOpen

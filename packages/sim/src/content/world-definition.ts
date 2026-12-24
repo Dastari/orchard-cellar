@@ -1,3 +1,4 @@
+import { parseCreatureSenses, type CreatureSenses } from './senses-definition.js';
 import { parseTraversalAbilities } from './traversal-definition.js';
 import { parseSkillGearMetadata, type SkillGearMetadata } from '../skill-gear-metadata.js';
 import type { SpaceRunEntrance } from '../spaces.js';
@@ -173,6 +174,7 @@ export interface CropContentDefinition extends WorldDefinitionBase<'crop', CropD
   readonly tags?: readonly string[];
 }
 
+export type { CreatureSenses } from './senses-definition.js';
 export interface CreatureContentDefinition extends WorldDefinitionBase<'creature', CreatureDefinitionId> {
   readonly traversalAbilities?: readonly string[];
   /** Parser-only marker for exact pre-authority production packs. Validation
@@ -233,14 +235,6 @@ export interface CreatureContentDefinition extends WorldDefinitionBase<'creature
   readonly husbandry?: CreatureHusbandry;
   /** Present on shy animals. They watch and listen for people, and flee as soon as they are sure of one. */
   readonly senses?: CreatureSenses;
-}
-
-export interface CreatureSenses {
-  readonly sightTiles: number;
-  /** Full width of the look, ahead of the face. */
-  readonly sightDegrees: number;
-  /** 1,000 hears like a person. */
-  readonly hearingPermille: number;
 }
 
 export interface CreatureHusbandry {
@@ -732,15 +726,6 @@ function parseCreatureHayFeeding(value: unknown, path: string): NonNullable<Crea
     journeyTicks: integer(source.journeyTicks, `${path}.journeyTicks`, 1),
     snackTicks: integer(source.snackTicks, `${path}.snackTicks`, 1),
     decisionOneIn: integer(source.decisionOneIn, `${path}.decisionOneIn`, 1),
-  };
-}
-
-function parseCreatureSenses(value: unknown, path: string): CreatureSenses {
-  const source = object(value, path);
-  return {
-    sightTiles: integer(source.sightTiles, `${path}.sightTiles`, 0, 16),
-    sightDegrees: integer(source.sightDegrees, `${path}.sightDegrees`, 1, 360),
-    hearingPermille: integer(source.hearingPermille, `${path}.hearingPermille`, 0, 4_000),
   };
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TILE_SIZE_FIXED } from './state.js';
 import {
-  COVER, DOUBT_TICKS, LOOK_EVERY_TICKS, MOST_COVER, coverOf, hearsNoise, lookAgain, looksAtTick, lowWalkSpeedPermille,
+  calmLook, COVER, DOUBT_TICKS, LOOK_EVERY_TICKS, MOST_COVER, TURN_WARNING_TICKS, coverOf, hearsNoise, lookAgain, looksAtTick, lowWalkSpeedPermille,
   noiseReach, shroudStep, sightShare, ticksToBeSure, type Doubt,
 } from './watching.js';
 
@@ -122,4 +122,20 @@ it('looks four times a second, neighbours in turn', () => {
 it('halves whatever speed the way allows', () => {
   expect(lowWalkSpeedPermille(1_000)).toBe(500);
   expect(lowWalkSpeedPermille(1_060)).toBe(530);
+});
+
+describe('a calm watcher', () => {
+  it('looks ahead and to both sides, never back, and warns half a second before', () => {
+    const seen = new Set<string>(); let last = calmLook(7n, 0n, 'down'), turns = 0;
+    for (let tick = 1n; tick < 2_000n; tick += 1n) {
+      const now = calmLook(7n, tick, 'down'); seen.add(now.facing);
+      if (now.facing !== last.facing) { turns += 1; expect(last.turning).toBe(true); expect(calmLook(7n, tick - BigInt(TURN_WARNING_TICKS), 'down').turning).toBe(true); }
+      last = now;
+    }
+    expect([...seen].sort()).toEqual(['down', 'left', 'right']); expect(turns).toBeGreaterThan(8);
+  });
+  it('does not turn together with its neighbour', () => {
+    const at = (id: bigint) => Array.from({ length: 400 }, (_, tick) => calmLook(id, BigInt(tick), 'up').facing).join();
+    expect(at(1n)).not.toBe(at(2n));
+  });
 });

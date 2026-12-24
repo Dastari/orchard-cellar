@@ -59,7 +59,7 @@ export type Gait = 'still' | 'low' | 'walk' | 'run';
 /** Reach in tiles on grass or earth. */
 export const NOISE_TILES = {
   still: 0, low: 1, walk: 3, run: 6, rustle: 2, take: 1, jump: 4, door: 4, oiled_door: 1, lock: 2, lock_slip: 4, arrow: 3, spell: 6,
-  crate: 8, work: 10, fight: 10, shout: 14,
+  crate: 8, call: 8, quiet_blow: 3, work: 10, fight: 10, shout: 14,
 } as const;
 export type NoiseKind = keyof typeof NOISE_TILES;
 /** How long the rustle of a plant can be heard after somebody went in or out. */
@@ -152,3 +152,20 @@ export function lookAgain(last: Doubt | null, share: number | null, heard: boole
   if (heard && before.dueTick < tick + BigInt(DOUBT_TICKS / 2)) return { mood: 'doubt', doubt: { seen: false, dueTick: calmAt } };
   return tick >= before.dueTick ? CALM : { mood: 'doubt', doubt: before };
 }
+
+/** A calm watcher looks to one side, ahead, to the other side and ahead again. It never looks back, so its back stays its weak side. */
+const TURNS = [0, 1, 0, 3] as const;
+const ROUND = ['up', 'right', 'down', 'left'] as const;
+/** The foot scrapes this long before the head turns, so that a turn never surprises somebody who listens. */
+export const TURN_WARNING_TICKS = AUTHORITY_HZ / 2;
+/** Where a calm watcher looks who keeps an eye on `ahead`: another way every six to ten seconds, each at its own pace. */
+export function calmLook(watcherId: bigint, tick: bigint, ahead: WatcherFacing): { readonly facing: WatcherFacing; readonly turning: boolean } {
+  const period = BigInt(6 * AUTHORITY_HZ) + watcherId % 5n * BigInt(AUTHORITY_HZ), time = tick + watcherId * 37n;
+  const facing = ROUND[(ROUND.indexOf(ahead) + TURNS[Number(time / period % 4n)]!) % 4]!;
+  return { facing, turning: period - time % period <= BigInt(TURN_WARNING_TICKS) };
+}
+
+/** Somebody awake sees all round and half as far again, but dark and leaves still shorten the look. */
+export const alarmedSenses = (senses: Senses): Senses => ({ ...senses, sightTiles: senses.sightTiles * 1.5, sightDegrees: 360 });
+/** Out of sight for this long, and an alarmed enemy gives up. */
+export const GIVE_UP_TICKS = 60 * AUTHORITY_HZ;

@@ -523,7 +523,7 @@ async function loadItemIconArt(
   const questIcons = await Promise.all(
     [
       ['quest_offer', 'icon_cf_quest_offer'],
-      ['quest_complete', 'icon_cf_quest_complete'],
+      ['quest_complete', 'icon_cf_quest_complete'], ['watch_ask', 'icon_watch_ask'], ['watch_alarm', 'icon_watch_alarm'],
     ].map(async ([kind, asset]) => [kind!, await loadGeneratedAsset(asset!, 'summer')] as const),
   );
   return Object.fromEntries([...registryEntries, ...fenceVariants, ...questIcons]);
@@ -1036,6 +1036,7 @@ export function contentArtNames(registry: Pick<ContentRegistry, 'items' | 'crops
     ["fence_horizontal", "prop_cf_fence_horizontal"], ["fence_connected", "prop_cf_willow_boundary_wood_large_connected"],
     ["fence_vertical", "prop_cf_fence_vertical"], ["fence_corner", "prop_cf_fence_corner"], ["fence_left_end", "prop_cf_fence_left_end"],
     ['quest_offer', 'icon_cf_quest_offer'], ['quest_complete', 'icon_cf_quest_complete'],
+    ['watch_ask', 'icon_watch_ask'], ['watch_alarm', 'icon_watch_alarm'],
   ] as const) items[kind] = asset;
   const crops: Record<string, string> = {};
   for (const definition of registry.crops.values()) {

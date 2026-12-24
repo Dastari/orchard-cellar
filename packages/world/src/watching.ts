@@ -24,6 +24,9 @@ export const npc_doubt = table({ name: 'npc_doubt' }, {
   seen: t.bool(),
   /** Seen: when the watcher is sure. Not seen: when it calms down. */
   dueTick: t.u64(),
+  /** Where the shape or the noise was. */
+  x: t.i32(),
+  y: t.i32(),
 });
 
 type Player = NonNullable<ReturnType<Context['db']['player_position']['identity']['find']>>;
@@ -69,7 +72,9 @@ export interface Watch {
   /** Works out the cover of the players whose turn it is, a fifth of them each tick. */
   readonly settleCovers: () => void;
   /** One look and one listen of a shy animal. `sure` names whom it is sure of. */
-  readonly look: (npc: Npc, senses: CreatureSenses, asleep: boolean) => { readonly mood: 'calm' | 'doubt'; readonly towards?: Player } | { readonly mood: 'sure'; readonly towards: Player };
+  readonly look: (npc: Npc, senses: CreatureSenses, asleep: boolean, among?: readonly Player[]) => { readonly mood: 'calm' | 'doubt'; readonly towards?: Player } | { readonly mood: 'sure'; readonly towards: Player };
+  /** Whom a watcher who is awake already sees at this moment, or hears if it sees nobody. */
+  readonly notices: (npc: Npc, senses: CreatureSenses, among: readonly Player[]) => { readonly seen?: Player; readonly heard?: Player };
 }
 interface Seen { readonly cover: number; readonly lit: boolean; readonly noise: number }
 
@@ -129,6 +134,22 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
     }
     return seen;
   };
+  /** The clearest sight and the first noise, of everybody who is about. */
+  const perceive = (npc: Npc, senses: CreatureSenses, among: readonly Player[]) => {
+    const watcher = { x: npc.x, y: npc.y, facing: npc.facing as WatcherFacing };
+    let share: number | null = null, seen: Player | undefined, heard: Player | undefined;
+    for (const player of among) {
+      if (player.spaceId !== npc.spaceId) continue;
+      const target = seenAs(player);
+      const here = sightShare(watcher, senses, player, target.cover, target.lit);
+      if (here !== null && (share === null || here < share) && at(npc.spaceId)?.lines.blocked(watcher, player) !== true) {
+        share = here; seen = player;
+      }
+      heard ??= hearsNoise(watcher, senses, { x: player.x, y: player.y, reach: target.noise },
+        () => at(npc.spaceId)?.lines.blocked(watcher, player) === true) ? player : undefined;
+    }
+    return { share, seen, heard };
+  };
   return {
     settleCovers: () => {
       for (const [index, player] of players.entries()) {
@@ -151,30 +172,24 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
         if (player.shroud !== shroud) ctx.db.player_position.identity.update({ ...player, shroud });
       }
     },
-    look: (npc, senses, asleep) => {
+    look: (npc, senses, asleep, among = players) => {
       const before = ctx.db.npc_doubt.npcId.find(npc.id);
       if (!looksAtTick(npc.id, tick)) return { mood: before === null ? 'calm' : 'doubt' };
-      const watcher = { x: npc.x, y: npc.y, facing: npc.facing as WatcherFacing };
       const awake = asleep ? { ...senses, sightTiles: 0, hearingPermille: senses.hearingPermille / 2 } : senses;
-      let share: number | null = null, seen: Player | undefined, heard: Player | undefined;
-      for (const player of players) {
-        if (player.spaceId !== npc.spaceId) continue;
-        const target = seenAs(player);
-        const here = sightShare(watcher, awake, player, target.cover, target.lit);
-        if (here !== null && (share === null || here < share) && at(npc.spaceId)?.lines.blocked(watcher, player) !== true) {
-          share = here; seen = player;
-        }
-        heard ??= hearsNoise(watcher, awake, { x: player.x, y: player.y, reach: target.noise },
-          () => at(npc.spaceId)?.lines.blocked(watcher, player) === true) ? player : undefined;
-      }
+      const { share, seen, heard } = perceive(npc, awake, among);
       const outcome = lookAgain(before, share, heard !== undefined, tick), towards = seen ?? heard;
       if (outcome.mood !== 'doubt') {
         if (before !== null) ctx.db.npc_doubt.npcId.delete(npc.id);
         return outcome.mood === 'sure' ? { mood: 'sure', towards: seen! } : { mood: 'calm' };
       }
-      if (before === null) ctx.db.npc_doubt.insert({ npcId: npc.id, ...outcome.doubt });
-      else if (outcome.doubt !== before) ctx.db.npc_doubt.npcId.update({ npcId: npc.id, ...outcome.doubt });
+      const place = towards ?? before ?? npc;
+      if (before === null) ctx.db.npc_doubt.insert({ npcId: npc.id, ...outcome.doubt, x: place.x, y: place.y });
+      else if (outcome.doubt !== before) ctx.db.npc_doubt.npcId.update({ npcId: npc.id, ...outcome.doubt, x: place.x, y: place.y });
       return towards === undefined ? { mood: 'doubt' } : { mood: 'doubt', towards };
+    },
+    notices: (npc, senses, among) => {
+      const { seen, heard } = perceive(npc, senses, among);
+      return seen !== undefined ? { seen } : heard !== undefined ? { heard } : {};
     },
   };
 }
