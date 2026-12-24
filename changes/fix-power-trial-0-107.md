@@ -1,0 +1,5 @@
+- The list of parts to build stays where you scrolled it when the words above it change, in the workshop and in the railway menu.
+- Right after you build a part, the menu no longer says that another machine occupies the tile.
+- A long Rope Drive can be built by touch: choose the first wheel, close the menu, walk to the other end and open the menu again. The first wheel stays.
+- You can get on a minecart from its south side too. Your own feet were in the way before.
+- Track or a cart that is out of reach now says so. Before, it said that the car or your bag might be full.

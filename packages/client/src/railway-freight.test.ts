@@ -52,6 +52,8 @@ it('says why goods that no hand may take stay in the car', () => {
   expect(send).not.toHaveBeenCalled();
   expect(say).toHaveBeenCalledWith('Unload that beside a bin or a hopper.');
   expect(railRefusal('rail_rejected')).toBe('That did not work. The car or your bag may be full.');
+  // Building is refused for the distance, never for a full bag.
+  for (const op of ['place', 'toggle', 'spawn', 'couple']) expect(railRefusal('rail_rejected', op)).toMatch(/^That did not work\. Stand within four tiles/);
   expect(railRefusal('something else')).toBe('something else');
 });
 

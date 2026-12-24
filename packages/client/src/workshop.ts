@@ -240,6 +240,8 @@ export class Workshop {
   private manual = false;
   private selection: number | null = null;
   private owner: string | null = null;
+  /** Where the last part went. A finger stays "on" that tile, and the mouse too, and the part is no fault there. */
+  private built: string | null = null;
   constructor(
     readonly read: () => WorkshopSnapshot,
     private readonly send: WorkshopSend,
@@ -280,7 +282,7 @@ export class Workshop {
       this.manual = true;
       return;
     }
-    this.direction = rotate(this.ghost?.plan.direction ?? this.direction, turns);
+    this.direction = rotate(this.plan(this.read())?.plan.direction ?? this.direction, turns);
     this.manual = true;
   }
   /** Forgets the first foot. False when there is none. */
@@ -290,8 +292,15 @@ export class Workshop {
     this.first = null;
     return true;
   }
+  /** The menu closes. A first foot stays: by touch one can only walk to the other end with the menu out of the way. */
+  putAway() {
+    if (!this.first) return this.choose(null);
+    this.drag = null;
+    this.target = null;
+  }
   hover(tile: Tile | null) {
     this.target = tile;
+    if (!tile || key(tile) !== this.built) this.built = null;
     if (tile && this.first && this.first.spaceId !== tile.spaceId) this.takeBack();
     if (tile && this.drag && !this.drag.firstAxis) {
       const { start } = this.drag;
@@ -302,6 +311,7 @@ export class Workshop {
     return this.ghost;
   }
   press(tile: Tile) {
+    this.built = null;
     if (this.twoClicks && !this.first) {
       this.hover(tile);
       const { ghost } = this;
@@ -333,6 +343,7 @@ export class Workshop {
     const ghost = this.hover(tile);
     this.drag = null;
     if (!ghost || ghost.error || revision !== this.read().works.revision) return false;
+    this.built = key(tile);
     this.send(ghost.run ?? { op: 'place', plan: ghost.plan }, revision);
     return true;
   }
@@ -393,7 +404,8 @@ export class Workshop {
       : null;
   }
   get ghost() {
-    return this.plan(this.read());
+    const plan = this.plan(this.read());
+    return plan?.error === 'occupied' && this.built !== null && this.target && key(this.target) === this.built ? null : plan;
   }
   select(tile: Tile) {
     this.choose(null);
@@ -414,6 +426,7 @@ export class Workshop {
       ghost = this.plan(snapshot);
     if (!ghost || ghost.error || (this.span && !ghost.plan.end)) return false;
     this.first = null;
+    this.built = key(tile);
     this.send({ op: 'place', plan: ghost.plan }, snapshot.works.revision);
     return true;
   }
