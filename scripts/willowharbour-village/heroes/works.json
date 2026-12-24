@@ -79,6 +79,7 @@
  "things": [
   { "art": "building_willow_brick_stack", "at": [184, 408] }, { "art": "building_willow_pole_hut", "at": [172, 433] }, { "art": "prop_willow_charcoal_mound", "at": [168, 432] },
   { "art": "prop_willow_planks", "at": [170, 424] }, { "art": "prop_willow_chair", "at": [161, 422] }, { "art": "prop_willow_chair", "at": [167, 423] },
+  { "art": "prop_village_lamp_garden", "at": [167, 427] }, { "art": "prop_willow_street_lamp", "at": [183, 427] },
   { "art": "prop_willow_cargo", "at": [193, 412] }, { "art": "prop_willow_smoke", "at": [184, 399] }, { "art": "prop_willow_smoke_forge", "at": [190, 413] }, { "art": "prop_willow_smoke_thin", "at": [168, 430] },
   { "art": "prop_willow_coil", "at": [183, 420] }, { "art": "tree_cf_oak_mature", "at": [172, 409] },
   { "art": "prop_cf_barrel", "at": [174, 410] }, { "art": "prop_cf_barrel", "at": [175, 409] }, { "art": "prop_cf_barrel", "at": [182, 426] },
