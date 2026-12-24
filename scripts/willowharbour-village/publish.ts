@@ -2,7 +2,7 @@
  * Puts the new Willowharbour on a live world, or takes it off again, in one command.
  *
  *   npx tsx scripts/willowharbour-village/publish.ts <directory> --host URL --database NAME --token-file FILE [--token-label LABEL]
- *     [--change village | main-island | oases | cinderwake | willow-green | willow-harbour | willow-basin | willow-cart | marlow | plants | hides | regions] [--dry-run | --undo] [--revision N] [--content HASH] [--tries N]
+ *     [--change village | main-island | oases | cinderwake | willow-green | willow-harbour | willow-basin | willow-cart | willow-works | marlow | plants | hides | regions] [--dry-run | --undo] [--revision N] [--content HASH] [--tries N]
  *
  * `--change main-island` does the same with the mended terrain of the main island (scripts/main-island/apply.ts),
  * `--change oases` with the shores of its two oases (scripts/main-island/oases.ts),
@@ -10,6 +10,7 @@
  * `--change willow-green` and `--change willow-harbour` with one hero place of the village each (scripts/willowharbour-village/hero.ts), in any order,
  * `--change willow-basin` opens the basins of the harbour, after `willow-harbour`, so that every boat gets out,
  * `--change willow-cart` clears the road of the freight cart (BUG-190) and the head of the freight quay, in any order with the others,
+ * `--change willow-works` with the works, the smithy and the charcoal burner (scripts/willowharbour-village/hero.ts), in any order with the others,
  * `--change marlow` with Marlow's camp, the first place of the story of the main island (scripts/main-island/place.ts),
  * `--change plants` without the wild grass and flowers that stand in water since the coasts and rivers were mended (scripts/main-island/plants.ts),
  * `--change hides` with bushes and tall grass people can stand in (scripts/main-island/hides.ts),
@@ -44,13 +45,13 @@ import { boatLine, boatsIn, isBoat, isWildAnimal, solidTiles, takenTiles, type H
 import { readRows, type MapChangeReport, type RowReport, type RowTables } from '../map-change-rows.js';
 import { WATER_BIRDS } from '../main-island/change.js';
 import { MAIN_ISLAND } from '../main-island/ground.js';
-import { heroPieces, type HeroFacts } from './heroes.js';
+import { heroNews, type HeroFacts } from './heroes.js';
 import { PRODUCTION_DATABASE, PRODUCTION_HOST, PRODUCTION_ORIGIN, readTokenFile, redact } from '../world-chunks-publish.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url)), WAIT_MS = 15_000;
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
-type Change = 'village' | 'main-island' | 'oases' | 'cinderwake' | 'willow-green' | 'willow-harbour' | 'willow-basin' | 'willow-cart' | 'marlow' | 'plants' | 'hides' | 'regions';
+type Change = 'village' | 'main-island' | 'oases' | 'cinderwake' | 'willow-green' | 'willow-harbour' | 'willow-basin' | 'willow-cart' | 'willow-works' | 'marlow' | 'plants' | 'hides' | 'regions';
 // Everybody on the main island arrives below the travel stone at 386,398.
 const MAIN_PLACE = { ...MAIN_ISLAND, arrival: { tileX: 386, tileY: 400 } };
 /** A place of the main island as a change of its own, with the pieces it stands on. */
@@ -58,7 +59,7 @@ const storyPlace = (id: string) => ({ make: ['scripts/main-island/place.ts', '--
 interface Place { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number; readonly arrival: { readonly tileX: number; readonly tileY: number } }
 interface ChangeFacts { readonly place: Place; readonly make: readonly string[]; readonly mutation: string; readonly pieces: () => Promise<ReadonlySet<string>> }
 /** What differs between the maps this publishes: where it looks, what makes the map, and which pieces the content must know. */
-const piecesOf = (place: string) => async () => new Set(heroPieces(JSON.parse(await readFile(new URL(`./heroes/${place}.json`, import.meta.url), 'utf8')) as HeroFacts));
+const piecesOf = (place: string) => async () => new Set(heroNews(JSON.parse(await readFile(new URL(`./heroes/${place}.json`, import.meta.url), 'utf8')) as HeroFacts));
 export const CHANGES: Readonly<Record<Change, ChangeFacts>> = {
   village: { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/apply.ts', '--make-room'], mutation: 'willowharbour', pieces: async () => {
     const island = JSON.parse(gunzipSync(await readFile(new URL('./island.json.gz', import.meta.url))).toString()) as { prefabs: { placements: { assetName: string }[] }[] };
@@ -71,6 +72,7 @@ export const CHANGES: Readonly<Record<Change, ChangeFacts>> = {
   'willow-harbour': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/hero.ts', '--place', 'harbour'], mutation: 'willow-harbour', pieces: piecesOf('harbour') },
   'willow-basin': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/hero.ts', '--place', 'basin'], mutation: 'willow-basin', pieces: piecesOf('basin') },
   'willow-cart': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/hero.ts', '--place', 'cart'], mutation: 'willow-cart', pieces: piecesOf('cart') },
+  'willow-works': { place: HEARTH_ISLANDS.willowharbour, make: ['scripts/willowharbour-village/hero.ts', '--place', 'works'], mutation: 'willow-works', pieces: piecesOf('works') },
   marlow: { place: MAIN_PLACE, ...storyPlace('marlow') },
   plants: { place: MAIN_PLACE, make: ['scripts/main-island/plants.ts'], mutation: 'plants', pieces: async () => new Set() },
   hides: { place: MAIN_PLACE, make: ['scripts/main-island/hides.ts'], mutation: 'hides', pieces: async () => new Set() },
