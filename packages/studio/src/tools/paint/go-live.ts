@@ -17,6 +17,7 @@ type Live = Pick<StudioLiveAdapter, 'view' | 'thingsOnTheIsland' | 'previousMaps
 export function wayToTheWorld(progress: LiveMapPublicationProgress | null | undefined, seconds: number): { readonly words: string; readonly share: number } {
   switch (progress?.phase) {
     case 'materialising': return { words: 'Laying out the whole island', share: .06 + .64 * (1 - Math.exp(-seconds / 28)) };
+    case 'painting': return { words: 'Painting ground and cliffs', share: .71 };
     case 'verifying': return { words: 'Looking it over', share: .74 };
     case 'uploading': return { words: progress.total ? `Sending part ${progress.done ?? 0} of ${progress.total}` : 'Sending it', share: .78 + .14 * (progress.total ? (progress.done ?? 0) / progress.total : 0) };
     case 'committing': return { words: 'The world looks at it', share: .94 };
