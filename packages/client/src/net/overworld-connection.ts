@@ -646,6 +646,8 @@ export class OverworldConnection {
   private accountSubject: string | null = null;
   /** The signed-in account; `identity` is the character it plays. */
   private account: Identity | null = null;
+  // Only assigned by the disposable development build. The game owns the socket throughout.
+  declare readonly trialConnection?: () => DbConnection | null;
   private sentToCamp = false;
   /** Called once when this connection has no place in the world any more. */
   onSentToCamp: (() => void) | undefined;
@@ -662,6 +664,9 @@ export class OverworldConnection {
     private readonly database = WORLD_DATABASE,
     latency = latencyFromSearch(location.search),
   ) {
+    if (import.meta.env.DEV && import.meta.env.VITE_DEVELOPER_MODE === 'talk') {
+      this.trialConnection = () => this.gameplayReady ? this.connection : null;
+    }
     this.latency = latency;
     this.content = new LiveContentRegistry(`${host}:${database}`);
     if (!oidcConfigured && !localProfilesEnabled) throw new Error('account_login_not_configured');
@@ -2827,6 +2832,8 @@ export class OverworldConnection {
   }
   private setConnectionNotice(connection: DbConnection, row: ConnectionNotice): void {
     const own = row.connectionId.isEqual(connection.connectionId);
+    if (import.meta.env.DEV && import.meta.env.VITE_DEVELOPER_MODE === 'talk'
+      && own && row.kind === CAMP_NOTICE && row.body === 'private-developer-mode:' + this.identity?.toHexString()) return;
     if (row.kind === 'motd' && own) this.motd = row.body;
     // The account now plays on another device, or this connection may not enter the world: back to the camp.
     const elsewhere = !own && row.kind === 'motd' && this.accountSubject !== null && !isOwnConnection(row.connectionId.toHexString());
