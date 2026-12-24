@@ -1085,6 +1085,17 @@ export function terrainLyingMapY(terrain: TerrainArray, worldX: number, worldFoo
   return mapY;
 }
 
+/** The row of somebody whose foot line lies below the ground they touch (`terrainContactWorldYForPlayer`). Right behind higher ground that line
+ * already lies on the next tile: there they still stand behind it, so they end where it begins. */
+export function terrainStandingMapY(terrain: TerrainArray, worldX: number, worldFootY: number, contactY: number): number {
+  const tileY = Math.floor((contactY - 0.001) / 16), end = (tileY + 1) * 16;
+  if (worldFootY <= end) return worldFootY;
+  const level = terrainElevationAt(terrain, Math.floor(worldX / 16), tileY);
+  return [-BODY_SIDE, 0, BODY_SIDE].some((side) => terrainElevationAt(terrain, Math.floor((worldX + side) / 16), tileY + 1) > level) ? end : worldFootY;
+}
+/** Somebody beside a corner of a hill is behind it with a part of the body too. */
+const BODY_SIDE = 7;
+
 /** The row on the map of something that only knows where on the screen its foot is drawn, and on which height. */
 export function terrainMapYOfDrawn(terrain: TerrainArray, worldX: number, drawnFootY: number, elevation: number, lying: boolean): number {
   const footY = drawnFootY + terrainProjectedDepthForElevation(terrain, elevation);

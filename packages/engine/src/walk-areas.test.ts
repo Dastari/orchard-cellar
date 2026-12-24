@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { footObstacles, type CollisionMap, type FootBox } from '@orchard/sim';
+import type { TerrainArray } from './terrain-array.js';
+import { terrainContactWorldYForPlayer, terrainLaidMapY, terrainStandingMapY } from './terrain-sampling.js';
 import { WALK_AREAS, WALK_SOLES, WalkCover, walkAreas, walkDrawnBefore, type WalkArea } from './walk-areas.js';
 
 const W = 160, H = 160, open = (obstacles: CollisionMap['obstacles']): CollisionMap => ({ width: 10, height: 10, blocked: new Uint8Array(100), obstacles: [...obstacles ?? []] });
@@ -33,16 +35,19 @@ describe('where one can walk', () => {
     expect(at(0, -20)).toBe('under'); expect(at(-16, -5)).toBe('blocked'); expect(at(0, 12)).toBe('free');
   });
   it('asks the order of the drawings, so that an equal foot line leaves the person in front', () => {
-    const drawn = [{ footY: 100, tie: 'a' }, { footY: 144, tie: 'object' }, { footY: 144, tie: 'zz' }, { footY: 10, elevationLayer: 1, tie: 'cliff' }];
+    // The cliff stands on row 200 of the map and is drawn one step higher, on 184.
+    const drawn = [{ footY: 100, tie: 'a' }, { footY: 144, tie: 'object' }, { footY: 144, tie: 'zz' }, { footY: 184, elevationLayer: 1, tie: 'cliff' }];
     expect(walkDrawnBefore(drawn, { footY: 143, tie: 'player:' })).toBe(1); expect(walkDrawnBefore(drawn, { footY: 144, tie: 'player:' })).toBe(2);
-    expect(walkDrawnBefore(drawn, { footY: 200, tie: 'player:' })).toBe(3); expect(walkDrawnBefore(drawn, { footY: 5, elevationLayer: 1, tie: 'player:' })).toBe(3);
+    expect(walkDrawnBefore(drawn, { footY: 199, tie: 'player:' })).toBe(3); expect(walkDrawnBefore(drawn, { footY: 185, elevationLayer: 1, tie: 'player:' })).toBe(4);
   });
   it('covers the free ground behind a raised step by its height', () => {
     // The hill lies on y 96 to 143 and is drawn one step, 16 pixels, higher.
     const cover = new WalkCover(0, 0, W, H), high = (y: number) => y >= 96 && y < 144; cover.add(0, 'thing', { left: 0, top: 80, right: W, bottom: 144 }, () => 255);
     const elevations = new Int16Array(100); for (let tile = 60; tile < 90; tile++) elevations[tile] = 1;
+    const terrain = { spaceId: 1, seed: 1, version: 1, width: 10, height: 10, baseDatum: 0, elevations, dirtCliffRoles: new Uint8Array(100) } as unknown as TerrainArray;
     const areas = walkAreas({ left: 0, top: 0, width: W, height: H }, cover, { collision: { ...open([]), elevations }, plane: (_x, tileY) => elevations[tileY * 10] ?? 0, lift: (_x, footY) => high(footY - WALK_SOLES - 1) ? 16 : 0, tileLift: (_x, tileY) => high(tileY * 16) ? 16 : 0, highest: 16,
-      before: (_x, footY) => walkDrawnBefore([{ footY: 144, elevationLayer: 1, depthPhase: 'surface', tie: 'hill' }], { footY, elevationLayer: high(footY - WALK_SOLES - 1) ? 1 : 0, tie: 'player:' }) }, 1);
+      before: (x, footY) => walkDrawnBefore([{ footY: 128, mapY: terrainLaidMapY(terrain, 5, 8, 1), elevationLayer: 1, depthPhase: 'surface', tie: 'hill' }],
+        { footY, mapY: terrainStandingMapY(terrain, x, footY, terrainContactWorldYForPlayer(footY)), elevationLayer: high(footY - WALK_SOLES - 1) ? 1 : 0, tie: 'player:' }) }, 1);
     const area = (y: number) => WALK_AREAS[areas[y * W + 80]!]!;
     // The lowest step of the ground behind is covered at the legs, farther north one stands free.
     expect(area(95)).toBe('behind'); expect(area(70)).toBe('free'); expect(area(120)).toBe('free');
