@@ -2,7 +2,7 @@ import { roomCircle, roomHolds, ROOM_POST_WIDTH, roomShapeDistance, type RoomPla
 import { SURVIVAL_CHUNK_TILES } from '@orchard/sim/survival-dimensions';
 import { artStyleMap } from './art-styles.js';
 import { fittingPaint, FITTING_SHADOW } from './room-fitting-paint.js';
-import { houseTrim, onTileGrid } from './room-plan-house-patterns.js';
+import { houseBrass, houseTrim, onTileGrid } from './room-plan-house-patterns.js';
 import { hash, mod, ROOM_FLOOR_PATTERNS, ROOM_RAMPS, ROOM_WALL_PATTERNS, roomInlayPattern, ruinedWall, tone, wornFloor, type Colour, type FloorPattern, type InlayPattern } from './room-plan-patterns.js';
 
 /**
@@ -46,13 +46,13 @@ type Look = (x: number, y: number, foot: number) => Colour;
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]] as const;
 /** The floor of a room or a doorway with everything let into it. */
 function floorOf(floor: FloorPattern, inlays: readonly InlayPattern[], room?: RoomPlanRoom): Look {
-  const patches = (room?.patches ?? []).map(({ floor: look, shapes }) => ({ shapes, paint: ROOM_FLOOR_PATTERNS[look](shapes) }));
+  const patches = (room?.patches ?? []).map(({ floor: look, shapes }) => ({ shapes, strip: houseBrass(look) ?? brass, paint: ROOM_FLOOR_PATTERNS[look](shapes) }));
   return (x, y, foot) => {
     for (const inlay of inlays) { const colour = inlay(x, y); if (colour !== null) return colour; }
     for (const patch of patches) if (roomHolds(patch, x, y)) {
       // The join: a brass strip between two dark lines, along any edge that is not a wall.
       const edge = [.5, 1.5, 2].findIndex(far => AROUND.some(([a, b]) => !roomHolds(patch, x + a * far, y + b * far) && roomHolds(room!, x + a * far, y + b * far)));
-      return edge < 0 ? patch.paint(x, y, foot) : tone(brass, edge === 1 ? .62 : .1);
+      return edge < 0 ? patch.paint(x, y, foot) : tone(patch.strip, edge === 1 ? .62 : .1);
     }
     return floor(x, y, foot);
   };
@@ -185,11 +185,11 @@ function postColour(trim: readonly Colour[], across: number, down: number): Colo
   return tone(trim, down < 3.6 ? .2 : across < 1.4 ? .84 : across < 3 ? .6 : .4);
 }
 function doorColour(door: RoomPlanDoor, floor: Look, x: number, y: number): Colour | null {
-  const trim = houseTrim(door.floor) ?? stone, [left, top, right, bottom] = door.bounds, post = Math.min(x - left, right - x);
+  const trim = houseTrim(door.floor) ?? stone, strip = houseBrass(door.floor) ?? brass, [left, top, right, bottom] = door.bounds, post = Math.min(x - left, right - x);
   if (door.posts === 'side') {
     if (post < 4.4 && y > top - POST && y < top + .6) return postColour(trim, post, y - top + POST);
     if (y < top || y > bottom) return null;
-    if (post < 1.6) return tone(brass, post < .4 || post > 1.2 ? .2 : .66);
+    if (post < 1.6) return tone(strip, post < .4 || post > 1.2 ? .2 : .66);
     return y < top + 2 ? tone(trim, .16) : floor(x, y, 9);
   }
   if (y < top || y > bottom) return null;
@@ -201,7 +201,7 @@ function doorColour(door: RoomPlanDoor, floor: Look, x: number, y: number): Colo
     return tone(trim, post < .5 || post > 3.9 ? .1 : joint < .5 ? .3 : .7 + (hash(Math.floor((y - bottom + 400) / 8.5), left, 8) - .5) * .16);
   }
   const sill = Math.min(y - top, bottom - y);
-  if (sill < 1.6) return tone(brass, sill < .4 || sill > 1.2 ? .2 : .66);
+  if (sill < 1.6) return tone(strip, sill < .4 || sill > 1.2 ? .2 : .66);
   return floor(x, y, post < ROOM_POST_WIDTH + 1.6 ? 1 : 9);
 }
 function paintDoor(picture: RoomPicture, door: RoomPlanDoor): void {

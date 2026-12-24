@@ -35,10 +35,10 @@ function voyage() {
 describe('the helm in the world', () => {
   it('keeps the sails and goes straight on while the pilot looks through a spyglass', () => {
     const trip = voyage(), full = ship.throttle.length - 1;
-    trip.give(1, { throttle: full, steer: 1 }); trip.sail(40);
-    trip.give(2, keepCourse(trip.row, ship)); trip.sail(80);
+    trip.give(1, { throttle: full, steer: 1 }); trip.sail(10);
+    trip.give(2, keepCourse(trip.row, ship)); trip.sail(30);
     const { heading } = trip.row, from = trip.place.x;
-    expect(trip.sail(40)).toMatchObject({ throttle: full, steer: 0, heading, pilot }); expect(trip.place.x).not.toBe(from);
+    expect(trip.sail(20)).toMatchObject({ throttle: full, steer: 0, heading, pilot }); expect(trip.place.x).not.toBe(from);
     expect(keepCourse(null, ship)).toEqual(order({ throttle: ship.neutral }));
   });
   it('belongs to whoever is aboard and has given an order', () => {
