@@ -2,7 +2,8 @@ import { createCanvas } from '@napi-rs/canvas';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, HOTBAR_SLOT_COUNT, MAIN_HAND_SELECTED_SLOT, spellBook, type Spell } from '@orchard/sim';
 import { OverworldUi, type OverworldUiCallbacks, type OverworldUiItemArt, type OverworldUiModel } from './overworld-ui.js';
-import { SpellHand, spellLabel, spellOfKind, spellStack, type SpellBarEntry } from './spell-bar.js';
+import { SPELL_BAR_CONTAINER, SPELL_CONTAINER, SpellHand, spellLabel, spellOfKind, spellSlots, spellStack, type SpellBarEntry } from './spell-bar.js';
+import { UiSlotGestures, type UiSlotRef } from './kit/components/slot-controller.js';
 import { uiTestArt } from './kit/lab/testing/art.js';
 import type { UiElement } from './kit/runtime/element.js';
 import type { UiRoot } from './kit/runtime/root.js';
@@ -40,6 +41,48 @@ describe('SpellHand', () => {
     expect([spellLabel(spells.get('frost_shard')!, 'Charged Dust'), spellLabel(spells.get('ward')!, 'Moon Powder')])
       .toEqual(['Frost Shard · 14 Mana · 1 Charged Dust for 20 casts', 'Ward · 20 Mana · 1 Moon Powder']);
     expect([spellOfKind(spellStack('fire').itemKind), spellOfKind('wood'), spellOfKind(undefined)]).toEqual(['fire', null, null]);
+  });
+});
+
+describe('slots of a spell bar', () => {
+  const place = (slot: number): UiSlotRef => ({ container: SPELL_BAR_CONTAINER, index: slot });
+  function window(held: ReturnType<typeof spellStack> | null = null) {
+    const send = vi.fn<(spell: Spell, slot: number) => Promise<void>>(() => new Promise(() => {})), hand = new SpellHand(send);
+    hand.update(known.map(row => row.spell === 'rain' ? { ...row, slot: 33 } : row));
+    const click = vi.fn(() => true), axe = { itemKind: 'axe', quantity: 1 };
+    const { source, authority } = spellSlots(hand, {
+      cursor: () => held, has: () => true, stack: ref => ref.container === 'hotbar' && ref.index === 0 ? axe : null,
+      accepts: () => true, maxStack: () => 99, quickMoveSources: container => [container], slotAt: () => null,
+    }, {
+      click, previewSpread: vi.fn(), cancelSpread: vi.fn(), spread: vi.fn(), quickMove: vi.fn(), quickMoveAll: vi.fn(), collect: vi.fn(), drop: vi.fn(), return: vi.fn(),
+    }, HOTBAR_SLOT_COUNT, () => [32, 33, 34]);
+    const gestures = new UiSlotGestures(source, authority);
+    const press = (ref: UiSlotRef, shift = false) => { gestures.begin(ref, { x: 0, y: 0 }, 0, { shift }); gestures.finish({ x: 0, y: 0 }, shift, true); };
+    return { send, hand, click, gestures, source, press };
+  }
+  it('take a spell from the hotbar or another bar, and give it back', () => {
+    const w = window();
+    w.press({ container: 'hotbar', index: 1 }); expect(w.hand.held).toBe('fire');
+    w.press(place(33)); expect(w.send.mock.calls).toEqual([['fire', 33]]);
+    expect([w.hand.at(33), w.hand.at(1)]).toEqual(['fire', 'rain']);
+    w.press(place(33), true); expect(w.send).toHaveBeenLastCalledWith('fire', -1);
+    expect(w.click).not.toHaveBeenCalled();
+  });
+  it('are filled from the list of known spells with Shift, on the first free place of the bar shown', () => {
+    const w = window(); w.press({ container: SPELL_CONTAINER, index: 2 }, true);
+    expect(w.send.mock.calls).toEqual([['wisp', 32]]);
+  });
+  it('refuse an item: it stays in hand and the place flashes', () => {
+    for (const slot of [32, 33]) {
+      const w = window({ itemKind: 'wood', quantity: 4 }), refused = vi.fn(); w.gestures.onRefused(refused);
+      w.press(place(slot));
+      expect(refused.mock.calls).toEqual([[[place(slot)]]]);
+      expect(w.click).not.toHaveBeenCalled(); expect(w.send).not.toHaveBeenCalled();
+      expect([w.source.accepts(place(slot), 'wood'), w.source.accepts(place(slot), spellStack('fire').itemKind)]).toEqual([false, true]);
+    }
+  });
+  it('have no place outside the bars', () => {
+    const w = window(); expect([31, 32, 41, 42, 0].map(slot => w.source.has(place(slot)))).toEqual([false, true, true, false, false]);
   });
 });
 
@@ -142,6 +185,17 @@ describe('spells on the hotbar', () => {
     const cells = (f.ui as unknown as { itemSlots: { made(container: string): Iterable<{ index: number }> } }).itemSlots;
     expect(Math.max(...[...cells.made('hotbar')].map(({ index }) => index))).toBeLessThan(HOTBAR_SLOT_COUNT);
     f.ui.disposeRetainedHud();
+  });
+  it('puts a spell on the bar that is shown, and turns the bar under a carried one', async () => {
+    const f = await fixture(), root = f.ui.enableRetainedHud(f.art, () => {}).hotbarVitals; let now = 1000; const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    try {
+      expect(f.ui.turnBar(1)).toBe(true); expect(f.ui.putSpellOnBar('wisp')).toBe(true); expect(f.calls.placeSpell).toHaveBeenLastCalledWith('wisp', 32);
+      f.update({}); root.arrange(); const { rect } = root.entries().find(({ element }) => element.id === 'game.hud.bar-switch')!.element;
+      f.ui.spellHand.take('fire'); f.ui.systemCursorMove({ x: rect.x + 4, y: rect.y + rect.height - 4 }); f.update({}); expect(f.ui.spellBars.shown).toBe(1);
+      now += 500; f.update({}); expect(f.ui.spellBars.shown).toBe(2);
+      const place = root.entries().find(({ element }) => element.id === 'game.hud.hotbar.slot.4')!.element.rect; f.ui.spellHand.dropAt({ x: place.x + 5, y: place.y + 5 });
+      expect(f.calls.placeSpell).toHaveBeenLastCalledWith('fire', 68); expect(f.calls.selectHotbar).not.toHaveBeenCalled();
+    } finally { clock.mockRestore(); f.ui.disposeRetainedHud(); }
   });
   it('gives the skill window one call to put a spell on the first free slot', async () => {
     const f = await fixture();
