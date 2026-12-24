@@ -14,7 +14,8 @@ export { tradeBenchPieces, TradeBenchWindow, type TradeBenchFacts } from './game
 export { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope } from './game-host/feedback.js';
 export { showMemoryStones, type MemoryStoneView } from './item-durability.js';
 export { FAR_LANDS, GameLodestoneWindow, type GameMemoryStone, type FarLandLook, type GameLodestoneModel, type GameLodestoneRow } from './game-host/lodestone-window.js';
-export { gameHudCharacterTop } from './game-host/hud.js';
+export { gameHudFramesTop } from './game-host/hud.js';
+export type { UiRoundMapMark } from './kit/components/round-map.js';
 export { GameHelm } from './game-host/helm.js';
 export type { UiHelmModel } from './kit/components/helm-game.js';
 export { GameDockMenu, type GameDockModel, type GameDockPart, type GameDockPrice, type GameDockTile } from './game-host/dock-menu.js';

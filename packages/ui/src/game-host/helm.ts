@@ -20,7 +20,7 @@ export function gameHelmPlace(screen: GameHelmScreen, slim = screen.touch): UiRe
   const middle = (r: UiRect): number => r.x + r.width / 2;
   const left = Math.max(0, ...thumbs.filter(r => middle(r) < width / 2).map(r => r.x + r.width)), right = Math.min(width, ...thumbs.filter(r => middle(r) >= width / 2).map(r => r.x));
   const above = (r: UiRect): UiRect => ({ ...r, y: r.y - HUNGER_STRIP, height: r.height + HUNGER_STRIP });
-  const taken = [...thumbs, above(hud.bars), ...(hud.target === null ? [] : [above(hud.target)]), ...hud.rest].filter(r => r.width > 0 && r.height > 0);
+  const taken = [...thumbs, above(hud.bars), ...(hud.target === null ? [] : [above(hud.target)]), hud.map, ...(hud.effects === null ? [] : [hud.effects]), ...hud.rest].filter(r => r.width > 0 && r.height > 0);
   const lowest = (centre: number): UiRect => {
     let place: UiRect = { x: Math.round(centre - size.width / 2), y: height - GAP - size.height, ...size };
     for (let blocked = taken.filter(r => meet(place, r)); blocked.length > 0; blocked = taken.filter(r => meet(place, r))) place = { ...place, y: Math.floor(Math.min(...blocked.map(r => r.y))) - GAP - size.height };
