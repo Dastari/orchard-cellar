@@ -18715,13 +18715,15 @@
       "identity": {
         "tags": [
           "decoration.village",
-          "scenery.only"
+          "scenery.only",
+          "emits.light"
         ]
       },
       "sprite": {
         "asset": "building_willow_brick_stack",
         "animationByState": {
-          "default": "base"
+          "default": "base",
+          "lit": "on"
         }
       },
       "collision": {
@@ -18732,6 +18734,27 @@
         ],
         "blocksMovement": true,
         "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          130,
+          60
+        ],
+        "radiusTiles": 2,
+        "intensityPerMille": 900,
+        "profile": "flicker",
+        "offsetY": -10
       },
       "lighting": {
         "receivesGlobal": true,
@@ -19800,6 +19823,74 @@
       "lighting": {
         "receivesGlobal": true,
         "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:willow_smoke",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Chimney Smoke",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_willow_smoke",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            0
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:willow_smoke_thin",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Thin Smoke",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_willow_smoke_thin",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            0
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
         "occludesLight": false
       }
     }

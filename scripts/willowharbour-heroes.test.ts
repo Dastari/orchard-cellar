@@ -17,12 +17,12 @@ function village(place: HeroFacts): MapDocumentV3 {
   const base = (place.heights[0]?.[3] ?? 1) - 1, ground = base === 0 ? {} : Object.fromEntries(Array.from({ length: 24 * 24 }, (_, i) => [`${200 + i % 24},${366 + Math.floor(i / 24)}`, { elevation: base, surface: 'grass' as const, biome: 'meadow' as const, cliffFamily: 'stone_1' as const }]));
   return normalizeMapDocumentV3({ ...empty, cells: ground, prefabs: names.map(old), objects: [...pieces.map(({ was, at: [tileX, tileY] }) => ({ was, tileX, tileY })), ...bench === null ? [] : [{ was: 'prop_village_bench_north', tileX: bench[1], tileY: bench[0] }]].map(({ was, tileX, tileY }, i) => ({ id: `thing-${i}`, prefabId: old(was).id, prefabRevision: 1, tileX, tileY, elevation: 0, layer: 'objects' as const, quarterTurns: 0 as const, flipX: false, enabled: true })) });
 }
-const art: HeroArt[] = [...new Set(PLACES.flatMap(place => [...facts[place].swaps, ...facts[place].things].map(({ art: name }) => name)))].map((name, i) => ({ assetId: i + 1, name, states: ['base'], animations: name === 'prop_willow_fountain' ? { base: [] } : {}, variants: {} }));
+const art: HeroArt[] = [...new Set(PLACES.flatMap(place => [...facts[place].swaps, ...facts[place].things].map(({ art: name }) => name)))].map((name, i) => ({ assetId: i + 1, name, states: ['base'], animations: /_fountain$|_smoke/u.test(name) ? { base: [] } : {}, variants: {} }));
 
 describe('the hero places of Willowharbour', () => {
   it('names only pieces that the content knows, with feet, and lamps that follow the clock', () => {
     const known = new Map([...bootstrapContentRegistry().objects.values()].map(object => [object.components.sprite?.asset, object]));
-    for (const name of new Set(PLACES.flatMap(place => heroNews(facts[place])))) { expect(known.has(name), name).toBe(true); if (name !== 'prop_willow_black_boat') expect(objectBounds(name)?.feet.length, name).toBeGreaterThan(0); expect(isClockLampAsset(name), name).toBe(known.get(name)!.components.light !== undefined); }
+    for (const name of new Set(PLACES.flatMap(place => heroNews(facts[place])))) { expect(known.has(name), name).toBe(true); if (!/_black_boat$|_smoke/u.test(name)) expect(objectBounds(name)?.feet.length, name).toBeGreaterThan(0); expect(isClockLampAsset(name), name).toBe(known.get(name)!.components.light !== undefined); }
   });
 
   it.each(PLACES)('builds %s: swapped pieces keep their id, the ground rises and what stands on it goes along', place => {
@@ -45,6 +45,10 @@ describe('the hero places of Willowharbour', () => {
     const drawn = facts.works, map = village(drawn), { document } = buildHero(map, { ...drawn, ground: groundMark(map, drawn) }, art, 'art'), at = (x: number, y: number) => document.cells[`${x},${y}`];
     expect(at(178, 415)).toEqual({ surface: 'stone', biome: 'paving', parts: [{ slot: 'surface', family: 'village_setts' }] }); expect(at(166, 427)).toEqual({ surface: 'grass', biome: 'meadow', parts: [{ slot: 'surface', family: 'village_trail' }] });
     const named = [...drawn.swaps, ...drawn.gone, ...drawn.moved]; expect(named.filter(({ was }) => /_rail|minecart|kiln|boiler|steam|shaft|trip_hammer|sawbench|lathe|trough|boundary_stone/u.test(was))).toEqual([]);
+    // Smoke drifts over the way and must cost nothing but its picture: a moving thing that blocks light or throws a shadow has every lamp in view solved again.
+    const smoke = document.objects.filter(({ prefabId }) => prefabId.includes('smoke')); expect(smoke).toHaveLength(3); for (const puff of smoke) expect(mapObjectCollisionObstacles(document, puff)).toEqual([]);
+    expect(smoke.every(({ prefabId }) => document.prefabs.find(({ id }) => id === prefabId)!.placements[0]!.visual.kind === 'animation')).toBe(true);
+    for (const id of ['object:willow_smoke', 'object:willow_smoke_thin']) expect(bootstrapContentRegistry().objects.get(id)!.components).toMatchObject({ collision: { blocksMovement: false, occludesLight: false }, lighting: { castsShadow: 'none', occludesLight: false } });
     // A house changes its look and keeps its tile, and with it its door.
     expect(drawn.swaps.filter(({ was }) => was.startsWith('building_')).map(({ to }) => to)).toEqual([undefined, undefined, undefined]);
     const people = JSON.parse(readFileSync(new URL('./willowharbour-village/residents.json', import.meta.url), 'utf8')) as { x: number; y: number }[], taken = new Set([...drawn.things, ...drawn.moved.map(({ to }) => ({ at: to })), ...drawn.swaps.map(({ at: was, to = was }) => ({ at: to }))].map(({ at: tile }) => tile.join(',')));
