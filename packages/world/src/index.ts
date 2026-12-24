@@ -42,6 +42,7 @@ import {
 } from './character-spells.js';
 import { abandonQuest as abandonOwnQuest, acceptQuest, countQuestWork, creditQuestSpeaker, openQuestGoal, ownQuestResource, player_quest_run, questGoalRowId, questMoment, questRefusal, questRowId, refreshQuests, turnInQuest, visitQuestPlaces, type QuestServices } from './quest-runs.js';
 import { answerScene as answerOwnScene, lookAtScene as lookAtOwnScene, ownSceneRow, ownSceneRows, pauseScenes, player_scene, refuseInScene, startTestScene, stepScenes, waitForSceneAnswer } from './quest-scene.js';
+import { ownRoomsSeenRow, ownRoomsSeenRows, player_rooms_seen, rememberRoom } from './rooms-seen.js';
 import { openOwnTalk, QUEST_OWN_DIALOGUE, QUEST_OWN_GOODBYE, QUEST_OWN_MENU, questShownGreets, questShownRow, questShownRows, questShownTo } from './quest-shown.js';
 import { chooseInQuestTalk, keepQuestTalksOnTime, questTalkRow, questTalkShown } from './quest-talk.js';
 import { isQuestOwnNpcId, readQuestTalkNode, runtimeQuestGraph } from '@orchard/sim/quest-engine';
@@ -3672,6 +3673,7 @@ const spacetimedb = schema({
   player_skill_track,
   player_skill_node,
   player_region_discovery,
+  player_rooms_seen,
   player_industry,
   workshop_stroke,
   hot_work,
@@ -8868,6 +8870,11 @@ export const ownShown = spacetimedb.view(
 export const ownScene = spacetimedb.view(
   { name: 'own_scene', public: true }, t.array(ownSceneRow),
   (view) => ownSceneRows(view as unknown as WorldReducerContext),
+);
+/** The rooms the caller has been in, of places where rooms stay dark until then. */
+export const ownRoomsSeen = spacetimedb.view(
+  { name: 'own_rooms_seen', public: true }, t.array(ownRoomsSeenRow),
+  (view) => ownRoomsSeenRows(view as unknown as WorldReducerContext),
 );
 
 /** In which stage each quest is, and the road there. */
@@ -28038,6 +28045,7 @@ export const stepWorld = spacetimedb.reducer(
           tickLifecycleHandlers,
           tickRegistrySnapshot,
         );
+        rememberRoom(ctx, contentRegistry(ctx), row.identity, row, nextPosition);
         discoverPlayerRegion(ctx, row.identity, row, nextPosition,
           medium === 'water' ? tickLiveMapRuntime?.staticView.biomeAt.bind(tickLiveMapRuntime.staticView) : undefined);
       }

@@ -72,6 +72,8 @@ export interface GameplayPainterInputs {
   /** Topside's authored map content (static world S4e): the chunk window's records in
    * chunk mode `on`, else the live map document; null off topside. */
   readonly topsideMapRecords: TopsideMapRecords | null;
+  /** In a place where rooms stay dark: what can be seen of it. */
+  readonly roomsShown?: import('./room-sight.js').RoomsShown | undefined;
   readonly visible: import("@orchard/engine/camera").VisibleWorldBounds;
   readonly enqueueWorldDepth: (worldX: number, worldFootY: number, item: import("@orchard/engine/renderer").WorldDepthItem, terrainSampleY?: number, unifiedReceiver?: UnifiedLightReceiver, shadowContactY?: number, shadowBody?: import("@orchard/engine/overworld-art").ActorShadowBody) => void;
   readonly visualTickClock: VisualTickClock;

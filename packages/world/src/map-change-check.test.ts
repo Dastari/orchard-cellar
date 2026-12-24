@@ -83,7 +83,7 @@ describe('the tables of the world', () => {
     'rogue_room_exit', 'cellar_excavation', 'cellar_dig_progress']);
   it('has no table with a place that the check does not know', () => {
     const found = new Set<string>();
-    for (const file of ['index.ts', 'travel.ts', 'overworld-magic.ts', 'spell-state.ts', 'character-spells.ts', 'quest-scene.ts']) {
+    for (const file of ['index.ts', 'travel.ts', 'overworld-magic.ts', 'spell-state.ts', 'character-spells.ts', 'quest-scene.ts', 'rooms-seen.ts']) {
       const source = readFileSync(new URL(`./${file}`, import.meta.url), 'utf8');
       for (const { 1: name, 2: columns } of source.matchAll(/\btable\(\s*\{[\s\S]*?\bname: '([a-z_0-9]+)'[\s\S]*?\n?\s*\},\s*\{([\s\S]*?)\n?\s*\},?\s*\)/gu))
         if (/\b(?:x|[a-zA-Z]+X): t\./u.test(columns!.replace(/chunkX: t\./gu, ''))) found.add(name!);

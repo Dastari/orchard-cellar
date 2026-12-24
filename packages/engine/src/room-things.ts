@@ -53,6 +53,8 @@ export interface RoomThingsFrame {
   readonly night: boolean;
   /** Everybody in the room, by their foot point. Asked when a piece is drawn, after all of them have moved. */
   readonly people?: () => Iterable<{ readonly x: number; readonly y: number }>;
+  /** How far something in a room that has just opened is out of the dark, 0 to 1. */
+  readonly appeared?: (x: number, y: number) => number;
   readonly visible: { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number };
   readonly enqueue: (x: number, y: number, item: WorldDepthItem, terrainSampleY?: number, receiver?: 'flat' | 'south') => void;
 }
@@ -61,7 +63,7 @@ export function thingFrame(asset: LoadedAsset, now: number, night: boolean, phas
   const { metadata } = asset, animation = insidePicture(asset, 'base', night), count = atlasFrames(metadata, animation).length;
   return { animation, frame: count > 1 ? (Math.floor(now / 1000 * (metadata.animationMeta?.[animation]?.fps ?? 8)) + phase) % count : 0 };
 }
-export function enqueueRoomThings(registry: ContentRegistry, plan: RoomPlan, { context, cameraX, cameraY, scale, now, night, people, visible, enqueue }: RoomThingsFrame): void {
+export function enqueueRoomThings(registry: ContentRegistry, plan: RoomPlan, { context, cameraX, cameraY, scale, now, night, people, appeared, visible, enqueue }: RoomThingsFrame): void {
   const near = (x: number, y: number, reach: number) => x > visible.left - reach && x < visible.right + reach && y > visible.top - reach && y < visible.bottom + reach;
   const placed = placedThings(registry, plan), fittings = plan.rooms.flatMap(nearFittings);
   /** How solid each piece is drawn, worked out when the first is drawn: all that covers somebody counts, also a bench along the wall. */
@@ -82,13 +84,13 @@ export function enqueueRoomThings(registry: ContentRegistry, plan: RoomPlan, { c
     }
     return solid.get(piece) ?? 1;
   };
-  placed.forEach(({ asset: name, style, bend, x, y, foot, up, wall, phase }, index) => {
+  placed.forEach(({ thing, asset: name, style, bend, x, y, foot, up, wall, phase }, index) => {
     if (!near(x, y, 96)) return;
     const asset = artSlot(name).loaded;
     if (asset === undefined) return;
     enqueue(x, y, { footY: foot, elevationLayer: 0, depthPhase: 'entity', tie: `room-thing:${index}`, draw: () => {
       const { animation, frame } = thingFrame(asset, now, night, phase), dressed = dressedArt(asset, animation, style, bend, wall);
-      const clear = bend === undefined ? seen(index) : 1, before = context.globalAlpha;
+      const clear = (bend === undefined ? seen(index) : 1) * (appeared?.(...thing.at) ?? 1), before = context.globalAlpha;
       if (clear < 1) context.globalAlpha = before * clear;
       if (dressed === null) drawAuthoredOverworldObject(context, asset, animation, frame, x, y - up, cameraX, cameraY, scale);
       else drawAuthoredOverworldObject(context, dressed[frame]!, 'base', 0, x, y - up, cameraX, cameraY, scale);
