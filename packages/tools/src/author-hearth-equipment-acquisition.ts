@@ -25,7 +25,7 @@ const nextDialogues=dialogues.map(dialogue=>{
    {id:'equipment_plans',label:'Show me your utility equipment plans.',nextNodeId:'shop'},
    ...node.choices.filter(choice=>choice.id!=='equipment_plans'),
   ]}:node),{
-   id:'shop',speaker:'Iona',body:'These plans suit a peaceful trade. Each pendant uses iron, wood and fibre; no volcanic materials are needed.',
+   id:'shop',speaker:'{name:npc:willow_archivist}',body:'These plans suit a peaceful trade. Each pendant uses iron, wood and fibre; no volcanic materials are needed.',
    mode:'shop',frameId:'frame:shop',choices:[{id:'back',label:'Back to our conversation.',nextNodeId:dialogue.initialNodeId}],
   }]};
 });

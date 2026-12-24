@@ -2,6 +2,9 @@ import { openCoverRoundPlayer } from '@orchard/engine/player-cover';
 import { bowAimFromCursor } from './bow-aim.js';
 import { hasFieldMap, openExplorationMap } from './exploration-map.js';
 import './exploration-map.css';
+import { RegionWalk } from './region-walk.js';
+import { worldChunkMapRegions, type MapRegion } from '@orchard/sim';
+import type { WorldChunkManifest } from '@orchard/sim/world-chunk';
 import { hasPreviewCamera, sightTileBounds } from './exploration-policy.js';
 import { type Exploration, type Sight, SightProjection, terrainSight, visibleGround, within } from './exploration.js';
 import { ExplorationJournal } from './exploration-storage.js';
@@ -18,7 +21,7 @@ import type { SpellBarEntry } from '@orchard/ui';
 import { frozenPaths, SpellStage } from './spell-stage.js';
 import { clientErrorReporter } from './client-error-reporter.js';
 import { accountHexOf, campUrl, rememberedHero, rememberPlaying, worldTookOver, type CampArrival } from './camp-session.js';
-import { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope, GameOnlinePlayers, type OnlinePlayerManagementRequest, GameUiRuntime, UiTextBridge, gameHudCharacterTop, loadUiKitArt, setUiFailureReporter } from '@orchard/ui/game';
+import { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope, GameOnlinePlayers, type OnlinePlayerManagementRequest, GameUiRuntime, UiTextBridge, gameHudFramesTop, loadUiKitArt, setUiFailureReporter } from '@orchard/ui/game';
 import { RetainedUiPointers, retainedUiClientRect } from './retained-ui-input.js';
 import { runtimeProgression } from '@orchard/sim';
 import { cellFlagsWhere } from '@orchard/sim/cell-flags';
@@ -71,6 +74,8 @@ import { lodestoneNetwork, lodestoneObstacles } from '@orchard/sim/travel';
 import {hearthConstructionToolEdits,hearthConstructionToolFootprint,planHearthArchitectureEdits,EMPTY_HEARTH_ARCHITECTURE_JSON} from '@orchard/sim';
 import {facedHearthSeat} from './hearth-seating.js';
 import {hearthInteriorForSpace,hearthInteriorFurnitureObstacles,roomPlanCollisionForSpace} from '@orchard/sim';
+import { PLAYER_HITBOX_FOOT_OFFSET } from '@orchard/sim/movement';
+import { roomHasClock } from '@orchard/sim/room-clock';
 import { hearthFurnitureShapeForPlaceable, hearthFurniturePlacementFromRow, hearthFurnitureCells, hearthFurniturePresentationAnchor,
   hearthFurnitureDefinition,
   hearthFurnitureRevision,
@@ -88,6 +93,7 @@ import {runtimeHearthFerryNetwork,type HearthFerryDock} from '@orchard/sim';
 import { OutdoorRewardsModel } from './outdoor-rewards-model.js';
 import {outdoorEnemyPresentation,outdoorWardenDisplayName} from './outdoor-enemy-presentation.js';
 import { DefenseHoldInput } from './defense-input.js';
+import { targetKind } from './target-kind.js';
 import { DelveGate, delveClearRoom, type DelveGateModel } from './delve-gate.js';
 import { delveGroundItems, delveGuardian, delvePlace, delvePlanterItems, shadeAboveRoom, type DelveGroundScene } from './delve-ground.js';
 import { drawSkillGlint, PerfectGuardWatch, powerSwingGlintSize } from './skill-presentation.js';
@@ -183,7 +189,7 @@ import {
   type FullscreenControl,
 } from './fullscreen.js';
 import { titleMusic } from './title-music.js';
-import { isProtectedPlace } from '@orchard/sim';
+import { fillNames, isProtectedPlace } from '@orchard/sim';
 import { impactGround, spellAccent } from '@orchard/engine/audio/sound-palette';
 import { GameAudioEvents } from './game-audio.js';
 import { CombatMusicSignal, EncounterMusic, nearbyThreat, worldMusicContext } from './music-context.js';
@@ -409,9 +415,9 @@ const industry = industryHud(network, () => {
   clearPointerPresentation();
   network.setMovementIntent('idle', false);
 }, () => {
-  // On a desktop the menus of the workshop and the railway stand on the player's card.
+  // On a desktop the menus of the workshop and the railway stand on the player's frame.
   const scale = currentUiScale(), height = innerHeight / scale;
-  return (height - gameHudCharacterTop(innerWidth / scale, height) + 4) * scale;
+  return (height - gameHudFramesTop(innerWidth / scale, height) + 4) * scale;
 });
 /** The buttons that a homestead adds to the row of shortcuts. The thumb controls make room for them. */
 let homesteadMenus = industry.menus, addedShortcuts = 0;
@@ -594,6 +600,14 @@ const sightProjection = new SightProjection();
 window.addEventListener('pagehide', () => journal.flush());
 document.addEventListener('visibilitychange', () => { if (document.hidden) journal.flush(); });
 let explored: Exploration | undefined;
+const regionWalk = new RegionWalk();
+/** The names of the land, as the served map carries them; the same list until another map arrives. */
+let namedLand: { readonly manifest: WorldChunkManifest; readonly regions: readonly MapRegion[] } | undefined;
+function landRegions(): readonly MapRegion[] {
+  const manifest = worldSource.servedWindow?.manifest;
+  if (manifest !== undefined && namedLand?.manifest !== manifest) namedLand = { manifest, regions: worldChunkMapRegions(manifest) };
+  return namedLand?.regions ?? [];
+}
 let chart: (ReturnType<typeof openExplorationMap> & { memory: Exploration; scope: string }) | undefined;
 
 function readChart() {
@@ -617,7 +631,7 @@ function readChart() {
   clearPointerPresentation();
   const position = { x: predicted.position.x / TILE_SIZE_FIXED, y: predicted.position.y / TILE_SIZE_FIXED };
   chart = { memory, scope: onlinePlayersScope(), ...openExplorationMap(memory, position,
-    () => { chart = undefined; canvas.focus(); }) };
+    () => { chart = undefined; canvas.focus(); }, landRegions()) };
 }
 let sight: Sight | undefined;
 function inSight(x: number, y: number) {
@@ -1598,7 +1612,7 @@ function delveModel(snapshot: OverworldView, width: number, height: number, toSc
     clear: delveClearRoom(overworldUi.hudPlaces, width, height, thumbs === null ? [] : [thumbs.interactButton, thumbs.secondaryButton, thumbs.jumpButton, thumbs.dodgeButton, thumbs.blockButton,
       { x: thumbs.joystickCenter.x - thumbs.joystickRadius, y: thumbs.joystickCenter.y - thumbs.joystickRadius, width: thumbs.joystickRadius * 2, height: thumbs.joystickRadius * 2 }]),
     record, wins: snapshot.delveWins.get(snapshot.identityHex) ?? 0, recent: record !== null && tick - record.endedTick < DELVE_ENDING_TICKS,
-    goes: [...goes].slice(0, DELVE_GOODS), stays: [...stays].slice(0, DELVE_GOODS),
+    tentOf: fillNames('{first:npc:marlow}', registry.definitions), goes: [...goes].slice(0, DELVE_GOODS), stays: [...stays].slice(0, DELVE_GOODS),
     near: activeSpaceDefinition.generator === 'delve_lobby' || (activeSpaceDefinition.runEntrances ?? []).some(entry => near(entry.tileX, entry.tileY, entry.reachTiles + 6) !== null),
   };
 }
@@ -2051,7 +2065,10 @@ function updateMusicContext(snapshot: OverworldView, raining: boolean): boolean 
   if (live.defeated) musicCombat.reset();
   const harbour = player && activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID && isProtectedPlace(
     snapshot.content.registry, TOPSIDE_SPACE_ID, Math.floor(player.x / TILE_SIZE_FIXED), Math.floor(player.y / TILE_SIZE_FIXED));
-  const context = worldMusicContext({ space: activeSpaceDefinition, biome, raining, combat: live.level >= 2 });
+  const context = worldMusicContext({
+    space: activeSpaceDefinition, biome, raining, combat: live.level >= 2,
+    inn: activeSpaceDefinition.spaceId === snapshot.content.registry.spaces.get('space:willow_inn')?.spaceId,
+  });
   audio.observeEncounter(live);
   audio.setMusicContext({ ...context, tags: [...context.tags ?? [], ...live.tags, ...(harbour ? ['willowharbour'] : [])] });
   return live.active;
@@ -4132,7 +4149,7 @@ function selectedTargetVitals(snapshot: OverworldView): OverworldUiTargetVitals 
       targetId: targetKey(target), displayName,
       // Exact remote player vitals remain private until the combat-era public
       // percentage projection can be added through the world migration gate.
-      health: 100, maxHealth: 100,
+      kind: 'person', doing: 'Player', health: 100, maxHealth: 100, healthHidden: true,
       portrait: { kind: 'player', playerId: target.id },
     };
   }
@@ -4144,7 +4161,7 @@ function selectedTargetVitals(snapshot: OverworldView): OverworldUiTargetVitals 
       || definition === null || damageable === null) return undefined;
     return {
       targetId: targetKey(target),
-      displayName: definition.displayName,
+      displayName: definition.displayName, kind: 'thing',
       health: Math.ceil(combatTarget.healthCenti / 100),
       maxHealth: Math.max(1, Math.ceil(combatTarget.maxHealthCenti / 100)),
       portrait: { kind: 'combat_target' },
@@ -4154,7 +4171,7 @@ function selectedTargetVitals(snapshot: OverworldView): OverworldUiTargetVitals 
   if (npc === undefined || npc.health === 0 || npc.rider !== undefined || npc.wanderDirection === 'inside_hive') return undefined;
   const profile = wildlifeProfile(snapshot, npc.id);
   const rogueProfile = snapshot.rogueEnemyProfiles.get(npc.id);
-  const authoredHealth = runtimeNpcDefinition(snapshot.content.registry, npc)?.health;
+  const authored = runtimeNpcDefinition(snapshot.content.registry, npc), authoredHealth = authored?.health;
   const outdoorProfile = snapshot.outdoorEnemyProfiles?.get(npc.id);
   const outdoorPresentation=outdoorProfile===undefined?null
     :outdoorEnemyPresentation(snapshot.content.registry,outdoorProfile.enemyKind);
@@ -4170,11 +4187,14 @@ function selectedTargetVitals(snapshot: OverworldView): OverworldUiTargetVitals 
     : profile === null
     ? Math.max(1, npc.health, 100)
     : Math.ceil(wildlifeStats!.maxHealthCenti / 100);
+  const displayName = outdoorProfile!==undefined&&outdoorPresentation?.warden===true
+    ? outdoorWardenDisplayName(outdoorPresentation,outdoorProfile.wardenPhase)
+    : npc.displayName.trim() || sentenceCase((profile?.species ?? npc.kind).replaceAll('_', ' '));
   return {
     targetId: targetKey(target),
-    displayName: outdoorProfile!==undefined&&outdoorPresentation?.warden===true
-      ? outdoorWardenDisplayName(outdoorPresentation,outdoorProfile.wardenPhase)
-      : npc.displayName.trim() || profile?.species.replaceAll('_', ' ') || npc.kind.replaceAll('_', ' '),
+    displayName,
+    ...targetKind({ name: displayName, species: profile?.species, mount: authored?.mount?.adapter,
+      ...(outdoorProfile === undefined && rogueProfile === undefined ? {} : { enemy: { warden: outdoorPresentation?.warden === true } }) }),
     health: npc.health,
     maxHealth: maximumHealth,
     portrait: {
@@ -6263,6 +6283,7 @@ function renderFrame(alpha = 1): void {
         effectKind: effect.effectKind,
         name: definition.name,
         stacks: effect.stacks,
+        harmful: definition.modifiers.length > 0 && definition.modifiers.every(({ value }) => value < 0),
         remainingTicks,
         durationTicks: definition.durationTicks,
       };
@@ -6308,6 +6329,11 @@ function renderFrame(alpha = 1): void {
   shownCargoId = shipHold?.id;
   const uiLayoutStartedAt = performance.now();
   readHomesteadMenus();
+  // Only the named land outdoors; a room keeps its own name, and coming out of one is no arrival.
+  const here = localAuthority?.spaceId === TOPSIDE_SPACE_ID && island ? (() => {
+    const tileX = Math.floor(localAuthority.x / TILE_SIZE_FIXED), tileY = Math.floor(localAuthority.y / TILE_SIZE_FIXED);
+    return regionWalk.step(landRegions(), tileX, tileY, () => terrainBiomeAt(terrain, tileX, tileY) === 'water', renderStarted);
+  })() : null;
   overworldUi.update({
     homesteadMenus,
     trackedQuestCount: trackedQuests.length,
@@ -6325,8 +6351,11 @@ function renderFrame(alpha = 1): void {
     dangerNotice: snapshot.rogueRun !== null || localAuthority === undefined ? null : hearthDangerNotice(resourceTargetPolicy, {
       spaceId: localAuthority.spaceId, tileX: localAuthority.x / TILE_SIZE_FIXED, tileY: localAuthority.y / TILE_SIZE_FIXED,
     }),
+    ...(here?.title === undefined ? {} : { landName: here.title }),
+    arrival: here?.arrival ?? null,
+    // Outdoors only the land has a name (`landName`); without one the flag stays away.
     zoneName: activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
-      ? 'Overworld'
+      ? ''
       : activeSpaceDefinition.rogueRoom !== undefined ? delvePlace(activeSpaceDefinition.rogueRoom.theme).name
       : activeSpaceDefinition.name
         .split('_')
@@ -6339,7 +6368,7 @@ function renderFrame(alpha = 1): void {
     inventory: snapshot.playerCells.carried(),
     cursorStack: snapshot.inventoryCursor,
     ...(playerVitals === null ? {} : { vitals: {
-      playerId: snapshot.identityHex ?? 'local',
+      playerId: snapshot.identityHex ?? 'local', ...(ownProfile ? { name: ownProfile.displayName } : {}),
       ...playerVitals,
       vigour: displayedVigourCenti(playerVitals.vigour),
     } }),
@@ -6403,6 +6432,10 @@ function renderFrame(alpha = 1): void {
     timeLabel: formatDayTime(simTickOfDayAtAuthorityTick(calendarTick), TICKS_PER_DAY),
     timeFraction: authorityDayProgress(calendarTick),
     moonPhase: lunarPhaseAtAuthorityTick(calendarTick),
+    clockInRoom: predicted !== null && roomHasClock(snapshot.content.registry, activeSpaceDefinition, {
+      tileX: Math.floor(predicted.position.x / TILE_SIZE_FIXED),
+      tileY: Math.floor((predicted.position.y - PLAYER_HITBOX_FOOT_OFFSET - 1) / TILE_SIZE_FIXED),
+    }, snapshot.placeables),
     moonIlluminationPerMille: lunarIlluminationAtAuthorityTick(calendarTick),
     raining: rain.enabled,
     weatherMode,
@@ -6606,6 +6639,7 @@ function renderFrame(alpha = 1): void {
     replyPlayerName: latestIncomingWhisper(snapshot)?.senderDisplayName ?? null,
     touchControls: touchControls.available,
     keyboardInset: softwareKeyboardInset(uiScale),
+    framesTop: overworldUi.touchFramesTop,
     interactionBlocked: chatInteractionBlocked(),
     messages: [
       ...(snapshot.motd === null ? [] : [{
@@ -7885,7 +7919,8 @@ window.addEventListener('keydown', (event) => {
     }
     if (furniture !== null) {
       setToast(furniturePlacementRefusal(furniture.place,
-        [...snapshot.homesteads].some(home => home.owner.toHexString() === accountHexOf(snapshot.identityHex))), 'info', 180);
+        [...snapshot.homesteads].some(home => home.owner.toHexString() === accountHexOf(snapshot.identityHex)),
+        fillNames('{first:npc:marlow}', snapshot.content.registry.definitions)), 'info', 180);
       event.preventDefault();
       return;
     }

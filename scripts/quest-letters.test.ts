@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { parseQuestDefinition } from '@orchard/sim';
-import { questWordsFrom, readQuestFolder, sealIntoPack, withQuestWords } from './quest-letters.js';
+import { questsWithLostNames, questWordsFrom, readQuestFolder, sealIntoPack, withQuestWords } from './quest-letters.js';
 
 const folders: string[] = [];
 afterEach(async () => { for (const folder of folders.splice(0)) await rm(folder, { recursive: true }); });
@@ -33,5 +33,11 @@ describe('quests written on the private wiki', () => {
     const later = await questWordsFrom(other); expect(() => withQuestWords(sealed, later)).toThrow('quest_words_missing');
     const nothing = [{ id: 'item:x', kind: 'item', json: '{}' }]; expect(withQuestWords(nothing, await questWordsFrom(undefined))).toBe(nothing);
     await expect(readQuestFolder(await folder({ 'broken.json': { kind: 'quest' } }))).rejects.toThrow('broken.json');
+  });
+
+  it('finds a name in the words that points at nobody, before they are sealed', () => {
+    const marlow = { id: 'npc:marlow', kind: 'npc', displayName: 'Marlow' }, names = new Map([[marlow.id, marlow as never]]);
+    expect(questsWithLostNames([parseQuestDefinition(quest('{name:npc:marlow} knows a made-up secret'))], names)).toEqual([]);
+    expect(questsWithLostNames([parseQuestDefinition(quest('{name:npc:nobody_here} knows a made-up secret'))], names)).toEqual(['quest:sample_letter']);
   });
 });
