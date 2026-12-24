@@ -39,6 +39,10 @@ describe('the regions tool', () => {
     t.hand.choose('west'); t.press('map.region.merge'); expect(regionShelf(t.screen)).toEqual([]); t.hand.choose('south-down'); expect(t.at(4, 22)).toBe('west');
     t.press('map.region.away'); expect(t.at(4, 22)).toBe('west'); t.press('map.region.away'); expect(t.at(4, 22)).toBeNull(); expect(t.hand.region).toBeUndefined(); t.session.undo(); expect(t.at(4, 22)).toBe('west');
   });
+  it('takes another name from the page of names, and typing on is one step', () => {
+    const { hand } = table(), { session } = hand, { id, name: was } = hand.regions[0]!, before = session.changes.length; expect(hand.rename(id, 'Wat')).toBeNull(); expect(hand.rename(id, 'Watery')).toBeNull();
+    expect(hand.regions[0]).toMatchObject({ id, name: 'Watery' }); expect(session.changes).toHaveLength(before + 1); expect(hand.rename(id, '')).toBe('It needs a name.'); session.undo(); expect(hand.regions[0]!.name).toBe(was);
+  });
   it('starts on a map that has no names yet', () => { const t = table([]); expect(t.show().has('map.region.new')).toBe(true); t.press('map.region.new'); expect(name(t, 'First Shore')).toBe(true); t.stroke([1, 1], [3, 1]); expect(t.at(2, 1)).toBe('first-shore'); });
   it('keeps every button on the screen, from a small one to a large one', () => {
     for (const [width, height] of [[640, 360], [800, 450], [1706, 610]] as const) { const t = table(REGIONS, width, height); t.hand.choose('east');
