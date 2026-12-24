@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { bootstrapContentRows, buildContentRegistry, createLiveIslandMapDocument, TILE_SIZE_FIXED, type MapDocumentV3 } from '../packages/sim/src/index.js';
 import { WOOD_KINDS } from '@orchard/terrain-painter/wood';
 import { GroundPlan, key } from './main-island/ground.js';
-import { bent, GLADES, LEFT_OUT, plantWoods, planWoods, WAYS, WOODS, withWoods, type WoodPlan } from './main-island/woods.js';
+import { bent, GLADES, LEFT_OUT, plantWoods, planWoods, takeTreesUnderTrunks, WAYS, WOODS, withWoods, type WoodPlan } from './main-island/woods.js';
 
 /** The island as it began. A tent stands in the middle of the eastern wood, and a chest beside its western edge. */
 const TENT = [512, 418] as const, CHEST = [360, 446] as const;
@@ -81,5 +81,15 @@ describe('the first woods of the main island', () => {
     expect(document.generatedSuppressions).not.toContain('resource-77003'); expect(document.resourcePlacements!.some(({ id }) => id === '77003')).toBe(false);
     // Trees in areas left out for other plans stay where they are.
     expect(document.resourcePlacements!.some(({ id }) => id === '77005')).toBe(false); expect(document.generatedSuppressions).not.toContain('resource-77005'); expect(room.left).toEqual([]);
+  }, 240_000);
+
+  it('takes a wild tree off a tile that a painted trunk closes past the edge of the plan, and nothing else', () => {
+    const [x, y] = [460, 470], row = (id: string, kind: string, tileX: number, tileY: number) => ({ id, kind, tileX, tileY, spaceId: 0 });
+    const closed = { collision: 'force_block' as const, collisionReason: 'forest' };
+    const painted: MapDocumentV3 = { ...map, cells: { ...map.cells, [key(x, y)]: closed, [key(x + 2, y)]: closed, [key(x + 4, y)]: { ...closed, collisionReason: 'wall' } }, resourcePlacements: [{ id: '77001', originTileX: x - 9, originTileY: y, tileX: x, tileY: y }] };
+    const { document, gone } = takeTreesUnderTrunks(map, painted, { world_resource: [row('77001', 'tree_birch', x, y), row('77002', 'tree_apple', x + 2, y), row('77003', 'tree_oak', x + 4, y), row('77004', 'tree_oak', x, y + 3)] });
+    expect(gone.map(({ id }) => id)).toEqual(['77001']);
+    expect(document.generatedSuppressions).toContain('resource-77001'); expect(document.resourcePlacements).toEqual([]);
+    for (const id of ['77002', '77003', '77004']) expect(document.generatedSuppressions).not.toContain(`resource-${id}`);
   }, 240_000);
 });

@@ -14,7 +14,7 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { activeSurvivalLandmarks, bootstrapContentRows, buildContentRegistry, parseMapDocumentV3, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, wildKindOf, type CellPart, type ContentDefinitionRow, type ContentRegistry, type MapDocumentV3 } from '../../packages/sim/src/index.js';
+import { activeSurvivalLandmarks, bootstrapContentRows, buildContentRegistry, isPlantedFruitTreeId, parseMapDocumentV3, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, wildKindOf, type CellPart, type ContentDefinitionRow, type ContentRegistry, type MapDocumentV3 } from '../../packages/sim/src/index.js';
 import { WOOD_REASON } from '../../packages/studio/src/world-chunks/wood-ground.js';
 import { woodPainter, woodSquares } from '@orchard/engine/map-painting/wood-pictures';
 import { countKinds, makeWoodRoom, type WoodRoom, type WoodRow } from '../../packages/studio/src/world-chunks/wood-room.js';
@@ -22,7 +22,7 @@ import { groundToClose, readEdges, withCells, woodKinds, woodSets, writeEdges } 
 import { terrainOf } from '../ground-pictures/paint.js';
 import { makeMapChange } from '../map-change-make.js';
 import { isBoat, isWildAnimal, NEEDS_NO_GROUND, rowPlaces, solidTiles } from '../map-change-room.js';
-import type { RowTables } from '../map-change-rows.js';
+import { rowsUnderMapChange, type RowTables } from '../map-change-rows.js';
 import { createIslandWalker } from '../native-island-validation.js';
 import { GroundPlan, inMainIsland, key, MAIN_PLACE } from './ground.js';
 import { FRAME as TOWER_HILL } from './tower-hill.js';
@@ -248,11 +248,24 @@ export async function closeAsPainted(map: MapDocumentV3, contentRows: readonly C
   return withCells(map, groundToClose(map.cells, terrain, squares, edges, here));
 }
 
+/** The painter draws trunks past the edge of the plan. A wild tree whose tile such a trunk closes goes too, like those inside the wood; anything else
+ * that is blocked stays for somebody to decide. */
+export function takeTreesUnderTrunks(before: MapDocumentV3, map: MapDocumentV3, tables: RowTables): { readonly document: MapDocumentV3; readonly gone: WoodRoom['gone'] } {
+  const { minX, minY, maxX, maxY, arrival } = MAIN_PLACE, kinds = new Map((tables.world_resource ?? []).map(row => [String(row.id), String(row.kind)]));
+  const gone = rowsUnderMapChange(before, map, { world_resource: tables.world_resource ?? [] }, { minX, minY, maxX, maxY }, [arrival.tileX, arrival.tileY]).rows.flatMap(({ key: id, fate, tileX, tileY }) => {
+    const kind = kinds.get(id) ?? '', closed = map.cells[key(tileX, tileY)]?.collisionReason === WOOD_REASON;
+    return fate === 'blocked' && closed && /^tree_/u.test(kind) && !STAYS.has(kind) && !isPlantedFruitTreeId(BigInt(id)) ? [{ of: 'world' as const, id, kind, tileX, tileY }] : []; });
+  if (gone.length === 0) return { document: map, gone };
+  const ids = new Set(gone.map(({ id }) => id));
+  return { gone, document: { ...map, generatedSuppressions: [...map.generatedSuppressions, ...gone.map(({ id }) => `resource-${id}`)].sort(), resourcePlacements: (map.resourcePlacements ?? []).filter(({ id }) => !ids.has(id)) } };
+}
+
 export async function main(words: readonly string[]): Promise<void> {
   const directory = resolve(words[0] ?? ''), rows = words.indexOf('--rows'); if (rows < 0 || words[rows + 1] === undefined) throw new Error('--rows is missing');
   const { contentRows, mapRow } = JSON.parse(readFileSync(join(directory, 'live-state.json'), 'utf8')) as { contentRows: ContentDefinitionRow[] | null; mapRow: { documentJson: string } }, { registry } = buildContentRegistry([...contentRows ?? bootstrapContentRows()]);
   const { tables } = JSON.parse(readFileSync(resolve(words[rows + 1]!), 'utf8')) as { tables: RowTables }, landmarks = activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID);
-  const { document, plan: { cells, pockets }, room: { gone, moves, left }, aside, hides } = plantWoods(parseMapDocumentV3(mapRow.documentJson, landmarks), tables, registry), target = await closeAsPainted(parseMapDocumentV3(JSON.stringify(document), landmarks), contentRows, directory);
+  const base = parseMapDocumentV3(mapRow.documentJson, landmarks), { document, plan: { cells, pockets }, room: { gone: inside, moves, left }, aside, hides } = plantWoods(base, tables, registry);
+  const { document: target, gone: edge } = takeTreesUnderTrunks(base, await closeAsPainted(parseMapDocumentV3(JSON.stringify(document), landmarks), contentRows, directory), tables), gone = [...inside, ...edge];
   const xs = WOODS.flatMap(({ outline }) => outline.map(([x]) => x)), ys = WOODS.flatMap(({ outline }) => outline.map(([, y]) => y)), trees = [...cells].filter(([, kind]) => kind !== 'under');
   makeMapChange(words, { island: MAIN_PLACE, survey: { minX: Math.min(...xs) - 8, minY: Math.min(...ys) - 8, maxX: Math.max(...xs) + 8, maxY: Math.max(...ys) + 8 }, change: () => target,
     // Every glade in the middle of a wood can be reached. Behind a trunk a corner may stay open that nobody gets to.
@@ -261,7 +274,7 @@ export async function main(words: readonly string[]): Promise<void> {
       const hidden = new Set((JSON.parse(mapRow.documentJson) as MapDocumentV3).generatedSuppressions);
       const all = (tables.world_resource ?? []).filter(row => Number(row.spaceId ?? 0) === 0 && /^tree_/u.test(String(row.kind)) && inMainIsland(Number(row.tileX), Number(row.tileY)) && !hidden.has(`resource-${String(row.id)}`)).length, felled = gone.filter(({ of, kind }) => of === 'world' && kind.startsWith('tree_')).length;
       return [`the woods: ${trees.length} tiles with trees (${countKinds(trees.map(([, kind]) => ({ kind })))}), ${cells.size - trees.length} tiles of path below the crowns; ${pockets} of the trees fill corners that would have been shut off`,
-        `wild trees that can be felled on the island before: ${all}, after: ${all - felled}; ${aside} of them step aside from the open ways`,
+        `wild trees that can be felled on the island before: ${all}, after: ${all - felled}; ${aside} of them step aside from the open ways, ${edge.length} stood where a trunk at the edge is painted`,
         `off the map: ${countKinds(gone.filter(({ of }) => of === 'world'))}; drawn or small growth ${gone.filter(({ of }) => of !== 'world').length}; plants to stand in ${hides}`, `ore that finds another place: ${countKinds(moves) || 'none'}`,
         ...left.map(({ kind, tileX, tileY }) => `NEEDS A DECISION: ${kind} at ${tileX},${tileY}`)].join('\n');
     } });
