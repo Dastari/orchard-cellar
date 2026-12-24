@@ -6,6 +6,7 @@ import { ROOM_FITTINGS, ROOM_FLOORS, ROOM_LIGHTS, ROOM_LONG_INLAYS, ROOM_ROUND_I
 import type { Modifier } from '../modifiers.js';
 import type { BalanceDefinitionId } from './balance-definition.js';
 import type { ObjectDefinitionId } from './object-definition.js';
+import { writtenLength } from './name-references.js';
 import { CONTENT_SCHEMA_VERSION, ContentParseError, MAX_CONTAINER_CAPACITY } from './parse-contract.js';
 
 type WildlifeHabitat = 'pasture' | 'farmyard' | 'freshwater' | 'lakeshore' | 'wetland'
@@ -1357,7 +1358,7 @@ function parseDelveCard(value: unknown): DelveBoonCardContent {
   const at = '$.delveCard', source = object(value, at);
   const short = (entry: unknown, path: string, limit: number): string => {
     const text = string(entry, path);
-    if (text.trim() === '' || text.length > limit) throw new ContentParseError('invalid_type', path, `expected 1 to ${limit} characters`);
+    if (text.trim() === '' || writtenLength(text) > limit) throw new ContentParseError('invalid_type', path, `expected 1 to ${limit} characters`);
     return text;
   };
   const picture = string(source.picture, `${at}.picture`);

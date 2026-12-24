@@ -199,7 +199,7 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
       ()=>input.renderedPlayerAnchors.values(),enqueueWorldDepth);
   }
   if(!debugEntitiesHidden&&activeSpaceDefinition.generator==='village_interior'){
-    enqueueHearthInteriorFurniture(context,art,snapshot.content.registry,activeSpaceDefinition.spaceId,cameraX,cameraY,scale,enqueueWorldDepth);
+    enqueueHearthInteriorFurniture(context,art,snapshot.content.registry,activeSpaceDefinition.spaceId,cameraX,cameraY,scale,enqueueWorldDepth,calendarTickForSnapshot(snapshot));
     if(collectLights)for(const light of hearthInteriorPointLights(activeSpaceDefinition.spaceId,snapshot.content.registry,art,snapshot.clock?.authorityTick??0n)){
       if(worldPointVisible(light.worldX,light.worldY,lightVisible))pointLights.push(projectedLight(light,light.receiverDirectionWorldY));
     }

@@ -72,7 +72,7 @@ export function lastPlayed(rows: CampRows): number | undefined {
 }
 
 export const heroOf = ({ looks, name, where }: CampCharacter): CampHero =>
-  ({ looks, name, line: where === 'On the farm' ? 'To the farm' : where === '' ? 'To your island' : `To ${where}` });
+  ({ looks, name, line: where === 'On the farm' ? 'To the farm' : where === '' ? 'To your island' : `To ${where.replace(/^The /u, 'the ')}` });
 
 const REFUSALS: readonly (readonly [code: string, words: string])[] = [
   ['disconnected', 'The server did not answer. Try again in a moment.'],
