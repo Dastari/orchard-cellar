@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { runtimeChunkFixture } from '../packages/sim/src/chunk-runtime.fixture.js';
 import { createLiveIslandMapDocument, bootstrapContentRegistry, HEARTH_ISLANDS, TILE_SIZE_FIXED } from '../packages/sim/src/index.js';
 import { savePublishedChunks } from './ground-pictures/published.js';
-import { leftOut, outOfReachAgain, expectWorld, parseOptions, thingsKey, walkersOn, withoutGoneTrees } from './willowharbour-village/publish.js';
+import { leadAside, leftOut, outOfReachAgain, expectWorld, parseOptions, thingsKey, walkersOn, withoutGoneTrees } from './willowharbour-village/publish.js';
 
 const words = ['out/dir', '--host', 'http://127.0.0.1:38461', '--database', 'orchard-test', '--token-file', '/private/token'];
 const registry = bootstrapContentRegistry(), target = { host: 'http://127.0.0.1:38461', database: 'orchard-test' };
@@ -79,6 +79,19 @@ describe('publishing the village', () => {
     expect(thingsKey({ ...tables, player_position: [] })).toBe(key);
     expect(thingsKey({ ...tables, world_chest: [{ id: 2, tileX: minX - 1, tileY: minY, spaceId: 0 }] })).toBe(key);
     expect(thingsKey({ ...tables, world_chest: [{ id: 2, tileX: minX + 9, tileY: minY, spaceId: 0 }] })).not.toBe(key);
+  });
+
+  it('leads a resting horse aside, and nobody else', () => {
+    const at = (id: number, kind: string, x: number, y: number, rider: unknown = [1, []]) => ({ id, kind, x: x * TILE_SIZE_FIXED + 5, y: y * TILE_SIZE_FIXED + 5, spaceId: 0, rider });
+    const shut = new Set(['300,300', '301,300']), open = (x: number, y: number) => y >= 300 && x !== 300;
+    // North is closed today, and right beside the new wall it would stand in the way of the next step: two tiles to the west.
+    expect(leadAside({ world_npc: [at(1, 'horse', 300, 300)] }, shut, open)).toEqual([{ id: '1', kind: 'horse', from: [300, 300], to: [298, 300] }]);
+    // Somebody stands there already, and two of them do not go to one tile.
+    const two = leadAside({ player_position: [{ ...at(0, '', 298, 300), kind: undefined }], world_npc: [at(1, 'horse', 300, 300), at(2, 'camel', 301, 300)] }, shut, open).map(({ to }) => to.join());
+    expect(new Set([...two, '298,300']).size).toBe(3);
+    // One with a rider, one on open ground, a pig, one in a room; and one that has nowhere to go.
+    expect(leadAside({ world_npc: [at(1, 'horse', 300, 300, [0, ['x']]), at(2, 'horse', 310, 310), at(3, 'pig', 300, 300), { ...at(4, 'horse', 300, 300), spaceId: 9 }] }, shut, open)).toEqual([]);
+    expect(leadAside({ world_npc: [at(1, 'horse', 300, 300)] }, shut, () => false)).toEqual([]);
   });
 });
 
