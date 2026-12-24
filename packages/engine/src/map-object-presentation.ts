@@ -1012,6 +1012,7 @@ export function mapObjectLightOccluders<Terrain extends MapObjectTerrain>(record
       const binding=boundMapAppearance(registry,placement.assetName,placement.visual.name,object.state);
       const appearance=binding?.appearance;
       const explicitLighting=binding?.definition.components.lighting!==undefined||binding?.definition.components.overrides?.some(o=>o.lighting!==undefined)===true;
+      const explicitOcclusion=explicitLighting||binding?.definition.components.collision?.occludesLight!==undefined;
       if(explicitLighting ? appearance?.lighting.castsShadow==='none'&&!appearance.lighting.occludesLight
         : appearance?.light != null && !appearance.lighting.occludesLight)continue;
       const asset=loadedAsset(placement.assetName);
@@ -1031,10 +1032,11 @@ export function mapObjectLightOccluders<Terrain extends MapObjectTerrain>(record
       const [a,b]=vector(1,0),[c,d]=vector(0,1);
       const mask=mapShadowMaskCache.transform(native,{a,b,c,d},x,y);
       const level=sampler.elevationAtWorldFoot(terrain,x,y);
-      visuals.push({placement,appearance,explicitLighting,x,y,mask,level,tie:authoredMapContentPainterTie(records,object.layer,'object',object.id,placement.id)});
+      visuals.push({placement,appearance,explicitOcclusion,x,y,mask,level,tie:authoredMapContentPainterTie(records,object.layer,'object',object.id,placement.id)});
     }
     // Contact allocation uses physical terrain planes, just like visible art.
-    const contacts=mapShadowContacts(mapObjectCollisionCells(records,object).map(cell=>({...cell,
+    const collisionCells=mapObjectCollisionCells(records,object);
+    const contacts=mapShadowContacts(collisionCells.map(cell=>({...cell,
       elevation:sampler.elevationAtWorldFoot(terrain,cell.tileX*16+8,(cell.tileY+1)*16)})),
     visuals.map(v=>({id:v.placement.id,tie:v.tie,footX:v.x,footY:v.y,elevation:v.level,left:v.mask.left,right:v.mask.left+v.mask.width})));
     for(const visual of visuals){
@@ -1048,7 +1050,7 @@ export function mapObjectLightOccluders<Terrain extends MapObjectTerrain>(record
         receiver:{...mask,top:mask.top-projection,elevationLayer:level},
         obstacle:{...base,top:base.top-projection*FIXED_UNITS_PER_PIXEL,bottom:base.bottom-projection*FIXED_UNITS_PER_PIXEL},
         contactEnabled:contact!==undefined,receiverFacing:'south',shadowMode:bridgePost||isFenceRunSouth(placement.assetName)?'none':visual.appearance?.lighting.castsShadow==='none'?'none':column?'column':'silhouette',
-        occludesLocalLight:bridgePost?false:visual.explicitLighting?visual.appearance?.lighting.occludesLight??true:true,
+        occludesLocalLight:bridgePost?false:visual.explicitOcclusion?visual.appearance?.lighting.occludesLight??true:collisionCells.length>0,
         painterOrder:{footY:y-projection,depthOffset:sampler.projectedSortOffset(sortElevation),
           elevationLayer:Math.ceil(Math.max(0,sortElevation-.001)),depthPhase:'entity',tie}});
     }

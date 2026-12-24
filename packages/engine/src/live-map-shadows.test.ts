@@ -96,3 +96,13 @@ it('retains static object casters across animated neighbours and invalidates ter
   const moved={...document,objects:[{...document.objects[0]!,tileX:30},document.objects[1]!]};
   expect(liveMapObjectLightOccluders(moved,terrain,registry,200)[0]!.footX).toBe(488);
 });
+it('keeps walkable unbound flora and collision.occludesLight=false definitions from blocking local lamp light (BUG-219)',async()=>{
+  const base=fixture();
+  const walkableFlora={...base,prefabs:[{...base.prefabs[0]!,cells:[],placements:[{...base.prefabs[0]!.placements[0]!,assetName:'prop_cf_flowers_pink'}]}]};
+  const solidRock={...base,prefabs:[{...base.prefabs[0]!,placements:[{...base.prefabs[0]!.placements[0]!,assetName:'nature_cf_rock_04'}]}]};
+  const planter={...base,prefabs:[{...base.prefabs[0]!,placements:[{...base.prefabs[0]!.placements[0]!,assetName:'prop_tower_planter_white'}]}]};
+  for(const doc of [walkableFlora,solidRock,planter])await preloadLiveMapObjectAssets(doc);
+  expect(liveMapObjectLightOccluders(walkableFlora,terrain,registry,0)[0]?.occludesLocalLight).toBe(false);
+  expect(liveMapObjectLightOccluders(solidRock,terrain,registry,0)[0]?.occludesLocalLight).toBe(true);
+  expect(liveMapObjectLightOccluders(planter,terrain,registry,0)[0]?.occludesLocalLight).toBe(false);
+});
