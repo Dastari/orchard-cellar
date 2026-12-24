@@ -218,7 +218,7 @@ export function industryHud(network: IndustryNetwork, suspendPlay?: () => void, 
   const workshopDock: DockSubject = {
     id: 'workshop',
     read: () => workshopMenu(control, {
-      title: menuTitle(), art, message: feedback.textContent ?? '',
+      title: menuTitle(), art, cliffs: !!hills?.heights, message: feedback.textContent ?? '',
       staff: enterprise.available ? enterprise.triggerLabel : undefined,
     }),
     act(id) {

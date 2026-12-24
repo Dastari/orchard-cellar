@@ -22,7 +22,7 @@ function open(part: string, available?: WorkshopSnapshot['available'], over: Par
   return { ui, send, state };
 }
 const words = (ui: Workshop) => {
-  const line = workshopMenu(ui, { title: 'Workshop', art: undefined }).head.find((row) => row.kind === 'text');
+  const line = workshopMenu(ui, { title: 'Workshop', art: undefined, cliffs: true }).head.find((row) => row.kind === 'text');
   return line?.kind === 'text' ? line.text : '';
 };
 const built = (kind: string, from: readonly [number, number], end: readonly [number, number], direction: Direction = 'east', state: Machine['state'] = 'working'): Machine =>
@@ -111,7 +111,7 @@ describe('placing something with two feet', () => {
   });
   it('is not turned by hand, and shows its price by length in the list', () => {
     const { ui } = open('rope_drive');
-    const menu = workshopMenu(ui, { title: 'Workshop', art: undefined });
+    const menu = workshopMenu(ui, { title: 'Workshop', art: undefined, cliffs: true });
     const buttons = menu.head.flatMap((row) => (row.kind === 'buttons' ? row.buttons : []));
     expect(buttons.find(({ id }) => id === WORKSHOP_MENU.rotate)?.disabled).toBe(true);
     const tiles = menu.body.flatMap((row) => (row.kind === 'tiles' ? row.tiles : []));

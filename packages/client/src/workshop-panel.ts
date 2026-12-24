@@ -58,6 +58,8 @@ export const WORKSHOP_MENU = { inspect: 'inspect', rotate: 'rotate', staff: 'sta
 export interface WorkshopMenuFacts {
   readonly title: string;
   readonly art: WorkshopArt | undefined;
+  /** Whether the land here has a cliff. Without one, parts that stand at a cliff are not in the list. */
+  readonly cliffs: boolean;
   /** What the button to the people of the workshop says, where there is one. */
   readonly staff?: string | undefined;
   /** What went wrong. */
@@ -86,7 +88,7 @@ export function workshopMenu(controller: Workshop, facts: WorkshopMenuFacts): Ga
       { kind: 'text', text: words, tone: warning ? 'warn' : 'muted' },
       ...(facts.message ? [{ kind: 'text' as const, text: facts.message, tone: 'warn' as const }] : []),
     ],
-    body: [{ kind: 'tiles', tiles: machines.offered.map(({ kind, definition }) => {
+    body: [{ kind: 'tiles', tiles: machines.offered.filter(({ kind, span }) => facts.cliffs || span?.kind !== 'cliff').map(({ kind, definition }) => {
       const tile = buildTile(WORKSHOP_MENU.part + kind, definition.displayName,
       cost(kind, machines), available, kind === part, art && ((context, { x, y }) => {
         context.save();

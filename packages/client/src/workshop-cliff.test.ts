@@ -28,7 +28,7 @@ function open(part: string, standing: Machine[] = [], available?: WorkshopSnapsh
   return { ui, send, state };
 }
 const words = (ui: Workshop) => {
-  const line = workshopMenu(ui, { title: 'Workshop', art: undefined }).head.find((row) => row.kind === 'text');
+  const line = workshopMenu(ui, { title: 'Workshop', art: undefined, cliffs: true }).head.find((row) => row.kind === 'text');
   return line?.kind === 'text' ? line.text : '';
 };
 /** A chute or a lift on one side of the hill, with goods so many tiles on their way. */
@@ -61,15 +61,20 @@ describe('placing a machine on a cliff', () => {
     expect(ui.hover(tile(7, 9))).toMatchObject({ error: 'no_cliff', tiles: [tile(7, 9)] });
     expect(words(ui)).toContain('Point at the edge of a cliff');
     expect(ui.press(tile(7, 9))).toBe(false);
-    const tiles = workshopMenu(ui, { title: 'Workshop', art: undefined }).body.flatMap((row) => (row.kind === 'tiles' ? row.tiles : []));
+    const tiles = workshopMenu(ui, { title: 'Workshop', art: undefined, cliffs: true }).body.flatMap((row) => (row.kind === 'tiles' ? row.tiles : []));
     expect(tiles.find(({ id }) => id === 'part:bucket_lift')?.words).toContain('1 × Copper plate, 1 × Rope for each step of height');
+  });
+  it('is not in the list where the land has no cliff, and nothing else is missing there', () => {
+    const { ui } = open('chute');
+    const ids = (cliffs: boolean) => workshopMenu(ui, { title: 'Workshop', art: undefined, cliffs }).body.flatMap((row) => (row.kind === 'tiles' ? row.tiles.map(({ id }) => id) : []));
+    expect(ids(true).filter((id) => !ids(false).includes(id)).sort()).toEqual(['part:bucket_lift', 'part:chute']);
   });
   it('turns to the next side where the ground falls on a corner', () => {
     const corner = tile(11, 12);
     for (const kind of ['chute', 'bucket_lift']) {
       const { ui } = open(kind), way = () => ui.hover(corner)!.plan.direction, first = way(), up = kind === 'bucket_lift';
       expect(first).toBe(up ? 'north' : 'south');
-      expect(workshopMenu(ui, { title: 'Workshop', art: undefined }).head.flatMap((row) => (row.kind === 'buttons' ? row.buttons : [])).find(({ id }) => id === WORKSHOP_MENU.rotate)?.disabled).toBe(false);
+      expect(workshopMenu(ui, { title: 'Workshop', art: undefined, cliffs: true }).head.flatMap((row) => (row.kind === 'buttons' ? row.buttons : [])).find(({ id }) => id === WORKSHOP_MENU.rotate)?.disabled).toBe(false);
       ui.rotate(); expect(way()).toBe(up ? 'west' : 'east');
       ui.rotate(); expect(way()).toBe(first);
       ui.rotate(-1); expect(way()).toBe(up ? 'west' : 'east');
