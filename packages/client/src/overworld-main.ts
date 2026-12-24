@@ -10,6 +10,7 @@ import { hasPreviewCamera, sightTileBounds } from './exploration-policy.js';
 import { UNSEEN_LAND, type Exploration, type Sight, SightProjection, terrainSight, visibleGround, within } from './exploration.js';
 import { ExplorationJournal } from './exploration-storage.js';
 import { industryHud } from './industry.js';
+import { workshopWorldItems } from './workshop-render.js';
 import { innServiceDepthItems, loadInnServiceArt } from './inn-service.js';
 import { installInnOrders } from './inn-orders.js';
 import { nearWillowCart, drawFreight, freightCollision, freightView } from './willow-freight.js';
@@ -5982,7 +5983,7 @@ function renderFrame(alpha = 1): void {
   }
   if (!debugEntitiesHidden) {
     industry.draw(context, snapshot, art, renderStarted);
-    for (const item of industry.depthItems(snapshot, art, renderStarted)) worldDepthItems.push({ ...item, draw: () => item.draw(context) });
+    worldDepthItems.push(...workshopWorldItems(industry.depthItems(snapshot, art, renderStarted), terrain, context));
   }
   const painterSortStartedAt = performance.now();
   const sortedWorldDepthItems = sortGameplayWorldDepthItems(worldDepthItems);

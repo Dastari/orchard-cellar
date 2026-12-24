@@ -360,7 +360,7 @@ export class RailwayClient {
     const { spaceId } = this.snapshot;
     const state = this.rail!;
     const on = (at: { tileX: number; tileY: number }, line: number, draw: RailPart['draw']): RailPart =>
-      ({ line: at.tileY * 16 + line, level: this.heights?.level(at) ?? 0, draw });
+      ({ on: at, line: at.tileY * 16 + line, level: this.heights?.level(at) ?? 0, draw });
     const parts = this.view.rails.filter((r) => r.spaceId === spaceId).map((r) => on(r, RAIL_LINE, (ctx, from) => drawRail(ctx, r, from)));
     if (this.active && this.point && this.tool !== 'inspect') {
       const p = snap(this.point.x, this.point.y, camera, spaceId, this.heights);
