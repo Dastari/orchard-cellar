@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { itemDefinition } from '@orchard/sim/item-containers';
 import { expect, it } from 'vitest';
-import { boatRiderLayerMaximumRows, boatRiderOffset, boatStroke, boatTravelBob, horseFrameForDirection } from './overworld-art.js';
+import type { Direction } from '@orchard/sim';
+import { boatPictureGroup, boatRiderLayerMaximumRows, boatRiderOffset, boatStroke, boatTravelBob, horseFrameForDirection } from './overworld-art.js';
 
 interface Sprite {
   readonly name: string;
@@ -17,7 +18,8 @@ function sprite(path: string): Sprite {
 
 const boat = sprite('props/vehicle_cf_boat');
 const rider = sprite('characters/rider_cf_base');
-const facings = ['right', 'left', 'up', 'down'] as const;
+const facings: readonly Direction[] = ['right', 'left', 'up', 'down', 'downRight', 'downLeft', 'upRight', 'upLeft'];
+const slanting = ['down_right', 'down_left', 'up_right', 'up_left'] as const;
 
 /** First and last column of the longest unbroken row: the hull, without rings on the water, rope or oars. */
 function hullWidth(grid: readonly string[]): number {
@@ -30,9 +32,35 @@ it('has a whole boat for whoever leaves it, and two parts around whoever sits in
   // The boat turns round the middle of its picture, so the anchor has to be there.
   expect(boat.anchor).toEqual(boat.size.map(side => side / 2));
   for (const facing of facings) {
-    expect(boat.frames[facing === 'right' ? 'base' : facing], facing).toHaveLength(4);
-    for (const part of [`rest_${facing}`, `front_rest_${facing}`]) expect(boat.frames[part], part).toHaveLength(1);
-    for (const part of [`row_${facing}`, `front_row_${facing}`]) expect(boat.frames[part], part).toHaveLength(6);
+    expect(boat.frames[boatPictureGroup(facing, 'whole', false)], facing).toHaveLength(4);
+    for (const part of ['behind', 'before'] as const) {
+      expect(boat.frames[boatPictureGroup(facing, part, false)], `${facing} ${part}`).toHaveLength(1);
+      expect(boat.frames[boatPictureGroup(facing, part, true)], `${facing} ${part} rowed`).toHaveLength(6);
+    }
+  }
+});
+
+it('has its own picture for each of the eight ways it steers', () => {
+  for (const part of ['whole', 'behind', 'before'] as const) for (const moving of [false, true]) {
+    expect(new Set(facings.map(facing => boatPictureGroup(facing, part, moving))).size, part).toBe(8);
+    expect(new Set(facings.map(facing => boat.frames[boatPictureGroup(facing, part, moving)]![0]!.join('\n'))).size, part).toBe(8);
+  }
+});
+
+it('lies on the slant in every colour, and is the same boat there', () => {
+  const shape = (grid: readonly string[]): readonly [number, number] => {
+    const filled = grid.flatMap((row, y) => /[^.S]{3}/.test(row) ? [y] : []);
+    return [hullWidth(grid), filled.at(-1)! - filled[0]!];
+  };
+  for (const colour of ['red', 'blue', 'green', 'black']) {
+    const painted = sprite(`props/village/prop_village_rowboat_${colour}_slant`);
+    expect(painted.size).toEqual(boat.size);
+    for (const way of slanting) {
+      expect(painted.frames[way], `${colour} ${way}`).toHaveLength(4);
+      const [width, height] = shape(painted.frames[way]![0]!), [plainWidth, plainHeight] = shape(boat.frames[way]![0]!);
+      expect(Math.abs(width - plainWidth), `${colour} ${way}`).toBeLessThanOrEqual(3);
+      expect(Math.abs(height - plainHeight), `${colour} ${way}`).toBeLessThanOrEqual(3);
+    }
   }
 });
 
@@ -50,11 +78,12 @@ it('is one boat: what lies at the quay is as long as what the player rows', () =
   }
 });
 
-it('rows calmly: every picture of the stroke stays for two frames and the oars never jump', () => {
-  expect(Array.from({ length: 13 }, (_, frame) => boatStroke(frame))).toEqual([0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 0]);
+it('rows calmly: every picture of the stroke stays for three frames and the oars never jump', () => {
+  expect(Array.from({ length: 19 }, (_, frame) => boatStroke(frame)))
+    .toEqual([0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 0]);
   expect(boatStroke(-1)).toBe(5);
   for (const facing of facings) {
-    expect(new Set(boat.frames[`front_row_${facing}`]!.map(grid => grid.join('\n'))).size, facing).toBe(6);
+    expect(new Set(boat.frames[boatPictureGroup(facing, 'before', true)]!.map(grid => grid.join('\n'))).size, facing).toBe(6);
   }
 });
 
@@ -62,9 +91,9 @@ it.each(facings)('keeps the %s rider inside the boat through the whole stroke', 
   const pose = rider.frames.mount![horseFrameForDirection(facing, false, 0, true)]!;
   const visible = pose.slice(0, boatRiderLayerMaximumRows(facing, false, 0));
   const bottom = visible.findLastIndex(row => /[^.]/.test(row));
-  for (let frame = 0; frame < 12; frame += 1) {
+  for (let frame = 0; frame < 18; frame += 1) {
     const offset = boatRiderOffset(facing, true, frame), stroke = boatStroke(frame);
-    const behind = boat.frames[`row_${facing}`]![stroke]!, before = boat.frames[`front_row_${facing}`]![stroke]!;
+    const behind = boat.frames[boatPictureGroup(facing, 'behind', true)]![stroke]!, before = boat.frames[boatPictureGroup(facing, 'before', true)]![stroke]!;
     const seat = boat.anchor[1] + offset.y + bottom - rider.anchor[1], middle = boat.anchor[0] + offset.x;
     // Boat, not water, lies under the rider, and the near side comes after them.
     const under = (grid: readonly string[]): string => grid[seat]!.slice(middle - 2, middle + 3);
