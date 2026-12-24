@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   FIXED_UNITS_PER_PIXEL as UNIT, expandStairRun, movePlayer, movePlayerAtSpeedPermille, terrainPlaneCollisionBytesForElevationGrid,
-  type CollisionMap, type Direction, type PlayerState,
+  planRamp, planTrail, windingLine, type CollisionMap, type Direction, type PlayerState, type WayMap, type WayPlan,
 } from '@orchard/sim';
 import type { GroundChunkCache } from '@orchard/engine/ground-cache';
 import type { OverworldArt } from '@orchard/engine/overworld-art';
@@ -21,6 +21,17 @@ function ground(levels: number) {
   const terrain: TerrainArray = { spaceId: 0, seed: 1, version: 1, width: WIDTH, height: HEIGHT, defaultCliffFamily: 'stone_1', biomes: new Uint8Array(WIDTH * HEIGHT).fill(4),
     blocked: new Uint8Array(WIDTH * HEIGHT), horseJumpableTerrain: new Uint8Array(WIDTH * HEIGHT), elevations, dirtCliffRoles: new Uint8Array(WIDTH * HEIGHT),
     dirtTerraces: new Uint8Array(WIDTH * HEIGHT), terrainTransitions: transitions };
+  return { collision, terrain };
+}
+/** A sheer hill in front of row 24, with a natural way up on it. */
+function withWay(levels: number, plan: (map: WayMap) => ReturnType<typeof planRamp>) {
+  const size = 32, before = (x: number, y: number) => x > 1 && x < 30 && y > 1 && y < 24 ? levels : 0, way = plan({ width: size, height: size, elevationAt: before }) as WayPlan;
+  const elevations = Int16Array.from({ length: size * size }, (_, at) => before(at % size, Math.floor(at / size))), { transitions } = way;
+  for (const { tileX, tileY, elevation } of way.cells) elevations[tileY * size + tileX] = elevation;
+  const collision: CollisionMap = { width: size, height: size, blocked: new Uint8Array(size * size), elevations, terrainTransitions: transitions, terrainMinimumElevation: 0,
+    terrainPlaneBlocked: terrainPlaneCollisionBytesForElevationGrid(size, size, elevations, transitions, 'stone_1') };
+  const terrain = { ...ground(1).terrain, width: size, height: size, biomes: new Uint8Array(size * size).fill(4), blocked: new Uint8Array(size * size), horseJumpableTerrain: new Uint8Array(size * size),
+    elevations, dirtCliffRoles: new Uint8Array(size * size), dirtTerraces: new Uint8Array(size * size), terrainTransitions: transitions } as TerrainArray;
   return { collision, terrain };
 }
 const standing = (x: number, y: number): PlayerState => ({ position: { x: x * UNIT, y: y * UNIT }, facing: 'up', moving: false, location: 'overworld' } as unknown as PlayerState);
@@ -46,6 +57,34 @@ describe('walking on stairs (BUG-149)', () => {
       expect(slowest).toBeGreaterThan(speed / 1_000 - 0.25);
       expect(fastest).toBeLessThan(speed / 1_000 + 0.25);
     }
+  });
+
+  it.each([1, 2, 3, 4])('keeps the same pace on a ramp one tile wide over %i steps', (levels) => {
+    const { collision, terrain } = withWay(levels, (map) => planRamp(map, { tileX: 12, tileY: 24 }));
+    let player = standing(200, 410), slowest = Infinity, fastest = 0;
+    for (let step = 0; step < 90 + 32 * levels && player.position.y > 300 * UNIT; step += 1) {
+      const before = drawnY(terrain, player);
+      player = movePlayer(player, 'up', collision);
+      const pace = Math.abs(drawnY(terrain, player) - before);
+      slowest = Math.min(slowest, pace); fastest = Math.max(fastest, pace);
+    }
+    expect(terrainProjectedElevationAtFoot(terrain, 200, contact(player))).toBe(levels);
+    expect(slowest).toBeGreaterThan(0.7); expect(fastest).toBeLessThan(1.3);
+  });
+
+  it('lifts a figure evenly along a trail, with its shadow under its feet', () => {
+    const { collision, terrain } = withWay(1, (map) => planTrail(map, windingLine({ tileX: 6, tileY: 24 }, { steps: 1, across: 10 })));
+    let player = standing(6 * 16 + 8, 23 * 16 + 8);
+    for (let step = 0; step < 170; step += 1) {
+      const before = drawnY(terrain, player), x = player.position.x;
+      player = movePlayer(player, 'right', collision);
+      if (player.position.x === x) break;
+      expect(Math.abs(drawnY(terrain, player) - before)).toBeLessThanOrEqual(0.25 + 1e-9);
+      const at = player.position.x / UNIT, y = contact(player), shadow = terrainShadowContactAtFoot(terrain, at, y);
+      expect(y + shadow.offsetY - shadow.level * 16).toBeCloseTo(drawnY(terrain, player), 5);
+    }
+    expect(player.position.x / UNIT).toBeGreaterThan(16 * 16);
+    expect(terrainProjectedElevationAtFoot(terrain, player.position.x / UNIT, contact(player))).toBe(1);
   });
 
   it('changes height only on the drawn steps, evenly, and the same across the whole width', () => {
