@@ -21,6 +21,8 @@ import { precomputedSurvivalCollisionMap } from './island-base.js';
  * (optional ones only when set) plus the map placement and runtime suppression. */
 export interface ServerStaticResource {
   readonly id: number;
+  /** The kind the generator gives it, as `generatedTile` is the tile it gives it: a chunk runtime hands both back as its generated
+   * resource. A map that makes another kind of the tree says so in its placement, which reconcile applies on top (`placedKind`). */
   readonly kind: string;
   readonly generatedTile: { readonly tileX: number; readonly tileY: number };
   readonly effectiveTile: { readonly tileX: number; readonly tileY: number };
@@ -36,6 +38,9 @@ export interface ServerOrphanResourcePlacement {
   readonly originTile: { readonly tileX: number; readonly tileY: number };
   readonly tile: { readonly tileX: number; readonly tileY: number };
 }
+/** The kind reconcile installs: that of the map placement when it names one, otherwise the generator's. */
+export const placedKind = ({ id, kind }: Pick<ServerStaticResource, 'id' | 'kind'>, placements: ReadonlyMap<string, Pick<sim.MapResourcePlacement, 'kind'>>): string =>
+  placements.get(String(id))?.kind ?? kind;
 export type ServerCompiledLiveIslandRuntime = LiveIslandRuntime;
 /** A runtime the reference composes over: the compiled island, or a chunk-assembled one. */
 export type ServerComposableRuntime = Pick<LiveIslandCollisionRuntime,
