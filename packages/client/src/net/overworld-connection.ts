@@ -23,7 +23,7 @@ import { DbConnection, tables, type SubscriptionHandle } from '@orchard/world-bi
 import type { WorkshopRows } from '../workshop-source.js';
 import { ensureOidcSession, localProfilesEnabled, oidcConfigured, readOidcSession } from '@orchard/auth';
 import type {
-  DelveRecord, ShipHold, VillageOrderQuote, OutdoorEnemyProfile, OutdoorRewardClaim, PlayerCombatState, EnemyAttack, CellarExcavation, CharacterProfile, ChatChannel, ChatMessage, ConnectionNotice, RuntimeContentDefinition, ContentHead, FishingCast, Homestead, HomesteadGuest, HomesteadLayout, HomesteadUpgrade, Membership, PlayerAppearance, PlayerCookingJob, PlayerEffect, PlayerJumpState, PlayerKnownRecipe, PlayerPosition, PlayerPredictionState, PlayerPublic, PlayerQuest, PlayerQuestBaseline as StoredPlayerQuestBaseline, PlayerQuestRun, PlayerSkillNode, PlayerSkillTrack, PlayerStatistic, PlayerStats, PlayerSurvival, PlayerThought, QuestTalkShown, QuestWorldItem, RogueEnemyProfile, RogueRewardOffer, RogueRoomExit, RogueRun, RogueRunUpgrade, SessionChatNotice,
+  DelveRecord, ShipHold, VillageOrderQuote, OutdoorEnemyProfile, OutdoorRewardClaim, PlayerCombatState, EnemyAttack, CellarExcavation, CharacterProfile, ChatChannel, ChatMessage, ConnectionNotice, RuntimeContentDefinition, ContentHead, FishingCast, Homestead, HomesteadGuest, HomesteadLayout, HomesteadUpgrade, Membership, PlayerAppearance, PlayerCookingJob, PlayerEffect, PlayerJumpState, PlayerKnownRecipe, PlayerPosition, PlayerPredictionState, PlayerPublic, PlayerQuest, PlayerQuestBaseline as StoredPlayerQuestBaseline, PlayerQuestRun, PlayerSkillNode, PlayerSkillTrack, PlayerStatistic, PlayerStats, PlayerSurvival, PlayerThought, QuestTalkShown, QuestWorldItem, RogueEnemyProfile, RogueRewardOffer, RogueRoomExit, RogueRun, RogueRunUpgrade, SessionChatNotice, ShopHunger, ShopSpared,
   SpacePortal, WorldCampfireState, WorldChest, WorldClock, WorldCombatTarget, WorldCrop, WorldEnvironment, WorldHive, WorldItem, WorldMerchant, WorldNpc, PlaceableContainerCell, WorldPlaceable, StationFire, WorldProjectile, WorldResource, WorldSeed, WorldSoil, WorldSpeech, WorldWildlifeProfile, WorldWind,
   WorldSurface, HotWork,
 } from '@orchard/world-bindings/types';
@@ -261,6 +261,9 @@ export interface OverworldView {
   readonly knownRecipes: ReadonlyKeyedStore<string, PlayerKnownRecipe>;
   readonly inventoryCursor: ItemStack | null;
   readonly effects: ReadonlyKeyedStore<bigint, PlayerEffect>;
+  /** How full the shops are for this account, by group of goods, and what it still sells from before shops got full. */
+  readonly shopHunger: ReadonlyKeyedStore<string, ShopHunger>;
+  readonly shopSpared: ReadonlyKeyedStore<string, ShopSpared>;
   /** The open chest's cells by index: the open placeable's own cells when it is a chest. */
   readonly openChestSlots: ReadonlyKeyedStore<number, PlaceableContainerCell>;
   readonly shipHolds?: ReadonlyKeyedStore<bigint, ShipHold>;
@@ -337,6 +340,8 @@ export interface OverworldSnapshot {
   readonly playerCells: readonly PlayerCellRow[]; readonly knownRecipes: readonly PlayerKnownRecipe[]; readonly openChestSlots: readonly PlaceableContainerCell[]; readonly openPlaceableSlots: readonly PlaceableContainerCell[]; readonly chatChannels: readonly ChatChannel[];
   readonly inventoryCursor: ItemStack | null;
   readonly effects: readonly PlayerEffect[];
+  readonly shopHunger: readonly ShopHunger[];
+  readonly shopSpared: readonly ShopSpared[];
   readonly chatMessages: readonly ChatMessage[]; readonly sessionChatNotices: readonly SessionChatNotice[]; readonly operationalChatNotices: readonly OperationalChatNotice[]; readonly worldSpeech: readonly WorldSpeech[];
   readonly motd: string | null; readonly characterProfile: CharacterProfile | null;
   readonly membership: Membership | null; readonly survival: PlayerSurvival | null; readonly stats: PlayerStats | null; readonly activeChest: WorldChest | null; readonly activePlaceable: WorldPlaceable | null; readonly cookingJob: PlayerCookingJob | null; readonly fishingCast: FishingCast | null;
@@ -583,6 +588,8 @@ export class OverworldConnection {
   private readonly knownRecipes = new KeyedStore<string, PlayerKnownRecipe>();
   private inventoryCursor: ItemStack | null = null;
   private readonly effects = new KeyedStore<bigint, PlayerEffect>();
+  private readonly shopHunger = new KeyedStore<string, ShopHunger>();
+  private readonly shopSpared = new KeyedStore<string, ShopSpared>();
   private readonly openChestSlots = new KeyedStore<number, PlaceableContainerCell>();
   private readonly shipHolds = new KeyedStore<bigint, ShipHold>();
   private readonly villageOrders=new KeyedStore<string,VillageOrderQuote>();
@@ -930,7 +937,7 @@ export class OverworldConnection {
     this.campfires.clear(); this.merchants.clear(); this.combatTargets.clear();
     this.combatTextCommits.length = 0; this.motd = null;
     this.profiles.clear(); this.appearances.clear(); this.portals.clear(); this.homesteads.clear(); this.homesteadLayouts.clear();
-    this.playerCells.clear(); this.effects.clear(); this.openChestSlots.clear(); this.openPlaceableSlots.clear();
+    this.playerCells.clear(); this.effects.clear(); this.shopHunger.clear(); this.shopSpared.clear(); this.openChestSlots.clear(); this.openPlaceableSlots.clear();
     this.chatChannels.clear(); this.chatMessages.clear(); this.quests.clear(); this.questBaselines.clear(); this.questRuns.clear();
     this.playerStatistics.clear(); this.skillTracks.clear(); this.skillNodes.clear(); this.activeFarmSkillNodes.clear(); this.equipmentSkillPriority=[]; this.combatState=null; this.questWorldItems.clear();
     this.positionCommits.drain(() => undefined); this.npcCommits.drain(() => undefined); this.projectileCommits.drain(() => undefined);
@@ -947,8 +954,7 @@ export class OverworldConnection {
       content: this.content.state,
       profiles: this.profiles, appearances: this.appearances, players: this.visiblePlayers, playerJumps: this.playerJumps, fishingCasts: this.fishingCasts,
       resources: this.resources, soil: this.soil, crops: this.crops, worldItems: this.worldItems, projectiles: this.projectiles, combatTargets: this.combatTargets, chests: this.chests, placeables: this.placeables, campfires: this.campfires, npcs: this.npcs, merchants: this.merchants,
-      wildlifeProfiles: this.wildlifeProfiles, outdoorEnemyProfiles:this.outdoorEnemyProfiles,outdoorRewards:this.outdoorRewards,outdoorRewardsRevision:this.outdoorRewardsRevision,rogueEnemyProfiles: this.rogueEnemyProfiles, enemyAttacks:this.enemyAttacks, hives: this.hives, portals: this.portals, homesteads: this.homesteads, homesteadLayouts: this.homesteadLayouts, homesteadUpgrades: this.homesteadUpgrades, activeFarmUpgrades: this.activeFarmUpgrades, homesteadMembers: this.homesteadMembers, cellarExcavations: this.cellarExcavations, surfaces: this.surfaces, playerCells: this.playerCells, knownRecipes: this.knownRecipes, inventoryCursor: this.inventoryCursor, effects: this.effects,
-      openChestSlots: this.openChestSlots,
+      wildlifeProfiles: this.wildlifeProfiles, outdoorEnemyProfiles:this.outdoorEnemyProfiles,outdoorRewards:this.outdoorRewards,outdoorRewardsRevision:this.outdoorRewardsRevision,rogueEnemyProfiles: this.rogueEnemyProfiles, enemyAttacks:this.enemyAttacks, hives: this.hives, portals: this.portals, homesteads: this.homesteads, homesteadLayouts: this.homesteadLayouts, homesteadUpgrades: this.homesteadUpgrades, activeFarmUpgrades: this.activeFarmUpgrades, homesteadMembers: this.homesteadMembers, cellarExcavations: this.cellarExcavations, surfaces: this.surfaces, playerCells: this.playerCells, knownRecipes: this.knownRecipes, inventoryCursor: this.inventoryCursor, effects: this.effects, shopHunger: this.shopHunger, shopSpared: this.shopSpared,      openChestSlots: this.openChestSlots,
       shipHolds: this.shipHolds,
       villageOrders:this.villageOrders,
       hearthStashOpen:this.hearthStashOpen,
@@ -974,6 +980,8 @@ export class OverworldConnection {
       wildlifeProfiles: this.wildlifeProfiles.toArray(), outdoorEnemyProfiles:this.outdoorEnemyProfiles.toArray(),outdoorRewards:this.outdoorRewards.toArray(),outdoorRewardsRevision:this.outdoorRewardsRevision,rogueEnemyProfiles: this.rogueEnemyProfiles.toArray(), enemyAttacks:this.enemyAttacks.toArray(), hives: this.hives.toArray(), portals: this.portals.toArray(), homesteads: this.homesteads.toArray(), homesteadLayouts: this.homesteadLayouts.toArray(), homesteadUpgrades: this.homesteadUpgrades.toArray(), activeFarmUpgrades: this.activeFarmUpgrades.toArray(), homesteadMembers: this.homesteadMembers.toArray(), cellarExcavations: this.cellarExcavations.toArray(), surfaces: this.surfaces.toArray(),
       playerCells: [...this.playerCells],
       knownRecipes: this.knownRecipes.toArray().sort((left, right) => left.recipeId.localeCompare(right.recipeId)),
+      shopHunger: this.shopHunger.toArray(),
+      shopSpared: this.shopSpared.toArray(),
       effects: this.effects.toArray().sort((left, right) => left.id < right.id ? -1 : left.id > right.id ? 1 : 0),
       openChestSlots: this.openChestSlots.toArray().sort((left, right) => left.index - right.index),
       villageOrders:this.villageOrders.toArray(),
@@ -1763,6 +1771,8 @@ export class OverworldConnection {
       tables.ownTradeSession,
       tables.ownTradeOffers,
       tables.ownEffects,
+      tables.ownShopHunger,
+      tables.ownShopSpared,
       tables.ownRogueRun,
       tables.ownRogueRoomExits,
       tables.ownRogueRewardOffers,
@@ -2592,6 +2602,12 @@ export class OverworldConnection {
     connection.db.ownTradeOffers.onInsert((context, row) => incoming(context.event.id, () => this.tradeOffers.set(row.id, row)));
     connection.db.ownTradeOffers.onUpdate((context, _old, row) => incoming(context.event.id, () => this.tradeOffers.set(row.id, row)));
     connection.db.ownTradeOffers.onDelete((context, row) => incoming(context.event.id, () => this.tradeOffers.delete(row.id)));
+    for (const [table, store] of [[connection.db.ownShopHunger, this.shopHunger], [connection.db.ownShopSpared, this.shopSpared]] as const) {
+      const rows = store as KeyedStore<string, ShopHunger | ShopSpared>;
+      table.onInsert((context, row) => incoming(context.event.id, () => rows.set(row.id, row)));
+      table.onUpdate((context, _old, row) => incoming(context.event.id, () => rows.set(row.id, row)));
+      table.onDelete((context, row) => incoming(context.event.id, () => rows.delete(row.id)));
+    }
     connection.db.ownEffects.onInsert((context, row) => incoming(context.event.id, () => this.effects.set(row.id, row)));
     connection.db.ownEffects.onUpdate((context, _old, row) => incoming(context.event.id, () => this.effects.set(row.id, row)));
     connection.db.ownEffects.onDelete((context, row) => incoming(context.event.id, () => this.effects.delete(row.id)));
@@ -2932,6 +2948,8 @@ export class OverworldConnection {
     this.skillNodes.clear(); for (const row of connection.db.ownPlayerSkillNodes.iter()) this.skillNodes.set(row.id, row);
     this.questWorldItems.clear(); for (const row of connection.db.ownQuestWorldItems.iter()) this.questWorldItems.set(row.id, row);
     this.thought = [...connection.db.ownPlayerThought.iter()][0] ?? null;
+    this.shopHunger.clear(); for (const row of connection.db.ownShopHunger.iter()) this.shopHunger.set(row.id, row);
+    this.shopSpared.clear(); for (const row of connection.db.ownShopSpared.iter()) this.shopSpared.set(row.id, row);
     this.effects.clear(); for (const row of connection.db.ownEffects.iter()) this.effects.set(row.id, row);
     this.rogueRun = [...connection.db.ownRogueRun.iter()][0] ?? null;
     this.rogueRoomExits.clear(); for (const row of connection.db.ownRogueRoomExits.iter()) this.rogueRoomExits.set(row.id, row);

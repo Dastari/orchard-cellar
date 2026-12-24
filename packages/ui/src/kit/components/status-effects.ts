@@ -25,7 +25,7 @@ export interface UiStatusEffectsOptions {
 }
 export function uiStatusEffectLabel(effect: UiStatusEffect, ticksPerSecond: number): string {
   const seconds = Math.ceil(Math.max(0, effect.remainingTicks) / ticksPerSecond);
-  return `${effect.name}${(effect.stacks ?? 1) > 1 ? ` x${effect.stacks}` : ''} ${seconds}s`;
+  return `${effect.name}${(effect.stacks ?? 1) > 1 ? ` x${effect.stacks}` : ''} ${seconds > 120 ? `${Math.ceil(seconds / 60)} min` : `${seconds}s`}`;
 }
 export function uiStatusEffectBlinkHidden(effect: UiStatusEffect, reducedMotion: boolean): boolean {
   return !reducedMotion && effect.durationTicks > 0 && effect.remainingTicks <= effect.durationTicks / 10

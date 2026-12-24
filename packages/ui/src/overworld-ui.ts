@@ -11,7 +11,7 @@ import type { ShipCargo, StationFireView, TimingProjection } from '@orchard/sim'
 import { InventoryMenus, type InventoryMenuAuthority } from './game-host/inventory-menus.js';
 import { reportUiFailure, UiFailureLog, uiFailurePolicy } from './kit/runtime/failure-policy.js';
 import type { UiKitArt } from './kit/components/art.js';
-import { uiSlotArt } from './kit/components/slot-art.js';
+import { uiEffectItemArt, uiSlotArt } from './kit/components/slot-art.js';
 import type { UiRoot } from './kit/runtime/root.js';
 import { UiElement } from './kit/runtime/element.js';
 import type { UiInventorySlotRef } from './kit/runtime/inventory.js';
@@ -21,7 +21,7 @@ import type { HearthDangerNotice } from '@orchard/sim';
 import {FerryMenu} from './ferry-menu.js';
 import type {HearthFerryDock} from '@orchard/sim';
 import {OutdoorRewards,type OutdoorRewardEntry} from './outdoor-rewards.js';
-import { equipmentDescriptionLines } from './equipment-description.js';
+import { courseNote, equipmentDescriptionLines } from './equipment-description.js';
 import { changeExperimentalWebGL, readExperimentalWebGL, worldBackendStatus } from './world-backend-setting.js';
 export { changeExperimentalWebGL, readExperimentalWebGL, worldBackendStatus, updateWorldBackendStatus, EXPERIMENTAL_WEBGL_EVENT } from './world-backend-setting.js';
 import { compactVideoRows, videoRowHeight as videoSettingsRowHeight } from './video-rows.js';
@@ -114,13 +114,13 @@ type FrameSurface = 'inventory' | 'crafting' | 'bench' | 'entity' | 'merchant';
 
 /** Bespoke bootstrap effects keep their art; newly authored effects remain
  * legible without being misrepresented as one of those known statuses. */
-export function effectStatusAsset(skin: UiSkin, effectKind: string): LoadedAsset {
+export function effectStatusAsset(skin: UiSkin, effectKind: string, itemArt?: OverworldUiItemArt): LoadedAsset {
   return effectKind === 'winded' ? skin.effectWinded
     : effectKind === 'orchard_tea' ? skin.effectOrchardTea
       : effectKind === 'fruitful_energy' ? skin.effectFruitfulEnergy
         : effectKind === 'well_rested' ? skin.effectWellRested
           : effectKind === 'blade_rhythm' ? skin.skillIcons?.['blade_dancer'] ?? skin.selectorNeutral
-            : skin.selectorNeutral;
+            : uiEffectItemArt(itemArt, effectKind) ?? skin.selectorNeutral;
 }
 
 export type OverworldWindow = 'inventory' | 'pack' | 'crafting' | 'bench' | 'content' | 'chest' | 'barrel' | 'furnace' | 'cooking' | 'press' | 'fermentation' | ProgressionTab | 'quests' | 'outdoor-rewards' | 'ferry' | 'system' | 'settings' | 'developer' | 'help';
@@ -1279,7 +1279,7 @@ export class OverworldUi {
         line.startsWith('Max durability ') ? `Durability ${item.durability} / ${line.slice(15)}` : line);
       // Furniture does nothing outside a home, so its label says where it goes (BUG-015).
       const known = item === null || text.startsWith('Requires ') ? null : this.itemDefinition(item.itemKind)?.tags.includes('furniture') === true ? 'Place it inside your home'
-        : memoryStoneNote(item.itemKind, item.durability) ?? (this.model.contentRegistry === undefined ? null : primerNote(spellBook(this.model.contentRegistry), item.itemKind));
+        : memoryStoneNote(item.itemKind, item.durability) ?? (this.model.contentRegistry === undefined ? null : primerNote(spellBook(this.model.contentRegistry), item.itemKind) ?? courseNote(this.model.contentRegistry, item.itemKind));
       const label = known === null ? text : `${text}\n${known}`;
       const base = this.touchInventoryTooltipRect();
       // A pointer names the slot it rests on: the label (and any details) sits centred just above that slot, so
@@ -1323,7 +1323,7 @@ export class OverworldUi {
       drawTargetPortrait: (context, id, rect) => { const target = this.model.targetVitals; if (target?.targetId === id) this.drawTargetPortrait(context, target, rect); },
       drawMinimap: (context, rect, zoom, tracking) => this.drawMinimap(context, rect, zoom, tracking),
       drawMoon: (context, rect) => { if (this.model.moonPhase) drawUiSkinAsset(context, this.skin.moonPhase, rect, this.model.moonPhase); },
-      drawEffect: (context, rect, effectKind) => drawUiSkinAsset(context, effectStatusAsset(this.skin, effectKind), rect),
+      drawEffect: (context, rect, effectKind) => drawUiSkinAsset(context, effectStatusAsset(this.skin, effectKind, this.itemArt), rect),
     });
     this.syncRetainedHud(); return this.gameHud.roots;
   }
@@ -3763,7 +3763,7 @@ export class OverworldUi {
       const finalTenth = effect.durationTicks > 0 && effect.remainingTicks <= effect.durationTicks / 10;
       const blinkHidden = finalTenth && Math.floor(effect.remainingTicks / 5) % 2 === 0;
       if (blinkHidden) return;
-      const asset = effectStatusAsset(this.skin, effect.effectKind);
+      const asset = effectStatusAsset(this.skin, effect.effectKind, this.itemArt);
       drawUiSkinAsset(context, asset, rect);
     });
   }

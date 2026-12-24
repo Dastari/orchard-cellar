@@ -9,6 +9,7 @@ import type { PlayerCellStack } from './player-cells.js';
 const labels: Partial<Record<Modifier['target'],string>> = {
   attackPower:'melee power',rangedPower:'ranged power',maxHealth:'max health',maxVigour:'max vigour',maxMana:'max mana',
   criticalChance:'critical chance',armor:'armor',armorPct:'damage reduction',
+  sprintSpeed:'running speed',manaRegen:'mana regeneration',
   toolVigourCost:'action vigour cost',sprintVigourCost:'sprint vigour cost',swingSpeed:'attack interval',
 };
 /** Attribute modifiers are whole points, not centi-units (Gear-D3). */
@@ -30,6 +31,16 @@ export function equipmentModifierLabel(mod:Modifier):string {
   if (mod.target==='maxHealth' && mod.layer==='flat') return `${sign}${centi(mod.value)} health`;
   const unit=mod.target==='criticalChance' ? ' points' : mod.layer==='pctAdd' || mod.target==='armorPct' ? '%' : '';
   return `${sign}${centi(mod.value)}${unit} ${labels[mod.target]??mod.target}`;
+}
+/** What a drink or meal does for the one who takes it (Farm-D5): its stars, each bonus, and how long it lasts. */
+export function courseNote(registry:ContentRegistry, itemKind:string):string|null {
+  const item=registry.items.get(`item:${itemKind}`);
+  const effect=(item?.onUse??[]).flatMap(use=>use.effects).flatMap(step=>'applyEffect' in step
+    ? [registry.effects.get(`effect:${step.applyEffect.effectId}`)] : []).find(effect=>effect?.course!==undefined);
+  if (item===undefined || effect===undefined) return null;
+  const stars=item.tags.find(tag=>tag.startsWith('drink.stars.'))?.slice(12), minutes=Math.round(effect.durationTicks/1200);
+  return [...(stars===undefined?[]:[`${stars} of 3 stars`]), ...effect.modifiers.map(equipmentModifierLabel),
+    `Lasts ${minutes} minutes`, `One ${effect.course} at a time`].join('\n');
 }
 /** The same preview serves inventory and purchase/crafting cards. It never
  * changes the player's trained ranks, selected item or inventory custody. */
