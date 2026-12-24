@@ -149,7 +149,7 @@ function bannerOf(model: UiBookbindingModel, trail: UiBookbindingTrail | null): 
 
 /** Framed Bookbinder's Bench preview sprite (`idle`, `run`, or `done`) matching mock-ups 07/08/09. */
 function benchPreviewWell(
-  artwork: Readonly<Record<string, LoadedAsset>> | undefined,
+  stationSprites: Readonly<Record<string, LoadedAsset>> | undefined,
   pose: 'idle' | 'run' | 'done',
   width: number,
   height: number,
@@ -165,7 +165,7 @@ function benchPreviewWell(
       context.strokeStyle = ground.line;
       context.lineWidth = 1;
       context.strokeRect(r.x + 0.5, r.y + 0.5, r.width - 1, r.height - 1);
-      const asset = artwork?.['automation_bookbinders_bench'];
+      const asset = stationSprites?.['automation_bookbinders_bench'];
       const frameList = asset?.metadata.animations[pose] ?? asset?.metadata.animations['idle'];
       const frame = frameList?.[0];
       if (asset !== undefined && frame !== undefined) {

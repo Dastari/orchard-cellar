@@ -30121,7 +30121,7 @@ const grimoireServices: GrimoireServices = {
   flameNear: (ctx, identity, position) => {
     const registry = contentRegistry(ctx);
     const carriedLit = cellsInReach(ctx, identity).some((cell) => cell.quantity > 0 && cell.lit !== false
-      && registry.items.get(`item:${cell.itemKind}`)?.light !== undefined);
+      && runtimeItemHasTag(registry, cell.itemKind, 'emits.light'));
     if (carriedLit) return true;
     const player = { spaceId: position.spaceId, tileX: Math.floor(position.x / TILE_SIZE_FIXED), tileY: Math.floor(position.y / TILE_SIZE_FIXED) };
     return [...ctx.db.world_placeable.by_chunk.filter(position.spaceId)].some((row) => row.carriedBy === undefined

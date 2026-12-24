@@ -1,8 +1,9 @@
 import type { CarriedContainers, CharacterGrimoireRecord, ContentRegistry } from '@orchard/sim';
+import { AUTHORITY_HZ } from '@orchard/sim/net-timing';
 import {
-  AUTHORITY_HZ, EMPTY_GRIMOIRE_RECORD, grimoireCatalogue, grimoireSpellPagesEnabled,
+  EMPTY_GRIMOIRE_RECORD, grimoireCatalogue, grimoireSpellPagesEnabled,
   pageMendMaterials, spellTrailProgress, trailBindTicks,
-} from '@orchard/sim';
+} from '@orchard/sim/grimoire';
 import { itemDefinition } from '@orchard/sim/item-containers';
 import { runtimeRecipeSkillSatisfied } from '@orchard/sim/content/farming-runtime';
 import { recipeKnowledgeRequirementText } from '@orchard/sim/content/runtime';
