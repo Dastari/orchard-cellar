@@ -136,6 +136,25 @@ describe('light railway', () => {
     r.world.canStand = yes;
     expect(r.disembark('a')).toEqual(p(1, -1));
   });
+  it('lets nobody step up or down a cliff to get on or off', () => {
+    const r = setup(4);
+    r.spawn('a', 'cart', p(2), 'east', 'minecart');
+    // The track runs along the foot of a hill.
+    r.world.level = ({ tileY }) => (tileY < 0 ? 3 : 0);
+    expect(r.board('a', p(2, -1), 'cart', 0)).toBe(false);
+    expect(r.board('a', p(2, 1), 'cart', 0)).toBe(true);
+    expect(r.disembark('a')).toEqual(p(2, 1));
+    // The same track on a ledge, with a cliff up on one side and down on the other: along the track.
+    r.world.level = ({ tileY }) => (tileY < 0 ? 3 : tileY > 0 ? 0 : 1);
+    expect(r.board('a', p(1), 'cart', 0)).toBe(true);
+    r.spawn('a', 'other', p(3), 'east', 'minecart');
+    expect(r.disembark('a')).toEqual(p(1));
+    // With a car on both sides nobody gets off, and nobody loses the seat.
+    expect(r.board('a', p(1), 'cart', 0)).toBe(true);
+    r.spawn('a', 'third', p(1), 'east', 'minecart');
+    expect(r.disembark('a')).toBeNull();
+    expect(r.state.trains[0]!.cars[0]!.seats).toEqual(['a']);
+  });
   it('moves only plain real stacks and commits bin, car and receipt together', () => {
     let r = setup();
     train(r);

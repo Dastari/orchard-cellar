@@ -40,3 +40,8 @@ it('says why goods that no hand may take stay in the car', () => {
   expect(railRefusal('rail_rejected')).toBe('That did not work. The car or your bag may be full.');
   expect(railRefusal('something else')).toBe('something else');
 });
+it('says why somebody cannot get on or off', () => {
+  expect(railRefusal('rail_rejected', 'board')).toContain('stand right beside a car');
+  expect(railRefusal('rail_rejected', 'disembark')).toContain('free ground beside the car');
+  expect(railRefusal('rail_stale', 'disembark')).toBe('The railway changed. Try again.');
+});

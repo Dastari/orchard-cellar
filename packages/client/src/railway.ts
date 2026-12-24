@@ -289,7 +289,7 @@ export class RailwayClient {
       await this.send({ commandJson });
       return null;
     } catch (e) {
-      const words = e instanceof Error ? railRefusal(e.message) : 'Railway action rejected';
+      const words = e instanceof Error ? railRefusal(e.message, action.op) : 'Railway action rejected';
       this.reject(words);
       return words;
     }

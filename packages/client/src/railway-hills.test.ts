@@ -19,7 +19,7 @@ function open(rows = [HIGH, LOW], hill: LandHeights | null = heights) {
     for (let x = 5; x <= 9; x++) expect(rail.place('a', tile(x, row))).toBe(true);
     expect(rail.spawn('a', `t${row}`, tile(8, row), 'east', 'locomotive')).toBe(true);
     expect(rail.couple('a', `t${row}`, tile(7, row), 'passenger_car')).toBe(true);
-    expect(rail.board(`rider-${row}`, tile(7, row + 1), `t${row}`, 1)).toBe(true);
+    expect(rail.board(`rider-${row}`, tile(7, row - 1), `t${row}`, 1)).toBe(true);
   }
   const client = new RailwayClient(({ commandJson }) => { send(JSON.parse(commandJson) as RailAction); });
   client.heights = hill;

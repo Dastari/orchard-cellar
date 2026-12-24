@@ -179,6 +179,10 @@ export class Railway {
     t.cars.push(car(kind, p, facing));
     return true;
   }
+  /** Nobody steps up or down a cliff to get on or off. */
+  private level(a: Tile, b: Tile) {
+    return (this.world.level?.(a) ?? 0) === (this.world.level?.(b) ?? 0);
+  }
   board(actor: string, from: Tile, id: string, index: number) {
     const t = this.state.trains.find((x) => x.id === id);
     const c = t?.cars[index];
@@ -188,6 +192,7 @@ export class Railway {
       !c ||
       !aligned(t) ||
       !toward(from, c.at) ||
+      !this.level(from, c.at) ||
       !this.world.loaded(c.at) ||
       !this.world.canBoard(actor, t.owner, c.at) ||
       !this.world.travel(actor, c.at) ||
@@ -204,12 +209,14 @@ export class Railway {
       for (const c of t.cars) {
         const seat = c.seats.indexOf(actor);
         if (seat < 0 || !aligned(t)) continue;
-        for (const d of directions) {
-          const p = step(c.at, d);
-          if (!this.rail(p) && this.world.loaded(p) && this.world.canStand(actor, p)) {
-            c.seats[seat] = null;
-            return p;
-          }
+        const beside = directions
+          .map((d) => step(c.at, d))
+          .filter((p) => this.level(p, c.at) && this.world.loaded(p) && !this.occupied(p) && this.world.canStand(actor, p));
+        // On a narrow ledge the only way off is along the track.
+        const landing = beside.find((p) => !this.rail(p)) ?? beside[0];
+        if (landing) {
+          c.seats[seat] = null;
+          return landing;
         }
       }
     return null;

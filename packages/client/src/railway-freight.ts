@@ -112,5 +112,12 @@ const REFUSED: Readonly<Record<string, string>> = {
   rail_stale: 'The railway changed. Try again.',
   rail_unavailable: 'Not while your hands are busy.',
 };
+const REFUSED_SEAT: Readonly<Record<string, string>> = {
+  board: 'To get on, stand right beside a car that stands still, at the same height.',
+  disembark: 'You cannot get off here. Stop where there is free ground beside the car, at the same height.',
+};
 /** Why the world refused, in words where there are any. */
-export const railRefusal = (message: string) => REFUSED[/\w+$/.exec(message)?.[0] ?? ''] ?? message;
+export function railRefusal(message: string, op = '') {
+  const reason = /\w+$/.exec(message)?.[0] ?? '';
+  return (reason === 'rail_rejected' ? REFUSED_SEAT[op] : undefined) ?? REFUSED[reason] ?? message;
+}
