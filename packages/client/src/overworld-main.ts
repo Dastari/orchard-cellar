@@ -81,7 +81,7 @@ import { CombatRegionPolicy, hearthGatheringContentReady, runtimeHearthSupplyCac
 import { hearthResourceTargetAllowed } from './hearth-resource-targeting.js';
 import {HearthConstructionRequest} from './hearth-construction-request.js';
 import { lightCasterPainterOrder } from './light-caster-painter-order.js';
-import { WatchMarks } from './watch-marks.js';
+import { markedWatchers, WatchMarks } from './watch-marks.js';
 import { LOW_WALK_KEY, LowWalkInput } from './low-walk.js';
 import { TravelClient, type TravelView } from './travel.js';
 import { ClimbingRopes, type ClimbStrength } from './climbing-rope.js';
@@ -7416,7 +7416,7 @@ function renderFrame(alpha = 1): void {
       x: (marker.x - cameraX) * worldZoom / uiScale,
       y: (marker.y - cameraY - 40) * worldZoom / uiScale });
   }
-  const watchers = [...snapshot.npcs].filter((npc) => npc.wanderDirection === 'alert' || snapshot.outdoorEnemyProfiles?.get(npc.id) !== undefined);
+  const watchers = markedWatchers(snapshot.npcs, snapshot.outdoorEnemyProfiles);
   const seenMarks = watchMarks.observe(watchers, feedbackNow);
   if (!worldHudHidden && seenMarks.size > 0) for (const npc of watchers) {
     const mark = seenMarks.get(npc.id), asset = mark === undefined ? undefined : art.itemIcons[`watch_${mark}`];
