@@ -12914,8 +12914,8 @@
         {
           "object": "object:furniture_yard_lemon",
           "at": [
-            384,
-            198
+            368,
+            200
           ]
         },
         {
@@ -16476,17 +16476,17 @@
           "style": "country"
         },
         {
-          "object": "object:furniture_old_house_embroidery",
+          "object": "object:furniture_old_house_trunk",
           "at": [
-            304,
-            244
+            306,
+            228
           ],
           "style": "country"
         },
         {
-          "object": "object:furniture_old_house_trunk",
+          "object": "object:furniture_old_house_embroidery",
           "at": [
-            408,
+            410,
             246
           ],
           "style": "country"
@@ -16794,7 +16794,7 @@
           "shapes": [
             [
               40,
-              320,
+              324,
               136,
               416
             ]
@@ -17110,8 +17110,8 @@
         {
           "object": "object:furniture_old_house_trunk",
           "at": [
-            150,
-            246
+            151,
+            230
           ],
           "style": "country"
         },
@@ -17171,7 +17171,7 @@
           "object": "object:furniture_shore_window",
           "at": [
             56,
-            321
+            325
           ],
           "up": 28
         },
@@ -17179,7 +17179,7 @@
           "object": "object:furniture_shore_rods",
           "at": [
             100,
-            336
+            340
           ]
         },
         {
@@ -17202,7 +17202,7 @@
           "object": "object:furniture_farm_nightstand",
           "at": [
             78,
-            334
+            336
           ]
         }
       ],
@@ -18694,7 +18694,7 @@
           "shapes": [
             [
               56,
-              80,
+              84,
               200,
               160
             ]
@@ -18745,7 +18745,7 @@
           "object": "object:furniture_old_house_chest",
           "at": [
             98,
-            92
+            95
           ],
           "style": "country"
         },
@@ -18753,21 +18753,21 @@
           "object": "object:furniture_wood_lodge_trunk",
           "at": [
             161,
-            92
+            95
           ]
         },
         {
           "object": "object:furniture_shore_stove",
           "at": [
             130,
-            92
+            96
           ]
         },
         {
           "object": "object:furniture_shore_window",
           "at": [
             161,
-            81
+            85
           ],
           "up": 20
         },
@@ -18775,7 +18775,7 @@
           "object": "object:furniture_inn_lantern",
           "at": [
             98,
-            81
+            85
           ],
           "up": 20
         },
