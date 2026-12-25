@@ -14392,8 +14392,8 @@
         "runtimeId": "4294966620",
         "portalKind": "old_drains_smithy_enter",
         "fromSpace": "space:island",
-        "fromTileX": 197,
-        "fromTileY": 429,
+        "fromTileX": 198,
+        "fromTileY": 427,
         "toSpace": "space:old_drains_ways",
         "toTileX": 97,
         "toTileY": 78
@@ -14405,8 +14405,8 @@
         "fromTileX": 97,
         "fromTileY": 77,
         "toSpace": "space:island",
-        "toTileX": 197,
-        "toTileY": 430
+        "toTileX": 198,
+        "toTileY": 428
       }
     ]
   },

@@ -15,7 +15,7 @@ import type { RowTables } from '../map-change-rows.js';
 import { buildSmallPlace, type ArtEntry, type BuiltPlace, type PlacedThing, type SmallPlace, type Tile } from '../small-place.js';
 
 export const BROOK_HATCH: Tile = [133, 376];
-export const SMITHY_HATCH: Tile = [197, 429];
+export const SMITHY_HATCH: Tile = [198, 427];
 const HATCHES = [BROOK_HATCH, SMITHY_HATCH] as const, HATCH = 'prop_old_drains_hatch';
 export const DRAINS_HATCHES: readonly PlacedThing[] = HATCHES.map(at => ({ art: HATCH, at, flat: true }));
 export const DRAINS_HATCHES_PIECES: readonly string[] = [HATCH];
