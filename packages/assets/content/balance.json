@@ -151,6 +151,15 @@
     "description": "Thousandths of full Health a dart takes."
   },
   {
+    "id": "balance:delve_deep_floor",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "delve",
+    "value": 4,
+    "unit": "count",
+    "description": "From this floor on the vaults may hold relics as well."
+  },
+  {
     "id": "balance:delve_elite_permille",
     "kind": "balance",
     "schemaVersion": 1,
@@ -167,6 +176,15 @@
     "value": 40,
     "unit": "count",
     "description": "Thousandths every floor further down is harder, besides its rooms."
+  },
+  {
+    "id": "balance:delve_floors_per_find",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "delve",
+    "value": 2,
+    "unit": "count",
+    "description": "Chests and guardians give one more find for every so many floors one has come down."
   },
   {
     "id": "balance:delve_force_permille",

@@ -125,3 +125,11 @@ export function generateDelveWave(
 
 /** The loot table a place of the Delve draws from. */
 export const delveLootId = (theme: DelveTheme, what: 'vein' | 'chest' | 'guardian'): `loot:${string}` => `loot:delve_${theme}_${what}`;
+/** How often everybody draws from it: once, twice in a vault, and once more for every few floors one has come down. */
+export function delveFindRolls(registry: DelveBalances, what: 'vein' | 'chest' | 'guardian', kind: DelveRoomKind, roomNumber: number): number {
+  if (what === 'vein') return 1;
+  return (kind === 'vault' ? 2 : 1) + Math.floor(delveFloor(roomNumber) / Math.max(1, delveNumber(registry, 'delve_floors_per_find', 2)));
+}
+/** What only the vaults far below hold, besides the rest. */
+export const DELVE_DEEP_LOOT_ID = 'loot:delve_deep_vault';
+export const delveIsDeep = (registry: DelveBalances, roomNumber: number): boolean => delveFloor(roomNumber) + 1 >= delveNumber(registry, 'delve_deep_floor', 4);

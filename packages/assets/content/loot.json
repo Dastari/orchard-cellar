@@ -276,6 +276,47 @@
     ]
   },
   {
+    "id": "loot:delve_deep_vault",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "relic",
+        "rollTag": "delve.relic",
+        "entries": [
+          {
+            "id": "jade_owl",
+            "weight": 4,
+            "target": {
+              "item": "item:jade_owl",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "marble_bust",
+            "weight": 1,
+            "target": {
+              "item": "item:marble_bust",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ],
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "delve.relic",
+              "comparison": "lt",
+              "threshold": 1,
+              "outOf": 5
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "loot:delve_drowned_chest",
     "kind": "loot",
     "schemaVersion": 1,

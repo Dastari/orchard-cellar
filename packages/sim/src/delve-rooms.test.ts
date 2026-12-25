@@ -4,7 +4,7 @@ import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import { DELVE_ROOM_KINDS, DELVE_THEMES, delveReach, generateDelveRoom, type DelveRoomKind, type DelveRoomLayout } from './delve-rooms.js';
 import { delveBeam, delveBlocked, delveFixtureTile, delveSolved, readDelveMarks, useDelveFixture, writeDelveMarks, type DelveMarks } from './delve-marks.js';
 import { DELVE_TRAP_BEATS, delveTrapState, delveTrapStrikes, isDelveTrap } from './delve-traps.js';
-import { DELVE_FLOORS, DELVE_ROOMS, delveDifficulty, delveRoomIsBoss, delveThemePlan, delveWaveCount, generateDelveExits, generateDelveWave } from './delve-run.js';
+import { DELVE_FLOORS, DELVE_ROOMS, delveDifficulty, delveFindRolls, delveIsDeep, delveLootId, delveRoomIsBoss, DELVE_DEEP_LOOT_ID, delveThemePlan, delveWaveCount, generateDelveExits, generateDelveWave } from './delve-run.js';
 import { ROGUE_ROOM_SIZE_TILES as SIZE, type RogueTilePoint } from './roguelike.js';
 
 const at = (point: RogueTilePoint): number => point.tileY * SIZE + point.tileX;
@@ -223,5 +223,17 @@ describe('a run', () => {
       expect(total(6)).toBeLessThanOrEqual(total(1) * 9);
       expect(generateDelveWave(9, 3, kind, theme, wave, 6, registry).length).toBeLessThanOrEqual(8);
     }
+  });
+  it('pays better the deeper one goes, and only the deep vaults hold relics', () => {
+    const registry = bootstrapContentRegistry();
+    expect([0, 8, 16].map((room) => delveFindRolls(registry, 'guardian', 'boss', room + 3))).toEqual([1, 2, 3]);
+    expect(delveFindRolls(registry, 'chest', 'vault', 2)).toBe(delveFindRolls(registry, 'chest', 'treasure', 2) + 1);
+    expect([0, 11, 12, 23].map((room) => delveIsDeep(registry, room))).toEqual([false, false, true, true]);
+    expect(registry.loots.has(DELVE_DEEP_LOOT_ID)).toBe(true);
+    for (const theme of DELVE_THEMES) for (const what of ['vein', 'chest', 'guardian'] as const) expect(registry.loots.has(delveLootId(theme, what)), `${theme} ${what}`).toBe(true);
+  });
+  it('gives everything one works a number that fits into one byte', () => {
+    const last = Math.max(...DELVE_ROOM_KINDS.flatMap((kind) => [...rooms(kind)].map((room) => room.fixtures.length - 1)));
+    expect(last).toBeGreaterThan(3); expect(last).toBeLessThanOrEqual(255);
   });
 });

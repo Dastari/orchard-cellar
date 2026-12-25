@@ -1,7 +1,7 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
   AUTHORITY_HZ, DELVE_GOAL_FLOORS, DELVE_MEMBERS_MAXIMUM, DELVE_ROOMS, DELVE_TRAP_MERCY_TICKS, TILE_SIZE_FIXED,
-  delveEmberReward, delveFloor, delveLootId, delveNumber, delveRoomIsBoss, delveRoomNow, delveThemeFor, delveThemeKnown, delveTrapDamagePermille, delveTrapStrikes, delveVaultEmbers, delveWaveCount,
+  delveEmberReward, delveFloor, delveLootId, delveFindRolls, delveIsDeep, DELVE_DEEP_LOOT_ID, delveNumber, delveRoomIsBoss, delveRoomNow, delveThemeFor, delveThemeKnown, delveTrapDamagePermille, delveTrapStrikes, delveVaultEmbers, delveWaveCount,
   generateDelveExits, generateDelveRoom, generateDelveWave, isDelveRoomKind, isDelveTrap, playerHitboxBounds, rollLoot, tileTargetWithinFixedReach,
   useDelveFixture as turnFixture, writeDelveMarks, type DelveRoomKind, type DelveRoomNow, type RogueTilePoint,
 } from '@orchard/sim';
@@ -144,7 +144,7 @@ export function delveRoomWon(ctx: Context, s: DelveServices, run: Run, tick: big
   const state = delveState(ctx, run.id)!;
   if (run.roomKind === 'elite' || run.roomKind === 'treasure') ctx.db.delve_run_state.runId.update({ ...state, keys: Math.min(9, state.keys + 1) });
   if (run.roomKind === 'boss') {
-    findForAll(ctx, s, run, 'guardian', 1, tick);
+    findForAll(ctx, s, run, 'guardian', tick);
     secureFinds(ctx, run);
     if (!state.won && delveFloor(run.roomNumber) + 1 >= DELVE_GOAL_FLOORS) {
       // Through the Delve: that counts at once, however far they still go and however that ends.
@@ -167,10 +167,12 @@ export function delveExitRows(ctx: Db, run: Run) {
 }
 
 /** Everybody who is there finds something of their own. */
-function findForAll(ctx: Context, s: DelveServices, run: Run, what: 'vein' | 'chest' | 'guardian', rolls: number, tick: bigint): void {
-  const { loots } = s.contentRegistry(ctx), theme = delveThemeKnown(run.theme) ? run.theme : 'cave', lootId = delveLootId(theme, what);
-  if (!loots.has(lootId) || loots.get(lootId)!.retired) return;
-  for (const { identity } of presentOf(ctx, run.id)) for (let roll = 0; roll < rolls; roll += 1) {
+function findForAll(ctx: Context, s: DelveServices, run: Run, what: 'vein' | 'chest' | 'guardian', tick: bigint): void {
+  const registry = s.contentRegistry(ctx), { loots } = registry, theme = delveThemeKnown(run.theme) ? run.theme : 'cave', kind = isDelveRoomKind(run.roomKind) ? run.roomKind : 'combat';
+  const tables = Array.from({ length: delveFindRolls(registry, what, kind, run.roomNumber) }, (): `loot:${string}` => delveLootId(theme, what));
+  if (what === 'chest' && kind === 'vault' && delveIsDeep(registry, run.roomNumber)) tables.push(DELVE_DEEP_LOOT_ID);
+  for (const { identity } of presentOf(ctx, run.id)) for (const [roll, lootId] of tables.entries()) {
+    if (!loots.has(lootId) || loots.get(lootId)!.retired) continue;
     for (const { itemKind, quantity } of rollLoot(loots, { lootId, seedParts: [lootId, run.seed, run.roomNumber, roll, identity.toHexString(), tick] }).drops) {
       const id = `${identity.toHexString()}:${itemKind}`, found = ctx.db.delve_find.id.find(id);
       if (found === null) ctx.db.delve_find.insert({ id, identity, itemKind, secured: 0, loose: quantity });
@@ -256,8 +258,8 @@ export function workDelveFixture(ctx: Context, s: DelveServices, fixture: number
   const used = turnFixture(room.layout, room.marks, fixture, standsOn(position), people);
   if (used.refusal !== null) throw new SenderError(used.refusal);
   ctx.db.delve_run_state.runId.update({ ...state, marks: writeDelveMarks(room.layout, used.marks) });
-  if (used.event === 'chest') findForAll(ctx, s, run, 'chest', run.roomKind === 'vault' ? 2 : 1, tick);
-  if (used.event === 'ore') findForAll(ctx, s, run, 'vein', 1, tick);
+  if (used.event === 'chest') findForAll(ctx, s, run, 'chest', tick);
+  if (used.event === 'ore') findForAll(ctx, s, run, 'vein', tick);
   if (used.event === 'opened') ctx.db.rogue_run.id.update({ ...run, currency: Math.min(65_535, run.currency + delveEmberReward(registry, 'riddle', run.roomNumber)) });
   if (used.event === 'forced') {
     // It costs health, but never the last of it.

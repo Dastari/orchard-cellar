@@ -12122,6 +12122,46 @@
     }
   },
   {
+    "id": "item:furniture_delve_rime_lamp",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rime Lamp",
+    "icon": {
+      "asset": "prop_delve_rime_lamp"
+    },
+    "quality": "uncommon",
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 620
+    }
+  },
+  {
+    "id": "item:furniture_delve_amber_lamp",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Amber Lamp",
+    "icon": {
+      "asset": "prop_delve_amber_lamp"
+    },
+    "quality": "uncommon",
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 300
+    }
+  },
+  {
     "id": "item:furniture_tower_rune_stone",
     "kind": "item",
     "schemaVersion": 1,
@@ -20921,8 +20961,7 @@
     "quality": "rare",
     "maxStack": 10,
     "tags": [
-      "item.valuable",
-      "material.pending_source"
+      "item.valuable"
     ],
     "economy": {
       "buy": null,
@@ -21766,8 +21805,7 @@
     "quality": "epic",
     "maxStack": 10,
     "tags": [
-      "item.valuable",
-      "material.pending_source"
+      "item.valuable"
     ],
     "economy": {
       "buy": null,
@@ -23319,7 +23357,8 @@
     "quality": "epic",
     "maxStack": 10,
     "tags": [
-      "item.valuable"
+      "item.valuable",
+      "item.crafted"
     ],
     "economy": {
       "buy": null,
@@ -26665,8 +26704,7 @@
     "tags": [
       "item.resource",
       "material.raw",
-      "material.animal",
-      "material.pending_source"
+      "material.animal"
     ],
     "economy": {
       "buy": 16,
