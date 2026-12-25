@@ -24,6 +24,7 @@ import resourcesJson from '../../../assets/content/resources.json' with { type: 
 import shopsJson from '../../../assets/content/shops.json' with { type: 'json' };
 import skillTreesJson from '../../../assets/content/skill-trees.json' with { type: 'json' };
 import placesJson from '../../../assets/content/places.json' with { type: 'json' };
+import combatAbilitiesJson from '../../../assets/content/combat-abilities.json' with { type: 'json' };
 import guildsJson from '../../../assets/content/guilds.json' with { type: 'json' };
 import spellsJson from '../../../assets/content/spells.json' with { type: 'json' };
 import spellTrailsJson from '../../../assets/content/spell-trails.json' with { type: 'json' };
@@ -45,7 +46,7 @@ const BOOTSTRAP_PACK_FILES: readonly unknown[] = Object.freeze([
   effectsJson, enemiesJson, encountersJson, framesJson, gearJson, guildsJson, itemsJson, lootJson, loadoutsJson, machinesJson, npcsJson, placesJson, processesJson,
   objectsJson,
   questsJson, recipesJson, resourcesJson, shopsJson, skillTreesJson, spacesJson, spawnsJson, spellsJson, spellTrailsJson,
-  statisticsJson, tilesetsJson, upgradesJson, worldRulesJson, landRulesJson,
+  statisticsJson, tilesetsJson, upgradesJson, worldRulesJson, landRulesJson, combatAbilitiesJson,
 ]);
 
 let cachedDefinitions: readonly SupportedContentDefinition[] | undefined;
