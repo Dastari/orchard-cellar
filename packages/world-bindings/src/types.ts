@@ -602,10 +602,10 @@ export const EnemyFight = __t.object("EnemyFight", {
   powerUntil: __t.u64(),
   powerPermille: __t.u16(),
   called: __t.bool(),
+  fleeUntil: __t.u64(),
   spaceId: __t.u16(),
   chunkX: __t.i16(),
   chunkY: __t.i16(),
-  fleeUntil: __t.u64(),
 });
 export type EnemyFight = __Infer<typeof EnemyFight>;
 
@@ -1093,6 +1093,7 @@ export const OutdoorEncounter = __t.object("OutdoorEncounter", {
   returnStartedTick: __t.u64(),
   activated: __t.bool(),
   conflict: __t.string(),
+  players: __t.u8(),
 });
 export type OutdoorEncounter = __Infer<typeof OutdoorEncounter>;
 

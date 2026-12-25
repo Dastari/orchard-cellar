@@ -511,6 +511,15 @@
     "description": "The furthest an enemy above notices somebody, in thousandths of its own senses."
   },
   {
+    "id": "balance:level_return_tiles",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 48,
+    "unit": "tiles",
+    "description": "A beaten camp in a zone comes back when nobody is this near its edge, in tiles."
+  },
+  {
     "id": "balance:level_taken_least",
     "kind": "balance",
     "schemaVersion": 1,
