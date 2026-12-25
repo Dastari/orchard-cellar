@@ -28,7 +28,7 @@ import type { HelmOrder } from '@orchard/sim/sailing';
 import type { WorkshopRows } from '../workshop-source.js';
 import { ensureOidcSession, localProfilesEnabled, oidcConfigured, readOidcSession } from '@orchard/auth';
 import type {
-  DelveRecord, FarmPlot, FarmStair, ShipHold, VillageOrderQuote, OutdoorEnemyProfile, OutdoorRewardClaim, PlayerCombatState, EnemyAttack, CellarExcavation, CharacterProfile, ChatChannel, ChatMessage, ConnectionNotice, RuntimeContentDefinition, ContentHead, FishingCast, Homestead, HomesteadGuest, HomesteadLayout, HomesteadUpgrade, Membership, PlayerAppearance, PlayerCookingJob, PlayerEffect, PlayerJumpState, PlayerKnownRecipe, PlayerPosition, PlayerPredictionState, PlayerPublic, PlayerQuest, PlayerQuestBaseline as StoredPlayerQuestBaseline, PlayerQuestRun, PlayerSkillNode, PlayerSkillTrack, PlayerStatistic, PlayerStats, PlayerSurvival, PlayerThought, OwnGuildRecord, OwnRoomsSeenRecord, OwnSceneRecord, QuestOwnShown, QuestTalkShown, QuestWorldItem, RogueEnemyProfile, RogueRewardOffer, RogueRoomExit, RogueRun, RogueRunUpgrade, SessionChatNotice, ShopHunger, ShopSpared,
+  DelveRecord, DelveStateRecord, FarmPlot, FarmStair, ShipHold, VillageOrderQuote, OutdoorEnemyProfile, OutdoorRewardClaim, PlayerCombatState, EnemyAttack, CellarExcavation, CharacterProfile, ChatChannel, ChatMessage, ConnectionNotice, RuntimeContentDefinition, ContentHead, FishingCast, Homestead, HomesteadGuest, HomesteadLayout, HomesteadUpgrade, Membership, PlayerAppearance, PlayerCookingJob, PlayerEffect, PlayerJumpState, PlayerKnownRecipe, PlayerPosition, PlayerPredictionState, PlayerPublic, PlayerQuest, PlayerQuestBaseline as StoredPlayerQuestBaseline, PlayerQuestRun, PlayerSkillNode, PlayerSkillTrack, PlayerStatistic, PlayerStats, PlayerSurvival, PlayerThought, OwnGuildRecord, OwnRoomsSeenRecord, OwnSceneRecord, QuestOwnShown, QuestTalkShown, QuestWorldItem, RogueEnemyProfile, RogueRewardOffer, RogueRoomExit, RogueRun, RogueRunUpgrade, SessionChatNotice, ShopHunger, ShopSpared,
   SpacePortal, WorldCampfireState, WorldChest, WorldClock, WorldCombatTarget, WorldCrop, WorldEnvironment, WorldHive, WorldItem, WorldMerchant, WorldNpc, PlaceableContainerCell, WorldPlaceable, StationFire, WorldProjectile, WorldResource, WorldSeed, WorldSoil, WorldSpeech, WorldWildlifeProfile, WorldWind,
   WorldSurface, HotWork,
 } from '@orchard/world-bindings/types';
@@ -184,6 +184,8 @@ export function regionSubscriptionQueryCount(
     + (generator === 'cellar' ? 1 : generator === 'homestead' ? 2 : 0);
 }
 
+export type DelveRun = RogueRun & { readonly marks?: string };
+
 export function rogueRunRequiresRegionRefresh(
   previous: Pick<RogueRun, 'spaceId'> | null,
   next: Pick<RogueRun, 'spaceId'> | null,
@@ -321,7 +323,10 @@ export interface OverworldView {
   readonly activeFarmSkillNodes?: ReadonlyKeyedStore<string, PlayerSkillNode>;
   readonly questWorldItems: ReadonlyKeyedStore<string, QuestWorldItem>;
   readonly thought: PlayerThought | null;
-  readonly rogueRun: RogueRun | null;
+  /** With the marks of its room (sim: delve-marks.ts) when it is a run of the newer kind. */
+  readonly rogueRun: DelveRun | null;
+  /** What the run through the newer Delve knows besides: keys, finds, who is with us. */
+  readonly delveState?: DelveStateRecord | null;
   readonly rogueRoomExits: ReadonlyKeyedStore<string, RogueRoomExit>;
   readonly rogueRewardOffers: ReadonlyKeyedStore<string, RogueRewardOffer>;
   readonly rogueRunUpgrades: ReadonlyKeyedStore<string, RogueRunUpgrade>;
@@ -375,7 +380,7 @@ export interface OverworldSnapshot {
   readonly skillNodes: readonly PlayerSkillNode[];
   readonly activeFarmSkillNodes?: readonly PlayerSkillNode[];
   readonly questWorldItems: readonly QuestWorldItem[]; readonly thought: PlayerThought | null;
-  readonly rogueRun: RogueRun | null; readonly rogueRoomExits: readonly RogueRoomExit[];
+  readonly rogueRun: DelveRun | null; readonly rogueRoomExits: readonly RogueRoomExit[];
   readonly rogueRewardOffers: readonly RogueRewardOffer[]; readonly rogueRunUpgrades: readonly RogueRunUpgrade[];
   readonly delveRecord: DelveRecord | null; readonly delveWins: ReadonlyMap<string, number>;
   readonly worldSeed: WorldSeed | null; readonly clock: WorldClock | null; readonly environment: WorldEnvironment | null; readonly wind: WorldWind | null;
@@ -671,7 +676,7 @@ export class OverworldConnection {
   private readonly skillNodes = new KeyedStore<string, PlayerSkillNode>();
   private readonly questWorldItems = new KeyedStore<string, QuestWorldItem>();
   private thought: PlayerThought | null = null;
-  private rogueRun: RogueRun | null = null;
+  private rogueRun: RogueRun | null = null; private delveState: DelveStateRecord | null = null; private delveRunNow: DelveRun | null = null;
   // By row id, not slot: the next room's row arrives before the last room's row in the same slot goes.
   private readonly rogueRoomExits = new KeyedStore<string, RogueRoomExit>();
   private readonly rogueRewardOffers = new KeyedStore<string, RogueRewardOffer>();
@@ -944,7 +949,7 @@ export class OverworldConnection {
     this.fishingCast = null;
     this.activeFarmUpgrades.clear(); this.homesteadUpgrades.clear();
     this.homesteadMembers.clear();
-    this.rogueRun = null; this.rogueRoomExits.clear(); this.rogueRewardOffers.clear();
+    this.rogueRun = null; this.delveState = null; this.rogueRoomExits.clear(); this.rogueRewardOffers.clear();
     this.rogueRunUpgrades.clear(); this.delveRecord = null; this.delveWins.clear(); this.outdoorRewards.clear(); this.outdoorRewardsRevision++; this.outdoorEnemyProfiles.clear(); this.rogueEnemyProfiles.clear(); this.enemyAttacks.clear();
     this.tradeSession = null; this.tradeOffers.clear();
     this.timeSubscription = null; this.timeRecoverySubscriptions.length = 0;
@@ -1028,7 +1033,7 @@ export class OverworldConnection {
       tradeSession: this.tradeSession, tradeOffers: this.tradeOffers,
       quests: this.quests, questBaselines: this.questBaselines, questRuns: this.questRuns, playerStatistics: this.playerStatistics,
       combatState:this.combatState, equipmentSkillPriority:this.equipmentSkillPriority, skillTracks: this.skillTracks, skillNodes: this.skillNodes, activeFarmSkillNodes: this.activeFarmSkillNodes, questWorldItems: this.questWorldItems, thought: this.thought,
-      rogueRun: this.rogueRun, rogueRoomExits: this.rogueRoomExits,
+      rogueRun: this.delveRun(), delveState: this.delveState, rogueRoomExits: this.rogueRoomExits,
       rogueRewardOffers: this.rogueRewardOffers, rogueRunUpgrades: this.rogueRunUpgrades, delveRecord: this.delveRecord, delveWins: this.delveWins,
       worldSeed: this.worldSeed,
       clock: this.clock, environment: this.environment, wind: this.wind };
@@ -1487,6 +1492,17 @@ export class OverworldConnection {
   closeHearthStash():Promise<void>{return this.reducer(connection=>connection.reducers.closeHearthStash({}));}
   closePlaceable(): Promise<void> { return this.reducer((connection) => connection.reducers.closePlaceable({})); }
   closeChest(): Promise<void> { return this.reducer((c) => c.reducers.closeChest({})); }
+  /** The run with the marks of its room, the same object as long as neither changes. */
+  private delveRun(): DelveRun | null {
+    const { rogueRun: run, delveState: state } = this;
+    if (run === null || state === null || state.runId !== run.id) return run;
+    if (this.delveRunNow?.marks !== state.marks || this.delveRunNow.updatedTick !== run.updatedTick || this.delveRunFrom !== run) { this.delveRunNow = { ...run, marks: state.marks }; this.delveRunFrom = run; }
+    return this.delveRunNow;
+  }
+  private delveRunFrom: RogueRun | null = null;
+  /** Goes down; `chart` is the ground a chart in the hand shows, or ''. */
+  startDelveRun(chart: string): Promise<void> { return this.reducer((connection) => connection.reducers.startDelveRun({ chart })); }
+  useDelveFixture(fixture: number): Promise<void> { return this.reducer((connection) => connection.reducers.useDelveFixture({ fixture })); }
   startRogueRun(): Promise<void> {
     return this.reducer((connection) => connection.reducers.startRogueRun({}));
   }
@@ -1943,6 +1959,7 @@ export class OverworldConnection {
       tables.ownShopHunger,
       tables.ownShopSpared,
       tables.ownRogueRun,
+      tables.ownDelveState,
       tables.ownRogueRoomExits,
       tables.ownRogueRewardOffers,
       tables.ownRogueRunUpgrades,
@@ -2027,7 +2044,7 @@ export class OverworldConnection {
       this.content.state.registry,
       spaceId,
       this.rogueRun?.spaceId === spaceId
-        ? this.rogueRun
+        ? this.delveRun()
         : instanceSpaceRowFor(spaceId, this.homesteads),
     );
     const discoveryRadii = resourceDiscoveryRadii(runtimeResourcePerception(
@@ -2809,6 +2826,10 @@ export class OverworldConnection {
     connection.db.ownRogueRun.onInsert((context, row) => incoming(context.event.id, () => setRogueRun(row)));
     connection.db.ownRogueRun.onUpdate((context, _old, row) => incoming(context.event.id, () => setRogueRun(row)));
     connection.db.ownRogueRun.onDelete((context) => incoming(context.event.id, () => setRogueRun(null)));
+    // The whole row is new after every change, and the old one may be taken away after the new one came: read what is there.
+    const readDelveState = (): void => { this.delveState = [...connection.db.ownDelveState.iter()][0] ?? null; };
+    connection.db.ownDelveState.onInsert((context) => incoming(context.event.id, readDelveState));
+    connection.db.ownDelveState.onDelete((context) => incoming(context.event.id, readDelveState));
     connection.db.ownRogueRoomExits.onInsert((context, row) => incoming(context.event.id, () => this.rogueRoomExits.set(row.id, row)));
     connection.db.ownRogueRoomExits.onUpdate((context, _old, row) => incoming(context.event.id, () => this.rogueRoomExits.set(row.id, row)));
     connection.db.ownRogueRoomExits.onDelete((context, row) => incoming(context.event.id, () => this.rogueRoomExits.delete(row.id)));
@@ -3154,7 +3175,7 @@ export class OverworldConnection {
     this.shopHunger.clear(); for (const row of connection.db.ownShopHunger.iter()) this.shopHunger.set(row.id, row);
     this.shopSpared.clear(); for (const row of connection.db.ownShopSpared.iter()) this.shopSpared.set(row.id, row);
     this.effects.clear(); for (const row of connection.db.ownEffects.iter()) this.effects.set(row.id, row);
-    this.rogueRun = [...connection.db.ownRogueRun.iter()][0] ?? null;
+    this.rogueRun = [...connection.db.ownRogueRun.iter()][0] ?? null; this.delveState = [...connection.db.ownDelveState.iter()][0] ?? null;
     this.rogueRoomExits.clear(); for (const row of connection.db.ownRogueRoomExits.iter()) this.rogueRoomExits.set(row.id, row);
     this.rogueRewardOffers.clear(); for (const row of connection.db.ownRogueRewardOffers.iter()) this.rogueRewardOffers.set(row.id, row);
     this.rogueRunUpgrades.clear(); for (const row of connection.db.ownRogueRunUpgrades.iter()) this.rogueRunUpgrades.set(row.id, row);

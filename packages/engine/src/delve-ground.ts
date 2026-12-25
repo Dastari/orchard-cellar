@@ -1,4 +1,5 @@
-import { delveFullChannel, delveRoomNow, type DelveRoomLayout } from '@orchard/sim';
+import { delveFullChannel, delveRoomNow } from '@orchard/sim/delve-marks';
+import type { DelveRoomLayout } from '@orchard/sim/delve-rooms';
 import { DELVE_CLIFF_FAMILY_IDS } from '@orchard/sim/delve-cliffs';
 import { terrainPlaneCollisionBytesForElevationGrid } from '@orchard/sim/terrain-plane-collision';
 import { SURVIVAL_BIOMES } from '@orchard/sim/survival-biomes';
