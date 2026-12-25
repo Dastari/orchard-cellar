@@ -108,7 +108,7 @@ const NOTHING = 'Nothing yet. This is your first.';
 
 /** 1. The room is quiet: three boons, one is yours. */
 export function boonScreen(model: DelveChoiceModel, state: DelveChoiceState, deeds: DelveChoiceDeeds): DelveScreen {
-  const hand: Hand = { model, state, deeds }, title = 'Choose a boon', sub = `Room ${model.room} of 12 is quiet`, count = model.offers.length;
+  const hand: Hand = { model, state, deeds }, title = 'Choose a boon', sub = `Room ${model.room} is quiet`, count = model.offers.length;
   const draw = (c: DelveUi): void => {
     const { width: W, height: H } = c, giving = givingOf(hand, c.view.now), tapped = (n: number | null): string => state.notice || (state.asking !== null ? 'One moment' : n === null ? 'Tap a card to lift it' : `Tap ${model.offers[n]!.name} again to take it`);
     if (c.form === 'desk') {

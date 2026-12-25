@@ -5,9 +5,9 @@ import type { UiRoot } from '../runtime/root.js';
 import { boonScreen, CALM_MS, GIVE_MS, REVEAL_MS, traderScreen, type DelveChoiceDeeds, type DelveChoiceState } from './choice.js';
 import { DelveHost, type DelveWindow } from './host.js';
 import { delveBestRoom, delveOfferViews, delveOwnedViews, delveSize, type DelveChoiceModel, type DelveOfferRow, type DelveOwnedRow, type DelveWeapons } from './model.js';
-import { ACT_NAMES, actOfTheme, doorKindOf, type DelveHealth } from './pieces.js';
+import { actOfTheme, doorKindOf, placeOfTheme, type DelveHealth } from './pieces.js';
 import { DelvePictures, type DelveSheet } from './pictures.js';
-import { runHud, type DelveRoom, type DelveRunModel } from './run.js';
+import { runHud, type DelveFindView, type DelveRoom, type DelveRunModel } from './run.js';
 import { placeSheet, type DelvePlace } from './scene.js';
 import { endScreen, entranceScreen, leaveScreen, type DelveEndModel } from './shaft.js';
 import type { DelveFigures, DelveScreen, DelveUi } from './ui.js';
@@ -25,6 +25,8 @@ export interface DelveStageModel {
   readonly sessionKey: string;
   readonly registry: RogueBoonRegistry;
   readonly run: DelveRunRow | null; readonly offers: readonly DelveOfferRow[]; readonly owned: readonly DelveOwnedRow[];
+  /** What this player found below, and the keys everybody shares. Nothing of it in a run of the older kind. */
+  readonly finds?: readonly DelveFindView[]; readonly keys?: number;
   readonly weapons: DelveWeapons; readonly health: DelveHealth;
   /** The guardian in the room, while one stands. */
   readonly guardian: { readonly name: string; readonly now: number; readonly full: number } | null;
@@ -60,6 +62,7 @@ export function delveTime(ticks: bigint): string {
 export function delveFall(felledBy: string, wave: number): string {
   if (felledBy === '') return 'Your Health ran out.';
   if (felledBy === 'lava') return 'The burning ground took the last of your Health.';
+  if (felledBy === 'Floor spikes' || felledBy === 'A dart' || felledBy === 'Falling stone') return `${felledBy} took the last of your Health.`;
   const guardian = /\bGuardian$/u.test(felledBy), name = guardian ? `The ${felledBy}` : `${/^[aeiou]/iu.test(felledBy) ? 'An' : 'A'} ${felledBy}`;
   return guardian && wave > 0 ? `${name} got up once more.` : `${name} was too much for you.`;
 }
@@ -72,8 +75,8 @@ export function delveRunModel(model: DelveStageModel, k: number): DelveRunModel 
   const { run, guardian } = model;
   if (run === null) return null;
   const act = actOfTheme(run.theme), fight = run.phase === 'combat', boss = fight && run.roomKind === 'boss';
-  return { room: run.roomNumber + 1, embers: run.currency, boons: delveOwnedViews(model.registry, model.owned), wave: fight && !boss && run.maximumWaves > 1 ? [run.wave + 1, run.maximumWaves] : null, words: boss ? `Guardian of the ${ACT_NAMES[act]}` : PHASES[run.phase] ?? null,
-    boss: boss && guardian !== null ? { name: `${ACT_NAMES[act]} Guardian`, now: guardian.now, full: guardian.full, rises: Math.max(0, run.maximumWaves - 1 - run.wave), act } : null,
+  return { room: run.roomNumber + 1, place: placeOfTheme(run.theme), finds: model.finds ?? [], keys: model.keys ?? 0, embers: run.currency, boons: delveOwnedViews(model.registry, model.owned), wave: fight && !boss && run.maximumWaves > 1 ? [run.wave + 1, run.maximumWaves] : null, words: boss ? `Guardian of the ${placeOfTheme(run.theme)}` : PHASES[run.phase] ?? null,
+    boss: boss && guardian !== null ? { name: `${placeOfTheme(run.theme)} Guardian`, now: guardian.now, full: guardian.full, rises: Math.max(0, run.maximumWaves - 1 - run.wave), act } : null,
     doors: run.phase === 'doors' ? model.doors.map(door => ({ ...door, kind: doorKindOf(door.kind), x: door.x * k, y: door.y * k })) : [] };
 }
 const larger = <T extends { readonly x: number; readonly y: number; readonly w: number; readonly h: number }>(box: T, k: number) => ({ x: box.x * k, y: box.y * k, w: box.w * k, h: box.h * k });
@@ -149,7 +152,7 @@ export class DelveStage {
     const { view } = this;
     if (near === 'entrance') return ['planter', placeSheet('shaft-night', view)];
     const act = this.model?.run ? actOfTheme(this.model.run.theme) : 'cavern', place = (name: DelvePlace): DelveSheet => placeSheet(name, view);
-    return ['emblems', 'signs', view.form === 'desk' ? 'boons-tall' : view.form === 'flat' ? 'boons-flat' : 'boons-row', place(`hall-${act}`), place(`stall-${act}`)];
+    return ['emblems', 'signs', 'signs-deep', view.form === 'desk' ? 'boons-tall' : view.form === 'flat' ? 'boons-flat' : 'boons-row', place(`hall-${act}`), place(`stall-${act}`)];
   }
 
   private choose(now: number): void {
@@ -176,7 +179,7 @@ export class DelveStage {
       offers: delveOfferViews(model.registry, model.offers, model.owned, model.weapons), owned: delveOwnedViews(model.registry, model.owned) };
     if (!this.revealed) {
       // the cards wait for their pictures, but not for ever
-      if (now - this.calledAt < WAIT_MS && !this.wanted('run').slice(0, 4).every(sheet => this.pictures.has(sheet))) this.state = { ...this.state, opened: now };
+      if (now - this.calledAt < WAIT_MS && !this.wanted('run').slice(0, 5).every(sheet => this.pictures.has(sheet))) this.state = { ...this.state, opened: now };
       else { this.revealed = true; this.state = { ...this.state, opened: now }; }
     } else if (this.state.opened !== null && now - this.state.opened >= (this.options.still() ? CALM_MS : REVEAL_MS)) this.state = { ...this.state, opened: null };
   }

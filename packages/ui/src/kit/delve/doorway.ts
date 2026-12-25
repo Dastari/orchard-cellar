@@ -9,7 +9,7 @@ export type DoorwaySide = 'north' | 'east' | 'west';
 export interface DoorwayPart { readonly canvas: CampCanvas; readonly x: number; readonly y: number }
 export interface DoorwayPicture { readonly gap: DoorwayPart; readonly light: DoorwayPart }
 
-const LIGHT: Readonly<Record<DoorKind, Colour>> = { combat: '#9aa6d8', elite: '#ff5a1a', shop: '#ffb040', recovery: '#5ce0b0', treasure: '#ffe05a', boss: '#ff3a1a' };
+const LIGHT: Readonly<Record<DoorKind, Colour>> = { combat: '#9aa6d8', elite: '#ff5a1a', shop: '#ffb040', recovery: '#5ce0b0', treasure: '#ffe05a', boss: '#ff3a1a', trap: '#ff7a4a', puzzle: '#ffcf78', vein: '#58b8ff', vault: '#a868ff', stair: '#a878ff', home: '#ffc070' };
 const WALL: Readonly<Record<DelveAct, readonly Colour[]>> = {
   cavern: ['#05070d', '#0a0f18', '#111a26', '#1b2836', '#293b4a', '#3b5262', '#567280'],
   caldera: ['#080408', '#12080e', '#201018', '#321a22', '#482628', '#63352c', '#875036'],

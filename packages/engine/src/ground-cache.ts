@@ -28,6 +28,7 @@ import {
   type SurvivalBiome,
 } from "@orchard/sim";
 import type { OverworldArt } from "./overworld-art.js";
+import { DELVE_DARK, delveGroundLayers } from './delve-ground.js';
 import { CINDERWAKE_SHEET, cinderwakeGroundFrame } from './cinderwake-terrain.js';
 import { pavingLayersAt } from './paving-ground.js';
 import type { SeaWind } from './sea-field.js';
@@ -1118,6 +1119,15 @@ export class GroundChunkCache {
             // shared raised-terrain resolver owns every cap, corner and face;
             // duplicating a 3x3 ring here makes those layers disagree.
             drawUndugCaveTile(context, art.caveFloorMiddle, localX, localY, 0);
+          }
+          continue;
+        }
+        if (terrain.delveGround !== undefined) {
+          context.fillStyle = DELVE_DARK[terrain.delveGround.theme] ?? '#12131e';
+          context.fillRect(localX * TILE_SIZE_PIXELS, localY * TILE_SIZE_PIXELS, TILE_SIZE_PIXELS, TILE_SIZE_PIXELS);
+          for (const layer of delveGroundLayers(terrain, terrain.delveGround, tileX, tileY)) {
+            const asset = art.terrainAssets[layer.asset];
+            if (asset !== undefined) drawGroundAsset(context, asset, localX, localY, layer.frame, layer.group);
           }
           continue;
         }

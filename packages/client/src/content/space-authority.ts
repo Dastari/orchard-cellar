@@ -11,7 +11,8 @@ export function clientSpaceDefinition(
   return runtimeSpaceDefinition(registry, spaceId, instanceRow);
 }
 
-/** All authored fields which can change canvas presentation or collision. */
+/** All authored fields which can change canvas presentation or collision. The marks of a Delve room are not among them:
+ * a lever pulled is the same room, and nobody arrives anew. */
 export function spacePresentationKey(definition: SpaceDefinition | undefined): string {
   if (definition === undefined) return 'missing';
   const ambient = definition.ambient === 'clock'
@@ -22,7 +23,7 @@ export function spacePresentationKey(definition: SpaceDefinition | undefined): s
     : `${definition.homesteadSite.worldTileX},${definition.homesteadSite.worldTileY}`;
   const room = definition.rogueRoom === undefined
     ? '-'
-    : `${definition.rogueRoom.seed},${definition.rogueRoom.roomNumber},${definition.rogueRoom.roomKind},${definition.rogueRoom.theme}`;
+    : `${definition.rogueRoom.seed},${definition.rogueRoom.roomNumber},${definition.rogueRoom.roomKind},${definition.rogueRoom.theme}${definition.rogueRoom.marks === undefined ? '' : ',marked'}`;
   return [
     definition.spaceId, definition.name, definition.sizeTiles, definition.generator,
     definition.environment, ambient, definition.weather ? 1 : 0, definition.audioBed,

@@ -12,6 +12,8 @@ describe('music context from game state', () => {
       generator: 'roguelike', environment: 'underground', audioBed: 'cave',
       rogueRoom: { seed: 1, roomNumber: 3, roomKind: 'boss', theme: 'volcanic' },
     })).toEqual({ zone: 'delve', tags: ['delve:volcanic', 'room:boss'] });
+    // A ground without music of its own is not silent.
+    expect(musicSpaceContext({ generator: 'roguelike', environment: 'underground', audioBed: 'cave', rogueRoom: { theme: 'ice', roomKind: 'combat' } as never }).tags).toEqual(['delve:ice', 'delve:cave', 'room:combat']);
   });
 
   it('only reports the biome outdoors and translates rain', () => {

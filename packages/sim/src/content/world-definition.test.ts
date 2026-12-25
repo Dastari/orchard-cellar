@@ -162,6 +162,9 @@ describe('world content definitions', () => {
     expect(runtimeSpaceDefinition(withoutTent, 50_123, {
       spaceId: 50_123, instanceKind: 'roguelike', seed: 123, roomNumber: 2, roomKind: 'combat', theme: 'cave',
     })).toMatchObject({ spaceId: 50_123, generator: 'roguelike', rogueRoom: { seed: 123, roomNumber: 2 } });
+    const ice = [{ ...runEntrances[0], theme: 'ice' }];
+    expect(parseSpaceContentDefinition({ ...tent, runEntrances: ice }).runEntrances).toEqual(ice);
+    expect(() => parseSpaceContentDefinition({ ...tent, runEntrances: [{ ...runEntrances[0], theme: 'cheese' }] })).toThrow('unknown ground of the Delve');
     expect(() => parseSpaceContentDefinition({ ...tent, runEntrances: [runEntrances[0], runEntrances[0]] }))
       .toThrow('duplicate run entrance');
     expect(() => parseSpaceContentDefinition({ ...tent, runEntrances: [{ ...runEntrances[0], reachTiles: 100 }] }))
