@@ -5215,9 +5215,9 @@
         "item:plank"
       ],
       [
-        "item:stick",
+        "item:wood",
         null,
-        "item:stick"
+        "item:wood"
       ]
     ]
   },
