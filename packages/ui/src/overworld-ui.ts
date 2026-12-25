@@ -36,7 +36,7 @@ import type { HearthDangerNotice } from '@orchard/sim';
 import {FerryMenu} from './ferry-menu.js';
 import type {HearthFerryDock} from '@orchard/sim';
 import {OutdoorRewards,type OutdoorRewardEntry} from './outdoor-rewards.js';
-import { courseNote, equipmentDescriptionLines } from './equipment-description.js';
+import { equipmentDescriptionLines, goodsNote } from './equipment-description.js';
 import { changeExperimentalWebGL, readExperimentalWebGL, worldBackendStatus } from './world-backend-setting.js';
 export { changeExperimentalWebGL, readExperimentalWebGL, worldBackendStatus, updateWorldBackendStatus, EXPERIMENTAL_WEBGL_EVENT } from './world-backend-setting.js';
 import { compactVideoRows, videoRowHeight as videoSettingsRowHeight } from './video-rows.js';
@@ -180,6 +180,8 @@ export interface OverworldUiContainerSlot {
   readonly lit?: boolean;
   /** The number of what lies in it, for a filled container. */
   readonly contents?: bigint | undefined;
+  /** The stars on farm goods. */
+  readonly label?: string | undefined;
 }
 
 /** A stack the player carries, by container and index (Uncapped Storage step 4c): never a global slot number. */
@@ -1355,7 +1357,7 @@ export class OverworldUi {
         line.startsWith('Max durability ') ? `Durability ${item.durability} / ${line.slice(15)}` : line);
       // Furniture does nothing outside a home, so its label says where it goes (BUG-015).
       const known = item === null || text.startsWith('Requires ') ? null : this.itemDefinition(item.itemKind)?.tags.includes('furniture') === true ? 'Place it inside your home'
-        : memoryStoneNote(item.itemKind, item.durability) ?? (this.model.contentRegistry === undefined ? null : primerNote(spellBook(this.model.contentRegistry), item.itemKind) ?? courseNote(this.model.contentRegistry, item.itemKind));
+        : memoryStoneNote(item.itemKind, item.durability) ?? (this.model.contentRegistry === undefined ? null : primerNote(spellBook(this.model.contentRegistry), item.itemKind) ?? goodsNote(this.model.contentRegistry, item.itemKind, item.label));
       const pouch = item === null || text.startsWith('Requires ') || this.model.contentRegistry === undefined ? null : pouchLines(this.model.contentRegistry, item, this.model.filledCells,
         this.openWindowValue !== 'inventory' ? undefined : this.model.touchControls === true ? 'Choose Open, then tap it' : 'Right-click to open')?.join('\n') ?? null;
       const label = [text, known, pouch].filter(line => line !== null).join('\n');

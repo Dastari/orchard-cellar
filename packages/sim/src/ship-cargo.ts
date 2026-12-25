@@ -19,6 +19,8 @@ export interface CargoCell {
   lit: boolean;
   /** Names what lies in a filled container. */
   contents?: bigint | undefined;
+  /** The stars on farm goods. */
+  label?: string | undefined;
 }
 
 export interface ShipCargo {

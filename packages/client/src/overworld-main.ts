@@ -37,7 +37,7 @@ import { clientErrorReporter } from './client-error-reporter.js';
 import { accountHexOf, campUrl, rememberedHero, rememberPlaying, worldTookOver, type CampArrival } from './camp-session.js';
 import { GameFeedback, GameHelm, type GameFeedbackModel, type GameSkillNoticeScope, GameOnlinePlayers, type OnlinePlayerManagementRequest, GameSceneSkip, GameUiRuntime, UiTextBridge, gameHudFramesTop, loadUiKitArt, setUiFailureReporter, type UiRoundMapMark } from '@orchard/ui/game';
 import { RetainedUiPointers, retainedUiClientRect } from './retained-ui-input.js';
-import { runtimeProgression } from '@orchard/sim';
+import { runtimeProgression, skillLevelForExperience } from '@orchard/sim';
 import { cellFlagsWhere } from '@orchard/sim/cell-flags';
 import { iceCollision } from '@orchard/sim/spell-ice';
 import { movementPlanes, runtimeActorCollision, runtimeTraversalPolicy, traversalSolidGeometry } from '@orchard/sim';
@@ -305,11 +305,14 @@ import { drawChatAndDeed, FarmDeedGate } from './farm-deed-gate.js';
 import { homesteadOfRoster, homesteadOfSpace, homesteadRoleOn } from './homestead-members.js';
 import { drawFarmStairPreview, FARM_STAIR_ENTRIES, farmStairCounts, farmStairIcon, farmStairOfEntry, farmStairOver, farmStairPreview, farmStairsOf } from './farm-stairs-build.js';
 import { FARM_PICTURE_WAIT_MS, FarmArrival, farmPaintHands, FarmPictures, farmPaintWorker } from './farm-pictures.js';
+import { hasGrowersNotebook, withGrowersNote } from './growers-note.js';
+import { cropStars, farmStars, treeStars, type StarForecast } from '@orchard/sim/stars';
+import { farmKindAt } from '@orchard/sim/farm-land';
 import { drawFarmBuildGrid, FarmSpaceKeeper, type FarmSpace } from './farm-land-space.js';
 import { drawFarmPlot, FarmDeedPreview, farmDeedWorld, type FarmDeedAim } from './farm-deed-preview.js';
 import { BRONZE_PER_GOLD } from '@orchard/sim/commerce';
 import { FARM_LAND_OPEN } from '@orchard/sim/farm-land-plots';
-import { farmPlotsOf, farmUseRefusal, openFarmPlots } from '@orchard/sim/farm-site';
+import { farmPlotsOf, farmShift, farmUseRefusal, openFarmPlots } from '@orchard/sim/farm-site';
 import { FARM_STAIRS } from '@orchard/sim/farm-stairs';
 import { FARM_SPACE_SIZE_TILES, isFarmLand } from '@orchard/sim/spaces';
 import { FarmMiniatures } from './farm-miniature.js';
@@ -2548,6 +2551,38 @@ function farmSpaceNow(): FarmSpace | null {
   const site = activeSpaceDefinition.homesteadSite, row = onFarmLand() ? network.farmPlot(activeSpaceDefinition.spaceId) : null;
   return row === null || site === undefined ? null : farmSpaces.of(row, network.homesteadIslandPatch(site, activeSpaceDefinition.sizeTiles),
     latestSnapshot.worldSeed?.version ?? SURVIVAL_WORLD_VERSION, latestSnapshot.content.registry, farmStairsOf(network.farmStairs(activeSpaceDefinition.spaceId)), farmNeighboursNow({ plot: row }).stairs);
+}
+
+/** The kind of ground on a tile, in the words the world uses for it (`landKindAt` there). */
+function landKindHere(tileX: number, tileY: number): string | null {
+  if (activeSpaceDefinition.generator === 'cellar') return 'cellar';
+  if (onFarmLand()) {
+    const space = farmSpaceNow();
+    if (space === null) return null;
+    const shift = farmShift(space.plot), x = tileX + shift.x, y = tileY + shift.y, { land } = space;
+    return x < land.x || y < land.y || x >= land.x + land.width || y >= land.y + land.height ? null : farmKindAt(land, x, y);
+  }
+  return terrainBiomeAt(renderTerrainFor(latestSnapshot), tileX, tileY);
+}
+const readsStars = (snapshot: OverworldView): boolean => hasGrowersNotebook(snapshot.content.registry, reachableCarriedRows(snapshot.content.registry,
+  snapshot.playerCells.carried(), snapshot.survival?.debugBackpackSlots ?? 0, explorerSkills(snapshot).deepPockets));
+const farmingLevelNow = (snapshot: OverworldView): number => skillLevelForExperience(
+  [...snapshot.skillTracks].find(({ track }) => track === 'farming')?.experience ?? 0n, runtimeProgression(snapshot.content.registry));
+/** What the notebook says about the fruit of a tree now; null without one. */
+function treeForecast(snapshot: OverworldView, tree: WorldResource): StarForecast | null {
+  const rules = farmStars(snapshot.content.registry), fruit = runtimeResourceDefinition(snapshot.content.registry, tree)?.fruitHarvest, tick = snapshot.clock?.authorityTick;
+  if (rules === null || fruit === undefined || tick === undefined || !readsStars(snapshot)) return null;
+  const care = network.plantCare(tree.id);
+  return treeStars(snapshot.content.registry, { fruitKind: fruit.item.slice('item:'.length), land: landKindHere(tree.tileX, tree.tileY),
+    calendarTick: tick + cropCalendarOffsetForSnapshot(snapshot), fed: care !== undefined && care !== null && tick < care.fedAtTick + BigInt(rules.treeFoodTicks) && care.fedAtTick > 0n,
+    pruned: care !== undefined && care !== null && care.prunedYear > 0, farmingLevel: farmingLevelNow(snapshot) });
+}
+/** The fruit tree in reach that the compost in the hand is for. */
+function treeToFeed(snapshot: OverworldView): WorldResource | null {
+  if (activeSpaceDefinition.generator !== 'homestead' || targetCrop(snapshot) !== null
+    || liveItemDefinition(snapshot, selectedItem(snapshot))?.tags.includes('item.farming.compost') !== true) return null;
+  const target = targetInteraction(snapshot)?.payload;
+  return target?.kind === 'orchard' ? target.resource : null;
 }
 
 let farmNextDoor = NO_FARM_NEIGHBOURS;
@@ -5271,7 +5306,7 @@ function interactionPrompt(target: EInteractionTarget, snapshot: OverworldView):
       const step = boatStepNow(snapshot, target.npc).prompt, cargo = snapshot.shipHolds?.get(target.npc.id) ? touchControls.available ? 'Tap purse for cargo' : '[I] Cargo' : null;
       return `${helm}${[step, cargo].filter(part => part !== null).join('  ')}` || null;
     }
-    case 'orchard': return orchardHarvestPrompt(snapshot.content.registry, target.resource, snapshot.clock?.authorityTick ?? 0n, timeKnown);
+    case 'orchard': return withGrowersNote(orchardHarvestPrompt(snapshot.content.registry, target.resource, snapshot.clock?.authorityTick ?? 0n, timeKnown), treeForecast(snapshot, target.resource));
     case 'gatherable': return resourceIsOpen(snapshot.content.registry, target.resource, calendarTickForSnapshot(snapshot))
       ? `[E] Pick up ${target.presentation.promptLabel}` : `${target.presentation.promptLabel} opens only at night`;
     case 'quest_item': return `[E] Pick up ${liveItemLabel(snapshot, target.item.itemKind)}`;
@@ -6833,7 +6868,15 @@ function renderFrame(alpha = 1): void {
       cropCalendarOffsetForSnapshot(snapshot),
       cropGreenhouseProtectedForSnapshot(snapshot, farmCrop.spaceId),
     );
-  const farmPrompt = farmActionPrompt({
+  const cropForecast = farmCrop === undefined || farmSoil === undefined || farmCropDefinition === null || farmTarget === null || !readsStars(snapshot) ? null
+    : cropStars(snapshot.content.registry, {
+      definition: farmCropDefinition, plantedAtTick: farmCrop.plantedAtTick, growthTicks: farmCrop.growthTicks, growthUpdatedAtTick: farmCrop.growthUpdatedAtTick,
+      composted: farmCrop.composted, watered: farmSoil.watered, wateredAtTick: farmSoil.wateredAtTick,
+      automaticallyWatered: cropAutomaticallyWateredForSnapshot(snapshot, farmCrop.spaceId, farmCrop.tileX, farmCrop.tileY),
+      calendarOffsetTicks: cropCalendarOffsetForSnapshot(snapshot), greenhouse: cropGreenhouseProtectedForSnapshot(snapshot, farmCrop.spaceId),
+      land: landKindHere(farmTarget.tileX, farmTarget.tileY), farmingLevel: farmingLevelNow(snapshot), authorityTick: renderAuthorityTick,
+    });
+  const farmPrompt = withGrowersNote(farmActionPrompt({
     targeted: farmTarget !== null,
     selectedTool: farmToolAction?.mode ?? null,
     digGround: farmToolAction?.mode === 'dig' && farmTarget !== null ? targetDigGround(farmTarget) : null,
@@ -6851,7 +6894,7 @@ function renderFrame(alpha = 1): void {
     cropMature: farmCropGrowth?.mature === true,
     cropWatered: farmCropGrowth?.watered === true,
     cropAsleep: farmCropGrowth?.asleep === true,
-  });
+  }), cropForecast);
   const farmGate = targetOwnedHomesteadGate(snapshot);
   const nearbyCampfire = targetCampfire(snapshot);
   const actionPlaceable = targetPlaceable(snapshot);
@@ -8816,7 +8859,9 @@ window.addEventListener('keydown', (event) => {
     const selectedCropItem = selectedItem(snapshot);
     const cropAtTarget = targetCrop(snapshot);
     if (liveItemDefinition(snapshot, selectedCropItem)?.tags.includes('item.farming.compost') === true) {
-      if (cropTile === null) setToast('Target a growing crop', 'failure', 90);
+      const tree = treeToFeed(snapshot);
+      if (tree !== null) showResult(network.tendFruitTree(tree.id), 'Tree fed', startPredictedAction('pickup'));
+      else if (cropTile === null) setToast('Target a growing crop', 'failure', 90);
       else showResult(network.useSelected('place', { tileX: cropTile.tileX, tileY: cropTile.tileY }), 'Crop composted');
       event.preventDefault();
       return;
@@ -9451,7 +9496,9 @@ function performWorldPointerAction(
   const pointerCrop = targetCrop(latestSnapshot);
   if (event.button === 0 && worldPointerAvailable
     && farmItemDefinition?.tags.includes('item.farming.compost') === true) {
-    if (farmTarget === null) setToast('Target a growing crop', 'failure', 90);
+    const tree = treeToFeed(latestSnapshot);
+    if (tree !== null) showResult(network.tendFruitTree(tree.id), 'Tree fed', startPredictedAction('pickup'));
+    else if (farmTarget === null) setToast('Target a growing crop', 'failure', 90);
     else showResult(network.useSelected('place', { tileX: farmTarget.tileX, tileY: farmTarget.tileY }), 'Crop composted');
     event.preventDefault();
     return;

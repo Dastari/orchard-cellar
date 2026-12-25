@@ -4,12 +4,13 @@ import {
   EMPTY_GRIMOIRE_RECORD, grimoireCatalogue, grimoireSpellPagesEnabled,
   pageMendMaterials, spellTrailProgress, trailBindTicks,
 } from '@orchard/sim/grimoire';
-import { itemDefinition } from '@orchard/sim/item-containers';
+import { itemContainerContentResolver, itemDefinition } from '@orchard/sim/item-containers';
 import { runtimeRecipeSkillSatisfied } from '@orchard/sim/content/farming-runtime';
 import { recipeKnowledgeRequirementText } from '@orchard/sim/content/runtime';
 import { BLOW_TICKS, HEARTH_FUEL, hotWorkExperience, metalHeat, blowsLeft, RED_TICKS, type Blow, type HotPiece } from '@orchard/sim/smithing';
-import { benchNeeds, benchPieces, benchRecipes, pieceResult, TRADE_NAMES, tradeBalance, tradeBookSummary, type TradeBookSummary } from '@orchard/sim/trades';
+import { benchNeeds, benchPieces, benchRecipes, makePiece, pieceResult, TRADE_NAMES, tradeBalance, tradeBookSummary, type TradeBookSummary } from '@orchard/sim/trades';
 import type { LoadedAsset } from '../assets.js';
+import { takesStars } from '@orchard/sim/stars';
 import { courseNote, equipmentModifierLabel } from '../equipment-description.js';
 import type { UiKitArt } from '../kit/components/art.js';
 import {
@@ -72,11 +73,13 @@ export function tradeBenchPieces({ registry, station, carried, made, known, rank
     const locked = recipe.requiresKnowledge === true && !known.has(recipe.id)
       ? recipeKnowledgeRequirementText(registry, recipe.id, 'You do not know this yet')
       : runtimeRecipeSkillSatisfied(registry, recipe.id, ranks) ? undefined : 'You need a skill for this';
-    const dish = courseNote(registry, recipe.output.itemKind)?.split('\n');
+    // What the finest goods in the bag would give, by the world's own rule.
+    const best = takesStars(registry, recipe.output.itemKind) ? makePiece(carried, recipe, itemContainerContentResolver(registry), registry) : null;
+    const label = best?.ok === true ? best.label : undefined, dish = courseNote(registry, recipe.output.itemKind, label)?.split('\n');
     const line = [recipe.trade === undefined ? '' : TRADE_NAMES[recipe.trade], level === undefined ? '' : `level ${level}`].filter(Boolean).join(', ');
     const record = recipe.trade === undefined ? undefined : bookOf(recipe.trade);
     return {
-      id: recipe.id, name: name(recipe.output.itemKind), output: recipe.output, group: groupOf(item?.tags ?? [], item?.equip?.slot), line: line || dish?.[0] || 'Goods',
+      id: recipe.id, name: name(recipe.output.itemKind), output: label === undefined ? recipe.output : { ...recipe.output, label }, group: groupOf(item?.tags ?? [], item?.equip?.slot), line: line || dish?.[0] || 'Goods',
       gives: [
         ...(item?.combat === undefined ? [] : [`Damage ${item.combat.baseDamageCenti / 100}`]),
         ...(item?.modifiers ?? []).map(equipmentModifierLabel),

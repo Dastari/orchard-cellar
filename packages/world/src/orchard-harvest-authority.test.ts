@@ -24,7 +24,7 @@ function fixture(fruit = 'apple', planted = false, ranks: Record<string, number>
   const resource = { id: planted ? sim.plantedFruitTreeId(10, 5, 5) : 4n, kind: `tree_${fruit}`,
     spaceId: position.spaceId, tileX: 5, tileY: 5, health: 3, depleted: false,
     growthStage: 3, regrowthProgress: 24, activationOrdinal: 0, fruitReadyAtTick: 0n };
-  const switches = { authorized: true, modify: true, access: true, suppressed: false, hands: false, mounted: false, alive: true, inventoryLocked: false, protocolValid: true };
+  const switches = { authorized: true, modify: true, access: true, suppressed: false, hands: false, mounted: false, alive: true, inventoryLocked: false, protocolValid: true, label: undefined as string | undefined };
   const clock = { authorityTick: 100n }, walls = new Uint8Array(32 * 32);
   const payouts: { drops: sim.LootDrop[]; options: Record<string, unknown> }[] = [];
   const xp: bigint[] = [];
@@ -59,7 +59,7 @@ function fixture(fruit = 'apple', planted = false, ranks: Record<string, number>
     recordPlayerStatistic: noop, recordHearthResourceDepletion: noop,
     registeredLifecycleLoot: () => ({ drops: [{ itemKind: 'wood', quantity: 3 }, { itemKind: fruit, quantity: 2 }] }),
     grantSkillExperience: (_ctx: unknown, _sender: unknown, _track: string, amount: bigint) => xp.push(amount),
-    lootAuthorityDependencies: {},
+    lootAuthorityDependencies: {}, fruitLabel: () => switches.label,
     applyLootDropsBehaviour: (_ctx: unknown, drops: sim.LootDrop[], options: Record<string, unknown>) => payouts.push({ drops, options }),
   });
   return { resource, position, switches, clock, payouts, xp, walls,
@@ -89,6 +89,15 @@ describe('renewable orchard authority', () => {
       f.clock.authorityTick++;
       f.pick(); expect(f.payouts).toHaveLength(7);
       expect(() => f.pick()).toThrow('fruit_ripening');
+    }
+  });
+  it('writes the stars on the fruit and not on seeds or wood, picked, shaken or felled', () => {
+    for (const how of ['pick', 'shake', 'fell'] as const) {
+      const f = fixture(); f.switches.label = '3'; f[how]();
+      const [fruit, rest] = [f.drops().filter(({ itemKind }) => itemKind === 'apple'), f.drops().filter(({ itemKind }) => itemKind !== 'apple')];
+      expect(fruit.length, how).toBeGreaterThan(0);
+      expect(fruit.every((drop) => (drop as { label?: string }).label === '3'), how).toBe(true);
+      expect(rest.some((drop) => 'label' in drop), how).toBe(false);
     }
   });
   it('gives one more for every second fruit with Grafting, picked or felled', () => {

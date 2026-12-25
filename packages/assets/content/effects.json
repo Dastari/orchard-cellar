@@ -185,6 +185,96 @@
     "course": "meal"
   },
   {
+    "id": "effect:fish_pie_1_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Fish Pie, 1 star",
+    "maxStacks": 1,
+    "durationTicks": 72000,
+    "modifiers": [
+      {
+        "id": "effect.fish_pie_1_star.catch_bonus",
+        "target": "catchBonus",
+        "layer": "flat",
+        "value": 2,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:fish_pie_2_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Fish Pie, 2 stars",
+    "maxStacks": 1,
+    "durationTicks": 84000,
+    "modifiers": [
+      {
+        "id": "effect.fish_pie_2_star.catch_bonus",
+        "target": "catchBonus",
+        "layer": "flat",
+        "value": 3,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:fish_pie_3_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Fish Pie, 3 stars",
+    "maxStacks": 1,
+    "durationTicks": 96000,
+    "modifiers": [
+      {
+        "id": "effect.fish_pie_3_star.catch_bonus",
+        "target": "catchBonus",
+        "layer": "flat",
+        "value": 3,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:fish_pie_4_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Fish Pie, 4 stars",
+    "maxStacks": 1,
+    "durationTicks": 108000,
+    "modifiers": [
+      {
+        "id": "effect.fish_pie_4_star.catch_bonus",
+        "target": "catchBonus",
+        "layer": "flat",
+        "value": 4,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:fish_pie_5_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Fish Pie, 5 stars",
+    "maxStacks": 1,
+    "durationTicks": 120000,
+    "modifiers": [
+      {
+        "id": "effect.fish_pie_5_star.catch_bonus",
+        "target": "catchBonus",
+        "layer": "flat",
+        "value": 5,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
     "id": "effect:fruit_tart",
     "kind": "effect",
     "schemaVersion": 1,
@@ -198,6 +288,96 @@
         "layer": "pctAdd",
         "value": 1000,
         "family": "course.mana_regen",
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:fruit_tart_1_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Fruit Tart, 1 star",
+    "maxStacks": 1,
+    "durationTicks": 72000,
+    "modifiers": [
+      {
+        "id": "effect.fruit_tart_1_star.mana_regen",
+        "target": "manaRegen",
+        "layer": "pctAdd",
+        "value": 1200,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:fruit_tart_2_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Fruit Tart, 2 stars",
+    "maxStacks": 1,
+    "durationTicks": 84000,
+    "modifiers": [
+      {
+        "id": "effect.fruit_tart_2_star.mana_regen",
+        "target": "manaRegen",
+        "layer": "pctAdd",
+        "value": 1500,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:fruit_tart_3_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Fruit Tart, 3 stars",
+    "maxStacks": 1,
+    "durationTicks": 96000,
+    "modifiers": [
+      {
+        "id": "effect.fruit_tart_3_star.mana_regen",
+        "target": "manaRegen",
+        "layer": "pctAdd",
+        "value": 1800,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:fruit_tart_4_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Fruit Tart, 4 stars",
+    "maxStacks": 1,
+    "durationTicks": 108000,
+    "modifiers": [
+      {
+        "id": "effect.fruit_tart_4_star.mana_regen",
+        "target": "manaRegen",
+        "layer": "pctAdd",
+        "value": 2100,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:fruit_tart_5_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Fruit Tart, 5 stars",
+    "maxStacks": 1,
+    "durationTicks": 120000,
+    "modifiers": [
+      {
+        "id": "effect.fruit_tart_5_star.mana_regen",
+        "target": "manaRegen",
+        "layer": "pctAdd",
+        "value": 2500,
         "source": "effect"
       }
     ],
@@ -219,6 +399,110 @@
         "source": "effect"
       }
     ]
+  },
+  {
+    "id": "effect:grand_apple_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Grand Apple Wine",
+    "maxStacks": 1,
+    "durationTicks": 252000,
+    "modifiers": [
+      {
+        "id": "effect.grand_apple_wine.sprint_speed",
+        "target": "sprintSpeed",
+        "layer": "pctAdd",
+        "value": 1200,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
+  },
+  {
+    "id": "effect:grand_cherry_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Grand Cherry Wine",
+    "maxStacks": 1,
+    "durationTicks": 252000,
+    "modifiers": [
+      {
+        "id": "effect.grand_cherry_wine.attack_power",
+        "target": "attackPower",
+        "layer": "pctAdd",
+        "value": 1400,
+        "source": "effect"
+      },
+      {
+        "id": "effect.grand_cherry_wine.ranged_power",
+        "target": "rangedPower",
+        "layer": "pctAdd",
+        "value": 1400,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
+  },
+  {
+    "id": "effect:grand_grape_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Grand Grape Wine",
+    "maxStacks": 1,
+    "durationTicks": 252000,
+    "modifiers": [
+      {
+        "id": "effect.grand_grape_wine.max_mana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 2500,
+        "source": "effect"
+      },
+      {
+        "id": "effect.grand_grape_wine.mana_regen",
+        "target": "manaRegen",
+        "layer": "pctAdd",
+        "value": 1250,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
+  },
+  {
+    "id": "effect:grand_peach_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Grand Peach Wine",
+    "maxStacks": 1,
+    "durationTicks": 252000,
+    "modifiers": [
+      {
+        "id": "effect.grand_peach_wine.max_health",
+        "target": "maxHealth",
+        "layer": "pctAdd",
+        "value": 2000,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
+  },
+  {
+    "id": "effect:grand_pear_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Grand Pear Wine",
+    "maxStacks": 1,
+    "durationTicks": 252000,
+    "modifiers": [
+      {
+        "id": "effect.grand_pear_wine.tool_vigour_cost",
+        "target": "toolVigourCost",
+        "layer": "pctAdd",
+        "value": -3000,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
   },
   {
     "id": "effect:grape_wine",
@@ -266,6 +550,96 @@
     "course": "meal"
   },
   {
+    "id": "effect:hearty_stew_1_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Hearty Stew, 1 star",
+    "maxStacks": 1,
+    "durationTicks": 72000,
+    "modifiers": [
+      {
+        "id": "effect.hearty_stew_1_star.max_health",
+        "target": "maxHealth",
+        "layer": "pctAdd",
+        "value": 1000,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:hearty_stew_2_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Hearty Stew, 2 stars",
+    "maxStacks": 1,
+    "durationTicks": 84000,
+    "modifiers": [
+      {
+        "id": "effect.hearty_stew_2_star.max_health",
+        "target": "maxHealth",
+        "layer": "pctAdd",
+        "value": 1200,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:hearty_stew_3_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Hearty Stew, 3 stars",
+    "maxStacks": 1,
+    "durationTicks": 96000,
+    "modifiers": [
+      {
+        "id": "effect.hearty_stew_3_star.max_health",
+        "target": "maxHealth",
+        "layer": "pctAdd",
+        "value": 1400,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:hearty_stew_4_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Hearty Stew, 4 stars",
+    "maxStacks": 1,
+    "durationTicks": 108000,
+    "modifiers": [
+      {
+        "id": "effect.hearty_stew_4_star.max_health",
+        "target": "maxHealth",
+        "layer": "pctAdd",
+        "value": 1700,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:hearty_stew_5_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Hearty Stew, 5 stars",
+    "maxStacks": 1,
+    "durationTicks": 120000,
+    "modifiers": [
+      {
+        "id": "effect.hearty_stew_5_star.max_health",
+        "target": "maxHealth",
+        "layer": "pctAdd",
+        "value": 2000,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
     "id": "effect:meat_pie",
     "kind": "effect",
     "schemaVersion": 1,
@@ -282,6 +656,200 @@
       }
     ],
     "course": "meal"
+  },
+  {
+    "id": "effect:meat_pie_1_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Meat Pie, 1 star",
+    "maxStacks": 1,
+    "durationTicks": 72000,
+    "modifiers": [
+      {
+        "id": "effect.meat_pie_1_star.max_vigour",
+        "target": "maxVigour",
+        "layer": "pctAdd",
+        "value": 1000,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:meat_pie_2_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Meat Pie, 2 stars",
+    "maxStacks": 1,
+    "durationTicks": 84000,
+    "modifiers": [
+      {
+        "id": "effect.meat_pie_2_star.max_vigour",
+        "target": "maxVigour",
+        "layer": "pctAdd",
+        "value": 1200,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:meat_pie_3_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Meat Pie, 3 stars",
+    "maxStacks": 1,
+    "durationTicks": 96000,
+    "modifiers": [
+      {
+        "id": "effect.meat_pie_3_star.max_vigour",
+        "target": "maxVigour",
+        "layer": "pctAdd",
+        "value": 1400,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:meat_pie_4_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Meat Pie, 4 stars",
+    "maxStacks": 1,
+    "durationTicks": 108000,
+    "modifiers": [
+      {
+        "id": "effect.meat_pie_4_star.max_vigour",
+        "target": "maxVigour",
+        "layer": "pctAdd",
+        "value": 1700,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:meat_pie_5_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Meat Pie, 5 stars",
+    "maxStacks": 1,
+    "durationTicks": 120000,
+    "modifiers": [
+      {
+        "id": "effect.meat_pie_5_star.max_vigour",
+        "target": "maxVigour",
+        "layer": "pctAdd",
+        "value": 2000,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:noble_apple_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Noble Apple Wine",
+    "maxStacks": 1,
+    "durationTicks": 216000,
+    "modifiers": [
+      {
+        "id": "effect.noble_apple_wine.sprint_speed",
+        "target": "sprintSpeed",
+        "layer": "pctAdd",
+        "value": 900,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
+  },
+  {
+    "id": "effect:noble_cherry_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Noble Cherry Wine",
+    "maxStacks": 1,
+    "durationTicks": 216000,
+    "modifiers": [
+      {
+        "id": "effect.noble_cherry_wine.attack_power",
+        "target": "attackPower",
+        "layer": "pctAdd",
+        "value": 1100,
+        "source": "effect"
+      },
+      {
+        "id": "effect.noble_cherry_wine.ranged_power",
+        "target": "rangedPower",
+        "layer": "pctAdd",
+        "value": 1100,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
+  },
+  {
+    "id": "effect:noble_grape_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Noble Grape Wine",
+    "maxStacks": 1,
+    "durationTicks": 216000,
+    "modifiers": [
+      {
+        "id": "effect.noble_grape_wine.max_mana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 2000,
+        "source": "effect"
+      },
+      {
+        "id": "effect.noble_grape_wine.mana_regen",
+        "target": "manaRegen",
+        "layer": "pctAdd",
+        "value": 1000,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
+  },
+  {
+    "id": "effect:noble_peach_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Noble Peach Wine",
+    "maxStacks": 1,
+    "durationTicks": 216000,
+    "modifiers": [
+      {
+        "id": "effect.noble_peach_wine.max_health",
+        "target": "maxHealth",
+        "layer": "pctAdd",
+        "value": 1600,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
+  },
+  {
+    "id": "effect:noble_pear_wine",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Noble Pear Wine",
+    "maxStacks": 1,
+    "durationTicks": 216000,
+    "modifiers": [
+      {
+        "id": "effect.noble_pear_wine.tool_vigour_cost",
+        "target": "toolVigourCost",
+        "layer": "pctAdd",
+        "value": -2500,
+        "source": "effect"
+      }
+    ],
+    "course": "drink"
   },
   {
     "id": "effect:orchard_tea",
@@ -457,6 +1025,96 @@
         "target": "hungerCost",
         "layer": "pctAdd",
         "value": -2000,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:vegetable_pie_1_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Vegetable Pie, 1 star",
+    "maxStacks": 1,
+    "durationTicks": 72000,
+    "modifiers": [
+      {
+        "id": "effect.vegetable_pie_1_star.hunger_cost",
+        "target": "hungerCost",
+        "layer": "pctAdd",
+        "value": -2500,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:vegetable_pie_2_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Vegetable Pie, 2 stars",
+    "maxStacks": 1,
+    "durationTicks": 84000,
+    "modifiers": [
+      {
+        "id": "effect.vegetable_pie_2_star.hunger_cost",
+        "target": "hungerCost",
+        "layer": "pctAdd",
+        "value": -3000,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:vegetable_pie_3_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Vegetable Pie, 3 stars",
+    "maxStacks": 1,
+    "durationTicks": 96000,
+    "modifiers": [
+      {
+        "id": "effect.vegetable_pie_3_star.hunger_cost",
+        "target": "hungerCost",
+        "layer": "pctAdd",
+        "value": -3600,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:vegetable_pie_4_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Vegetable Pie, 4 stars",
+    "maxStacks": 1,
+    "durationTicks": 108000,
+    "modifiers": [
+      {
+        "id": "effect.vegetable_pie_4_star.hunger_cost",
+        "target": "hungerCost",
+        "layer": "pctAdd",
+        "value": -4300,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:vegetable_pie_5_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Vegetable Pie, 5 stars",
+    "maxStacks": 1,
+    "durationTicks": 120000,
+    "modifiers": [
+      {
+        "id": "effect.vegetable_pie_5_star.hunger_cost",
+        "target": "hungerCost",
+        "layer": "pctAdd",
+        "value": -5000,
         "source": "effect"
       }
     ],

@@ -9,12 +9,17 @@ import {
 } from './workshop.js';
 import { farmLayout, farmMarkerMoved, stepFarmLayouts } from './farm-snapshot.js';
 import { farmChunks, farmGrowth, farmLandOf, farmPlotsOf, farmTakesFromIsland, farmUseRefusal, islandChunks, openFarmPlots, publishedFarmSource, type FarmLandHeld, type FarmUse, type FarmUseRefusal } from './farm-land.js';
+import { farmKindAt } from '@orchard/sim/farm-land';
+import { homesteadBiomeWith } from '../../sim/src/homestead-biome-rules.js';
 import { farmGroundFromChunks } from '@orchard/sim/farm-land-chunks';
 import { FARM_LAND_OPEN, FARM_PLOT, farmPlotOver, type FarmPlotPlace } from '@orchard/sim/farm-land-plots';
 import { writeFarmLand } from '@orchard/sim/farm-land-record';
 import { farmKeepsOff } from '@orchard/sim/farm-places';
 import { farmShutsIn, farmStairPrice, farmStairRefusal, farmStairSteps, farmStairTiles, isFarmStairClimb, isFarmStairKind, type FarmStair } from '@orchard/sim/farm-stairs';
-import { farmArrival, farmCollision, farmDoor, farmEdgeWalls, farmFeetTile, farmOwnsTile, farmPlotOfMarker, farmReturn, farmTilesBeyond, planFarm, type FarmDoor, type FarmPlan } from '@orchard/sim/farm-site';
+import { feedsPlants, plantFed } from './plant-care.js';
+import { ripeSince } from '@orchard/sim/crops';
+import { cropStars, farmStars, labelStars, starredEffect, starredHunger, starredSale, takesStars, treeStars, writeLabel, yearAtCalendarTick } from '@orchard/sim/stars';
+import { farmArrival, farmCollision, farmDoor, farmEdgeWalls, farmFeetTile, farmOwnsTile, farmPlotOfMarker, farmReturn, farmShift, farmTilesBeyond, planFarm, type FarmDoor, type FarmPlan } from '@orchard/sim/farm-site';
 import { FARM_LAND_TIER, homesteadTentTile, isFarmLand } from '@orchard/sim/spaces';
 import { rememberWorkshop, visitorLayout, visitorMachines, workshopObstacles } from './workshop-visitors.js';
 import {
@@ -1478,6 +1483,8 @@ const player_container_cell = table(
     lit: t.bool().default(true),
     /** What lies inside this container, by number (`container`). Missing on everything that is empty or no container. */
     contents: t.option(t.u64()).default(undefined),
+    /** The stars on farm goods (`stars.ts` of the sim). */
+    label: t.option(t.string()).default(undefined),
   },
 );
 
@@ -1518,6 +1525,8 @@ const inventory_overflow = table(
     lit: t.bool().default(true),
     /** What lies inside this container, by number (`container`). Missing on everything that is empty or no container. */
     contents: t.option(t.u64()).default(undefined),
+    /** The stars on farm goods (`stars.ts` of the sim). */
+    label: t.option(t.string()).default(undefined),
   },
 );
 
@@ -1540,6 +1549,8 @@ const inventory_cursor = table(
     lit: t.bool().default(true),
     /** What lies inside this container, by number (`container`). Missing on everything that is empty or no container. */
     contents: t.option(t.u64()).default(undefined),
+    /** The stars on farm goods (`stars.ts` of the sim). */
+    label: t.option(t.string()).default(undefined),
   },
 );
 
@@ -1643,6 +1654,8 @@ const player_trade_offer = table(
     lit: t.bool().default(true),
     /** What lies inside this container, by number (`container`). Missing on everything that is empty or no container. */
     contents: t.option(t.u64()).default(undefined),
+    /** The stars on farm goods (`stars.ts` of the sim). */
+    label: t.option(t.string()).default(undefined),
   },
 );
 
@@ -2871,6 +2884,18 @@ const world_crop = table(
   },
 );
 
+/** What somebody did for a tree or a vine that bears fruit for years (`stars.ts`). No row: nothing yet. */
+const plant_care = table(
+  { name: 'plant_care', public: true, indexes: [{ accessor: 'by_chunk', algorithm: 'btree', columns: ['spaceId', 'chunkX', 'chunkY'] }] },
+  {
+    resourceId: t.u64().primaryKey(), spaceId: t.u16(), chunkX: t.i16(), chunkY: t.i16(),
+    /** When compost was last dug in; 0 is never. */
+    fedAtTick: t.u64().default(0n),
+    /** The game year of the last pruning; 0 is never. */
+    prunedYear: t.u32().default(0),
+  },
+);
+
 const world_item = table(
   {
     name: 'world_item',
@@ -2900,6 +2925,8 @@ const world_item = table(
     reservedUntilTick: t.u64().default(0n),
     /** Additive expiry key. Zero marks a legacy row for one-time backfill. */
     expiresTick: t.u64().default(0n),
+    /** The stars on farm goods. */
+    label: t.option(t.string()).default(undefined),
   },
 );
 
@@ -3198,6 +3225,8 @@ const placeable_container_cell = table(
     lit: t.bool().default(true),
     /** What lies inside this container, by number (`container`). Missing on everything that is empty or no container. */
     contents: t.option(t.u64()).default(undefined),
+    /** The stars on farm goods (`stars.ts` of the sim). */
+    label: t.option(t.string()).default(undefined),
   },
 );
 
@@ -3859,6 +3888,7 @@ const spacetimedb = schema({
   world_resource_mining_claim,
   world_soil,
   world_crop,
+  plant_care,
   world_item,
   magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, enemy_alarm, enemy_fight, enemy_patch,
   player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope, spyglass_look,
@@ -4127,13 +4157,14 @@ function adminPlayerSummary(tx: AdminProcedureTx, identity: Identity): AdminPlay
   };
 }
 
-function adminResolvedStack(ctx: Pick<WorldReducerContext, 'db'>, row: { readonly itemKind: string; readonly quantity: number; readonly durability: number }): AdminResolvedStack {
+function adminResolvedStack(ctx: Pick<WorldReducerContext, 'db'>, row: { readonly itemKind: string; readonly quantity: number; readonly durability: number; readonly label?: string | undefined }): AdminResolvedStack {
   const definition = runtimeItemDefinition(contentRegistry(ctx), row.itemKind);
   return {
     itemKind: row.itemKind, quantity: row.quantity, durability: row.durability,
     displayName: definition?.displayName ?? row.itemKind,
     maxStack: definition?.maxStack ?? 1,
     tags: definition?.tags ?? [],
+    ...(row.label === undefined ? {} : { label: row.label }),
   };
 }
 type IndexedLookupContext = Readonly<{
@@ -4335,7 +4366,7 @@ function ensureChestStorageRows(ctx: WorldReducerContext, chestId: bigint): Worl
     for (const row of rows
       .filter((candidate) => candidate.itemKind !== 'empty' && candidate.quantity > 0)
       .sort((left, right) => left.slot - right.slot)) {
-      const stack = storedStack(ctx, row.itemKind, row.quantity, row.durability, row.lit, contentsOf(row).contents);
+      const stack = storedStack(ctx, row.itemKind, row.quantity, row.durability, row.lit, contentsOf(row));
       if (stack === null) continue;
       const inserted = insertItemStackPartial(compacted, stack, activeItemContainerContent(ctx));
       if (!inserted.ok || inserted.remainderQuantity > 0) throw new SenderError('legacy_chest_over_capacity');
@@ -5093,6 +5124,19 @@ function farmLandRefusal(ctx: WorldReducerContext, spaceId: number, tiles: reado
   const home = ctx.db.homestead.spaceId.find(spaceId);
   return home === null || !isFarmLand(home) ? null : farmUseRefusal(farmGround(ctx, spaceId), tiles, use);
 }
+/** The kind of ground on a tile, in the words of the map or of the farm rules; `cellar` underground. */
+function landKindAt(ctx: WorldReducerContext, spaceId: number, tileX: number, tileY: number): string | null {
+  if (spaceId === TOPSIDE_SPACE_ID) return liveIslandCollisionRuntime(ctx)?.staticView.biomeAt(tileX, tileY) ?? null;
+  const home = ctx.db.homestead.spaceId.find(spaceId);
+  if (home === null) return homesteadForSpace(ctx, spaceId) === null ? null : 'cellar';
+  if (isFarmLand(home)) {
+    const { land, plot } = farmGround(ctx, spaceId), shift = farmShift(plot), x = tileX + shift.x, y = tileY + shift.y;
+    return x < land.x || y < land.y || x >= land.x + land.width || y >= land.y + land.height ? null : farmKindAt(land, x, y);
+  }
+  const island = homesteadIslandSource(ctx, spaceId);
+  return island === undefined ? null : homesteadBiomeWith((x, y) => island.biomeAt(x, y) ?? 'water',
+    { worldTileX: home.overworldTileX, worldTileY: home.overworldTileY }, tileX, tileY);
+}
 function requireFarmLand(ctx: WorldReducerContext, spaceId: number, tiles: readonly { readonly tileX: number; readonly tileY: number }[], use: FarmUse): void {
   const refusal = farmLandRefusal(ctx, spaceId, tiles, use);
   if (refusal !== null) throw new SenderError(`farm_land_${refusal}`);
@@ -5612,7 +5656,7 @@ function waterCropsInTheRain(
     ctx.db.world_crop.id.update({
       ...crop,
       growthTicks: settled.growthTicks,
-      growthUpdatedAtTick: authorityTick,
+      growthUpdatedAtTick: ripeSince(crop, definition.growthTicks, authorityTick),
     });
     ctx.db.world_soil.id.update({ ...soil, watered: true, wateredAtTick: authorityTick });
     recordTickRowTouch(counters, undefined, 2);
@@ -6450,7 +6494,7 @@ function storedStack(
   quantity: number,
   durability: number,
   lit = true,
-  contents?: bigint,
+  more: { readonly contents?: bigint; readonly label?: string } = {},
 ): ContainerSnapshot['slots'][number] {
   return itemKind === 'empty' || quantity === 0
     ? null
@@ -6459,7 +6503,7 @@ function storedStack(
         quantity,
         ...(runtimeDurabilityDefinition(contentRegistry(ctx), itemKind) === null ? {} : { durability }),
         lit,
-        ...(contents === undefined ? {} : { contents }),
+        ...more,
       };
 }
 
@@ -6480,7 +6524,8 @@ function sameStoredStack(
     && left?.quantity === right?.quantity
     && left?.durability === right?.durability
     && left?.lit === right?.lit
-    && left?.contents === right?.contents;
+    && left?.contents === right?.contents
+    && left?.label === right?.label;
 }
 
 const WORLD_ITEM_MERGE_RADIUS_FIXED = 8 * FIXED_UNITS_PER_PIXEL;
@@ -6494,6 +6539,7 @@ interface WorldItemDrop {
   readonly droppedAtTick: bigint;
   readonly durability: number;
   readonly lit?: boolean;
+  readonly label?: string | undefined;
   readonly spaceId: number;
   readonly reservedFor?: WorldReducerContext['sender'];
   readonly reservedUntilTick?: bigint;
@@ -6561,7 +6607,7 @@ function dropWorldItemStack(ctx: WorldReducerContext, drop: WorldItemDrop): void
     const compatible = worldItemsInChunkNeighborhood(ctx, drop.spaceId, drop.x, drop.y)
       .filter((item) => {
         if (item.spaceId !== drop.spaceId || item.itemKind !== drop.itemKind
-          || item.durability !== drop.durability || item.lit !== lit
+          || item.durability !== drop.durability || item.lit !== lit || item.label !== drop.label
           || (item.reservedFor === undefined) !== (drop.reservedFor === undefined)
           || (item.reservedFor !== undefined
             && drop.reservedFor !== undefined
@@ -6604,6 +6650,7 @@ function dropWorldItemStack(ctx: WorldReducerContext, drop: WorldItemDrop): void
       droppedAtTick: drop.droppedAtTick,
       durability: drop.durability,
       lit,
+      label: drop.label,
       spaceId: drop.spaceId,
       reservedFor: drop.reservedFor,
       reservedUntilTick: drop.reservedUntilTick ?? 0n,
@@ -7126,9 +7173,9 @@ function loadAdminInventoryState(
       containers: inventory.containers,
       cursor: cursorRow === null
         ? null
-        : storedStack(ctx, cursorRow.itemKind, cursorRow.quantity, cursorRow.durability, cursorRow.lit, contentsOf(cursorRow).contents),
+        : storedStack(ctx, cursorRow.itemKind, cursorRow.quantity, cursorRow.durability, cursorRow.lit, contentsOf(cursorRow)),
       overflow: overflowRows.flatMap((row) => {
-        const stack = storedStack(ctx, row.itemKind, row.quantity, row.durability, row.lit, contentsOf(row).contents);
+        const stack = storedStack(ctx, row.itemKind, row.quantity, row.durability, row.lit, contentsOf(row));
         return stack === null ? [] : [stack];
       }),
     },
@@ -7229,7 +7276,7 @@ function playerInventoryCursor(
   identity: WorldReducerContext['sender'],
 ): ItemStack | null {
   const row = ctx.db.inventory_cursor.identity.find(identity);
-  return row === null ? null : storedStack(ctx, row.itemKind, row.quantity, row.durability, row.lit, contentsOf(row).contents);
+  return row === null ? null : storedStack(ctx, row.itemKind, row.quantity, row.durability, row.lit, contentsOf(row));
 }
 
 function writePlayerInventoryCursor(
@@ -7249,6 +7296,7 @@ function writePlayerInventoryCursor(
     durability: storedDurability(ctx, stack.itemKind, stack.durability),
     lit: storedLit(stack.itemKind, stack.lit),
     contents: stack.contents,
+    label: stack.label,
   };
   if (current === null) ctx.db.inventory_cursor.insert(next);
   else ctx.db.inventory_cursor.identity.update({ ...current, ...next });
@@ -7336,6 +7384,8 @@ function applyTrackChange(ctx: WorldReducerContext, track: SkillTrack): void {
 
 const processorBehaviourDependencies: ProcessorBehaviourDependencies = {
   contentRegistry,
+  calendarYear: (ctx) => yearAtCalendarTick(cropCalendarTick(ctx)),
+  nameOf: (ctx, identity) => ctx.db.player_public.identity.find(playedCharacter(ctx.db, identity))?.displayName ?? '',
   loadPlaceableCells,
   writePlaceableCell: writePlaceableStack,
   storedStack,
@@ -7562,7 +7612,7 @@ function loadOpenMenuInventory(
         ...(Object.keys(restrictions).length === 0 ? {} : { restrictions }),
         slots: Array.from({ length: CHEST_STORAGE_CAPACITY }, (_, index) => {
           const row = rowsBySlot.get(index);
-          return row === undefined ? null : storedStack(ctx, row.itemKind, row.quantity, row.durability, row.lit, contentsOf(row).contents);
+          return row === undefined ? null : storedStack(ctx, row.itemKind, row.quantity, row.durability, row.lit, contentsOf(row));
         }),
       };
       containers.chest = container;
@@ -7790,7 +7840,7 @@ function writeOpenMenuInventory(
 function stashOverflow(
   ctx: WorldReducerContext,
   identity: WorldReducerContext['sender'],
-  stack: Pick<ItemStack, 'itemKind' | 'quantity' | 'durability' | 'lit' | 'contents'>,
+  stack: Pick<ItemStack, 'itemKind' | 'quantity' | 'durability' | 'lit' | 'contents' | 'label'>,
 ): void {
   const maximum = runtimeMaxStack(contentRegistry(ctx), stack.itemKind);
   if (maximum === null || stack.quantity <= 0) throw new SenderError('invalid_overflow_item');
@@ -7805,6 +7855,7 @@ function stashOverflow(
       durability: storedDurability(ctx, stack.itemKind, stack.durability),
       lit: storedLit(stack.itemKind, stack.lit),
       contents: stack.contents,
+      label: stack.label,
     });
     remaining -= quantity;
   }
@@ -7945,6 +7996,7 @@ function writeAdminInventoryState(
       durability: storedDurability(ctx, stack.itemKind, stack.durability),
       lit: storedLit(stack.itemKind, stack.lit),
       contents: stack.contents,
+      label: stack.label,
     };
     const existing = previousOverflow[index];
     if (existing === undefined) ctx.db.inventory_overflow.insert({ id: 0n, ...values });
@@ -13300,6 +13352,8 @@ function worldBehaviourEffectWriter(
     }
     if (kind === 'applyEffect') {
       requireActor();
+      // The stars of a drink or dish choose its effect, also when it is used up first.
+      if (subjectItem !== undefined && subjectItem.containerId !== 'equipment') effectSelected ??= selectedRow();
       if (!('applyEffect' in effect)) throw new SenderError('behaviour_effect_invalid');
       const effectKind = authoredReferenceSlug(effect.applyEffect.effectId, 'effect');
       const definition = effectKind === null
@@ -13899,11 +13953,12 @@ function worldBehaviourEffectWriter(
       if (remaining !== 0) throw new SenderError('anvil_material_missing');
       updateEquippedForIdentity(ctx, ctx.sender);
     },
-    restoreHunger: (amount) => {
+    restoreHunger: (plain) => {
       const selected = effectSelected;
       if (selected === undefined) throw new SenderError('behaviour_selected_item_required');
       const survival = ctx.db.player_survival.identity.find(ctx.sender);
       if (survival === null) throw new SenderError('player_not_ready');
+      const amount = starredHunger(contentRegistry(ctx), selected.label, plain);
       ctx.db.player_survival.identity.update({
         ...survival,
         ...restoreHunger(survival, amount),
@@ -13933,7 +13988,9 @@ function worldBehaviourEffectWriter(
       );
     },
     applyEffect: (applied) => {
-      const effectKind = authoredReferenceSlug(applied.effectId, 'effect');
+      const plainEffect = authoredReferenceSlug(applied.effectId, 'effect');
+      const effectKind = plainEffect === null || effectSelected === undefined ? plainEffect
+        : starredEffect(contentRegistry(ctx), effectSelected.itemKind, effectSelected.label, plainEffect);
       const definition = effectKind === null
         ? null : runtimeEffectDefinition(contentRegistry(ctx), effectKind);
       if (effectKind === null || definition === null) throw new SenderError('behaviour_effect_invalid');
@@ -17645,12 +17702,13 @@ function adminObjectDefinitions(ctx: WorldReducerContext): ReadonlyMap<string, A
 
 function adminObjectStackRows<T extends {
   readonly slot: number; readonly itemKind: string; readonly quantity: number;
-  readonly durability: number; readonly lit: boolean;
+  readonly durability: number; readonly lit: boolean; readonly label?: string | undefined;
 }>(rows: readonly T[], capacity: number) {
   return Array.from({ length: capacity }, (_, slot) => {
     const row = rows.find((candidate) => candidate.slot === slot);
     return row === undefined || row.itemKind === 'empty' || row.quantity === 0 ? null : {
       itemKind: row.itemKind, quantity: row.quantity, durability: row.durability, lit: row.lit,
+      ...(row.label === undefined ? {} : { label: row.label }),
     };
   });
 }
@@ -17929,7 +17987,7 @@ function writeAdminContainerSlot(ctx: WorldReducerContext, entity: AdminManagedE
     // Writing over a filled container would leave goods that belong to nobody. An admin empties it first.
     const current = ctx.db.placeable_container_cell.id.find(placeableCellId(id, slot));
     if (current !== null) withSenderErrors(() => refuseContents(current));
-    putPlaceableCell(ctx.db, id, slot, values);
+    putPlaceableCell(ctx.db, id, slot, { ...values, ...(stack?.label === undefined ? {} : { label: stack.label }) });
   }
 }
 
@@ -21743,7 +21801,7 @@ function insertPlayerCarriedItem(
   ctx: WorldReducerContext,
   itemKind: string,
   quantity: number,
-  metadata: { readonly lit?: boolean; readonly durability?: number } = {},
+  metadata: { readonly lit?: boolean; readonly durability?: number; readonly label?: string } = {},
   identity = ctx.sender,
 ): boolean {
   const inventory = loadPlayerInventory(ctx, identity);
@@ -21862,7 +21920,9 @@ function removePlayerCarriedItem(
 ): void {
   if (!Number.isSafeInteger(quantity) || quantity <= 0) throw new SenderError('invalid_item_quantity');
   const rows = carriedCellsInSlotOrder(ctx, identity)
-    .filter((row) => row.itemKind === itemKind && row.quantity > 0 && !hasContents(row));
+    .filter((row) => row.itemKind === itemKind && row.quantity > 0 && !hasContents(row))
+    // Nobody gives their best away by accident: plain goods go first.
+    .sort((one, two) => labelStars(one.label) - labelStars(two.label));
   const held = ctx.db.inventory_cursor.identity.find(identity), cursor = held !== null && hasContents(held) ? null : held;
   const available = rows.reduce((sum, row) => sum + row.quantity, 0)
     + (cursor?.itemKind === itemKind ? cursor.quantity : 0)
@@ -23248,7 +23308,7 @@ function tradeOfferId(tradeId: string, identityHex: string, slot: number): strin
 }
 
 function tradeStack(ctx: WorldReducerContext, row: { readonly itemKind: string; readonly quantity: number; readonly durability: number; readonly lit: boolean }): ItemStack {
-  const stack = storedStack(ctx, row.itemKind, row.quantity, row.durability, row.lit, contentsOf(row).contents);
+  const stack = storedStack(ctx, row.itemKind, row.quantity, row.durability, row.lit, contentsOf(row));
   if (stack === null) throw new SenderError('invalid_trade_offer');
   return stack;
 }
@@ -23256,7 +23316,7 @@ function tradeStack(ctx: WorldReducerContext, row: { readonly itemKind: string; 
 function insertEscrowStacksIntoInventory(
   ctx: WorldReducerContext,
   identity: WorldReducerContext['sender'],
-  offers: readonly { readonly id: string; readonly itemKind: string; readonly quantity: number; readonly durability: number; readonly lit: boolean }[],
+  offers: readonly { readonly id: string; readonly itemKind: string; readonly quantity: number; readonly durability: number; readonly lit: boolean; readonly label?: string | undefined }[],
   overflowAllowed: boolean,
   fullErrorCode = 'trade_inventory_full',
 ): void {
@@ -23515,7 +23575,7 @@ function ensureLongerDayMigration(ctx: WorldReducerContext, authorityTick: bigin
     ctx.db.world_crop.id.update({
       ...crop,
       growthTicks: settledGrowth,
-      growthUpdatedAtTick: authorityTick,
+      growthUpdatedAtTick: ripeSince(crop, definition.growthTicks, authorityTick),
     });
   }
 
@@ -23902,7 +23962,7 @@ export const setTradeOfferItem = spacetimedb.reducer(
     ctx.db.player_trade_offer.insert({
       id, tradeId: trade.id, owner: ctx.sender, slot: tradeSlot,
       itemKind: source.itemKind, quantity,
-      durability: source.durability, lit: source.lit, contents: source.contents,
+      durability: source.durability, lit: source.lit, contents: source.contents, label: source.label,
     });
     resetTradeAcceptance(ctx, trade);
     const refreshed = loadPlayerInventory(ctx, ctx.sender);
@@ -24138,17 +24198,19 @@ function sellMerchantCartTransaction(ctx: WorldReducerContext, lines: readonly M
   // The cart checked that every line can be sold. What it pays depends on the player's cellar and on how full the shops are.
   const account = accountOf(ctx.sender);
   countSparedGoods(ctx, registry, account);
-  const sale = planShopSale(registry, lines.map((line) => {
-    const basePrice = runtimeItemEconomy(registry, line.itemKind)?.sellPriceBronze;
+  const plainPrice = (itemKind: string): number => {
+    const basePrice = runtimeItemEconomy(registry, itemKind)?.sellPriceBronze;
     if (basePrice === undefined) throw new SenderError('item_not_sellable');
-    if (runtimeItemSalePremium(registry, line.itemKind) !== 'estate_vintage') return { ...line, unitPriceBronze: basePrice };
+    if (runtimeItemSalePremium(registry, itemKind) !== 'estate_vintage') return basePrice;
     const fermentationTicks = [...registry.processes.values()].find((process) => (
       process.adapter === 'fermentation'
-      && process.outputs.some(({ item }) => item === `item:${line.itemKind}`)
+      && process.outputs.some(({ item }) => item === `item:${itemKind}`)
     ))?.ticksPerUnit;
     if (fermentationTicks === undefined) throw new SenderError('item_processor_missing');
-    return { ...line, unitPriceBronze: estateVintageTier(estateVintageRank, BigInt(fermentationTicks), basePrice).sellPriceBronze };
-  }), { ...shopSaleState(ctx.db, account), vintageRank: estateVintageRank, nowMicros: ctx.timestamp.microsSinceUnixEpoch, buyer: active.npcId });
+    return estateVintageTier(estateVintageRank, BigInt(fermentationTicks), basePrice).sellPriceBronze;
+  };
+  const sale = planShopSale(registry, starredSale(registry, planned.sold ?? [], plainPrice),
+    { ...shopSaleState(ctx.db, account), vintageRank: estateVintageRank, nowMicros: ctx.timestamp.microsSinceUnixEpoch, buyer: active.npcId });
   const saleTotal = sale.totalBronze;
   const nextBalance = wallet.balanceBronze + saleTotal;
   if (nextBalance > (1n << 64n) - 1n) throw new SenderError('wallet_full');
@@ -24427,11 +24489,11 @@ function harvestPlaceableChestTransaction(ctx: WorldReducerContext, placeableId:
     syncGenericChestLegacyMirror(ctx, chest);
     return;
   }
-  const stacks = loadPlaceableCells(ctx, chest)
+  const stacks: { itemKind: string; quantity: number; durability: number; lit: boolean; label?: string | undefined }[] = loadPlaceableCells(ctx, chest)
     .filter((slot) => slot.itemKind !== 'empty' && slot.quantity > 0)
     .sort((left, right) => left.index - right.index)
     .map((slot) => ({ itemKind: slot.itemKind, quantity: slot.quantity,
-      durability: slot.durability, lit: slot.lit }));
+      durability: slot.durability, lit: slot.lit, label: slot.label }));
   const chestRecipe = authoredSalvageRecipe(ctx, damageable.salvageRecipe);
   if (damageable.salvageRecipe !== undefined && chestRecipe === null) {
     throw new SenderError('salvage_recipe_missing');
@@ -24449,6 +24511,7 @@ function harvestPlaceableChestTransaction(ctx: WorldReducerContext, placeableId:
       droppedAtTick: clock.authorityTick,
       durability: stack.durability,
       lit: stack.lit,
+      label: stack.label,
       spaceId: chest.spaceId,
     });
   }
@@ -24644,7 +24707,7 @@ function applyHarvestPlaceableLifecycle(
       fire = settleProcessorPlaceable(ctx, fire);
     }
     const slots = loadPlaceableCells(ctx, fire);
-    const stacks: Array<{ itemKind: string; quantity: number; durability: number; lit: boolean }> = slots
+    const stacks: Array<{ itemKind: string; quantity: number; durability: number; lit: boolean; label?: string | undefined }> = slots
       .filter((slot) => slot.itemKind !== 'empty' && slot.quantity > 0)
       .sort((left, right) => left.index - right.index)
       .map((slot) => ({
@@ -24652,6 +24715,7 @@ function applyHarvestPlaceableLifecycle(
         quantity: slot.quantity,
         durability: slot.durability,
         lit: slot.lit,
+        label: slot.label,
       }));
     if (salvageRecipe !== null) stacks.unshift(...(campfireWoodHasBurnt(ctx, fire)
       ? burntCampfireRefund(contentRegistry(ctx), recipeIngredientStacks(salvageRecipe))
@@ -24670,6 +24734,7 @@ function applyHarvestPlaceableLifecycle(
         droppedAtTick: clock.authorityTick,
         durability: stack.durability,
         lit: stack.lit,
+        label: stack.label,
         spaceId: fire.spaceId,
       });
     }
@@ -24972,6 +25037,7 @@ export const dropSelected = spacetimedb.reducer((ctx) => {
     droppedAtTick: clock.authorityTick,
     durability: slot.durability,
     lit: slot.lit,
+    label: slot.label,
     spaceId: position.spaceId,
   });
   recordPlayerStatistic(
@@ -25100,6 +25166,17 @@ export const pickupEmbeddedArrow = spacetimedb.reducer(
 );
 
 
+/** What stands on the fruit of a tree that somebody picks or shakes down now. */
+function fruitLabel(ctx: WorldReducerContext, tree: WorldResourceRow, fruitKind: string, picker: WorldReducerContext['sender'], tick: bigint): string | undefined {
+  const registry = contentRegistry(ctx), rules = farmStars(registry), care = ctx.db.plant_care.resourceId.find(tree.id);
+  if (rules === null || !takesStars(registry, fruitKind)) return undefined;
+  return writeLabel(treeStars(registry, {
+    fruitKind, land: landKindAt(ctx, tree.spaceId, tree.tileX, tree.tileY), calendarTick: tick + cropCalendarOffset(ctx),
+    fed: care !== null && tick < care.fedAtTick + BigInt(rules.treeFoodTicks), pruned: care !== null && care.prunedYear > 0,
+    farmingLevel: magicServices.skillLevel(ctx, picker, 'farming'),
+  }));
+}
+
 /** Common gather authentication/space/hands/mount checks run before this path. */
 function pickOrchardFruit(
   ctx: WorldReducerContext, position: PlayerPositionRow, resource: WorldResourceRow, authorityTick: bigint,
@@ -25116,7 +25193,7 @@ function pickOrchardFruit(
   const skills = farmingSkillEffects(registry, playerSkillRanks(ctx, ctx.sender));
   // One press, one fruit: the one that hangs last on the tree.
   const picked = fruitYield(registry, resource, harvest, 1, skills, ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED);
-  const drops = [{ itemKind: picked.itemKind, quantity: picked.fruit[0]! }, ...(picked.seed === null ? [] : [picked.seed])];
+  const drops = [{ itemKind: picked.itemKind, quantity: picked.fruit[0]!, label: fruitLabel(ctx, resource, picked.itemKind, ctx.sender, authorityTick) }, ...(picked.seed === null ? [] : [picked.seed])];
   ctx.db.world_resource.id.update(fruitTaken(resource, harvest, authorityTick, 1));
   applyLootDropsBehaviour(ctx, drops, {
     x: position.x, y: position.y, spaceId: resource.spaceId, authorityTick,
@@ -25165,6 +25242,30 @@ function reachFarmTarget(ctx: WorldReducerContext, position: PlayerPositionRow, 
     facing: directionFromAim(x - position.x, y - position.y) ?? position.facing, actionKind: 'pickup',
     actionStartedTick: nextActionStartedTick(position.actionStartedTick, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n) });
 }
+
+/** Care for a fruit tree on a farm with what is in the hand: compost feeds it for a year. */
+export const tendFruitTree = spacetimedb.reducer(
+  { resourceId: t.u64() },
+  (ctx, { resourceId }) => {
+    const { position, authorityTick } = requireFarmHands(ctx), registry = contentRegistry(ctx);
+    const tree = ctx.db.world_resource.id.find(resourceId);
+    if (tree === null || tree.spaceId !== position.spaceId
+      || runtimeResourceDefinition(registry, tree)?.fruitHarvest === undefined) throw new SenderError('target_not_ready');
+    // The trees of the wild look after themselves.
+    if (homesteadForSpace(ctx, tree.spaceId) === null) throw new SenderError('plant_care_on_farms_only');
+    if (!mutableFarmTileAuthorized(ctx, position, tree.tileX, tree.tileY, 'water')) throw new SenderError('homestead_owner_required');
+    const survival = ctx.db.player_survival.identity.find(ctx.sender);
+    const held = survival === null ? null : selectedInventorySlot(ctx, ctx.sender, survival.selectedSlot);
+    if (held === null || held.quantity < 1 || !feedsPlants(registry, held.itemKind)) throw new SenderError('select_compost');
+    const before = ctx.db.plant_care.resourceId.find(tree.id), after = plantFed(registry, tree, before, authorityTick);
+    if (after === null) throw new SenderError('plant_already_fed');
+    reachFarmTarget(ctx, position, tree.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2, tree.tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2);
+    if (before === null) ctx.db.plant_care.insert(after); else ctx.db.plant_care.resourceId.update(after);
+    writeInventorySlot(ctx, { ...held, quantity: held.quantity - 1, itemKind: held.quantity === 1 ? 'empty' : held.itemKind });
+    updateEquippedForIdentity(ctx, ctx.sender);
+    recordPlayerStatistic(ctx, ctx.sender, 'compost_applied', 1n, authorityTick);
+  },
+);
 
 /** Beekeeping: takes the filled combs from a wild hive, or from a beehive on a farm. A crystal bed is emptied the same way, and by anyone. */
 export const gatherHoneycomb = spacetimedb.reducer(
@@ -26923,8 +27024,9 @@ function dropHangingFruit(
     ctx.db.world_seed.id.find(0)?.seed ?? SURVIVAL_WORLD_SEED);
   const ground = collisionForSpace(ctx, tree.spaceId);
   const foot = { x: tree.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2, y: (tree.tileY + 1) * TILE_SIZE_FIXED + 2 * FIXED_UNITS_PER_PIXEL };
+  const label = fruitLabel(ctx, tree, fallen.itemKind, picker, tick);
   const lay = (itemKind: string, quantity: number, place: { readonly x: number; readonly y: number }): void =>
-    applyLootDropsBehaviour(ctx, [{ itemKind, quantity }], { ...place, spaceId: tree.spaceId, authorityTick: tick, ...delivery }, lootAuthorityDependencies);
+    applyLootDropsBehaviour(ctx, [{ itemKind, quantity, ...(itemKind === fallen.itemKind ? { label } : {}) }], { ...place, spaceId: tree.spaceId, authorityTick: tick, ...delivery }, lootAuthorityDependencies);
   for (const [index, quantity] of fallen.fruit.entries()) {
     const place = fallenFruitPlace(tree.tileX, tree.tileY, index);
     lay(fallen.itemKind, quantity, positionCollides(anchorAbove(place), ground) ? foot : place);
@@ -28511,7 +28613,7 @@ function applyFarmToolUse(
         ctx.db.world_crop.id.update({
           ...cropRow,
           growthTicks: settled.growthTicks,
-          growthUpdatedAtTick: clock.authorityTick,
+          growthUpdatedAtTick: ripeSince(cropRow, definition.growthTicks, clock.authorityTick),
         });
       }
       const wateredSoil = ctx.db.world_soil.id.update({
@@ -28693,10 +28795,19 @@ export const harvestCropTile = spacetimedb.reducer(
         ^ Math.imul(existing.tileY, 19_349_663), firstHarvestOfDay(clock.authorityTick, previousHarvest));
     const moonlit = moonlitCrop(ctx.db, existing, clock.authorityTick, caster => cropHome !== null || sameAccount(caster, existing.owner));
     const harvestQuantity = reward.quantity + Number(moonlit);
+    const { stars } = cropStars(contentRegistry(ctx), {
+      definition, plantedAtTick: existing.plantedAtTick, growthTicks: existing.growthTicks, growthUpdatedAtTick: existing.growthUpdatedAtTick,
+      composted: existing.composted, watered: soil.watered, wateredAtTick: soil.wateredAtTick,
+      automaticallyWatered: cropAutomaticallyWatered(ctx, position.spaceId, existing.tileX, existing.tileY),
+      calendarOffsetTicks: cropCalendarOffset(ctx), greenhouse: cropGreenhouseProtected(ctx, position.spaceId),
+      land: landKindAt(ctx, position.spaceId, tileX, tileY), farmingLevel: magicServices.skillLevel(ctx, ctx.sender, 'farming'),
+      authorityTick: clock.authorityTick,
+    });
+    const harvestLabel = takesStars(contentRegistry(ctx), definition.harvestItemKind) ? writeLabel({ stars }) : undefined;
     const harvestRecipient = cropHome === null || sameAccount(cropHome.owner, ctx.sender)
       ? ctx.sender : playedCharacter(ctx.db, cropHome.owner);
     if (harvestRecipient.isEqual(ctx.sender)) {
-      if (!insertPlayerCarriedItem(ctx, definition.harvestItemKind, harvestQuantity)) {
+      if (!insertPlayerCarriedItem(ctx, definition.harvestItemKind, harvestQuantity, harvestLabel === undefined ? {} : { label: harvestLabel })) {
         throw new SenderError('inventory_full');
       }
     } else {
@@ -28706,6 +28817,7 @@ export const harvestCropTile = spacetimedb.reducer(
         quantity: harvestQuantity,
         durability: 0,
         lit: true,
+        label: harvestLabel,
       }], true);
     }
     if (reward.seeds > 0 && definition.tags?.includes('crop.quest') !== true) {

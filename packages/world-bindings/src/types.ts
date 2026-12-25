@@ -774,6 +774,7 @@ export const InventoryCursor = __t.object("InventoryCursor", {
   durability: __t.u16(),
   lit: __t.bool(),
   contents: __t.option(__t.u64()),
+  label: __t.option(__t.string()),
 });
 export type InventoryCursor = __Infer<typeof InventoryCursor>;
 
@@ -794,6 +795,7 @@ export const InventoryOverflow = __t.object("InventoryOverflow", {
   durability: __t.u16(),
   lit: __t.bool(),
   contents: __t.option(__t.u64()),
+  label: __t.option(__t.string()),
 });
 export type InventoryOverflow = __Infer<typeof InventoryOverflow>;
 
@@ -1480,6 +1482,7 @@ export const PlaceableContainerCell = __t.object("PlaceableContainerCell", {
   durability: __t.u16(),
   lit: __t.bool(),
   contents: __t.option(__t.u64()),
+  label: __t.option(__t.string()),
 });
 export type PlaceableContainerCell = __Infer<typeof PlaceableContainerCell>;
 
@@ -1492,6 +1495,16 @@ export const PlaceableContainerCopy = __t.object("PlaceableContainerCopy", {
   copiedAt: __t.timestamp(),
 });
 export type PlaceableContainerCopy = __Infer<typeof PlaceableContainerCopy>;
+
+export const PlantCare = __t.object("PlantCare", {
+  resourceId: __t.u64(),
+  spaceId: __t.u16(),
+  chunkX: __t.i16(),
+  chunkY: __t.i16(),
+  fedAtTick: __t.u64(),
+  prunedYear: __t.u32(),
+});
+export type PlantCare = __Infer<typeof PlantCare>;
 
 export const PlayerAppearance = __t.object("PlayerAppearance", {
   identity: __t.identity(),
@@ -1541,6 +1554,7 @@ export const PlayerContainerCell = __t.object("PlayerContainerCell", {
   durability: __t.u16(),
   lit: __t.bool(),
   contents: __t.option(__t.u64()),
+  label: __t.option(__t.string()),
 });
 export type PlayerContainerCell = __Infer<typeof PlayerContainerCell>;
 
@@ -1975,6 +1989,7 @@ export const PlayerTradeOffer = __t.object("PlayerTradeOffer", {
   durability: __t.u16(),
   lit: __t.bool(),
   contents: __t.option(__t.u64()),
+  label: __t.option(__t.string()),
 });
 export type PlayerTradeOffer = __Infer<typeof PlayerTradeOffer>;
 
@@ -2911,6 +2926,7 @@ export const WorldItem = __t.object("WorldItem", {
   reservedFor: __t.option(__t.identity()),
   reservedUntilTick: __t.u64(),
   expiresTick: __t.u64(),
+  label: __t.option(__t.string()),
 });
 export type WorldItem = __Infer<typeof WorldItem>;
 

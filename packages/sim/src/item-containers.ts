@@ -110,6 +110,8 @@ export interface ItemStack {
   /** Names what is stored inside this container. Missing on everything that is empty or no container. Like a gear
    * copy it is one of its kind: it never merges, splits or is used up, and every copy of the stack must carry it. */
   readonly contents?: bigint;
+  /** What stands on farm goods: their stars, and later who made them (`stars.ts`). Stacks only join with the same one. */
+  readonly label?: string;
 }
 
 /** A copy with a record of its own: it only ever moves whole. */
@@ -128,7 +130,7 @@ export function stackMetadataMatches(left: ItemStack, right: ItemStack): boolean
   // Omitted power state has the same true default used by durable storage.
   // Fresh authored outputs and grants must merge with their persisted form;
   // explicitly switched-off items and different durability remain distinct.
-  return left.durability === right.durability && (left.lit ?? true) === (right.lit ?? true);
+  return left.label === right.label && left.durability === right.durability && (left.lit ?? true) === (right.lit ?? true);
 }
 
 export function itemStacksCompatible(left: ItemStack, right: ItemStack): boolean {
@@ -578,7 +580,10 @@ export function sortAndStackContainer(
     if (leftGear !== undefined && rightGear !== undefined) return compareGearInstanceIds(leftGear.instanceId, rightGear.instanceId);
     if (leftGear !== rightGear) return Number(leftGear !== undefined) - Number(rightGear !== undefined);
     const leftContents = left.exemplar.contents ?? 0n, rightContents = right.exemplar.contents ?? 0n;
-    return leftContents < rightContents ? -1 : leftContents > rightContents ? 1 : 0;
+    if (leftContents !== rightContents) return leftContents < rightContents ? -1 : 1;
+    // The finest first.
+    const leftLabel = left.exemplar.label ?? '', rightLabel = right.exemplar.label ?? '';
+    return leftLabel < rightLabel ? 1 : leftLabel > rightLabel ? -1 : 0;
   });
 
   const stacks: ItemStack[] = [];
@@ -1103,6 +1108,7 @@ export function consumeCraftingRecipeDefinition(
   grid: ContainerSnapshot,
   recipe: RecipeDefinition,
   resultIndex = grid.capacity,
+  labelFor?: (outputKind: string, used: readonly ItemStack[]) => string | undefined,
 ): ConsumeRecipeResult {
   const normalized = normalizeContainer(grid);
   // A container with things in it is never an ingredient: they would be gone with it.
@@ -1128,7 +1134,12 @@ export function consumeCraftingRecipeDefinition(
       }
     }
   }
-  return { ok: true, crafted: recipe.output, container: withSlots(normalized, slots) };
+  const used = normalized.slots.flatMap((stack, index) => {
+    const taken = stack === null || index === resultIndex ? 0 : stack.quantity - (slots[index]?.quantity ?? 0);
+    return taken > 0 ? [{ ...stack!, quantity: taken }] : [];
+  });
+  const label = labelFor?.(recipe.output.itemKind, used);
+  return { ok: true, crafted: label === undefined ? recipe.output : { ...recipe.output, label }, container: withSlots(normalized, slots) };
 }
 
 export function craftItem(

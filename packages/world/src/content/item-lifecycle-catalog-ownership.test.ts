@@ -117,11 +117,11 @@ describe('bootstrap item lifecycle catalog ownership', () => {
 
     expect(inertManifest.format).toBe('orchard-reviewed-inert-items-v1');
     expect(lifecycleSource.revision).toBe(34);
-    expect(items).toHaveLength(1033);
+    expect(items).toHaveLength(1034);
     expect(callbackIds).toHaveLength(250);
     expect(inertIds).toHaveLength(262);
     expect(inertManifest.reviewedAgainst).toEqual({
-      bootstrapItemCount: 1033,
+      bootstrapItemCount: 1034,
       dataGraphItemCount: 181,
       transactionItemCount: 249,
       lifecycleRevision: 34,

@@ -319,6 +319,15 @@
       ]
     },
     {
+      "classification": "carried_reference",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Carried to show how many stars a plant will give. The screen reads it from the bag; using it from the hand does nothing.",
+      "itemIds": [
+        "item:growers_notebook"
+      ]
+    },
+    {
       "classification": "workshop_machine",
       "interactionPolicy": "inert",
       "advertisedCapabilities": [],

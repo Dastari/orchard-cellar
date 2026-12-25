@@ -220,7 +220,43 @@ export interface ShopAppetiteContentDefinition extends BalanceDefinitionBase {
   readonly fields: ShopAppetiteFields;
 }
 
+export interface FarmStarsFields {
+  /** Items with one of these tags can have stars. */
+  readonly tags: readonly string[];
+  /** The points for the first to the fifth star. */
+  readonly steps: readonly number[];
+  /** The most points a field crop gets for each thing. Together 100. */
+  readonly crop: { readonly soil: number; readonly season: number; readonly water: number; readonly ripe: number; readonly food: number; readonly skill: number };
+  /** The most points the fruit of a tree or a vine gets for each thing. Together 100. */
+  readonly tree: { readonly soil: number; readonly season: number; readonly food: number; readonly prune: number; readonly skill: number };
+  /** The Farming level that gives all points for skill. */
+  readonly fullSkillLevel: number;
+  /** How long a crop may be dry without losing points. */
+  readonly dryGraceTicks: number;
+  /** How long a ripe crop keeps its points. */
+  readonly ripeTicks: number;
+  /** How long compost feeds a tree. */
+  readonly treeFoodTicks: number;
+  /** The season and the kinds of land each fruit likes best. */
+  readonly loves: readonly { readonly item: `item:${string}`; readonly season: 'spring' | 'summer' | 'autumn' | 'winter'; readonly lands: readonly string[] }[];
+  /** How many stars fruit with no, one, two ... five stars adds to those a bottle has from the cask. */
+  readonly fruitStarsInBottle: readonly number[];
+  /** What shops pay for one to five stars, in percent of the plain price. The first row that fits counts. */
+  readonly prices: readonly { readonly tags: readonly string[]; readonly percents: readonly number[] }[];
+  /** How much one to five stars fill, in percent of a plain one. */
+  readonly hungerPercents: readonly number[];
+  /** What a dish or drink with one to five stars does. */
+  readonly effects: readonly { readonly item: `item:${string}`; readonly stars: readonly `effect:${string}`[] }[];
+}
+
+/** Stars for fruit, dishes and wine. One row at most. */
+export interface FarmStarsContentDefinition extends BalanceDefinitionBase {
+  readonly profile: 'farm_stars';
+  readonly fields: FarmStarsFields;
+}
+
 export type BalanceContentDefinition = ScalarBalanceContentDefinition
+  | FarmStarsContentDefinition
   | ShopAppetiteContentDefinition
   | ShopWishContentDefinition
   | CharacterCombatBalanceContentDefinition

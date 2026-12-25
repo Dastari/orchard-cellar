@@ -241,6 +241,724 @@
     "description": "World ticks that tall grass burns. It stands unharmed after it."
   },
   {
+    "id": "balance:farm_stars",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "economy.farm",
+    "description": "Stars for fruit, dishes and wine: what earns them, and what they are worth.",
+    "profile": "farm_stars",
+    "fields": {
+      "tags": [
+        "item.crop",
+        "cellar.must",
+        "cellar.bottles",
+        "food.dish",
+        "material.flour",
+        "material.dough"
+      ],
+      "steps": [
+        40,
+        55,
+        70,
+        85,
+        95
+      ],
+      "crop": {
+        "soil": 20,
+        "season": 15,
+        "water": 25,
+        "ripe": 10,
+        "food": 15,
+        "skill": 15
+      },
+      "tree": {
+        "soil": 25,
+        "season": 20,
+        "food": 25,
+        "prune": 15,
+        "skill": 15
+      },
+      "fullSkillLevel": 25,
+      "dryGraceTicks": 6000,
+      "ripeTicks": 1728000,
+      "treeFoodTicks": 662400,
+      "loves": [
+        {
+          "item": "item:apple",
+          "season": "autumn",
+          "lands": [
+            "plains",
+            "meadow",
+            "valley",
+            "grass",
+            "sunny",
+            "lawn",
+            "lush",
+            "highland",
+            "dirt_terrace",
+            "dry",
+            "heath"
+          ]
+        },
+        {
+          "item": "item:beetroot",
+          "season": "autumn",
+          "lands": [
+            "peat",
+            "mud",
+            "bogmoss",
+            "lush",
+            "oasis",
+            "clay",
+            "dirt"
+          ]
+        },
+        {
+          "item": "item:cabbage",
+          "season": "autumn",
+          "lands": [
+            "peat",
+            "mud",
+            "bogmoss",
+            "lush",
+            "oasis",
+            "plains",
+            "meadow",
+            "valley",
+            "grass",
+            "sunny",
+            "lawn"
+          ]
+        },
+        {
+          "item": "item:carrot",
+          "season": "spring",
+          "lands": [
+            "plains",
+            "meadow",
+            "valley",
+            "grass",
+            "sunny",
+            "lawn",
+            "lush",
+            "clay",
+            "dirt"
+          ]
+        },
+        {
+          "item": "item:cherry",
+          "season": "spring",
+          "lands": [
+            "highland",
+            "dirt_terrace",
+            "dry",
+            "heath",
+            "volcanic_ash",
+            "ash",
+            "cinder"
+          ]
+        },
+        {
+          "item": "item:corn",
+          "season": "summer",
+          "lands": [
+            "savanna",
+            "dry",
+            "sunny",
+            "plains",
+            "meadow",
+            "valley",
+            "grass",
+            "lawn",
+            "lush"
+          ]
+        },
+        {
+          "item": "item:cucumber",
+          "season": "summer",
+          "lands": [
+            "peat",
+            "mud",
+            "bogmoss",
+            "lush",
+            "oasis",
+            "redearth",
+            "leaffloor",
+            "jmoss"
+          ]
+        },
+        {
+          "item": "item:fireleaf",
+          "season": "summer",
+          "lands": [
+            "volcanic_ash",
+            "ash",
+            "cinder",
+            "savanna",
+            "dry",
+            "sunny"
+          ]
+        },
+        {
+          "item": "item:garlic",
+          "season": "spring",
+          "lands": [
+            "highland",
+            "dirt_terrace",
+            "dry",
+            "heath",
+            "savanna",
+            "sunny"
+          ]
+        },
+        {
+          "item": "item:grape",
+          "season": "autumn",
+          "lands": [
+            "highland",
+            "dirt_terrace",
+            "dry",
+            "heath",
+            "volcanic_ash",
+            "ash",
+            "cinder"
+          ]
+        },
+        {
+          "item": "item:graveroot",
+          "season": "winter",
+          "lands": [
+            "cellar",
+            "cave",
+            "shroom",
+            "threads",
+            "spore",
+            "forest",
+            "shade",
+            "lush"
+          ]
+        },
+        {
+          "item": "item:green_pepper",
+          "season": "summer",
+          "lands": [
+            "savanna",
+            "dry",
+            "sunny",
+            "redearth",
+            "leaffloor",
+            "jmoss"
+          ]
+        },
+        {
+          "item": "item:hot_pepper",
+          "season": "summer",
+          "lands": [
+            "volcanic_ash",
+            "ash",
+            "cinder",
+            "savanna",
+            "dry",
+            "sunny"
+          ]
+        },
+        {
+          "item": "item:leek",
+          "season": "winter",
+          "lands": [
+            "peat",
+            "mud",
+            "bogmoss",
+            "lush",
+            "oasis",
+            "plains",
+            "meadow",
+            "valley",
+            "grass",
+            "sunny",
+            "lawn"
+          ]
+        },
+        {
+          "item": "item:moonwort",
+          "season": "winter",
+          "lands": [
+            "forest",
+            "shade",
+            "lush",
+            "snow",
+            "thinsnow",
+            "frozen"
+          ]
+        },
+        {
+          "item": "item:onion",
+          "season": "spring",
+          "lands": [
+            "plains",
+            "meadow",
+            "valley",
+            "grass",
+            "sunny",
+            "lawn",
+            "lush",
+            "highland",
+            "dirt_terrace",
+            "dry",
+            "heath"
+          ]
+        },
+        {
+          "item": "item:parsley",
+          "season": "spring",
+          "lands": [
+            "forest",
+            "shade",
+            "lush",
+            "plains",
+            "meadow",
+            "valley",
+            "grass",
+            "sunny",
+            "lawn"
+          ]
+        },
+        {
+          "item": "item:peach",
+          "season": "summer",
+          "lands": [
+            "savanna",
+            "dry",
+            "sunny",
+            "redearth",
+            "leaffloor",
+            "jmoss"
+          ]
+        },
+        {
+          "item": "item:pear",
+          "season": "autumn",
+          "lands": [
+            "plains",
+            "meadow",
+            "valley",
+            "grass",
+            "sunny",
+            "lawn",
+            "lush",
+            "clay",
+            "dirt"
+          ]
+        },
+        {
+          "item": "item:potato",
+          "season": "autumn",
+          "lands": [
+            "highland",
+            "dirt_terrace",
+            "dry",
+            "heath",
+            "clay",
+            "dirt"
+          ]
+        },
+        {
+          "item": "item:pumpkin",
+          "season": "autumn",
+          "lands": [
+            "plains",
+            "meadow",
+            "valley",
+            "grass",
+            "sunny",
+            "lawn",
+            "lush",
+            "forest",
+            "shade"
+          ]
+        },
+        {
+          "item": "item:red_pepper",
+          "season": "summer",
+          "lands": [
+            "savanna",
+            "dry",
+            "sunny",
+            "volcanic_ash",
+            "ash",
+            "cinder"
+          ]
+        },
+        {
+          "item": "item:strawberry",
+          "season": "spring",
+          "lands": [
+            "forest",
+            "shade",
+            "lush",
+            "plains",
+            "meadow",
+            "valley",
+            "grass",
+            "sunny",
+            "lawn"
+          ]
+        },
+        {
+          "item": "item:sunflower",
+          "season": "summer",
+          "lands": [
+            "plains",
+            "meadow",
+            "valley",
+            "grass",
+            "sunny",
+            "lawn",
+            "lush",
+            "savanna",
+            "dry"
+          ]
+        },
+        {
+          "item": "item:tomato",
+          "season": "summer",
+          "lands": [
+            "savanna",
+            "dry",
+            "sunny",
+            "volcanic_ash",
+            "ash",
+            "cinder"
+          ]
+        },
+        {
+          "item": "item:turnip",
+          "season": "winter",
+          "lands": [
+            "highland",
+            "dirt_terrace",
+            "dry",
+            "heath",
+            "snow",
+            "thinsnow",
+            "frozen"
+          ]
+        },
+        {
+          "item": "item:watermelon",
+          "season": "summer",
+          "lands": [
+            "savanna",
+            "dry",
+            "sunny",
+            "peat",
+            "mud",
+            "bogmoss",
+            "lush",
+            "oasis"
+          ]
+        },
+        {
+          "item": "item:wheat",
+          "season": "summer",
+          "lands": [
+            "plains",
+            "meadow",
+            "valley",
+            "grass",
+            "sunny",
+            "lawn",
+            "lush",
+            "savanna",
+            "dry"
+          ]
+        },
+        {
+          "item": "item:yellow_pepper",
+          "season": "summer",
+          "lands": [
+            "savanna",
+            "dry",
+            "sunny",
+            "redearth",
+            "leaffloor",
+            "jmoss"
+          ]
+        }
+      ],
+      "fruitStarsInBottle": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        2
+      ],
+      "prices": [
+        {
+          "tags": [
+            "drink.wine"
+          ],
+          "percents": [
+            1100,
+            1250,
+            1500,
+            2500,
+            5000
+          ]
+        },
+        {
+          "tags": [
+            "cellar.bottles"
+          ],
+          "percents": [
+            105,
+            110,
+            120,
+            130,
+            150
+          ]
+        },
+        {
+          "tags": [
+            "food.dish"
+          ],
+          "percents": [
+            150,
+            220,
+            350,
+            600,
+            1000
+          ]
+        },
+        {
+          "tags": [
+            "item.crop",
+            "cellar.must",
+            "material.flour",
+            "material.dough"
+          ],
+          "percents": [
+            125,
+            150,
+            200,
+            300,
+            400
+          ]
+        }
+      ],
+      "hungerPercents": [
+        110,
+        120,
+        130,
+        140,
+        150
+      ],
+      "effects": [
+        {
+          "item": "item:apple_wine",
+          "stars": [
+            "effect:apple_wine",
+            "effect:fine_apple_wine",
+            "effect:select_apple_wine",
+            "effect:noble_apple_wine",
+            "effect:grand_apple_wine"
+          ]
+        },
+        {
+          "item": "item:fine_apple_wine",
+          "stars": [
+            "effect:apple_wine",
+            "effect:fine_apple_wine",
+            "effect:select_apple_wine",
+            "effect:noble_apple_wine",
+            "effect:grand_apple_wine"
+          ]
+        },
+        {
+          "item": "item:select_apple_wine",
+          "stars": [
+            "effect:apple_wine",
+            "effect:fine_apple_wine",
+            "effect:select_apple_wine",
+            "effect:noble_apple_wine",
+            "effect:grand_apple_wine"
+          ]
+        },
+        {
+          "item": "item:cherry_wine",
+          "stars": [
+            "effect:cherry_wine",
+            "effect:fine_cherry_wine",
+            "effect:select_cherry_wine",
+            "effect:noble_cherry_wine",
+            "effect:grand_cherry_wine"
+          ]
+        },
+        {
+          "item": "item:fine_cherry_wine",
+          "stars": [
+            "effect:cherry_wine",
+            "effect:fine_cherry_wine",
+            "effect:select_cherry_wine",
+            "effect:noble_cherry_wine",
+            "effect:grand_cherry_wine"
+          ]
+        },
+        {
+          "item": "item:select_cherry_wine",
+          "stars": [
+            "effect:cherry_wine",
+            "effect:fine_cherry_wine",
+            "effect:select_cherry_wine",
+            "effect:noble_cherry_wine",
+            "effect:grand_cherry_wine"
+          ]
+        },
+        {
+          "item": "item:grape_wine",
+          "stars": [
+            "effect:grape_wine",
+            "effect:fine_grape_wine",
+            "effect:select_grape_wine",
+            "effect:noble_grape_wine",
+            "effect:grand_grape_wine"
+          ]
+        },
+        {
+          "item": "item:fine_grape_wine",
+          "stars": [
+            "effect:grape_wine",
+            "effect:fine_grape_wine",
+            "effect:select_grape_wine",
+            "effect:noble_grape_wine",
+            "effect:grand_grape_wine"
+          ]
+        },
+        {
+          "item": "item:select_grape_wine",
+          "stars": [
+            "effect:grape_wine",
+            "effect:fine_grape_wine",
+            "effect:select_grape_wine",
+            "effect:noble_grape_wine",
+            "effect:grand_grape_wine"
+          ]
+        },
+        {
+          "item": "item:peach_wine",
+          "stars": [
+            "effect:peach_wine",
+            "effect:fine_peach_wine",
+            "effect:select_peach_wine",
+            "effect:noble_peach_wine",
+            "effect:grand_peach_wine"
+          ]
+        },
+        {
+          "item": "item:fine_peach_wine",
+          "stars": [
+            "effect:peach_wine",
+            "effect:fine_peach_wine",
+            "effect:select_peach_wine",
+            "effect:noble_peach_wine",
+            "effect:grand_peach_wine"
+          ]
+        },
+        {
+          "item": "item:select_peach_wine",
+          "stars": [
+            "effect:peach_wine",
+            "effect:fine_peach_wine",
+            "effect:select_peach_wine",
+            "effect:noble_peach_wine",
+            "effect:grand_peach_wine"
+          ]
+        },
+        {
+          "item": "item:pear_wine",
+          "stars": [
+            "effect:pear_wine",
+            "effect:fine_pear_wine",
+            "effect:select_pear_wine",
+            "effect:noble_pear_wine",
+            "effect:grand_pear_wine"
+          ]
+        },
+        {
+          "item": "item:fine_pear_wine",
+          "stars": [
+            "effect:pear_wine",
+            "effect:fine_pear_wine",
+            "effect:select_pear_wine",
+            "effect:noble_pear_wine",
+            "effect:grand_pear_wine"
+          ]
+        },
+        {
+          "item": "item:select_pear_wine",
+          "stars": [
+            "effect:pear_wine",
+            "effect:fine_pear_wine",
+            "effect:select_pear_wine",
+            "effect:noble_pear_wine",
+            "effect:grand_pear_wine"
+          ]
+        },
+        {
+          "item": "item:fish_pie",
+          "stars": [
+            "effect:fish_pie_1_star",
+            "effect:fish_pie_2_star",
+            "effect:fish_pie_3_star",
+            "effect:fish_pie_4_star",
+            "effect:fish_pie_5_star"
+          ]
+        },
+        {
+          "item": "item:fruit_tart",
+          "stars": [
+            "effect:fruit_tart_1_star",
+            "effect:fruit_tart_2_star",
+            "effect:fruit_tart_3_star",
+            "effect:fruit_tart_4_star",
+            "effect:fruit_tart_5_star"
+          ]
+        },
+        {
+          "item": "item:hearty_stew",
+          "stars": [
+            "effect:hearty_stew_1_star",
+            "effect:hearty_stew_2_star",
+            "effect:hearty_stew_3_star",
+            "effect:hearty_stew_4_star",
+            "effect:hearty_stew_5_star"
+          ]
+        },
+        {
+          "item": "item:meat_pie",
+          "stars": [
+            "effect:meat_pie_1_star",
+            "effect:meat_pie_2_star",
+            "effect:meat_pie_3_star",
+            "effect:meat_pie_4_star",
+            "effect:meat_pie_5_star"
+          ]
+        },
+        {
+          "item": "item:vegetable_pie",
+          "stars": [
+            "effect:vegetable_pie_1_star",
+            "effect:vegetable_pie_2_star",
+            "effect:vegetable_pie_3_star",
+            "effect:vegetable_pie_4_star",
+            "effect:vegetable_pie_5_star"
+          ]
+        }
+      ]
+    }
+  },
+  {
     "id": "balance:grimoire_spell_pages_enabled",
     "kind": "balance",
     "schemaVersion": 1,
