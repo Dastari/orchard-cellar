@@ -33,6 +33,12 @@ it('stays inside every screen and cuts no button, on every page', () => {
   }
 });
 
+it('leaves the words of a job room on a phone', () => {
+  const { window } = board(); window.update(model({ jobs: [job('a'), job('b', { status: 'yours', next: 'Collect it.' }), job('c', { aside: true })] }), { width: 390, height: 797, touch: true }); window.root.arrange();
+  const words = window.root.entries().map(({ element }) => element).filter(({ label }) => label === 'From the ferry landing to the kitchen' || label.startsWith('3 Raw fish: not')); expect(words.length).toBeGreaterThanOrEqual(3);
+  for (const word of words) expect(word.rect.width).toBeGreaterThan(80); window.dispose();
+});
+
 it('keeps one frame on every page', () => {
   const { window, node } = board(); window.update(model(), { width: 640, height: 360, touch: false }); const before = { ...node('work-board')!.rect };
   for (const tab of ['supper', 'cart', 'places', 'jobs'] as const) { window.openTab(tab); window.root.arrange(); expect(node('work-board')!.rect, tab).toEqual(before); }

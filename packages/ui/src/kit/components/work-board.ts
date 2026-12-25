@@ -59,7 +59,7 @@ export interface UiWorkBoardElement extends UiWindowElement {
   arrangeBoard(width: number, height: number, touch: boolean): void;
   readonly boardTab: UiWorkTab;
 }
-const WIDE = 340, FRAME_WIDTH = 34, FRAME_HEIGHT = 52, SIDE = 92;
+const WIDE = 340, NARROW = 250, FRAME_WIDTH = 34, FRAME_HEIGHT = 52, SIDE = 92;
 const NAMES: Readonly<Record<UiWorkTab, string>> = { jobs: 'Jobs', supper: 'Supper', cart: 'Cart and ferry', places: 'Lend a hand' };
 const STATES: Readonly<Record<UiWorkJob['status'], { readonly state: UiStatusState; readonly icon: UiKitIconName }>> = {
   open: { state: 'ready', icon: 'info' }, yours: { state: 'working', icon: 'right' }, taken: { state: 'locked', icon: 'lock' }, returning: { state: 'needs', icon: 'left' } };
@@ -69,6 +69,7 @@ const STATES: Readonly<Record<UiWorkJob['status'], { readonly state: UiStatusSta
 export function uiWorkBoard(options: UiWorkBoardOptions): UiWorkBoardElement {
   let model = options.model, tab: UiWorkTab = options.tab ?? 'jobs', shown = '', room = { width: WIDE + FRAME_WIDTH, height: 270, touch: false };
   const tabs = (): readonly UiWorkTab[] => ['jobs', ...(model.supper ? ['supper'] as const : []), ...(model.cart ? ['cart'] as const : []), ...(model.places.length > 0 ? ['places'] as const : [])];
+  const inner = () => Math.min(WIDE, Math.max(120, room.width - FRAME_WIDTH)) - 8, narrow = () => inner() < NARROW;
   const quiet = (value: string, tone: 'muted' | 'good' | 'warn' | 'accent' = 'muted', ground: keyof typeof UI_GROUNDS = 'paper', layout?: UiStyle): UiElement => {
     const text = uiText(value, { wrap: true, layout: { alignSelf: 'stretch', ...layout } }); text.setProps({ ink: UI_GROUNDS[ground][tone] }); return text;
   };
@@ -83,17 +84,18 @@ export function uiWorkBoard(options: UiWorkBoardOptions): UiWorkBoardElement {
   const picture = (label: string, itemKind: string): UiElement => { const stack: ItemStack = { itemKind, quantity: 1 }, slot = uiSlot({ label, stack, ...(options.slotArt ? { art: options.slotArt } : {}) }); slot.focusable = false; slot.pointerMode = 'passthrough'; return slot; };
 
   const job = (entry: UiWorkJob): UiElement => {
-    if (entry.aside) return uiCard({ kind: 'paper', layout: { direction: 'row', align: 'center', gap: 6 }, children: [quiet(`${entry.title}: not for you`, 'muted', 'paper', { width: 'grow', shrink: 1, alignSelf: 'center' }), ...entry.actions.map(action => press(`job.${entry.id}.${action.id}`, action, { width: uiFixed(SIDE) }))] });
+    if (entry.aside) return uiCard({ kind: 'paper', layout: narrow() ? { gap: 4 } : { direction: 'row', align: 'center', gap: 6 }, children: [quiet(`${entry.title}: not for you`, 'muted', 'paper', narrow() ? {} : { width: 'grow', shrink: 1, alignSelf: 'center' }), ...entry.actions.map(action => press(`job.${entry.id}.${action.id}`, action, { width: uiFixed(SIDE) }))] });
     const { state, icon } = STATES[entry.status], mine = entry.status === 'yours' || entry.status === 'returning';
+    const pay = (layout: UiStyle) => entry.status === 'returning' ? quiet('No pay', 'muted', 'paper', layout) : uiCurrency({ bronze: entry.bronze }), low = narrow(), buttons = (layout: UiStyle) => entry.actions.map(action => press(`job.${entry.id}.${action.id}`, action, layout));
+    // On a phone the pay stands below the words and the buttons share a row of their own.
     return uiCard({ kind: 'paper', layout: { gap: 4 }, children: [
       uiFlex({ direction: 'row', gap: 6, width: 'grow', align: 'start', shrink: 0 }, [picture(entry.title, entry.itemKind),
         uiFlex({ direction: 'column', gap: 2, grow: 1, shrink: 1, minWidth: uiFixed(0) }, [uiText(entry.title, { role: 'header', wrap: true, layout: { alignSelf: 'stretch' } }), uiText(entry.way, { wrap: true, layout: { alignSelf: 'stretch' } }),
-          quiet([entry.asks, entry.time].filter(Boolean).join(', '))]),
-        uiFlex({ direction: 'column', gap: 4, align: 'center', width: uiFixed(SIDE), shrink: 0 }, [entry.status === 'returning' ? quiet('No pay', 'muted', 'paper', { alignSelf: 'center' }) : uiCurrency({ bronze: entry.bronze }),
-          ...(mine ? [] : entry.actions.map(action => press(`job.${entry.id}.${action.id}`, action, { alignSelf: 'stretch' })))])]),
+          quiet([entry.asks, entry.time].filter(Boolean).join(', ')), ...(low ? [pay({ alignSelf: 'start' })] : [])]),
+        ...(low ? [] : [uiFlex({ direction: 'column', gap: 4, align: 'center', width: uiFixed(SIDE), shrink: 0 }, [pay({ alignSelf: 'center' }), ...(mine ? [] : buttons({ alignSelf: 'stretch' }))])])]),
       ...(entry.extra ? [quiet(entry.extra, 'good')] : []),
       ...(entry.next ? [strip(entry.next, state, icon)] : entry.status === 'taken' ? [strip('Someone else has this job.', state, icon)] : []),
-      ...(mine && entry.actions.length > 0 ? [uiFlex({ direction: 'row', gap: 6, justify: 'end', alignSelf: 'stretch', shrink: 0 }, entry.actions.map(action => press(`job.${entry.id}.${action.id}`, action, { width: uiFixed(SIDE) })))] : [])] });
+      ...((mine || low) && entry.actions.length > 0 ? [uiFlex({ direction: 'row', gap: 6, justify: 'end', alignSelf: 'stretch', shrink: 0 }, buttons({ width: low ? 'grow' : uiFixed(SIDE) }))] : [])] });
   };
   const jobs = (): UiElement[] => {
     const mine = model.jobs.filter(entry => entry.status === 'yours' || entry.status === 'returning'), rest = model.jobs.filter(entry => !mine.includes(entry)).sort((a, b) => Number(a.aside === true || a.status === 'taken') - Number(b.aside === true || b.status === 'taken'));
@@ -110,7 +112,8 @@ export function uiWorkBoard(options: UiWorkBoardOptions): UiWorkBoardElement {
     } });
   const seat = (entry: UiWorkSeat): UiElement => uiCard({ kind: 'paper', layout: { gap: 2 }, children: [
     uiFlex({ direction: 'row', gap: 6, width: 'grow', align: 'center', shrink: 0 }, [uiFlex({ direction: 'column', gap: 2, grow: 1, shrink: 1, minWidth: uiFixed(0) }, [uiText(entry.name, { role: 'header', wrap: true, layout: { alignSelf: 'stretch' } }), quiet(`${entry.guest}. ${entry.state}`)]),
-      ...(entry.action ? [press(`seat.${entry.id}`, entry.action, { width: uiFixed(SIDE) })] : [])]),
+      ...(entry.action && !narrow() ? [press(`seat.${entry.id}`, entry.action, { width: uiFixed(SIDE) })] : [])]),
+    ...(entry.action && narrow() ? [press(`seat.${entry.id}`, entry.action, { alignSelf: 'stretch' })] : []),
     ...(entry.eaten === undefined ? [] : [new UiElement({ kind: 'meter', label: `Eaten: ${Math.round(entry.eaten * 100)} percent`, style: { height: uiFixed(8), alignSelf: 'stretch', shrink: 0 }, paint(element, { context, art }) { if (art && !art.missingArt) paintUiBar(context, art, element.rect, entry.eaten!); } })]),
     ...(entry.note ? [quiet(entry.note)] : [])] });
   const supper = (now: UiWorkSupper): UiElement[] => [strip(now.headline, now.good, now.good === 'needs' ? 'warn' : 'flame', true), ...now.lines.map(line => quiet(line, 'muted', 'board')),
@@ -124,7 +127,6 @@ export function uiWorkBoard(options: UiWorkBoardOptions): UiWorkBoardElement {
   const places = (): UiElement[] => [...[...model.places].sort((a, b) => Number(b.here) - Number(a.here)).map(place), ...(model.stores.length + (model.news?.length ?? 0) > 0 ? [uiHeading('In store', { icon: 'box' }), uiCard({ kind: 'paper', layout: { gap: 2 }, children: [...model.stores.map(({ name, value }) => uiFact({ name, value })), ...(model.news ?? []).map(line => quiet(line))] })] : [])];
 
   const strips = uiTabStrip(), page = uiScrollArea({ id: 'work.page', label: 'Work', width: 'grow', grow: 1, gap: 4, padding: { right: 8 } });
-  const inner = () => Math.min(WIDE, Math.max(120, room.width - FRAME_WIDTH)) - 8;
   const answer = new UiElement({ kind: 'work-answer', style: { height: uiFixed(12), grow: 1 }, paint(element, { context, art }) {
     if (!art) return; const r = element.rect, text = model.busy ? 'Asking...' : model.said?.text ?? '', ground = UI_GROUNDS.board;
     drawPixelText(context, art.pixel, fitPixelText(text, r.width, 1, 'body'), r.x, r.y + 3, { color: model.busy ? ground.muted : model.said?.good === false ? ground.bad : ground.good });
