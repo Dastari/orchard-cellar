@@ -1,7 +1,7 @@
 /** Who rests, eats or reads in a planned house takes the chair they stand beside. Only a look: where they are is decided by the world, on tiles. */
 import { FIXED_UNITS_PER_PIXEL, type ContentRegistry, type Direction } from '@orchard/sim';
 import { PLAYER_HITBOX_FOOT_OFFSET } from '@orchard/sim/movement';
-import { HOME_SEAT } from '@orchard/sim/living/room-homes';
+import { seatSide } from '@orchard/sim/living/room-homes';
 import { residentActivity, type ResidentLook } from './gameplay-residents.js';
 import { roomPlanForSpace } from '@orchard/sim/room-plan-space';
 
@@ -11,7 +11,7 @@ export interface ResidentSeat {
   readonly foot: number;
   /** The foot of the piece: who sits on it is drawn just after it, or just before it when it shows its back. */
   readonly depth: number;
-  /** Where they look. A seat with `_up` in its name shows its back, and they sit before it. */
+  /** Where they look. A seat with `_up` or `_back` in its name shows its back, and they sit before it. */
   readonly facing: Direction;
 }
 /** How far from a seat somebody may stand to have it, in pixels: beside it, or at the other side of its table. */
@@ -29,9 +29,10 @@ export function residentSeats(registry: ContentRegistry, spaceId: number): reado
   let seats = spaces.get(spaceId);
   if (seats === undefined) {
     seats = (roomPlanForSpace(registry, spaceId)?.plan.things ?? []).flatMap(({ object, at: [x, foot] }): ResidentSeat[] => {
-      const side = HOME_SEAT.exec(object)?.[3], facing: Direction = side === '_up' ? 'up' : side === '_left' ? 'left' : side === '_right' ? 'right' : 'down';
-      if (!HOME_SEAT.test(object)) return [];
+      const facing = seatSide(object.slice('object:'.length));
+      if (facing === null) return [];
       const depth = facing === 'up' ? foot - 0.5 : foot + 0.5;
+      if (/_side_bench_/.test(object)) return [{ x, foot: foot - SETTLE_ARM, depth, facing }];
       // A settle has two places beside each other. From the side it has one, behind its arm.
       if (!/_(settle|loveseat)(_|$)/.test(object)) return [{ x, foot, depth, facing }];
       return facing === 'left' || facing === 'right' ? [{ x, foot: foot - SETTLE_ARM, depth, facing }] : [{ x: x - 9, foot, depth, facing }, { x: x + 9, foot, depth, facing }];
