@@ -45,6 +45,11 @@ it('cuts no button and no heading, and breaks no word in two, on a phone, whatev
   }
 });
 
+it('makes a card with one good no higher than a card with two', () => {
+  const height = (items: UiReward['items']) => { const { window, node } = windows(); window.update({ rewards: rewards([reward('a', { items })]) }, DESK); window.root.arrange(); const { height } = node('rewards-window')!.rect; window.dispose(); return height; };
+  const goods = reward('a').items; expect(height(goods.slice(0, 1))).toBe(height(goods.slice(0, 2)));
+});
+
 it('gives the name of the dock the whole line on a phone, and says further down that trips are free', () => {
   const { window, says, node } = windows(); window.update({ ferry: ferry({ from: 'Orchard Landing' }) }, { width: 390, height: 797, touch: true }); window.root.arrange(); expect(says('All trips are free, and so is the way back.')).toBe(true);
   const heading = window.root.entries().map(({ element }) => element).find(({ label }) => label.startsWith('From Orchard Landing'))!; expect(heading.label).toBe('From Orchard Landing'); expect(heading.rect.width).toBeGreaterThan(node('ferry.page')!.rect.width * .85); window.dispose();

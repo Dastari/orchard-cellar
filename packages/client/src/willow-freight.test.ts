@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { TILE_SIZE_FIXED, TOPSIDE_SPACE_ID } from '@orchard/sim';
+import { TILE_SIZE_FIXED, tileTargetBounds, TOPSIDE_SPACE_ID, type CollisionMap } from '@orchard/sim';
 import { parked } from '@orchard/sim/living/freight';
 import { freightView, nearWillowCart, willowCartInteractions } from './willow-freight.js';
 import { WorldInteractionRegistry } from './world-interactions.js';
@@ -18,6 +18,14 @@ describe('Bramble donation availability', () => {
     expect(nearWillowCart(TOPSIDE_SPACE_ID, { ...edge, x: edge.x + 1 })).toBe(false);
     expect(nearWillowCart(TOPSIDE_SPACE_ID + 1, edge)).toBe(false);
     expect(nearWillowCart(TOPSIDE_SPACE_ID)).toBe(false);
+  });
+
+  it('does not offer what the world refuses: a lamp post between the player and the cart', () => {
+    const south = { x: 109.5 * TILE_SIZE_FIXED, y: 447.5 * TILE_SIZE_FIXED }, beside = { x: 111 * TILE_SIZE_FIXED, y: 446.5 * TILE_SIZE_FIXED };
+    const open = { width: 512, height: 512, blocked: new Uint8Array(512 * 512), obstacles: [] } as unknown as CollisionMap, post = { ...open, obstacles: [tileTargetBounds({ tileX: 109, tileY: 446 })] };
+    expect(nearWillowCart(TOPSIDE_SPACE_ID, south, open)).toBe(true);
+    expect(nearWillowCart(TOPSIDE_SPACE_ID, south, post)).toBe(false);
+    expect(nearWillowCart(TOPSIDE_SPACE_ID, beside, post)).toBe(true);
   });
 
   it('offers the donation as an action, but never before a person who stands farther off', () => {

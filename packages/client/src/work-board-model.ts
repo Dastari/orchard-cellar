@@ -53,7 +53,7 @@ export function workCart(shipment: WorkShipment | null, stable: boolean): UiWork
   const under = shipment !== null && !['collected', 'recovered'].includes(shipment.status);
   if (!stable && !under) return null;
   const step = (label: string, action: string, tone?: UiWorkAction['tone']): UiWorkAction => ({ id: JSON.stringify({ kind: 'cart', action }), label, ...(tone ? { tone } : {}) });
-  if (!under) return { text: 'Send two apples by cart and boat. Which harbour shall have them?', actions: [step('Bell Lake', 'orchard'), step('Cinderwake', 'cinderwake')] };
+  if (!under) return { text: 'Send two apples by cart and boat. Stand close to Bramble and choose the harbour.', actions: [step('Bell Lake', 'orchard'), step('Cinderwake', 'cinderwake')] };
   const port = shipment.destination === 'orchard' ? 'the north coast of Bell Lake' : 'Cinderwake';
   switch (shipment.status) {
     case 'cart_in_transit': return { text: 'Bramble is pulling your apples to the pier.', actions: [step('Back to the stable', 'cancel', 'danger')] };
@@ -73,7 +73,7 @@ export function workSupper(now: InnServiceProjection, speaker?: string): UiWorkS
     good: now.delivery.status === 'missed' || now.delivery.status === 'late' ? 'needs' : 'working', served: `${now.counts.mealsServed} of ${now.targetBookings} served`, mood: `${cook}: ${MOODS[now.nellMood]}`,
     dishes: now.menu.dishes.map(dish => ({ name: dish.label, note: dishNote(dish.dish, dish.available, now), bronze: dish.priceBronze, sprite: dish.sprite, out: dish.status === 'sold_out' })),
     seats: now.seats.map(seat => { const [, table, place] = /^table-(\w+)-seat-(\w+)$/u.exec(seat.seatId) ?? [], action = seatActionForViewer(seat, now);
-      return { id: seat.seatId, name: table && place ? `Table ${table}, seat ${place}` : sentence(seat.seatId.replaceAll('-', ' ')), state: PHASES[seat.phase],
+      return { id: seat.seatId, name: table && place ? `Table ${table}, seat ${place}` : sentence(seat.seatId.replaceAll('-', ' ')), state: seat.phase === 'booked' && !seat.guestLabel ? PHASES.cleared : PHASES[seat.phase],
         guest: seat.guestLabel ? `${seat.guestLabel}${seat.dish ? `, ${dishLabel(seat.dish as InnDish)}` : ''}` : seat.turnedAwayReason ? 'A guest' : 'Nobody yet',
         ...(seat.phase === 'eating' ? { eaten: seat.eatProgress } : {}), ...(seat.provenanceSummary ? { note: mealNote(seat.provenanceSummary) } : {}), ...(action ? { action: town(action.label, action.action, 'success') } : {}) }; }),
     voices: supperVoices(now, speaker) };

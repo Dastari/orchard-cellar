@@ -555,7 +555,7 @@ function readHomesteadMenus() {
   touchControls.setPreferences(controlPreferences());
 }
 function canDonateApples() {
-  return !touchControlsBlocked() && nearWillowCart(activeSpaceDefinition.spaceId, predicted?.position)
+  return !touchControlsBlocked() && nearWillowCart(activeSpaceDefinition.spaceId, predicted?.position, worldCollision)
     && freightView(network.willowCart)?.idle === true;
 }
 function donateToBramble() {

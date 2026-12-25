@@ -96,6 +96,7 @@ it('sends goods by cart from the stable, a step at a time', async () => {
   const { desk, network } = village([], [109, 445]);
   expect(desk.firstTab).toBe('cart'); await press(desk, 'Cinderwake');
   expect(network.shipFreight).toHaveBeenCalledWith('cinderwake', '');
+  network.shipFreight.mockRejectedValueOnce(new Error('Visit the stable loading pad on foot.')); await press(desk, 'Bell Lake'); expect(desk.model()!.said).toEqual({ good: false, text: 'Stand close to Bramble, on foot.' });
   network.innBoard!.position.x = 0; expect(desk.model()!.cart).toBeNull();
   network.shipment = { status: 'staged_at_quay', lotId: 'shipment/100', destination: 'cinderwake' };
   await press(desk, 'Load two apples');
@@ -123,6 +124,8 @@ it('tells of the supper in plain words, with nothing out of the books of the wor
   expect(late.lines).toEqual(['You brought 3 fish, but too late. Only one could be cooked tonight. Two are kept for tomorrow.', 'Whoever gets no fish can have Farm Pantry Lunch.']);
   expect(late.dishes.map(({ note }) => note)).toEqual(['Kept for tomorrow', '2 left', '1 bowl left', 'None left']);
   expect(late.seats[1]).toMatchObject({ guest: 'A guest', state: 'Went home hungry' });
+  // A chair with nobody's name on it may be taken, so it is not called booked.
+  for (const { guest, state, action } of [...late.seats, ...good.seats]) if (guest === 'Nobody yet' && action?.label === 'Sit down') expect(state).toBe('Free');
   expect(good.headline).toBe('The fish came in time'); expect(good.lines).toEqual(['A neighbour brought 3 fish.']); expect(good.dishes[2]!.note).toBe('4 bowls left');
   for (const supper of [late, good]) for (const text of [supper.headline, supper.mood, ...supper.lines, ...supper.dishes.map(({ note }) => note), ...supper.seats.flatMap(({ guest, state, note }) => [guest, state, note ?? '']), ...supper.voices.flatMap(({ name, line }) => [name, line])]) {
     expect(text).not.toMatch(/alternate|carryover|cutoff|agreed|emergency|receipt|ledger|substitut|provenance|traced|shortfall/iu); expect(text).not.toMatch(/\w\/\w|_|\{|\b1 (?:bowls|cups|guests)\b/u); }

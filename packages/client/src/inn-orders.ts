@@ -10,6 +10,8 @@ type Network = Pick<OverworldConnection, 'innBoard' | 'innOrder' | 'shipment' | 
  * places and checks who stands there. */
 const PLACES = { landing: [204, 400], farm: [128, 457], kitchen: [165, 390], stable: [109, 445] } as const;
 const INN = 65520;
+/** What the world answers in words of its own trade, said in those of the board. */
+const REFUSALS: Readonly<Record<string, string>> = { 'Visit the stable loading pad on foot.': 'Stand close to Bramble, on foot.' };
 
 /** Reads the board of Willowharbour for the player who stands there, and carries what the player answers to the world. */
 export class WorkDesk {
@@ -81,7 +83,7 @@ export class WorkDesk {
       if (order.kind === 'cart') await this.network.shipFreight(order.action, this.network.shipment?.lotId ?? '');
       else await this.network.innOrder(order.kind === 'town' ? order.action : boardAction(offers, { shortageId: order.job, revision, action: order.action }), revision);
       this.said = { good: true, text: id === 'check' ? 'The board is up to date.' : order.kind === 'job' && order.action === 'complete' ? 'Thank you. You are paid.' : 'Done.' };
-    } catch (error) { this.said = { good: false, text: error instanceof Error ? error.message : 'That does not work just now.' }; }
+    } catch (error) { this.said = { good: false, text: error instanceof Error ? REFUSALS[error.message] ?? error.message : 'That does not work just now.' }; }
     finally { this.busy = false; this.onChange(); }
   }
   /** The next time the board opens, old answers are gone. */
