@@ -1,0 +1,84 @@
+{
+  "name": "item_fleshing_beam",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......2...366..",
+        "......2q2.388n6.",
+        ".......2di811ag.",
+        ".......3hd1117a6",
+        "......3t8hd7746.",
+        "....3381ljhj0b3.",
+        "...388l1p7id050.",
+        "...n11b77442k50.",
+        ".6a111c74c50k50.",
+        "6sa11cc44b502f0.",
+        ".6gac73..b4.0f0.",
+        ".0gr4b0..042200.",
+        ".0m0450.059poo0.",
+        ".0e0350.052999e0",
+        ".m0..00.0f2990e0",
+        ".00..00..0.2220."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#241022",
+    "1": "#f3cdab",
+    "2": "#260f1c",
+    "3": "#3e2026",
+    "4": "#8a4c44",
+    "5": "#30162a",
+    "6": "#34191f",
+    "7": "#dfa584",
+    "8": "#fff0dc",
+    "9": "#331522",
+    "a": "#4d2a2a",
+    "b": "#bd7a60",
+    "c": "#c68e6e",
+    "d": "#ffffff",
+    "e": "#55272f",
+    "f": "#7d3e34",
+    "g": "#d9ac6d",
+    "h": "#7f98c0",
+    "i": "#5a1030",
+    "j": "#5c3034",
+    "k": "#d68d49",
+    "l": "#ef6d6e",
+    "m": "#eab077",
+    "n": "#fff0c4",
+    "o": "#f8ebd0",
+    "p": "#fffaee",
+    "q": "#b06436",
+    "r": "#b3804f",
+    "s": "#f0d093",
+    "t": "#ffd6c4"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_fleshing_beam.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_fleshing_beam.hd2.png"
+}

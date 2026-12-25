@@ -1,0 +1,66 @@
+{
+  "name": "icon_spells_mirror_charms",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".0000000000000..",
+        ".01233333334540.",
+        ".04435346543740.",
+        ".85743454543340.",
+        ".04433444493340.",
+        ".01233444493340.",
+        ".01233454943140.",
+        ".01233349431140.",
+        ".04443349411740.",
+        ".04437776677740.",
+        ".01211111117740.",
+        ".0abccccccccc40.",
+        ".00dddddddddd40.",
+        "...000000000000.",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1c0c34",
+    "1": "#7341a4",
+    "2": "#4a2678",
+    "3": "#a068cc",
+    "4": "#2a1448",
+    "5": "#ffffff",
+    "6": "#2a2a4c",
+    "7": "#abbcd6",
+    "8": "#1c1b36",
+    "9": "#7cd0ff",
+    "a": "#d0a0ec",
+    "b": "#fff4da",
+    "c": "#6a3a2c",
+    "d": "#ecc994"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_spells_mirror_charms.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_spells_mirror_charms.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.magic",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

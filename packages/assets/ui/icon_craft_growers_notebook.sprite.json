@@ -1,0 +1,74 @@
+{
+  "name": "icon_craft_growers_notebook",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".........22.....",
+        "..22222221155...",
+        "..11333333145...",
+        "..21633333145...",
+        "..216333300gb...",
+        "..2133377014hb..",
+        "..2113777f044b..",
+        "..216307f001iaaa",
+        "..21600000014jca",
+        "...1100000068cc.",
+        "...21600006d98..",
+        "...216000d9945..",
+        "...21116d99455..",
+        "...2244889e5....",
+        ".....58k8e......",
+        "......le........"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#42b045",
+    "1": "#1f8449",
+    "2": "#0b2532",
+    "3": "#86d64c",
+    "4": "#6a3a2c",
+    "5": "#45242a",
+    "6": "#0d3340",
+    "7": "#ffec86",
+    "8": "#331522",
+    "9": "#b06436",
+    "a": "#2a0720",
+    "b": "#260d1a",
+    "c": "#dc2c37",
+    "d": "#f3bb6b",
+    "e": "#260f1c",
+    "f": "#f99c1c",
+    "g": "#f7bd78",
+    "h": "#b85d35",
+    "i": "#8a3a29",
+    "j": "#ff9a7c",
+    "k": "#fff4da",
+    "l": "#120f1f"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_craft_growers_notebook.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_craft_growers_notebook.hd2.png",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.crafted",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

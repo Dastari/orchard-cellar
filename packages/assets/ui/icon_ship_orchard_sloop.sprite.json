@@ -1,0 +1,66 @@
+{
+  "name": "icon_ship_orchard_sloop",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......daaa.....",
+        "......27caa.....",
+        "....220772......",
+        "...29007782.....",
+        "..290009702.....",
+        "..2944440082....",
+        ".a4cccc480002...",
+        ".2444449800b02..",
+        ".2b0000770b002..",
+        ".2b0009778b0881.",
+        ".194422de2221251",
+        ".15555555555551.",
+        ".16666666666661.",
+        "..1333333333331.",
+        "..133333333331..",
+        "...1111111111..."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#e8d8b4",
+    "1": "#240e1c",
+    "2": "#3a2c26",
+    "3": "#7c372c",
+    "4": "#5c4a3c",
+    "5": "#f0ac68",
+    "6": "#a95838",
+    "7": "#331522",
+    "8": "#c6b190",
+    "9": "#fffbea",
+    "a": "#0d1b22",
+    "b": "#f8efd2",
+    "c": "#f2fbdd",
+    "d": "#260f1c",
+    "e": "#d68d49"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_ship_orchard_sloop.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_ship_orchard_sloop.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

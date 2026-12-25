@@ -16,7 +16,7 @@ const reasons: Readonly<Record<string, string>> = {
   'fully-grown': 'Fully grown', 'growth-paused': 'Growth paused',
   'anchor-unavailable': 'Timing unavailable', 'checkpoint-unavailable': 'Timing unavailable',
   'catch-up-pending': 'Awaiting update', 'transition-pending': 'Awaiting update',
-  depleted: 'Depleted', tree_immature: 'Tree still growing',
+  depleted: 'Depleted', tree_immature: 'Tree still growing', fruit_out_of_season: 'Bears in another season',
 };
 
 /** Bounded shared cache: format at displayed precision, not once per frame or object. */

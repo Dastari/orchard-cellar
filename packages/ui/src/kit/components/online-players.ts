@@ -22,6 +22,8 @@ export interface UiOnlinePlayersOptions {
   readonly onWhisper?: (id: string) => void;
   readonly removeActionLabel?: string;
   readonly onClose: () => void; readonly layout?: UiStyle;
+  /** Below the players, such as the way to friends and the party. */
+  readonly footer?: UiElement;
   /** Tallest the player list may grow before it scrolls; the window fits the rest. */
   readonly listMaxHeight?: number;
 }
@@ -46,7 +48,7 @@ export function uiOnlinePlayers(options: UiOnlinePlayersOptions): UiWindowElemen
     maxHeight: uiFixed(options.listMaxHeight ?? 220) });
   const empty = uiText('No players online.', { wrap: true, layout: { width: 'grow' } });
   const body = uiFlex({ direction: 'column', gap: 4, width: uiFixed(240), maxWidth: { mode: 'percent', fraction: 1 } }, [list]);
-  const frame = uiWindow({ id: options.id, title: 'Online', onClose: options.onClose, layout: { direction: 'column' }, children: [body] });
+  const frame = uiWindow({ id: options.id, title: 'Online', onClose: options.onClose, layout: { direction: 'column' }, children: [body], ...(options.footer ? { footer: options.footer } : {}) });
   Object.assign(frame.hooks, { onDismiss: () => options.onClose() });
   // The window takes focus when it opens (without a ring), so no row tooltip covers the roster until you move.
   frame.focusable = true;

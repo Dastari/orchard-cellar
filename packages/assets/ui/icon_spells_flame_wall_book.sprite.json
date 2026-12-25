@@ -1,0 +1,66 @@
+{
+  "name": "icon_spells_flame_wall_book",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".0000000000000..",
+        ".01233333334540.",
+        ".04433334333440.",
+        ".65743334433340.",
+        ".04433348433340.",
+        ".01233388943340.",
+        ".01233489943140.",
+        ".01233494441140.",
+        ".04443344411140.",
+        ".04433333111740.",
+        ".01211111117740.",
+        ".0abccccccccc40.",
+        ".00dddddddddd40.",
+        "...000000000000.",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2c081c",
+    "1": "#b52a36",
+    "2": "#7c1830",
+    "3": "#dc4a42",
+    "4": "#420c26",
+    "5": "#fff5cf",
+    "6": "#241016",
+    "7": "#c57a2b",
+    "8": "#fff9b4",
+    "9": "#fcca24",
+    "a": "#fb8662",
+    "b": "#fff4da",
+    "c": "#6a3a2c",
+    "d": "#ecc994"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_spells_flame_wall_book.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_spells_flame_wall_book.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.magic",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
