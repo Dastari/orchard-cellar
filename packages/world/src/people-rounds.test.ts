@@ -21,7 +21,7 @@ describe('the rounds of people who live outdoors', () => {
     expect(Math.max(...steps)).toBe(28);
   });
   it('lets a child run as fast as a player walks when it is far, and stroll the rest', () => {
-    const child = { ...shepherd, child: true } as unknown as NpcContentDefinition, step = (from: WalkingPerson) => { const next = stepRounds(child, from, moment(400n))!; return [Math.abs(next.x - from.x) + Math.abs(next.y - from.y), next.wanderDirection]; };
+    const child = { ...shepherd, child: true } as unknown as NpcContentDefinition, step = (from: WalkingPerson) => { const next = stepRounds(child, from, moment(400n, { hour: 17 }))!; return [Math.abs(next.x - from.x) + Math.abs(next.y - from.y), next.wanderDirection]; };
     expect([step(at(2, 2)), step(at(7, 6))]).toEqual([[STRIDE, 'running'], [28, 'walking']]);
   });
   it('changes nothing while they stay, so that nothing is sent', () => {
