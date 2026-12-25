@@ -1,2 +1,0 @@
-- Decide who may come onto your farm: only your own people, your friends as well, or everybody. Change it at the door of your house or at a Farm Sign, a new thing to build whose picture shows what holds.
-- Somebody stands before a closed farm? They can knock. If you are at home you can let them in for the day, let them in for good, or say not today. Visitors may look around; what they may touch is still up to you. Farms of today stay as open or closed as they are.

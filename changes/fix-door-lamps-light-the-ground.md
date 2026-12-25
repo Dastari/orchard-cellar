@@ -1,1 +1,0 @@
-- The lamp beside the door of a large house lights the steps and the ground before the door at night, not only its own wall.

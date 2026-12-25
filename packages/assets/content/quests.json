@@ -7338,7 +7338,8 @@
       {
         "guild": {
           "id": "guild:farmers",
-          "membership": "member"
+          "membership": "member",
+          "rankAtLeast": "hand"
         }
       },
       {
@@ -7508,7 +7509,8 @@
       {
         "guild": {
           "id": "guild:farmers",
-          "membership": "member"
+          "membership": "member",
+          "rankAtLeast": "reeve"
         }
       },
       {
@@ -7686,7 +7688,8 @@
       {
         "guild": {
           "id": "guild:farmers",
-          "membership": "member"
+          "membership": "member",
+          "rankAtLeast": "grower"
         }
       },
       {
@@ -7864,7 +7867,8 @@
       {
         "guild": {
           "id": "guild:farmers",
-          "membership": "member"
+          "membership": "member",
+          "rankAtLeast": "steward"
         }
       },
       {

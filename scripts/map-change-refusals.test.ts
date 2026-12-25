@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { activeSurvivalLandmarks, bootstrapContentRegistry, createLiveIslandMapDocument, createMapDocumentDelta, mapStreetlampPlans, parseMapDocumentV3, STREETLAMP_ASSET, STREETLAMP_DEFINITION, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, type MapDocumentV3 } from '../packages/sim/src/index.js';
-import { onlySomebodyInTheWay, WORLD_ANCHOR_KINDS, WORLD_BEHAVIORS, WORLD_LIMITS, worldRefusals } from './map-change-refusals.js';
+import { onlySomebodyInTheWay, refusalWords, WORLD_ANCHOR_KINDS, WORLD_BEHAVIORS, WORLD_LIMITS, worldRefusals } from './map-change-refusals.js';
 import { solidTiles } from './map-change-room.js';
 import type { RowTables } from './map-change-rows.js';
 
@@ -18,6 +18,13 @@ const ask = (live: MapDocumentV3, next: MapDocumentV3, tables: RowTables) => wor
 const codes = (...input: Parameters<typeof ask>) => ask(...input).map(({ code }) => code);
 
 describe('what the world would refuse', () => {
+  it('is read from the way in steps, which does not hold up the clock of the world', () => {
+    const publish = readFileSync(new URL('./willowharbour-village/publish.ts', import.meta.url), 'utf8');
+    expect(publish).toContain('connection.procedures.publishLiveMapInSteps('); expect(publish).not.toContain('publishLiveMapWithChunks(');
+    // A procedure puts words before the code, and the script looks for the code alone.
+    expect(refusalWords(new Error('The module instance encountered a fatal error: map_resource_destination_blocked:1'))).toBe('map_resource_destination_blocked:1');
+    expect(refusalWords('publish_timeout')).toBe('publish_timeout');
+  });
   it('lets a tree step to open ground', () => {
     expect(codes(island, withTrees(place('7', [x, y], [x + 2, y])), { world_resource: [row(7, x, y)] })).toEqual([]);
   });

@@ -1,2 +1,0 @@
-- The notice board has a second page: what the village wishes for. Everybody pays together, from ten silver up. When a wish is paid, it stands in the village for good: roses, a birdbath, clipped yews, a flower cart, a flag mast.
-- Who gives much gets a title, from Friend of the Village up to Benefactor. It stands on the board and in the window with friends. How much you gave, only you can see.

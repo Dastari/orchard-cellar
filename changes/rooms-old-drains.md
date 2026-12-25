@@ -1,2 +1,0 @@
-- **The old drains of Willowharbour.** Two hatches stand open now, one on the quay and one beside the green. Rungs lead down into a brick tunnel with a channel of slow water, a dripping pipe, a rat and a few things on the ledge.
-- **Plans: Things for a Cellar.** The furnisher sells a book that teaches a candle niche, a barrel, a crossed crate, a low bench, a coil of rope and a standing lantern.

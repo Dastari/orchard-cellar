@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TOPSIDE_SPACE_ID } from '@orchard/sim';
 import type { WorldChunkManifest } from '@orchard/sim/world-chunk';
-import { chunkSpawnReadiness, SPAWN_READINESS_TIMEOUT_MS, SpawnReadinessGate, type SpawnReadinessInput, type SpawnReadinessStore } from './spawn-readiness.js';
+import { chunkSpawnReadiness, groundSpaceOf, SPAWN_READINESS_TIMEOUT_MS, SpawnReadinessGate, type SpawnReadinessInput, type SpawnReadinessStore } from './spawn-readiness.js';
 
 /** A 13 x 13 chunk topside manifest; `resident` and `pinned` are chunk keys. */
 function store(resident: Iterable<string>, pinned: Iterable<string>): SpawnReadinessStore {
@@ -127,5 +127,13 @@ describe('spawn readiness (static world S4f)', () => {
     expect(chunkSpawnReadiness(on({ window: { rect, present: new Set(window(6, 6)) } }))).toMatchObject({ ready: true, reason: 'resident' });
     // A window elsewhere (before the view moves after a teleport) is not the window to check.
     expect(chunkSpawnReadiness(on({ window: { rect: { cx: 0, cy: 0, columns: 5, rows: 5 }, present: new Set() } })).ready).toBe(true);
+  });
+
+  it('asks for the ground of the island while a house, a mine or another land is still shown', () => {
+    const land = { spaceId: 7, ground: true }, house = { spaceId: 9, ground: false }, island = { spaceId: TOPSIDE_SPACE_ID, ground: true };
+    const published = (space: { readonly ground: boolean }) => space.ground;
+    for (const shown of [house, land, island]) expect(groundSpaceOf(TOPSIDE_SPACE_ID, shown, published)).toBe(TOPSIDE_SPACE_ID);
+    expect(groundSpaceOf(7, land, published)).toBe(7);
+    expect([groundSpaceOf(9, house, published), groundSpaceOf(7, house, published), groundSpaceOf(undefined, island, published)]).toEqual([null, null, null]);
   });
 });

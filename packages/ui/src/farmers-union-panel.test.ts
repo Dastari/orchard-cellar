@@ -41,6 +41,12 @@ const key = (ui: NpcInteractionUi, name: string) => { ui.focus(); ui.root.key({ 
 const press = (ui: NpcInteractionUi, id: string) => { ui.root.arrange(); const element = ui.root.entries().find((entry) => entry.element.id === id)?.element; expect(element, id).toBeDefined(); ui.root.focus.set(element!, 'keyboard'); ui.root.key({ key: 'Enter' }); ui.root.arrange(); };
 
 describe('at a shop of the union', () => {
+  it('is asked for at the beginning of a talk, before the goodbye, and never between a question and its answers', () => {
+    const lines = (nodeId: string) => { const { ui } = shop(nodeId); key(ui, 'Enter'); return ui.root.entries().map(({ element }) => element.id ?? '').filter((id) => id.startsWith('dialogue:')); };
+    const dialogue = registry.dialogues.get('dialogue:willow_storekeeper')!, first = lines(dialogue.initialNodeId), other = dialogue.nodes.find((node) => node.id !== dialogue.initialNodeId && node.mode === 'dialogue' && node.choices.length > 0)!;
+    expect(first.indexOf('dialogue:__union')).toBe(first.length - 2);
+    expect(lines(other.id).length).toBeGreaterThan(0); expect(lines(other.id)).not.toContain('dialogue:__union');
+  });
   it('asks once more before anything is paid', async () => {
     const { ui, payUnionDues } = shop('greeting'); key(ui, 'Enter');
     press(ui, 'dialogue:__union'); press(ui, 'merchant.panel.offer:pay:1'); expect(payUnionDues).not.toHaveBeenCalled();

@@ -1,2 +1,0 @@
-- **A lodge in the old wood.** East of the oasis pond, where the pines stand closest, a trail from the beach now leads to a hall of logs with a lookout in the tall tree beside it. The door is open: there are three rooms, a long hearth, two sleeping hounds and lamps that burn day and night.
-- **Plans: A Log Lodge.** The furnisher sells a book that teaches all thirty pieces of its furniture, from the long hearth to the stave rack.

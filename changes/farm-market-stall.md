@@ -1,3 +1,0 @@
-- Paid-up members of the Farmers' Union can rent a stall on the square of Willowharbour, 200 bronze for a real day, up to fourteen days ahead. A slate on the front shows which stall is free and where somebody sells.
-- Lay out up to eight stacks, each at your own price. Everybody can buy, one piece or all, also while you are away. The coins go straight into your purse.
-- When the rent ends nothing is lost: goods that nobody bought wait for you at every stall.

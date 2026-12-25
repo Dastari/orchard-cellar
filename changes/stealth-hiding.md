@@ -1,5 +1,0 @@
-- **A blow from behind has a movement of its own:** out of the low walk you draw back, step in and thrust, with any sword, dagger, mace or club.
-- Strong enemies and guardians stagger from a blow out of hiding, but it never fells them. They have to be fought.
-- **Enemies who can speak say what they think:** "What was that?" while they wonder, a cry when they see you, and a grumble when they give up.
-- **The Smoked Glass:** a dark lens for your bag, from Harbour Provisions or your own workbench. While you walk low, a small eye over your head shows how well you are hidden.
-- Bushes and tall grass rustle when you go in or come out, and less when you go slowly.
