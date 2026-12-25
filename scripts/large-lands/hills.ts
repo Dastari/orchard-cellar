@@ -5,8 +5,8 @@
 import { fillRing, type Box, type Corner } from './plan.js';
 
 export interface HillPlan { readonly id: string; readonly steps: number; readonly ring: readonly Corner[]; readonly gaps: readonly (readonly [number, number, number])[] }
-/** One way up a cliff, for a hill and for the border of two lands. `high` and `low` are blocks of tiles; the ramp's foot is its left tile of two; `route` leads from the low side to the high one. */
-export interface HillGate { readonly hill: number; readonly at: Corner; readonly high: readonly Rect[]; readonly low: readonly Rect[]; readonly foot: Corner; readonly route: readonly Corner[] }
+/** One way up a cliff, for a hill and for the border of two lands. `high` and `low` are blocks of tiles; `mid` is the landing between two flights, `up` steps above the low side; the foot of a flight is its left tile of two; `route` leads from the low side to the high one. */
+export interface HillGate { readonly hill: number; readonly at: Corner; readonly high: readonly Rect[]; readonly low: readonly Rect[]; readonly mid: { readonly rect: Rect; readonly up: number } | null; readonly feet: readonly Corner[]; readonly route: readonly Corner[] }
 type Rect = readonly [x0: number, y0: number, x1: number, y1: number];
 
 /** By tile: the hill it belongs to, or -1. The ring bends with `stray`. */
@@ -22,6 +22,8 @@ export function hillsOf(hills: readonly HillPlan[], box: Box, stray: (x: number,
   return of;
 }
 
+/** The most steps of one ramp, and the depth of a landing in tiles. */
+const MOST = 4, LANDING = 4;
 export type Facing = 'south' | 'north' | 'east' | 'west';
 /** The side to which a cliff falls away at a place: where most of the low ground lies. In doubt it faces us. */
 export function facingOf([x, y]: Corner, inside: (x: number, y: number) => boolean): Facing {
@@ -31,15 +33,17 @@ export function facingOf([x, y]: Corner, inside: (x: number, y: number) => boole
 
 /** How one gets up at a gap, over `steps`. `reach` is how far the low ground is kept low in front of it, `half` how wide the cliff is made straight. */
 export function hillGate(hill: number, [x, y]: Corner, inside: (x: number, y: number) => boolean, { steps = 2, half = 5, reach = 5, facing = facingOf([x, y], inside) }: { readonly steps?: number; readonly half?: number; readonly reach?: number; readonly facing?: Facing } = {}): HillGate {
-  const at: Corner = [x, y];
-  if (facing === 'south') return { hill, at, high: [[x - half, y - steps - 3, x + half + 1, y - 1]], low: [[x - half, y, x + half + 1, y + reach]], foot: [x, y], route: [[x + .5, y + reach], [x + .5, y - steps - 2]] };
+  // One ramp climbs four steps at most: above that two flights with a landing between them.
+  const at: Corner = [x, y], first = steps > MOST ? Math.ceil(steps / 2) : steps, deep = steps > MOST ? steps + LANDING : steps;
+  const flights = (foot: number, row: number): Pick<HillGate, 'hill' | 'at' | 'mid' | 'feet'> => ({ hill, at, feet: steps > MOST ? [[foot, row], [foot, row - first - LANDING]] : [[foot, row]], mid: steps > MOST ? { rect: [foot - 3, row - first - LANDING, foot + 4, row - 1], up: first } : null });
+  if (facing === 'south') return { ...flights(x, y), high: [[x - half, y - deep - 3, x + half + 1, y - 1]], low: [[x - half, y, x + half + 1, y + reach]], route: [[x + .5, y + reach], [x + .5, y - deep - 2]] };
   if (facing !== 'north') {
     const side = facing === 'east' ? 1 : -1, foot = x - side * 5, [l0, l1] = side > 0 ? [x - 9, x + reach] : [x - reach, x + 9];
-    return { hill, at, high: [[foot - 4, y - steps - 4, foot + 5, y - 1]], low: [[l0, y, l1, y + 3]], foot: [foot, y], route: [[x + side * reach, y + 1.5], [foot + .5, y + 1.5], [foot + .5, y - steps - 2]] };
+    return { ...flights(foot, y), high: [[foot - 4, y - deep - 4, foot + 5, y - 1]], low: [[l0, y, l1, y + 3]], route: [[x + side * reach, y + 1.5], [foot + .5, y + 1.5], [foot + .5, y - deep - 2]] };
   }
   // From behind: in along a gully, round the corner, and up towards us from there.
-  const turn = inside(x + 9, y + 9) ? 1 : -1, foot = x + turn * 7, row = y + 7 + steps, [r0, r1] = turn > 0 ? [x - 2, x + 11] : [x - 10, x + 2];
-  return { hill, at, high: [[Math.min(foot - 3, x - 3), y + 3, Math.max(foot + 4, x + 3), row + 6]], low: [[x - 2, y - reach, x + 1, row + 3], [r0, row, r1, row + 3]], foot: [foot, row], route: [[x, y - reach], [x, row + 1.5], [foot + .5, row + 1.5], [foot + .5, row - steps - 2]] };
+  const turn = inside(x + 9, y + 9) ? 1 : -1, foot = x + turn * 7, row = y + 7 + deep, [r0, r1] = turn > 0 ? [x - 2, x + 11] : [x - 10, x + 2];
+  return { ...flights(foot, row), high: [[Math.min(foot - 3, x - 3), y + 3, Math.max(foot + 4, x + 3), row + 6]], low: [[x - 2, y - reach, x + 1, row + 3], [r0, row, r1, row + 3]], route: [[x, y - reach], [x, row + 1.5], [foot + .5, row + 1.5], [foot + .5, row - deep - 2]] };
 }
 
 /** A way that goes into or out of a hill goes through its gate: the points near the gate give place to its route. */

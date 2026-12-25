@@ -21,7 +21,7 @@ export interface WildKeep { readonly tileX: number; readonly tileY: number; read
 export interface WildLaid { readonly asset: string; readonly tileX: number; readonly tileY: number }
 export interface WildThing { readonly piece: NorthPiece; readonly elevation: number }
 
-/** What lies in the bends that are neither rock nor wood (`LYING` of plan.ts): their tiles are closed already, and the things show it. Long trunks where a row is long enough, then what fits. */
+/** What lies in the bends that are neither rock nor wood (`PIECES` of draft.ts): their tiles are closed already, and the things show it. Long trunks where a row is long enough, then what fits. */
 export function lyingInBends({ cells }: MapDocumentV3): readonly WildLaid[] {
   const LONG = ['prop_north_trunk', 'prop_north_boulder_wood_mid', 'prop_north_trunk', 'prop_north_stump_giant'], SHORT: Readonly<Record<string, readonly string[]>> = {
     log: ['prop_north_boulder_wood_low', 'prop_north_boulder_wood_tall', 'prop_north_stump_giant', 'prop_north_boulder_wood_mid'], root: ['prop_north_stump_giant', 'prop_north_boulder_wood_tall', 'prop_north_boulder_wood_low'],

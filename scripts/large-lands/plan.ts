@@ -18,17 +18,14 @@ export interface LandPlan {
 }
 /** What bends the ways of one zone, and the ways. A gap is a place in a bend that stays open. */
 export interface ZoneGround {
-  /** `look` says what the bend is made of; one of `LYING` is flat ground that things lie on. */
   readonly bends: readonly { readonly id: string; readonly kind: string; readonly look?: string; readonly line: readonly Corner[]; readonly gaps: readonly (readonly [number, number, number])[] }[];
   readonly ramps: readonly (readonly [number, number, number])[];
   readonly ways: readonly { readonly name: string; readonly kind: string; readonly line: readonly Corner[] }[];
-  /** With a direction and not `later`: a way over water beside the roads, stepping stones and the like. */
-  /** One letter for each tile, from its first corner. `#` and `T` are closed wood. A zone that has it has no other woods: its ways were checked with exactly these. */
+  /** The whole zone, one letter for each tile, from this corner on: `#` and `T` are closed woods, or whatever closes the ground there. */
   readonly grid?: { readonly from: Corner; readonly rows: readonly string[] };
+  /** With a direction and not `later`: a way over water beside the roads, stepping stones and the like. */
   readonly bridges?: readonly { readonly at: Corner; readonly dir?: 'h' | 'v'; readonly half?: number; readonly later?: boolean }[];
 }
-/** Bends that are no step in the ground and no wood: whoever puts things on the map lays them there (`wild.ts`). */
-export const LYING: ReadonlySet<string> = new Set(['log', 'root', 'thorn', 'heather']);
 export const readPlan = (file: string): LandPlan => JSON.parse(readFileSync(file, 'utf8')) as LandPlan;
 export const readZoneGround = (file: string): ZoneGround => JSON.parse(readFileSync(file, 'utf8')) as ZoneGround;
 
