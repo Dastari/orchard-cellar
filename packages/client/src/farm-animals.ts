@@ -93,8 +93,8 @@ export function farmYardInteractions(view: FarmYardView, actions: FarmYardAction
     const components = row.spaceId !== view.spaceId || row.carriedBy !== undefined ? undefined : placeableObjectDefinition(registry, row)?.components, farming = components?.farming;
     if (farming === undefined) continue;
     const x = Math.floor((row.tileX + .5) * TILE_SIZE_FIXED), y = Math.floor((row.tileY + .5) * TILE_SIZE_FIXED);
-    if (farming.stable !== undefined && components?.placement !== undefined) {
-      const { footprint } = components.placement;
+    const footprint = components?.placement?.footprint;
+    if (farming.stable !== undefined && footprint !== undefined) {
       homes.push({ id: row.id, ...farming.stable, at: barnDoor(row, { width: footprint[0]!.length, height: footprint.length }) });
     }
     if (farming.feeder !== undefined) {
