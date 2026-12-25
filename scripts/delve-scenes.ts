@@ -91,7 +91,7 @@ export class Delver {
     const seen = await this.see(), { now } = this.room(seen), fixture = now!.layout.fixtures[id]!, tile = delveFixtureTile(fixture, now!.marks);
     const there = from ?? null; await this.walk((x, y) => there !== null ? x === there.tileX && y === there.tileY : Math.abs(x - tile.tileX) + Math.abs(y - tile.tileY) === 1, 40_000);
     const before = (await this.see()).run?.marks;
-    for (let presses = 0; presses < 6; presses += 1) { await this.who.key('KeyE'); for (let wait = 0; wait < 12; wait += 1) { await this.stage.sleep(60); if ((await this.see()).run?.marks !== before) return; } }
+    for (let presses = 0; presses < 4; presses += 1) { await this.who.key('KeyE'); for (let wait = 0; wait < 50; wait += 1) { await this.stage.sleep(60); if ((await this.see()).run?.marks !== before) return; } }
     this.log.push(`fixture ${id} (${fixture.kind}) did not move`);
   }
   /** Solves the riddle of the room the way a person would, by trying in mind first. */
@@ -188,6 +188,7 @@ export const DELVE_SCENES: Readonly<Record<string, (stage: Stage) => Promise<voi
       const number = kind === 'boss' ? 3 : 1; await one.who.lever('delve', `${theme}|${kind}|${seed}`, number); await stage.sleep(1800); await one.who.settled(); await one.who.look(Number(process.env['DELVE_ZOOM'] ?? 3)); await one.who.lever('heal');
       if ((await one.see()).run?.phase === 'reward') await one.boon();
       if (process.env['DELVE_USE'] !== undefined) { const { now } = one.room(await one.see()); for (const fixture of now?.layout.fixtures ?? []) if (process.env['DELVE_USE'].split(',').includes(fixture.kind)) { await one.use(fixture.id); await stage.sleep(400); await one.who.shot(`use-${theme}-${kind}-${fixture.id}`); const seen = await one.see(); one.log.push(`${fixture.kind} ${fixture.id}: marks ${seen.run?.marks} finds ${JSON.stringify(seen.finds)} keys ${seen.keys} health ${seen.health}`); } }
+      if (process.env['DELVE_SOLVE'] === '1') { await one.solve(); const { now } = one.room(await one.see()); one.log.push(`${theme} ${seed} ${now?.layout.puzzle}: ${now !== null && delveSolved(now.layout, now.marks) ? 'solved' : 'not solved'}`); }
       if (process.env['DELVE_CLEAR'] === '1') await one.fight(60_000); if ((await one.see()).run?.phase === 'reward') await one.boon();
       const { now } = one.room(await one.see()); if (now !== null && process.env['DELVE_AT'] === undefined) await one.walk((x, y) => Math.abs(x - 16) <= 2 && Math.abs(y - 15) <= 1, 8_000);
       await stage.sleep(400); await one.who.shot(`look-${theme}-${kind}-${seed}`);
