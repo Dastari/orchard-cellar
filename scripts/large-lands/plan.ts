@@ -90,7 +90,9 @@ export function keepWide(mask: Uint8Array, size: number, { width, height }: Pick
 }
 
 /** Which wild (`wild.ts`) belongs to a zone. One that is not here has none yet: other trees grow there. */
-const WILD_OF: Readonly<Record<string, WildLand>> = { 'zone:tall_wood': 'wood', 'zone:high_moor': 'moor' };
+const WILD_OF: Readonly<Record<string, WildLand>> = {
+  'zone:south_shore': 'shore', 'zone:tall_wood': 'wood', 'zone:high_moor': 'moor', 'zone:low_water': 'swamp', 'zone:dry_lee': 'desert', 'zone:steam_basin': 'jungle', 'zone:quiet_caps': 'mushroom', 'zone:fire_flank': 'fire', 'zone:long_winter': 'snow', 'zone:pale_wood': 'pale', 'zone:dead_north': 'dead',
+};
 /** The wild of every tile of a box, for the zones of a draft. */
 export function wildOfZones(plan: LandPlan, zoneIds: readonly string[], box: Box): readonly (WildLand | null)[] {
   const land = new Array<WildLand | null>(box.width * box.height).fill(null);

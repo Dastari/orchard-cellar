@@ -10,10 +10,18 @@ import { distanceTo, noiseField } from './plan.js';
 
 /** How a land is planted: the chance of a thing on a tile, within a grove and in the open. */
 interface Planting { readonly trees: readonly [grove: number, open: number]; readonly plants: readonly [patch: number, open: number]; readonly rocks: readonly [field: number, open: number]; /** One large piece in so many tiles each way. */ readonly large: number; /** Tiles between two trees. */ readonly apart: number }
-const PLANTING: Readonly<Partial<Record<WildLand, Planting>>> = {
+const PLANTING: Readonly<Record<WildLand, Planting>> = {
   shore: { trees: [.03, .003], plants: [.07, .008], rocks: [.03, .003], large: 46, apart: 3 },
   wood: { trees: [.17, .02], plants: [.55, .07], rocks: [.06, .01], large: 38, apart: 2.3 },
-  moor: { trees: [.03, .004], plants: [.82, .09], rocks: [.07, .012], large: 34, apart: 4 },
+  moor: { trees: [.03, .004], plants: [.62, .08], rocks: [.07, .012], large: 34, apart: 4 },
+  swamp: { trees: [.08, .012], plants: [.4, .05], rocks: [.04, .005], large: 44, apart: 3 },
+  desert: { trees: [.016, .002], plants: [.14, .016], rocks: [.06, .006], large: 40, apart: 4 },
+  jungle: { trees: [.15, .02], plants: [.5, .07], rocks: [.04, .005], large: 42, apart: 2.6 },
+  mushroom: { trees: [.12, .016], plants: [0, 0], rocks: [.05, .007], large: 40, apart: 3 },
+  fire: { trees: [.04, .005], plants: [.07, .008], rocks: [.1, .018], large: 34, apart: 3.5 },
+  snow: { trees: [.13, .015], plants: [0, 0], rocks: [.05, .008], large: 40, apart: 2.8 },
+  pale: { trees: [.12, .015], plants: [.2, .025], rocks: [.05, .006], large: 42, apart: 3 },
+  dead: { trees: [.05, .006], plants: [.07, .01], rocks: [.08, .012], large: 36, apart: 3.5 },
 };
 /** A place that stays free of everything that stops people, and of trees that hide it. */
 export interface WildKeep { readonly tileX: number; readonly tileY: number; readonly radius: number }
