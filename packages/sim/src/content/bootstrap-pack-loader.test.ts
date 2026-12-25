@@ -7,7 +7,7 @@ describe('bootstrap content pack loader', () => {
     const definitions = loadBootstrapPackDefinitions();
     expect(definitions).toHaveLength(4586);
     expect(new Set(definitions.map(({ id }) => id)).size).toBe(4586);
-    expect(contentDefinitionsHash(definitions).slice(0, 8)).toBe('f27979f4');
+    expect(contentDefinitionsHash(definitions).slice(0, 8)).toBe('6ac5140f');
     expect(Object.isFrozen(definitions)).toBe(true);
   });
 });

@@ -58,7 +58,7 @@ export function castleWay(x: number, y: number): CastleWay | null {
   // The road to the town, up to the brick street.
   if (within(x, y, [147, 360, 149, 361]) || within(x, y, [148, 362, 150, 378])) return 'village_setts';
   // Garden: a cross of ways round the fountain, and a way along the small houses.
-  if (within(x, y, [172, 349, 174, 354]) || within(x, y, [167, 352, 179, 353]) || oval(x, y, 173.5, 352.4, 3.6, 2.6) || within(x, y, [159, 349, 161, 350]) || within(x, y, [160, 351, 161, 361]) || within(x, y, [160, 359, 184, 361])) return 'village_setts';
+  if (within(x, y, [172, 349, 174, 354]) || within(x, y, [167, 352, 179, 353]) || oval(x, y, 173.5, 353, 3.6, 2.6) || within(x, y, [159, 349, 161, 350]) || within(x, y, [160, 351, 161, 361]) || within(x, y, [160, 359, 184, 361])) return 'village_setts';
   if (within(x, y, [167, 350, 179, 354])) return 'village_mown';
   // Training ground: sand for horses and fighters, with the ring in its middle.
   if (oval(x, y, 104.5, 356.6, 11.6 + 0.6 * noise(x, y, 5, 21), 5.4 + 0.3 * noise(x, y, 5, 22))) return 'village_yard';

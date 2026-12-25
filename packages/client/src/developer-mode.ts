@@ -13,6 +13,8 @@ export interface Game {
   dialogueAt: TalkHost['dialogueAt'];
   ready(): boolean;
   connection(): DbConnection | null;
+  /** The tools read the rows of the content. Null: they are here. Else it resolves when they are, or the connection is gone. */
+  contentArrival?(): Promise<void> | null;
   view(): OverworldView;
   suspend(): void;
   /** A draft on this screen only, or null for what is live. */
@@ -71,6 +73,8 @@ export function installDeveloperMode(game: Game, live?: MapModule & { connection
     if (!live) game.suspend();
     try {
       const mount = async () => {
+        await game.contentArrival?.();
+        if (!current()) return;
         const view = game.view(), content = view.content;
         if (!admin(view) || content.status !== 'ready' || content.source !== 'live' || !content.head) throw new Error('not_ready');
         if (map) {

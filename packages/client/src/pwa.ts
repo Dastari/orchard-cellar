@@ -1,7 +1,7 @@
 import { GAME_NAME } from '@orchard/sim/game-name';
-import type { PwaUpdateStatus } from '@orchard/ui';
+import type { PwaUpdateStatus } from '@orchard/ui/pwa-update';
 
-export { pwaUpdateLabel, type PwaUpdateStatus } from '@orchard/ui';
+export { pwaUpdateLabel, type PwaUpdateStatus } from '@orchard/ui/pwa-update';
 
 export const PWA_UPDATE_CHECK_INTERVAL_MS = 5 * 60 * 1_000;
 const PWA_HISTORY_GUARD_KEY = '__orchardPwaHistoryGuard';

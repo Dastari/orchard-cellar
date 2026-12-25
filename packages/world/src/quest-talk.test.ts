@@ -4,6 +4,7 @@ import { calendarAtAuthorityTick, parseContentDefinition, parseQuestDefinition, 
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
 import { QUEST_WORDS_LOST, readQuestTalkNode, sealQuest } from '@orchard/sim/quest-engine';
 import { sealedLetter } from '../../sim/src/quest-engine/talk.fixture.js';
+import { joinPlayerGuild } from './guilds.js';
 import { acceptQuest, refreshQuests } from './quest-runs.js';
 import { QuestWorld } from './quest-runs.fixture.js';
 import { chooseInQuestTalk, keepQuestTalksOnTime, questTalkShown } from './quest-talk.js';
@@ -36,6 +37,18 @@ describe('quest talk in the world', () => {
     expect(speaker.menu).toEqual(['The Letter (offer)']);
     expect(speaker.to(bram).menu).toEqual([]);
     expect(speaker.pick('The Letter')).toBe('dialogue_choice_unavailable');
+  });
+
+  it('says in the offer of a trial which level the rank asks for, and what the player has', () => {
+    const union = base.guilds.get('guild:farmers')!, keeper = base.npcs.get('npc:willow_storekeeper')!, speaker = new Speaker(base).to(keeper), { world } = speaker;
+    joinPlayerGuild(world.ctx, base, world.identity, union.id, true);
+    const row = [...world.db['player_guild']!.rows.values()][0]!; world.db['player_guild']!.id.update({ ...row, standing: union.ranks[1]!.requiredStanding } as never);
+    const offer = speaker.shown.menu.find(({ id }) => id.startsWith('quest/union_first_basket/'))!;
+    expect(speaker.say(offer.id)).toBeNull();
+    expect(speaker.shown.page!.body).toContain(`(To be called ${union.ranks[1]!.name} you also need farming level ${union.ranks[1]!.requiredLevel}. You are at level 0.)`);
+    world.experience.set('farming', 100_000_000n);
+    expect(speaker.shown.page!.body).toContain('level 8. You have it.)');
+    expect(speaker.say('a')).toBeNull(); expect(speaker.shown.page!.body).not.toContain('level');
   });
 
   it('takes the quest with an answer and goes on on the next page', () => {

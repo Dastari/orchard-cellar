@@ -2303,6 +2303,14 @@ export const PlayerSpawn = __t.object("PlayerSpawn", {
 });
 export type PlayerSpawn = __Infer<typeof PlayerSpawn>;
 
+export const PlayerStanding = __t.object("PlayerStanding", {
+  id: __t.string(),
+  identity: __t.identity(),
+  holder: __t.string(),
+  standing: __t.i32(),
+});
+export type PlayerStanding = __Infer<typeof PlayerStanding>;
+
 export const PlayerStatistic = __t.object("PlayerStatistic", {
   id: __t.string(),
   identity: __t.identity(),
@@ -2494,6 +2502,14 @@ export const QuestRunWatch = __t.object("QuestRunWatch", {
   value: __t.u64(),
 });
 export type QuestRunWatch = __Infer<typeof QuestRunWatch>;
+
+export const QuestStore = __t.object("QuestStore", {
+  id: __t.string(),
+  store: __t.string(),
+  itemKind: __t.string(),
+  amount: __t.u64(),
+});
+export type QuestStore = __Infer<typeof QuestStore>;
 
 export const QuestTalkAnswerShown = __t.object("QuestTalkAnswerShown", {
   id: __t.string(),
