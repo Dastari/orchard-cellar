@@ -1,5 +1,5 @@
 import {
-  childHome, childRound, roundAt, TILE_SIZE_FIXED as tile, type CollisionMap, type ContentRegistry, type NpcContentDefinition, type PersonAct, type PersonStop,
+  personStopAt, TILE_SIZE_FIXED as tile, type CollisionMap, type ContentRegistry, type NpcContentDefinition, type PersonAct, type PersonStop,
 } from '@orchard/sim';
 import { islandDoors } from './resident-housing.js';
 import { advance, route, same, site, type Point, type Site } from './resident-route.js';
@@ -47,13 +47,6 @@ export function houseDoors(registry: ContentRegistry): Doors {
   };
 }
 
-interface Now { readonly stop: PersonStop; readonly act: PersonAct; readonly spaceId: number }
-export function stopAt(definition: NpcContentDefinition, id: bigint, tick: bigint, hour: number, breadDay = false): Now | null {
-  if (definition.rounds === undefined || definition.retired === true) return null;
-  const child = definition.child === true ? childRound(definition, hour, breadDay) : undefined, round = child ?? roundAt(definition.rounds, definition.home, hour), turn = (tick + id * 137n) / BigInt(round.stayTicks);
-  const stop = round.stops[Number(turn % BigInt(round.stops.length))]!;
-  return { stop, act: stop.act ?? round.act, spaceId: child?.home === true ? childHome(definition, round.act === 'sleep') : child === undefined ? definition.home.spaceId : 0 };
-}
 const present = (person: Site, goal: Site) => person.spaceId === goal.spaceId && same(person, goal);
 /** Whoever is put somewhere, at a stop or through a door, is put on the ground there: a deck is reached on foot. */
 const putDown = (person: WalkingPerson, to: Site): Site => person.deck === true && !present(person, to) ? { ...to, deck: false } : to;
@@ -65,7 +58,7 @@ const towards = (from: Point, to: Point, facing: string) => to.x !== from.x ? to
 
 /** One tick of somebody whom players are near to. Null: nothing changes. */
 export function stepRounds(definition: NpcContentDefinition, person: WalkingPerson, { tick, hour, map, stride, watched, breadDay, doors }: RoundsMoment): Move | null {
-  const now = stopAt(definition, person.id, tick, hour, breadDay); if (now === null) return null;
+  const now = personStopAt(definition, person.id, tick, hour, breadDay); if (now === null) return null;
   const goal = site(now.spaceId, now.stop.tileX, now.stop.tileY);
   if (present(person, goal)) { ways.delete(person.id); return arrived(person, now.stop, now.act, goal); }
   const waits = (): Move | null => person.moving || person.wanderDirection !== 'stand' ? { ...at(person), facing: person.facing, moving: false, wanderDirection: 'stand' } : null;
@@ -88,7 +81,7 @@ export function stepRounds(definition: NpcContentDefinition, person: WalkingPers
 const at = ({ spaceId, x, y }: Site): Site => ({ spaceId, x, y });
 /** Where somebody is whom nobody has watched for a while. Where somebody looks, they come out of the door and do not stand there from nothing. */
 export function unwatchedPlace(definition: NpcContentDefinition, person: WalkingPerson, { tick, hour, breadDay, watched, doors }: Omit<RoundsMoment, 'map' | 'stride'>): Move | null {
-  const now = stopAt(definition, person.id, tick, hour, breadDay); if (now === null) return null;
+  const now = personStopAt(definition, person.id, tick, hour, breadDay); if (now === null) return null;
   const goal = site(now.spaceId, now.stop.tileX, now.stop.tileY), out = person.spaceId === 0 || person.spaceId === goal.spaceId ? undefined : doors?.(person.spaceId)?.exit.to;
   ways.delete(person.id);
   return out !== undefined && watched(goal) ? { ...putDown(person, out), facing: 'down', moving: false, wanderDirection: 'stand' } : arrived(person, now.stop, now.act, goal);

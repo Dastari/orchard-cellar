@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { type NpcContentDefinition } from '@orchard/sim';
-import { seenBy, stepRounds, stopAt, unwatchedPlace, type RoundsMoment, type WalkingPerson } from './people-rounds.js';
+import { personStopAt, type NpcContentDefinition } from '@orchard/sim';
+import { seenBy, stepRounds, unwatchedPlace, type RoundsMoment, type WalkingPerson } from './people-rounds.js';
 import { site } from './resident-route.js';
 
 const STRIDE = 42;
@@ -33,8 +33,8 @@ describe('the rounds of people who live outdoors', () => {
   it('waits before a wall while a player looks, and is there when nobody does', () => {
     const map = field(); for (let y = 0; y < 12; y++) map.blocked[y * 24 + 6] = 1;
     const person = at(3, 3, 7n), tick = 400n - (7n * 137n) % 400n;
-    expect(stopAt(shepherd, 7n, tick, 12)!.stop.tileX).toBe(9 * Number((tick + 959n) / 400n % 2n) + 3 * Number(1n - (tick + 959n) / 400n % 2n));
-    const other = [tick, tick + 400n].find(now => stopAt(shepherd, 7n, now, 12)!.stop.tileX === 9)!;
+    expect(personStopAt(shepherd, 7n, tick, 12)!.stop.tileX).toBe(9 * Number((tick + 959n) / 400n % 2n) + 3 * Number(1n - (tick + 959n) / 400n % 2n));
+    const other = [tick, tick + 400n].find(now => personStopAt(shepherd, 7n, now, 12)!.stop.tileX === 9)!;
     expect(stepRounds(shepherd, person, moment(other, { map }))).toBeNull();
     expect(stepRounds(shepherd, person, moment(other, { map, watched: () => false }))).toMatchObject({ x: at(9, 6).x, wanderDirection: 'talk' });
   });

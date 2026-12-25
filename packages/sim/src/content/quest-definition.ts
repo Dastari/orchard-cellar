@@ -87,7 +87,12 @@ interface QuestGoalBase {
   readonly hidden?: boolean;
   /** Once done it stays done. */
   readonly sticky?: boolean;
+  /** The hours in which something waits there, when it is not all day. A hint for the Pocket Compass: it never keeps a goal from being done.
+   * Sealing a quest writes it, from the scene the goal leads to (`quest-hours.ts`). */
+  readonly hours?: QuestGoalHours;
 }
+/** Full hours of the clock, as with a remark of a person: from the first until just before the last, also over midnight. */
+export interface QuestGoalHours { readonly from: number; readonly to: number }
 export type QuestGoalContent = QuestGoalBase & (
   | { readonly kind: 'equipment'; readonly category: 'weapon' | 'body' }
   | { readonly kind: 'furnishing'; readonly category: HearthFurnishingCategory }
@@ -345,10 +350,14 @@ function parseWorkStep(value: unknown, path: string): QuestWorkStepContent {
   const source = new Reader(value, path);
   return source.end({ does: source.text('does'), ...source.maybe('takes', (key) => source.list(key, itemAmount)), ...source.maybe('look', (key) => parseLook(source.raw(key), source.at(key))) });
 }
+function goalHours(value: unknown, path: string): QuestGoalHours {
+  const source = new Reader(value, path), hour = (key: string): number => { const read = source.integer(key); return read < 24 ? read : fail(source.at(key), 'expected an hour from 0 to 23'); };
+  return source.end({ from: hour('from'), to: hour('to') });
+}
 function readGoal(source: Reader): QuestGoalContent {
   const kind = source.text('kind'), shared: QuestGoalBase = {
     id: source.text('id'), label: source.text('label'),
-    ...source.maybe('optional', (key) => source.flag(key)), ...source.maybe('hidden', (key) => source.flag(key)), ...source.maybe('sticky', (key) => source.flag(key)),
+    ...source.maybe('optional', (key) => source.flag(key)), ...source.maybe('hidden', (key) => source.flag(key)), ...source.maybe('sticky', (key) => source.flag(key)), ...source.maybe('hours', (key) => goalHours(source.raw(key), source.at(key))),
   };
   switch (kind) {
     case 'equipment': return { ...shared, kind, category: source.one('category', ['weapon', 'body']) };

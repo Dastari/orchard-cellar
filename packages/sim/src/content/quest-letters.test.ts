@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentDefinitions } from './bootstrap-registry.js';
+import { testScene } from '../quest-engine/test-scene.js';
 import { contentDefinitionsHash } from './payload-hash.js';
 import { parseQuestDefinition, type QuestContentDefinition } from './quest-definition.js';
 import { openQuest, openQuestRows, openQuestText, questHasLetters, questOpenWords, questSeals, questWords, readQuestMark, sealQuest, sealQuestRows } from './quest-letters.js';
@@ -30,6 +31,18 @@ describe('letters nobody can read ahead', () => {
     // What is left is still a whole quest for the parser and the engine.
     expect(parseQuestDefinition(json)).toEqual(sealed.quest);
     expect(openQuest(sealed.quest, (seal) => seal === sealed.letters.seal ? sealed.letters.words : undefined)).toEqual(open);
+  });
+
+  it('says in the open for which hours a sealed scene waits, on the goal that leads there, and takes it back when it is opened', () => {
+    const scene = (when?: object[]) => ({ ...testScene(0, 4, 5), ...(when === undefined ? {} : { when }) });
+    const goals = [{ id: 'there', kind: 'location', label: 'Go there', spaceId: 0, x: 1, y: 2, radiusFixed: 3 }, { id: 'word', kind: 'talk', label: 'Say so', npcs: ['npc:marlow'], count: 1 }];
+    const asks = (when?: object[]) => quest({ stages: [{ id: 'a', goals, scene: scene(when), lines: [{ id: 'l', to: 'end', trigger: { kind: 'handIn' } }] }] });
+    const night = asks([{ season: 'winter' }, { timeOfDay: { fromMinute: 1260, toMinute: 290 } }]), { quest: sealed, letters } = sealQuest(night)!;
+    expect(sealed.stages[0]!.goals.map(({ hours }) => hours)).toEqual([{ from: 21, to: 5 }, undefined]); expect(parseQuestDefinition(JSON.stringify(sealed))).toEqual(sealed);
+    expect(openQuest(sealed, () => letters.words)).toEqual(night); expect(sealQuest(openQuest(sealed, () => letters.words))!.quest).toEqual(sealed);
+    // While nobody knows the words, the hours stay where they are.
+    expect(openQuest(sealed, () => undefined)).toEqual(sealed);
+    for (const always of [asks(), asks([{ season: 'winter' }])]) expect(JSON.stringify(sealQuest(always)!.quest)).not.toContain('hours');
   });
 
   it('gives other words another seal, and the same words the same', () => {

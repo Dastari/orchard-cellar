@@ -2220,7 +2220,11 @@
             "spaceId": 0,
             "x": 28032,
             "y": 110464,
-            "radiusFixed": 1024
+            "radiusFixed": 1024,
+            "hours": {
+              "from": 21,
+              "to": 5
+            }
           }
         ],
         "talks": [
@@ -7892,7 +7896,11 @@
             "id": "g1",
             "label": "Stand on the pier of Willowharbour after nine in the evening",
             "kind": "location",
-            "place": "place:willowharbour_landing"
+            "place": "place:willowharbour_landing",
+            "hours": {
+              "from": 21,
+              "to": 5
+            }
           }
         ],
         "talks": [

@@ -2549,7 +2549,7 @@ function questGoalNow(snapshot: OverworldView, quest: QuestLogEntry): CompassPla
     if (!network.isGoneForMe(id)) return snapshot.npcs.get(id);
     const standIn = snapshot.ownShown.find(row => row.standsFor === id);
     return standIn === undefined ? null : at(standIn);
-  }, questNextPerson(registry, quest.id, questStageOf(snapshot, quest.id)));
+  }, { authorityTick: snapshot.clock?.authorityTick ?? 0n, calendarTick: calendarTickForSnapshot(snapshot) }, questNextPerson(registry, quest.id, questStageOf(snapshot, quest.id)));
 }
 /** The arrows of the Pocket Compass on the round map. */
 function compassMarksNow(snapshot: OverworldView, quests: readonly QuestLogEntry[]): readonly UiRoundMapMark[] {
