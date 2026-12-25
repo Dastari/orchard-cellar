@@ -126,6 +126,7 @@
     "./season-ticks": "./src/season-ticks.ts",
     "./vines": "./src/vines.ts",
     "./livestock": "./src/livestock.ts",
+    "./farmhands": "./src/farmhands.ts",
     "./equipment-loadout": "./src/equipment-loadout.ts",
     "./hearth-travel": "./src/hearth-travel.ts",
     "./travel": "./src/travel.ts",

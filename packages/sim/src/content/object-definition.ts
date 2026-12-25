@@ -197,6 +197,8 @@ export interface ObjectFarmingComponent {
   readonly treadingTub?: { readonly fruitPerTread: number; readonly restTicks: number; readonly vigourCenti: number };
   /** A home for animals of the farm. */
   readonly stable?: { readonly kind: 'barn' | 'coop'; readonly room: number };
+  /** The home of one hired hand. */
+  readonly hut?: true;
   /** A rack the animals eat from in winter. */
   readonly feeder?: { readonly item: ItemDefinitionId; readonly capacity: number };
   /** Hens lay in it. */
@@ -947,9 +949,9 @@ export function parseObjectDefinition(value: string | unknown): ObjectContentDef
   const nest = farming?.nest === undefined ? undefined : record(farming.nest, '$.components.farming.nest');
   if (farming !== undefined) {
     if (stable !== undefined && stable.kind !== 'barn' && stable.kind !== 'coop') fail('$.components.farming.stable.kind', 'unknown home for animals');
-    if (Object.keys(farming).some((key) => key !== 'treadingTub' && key !== 'stable' && key !== 'feeder' && key !== 'nest' && key !== 'irrigation' && key !== 'seasonProtection' && key !== 'beehive' && key !== 'crystalBed')
+    if (Object.keys(farming).some((key) => key !== 'treadingTub' && key !== 'stable' && key !== 'hut' && key !== 'feeder' && key !== 'nest' && key !== 'irrigation' && key !== 'seasonProtection' && key !== 'beehive' && key !== 'crystalBed')
       || (irrigation === undefined && farming.seasonProtection === undefined && beehive === undefined && crystalBed === undefined && treadingTub === undefined
-        && stable === undefined && feeder === undefined && nest === undefined)) {
+        && stable === undefined && farming.hut === undefined && feeder === undefined && nest === undefined)) {
       fail('$.components.farming', 'expected a supported farming capability');
     }
     if (farming.seasonProtection !== undefined && farming.seasonProtection !== 'homestead') {
@@ -1218,6 +1220,7 @@ export function parseObjectDefinition(value: string | unknown): ObjectContentDef
           restTicks: integer(treadingTub.restTicks, '$.components.farming.treadingTub.restTicks', 1, 10_000),
           vigourCenti: integer(treadingTub.vigourCenti, '$.components.farming.treadingTub.vigourCenti', 0, 10_000),
         } }),
+        ...(farming.hut === undefined ? {} : { hut: true as const }),
         ...(stable === undefined ? {} : { stable: { kind: stable.kind as 'barn' | 'coop', room: integer(stable.room, '$.components.farming.stable.room', 1, 64) } }),
         ...(feeder === undefined ? {} : { feeder: { item: itemId(feeder.item, '$.components.farming.feeder.item'), capacity: integer(feeder.capacity, '$.components.farming.feeder.capacity', 1, 999) } }),
         ...(nest === undefined ? {} : { nest: { hens: integer(nest.hens, '$.components.farming.nest.hens', 1, 16) } }),

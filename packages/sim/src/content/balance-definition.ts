@@ -285,6 +285,26 @@ export interface FarmLivestockFields {
 }
 
 /** The animals of a farm. One row at most. */
+/** Hired hands of a farm (wiki Roadmap/Farm Helpers and Vineyards). */
+export interface FarmhandsFields {
+  /** Bronze for each hour of the day in which a hand works, and the most days that can be paid ahead. */
+  readonly wagePerHour: number; readonly mostDays: number;
+  readonly fromHour: number; readonly untilHour: number;
+  readonly mostHands: number;
+  /** How far from the hut a hand works, and how near to it a chest must stand. */
+  readonly workTiles: number; readonly chestTiles: number;
+  readonly speedFixed: number;
+  /** How long one piece of work takes, how long between two looks round, and when a way is given up. */
+  readonly workTicks: number; readonly lookTicks: number; readonly lostTicks: number;
+  /** How many of one sort fit into the basket. */
+  readonly basket: number;
+  /** The best goods a hand can bring in: a hired hand never makes the finest. */
+  readonly mostStars: number;
+}
+export interface FarmhandsContentDefinition extends BalanceDefinitionBase {
+  readonly profile: 'farmhands';
+  readonly fields: FarmhandsFields;
+}
 export interface FarmLivestockContentDefinition extends BalanceDefinitionBase {
   readonly profile: 'farm_livestock';
   readonly fields: FarmLivestockFields;
@@ -292,6 +312,7 @@ export interface FarmLivestockContentDefinition extends BalanceDefinitionBase {
 
 export type BalanceContentDefinition = ScalarBalanceContentDefinition
   | FarmLivestockContentDefinition
+  | FarmhandsContentDefinition
   | FarmStarsContentDefinition
   | ShopAppetiteContentDefinition
   | ShopWishContentDefinition

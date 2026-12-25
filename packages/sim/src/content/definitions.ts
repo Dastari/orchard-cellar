@@ -48,7 +48,7 @@ import type {
   BalanceDefinitionId,
   BalanceUnit,
   ResidenceConstructionBalanceTuple,
-  FarmStarsFields, FarmLivestockFields,
+  FarmStarsFields, FarmLivestockFields, FarmhandsFields,
   ShopAppetiteFields,
   ShopWishFields,
   SupportCapCapability,
@@ -1075,6 +1075,19 @@ function parseFarmStarsFields(value: unknown): FarmStarsFields {
   });
 }
 
+function parseFarmhandsFields(value: unknown): FarmhandsFields {
+  const at = '$.fields', source = record(value, at), whole = (key: string, least: number, most: number) => integer(source[key], `${at}.${key}`, least, most);
+  const fields = {
+    wagePerHour: whole('wagePerHour', 1, 10_000), mostDays: whole('mostDays', 1, 62), fromHour: whole('fromHour', 0, 22), untilHour: whole('untilHour', 1, 24),
+    mostHands: whole('mostHands', 1, 16), workTiles: whole('workTiles', 1, 64), chestTiles: whole('chestTiles', 1, 32), speedFixed: whole('speedFixed', 1, 64),
+    workTicks: whole('workTicks', 1, 1_200), lookTicks: whole('lookTicks', 1, 1_200), lostTicks: whole('lostTicks', 20, 12_000),
+    basket: whole('basket', 1, 99), mostStars: whole('mostStars', 0, 4),
+  };
+  if (Object.keys(source).some((key) => !(key in fields))) fail('invalid_type', at, 'unknown balance field');
+  if (fields.untilHour <= fields.fromHour) fail('invalid_type', `${at}.untilHour`, 'the day ends after it begins');
+  return Object.freeze(fields);
+}
+
 function parseFarmLivestockFields(value: unknown): FarmLivestockFields {
   const at = '$.fields', source = record(value, at), bees = record(source.bees, `${at}.bees`);
   const whole = (key: string, least: number, most: number) => integer(source[key], `${at}.${key}`, least, most);
@@ -1140,6 +1153,11 @@ export function parseBalanceDefinition(json: string | unknown): BalanceContentDe
     if (profile === 'farm_livestock') {
       return Object.freeze({
         ...base(source, 'balance'), group, description, profile, fields: parseFarmLivestockFields(source.fields),
+      });
+    }
+    if (profile === 'farmhands') {
+      return Object.freeze({
+        ...base(source, 'balance'), group, description, profile, fields: parseFarmhandsFields(source.fields),
       });
     }
     if (profile === 'shop_appetite') {
