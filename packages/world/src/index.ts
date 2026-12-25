@@ -194,7 +194,7 @@ import { runtimeActivityExperience, skillLevelForExperience, runtimeProgression 
 import {planLiveMapEntityStates} from './live-map-entity-state.js';
 import {validateLiveMapShape} from './live-map-shape.js';
 import {planLiveMapResourceMoves} from './live-map-resource-placement.js';
-import { benchWorkTerms, placeableWithinTiles, placeableWorkedAt, placeableReach, runtimeObjectFootprintTiles } from '@orchard/sim';
+import { benchWorkTerms, sluiceOfWheel, placeableWithinTiles, placeableWorkedAt, placeableReach, runtimeObjectFootprintTiles } from '@orchard/sim';
 import { requireHomes, settlePeople } from './content/people-places.js';
 import {isCampThingId,mapStreetlampPlans,streetlampState,STREETLAMP_DEFINITION} from '@orchard/sim';
 import { stepWithStatus, lowWalkSpeedPermille, runtimeWildlifeSleepingAtTick, skyRadiance } from '@orchard/sim';
@@ -13332,11 +13332,13 @@ function worldBehaviourEffectWriter(
     return row;
   };
   const authorizedVisitorGates = new Set<bigint>();
-  const authorizeTargetMutation = (visitorGate?: WorldPlaceableRow): void => {
+  /** `everybodys`: a thing the place itself put there to be used, so nobody has to own the land. */
+  const authorizeTargetMutation = (visitorGate?: WorldPlaceableRow, everybodys = false): void => {
     if (!actorIsSender) return;
     if (target?.kind === 'world_item') return;
     const position = actorPosition();
-    if (visitorGate === undefined || !authorizedVisitorGates.has(visitorGate.id)) {
+    if (everybodys) requireWorldModificationReady(ctx, position);
+    else if (visitorGate === undefined || !authorizedVisitorGates.has(visitorGate.id)) {
       requireWorldModificationAuthorized(ctx, position, visitorGate);
       if (visitorGate !== undefined) authorizedVisitorGates.add(visitorGate.id);
     }
@@ -14085,7 +14087,7 @@ function worldBehaviourEffectWriter(
     if (kind === 'setState') {
       if (!('setState' in effect)) throw new SenderError('behaviour_state_invalid');
       const row = targetPlaceable();
-      authorizeTargetMutation();
+      authorizeTargetMutation(undefined, sluiceOfWheel(contentRegistry(ctx), row) !== undefined && isAuthoredLandmarkPlaceable(ctx, row.id));
       try {
         planPlaceableStateEffect(contentRegistry(ctx), row, effect);
       } catch (error: unknown) {

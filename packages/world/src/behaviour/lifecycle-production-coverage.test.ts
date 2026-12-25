@@ -91,8 +91,8 @@ describe('lifecycle registration versus production raise coverage', () => {
 
     expect(matrix).toEqual({
       // Furniture, memorial and three streetlamp mode branches add use handlers.
-      // The anvil's trade bench adds one, the crucible two, the sawbench, mortar, cauldron, bread oven, bookbinding bench, apprentice's press and saddler's bench one each, the wild herbs three, the garden gate two.
-      use: { registrations: 125, production: 'raised' },
+      // The anvil's trade bench adds one, the crucible two, the sawbench, mortar, cauldron, bread oven, bookbinding bench, apprentice's press and saddler's bench one each, the wild herbs three, the garden gate two, the three wheels of the old drains two each.
+      use: { registrations: 131, production: 'raised' },
       // Three process-job callbacks plus the authored container-seal command.
       frameAction: { registrations: 4, production: 'raised' },
       // A hundred and sixty-six plan graphs, three dusts that tint, fifteen wines to drink, fifteen dishes and fruits to eat or drink, cooking-range light/put_out.

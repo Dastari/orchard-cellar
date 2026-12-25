@@ -174,7 +174,11 @@ describe('visitor gate authorization on farms (BUG-213)', () => {
     expect(setCollisionBlock).toContain('authorizeTargetMutation(visitorGate)');
 
     const setStateBlock = writer.slice(writer.indexOf("if (kind === 'setState')"), writer.indexOf("if (kind === 'setLight')"));
-    expect(setStateBlock).toContain('authorizeTargetMutation()');
+    // Never for a visitor's gate. Only a wheel that the place itself put there is everybody's.
+    expect(setStateBlock.match(/authorizeTargetMutation\([^;]*;/gu)).toEqual([
+      'authorizeTargetMutation(undefined, sluiceOfWheel(contentRegistry(ctx), row) !== undefined && isAuthoredLandmarkPlaceable(ctx, row.id));',
+    ]);
+    expect(writer.match(/authorizeTargetMutation\(undefined/gu)).toHaveLength(1);
     const setLightBlock = writer.slice(writer.indexOf("if (kind === 'setLight')"), writer.indexOf("if (kind === 'setCollision')"));
     expect(setLightBlock).toContain('authorizeTargetMutation()');
   });

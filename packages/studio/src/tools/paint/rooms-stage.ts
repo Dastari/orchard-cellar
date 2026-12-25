@@ -13,6 +13,8 @@ import {
 import { shineLightFields } from '@orchard/engine/light-field';
 import { darkRooms, drawRoomCover } from '@orchard/engine/room-dark';
 import { enqueueRoomThings, roomAmbient, roomPlanLights } from '@orchard/engine/room-things';
+import { enqueueRoomWater } from '@orchard/engine/room-water';
+import { roomPlanSightGround } from '@orchard/sim/sight-field';
 import { withRedrawnArt } from '@orchard/engine/world-detail';
 import { WorldLightingRenderer } from '@orchard/engine/world-lighting-renderer';
 import type { ContentRegistry, SpaceContentDefinition } from '@orchard/sim';
@@ -29,6 +31,7 @@ interface CachedRoom {
   readonly lightmap: TileLightmap;
 }
 
+const NO_WHEELS: ReadonlySet<string> = new Set();
 export type RoomOverlay = RoomOverlayMark;
 
 /** Bounds of a room plan in native pixels, with margin for walls and coping. */
@@ -111,7 +114,7 @@ export class RoomStageRenderer {
     const ambient = options.night
       ? roomAmbient(shownPlan, baseAmbient, true)
       : { r: Math.max(baseAmbient.r, 224), g: Math.max(baseAmbient.g, 222), b: Math.max(baseAmbient.b, 218) };
-    const lights = roomPlanLights(shownPlan, ambient, options.night);
+    const lights = roomPlanLights(shownPlan, ambient, options.night, space.sight === 'full' ? roomPlanSightGround(registry, plan, space.sizeTiles) : undefined);
 
     clipPaintSide(context, viewport, () => {
       withRedrawnArt(context, camera.zoom, () => {
@@ -154,6 +157,8 @@ export class RoomStageRenderer {
           visible,
           enqueue: (_x, _y, item) => { items.push(item); },
         });
+        // The wheels stand as they do when nobody has touched them.
+        enqueueRoomWater(plan, NO_WHEELS, { context, cameraX: camera.x, cameraY: camera.y, scale: camera.zoom, now: options.now, visible, enqueue: (_x, _y, item) => { items.push(item); } });
         for (const item of sortWorldDepthItems(items)) item.draw();
 
         if (options.night) shineLightFields(context, lights, camera.x, camera.y, camera.zoom);
