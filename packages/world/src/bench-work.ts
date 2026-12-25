@@ -135,10 +135,11 @@ function finishPiece(deps: BenchWorkDependencies, ctx: WorldReducerContext, row:
 }
 
 /** The timer of a bench. It fires for the end of a piece, for a vat that is ready, and when a bench has shown its end
- * long enough. */
+ * long enough. Timers follow the clock on the wall, work follows the ticks of the world: a slow world is not at the end
+ * yet when the timer fires, so the bench wakes again. */
 export function benchTimerFires(deps: BenchWorkDependencies, ctx: WorldReducerContext, placeableId: bigint): void {
   const bench = ctx.db.world_placeable.id.find(placeableId), now = deps.now(ctx), rows = [...ctx.db.bench_work.by_bench.filter(placeableId)];
-  if (rows.length > 0) { for (const row of rows) if (row.endsTick <= now) finishPiece(deps, ctx, row); return; }
+  if (rows.length > 0) { for (const row of rows) if (row.endsTick <= now) finishPiece(deps, ctx, row); else deps.wake(ctx, placeableId, row.endsTick); return; }
   if (bench === null) return;
   const { object } = stationOf(deps, ctx, bench);
   if (soakPlaces(object?.components.states, {}).length > 0) { settleVat(deps, ctx, bench, bench.processStartedBy); return; }
