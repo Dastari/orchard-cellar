@@ -107,7 +107,7 @@ describe('strips of today play as before', () => {
         const look = facing === 'up' || facing === 'down' ? facing : 'side', older = authoredWildlifeAnimationName(presentation, facing, moving, activity);
         const sides = older.endsWith('_swim') ? ['swim', 'side'] : [look, 'side'];
         const newer = activity === 'panic' ? sides.map((side) => `${moving ? 'run' : 'alert'}_${side}`).find(has)
-          : activity === 'rest' && has('rest_down') ? `rest_${look}` : undefined;
+          : (activity === 'rest' || activity === 'sleep') && has('alert_side') && has(`${activity}_${look}`) && older !== 'swim_side' ? `${activity}_${look}` : undefined;
         const front = newer ?? older, behind = facing.startsWith('up') && has(`${front}_alt`), group = behind ? `${front}_alt` : newer ?? firstGroup(asset, older);
         const picture = newer === undefined && !behind && presentation.staticActivities.includes(activity) ? 0
           : Math.floor(clock * asset.metadata.animationMeta![group]!.fps / 8) % asset.metadata.animations[group]!.length;
@@ -148,10 +148,10 @@ const creature = (changes: Partial<RuntimeCreaturePresentation> = {}): RuntimeCr
   renderer: 'wildlife', assetFamily: 'made_up', animationProfile: 'quadruped', authoredSideFacing: 'left', shadow: 'grounded',
   targetBounds: { halfWidth: 10, height: 18 }, hiddenActivities: [], staticActivities: ['rest', 'inside_hive'], ...changes,
 });
-function animal(asset: LoadedAsset, activity: string, facing: Direction, clock: number, { moving = false, hitAge, presentation = creature() }: {
-  readonly moving?: boolean; readonly hitAge?: number; readonly presentation?: RuntimeCreaturePresentation } = {}): Shown {
+function animal(asset: LoadedAsset, activity: string, facing: Direction, clock: number, { moving = false, hitAge, presentation = creature(), inWater = false }: {
+  readonly moving?: boolean; readonly inWater?: boolean; readonly hitAge?: number; readonly presentation?: RuntimeCreaturePresentation } = {}): Shown {
   return shown(asset, (on) => drawAuthoredOverworldWildlife(on, { wildlife: { made_up: [asset] } } as unknown as OverworldArt,
-    presentation, 0, activity, 40, 40, facing, moving, clock, 0, 0, 1, false, hitAge));
+    presentation, 0, activity, 40, 40, facing, moving, clock, 0, 0, 1, inWater, hitAge));
 }
 const pictures = (draw: (clock: number) => Shown, ticks = 16): number[] => Array.from({ length: ticks }, (_, clock) => draw(clock).picture);
 
@@ -247,6 +247,31 @@ describe('an animal with more pictures than the older ones', () => {
     expect(all(bird, 'idle', true, duck)).toEqual(['paddle_swim', 'paddle_swim', 'paddle_swim', 'paddle_swim']);
     expect(all(bird, 'alert', false, duck)).toEqual(['alert_swim', 'alert_swim', 'alert_swim', 'alert_swim']);
     expect(all(bird, 'panic', true, duck)).toEqual(['run_swim', 'run_swim', 'run_swim_alt', 'run_swim_alt']);
+  });
+});
+
+describe('a goose', () => {
+  const goose = creature({ animationProfile: 'goose' }), land = { idle_side: 2, walk_side: 6, sleep_side: 8 };
+  const all = (asset: LoadedAsset, inWater: boolean): string[] => ([['idle', false], ['idle', true], ['sleep', false]] as const)
+    .map(([activity, moving]) => animal(asset, activity, 'left', 0, { moving, inWater, presentation: goose }).group);
+
+  it('lies in the water, and stands on the bank', () => {
+    const asset = strip('goose', { frames: { ...land, idle_swim: 2, paddle_swim: 4, swim_side: 8, alert_side: 2 } });
+    expect(all(asset, true)).toEqual(['idle_swim', 'paddle_swim', 'swim_side']);
+    expect(all(asset, false)).toEqual(['idle_side', 'walk_side', 'sleep_side']);
+  });
+
+  it('keeps its older pictures without any for the water', () => {
+    expect(all(strip('goose', { frames: land }), true)).toEqual(['idle_side', 'walk_side', 'sleep_side']);
+  });
+});
+
+describe('a snail', () => {
+  it('creeps into its shell to sleep, whichever way it looks', () => {
+    const snail = creature({ animationProfile: 'snail' }), four = (name: string): Record<string, number> => ({ [`${name}_side`]: 2, [`${name}_down`]: 2, [`${name}_up`]: 2 });
+    const show = (asset: LoadedAsset): string[] => (['left', 'down', 'up'] as const).map((facing) => animal(asset, 'sleep', facing, 0, { presentation: snail }).group);
+    expect(show(strip('snail', { frames: { ...four('idle'), ...four('sleep'), ...four('alert') } }))).toEqual(['sleep_side', 'sleep_down', 'sleep_up']);
+    expect(show(strip('snail', { frames: four('idle') }))).toEqual(['idle_side', 'idle_down', 'idle_up']);
   });
 });
 
