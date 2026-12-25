@@ -41,7 +41,12 @@ try {
   /** Casts it until it is let go: a blow in between breaks it off, and then it costs nothing. */
   const cast = async (spell: string, x: number, y: number, npc = 0n) => {
     for (let round = 0; round < 6; round += 1) {
-      await send(spell, x, y, npc); const begun = await until(`${spell} begins`, () => castOf(spell)), started = begun.start;
+      // The hands are free again a moment after the spell before.
+      for (let wait = 0; ; wait += 1) {
+        try { await send(spell, x, y, npc); break; }
+        catch (error) { if (wait === 40 || !String(error).includes('Stand still with hands free')) throw error; await sleep(250); }
+      }
+      const begun = await until(`${spell} begins`, () => castOf(spell)), started = begun.start;
       for (;;) { const row = castOf(spell); if (!row) break; if (row.release > 0n) { console.log(`  ${spell}: gathered for ${row.release - started} ticks`); return row; } await sleep(40); }
     }
     throw Error(`${spell} was broken off six times`);
