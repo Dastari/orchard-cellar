@@ -31,7 +31,7 @@ export function keptWhole<R extends Row & Whole>(registry: ContentRegistry, row:
 /** On bread day they are out all day. */
 const BREAD_DAY_FROM = 8;
 /** Bread day has no date yet: the switch is here, and it is off. */
-export const isBreadDay = (_calendarTick: bigint): boolean => false;
+export const isBreadDay: (calendarTick: bigint) => boolean = () => false;
 const BEDTIME = 21, WAKING = 7;
 
 /** Where a child is at an hour: on their way outside, at home, or asleep there. */
