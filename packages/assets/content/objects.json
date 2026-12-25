@@ -9322,6 +9322,25 @@
     }
   },
   {
+    "id": "object:falling_leaf",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Falling Leaf",
+    "components": {
+      "identity": {
+        "tags": [
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "effect_cf_leaf_oak",
+        "animationByState": {
+          "default": "tumble"
+        }
+      }
+    }
+  },
+  {
     "id": "object:farm_sign",
     "kind": "object",
     "schemaVersion": 1,
@@ -42498,6 +42517,23 @@
     }
   },
   {
+    "id": "object:inn_table_cloth",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Long Table with a Cloth",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_inn_table_cloth"
+      }
+    }
+  },
+  {
     "id": "object:isle_bell_frame",
     "kind": "object",
     "schemaVersion": 1,
@@ -44306,6 +44342,25 @@
         "offsetY": -6
       },
       "interactions": []
+    }
+  },
+  {
+    "id": "object:loose_leaf",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Loose Leaf",
+    "components": {
+      "identity": {
+        "tags": [
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "effect_cf_leaf_oak",
+        "animationByState": {
+          "default": "base"
+        }
+      }
     }
   },
   {

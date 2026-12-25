@@ -2604,6 +2604,24 @@
     }
   },
   {
+    "id": "item:button",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Button",
+    "icon": {
+      "asset": "icon_item_button"
+    },
+    "maxStack": 10,
+    "tags": [
+      "item.keepsake",
+      "trade.unsellable"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    }
+  },
+  {
     "id": "item:cabbage",
     "kind": "item",
     "schemaVersion": 1,
