@@ -71,10 +71,10 @@ describe('the guardians of the Delve', () => {
   });
 
   it('show the blow first, so whoever steps back is not hit', () => {
-    const f = hall(); expect(f.step(1)).toBe('acts'); expect(f.db.enemy_attack.rows.get(String(GUARDIAN))).toMatchObject({ ability: 'delve_blow', tellTicks: 13 });
-    for (let tick = 2; tick < 14; tick += 1) f.step(tick);
+    const f = hall(); expect(f.step(1)).toBe('acts'); expect(f.db.enemy_attack.rows.get(String(GUARDIAN))).toMatchObject({ ability: 'delve_blow', tellTicks: 15 });
+    for (let tick = 2; tick < 16; tick += 1) f.step(tick);
     expect(f.hurt).toEqual([]); f.db.player_position.rows.set(text(ada), { identity: ada, spaceId: 50_003, x: 19 * T, y: 16.5 * T });
-    for (let tick = 14; tick < 30; tick += 1) f.step(tick);
+    for (let tick = 16; tick < 32; tick += 1) f.step(tick);
     expect(f.hurt).toEqual([]);
   });
 
