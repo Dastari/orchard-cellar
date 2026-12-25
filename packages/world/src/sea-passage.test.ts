@@ -47,6 +47,14 @@ it('puts people on free ground near the end of the quay', () => {
   const blocked = new Uint8Array(832 * 832), { tileX, tileY } = passageEnd(passage, 1); for (let y = tileY - 1; y <= tileY + 1; y += 1) for (let x = tileX - 1; x <= tileX + 1; x += 1) blocked[y * 832 + x] = 1;
   const to = ashore(passage, 1, { ...open, blocked }); expect(Math.max(Math.abs(to.x / TILE_SIZE_FIXED - .5 - tileX), Math.abs(to.y / TILE_SIZE_FIXED - .5 - tileY))).toBe(2);
 });
+it('takes people up in a lift from its foot and down from its top, and lets them out behind its head', () => {
+  const [id, sea] = [...registry.seas][0]!, { tileX, tileY } = passageEnd(passage, 0), foot = [tileX, tileY] as const, high = [tileX, tileY - 1] as const;
+  const lift = { ...sea.passages[0]!, id: 'lift', craft: 'cage' as const, price: 0, places: 3, ends: [{ name: 'below', at: foot }, { name: 'above', at: high }] as const, legs: [{ space: sea.space, line: [foot, foot], high: [0, 4] }] }, map = { ...registry, seas: new Map([[id, { ...sea, passages: [lift] }]]) } as never;
+  const at = (row: number) => ({ spaceId: quay(0).spaceId, x: (tileX + .5) * TILE_SIZE_FIXED, y: row * TILE_SIZE_FIXED }), { db } = world();
+  boardPassage(db, map, who(1), at(tileY + .1), 5n); expect(() => boardPassage(db, map, who(2), at(tileY - .1), 5n)).toThrow('passage_away'); expect(() => boardPassage(db, map, who(2), at(tileY + .1), one + 5n)).toThrow('passage_away');
+  boardPassage(db, map, who(2), at(tileY - .1), one + 5n); expect([1, 2].map(rider => db.passage_rider.identity.find(who(rider))!.toEnd)).toEqual([1, 0]);
+  const blocked = new Uint8Array(832 * 832); blocked[high[1] * 832 + high[0]] = 1; expect(ashore(seaPassages(map)[0]!, 1, { ...open, blocked })).toEqual({ spaceId: quay(0).spaceId, x: (tileX + .5) * TILE_SIZE_FIXED, y: (tileY - 1.5) * TILE_SIZE_FIXED });
+});
 it('takes friends along on a ship that somebody steers, as many as it has places for', () => {
   const { db, place, ships, tick, overboard, carry } = world(), sloop = { id: 7n, kind: 'orchard_sloop' }, everybody = () => true, ship: CrewedShip = { kind: 'orchard_sloop', spaceId: 0, x: 80_000, y: 80_000, heading: 16_384 };
   expect(joinCrew(db, who(1), sloop, everybody)).toBeNull(); expect(joinCrew(db, who(2), sloop, everybody)).toBeNull(); expect(() => joinCrew(db, who(3), sloop, everybody)).toThrow('passage_full'); expect(() => joinCrew(db, who(1), sloop, everybody)).toThrow('passage_aboard');

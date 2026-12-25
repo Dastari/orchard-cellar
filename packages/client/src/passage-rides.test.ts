@@ -42,6 +42,11 @@ describe('crafts that go high over the ground', () => {
     for (let step = 1; step <= 20; step += 1) expect(heights[step]!).toBeGreaterThan(heights[step - 1]!);
     const { passage, now } = seen(slide, 10), half = rideHeight(passage, now), [start, end] = [heights[0]!, heights[20]!]; expect(now.y * 16 - now.high * 16 - half).toBeGreaterThan((start + end) / 2 + 4);
   });
+  it('are boarded at the end where one stands, though the other lies just above it', () => {
+    const cage = ride('cage', [[11, 13], [11, 13]], [0, 5]), tower = world({ ...cage, ends: [cage.ends[0], { name: 'there', at: [11, 12] }] }), offer = (tileY: number, second: number) => passageOffer(tower, null, { x: 11.5 * TILE_SIZE_FIXED, y: tileY * TILE_SIZE_FIXED }, 0, at(second));
+    expect(offer(13.1, 1)).toMatchObject({ kind: 'board', prompt: '[E] Ride to there: free, leaves in 0:04' }); expect(offer(12.9, 1)).toMatchObject({ kind: 'away' });
+    expect(offer(12.9, 16)).toMatchObject({ kind: 'board', prompt: '[E] Ride to here: free, leaves in 0:04' }); expect(offer(13.1, 16)).toMatchObject({ kind: 'away' }); expect(offer(18, 1)).toBeNull();
+  });
   it('let nobody ride up a slide', () => {
     const place = (tileX: number, tileY: number) => ({ x: (tileX + .5) * TILE_SIZE_FIXED, y: (tileY + .5) * TILE_SIZE_FIXED });
     expect(passageOffer(slide, null, place(14, 7), 0, at(1))).toMatchObject({ kind: 'board', prompt: '[E] Ride to there: free, leaves in 0:04' });

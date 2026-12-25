@@ -92,4 +92,13 @@ export const passageOf = (content: PassageContent, id: string): SeaPassage | nul
 export const passageEnd = ({ ends, legs }: Pick<SeaPassage, 'ends' | 'legs'>, end: 0 | 1) => ({ name: ends[end].name, spaceId: legs[end === 0 ? 0 : legs.length - 1]!.spaceId, tileX: ends[end].at[0], tileY: ends[end].at[1] });
 /** From so many tiles away one can go aboard. */
 export const PASSAGE_REACH = 4;
+/** The passage somebody can go aboard from here, or null; `x` and `y` in tiles. The nearest end counts: the two ends of a lift lie above each other, both within reach. */
+export function passageNear(content: PassageContent, spaceId: number, x: number, y: number): { readonly passage: SeaPassage; readonly end: 0 | 1 } | null {
+  let near: { readonly passage: SeaPassage; readonly end: 0 | 1 } | null = null, least = PASSAGE_REACH;
+  for (const passage of seaPassages(content)) for (const end of [0, 1] as const) {
+    const at = passageEnd(passage, end), far = Math.hypot(x - at.tileX - .5, y - at.tileY - .5);
+    if (at.spaceId === spaceId && (far < least || near === null && far <= least)) { near = { passage, end }; least = far; }
+  }
+  return near;
+}
 export const clockWords = (ticks: number): string => { const seconds = Math.max(0, Math.ceil(ticks / AUTHORITY_HZ)); return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`; };

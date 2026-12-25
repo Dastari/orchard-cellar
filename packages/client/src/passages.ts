@@ -2,7 +2,7 @@ import type { PointLight } from '@orchard/engine/lighting';
 import type { ShipPose } from '@orchard/engine/ship-art';
 import type { SeaLifeView, SeaSight } from '@orchard/engine/sea-life';
 import { AUTHORITY_HZ } from '@orchard/sim/net-timing';
-import { PASSAGE_REACH, clockWords, crewPlace, passageEnd, passageFacing, passageNow, passageOf, passagePlace, seaPassages, type PassageContent, type PassageNow, type SeaPassage } from '@orchard/sim/sea-passage';
+import { clockWords, crewPlace, passageEnd, passageFacing, passageNear, passageNow, passageOf, passagePlace, seaPassages, type PassageContent, type PassageNow, type SeaPassage } from '@orchard/sim/sea-passage';
 import { headingFacing } from '@orchard/sim/sailing';
 import { rideHeight } from './passage-rides.js';
 import { TILE_SIZE_FIXED } from '@orchard/sim/state';
@@ -86,17 +86,15 @@ export function passageOffer(content: PassageContent, rider: PassageRider | null
     const now = passageNow(passage, tick), to = passageEnd(passage, rider.toEnd === 0 ? 0 : 1).name;
     return now.waiting ? { ...place, kind: 'ashore', prompt: `[E] Step ashore again. To ${to} in ${clockWords(now.left)}` } : { ...place, kind: 'under_way', prompt: `${to[0]!.toUpperCase()}${to.slice(1)} in ${clockWords(now.left)}` };
   }
-  for (const passage of seaPassages(content)) for (const end of [0, 1] as const) {
-    const here = passageEnd(passage, end), x = (here.tileX + .5) * TILE_SIZE_FIXED, y = (here.tileY + .5) * TILE_SIZE_FIXED;
-    if (here.spaceId !== spaceId || Math.hypot(place.x - x, place.y - y) > PASSAGE_REACH * TILE_SIZE_FIXED) continue;
-    const now = passageNow(passage, tick), round = (passage.takes + passage.waits) * AUTHORITY_HZ;
-    if (now.waiting && now.end === end && !(passage.oneWay === true && end === 1)) return { x, y, kind: 'board', prompt: `[E] ${passage.name} to ${passageEnd(passage, end === 0 ? 1 : 0).name}: ${passage.price === 0 ? 'free' : coins(passage.price)}, leaves in ${clockWords(now.left)}` };
-    // Under way to here, or lying at the other end, or still on its way there.
-    if (passage.oneWay === true && end === 1) return { x, y, kind: 'away', prompt: `${passage.name}: one can only come down here` };
-    const comes = now.end === end ? now.left : now.waiting ? now.left + passage.takes * AUTHORITY_HZ : now.left + round;
-    return { x, y, kind: 'away', prompt: `${passage.name} to ${passageEnd(passage, end === 0 ? 1 : 0).name}: here in ${clockWords(comes)}` };
-  }
-  return null;
+  const near = passageNear(content, spaceId, place.x / TILE_SIZE_FIXED, place.y / TILE_SIZE_FIXED);
+  if (near === null) return null;
+  const { passage, end } = near, here = passageEnd(passage, end), x = (here.tileX + .5) * TILE_SIZE_FIXED, y = (here.tileY + .5) * TILE_SIZE_FIXED;
+  const now = passageNow(passage, tick), round = (passage.takes + passage.waits) * AUTHORITY_HZ;
+  if (now.waiting && now.end === end && !(passage.oneWay === true && end === 1)) return { x, y, kind: 'board', prompt: `[E] ${passage.name} to ${passageEnd(passage, end === 0 ? 1 : 0).name}: ${passage.price === 0 ? 'free' : coins(passage.price)}, leaves in ${clockWords(now.left)}` };
+  // Under way to here, or lying at the other end, or still on its way there.
+  if (passage.oneWay === true && end === 1) return { x, y, kind: 'away', prompt: `${passage.name}: one can only come down here` };
+  const comes = now.end === end ? now.left : now.waiting ? now.left + passage.takes * AUTHORITY_HZ : now.left + round;
+  return { x, y, kind: 'away', prompt: `${passage.name} to ${passageEnd(passage, end === 0 ? 1 : 0).name}: here in ${clockWords(comes)}` };
 }
 export const PASSAGE_FAILURES: readonly (readonly [string, string])[] = [
   ['passage_away', 'It has just left'], ['passage_one_way', 'This only goes down'], ['passage_full', 'There is no room left on board'], ['passage_too_dear', 'You have not enough coins for the fare'], ['passage_under_way', 'You are at sea already'],
