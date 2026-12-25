@@ -38,7 +38,7 @@ describe('field map', () => {
   it('inks a shore only between two places one has seen, and never one that a map would give away', () => {
     const sea = 1 + SURVIVAL_BIOMES.indexOf('water'), grass = 1 + SURVIVAL_BIOMES.indexOf('forest'), draw = (row: readonly number[]) => { const pixels = new Uint8ClampedArray(row.length * 12); chartPixels(new Uint8Array([...row, ...row, ...row]), pixels, row.length);
       return row.map((_, x) => [...pixels.slice(4 * (row.length + x), 4 * (row.length + x) + 3)].join()); };
-    const met = draw([grass, grass, grass, sea, sea, sea]), alone = draw([grass, grass, grass, 0, 0, 0]);
-    expect(met[2]).not.toBe(met[0]); expect(met[3]).not.toBe(met[5]); expect(alone[2]).toBe(alone[0]);
+    const met = draw([grass, grass, grass, sea, sea, sea]), alone = draw([grass, grass, grass, 0, 0, 0]), land = draw(Array(6).fill(grass)), deep = draw(Array(6).fill(sea));
+    expect(met[2]).not.toBe(land[2]); expect(met[3]).not.toBe(deep[3]); expect(alone[2]).toBe(land[2]);
   });
 });

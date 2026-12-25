@@ -14,7 +14,7 @@ export function nearWillowCart(spaceId: number, position?: { x: number; y: numbe
 }
 
 /** Giving apples to the cart is an action like any other: the key, or the button of the thumb. It never takes the key from a person or a door. */
-export function willowCartInteractions(free: boolean, donate: () => void): WorldInteraction[] {
+export function willowCartInteractions(free: boolean, donate: () => void): WorldInteraction<never>[] {
   return free ? [{ kind: "willow-cart", stableId: "willow-cart", x: 109.5 * TILE_SIZE_FIXED, y: 445.5 * TILE_SIZE_FIXED, last: true, prompt: "[E] Donate 2 apples", activate: donate }] : [];
 }
 
