@@ -1,5 +1,5 @@
 import { drawSeatedResident, drawTuckedResident, drawWorldResident, npcLook, residentActivity, residentPillow } from './gameplay-residents.js';
-import { residentSeating } from './resident-seats.js';
+import { onTheirFeet, residentSeating } from './resident-seats.js';
 import { interpolateFixedPosition } from './overworld-prediction.js';
 import { plateLevel } from './enemy-levels.js';
 import {authoredNpcArt} from '@orchard/engine/authored-npc-art';
@@ -88,7 +88,8 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     const facing = (display?.facing ?? npc.facing) as Direction;
     const questMarker = questMarkerForNpc(snapshot, npc.id);
     if (questMarker !== null) {
-      questMarkerAnchors.push({ x, y: projectedWorldY(x, y), kind: questMarker });
+      const over = seating.get(npc.id) ?? { x, foot: y };
+      questMarkerAnchors.push({ x: over.x, y: projectedWorldY(x, over.foot), kind: questMarker });
     }
     // The sea serpent is drawn by sea-serpent-view.ts, along the way it swam.
     if (npc.kind === SERPENT) {
@@ -134,7 +135,8 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
         : horseAnimationFrame + Number(npc.id % 19n);
       // A resident in bed is drawn, named and targeted on the pillow; anywhere else they lie on the floor.
       const pillow = sleeping ? residentPillow(snapshot.content.registry, npc.spaceId, x, baseY) : null;
-      const look = npcLook(definition, gesture), seat = look === undefined ? undefined : seating.get(npc.id);
+      const wanted = npcLook(definition, gesture), seat = wanted === undefined ? undefined : seating.get(npc.id);
+      const look = wanted && !seat ? onTheirFeet(snapshot.content.registry, npc.spaceId, wanted) : wanted;
       const top = pillow?.y ?? (seat ? seat.foot - SEATED_LIFT : y), middle = seat?.x ?? x;
       if (npc.health > 0) targetableEntities.push(projectTargetable(targetableFromVisualBounds(
         { kind: 'npc', id: npc.id },

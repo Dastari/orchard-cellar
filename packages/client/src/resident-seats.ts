@@ -1,7 +1,8 @@
 /** Who rests, eats or reads in a planned house takes the chair they stand beside. Only a look: where they are is decided by the world, on tiles. */
 import { FIXED_UNITS_PER_PIXEL, type ContentRegistry, type Direction } from '@orchard/sim';
+import { PLAYER_HITBOX_FOOT_OFFSET } from '@orchard/sim/movement';
 import { HOME_SEAT } from '@orchard/sim/living/room-homes';
-import { residentActivity } from './gameplay-residents.js';
+import { residentActivity, type ResidentLook } from './gameplay-residents.js';
 import { roomPlanForSpace } from '@orchard/sim/room-plan-space';
 
 export interface ResidentSeat {
@@ -13,8 +14,10 @@ export interface ResidentSeat {
   /** Where they look. A seat with `_up` in its name shows its back, and they sit before it. */
   readonly facing: Direction;
 }
-/** How far from the foot of a seat somebody may stand to have it, in pixels: a tile beside it, or behind its table. */
-const REACH = 30;
+/** How far from a seat somebody may stand to have it, in pixels: beside it, or at the other side of its table. */
+const REACH = 36;
+/** Where residents stand on a tile, and about where the foot of a chair is on its own, both from the middle of the tile. */
+const STAND = PLAYER_HITBOX_FOOT_OFFSET / FIXED_UNITS_PER_PIXEL, CHAIR = 4;
 /** From the foot of a settle that stands sideways to its cushion. */
 const SETTLE_ARM = 12;
 const SITS = new Set(['sit', 'eat', 'drink', 'read']);
@@ -43,11 +46,16 @@ export function seatResidents<Id>(seats: readonly ResidentSeat[], residents: Ite
   const wishes: { id: Id; seat: ResidentSeat; far: number }[] = [];
   if (seats.length > 0) for (const { id, x, y, moving, activity } of residents) {
     if (moving || !SITS.has(activity)) continue;
-    for (const seat of seats) { const far = Math.hypot(seat.x - x / FIXED_UNITS_PER_PIXEL, seat.foot - y / FIXED_UNITS_PER_PIXEL); if (far <= REACH) wishes.push({ id, seat, far }); }
+    for (const seat of seats) { const far = Math.hypot(seat.x - x / FIXED_UNITS_PER_PIXEL, seat.foot - CHAIR - (y / FIXED_UNITS_PER_PIXEL - STAND)); if (far <= REACH) wishes.push({ id, seat, far }); }
   }
   const given = new Map<Id, ResidentSeat>(), taken = new Set<ResidentSeat>();
   for (const { id, seat } of wishes.sort((a, b) => a.far - b.far)) if (!given.has(id) && !taken.has(seat)) { given.set(id, seat); taken.add(seat); }
   return given;
+}
+
+/** Where there are chairs nobody sits on the floor: who finds none free stands. */
+export function onTheirFeet(registry: ContentRegistry, spaceId: number, look: ResidentLook): ResidentLook {
+  return look.task === 'sit' && residentSeats(registry, spaceId).length > 0 ? { figure: look.figure } : look;
 }
 
 interface Resident { readonly id: bigint; readonly spaceId: number; readonly x: number; readonly y: number; readonly moving: boolean; readonly wanderDirection: string; readonly residentAction?: string }
@@ -58,5 +66,10 @@ export function residentSeating(registry: ContentRegistry, npcs: Iterable<Reside
   const seats = here === undefined ? [] : residentSeats(registry, here);
   if (seats.length === 0) return NOBODY;
   return seatResidents(seats, [...npcs].filter(({ spaceId }) => spaceId === here).map((npc) => ({ id: npc.id, x: npc.x, y: npc.y, moving: npc.moving, activity: residentActivity(npc) })));
+}
+/** Where somebody is seen, in fixed units: on their chair, or where they are. For what hangs over their head. */
+export function seenAt(registry: ContentRegistry, npcs: Iterable<Resident>, npc: Resident): { readonly x: number; readonly y: number } {
+  const seat = residentSeating(registry, npcs).get(npc.id);
+  return seat === undefined ? npc : { x: seat.x * FIXED_UNITS_PER_PIXEL, y: seat.foot * FIXED_UNITS_PER_PIXEL };
 }
 const NOBODY: ReadonlyMap<bigint, ResidentSeat> = new Map();

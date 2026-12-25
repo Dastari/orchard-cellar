@@ -10517,11 +10517,20 @@
           ]
         },
         {
-          "object": "object:furniture_farm_chair",
+          "object": "object:furniture_old_house_chair_right",
           "at": [
-            292,
-            234
-          ]
+            291,
+            236
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_old_house_chair_left",
+          "at": [
+            345,
+            236
+          ],
+          "style": "country"
         }
       ],
       "lamps": [
@@ -11374,6 +11383,27 @@
             424
           ],
           "style": "country"
+        },
+        {
+          "object": "object:furniture_shore_dining_table",
+          "at": [
+            206,
+            368
+          ]
+        },
+        {
+          "object": "object:furniture_farm_chair",
+          "at": [
+            206,
+            354
+          ]
+        },
+        {
+          "object": "object:furniture_farm_chair_up",
+          "at": [
+            206,
+            386
+          ]
         },
         {
           "object": "object:furniture_loom_upholstery",
@@ -12290,7 +12320,28 @@
           "object": "object:furniture_store_baskets",
           "at": [
             168,
-            424
+            428
+          ]
+        },
+        {
+          "object": "object:furniture_shore_dining_table",
+          "at": [
+            176,
+            372
+          ]
+        },
+        {
+          "object": "object:furniture_farm_chair",
+          "at": [
+            176,
+            358
+          ]
+        },
+        {
+          "object": "object:furniture_farm_chair_up",
+          "at": [
+            176,
+            390
           ]
         },
         {
@@ -13168,12 +13219,11 @@
           ]
         },
         {
-          "object": "object:furniture_old_house_tea_table",
+          "object": "object:furniture_shore_dining_table",
           "at": [
             84,
             376
-          ],
-          "style": "country"
+          ]
         },
         {
           "object": "object:furniture_old_house_writing_desk",
@@ -15900,18 +15950,25 @@
           ]
         },
         {
-          "object": "object:furniture_old_house_settle",
+          "object": "object:furniture_shore_dining_table",
           "at": [
-            338,
-            424
+            344,
+            410
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_chair_right",
+          "at": [
+            317,
+            410
           ],
           "style": "country"
         },
         {
-          "object": "object:furniture_old_house_barrel",
+          "object": "object:furniture_old_house_chair_left",
           "at": [
-            378,
-            412
+            371,
+            410
           ],
           "style": "country"
         },
