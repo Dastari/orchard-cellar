@@ -165,6 +165,7 @@ export interface CartHost {
   readonly open: (cart: bigint) => void;
   readonly stow: (boatId: bigint) => void;
 }
+const HARNESS_REACH = 2.2 * TILE_SIZE_FIXED;
 const near = (a: { readonly x: number; readonly y: number }, b: { readonly x: number; readonly y: number }): number => Math.hypot(a.x - b.x, a.y - b.y);
 const parts = (needs: readonly { readonly item: string; readonly count: number }[], label: (item: string) => string): string => needs.map(({ item, count }) => `${count} ${label(item)}`).join(', ');
 const STEP: Readonly<Record<Direction, readonly [number, number]>> = { right: [1, 0], upRight: [1, -1], up: [0, -1], upLeft: [-1, -1], left: [-1, 0], downLeft: [-1, 1], down: [0, 1], downRight: [1, 1] };
@@ -181,8 +182,10 @@ export function cartInteractions(host: CartHost): WorldInteraction<never>[] {
     const mine = host.holds?.get(cartHoldNumber(row.id)) !== undefined, kind = kindOf(row), spec = cartSpec(kind)!, front = cartRing({ ...row, kind }, 'front');
     if (riding === 'horse') {
       if (!mine || !built(row) || row.place !== 0 || row.pulledBy !== '') continue;
-      if (pulls === null) offer(`${row.id}:hitch`, front, 2.6 * TILE_SIZE_FIXED, '[E] Harness the horse', () => host.act('hitch', row.id, 'The horse is in the shafts'), { exclusive: true });
-      else if (back !== null && near(back, front) <= COUPLE_REACH && chain.length < CART_CHAIN) {
+      // Where the rider is, as getting off is: in front of a cart that waits, E is for the shafts. Two tiles further on it is for getting off again.
+      if (pulls === null) {
+        if (near(front, foot) <= HARNESS_REACH) found.push({ kind: 'horse_cart', stableId: `horse-cart:${row.id}:hitch`, x: player.x, y: player.y, priority: -2, exclusive: true, prompt: '[E] Harness the horse', activate: () => host.act('hitch', row.id, 'The horse is in the shafts') });
+      } else if (back !== null && near(back, front) <= COUPLE_REACH && chain.length < CART_CHAIN) {
         found.push({ kind: 'horse_cart', stableId: `horse-cart:${row.id}:couple`, x: player.x, y: player.y, priority: -1, exclusive: true, prompt: `[E] Hang on the ${spec.name}`, activate: () => host.act('couple', row.id, `${spec.name} hung on`) });
       }
       continue;
@@ -200,11 +203,13 @@ export function cartInteractions(host: CartHost): WorldInteraction<never>[] {
     if (host.load !== null) { if (mine) offer(`${row.id}:stow`, row, 2.4 * TILE_SIZE_FIXED, `[E] Load ${host.load}`, () => host.stow(cartHoldNumber(row.id))); continue; }
     if (host.handsFull) continue;
     const worn = cartWorn(row.wear), mend = CART_REPAIR.every(({ item, count }) => host.count(item) >= count);
-    if (worn) offer(`${row.id}:repair`, { x: row.x, y: row.y + 1 }, 2 * TILE_SIZE_FIXED, mend ? `[E] Repair with ${parts(CART_REPAIR, host.label)}` : `Worn wheels. Needs ${parts(CART_REPAIR, host.label)}`, () => { if (mend) host.act('repair', row.id, 'As good as new'); }, mend ? {} : { priority: 1 });
+    const wants = `Worn wheels: ${parts(CART_REPAIR, host.label)} mend them`;
+    if (worn && mend) offer(`${row.id}:repair`, row, 2 * TILE_SIZE_FIXED, `[E] Repair with ${parts(CART_REPAIR, host.label)}`, () => host.act('repair', row.id, 'As good as new'));
+    else if (worn && !mine) offer(`${row.id}:repair`, row, 2 * TILE_SIZE_FIXED, wants, () => undefined);
     if (!mine) continue;
     if (!worn || !mend) {
       const apart = host.selected === 'hammer' && row.loadLevel === 0 && row.pulledBy === '';
-      offer(`${row.id}:open`, row, 2 * TILE_SIZE_FIXED, apart ? `[E] Take the ${spec.name} apart` : `[E] Open the ${spec.name}`, () => (apart ? host.act('dismantle', row.id, 'Taken apart') : host.open(row.id)));
+      offer(`${row.id}:open`, row, 2 * TILE_SIZE_FIXED, `${apart ? `[E] Take the ${spec.name} apart` : `[E] Open the ${spec.name}`}${worn ? `. ${wants}` : ''}`, () => (apart ? host.act('dismantle', row.id, 'Taken apart') : host.open(row.id)));
     }
     if (row.place > 0) offer(`${row.id}:uncouple`, front, 1.4 * TILE_SIZE_FIXED, '[E] Take the cart off', () => host.act('uncouple', row.id, 'Taken off'));
     else if (row.pulledBy === 'horse' && !row.driven) offer(`${row.id}:unhitch`, front, 1.4 * TILE_SIZE_FIXED, '[E] Let the horse out', () => host.act('unhitch', row.id, 'The horse is free'));
