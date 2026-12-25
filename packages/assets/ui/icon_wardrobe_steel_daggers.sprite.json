@@ -1,0 +1,69 @@
+{
+  "name": "icon_wardrobe_steel_daggers",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".........0......",
+        "........010.....",
+        "........010.....",
+        ".......0230.....",
+        ".....445110.....",
+        ".....4601100000.",
+        ".4..768921512310",
+        "467ab885c151100.",
+        "4d877688c1000...",
+        "444..46ee04.....",
+        ".....44eedd4....",
+        ".......7f74.....",
+        ".......a7.......",
+        "......487.......",
+        "......4dg4......",
+        "......444......."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#15152b",
+    "1": "#3a4a78",
+    "2": "#c9def0",
+    "3": "#5f7fae",
+    "4": "#2c1a18",
+    "5": "#1d2140",
+    "6": "#fffbcc",
+    "7": "#160916",
+    "8": "#43241c",
+    "9": "#ffffff",
+    "a": "#a26c50",
+    "b": "#3b1b28",
+    "c": "#94b2d2",
+    "d": "#d4ac40",
+    "e": "#0f3a4a",
+    "f": "#7a4a3c",
+    "g": "#a87a2a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_steel_daggers.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_steel_daggers.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

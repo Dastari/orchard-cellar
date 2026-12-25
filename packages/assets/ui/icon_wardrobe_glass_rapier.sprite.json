@@ -1,0 +1,64 @@
+{
+  "name": "icon_wardrobe_glass_rapier",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..............00",
+        ".............00.",
+        "............010.",
+        "...........010..",
+        "..........010...",
+        ".........010....",
+        "........010.....",
+        ".......010......",
+        "..2.2.010.......",
+        ".2324040........",
+        ".235440.........",
+        "..266572........",
+        "..85692.........",
+        "a8b82442........",
+        "a482292.........",
+        "aa2222.........."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#0d2456",
+    "1": "#ffffff",
+    "2": "#3a1018",
+    "3": "#fff0a0",
+    "4": "#5a1a1c",
+    "5": "#6a1a50",
+    "6": "#f58cbc",
+    "7": "#f99c1c",
+    "8": "#0b0913",
+    "9": "#ffcb3a",
+    "a": "#441038",
+    "b": "#262230"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_glass_rapier.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_glass_rapier.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

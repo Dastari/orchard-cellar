@@ -2,7 +2,7 @@
  * Every kind of weapon at work, as moving pictures: a figure, the blow with its trail, and a practice dummy, looking to all four sides.
  * Drawn by the painter of the game with the times of the content (wiki: Systems/Weapon Kinds).
  *
- *   npx tsx scripts/render-weapon-kinds.ts [kind ...]
+ *   npx tsx scripts/render-weapon-kinds.ts [kind | kind=item ...]
  *
  * Writes `output/weapon-kinds/<kind>.gif` and a film strip `<kind>.png` of the sides right and down (git-ignored). `--strip` makes only the strip.
  */
@@ -25,7 +25,7 @@ const dummy = await loadImage(await readFile(new URL('../packages/assets/detail/
 
 /** Kind, what it is shown with, and what is worn beside it. */
 const SHOWN: Readonly<Record<string, { readonly weapon: string; readonly shield?: string; readonly body: string; readonly head: string }>> = {
-  sword: { weapon: 'dawn_sword', shield: 'round_shield', body: 'hearth_rare_body', head: 'hearth_rare_head' }, thin_sword: { weapon: 'smallsword', body: 'tunic', head: 'tricorn' },
+  sword: { weapon: 'dawn_sword', shield: 'hearth_rare_shield', body: 'hearth_rare_body', head: 'hearth_rare_head' }, thin_sword: { weapon: 'smallsword', body: 'tunic', head: 'tricorn' },
   great_sword: { weapon: 'iron_great_sword', body: 'hearth_rare_body', head: 'hearth_rare_head' }, axe: { weapon: 'winged_axe', shield: 'oak_buckler', body: 'hearth_common_body', head: 'hearth_common_head' },
   great_axe: { weapon: 'bronze_great_axe', body: 'hearth_uncommon_body', head: 'hearth_uncommon_head' }, mace: { weapon: 'winged_mace', shield: 'tall_iron_shield', body: 'hearth_epic_body', head: 'hearth_epic_head' },
   great_hammer: { weapon: 'iron_sledge', body: 'hearth_rare_body', head: 'hearth_rare_head' }, spear: { weapon: 'steel_spear', body: 'hearth_uncommon_body', head: 'hearth_uncommon_head' },
@@ -71,8 +71,8 @@ function ranged(kind: string, distance: number): { readonly length: number; read
 }
 
 const asked = process.argv.slice(2).filter(word => word !== '--strip'), stripOnly = process.argv.includes('--strip');
-for (const kind of asked.length > 0 ? asked : Object.keys(SHOWN)) {
-  const shown = SHOWN[kind]!, definition = registry.weaponKinds.get(`weapon_kind:${kind}`)!, shoots = definition.draw !== undefined, held = carriedLook(shown.weapon)!;
+for (const wish of asked.length > 0 ? asked : Object.keys(SHOWN)) {
+  const [kind, item] = wish.split('=') as [string, string?], shown = { ...SHOWN[kind]!, ...(item === undefined ? {} : { weapon: item }) }, definition = registry.weaponKinds.get(`weapon_kind:${kind}`)!, shoots = definition.draw !== undefined, held = carriedLook(shown.weapon)!;
   const worn = Object.fromEntries([shown.body, shown.head, 'hearth_common_legs', 'hearth_common_feet', ...(shown.shield ? [shown.shield] : [])].flatMap(item => { const look = wornItemLook(item); return look ? [look] : []; }));
   const look: WardrobeLook = { skin: 'tan', hair: { style: 'short', colour: 'brown' }, beard: null, shirt: wardrobe.starters.shirt[0]!, pants: wardrobe.starters.pants[0]!, shoes: wardrobe.starters.shoes[0]!, worn, held } as unknown as WardrobeLook;
   const reach = shoots ? 74 : definition.blows!.light.shape.reach / 16, away = shoots ? 74 : Math.max(21, reach * .9), wide = Math.ceil((shoots ? 152 : Math.max(84, away * 2 + 56)) / 4) * 4, high = Math.ceil((shoots ? 136 : Math.max(84, away * 1.6 + 56)) / 4) * 4;

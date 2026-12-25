@@ -1,0 +1,61 @@
+{
+  "name": "icon_wardrobe_long_ash_bow",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".000............",
+        "01230000........",
+        ".004442300......",
+        "....0005630.....",
+        ".....7.00220....",
+        "......7..0820...",
+        ".......7..0860..",
+        "........7..060..",
+        ".........7.0660.",
+        "..........7.010.",
+        "...........7060.",
+        "............030.",
+        ".............340",
+        ".............010",
+        ".............010",
+        "..............0."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#34191f",
+    "1": "#73302a",
+    "2": "#c97345",
+    "3": "#f0d093",
+    "4": "#82513a",
+    "5": "#b3804f",
+    "6": "#d9ac6d",
+    "7": "#ffffff",
+    "8": "#4c1d22"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_long_ash_bow.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_long_ash_bow.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

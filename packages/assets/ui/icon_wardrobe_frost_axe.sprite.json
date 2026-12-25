@@ -1,0 +1,65 @@
+{
+  "name": "icon_wardrobe_frost_axe",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        ".......00122....",
+        "........03420...",
+        "........1335600.",
+        ".......253544440",
+        "......272088440.",
+        ".....272066660..",
+        "....272.066600..",
+        "...992..0040....",
+        "..9a9....40.....",
+        ".9b9............",
+        "139.............",
+        ".c1.............",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#0d2456",
+    "1": "#1c1b36",
+    "2": "#160916",
+    "3": "#1c1a52",
+    "4": "#ffffff",
+    "5": "#2a2a4c",
+    "6": "#7cd0ff",
+    "7": "#995a44",
+    "8": "#c4f0ff",
+    "9": "#140f36",
+    "a": "#26369a",
+    "b": "#3fc0ff",
+    "c": "#abbcd6"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_frost_axe.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_frost_axe.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

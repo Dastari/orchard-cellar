@@ -1,0 +1,68 @@
+{
+  "name": "icon_wardrobe_painted_shield",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....01123110....",
+        "..002222345500..",
+        "..022222355550..",
+        ".01222267555880.",
+        ".0122269ab58880.",
+        ".01229977338880.",
+        ".012697cc7d7380.",
+        ".0145b777d6eee0.",
+        "..055b337d6ee0..",
+        "..0155b366eee0..",
+        "...05883eeee0...",
+        "...08883eeee0...",
+        "....0883eee0....",
+        "....08f3eee0....",
+        ".....0f3ee0.....",
+        "......03e0......"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2f2a48",
+    "1": "#7c7698",
+    "2": "#ff6a58",
+    "3": "#f99c1c",
+    "4": "#ffffff",
+    "5": "#f6f3ee",
+    "6": "#3a0b2e",
+    "7": "#5a1a1c",
+    "8": "#dbd8de",
+    "9": "#fffbe0",
+    "a": "#ffec86",
+    "b": "#4b4468",
+    "c": "#db3540",
+    "d": "#d9690c",
+    "e": "#a81c38",
+    "f": "#b0abc0"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_painted_shield.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_painted_shield.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

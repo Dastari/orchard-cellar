@@ -1,0 +1,59 @@
+{
+  "name": "icon_wardrobe_throwing_knife",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        "...........01...",
+        ".........0010...",
+        "........0120....",
+        ".......01130....",
+        "......01120.....",
+        "......0430......",
+        ".....5600.......",
+        "...0065.........",
+        "..0100..........",
+        "...020..........",
+        "....0...........",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#eef0ee",
+    "2": "#5c6179",
+    "3": "#34364f",
+    "4": "#420c26",
+    "5": "#2c081c",
+    "6": "#7c1830"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_throwing_knife.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_throwing_knife.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

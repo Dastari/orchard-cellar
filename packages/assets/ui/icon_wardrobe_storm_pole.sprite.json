@@ -1,0 +1,63 @@
+{
+  "name": "icon_wardrobe_storm_pole",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...........0..11",
+        "...........00121",
+        "...........0341.",
+        "..........053401",
+        "..........63000.",
+        ".........676....",
+        "........676.....",
+        ".......686......",
+        "......9a9.......",
+        ".....9a9........",
+        "...66a9.........",
+        "000536..........",
+        ".0330...........",
+        ".1430...........",
+        "14100...........",
+        "11.1............"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1c1b36",
+    "1": "#3a1610",
+    "2": "#fff2a0",
+    "3": "#2a2a4c",
+    "4": "#fbb01e",
+    "5": "#ffffff",
+    "6": "#0d0c1a",
+    "7": "#262a47",
+    "8": "#14111d",
+    "9": "#0b0913",
+    "a": "#262230"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_storm_pole.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_storm_pole.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

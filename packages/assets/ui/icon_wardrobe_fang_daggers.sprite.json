@@ -1,0 +1,66 @@
+{
+  "name": "icon_wardrobe_fang_daggers",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....00.........",
+        ".....010........",
+        "......10........",
+        "......020....010",
+        "......030..0010.",
+        "......03200320..",
+        "....445325320...",
+        ".46667538500....",
+        "9a8bc888900.....",
+        "44666497aa4.....",
+        "......47994.....",
+        ".......686......",
+        ".......d6.......",
+        "......686.......",
+        "......4a4.......",
+        "......444......."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2a1626",
+    "1": "#fff3d6",
+    "2": "#c3a17c",
+    "3": "#e6cda4",
+    "4": "#1c1b36",
+    "5": "#3b2230",
+    "6": "#2c081c",
+    "7": "#d8e5f0",
+    "8": "#2a2a4c",
+    "9": "#ffffff",
+    "a": "#abbcd6",
+    "b": "#7c1830",
+    "c": "#dc4a42",
+    "d": "#f56c55"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_fang_daggers.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_fang_daggers.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

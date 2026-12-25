@@ -1,0 +1,62 @@
+{
+  "name": "icon_wardrobe_knife_belt",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "....00..........",
+        "....10..........",
+        "...010..........",
+        "...020....00....",
+        "..0320..0010....",
+        "..0120.0110.....",
+        "..032001140.....",
+        "..05401120......",
+        "..0605120.......",
+        "..0758500000000.",
+        "..0585011322400.",
+        ".018588524400...",
+        ".0920000000.....",
+        "..20............",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#eef0ee",
+    "2": "#5c6179",
+    "3": "#bfc4cb",
+    "4": "#34364f",
+    "5": "#420c26",
+    "6": "#dc4a42",
+    "7": "#f56c55",
+    "8": "#7c1830",
+    "9": "#8b91a1"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_knife_belt.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_knife_belt.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

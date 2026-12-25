@@ -1,0 +1,61 @@
+{
+  "name": "icon_wardrobe_tall_iron_shield",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..001122221100..",
+        ".01222222233330.",
+        ".01244225344360.",
+        ".01244444444660.",
+        ".01247777774660.",
+        ".01247777774660.",
+        ".01243333664660.",
+        ".01244336644660.",
+        ".01333336666880.",
+        ".01444455444460.",
+        ".01344666644880.",
+        ".01344666844880.",
+        ".01444455444460.",
+        ".06644658844880.",
+        ".06644888844880.",
+        "..066888888880.."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#2b2c46",
+    "2": "#bfc4cb",
+    "3": "#8b91a1",
+    "4": "#17162a",
+    "5": "#eef0ee",
+    "6": "#62677f",
+    "7": "#0d0c19",
+    "8": "#44475f"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_tall_iron_shield.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_tall_iron_shield.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

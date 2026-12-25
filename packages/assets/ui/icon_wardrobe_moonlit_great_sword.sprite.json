@@ -1,0 +1,62 @@
+{
+  "name": "icon_wardrobe_moonlit_great_sword",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..............00",
+        "............0010",
+        "...........0110.",
+        "..........01120.",
+        ".....0...01320..",
+        "....00..01320...",
+        "....0..01320....",
+        "...00.00220.....",
+        "...0101200......",
+        "...010420.......",
+        "....5660..00....",
+        "...57588800.....",
+        ".0575.000.......",
+        "0195............",
+        "0010............",
+        "000............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1c1b36",
+    "1": "#ffffff",
+    "2": "#4d5482",
+    "3": "#7c8bb4",
+    "4": "#123a7c",
+    "5": "#0b0913",
+    "6": "#7cd0ff",
+    "7": "#877d8a",
+    "8": "#abbcd6",
+    "9": "#2a2a4c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_moonlit_great_sword.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_moonlit_great_sword.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

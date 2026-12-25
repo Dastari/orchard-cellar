@@ -1,0 +1,65 @@
+{
+  "name": "icon_wardrobe_leather_whip",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "......00000...1.",
+        "....00223220..41",
+        "...0330556330.41",
+        "...0322000655000",
+        "..03060...005070",
+        "..0250....05570.",
+        "..02500...0320..",
+        "..030630003660..",
+        "..02062353660...",
+        "...890666260....",
+        "..8a1100000.....",
+        ".8a8............",
+        "8b8.............",
+        ".c..............",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1e0b16",
+    "1": "#120f1f",
+    "2": "#4c1d22",
+    "3": "#e59f68",
+    "4": "#eef0ee",
+    "5": "#2a0f1a",
+    "6": "#a04c36",
+    "7": "#c97345",
+    "8": "#160916",
+    "9": "#1b1a2e",
+    "a": "#a26c50",
+    "b": "#3b1b28",
+    "c": "#7a4a3c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_leather_whip.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_leather_whip.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

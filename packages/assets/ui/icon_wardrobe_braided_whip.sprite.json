@@ -1,0 +1,65 @@
+{
+  "name": "icon_wardrobe_braided_whip",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "......00000...1.",
+        "....00222220..31",
+        "...0220444220.31",
+        "...0245000544000",
+        "..02420...044660",
+        "..0700....04460.",
+        "..070200..0750..",
+        "..024442002550..",
+        "...0045044550...",
+        "...080555770....",
+        "..9abb00000.....",
+        ".9ab............",
+        "b899............",
+        ".cb.............",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#0b0913",
+    "1": "#2c081c",
+    "2": "#c0b6b8",
+    "3": "#ffa184",
+    "4": "#14111d",
+    "5": "#5b5464",
+    "6": "#877d8a",
+    "7": "#262230",
+    "8": "#ffffff",
+    "9": "#260a18",
+    "a": "#2a2a4c",
+    "b": "#1c1b36",
+    "c": "#7c8bb4"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_braided_whip.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_braided_whip.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

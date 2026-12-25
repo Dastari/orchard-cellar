@@ -1,0 +1,63 @@
+{
+  "name": "icon_wardrobe_star_knife_belt",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "....01..........",
+        "...121..........",
+        "...121..........",
+        "...121....11....",
+        "..1021...111....",
+        "..1321.1101.....",
+        ".132211301......",
+        ".144413321......",
+        ".56744321.......",
+        "..1767421111111.",
+        ".56677443300001.",
+        ".5877664222111..",
+        ".9a87174211.....",
+        ".9955.511.......",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#f0d6ff",
+    "1": "#1c0b38",
+    "2": "#a35bec",
+    "3": "#cf96ff",
+    "4": "#2a2a4c",
+    "5": "#1c1b36",
+    "6": "#ffffff",
+    "7": "#abbcd6",
+    "8": "#123a7c",
+    "9": "#0d2456",
+    "a": "#c4f0ff"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_star_knife_belt.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_star_knife_belt.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

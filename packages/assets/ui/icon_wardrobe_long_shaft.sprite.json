@@ -1,0 +1,58 @@
+{
+  "name": "icon_wardrobe_long_shaft",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".............000",
+        "............0120",
+        "...........02310",
+        "..........02340.",
+        ".........02340..",
+        "........02540...",
+        ".......02540....",
+        "......02340.....",
+        ".....02340......",
+        "....02340.......",
+        "...02340........",
+        "..02340.........",
+        ".02540..........",
+        "02340...........",
+        "0340............",
+        "000............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#34191f",
+    "1": "#4d2a2a",
+    "2": "#fff0c4",
+    "3": "#d9ac6d",
+    "4": "#b3804f",
+    "5": "#82513a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_long_shaft.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_long_shaft.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

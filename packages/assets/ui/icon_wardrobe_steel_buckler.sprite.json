@@ -1,0 +1,63 @@
+{
+  "name": "icon_wardrobe_steel_buckler",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......00.......",
+        "....00011000....",
+        "...0111111210...",
+        "..011333333240..",
+        ".01131135223640.",
+        ".01313355336340.",
+        ".01313786836340.",
+        "0113357168533440",
+        "0113358168533440",
+        ".01323988a34340.",
+        ".02323355334340.",
+        ".01236633443440.",
+        "..046333333440..",
+        "...0444444440...",
+        "....00044000....",
+        ".......00......."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#15152b",
+    "1": "#ffffff",
+    "2": "#b1c6de",
+    "3": "#343f6b",
+    "4": "#53679a",
+    "5": "#1d2140",
+    "6": "#7f98c0",
+    "7": "#fff5cf",
+    "8": "#33171c",
+    "9": "#c57a2b",
+    "a": "#965022"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_steel_buckler.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_steel_buckler.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "name": "icon_wardrobe_iron_sledge",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "........0.......",
+        ".......010......",
+        "......02310.....",
+        ".....02433155...",
+        "......0643335...",
+        ".......0643310..",
+        "........0643310.",
+        ".......530643310",
+        "......575.06420.",
+        ".....575...020..",
+        "....895.....0...",
+        "...8a8..........",
+        "..8a8...........",
+        ".598............",
+        "575.............",
+        ".5.............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#eef0ee",
+    "2": "#bfc4cb",
+    "3": "#8b91a1",
+    "4": "#5c6179",
+    "5": "#34191f",
+    "6": "#34364f",
+    "7": "#d9ac6d",
+    "8": "#10163a",
+    "9": "#16204e",
+    "a": "#214488"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_iron_sledge.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_iron_sledge.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

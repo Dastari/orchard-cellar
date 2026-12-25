@@ -1,0 +1,63 @@
+{
+  "name": "icon_wardrobe_serpent_staff",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".............00.",
+        "...........00120",
+        ".........0022130",
+        ".........040230.",
+        "..........4530..",
+        "........04560...",
+        ".......788900...",
+        "......47a44.....",
+        "......4a4.......",
+        "....045a7.......",
+        "...788900.......",
+        "...7a44.........",
+        "..4a4...........",
+        ".45a7...........",
+        "09000...........",
+        ".00............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3a1018",
+    "1": "#0f3a4a",
+    "2": "#ffcb3a",
+    "3": "#d9690c",
+    "4": "#260a18",
+    "5": "#5a1a1c",
+    "6": "#963530",
+    "7": "#360f1e",
+    "8": "#fff0a0",
+    "9": "#f99c1c",
+    "a": "#df7d4c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_serpent_staff.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_serpent_staff.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "name": "icon_wardrobe_silver_knife_belt",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "....00..........",
+        "....10..........",
+        "...020..........",
+        "...020....00....",
+        "...020...000....",
+        "..0120.0010.....",
+        "..03200110......",
+        ".034511120......",
+        "..0353360.......",
+        "..7883320000000.",
+        ".7789855a111200.",
+        "77b9883c36000...",
+        ".799770300......",
+        ".7777..0........",
+        "...7............"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1c1b36",
+    "1": "#ffffff",
+    "2": "#4d5482",
+    "3": "#0f3a4a",
+    "4": "#98e8c4",
+    "5": "#2a2a4c",
+    "6": "#7c8bb4",
+    "7": "#3a1018",
+    "8": "#5a1a1c",
+    "9": "#f99c1c",
+    "a": "#d8e5f0",
+    "b": "#fff0a0",
+    "c": "#4cbfa6"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_silver_knife_belt.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_silver_knife_belt.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

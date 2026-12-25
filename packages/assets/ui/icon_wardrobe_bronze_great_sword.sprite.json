@@ -1,0 +1,63 @@
+{
+  "name": "icon_wardrobe_bronze_great_sword",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".............000",
+        "...........00110",
+        "..........012130",
+        ".........012140.",
+        ".........024430.",
+        "........014430..",
+        "...55..011400...",
+        "...56501140.....",
+        "....561130......",
+        "....76630.......",
+        "....78995.......",
+        "...7877599......",
+        "..787...95......",
+        "57a7............",
+        "597.............",
+        "555............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#241016",
+    "1": "#fbe08c",
+    "2": "#e6a745",
+    "3": "#63301f",
+    "4": "#965022",
+    "5": "#2c1a18",
+    "6": "#fffbcc",
+    "7": "#260d1a",
+    "8": "#e99d52",
+    "9": "#d4ac40",
+    "a": "#43241c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_bronze_great_sword.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_bronze_great_sword.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

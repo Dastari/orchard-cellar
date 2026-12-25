@@ -1,0 +1,67 @@
+{
+  "name": "icon_wardrobe_ram_hammer",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".........000....",
+        "........01120...",
+        ".......0211330..",
+        ".......0145420..",
+        ".......0124436..",
+        "........6454346.",
+        "........78889996",
+        ".......776899956",
+        "......7a7.66956.",
+        ".....7a7....66..",
+        "....bc7.........",
+        "...bdb..........",
+        "..7eb...........",
+        ".047............",
+        ".737............",
+        "..0............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3a1018",
+    "1": "#fff0a0",
+    "2": "#9c3812",
+    "3": "#f99c1c",
+    "4": "#5a1a1c",
+    "5": "#ffffff",
+    "6": "#15152b",
+    "7": "#160916",
+    "8": "#94b2d2",
+    "9": "#5f7fae",
+    "a": "#995a44",
+    "b": "#2c081c",
+    "c": "#dc4a42",
+    "d": "#f56c55",
+    "e": "#7c1830"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_ram_hammer.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_ram_hammer.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "name": "icon_wardrobe_star_daggers",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "........00......",
+        "........10......",
+        ".......010......",
+        ".......020......",
+        ".......020......",
+        "......3020......",
+        "...3333140000010",
+        ".566789aa9224400",
+        "bc8daaaaa90000..",
+        "5c667378833.....",
+        ".5.33.3c83......",
+        ".....3e8e3......",
+        ".....36f63......",
+        "......686.......",
+        ".....5bc5.......",
+        "......55........"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1c1b36",
+    "1": "#ffffff",
+    "2": "#7c8bb4",
+    "3": "#3a1018",
+    "4": "#4d5482",
+    "5": "#1c0b38",
+    "6": "#0b0913",
+    "7": "#f99c1c",
+    "8": "#2a1150",
+    "9": "#2a2a4c",
+    "a": "#5a1a1c",
+    "b": "#f0d6ff",
+    "c": "#a35bec",
+    "d": "#5b5464",
+    "e": "#fff0a0",
+    "f": "#262230"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_star_daggers.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_star_daggers.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

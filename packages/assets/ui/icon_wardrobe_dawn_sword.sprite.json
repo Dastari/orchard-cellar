@@ -1,0 +1,63 @@
+{
+  "name": "icon_wardrobe_dawn_sword",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..............00",
+        ".............000",
+        "...........0010.",
+        "..........0110..",
+        ".........01120..",
+        "........01120...",
+        ".......01120....",
+        ".00.0003420.....",
+        "..05654420......",
+        "..6577540.......",
+        "...678850.......",
+        "...958860.......",
+        ".69a9655........",
+        "6779..600.......",
+        "6886....0.......",
+        ".66............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3a1018",
+    "1": "#fff0a0",
+    "2": "#d9690c",
+    "3": "#ffcb3a",
+    "4": "#5a1a1c",
+    "5": "#3a0b2e",
+    "6": "#26071f",
+    "7": "#ff6a58",
+    "8": "#db3540",
+    "9": "#1e0b16",
+    "a": "#c97345"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_dawn_sword.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_dawn_sword.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

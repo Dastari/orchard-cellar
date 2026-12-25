@@ -1,0 +1,60 @@
+{
+  "name": "icon_wardrobe_quarterstaff",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..............0.",
+        ".............010",
+        "............010.",
+        "...........020..",
+        "..........010...",
+        ".........010....",
+        "........020.....",
+        ".......310......",
+        "......453.......",
+        ".....464........",
+        "....464.........",
+        "...374..........",
+        "..033...........",
+        ".010............",
+        "010.............",
+        ".0.............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#34191f",
+    "1": "#d9ac6d",
+    "2": "#82513a",
+    "3": "#2a0f1a",
+    "4": "#1e0b16",
+    "5": "#4c1d22",
+    "6": "#c97345",
+    "7": "#a04c36"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_quarterstaff.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_quarterstaff.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

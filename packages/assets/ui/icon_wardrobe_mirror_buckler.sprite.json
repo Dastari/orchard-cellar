@@ -1,0 +1,63 @@
+{
+  "name": "icon_wardrobe_mirror_buckler",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......00.......",
+        "...0000110000...",
+        "...0121111310...",
+        ".00011445511000.",
+        ".01144446575110.",
+        ".02144667758190.",
+        ".01446767588810.",
+        "0114567658888110",
+        "0115567688888110",
+        ".01556776668810.",
+        ".031757777681a0.",
+        ".01158866888110.",
+        ".00011888811000.",
+        "...0191111a10...",
+        "...0000110000...",
+        ".......00......."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3a1018",
+    "1": "#5a1a1c",
+    "2": "#fffbe0",
+    "3": "#ffec86",
+    "4": "#f0d6ff",
+    "5": "#7436c4",
+    "6": "#2a1150",
+    "7": "#ffffff",
+    "8": "#4a1f8c",
+    "9": "#f99c1c",
+    "a": "#d9690c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_mirror_buckler.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_mirror_buckler.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
