@@ -6,7 +6,7 @@ import { UiElement } from '../runtime/element.js';
 import { UI_GROUNDS, UI_STATUS_TONES, type UiStatusState } from '../skin/grounds.js';
 import { uiButton } from './button.js';
 import { uiTabFace, uiTabStrip } from './collections.js';
-import { uiCurrency } from './currency.js';
+import { uiCurrency, uiCurrencyLabel, uiCurrencyWidth } from './currency.js';
 import { uiSlot } from './inventory.js';
 import { uiFlex, uiScrollArea } from './layout.js';
 import { paintUiBar, paintUiStrip, uiCard, uiFact, uiHeading, uiTabWidth, UI_TAB_HEIGHT, type UiKitIconName } from './parts.js';
@@ -15,7 +15,7 @@ import { uiText } from './text.js';
 import { uiWindow, type UiWindowElement } from './window.js';
 
 /** Something that can be done from the board. The host knows what stands behind its id. */
-export interface UiWorkAction { readonly id: string; readonly label: string; /** For a button without room for the label. */ readonly short?: string; readonly tone?: 'success' | 'danger' | 'neutral'; readonly disabled?: boolean }
+export interface UiWorkAction { readonly id: string; readonly label: string; /** For a button without room for the label. */ readonly short?: string; /** What the player is paid for it; stands beside the button as coins. */ readonly bronze?: number; readonly tone?: 'success' | 'danger' | 'neutral'; readonly disabled?: boolean }
 export interface UiWorkJob {
   readonly id: string; readonly itemKind: string; readonly title: string;
   /** Where from and where to, by the names of the places. */ readonly way: string;
@@ -79,7 +79,7 @@ export function uiWorkBoard(options: UiWorkBoardOptions): UiWorkBoardElement {
   /** A heading with a word at its end; without room for both the word gets a line of its own. */
   const heading = (title: string, icon: UiKitIconName, right: string, width: number, ground: keyof typeof UI_GROUNDS): UiElement[] =>
     measurePixelText(title, 1, 'bold') + measurePixelText(right) + 18 <= width ? [uiHeading(title, { icon, right })] : [uiHeading(title, { icon }), ...(right ? [quiet(right, 'muted', ground)] : [])];
-  const press = (id: string, action: UiWorkAction, layout: UiStyle, width?: number): UiElement => uiButton({ id: `work.${id}`, label: action.short !== undefined && width !== undefined && !fits(action.label, width) ? action.short : action.label, ariaLabel: action.label, size: 'sm', tone: action.tone ?? 'primary', disabled: action.disabled === true || model.busy === true,
+  const press = (id: string, action: UiWorkAction, layout: UiStyle, width?: number): UiElement => uiButton({ id: `work.${id}`, label: action.short !== undefined && width !== undefined && !fits(action.label, width) ? action.short : action.label, ariaLabel: action.bronze === undefined ? action.label : `${action.label} for ${uiCurrencyLabel(action.bronze)}`, size: 'sm', tone: action.tone ?? 'primary', disabled: action.disabled === true || model.busy === true,
     layout: { height: uiFixed(room.touch ? 26 : 17), padding: 0, minWidth: uiFixed(0), shrink: 0, ...layout }, onPress: () => options.onAction(action.id) });
   /** A strip with its badge; the words wrap, so nothing is cut short. */
   const strip = (words: string, state: UiStatusState, icon: UiKitIconName, dark = false): UiElement => {
@@ -128,7 +128,10 @@ export function uiWorkBoard(options: UiWorkBoardOptions): UiWorkBoardElement {
   const cart = (now: UiWorkCart): UiElement[] => [uiCard({ kind: 'paper', layout: { gap: 6 }, children: [uiText(now.text, { wrap: true, layout: { alignSelf: 'stretch' } }), uiFlex({ direction: 'row', gap: 6, wrap: true, alignSelf: 'stretch', shrink: 0 }, now.actions.map(action => press(`cart.${action.id}`, action, { width: uiFixed(Math.max(SIDE, measurePixelText(action.label, 1, 'bold') + 16)) })))] })];
   const place = (entry: UiWorkPlace): UiElement => { const width = Math.floor((inner() - 12 - 6) / 2), wide = width * 2 + 6;
     return uiCard({ kind: 'paper', layout: { gap: 4 }, children: [...heading(entry.name, entry.here ? 'check' : 'lock', entry.here ? 'You are here' : 'Go there first', inner() - 12, 'paper'),
-      uiFlex({ direction: 'row', gap: 6, wrap: true, alignSelf: 'stretch', shrink: 0 }, entry.actions.map(action => press(`place.${entry.id}.${action.id}`, { ...action, disabled: action.disabled === true || !entry.here }, { width: uiFixed(fits(action.label, width) ? width : wide) }, wide)))] }); };
+      uiFlex({ direction: 'row', gap: 6, wrap: true, alignSelf: 'stretch', shrink: 0 }, entry.actions.map(action => {
+        const id = `place.${entry.id}.${action.id}`, order = { ...action, disabled: action.disabled === true || !entry.here }, coins = action.bronze === undefined ? 0 : uiCurrencyWidth(action.bronze) + 4, room = fits(action.label, width - coins) ? width : wide;
+        const button = press(id, order, { width: uiFixed(room - coins) }, room - coins); return coins === 0 ? button : uiFlex({ direction: 'row', gap: 4, align: 'center', width: uiFixed(room), shrink: 0 }, [button, uiCurrency({ bronze: action.bronze! })]);
+      }))] }); };
   const places = (): UiElement[] => [...[...model.places].sort((a, b) => Number(b.here) - Number(a.here)).map(place), ...(model.stores.length + (model.news?.length ?? 0) > 0 ? [uiHeading('In store', { icon: 'box' }), uiCard({ kind: 'paper', layout: { gap: 2 }, children: [...model.stores.map(({ name, value }) => uiFact({ name, value })), ...(model.news ?? []).map(line => quiet(line))] })] : [])];
 
   const strips = uiTabStrip(), page = uiScrollArea({ id: 'work.page', label: 'Work', width: 'grow', grow: 1, gap: 4, padding: { right: 8 } });

@@ -1,0 +1,1 @@
+- On a phone, selling an apple or a pear to the merchant of Willowharbour shows its price in coins beside the button.

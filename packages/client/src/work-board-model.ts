@@ -42,7 +42,7 @@ export function workPlaces(registry: WorkRegistry, here: (site: 'kitchen' | 'lan
   const place = (id: 'kitchen' | 'landing' | 'farm', actions: readonly UiWorkAction[]): UiWorkPlace => ({ id, name: sentence(placeName(registry, id)!), here: here(id), actions });
   return [
     place('kitchen', [town('Take the fish job', 'accept'), town('Hand over 3 fish', 'receipt'), town('Serve supper', 'serve'), town('Give 1 orchard tea', 'stock/tea'), town('Take the lunch job', 'lunch/accept'), town('Hand over lunch', 'lunch/receipt'), town('Serve lunch', 'lunch/serve')]),
-    place('landing', [town('Collect 3 fish', 'dispatch'), town('Give the fish back', 'return'), town('Give 3 raw fish', 'stock'), town('Sell 1 apple for 1 bronze', 'sell/apple', undefined, 'Sell 1 apple'), town('Sell 1 pear for 1 bronze', 'sell/pear', undefined, 'Sell 1 pear')]),
+    place('landing', [town('Collect 3 fish', 'dispatch'), town('Give the fish back', 'return'), town('Give 3 raw fish', 'stock'), { ...town('Sell 1 apple', 'sell/apple'), bronze: 1 }, { ...town('Sell 1 pear', 'sell/pear'), bronze: 1 }]),
     place('farm', [town('Plant 2 carrot and 1 potato seed', 'plant', undefined, 'Plant 3 seeds'), town('Harvest and seal', 'harvest'), town('Open the barrel', 'open'), town('Make lunch', 'cook'), town('Fill up the inn', 'restock'), town('Collect lunch', 'lunch/dispatch'), town('Give the lunch back', 'lunch/return')]),
     { id: 'anywhere', name: 'Give up work', here: true, actions: [town('Give up the fish job', 'refuse', 'danger', 'No fish job'), town('Give up the lunch job', 'lunch/refuse', 'danger', 'No lunch job')] },
   ];

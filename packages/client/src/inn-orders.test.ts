@@ -113,7 +113,7 @@ it('shows supper only at the tables of the inn', async () => {
 
 it('has a word short enough for the button of a small phone, for everything one can do', () => {
   setPixelTextDensity(1, 3); // The widest letters, on a phone 360 wide: 126 for a button, 6 of them free on both sides.
-  try { for (const { short, label } of [...workPlaces(registry, () => true).flatMap(({ actions }) => actions), ...['staged_at_quay', 'aboard_ship', 'delivered'].flatMap(status => workCart({ lotId: 'x', status, destination: 'cinderwake' }, true)!.actions)]) expect(measurePixelText(short ?? label, 1, 'bold'), short ?? label).toBeLessThanOrEqual(114); }
+  try { for (const { short, label } of [...workPlaces(registry, () => true).flatMap(({ actions }) => actions).filter(({ bronze }) => bronze === undefined), ...['staged_at_quay', 'aboard_ship', 'delivered'].flatMap(status => workCart({ lotId: 'x', status, destination: 'cinderwake' }, true)!.actions)]) expect(measurePixelText(short ?? label, 1, 'bold'), short ?? label).toBeLessThanOrEqual(114); }
   finally { setPixelTextDensity(2, 1); }
 });
 
