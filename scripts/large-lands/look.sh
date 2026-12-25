@@ -12,6 +12,7 @@ if [[ ${1:-} == make ]]; then
   rsync -a --delete --exclude /.git --exclude /output --exclude /packages/assets/generated --exclude '/packages/*/dist' --exclude /node_modules/.vite "$root/" "$copy/"
   art=${LAND_ART:-$root/packages/assets/generated}; [[ -f $art/atlas.packs.json ]] || { echo "no built art: npm run assets:build, or LAND_ART" >&2; exit 69; }
   rsync -a "$art/" "$copy/packages/assets/generated/"
+  (cd "$copy" && npm run -s ui:assets -w @orchard/tools)
   node -e '
     const fs = require("fs"), [file, from] = process.argv.slice(1), spaces = JSON.parse(fs.readFileSync(file)).filter(({ id }) => id !== "space:northern_lands"), { width, height, knockoutPlaces, seaJoin } = JSON.parse(fs.readFileSync(from));
     spaces.push({ id: "space:northern_lands", kind: "space", schemaVersion: 1, spaceId: 1, name: "The Northern Lands", sizeTiles: Math.max(width, height), generator: "land", environment: "outdoor", ambient: "clock", weather: true, audioBed: spaces.find(s => s.spaceId === 0).audioBed, seaJoin, knockoutPlaces });
