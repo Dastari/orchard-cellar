@@ -8352,6 +8352,7 @@ window.addEventListener('keydown', (event) => {
       return;
     }
     if (retainedUi.key(event, 'online-players')) { syncRetainedText(); event.preventDefault(); return; }
+    if (retainedUi.key(event, 'work-board')) { syncRetainedText(); event.preventDefault(); return; }
     if (!chatOverlay.isOpen && retainedUi.key(event, 'build-palette')) {
       syncRetainedText(); event.preventDefault(); return;
     }
@@ -9069,6 +9070,7 @@ canvas.addEventListener('pointermove', (event) => {
   if (retainedPointers.dispatch('move', event, 'player-trade')) return;
   if (retainedPointers.dispatch('move', event, 'npc-interaction')) return;
   if (retainedPointers.dispatch('move', event, 'online-players')) return;
+  if (retainedPointers.dispatch('move', event, 'work-board')) return;
   if (retainedPointers.dispatch('move', event, 'inventory-menus')) return;
   if (retainedPointers.dispatch('move', event, 'character-skills') || retainedPointers.dispatch('move', event, 'character-character') || retainedPointers.dispatch('move', event, 'character-statistics') || retainedPointers.dispatch('move', event, 'system-menus') || retainedPointers.dispatch('move', event, 'trade-bench') || retainedPointers.dispatch('move', event, 'reading-quests') || retainedPointers.dispatch('move', event, 'reading-help')) return;
   if (retainedPointers.dispatch('move', event, 'build-palette')) { chatOverlay.root.input.clearHover(); return; }
@@ -9121,6 +9123,7 @@ canvas.addEventListener('pointerdown', (event) => {
     return;
   }
   if (!interfaceHidden && retainedPointers.dispatch('down', event, 'online-players')) { event.preventDefault(); return; }
+  if (!interfaceHidden && retainedPointers.dispatch('down', event, 'work-board')) { event.preventDefault(); return; }
   if (event.button === 0 && terrainInspectorPointerDown(x, y)) {
     canvas.setPointerCapture(event.pointerId);
     event.preventDefault();
@@ -9588,6 +9591,7 @@ canvas.addEventListener('wheel', (event) => {
     const retainedWheel = { point: { x, y }, deltaX: event.deltaX * wheelUnit / currentUiScale(),
       deltaY: event.deltaY * wheelUnit / currentUiScale() };
     if (retainedUi.wheel(retainedWheel, 'online-players')) { event.preventDefault(); return; }
+    if (retainedUi.wheel(retainedWheel, 'work-board')) { event.preventDefault(); return; }
     if (retainedUi.wheel(retainedWheel, 'build-palette')) {
       event.preventDefault(); return;
     }
