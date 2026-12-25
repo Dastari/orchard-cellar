@@ -262,10 +262,13 @@ function itemReferences(definition: SupportedContentDefinition): readonly ItemDe
       ? [definition.fields.wood, definition.fields.stone, definition.fields.copper] as readonly ItemDefinitionId[]
       : 'profile' in definition && definition.profile === 'shop_appetite' && definition.fields.sparedItem !== undefined
         ? [definition.fields.sparedItem]
-        : 'profile' in definition && definition.profile === 'shop_wish' ? definition.fields.choices.flatMap(({ items }) => items) : [];
+        : 'profile' in definition && definition.profile === 'shop_wish' ? definition.fields.choices.flatMap(({ items }) => items)
+          : 'profile' in definition && definition.profile === 'farm_stars' ? [...definition.fields.loves, ...definition.fields.effects].map(({ item }) => item)
+          : 'profile' in definition && definition.profile === 'village_board'
+            ? definition.fields.lists.flatMap(({ choices }) => choices.map(({ item }) => item)) : [];
     case 'dialogue': case 'creature': case 'spawn':
     case 'space': case 'skill_tree': case 'effect': case 'statistic': case 'upgrade':
-    case 'balance_group': case 'enemy': case 'progression': case 'place': case 'land_rules': case 'combat_ability': case 'zone': return [];
+    case 'balance_group': case 'enemy': case 'progression': case 'place': case 'land_rules': case 'combat_ability': case 'zone': case 'sea': return [];
     case 'quest': return [
       ...questContentGoals(definition).flatMap(({ goal }) => goal.kind === 'collect' ? goal.items.map(({ item }) => item) : goal.kind === 'give' ? [goal.item] : goal.kind === 'work' ? goal.steps.flatMap(({ takes = [] }) => takes.map(({ item }) => item))
         : goal.kind === 'statistic' && goal.ownResource !== undefined ? [goal.ownResource.item] : []),
@@ -461,6 +464,13 @@ function validateResourceDefinition(
     if (!definition.tags.includes('resource.fruit_tree') || definition.regrowth?.enabled !== true
       || definition.health.followsGrowthStage !== true || definition.interaction.mode !== 'harvest') {
       invalid('fruitHarvest requires a regrowing harvestable fruit tree', 'fruitHarvest');
+    }
+  }
+  if (definition.vine !== undefined) {
+    if (definition.fruitHarvest === undefined || definition.seedItem === undefined) invalid('a vine needs grapes and a cutting', 'vine');
+    for (const [index, { item }] of definition.vine.posts.entries()) {
+      const post = byId.get(item);
+      if (post?.kind !== 'item' || post.retired === true) invalid('the posts must be made of live items', `vine.posts[${index}].item`);
     }
   }
   const loot = byId.get(definition.loot);
@@ -1847,11 +1857,41 @@ export function validateContentDefinitions(
   let worldPolicyProfileOwner: string | undefined;
   const residenceConstructionProfileOwners = new Map<number, string>();
   const shopAppetiteOwners = new Map<string, string>();
+  let farmStarsOwner: string | undefined;
   for (const definition of definitions) {
     if (definition.kind !== 'balance' || definition.retired === true) continue;
     if ('profile' in definition && definition.profile === 'shop_wish' && !definitions.some((entry) => (
       entry.kind === 'npc' && entry.id === definition.fields.npc && entry.retired !== true))) {
       errors.push(issue('error', 'unresolved_reference', `${definition.fields.npc} is not in the world`, definition.id, 'fields.npc'));
+    }
+    if ('profile' in definition && definition.profile === 'farm_stars') {
+      if (farmStarsOwner !== undefined) errors.push(issue('error', 'ambiguous_interaction', `stars are already in ${farmStarsOwner}`, definition.id, 'profile'));
+      else farmStarsOwner = definition.id;
+      for (const effect of definition.fields.effects.flatMap(({ stars }) => stars)) {
+        if (!definitions.some((entry) => entry.id === effect && entry.kind === 'effect' && entry.retired !== true)) {
+          errors.push(issue('error', 'unresolved_reference', `${effect} is not an effect`, definition.id, 'fields.effects'));
+        }
+      }
+    }
+    if ('profile' in definition && definition.profile === 'village_board') {
+      for (const [index, gift] of definition.fields.gifts.entries()) for (const [position, { object }] of gift.things.entries()) {
+        if (!definitions.some((entry) => entry.kind === 'object' && entry.id === object && entry.retired !== true)) {
+          errors.push(issue('error', 'unresolved_reference', `${object} is not in the world`, definition.id, `fields.gifts[${index}].things[${position}].object`));
+        }
+      }
+      for (const [index, list] of definition.fields.lists.entries()) {
+        const at = `fields.lists[${index}]`;
+        if (!definitions.some((entry) => entry.kind === 'npc' && entry.id === list.npc && entry.retired !== true)) {
+          errors.push(issue('error', 'unresolved_reference', `${list.npc} is not in the world`, definition.id, `${at}.npc`));
+        }
+        // An order must never pay for goods somebody carries over from the next shop, or for things that wear out.
+        for (const { item: wanted } of list.choices) {
+          const item = definitions.find((entry): entry is ItemContentDefinition => entry.kind === 'item' && entry.id === wanted);
+          if (item !== undefined && (item.economy.buy !== null || item.economy.sell <= 0 || item.economy.salePremium !== undefined || item.durability !== undefined)) {
+            errors.push(issue('error', 'invalid_economy_price', `${wanted} cannot be ordered: it is for sale, worth nothing or wears out`, definition.id, `${at}.choices`));
+          }
+        }
+      }
     }
     if ('profile' in definition && definition.profile === 'shop_appetite') {
       // Each tag, and the goods without a row of their own, belong to exactly one row.

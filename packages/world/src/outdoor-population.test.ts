@@ -7,6 +7,7 @@ import * as enemyAbilities from './enemy-abilities.js';
 import * as enemyLevel from './enemy-level.js';
 import * as combatStatus from './combat-status.js';
 import * as enemyWatch from './enemy-watch.js';
+import * as spellGuards from './spell-guards.js';
 import {watchTick} from './watching.js';
 vi.mock('spacetimedb/server',()=>({table:()=>({}),t:new Proxy({},{get:()=>()=>({primaryKey:()=>({})})})}));
 const source=ts.createSourceFile('index.ts',readFileSync(new URL('./index.ts',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true);
@@ -38,6 +39,7 @@ function table(primary:string){
     update:(row:Row)=>{rows.set(String(row[primary]),row);return row;}};
   return {rows,id:key,npcId:key,identity:key,insert:(row:Row)=>{if(key.find(row[primary]))throw new Error('duplicate');return key.update(row);},
     by_encounter:{filter:(id:string)=>[...rows.values()].filter(row=>row.encounterId===id)},
+    by_space:{filter:(space:number)=>[...rows.values()].filter(row=>row.spaceId===space)},
     by_chunk:{filter:(scope:readonly number[])=>[...rows.values()].filter(row=>row.spaceId===scope[0]&&row.chunkX===scope[1]&&row.chunkY===scope[2])},
     by_target:{filter:(id:Identity)=>[...rows.values()].filter(row=>(row.targetIdentity as Identity).isEqual(id))}};
 }
@@ -69,7 +71,7 @@ function fixture(actualAttacks=false,boundedCollision=false,registry=sim.bootstr
   db.world_clock.insert({id:0,authorityTick:20n});
   const ctx={db,sender,senderAuth:{jwt:{}}};
   const kinds={ember_slime:'slime_small_red',ember_cowling:'cowling',cowling_pyromancer:'cowling_mage',cinder_skull:'flying_skull',caldera_warden:'cowling'};
-  const api=production({...sim,...enemyAbilities,...enemyLevel,...enemyWatch,SenderError:Error,OUTDOOR_NPC_ID_BASE:8_900_000_000_000n,OUTDOOR_NATIVE_KINDS:kinds,OUTDOOR_NAMES:kinds,OUTDOOR_RETURN_PATHS:new Map(),SLEEPING_CAMPS:new Map(),
+  const api=production({...sim,...enemyAbilities,...enemyLevel,...enemyWatch,...spellGuards,SenderError:Error,OUTDOOR_NPC_ID_BASE:8_900_000_000_000n,OUTDOOR_NATIVE_KINDS:kinds,OUTDOOR_NAMES:kinds,OUTDOOR_RETURN_PATHS:new Map(),SLEEPING_CAMPS:new Map(),
     contentRegistry:()=>registry,liveIslandCombatPolicy:()=>policy,
     liveIslandCollisionRuntime:()=>policy===undefined?null:{combatPolicy:policy},
     waterCollisionForSpace:()=>{waterBuilds++;return collision;},

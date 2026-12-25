@@ -377,7 +377,12 @@
           "trailblazer",
           "measured_stride",
           "keen_senses",
-          "sail_legs"
+          "sail_legs",
+          "leather_tanner",
+          "tailor_spinner",
+          "jewel_lapidary",
+          "wood_carpenter",
+          "smith_forgehand"
         ],
         "maxRank": 0,
         "pointCost": 0,
@@ -949,6 +954,952 @@
         "pointCost": 4,
         "requiresLevel": 24,
         "specialization": "sailing"
+      },
+      {
+        "id": "leather_tanner",
+        "iconAsset": "icon_skill_leather_tanner",
+        "track": "explorer",
+        "name": "Tanner",
+        "description": "Hides reach each grade in the vat 10% sooner per rank.",
+        "position": [
+          -420,
+          0
+        ],
+        "connects": [
+          "explorer_root",
+          "leather_supple_hides",
+          "leather_patterns"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 1,
+        "specialization": "leather",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "faster",
+            "trade": "leather",
+            "percentPerRank": 10,
+            "goods": "leather.vat"
+          }
+        ]
+      },
+      {
+        "id": "leather_supple_hides",
+        "iconAsset": "icon_skill_leather_supple_hides",
+        "track": "explorer",
+        "name": "Supple Hides",
+        "description": "A hide from the vat has a 4% chance per rank to give a second piece of leather.",
+        "position": [
+          -510,
+          -60
+        ],
+        "connects": [
+          "leather_tanner",
+          "leather_sure_stitch"
+        ],
+        "maxRank": 2,
+        "pointCost": 1,
+        "requiresLevel": 5,
+        "specialization": "leather",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "extra",
+            "trade": "leather",
+            "percentPerRank": 4,
+            "goods": "leather.vat"
+          }
+        ]
+      },
+      {
+        "id": "leather_patterns",
+        "iconAsset": "icon_skill_leather_patterns",
+        "track": "explorer",
+        "name": "Leather Patterns",
+        "description": "An 8% chance per rank to save one leather on a piece that takes three or more.",
+        "position": [
+          -510,
+          60
+        ],
+        "connects": [
+          "leather_tanner",
+          "leather_sure_stitch",
+          "leather_quiver_satchel"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 8,
+        "specialization": "leather",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "spare",
+            "trade": "leather",
+            "percentPerRank": 8,
+            "goods": "leather.vat",
+            "atLeast": 3
+          }
+        ]
+      },
+      {
+        "id": "leather_sure_stitch",
+        "iconAsset": "icon_skill_leather_sure_stitch",
+        "track": "explorer",
+        "name": "Sure Stitch",
+        "description": "Your leather work takes 20% less time at every bench.",
+        "position": [
+          -600,
+          0
+        ],
+        "connects": [
+          "leather_patterns",
+          "leather_supple_hides",
+          "leather_nothing_wasted"
+        ],
+        "maxRank": 1,
+        "pointCost": 2,
+        "requiresLevel": 12,
+        "specialization": "leather",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "faster",
+            "trade": "leather",
+            "percentPerRank": 20
+          }
+        ]
+      },
+      {
+        "id": "leather_quiver_satchel",
+        "iconAsset": "icon_skill_leather_quiver_satchel",
+        "track": "explorer",
+        "name": "Quiver & Satchel",
+        "description": "A 10% chance per rank to have one buckle left over from a piece with buckles.",
+        "position": [
+          -600,
+          110
+        ],
+        "connects": [
+          "leather_patterns",
+          "leather_nothing_wasted"
+        ],
+        "maxRank": 2,
+        "pointCost": 1,
+        "requiresLevel": 15,
+        "specialization": "leather",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "spare",
+            "trade": "leather",
+            "percentPerRank": 10,
+            "goods": "leather.buckle"
+          }
+        ]
+      },
+      {
+        "id": "leather_nothing_wasted",
+        "iconAsset": "icon_skill_leather_nothing_wasted",
+        "track": "explorer",
+        "name": "Nothing Wasted",
+        "description": "What is left of the hide gives a second strip or purse: a 5% chance per rank.",
+        "position": [
+          -690,
+          50
+        ],
+        "connects": [
+          "leather_sure_stitch",
+          "leather_quiver_satchel"
+        ],
+        "maxRank": 2,
+        "pointCost": 2,
+        "requiresLevel": 25,
+        "specialization": "leather",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "extra",
+            "trade": "leather",
+            "percentPerRank": 5,
+            "goods": "leather.small"
+          }
+        ]
+      },
+      {
+        "id": "tailor_spinner",
+        "iconAsset": "icon_skill_tailor_spinner",
+        "track": "explorer",
+        "name": "Spinner",
+        "description": "A 3% chance per rank to spin a second thread or yarn from the same handful.",
+        "position": [
+          -420,
+          -420
+        ],
+        "connects": [
+          "explorer_root",
+          "tailor_weaver",
+          "tailor_careful_cut"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 1,
+        "specialization": "tailoring",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "extra",
+            "trade": "tailoring",
+            "percentPerRank": 3,
+            "goods": "tailor.thread"
+          }
+        ]
+      },
+      {
+        "id": "tailor_weaver",
+        "iconAsset": "icon_skill_tailor_weaver",
+        "track": "explorer",
+        "name": "Weaver",
+        "description": "Cloth comes off the loom 10% sooner per rank.",
+        "position": [
+          -510,
+          -480
+        ],
+        "connects": [
+          "tailor_spinner",
+          "tailor_nimble_fingers",
+          "tailor_silkcraft"
+        ],
+        "maxRank": 2,
+        "pointCost": 1,
+        "requiresLevel": 5,
+        "specialization": "tailoring",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "faster",
+            "trade": "tailoring",
+            "percentPerRank": 10,
+            "goods": "material.cloth"
+          }
+        ]
+      },
+      {
+        "id": "tailor_careful_cut",
+        "iconAsset": "icon_skill_tailor_careful_cut",
+        "track": "explorer",
+        "name": "Careful Cut",
+        "description": "An 8% chance per rank to save one cloth on a piece that takes three or more.",
+        "position": [
+          -510,
+          -360
+        ],
+        "connects": [
+          "tailor_spinner",
+          "tailor_nimble_fingers",
+          "tailor_fine_strings"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 8,
+        "specialization": "tailoring",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "spare",
+            "trade": "tailoring",
+            "percentPerRank": 8,
+            "goods": "material.cloth",
+            "atLeast": 3
+          }
+        ]
+      },
+      {
+        "id": "tailor_nimble_fingers",
+        "iconAsset": "icon_skill_tailor_nimble_fingers",
+        "track": "explorer",
+        "name": "Nimble Fingers",
+        "description": "Your tailoring takes 20% less time at every bench.",
+        "position": [
+          -600,
+          -420
+        ],
+        "connects": [
+          "tailor_weaver",
+          "tailor_careful_cut",
+          "tailor_master_weaver"
+        ],
+        "maxRank": 1,
+        "pointCost": 2,
+        "requiresLevel": 12,
+        "specialization": "tailoring",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "faster",
+            "trade": "tailoring",
+            "percentPerRank": 20
+          }
+        ]
+      },
+      {
+        "id": "tailor_silkcraft",
+        "iconAsset": "icon_skill_tailor_silkcraft",
+        "track": "explorer",
+        "name": "Silkcraft",
+        "description": "A 10% chance for a second bolt when you weave silk.",
+        "position": [
+          -600,
+          -530
+        ],
+        "connects": [
+          "tailor_weaver",
+          "tailor_master_weaver"
+        ],
+        "maxRank": 1,
+        "pointCost": 2,
+        "requiresLevel": 20,
+        "specialization": "tailoring",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "extra",
+            "trade": "tailoring",
+            "percentPerRank": 10,
+            "goods": "tailor.silk"
+          }
+        ]
+      },
+      {
+        "id": "tailor_fine_strings",
+        "iconAsset": "icon_skill_tailor_fine_strings",
+        "track": "explorer",
+        "name": "Fine Strings",
+        "description": "A 5% chance per rank to twist one bowstring more.",
+        "position": [
+          -600,
+          -310
+        ],
+        "connects": [
+          "tailor_careful_cut"
+        ],
+        "maxRank": 2,
+        "pointCost": 1,
+        "requiresLevel": 20,
+        "specialization": "tailoring",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "extra",
+            "trade": "tailoring",
+            "percentPerRank": 5,
+            "goods": "tailor.bowstring"
+          }
+        ]
+      },
+      {
+        "id": "tailor_master_weaver",
+        "iconAsset": "icon_skill_tailor_master_weaver",
+        "track": "explorer",
+        "name": "Master Weaver",
+        "description": "A 15% chance to have one bolt of silk left over from a piece that takes silk.",
+        "position": [
+          -690,
+          -420
+        ],
+        "connects": [
+          "tailor_nimble_fingers",
+          "tailor_silkcraft"
+        ],
+        "maxRank": 1,
+        "pointCost": 3,
+        "requiresLevel": 35,
+        "specialization": "tailoring",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "spare",
+            "trade": "tailoring",
+            "percentPerRank": 15,
+            "goods": "tailor.silk"
+          }
+        ]
+      },
+      {
+        "id": "jewel_lapidary",
+        "iconAsset": "icon_skill_jewel_lapidary",
+        "track": "explorer",
+        "name": "Lapidary",
+        "description": "Cutting a stone takes 10% less time per rank.",
+        "position": [
+          420,
+          0
+        ],
+        "connects": [
+          "explorer_root",
+          "jewel_wirework",
+          "jewel_settings"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 1,
+        "specialization": "jewels",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "faster",
+            "trade": "jewels",
+            "percentPerRank": 10,
+            "goods": "material.gem"
+          }
+        ]
+      },
+      {
+        "id": "jewel_wirework",
+        "iconAsset": "icon_skill_jewel_wirework",
+        "track": "explorer",
+        "name": "Wirework",
+        "description": "A 5% chance per rank to make one more fine chain or wire ring. Filigree takes 15% less time per rank.",
+        "position": [
+          510,
+          -60
+        ],
+        "connects": [
+          "jewel_lapidary",
+          "jewel_goldsmith"
+        ],
+        "maxRank": 2,
+        "pointCost": 1,
+        "requiresLevel": 5,
+        "specialization": "jewels",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "extra",
+            "trade": "jewels",
+            "percentPerRank": 5,
+            "goods": "jewel.wire"
+          },
+          {
+            "kind": "faster",
+            "trade": "jewels",
+            "percentPerRank": 15,
+            "goods": "jewel.filigree"
+          }
+        ]
+      },
+      {
+        "id": "jewel_settings",
+        "iconAsset": "icon_skill_jewel_settings",
+        "track": "explorer",
+        "name": "Settings",
+        "description": "A 6% chance per rank to save one cut stone on a piece that takes two or more.",
+        "position": [
+          510,
+          60
+        ],
+        "connects": [
+          "jewel_lapidary",
+          "jewel_goldsmith",
+          "jewel_sharp_eye"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 8,
+        "specialization": "jewels",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "spare",
+            "trade": "jewels",
+            "percentPerRank": 6,
+            "goods": "material.gem",
+            "atLeast": 2
+          }
+        ]
+      },
+      {
+        "id": "jewel_goldsmith",
+        "iconAsset": "icon_skill_jewel_goldsmith",
+        "track": "explorer",
+        "name": "Goldsmith",
+        "description": "Your jewel work takes 20% less time at every bench.",
+        "position": [
+          600,
+          0
+        ],
+        "connects": [
+          "jewel_wirework",
+          "jewel_settings",
+          "jewel_brilliant_cut"
+        ],
+        "maxRank": 1,
+        "pointCost": 2,
+        "requiresLevel": 12,
+        "specialization": "jewels",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "faster",
+            "trade": "jewels",
+            "percentPerRank": 20
+          }
+        ]
+      },
+      {
+        "id": "jewel_sharp_eye",
+        "iconAsset": "icon_skill_jewel_sharp_eye",
+        "track": "explorer",
+        "name": "Sharp Eye",
+        "description": "A 10% chance to find a second piece of ruby in the sieve.",
+        "position": [
+          600,
+          110
+        ],
+        "connects": [
+          "jewel_settings"
+        ],
+        "maxRank": 1,
+        "pointCost": 1,
+        "requiresLevel": 15,
+        "specialization": "jewels",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "extra",
+            "trade": "jewels",
+            "percentPerRank": 10,
+            "goods": "jewel.found"
+          }
+        ]
+      },
+      {
+        "id": "jewel_brilliant_cut",
+        "iconAsset": "icon_skill_jewel_brilliant_cut",
+        "track": "explorer",
+        "name": "Brilliant Cut",
+        "description": "Brilliant stones take 40% less time, with a 5% chance to have a second.",
+        "position": [
+          690,
+          0
+        ],
+        "connects": [
+          "jewel_goldsmith"
+        ],
+        "maxRank": 1,
+        "pointCost": 3,
+        "requiresLevel": 30,
+        "specialization": "jewels",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "faster",
+            "trade": "jewels",
+            "percentPerRank": 40,
+            "goods": "jewel.brilliant"
+          },
+          {
+            "kind": "extra",
+            "trade": "jewels",
+            "percentPerRank": 5,
+            "goods": "jewel.brilliant"
+          }
+        ]
+      },
+      {
+        "id": "wood_carpenter",
+        "iconAsset": "icon_skill_wood_carpenter",
+        "track": "explorer",
+        "name": "Carpenter",
+        "description": "A 10% chance per rank to have one plank left over from a piece that takes four or more.",
+        "position": [
+          -420,
+          420
+        ],
+        "connects": [
+          "explorer_root",
+          "wood_bowyer",
+          "wood_joinery"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 1,
+        "specialization": "woodwork",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "spare",
+            "trade": "woodwork",
+            "percentPerRank": 10,
+            "goods": "wood.plank",
+            "atLeast": 4
+          }
+        ]
+      },
+      {
+        "id": "wood_bowyer",
+        "iconAsset": "icon_skill_wood_bowyer",
+        "track": "explorer",
+        "name": "Bowyer",
+        "description": "Wood bends and turns 8% sooner per rank in the steam box.",
+        "position": [
+          -510,
+          360
+        ],
+        "connects": [
+          "wood_carpenter",
+          "wood_staffwright"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 5,
+        "specialization": "woodwork",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "faster",
+            "trade": "woodwork",
+            "percentPerRank": 8,
+            "goods": "wood.bent"
+          }
+        ]
+      },
+      {
+        "id": "wood_joinery",
+        "iconAsset": "icon_skill_wood_joinery",
+        "track": "explorer",
+        "name": "Joinery",
+        "description": "Your woodwork takes 20% less time at every bench.",
+        "position": [
+          -510,
+          480
+        ],
+        "connects": [
+          "wood_carpenter",
+          "wood_builder"
+        ],
+        "maxRank": 1,
+        "pointCost": 2,
+        "requiresLevel": 10,
+        "specialization": "woodwork",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "faster",
+            "trade": "woodwork",
+            "percentPerRank": 20
+          }
+        ]
+      },
+      {
+        "id": "wood_builder",
+        "iconAsset": "icon_skill_wood_builder",
+        "track": "explorer",
+        "name": "Builder",
+        "description": "Chests, barrels and cabinets take 10% less time per rank.",
+        "position": [
+          -600,
+          480
+        ],
+        "connects": [
+          "wood_joinery",
+          "wood_fine_grain"
+        ],
+        "maxRank": 2,
+        "pointCost": 1,
+        "requiresLevel": 12,
+        "specialization": "woodwork",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "faster",
+            "trade": "woodwork",
+            "percentPerRank": 10,
+            "goods": "wood.fitted"
+          }
+        ]
+      },
+      {
+        "id": "wood_staffwright",
+        "iconAsset": "icon_skill_wood_staffwright",
+        "track": "explorer",
+        "name": "Staffwright",
+        "description": "A 6% chance per rank to turn one more handle or shaft from the same wood.",
+        "position": [
+          -600,
+          360
+        ],
+        "connects": [
+          "wood_bowyer",
+          "wood_fine_grain"
+        ],
+        "maxRank": 2,
+        "pointCost": 1,
+        "requiresLevel": 15,
+        "specialization": "woodwork",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "extra",
+            "trade": "woodwork",
+            "percentPerRank": 6,
+            "goods": "wood.turned"
+          }
+        ]
+      },
+      {
+        "id": "wood_fine_grain",
+        "iconAsset": "icon_skill_wood_fine_grain",
+        "track": "explorer",
+        "name": "Fine Grain",
+        "description": "A 15% chance to have one silver filigree left over from a casket or a cabinet.",
+        "position": [
+          -690,
+          420
+        ],
+        "connects": [
+          "wood_staffwright",
+          "wood_builder"
+        ],
+        "maxRank": 1,
+        "pointCost": 3,
+        "requiresLevel": 25,
+        "specialization": "woodwork",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "spare",
+            "trade": "woodwork",
+            "percentPerRank": 15,
+            "goods": "metal.silver"
+          }
+        ]
+      },
+      {
+        "id": "smith_forgehand",
+        "iconAsset": "icon_skill_smith_forgehand",
+        "track": "explorer",
+        "name": "Forgehand",
+        "description": "Metal stays bright 12% longer per rank.",
+        "position": [
+          420,
+          -420
+        ],
+        "connects": [
+          "explorer_root",
+          "smith_alloying",
+          "smith_nailsmith"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 1,
+        "specialization": "smithing",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "bright",
+            "trade": "smithing",
+            "percentPerRank": 12
+          }
+        ]
+      },
+      {
+        "id": "smith_alloying",
+        "iconAsset": "icon_skill_smith_alloying",
+        "track": "explorer",
+        "name": "Alloying",
+        "description": "A 15% chance per rank to pour a second bronze bar.",
+        "position": [
+          510,
+          -480
+        ],
+        "connects": [
+          "smith_forgehand",
+          "smith_weaponsmith",
+          "smith_armoursmith"
+        ],
+        "maxRank": 2,
+        "pointCost": 1,
+        "requiresLevel": 5,
+        "specialization": "smithing",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "extra",
+            "trade": "smithing",
+            "percentPerRank": 15,
+            "goods": "metal.bronze"
+          }
+        ]
+      },
+      {
+        "id": "smith_nailsmith",
+        "iconAsset": "icon_skill_smith_nailsmith",
+        "track": "explorer",
+        "name": "Nailsmith",
+        "description": "One batch in five of nails, bolts, buckles or chain gives one more.",
+        "position": [
+          510,
+          -360
+        ],
+        "connects": [
+          "smith_forgehand",
+          "smith_thrifty_forge"
+        ],
+        "maxRank": 1,
+        "pointCost": 1,
+        "requiresLevel": 5,
+        "specialization": "smithing",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "extra",
+            "trade": "smithing",
+            "percentPerRank": 20,
+            "goods": "smith.small"
+          }
+        ]
+      },
+      {
+        "id": "smith_weaponsmith",
+        "iconAsset": "icon_skill_smith_weaponsmith",
+        "track": "explorer",
+        "name": "Weaponsmith",
+        "description": "Weapons and tools need 10% fewer blows per rank.",
+        "position": [
+          600,
+          -530
+        ],
+        "connects": [
+          "smith_alloying",
+          "smith_tempering"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 10,
+        "specialization": "smithing",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "blows",
+            "trade": "smithing",
+            "percentPerRank": 10,
+            "goods": "gear.hand"
+          }
+        ]
+      },
+      {
+        "id": "smith_armoursmith",
+        "iconAsset": "icon_skill_smith_armoursmith",
+        "track": "explorer",
+        "name": "Armoursmith",
+        "description": "Armour needs 10% fewer blows per rank.",
+        "position": [
+          600,
+          -420
+        ],
+        "connects": [
+          "smith_alloying",
+          "smith_tempering"
+        ],
+        "maxRank": 3,
+        "pointCost": 1,
+        "requiresLevel": 10,
+        "specialization": "smithing",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "blows",
+            "trade": "smithing",
+            "percentPerRank": 10,
+            "goods": "item.armor"
+          }
+        ]
+      },
+      {
+        "id": "smith_thrifty_forge",
+        "iconAsset": "icon_skill_smith_thrifty_forge",
+        "track": "explorer",
+        "name": "Thrifty Forge",
+        "description": "A 10% chance per rank to have one bar, plate or rod left over from a piece that takes three or more.",
+        "position": [
+          600,
+          -310
+        ],
+        "connects": [
+          "smith_nailsmith",
+          "smith_masterwork"
+        ],
+        "maxRank": 2,
+        "pointCost": 1,
+        "requiresLevel": 15,
+        "specialization": "smithing",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "spare",
+            "trade": "smithing",
+            "percentPerRank": 10,
+            "goods": "smith.metal",
+            "atLeast": 3
+          }
+        ]
+      },
+      {
+        "id": "smith_tempering",
+        "iconAsset": "icon_skill_smith_tempering",
+        "track": "explorer",
+        "name": "Tempering",
+        "description": "Every piece needs 5% fewer blows per rank.",
+        "position": [
+          690,
+          -480
+        ],
+        "connects": [
+          "smith_weaponsmith",
+          "smith_armoursmith",
+          "smith_masterwork"
+        ],
+        "maxRank": 2,
+        "pointCost": 1,
+        "requiresLevel": 20,
+        "specialization": "smithing",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "blows",
+            "trade": "smithing",
+            "percentPerRank": 5
+          }
+        ]
+      },
+      {
+        "id": "smith_masterwork",
+        "iconAsset": "icon_skill_smith_masterwork",
+        "track": "explorer",
+        "name": "Masterwork",
+        "description": "A 10% chance per rank to have one filigree left over from a piece that takes it.",
+        "position": [
+          780,
+          -420
+        ],
+        "connects": [
+          "smith_tempering",
+          "smith_thrifty_forge"
+        ],
+        "maxRank": 2,
+        "pointCost": 2,
+        "requiresLevel": 30,
+        "specialization": "smithing",
+        "implemented": true,
+        "benchEffects": [
+          {
+            "kind": "spare",
+            "trade": "smithing",
+            "percentPerRank": 10,
+            "goods": "jewel.filigree"
+          }
+        ]
       }
     ]
   },

@@ -36,8 +36,14 @@ function sine(heading: number): number {
   return turn >= HALF ? 0 - value : value;
 }
 /** A distance along a heading, split into right and down. Backwards is exactly the opposite. */
-function along(heading: number, distance: number): Vec2Fixed {
+export function along(heading: number, distance: number): Vec2Fixed {
   return { x: Math.trunc(distance * sine(heading) / SINE_ONE) + 0, y: Math.trunc(distance * -sine(heading + QUARTER) / SINE_ONE) + 0 };
+}
+/** The heading of a way to the right and down. By halves, because browsers may differ in the last digit of Math.atan2. */
+export function headingOf(x: number, y: number): number {
+  let low = x >= 0 && y < 0 ? 0 : x > 0 ? QUARTER : y > 0 ? HALF : HALF + QUARTER, high = low + QUARTER;
+  while (high - low > 1) { const middle = (low + high) / 2; if (x * sine(middle + QUARTER) + y * sine(middle) >= 0) low = middle; else high = middle; }
+  return wrapHeading(low);
 }
 const COMPASS: readonly Direction[] = ['up', 'upRight', 'right', 'downRight', 'down', 'downLeft', 'left', 'upLeft'];
 /** Which of `pictures` drawings shows this heading: 0 looks north, then clockwise. */
@@ -54,6 +60,10 @@ export interface ShipData {
   /** At the waterline. A longer hull turns more slowly by itself. */ readonly hull: { readonly length: number; readonly beam: number };
   /** The kind of rowing boat it carries. Its people go ashore in it wherever there is no dock. A ship without one lands them at beaches too, or they would be caught aboard. */
   readonly boat?: string;
+  /** Places in its hold. */ readonly hold: number;
+  /** So many people may go along with whoever steers. */ readonly crew?: number;
+  /** It tows a net while it goes on under so much sail: one catch in so many tiles, and in fewer where the fish gather. */
+  readonly net?: { readonly sail: number; readonly tiles: number; readonly groundTiles: number; readonly item: string };
   /** Pixels a second with everything up and no wind. */ readonly speed: number;
   /** From the least to the most, and which of them rests. Sails, or the lever of an engine with a step astern. */
   readonly throttle: readonly { readonly id: string; readonly permille: number }[]; readonly neutral: number;
@@ -63,6 +73,7 @@ export interface ShipData {
   /** Degrees a second times the length of the hull. */ readonly steering: number;
   /** The part of the speed at which the rudder has half its power. Faster than that, circles get wider. */ readonly steeringSpeed: number;
   readonly rudderSeconds: number;
+  /** Thousandths of its speed that the highest waves take from it, and the most sail it can carry in them. */ readonly waves?: { readonly slow: number; readonly sail: number };
   /** Pushing off with a pole or an oar: pixels and degrees a second. */ readonly pole: { readonly speed: number; readonly turn: number };
   /** Only large ships have one. `coastTiles`: how far from land the chain still finds the ground. `swing`: 65536ths of a turn each step. */
   readonly anchor?: { readonly coastTiles: number; readonly stopSeconds: number; readonly raiseSeconds: number; readonly swing: number };
@@ -75,6 +86,7 @@ export interface Ship {
   readonly wind: readonly number[] | null;
   readonly turn: number; readonly steeringSpeed: number; readonly rudderStep: number;
   readonly poleSpeed: number; readonly poleTurn: number;
+  readonly waves: { readonly slow: number; readonly sail: number };
   readonly anchor: { readonly coastTiles: number; readonly brake: number; readonly raiseSteps: number; readonly swing: number } | null;
   /** The hull as circles along the keel: their radius and how far each lies in front of the middle, in fixed units. */
   readonly radius: number; readonly keel: readonly number[];
@@ -89,6 +101,8 @@ export function buildShip(from: ShipData): Ship {
   if (throttle[neutral]?.permille !== 0 || throttle.some(({ permille }, at) => at > 0 && permille <= throttle[at - 1]!.permille)) throw new Error('ship_throttle_invalid');
   // Never zero: nobody may lie becalmed.
   if (wind !== undefined && (wind.length !== 5 || wind.some(value => !(value >= 100)))) throw new Error('ship_wind_invalid');
+  const waves = from.waves ?? { slow: 0, sail: throttle.length - 1 };
+  if (!(waves.slow >= 0 && waves.slow <= 700) || !Number.isInteger(waves.sail) || !((throttle[waves.sail]?.permille ?? 0) > 0)) throw new Error('ship_waves_invalid');
   const perStep = (pixels: number) => Math.max(1, Math.round(pixels * FIXED_UNITS_PER_PIXEL * PARTS / steps)), degrees = (value: number) => Math.max(1, Math.round(value * HEADING_TURN / 360 / steps));
   const topSpeed = perStep(from.speed), within = (seconds: number) => Math.max(1, Math.round(topSpeed / (seconds * steps)));
   const radius = Math.round(beam * FIXED_UNITS_PER_PIXEL / 2), reach = Math.round(length * FIXED_UNITS_PER_PIXEL / 2) - radius, gaps = Math.ceil(2 * reach / radius);
@@ -96,7 +110,7 @@ export function buildShip(from: ShipData): Ship {
     length, beam, boat: from.boat ?? null, landsAt: from.boat === undefined ? ['dock', 'beach'] : ['dock'], topSpeed, speedUp: within(from.speedUpSeconds), slowDown: within(from.slowDownSeconds),
     throttle: throttle.map(({ permille }) => permille), throttleIds: throttle.map(({ id }) => id), neutral, wind: wind ?? null,
     turn: degrees(from.steering / length), steeringSpeed: Math.max(1, Math.round(topSpeed * from.steeringSpeed)), rudderStep: Math.max(1, Math.ceil(RUDDER / (from.rudderSeconds * steps))),
-    poleSpeed: perStep(from.pole.speed), poleTurn: degrees(from.pole.turn),
+    poleSpeed: perStep(from.pole.speed), poleTurn: degrees(from.pole.turn), waves,
     anchor: anchor === undefined ? null : { coastTiles: anchor.coastTiles, brake: within(anchor.stopSeconds), raiseSteps: Math.round(anchor.raiseSeconds * steps), swing: anchor.swing },
     radius, keel: gaps === 0 ? [0] : Array.from({ length: gaps + 1 }, (_, at) => Math.round(reach * (2 * at / gaps - 1))),
   });
@@ -255,14 +269,35 @@ export function keptOpen(ferry: { readonly spaceId: number; readonly destination
 export interface SailingWeather {
   /** Where the wind blows to. */ readonly wind: number;
   /** Ranks of Sea Legs and Sail Trim. */ readonly legs: number; readonly trim: number;
+  /** The wind streams of this sea (sea-streams.ts). Every step asks for its own place, so world and client agree also about steps that are done again. */
+  readonly streams?: (place: Vec2Fixed) => StreamWind | null;
+  /** How high the waves run at a place, in thousandths. */ readonly swell?: (place: Vec2Fixed) => number;
 }
-/** Thousandths of the speed this heading gives in this wind, skills included. Sea Legs always helps; Sail Trim while the wind comes from the side. */
-export function sailingPermille(ship: Ship, heading: number, { wind, legs, trim }: SailingWeather): number {
+export interface StreamWind {
+  /** Where the stream blows to. */ readonly heading: number;
+  /** Thousandths: 1000 well inside, less near its edge. */ readonly part: number;
+  /** Thousandths of its speed that a ship gains at most, right in the stream and straight along it. */ readonly gain: number;
+}
+/** Waves as high as this carry too much wind for full sail: the crew takes it in as far as the ship can bear. */
+export const GALE = 700;
+/** The most sail a ship can carry in these waves. */
+export const mostSail = (ship: Ship, swell: number): number => swell >= GALE ? ship.waves.sail : ship.throttle.length - 1;
+/** The wind at a place. Coming into a stream it turns from the wind of the day to that of the stream, the shorter way round. */
+export function windAt({ wind, streams }: SailingWeather, place: Vec2Fixed): { readonly wind: number; readonly stream: StreamWind | null } {
+  const stream = streams?.(place) ?? null;
+  return { stream, wind: stream === null ? wind : wrapHeading(wind + Math.trunc(headingBetween(wind, stream.heading) * stream.part / 1_000)) };
+}
+/** Thousandths of the speed this heading gives in this wind, skills included. Sea Legs always helps; Sail Trim while the wind comes from the side.
+ * A stream helps as far as the ship goes with it. Engines care about neither. */
+export function sailingPermille(ship: Ship, heading: number, { wind, legs, trim }: Pick<SailingWeather, 'wind' | 'legs' | 'trim'>, stream: StreamWind | null = null): number {
   const skill = 1_000 + legs * SEA_LEGS_PERCENT * 10;
   if (ship.wind === null) return skill;
   const off = Math.abs(headingBetween(wind, heading)), part = HALF / 4, at = Math.min(3, Math.floor(off / part));
   const low = ship.wind[at]!, high = ship.wind[at + 1]!, base = low + Math.trunc((high - low) * (off - at * part) / part);
-  return Math.trunc(base * (skill + (off >= part && off <= 3 * part ? trim * SAIL_TRIM_PERCENT * 10 : 0)) / 1_000);
+  const alone = Math.trunc(base * (skill + (off >= part && off <= 3 * part ? trim * SAIL_TRIM_PERCENT * 10 : 0)) / 1_000);
+  if (stream === null) return alone;
+  const gain = Math.trunc(stream.gain * stream.part * Math.max(0, sine(headingBetween(stream.heading, heading) + QUARTER)) / (1_000 * SINE_ONE));
+  return Math.trunc(alone * (1_000 + gain) / 1_000);
 }
 
 const towards = (value: number, target: number, step: number): number => value < target ? Math.min(target, value + step) : Math.max(target, value - step);
@@ -278,8 +313,10 @@ export const TOUCHING_STEPS = 60;
 /** One sixtieth of a second. A ship moves along its keel, turns on the spot or slips aside, always in small parts, and the pole can do each of these
  * both ways, wriggling the hull a little when it meets something. That gets a ship out of nearly everything it sailed into; `workFree` does the rest. */
 export function stepSailing(state: Sailing, ship: Ship, water: CollisionMap, weather: SailingWeather): Sailing {
-  const { pole } = state;
+  const { pole } = state, { wind, stream } = windAt(weather, state);
   let { x, y, heading, partX, partY, speed, throttle, anchor, anchorSteps, touching } = state;
+  const swell = weather.swell?.(state) ?? 0;
+  throttle = Math.min(throttle, mostSail(ship, swell));
   const solids = solidsNear(water, state, hullReach(ship) + Math.ceil(Math.abs(speed) * LOOK_AHEAD / PARTS) + 4 * FIXED_UNITS_PER_PIXEL);
   let depth = overlap(ship, state, solids);
   /** Takes a new place if it is free, or at least freer than the one it has. */
@@ -296,7 +333,7 @@ export function stepSailing(state: Sailing, ship: Ship, water: CollisionMap, wea
 
   // Turning.
   const rudder = towards(state.rudder, held ? 0 : state.steer * RUDDER, ship.rudderStep), pace = Math.abs(speed);
-  const turn = anchor === 'down' ? towards(0, headingBetween(heading, weather.wind + HALF), ship.anchor?.swing ?? 0)
+  const turn = anchor === 'down' ? towards(0, headingBetween(heading, wind + HALF), ship.anchor?.swing ?? 0)
     : Math.trunc(Math.max(ship.poleTurn, Math.floor(ship.turn * pace / (pace + ship.steeringSpeed))) * rudder / RUDDER);
   for (let left = Math.abs(turn); left > 0; left -= ship.poleTurn) {
     const turned = { x, y, heading: wrapHeading(heading + Math.sign(turn) * Math.min(left, ship.poleTurn)) };
@@ -305,7 +342,7 @@ export function stepSailing(state: Sailing, ship: Ship, water: CollisionMap, wea
 
   // Speed.
   const wanted = anchor !== 'up' ? 0 : throttle === ship.neutral ? pole * ship.poleSpeed
-    : Math.trunc(ship.topSpeed * ship.throttle[throttle]! / 1_000 * (ship.throttle[throttle]! < 0 ? 1_000 : sailingPermille(ship, heading, weather)) / 1_000);
+    : Math.trunc(ship.topSpeed * ship.throttle[throttle]! / 1_000 * (ship.throttle[throttle]! < 0 ? 1_000 : sailingPermille(ship, heading, { ...weather, wind }, stream)) / 1_000 * (1_000 - Math.trunc(ship.waves.slow * swell / 1_000)) / 1_000);
   speed = towards(speed, wanted, anchor === 'falling' ? ship.anchor!.brake : Math.abs(wanted) > pace && wanted * speed >= 0 ? ship.speedUp : ship.slowDown);
   if (Math.abs(speed) > ship.poleSpeed) {
     const ahead = along(heading, Math.trunc(speed * LOOK_AHEAD / PARTS)), there = overlap(ship, { x: x + ahead.x, y: y + ahead.y, heading }, solids);
