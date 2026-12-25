@@ -1,5 +1,6 @@
+vi.mock('spacetimedb/server', () => import('spacetimedb'));
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry } from '@orchard/sim';
 import { farmVisitRules } from '@orchard/sim/farm-visits';
 import { answerVisitor, chooseFarmWay, forgetVisit, knockAtFarm, mayEnterFarm, ownFarmVisitRows } from './farm-visits.js';
