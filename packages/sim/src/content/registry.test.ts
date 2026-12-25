@@ -158,7 +158,8 @@ describe('Phase-0 content registry', () => {
       && definition.food === undefined
       && definition.id !== 'item:orchard_tea' && definition.id !== 'item:valerian_tea'
     ));
-    expect(deliberatelyInedibleFoodTags).toHaveLength(7);
+    // Seven of old, and the eight fish of the seasons: raw fish has to be cooked.
+    expect(deliberatelyInedibleFoodTags).toHaveLength(15);
     expect(deliberatelyInedibleFoodTags.every(({ onUse }) => onUse.length === 0)).toBe(true);
   });
 

@@ -39,7 +39,7 @@ import { frozenPaths, spellJumpImpactDelayMs, SpellStage } from './spell-stage.j
 import { createForgingQuenchAction } from './forging-quench.js';
 import { clientErrorReporter } from './client-error-reporter.js';
 import { accountHexOf, campUrl, rememberedHero, rememberPlaying, worldTookOver, type CampArrival } from './camp-session.js';
-import { GameFeedback, GameHelm, type GameFeedbackModel, type GameSkillNoticeScope, GameOnlinePlayers, GameVillageBoard, GameMarketStall, GameCompany, type OnlinePlayerManagementRequest, GameSceneSkip, GameUiRuntime, UiTextBridge, gameHudFramesTop, loadUiKitArt, setUiFailureReporter, type UiRoundMapMark } from '@orchard/ui/game';
+import { GameFeedback, GameHelm, type GameFeedbackModel, type GameSkillNoticeScope, GameOnlinePlayers, GameVillageBoard, GameMarketStall, GameMail, GameFishBook, GameCompany, type OnlinePlayerManagementRequest, GameSceneSkip, GameUiRuntime, UiTextBridge, gameHudFramesTop, loadUiKitArt, setUiFailureReporter, type UiRoundMapMark } from '@orchard/ui/game';
 import { RetainedUiPointers, retainedUiClientRect } from './retained-ui-input.js';
 import { runtimeProgression, skillLevelForExperience } from '@orchard/sim';
 import { cellFlagsWhere } from '@orchard/sim/cell-flags';
@@ -189,7 +189,7 @@ import { benchWorkTerms } from '@orchard/sim/bench-work';
 import { HOT_WORK_REACH, metalHeat } from '@orchard/sim/smithing';
 import { TradeBenchFactsMemo } from './content/trade-bench-facts.js';
 import { ammunitionInReach, carriedItemCounts, clientBackpackSlotCapacity, equippedBackpackCapacity, pouchesInReach, reachableCarriedRows } from './backpack-capacity.js';
-import { levelBalance, stepWithStatus, zoneAt, lowWalkSpeedPermille, type TimingProjection, LANTERN_WATCH_TILES, boatSpeedPermille, industrySkillEffects, movePlayerMounted, sailingSkillEffects, windVectorForMode, caveWhispererTarget, discoveryExperience, explorerSkillEffects, keenSensesEntrances, pathfinderSpeedPermille, spaceEntrances, runtimeActivityExperience, cargoAddress, AUTHORITY_TICK_MS, AUTHORITY_HZ, MAIN_HAND_SELECTED_SLOT, selectedSlotCell, compileEquipmentLoadout, itemContainerContentResolver, ACTIVE_EQUIPMENT_SLOT_INDEXES, activeEquipmentSlotAccepts, HUNGER_MAX_CENTI, BASE_BACKPACK_CAPACITY, CHEST_STORAGE_CAPACITY, CROP_WATERING_TICKS, BOW_MAX_CHARGE_MS, BOW_MAX_PROJECTILE_FLIGHT_TICKS, BOW_MAX_TARGET_RANGE_PIXELS, BOW_MIN_TARGET_RANGE_PIXELS, CHEST_INTERACTION_REACH_FIXED, CAMPFIRE_INTERACTION_REACH_FIXED, FIXED_UNITS_PER_PIXEL, INPUT_REFRESH_STEPS, SIM_STEPS_PER_AUTHORITY_TICK, SIM_TICKS_PER_SECOND, SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_VERSION, TILE_SIZE_FIXED, TICKS_PER_DAY, SKILL_TRACKS, TOPSIDE_SPACE_ID, authorityDayProgress, authorityTickAtDayProgress, calendarAtTick, canAdministerWorld, craftingStationWithinReach, runtimeCropDefinition, runtimeCropDefinitionForSeed, cropPlantingRefusal, resourceIsOpen, runtimeResourcePerception, runtimeNpcMount, runtimeNpcDefinition, runtimeObjectIrrigatesTile, runtimeObjectProtectsCropSeasons, cropGrowthAt, bowChargedRangePixels, bowChargeTracerFraction, bowChargeVigourCostCenti, bowDrawProgressMs, bowDrawTimeMs, combatSkillEffects, bowProjectileArcPresentation, bowProjectileOrigin, bowProjectileRangePixels, firstProjectileBlock, bowProjectileTargetOrigin, bowShotForTarget, directionFromAim, directionUnitVector, encodedBowTargetAim, isWindDirectionMode, isWeatherMode, lunarIlluminationAtAuthorityTick, lunarPhaseAtAuthorityTick, homesteadPathTiles, homesteadPortalName, HOMESTEAD_GATE_TILE, HOMESTEAD_TENT_TILE, cellarOreKindAt, runtimeLandmarkCampfirePlans, hearthLobbyFurnitureObstacles, homesteadTentFootprint, homesteadMarkerPlacementTiles, homesteadBoundaryTiles, homesteadPlotBounds, homesteadPlayableTile, runtimeHomesteadBuildDefinition, homesteadBuildDefinitions, homesteadBuildFootprintTiles, instanceSpaceRowFor, isBreakableRockKind, isChoppableTreeKind, isMineableOreKind, miningHitsUntilYield, miningNodeRichnessLabel, mixedNodeStoneChancePercent, miningWorkPerHit, MINING_YIELD_WORK, fishingCastTicks, projectileTraversalCollision, forwardSwingTargetInReach, survivalResourceInitialHealth, survivalResourceObstacle, treeGrowthStageName, isMountWithinReach, runtimeEffectDefinition, runtimeItemContainerSize, runtimeItemDefinition, runtimeItemSalePremium, runtimeObjectContainerSize, runtimeRangedWeaponDefinition, runtimeToolDefinition, runtimeWeaponBaseDamageCenti, runtimeVigourDefinition, runtimeHomesteadUpgradeRank, coinPurseFromBronze, itemActionRejection, isPlayerAppearanceSelection, runtimePlayerAppearanceCatalog, isSkillTrack, runtimePlaceableDefinition, placeableObjectDefinition, questObjectiveProgress, richSoilGrowthTicks, estateVintageTier, runtimeCreatureDefinition, runtimeCreatureIsHuntable, runtimeResolveCreatureStats, nextWeatherMode, nextWindDirectionMode, weatherVisualState, collisionTileIsBlockedAtPlane, shiftAuthorityDay, simTickOfDayAtAuthorityTick, movePlayer, mountedSpeed, boatPlacementClear, tileTargetInReach, vesselCollision, movePlayerAtSpeedPermille, modifiersForEffects, guildAttributeModifiers, type GuildMembershipState, DELVE_COURSE_SHARE, nearestTileTarget, normalizedBowAim, playerHitboxBounds, tileTargetIsBlocked, tileTargetWithinFixedReach, tileToolInteractionOrigin, playerInteractionOrigin, resourceToolReachFixed, resourceToolForwardOffsetFixed, toolUsesForwardSwing, resolveStatsWithProfile, runtimeCharacterCombatBalance, resolveSprintAbility, runtimeSprintAbilityDefinition, resolveModifierTarget, sprintVigourCostForSteps, type CollisionMap, type CollisionObstacle, type CraftingStation, type Direction, type MerchantCartLine, type PlayerState, type PlayerAppearanceSelection, type SpaceDefinition, type WeatherMode, type WindDirectionMode, type HomesteadUpgradeMechanic, type MiningNodeClass, type ProcessAdapter, rogueUpgradeDefinition, rogueUpgradeModifiers, SURVIVAL_BIOMES, SURVIVAL_WORLD_SIZE, type GeneratedSurvivalDecoration, settledAppearance, fairWindPercent, type Vec2Fixed } from '@orchard/sim';
+import { TREASURE_MAP, fishingHour, type FishingHour, levelBalance, stepWithStatus, zoneAt, lowWalkSpeedPermille, type TimingProjection, LANTERN_WATCH_TILES, boatSpeedPermille, industrySkillEffects, movePlayerMounted, sailingSkillEffects, windVectorForMode, caveWhispererTarget, discoveryExperience, explorerSkillEffects, keenSensesEntrances, pathfinderSpeedPermille, spaceEntrances, runtimeActivityExperience, cargoAddress, AUTHORITY_TICK_MS, AUTHORITY_HZ, MAIN_HAND_SELECTED_SLOT, selectedSlotCell, compileEquipmentLoadout, itemContainerContentResolver, ACTIVE_EQUIPMENT_SLOT_INDEXES, activeEquipmentSlotAccepts, HUNGER_MAX_CENTI, BASE_BACKPACK_CAPACITY, CHEST_STORAGE_CAPACITY, CROP_WATERING_TICKS, BOW_MAX_CHARGE_MS, BOW_MAX_PROJECTILE_FLIGHT_TICKS, BOW_MAX_TARGET_RANGE_PIXELS, BOW_MIN_TARGET_RANGE_PIXELS, CHEST_INTERACTION_REACH_FIXED, CAMPFIRE_INTERACTION_REACH_FIXED, FIXED_UNITS_PER_PIXEL, INPUT_REFRESH_STEPS, SIM_STEPS_PER_AUTHORITY_TICK, SIM_TICKS_PER_SECOND, SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_VERSION, TILE_SIZE_FIXED, TICKS_PER_DAY, SKILL_TRACKS, TOPSIDE_SPACE_ID, authorityDayProgress, authorityTickAtDayProgress, calendarAtTick, canAdministerWorld, craftingStationWithinReach, runtimeCropDefinition, runtimeCropDefinitionForSeed, cropPlantingRefusal, resourceIsOpen, runtimeResourcePerception, runtimeNpcMount, runtimeNpcDefinition, runtimeObjectIrrigatesTile, runtimeObjectProtectsCropSeasons, cropGrowthAt, bowChargedRangePixels, bowChargeTracerFraction, bowChargeVigourCostCenti, bowDrawProgressMs, bowDrawTimeMs, combatSkillEffects, bowProjectileArcPresentation, bowProjectileOrigin, bowProjectileRangePixels, firstProjectileBlock, bowProjectileTargetOrigin, bowShotForTarget, directionFromAim, directionUnitVector, encodedBowTargetAim, isWindDirectionMode, isWeatherMode, lunarIlluminationAtAuthorityTick, lunarPhaseAtAuthorityTick, homesteadPathTiles, homesteadPortalName, HOMESTEAD_GATE_TILE, HOMESTEAD_TENT_TILE, cellarOreKindAt, runtimeLandmarkCampfirePlans, hearthLobbyFurnitureObstacles, homesteadTentFootprint, homesteadMarkerPlacementTiles, homesteadBoundaryTiles, homesteadPlotBounds, homesteadPlayableTile, runtimeHomesteadBuildDefinition, homesteadBuildDefinitions, homesteadBuildFootprintTiles, instanceSpaceRowFor, isBreakableRockKind, isChoppableTreeKind, isMineableOreKind, miningHitsUntilYield, miningNodeRichnessLabel, mixedNodeStoneChancePercent, miningWorkPerHit, MINING_YIELD_WORK, fishingCastTicks, projectileTraversalCollision, forwardSwingTargetInReach, survivalResourceInitialHealth, survivalResourceObstacle, treeGrowthStageName, isMountWithinReach, runtimeEffectDefinition, runtimeItemContainerSize, runtimeItemDefinition, runtimeItemSalePremium, runtimeObjectContainerSize, runtimeRangedWeaponDefinition, runtimeToolDefinition, runtimeWeaponBaseDamageCenti, runtimeVigourDefinition, runtimeHomesteadUpgradeRank, coinPurseFromBronze, itemActionRejection, isPlayerAppearanceSelection, runtimePlayerAppearanceCatalog, isSkillTrack, runtimePlaceableDefinition, placeableObjectDefinition, questObjectiveProgress, richSoilGrowthTicks, estateVintageTier, runtimeCreatureDefinition, runtimeCreatureIsHuntable, runtimeResolveCreatureStats, nextWeatherMode, nextWindDirectionMode, weatherVisualState, collisionTileIsBlockedAtPlane, shiftAuthorityDay, simTickOfDayAtAuthorityTick, movePlayer, mountedSpeed, boatPlacementClear, tileTargetInReach, vesselCollision, movePlayerAtSpeedPermille, modifiersForEffects, guildAttributeModifiers, type GuildMembershipState, DELVE_COURSE_SHARE, nearestTileTarget, normalizedBowAim, playerHitboxBounds, tileTargetIsBlocked, tileTargetWithinFixedReach, tileToolInteractionOrigin, playerInteractionOrigin, resourceToolReachFixed, resourceToolForwardOffsetFixed, toolUsesForwardSwing, resolveStatsWithProfile, runtimeCharacterCombatBalance, resolveSprintAbility, runtimeSprintAbilityDefinition, resolveModifierTarget, sprintVigourCostForSteps, type CollisionMap, type CollisionObstacle, type CraftingStation, type Direction, type MerchantCartLine, type PlayerState, type PlayerAppearanceSelection, type SpaceDefinition, type WeatherMode, type WindDirectionMode, type HomesteadUpgradeMechanic, type MiningNodeClass, type ProcessAdapter, rogueUpgradeDefinition, rogueUpgradeModifiers, SURVIVAL_BIOMES, SURVIVAL_WORLD_SIZE, type GeneratedSurvivalDecoration, settledAppearance, fairWindPercent, type Vec2Fixed } from '@orchard/sim';
 import {
   clientSpaceDefinition,
   spacePresentationKey,
@@ -318,7 +318,11 @@ import {
 import { worldDetailScale } from '@orchard/engine/world-detail';
 import { drawChatAndDeed, FarmDeedGate } from './farm-deed-gate.js';
 import { enqueueMarketSlates, MARKET_FAILURES, marketInteractions, marketModel, MarketNews, marketSlates, stallHere } from './market-stalls.js';
-import { BOARD_FAILURES, besideBoardAt, boardGifts, boardInteractions, boardModel, boardParcels, boardsHere, coinWords, ParcelNews, villageTitle } from './village-board.js';
+import { MAIL_FAILURES, besideMailboxAt, Mailboxes, mailboxId, mailInteractions, mailModel, MailNews, mailWaits } from './mail.js';
+import { BOARD_FAILURES, besideBoardAt, boardGifts, boardInteractions, boardModel, boardsHere, coinWords, villageTitle } from './village-board.js';
+import { RestNews } from './rested.js';
+import { TREASURE_FAILURES, TreasureNews, treasureOnlyLooks, treasureSays } from './treasure-map.js';
+import { ANGLERS_NOTEBOOK, fishBookRows, FishNews } from './fish-book.js';
 import type { Identity } from 'spacetimedb';
 import { COMPANY_FAILURES, companyGroups, CompanyNews, type CompanyFacts } from './company.js';
 import { homesteadOfRoster, homesteadOfSpace, homesteadRoleOn } from './homestead-members.js';
@@ -1851,25 +1855,80 @@ const villageBoard = new GameVillageBoard(kitArt, { artwork: itemArt, contentReg
     if (boardRead === null) return Promise.resolve();
     const given = network.giveToVillage(boardRead, bronze);
     showResult(given, `You gave ${coinWords(bronze)} to the village`, undefined, BOARD_FAILURES); return given;
-  },
-  onSend: (friendId, { id, itemKind, itemName, quantity }) => {
-    const friend = latestSnapshot.friends.find(({ identity }) => identity.toHexString() === friendId), cell = [...latestSnapshot.playerCells.carried()].find(({ container, index }) => `${container}:${index}` === id);
-    if (boardRead === null || friend === undefined || cell === undefined) return Promise.resolve();
-    const sent = network.sendParcel({ board: boardRead, friend: friend.identity, inventoryContainer: cell.container, inventoryIndex: cell.index, itemKind, quantity });
-    showResult(sent, `The ${itemName} is on its way to ${friend.name}`, undefined, BOARD_FAILURES); return sent;
-  },
-  onTake: (id) => {
-    if (boardRead === null) return Promise.resolve();
-    const taken = network.takeParcel(boardRead, BigInt(id));
-    showResult(taken, 'The parcel is in your bag', undefined, BOARD_FAILURES); return taken;
-  } });
+  }, });
 function updateVillageBoard(): void {
   const board = boardRead === null || predicted === null || !boardAvailable() ? undefined : boardsHere(latestSnapshot.content.registry, activeSpaceDefinition.spaceId).find(({ id }) => id === boardRead);
   if (board === undefined || !besideBoardAt(board, predicted!.position)) boardRead = null;
   const [width, height] = touchControlViewport();
-  const { villageWorks: works, villageThanks: thanks, villageGift, wallet, friends, parcels, playerCells } = latestSnapshot, purseBronze = wallet?.balanceBronze ?? 0n, nowMicros = BigInt(Date.now()) * 1_000n;
-  villageBoard.update(boardRead === null ? null : { ...boardModel(latestSnapshot.content.registry, board!, latestSnapshot.boardOrders, playerCells.carried(), nowMicros), gifts: boardGifts(board!, { works, thanks, own: villageGift.get('own'), purseBronze }),
-    parcels: boardParcels(latestSnapshot.content.registry, board!, { friends, parcels, cells: playerCells.carried(), purseBronze, nowMicros }) }, { width, height }, toastTicks > 0 ? toast : null);
+  const { villageWorks: works, villageThanks: thanks, villageGift, wallet, playerCells } = latestSnapshot, purseBronze = wallet?.balanceBronze ?? 0n, nowMicros = BigInt(Date.now()) * 1_000n;
+  villageBoard.update(boardRead === null ? null : { ...boardModel(latestSnapshot.content.registry, board!, latestSnapshot.boardOrders, playerCells.carried(), nowMicros), gifts: boardGifts(board!, { works, thanks, own: villageGift.get('own'), purseBronze }) }, { width, height }, toastTicks > 0 ? toast : null);
+}
+/** The mailbox that is used now, as the world names it. It closes when somebody walks away or another window opens. */
+let mailboxUsed: string | null = null;
+const mailboxes = new Mailboxes(), mailNews = new MailNews();
+const boxesHere = () => mailboxes.here(latestSnapshot.content.registry, latestSnapshot.placeables, activeSpaceDefinition.spaceId);
+/** Does something at the mailbox that is open, and says what came of it. */
+function atMailbox(act: (box: string) => Promise<void> | null, says: string | null): Promise<void> {
+  const done = mailboxUsed === null ? null : act(mailboxUsed);
+  if (done === null) return Promise.resolve();
+  showResult(done, says, undefined, MAIL_FAILURES); return done;
+}
+const mail = new GameMail(kitArt, { artwork: itemArt, contentRegistry: () => latestSnapshot.content.registry, onClose: () => { mailboxUsed = null; updateMail(); },
+  onOpen: (id) => { worldSounds.action('read'); return atMailbox((box) => network.openLetter(box, BigInt(id)), null); },
+  onDrop: (id) => atMailbox((box) => network.dropLetter(box, BigInt(id)), 'The letter is gone'),
+  onPay: (id) => atMailbox((box) => network.payLetterBill(box, BigInt(id)), 'Paid'),
+  onShutOut: (id) => atMailbox(() => network.shutOutWriter(BigInt(id)), 'No more letters from them'),
+  onLetIn: (id) => atMailbox(() => network.letInWriter(BigInt(id)), 'They may write to you again'),
+  onFriendsOnly: (friendsOnly) => atMailbox(() => network.setLettersFromFriendsOnly(friendsOnly), friendsOnly ? 'Only friends may write to you now' : 'Everybody may write to you now'),
+  onSend: ({ to, answers, text, express }) => atMailbox((box) => {
+    const person = answers === null ? latestSnapshot.friends.find(({ state, name }) => state === 'friend' && name === to)?.identity : latestSnapshot.letters.get(BigInt(answers))?.writer;
+    return network.sendLetter({ box, person, name: to, text, express });
+  }, `Your letter to ${to} is on its way`),
+  onSendParcel: (friendId, { id, itemKind, itemName, quantity }, express) => {
+    const friend = latestSnapshot.friends.find(({ identity }) => identity.toHexString() === friendId), cell = [...latestSnapshot.playerCells.carried()].find(({ container, index }) => `${container}:${index}` === id);
+    return friend === undefined || cell === undefined ? Promise.resolve()
+      : atMailbox((board) => network.sendParcel({ board, friend: friend.identity, inventoryContainer: cell.container, inventoryIndex: cell.index, itemKind, quantity, express }), `The ${itemName} is on its way to ${friend.name}`);
+  },
+  onTake: (id) => atMailbox((box) => network.takeParcel(box, BigInt(id)), 'The parcel is in your bag') });
+function updateMail(): void {
+  const { content: { registry }, letters, parcels, friends, shutOut, mailChoice, playerCells, wallet } = latestSnapshot;
+  const used = mailboxUsed === null || predicted === null || !boardAvailable() || villageBoard.open || company.open ? undefined : boxesHere().find(({ placed }) => mailboxId(placed) === mailboxUsed);
+  if (used === undefined || !besideMailboxAt(registry, used.placed, predicted!.position)) mailboxUsed = null;
+  const [width, height] = touchControlViewport();
+  mail.update(mailboxUsed === null ? null : mailModel(registry, used!.kind, { letters, parcels, friends, shutOut, friendsOnly: mailChoice.get('own')?.friendsOnly ?? false, cells: playerCells.carried(),
+    purseBronze: wallet?.balanceBronze ?? 0n, nowMicros: BigInt(Date.now()) * 1_000n }), { width, height }, toastTicks > 0 ? toast : null);
+}
+const fishNews = new FishNews(), restNews = new RestNews(), treasureNews = new TreasureNews();
+/** Where the own character stands, in tiles. */
+function standsAt(): CompassPlace | null {
+  return predicted === null ? null : { spaceId: activeSpaceDefinition.spaceId, tileX: Math.floor(predicted.position.x / TILE_SIZE_FIXED), tileY: Math.floor(predicted.position.y / TILE_SIZE_FIXED) };
+}
+/** The treasure map in the hand: says again where the cross is, or asks the world to draw one or to dig. */
+function readTreasureMap(): void {
+  const here = standsAt(), spot = latestSnapshot.treasure.get('own'), { registry } = latestSnapshot.content; if (here === null) return;
+  if (treasureOnlyLooks(registry, spot, here, BigInt(Date.now()) * 1_000n)) { worldSounds.action('read'); setToast(treasureSays(registry, spot, here), 'info', 240); return; }
+  showResult(network.useTreasureMap(), null, undefined, TREASURE_FAILURES);
+}
+let fishBookOpen = false;
+const fishBook = new GameFishBook(kitArt, { artwork: itemArt, contentRegistry: () => latestSnapshot.content.registry, onClose: () => { fishBookOpen = false; updateFishBook(); } });
+/** Season, night and rain at the fishing pools now. */
+function fishingHourNow(): FishingHour { return fishingHour(worldCalendarTick(), worldWeatherMode()); }
+function updateFishBook(): void {
+  if (fishBookOpen && (selectedItem(latestSnapshot) !== ANGLERS_NOTEBOOK || !boardAvailable() || villageBoard.open || mail.open || company.open)) fishBookOpen = false;
+  const [width, height] = touchControlViewport();
+  fishBook.update(fishBookOpen ? fishBookRows(latestSnapshot.content.registry, latestSnapshot.fishRecords, latestSnapshot.fishBest, fishingHourNow()) : null, { width, height });
+}
+function readFishBook(): void { fishBookOpen = true; worldSounds.action('read'); updateFishBook(); retainedUi.reconcile(); }
+/** Once a frame: says what somebody has caught, where the cross on their map is, and that they are rested. */
+function tellFishNews(): void {
+  if (!latestSnapshot.connected || latestSnapshot.identityHex === null) return;
+  const news = fishNews.read(`${latestSnapshot.identityHex}:${network.sessionGeneration}`, latestSnapshot.content.registry, latestSnapshot.fishRecords);
+  if (news !== null) setToast(news, 'success', 180);
+  const here = standsAt(), treasure = here === null ? null : treasureNews.read(`${latestSnapshot.identityHex}:${network.sessionGeneration}`, latestSnapshot.content.registry, latestSnapshot.treasure.get('own'), here);
+  if (treasure !== null) setToast(treasure, 'success', 240);
+  if (toastTicks > 0) return;
+  const rest = restNews.read(`${latestSnapshot.identityHex}:${network.sessionGeneration}`, latestSnapshot.content.registry, latestSnapshot.rest.get('own')?.extraLeft ?? 0n);
+  if (rest !== null) setToast(rest, 'info', 240);
 }
 /** The stall of the market that is looked at now. It closes as the notice board does. */
 let marketRead: string | null = null;
@@ -1897,7 +1956,7 @@ function boardAvailable(): boolean {
 }
 const PARTY_SIZE = 5;
 let companyOpen = false;
-const companyNews = new CompanyNews(), parcelNews = new ParcelNews();
+const companyNews = new CompanyNews();
 function companyFacts(): CompanyFacts<Identity> {
   const { identityHex, clock, party, partyInvites, friends, profiles } = latestSnapshot;
   return { me: identityHex ?? '', nowTick: clock?.authorityTick ?? 0n, party, invites: partyInvites, friends,
@@ -1923,7 +1982,7 @@ function companyAction(group: string, row: string | null, action: string): { rea
   return friend !== undefined && action === 'drop' ? { does: network.dropFriend(friend.id), says: group === 'asked' ? 'You said no' : 'Taken off your list' } : null;
 }
 function companyAvailable(): boolean {
-  return retainedUiAvailable() && overworldUi.openWindow === null && !characterNamePrompt.isActive && !npcInteractionUi.active && !tradeUi.active && !onlinePlayersVisible && !chatOverlay.isOpen && !villageBoard.open && !marketStall.open;
+  return retainedUiAvailable() && overworldUi.openWindow === null && !characterNamePrompt.isActive && !npcInteractionUi.active && !tradeUi.active && !onlinePlayersVisible && !chatOverlay.isOpen && !villageBoard.open && !marketStall.open && !mail.open && !fishBook.open;
 }
 let companyCall: string | null = null;
 function setCompanyOpen(open: boolean): void {
@@ -1937,16 +1996,16 @@ function updateCompany(): void {
   const [width, height] = touchControlViewport();
   company.update(companyOpen ? companyGroups(companyFacts()) : null, { width, height }, toastTicks > 0 ? toast : null);
 }
-/** Once a frame: a line on the screen when somebody new asks something, or a parcel has come. */
+/** Once a frame: a line on the screen when somebody new asks something, or the post has come. */
 function tellCompanyNews(): void {
-  if (!latestSnapshot.connected || latestSnapshot.identityHex === null || (latestSnapshot.partyInvites.size === 0 && latestSnapshot.friends.size === 0 && latestSnapshot.parcels.size === 0 && !companyOpen)) return;
+  if (!latestSnapshot.connected || latestSnapshot.identityHex === null || (latestSnapshot.partyInvites.size === 0 && latestSnapshot.friends.size === 0 && latestSnapshot.parcels.size === 0 && latestSnapshot.letters.size === 0 && !companyOpen)) return;
   // It waits while another window covers the screen.
   if (!companyAvailable()) return;
   const session = `${latestSnapshot.identityHex}:${network.sessionGeneration}`, news = companyNews.read(session, companyFacts());
   if (news !== null && !companyOpen) { companyCall = `${news}. ${touchControls.available ? 'Look in the player list' : 'Press U'}`; setToast(companyCall, 'info', 200); }
   if (toastTicks > 0) return;
-  const parcel = parcelNews.read(session, latestSnapshot.parcels, BigInt(Date.now()) * 1_000n);
-  if (parcel !== null) setToast(parcel, 'info', 200);
+  const post = mailNews.read(session, latestSnapshot.content.registry, latestSnapshot.letters, latestSnapshot.parcels, BigInt(Date.now()) * 1_000n);
+  if (post !== null) setToast(post, 'info', 200);
 }
 const onlineRoster = new GameOnlinePlayers(kitArt, {
   onManage: manageOnlinePlayer,
@@ -2173,7 +2232,9 @@ retainedUi.register({ id: 'online-players', priority: 750, root: onlineRoster.ro
   active: () => retainedUiAvailable() && onlineRoster.active && !characterNamePrompt.isActive && !tradeUi.active && !npcInteractionUi.active,
   blocking: () => true });
 retainedUi.register({ id: 'market-stall', priority: 740, root: marketStall.root, active: () => boardAvailable() && marketStall.open, blocking: () => true });
+retainedUi.register({ id: 'fish-book', priority: 738, root: fishBook.root, active: () => boardAvailable() && fishBook.open, blocking: () => true });
 retainedUi.register({ id: 'village-board', priority: 740, root: villageBoard.root, active: () => boardAvailable() && villageBoard.open, blocking: () => true });
+retainedUi.register({ id: 'mail', priority: 740, root: mail.root, active: () => boardAvailable() && mail.open, blocking: () => true });
 retainedUi.register({ id: 'company', priority: 745, root: company.root, active: () => companyAvailable() && company.open, blocking: () => true });
 retainedUi.register({ id: 'build-palette', priority: 200, root: homesteadBuildPalette.root,
   active: () => retainedUiAvailable() && homesteadBuildMode && overworldUi.openWindow === null
@@ -2227,7 +2288,7 @@ const retainedPointers = new RetainedUiPointers(canvas, window, retainedUi, even
 });
 import.meta.hot?.dispose(() => {
   chart?.close(); travel.closeWindow();
-  gameFeedback.dispose(); touchControls.dispose(); gameHelm.dispose(); onlineRoster.dispose(); villageBoard.dispose(); marketStall.dispose(); company.dispose(); overworldUi.disposeRetainedHud(); delve.dispose(); overworldUi.disposeRetainedOverlays();
+  gameFeedback.dispose(); touchControls.dispose(); gameHelm.dispose(); onlineRoster.dispose(); villageBoard.dispose(); marketStall.dispose(); mail.dispose(); fishBook.dispose(); company.dispose(); overworldUi.disposeRetainedHud(); delve.dispose(); overworldUi.disposeRetainedOverlays();
   retainedText.input.removeEventListener('blur', handleRetainedTextBlur);
   retainedPointers.dispose(); retainedText.dispose(); retainedUi.dispose(); chatOverlay.dispose();
   npcInteractionUi.dispose(); characterNamePrompt.dispose(); questTracker.dispose(); farmDeed.dispose(); farmVisitor.dispose(); tradeUi.dispose(); homesteadBuildPalette.dispose(); overworldUi.disposeRetainedInventory(); overworldUi.disposeRetainedReading(); overworldUi.disposeRetainedCharacter(); overworldUi.disposeRetainedSystem(); overworldUi.disposeRetainedBench();
@@ -2357,7 +2418,7 @@ function compassMarksNow(snapshot: OverworldView, quests: readonly QuestLogEntry
   const { registry } = snapshot.content, account = snapshot.identityHex === null ? null : accountHexOf(snapshot.identityHex);
   let farm: CompassPlace | undefined;
   for (const row of snapshot.homesteads) if (row.owner.toHexString() === account) farm = { spaceId: TOPSIDE_SPACE_ID, tileX: row.overworldTileX, tileY: row.overworldTileY };
-  return compassMarks({ registry, outdoors: activeSpaceDefinition.environment === 'outdoor', home: homeMemory.at(account, farm), doors: snapshot.portals,
+  return compassMarks({ registry, outdoors: activeSpaceDefinition.environment === 'outdoor', home: homeMemory.at(account, farm), treasure: [...snapshot.playerCells.carried()].some(({ itemKind, quantity }) => itemKind === TREASURE_MAP && quantity > 0) ? snapshot.treasure.get('own') ?? null : null, doors: snapshot.portals,
     here: { spaceId: activeSpaceDefinition.spaceId, tileX: Math.floor(predicted.position.x / TILE_SIZE_FIXED), tileY: Math.floor(predicted.position.y / TILE_SIZE_FIXED) },
     goals: quests.filter(quest => quest.pinned).flatMap(quest => { const place = questGoalNow(snapshot, quest); return place ? [place] : []; }) });
 }
@@ -5535,6 +5596,8 @@ worldInteractions.register('market-stall', snapshot => predicted === null || loc
   : marketInteractions(marketView(), stall => { marketRead = stall; updateMarketStall(); retainedUi.reconcile(); }));
 worldInteractions.register('village-board', snapshot => predicted === null || localMount(snapshot) !== null ? []
   : boardInteractions(snapshot.content.registry, activeSpaceDefinition.spaceId, predicted.position, board => { boardRead = board.id; updateVillageBoard(); retainedUi.reconcile(); }));
+worldInteractions.register('mailbox', snapshot => predicted === null || localMount(snapshot) !== null ? []
+  : mailInteractions(snapshot.content.registry, boxesHere(), predicted.position, id => { mailboxUsed = id; updateMail(); retainedUi.reconcile(); }));
 worldInteractions.register('climbing-rope', snapshot => predicted === null || localMount(snapshot) !== null ? []
   : climbingRopes.interactions(snapshot.identityHex, activeSpaceDefinition.spaceId, predicted.position));
 const worldSpellPages = new WorldSpellPages();
@@ -6733,7 +6796,7 @@ function renderFrame(alpha = 1): void {
     renderMetrics.recordStage('ground', performance.now() - groundStartedAt);
   };
   const ownPicture = ownPictures.look({ content: snapshot.content, spaceId: activeSpaceDefinition.spaceId, rows: snapshot.ownShown, placeables: snapshot.placeables, records: topsideMapRecords(snapshot) });
-  objectPresentations.altered = ownPicture.altered;
+  boxesHere(); objectPresentations.altered = mailboxes.altered(mailWaits(snapshot.letters, snapshot.parcels, BigInt(Date.now()) * 1_000n), ownPicture.altered);
   let weatherStageMs = 0;
   const weatherFollowStartedAt = performance.now();
   rain.followViewport(
@@ -6978,7 +7041,7 @@ function renderFrame(alpha = 1): void {
   if (!lightingEffectsDisabled) {
     const records=ownPicture.records;
     const timeMs=weatherVisualTick*AUTHORITY_TICK_MS;
-    const key=`${collisionKey}:${ownPictures.turn}:${mapObjectLightFrameKey(records,snapshot.content.registry,timeMs)}`;
+    const key=`${collisionKey}:${ownPictures.turn}:${mailboxes.turn}:${mapObjectLightFrameKey(records,snapshot.content.registry,timeMs)}`;
     if(baseLightOcclusion&&key!==authoredLightFrameKey){
       const authored=mapObjectLightOccluders(records,terrain,TERRAIN_ARRAY_MAP_OBJECT_SAMPLER,snapshot.content.registry,timeMs);
       lightOcclusion=createLightOcclusionMap(terrain,baseLightOcclusion.softObstacles,
@@ -7923,6 +7986,9 @@ function renderFrame(alpha = 1): void {
   if (marketRead !== null || marketStall.open) updateMarketStall();
   const sold = marketNews.read(snapshot.identityHex, network.marketStalls);
   if (sold !== null && !marketStall.open) setToast(sold, 'info', 200);
+  if (mailboxUsed !== null || mail.open) updateMail();
+  if (fishBookOpen || fishBook.open) updateFishBook();
+  tellFishNews();
   tellCompanyNews(); if (companyOpen || company.open) updateCompany();
   if (FARM_LAND_OPEN) farmDeed.update(farmDeedAim?.deed ?? null, { width: uiWidth, height: uiHeight, scale: uiScale, dpr: renderer.dpr, touch: touchControls.available, ...hudObstacles(uiWidth, uiHeight) }, performance.now());
   const channelNames = new Map([...snapshot.chatChannels].map((channel) => [channel.id, channel.displayName]));
@@ -8334,6 +8400,8 @@ function renderFrame(alpha = 1): void {
     onlineRoster.draw(uiContext);
     villageBoard.draw(uiContext);
     marketStall.draw(uiContext);
+    mail.draw(uiContext);
+    fishBook.draw(uiContext);
     company.draw(uiContext);
     npcInteractionUi.draw(uiContext);
     sceneSkip.draw(uiContext);
@@ -8704,7 +8772,7 @@ function chatInteractionBlocked(): boolean {
   return overworldUi.openWindow !== null
     || overworldUi.blockingUpdatePromptVisible
     || onlinePlayersVisible
-    || villageBoard.open || marketStall.open
+    || villageBoard.open || marketStall.open || mail.open || fishBook.open
     || company.open
     || characterNamePrompt.isActive
     || tradeUi.active
@@ -8826,7 +8894,7 @@ let supperArtLoading = false;
 const supperProjection = installInnOrders(network, () => retainedUiAvailable() && overworldUi.openWindow === null
   && !onlinePlayersVisible && !characterNamePrompt.isActive && !tradeUi.active && !chatOverlay.isOpen
   // A shop needs the whole screen: the board would lie over the bag that goods are sold from.
-  && !delve.blocking && !npcInteractionUi.shopOpen && !villageBoard.open && !marketStall.open && !company.open);
+  && !delve.blocking && !npcInteractionUi.shopOpen && !villageBoard.open && !marketStall.open && !mail.open && !fishBook.open && !company.open);
 window.addEventListener('resize', resizeForViewportChange);
 window.visualViewport?.addEventListener('resize', resizeForViewportChange);
 // Recovery owns input even when the HUD was hidden. Update decisions retain
@@ -8911,6 +8979,8 @@ window.addEventListener('keydown', (event) => {
     }
     if (retainedUi.key(event, 'online-players')) { syncRetainedText(); event.preventDefault(); return; }
     if (retainedUi.key(event, 'village-board') || retainedUi.key(event, 'market-stall')) { event.preventDefault(); return; }
+    if (retainedUi.key(event, 'mail')) { syncRetainedText(); event.preventDefault(); return; }
+    if (retainedUi.key(event, 'fish-book')) { event.preventDefault(); return; }
     if (event.code === 'KeyU' && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey && (company.open || companyAvailable())) { setCompanyOpen(!company.open); event.preventDefault(); return; }
     if (retainedUi.key(event, 'company')) { event.preventDefault(); return; }
     if (!chatOverlay.isOpen && retainedUi.key(event, 'build-palette')) {
@@ -9042,6 +9112,8 @@ window.addEventListener('keydown', (event) => {
     if (selectedUseKind === 'field_map') {
       readChart(); event.preventDefault(); return;
     }
+    if (selectedUseKind === 'anglers_notebook') { readFishBook(); event.preventDefault(); return; }
+    if (selectedUseKind === 'treasure_map') { readTreasureMap(); event.preventDefault(); return; }
     if (climbingRopes.use(selectedUseKind)) { event.preventDefault(); return; }
     if (isSpyglass(selectedUseDefinition)) { raiseSpyglass(); event.preventDefault(); return; }
     if (readMagicItem(selectedUseKind)) { event.preventDefault(); return; }
@@ -9565,7 +9637,7 @@ function touchControlsBlocked(): boolean {
 function anotherModalBlocksIndustry(): boolean {
   return !retainedUiAvailable() || overworldUi.openWindow !== null || onlinePlayersVisible
     || characterNamePrompt.isActive || npcInteractionUi.active || tradeUi.active || chatOverlay.isOpen
-    || delve.blocking || farmDeed.reading || farmVisitor.active || villageBoard.open || marketStall.open || company.open;
+    || delve.blocking || farmDeed.reading || farmVisitor.active || villageBoard.open || marketStall.open || mail.open || fishBook.open || company.open;
 }
 function syncTouchControls(): void {
   const [width, height] = touchControlViewport();
@@ -9642,6 +9714,8 @@ canvas.addEventListener('pointermove', (event) => {
   if (retainedPointers.dispatch('move', event, 'npc-interaction')) return;
   if (retainedPointers.dispatch('move', event, 'farm-visitor') || retainedPointers.dispatch('move', event, 'online-players')) return;
   if (retainedPointers.dispatch('move', event, 'village-board') || retainedPointers.dispatch('move', event, 'market-stall')) return;
+  if (retainedPointers.dispatch('move', event, 'mail')) return;
+  if (retainedPointers.dispatch('move', event, 'fish-book')) return;
   if (retainedPointers.dispatch('move', event, 'company')) return;
   if (retainedPointers.dispatch('move', event, 'inventory-menus')) return;
   if (retainedPointers.dispatch('move', event, 'character-skills') || retainedPointers.dispatch('move', event, 'character-character') || retainedPointers.dispatch('move', event, 'character-statistics') || retainedPointers.dispatch('move', event, 'system-menus') || retainedPointers.dispatch('move', event, 'trade-bench') || retainedPointers.dispatch('move', event, 'reading-quests') || retainedPointers.dispatch('move', event, 'reading-help')) return;
@@ -9696,6 +9770,8 @@ canvas.addEventListener('pointerdown', (event) => {
   }
   if (!interfaceHidden && (retainedPointers.dispatch('down', event, 'farm-visitor') || retainedPointers.dispatch('down', event, 'online-players'))) { event.preventDefault(); return; }
   if (!interfaceHidden && (retainedPointers.dispatch('down', event, 'village-board') || retainedPointers.dispatch('down', event, 'market-stall'))) { event.preventDefault(); return; }
+  if (!interfaceHidden && retainedPointers.dispatch('down', event, 'mail')) { syncRetainedText(); event.preventDefault(); return; }
+  if (!interfaceHidden && retainedPointers.dispatch('down', event, 'fish-book')) { event.preventDefault(); return; }
   if (!interfaceHidden && retainedPointers.dispatch('down', event, 'company')) { event.preventDefault(); return; }
   if (event.button === 0 && terrainInspectorPointerDown(x, y)) {
     canvas.setPointerCapture(event.pointerId);
@@ -9915,6 +9991,8 @@ function performWorldPointerAction(
     if (tool === 'field_map') {
       readChart(); event.preventDefault(); return;
     }
+    if (tool === ANGLERS_NOTEBOOK) { readFishBook(); event.preventDefault(); return; }
+    if (tool === TREASURE_MAP) { readTreasureMap(); event.preventDefault(); return; }
     if (climbingRopes.use(tool)) { event.preventDefault(); return; }
     if (isSpyglass(liveItemContentDefinition(latestSnapshot, tool))) { raiseSpyglass(); event.preventDefault(); return; }
   }
@@ -10175,6 +10253,8 @@ canvas.addEventListener('wheel', (event) => {
       deltaY: event.deltaY * wheelUnit / currentUiScale() };
     if (retainedUi.wheel(retainedWheel, 'online-players')) { event.preventDefault(); return; }
     if (retainedUi.wheel(retainedWheel, 'village-board') || retainedUi.wheel(retainedWheel, 'market-stall')) { event.preventDefault(); return; }
+    if (retainedUi.wheel(retainedWheel, 'mail')) { event.preventDefault(); return; }
+    if (retainedUi.wheel(retainedWheel, 'fish-book')) { event.preventDefault(); return; }
     if (retainedUi.wheel(retainedWheel, 'company')) { event.preventDefault(); return; }
     if (retainedUi.wheel(retainedWheel, 'build-palette')) {
       event.preventDefault(); return;

@@ -1515,6 +1515,46 @@
       "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnNpc: { definitionId: 'npc:mail_cutter', at: targetTile } });\n    context.item.consume();\n  }\n}"
     },
     {
+      "itemId": "item:mailbox",
+      "id": "item:mailbox.place",
+      "event": "onUse",
+      "prompt": "PLACE MAILBOX",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:mailbox', at: targetTile } });\n    context.item.consume();\n  }\n}"
+    },
+    {
+      "itemId": "item:mailbox_blue",
+      "id": "item:mailbox_blue.place",
+      "event": "onUse",
+      "prompt": "PLACE BLUE MAILBOX",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:mailbox_blue', at: targetTile } });\n    context.item.consume();\n  }\n}"
+    },
+    {
+      "itemId": "item:mailbox_green",
+      "id": "item:mailbox_green.place",
+      "event": "onUse",
+      "prompt": "PLACE GREEN MAILBOX",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:mailbox_green', at: targetTile } });\n    context.item.consume();\n  }\n}"
+    },
+    {
+      "itemId": "item:mailbox_red",
+      "id": "item:mailbox_red.place",
+      "event": "onUse",
+      "prompt": "PLACE RED MAILBOX",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:mailbox_red', at: targetTile } });\n    context.item.consume();\n  }\n}"
+    },
+    {
       "itemId": "item:marlow_book",
       "id": "item:marlow_book.on_use",
       "event": "onUse",

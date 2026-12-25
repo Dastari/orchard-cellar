@@ -32855,6 +32855,226 @@
     }
   },
   {
+    "id": "object:mailbox",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Mailbox",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "mail.box"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_mailbox_plain",
+        "animationByState": {
+          "default": "base",
+          "mail": "flag"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:mailbox",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ]
+      },
+      "states": {
+        "mail": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:mailbox_blue",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Blue Mailbox",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "mail.box"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_mailbox_blue",
+        "animationByState": {
+          "default": "base",
+          "mail": "flag"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:mailbox_blue",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ]
+      },
+      "states": {
+        "mail": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:mailbox_green",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Green Mailbox",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "mail.box"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_mailbox_green",
+        "animationByState": {
+          "default": "base",
+          "mail": "flag"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:mailbox_green",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ]
+      },
+      "states": {
+        "mail": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:mailbox_red",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Red Mailbox",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "mail.box"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_mailbox_red",
+        "animationByState": {
+          "default": "base",
+          "mail": "flag"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:mailbox_red",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ]
+      },
+      "states": {
+        "mail": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:market_slate",
     "kind": "object",
     "schemaVersion": 1,
@@ -38115,6 +38335,48 @@
           ]
         ],
         "blocksMovement": true,
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:village_post_box",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Post Box",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "mail.box",
+          "mail.post"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_post_box",
+        "animationByState": {
+          "default": "base",
+          "mail": "flag"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "mail": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
         "occludesLight": false
       }
     }

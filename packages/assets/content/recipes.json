@@ -71,6 +71,29 @@
     ]
   },
   {
+    "id": "recipe:anglers_notebook",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:anglers_notebook",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:leather",
+        "item:string"
+      ],
+      [
+        "item:paper",
+        "item:paper"
+      ]
+    ]
+  },
+  {
     "id": "recipe:anvil",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -18925,6 +18948,104 @@
         "item:chain_links",
         "item:leather",
         "item:chain_links"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:mailbox",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 8,
+    "output": {
+      "item": "item:mailbox",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:iron_plate",
+        "item:plank"
+      ],
+      [
+        "item:nails",
+        "item:wood",
+        "item:nails"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:mailbox_blue",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 2,
+    "output": {
+      "item": "item:mailbox_blue",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:blue_dye"
+      ],
+      [
+        "item:mailbox"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:mailbox_green",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 2,
+    "output": {
+      "item": "item:mailbox_green",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:yellow_dye",
+        "item:blue_dye"
+      ],
+      [
+        "item:mailbox",
+        null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:mailbox_red",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 2,
+    "output": {
+      "item": "item:mailbox_red",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:red_dye"
+      ],
+      [
+        "item:mailbox"
       ]
     ]
   },

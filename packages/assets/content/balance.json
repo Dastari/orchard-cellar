@@ -1503,6 +1503,59 @@
     "description": "The most the blows of an enemy far above do to a player, in thousandths."
   },
   {
+    "id": "balance:mail",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "economy.shops",
+    "description": "The mail: what a letter costs and how long it takes, how many fit, where the post boxes of the places stand, and the letters the people of the world write.",
+    "profile": "mail",
+    "fields": {
+      "stampBronze": 20,
+      "minutes": 10,
+      "expressBronze": 500,
+      "expressMinutes": 1,
+      "mostPerDay": 20,
+      "mostUnread": 3,
+      "mostKept": 60,
+      "mostCharacters": 600,
+      "reachTiles": 2,
+      "boxes": [
+        {
+          "object": "object:village_post_box",
+          "space": "space:island",
+          "tileX": 172,
+          "tileY": 396
+        },
+        {
+          "object": "object:village_post_box",
+          "space": "space:island",
+          "tileX": 206,
+          "tileY": 395
+        }
+      ],
+      "letters": [
+        {
+          "id": "order_brought",
+          "from": "npc:willow_storekeeper",
+          "title": "Thank you",
+          "text": "{goods}, and all of it in time. I had not dared to count on it. The coins you have already; this is only to say that people noticed.\n\nThere will be a new list next week."
+        },
+        {
+          "id": "wish_done",
+          "from": "npc:willow_innkeeper",
+          "title": "It is done",
+          "text": "{wish}: paid for to the last coin and put up this morning. Come and look at it when you are next in the village.\n\nWe could not have done it without you."
+        },
+        {
+          "id": "union_dues",
+          "from": "guild:farmers",
+          "title": "Your dues",
+          "text": "{farmer}, your dues with the union run out in a few days. You can pay for the next {days} days with this letter, or at any shop that belongs to us.\n\nIf you would rather not, do nothing. Your membership rests then. You owe us nothing, and your rank waits for you."
+        }
+      ]
+    }
+  },
+  {
     "id": "balance:market_stalls",
     "kind": "balance",
     "schemaVersion": 1,
@@ -1590,6 +1643,42 @@
     "value": 10,
     "unit": "count",
     "description": "Seconds without a hit given or taken until a player rests again. Chapters in a book are only changed at rest."
+  },
+  {
+    "id": "balance:rested_extra_percent",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "character",
+    "value": 50,
+    "unit": "count",
+    "description": "What every experience is worth more while somebody is rested."
+  },
+  {
+    "id": "balance:rested_full_least",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "character",
+    "value": 200,
+    "unit": "count",
+    "description": "The extra experience of a full rest is never less than this."
+  },
+  {
+    "id": "balance:rested_full_percent",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "character",
+    "value": 4,
+    "unit": "count",
+    "description": "The extra experience of a full rest, in percent of all experience a character has."
+  },
+  {
+    "id": "balance:rested_hours",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "character",
+    "value": 12,
+    "unit": "count",
+    "description": "Hours away until a character is fully rested."
   },
   {
     "id": "balance:shop_appetite_dishes",
@@ -1974,6 +2063,42 @@
     "description": "Ranks in a trade that give its work the second star."
   },
   {
+    "id": "balance:treasure_farthest_tiles",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "character",
+    "value": 140,
+    "unit": "tiles",
+    "description": "A cross on a treasure map lies at most this far from where the map is read."
+  },
+  {
+    "id": "balance:treasure_fresh_minutes",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "character",
+    "value": 60,
+    "unit": "count",
+    "description": "After so many real minutes a treasure map may be read afresh and gets another cross."
+  },
+  {
+    "id": "balance:treasure_nearest_tiles",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "character",
+    "value": 40,
+    "unit": "tiles",
+    "description": "A cross on a treasure map lies at least this far from where the map is read."
+  },
+  {
+    "id": "balance:treasure_reach_tiles",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "character",
+    "value": 2,
+    "unit": "tiles",
+    "description": "How near to the cross somebody has to stand to dig."
+  },
+  {
     "id": "balance:village_board",
     "kind": "balance",
     "schemaVersion": 1,
@@ -2287,6 +2412,21 @@
             {
               "item": "item:raw_fish",
               "quantity": 10,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:trout",
+              "quantity": 4,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:eel",
+              "quantity": 4,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:pike",
+              "quantity": 4,
               "bonusBronze": 900
             },
             {

@@ -1,17 +1,17 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 1157,
+    "bootstrapItemCount": 1171,
     "lifecycleRevision": 47,
-    "lifecycleBundleSha256": "a6a44d1614b1418a4db687b83ebd73159bccc859989c69657f644443e376ecfc",
-    "authoredCallbackCount": 284,
-    "inertItemCount": 322,
+    "lifecycleBundleSha256": "fea1aa80ae5e66f0f24f02d7ecd32a22096f6a33a2122fa1df0743cb924df6e6",
+    "authoredCallbackCount": 288,
+    "inertItemCount": 332,
     "dataGraphItemCount": 199,
     "transactionItemCount": 249
   },
   "reattestation": {
     "date": "2026-12-25",
-    "note": "The first pieces of Smithing: the Bronze Pickaxe uses the callback of its kind and the Crucible is placed as the furnace is; bolts, plates, pipes, rods and candles are goods to craft with. Hot work: the Forge Hearth and the Quench Trough are placed as the Crucible is, and Bellows are a part to craft with. The Bread Oven is placed as the Cauldron is; flour and dough are goods to bake with. The furniture of the old house: 59 pieces that are placed, four books of plans, and amethyst dust, which now gives furniture its pale colours. Garden pieces: walls, a hedge, benches, an urn, rose arches and a pavilion are placed as a sign is, hedge cuttings are a good to craft with, and one book of plans teaches them. The garden gate and two low walls are placed as the walls are. The leather trade: the Fleshing Beam, the Tanning Vat, the Quern and the Mixing Tub are placed as the Saddler's Bench is; hides, leathers, strips, buckles, tannin and liquor are goods to craft with, and purses and saddles are goods to sell. Goods, dyes and benches of tailoring and jewels: 24 ingredients and trade goods without an action of their own, 5 benches that are placed. Goods and benches of woodwork and smithing: 9 ingredients and trade goods without an action of their own, 3 benches that are placed. The finished goods of the trades are furniture for a home; placing furniture is a transaction of its own. The Grower's Notebook gives a bonus while it is carried. Horse carts: three frames are set down as the start of a cart by the world, and the hitching rail is placed as a sign is. The works: four liquids that only run through pipes, and sacks, crates and full barrels as goods to carry and sell."
+    "note": "The first pieces of Smithing: the Bronze Pickaxe uses the callback of its kind and the Crucible is placed as the furnace is; bolts, plates, pipes, rods and candles are goods to craft with. Hot work: the Forge Hearth and the Quench Trough are placed as the Crucible is, and Bellows are a part to craft with. The Bread Oven is placed as the Cauldron is; flour and dough are goods to bake with. The furniture of the old house: 59 pieces that are placed, four books of plans, and amethyst dust, which now gives furniture its pale colours. Garden pieces: walls, a hedge, benches, an urn, rose arches and a pavilion are placed as a sign is, hedge cuttings are a good to craft with, and one book of plans teaches them. The garden gate and two low walls are placed as the walls are. The leather trade: the Fleshing Beam, the Tanning Vat, the Quern and the Mixing Tub are placed as the Saddler's Bench is; hides, leathers, strips, buckles, tannin and liquor are goods to craft with, and purses and saddles are goods to sell. Goods, dyes and benches of tailoring and jewels: 24 ingredients and trade goods without an action of their own, 5 benches that are placed. Goods and benches of woodwork and smithing: 9 ingredients and trade goods without an action of their own, 3 benches that are placed. The finished goods of the trades are furniture for a home; placing furniture is a transaction of its own. The Grower's Notebook gives a bonus while it is carried. Horse carts: three frames are set down as the start of a cart by the world, and the hitching rail is placed as a sign is. The works: four liquids that only run through pipes, and sacks, crates and full barrels as goods to carry and sell. The mailboxes in four colours are placed as the Stone Urn is."
   },
   "groups": [
     {
@@ -184,11 +184,19 @@
       ],
       "reason": "Raw meat and fish are cooking inputs and intentionally have no direct consumption action.",
       "itemIds": [
+        "item:bream",
+        "item:burbot",
+        "item:carp",
+        "item:eel",
+        "item:perch",
+        "item:pike",
         "item:raw_beef",
         "item:raw_chicken",
         "item:raw_fish",
         "item:raw_mutton",
-        "item:raw_pork"
+        "item:raw_pork",
+        "item:sturgeon",
+        "item:trout"
       ]
     },
     {
@@ -332,6 +340,15 @@
       ]
     },
     {
+      "classification": "treasure_map",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Read and dug up by the world's own action useTreasureMap, which takes the map out of the bag.",
+      "itemIds": [
+        "item:treasure_map"
+      ]
+    },
+    {
       "classification": "inventory-worn-view",
       "interactionPolicy": "inert",
       "advertisedCapabilities": [],
@@ -344,8 +361,9 @@
       "classification": "exploration_display",
       "interactionPolicy": "inert",
       "advertisedCapabilities": [],
-      "reason": "Opens the client map without changing inventory or world state.",
+      "reason": "Opens the client map or a list of the player's own catches without changing inventory or world state.",
       "itemIds": [
+        "item:anglers_notebook",
         "item:field_map",
         "item:sea_chart"
       ]

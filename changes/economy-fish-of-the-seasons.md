@@ -1,0 +1,3 @@
+- Eight kinds of fish. Every season has its own, some bite only at night and trout only in the rain. They come beside the fish you know, on a good or a rare catch. All of them can be cooked, and the inn may ask for them on the notice board.
+- Every such fish is weighed. The Angler's Notebook (general shop, or leather, paper and string at the workbench) says when each kind bites and keeps your heaviest one. It also names who caught the heaviest of all.
+- A pool that comes back in another place now rolls anew. Before, the same pool gave the same person the same catch every time.
