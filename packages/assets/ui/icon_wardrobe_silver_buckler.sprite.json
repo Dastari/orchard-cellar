@@ -1,0 +1,67 @@
+{
+  "name": "icon_wardrobe_silver_buckler",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......00.......",
+        "....00011000....",
+        "...0213443150...",
+        "..024323323670..",
+        ".02443233236670.",
+        ".01333211233310.",
+        ".032221891aaa30.",
+        "0143318b4c133610",
+        "014331944d133610",
+        ".032221cd177730.",
+        ".01333a11733310.",
+        ".05663a337366e0.",
+        "..0763a33736e0..",
+        "...07136631e0...",
+        "....00011000....",
+        ".......00......."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1c1b36",
+    "1": "#2a2a4c",
+    "2": "#ffffff",
+    "3": "#1c1a52",
+    "4": "#1c8cf0",
+    "5": "#f2f8fa",
+    "6": "#2459d0",
+    "7": "#abbcd6",
+    "8": "#fffbe0",
+    "9": "#ffec86",
+    "a": "#d3e0ec",
+    "b": "#f0fdff",
+    "c": "#f99c1c",
+    "d": "#d9690c",
+    "e": "#7c8bb4"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_silver_buckler.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_silver_buckler.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

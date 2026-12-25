@@ -489,6 +489,37 @@ export const DelveEssence = __t.object("DelveEssence", {
 });
 export type DelveEssence = __Infer<typeof DelveEssence>;
 
+export const DelveFind = __t.object("DelveFind", {
+  id: __t.string(),
+  identity: __t.identity(),
+  itemKind: __t.string(),
+  secured: __t.u32(),
+  loose: __t.u32(),
+});
+export type DelveFind = __Infer<typeof DelveFind>;
+
+export const DelveFindRecord = __t.object("DelveFindRecord", {
+  itemKind: __t.string(),
+  secured: __t.u32(),
+  loose: __t.u32(),
+});
+export type DelveFindRecord = __Infer<typeof DelveFindRecord>;
+
+export const DelveMember = __t.object("DelveMember", {
+  identity: __t.identity(),
+  runId: __t.u64(),
+  hurtTick: __t.u64(),
+  awaySince: __t.u64(),
+  taught: __t.bool(),
+});
+export type DelveMember = __Infer<typeof DelveMember>;
+
+export const DelveMemberRecord = __t.object("DelveMemberRecord", {
+  identity: __t.identity(),
+  away: __t.bool(),
+});
+export type DelveMemberRecord = __Infer<typeof DelveMemberRecord>;
+
 export const DelveRecord = __t.object("DelveRecord", {
   identity: __t.identity(),
   runId: __t.u64(),
@@ -509,6 +540,34 @@ export const DelveRecord = __t.object("DelveRecord", {
   longestTicks: __t.u64(),
 });
 export type DelveRecord = __Infer<typeof DelveRecord>;
+
+export const DelveRunState = __t.object("DelveRunState", {
+  runId: __t.u64(),
+  charted: __t.string(),
+  marks: __t.string(),
+  keys: __t.u8(),
+  won: __t.bool(),
+  chooser: __t.option(__t.identity()),
+  roomTick: __t.u64(),
+});
+export type DelveRunState = __Infer<typeof DelveRunState>;
+
+export const DelveStateRecord = __t.object("DelveStateRecord", {
+  runId: __t.u64(),
+  charted: __t.string(),
+  marks: __t.string(),
+  keys: __t.u8(),
+  won: __t.bool(),
+  chooser: __t.option(__t.identity()),
+  roomTick: __t.u64(),
+  get members() {
+    return __t.array(DelveMemberRecord);
+  },
+  get finds() {
+    return __t.array(DelveFindRecord);
+  },
+});
+export type DelveStateRecord = __Infer<typeof DelveStateRecord>;
 
 export const DelveWins = __t.object("DelveWins", {
   identity: __t.identity(),
@@ -1446,6 +1505,9 @@ export type OwnCurrentHomestead = __Infer<typeof OwnCurrentHomestead>;
 export const OwnDelveRecord = __t.object("OwnDelveRecord", {});
 export type OwnDelveRecord = __Infer<typeof OwnDelveRecord>;
 
+export const OwnDelveState = __t.object("OwnDelveState", {});
+export type OwnDelveState = __Infer<typeof OwnDelveState>;
+
 export const OwnEffects = __t.object("OwnEffects", {});
 export type OwnEffects = __Infer<typeof OwnEffects>;
 
@@ -1788,6 +1850,12 @@ export type OwnSupportGrant = __Infer<typeof OwnSupportGrant>;
 
 export const OwnSurvival = __t.object("OwnSurvival", {});
 export type OwnSurvival = __Infer<typeof OwnSurvival>;
+
+export const OwnTownLaw = __t.object("OwnTownLaw", {});
+export type OwnTownLaw = __Infer<typeof OwnTownLaw>;
+
+export const OwnTownLock = __t.object("OwnTownLock", {});
+export type OwnTownLock = __Infer<typeof OwnTownLock>;
 
 export const OwnTradeOffers = __t.object("OwnTradeOffers", {});
 export type OwnTradeOffers = __Infer<typeof OwnTradeOffers>;
@@ -3029,6 +3097,89 @@ export const TerrainPictureBlob = __t.object("TerrainPictureBlob", {
 });
 export type TerrainPictureBlob = __Infer<typeof TerrainPictureBlob>;
 
+export const TownGuard = __t.object("TownGuard", {
+  npcId: __t.u64(),
+  leg: __t.u16(),
+  via: __t.i16(),
+  target: __t.option(__t.identity()),
+  goal: __t.string(),
+  path: __t.array(__t.i32()),
+  retryTick: __t.u64(),
+  waitTick: __t.u64(),
+  misses: __t.u8(),
+});
+export type TownGuard = __Infer<typeof TownGuard>;
+
+export const TownHand = __t.object("TownHand", {
+  identity: __t.identity(),
+  good: __t.string(),
+  stage: __t.string(),
+  sinceTick: __t.u64(),
+  dueTick: __t.u64(),
+  x: __t.i32(),
+  y: __t.i32(),
+});
+export type TownHand = __Infer<typeof TownHand>;
+
+export const TownLawView = __t.object("TownLawView", {
+  takenGoods: __t.array(__t.string()),
+  takenDays: __t.array(__t.u32()),
+  carriedGoods: __t.array(__t.string()),
+  handGood: __t.string(),
+  handStage: __t.string(),
+  handSinceTick: __t.u64(),
+  handDueTick: __t.u64(),
+  soughtStage: __t.string(),
+  soughtDueTick: __t.u64(),
+  guard: __t.u64(),
+  warnedUntil: __t.u64(),
+  settledUntil: __t.u64(),
+  soughtUntil: __t.u64(),
+  dearerUntil: __t.u64(),
+  keeper: __t.string(),
+  day: __t.u32(),
+  clearedToday: __t.u16(),
+  soldTo: __t.array(__t.string()),
+  soldDays: __t.array(__t.u32()),
+  soldBronze: __t.array(__t.u32()),
+  trust: __t.u8(),
+});
+export type TownLawView = __Infer<typeof TownLawView>;
+
+export const TownLock = __t.object("TownLock", {
+  identity: __t.identity(),
+  lock: __t.string(),
+  pin: __t.u8(),
+  slips: __t.u8(),
+  tries: __t.u8(),
+  seed: __t.u32(),
+  sinceTick: __t.u64(),
+});
+export type TownLock = __Infer<typeof TownLock>;
+
+export const TownLockView = __t.object("TownLockView", {
+  lock: __t.string(),
+  pin: __t.u8(),
+  slips: __t.u8(),
+  tries: __t.u8(),
+  seed: __t.u32(),
+  sinceTick: __t.u64(),
+});
+export type TownLockView = __Infer<typeof TownLockView>;
+
+export const TownName = __t.object("TownName", {
+  identity: __t.identity(),
+  warnedUntil: __t.u64(),
+  settledUntil: __t.u64(),
+  soughtUntil: __t.u64(),
+  dearerUntil: __t.u64(),
+  keeper: __t.string(),
+  day: __t.u32(),
+  timesToday: __t.u16(),
+  clearedToday: __t.u16(),
+});
+export type TownName = __Infer<typeof TownName>;
+
 export const TownPayroll = __t.object("TownPayroll", {
   town: __t.string(),
   state: __t.string(),
@@ -3044,6 +3195,39 @@ export const TownRoutine = __t.object("TownRoutine", {
   state: __t.string(),
 });
 export type TownRoutine = __Infer<typeof TownRoutine>;
+
+export const TownSold = __t.object("TownSold", {
+  id: __t.string(),
+  identity: __t.identity(),
+  buyer: __t.string(),
+  day: __t.u32(),
+  bronze: __t.u32(),
+});
+export type TownSold = __Infer<typeof TownSold>;
+
+export const TownSought = __t.object("TownSought", {
+  identity: __t.identity(),
+  stage: __t.string(),
+  sinceTick: __t.u64(),
+  dueTick: __t.u64(),
+  spaceId: __t.u16(),
+  x: __t.i32(),
+  y: __t.i32(),
+  seenTick: __t.u64(),
+  besideTick: __t.u64(),
+  guard: __t.u64(),
+});
+export type TownSought = __Infer<typeof TownSought>;
+
+export const TownTaken = __t.object("TownTaken", {
+  id: __t.string(),
+  identity: __t.identity(),
+  good: __t.string(),
+  item: __t.string(),
+  day: __t.u32(),
+  carried: __t.bool(),
+});
+export type TownTaken = __Infer<typeof TownTaken>;
 
 export const TravelCast = __t.object("TravelCast", {
   id: __t.u64(),

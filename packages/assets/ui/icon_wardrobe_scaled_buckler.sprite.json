@@ -1,0 +1,71 @@
+{
+  "name": "icon_wardrobe_scaled_buckler",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....00..00.....",
+        "....01233210....",
+        "...3345555633...",
+        ".00257888895200.",
+        ".0257787898a520.",
+        ".34878788888a33.",
+        ".35778bccc8aa53.",
+        "025888d55e888520",
+        "025888d55e888520",
+        ".35988cccf8gg53.",
+        ".368888888888h3.",
+        ".02598888888520.",
+        ".0025a8g8gg5200.",
+        "...3355555h33...",
+        "....0i2332i0....",
+        ".....00..00....."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2a1626",
+    "1": "#fff3d6",
+    "2": "#3b2230",
+    "3": "#080712",
+    "4": "#a9aebb",
+    "5": "#0d0c19",
+    "6": "#74788e",
+    "7": "#ffffff",
+    "8": "#0b2f3f",
+    "9": "#d6ffc4",
+    "a": "#2cc06a",
+    "b": "#fffbe0",
+    "c": "#5a1a1c",
+    "d": "#fffbd6",
+    "e": "#ffae2b",
+    "f": "#d9690c",
+    "g": "#12895a",
+    "h": "#2e2e44",
+    "i": "#c3a17c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_scaled_buckler.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_scaled_buckler.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

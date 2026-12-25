@@ -1,0 +1,64 @@
+{
+  "name": "icon_wardrobe_tall_oak_shield",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....01211120....",
+        "..003134513600..",
+        "..033137716160..",
+        ".02331377161660.",
+        ".02331377161660.",
+        ".81177495577118.",
+        ".85577755a77558.",
+        ".8111115a111118.",
+        "..03616771b1b0..",
+        "..02616451b160..",
+        "...0616451b10...",
+        "...0616771bb0...",
+        "....01b451b0....",
+        "....01b45160....",
+        ".....0b4510.....",
+        "......0110......"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#34191f",
+    "1": "#4d2a2a",
+    "2": "#82513a",
+    "3": "#fff0c4",
+    "4": "#eef0ee",
+    "5": "#62677f",
+    "6": "#d9ac6d",
+    "7": "#17162a",
+    "8": "#120f1f",
+    "9": "#bfc4cb",
+    "a": "#44475f",
+    "b": "#b3804f"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_tall_oak_shield.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_tall_oak_shield.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

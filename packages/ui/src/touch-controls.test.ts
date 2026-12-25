@@ -50,6 +50,11 @@ describe('production shared touch adapter',()=>{
   pointer('move',{x:p.x,y:450});expect(controls.direction).toBe('down');pointer('up',{x:p.x,y:450});expect(controls.direction).toBe('idle');
   expect(onAction.mock.calls.map(call=>call[0])).toEqual(['block','block','dodge']);
  });
+ it('knows how long a thumb rests on the attack button, so that a heavy blow can be gathered',()=>{
+  const{controls,pointer,onAction}=fixture(),p=center(touchControlLayout(844,390).secondaryButton);
+  expect(controls.attackHeld).toBe(false);pointer('down',p);expect(controls.attackHeld).toBe(true);expect(onAction).toHaveBeenCalledExactlyOnceWith('secondary');
+  pointer('up',p);expect(controls.attackHeld).toBe(false);expect(onAction).toHaveBeenCalledTimes(1);
+ });
  it('swallows old tails across modal takeover without a second action or leftover guard',()=>{
   const{controls,pointer,onAction,runtime}=fixture(),layout=touchControlLayout(844,390);
   pointer('down',layout.joystickCenter);pointer('move',{x:layout.joystickCenter.x+20,y:layout.joystickCenter.y});pointer('down',center(layout.blockButton),2,false);

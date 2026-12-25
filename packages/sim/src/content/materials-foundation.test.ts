@@ -30,10 +30,9 @@ describe('materials foundation', () => {
     for (const process of registry.processes.values()) for (const input of [process.input, ...(process.moreInputs ?? [])]) used.add(input.item);
     for (const machine of registry.machines.values()) if (machine.item !== undefined) used.add(machine.item);
     const unused = items.filter((item) => item.tags.includes('material.pending_source') && !used.has(item.id)).map((item) => item.id);
-    // Raw drops that feed planned alchemy, enchanting and gear recipes (Magic and Journeyman trees), and the four valuables that are only found.
+    // Raw drops that feed planned alchemy, enchanting and gear recipes (Magic and Journeyman trees), and the seal that nobody has found yet.
     expect(unused.sort()).toEqual([
-      'item:black_candle', 'item:chitin', 'item:harbour_seal', 'item:ichor_vial', 'item:jade_owl', 'item:marble_bust', 'item:pearl_string',
-      'item:scale', 'item:shell', 'item:sinew', 'item:slime_gel', 'item:warden_heartstone',
+      'item:black_candle', 'item:chitin', 'item:harbour_seal', 'item:ichor_vial', 'item:sinew', 'item:slime_gel', 'item:warden_heartstone',
     ]);
   });
 
@@ -45,6 +44,7 @@ describe('materials foundation', () => {
     expect(dropsOf('loot:mining_rock_large')).toContain('item:coal');
     expect(dropsOf('loot:mining_rock_large')).toContain('item:spider_silk');
     expect(dropsOf('loot:mining_ore_copper')).toContain('item:tin_ore');
+    expect(dropsOf('loot:fishing_pool')).toContain('item:scale');
     // Leather is tanned from raw hide, never found on an animal (Craft-D2).
     for (const id of registry.loots.keys()) if (id.startsWith('loot:wildlife_')) expect(dropsOf(id)).not.toContain('item:leather');
   });

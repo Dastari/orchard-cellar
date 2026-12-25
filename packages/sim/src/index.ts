@@ -1,4 +1,5 @@
 export { toolSwingContains, toolSwingChunks, type ToolSwingGeometry } from './tool-swing.js';
+export * from './foe-body.js';
 export * from './movement.js';
 export * from './climb.js';
 export * from './climbing-rope.js';
@@ -172,6 +173,13 @@ export {
   type NpcContentReference,
 } from './content/npc-runtime.js';
 export * from './combat-regions.js';
+export * from './camp-ground.js';
+export * from './people-yield.js';
+export type * from './content/people-enemy-definition.js';
+export * from './people-days.js';
+export * from './camp-things.js';
+export * from './content/people-life-definition.js';
+export type * from './content/camp-things-definition.js';
 export * from './map-regions.js';
 export * from './hearth-archipelago.js';
 export * from './landmark-ground-walkable.js';
@@ -189,6 +197,7 @@ export * from './equipment-loadout.js';
 
 export * from './combat-actions.js';
 export * from './combat-ability.js';
+export * from './blow-ground.js';
 export * from './encounter-arena.js';
 export * from './combat-level.js';
 export * from './combat-elite.js';
@@ -265,6 +274,11 @@ export { changeLandTrees, LAND_TREES, type ChangedTrees, type LandTree, type Lan
 
 export * from './orchard-harvest.js';
 
+export * from './delve-rooms.js';
+export * from './delve-cliffs.js';
+export * from './delve-traps.js';
+export * from './delve-marks.js';
+export * from './delve-run.js';
 export * from './delve-keepsake.js';
 export * from './delve-record.js';
 export * from './delve-boon-card.js';
@@ -297,10 +311,16 @@ export * from './traversal-medium.js';
 export * from './content/world-rules-definition.js';
 export * from './content/land-rules-definition.js';
 export * from './land-rules.js';
+export * from './town-law.js';
+export * from './town-locks.js';
+export * from './content/town-law-definition.js';
 export * from './content/gear-definition.js';
 export * from './content/machine-definition.js';
 export * from './content/spell-definition.js';
 export * from './content/spell-trail-definition.js';
+export * from './content/weapon-kind-definition.js';
+export * from './blows.js';
+export * from './weapon-kinds.js';
 export * from './grimoire.js';
 export * from './content/place-definition.js';
 export * from './content/guild-definition.js';

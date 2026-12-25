@@ -96,7 +96,7 @@ function createState(context: StudioCanvasToolContext): ItemsCanvasState {
     lifecycle,
     lifecyclePrompt,
     lifecycleSource,
-    lifecycleBundle: new CanvasTextEditor({ maxLength: 256_000, multiline: true }),
+    lifecycleBundle: new CanvasTextEditor({ maxLength: 1_024_000, multiline: true }),
     kind: 'item',
     selectedId: model.definitions('item')[0]?.id ?? null,
     syncedId: null,

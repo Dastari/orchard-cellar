@@ -116,18 +116,18 @@ describe('bootstrap item lifecycle catalog ownership', () => {
     const callbackIds = [...callbackCounts.keys()].sort();
 
     expect(inertManifest.format).toBe('orchard-reviewed-inert-items-v1');
-    expect(lifecycleSource.revision).toBe(48);
-    expect(items).toHaveLength(1344);
-    expect(callbackIds).toHaveLength(289);
-    expect(inertIds).toHaveLength(391);
+    expect(lifecycleSource.revision).toBe(49);
+    expect(items).toHaveLength(1462);
+    expect(callbackIds).toHaveLength(354);
+    expect(inertIds).toHaveLength(434);
     expect(inertManifest.reviewedAgainst).toEqual({
-      bootstrapItemCount: 1344,
+      bootstrapItemCount: 1462,
       dataGraphItemCount: 208,
       transactionItemCount: actionOwners.furnitureTransactions.itemIds.length + actionOwners.spellTransactions.itemIds.length,
-      lifecycleRevision: 48,
+      lifecycleRevision: 49,
       lifecycleBundleSha256: AUTHORED_LIFECYCLE_BUNDLE_SHA256,
-      authoredCallbackCount: 289,
-      inertItemCount: 391,
+      authoredCallbackCount: 354,
+      inertItemCount: 434,
     });
     expect([...callbackCounts].filter(([, count]) => count !== 1)).toEqual([]);
     expect(callbackIds.filter((itemId) => !catalogIdSet.has(itemId))).toEqual([]);
@@ -200,7 +200,7 @@ it('proves the additional action owners against the actual registry and resolved
   const runtime = objectGraphRegistryForContent(code, {key:'four-owner-audit',revision:1n,contentHash:built.registry.contentHash,registry:built.registry},1);
   expect(actionOwners.format).toBe('orchard-reviewed-item-action-owners-v1');
   expect(actionOwners.dataGraph.itemIds).toHaveLength(208);
-  expect(actionOwners.furnitureTransactions.itemIds).toHaveLength(428);
+  expect(actionOwners.furnitureTransactions.itemIds).toHaveLength(438);
   // Gem dust gives a piece of furniture another style; the plans for the mage tower, the old house, the three island homes, the sunken court, the wood lodge, the old drains and the houses of the village teach a whole room at once.
   const styles: Readonly<Record<string, string>> = {'item:topaz_dust':'tower','item:emerald_dust':'grave','item:sapphire_dust':'frost','item:amethyst_dust':'country'};
   const setRecipes=[...built.registry.recipes.values()].filter(({id,unlockHint})=>/^recipe:furniture_(?:tower|old_house)_/u.test(id)||/^item:(?:garden|tent|farm_kitchen|shore_hut|sunken_court|wood_lodge|old_drains|inn|smithy|store|joiner|loom|yard)_plans$/u.test(unlockHint?.book??'')).map(({id})=>id as string), learned: string[]=[];

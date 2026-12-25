@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HouseBrush, houseSpot, withHouseChange, type HouseBrushWorld, type HousePointer, type HouseStroke, type HouseTool } from './house-brush.js';
 import { HOUSE_PLANS } from './house-plans.js';
 import { housePrefabs } from './house-prefabs.js';
-import { HOUSE_PART_NAMES } from './house-set.js';
+import { HOUSE_LOOKS, HOUSE_PART_NAMES } from './house-set.js';
 import { mapHouses } from './map-houses.js';
 import { createEmptyMapDocument } from './terrain-lab.js';
 import { migrateMapDocumentV2, normalizeMapDocumentV3, parseMapDocumentV3, serializeMapDocumentV3, type MapDocumentV3, type MapObjectInstance } from './map-document-v3.js';
@@ -96,10 +96,10 @@ describe('the brush for houses', () => {
       expect(draw(world(there), tool, [at(20, 19)]), plan.id).toEqual({ ok: false, why: 'There is not enough free, level ground for this house.' });
       expect(draw(world(empty), tool, [at(2, 20)]).ok, plan.id).toBe(false); expect(draw(world(empty, { elevationAt: ({ tileX }) => (tileX > 18 ? 1 : 0) }), tool, [at(18, 20)]).ok, plan.id).toBe(false);
       // Taken away, it goes as a whole and leaves its neighbour alone.
-      const two = after(there, house(), [at(2, 30), at(5, 33)]), left = after(two, tool, [at(18, plan.rows.length > 4 ? 17 : 20)], true); expect([mapHouses(left).tiles.size, left.objects.length], plan.id).toEqual([16, 16]);
+      const two = after(there, house(), [at(2, 30), at(5, 33)]), left = after(two, tool, [at(18, plan.rows.length > 3 ? 17 : 20)], true); expect([mapHouses(left).tiles.size, left.objects.length], plan.id).toEqual([16, 16]);
     }
   });
   it('knows one kind of object for each stone and each part', () => {
-    const prefabs = housePrefabs(pictures); expect(new Set(prefabs.map(({ id }) => id)).size).toBe(prefabs.length); expect(prefabs).toHaveLength(3 + HOUSE_PART_NAMES.length);
+    const prefabs = housePrefabs(pictures); expect(new Set(prefabs.map(({ id }) => id)).size).toBe(prefabs.length); expect(prefabs).toHaveLength(HOUSE_LOOKS.length + HOUSE_PART_NAMES.length);
   });
 });

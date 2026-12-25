@@ -44,6 +44,19 @@ describe('semantic atlas packs', () => {
     expect(semanticAtlasPack({ category: 'props', name: 'prop_tower_orrery' })).toBe('props-tower');
     expect(semanticAtlasPack({ category: 'props', name: 'prop_cf_towel' })).not.toBe('props-tower');
   });
+  it('fetches each castle set only where it stands: walls, walks, pieces and houses apart, and what lies under snow apart from the rest', () => {
+    const pack = (name: string) => semanticAtlasPack({ category: 'props', name });
+    for (const wall of ['wall', 'high_wall_broken', 'low_wall_pier', 'wall_pier_lamp']) expect(pack(`prop_fortress_${wall}`), wall).toBe('props-fortress-wall');
+    for (const walk of ['walk', 'walk_open', 'walk_span']) expect(pack(`prop_palace_${walk}`), walk).toBe('props-palace-walk');
+    for (const piece of ['tower_round', 'walk_gate', 'wall_window', 'wall_buttress']) expect(pack(`prop_fortress_${piece}`), piece).toBe('props-fortress');
+    expect(pack('prop_fortress_tower_round_snow')).toBe('props-fortress-snow');
+    expect(pack('prop_palace_wall_snow')).toBe('props-palace-wall-snow');
+    expect(pack('prop_bridge_stone_palace_front')).toBe('props-palace');
+    expect(pack('prop_house_fortress_slates_low_2')).toBe('props-house-fortress-roof');
+    expect(pack('prop_house_palace_snow_wall')).toBe('props-house-palace-snow-wall');
+    expect(pack('prop_house_palace_window')).toBe('props-house-palace-parts');
+    expect(pack('prop_castle_bench')).toBe('props-castle');
+  });
   it('fetches the roofs of a painted house by colour and pitch, and its walls by their stone', () => {
     const pack = (name: string) => semanticAtlasPack({ category: 'props', name });
     for (const sheet of ['roof_low_cut_edge', 'slates_low_5']) expect(pack(`prop_house_pale_${sheet}`), sheet).toBe('props-house-pale-roof-low');
@@ -59,6 +72,14 @@ describe('semantic atlas packs', () => {
     expect(pack('prop_garden_bench')).toBe('props-garden');
     expect(pack('prop_old_stone_gate_open')).toBe('props-old-stone');
   });
+  it('gives each family of moves of a great foe a pack of its own', () => {
+    const pack = (name: string) => semanticAtlasPack({ category: 'props', name });
+    expect(pack('boss_rime_stag_charge_down')).toBe('props-boss-rime-stag-charge');
+    expect(pack('boss_rime_stag_charge_right_2')).toBe(pack('boss_rime_stag_charge_down'));
+    expect(pack('boss_rime_stag_body_down')).not.toBe(pack('boss_rime_stag_charge_down'));
+    expect(pack('boss_effects_elite')).toBe('props-boss-effects-elite');
+  });
+
   it('keeps every kind of sailing ship in a pack of its own', () => {
     const pack = (name: string) => semanticAtlasPack({ category: 'props', name });
     expect(pack('ship_sloop_n')).toBe('props-ship-sloop');

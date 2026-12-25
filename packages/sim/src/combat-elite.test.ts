@@ -14,7 +14,7 @@ describe('elites', () => {
   it('are as rare as the row says, the same for everybody, and all kinds of them come', () => {
     const drawn = Array.from({ length: 20_000 }, (_, slot) => eliteAbility(registry, place(slot))?.id), elites = drawn.filter(id => id !== undefined);
     expect(elites.length).toBeGreaterThan(20_000 * balance.chance / 10_000 * 0.85); expect(elites.length).toBeLessThan(20_000 * balance.chance / 10_000 * 1.15);
-    expect(new Set(elites).size).toBe([...registry.combatAbilities.values()].filter(row => row.elite !== undefined).length); expect(new Set(elites).size).toBeGreaterThan(2);
+    expect(new Set(elites).size).toBe([...registry.combatAbilities.values()].filter(row => row.elite !== undefined && (row.elite.biomes ?? ['moor']).includes('moor')).length); expect(new Set(elites).size).toBeGreaterThan(2);
     const at = drawn.findIndex(id => id !== undefined);
     expect(eliteAbility(registry, place(at))?.id).toBe(drawn[at]);
     expect(Array.from({ length: 40 }, (_, life) => eliteAbility(registry, place(at, { generation: BigInt(life + 2) }))).filter(row => row !== null).length).toBeLessThan(10);

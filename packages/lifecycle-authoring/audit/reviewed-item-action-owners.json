@@ -235,6 +235,10 @@
       "item:furniture_camp_tool_line",
       "item:furniture_camp_tool_rack",
       "item:furniture_camp_writing_table",
+      "item:furniture_delve_amber_lamp",
+      "item:furniture_delve_dune_lamp",
+      "item:furniture_delve_rime_lamp",
+      "item:furniture_delve_spore_lamp",
       "item:furniture_farm_bed",
       "item:furniture_farm_chair",
       "item:furniture_farm_chair_up",
@@ -643,7 +647,13 @@
       "item:masters_rose",
       "item:masters_tapestry",
       "item:turned_bowl",
-      "item:weather_glass"
+      "item:weather_glass",
+      "item:furniture_trophy_antlers",
+      "item:furniture_trophy_crystal_lamp",
+      "item:furniture_trophy_gate_bell",
+      "item:furniture_trophy_parasol",
+      "item:furniture_trophy_river_heart",
+      "item:furniture_trophy_storm_rod"
     ],
     "reducers": [
       "placeHearthFurniture",

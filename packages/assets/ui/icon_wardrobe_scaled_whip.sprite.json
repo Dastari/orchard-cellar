@@ -1,0 +1,66 @@
+{
+  "name": "icon_wardrobe_scaled_whip",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "......0000.....1",
+        "....00223200.111",
+        "...022244232151.",
+        "...024666646011.",
+        "..0346000044470.",
+        "..0240...04470..",
+        "..024000.02440..",
+        "..03444202460...",
+        "..08584444660...",
+        "..955a666660....",
+        "..9ba100000.....",
+        ".9c99...........",
+        "5d9.............",
+        "11..............",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#08202e",
+    "1": "#3a1018",
+    "2": "#d6ffc4",
+    "3": "#0e5550",
+    "4": "#0b2f3f",
+    "5": "#fff0a0",
+    "6": "#2cc06a",
+    "7": "#7be88a",
+    "8": "#5a1a1c",
+    "9": "#0b0913",
+    "a": "#f99c1c",
+    "b": "#262230",
+    "c": "#877d8a",
+    "d": "#d9690c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_scaled_whip.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_scaled_whip.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

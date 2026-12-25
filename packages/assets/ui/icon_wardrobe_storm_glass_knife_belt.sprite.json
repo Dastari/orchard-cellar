@@ -1,0 +1,62 @@
+{
+  "name": "icon_wardrobe_storm_glass_knife_belt",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "....00..........",
+        "....10..........",
+        "...020..........",
+        "...020.....0....",
+        "..0320...000....",
+        "..0120.0040.....",
+        ".0312003220.....",
+        ".032533320......",
+        ".06653320.......",
+        ".07866200000000.",
+        ".976865333311400",
+        ".9686761122200..",
+        "998688622000....",
+        "999990000.......",
+        ".99............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#140f36",
+    "1": "#1c8cf0",
+    "2": "#2459d0",
+    "3": "#3fc0ff",
+    "4": "#9be9ff",
+    "5": "#1c1a52",
+    "6": "#15162b",
+    "7": "#c2cfde",
+    "8": "#5b6789",
+    "9": "#0d0c1a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_storm_glass_knife_belt.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_storm_glass_knife_belt.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

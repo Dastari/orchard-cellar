@@ -1,0 +1,62 @@
+{
+  "name": "icon_wardrobe_comet_bow",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".01.............",
+        "001.............",
+        "0210............",
+        "022220000.......",
+        ".0330333405.....",
+        "...2.0004675....",
+        "....2..56860....",
+        ".....2.556440...",
+        "......2.55090...",
+        ".......2..020...",
+        "........2.020...",
+        ".........2.20...",
+        "..........2230..",
+        "...........23111",
+        "...........03300",
+        "............000."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1c1b36",
+    "1": "#0d2456",
+    "2": "#ffffff",
+    "3": "#7c8bb4",
+    "4": "#2a2a4c",
+    "5": "#3a1018",
+    "6": "#5a1a1c",
+    "7": "#fff0a0",
+    "8": "#c4f0ff",
+    "9": "#d8e5f0"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_comet_bow.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_comet_bow.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
