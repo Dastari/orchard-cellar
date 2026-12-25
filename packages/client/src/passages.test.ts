@@ -3,7 +3,7 @@ import { HEADING_TURN, SHIP_DATA } from '@orchard/sim/sailing';
 import { AUTHORITY_HZ } from '@orchard/sim/net-timing';
 import { crewPlaces, passageEnd, passageNow, seaPassages, type SeaPassage } from '@orchard/sim/sea-passage';
 import { describe, expect, it } from 'vitest';
-import { BEFORE_CREW, PassageClock, aboardAt, coins, crewAboard, ferryPose, passageCrafts, passageHeight, passageOffer } from './passages.js';
+import { BEFORE_CREW, PassageClock, aboardAt, balloonSights, coins, crewAboard, ferryPose, passageCrafts, passageHeight, passageOffer } from './passages.js';
 
 const content = bootstrapContentRegistry(), packet = seaPassages(content)[0]!, rest = packet.waits * AUTHORITY_HZ, go = packet.takes * AUTHORITY_HZ;
 const rider = (some = {}) => ({ identity: { toHexString: () => 'a' }, passage: packet.id, toEnd: 1, place: 0, ...some });
@@ -52,6 +52,11 @@ describe('a balloon', () => {
     const up = (gone: number) => passageHeight(balloon, { waiting: false, left: (60 - gone) * AUTHORITY_HZ });
     expect(passageHeight(balloon, { waiting: true, left: 9 })).toBe(up(0)); expect(up(30)).toBeGreaterThan(70); expect(up(60)).toBe(up(0));
     for (let gone = .1; gone <= 60; gone += .1) expect(Math.abs(up(gone) - up(gone - .1))).toBeLessThan(2);
+  });
+  it('burns its fire while it rises and by night, and its shade shrinks on the ground', () => {
+    const passage = { ...packet, craft: 'balloon' as const, look: 'red', takes: 60 }, seen = (gone: number | null, hour: number) => { const now = { ...passageNow(packet, 0), waiting: gone === null, left: (60 - (gone ?? 0)) * AUTHORITY_HZ }; return balloonSights({ passage, now, x: 160, y: 160, up: passageHeight(passage, now) }, 0, hour); };
+    expect([seen(null, 12), seen(null, 23), seen(3, 12), seen(30, 12), seen(30, 23)].map(({ back }) => back.group)).toEqual(['base', 'on', 'fly_on', 'fly', 'fly_on']);
+    expect(seen(null, 12).shade.frame).toBe(0); expect(seen(30, 12).shade.frame).toBe(4); expect(seen(30, 12).shade.up).toBe(0); expect(seen(30, 12).back.up).toBe(seen(30, 12).front.up);
   });
 });
 describe('what one is offered at the quay', () => {

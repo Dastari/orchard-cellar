@@ -15,6 +15,9 @@ const PIXELS = 16, FIXED_PER_PIXEL = TILE_SIZE_FIXED / PIXELS;
 /** A balloon needs so many seconds to rise and to come down, and flies so many pixels up. */
 const RISE = 7, HIGH = 74, DECK = 5;
 
+/** In the air one passes before everything that stands on the land behind and beside it. */
+export const aloftDepth = (up: number): number => up > DECK + 3 ? 160 : 0;
+
 export interface PassageCraft { readonly passage: SeaPassage; readonly now: PassageNow; /** World pixels. */ readonly x: number; readonly y: number; readonly up: number }
 /** How far up a craft and its riders are, in world pixels. */
 export const passageHeight = ({ craft, takes }: Pick<SeaPassage, 'craft' | 'takes'>, now: Pick<PassageNow, 'waiting' | 'left'>): number => {
@@ -37,7 +40,8 @@ export function aboardAt(content: PassageContent, rider: Pick<PassageRider, 'pas
   if (passage === null || now === null || now.spaceId !== spaceId) return null;
   const [x, y] = passagePlace(passage.craft, now.heading, rider.place);
   // Whoever stands nearer to the eye covers the others; all of them stand on the craft, never under it.
-  return { x: now.x * TILE_SIZE_FIXED + x * FIXED_PER_PIXEL, y: now.y * TILE_SIZE_FIXED + y * FIXED_PER_PIXEL, footY: now.y * TILE_SIZE_FIXED + (1 + (y + 40) / 80) * FIXED_PER_PIXEL, up: passageHeight(passage, now), facing: headingFacing(now.heading), craft: passage.craft };
+  const up = passageHeight(passage, now);
+  return { x: now.x * TILE_SIZE_FIXED + x * FIXED_PER_PIXEL, y: now.y * TILE_SIZE_FIXED + y * FIXED_PER_PIXEL, footY: now.y * TILE_SIZE_FIXED + (1 + (y + 40) / 80 + aloftDepth(up)) * FIXED_PER_PIXEL, up, facing: headingFacing(now.heading), craft: passage.craft };
 }
 
 /** Where somebody of the crew stands on a ship that another one steers. `ship`: where the ship is drawn, in fixed units. */
@@ -63,9 +67,11 @@ export function ferryPose({ passage, now }: PassageCraft, index: number, wind: n
 }
 export function ferryLight(craft: PassageCraft, pose: ShipPose): PointLight | null { const art = shipArtOf(craft.passage.look); return art === null ? null : shipLight(art, pose, craft.x, craft.y); }
 /** The pictures of a balloon from the ground up: its shade, the basket with everything above it, and the near side of the basket, which goes before the riders. */
-export function balloonSights({ passage, x, y, up }: PassageCraft, seconds: number): { readonly shade: SeaSight; readonly back: SeaSight; readonly front: SeaSight } {
-  const sight = (asset: string, height: number, alpha = 1): SeaSight => ({ asset, group: 'base', frame: Math.floor(seconds * 6), x: x / PIXELS, y: y / PIXELS, up: height, alpha });
-  return { shade: sight('prop_north_balloon_shadow', 0, 1 - up / 200), back: sight(`prop_north_balloon_${passage.look}`, up - DECK), front: sight('prop_north_balloon_front', up - DECK) };
+export function balloonSights({ passage, now, x, y, up }: PassageCraft, seconds: number, hour: number): { readonly shade: SeaSight; readonly back: SeaSight; readonly front: SeaSight } {
+  const sight = (asset: string, height: number, group = 'base', frame = 0, alpha = 1): SeaSight => ({ asset, group, frame, x: x / PIXELS, y: y / PIXELS, up: height, alpha }), aloft = (up - DECK) / HIGH;
+  // The fire burns by night, and by day while the balloon rises.
+  const fire = lampsLit(hour) || !now.waiting && now.left > (passage.takes - RISE) * AUTHORITY_HZ, group = now.waiting ? fire ? 'on' : 'base' : fire ? 'fly_on' : 'fly';
+  return { shade: sight('prop_north_balloon_shadow', 0, 'base', Math.min(4, Math.floor(aloft * 5)), 1 - aloft * .4), back: sight(`prop_north_balloon_${passage.look}`, up - DECK, group, Math.floor(seconds * 3)), front: sight('prop_north_balloon_front', up - DECK) };
 }
 
 export interface PassageOffer { readonly kind: 'board' | 'away' | 'ashore' | 'under_way'; readonly prompt: string; readonly x: number; readonly y: number }
