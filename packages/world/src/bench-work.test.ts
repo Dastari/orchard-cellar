@@ -52,6 +52,15 @@ describe('work at a bench on the server', () => {
     shop.wake(); expect(shop.state()['work']).toBe('idle');
   });
 
+  it('waits on when the world runs slower than the clock and the timer comes too early', () => {
+    const shop = workshop('saddlers_bench', bag(['leather', 1]));
+    startBenchWork(shop.deps, shop.ctx, 7n, 'leather_strip', 1);
+    const end = shop.world.wakes.shift()!; shop.world.tick = end - 40n; benchTimerFires(shop.deps, shop.ctx, 7n);
+    expect([shop.row(), shop.state()['work'], shop.world.wakes]).toMatchObject([{ left: 1, made: 0 }, 'working', [end]]);
+    shop.wake();
+    expect([count(shop.world.carried, 'leather_strip'), shop.row()]).toEqual([2, null]);
+  });
+
   it('costs nothing to stop or to walk away', () => {
     const shop = workshop('saddlers_bench', bag(['leather', 3]));
     startBenchWork(shop.deps, shop.ctx, 7n, 'leather_strip', 3); stopBenchWork(shop.deps, shop.ctx, shop.me);
