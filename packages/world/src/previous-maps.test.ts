@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { mapWords, previousMaps } from './previous-maps.js';
+import { mapWords, previousMaps as listOf, rowsOfPreviousMaps } from './previous-maps.js';
 
-type Db = Parameters<typeof previousMaps>[0];
+type Db = Parameters<typeof rowsOfPreviousMaps>[0];
+const previousMaps = (db: Db, contentHash: string, limit: number) => listOf(rowsOfPreviousMaps(db, limit), contentHash);
 const row = (id: number, revision: number, documentJson = '') => ({ id: BigInt(id), revision, documentJson, actor: `who-${id % 2}`, occurredAt: { microsSinceUnixEpoch: BigInt(id) * 1_000_000n } });
 const world = (live: number, rows: readonly ReturnType<typeof row>[], kept: Record<number, [art: string, content: string]>, art: string | null = 'art-2') => ({
   live_map_document: { mapId: { find: () => ({ revision: live }) } }, live_map_revision: { by_map: { filter: () => rows } },

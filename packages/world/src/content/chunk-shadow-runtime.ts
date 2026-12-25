@@ -1,9 +1,11 @@
-import { CHUNK_MANIFEST_MAX_LENGTH, CHUNK_RUNTIME_MAX_BLOB_BYTES, validateRuntimeManifest, verifyRuntimeChunk, sampleChunkCollision, MISSING_CHUNK_SAMPLE } from '@orchard/sim/chunk-runtime';
+import { CHUNK_MANIFEST_MAX_LENGTH, CHUNK_RUNTIME_MAX_BLOB_BYTES, validateRuntimeManifest, sampleChunkCollision, MISSING_CHUNK_SAMPLE } from '@orchard/sim/chunk-runtime';
 import { decodeWorldChunk, type WorldChunk, type WorldChunkManifest } from '@orchard/sim/world-chunk';
+import type { CheckedChunk } from './checked-chunks.js';
 
+/** Every chunk that the manifest of a space names is here and is what the manifest says. `chunkOf` answers what its check found (`checkedChunks`). */
 export function validateShadowPublication(input: { manifestJson: string; contentHash: string; expectedRevision: number },
   current: { mapRevision: number; mapHash: string; contentHash: string; shadowRevision: number },
-  readBlob: (hash: string) => Uint8Array | undefined, onChunk?: (chunk: WorldChunk) => void): WorldChunkManifest {
+  chunkOf: (hash: string) => CheckedChunk | undefined, onChunk?: (chunk: CheckedChunk) => void): WorldChunkManifest {
   if (input.manifestJson.length > CHUNK_MANIFEST_MAX_LENGTH) throw new Error('chunk_manifest_too_large');
   const manifest = validateRuntimeManifest(JSON.parse(input.manifestJson));
   if (input.expectedRevision !== current.shadowRevision) throw new Error('chunk_shadow_revision_conflict');
@@ -12,11 +14,10 @@ export function validateShadowPublication(input: { manifestJson: string; content
   for (const head of manifest.chunks) {
     total += head.byteLength;
     if (total > 128 * 1024 * 1024) throw new Error('chunk_shadow_publication_too_large');
-    const bytes = readBlob(head.contentHash);
-    if (!bytes) throw new Error('chunk_shadow_blob_missing');
-    // The decoded chunk is validated and discarded immediately; borrow avoids copying
-    // every channel array (~28 MiB per 169-chunk publication).
-    const chunk = verifyRuntimeChunk(bytes, manifest, head.cx, head.cy, readBlob, 'borrow');
+    const chunk = chunkOf(head.contentHash);
+    if (!chunk) throw new Error('chunk_shadow_blob_missing');
+    if (chunk.contentHash !== head.contentHash || chunk.byteLength !== head.byteLength) throw new Error('chunk_size_or_head_mismatch');
+    if (chunk.spaceId !== BigInt(manifest.spaceId) || chunk.cx !== head.cx || chunk.cy !== head.cy || chunk.assetRevision !== manifest.assetRevision) throw new Error('chunk_revision_mismatch');
     onChunk?.(chunk);
   }
   return manifest;

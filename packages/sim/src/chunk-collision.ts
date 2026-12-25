@@ -137,6 +137,18 @@ export interface AuthorityCollisionComposition {
 
 const COLLISION_RECORD_KINDS = ['authority.ground.obstacle', 'authority.water.obstacle', 'authority.suppressedObstacleKey', 'authority.ground.transition'];
 
+const COLLISION_CHANNELS = ['authority.ground.blocked', 'authority.ground.elevations', 'authority.ground.terrainPlaneBlocked', 'authority.ground.horseJumpableTerrain', 'authority.water.blocked', 'medium', 'solidBlocked'];
+
+/** Only what `AuthorityCollisionBuilder.add` reads of a chunk with these options, in memory of its own: for whoever wants to add it later, or again. */
+export function collisionExcerpt({ schema, mediumSchema, authoritySchema, spaceId, cx, cy, assetRevision, contentHash, arrays, records }: WorldChunk, options: AuthorityCollisionOptions = {}): WorldChunk {
+  const kinds = new Set([...COLLISION_RECORD_KINDS, ...(options.extraRecordKinds ?? [])]);
+  return { schema, spaceId, cx, cy, assetRevision, contentHash, assetIds: [], atlasPackIds: [],
+    ...(mediumSchema === undefined ? {} : { mediumSchema }), ...(authoritySchema === undefined ? {} : { authoritySchema }),
+    // A channel that is not there stays away: `add` names it.
+    arrays: Object.fromEntries([...COLLISION_CHANNELS, ...Object.keys(options.extraChannels ?? {})].flatMap(name => arrays[name] === undefined ? [] : [[name, arrays[name].slice()]])),
+    records: records.filter(({ kind }) => kinds.has(kind)) };
+}
+
 /** Accumulates chunks into bounds-sized channels and records, then composes. */
 export class AuthorityCollisionBuilder {
   readonly bounds: AuthorityCollisionBounds;

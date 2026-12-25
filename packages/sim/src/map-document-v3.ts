@@ -519,6 +519,7 @@ export function parseMapDocumentV3(
     throw new TypeError('Map V3 ids and prefab references must be unique and complete');
   }
   for(const object of objects)if(object?.state)parseObjectPropertyState(object.state,prefabById.get(object.prefabId)?.presentation?.properties??{});
+  const hydratedDecorations = new Set(hydratedLandmarks.map((landmark) => `decoration-${landmark!.sourceDecorationId}`));
   return normalizeMapDocumentV3({
     ...terrain,
     schemaVersion: MAP_DOCUMENT_V3_SCHEMA_VERSION,
@@ -533,7 +534,7 @@ export function parseMapDocumentV3(
     objects: objects as MapObjectInstance[],
     landmarks: hydratedLandmarks as MapLandmarkInstance[],
     generatedSuppressions: (candidate['generatedSuppressions'] as string[]).filter((id) => (
-      !hydratedLandmarks.some((landmark) => id === `decoration-${landmark!.sourceDecorationId}`)
+      !hydratedDecorations.has(id)
     )),
   });
 }

@@ -9,7 +9,8 @@ import {
 } from '@orchard/sim';
 import { materializeWorldChunksFromRows } from './materialize-world-chunks.js';
 import { assembleChunkLiveIslandRuntime } from '../packages/world/src/content/chunk-authority-runtime.js';
-import { validateShadowPublication } from '../packages/world/src/content/chunk-shadow-runtime.js';
+import { checkedChunk } from '../packages/world/src/content/checked-chunks.js';
+import { validateShadowBlob, validateShadowPublication } from '../packages/world/src/content/chunk-shadow-runtime.js';
 import { composeLiveIslandCollision } from '../packages/world/src/content/live-island-composition.js';
 import { collisionWithinChunkScope, tickCollisionChunkScope } from '../packages/world/src/tick-collision-scope.js';
 
@@ -36,11 +37,12 @@ function summarize(samples: number[]) {
   return { p50: at(0.5), p95: at(0.95), max: at(1) };
 }
 
-// 1. Atomic chunk publication validation (169 chunks).
+// 1. Atomic chunk publication validation (169 chunks), over the checks made at the hand-in.
+const checks = new Map(manifest.chunks.map(({ contentHash }) => { const bytes = readBlob(contentHash)!; return [contentHash, checkedChunk(validateShadowBlob(bytes), bytes.length)] as const; }));
 validateShadowPublication(
   { manifestJson, contentHash: registry.contentHash, expectedRevision: 0 },
   { mapRevision: document.revision, mapHash: contentHash, contentHash: registry.contentHash, shadowRevision: 0 },
-  readBlob,
+  hash => checks.get(hash),
 );
 const publicationMs: number[] = [];
 for (let i = 0; i < 10; i += 1) {
@@ -48,7 +50,7 @@ for (let i = 0; i < 10; i += 1) {
   const validated = validateShadowPublication(
     { manifestJson, contentHash: registry.contentHash, expectedRevision: 0 },
     { mapRevision: document.revision, mapHash: contentHash, contentHash: registry.contentHash, shadowRevision: 0 },
-    readBlob,
+    hash => checks.get(hash),
   );
   publicationMs.push(performance.now() - started);
   assert.equal(validated.chunks.length, manifest.chunks.length);
