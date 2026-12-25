@@ -2154,7 +2154,7 @@ export class OverworldConnection {
     const coreQueries = rogueInstance
       ? [positions, playerJumps, projectiles, magicCasts, spellStates, travelPassages, npcs, rogueEnemyProfiles, enemyAttacks, ...discoveryQueries]
       : [
-          positions, playerJumps, resources, soil, crops, worldItems, projectiles, magicCasts, spellStates, travelCasts, travelPassages, travelPortals, combatTargets,
+          positions, playerJumps, resources, soil, crops, plantCare, worldItems, projectiles, magicCasts, spellStates, travelCasts, travelPassages, travelPortals, combatTargets,
           placeables, npcs, wildlifeProfiles, enemyAttacks, hives, surfaces, ...discoveryQueries,
           ...(definition?.generator === 'homestead' ? [tables.farmPlot.where((row) => row.spaceId.eq(spaceId)), tables.farmStair.where((row) => row.spaceId.eq(spaceId))] : []),
         ];
