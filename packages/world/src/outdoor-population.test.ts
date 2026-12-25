@@ -502,7 +502,9 @@ describe('levels of a camp',()=>{
     const enemy=()=>{const profile=[...f.db.outdoor_enemy_profile.by_encounter.filter(id)][0]!;return {profile,npc:f.db.world_npc.id.find(profile.npcId)!};};
     const at=(x:number,y:number,more:Row={})=>({...f.player,x:x*f.unit,y:y*f.unit,...more});
     const run=(from:number,to:number,where:Row)=>{f.db.player_position.identity.update(where as never);for(let tick=from;tick<=to;tick++)f.tick(BigInt(tick),[f.db.player_position.identity.find(f.player.identity) as never]);};
-    return {f,enemy,at,run};};
+    /** The first tick on which it knows of somebody who stands there. */
+    const noticed=(from:number,to:number,where:Row)=>{for(let tick=from;tick<=to;tick++){run(tick,tick,where);if(f.db.enemy_alarm.rows.size>0)return tick;}return null;};
+    return {f,enemy,at,run,noticed};};
   it('come from the zone and make its Health, and there are none without a zone',()=>{
     const plain=zoned(undefined,8),high=zoned([40,40],8),row=plain.enemy().profile;
     expect(row.level).toBe(0);expect(high.enemy().profile.level).toBe(40);
@@ -510,8 +512,8 @@ describe('levels of a camp',()=>{
     expect(high.f.camp(id).healthCenti).toBe(Number(high.enemy().npc.health)*100);
   });
   it('one far above notices from further away, one far below lets somebody walk past its nose',()=>{
-    const sees=(levels:readonly [number,number]|undefined,own:number,y:number)=>{const w=zoned(levels,own);w.run(100,300,w.at(715.5,y));return w.f.db.enemy_alarm.rows.size>0;};
-    const sight=sim.runtimeHearthEnemyDefinition(sim.bootstrapContentRegistry(),zoned(undefined,8).enemy().profile.enemyKind as string)!.senses.sightTiles,edge=205.5+sight*1.3;
+    const sees=(levels:readonly [number,number]|undefined,own:number,y:number)=>{const w=zoned(levels,own);return w.noticed(100,300,w.at(715.5,y))!==null;};
+    const sight=sim.runtimeHearthEnemyDefinition(sim.bootstrapContentRegistry(),zoned(undefined,8).enemy().profile.enemyKind as string)!.senses.sightTiles,edge=205.5+sight+.6;
     expect([sees(undefined,8,edge),sees([8,8],8,edge),sees([40,40],8,edge)]).toEqual([false,false,true]);
     expect([sees([8,8],8,208.5),sees([8,8],40,208.5)]).toEqual([true,false]);
   });
@@ -521,8 +523,14 @@ describe('levels of a camp',()=>{
   });
   it('does not notice somebody who has just woken after a knockout, for a while',()=>{
     const w=zoned([40,40],8);combatStatus.wakeUnseen(w.f.ctx as never,sim.bootstrapContentRegistry(),{identity:w.f.player.identity,spaceId:sim.TOPSIDE_SPACE_ID},100n);
-    w.run(100,499,w.at(715.5,208.5));expect(w.f.db.enemy_alarm.rows.size).toBe(0);
-    w.run(500,700,w.at(715.5,208.5));expect(w.f.db.enemy_alarm.rows.size).toBe(1);
+    expect(w.noticed(100,700,w.at(715.5,208.5))).toBeGreaterThanOrEqual(500);
+    const seen=zoned([40,40],8);expect(seen.noticed(100,700,seen.at(715.5,208.5))).toBeLessThan(200);
+  });
+  it('a beaten camp of a zone comes back when nobody sees it, one without levels only when nobody is far around',()=>{
+    const back=(levels:readonly [number,number]|undefined,away:number)=>{const w=zoned(levels,8),old=w.f.camp(id);
+      w.f.db.outdoor_encounter.id.update({...old,phase:'completed',healthCenti:0,respawnAfterTick:200n,lastNearbyTick:100n});
+      w.run(780,800,w.at(715.5+away,205.5));return w.f.camp(id).generation;};
+    expect([back([8,8],60),back([8,8],50),back(undefined,60)]).toEqual([2n,1n,1n]);
   });
   it('one far below fights back when it is struck',()=>{
     const w=zoned([8,8],40);w.f.wake(id);w.run(100,300,w.at(715.5,209.5));

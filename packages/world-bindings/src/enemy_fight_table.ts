@@ -28,8 +28,8 @@ export default __t.row({
   powerUntil: __t.u64().name("power_until"),
   powerPermille: __t.u16().name("power_permille"),
   called: __t.bool(),
+  fleeUntil: __t.u64().name("flee_until"),
   spaceId: __t.u16().name("space_id"),
   chunkX: __t.i16().name("chunk_x"),
   chunkY: __t.i16().name("chunk_y"),
-  fleeUntil: __t.u64().name("flee_until"),
 });
