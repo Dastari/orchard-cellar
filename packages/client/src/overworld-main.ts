@@ -65,7 +65,7 @@ import { orchardHarvestPrompt, orchardHasFruit } from './orchard-presentation.js
 import { FruitPicks } from './fruit-picking.js';
 import { eggsByNest, farmAnimalPicture, farmYardInteractions } from './farm-animals.js';
 import { UnionReminder } from './union-reminder.js';
-import { FarmKnocks, farmGateOffer, farmSignLook, farmVisitInteractions, FARM_WAY_WORDS, knocksAt } from './farm-visits.js';
+import { FarmKnocks, farmGateOffer, farmVisitInteractions, FARM_WAY_WORDS, knocksAt } from './farm-visits.js';
 import { farmWay, nextFarmWay, type FarmWay } from '@orchard/sim/farm-visits';
 import { farmhandInteractions, INSIDE_HUT } from './farmhands.js';
 import { plantCareInHand, plantCarePrompt, PLANT_CARE_DONE, treePlantingPrompt, type PlantCare } from './plant-care-prompt.js';
