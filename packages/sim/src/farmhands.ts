@@ -3,7 +3,7 @@ import type { ContentRegistry } from './content/registry.js';
 import { movementPositionAllowed } from './movement.js';
 import { stepNpcTowardPoint, type NpcFacing } from './npc.js';
 import { TILE_SIZE_FIXED, type CollisionMap, type Vec2Fixed } from './state.js';
-import { AUTHORITY_TICKS_PER_DAY } from './time.js';
+import { clockHoursAtCalendarTick } from './time.js';
 
 /** Hired hands (wiki Roadmap/Farm Helpers and Vineyards). One lives in each hut, does the one job that hangs beside the
  * door, in its hours, for a wage out of the box on the wall. A hand uses the same crops, chests and racks as the farmer,
@@ -88,7 +88,8 @@ export function nextErrand(rules: FarmhandsFields, hand: FarmhandState, from: Ve
   }
 }
 
-export const farmHour = (calendarTick: bigint): number => Math.floor(Number(calendarTick > 0n ? calendarTick : 0n) * 24 / AUTHORITY_TICKS_PER_DAY);
+/** The hour on the clock, counted on over the days. */
+export const farmHour = (calendarTick: bigint): number => Math.floor(clockHoursAtCalendarTick(calendarTick));
 export const farmhandHours = (rules: FarmhandsFields, hour: number): boolean => hour % 24 >= rules.fromHour && hour % 24 < rules.untilHour;
 /** What one press at the box pays: a whole working day. */
 export const farmhandDayWage = (rules: FarmhandsFields): number => rules.wagePerHour * (rules.untilHour - rules.fromHour);

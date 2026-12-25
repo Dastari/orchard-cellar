@@ -13,7 +13,7 @@ import { Identity } from 'spacetimedb';
 import type { WorldReducerContext } from './index.js';
 
 const registry = sim.bootstrapContentRegistry(), rules = farmhandRules(registry)!, T = TILE_SIZE_FIXED, SPACE = 10;
-const HOUR = sim.AUTHORITY_TICKS_PER_DAY / 24, MORNING = BigInt(Math.ceil(9 * HOUR));
+const MORNING = BigInt(Math.ceil(sim.dayProgressAtClockTime(9) * sim.AUTHORITY_TICKS_PER_DAY));
 class Table<Row extends object> {
   readonly rows = new Map<unknown, Row>();
   constructor(readonly key: keyof Row) {}

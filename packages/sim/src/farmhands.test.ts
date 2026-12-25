@@ -5,9 +5,9 @@ import {
   stepFarmhand, type Errand, type FarmhandState, type FarmhandWalker, type FarmWork,
 } from './farmhands.js';
 import { TILE_SIZE_FIXED, type CollisionMap } from './state.js';
-import { AUTHORITY_TICKS_PER_DAY } from './time.js';
+import { AUTHORITY_TICKS_PER_DAY, dayProgressAtClockTime } from './time.js';
 
-const rules = farmhandRules(bootstrapContentRegistry())!, T = TILE_SIZE_FIXED, hourTick = (hour: number) => BigInt(Math.ceil(hour * AUTHORITY_TICKS_PER_DAY / 24)) + 1n;
+const rules = farmhandRules(bootstrapContentRegistry())!, T = TILE_SIZE_FIXED, hourTick = (hour: number) => BigInt(Math.ceil(dayProgressAtClockTime(hour) * AUTHORITY_TICKS_PER_DAY)) + 1n;
 const open: CollisionMap = { width: 64, height: 64, blocked: new Uint8Array(64 * 64) } as unknown as CollisionMap;
 const none: FarmWork = { dry: [], ripe: [], dropped: [], nests: [], racks: [], hay: [], chests: [], anyChest: true };
 const at = (kind: Errand['kind'], id: string, x: number, y = 10): Errand => ({ kind, id, x: x * T, y: y * T });
@@ -52,7 +52,10 @@ describe('the wage', () => {
     const first = step(hand({ job: 'water', purse: 100 }), rules.fromHour); expect(first.purse).toBe(100 - rules.wagePerHour); expect(step(first, rules.fromHour + .5).purse).toBe(first.purse);
     expect(step(first, rules.fromHour + 1).purse).toBe(100 - 2 * rules.wagePerHour); expect(step(hand({ purse: 100 }), 12)).toMatchObject({ purse: 100, why: 'no_job' });
     expect(step(hand({ job: 'water', purse: 100 }), rules.untilHour)).toMatchObject({ purse: 100, why: 'night' }); expect(step(hand({ job: 'water', purse: rules.wagePerHour - 1 }), 12)).toMatchObject({ purse: rules.wagePerHour - 1, why: 'no_pay' });
-    expect([5, 7, 17, 18, 31].map((hour) => farmhandHours(rules, hour))).toEqual([false, true, true, false, true]); expect(farmHour(-5n)).toBe(0);
+    expect([5, 7, 17, 18, 31].map((hour) => farmhandHours(rules, hour))).toEqual([false, true, true, false, true]); expect(farmHour(-5n)).toBe(6);
+    // The hours are those on the clock of the game, whose day begins at six and not at midnight.
+    expect([6, 7, 12, 17.5, 18, 23, 2].map((hour) => farmHour(hourTick(hour)) % 24)).toEqual([6, 7, 12, 17, 18, 23, 2]);
+    expect([6.5, 7, 17.5, 18, 23].map((hour) => step(hand({ job: 'water', purse: 100 }), hour).why)).toEqual(['night', 'nothing_to_do', 'nothing_to_do', 'night', 'night']);
   });
 });
 
