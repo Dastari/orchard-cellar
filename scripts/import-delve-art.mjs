@@ -41,19 +41,21 @@ let done = 0;
 for (const file of readdirSync(ART).filter(name => name.endsWith('.json')).sort()) {
   const info = JSON.parse(readFileSync(ART + file, 'utf8')), short = info.name;
   if (only.length > 0 && !only.some(word => short.includes(word))) continue;
-  const tile = /_(?:wall|floor|patch|shallow|deep|shade)$/u.test(short), name = `${tile ? 'tile' : 'prop'}_${short}`, [width, height] = info.size, groups = Object.entries(info.frames);
-  const png = readPng(`${ART}${short}.hd2.png`), art = native(png, width, height, groups.reduce((sum, [, n]) => sum + n, 0)), fps = FPS[short.split('_')[1]];
+  const icon = short.startsWith('icon_');
+  const tile = !icon && /_(?:wall|floor|patch|shallow|deep|shade)$/u.test(short), name = icon ? short : `${tile ? 'tile' : 'prop'}_${short}`, [width, height] = info.size, groups = Object.entries(info.frames);
+  const png = readPng(`${ART}${short}.hd2.png`), art = native(png, width, height, groups.reduce((sum, [, n]) => sum + n, 0)), fps = icon ? undefined : FPS[short.split('_')[1]];
   let from = 0;
   const document = {
-    name, category: tile ? 'tiles' : 'props', size: info.size, anchor: info.anchor, frameKinds: Object.fromEntries(groups.map(([group, n]) => [group, n === 1 ? 'state' : fps !== undefined && !tile ? 'animation' : 'variant'])),
+    name, category: icon ? 'ui' : tile ? 'tiles' : 'props', size: info.size, anchor: info.anchor, frameKinds: Object.fromEntries(groups.map(([group, n]) => [group, n === 1 ? 'state' : fps !== undefined && !tile ? 'animation' : 'variant'])),
     ...(fps === undefined || tile ? {} : { animationFps: Object.fromEntries(groups.filter(([, n]) => n > 1).map(([group]) => [group, fps])) }),
-    approved: true, tags: tile ? ['delve', 'variant.sheet', ...(short.endsWith('_wall') ? ['terrain.cliff', 'terrain.structural'] : [])] : ['delve'],
-    placement: { layer: tile ? 'ground' : 'object', footprint: [Math.max(1, Math.round(width / 16)), 1], blocksMovement: tile && /_(?:wall|deep)$/u.test(short), builderAvailable: false },
-    sourcePath: 'orchard-art-revamp/art/hd/families/delves', sourcePalette: art.palette, ...(art.shaded && !tile ? { bakedShadowColor: '#00000064' } : {}),
+    approved: true, tags: icon ? ['ui.icon', 'source.orchard_original'] : tile ? ['delve', 'variant.sheet', ...(short.endsWith('_wall') ? ['terrain.cliff', 'terrain.structural'] : [])] : ['delve'],
+    placement: icon ? { layer: 'ui', builderAvailable: false } : { layer: tile ? 'ground' : 'object', footprint: [Math.max(1, Math.round(width / 16)), 1], blocksMovement: tile && /_(?:wall|deep)$/u.test(short), builderAvailable: false },
+    importedFrom: `${name}.hd2.png`, sourcePath: `packages/assets/detail/${icon ? 'icons' : 'delves'}/${name}.hd2.png`, sourcePaletteMode: 'exact', sourcePalette: art.palette, ...(art.shaded && !tile && !icon ? { bakedShadowColor: '#00000064' } : {}),
     frames: Object.fromEntries(groups.map(([group, n]) => { const rows = art.rows.slice(from, from + n); from += n; return [group, rows]; })),
   };
-  writeFileSync(`${root}${tile ? 'tiles' : 'props'}/delves/${name}.${tile ? 'tile' : 'sprite'}.json`, JSON.stringify(document) + '\n');
-  copyFileSync(`${ART}${short}.hd2.png`, `${root}detail/delves/${name}.hd2.png`);
+  writeFileSync(icon ? `${root}ui/${name}.sprite.json` : `${root}${tile ? 'tiles' : 'props'}/delves/${name}.${tile ? 'tile' : 'sprite'}.json`, JSON.stringify(document) + '\n');
+  copyFileSync(`${ART}${short}.hd2.png`, `${root}detail/${icon ? 'icons' : 'delves'}/${name}.hd2.png`);
+  if (icon) copyFileSync(`${ART}${short}.hd4.png`, `${root}detail/icons/${name}.hd4.png`);
   done += 1;
 }
 console.log(`${done} sheets`);

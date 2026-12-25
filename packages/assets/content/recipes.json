@@ -18022,6 +18022,38 @@
     ]
   },
   {
+    "id": "recipe:pearl_string",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 40,
+    "output": {
+      "item": "item:pearl_string",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:river_pearl",
+        "item:gold_filigree",
+        "item:river_pearl"
+      ],
+      [
+        "item:river_pearl",
+        "item:string",
+        "item:river_pearl"
+      ],
+      [
+        "item:river_pearl",
+        "item:river_pearl",
+        "item:river_pearl"
+      ]
+    ]
+  },
+  {
     "id": "recipe:pick_smith",
     "kind": "recipe",
     "schemaVersion": 1,
