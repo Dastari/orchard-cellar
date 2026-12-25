@@ -1,0 +1,78 @@
+{
+  "name": "icon_skill_leather_quiver_satchel",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "1155500011117711",
+        "1555044400e00007",
+        "55544000449000c0",
+        "55040888haa000d0",
+        "5800000000900000",
+        "06662222222bfg77",
+        "066222222233b951",
+        "0622222223333051",
+        "0222222233333051",
+        "0622200003330011",
+        "02020i0003604011",
+        "02200c0000444011",
+        "0223300034444111",
+        "1223333334440111",
+        "1023333334401111",
+        "1111111111111111"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1a0818",
+    "1": "#060a1a",
+    "2": "#d27e42",
+    "3": "#a8522f",
+    "4": "#7a322a",
+    "5": "#0b1530",
+    "6": "#f2b474",
+    "7": "#423a2f",
+    "8": "#12274a",
+    "9": "#51382d",
+    "a": "#9a583b",
+    "b": "#bd703f",
+    "c": "#ffce40",
+    "d": "#cc660e",
+    "e": "#46423f",
+    "f": "#8d6c44",
+    "g": "#857350",
+    "h": "#1b4062",
+    "i": "#fffce0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "trades-skills.png",
+  "sourcePath": "art/custom/trades-skills.png",
+  "sourceRegion": [
+    64,
+    0,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.leather_quiver_satchel",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

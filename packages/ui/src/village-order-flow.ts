@@ -12,6 +12,7 @@ function deliveryFailure(error:unknown):string{
   const hints:Readonly<Record<string,string>>={
     order_changed:'Orders changed. Review again.',order_content_changed:'Orders changed. Review again.',
     order_quote_changed:'Price changed. Review again.',sale_quantity_missing:'Not enough goods in your bags.',
+    order_stars_missing:'Your goods have too few stars for this order.',
     merchant_out_of_range:'Return to the merchant to deliver.',merchant_dialogue_not_open:'Reopen the merchant conversation.',
     order_wrong_merchant:'This merchant needs different goods.',wallet_full:'Your purse cannot hold the payment.',
     descent_inventory_locked:'Finish your Delve before delivering.',player_not_alive:'Recover before delivering.',

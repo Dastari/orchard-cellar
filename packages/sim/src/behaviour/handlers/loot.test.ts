@@ -74,10 +74,10 @@ describe('authored loot definition parity', () => {
       for (let value = 0; value < 500; value += 1) {
         for (const ranks of [[0, 0, 0], [3, 2, 1], [99, 99, 99]] as const) {
           const resolved = resolveMiningLoot(loots, state, seed(value), ...ranks);
-          // Silver, tin and coal are independent authored bonus groups. Preserve
+          // Silver, tin, coal and spider silk are independent authored bonus groups. Preserve
           // the historical primary-yield corpus; other tests exercise the
           // additional payouts, which replace no existing drop.
-          corpus.push({ ...resolved, drops: resolved.drops.filter(({ itemKind }) => !['silver_ore', 'tin_ore', 'coal'].includes(itemKind)) });
+          corpus.push({ ...resolved, drops: resolved.drops.filter(({ itemKind }) => !['silver_ore', 'tin_ore', 'coal', 'spider_silk'].includes(itemKind)) });
         }
       }
     }

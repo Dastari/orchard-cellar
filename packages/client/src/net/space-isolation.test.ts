@@ -39,8 +39,8 @@ describe('World/Spaces & Interiors: two-client space isolation', () => {
     const client = readFileSync(new URL('./overworld-connection.ts', import.meta.url), 'utf8');
     const topside = readFileSync(new URL('./topside-fog-subscriptions.ts', import.meta.url), 'utf8');
     const authority = readFileSync(new URL('../../../world/src/index.ts', import.meta.url), 'utf8');
-    expect(client.match(/row\.spaceId\.eq\(spaceId\)/g)).toHaveLength(24);
-    expect(topside.match(/row\.spaceId\.eq\(TOPSIDE_SPACE_ID\)/g)).toHaveLength(26);
+    expect(client.match(/row\.spaceId\.eq\(spaceId\)/g)).toHaveLength(27);
+    expect(topside.match(/row\.spaceId\.eq\(TOPSIDE_SPACE_ID\)/g)).toHaveLength(28);
     // Ropes hang on the walls of the open island and nowhere else.
     expect(topside).toMatch(/tables\.climbingRope\s*\.where\(\(row\) => row\.spaceId\.eq\(TOPSIDE_SPACE_ID\)\)/); expect(client).not.toContain('tables.climbingRope');
     expect(topside).toContain('row.fromSpace.eq(TOPSIDE_SPACE_ID)');

@@ -20,6 +20,7 @@ import { lookSheets, wardrobeArt, type WardrobeLook } from '@orchard/ui/wardrobe
 import { repositoryWardrobe } from '@orchard/ui/wardrobe/testing';
 import type { MagicCast } from '@orchard/world-bindings/types';
 import { labBook } from './book.js';
+import { castStance } from '../src/spell-bar.js';
 import { SpellStage, type MagicAnchor } from '../src/spell-stage.js';
 
 Object.assign(wardrobeArt, { source: await repositoryWardrobe() });
@@ -49,7 +50,9 @@ export async function loadPlace(folder: string, name: 'farm' | 'cave', ambient =
   return { ...data, name, ambient, floor: await loadImage(`${folder}/${name}.png`), sheet: await loadImage(`${folder}/${name}-pieces.png`) };
 }
 /** Someone or something that stands in the scene. `paint` replaces the wardrobe figure. */
-export interface Actor { id: string; x: number; y: number; facing: Direction; moving?: boolean; held?: string; look?: Partial<WardrobeLook>; alpha?: (tick: number) => number;
+/** A state as the server would hold it between two ticks; `blows`: moments at which it counts one less. */
+export interface LabState { subject: string; kind: string; from: number; to: number; blows?: readonly number[] }
+export interface Actor { id: string; /** Can be found as a creature, by its number. */ target?: boolean; x: number; y: number; facing: Direction; moving?: boolean; held?: string; look?: Partial<WardrobeLook>; alpha?: (tick: number) => number;
   at?: (tick: number) => { x: number; y: number; facing?: Direction; moving?: boolean } ; paint?: (context: Context, actor: Actor, tick: number, camera: { x: number; y: number; scale: number }) => void }
 /** A player's anchor lies this far below the shoes. */
 export const FEET = 8;
@@ -65,14 +68,15 @@ export async function ready(actors: readonly Actor[]): Promise<void> {
 }
 const appearance = (actor: Actor): never => ({ hairKind: 'hair_4_ginger', shirtKind: 'farmer_red', shoesKind: 'brown', pantsKind: 'farmer_blue', ...actor.look }) as never;
 
-export interface CastPlan { id: number; owner: string; spell: string; start: number; from: { x: number; y: number }; aim: { x: number; y: number }; flight?: number; focus?: string; cancelAt?: number; lasts?: number; cells?: number; power?: number; target?: string }
+export interface CastPlan { id: number; owner: string; spell: string; start: number; from: { x: number; y: number }; aim: { x: number; y: number }; flight?: number; focus?: string; cancelAt?: number; lasts?: number; cells?: number; power?: number; target?: string; /** How long it gathers. */ charge?: number; subject?: string;
+  /** Where the aim of a cast is that goes about. */ follow?: (tick: number, now: { x: number; y: number; cells: number }) => { x: number; y: number; cells: number; target?: string } }
 /** The row as the server would hold it at that tick, or undefined. */
 export function rowAt(plan: CastPlan, tick: number): MagicCast | undefined {
-  const release = plan.start + 6, impact = release + (plan.flight ?? Math.max(1, Math.ceil(Math.hypot(plan.aim.x - plan.from.x, plan.aim.y - plan.from.y) / 12))), expires = impact + (plan.lasts ?? 32);
+  const release = plan.start + (plan.charge ?? 6), impact = release + (plan.flight ?? Math.max(1, Math.ceil(Math.hypot(plan.aim.x - plan.from.x, plan.aim.y - plan.from.y) / 12))), expires = impact + (plan.lasts ?? 32);
   if (tick < plan.start || tick >= expires || plan.cancelAt !== undefined && tick >= plan.cancelAt) return undefined;
-  const done = tick >= release && plan.cancelAt === undefined;
-  return { id: BigInt(plan.id), owner: { toHexString: () => plan.owner }, spaceId: 1, x: plan.from.x * U, y: plan.from.y * U, aimX: plan.aim.x * U, aimY: plan.aim.y * U, spell: plan.spell, focus: plan.focus ?? 'ash_staff',
-    start: BigInt(plan.start), release: done ? BigInt(release) : 0n, impact: done ? BigInt(impact) : 0n, expires: done ? BigInt(expires) : 0n, cells: plan.cells ?? 0, power: plan.power ?? 0, target: 0n } as unknown as MagicCast;
+  const done = tick >= release && plan.cancelAt === undefined, moved = tick >= impact ? plan.follow?.(tick, { ...plan.aim, cells: 0 }) : undefined, aim = moved ?? plan.aim;
+  return { id: BigInt(plan.id), owner: { toHexString: () => plan.owner }, spaceId: 1, x: plan.from.x * U, y: plan.from.y * U, aimX: aim.x * U, aimY: aim.y * U, spell: plan.spell, focus: plan.focus ?? 'ash_staff',
+    start: BigInt(plan.start), release: done ? BigInt(release) : 0n, impact: done ? BigInt(impact) : 0n, expires: done ? BigInt(expires) : 0n, cells: moved?.cells ?? plan.cells ?? 0, power: plan.power ?? 0, target: BigInt(moved?.target ?? 0), subject: plan.subject ?? '' } as unknown as MagicCast;
 }
 
 export class Scene {
@@ -85,6 +89,7 @@ export class Scene {
     readonly old?: (context: Context, rows: MagicCast[], tick: number, anchors: ReadonlyMap<string, MagicAnchor>, camera: { x: number; y: number; scale: number }) => PointLight[], readonly points?: readonly { x: number; y: number; at?: number }[]) { this.stage = new SpellStage(effects); }
   /** Whatever else belongs to the scene and has pictures and lights of its own, such as the doors of `TravelStage`. */
   more?: { update(tick: number, view: { x: number; y: number; width: number; height: number }): void } & Pick<SpellStage, 'enqueue' | 'pushLights' | 'compose'>;
+  states: readonly LabState[] = [];
   /** Draws the picture of this tick. Ticks must rise. */
   draw(tick: number, view: { x: number; y: number; width: number; height: number }, scale = 2): Canvas {
     const { place, stage, anchors } = this, canvas = createCanvas(view.width * scale, view.height * scale), context = canvas.getContext('2d') as unknown as Context;
@@ -97,7 +102,8 @@ export class Scene {
     const lights: PointLight[] = [...place.lights], own = this.casts[0]?.owner;
     if (!this.old) {
       stage.update({ rows, book: labBook, space: 1, tick, anchors, project: () => 0, own, centreX: view.x + view.width / 2, centreY: view.y + view.height / 2, calm: this.calm,
-        target: () => undefined, points: id => id === BigInt(this.casts[0]!.id) ? this.points : undefined });
+        states: this.states.filter(({ from, to }) => tick >= from && tick < to).map(({ subject, kind, from, to, blows = [] }) => ({ id: `${subject}|${kind}`, subject, kind, spaceId: 1, amount: 9 - blows.filter(at => tick >= at).length, since: BigInt(from), until: BigInt(to) }) as never),
+        target: id => { const found = now.find(actor => actor.target && actor.id === String(id)); return found && { x: found.x, y: found.y }; }, points: id => id === BigInt(this.casts[0]!.id) ? this.points : undefined });
       stage.pushLights(lights);
     }
     if (this.more) { this.more.update(tick, view); this.more.pushLights(lights); }
@@ -114,7 +120,9 @@ export class Scene {
       if (actor.paint) actor.paint(context, actor, tick, camera);
       else {
         context.fillStyle = 'rgba(0,0,0,.34)'; const px = (x: number, y: number, w: number, h: number): void => context.fillRect(Math.round((x - view.x) * scale), Math.round((y - view.y) * scale), w * scale, h * scale); px(actor.x - 5, actor.y - FEET - 1, 10, 3); px(actor.x - 7, actor.y - FEET, 14, 1);
-        const drawn = drawOverworldAvatar(context, {} as OverworldArt, actor.x, actor.y, actor.facing, actor.moving ?? false, Math.floor(tick / 2) % 6, view.x, view.y, scale, null, null, appearance(actor), actor.held ?? 'empty', 0);
+        // As the game draws a caster: the staff or wand comes to the hand, and they look where they cast.
+        const stance = castStance(rows, actor.id, BigInt(Math.floor(tick)), labBook), held = actor.look?.wardrobe === undefined ? stance?.focus ?? actor.held ?? 'empty' : actor.held ?? 'empty';
+        const drawn = drawOverworldAvatar(context, {} as OverworldArt, actor.x, actor.y, stance?.facing ?? actor.facing, actor.moving ?? false, Math.floor(tick / 2) % 6, view.x, view.y, scale, null, null, appearance(actor), held, 0, true, 'normal', stance);
         if (drawn) Object.assign(anchors.get(actor.id)!, drawn);
       }
       context.globalAlpha = 1;

@@ -1,0 +1,77 @@
+{
+  "name": "icon_skill_smith_masterwork",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "1111222222111311",
+        "1122232g02223311",
+        "3322400990083211",
+        "2330090000b00211",
+        "128090cc660b0421",
+        "12090c06aa60b032",
+        "2400c0a0aae50082",
+        "2d90c6ha0ee00782",
+        "2890660f000507d2",
+        "240066f00a050082",
+        "230b000550007041",
+        "2280b05555070421",
+        "12200b0000700d31",
+        "1123400770042133",
+        "1133144d44321111",
+        "1131111111111111"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1a0818",
+    "1": "#060a1a",
+    "2": "#0b1530",
+    "3": "#f59c1c",
+    "4": "#54524d",
+    "5": "#5a1c3c",
+    "6": "#8c2244",
+    "7": "#cc660e",
+    "8": "#595f5f",
+    "9": "#fffce0",
+    "a": "#ffffff",
+    "b": "#ffce40",
+    "c": "#b83050",
+    "d": "#f8b03f",
+    "e": "#7f9ac4",
+    "f": "#f4c07a",
+    "g": "#12274a",
+    "h": "#b4cbe2"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "trades-skills.png",
+  "sourcePath": "art/custom/trades-skills.png",
+  "sourceRegion": [
+    112,
+    64,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.smith_masterwork",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

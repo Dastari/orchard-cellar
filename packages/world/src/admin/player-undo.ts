@@ -125,6 +125,7 @@ function stack(value: unknown): ItemStack | null {
     ...(parsedDurability === undefined ? {} : { durability: parsedDurability }),
     ...(lit === undefined ? {} : { lit: lit as boolean }),
     ...(source['contents'] === undefined ? {} : { contents: unsigned(source['contents']) }),
+    ...(typeof source['label'] === 'string' ? { label: source['label'] } : {}),
   });
 }
 

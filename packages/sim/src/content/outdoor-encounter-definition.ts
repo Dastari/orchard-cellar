@@ -2,7 +2,7 @@ import { parseTraversalAbilities } from './traversal-definition.js';
 import type { EnemyAttackPattern } from '../combat-actions.js';
 import type { CombatAbilityDefinitionId } from './combat-ability-definition.js';
 import { parseArena, parseCampLevels, parseEnemyFightFields, parseEliteId, type EncounterArena, type EnemyFightFields } from './enemy-fight-definition.js';
-import { parseCreatureSenses, type CreatureSenses } from './senses-definition.js';
+import { parseCreatureSenses, parseWatcherCalls, type CreatureSenses, type WatcherCalls } from './senses-definition.js';
 import { CONTENT_SCHEMA_VERSION, ContentParseError } from './parse-contract.js';
 
 export type EnemyDefinitionId = `enemy:${string}`;
@@ -49,7 +49,9 @@ export interface EnemyContentDefinition extends OutdoorDefinitionBase<'enemy', E
   readonly aggroTiles: number;
   /** How it watches while nobody has woken it. Without this it notices everybody within `aggroTiles`, all round. */
   readonly senses?: CreatureSenses;
-  /** A strong enemy outlives most blows from behind, and reels for two seconds after one. */
+  /** What it says while it wonders, when it is sure and when it gives up. Without words it only gets its marks. */
+  readonly calls?: WatcherCalls;
+  /** A strong enemy never falls to a blow from behind: it reels for two seconds. */
   readonly strong?: boolean;
   readonly speedPermille: number;
   readonly behavior: {
@@ -264,6 +266,7 @@ export function parseEnemyDefinition(value: string | unknown): EnemyContentDefin
     rangeTiles: number(source.rangeTiles, '$.rangeTiles', Number.EPSILON),
     aggroTiles: number(source.aggroTiles, '$.aggroTiles'),
     ...(source.senses === undefined ? {} : { senses: parseCreatureSenses(source.senses, '$.senses') }),
+    ...(source.calls === undefined ? {} : { calls: parseWatcherCalls(source.calls, '$.calls') }),
     ...(source.strong === undefined ? {} : { strong: boolean(source.strong, '$.strong') }),
     speedPermille: integer(source.speedPermille, '$.speedPermille', 1),
     behavior: {
