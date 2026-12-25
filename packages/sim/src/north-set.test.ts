@@ -152,6 +152,10 @@ describe('further crossings', () => {
     }
     for (const where of [1, 8, 2.5]) expect(() => basketLineDownPieces({ tileX: 0, tileY: 0, span: 9, at: where })).toThrow(RangeError);
   });
+  it('leaves out what a passage moves, and keeps the posts and the rope', () => {
+    const lift = liftPieces({ tileX: 4, tileY: 9, steps: 5, rides: true }); expect(lift.wall).toEqual([]); expect(lift.top.asset).toBe('prop_north_lift_head');
+    for (const line of [basketLinePieces, basketLineDownPieces]) { const empty = line({ tileX: 4, tileY: 9, span: 8 }), full = line({ tileX: 4, tileY: 9, span: 8, at: 3 }); complete(empty); expect(full.slice(0, empty.length)).toEqual(empty); expect(full.slice(empty.length).map(({ asset }) => asset)).toEqual(['prop_north_basket', 'prop_north_basket_front']); }
+  });
   it('closes every tile of a row, whatever its shape, and nothing beside it', () => {
     const shut = (x: number, y: number): boolean => Math.abs(y - Math.round(Math.sin(x / 4) * 3)) <= 1 || (x >= 5 && x <= 7 && y >= 0);
     for (const look of [...ROW_LOOKS, ...JOINED_ROW_LOOKS]) for (let y = -8; y < 12; y += 1) for (let x = -12; x < 16; x += 1) {
