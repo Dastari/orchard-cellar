@@ -42,5 +42,5 @@ export function bootstrapLandmarksForGenerator(
 
 /** The generator asks once for every tile of the map, so the first space of each generator is found once. */
 const LANDMARKS_BY_GENERATOR: ReadonlyMap<SpaceContentDefinition['generator'], readonly SpaceLandmarkDefinition[]> = new Map(
-  BOOTSTRAP_SPACE_DEFINITIONS.toReversed().map(({ generator, landmarks }) => [generator, landmarks ?? NO_LANDMARKS] as const),
+  [...BOOTSTRAP_SPACE_DEFINITIONS].reverse().map(({ generator, landmarks }) => [generator, landmarks ?? NO_LANDMARKS] as const),
 );
