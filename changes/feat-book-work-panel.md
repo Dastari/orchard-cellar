@@ -1,4 +1,0 @@
-- The work of Willowharbour now hangs on a real notice board: jobs with their pay, supper at the inn, goods for the cart and the ferry, and what can be done at the kitchen, the ferry landing and the farm.
-- Places go by their names. You open the board with the round letter button beside the others, or ask a person with work to give: "Is there work for me?"
-- The round map stays free on a phone.
-- The supper of the inn is told in plain words, and no dish on the menu is cut short.

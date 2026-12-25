@@ -1,4 +1,0 @@
-- Four wind streams lie on the open sea. You see them by brighter water, long streaks that all run one way and short waves along the edge. A ship that sails with one is up to 30 per cent faster.
-- The far northern water runs high, most of all in rain and storm. A sloop is slower there, and in the worst of it her crew takes in the full sail.
-- The waves you see and the wind that drives your ship now always come from the same side.
-- The Sea Chart (240 at the village store by the harbour, or made at a workbench from a compass, ink and parchment) fills with the water you have sailed. The Harbour Road stands on it from the start. Sail another wind stream from end to end with ink and parchment on board and it is drawn in.

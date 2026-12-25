@@ -1,3 +1,0 @@
-- Developer Mode now holds almost everything of the game: shops and prices, loot, enemies, animals, crops, machines, things, magic, travel speeds, rooms and names, beside the people, talk, quests and items it had before.
-- In Developer Mode you point at somebody or at an animal and choose what of it to change. "Publish and return" sends it to everybody and puts you back into the game, and "Undo it" takes it back with one press.
-- Going in and out of Developer Mode takes a moment only, and everything is as you left it.

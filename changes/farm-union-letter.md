@@ -1,1 +1,0 @@
-- When your dues in the Farmers' Union run out, a letter with the bill comes to your mailbox. Pay it there, or at a union shop. Leave it and you owe nothing: the bill goes away and your membership rests.

@@ -1,2 +1,0 @@
-- The date palm: plant a date seed from the farm shop and it grows from a sprig to a tall palm. In summer and autumn its dates hang in golden bunches, and you pick them one by one. It loves dry, warm land.
-- Dates, eggs, milk, honey and flour make a Date Cake at the oven.

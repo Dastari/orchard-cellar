@@ -1,6 +1,0 @@
-- Clothes that belong together now form sets. Wear two, four or six pieces and they do more than each piece alone. The card of a piece shows how many you would wear and what the set gives.
-- Winterhide, the first new set: hood, parka, mitts, trousers, boots and a wolf pelt, made of hide and wool at the workbench. It keeps you warm.
-- Five more sets for the lands: Marsh Oilskin against poison, Ranger's Green for the woods, Dune Scale against the heat, Crystal Plate and Black Bulwark. Light, middle and heavy armour can be told apart at a glance.
-- New clothes for every day and for feasts: shirts, jumpers, coats, dresses and skirts for anybody, hats, gloves, boots, shawls and scarves, and a basket, a satchel and a tool belt to wear. Each piece goes with each other.
-- Dye Vats: colour the cloth and leather you wear, one part at a time, with red, blue and yellow dye, salt and ink. You see the result before you pay, and washing it out is free.
-- What you wear against cold, heat and poison makes such a harm in a fight shorter and weaker.
