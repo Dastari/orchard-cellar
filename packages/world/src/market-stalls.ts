@@ -9,8 +9,10 @@ import type { WorldReducerContext as Context } from './index.js';
  * everybody may buy. Goods belong to their seller and not to the stall: they outlive the rent. Bags and statistics belong to the caller. */
 export const market_stall = table(
   { name: 'market_stall', public: true, indexes: [{ accessor: 'by_owner', algorithm: 'btree', columns: ['owner'] }] },
-  { id: t.string().primaryKey(), owner: t.identity(), ownerName: t.string(), untilMicros: t.i64(), /** What this lease has brought in so far. */ takenBronze: t.u64() },
+  { id: t.string().primaryKey(), owner: t.identity(), ownerName: t.string(), untilMicros: t.i64() },
 );
+/** What the stall somebody rents has brought in so far. Nobody else is told: they read it through `own_market_till`. */
+export const market_till = table({ name: 'market_till', public: false }, { owner: t.identity().primaryKey(), takenBronze: t.u64() });
 export const market_good = table(
   { name: 'market_good', public: true, indexes: [{ accessor: 'by_owner', algorithm: 'btree', columns: ['owner'] }] },
   { id: t.u64().primaryKey().autoInc(), owner: t.identity(), itemKind: t.string(), quantity: t.u16(), durability: t.u16(), lit: t.bool(), label: t.option(t.string()), /** For one piece. */ priceBronze: t.u64() },
@@ -28,6 +30,10 @@ function standing(registry: ContentRegistry, place: Place) {
 }
 const purseOf = (ctx: Context, identity: Identity) => ctx.db.player_wallet.identity.find(identity) ?? refuse('wallet_not_ready');
 
+function setTill(ctx: Context, owner: Identity, takenBronze: bigint): void {
+  if (ctx.db.market_till.owner.find(owner) === null) ctx.db.market_till.insert({ owner, takenBronze }); else ctx.db.market_till.owner.update({ owner, takenBronze });
+}
+
 /** Rents the stall one stands at, or stays longer on it. Says what it cost. */
 export function rentStall(ctx: Context, registry: ContentRegistry, place: Place, days: number): bigint {
   const { rules, stall } = standing(registry, place), nowMicros = effectiveGuildNowMicros(ctx), wallet = purseOf(ctx, ctx.sender);
@@ -35,7 +41,8 @@ export function rentStall(ctx: Context, registry: ContentRegistry, place: Place,
   const plan = planLease({ rules, days, nowMicros, balanceBronze: wallet.balanceBronze, lease: row, own, member: union?.guild === rules.guild && paidRank(union, playerGuildRecords(ctx, ctx.sender), nowMicros) > 0,
     elsewhere: [...ctx.db.market_stall.by_owner.filter(ctx.sender)].some((other) => other.id !== stall.id && isLet(other, nowMicros)) });
   if (!plan.ok) return refuse(plan.code);
-  const stays = own && isLet(row, nowMicros), next = { id: stall.id, owner: ctx.sender, ownerName: ctx.db.player_public.identity.find(ctx.sender)?.displayName ?? '', untilMicros: plan.untilMicros, takenBronze: stays ? row!.takenBronze : 0n };
+  const stays = own && isLet(row, nowMicros), next = { id: stall.id, owner: ctx.sender, ownerName: ctx.db.player_public.identity.find(ctx.sender)?.displayName ?? '', untilMicros: plan.untilMicros };
+  if (!stays) setTill(ctx, ctx.sender, 0n);
   // An old lease of the same person says nothing any more.
   for (const old of [...ctx.db.market_stall.by_owner.filter(ctx.sender)]) if (old.id !== stall.id) ctx.db.market_stall.id.delete(old.id);
   if (row === undefined) ctx.db.market_stall.insert(next); else ctx.db.market_stall.id.update(next);
@@ -68,7 +75,7 @@ export function buyGood(ctx: Context, registry: ContentRegistry, place: Place, i
   const theirs = purseOf(ctx, good.owner);
   ctx.db.player_wallet.identity.update({ ...wallet, balanceBronze: wallet.balanceBronze - plan.bronze });
   ctx.db.player_wallet.identity.update({ ...theirs, balanceBronze: theirs.balanceBronze + plan.bronze });
-  ctx.db.market_stall.id.update({ ...lease, takenBronze: lease.takenBronze + plan.bronze });
+  setTill(ctx, good.owner, (ctx.db.market_till.owner.find(good.owner)?.takenBronze ?? 0n) + plan.bronze);
   if (plan.left === 0) ctx.db.market_good.id.delete(id); else ctx.db.market_good.id.update({ ...good, quantity: plan.left });
   return { bought: { itemKind: good.itemKind, quantity: wanted.quantity, durability: good.durability, lit: good.lit, label: good.label }, bronze: plan.bronze, seller: good.owner };
 }

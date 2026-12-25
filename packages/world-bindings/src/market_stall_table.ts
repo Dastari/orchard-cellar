@@ -15,5 +15,4 @@ export default __t.row({
   owner: __t.identity(),
   ownerName: __t.string().name("owner_name"),
   untilMicros: __t.i64().name("until_micros"),
-  takenBronze: __t.u64().name("taken_bronze"),
 });

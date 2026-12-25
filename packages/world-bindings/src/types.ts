@@ -680,6 +680,16 @@ export const Farmhand = __t.object("Farmhand", {
   spaceId: __t.u16(),
   variant: __t.u8(),
   job: __t.string(),
+  load: __t.string(),
+});
+export type Farmhand = __Infer<typeof Farmhand>;
+
+export const FarmhandWork = __t.object("FarmhandWork", {
+  hutId: __t.u64(),
+  npcId: __t.u64(),
+  spaceId: __t.u16(),
+  variant: __t.u8(),
+  job: __t.string(),
   purse: __t.u32(),
   paidHour: __t.i32(),
   why: __t.string(),
@@ -692,7 +702,7 @@ export const Farmhand = __t.object("Farmhand", {
   sinceTick: __t.f64(),
   busyUntil: __t.f64(),
 });
-export type Farmhand = __Infer<typeof Farmhand>;
+export type FarmhandWork = __Infer<typeof FarmhandWork>;
 
 export const FishBest = __t.object("FishBest", {});
 export type FishBest = __Infer<typeof FishBest>;
@@ -1110,9 +1120,14 @@ export const MarketStall = __t.object("MarketStall", {
   owner: __t.identity(),
   ownerName: __t.string(),
   untilMicros: __t.i64(),
-  takenBronze: __t.u64(),
 });
 export type MarketStall = __Infer<typeof MarketStall>;
+
+export const MarketTill = __t.object("MarketTill", {
+  owner: __t.identity(),
+  takenBronze: __t.u64(),
+});
+export type MarketTill = __Infer<typeof MarketTill>;
 
 export const Membership = __t.object("Membership", {
   identity: __t.identity(),
@@ -1435,6 +1450,9 @@ export type OwnEquipmentPreferences = __Infer<typeof OwnEquipmentPreferences>;
 export const OwnFarmVisits = __t.object("OwnFarmVisits", {});
 export type OwnFarmVisits = __Infer<typeof OwnFarmVisits>;
 
+export const OwnFarmhands = __t.object("OwnFarmhands", {});
+export type OwnFarmhands = __Infer<typeof OwnFarmhands>;
+
 export const OwnFilledContainerCells = __t.object("OwnFilledContainerCells", {});
 export type OwnFilledContainerCells = __Infer<typeof OwnFilledContainerCells>;
 
@@ -1542,6 +1560,9 @@ export type OwnLetters = __Infer<typeof OwnLetters>;
 
 export const OwnMailChoice = __t.object("OwnMailChoice", {});
 export type OwnMailChoice = __Infer<typeof OwnMailChoice>;
+
+export const OwnMarketTill = __t.object("OwnMarketTill", {});
+export type OwnMarketTill = __Infer<typeof OwnMarketTill>;
 
 export const OwnMembership = __t.object("OwnMembership", {});
 export type OwnMembership = __Infer<typeof OwnMembership>;

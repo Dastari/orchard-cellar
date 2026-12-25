@@ -420,6 +420,7 @@ import OwnEffectsRow from "./own_effects_table";
 import OwnEnterpriseRow from "./own_enterprise_table";
 import OwnEquipmentPreferencesRow from "./own_equipment_preferences_table";
 import OwnFarmVisitsRow from "./own_farm_visits_table";
+import OwnFarmhandsRow from "./own_farmhands_table";
 import OwnFilledContainerCellsRow from "./own_filled_container_cells_table";
 import OwnFishRecordsRow from "./own_fish_records_table";
 import OwnFishingCastRow from "./own_fishing_cast_table";
@@ -437,6 +438,7 @@ import OwnInventorySlotsRow from "./own_inventory_slots_table";
 import OwnKnownRecipesRow from "./own_known_recipes_table";
 import OwnLettersRow from "./own_letters_table";
 import OwnMailChoiceRow from "./own_mail_choice_table";
+import OwnMarketTillRow from "./own_market_till_table";
 import OwnMembershipRow from "./own_membership_table";
 import OwnNearbySpellPagesRow from "./own_nearby_spell_pages_table";
 import OwnOpenChestSlotsRow from "./own_open_chest_slots_table";
@@ -1838,6 +1840,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnFarmVisitsRow),
+  ownFarmhands: __table({
+    name: 'own_farmhands',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnFarmhandsRow),
   ownFilledContainerCells: __table({
     name: 'own_filled_container_cells',
     indexes: [
@@ -1957,6 +1966,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnMailChoiceRow),
+  ownMarketTill: __table({
+    name: 'own_market_till',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnMarketTillRow),
   ownMembership: __table({
     name: 'own_membership',
     indexes: [

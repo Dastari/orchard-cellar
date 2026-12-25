@@ -49,6 +49,12 @@ const PUBLIC_TABLES = [
   'climbing_rope',
   // Who holds a spyglass up, and which way, as anybody near sees it. The far land itself is public.
   'spyglass_look',
+  // Animals of a farm: kind, age, and how well and when they were last seen to. No player is named.
+  'farm_animal',
+  // Hired hands of a farm as anybody there sees them: who, at what work, hay or a basket. Never the pay box or what is in the basket.
+  'farmhand',
+  // Stalls of the market and what lies on them for sale: whose, until when, and the price, as the slate says. Never what was earned.
+  'market_stall', 'market_good',
   // How often a character came back up from the Delve: the marks on their planter show it to every visitor.
   'delve_wins',
 ];

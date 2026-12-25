@@ -22,7 +22,7 @@ import {
 } from './farm-animals.js';
 import { answerVisitor, chooseFarmWay, farm_visit, forgetVisit, knockAtFarm, mayEnterFarm, ownFarmVisitRows } from './farm-visits.js';
 import { farmDoorState, farmVisitRules, isFarmAnswer, isFarmWay } from '@orchard/sim/farm-visits';
-import { farmhand, keepFarmhands, workFarmhand, type FarmhandRow, type FarmhandServices } from './farmhands.js';
+import { farmhand, farmhand_work, keepFarmhands, ownFarmhandRows, removeFarmhand, storeFarmhand, workFarmhand, type FarmhandRow, type FarmhandServices } from './farmhands.js';
 import { farmhandDayWage, farmhandRules, isFarmhandJob, pursePaid } from '@orchard/sim/farmhands';
 import { animalGoods, beePace, calendarDay, farmAnimalHand, farmFlowers, givenAnimal, livestockOfYoung, strokedAnimal } from '@orchard/sim/livestock';
 import { missingPosts, standsInTub, treadFruit, treadingMash, vineOnSlope } from '@orchard/sim/vines';
@@ -83,7 +83,7 @@ import {
 } from './guilds.js';
 import { buyerOf, countDelivery, memberContent, payDues } from './farmers-union.js';
 import { duesLetterPaid, keepDuesLetter, keepDuesLetters } from './union-letter.js';
-import { buyGood, layOut, market_good, market_stall, rentStall, takeBack } from './market-stalls.js';
+import { buyGood, layOut, market_good, market_stall, market_till, rentStall, takeBack } from './market-stalls.js';
 import { memberSale } from '@orchard/sim/farmers-union';
 import { answerScene as answerOwnScene, endTrial, heldInScene, lookAtScene as lookAtOwnScene, offerScenes, ownSceneRow, ownSceneRows, pauseScenes, pauseScenesFor, player_scene, player_scene_seen, protectedInScene, refuseInScene, scene_trial, skipScene as skipOwnScene, startTestScene, startTrial, stepScenes, triesScene, waitForSceneAnswer } from './quest-scene.js';
 import { ownSeaKnownRow, ownSeaKnownRows, player_sea_known, rememberSea, type SeaServices } from './sea-known.js';
@@ -4060,8 +4060,10 @@ const spacetimedb = schema({
   plant_care,
   farm_animal,
   farmhand,
+  farmhand_work,
   farm_visit,
   market_stall,
+  market_till,
   market_good,
   world_item,
   magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, enemy_alarm, enemy_fight, enemy_patch,
@@ -9896,6 +9898,17 @@ export const activeFarmSkillNodes = spacetimedb.view(
 export const ownFarmVisits = spacetimedb.view(
   { name: 'own_farm_visits', public: true }, t.array(farm_visit.rowType),
   (view) => ownFarmVisitRows(view as unknown as WorldReducerContext),
+);
+
+/** Pay box, basket and errand of the hands on one's own farms; everybody else sees only who works there (`farmhand`). */
+export const ownFarmhands = spacetimedb.view(
+  { name: 'own_farmhands', public: true }, t.array(farmhand_work.rowType),
+  (view) => ownFarmhandRows(view as unknown as WorldReducerContext),
+);
+
+export const ownMarketTill = spacetimedb.view(
+  { name: 'own_market_till', public: true }, t.option(market_till.rowType),
+  (ctx) => ctx.db.market_till.owner.find(ctx.sender) ?? undefined,
 );
 
 export const ownHomesteadMembers = spacetimedb.view(
@@ -26216,7 +26229,7 @@ const farmChest = (ctx: WorldReducerContext, placeable: WorldPlaceableRow) =>
   loadPlaceableBuild(ctx, placeable, 'chest', genericPlaceableCapacity(ctx, placeable), placeableFrameRestrictions(contentRegistry(ctx), placeable));
 /** Somebody stands before a hut and speaks with its hand. */
 function requireFarmhand(ctx: WorldReducerContext, hutId: bigint) {
-  const { position, authorityTick, registry } = requireFarmYard(ctx), row = ctx.db.farmhand.hutId.find(hutId), hut = ctx.db.world_placeable.id.find(hutId);
+  const { position, authorityTick, registry } = requireFarmYard(ctx), row = ctx.db.farmhand_work.hutId.find(hutId), hut = ctx.db.world_placeable.id.find(hutId);
   const rules = farmhandRules(registry);
   if (row === null || hut === null || rules === null || row.spaceId !== position.spaceId) throw new SenderError('target_not_ready');
   const npc = ctx.db.world_npc.id.find(row.npcId);
@@ -26230,7 +26243,7 @@ export const giveFarmhandWork = spacetimedb.reducer(
   (ctx, { hutId, job }) => {
     if (!isFarmhandJob(job)) throw new SenderError('unknown_farm_work');
     const { row } = requireFarmhand(ctx, hutId);
-    ctx.db.farmhand.hutId.update({ ...row, job, errand: '', busyUntil: 0 });
+    storeFarmhand(ctx, { ...row, job, errand: '', busyUntil: 0 });
   },
 );
 /** A day's wage from the purse of whoever stands there into the box of the hand. */
@@ -26242,13 +26255,13 @@ export const payFarmhand = spacetimedb.reducer(
     if (purse === null) throw new SenderError('farmhand_paid_ahead');
     if (wallet === null || wallet.balanceBronze < wage) throw new SenderError('insufficient_bronze');
     ctx.db.player_wallet.identity.update({ ...wallet, balanceBronze: wallet.balanceBronze - wage });
-    ctx.db.farmhand.hutId.update({ ...row, purse });
+    storeFarmhand(ctx, { ...row, purse });
     recordPlayerStatistic(ctx, ctx.sender, 'bronze_spent', wage, authorityTick);
   },
 );
 /** A hut is taken down: the wage that was not earned comes back, and the goods lie before the door. */
 function dismissFarmhand(ctx: WorldReducerContext, hutId: bigint, position: PlayerPositionRow): void {
-  const row: FarmhandRow | null = ctx.db.farmhand.hutId.find(hutId), wallet = ctx.db.player_wallet.identity.find(ctx.sender);
+  const row: FarmhandRow | null = ctx.db.farmhand_work.hutId.find(hutId), wallet = ctx.db.player_wallet.identity.find(ctx.sender);
   if (row === null) return;
   if (row.purse > 0) {
     if (wallet === null) throw new SenderError('wallet_not_ready');
@@ -26256,8 +26269,7 @@ function dismissFarmhand(ctx: WorldReducerContext, hutId: bigint, position: Play
   }
   if (row.carryCount > 0) dropWorldItemStack(ctx, { itemKind: row.carryKind, quantity: row.carryCount, x: position.x, y: position.y, durability: 0, spaceId: row.spaceId,
     droppedAtTick: ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, ...(row.carryLabel === '' ? {} : { label: row.carryLabel }) });
-  ctx.db.world_npc.id.delete(row.npcId);
-  ctx.db.farmhand.hutId.delete(hutId);
+  removeFarmhand(ctx, row);
 }
 
 /** A young animal from the shop comes to its barn or coop. */
@@ -31456,7 +31468,7 @@ export const stepWorld = spacetimedb.reducer(
       if (spaceId < FIRST_HOMESTEAD_SPACE_ID) continue;
       if (authorityTick % BigInt(AUTHORITY_HZ) === 0n) { keepFarmAnimals(ctx, spaceId); keepFarmhands(farmhandServices, ctx, spaceId, authorityTick); }
       for (const { npcId } of farmAnimalsIn(ctx, spaceId)) farmAnimalIds.add(npcId);
-      for (const row of ctx.db.farmhand.by_space.filter(spaceId)) farmhands.set(row.npcId, row);
+      for (const row of ctx.db.farmhand_work.by_space.filter(spaceId)) farmhands.set(row.npcId, row);
     }
     const winterRack = (spaceId: number) => {
       if (seasonAtCalendarTick(calendarTick) !== 'winter') return null;

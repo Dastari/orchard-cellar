@@ -12,6 +12,7 @@ import type { NpcFacing } from '@orchard/sim/npc';
 import { fruitTaken, hangingFruit } from '@orchard/sim/orchard-harvest';
 import { cropStars, takesStars, writeLabel } from '@orchard/sim/stars';
 import { TILE_SIZE_FIXED, type CollisionMap, type Vec2Fixed } from '@orchard/sim/state';
+import { accountOf } from './account-characters.js';
 import { eggsInNest, feeders, hayIn, hensOfNest, livestockOf, rackPoint, withHay, type FarmAnimalRow } from './farm-animals.js';
 import type { WorldReducerContext as Context } from './index.js';
 
@@ -19,6 +20,12 @@ import type { WorldReducerContext as Context } from './index.js';
  * `world_npc`, which is made again whenever it is missing. A hand has no level of its own and brings no experience. */
 export const farmhand = table(
   { name: 'farmhand', public: true, indexes: [{ accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] }] },
+  /** As anybody on the farm sees it: who, at what work, and whether it carries nothing, hay or a basket of something. */
+  { hutId: t.u64().primaryKey(), npcId: t.u64(), spaceId: t.u16(), variant: t.u8(), job: t.string(), load: t.string() },
+);
+/** The same hand with its pay box, its basket and its errand. Only the farm's own people read it, through `own_farmhands`. */
+export const farmhand_work = table(
+  { name: 'farmhand_work', public: false, indexes: [{ accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] }] },
   {
     hutId: t.u64().primaryKey(), npcId: t.u64(), spaceId: t.u16(), variant: t.u8(),
     job: t.string(), purse: t.u32(), paidHour: t.i32(), why: t.string(),
@@ -66,15 +73,29 @@ export function farmhandHuts(registry: ContentRegistry, placed: Iterable<{ reado
 }
 
 const placedOn = (ctx: Context, spaceId: number) => [...ctx.db.world_placeable.by_chunk.filter(spaceId)];
-const store = (ctx: Context, row: FarmhandRow): void => { ctx.db.farmhand.hutId.update({ ...row }); };
+const loadOf = ({ carryKind }: FarmhandState): string => carryKind === '' || carryKind === 'hay' ? carryKind : 'goods';
+/** Keeps a hand, and what others see of it wherever that has changed. */
+export function storeFarmhand(ctx: Context, row: FarmhandRow): void {
+  if (ctx.db.farmhand_work.hutId.find(row.hutId) === null) ctx.db.farmhand_work.insert({ ...row }); else ctx.db.farmhand_work.hutId.update({ ...row });
+  const { hutId, npcId, spaceId, variant, job } = row, seen = ctx.db.farmhand.hutId.find(hutId), next = { hutId, npcId, spaceId, variant, job, load: loadOf(row) };
+  if (seen === null) ctx.db.farmhand.insert(next); else if (seen.job !== next.job || seen.load !== next.load) ctx.db.farmhand.hutId.update(next);
+}
+export function removeFarmhand(ctx: Context, { hutId, npcId }: Pick<FarmhandRow, 'hutId' | 'npcId'>): void {
+  ctx.db.world_npc.id.delete(npcId); ctx.db.farmhand_work.hutId.delete(hutId); ctx.db.farmhand.hutId.delete(hutId);
+}
+/** The hands of one's own farm and of the farms one belongs to. */
+export function ownFarmhandRows(ctx: Pick<Context, 'db' | 'sender'>) {
+  const account = accountOf(ctx.sender), farms = new Set([...ctx.db.homestead.by_owner.filter(account), ...ctx.db.homestead_guest.by_guest.filter(account)].map(({ spaceId }) => spaceId));
+  return [...farms].flatMap((spaceId) => [...ctx.db.farmhand_work.by_space.filter(spaceId)]);
+}
 
 /** Once a second for every farm somebody is on: a hand for each hut, and none for a hut that is gone. */
 export function keepFarmhands(services: FarmhandServices, ctx: Context, spaceId: number, authorityTick: bigint): void {
-  const registry = services.registry(ctx), rows = [...ctx.db.farmhand.by_space.filter(spaceId)], huts = farmhandHuts(registry, placedOn(ctx, spaceId));
-  for (const row of rows) if (!huts.some(({ id }) => id === row.hutId)) { ctx.db.world_npc.id.delete(row.npcId); ctx.db.farmhand.hutId.delete(row.hutId); }
+  const registry = services.registry(ctx), rows = [...ctx.db.farmhand_work.by_space.filter(spaceId)], huts = farmhandHuts(registry, placedOn(ctx, spaceId));
+  for (const row of rows) if (!huts.some(({ id }) => id === row.hutId)) removeFarmhand(ctx, row);
   for (const { id, door } of huts) {
     const npcId = FARMHAND_FIRST_NPC_ID + id;
-    if (!rows.some(({ hutId }) => hutId === id)) ctx.db.farmhand.insert({ hutId: id, npcId, spaceId, variant: Number(id % BigInt(FARMHAND_VARIANTS)), ...newFarmhand() });
+    if (!rows.some(({ hutId }) => hutId === id)) storeFarmhand(ctx, { hutId: id, npcId, spaceId, variant: Number(id % BigInt(FARMHAND_VARIANTS)), ...newFarmhand() });
     if (ctx.db.world_npc.id.find(npcId) !== null) continue;
     ctx.db.world_npc.insert({
       id: npcId, kind: 'farmhand', displayName: 'Farmhand', x: door.x, y: door.y, homeX: door.x, homeY: door.y, chunkX: services.chunkAt(door.x), chunkY: services.chunkAt(door.y),
@@ -100,7 +121,7 @@ const eggsOf = (registry: ContentRegistry, hen: FarmAnimalRow, day: number, most
 export function workOnFarm(services: FarmhandServices, ctx: Context, row: FarmhandRow, door: Vec2Fixed, tick: bigint): FarmWork {
   const registry = services.registry(ctx), rules = farmhandRules(registry)!, { spaceId, job } = row;
   const near = (x: number, y: number, tiles: number) => Math.abs(x - door.x) <= tiles * TILE_SIZE_FIXED && Math.abs(y - door.y) <= tiles * TILE_SIZE_FIXED;
-  const taken = new Set([...ctx.db.farmhand.by_space.filter(spaceId)].flatMap((other) => other.hutId === row.hutId ? [] : [other.errand]));
+  const taken = new Set([...ctx.db.farmhand_work.by_space.filter(spaceId)].flatMap((other) => other.hutId === row.hutId ? [] : [other.errand]));
   const free = <Place extends Errand>(places: readonly Place[]) => places.filter(({ kind, id, x, y }) => near(x, y, rules.workTiles) && !taken.has(`${kind}:${id}`));
   const placed = placedOn(ctx, spaceId).filter(({ carriedBy }) => carriedBy === undefined);
   const day = calendarDay(tick + services.calendarOffset(ctx));
@@ -251,7 +272,7 @@ export function workFarmhand(services: FarmhandServices, ctx: Context, row: Farm
   const next = stepFarmhand(rules, row, { id: npc.id, position: { x: npc.x, y: npc.y }, facing: npc.facing as NpcFacing, moving: npc.moving, activity: npc.wanderDirection, nextDecisionTick: Number(npc.nextDecisionTick) },
     { authorityTick: Number(step.authorityTick), calendarTick: step.calendarTick, door, get collision() { return step.collision(); }, work: () => workOnFarm(services, ctx, row, door, step.authorityTick) });
   const hand = { ...row, ...next.hand }, after = next.done === null ? hand : finish(services, ctx, hand, next.done, step.authorityTick);
-  if (next.hand !== row || next.done !== null) store(ctx, after);
+  if (next.hand !== row || next.done !== null) storeFarmhand(ctx, after);
   const { walker } = next;
   if (walker.position.x === npc.x && walker.position.y === npc.y && walker.facing === npc.facing && walker.moving === npc.moving
     && walker.activity === npc.wanderDirection && walker.nextDecisionTick === Number(npc.nextDecisionTick)) return false;

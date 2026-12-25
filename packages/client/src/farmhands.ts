@@ -1,7 +1,7 @@
 import { ANIMAL_CARE_REACH_FIXED, FIXED_UNITS_PER_PIXEL, type ContentRegistry, type Direction } from '@orchard/sim';
 import { placeableObjectDefinition } from '@orchard/sim/crafting';
 import { runtimeItemDefinition } from '@orchard/sim/content/runtime';
-import { farmhandDayWage, farmhandRules, INSIDE_HUT, nextFarmhandJob, paidDays, pursePaid, type FarmhandState } from '@orchard/sim/farmhands';
+import { farmhandDayWage, farmhandRules, INSIDE_HUT, newFarmhand, nextFarmhandJob, paidDays, pursePaid, type FarmhandState } from '@orchard/sim/farmhands';
 import { barnDoor } from '@orchard/sim/livestock';
 import { drawPlayerFigure, withPlayerArt } from '@orchard/engine/player-figure';
 import { actorPose, facesLeft, wardrobeArt, type ActorMotion, type WardrobeLook } from '@orchard/ui/wardrobe';
@@ -9,6 +9,11 @@ import type { WorldInteraction } from './world-interactions.js';
 
 /** The hired hands of a farm on the screen: who they are, how they work, and what E offers at their hut. */
 export interface Farmhand extends FarmhandState { readonly hutId: bigint; readonly npcId: bigint; readonly variant: number }
+/** The hands on a farm. Its own people know the pay box and the basket; anybody else only what one sees. */
+export function shownFarmhands(seen: Iterable<{ readonly hutId: bigint; readonly npcId: bigint; readonly variant: number; readonly job: string; readonly load: string }>, own: Iterable<Farmhand>): readonly Farmhand[] {
+  const known = new Map([...own].map((hand) => [hand.hutId, hand]));
+  return [...seen].map((hand) => known.get(hand.hutId) ?? { ...newFarmhand(), hutId: hand.hutId, npcId: hand.npcId, variant: hand.variant, job: hand.job, why: '', carryKind: hand.load });
+}
 interface Hut { readonly id: bigint; readonly kind: string; readonly definitionId: string; readonly tileX: number; readonly tileY: number; readonly spaceId: number; readonly carriedBy?: unknown }
 
 const person = (skin: string, style: string, colour: string, shirt: string, pants: string, worn: NonNullable<WardrobeLook['worn']>, beard?: string): WardrobeLook => ({
