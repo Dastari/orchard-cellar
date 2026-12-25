@@ -23,9 +23,9 @@ function reached(spaceId: number, from: { readonly x: number; readonly y: number
 it('leaves everybody of the village at least what they could do in their old house, at a place they can walk to', () => {
   for (const plan of residentRoster(registry)) {
     // Who came with a new house never lived in an old one.
-    const old = before.find(({ id }) => id === plan.id)?.sites;
-    if (old === undefined) { expect(newcomers, plan.role ?? plan.id).toContain(plan.role); continue; }
-    const bed = plan.sites!.sleep![0]!, free = reached(bed.spaceId, bed);
+    const resident = before.find(({ id }) => id === plan.id);
+    if (resident === undefined) { expect(newcomers, plan.role ?? plan.id).toContain(plan.role); continue; }
+    const old = resident.sites!, bed = plan.sites!.sleep![0]!, free = reached(bed.spaceId, bed);
     for (const [activity, places] of Object.entries(old)) {
       // Sleeping, care and shelter are at the bed, which is there for everybody.
       if (places.length <= 1) continue;

@@ -23198,38 +23198,31 @@
           "style": "country"
         },
         {
-          "object": "object:furniture_ropewalk_wheel",
+          "object": "object:furniture_ropewalk_trestle",
           "at": [
-            368,
-            376
+            424,
+            368
           ]
         },
         {
           "object": "object:furniture_ropewalk_trestle",
           "at": [
-            416,
-            376
+            472,
+            368
           ]
         },
         {
           "object": "object:furniture_ropewalk_trestle",
           "at": [
-            464,
-            376
-          ]
-        },
-        {
-          "object": "object:furniture_ropewalk_trestle",
-          "at": [
-            512,
-            376
+            520,
+            368
           ]
         },
         {
           "object": "object:furniture_ropewalk_sledge",
           "at": [
-            560,
-            376
+            568,
+            368
           ],
           "words": "Three strands go in and one rope comes out. The stones keep it honest."
         },
@@ -23570,6 +23563,32 @@
         }
       ]
     },
+    "landmarks": [
+      {
+        "id": "willow_rope_wheel",
+        "label": "Ropemaker's Wheel",
+        "runtimeIdBase": "3500000000",
+        "bounds": {
+          "minimumTileX": 23,
+          "maximumTileX": 23,
+          "minimumTileY": 22,
+          "maximumTileY": 22
+        },
+        "decorations": [
+          {
+            "layer": "objects",
+            "kind": "point",
+            "decorationKind": "furniture_ropewalk_wheel",
+            "tileX": 23,
+            "tileY": 22,
+            "placeable": {
+              "runtimeId": "3500000000",
+              "object": "object:furniture_ropewalk_wheel"
+            }
+          }
+        ]
+      }
+    ],
     "portals": [
       {
         "runtimeId": "4294966588",
