@@ -1,0 +1,1 @@
+- For authors: building the pictures takes well under half the work it did. After a small change only the pages that changed are compressed.
