@@ -101,7 +101,7 @@ export class GameVillageBoard {
     for (const child of [...this.pages.children]) child.dispose();
     this.pages.setStyle({ visible: model.gifts !== undefined });
     this.pages.replaceChildren(model.gifts === undefined ? [] : ([['orders', 'Orders'], ['gifts', 'For the village']] as const).map(([page, label]) => (
-      uiButton({ id: `village-board:page:${page}`, size: 'sm', tone: this.page === page ? 'primary' : 'neutral', label, layout: { width: 'grow' },
+      uiButton({ id: `village-board:page:${page}`, size: 'sm', tone: this.page === page ? 'success' : 'neutral', label, layout: { width: 'grow' },
         onPress: () => { this.page = page; this.asked = null; this.list.scroll.y = 0; this.show(); } }))));
   }
   private give(bronze: bigint): void {
