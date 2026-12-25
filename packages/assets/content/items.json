@@ -28195,6 +28195,93 @@
     }
   },
   {
+    "id": "item:saffron",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Saffron",
+    "icon": {
+      "asset": "item_crop_saffron"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.crop",
+      "crop.saffron"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 28
+    }
+  },
+  {
+    "id": "item:saffron_rice",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Saffron Rice",
+    "icon": {
+      "asset": "icon_farm_saffron_rice"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.food",
+      "item.consumable",
+      "food.cooked",
+      "food.dish"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 620
+    },
+    "food": {
+      "restoreCenti": 4400
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT SAFFRON RICE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "saffron_rice"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 4400
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "saffron_rice"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:saffron_seeds",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Saffron Bulbs",
+    "icon": {
+      "asset": "item_saffron_seeds"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.saffron"
+    ],
+    "economy": {
+      "buy": 40,
+      "sell": 10
+    }
+  },
+  {
     "id": "item:sallet",
     "kind": "item",
     "schemaVersion": 1,
@@ -32534,6 +32621,101 @@
       "buy": 18,
       "sell": 4
     }
+  },
+  {
+    "id": "item:union_sign",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Union Sign",
+    "icon": {
+      "asset": "prop_union_sign"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable"
+    ],
+    "economy": {
+      "buy": 60,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:valerian",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Valerian",
+    "icon": {
+      "asset": "item_crop_valerian"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.crop",
+      "crop.valerian"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 4
+    }
+  },
+  {
+    "id": "item:valerian_seeds",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Valerian Seeds",
+    "icon": {
+      "asset": "item_valerian_seeds"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.valerian"
+    ],
+    "economy": {
+      "buy": 12,
+      "sell": 3
+    }
+  },
+  {
+    "id": "item:valerian_tea",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Valerian Tea",
+    "icon": {
+      "asset": "icon_farm_valerian_tea"
+    },
+    "maxStack": 24,
+    "tags": [
+      "item.consumable",
+      "item.food"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 26
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK VALERIAN TEA",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "valerian_tea"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "valerian_tea"
+            }
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:vegetable_pie",

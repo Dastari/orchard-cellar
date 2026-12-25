@@ -660,5 +660,709 @@
         }
       }
     ]
+  },
+  {
+    "id": "quest:union_first_basket",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "A First Basket",
+    "summary": "{first:npc:willow_storekeeper} wants to see what the new hand of the union can grow.",
+    "giver": "npc:willow_storekeeper",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:farmers",
+          "membership": "member"
+        }
+      },
+      {
+        "standing": {
+          "with": "guild:farmers",
+          "atLeast": 100
+        }
+      }
+    ],
+    "offer": {
+      "id": "ask",
+      "npc": "npc:willow_storekeeper",
+      "label": "What else can I do for the union?",
+      "pages": [
+        {
+          "id": "request",
+          "body": "You bring us goods, and good ones. If you want to be called a grower, bring me one full basket: twenty potatoes and twenty carrots.",
+          "answers": [
+            {
+              "id": "yes",
+              "label": "I will bring them.",
+              "to": "thanks",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "no",
+              "label": "Not now.",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "thanks",
+          "body": "Take your time. Good things do."
+        }
+      ]
+    },
+    "start": "bring",
+    "stages": [
+      {
+        "id": "bring",
+        "goals": [
+          {
+            "id": "goods",
+            "label": "Twenty potatoes and twenty carrots",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:potato",
+                "count": 20
+              },
+              {
+                "item": "item:carrot",
+                "count": 20
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "waiting",
+            "npc": "npc:willow_storekeeper",
+            "label": "What did the union need?",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "reminder",
+                "body": "Twenty potatoes and twenty carrots. Your own or bought, but fresh."
+              }
+            ]
+          },
+          {
+            "id": "here",
+            "npc": "npc:willow_storekeeper",
+            "label": "I have what the union needs.",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "look",
+                "body": "Let me see.",
+                "answers": [
+                  {
+                    "id": "give",
+                    "label": "Here you are.",
+                    "to": "after",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "keep",
+                    "label": "Not yet.",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "after",
+                "body": "Good weight, clean roots. From today you are a grower of the union."
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "given",
+            "to": "done",
+            "trigger": {
+              "kind": "handIn"
+            },
+            "effects": [
+              {
+                "kind": "takeItems",
+                "items": [
+                  {
+                    "item": "item:potato",
+                    "count": 20
+                  },
+                  {
+                    "item": "item:carrot",
+                    "count": 20
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "done",
+        "title": "A First Basket",
+        "outcome": "success",
+        "reward": {
+          "bronze": 600,
+          "experience": [
+            {
+              "skill": "farming",
+              "amount": 60
+            }
+          ],
+          "items": []
+        },
+        "effects": [
+          {
+            "kind": "setGuildRank",
+            "guild": "guild:farmers",
+            "rank": "grower"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:union_from_far_fields",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "From Far Fields",
+    "summary": "Rice, dates and cranberries do not grow at everybody’s door. {first:npc:willow_storekeeper} would like the union to know them.",
+    "giver": "npc:willow_storekeeper",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:farmers",
+          "membership": "member"
+        }
+      },
+      {
+        "standing": {
+          "with": "guild:farmers",
+          "atLeast": 1600
+        }
+      }
+    ],
+    "offer": {
+      "id": "ask",
+      "npc": "npc:willow_storekeeper",
+      "label": "What else can I do for the union?",
+      "pages": [
+        {
+          "id": "request",
+          "body": "There is one thing left that I cannot teach you. Bring me what grows in the wet and in the dry: forty rice, forty cranberries, thirty dates.",
+          "answers": [
+            {
+              "id": "yes",
+              "label": "I will bring them.",
+              "to": "thanks",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "no",
+              "label": "Not now.",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "thanks",
+          "body": "Take your time. Good things do."
+        }
+      ]
+    },
+    "start": "bring",
+    "stages": [
+      {
+        "id": "bring",
+        "goals": [
+          {
+            "id": "goods",
+            "label": "Forty rice, forty cranberries and thirty dates",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:rice",
+                "count": 40
+              },
+              {
+                "item": "item:cranberry",
+                "count": 40
+              },
+              {
+                "item": "item:date",
+                "count": 30
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "waiting",
+            "npc": "npc:willow_storekeeper",
+            "label": "What did the union need?",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "reminder",
+                "body": "Forty rice, forty cranberries and thirty dates. Your own or bought, but fresh."
+              }
+            ]
+          },
+          {
+            "id": "here",
+            "npc": "npc:willow_storekeeper",
+            "label": "I have what the union needs.",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "look",
+                "body": "Let me see.",
+                "answers": [
+                  {
+                    "id": "give",
+                    "label": "Here you are.",
+                    "to": "after",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "keep",
+                    "label": "Not yet.",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "after",
+                "body": "I have sold seeds for half my life and never held all three at once. You are an elder of the union."
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "given",
+            "to": "done",
+            "trigger": {
+              "kind": "handIn"
+            },
+            "effects": [
+              {
+                "kind": "takeItems",
+                "items": [
+                  {
+                    "item": "item:rice",
+                    "count": 40
+                  },
+                  {
+                    "item": "item:cranberry",
+                    "count": 40
+                  },
+                  {
+                    "item": "item:date",
+                    "count": 30
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "done",
+        "title": "From Far Fields",
+        "outcome": "success",
+        "reward": {
+          "bronze": 15000,
+          "experience": [
+            {
+              "skill": "farming",
+              "amount": 500
+            }
+          ],
+          "items": []
+        },
+        "effects": [
+          {
+            "kind": "setGuildRank",
+            "guild": "guild:farmers",
+            "rank": "elder"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:union_full_pantry",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "A Full Pantry",
+    "summary": "The union feeds more people than its own. {first:npc:willow_storekeeper} asks for goods from the field and from the shed.",
+    "giver": "npc:willow_storekeeper",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:farmers",
+          "membership": "member"
+        }
+      },
+      {
+        "standing": {
+          "with": "guild:farmers",
+          "atLeast": 400
+        }
+      }
+    ],
+    "offer": {
+      "id": "ask",
+      "npc": "npc:willow_storekeeper",
+      "label": "What else can I do for the union?",
+      "pages": [
+        {
+          "id": "request",
+          "body": "A steward knows more than one kind of work. Bring me thirty grapes, ten eggs and six pails of milk, and I will write your name down.",
+          "answers": [
+            {
+              "id": "yes",
+              "label": "I will bring them.",
+              "to": "thanks",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "no",
+              "label": "Not now.",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "thanks",
+          "body": "Take your time. Good things do."
+        }
+      ]
+    },
+    "start": "bring",
+    "stages": [
+      {
+        "id": "bring",
+        "goals": [
+          {
+            "id": "goods",
+            "label": "Thirty grapes, ten eggs and six pails of milk",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:grape",
+                "count": 30
+              },
+              {
+                "item": "item:egg",
+                "count": 10
+              },
+              {
+                "item": "item:milk",
+                "count": 6
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "waiting",
+            "npc": "npc:willow_storekeeper",
+            "label": "What did the union need?",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "reminder",
+                "body": "Thirty grapes, ten eggs and six pails of milk. Your own or bought, but fresh."
+              }
+            ]
+          },
+          {
+            "id": "here",
+            "npc": "npc:willow_storekeeper",
+            "label": "I have what the union needs.",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "look",
+                "body": "Let me see.",
+                "answers": [
+                  {
+                    "id": "give",
+                    "label": "Here you are.",
+                    "to": "after",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "keep",
+                    "label": "Not yet.",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "after",
+                "body": "Field, vine and shed, all from one farm. You are a steward now."
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "given",
+            "to": "done",
+            "trigger": {
+              "kind": "handIn"
+            },
+            "effects": [
+              {
+                "kind": "takeItems",
+                "items": [
+                  {
+                    "item": "item:grape",
+                    "count": 30
+                  },
+                  {
+                    "item": "item:egg",
+                    "count": 10
+                  },
+                  {
+                    "item": "item:milk",
+                    "count": 6
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "done",
+        "title": "A Full Pantry",
+        "outcome": "success",
+        "reward": {
+          "bronze": 2400,
+          "experience": [
+            {
+              "skill": "farming",
+              "amount": 150
+            }
+          ],
+          "items": []
+        },
+        "effects": [
+          {
+            "kind": "setGuildRank",
+            "guild": "guild:farmers",
+            "rank": "steward"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quest:union_long_table",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "The Long Table",
+    "summary": "Once in a season the farmers eat together. {first:npc:willow_storekeeper} is looking for somebody who cooks.",
+    "giver": "npc:willow_storekeeper",
+    "offerWhen": [
+      {
+        "guild": {
+          "id": "guild:farmers",
+          "membership": "member"
+        }
+      },
+      {
+        "standing": {
+          "with": "guild:farmers",
+          "atLeast": 900
+        }
+      }
+    ],
+    "offer": {
+      "id": "ask",
+      "npc": "npc:willow_storekeeper",
+      "label": "What else can I do for the union?",
+      "pages": [
+        {
+          "id": "request",
+          "body": "We eat together soon, all of us at one table. Three hearty stews, three vegetable pies and three omelettes would do. Will you cook?",
+          "answers": [
+            {
+              "id": "yes",
+              "label": "I will bring them.",
+              "to": "thanks",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "no",
+              "label": "Not now.",
+              "to": "menu",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "thanks",
+          "body": "Take your time. Good things do."
+        }
+      ]
+    },
+    "start": "bring",
+    "stages": [
+      {
+        "id": "bring",
+        "goals": [
+          {
+            "id": "goods",
+            "label": "Three hearty stews, three vegetable pies and three omelettes",
+            "kind": "collect",
+            "items": [
+              {
+                "item": "item:hearty_stew",
+                "count": 3
+              },
+              {
+                "item": "item:vegetable_pie",
+                "count": 3
+              },
+              {
+                "item": "item:omelette",
+                "count": 3
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "waiting",
+            "npc": "npc:willow_storekeeper",
+            "label": "What did the union need?",
+            "goals": "open",
+            "pages": [
+              {
+                "id": "reminder",
+                "body": "Three hearty stews, three vegetable pies and three omelettes. Your own or bought, but fresh."
+              }
+            ]
+          },
+          {
+            "id": "here",
+            "npc": "npc:willow_storekeeper",
+            "label": "I have what the union needs.",
+            "goals": "done",
+            "pages": [
+              {
+                "id": "look",
+                "body": "Let me see.",
+                "answers": [
+                  {
+                    "id": "give",
+                    "label": "Here you are.",
+                    "to": "after",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "keep",
+                    "label": "Not yet.",
+                    "to": "menu"
+                  }
+                ]
+              },
+              {
+                "id": "after",
+                "body": "They will talk about this for weeks. The others want you as their reeve."
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "given",
+            "to": "done",
+            "trigger": {
+              "kind": "handIn"
+            },
+            "effects": [
+              {
+                "kind": "takeItems",
+                "items": [
+                  {
+                    "item": "item:hearty_stew",
+                    "count": 3
+                  },
+                  {
+                    "item": "item:vegetable_pie",
+                    "count": 3
+                  },
+                  {
+                    "item": "item:omelette",
+                    "count": 3
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "done",
+        "title": "The Long Table",
+        "outcome": "success",
+        "reward": {
+          "bronze": 9000,
+          "experience": [
+            {
+              "skill": "farming",
+              "amount": 300
+            }
+          ],
+          "items": []
+        },
+        "effects": [
+          {
+            "kind": "setGuildRank",
+            "guild": "guild:farmers",
+            "rank": "reeve"
+          }
+        ]
+      }
+    ]
   }
 ]

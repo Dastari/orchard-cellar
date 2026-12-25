@@ -1,7 +1,7 @@
 {
   "format": "orchard-lifecycle-source-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 46,
+  "revision": 47,
   "engineApiVersion": 1,
   "handlers": [
     {
@@ -2072,6 +2072,16 @@
       "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:saddlers_bench', at: targetTile } });\n    context.item.consume();\n  }\n}"
     },
     {
+      "itemId": "item:saffron_seeds",
+      "id": "item.saffron-seeds.on-use",
+      "event": "onUse",
+      "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ],
+      "source": "const targetTile = context.tile;\nif (targetTile === undefined) context.block('farm_tile_required');\nelse context.emit({ plantSeed: targetTile });\ncontext.item.consume();"
+    },
+    {
       "itemId": "item:sawbench",
       "id": "item:sawbench.place",
       "event": "onUse",
@@ -2614,6 +2624,26 @@
     {
       "itemId": "item:turnip_seeds",
       "id": "item.turnip-seeds.on-use",
+      "event": "onUse",
+      "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ],
+      "source": "const targetTile = context.tile;\nif (targetTile === undefined) context.block('farm_tile_required');\nelse context.emit({ plantSeed: targetTile });\ncontext.item.consume();"
+    },
+    {
+      "itemId": "item:union_sign",
+      "id": "item:union_sign.place",
+      "event": "onUse",
+      "prompt": "PLACE UNION SIGN",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:union_sign', at: targetTile } });\n    context.item.consume();\n  }\n}"
+    },
+    {
+      "itemId": "item:valerian_seeds",
+      "id": "item.valerian-seeds.on-use",
       "event": "onUse",
       "prompt": "PLANT SEEDS",
       "triggers": [

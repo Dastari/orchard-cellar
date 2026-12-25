@@ -81,6 +81,8 @@ import { abandonQuest as abandonOwnQuest, acceptQuest, countQuestWork, creditQue
 import {
   advancePlayerGuildRank, changePlayerGuildStanding, finishPlayerGuild, guild_clock, joinPlayerGuild, leavePlayerGuild, ownGuildRow, ownGuildRows, player_guild, playerGuildFacts, playerGuildModifiers, setGuildClockOffset,
 } from './guilds.js';
+import { buyerOf, countDelivery, memberContent, payDues } from './farmers-union.js';
+import { memberSale } from '@orchard/sim/farmers-union';
 import { answerScene as answerOwnScene, endTrial, heldInScene, lookAtScene as lookAtOwnScene, offerScenes, ownSceneRow, ownSceneRows, pauseScenes, pauseScenesFor, player_scene, player_scene_seen, protectedInScene, refuseInScene, scene_trial, skipScene as skipOwnScene, startTestScene, startTrial, stepScenes, triesScene, waitForSceneAnswer } from './quest-scene.js';
 import { ownSeaKnownRow, ownSeaKnownRows, player_sea_known, rememberSea, type SeaServices } from './sea-known.js';
 import { ownRoomsSeenRow, ownRoomsSeenRows, player_rooms_seen, rememberRoom } from './rooms-seen.js';
@@ -20672,6 +20674,18 @@ export const leaveGuild = spacetimedb.reducer(
   },
 );
 
+/** Dues of the farmers' union, paid from the purse to somebody who belongs to it. The first payment is how one joins. */
+export const payUnionDues = spacetimedb.reducer(
+  { periods: t.u8() },
+  (ctx, { periods }) => {
+    requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+    const { active } = activeMerchantSession(ctx, false), tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+    const { bronze, joined } = payDues(ctx, contentRegistry(ctx), active.npcId, periods);
+    if (bronze > 0n) recordPlayerStatistic(ctx, ctx.sender, 'bronze_spent', bronze, tick);
+    if (joined && ctx.db.player_stats.identity.find(ctx.sender) !== null) advancePlayerStats(ctx, ctx.sender, tick);
+  },
+);
+
 /** Authorised server-side guild management call. Joining, rank advancement, finishing, and standing cannot be forged by players. */
 export const adminGuildAction = spacetimedb.reducer(
   {
@@ -24453,7 +24467,8 @@ function updateEquippedFromInventory(
 function purchaseMerchantCart(ctx: WorldReducerContext, lines: readonly MerchantCartLine[]): void {
   const { merchant, active, seen } = activeMerchantSession(ctx, true);
   const registry = contentRegistry(ctx);
-  const stockedItems = new Set<string>(runtimeMerchantOffers(registry, merchant.shopId));
+  const buyer = buyerOf(ctx, registry);
+  const stockedItems = new Set<string>(runtimeMerchantOffers(registry, merchant.shopId, buyer.shelves));
   if (lines.some((line) => !stockedItems.has(line.itemKind))) {
     throw new SenderError('merchant_item_not_stocked');
   }
@@ -24467,7 +24482,7 @@ function purchaseMerchantCart(ctx: WorldReducerContext, lines: readonly Merchant
     }
   }
   const inventory = loadPlayerInventory(ctx, ctx.sender);
-  const planned = planMerchantPurchase(inventory.containers, lines, [...stockedItems], merchantContent(ctx));
+  const planned = planMerchantPurchase(inventory.containers, lines, [...stockedItems], memberContent(registry, merchantContent(ctx), active.npcId, buyer.member));
   if (!planned.ok) throw new SenderError(planned.code);
   const homesteadGrantLines = lines.filter((line) => (
     runtimeItemPurchaseGrant(registry, line.itemKind) === 'homestead_claim'
@@ -24535,7 +24550,8 @@ function sellMerchantCartTransaction(ctx: WorldReducerContext, lines: readonly M
     if (fermentationTicks === undefined) throw new SenderError('item_processor_missing');
     return estateVintageTier(estateVintageRank, BigInt(fermentationTicks), basePrice).sellPriceBronze;
   };
-  const sale = planShopSale(registry, starredSale(registry, planned.sold ?? [], plainPrice),
+  const { member } = buyerOf(ctx, registry);
+  const sale = planShopSale(registry, memberSale(registry, starredSale(registry, planned.sold ?? [], plainPrice), active.npcId, member),
     { ...shopSaleState(ctx.db, account), vintageRank: estateVintageRank, nowMicros: ctx.timestamp.microsSinceUnixEpoch, buyer: active.npcId });
   const saleTotal = sale.totalBronze;
   const nextBalance = wallet.balanceBronze + saleTotal;
@@ -24543,6 +24559,7 @@ function sellMerchantCartTransaction(ctx: WorldReducerContext, lines: readonly M
   writePlayerInventory(ctx, inventory, inventory.containers, planned.containers);
   ctx.db.player_wallet.identity.update({ ...wallet, balanceBronze: nextBalance });
   storeShopSale(ctx, registry, account, sale);
+  if (member) countDelivery(ctx, registry, active.npcId, lines);
   updateEquippedFromInventory(ctx, planned.containers);
   refreshSenderQuestsFromInventory(ctx);
   const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;

@@ -654,10 +654,12 @@ export function recipeKnowledgeRequirementText(
     : `Read ${source.bookName} first`;
 }
 
-export function runtimeMerchantOffers(registry: ContentRegistry, shopId: string): readonly string[] {
+/** `belongsTo`: the guilds whose own shelf the buyer may see. */
+export function runtimeMerchantOffers(registry: ContentRegistry, shopId: string, belongsTo: readonly string[] = []): readonly string[] {
   const shop = registry.shops.get(`shop:${shopId}`);
   if (shop === undefined || shop.retired === true) return Object.freeze([]);
-  return Object.freeze(shop.offers.flatMap(({ item }) => {
+  return Object.freeze(shop.offers.flatMap(({ item, membersOf }) => {
+    if (membersOf !== undefined && !belongsTo.includes(membersOf)) return [];
     const itemKind = item.slice('item:'.length);
     return activeItemContentDefinition(registry, itemKind) === null ? [] : [itemKind];
   }));

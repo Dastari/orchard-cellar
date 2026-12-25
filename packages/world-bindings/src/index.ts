@@ -200,6 +200,7 @@ import NameLiveMapReducer from "./name_live_map_reducer";
 import OpenHearthStashReducer from "./open_hearth_stash_reducer";
 import OpenHearthSupplyCacheReducer from "./open_hearth_supply_cache_reducer";
 import PayFarmhandReducer from "./pay_farmhand_reducer";
+import PayUnionDuesReducer from "./pay_union_dues_reducer";
 import PickupEmbeddedArrowReducer from "./pickup_embedded_arrow_reducer";
 import PickupHearthFurnitureReducer from "./pickup_hearth_furniture_reducer";
 import PickupQuestWorldItemReducer from "./pickup_quest_world_item_reducer";
@@ -2458,6 +2459,7 @@ const reducersSchema = __reducers(
   __reducerSchema("open_hearth_stash", OpenHearthStashReducer),
   __reducerSchema("open_hearth_supply_cache", OpenHearthSupplyCacheReducer),
   __reducerSchema("pay_farmhand", PayFarmhandReducer),
+  __reducerSchema("pay_union_dues", PayUnionDuesReducer),
   __reducerSchema("pickup_embedded_arrow", PickupEmbeddedArrowReducer),
   __reducerSchema("pickup_hearth_furniture", PickupHearthFurnitureReducer),
   __reducerSchema("pickup_quest_world_item", PickupQuestWorldItemReducer),

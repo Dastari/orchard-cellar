@@ -51,7 +51,7 @@ import type {
   BalanceDefinitionId,
   BalanceUnit,
   ResidenceConstructionBalanceTuple,
-  FarmStarsFields, FarmLivestockFields, FarmhandsFields, FarmVisitsFields,
+  FarmStarsFields, FarmLivestockFields, FarmhandsFields, FarmVisitsFields, FarmersUnionFields,
   ShopAppetiteFields,
   ShopWishFields,
   BoardGiftFields,
@@ -381,6 +381,8 @@ export interface ShopOfferDefinition {
   readonly item: ItemDefinitionId;
   readonly stock?: number;
   readonly markupBasisPoints?: number;
+  /** Only somebody who belongs to this guild, and has paid its dues, sees it and may buy it. */
+  readonly membersOf?: `guild:${string}`;
 }
 
 export interface ShopContentDefinition extends DefinitionBase<'shop', ShopDefinitionId> {
@@ -1025,6 +1027,11 @@ export function parseSeaDefinition(json: string | unknown): SeaContentDefinition
   return Object.freeze({ ...base(source, 'sea'), ...parseSeaFields(source) }) as SeaContentDefinition;
 }
 
+const guildId = (value: unknown, path: string): `guild:${string}` => {
+  const id = stringValue(value, path);
+  return id.startsWith('guild:') ? id as `guild:${string}` : fail('invalid_type', path, 'expected a guild');
+};
+
 export function parseShopDefinition(json: string | unknown): ShopContentDefinition {
   const source = definitionRecord(json, 'shop');
   const currency = record(source.currency, '$.currency');
@@ -1039,6 +1046,7 @@ export function parseShopDefinition(json: string | unknown): ShopContentDefiniti
         ...(entry.markupBasisPoints === undefined ? {} : {
           markupBasisPoints: integer(entry.markupBasisPoints, `$.offers[${index}].markupBasisPoints`),
         }),
+        ...(entry.membersOf === undefined ? {} : { membersOf: guildId(entry.membersOf, `$.offers[${index}].membersOf`) }),
       };
     }),
     currency: { kind: 'bronze' as const },
@@ -1112,6 +1120,21 @@ function parseFarmStarsFields(value: unknown): FarmStarsFields {
       return Object.freeze({ item: itemId(row.item, `${path}.item`), stars: stars as readonly `effect:${string}`[] });
     })),
   });
+}
+
+function parseFarmersUnionFields(value: unknown): FarmersUnionFields {
+  const at = '$.fields', source = record(value, at), whole = (key: string, least: number, most: number) => integer(source[key], `${at}.${key}`, least, most);
+  const words = (key: string) => Object.freeze(array(source[key], `${at}.${key}`).map((entry, index) => stringValue(entry, `${at}.${key}[${index}]`)));
+  const guild = stringValue(source.guild, `${at}.guild`), vendors = words('vendors');
+  if (!guild.startsWith('guild:')) fail('invalid_type', `${at}.guild`, 'expected a guild');
+  if (vendors.length === 0 || vendors.some((id) => !id.startsWith('npc:'))) fail('invalid_type', `${at}.vendors`, 'expected people');
+  const duesByRank = Object.freeze(array(source.duesByRank, `${at}.duesByRank`).map((entry, index) => integer(entry, `${at}.duesByRank[${index}]`, 1, 1_000_000)));
+  if (duesByRank.length !== 5 || duesByRank.some((dues, index) => index > 0 && dues < duesByRank[index - 1]!)) fail('invalid_type', `${at}.duesByRank`, 'expected five amounts that never fall');
+  const fields: FarmersUnionFields = { guild: guild as `guild:${string}`, duesDays: whole('duesDays', 1, 60), mostPeriods: whole('mostPeriods', 1, 26), duesByRank,
+    remindDays: whole('remindDays', 0, 30), graceDays: whole('graceDays', 0, 60), discountPercent: whole('discountPercent', 0, 50), discountTags: words('discountTags'),
+    bonusPercent: whole('bonusPercent', 0, 50), bonusTags: words('bonusTags'), vendors: vendors as readonly `npc:${string}`[], dutyGoods: whole('dutyGoods', 1, 10_000), dutyStanding: whole('dutyStanding', 0, 100) };
+  if (Object.keys(source).some((key) => !(key in fields))) fail('invalid_type', at, 'unknown balance field');
+  return Object.freeze(fields);
 }
 
 function parseFarmVisitsFields(value: unknown): FarmVisitsFields {
@@ -1269,6 +1292,11 @@ export function parseBalanceDefinition(json: string | unknown): BalanceContentDe
     if (profile === 'farm_livestock') {
       return Object.freeze({
         ...base(source, 'balance'), group, description, profile, fields: parseFarmLivestockFields(source.fields),
+      });
+    }
+    if (profile === 'farmers_union') {
+      return Object.freeze({
+        ...base(source, 'balance'), group, description, profile, fields: parseFarmersUnionFields(source.fields),
       });
     }
     if (profile === 'farm_visits') {

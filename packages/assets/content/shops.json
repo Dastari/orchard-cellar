@@ -151,6 +151,18 @@
       },
       {
         "item": "item:hedge_cutting"
+      },
+      {
+        "item": "item:saffron_seeds",
+        "membersOf": "guild:farmers"
+      },
+      {
+        "item": "item:valerian_seeds",
+        "membersOf": "guild:farmers"
+      },
+      {
+        "item": "item:union_sign",
+        "membersOf": "guild:farmers"
       }
     ],
     "currency": {
@@ -1191,6 +1203,18 @@
       },
       {
         "item": "item:furniture_rustic_hay_stack_plan"
+      },
+      {
+        "item": "item:saffron_seeds",
+        "membersOf": "guild:farmers"
+      },
+      {
+        "item": "item:valerian_seeds",
+        "membersOf": "guild:farmers"
+      },
+      {
+        "item": "item:union_sign",
+        "membersOf": "guild:farmers"
       }
     ],
     "currency": {

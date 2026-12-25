@@ -669,6 +669,19 @@
           ]
         },
         {
+          "item": "item:saffron",
+          "season": "autumn",
+          "lands": [
+            "savanna",
+            "dry",
+            "sunny",
+            "redearth",
+            "oasis",
+            "highland",
+            "dirt_terrace"
+          ]
+        },
+        {
           "item": "item:strawberry",
           "season": "spring",
           "lands": [
@@ -721,6 +734,21 @@
             "snow",
             "thinsnow",
             "frozen"
+          ]
+        },
+        {
+          "item": "item:valerian",
+          "season": "spring",
+          "lands": [
+            "peat",
+            "mud",
+            "bogmoss",
+            "lush",
+            "plains",
+            "meadow",
+            "valley",
+            "grass",
+            "lawn"
           ]
         },
         {
@@ -1140,6 +1168,16 @@
             "effect:date_cake_4_star",
             "effect:date_cake_5_star"
           ]
+        },
+        {
+          "item": "item:saffron_rice",
+          "stars": [
+            "effect:saffron_rice_1_star",
+            "effect:saffron_rice_2_star",
+            "effect:saffron_rice_3_star",
+            "effect:saffron_rice_4_star",
+            "effect:saffron_rice_5_star"
+          ]
         }
       ]
     }
@@ -1158,6 +1196,47 @@
       "heardTicks": 2400,
       "visitTicks": 55200,
       "refusedTicks": 6000
+    }
+  },
+  {
+    "id": "balance:farmers_union",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "economy.farm",
+    "description": "The union of the farmers: the dues in real time, and what a member has for them.",
+    "profile": "farmers_union",
+    "fields": {
+      "guild": "guild:farmers",
+      "duesDays": 14,
+      "mostPeriods": 6,
+      "duesByRank": [
+        200,
+        500,
+        1500,
+        2500,
+        4000
+      ],
+      "remindDays": 3,
+      "graceDays": 7,
+      "discountPercent": 10,
+      "discountTags": [
+        "item.seed",
+        "item.crop",
+        "animal.goods"
+      ],
+      "bonusPercent": 10,
+      "bonusTags": [
+        "item.crop",
+        "animal.goods"
+      ],
+      "vendors": [
+        "npc:farmer_bob",
+        "npc:willow_storekeeper",
+        "npc:willow_cook",
+        "npc:willow_innkeeper"
+      ],
+      "dutyGoods": 20,
+      "dutyStanding": 10
     }
   },
   {

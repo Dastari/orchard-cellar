@@ -23,4 +23,5 @@ export default __t.row({
   finishedAtMicros: __t.option(__t.u64()).name("finished_at_micros"),
   dutyDay: __t.u32().name("duty_day"),
   dutyStandingCount: __t.u16().name("duty_standing_count"),
+  paidUntilMicros: __t.u64().name("paid_until_micros"),
 });

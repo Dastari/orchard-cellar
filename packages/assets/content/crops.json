@@ -366,6 +366,23 @@
     ]
   },
   {
+    "id": "crop:saffron",
+    "kind": "crop",
+    "schemaVersion": 1,
+    "sourceSheetOrder": 29,
+    "displayName": "Saffron",
+    "seedItem": "item:saffron_seeds",
+    "harvestItem": "item:saffron",
+    "asset": "crop_cf_saffron",
+    "growthTicks": "36000",
+    "harvestQuantity": 2,
+    "seedBuyPriceBronze": 40,
+    "harvestSellPriceBronze": 28,
+    "tags": [
+      "crop.far"
+    ]
+  },
+  {
     "id": "crop:strawberry",
     "kind": "crop",
     "schemaVersion": 1,
@@ -424,6 +441,23 @@
     "harvestQuantity": 2,
     "seedBuyPriceBronze": 18,
     "harvestSellPriceBronze": 8
+  },
+  {
+    "id": "crop:valerian",
+    "kind": "crop",
+    "schemaVersion": 1,
+    "sourceSheetOrder": 30,
+    "displayName": "Valerian",
+    "seedItem": "item:valerian_seeds",
+    "harvestItem": "item:valerian",
+    "asset": "crop_cf_valerian",
+    "growthTicks": "14400",
+    "harvestQuantity": 4,
+    "seedBuyPriceBronze": 12,
+    "harvestSellPriceBronze": 4,
+    "tags": [
+      "crop.herb"
+    ]
   },
   {
     "id": "crop:watermelon",

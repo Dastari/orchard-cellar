@@ -501,6 +501,7 @@
     "prop_isle_washing": { "line": 0, "height": [24, 24], "feet": [[-32, -8, -28, 0], [28, -8, 32, 0]] },
     "prop_hay_rack": { "line": 0, "height": 20, "feet": [[-6, -8, 22, 0]], "use": [["south", -4, 20]] },
     "prop_farm_sign": { "line": 0, "height": 30, "feet": [[-9, -7, 9, 0]], "use": [["south", -7, 7]] },
+    "prop_union_sign": { "line": 0, "height": 35, "feet": [[-10, -6, -1, 0]] },
     "prop_nest_box": { "line": 0, "height": 10, "feet": [[-7, -9, 7, 0]], "use": [["south", -4, 4]] },
     "prop_oak_barrel": { "line": 0, "height": 9, "feet": [[-6, -12, 6, 0]], "use": [["south", -4, 4]] },
     "prop_home_camp_barrel": { "line": 0, "height": 34, "feet": [[-7, -8, 7, 0]] },

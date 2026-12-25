@@ -1,8 +1,8 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 46,
-  "bundleSha256": "629b35dd1de22d98fad9c45e014f9f2d21ab96988edd69c1f4a3c550209c8404",
+  "revision": 47,
+  "bundleSha256": "a6a44d1614b1418a4db687b83ebd73159bccc859989c69657f644443e376ecfc",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -2017,6 +2017,15 @@
       ]
     },
     {
+      "itemId": "item:saffron_seeds",
+      "event": "onUse",
+      "id": "item.saffron-seeds.on-use",
+      "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:sawbench",
       "event": "onUse",
       "id": "item:sawbench.place",
@@ -2517,6 +2526,24 @@
       "itemId": "item:turnip_seeds",
       "event": "onUse",
       "id": "item.turnip-seeds.on-use",
+      "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:union_sign",
+      "event": "onUse",
+      "id": "item:union_sign.place",
+      "prompt": "PLACE UNION SIGN",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:valerian_seeds",
+      "event": "onUse",
+      "id": "item.valerian-seeds.on-use",
       "prompt": "PLANT SEEDS",
       "triggers": [
         "place"

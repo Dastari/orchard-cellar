@@ -1646,6 +1646,9 @@ export class OverworldConnection {
   sellMerchantItem(itemKind: string, quantity: number): Promise<void> {
     return this.reducer((connection) => connection.reducers.sellMerchantItem({ itemKind, quantity }));
   }
+  payUnionDues(periods: number): Promise<void> { return this.reducer((connection) => connection.reducers.payUnionDues({ periods })); }
+  leaveGuild(guildId: string): Promise<void> { return this.reducer((connection) => connection.reducers.leaveGuild({ guildId })); }
+
   sellMerchantCart(lines: readonly MerchantCartLine[]): Promise<void> {
     return this.reducer((connection) => connection.reducers.sellMerchantCart({
       itemKinds: lines.map((line) => line.itemKind),

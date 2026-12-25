@@ -1,12 +1,12 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 1150,
-    "lifecycleRevision": 46,
-    "lifecycleBundleSha256": "629b35dd1de22d98fad9c45e014f9f2d21ab96988edd69c1f4a3c550209c8404",
-    "authoredCallbackCount": 281,
-    "inertItemCount": 320,
-    "dataGraphItemCount": 197,
+    "bootstrapItemCount": 1157,
+    "lifecycleRevision": 47,
+    "lifecycleBundleSha256": "a6a44d1614b1418a4db687b83ebd73159bccc859989c69657f644443e376ecfc",
+    "authoredCallbackCount": 284,
+    "inertItemCount": 322,
+    "dataGraphItemCount": 199,
     "transactionItemCount": 249
   },
   "reattestation": {
@@ -122,6 +122,7 @@
         "item:ruby_dust",
         "item:rice",
         "item:rye",
+        "item:saffron",
         "item:sand",
         "item:silk_cloth",
         "item:silk_thread",
@@ -140,6 +141,7 @@
         "item:tin_bar",
         "item:tin_ore",
         "item:turned_handle",
+        "item:valerian",
         "item:wood",
         "item:wool",
         "item:wool_cloth",

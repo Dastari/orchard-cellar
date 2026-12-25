@@ -56,4 +56,15 @@ describe('the crops of the far lands', () => {
     expect(helps.every((modifier) => modifier?.target === 'healthRegen')).toBe(true);
     const values = helps.map((modifier) => modifier!.value); expect([...values].sort((a, b) => a - b)).toEqual(values); expect(new Set(values).size).toBe(6);
   });
+
+  it('are joined by two plants that only members of the farmers’ union can buy, and everybody can use', () => {
+    for (const [kind, helps] of [['saffron', 'maxMana'], ['valerian', 'healthRegen']] as const) {
+      const crop = runtimeCropDefinition(registry, kind)!, sold = [...registry.shops.values()].flatMap(({ offers }) => offers).filter(({ item }) => item === `item:${kind}_seeds`);
+      expect(crop, kind).toMatchObject({ harvestItemKind: kind, assetKey: `crop_cf_${kind}` });
+      expect(sold.length, kind).toBeGreaterThan(0); expect(sold.every(({ membersOf }) => membersOf === 'guild:farmers'), kind).toBe(true);
+      const gain = crop.harvestQuantity * crop.harvestSellPriceBronze - crop.seedBuyPriceBronze; expect(gain, kind).toBeGreaterThan(0); expect(gain, kind).toBeLessThanOrEqual(20);
+      const use = [...registry.recipes.values()].find((recipe) => JSON.stringify(recipe).includes(`"item:${kind}"`))!, made = use.output.item.slice('item:'.length);
+      expect(registry.effects.get(`effect:${made}`)?.modifiers[0]?.target, kind).toBe(helps);
+    }
+  });
 });

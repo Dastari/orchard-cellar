@@ -36083,6 +36083,47 @@
     }
   },
   {
+    "id": "object:union_sign",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Union Sign",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_union_sign",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:union_sign",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ]
+      }
+    }
+  },
+  {
     "id": "object:village_anchor",
     "kind": "object",
     "schemaVersion": 1,

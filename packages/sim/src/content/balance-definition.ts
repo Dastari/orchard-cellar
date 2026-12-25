@@ -369,6 +369,25 @@ export interface FarmVisitsContentDefinition extends BalanceDefinitionBase {
   readonly profile: 'farm_visits';
   readonly fields: FarmVisitsFields;
 }
+/** The union of the farmers: dues, and what members have for them (wiki Roadmap/Guilds/Farmers' Union). One row at most. */
+export interface FarmersUnionFields {
+  readonly guild: `guild:${string}`;
+  /** Real days that one payment is good for, how many payments ahead are possible, and what each rank pays. */
+  readonly duesDays: number; readonly mostPeriods: number; readonly duesByRank: readonly number[];
+  /** Real days before the end in which a member is reminded, and after it in which nothing changes yet. */
+  readonly remindDays: number; readonly graceDays: number;
+  /** What members pay less for these goods at a vendor of the union, and get more for those. */
+  readonly discountPercent: number; readonly discountTags: readonly string[];
+  readonly bonusPercent: number; readonly bonusTags: readonly string[];
+  /** The people who belong to the union. */
+  readonly vendors: readonly `npc:${string}`[];
+  /** How many goods make a delivery, and the standing it gives. */
+  readonly dutyGoods: number; readonly dutyStanding: number;
+}
+export interface FarmersUnionContentDefinition extends BalanceDefinitionBase {
+  readonly profile: 'farmers_union';
+  readonly fields: FarmersUnionFields;
+}
 /** Hired hands of a farm (wiki Roadmap/Farm Helpers and Vineyards). */
 export interface FarmhandsFields {
   /** Bronze for each hour of the day in which a hand works, and the most days that can be paid ahead. */
@@ -398,6 +417,7 @@ export type BalanceContentDefinition = ScalarBalanceContentDefinition
   | FarmLivestockContentDefinition
   | FarmhandsContentDefinition
   | FarmVisitsContentDefinition
+  | FarmersUnionContentDefinition
   | FarmStarsContentDefinition
   | ShopAppetiteContentDefinition
   | ShopWishContentDefinition

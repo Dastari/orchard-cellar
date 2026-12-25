@@ -134,6 +134,7 @@ export const KNOWN_FAILURES = [
   ['guild_standing_required', 'You need more standing for that rank'],
   ['guild_trial_required', 'Finish the rank trial first'],
   ['guild_invalid_standing', 'That standing change is not valid'],
+  ['guild_dues_invalid', 'Choose how long to pay for'], ['guild_dues_too_far', 'You have paid as far ahead as you can'], ['guild_dues_elsewhere', 'Dues are paid to people of the union'],
   ['plant_care_on_farms_only', 'Wild trees look after themselves. Tend the ones on a farm'],
   ['plant_already_fed', 'Compost still feeds this tree'],
   ['plant_not_grown', 'It is too young to prune'],

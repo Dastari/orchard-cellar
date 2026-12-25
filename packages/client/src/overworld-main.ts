@@ -64,6 +64,7 @@ import { buildGuidance, buildModePrompt, withWallHint, worldActionPrompt } from 
 import { orchardHarvestPrompt, orchardHasFruit } from './orchard-presentation.js';
 import { FruitPicks } from './fruit-picking.js';
 import { eggsByNest, farmAnimalPicture, farmYardInteractions } from './farm-animals.js';
+import { UnionReminder } from './union-reminder.js';
 import { FarmKnocks, farmGateOffer, farmSignLook, farmVisitInteractions, FARM_WAY_WORDS, knocksAt } from './farm-visits.js';
 import { farmWay, nextFarmWay, type FarmWay } from '@orchard/sim/farm-visits';
 import { farmhandInteractions, INSIDE_HUT } from './farmhands.js';
@@ -1795,6 +1796,8 @@ function cropGreenhouseProtectedForSnapshot(
 const npcInteractionUi = new NpcInteractionUi(kitArt, itemArt, {
   unlockHearthLegendaryRecipe: offer => network.unlockHearthLegendaryRecipe(offer.recipeId, offer.expectedContentHash, offer.expectedSeals),
   fulfillVillageOrder:offer=>network.fulfillVillageOrder(offer.id,offer.revision,offer.contentHash,offer.totalBronze),
+  payUnionDues: (periods) => showReportedResult(network.payUnionDues(periods), 'Your union dues are paid'),
+  leaveGuild: (guildId) => showReportedResult(network.leaveGuild(guildId), 'You left the union'),
   chooseDialogueOption: (choiceId) => { if (!answerSceneQuestion(choiceId)) showResult(network.chooseDialogueOption(choiceId), 'Dialogue updated'); },
   sortBackpack: () => { showPredictedInventoryResult(network.sortMenuContainer('backpack'), 'Storage sorted'); },
   closeDialogue: () => { if (!closeSceneQuestion()) void network.closeNpcDialogue().catch(() => undefined); },
@@ -2039,6 +2042,7 @@ const delve: DelveGate = new DelveGate({
 const farmDeed = new FarmDeedGate({ art: kitArt, still: () => reducedMotionPreference.matches || readReducedMotion(),
   open: () => FARM_LAND_OPEN && retainedUiAvailable() && overworldUi.openWindow === null && !npcInteractionUi.active && !tradeUi.active && !onlinePlayersVisible && !characterNamePrompt.isActive });
 const farmKnocks = new FarmKnocks();
+const unionReminder = new UnionReminder();
 /** Opens when a farmer answers a knock. */
 const farmVisitor = new FarmVisitorCard(kitArt, (ask, answer) => {
   const visit = [...network.farmVisits].find(({ id }) => id === ask.key);
@@ -4126,6 +4130,8 @@ function snapshotLoadout(snapshot: OverworldView) {
     bowDrawn:bowChargeStartedAtMs !== null,
   });
 }
+
+const ownGuilds = (snapshot: OverworldView) => snapshot.ownGuilds.map(({ guildId, state, rank, standing, paidUntilMicros }) => ({ guildId, state: state as GuildMembershipState, rank, standing, paidUntilMicros }));
 
 function snapshotPlayerModifiers(snapshot: OverworldView, loadout = snapshotLoadout(snapshot)) {
   const rogue = rogueUpgradeModifiers(snapshot.content.registry, snapshot.rogueRunUpgrades);
@@ -7855,6 +7861,7 @@ function renderFrame(alpha = 1): void {
       meters: [...snapshot.shopHunger], spared: Object.fromEntries([...snapshot.shopSpared].map((row) => [row.itemKind, row.quantity])),
       vintageRank: homesteadUpgradeRank(snapshot, 'vintage'), nowMicros: BigInt(Date.now()) * 1_000n,
     },
+    guilds: ownGuilds(snapshot), realMicros: BigInt(Date.now()) * 1_000n,
     sellPriceOverrides: Object.fromEntries([...snapshot.content.registry.items.values()]
       .filter((definition) => runtimeItemSalePremium(
         snapshot.content.registry,
@@ -7883,6 +7890,8 @@ function renderFrame(alpha = 1): void {
     visible: overworldUi.questTrackerVisible,
   });
   for (const { words, kind } of farmKnocks.observe(network.farmVisits, snapshot.identityHex === null ? null : accountHexOf(snapshot.identityHex), snapshot.clock?.authorityTick ?? 0n)) setToast(words, kind);
+  const unionWords = snapshot.connected ? unionReminder.observe(snapshot.content.registry, snapshot.identityHex === null ? null : `${snapshot.identityHex}:${network.sessionGeneration}`, ownGuilds(snapshot), BigInt(Date.now()) * 1_000n) : null;
+  if (unionWords !== null) setToast(unionWords, 'info', 300);
   farmVisitor.update(uiWidth, uiHeight, new Set(knocksAt(farmDoorView(snapshot)).map(({ id }) => id)));
   if (boardRead !== null || villageBoard.open) updateVillageBoard();
   tellCompanyNews(); if (companyOpen || company.open) updateCompany();

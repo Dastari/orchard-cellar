@@ -1405,6 +1405,7 @@ export const OwnGuildRecord = __t.object("OwnGuildRecord", {
   finishedAtMicros: __t.option(__t.u64()),
   dutyDay: __t.u32(),
   dutyStandingCount: __t.u16(),
+  paidUntilMicros: __t.u64(),
 });
 export type OwnGuildRecord = __Infer<typeof OwnGuildRecord>;
 
@@ -1861,6 +1862,7 @@ export const PlayerGuild = __t.object("PlayerGuild", {
   finishedAtMicros: __t.option(__t.u64()),
   dutyDay: __t.u32(),
   dutyStandingCount: __t.u16(),
+  paidUntilMicros: __t.u64(),
 });
 export type PlayerGuild = __Infer<typeof PlayerGuild>;
 
