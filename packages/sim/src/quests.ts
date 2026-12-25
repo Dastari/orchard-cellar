@@ -4,6 +4,7 @@ import { TILE_SIZE_FIXED } from './state.js';
 import { bootstrapDefinitionsOfKind } from './content/bootstrap-pack-loader.js';
 import { placeAreas, placeContains } from './content/place-definition.js';
 import type { QuestContentDefinition } from './content/quest-definition.js';
+import type { QuestShownLook } from './content/quest-shown.js';
 import type { ContentRegistry } from './content/registry.js';
 import { questGraphFromContent } from './quest-engine/content.js';
 import { questDefinitionFromGraph } from './quest-engine/flat.js';
@@ -72,7 +73,40 @@ export type QuestObjectiveDefinition =
       readonly npcIds: readonly bigint[];
       readonly itemKind: string;
       readonly count: number;
+      /** It goes into a store that all players fill together, and what anybody brings counts for everybody. */
+      readonly store?: string;
+    }
+  | {
+      /** Worked on beside a thing that only this player sees, one step after the other. */
+      readonly id: string;
+      readonly kind: 'work';
+      readonly label: string;
+      readonly npcId: bigint;
+      readonly steps: readonly QuestWorkStep[];
+    }
+  | {
+      /** Time spent at a named place, a second at a time. It need not be in one piece. */
+      readonly id: string;
+      readonly kind: 'stay';
+      readonly label: string;
+      readonly place: string;
+      readonly seconds: number;
+      readonly spaceId: number;
+      readonly x: number;
+      readonly y: number;
+      readonly radiusFixed: number;
+      readonly outline?: readonly { readonly x: number; readonly y: number }[];
     };
+
+/** One press of the key beside a thing. */
+export interface QuestWorkStep {
+  /** What the key does, such as "Fit a new wheel". */
+  readonly does: string;
+  /** What is used up. */
+  readonly takes?: readonly QuestItemRequirement[];
+  /** How the thing looks from then on. */
+  readonly look?: QuestShownLook;
+}
 
 export interface QuestRewardDefinition {
   readonly bronze: bigint;
@@ -239,7 +273,7 @@ export function questDefinitionForUniqueItem(itemKind: string): QuestDefinition 
 /** A goal the counters of the world cannot tell apart from other work keeps a count of its own. */
 export const QUEST_OWN_COUNTER = 'quest_goals_counted';
 export const questKeepsOwnCount = (objective: QuestObjectiveDefinition): boolean => (
-  objective.kind === 'give' || (objective.kind === 'statistic' && (objective.place !== undefined || objective.anySubject === true))
+  objective.kind === 'give' || objective.kind === 'work' || objective.kind === 'stay' || (objective.kind === 'statistic' && (objective.place !== undefined || objective.anySubject === true))
 );
 
 export function questCounterKey(questId: string, objective: QuestObjectiveDefinition): {
@@ -313,7 +347,8 @@ export function questObjectiveProgress(
   }
   const counter = questCounterKey(definition.id, objective);
   if (counter === null) return { complete: false, components: [] };
-  const target = objective.kind === 'statistic' ? objective.count : 1n * BigInt(objective.kind === 'action' || objective.kind === 'give' ? objective.count : 1);
+  const target = objective.kind === 'statistic' ? objective.count : BigInt(objective.kind === 'action' || objective.kind === 'give' ? objective.count
+    : objective.kind === 'work' ? objective.steps.length : objective.kind === 'stay' ? objective.seconds : 1);
   return counterProgress(source.statistic(counter.statisticKind, counter.subjectKind), baseline, target, objective.label);
 }
 

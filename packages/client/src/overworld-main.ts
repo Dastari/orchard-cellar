@@ -145,6 +145,7 @@ import { enqueueGameplayPlaceables } from './gameplay-painter-placeables.js';
 import { enqueueGameplayNpcs } from './gameplay-painter-npcs.js';
 import { SAY_NOTHING, SceneStage } from './scene-stage.js';
 import { OwnPictures } from './own-pictures.js';
+import { OwnFollowers } from './own-followers.js';
 import { drawOwnGlints, enqueueOwnShown, ownArtReady, ownFigure, ownShownInteractions } from './gameplay-own-shown.js';
 import { spellPageInteractions, WorldSpellPages } from './gameplay-spell-pages.js';
 import { enqueueGameplayPlayers } from './gameplay-painter-players.js';
@@ -1815,7 +1816,7 @@ const npcInteractionUi = new NpcInteractionUi(kitArt, itemArt, {
   sell: (lines) => showReportedResult(network.sellMerchantCart(lines), 'Sale complete'),
 }, (context, npcId, rect) => {
   const standsIn = latestSnapshot.questTalk?.standIn !== undefined;
-  const own = [...latestSnapshot.ownShown, ...sceneStage.rows].find(row => row.kind === 'person' && (standsIn && 'standsFor' in row ? row.standsFor === npcId : row.npcId === npcId));
+  const own = [...latestSnapshot.ownShown, ...sceneStage.rows].find(row => (row.kind === 'person' || row.kind === 'follower') && (standsIn && 'standsFor' in row ? row.standsFor === npcId : row.npcId === npcId));
   if (own !== undefined) { drawResidentPortrait(context, ownFigure(own), rect); return; }
   const npc = network.npcRow(npcId);
   if (npc === undefined) return;
@@ -2384,9 +2385,13 @@ const homeMemory = new HomeMemory(explorationWorld, () => localStorage);
 function questGoalNow(snapshot: OverworldView, quest: QuestLogEntry): CompassPlace | null {
   const { registry } = snapshot.content, definition = runtimeQuestDefinition(registry, quest.id, questStageOf(snapshot, quest.id));
   return definition && questGoalPlace(registry, definition, quest.state === 'complete', index => quest.objectives[index]?.complete === true, (id: bigint) => {
+    const at = (row: typeof snapshot.ownShown[number]): { spaceId: number; x: number; y: number } => ({ spaceId: row.spaceId, x: row.tileX * TILE_SIZE_FIXED, y: row.tileY * TILE_SIZE_FIXED });
+    // Somebody or something of the quest's own. What lies hidden stays hidden.
+    const own = snapshot.ownShown.find(row => row.npcId === id && (row.kind === 'person' || row.glint));
+    if (own !== undefined) return at(own);
     if (!network.isGoneForMe(id)) return snapshot.npcs.get(id);
     const standIn = snapshot.ownShown.find(row => row.standsFor === id);
-    return standIn === undefined ? null : { spaceId: standIn.spaceId, x: standIn.tileX * TILE_SIZE_FIXED, y: standIn.tileY * TILE_SIZE_FIXED };
+    return standIn === undefined ? null : at(standIn);
   }, questNextPerson(registry, quest.id, questStageOf(snapshot, quest.id)));
 }
 /** The arrows of the Pocket Compass on the round map. */
@@ -2718,6 +2723,7 @@ function topsideMapRecords(snapshot: OverworldView): TopsideMapRecords | null {
 
 /** Objects that look different for this player only. */
 const ownPictures = new OwnPictures();
+const ownFollowers = new OwnFollowers();
 
 /** Topside decorations, unsuppressed: the chunk window's records (static world S4e, S6). */
 function topsideDecorations(snapshot: OverworldView): readonly RuntimeSurvivalDecoration[] {
@@ -5577,7 +5583,7 @@ worldInteractions.register('village-board', snapshot => predicted === null || lo
 worldInteractions.register('climbing-rope', snapshot => predicted === null || localMount(snapshot) !== null ? []
   : climbingRopes.interactions(snapshot.identityHex, activeSpaceDefinition.spaceId, predicted.position));
 const worldSpellPages = new WorldSpellPages();
-worldInteractions.register('own-shown', snapshot => localMount(snapshot) !== null ? [] : ownShownInteractions(snapshot.ownShown, activeSpaceDefinition.spaceId, row => {
+worldInteractions.register('own-shown', snapshot => localMount(snapshot) !== null ? [] : ownShownInteractions(ownFollowers.placed(snapshot.ownShown), activeSpaceDefinition.spaceId, row => {
   overworldUi.openWindow = null;
   showResult(network.interactNpc(row.npcId), null);
 }));
@@ -6811,7 +6817,8 @@ function renderFrame(alpha = 1): void {
   const handHauled = new Map(carts.filter(row => row.pulledBy === 'person').flatMap(row => { const hex = network.horseTeam(row.id)?.person?.toHexString(); return hex === undefined ? [] : [[row.id, hex] as const]; }));
   const haulers = new Set(handHauled.values());
   enqueueGameplayNpcs({ ...painterContext, inShafts: id => shafts.has(id) });
-  const ownRows = [...ownPicture.rows, ...sceneStage.rows];
+  ownFollowers.step(ownPicture.rows, { spaceId: activeSpaceDefinition.spaceId, x: ownX, y: ownContactY }, performance.now());
+  const ownRows = [...ownFollowers.placed(ownPicture.rows), ...sceneStage.rows];
   if (ownRows.length > 0) enqueueOwnShown({ ...painterContext, spaceId: activeSpaceDefinition.spaceId, rows: ownRows });
   const nearbySpellPages = network.ownNearbySpellPages();
   if (nearbySpellPages.length > 0) {

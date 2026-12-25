@@ -296,19 +296,20 @@ describe('outdoor completion and reserved item authority',()=>{
 });
 describe('the first blow',()=>{
   const low=(f:ReturnType<typeof fixture>,y:number,more:object={})=>Object.assign(f.player,{x:f.npcs.get(1n)!.x,y:f.npcs.get(1n)!.y+y*sim.TILE_SIZE_FIXED,low:true,shroud:0,...more});
+  const noticed=(f:ReturnType<typeof fixture>)=>f.statistics.filter(({kind})=>kind==='times_noticed').length;
   it('from behind is worth three, and the others only hear something fall',()=>{
     const f=fixture();f.spawn(1n,30);f.spawn(2n,30);f.encounters.id.update({...f.encounters.id.find('camp')!,maximumHealthCenti:6000,healthCenti:6000});
     low(f,-1);
     expect(f.api.damageOutdoorEnemy(f.ctx,f.npcs.get(1n),f.sender,1000,false,101n)).toBe(30);
-    expect(f.alarms.rows.size).toBe(0);expect([...f.doubts.rows.keys()]).toEqual([2n]);
+    expect(f.alarms.rows.size).toBe(0);expect([...f.doubts.rows.keys()]).toEqual([2n]);expect(noticed(f)).toBe(0);
     expect(f.npcs.get(1n)).toMatchObject({health:0,wanderDirection:'defeated',lastHitCritical:true});
   });
   it('wakes the camp when it does not kill, and the second blow is like any other',()=>{
     const f=fixture();f.spawn(1n,60);f.spawn(2n,40);f.encounters.id.update({...f.encounters.id.find('camp')!,maximumHealthCenti:10000,healthCenti:10000});
     low(f,-1);
     expect(f.api.damageOutdoorEnemy(f.ctx,f.npcs.get(1n),f.sender,1500,true,101n)).toBe(30);
-    expect([...f.alarms.rows.keys()].sort()).toEqual([1n,2n]);
-    expect(f.api.damageOutdoorEnemy(f.ctx,f.npcs.get(1n),f.sender,1000,false,110n)).toBe(10);
+    expect([...f.alarms.rows.keys()].sort()).toEqual([1n,2n]);expect(noticed(f)).toBe(1);
+    expect(f.api.damageOutdoorEnemy(f.ctx,f.npcs.get(1n),f.sender,1000,false,110n)).toBe(10);expect(noticed(f)).toBe(1);
   });
   it.each([['upright',-1,{low:false}],['in front',1,{}]] as const)('is a plain blow %s, and a kill is heard',(_name,y,more)=>{
     const f=fixture();f.spawn(1n,10);f.spawn(2n,40);f.encounters.id.update({...f.encounters.id.find('camp')!,maximumHealthCenti:5000,healthCenti:5000});

@@ -262,7 +262,7 @@ describe('what is new on the server', () => {
     const fact: Record<string, string> = {
       questState: 'questState', questEnding: 'questEnding', hasItem: 'itemCount', bronzeAtLeast: 'bronze', skillRank: 'skillRank',
       statisticAtLeast: 'statistic', knowsSpell: 'knowsSpell', knowsRecipe: 'knowsRecipe', timeOfDay: 'minuteOfDay', season: 'season', inPlace: 'inPlace',
-      guild: 'guildMembership', noGuild: 'inAnyGuild', standing: 'standing',
+      guild: 'guildMembership', noGuild: 'inAnyGuild', standing: 'standing', storeHolds: 'storeHolds',
     };
     for (const [word, today] of Object.entries(QUEST_CONDITIONS_TODAY)) if (today && !['allOf', 'anyOf', 'not'].includes(word)) expect(facts[fact[word]!], word).toBeDefined();
     const guild = parseGuildDefinition({

@@ -271,7 +271,7 @@ function itemReferences(definition: SupportedContentDefinition): readonly ItemDe
     case 'space': case 'skill_tree': case 'effect': case 'statistic': case 'upgrade':
     case 'balance_group': case 'progression': case 'place': case 'land_rules': case 'combat_ability': case 'zone': case 'sea': return [];
     case 'quest': return [
-      ...questContentGoals(definition).flatMap(({ goal }) => goal.kind === 'collect' ? goal.items.map(({ item }) => item) : goal.kind === 'give' ? [goal.item]
+      ...questContentGoals(definition).flatMap(({ goal }) => goal.kind === 'collect' ? goal.items.map(({ item }) => item) : goal.kind === 'give' ? [goal.item] : goal.kind === 'work' ? goal.steps.flatMap(({ takes = [] }) => takes.map(({ item }) => item))
         : goal.kind === 'statistic' && goal.ownResource !== undefined ? [goal.ownResource.item] : []),
       ...questContentEffects(definition).flatMap(({ effect }) => 'items' in effect ? effect.items.map(({ item }) => item)
         : effect.kind === 'placeSurfaceItem' ? [effect.item] : []),

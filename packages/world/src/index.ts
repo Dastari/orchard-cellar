@@ -80,9 +80,9 @@ import {
 import { answerScene as answerOwnScene, endTrial, heldInScene, lookAtScene as lookAtOwnScene, offerScenes, ownSceneRow, ownSceneRows, pauseScenes, pauseScenesFor, player_scene, player_scene_seen, protectedInScene, refuseInScene, scene_trial, skipScene as skipOwnScene, startTestScene, startTrial, stepScenes, triesScene, waitForSceneAnswer } from './quest-scene.js';
 import { ownSeaKnownRow, ownSeaKnownRows, player_sea_known, rememberSea, type SeaServices } from './sea-known.js';
 import { ownRoomsSeenRow, ownRoomsSeenRows, player_rooms_seen, rememberRoom } from './rooms-seen.js';
-import { openOwnTalk, QUEST_OWN_DIALOGUE, QUEST_OWN_GOODBYE, QUEST_OWN_MENU, questPersonSeen, questShownGreets, questShownRow, questShownRows, questShownTo, questStandsFor } from './quest-shown.js';
+import { followsPlayer, openOwnTalk, QUEST_OWN_DIALOGUE, QUEST_OWN_GOODBYE, QUEST_OWN_MENU, questPersonSeen, questShownGreets, questShownRow, questShownRows, questShownTo, questStandsFor } from './quest-shown.js';
 import { chooseInQuestTalk, keepQuestTalksOnTime, questTalkRow, questTalkShown } from './quest-talk.js';
-import { isQuestOwnNpcId, readQuestTalkNode, runtimeQuestGraph } from '@orchard/sim/quest-engine';
+import { isQuestOwnNpcId, questShownAnswers, readQuestTalkNode, runtimeQuestGraph } from '@orchard/sim/quest-engine';
 import { lookThroughGlass, lowerGlass, spyglass_look, steersBlind, stepSpyglasses } from './spyglass.js';
 import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, isResting, noteFight, ownTravelRow, ownTravelSnapshot, memory_mark, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
 import { tendMemoryStone as tendStone } from './memory-stones.js';
@@ -96,6 +96,9 @@ import { blowAtLevel, campReturnTiles, eliteInCamp, levelInCamp, levelMeeting, l
 import { abilityOf, clearPatches, enemy_fight, enemy_patch, fightPace, fightTakes, flight, forgetFight, hasPatches, movementProfile, phaseOf, stepAbility, stepPatches, takeTurn, withElite, type FightGround } from './enemy-abilities.js';
 import { clearStatuses, givePlayerStatus, isRooted, isUnseen, showThemself, statusesOf, stepStatuses, wakeUnseen } from './combat-status.js';
 import { enemyHeld, enemyPace, enemySteps, icePaths, moonlitCrop, spell_state, throughWard } from './spell-state.js';
+import { drivenOffBy } from './driven-off.js';
+import { player_standing } from './standing.js';
+import { passQuestSecond, quest_store, workOnOwn } from './quest-steps.js';
 import { inMist, shotStopped, struckBy } from './spell-guards.js';
 import { isCalm } from './spell-help.js';
 import { drawGoods, tallGrassOn } from './spell-services.js';
@@ -4003,6 +4006,8 @@ const spacetimedb = schema({
   player_quest_baseline,
   player_quest_run,
   player_guild,
+  player_standing,
+  quest_store,
   guild_clock,
   inn_supply,
   player_village_order_receipt,
@@ -9656,7 +9661,7 @@ export const ownQuestTalk = spacetimedb.view(
 /** People and things of a player's quests that nobody else sees. */
 export const ownShown = spacetimedb.view(
   { name: 'own_shown', public: true }, t.array(questShownRow),
-  (view) => questShownRows(view as unknown as WorldReducerContext, { registry: contentRegistry, words: ({ db }) => questWordsOf(db) }),
+  (view) => questShownRows(view as unknown as WorldReducerContext, { registry: contentRegistry, words: ({ db }) => questWordsOf(db), statisticValue: questServices.statisticValue }),
 );
 /** The step of the scene that plays for this player. One row while it plays. */
 export const ownScene = spacetimedb.view(
@@ -23448,14 +23453,19 @@ function raiseAuthoredNpcTickEvent(
 type ActiveDialogueRow = NonNullable<ReturnType<WorldReducerContext['db']['active_dialogue']['identity']['find']>>;
 function ownShownWithinReach(ctx: WorldReducerContext, npcId: bigint) {
   const position = ctx.db.player_position.identity.find(ctx.sender), own = questShownTo(ctx, questServices, npcId);
-  if (position === null || own === null || own.entry.spaceId !== position.spaceId) throw new SenderError('npc_not_interactable');
+  const along = own !== null && followsPlayer(own.entry);
+  if (position === null || own === null || (!along && own.entry.spaceId !== position.spaceId)) throw new SenderError('npc_not_interactable');
   if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
+  if (along) return own;
   const x = own.entry.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2, y = (own.entry.tileY + 1) * TILE_SIZE_FIXED;
   if (!npcWithinInteractionReach(position, { x, y })) throw new SenderError('npc_out_of_range');
   return own;
 }
 function interactWithOwn(ctx: WorldReducerContext, npcId: bigint): void {
   const own = ownShownWithinReach(ctx, npcId), authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+  // Work on a thing comes first. Without what it needs, the thing may still have something to say.
+  const work = workOnOwn(ctx, questServices, own, authorityTick);
+  if (work === 'done' || (work === 'lacks' && !questShownAnswers(own.graph, own.run, own.entry))) return;
   const next = { identity: ctx.sender, npcId, dialogueId: QUEST_OWN_DIALOGUE, nodeId: openOwnTalk(ctx, questServices, own), socialGreeting: '', judgedTick: authorityTick };
   clearActiveHearthStash(ctx, ctx.sender);
   if (ctx.db.active_dialogue.identity.find(ctx.sender) === null) ctx.db.active_dialogue.insert(next);
@@ -27022,7 +27032,7 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
       &&outdoorHostileSegment(policy,player,player));
     const reachable=targets.filter(player=>members.some(({npc})=>npc!.health>0&&!combatSegmentObstructed(npc!,player,collision)));
     const moods:CampMoods|null=watchful&&camp.phase==='active'
-      ?watchCamp(ctx,watch,campWatchers(ctx,definition,camp.generation,tick),targets,tick):null;
+      ?watchCamp(ctx,watch,campWatchers(ctx,definition,camp.generation,tick),targets,tick,player=>recordWhenKnown(ctx,player.identity,'times_noticed',tick,'')):null;
     const engaged=watchful?moods!==null&&[...moods.values()].some(({mood})=>mood==='awake')
       :camp.activated||hurt;
     if(camp.phase==='active'&&engaged&&(watchful?targets:reachable).length>0) {
@@ -27287,6 +27297,8 @@ function damageOutdoorEnemy(ctx:WorldReducerContext,npc:WorldNpcRow,attacker:Wor
   const health=npc.health-applied;
   updateWorldNpc(ctx,{...npc,health,moving:false,wanderDirection:health===0?'defeated':npc.wanderDirection,
     authorityTick:tick,lastHitCritical:critical||quiet});
+  // An open blow gives somebody away as well as being seen does. One that is over at once and unheard does not.
+  if(watchful&&!(quiet&&health===0)&&ctx.db.enemy_alarm.npcId.find(npc.id)===null)recordWhenKnown(ctx,attacker,'times_noticed',tick,'');
   if(watchful)hearBlow(ctx,{...npc,health},campWatchers(ctx,definition,profile.generation,tick),
     ctx.db.player_position.identity.find(attacker)??npc,quiet,tick);
   if(quiet&&(authored.strong||profile.elite!=='')&&health>0)ctx.db.outdoor_enemy_profile.npcId.update({...profile,nextAttackTick:tick+BigInt(REEL_TICKS)});
@@ -30082,6 +30094,7 @@ export const stepWorld = spacetimedb.reducer(
       // A one-hertz indexed re-derivation closes gaps from legacy inventory
       // reducer paths while keeping quest truth independent of client events.
       if (authorityTick % BigInt(AUTHORITY_HZ) === 0n) {
+        if ((ctx.db.player_stats.identity.find(identity)?.healthCenti ?? 0) > 0) passQuestSecond(ctx, questServices, identity, authorityTick);
         refreshPlayerQuests(ctx, identity, authorityTick);
       }
     }
@@ -31536,6 +31549,8 @@ export const stepWorld = spacetimedb.reducer(
           && stepped.activity === npc.wanderDirection
           && BigInt(stepped.nextDecisionTick) === npc.nextDecisionTick
           && npc.panicUntilTick === undefined) continue;
+        const drivenOff = drivenOffBy(npc, authorityTick);
+        if (drivenOff !== null) recordWhenKnown(ctx, drivenOff, 'creatures_driven_off', authorityTick, wildlifeProfile.species);
         updateWorldNpc(ctx, {
           ...npc,
           x: stepped.position.x,

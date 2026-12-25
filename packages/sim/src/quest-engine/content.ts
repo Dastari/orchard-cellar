@@ -28,6 +28,7 @@ export function questCondition(written: QuestConditionContent): QuestCondition {
   if ('questEnding' in written) return { questEnding: { questId: questOf(written.questEnding.quest), endingId: written.questEnding.ending } };
   if ('wears' in written) return { wears: kindOf(written.wears) };
   if ('hasItem' in written) return { hasItem: amount(written.hasItem) };
+  if ('storeHolds' in written) return { storeHolds: { store: written.storeHolds.store, itemKind: kindOf(written.storeHolds.item), atLeast: written.storeHolds.atLeast } };
   if ('skillRank' in written) return { skillRank: { skillId: written.skillRank.skill, atLeast: written.skillRank.atLeast } };
   return written;
 }
@@ -51,6 +52,8 @@ function goal(written: QuestGoalContent, people: QuestPeople, places: QuestPlace
     case 'collect': return { ...written, items: written.items.map(amount) };
     case 'talk': { const { npcs, ...rest } = written; return { ...rest, npcIds: npcs.map(people) }; }
     case 'give': { const { npcs, item, ...rest } = written; return { ...rest, npcIds: npcs.map(people), itemKind: kindOf(item) }; }
+    case 'work': { const { thing, steps, ...rest } = written; return { ...rest, npcId: people(thing), steps: steps.map(({ takes, ...step }) => ({ ...step, ...(takes === undefined ? {} : { takes: takes.map(amount) }) })) }; }
+    case 'stay': return { ...written, ...places(written.place) ?? NOWHERE };
     case 'condition': return { ...written, when: questCondition(written.when) };
     case 'statistic': {
       const { ownResource, count, ...rest } = written;

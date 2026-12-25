@@ -25,7 +25,8 @@ export function questGoalPlace(
   if (complete) return personAt(registry, person === undefined ? quest.giverNpcId : BigInt(person), live);
   for (const [index, goal] of quest.objectives.entries()) {
     if (done(index)) continue;
-    if (goal.kind === 'location') return tileOf(goal);
+    if (goal.kind === 'location' || goal.kind === 'stay') return tileOf(goal);
+    if (goal.kind === 'work') { const place = personAt(registry, goal.npcId, live); if (place) return place; }
     if (goal.kind === 'talk' || goal.kind === 'give') for (const id of goal.npcIds) { const place = personAt(registry, id, live); if (place) return place; }
     const own = quest.world?.personalResource; if (own?.objectiveId === goal.id) return { spaceId: own.spaceId, tileX: own.tileX, tileY: own.tileY };
   }
