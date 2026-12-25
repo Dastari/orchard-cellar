@@ -59,6 +59,8 @@ export interface Sight {
   y: number;
   /** In a place where rooms stay dark until somebody has been in them. It has no rim: only those rooms hide what is in them. */
   rooms?: Pick<RoomsShown, 'spaceId' | 'hides'>;
+  /** The space one looks at, where it is not the island. */
+  spaceId?: number;
   /** In tiles, where it is not the usual one: the round of a spyglass. */
   radius?: number;
   projection?: {
@@ -75,8 +77,10 @@ export interface Sight {
 export function terrainSight(terrain: TerrainArray, px: number, py: number, projectedY: number): Sight {
   const minDepth = terrainProjectedDepthForElevation(terrain, terrainMinimumElevation(terrain)) / 16;
   const maxDepth = terrainProjectedDepthForElevation(terrain, terrainMaximumElevation(terrain)) / 16;
-  if (minDepth === maxDepth) return { x: px / 16, y: py / 16 };
+  const spaceId = terrain.spaceId === TOPSIDE_SPACE_ID ? {} : { spaceId: terrain.spaceId };
+  if (minDepth === maxDepth) return { x: px / 16, y: py / 16, ...spaceId };
   return {
+    ...spaceId,
     x: px / 16, y: projectedY / 16,
     projection: { terrain, revision: terrainElevationCacheRevision(terrain), minDepth, maxDepth },
   };
@@ -159,7 +163,7 @@ export class SightProjection {
   private surfaces = byId<Row<OverworldView['surfaces']>>();
 
   project(view: OverworldView, sight: Sight): OverworldView {
-    const spaceId = sight.rooms?.spaceId ?? TOPSIDE_SPACE_ID;
+    const spaceId = sight.rooms?.spaceId ?? sight.spaceId ?? TOPSIDE_SPACE_ID;
     const at = (row: { spaceId: number; x: number; y: number }) =>
       row.spaceId === spaceId && within(sight, row.x / TILE_SIZE_FIXED, row.y / TILE_SIZE_FIXED);
     const tileVisible = (row: { spaceId: number; tileX: number; tileY: number }) =>
@@ -353,7 +357,7 @@ export class Exploration {
       for (const h of homes) this.plots.set(h.overworldTileY * 65536 + h.overworldTileX, ROOF);
       if (placed && registry)
         for (const row of placed) {
-          if (row.spaceId !== TOPSIDE_SPACE_ID) continue;
+          if (row.spaceId !== terrain.spaceId) continue;
           const def = runtimeObjectDefinition(registry, row);
           if (!def?.components.sprite?.asset.startsWith('building_')) continue;
           for (const tile of runtimeObjectFootprintTiles(registry, row, 'placement'))

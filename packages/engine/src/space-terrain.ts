@@ -110,6 +110,7 @@ const SPACE_GENERATOR_REVISION: Readonly<
   room_plan: 1,
   roguelike: 2,
   debug_flat: 1,
+  land: 1,
 };
 
 /** Engine-internal: public callers use `terrainForSpace` (`terrain.ts`),

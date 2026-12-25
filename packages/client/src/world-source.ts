@@ -27,6 +27,8 @@ export interface WorldSourceDependencies {
    * or stale content or map), or null. The server then serves its compiled map
    * (SW-D2), so client collision and suppression follow it to the legacy source. */
   readonly authorityGate?: () => string | null;
+  /** Where the player is, when that is published ground: the island by default, or a land beside it. Only a store of that space serves. */
+  readonly space?: () => { readonly spaceId: number; readonly sizeTiles: number };
   /** The live island's size (the dispatcher's `guard_size`); SURVIVAL_WORLD_SIZE by default. */
   readonly worldSize?: { readonly width: number; readonly height: number };
   /** Work the client derives from a window before it is served (static world S4f:
@@ -205,6 +207,7 @@ export class WorldSource {
   /** advance() calls so far; once the client advances, late chunks are staged too. */
   #frame = 0;
   constructor(private readonly dependencies: WorldSourceDependencies) {}
+  #spaceId(): number { return this.dependencies.space?.().spaceId ?? TOPSIDE_SPACE_ID; }
 
   get status(): WorldSourceStatus {
     return { failures: this.#failures, lastError: this.#lastError, fallback: this.#failed !== undefined };
@@ -214,7 +217,7 @@ export class WorldSource {
    * a not-yet-resident chunk), or null. Spawn readiness turns it into "world updating" and a retry. */
   get collisionBlocked(): string | null {
     const store = this.dependencies.store();
-    return store === undefined || store.manifest.spaceId !== TOPSIDE_SPACE_ID ? null : this.#collisionFallback;
+    return store === undefined || store.manifest.spaceId !== this.#spaceId() ? null : this.#collisionFallback;
   }
 
   get collisionStatus(): WorldSourceCollisionStatus {
@@ -271,7 +274,7 @@ export class WorldSource {
    */
   collision(registry: ContentRegistry): WorldSourceCollision | undefined {
     const store = this.dependencies.store();
-    if (store === undefined || store.manifest.spaceId !== TOPSIDE_SPACE_ID) return this.#fallback(null);
+    if (store === undefined || store.manifest.spaceId !== this.#spaceId()) return this.#fallback(null);
     const reason = this.#authorityReason(store, registry);
     if (reason !== null) return this.#fallback(reason);
     const window = this.window(registry);
@@ -365,7 +368,7 @@ export class WorldSource {
    * regions) under the same publication-level conditions as collision. */
   authority(registry: ContentRegistry): ChunkAuthorityManifestMetadata | undefined {
     const store = this.dependencies.store();
-    if (store === undefined || store.manifest.spaceId !== TOPSIDE_SPACE_ID || this.#authorityReason(store, registry) !== null) return undefined;
+    if (store === undefined || store.manifest.spaceId !== this.#spaceId() || this.#authorityReason(store, registry) !== null) return undefined;
     return chunkAuthorityMetadata(store.manifest);
   }
 
@@ -392,7 +395,7 @@ export class WorldSource {
   /** The serving window, if the chunk runtime is `on` for topside. */
   window(registry: ContentRegistry): ChunkTerrainWindow | undefined {
     const store = this.dependencies.store();
-    if (store === undefined || store.manifest.spaceId !== TOPSIDE_SPACE_ID) {
+    if (store === undefined || store.manifest.spaceId !== this.#spaceId()) {
       this.#tracker.reset();
       this.#pending = undefined;
       return undefined;
@@ -450,9 +453,9 @@ export class WorldSource {
   setView(view: TileBounds): void {
     const store = this.dependencies.store();
     const manifest = store?.manifest;
-    const topside = manifest?.spaceId === TOPSIDE_SPACE_ID;
-    const width = topside ? manifest.width : SURVIVAL_WORLD_SIZE;
-    const height = topside ? manifest.height : SURVIVAL_WORLD_SIZE;
+    const topside = manifest?.spaceId === this.#spaceId(), expected = this.dependencies.space?.().sizeTiles ?? SURVIVAL_WORLD_SIZE;
+    const width = topside ? manifest.width : expected;
+    const height = topside ? manifest.height : expected;
     const rect = chunkWindowForView(view, width, height, this.#rect);
     this.#rect = rect;
     const key = chunkWindowKey(rect), served = this.#tracker.window;
@@ -608,12 +611,13 @@ function pinnedRect(store: BoundedChunkTerrainStore): ChunkWindowRect | undefine
 function manifestAuthorityReason(manifest: WorldChunkManifest, registry: ContentRegistry,
   worldSize: { readonly width: number; readonly height: number }): string | null {
   // guard_size / guard_base: the chunks describe the survival island at the live size.
-  if (manifest.width !== worldSize.width || manifest.height !== worldSize.height) return `guard_size: ${manifest.width}x${manifest.height}`;
+  const island = manifest.spaceId === TOPSIDE_SPACE_ID;
+  if (island && (manifest.width !== worldSize.width || manifest.height !== worldSize.height)) return `guard_size: ${manifest.width}x${manifest.height}`;
   const document = manifest.metadata['document'];
   const provenance = document !== null && typeof document === 'object' && !Array.isArray(document)
     ? (document as { readonly [key: string]: ChunkJson })['provenance'] : undefined;
-  if (provenance === null || typeof provenance !== 'object' || Array.isArray(provenance)
-    || !mapDocumentUsesSurvivalIslandBase({ provenance } as unknown as Pick<MapDocumentV3, 'provenance'>)) return 'guard_base';
+  if (island && (provenance === null || typeof provenance !== 'object' || Array.isArray(provenance)
+    || !mapDocumentUsesSurvivalIslandBase({ provenance } as unknown as Pick<MapDocumentV3, 'provenance'>))) return 'guard_base';
   const meta = chunkAuthorityMetadata(manifest);
   if (meta === undefined) return 'authority_metadata_missing';
   const missing = chunkAuthorityGroundFieldsMissing(meta);

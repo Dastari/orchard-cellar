@@ -131,6 +131,7 @@ import {
   ChunkBlobReadLimiter, planChunkStage, shadowPublicationRefusalCode, validateShadowBlob, validateShadowPublication, ShadowChunkCollisionCache,
 } from './content/chunk-shadow-runtime.js';
 import { publishedTerrainPictures, readPublishedTerrainPicture, stageTerrainPictures as keepTerrainPictures } from './terrain-pictures.js';
+import { LandRuntimes, landMapId, landPublicationRefusal, landSpace, planLandResources } from './content/lands.js';
 import { ChunkAuthorityDispatcher, TickMapHead, type ChunkAuthoritySource } from './content/chunk-authority-dispatch.js';
 import { chunkAuthorityAuditClock, chunkAuthoritySnapshotContext, runChunkAuthorityAudit, snapshotChunkAuthorityTables } from './content/chunk-authority-audit.js';
 import { LIVE_ISLAND_OUTSIDE_MAP_BIOME, type LiveIslandCollisionRuntime, type LiveIslandStaticView } from './content/chunk-authority-runtime.js';
@@ -576,6 +577,7 @@ import {
   runtimeWildlifePanicGroup,
   runtimeWildlifeUsesHive,
   wildlifePosition,
+  seaCrossing, type SeaPlace,
   runtimeSpaceDefinition,
   ROGUE_RUN_ROOM_COUNT,
   generateRogueRoomExits,
@@ -4786,7 +4788,7 @@ function collisionForSpace(
   const registry = contentRegistry(ctx);
   const unifiedChestReads = chestMigrationReadsUsePlaceables(ctx);
   const liveMapRuntime = prefetchedLiveMapRuntime === undefined
-    ? spaceId === TOPSIDE_SPACE_ID ? liveIslandCollisionRuntime(ctx) : null
+    ? spaceId === TOPSIDE_SPACE_ID ? liveIslandCollisionRuntime(ctx) : landRuntime(ctx, spaceId)
     : prefetchedLiveMapRuntime;
   const resources = prefetchedRows?.resources
     ?? [...ctx.db.world_resource.by_chunk.filter(spaceId)];
@@ -5000,6 +5002,16 @@ function sinkBoat(
   forgetOuting(ctx.db, boat.id);
   ctx.db.ship_helm.boatId.delete(boat.id);
   ctx.db.world_npc.id.delete(boat.id);
+}
+
+/** A boat, whoever steers it and what they carry go on in the sea of another space, with their speed and their course. */
+function sailOver(ctx: WorldReducerContext, position: PlayerPositionRow, boat: WorldNpcRow, over: SeaPlace): void {
+  teleportPlayer(ctx, position, over.spaceId, over.x, over.y);
+  const there = { spaceId: over.spaceId, x: over.x, y: over.y, chunkX: chunkAt(over.x), chunkY: chunkAt(over.y) };
+  ctx.db.player_position.identity.update({ ...position, ...there });
+  const row = ctx.db.world_npc.id.find(boat.id), helm = ctx.db.ship_helm.boatId.find(boat.id);
+  if (row !== null) updateWorldNpc(ctx, { ...row, ...there, homeX: over.x, homeY: over.y });
+  if (helm !== null) ctx.db.ship_helm.boatId.update({ ...helm, ...there });
 }
 
 function homesteadForOwner(ctx: IndexedLookupContext, owner: WorldReducerContext['sender']) {
@@ -14682,6 +14694,14 @@ function chunkAuthoritySource(ctx: WorldReducerContext): ChunkAuthoritySource {
 
 
 
+const landRuntimes = new LandRuntimes();
+/** The published ground of a land beside the island (wiki: Architecture/Large Lands); null for every other space and while it has none. */
+function landRuntime(ctx: WorldReducerContext, spaceId: number): LiveIslandCollisionRuntime | null {
+  const land = spaceId === TOPSIDE_SPACE_ID || chunkAuthorityMode(ctx) === 'off' ? null : landSpace(contentRegistry(ctx), spaceId);
+  return land === null ? null : landRuntimes.select(land, ctx.db.world_chunk_head.id.find(`${spaceId}:0:0`), {
+    ...chunkAuthoritySource(ctx), shadow: () => ctx.db.world_chunk_shadow.spaceId.find(BigInt(spaceId)) });
+}
+
 function liveMapCollisionForSpace(
   ctx: WorldReducerContext,
   spaceId: number,
@@ -14690,7 +14710,10 @@ function liveMapCollisionForSpace(
   prefetchedRuntime?: LiveIslandCollisionRuntime | null,
   chunkScope?: ReadonlySet<string>,
 ): CollisionMap {
-  if (spaceId !== TOPSIDE_SPACE_ID) return base;
+  if (spaceId !== TOPSIDE_SPACE_ID) {
+    const land = prefetchedRuntime ?? landRuntime(ctx, spaceId);
+    return land === null ? base : composeLiveIslandCollision(base, land, medium, chunkScope);
+  }
   const runtime = prefetchedRuntime === undefined
     ? liveIslandCollisionRuntime(ctx)
     : prefetchedRuntime;
@@ -29265,7 +29288,7 @@ export const stepWorld = spacetimedb.reducer(
       chestsBySpace.set(spaceId, chests);
       combatTargetsBySpace.set(spaceId, combatTargets);
       npcsBySpace.set(spaceId, npcs);
-      const liveMapRuntime = spaceId === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : null;
+      const liveMapRuntime = spaceId === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : landRuntime(ctx, spaceId);
       if (spaceId === TOPSIDE_SPACE_ID) topsideLiveMapRuntime = liveMapRuntime;
       // Use the same augmented map as reducers and clients. This adds dynamic
       // Homestead POIs/tents; constructing the base map directly here caused
@@ -29548,6 +29571,8 @@ export const stepWorld = spacetimedb.reducer(
       });
       if (!positionUpdated) updateCounters.playerPositionNoopSkips += 1;
       if (moved) visitQuestPlaces(ctx, questServices, nextPosition, authorityTick, row);
+      const over = moved && mount !== null && medium === 'water' ? seaCrossing(wildlifeRegistry, nextPosition) : null;
+      if (over !== null) { sailOver(ctx, nextPosition, mount!, over); continue; }
       for (const chest of ctx.db.world_chest.by_carrier.filter(row.identity)) {
         const tileX = Math.floor(player.position.x / TILE_SIZE_FIXED);
         const tileY = Math.floor(player.position.y / TILE_SIZE_FIXED);
@@ -30453,7 +30478,7 @@ export const stageWorldChunkBlob = spacetimedb.reducer({ bytes: t.array(t.u8()) 
   const now = ctx.timestamp.microsSinceUnixEpoch;
   const rows = [...ctx.db.world_chunk_blob_stage.by_staged_by.filter(ctx.sender)];
   const referenced = chunkHistoryBlobReferences([...ctx.db.live_map_chunk_revision.iter()].map(row => row.manifestJson));
-  for (const head of ctx.db.world_chunk_head.by_space.filter(BigInt(TOPSIDE_SPACE_ID))) referenced.add(head.contentHash);
+  for (const head of ctx.db.world_chunk_head.iter()) referenced.add(head.contentHash);
   const plan = planChunkStage(rows.map(row => ({ contentHash: row.contentHash, stagedAtMicros: row.stagedAt.microsSinceUnixEpoch,
     byteLength: row.byteLength })), referenced, now, bytes.length);
   for (const expired of plan.expired) {
@@ -30488,6 +30513,14 @@ function commitWorldChunkShadow(ctx: WorldReducerContext,
   const pictures = publishedTerrainPictures(ctx.db);
   const manifest = withShadowPublicationRefusals(() => validateShadowPublication(input, { mapRevision: map.revision, mapHash: map.contentHash,
     contentHash: contentRegistry(ctx).contentHash, shadowRevision: previous?.revision ?? 0 }, input.blobs ?? historyBlobReader(ctx), pictures.look));
+  replaceChunkHeads(ctx, manifest, input);
+  pictures.commit();
+}
+
+/** The checked chunks of one space take the place of the ones before them. */
+function replaceChunkHeads(ctx: WorldReducerContext, manifest: WorldChunkManifest,
+  input: { readonly manifestJson: string; readonly mapId: string; readonly contentHash: string; readonly expectedRevision: number }): void {
+  const spaceId = BigInt(manifest.spaceId);
   if (input.expectedRevision === 0xffffffff) throw new SenderError('chunk_shadow_revision_exhausted');
   const revision = input.expectedRevision + 1;
   for (const row of ctx.db.world_chunk_head.by_space.filter(spaceId)) ctx.db.world_chunk_head.id.delete(row.id);
@@ -30497,9 +30530,32 @@ function commitWorldChunkShadow(ctx: WorldReducerContext,
     ctx.db.world_chunk_blob_stage.contentHash.delete(head.contentHash);
   }
   const row = { spaceId, revision, mapId: input.mapId, contentHash: input.contentHash, manifestJson: input.manifestJson };
-  if (previous === null) ctx.db.world_chunk_shadow.insert(row); else ctx.db.world_chunk_shadow.spaceId.update(row);
-  pictures.commit();
+  if (ctx.db.world_chunk_shadow.spaceId.find(spaceId) === null) ctx.db.world_chunk_shadow.insert(row); else ctx.db.world_chunk_shadow.spaceId.update(row);
 }
+
+/** Publishes the ground of a land beside the island, from chunks staged before, and puts up what stands on it. A land has no map row:
+ * its publication is all there is of it, so `contentHash` and the revision before are the only things it can disagree with. */
+export const publishLandChunks = spacetimedb.reducer({ manifestJson: t.string(), contentHash: t.string(), expectedRevision: t.u32() }, accountOnly((ctx, input) => {
+  requireCurrentEditor(ctx, true);
+  requireWorldOwner(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  if (input.manifestJson.length > CHUNK_MANIFEST_MAX_LENGTH) throw new SenderError('chunk_manifest_too_large');
+  const registry = contentRegistry(ctx), raw = JSON.parse(input.manifestJson) as WorldChunkManifest | null, refusal = landPublicationRefusal(registry, raw);
+  if (raw === null || refusal !== null) throw new SenderError(refusal ?? 'invalid_chunk_manifest');
+  const pictures = publishedTerrainPictures(ctx.db), previous = ctx.db.world_chunk_shadow.spaceId.find(BigInt(raw.spaceId));
+  const manifest = withShadowPublicationRefusals(() => validateShadowPublication(input, { mapRevision: raw.sourceRevision, mapHash: raw.sourceHash,
+    contentHash: registry.contentHash, shadowRevision: previous?.revision ?? 0 }, historyBlobReader(ctx), pictures.look));
+  try {
+    replaceChunkHeads(ctx, manifest, { ...input, mapId: landMapId(raw.spaceId) });
+    pictures.commit();
+    const runtime = landRuntime(ctx, raw.spaceId);
+    if (runtime === null) throw new SenderError(`chunk_publication_unservable:${landRuntimes.reason(raw.spaceId) ?? 'unresolved'}`);
+    const plan = planLandResources(raw.spaceId, ctx.db.world_resource.by_chunk.filter(raw.spaceId), runtime.generatedResources());
+    const row = (resource: GeneratedSurvivalResource) => ({ ...generatedWorldResourceRow(resource, registry), spaceId: raw.spaceId });
+    for (const { id } of plan.remove) { ctx.db.world_resource_mining_claim.resourceId.delete(id); ctx.db.world_resource.id.delete(id); }
+    for (const { row: old, to } of plan.move) { const { tileX, tileY, chunkX, chunkY } = row(to); ctx.db.world_resource.id.update({ ...old, tileX, tileY, chunkX, chunkY }); }
+    for (const resource of plan.add) ctx.db.world_resource.insert(row(resource));
+  } catch (error) { landRuntimes.release(raw.spaceId); throw error; }
+}));
 
 /**
  * Review of #296: a Studio publication keeps the current publication's asset revision. Only the

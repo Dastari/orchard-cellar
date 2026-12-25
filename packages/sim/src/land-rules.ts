@@ -246,7 +246,7 @@ export function landRoleFromHomestead(role: HomesteadEffectiveRole | null | unde
 /** Classifies a space and tile into one of the seven lands of the rules table. */
 export function classifyLandKind(input: LandClassificationInput): LandKind {
   const { spaceId, generator, home, isProtected } = input;
-  if (spaceId === TOPSIDE_SPACE_ID || generator === 'island') {
+  if (spaceId === TOPSIDE_SPACE_ID || generator === 'island' || generator === 'land') {
     return isProtected ? 'village' : 'open_island';
   }
   if (home !== null && home !== undefined) {

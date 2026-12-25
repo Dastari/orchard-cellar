@@ -610,6 +610,13 @@ function validateWorldDefinition(
       && [definition.ambient.r, definition.ambient.g, definition.ambient.b].some((channel) => channel > 255)) {
       invalid('ambient RGB channels must be between 0 and 255', 'ambient');
     }
+    if (definition.generator === 'land' && (definition.spaceId === 0 || definition.spaceId >= 10_000 || definition.environment !== 'outdoor'
+      || definition.sizeTiles % 64 !== 0 || definition.sizeTiles > 2_048)) {
+      invalid('a land is an outdoor space below 10,000 of whole 64-tile chunks, at most 2,048 tiles wide', 'generator');
+    }
+    if (definition.seaJoin !== undefined && (definition.generator !== 'land' || definition.seaJoin[0] === definition.spaceId)) {
+      invalid('only a land joins its sea to that of another space', 'seaJoin');
+    }
     definition.ferry?.forEach(([, , thresholdX, thresholdY, arrivalX, arrivalY, , flags], index) => {
       if ([thresholdX, thresholdY, arrivalX, arrivalY]
         .some(coordinate => coordinate < 0 || coordinate >= definition.sizeTiles)) {
