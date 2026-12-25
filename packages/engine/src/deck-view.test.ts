@@ -1,7 +1,7 @@
 import { deckLayer } from '@orchard/sim/deck';
 import type { MapDeck } from '@orchard/sim/map-decks';
 import { describe, expect, it, vi } from 'vitest';
-import { belowDeckMapY, deckFloorItems, deckLyingMapY, deckShadeItems, deckView, pieceOnDeck } from './deck-view.js';
+import { belowDeckMapY, deckFloorItems, deckLyingMapY, deckShadeItems, deckView, floorHides, pieceOnDeck } from './deck-view.js';
 import { compareWorldDepthItems, type WorldDepthItem } from './renderer.js';
 import type { TerrainArray } from './terrain-array.js';
 import { terrainElevationAt, terrainProjectedDepthAtFoot } from './terrain-sampling.js';
@@ -26,6 +26,11 @@ describe('the picture of a deck', () => {
     expect(terrainProjectedDepthAtFoot(view.terrain, 5 * 16 + 8, 11 * 16 + 8)).toBe(48);
     expect(view.lift).toBe(48);
     expect(deckView(land, view.layer)).toBe(view);
+  });
+
+  it('hides who is below only from whoever stands on it, and only right below', () => {
+    const view = deckView(ground(), deckLayer([deck(3)])), x = 5 * 16 + 8, footY = 12 * 16;
+    expect([floorHides(view, true, false, x, footY), floorHides(view, false, false, x, footY), floorHides(view, true, true, x, footY), floorHides(view, true, false, 16, footY), floorHides(undefined, true, false, x, footY)]).toEqual([true, false, false, false, false]);
   });
 
   it('knows its own pieces by their height, and leaves what stands below it on the ground', () => {

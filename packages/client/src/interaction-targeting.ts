@@ -32,6 +32,8 @@ export interface InteractionCandidate {
   readonly y: number;
   /** The mark of its row: it is up on a deck. */
   readonly deck?: boolean | undefined;
+  /** In a boat: under a bridge, never on it. */
+  readonly afloat?: boolean | undefined;
   /** Stable row/tile identity used only after distance and kind are tied. */
   readonly stableId: string;
 }

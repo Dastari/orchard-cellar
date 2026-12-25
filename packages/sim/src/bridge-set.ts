@@ -99,7 +99,7 @@ export function bridgePieces(plan: BridgePlan): readonly BridgePiece[] {
     for (const arch of bridgeSpans(span)) {
       for (let tile = 0; tile < arch; tile += 1, at += 1) {
         const left = tile === 0 && at > 0, right = tile === arch - 1 && at < span - 1, pier = left ? right ? 'both' : 'left' : right ? 'right' : null; if (pier === null) continue;
-        for (let side = -1; side <= width; side += 1) pieces.push({ asset: `${set}pier`, frame: PIERS.indexOf(pier), tileX: tileX + at, tileY: tileY + side, layer: 'ground', solid: true, pier });
+        for (let side = -1; side <= width; side += 1) pieces.push({ asset: `${set}pier`, frame: PIERS.indexOf(pier) + (side === width ? PIERS.length : 0), tileX: tileX + at, tileY: tileY + side, layer: 'ground', solid: true, pier });
       }
     }
   }

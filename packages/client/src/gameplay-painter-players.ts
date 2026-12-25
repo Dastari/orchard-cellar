@@ -1,3 +1,4 @@
+import { floorHides } from '@orchard/engine/deck-view';
 import { BENCH_POSES, wardrobeArt } from '@orchard/ui/wardrobe';
 import { HoldingMemory, isUse } from './gameplay-holding.js';
 import { dressedAppearance } from './gameplay-wardrobe.js';
@@ -58,7 +59,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'nameplates' | 'profileName' | 'avatarAnimations' | 'bowChargeStartedAtMs' |
   'localActionPresentation' | 'authoredActionArt' | 'art' | 'unknownActionKinds' | 'currentBowChargeMs' |
   'context' | 'horseAnimationFrame' | 'cameraX' | 'cameraY' | 'scale' |
-  'reducedMotionPreference' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'objectPresentations' | 'shipPose' | 'shipOnWater' | 'crewed' | 'upper' | 'standsHigh' | 'decks'
+  'reducedMotionPreference' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'objectPresentations' | 'shipPose' | 'shipOnWater' | 'crewed' | 'upper' | 'standsHigh' | 'decks' | 'localOnDeck'
 > & {
   /** The painter's own, which also takes somebody who hangs on a wall. */
   enqueueWorldDepth: ReturnType<typeof createGameplayPainter>['enqueueWorldDepth'];
@@ -229,7 +230,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     const shroud = offline || mount !== null ? 0 : shroudStepOf(player.shroud), whole = local || input.knows?.(id) === true;
     const solid = shroudSolid(shroud, whole, renderedLocal == null ? 0
       : Math.hypot(xFixed - renderedLocal.x, yFixed - renderedLocal.y) / TILE_SIZE_FIXED);
-    if (shroud === 0 || whole) nameplates.push({
+    if ((shroud === 0 || whole) && !floorHides(input.decks, input.localOnDeck === true, high, x, footY)) nameplates.push({
       id: `player:${id}`,
       x,
       y: y - playerProjection,

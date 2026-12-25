@@ -31,12 +31,13 @@ for (const kind of BRIDGE_KINDS) for (const place of BRIDGE_PLACES) {
   for (let x = 0; x < width; x += 1) { let low = height - 1; while (low > 96 && !solid(x, low)) low -= 1; if (low <= 98) continue;
     for (const [dx, dy] of [[0, 1], [0, 2], [2, 0], [2, 1], [4, 0], [4, -1]] as const) if (Math.floor((x + dx) / TILE) === Math.floor(x / TILE) && low + dy < height && !solid(x + dx, low + dy)) foot.set([0, 0, 0, 100], at(x + dx, low + dy)); }
   await save(`prop_bridge_${kind}_${place}_front_open`, width, height, foot, { size: [16, 64], anchor: [8, 36], frames: { base: FRAMES } });
-  // Below the bridge a pier is a low dark wall: on the left border of a tile, on the right one, or on both.
-  const stones = [90, 94, 98].flatMap(y => [2, 5, 8].map(x => [...rgba.subarray(at(x, y), at(x, y) + 3)])).sort((a, b) => a[0]! + a[1]! + a[2]! - b[0]! - b[1]! - b[2]!), dark = stones[1]!, light = stones[5]!, wide = TILE * 3, high = 34, pier = new Uint8Array(wide * high * 4);
-  for (let frame = 0; frame < 3; frame += 1) for (let y = 2; y < high; y += 1) for (let x = 0; x < TILE; x += 1) {
-    const left = frame !== 1 && x < PIER, right = frame !== 0 && x >= TILE - PIER; if (!left && !right) continue;
+  // Below the bridge a pier is a low dark wall: on the left border of a tile, on the right one, or on both. In the row of the front wall its foot is part
+  // of the arch above, so the second three end behind it.
+  const stones = [90, 94, 98].flatMap(y => [2, 5, 8].map(x => [...rgba.subarray(at(x, y), at(x, y) + 3)])).sort((a, b) => a[0]! + a[1]! + a[2]! - b[0]! - b[1]! - b[2]!), dark = stones[1]!, light = stones[5]!, wide = TILE * 6, high = 34, pier = new Uint8Array(wide * high * 4);
+  for (let frame = 0; frame < 6; frame += 1) for (let y = 2; y < (frame < 3 ? high : 8); y += 1) for (let x = 0; x < TILE; x += 1) {
+    const left = frame % 3 !== 1 && x < PIER, right = frame % 3 !== 0 && x >= TILE - PIER; if (!left && !right) continue;
     const edge = left ? PIER - 1 - x : x - (TILE - PIER), joint = (y + 2) % 12 === 0, colour = edge === 0 ? dark.map(value => Math.round(value * 0.6)) : joint ? dark.map(value => Math.round(value * 0.8)) : edge < 3 ? light : dark;
     pier.set([...colour, 255], (y * wide + frame * TILE + x) * 4);
   }
-  await save(`prop_bridge_${kind}_${place}_pier`, wide, high, pier, { size: [16, 17], anchor: [8, 16], frames: { base: 3 } });
+  await save(`prop_bridge_${kind}_${place}_pier`, wide, high, pier, { size: [16, 17], anchor: [8, 16], frames: { base: 6 } });
 }

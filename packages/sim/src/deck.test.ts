@@ -30,6 +30,13 @@ describe('a deck above the ground', () => {
     expect(tileOf(over)[0]).toBeGreaterThan(14); expect(over).not.toHaveProperty('deck');
   });
 
+  it('knows whoever is in a boat below a bridge from whoever walks over the river there', () => {
+    const map = ground([{ ...BRIDGE, height: 0 }], () => 0, x => x >= 8 && x < 14), walker = { ...at(10, 11).position }, boat = { ...at(10, 12).position, afloat: true };
+    // On foot nobody can be below, so also somebody without the mark stands on the bridge.
+    expect(sameLevel(walker, at(11, 11).position, map)).toBe(true); expect(sameLevel(walker, boat, map)).toBe(false); expect(sameLevel(boat, { ...boat }, map)).toBe(true);
+    expect(sameLevel(boat, at(6, 11).position, map)).toBe(true);
+  });
+
   it('lets others pass below the same spot, in both directions, without ever coming up', () => {
     const map = ground([BRIDGE]);
     for (const [from, way] of [[18, 'up'], [4, 'down']] as const) {

@@ -1187,7 +1187,14 @@ function campfireWithinReach(playerX: number, playerY: number, fire: { readonly 
 
 /** Whether a deck lies between this person and what they reach for: one of the two is on it, the other below. */
 function deckBetween(ctx: WorldReducerContext, position: Standing & { readonly spaceId: number }, at: Standing): boolean {
-  return deckParts(position, at, publishedRuntime(ctx, position.spaceId)?.ground);
+  const ground = publishedRuntime(ctx, position.spaceId)?.ground;
+  return ground?.decks !== undefined && deckParts(asBoatsGo(ctx, position), asBoatsGo(ctx, at), ground);
+}
+/** A boat, or somebody in one, is on the water, also right below a bridge. */
+function asBoatsGo(ctx: WorldReducerContext, at: Standing): Standing {
+  const { identity, kind } = at as { readonly identity?: WorldReducerContext['sender']; readonly kind?: string };
+  const boat = identity !== undefined ? mountedNpcFor(ctx, identity) : kind === undefined ? null : { kind };
+  return boat !== null && runtimeNpcMount(contentRegistry(ctx), boat)?.adapter === 'boat' ? { x: at.x, y: at.y, afloat: true } : at;
 }
 
 function npcWithinInteractionReach(

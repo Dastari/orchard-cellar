@@ -51,6 +51,9 @@ const deckOver = ({ layer }: DeckView, x: number, footY: number): MapDeck | unde
 /** Whether a thing of the map with this height belongs to the deck there, and not to the ground below it. */
 export const pieceOnDeck = (view: DeckView, elevation: number, x: number, footY: number): boolean => deckOver(view, x, footY)?.height === elevation;
 
+/** Whether the floor hides somebody below it (not `high`) from a player who stands `up` there. The one below opens the floor for their own eyes only. */
+export const floorHides = (view: DeckView | undefined, up: boolean, high: boolean, x: number, footY: number): boolean => view !== undefined && up && !high && deckOver(view, x, footY) !== undefined;
+
 /** The row at which a piece of a deck is laid. A low deck comes as a whole before whoever is on it, and after all boats below it. */
 function laidMapY(view: DeckView, ground: TerrainArray, deck: MapDeck, x: number, row: number): number {
   return view.low.has(deck) ? Math.max(deck.tileY * TILE, terrainLyingMapY(ground, x, (row + 1) * TILE) + 2) : row * TILE;

@@ -820,7 +820,6 @@
     "blocksMovement": false,
     "builderAvailable": false
   },
-  "bakedShadowColor": "#00000064",
   "sourcePalette": {
     "0": "#5e4745",
     "1": "#82675a",
@@ -881,5 +880,6 @@
   "sourcePaletteMode": "exact",
   "approved": true,
   "importedFrom": "prop_bridge_oak_farm_front_open.hd2.png",
-  "sourcePath": "packages/assets/detail/bridges/prop_bridge_oak_farm_front_open.hd2.png"
+  "sourcePath": "packages/assets/detail/bridges/prop_bridge_oak_farm_front_open.hd2.png",
+  "bakedShadowColor": "#00000064"
 }

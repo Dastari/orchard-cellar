@@ -52,8 +52,9 @@ export const decksOver = (medium: 'ground' | 'water', decks: readonly MapDeck[])
   const layer = deckLayer(decks); return layer === undefined ? {} : medium === 'ground' ? { decks: layer } : { overhead: layer };
 };
 
-/** A place and, where a deck hangs over open ground, whether it is meant up there. */
-export type Standing = Vec2Fixed & { readonly deck?: boolean };
+/** A place and, where a deck hangs over open ground, whether it is meant up there. Whoever is `afloat` in a boat is never on a deck, though the river is
+ * closed to all others below it. */
+export type Standing = Vec2Fixed & { readonly deck?: boolean; readonly afloat?: boolean };
 /** The tile somebody stands on. */
 export const footTile = ({ x, y }: Vec2Fixed): readonly [number, number] => [Math.floor(x / TILE_SIZE_FIXED), Math.floor((y - PLAYER_HITBOX_FOOT_OFFSET - 1) / TILE_SIZE_FIXED)];
 type WithDecks = Pick<CollisionMap, 'decks'>;
@@ -87,8 +88,7 @@ export function deckAfterStep(from: Vec2Fixed, to: Vec2Fixed, up: boolean, { dec
 /** False only for two of whom one stands on a deck and the other right below that deck. */
 export function sameLevel(a: Standing, b: Standing, map: CollisionMap): boolean {
   if (map.decks === undefined) return true;
-  const up = standsUp(a, a.deck, map);
-  if (up === standsUp(b, b.deck, map)) return true;
+  if ((a.afloat !== true && standsUp(a, a.deck, map)) === (b.afloat !== true && standsUp(b, b.deck, map))) return true;
   const over = deckAt(map, ...footTile(a));
   return over === undefined || over !== deckAt(map, ...footTile(b));
 }

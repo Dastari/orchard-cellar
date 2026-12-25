@@ -111,7 +111,7 @@ async function main(): Promise<void> {
   const owner = await OwnerWorld.open(options);
   try {
     if (names[0] === 'setup') {
-      if (owner.mapRow() === null) { await owner.publishMap(await islandJson()); }
+      if (owner.mapRow() === null || process.env['TRAVEL_MAP_AGAIN'] === 'yes') { await owner.publishMap(await islandJson()); }
       await runPipeline(options, 'travel'); await owner.setChunkAuthority('on'); await owner.trySetWeather('clear'); console.log('The world is ready.'); return;
     }
     const { chromium } = createRequire(import.meta.url)(options.playwrightModule) as any;

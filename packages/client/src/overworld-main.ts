@@ -1188,7 +1188,7 @@ const climbingRopes = new ClimbingRopes({ rows: () => network.climbingRopes(),
   climb: id => showResult(network.climbClimbingRope(id), null),
   take: id => showPickup(network.takeClimbingRope(id), 'Rope taken back', 'rope_pull') });
 /** Where the player stands, with the level. */
-const ownStanding = (): Standing | null => predicted === null ? null : { ...predicted.position, deck: predicted.deck === true };
+const ownStanding = (): Standing | null => predicted === null ? null : { ...predicted.position, deck: predicted.deck === true, ...(worldCollision.decks !== undefined && rowsABoat(latestSnapshot, latestSnapshot.identityHex) && { afloat: true }) };
 const ownClimber = () => predicted === null ? null : { position: ownStanding()!, facing: predicted.facing };
 travel.stage.sound = (name, x, y) => {
   const at = predicted?.position; if (at === undefined) return;
@@ -5160,6 +5160,8 @@ function localMount(snapshot: OverworldView): WorldNpc | null {
   return snapshot.npcs.find((npc) => npc.rider?.toHexString() === snapshot.identityHex) ?? null;
 }
 
+/** Whether somebody is in a boat: then no bridge is under them, only over them. */
+const rowsABoat = (snapshot: OverworldView, id: string | null): boolean => id !== null && snapshot.npcs.some(npc => npc.rider?.toHexString() === id && runtimeNpcMount(snapshot.content.registry, npc)?.adapter === 'boat');
 const NO_EGGS: ReadonlyMap<bigint, number> = new Map();
 const calendarTickNow = (snapshot: OverworldView): bigint => (snapshot.clock?.authorityTick ?? 0n) + cropCalendarOffsetForSnapshot(snapshot);
 /** What an animal looks like. One of a farm has a `family` of pictures while it is young or shorn, and `farm` set: nobody hunts it. */
@@ -5333,7 +5335,7 @@ function targetBoat(snapshot: OverworldView): WorldNpc | null {
   for (const npc of snapshot.npcs) {
     const mount = runtimeNpcMount(snapshot.content.registry, npc);
     if (mount?.adapter !== 'boat' || npc.rider !== undefined || npc.health === 0) continue;
-    if (!isMountWithinReach(predicted.position, npc, mount) || !onMyLevel(npc)) continue;
+    if (!isMountWithinReach(predicted.position, npc, mount) || !onMyLevel({ x: npc.x, y: npc.y, afloat: true })) continue;
     const dx = npc.x - predicted.position.x;
     const dy = npc.y - predicted.position.y;
     const distance = dx * dx + dy * dy;
@@ -5610,7 +5612,7 @@ function collectLegacyInteractions(snapshot: OverworldView): EInteractionTarget[
     const dx = player.x - predicted.position.x;
     const dy = player.y - predicted.position.y;
     if (dx * dx + dy * dy > (3 * TILE_SIZE_FIXED) ** 2) continue;
-    candidates.push({ kind: 'player', x: player.x, y: player.y, deck: player.deck, stableId: `player:${id}`, player });
+    candidates.push({ kind: 'player', x: player.x, y: player.y, deck: player.deck, ...(worldCollision.decks !== undefined && rowsABoat(snapshot, id) && { afloat: true }), stableId: `player:${id}`, player });
   }
   const horse = targetHorse(snapshot);
   if (horse !== null) candidates.push({
@@ -5619,7 +5621,7 @@ function collectLegacyInteractions(snapshot: OverworldView): EInteractionTarget[
   });
   const boat = targetBoat(snapshot);
   if (boat !== null) candidates.push({
-    kind: 'boat', x: boat.x, y: boat.y,
+    kind: 'boat', x: boat.x, y: boat.y, afloat: true,
     stableId: `boat:${boat.id}`, npc: boat,
   });
   for (const resource of snapshot.resources) {
@@ -5849,7 +5851,7 @@ worldInteractions.register('farmhand', snapshot => {
 function targetInteraction(snapshot: OverworldView) {
   return predicted === null ? null
     : worldInteractions.resolve(snapshot, predicted.position.x, predicted.position.y, worldCollision.decks === undefined ? undefined
-      : at => onMyLevel({ x: at.x, y: at.y, deck: at.deck ?? arrivesUp(at, worldCollision) }));
+      : at => onMyLevel({ x: at.x, y: at.y, deck: at.deck ?? arrivesUp(at, worldCollision), ...(at.afloat === true && { afloat: true }) }));
 }
 
 function interactionPrompt(target: EInteractionTarget, snapshot: OverworldView): string | null {
