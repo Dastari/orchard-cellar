@@ -11,6 +11,7 @@
  *      lost race or an unservable publication is refused there and nothing changes.
  */
 import type { ContentDefinitionRow } from '@orchard/sim';
+import { CHUNK_MANIFEST_MAX_LENGTH } from '@orchard/sim/chunk-runtime';
 import type { TerrainPicture } from '@orchard/sim/terrain-pictures';
 import type { LiveMapDocumentRow } from '@orchard/engine/live-map-runtime';
 
@@ -91,6 +92,9 @@ export async function publishLiveMapWithChunks(
   }
   const publishedChunks = await published.blobs();
   const publication = await port.materialize({ ...request, atlasIndexSource, publishedChunks }, phase => onProgress({ phase }));
+  if (publication.manifestJson.length > CHUNK_MANIFEST_MAX_LENGTH) {
+    throw new Error('chunk_manifest_too_large');
+  }
   if (request.repaint && (!publication.images || publication.stalePictures?.length || !port.stagePictures)) {
     throw new Error('The new pictures are incomplete. The map has not changed.');
   }

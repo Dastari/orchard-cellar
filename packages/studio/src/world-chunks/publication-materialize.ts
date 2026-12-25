@@ -7,6 +7,7 @@ import {
   activeSurvivalLandmarks, bootstrapContentRegistry, buildContentRegistry, liveMapHeadSource, parseMapDocumentV3, TOPSIDE_SPACE_ID,
   type ContentDefinitionRow, type ContentRegistry, type MapDocumentV3,
 } from '@orchard/sim';
+import { CHUNK_MANIFEST_MAX_LENGTH } from '@orchard/sim/chunk-runtime';
 import { canonicalChunkJson, decodeWorldChunk, worldChunkHash } from '@orchard/sim/world-chunk';
 import { liveIslandTerrain, type LiveMapDocumentRow } from '@orchard/engine/live-map-runtime';
 import { prepareLiveMapPublication } from '../../../world/src/live-map-publication.js';
@@ -80,9 +81,11 @@ export function materializeLiveMapPublication(input: LiveMapPublicationInput,
   const result = materializeWorldChunks(snapshot, row, registry, { atlasPackIdsForAssets, assetRevision, includeAuthoredDocument: true });
   onPhase('verifying');
   verifyWorldChunkParity(snapshot, result);
+  const manifestJson = canonicalChunkJson(result.manifest) + '\n';
+  if (manifestJson.length > CHUNK_MANIFEST_MAX_LENGTH) throw new Error('chunk_manifest_too_large');
   return {
     row,
-    manifestJson: canonicalChunkJson(result.manifest) + '\n',
+    manifestJson,
     registryContentHash: registry.contentHash,
     blobs: result.blobs.map((bytes, index) => ({ contentHash: result.manifest.chunks[index]!.contentHash, bytes })),
     stalePictures: fit.stale,

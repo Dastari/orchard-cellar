@@ -4,6 +4,7 @@ import {
   activeSurvivalLandmarks, bootstrapContentRegistry, createLiveIslandMapDocument, createMapDocumentDelta, liveMapHeadSource, mapDocumentSemanticHash,
   parseMapDocumentV3, TOPSIDE_SPACE_ID,
 } from '@orchard/sim';
+import { CHUNK_MANIFEST_MAX_LENGTH } from '@orchard/sim/chunk-runtime';
 import { publishLiveMapWithChunks, type LiveMapPublicationPort, type LiveMapPublicationProgress } from './publication.js';
 import { predictLiveMapHead } from './publication-materialize.js';
 
@@ -99,5 +100,27 @@ describe('Studio chunk publication (static world S7b-3)', () => {
       assetRevisionOf: () => 'art-2', materialize, stageBlob: async () => undefined, commit: async () => undefined,
     })).rejects.toThrow('chunk_asset_revision_changed');
     expect(materialize).not.toHaveBeenCalled();
+  });
+
+  it('refuses an oversized chunk manifest (> 4 MiB) before staging any pictures or blobs', async () => {
+    const stagePictures = vi.fn(async () => undefined);
+    const stageBlob = vi.fn(async () => undefined);
+    const commit = vi.fn(async () => undefined);
+    const oversized = 'x'.repeat(CHUNK_MANIFEST_MAX_LENGTH + 1);
+    await expect(publishLiveMapWithChunks({ ...request, repaint: true }, {
+      publishedChunks: async () => ({ revision: 3, contentHashes: new Set(), assetRevision: 'art-1', blobs: async () => [] }),
+      atlasIndex: async () => '{}', assetRevisionOf: () => 'art-1',
+      materialize: async () => ({
+        row: { mapId: 'live-island', revision: 5, documentJson: '{}', contentHash: 'h' },
+        manifestJson: oversized, registryContentHash: 'c',
+        blobs: [{ contentHash: 'b1', bytes: new Uint8Array([1]) }], images: [new Uint8Array([2])],
+      }),
+      stagePictures, stageBlob, commit,
+    })).rejects.toThrow('chunk_manifest_too_large');
+    expect(stagePictures).not.toHaveBeenCalled();
+    expect(stageBlob).not.toHaveBeenCalled();
+    expect(commit).not.toHaveBeenCalled();
+    const workerSource = readFileSync(new URL('./publication-materialize.ts', import.meta.url), 'utf8');
+    expect(workerSource).toContain('if (manifestJson.length > CHUNK_MANIFEST_MAX_LENGTH) throw new Error(\'chunk_manifest_too_large\');');
   });
 });

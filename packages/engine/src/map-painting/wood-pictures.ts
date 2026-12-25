@@ -128,7 +128,7 @@ export function keepWoodPictures(terrain: WoodTerrain, painted: Iterable<Terrain
   for (const square of woodSquares(terrain)) {
     const at = place(square); if (kept.has(at) || (!had.has(at) && before.get(at) === square.key)) continue;
     // A square beside a forest may show nothing of it. Without a map to compare with, only those that surely do count.
-    if (square.certain || had.has(at) || base !== undefined) throw new Error('terrain_picture_missing_wood');
+    if (square.certain || had.has(at) || base !== undefined) throw new Error(`terrain_picture_missing_wood:${square.squareX},${square.squareY}`);
   }
   return [...kept.values()];
 }
