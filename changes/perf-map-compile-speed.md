@@ -1,0 +1,1 @@
+- The map editor and map releases work out a changed map faster: walls and cliffs about 40 times, the ground about 5 times. The result is the same to the byte.

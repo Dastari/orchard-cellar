@@ -21502,6 +21502,38 @@
     ]
   },
   {
+    "id": "recipe:smoked_glass",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "jewels",
+    "experience": 7,
+    "output": {
+      "item": "item:smoked_glass",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:leather",
+        null
+      ],
+      [
+        "item:coal",
+        "item:glass_pane",
+        "item:coal"
+      ],
+      [
+        null,
+        "item:bronze_bar",
+        null
+      ]
+    ]
+  },
+  {
     "id": "recipe:snow_boots",
     "kind": "recipe",
     "schemaVersion": 1,

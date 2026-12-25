@@ -1,5 +1,4 @@
 import { skillPlateBox, type SkillRoad, type SkillRoadPlace } from './roads.js';
-import type { SkillTrackState, SkillView } from './state.js';
 
 /** Camera pose in road art pixels: (x, y) is the viewport top-left on the road, zoom is viewport art px per road art px. */
 export interface SkillRoadPose {
@@ -70,24 +69,6 @@ export function zoomRoadAt(pose: SkillRoadPose, nextZoom: number, viewArtX: numb
 export function frameRoadBox(box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }, bounds: SkillRoadBounds, zoom = skillRoadMinZoom(bounds)): SkillRoadPose {
   const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
   return clampRoadPose({ x: cx - bounds.viewW / (2 * zoom), y: cy - bounds.viewH / (2 * zoom), zoom }, bounds);
-}
-
-/** Initial pose when a tree first opens: shows the skills one can learn now, falling back to the chosen skill. */
-export function initialRoadPose(road: SkillRoad, track: SkillTrackState, chosen: SkillView | null, bounds: SkillRoadBounds): SkillRoadPose {
-  const min = skillRoadMinZoom(bounds);
-  const learnable = [...road.places.values()].filter(place => track.skills.get(place.node.id)?.fits === true);
-  if (learnable.length > 0) {
-    let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
-    for (const place of learnable) {
-      const box = skillPlateBox(place.kind, road.small, place.x, place.y);
-      left = Math.min(left, box.x); top = Math.min(top, box.y);
-      right = Math.max(right, box.x + box.w); bottom = Math.max(bottom, box.y + box.h);
-    }
-    return frameRoadBox({ x: left, y: top, w: right - left, h: bottom - top }, bounds, min);
-  }
-  const focus = chosen ? road.places.get(chosen.id) : undefined;
-  if (focus) return frameRoadBox({ x: focus.x - 40, y: focus.y - 40, w: 80, h: 80 }, bounds, min);
-  return clampRoadPose({ x: 0, y: 0, zoom: min }, bounds);
 }
 
 /** Shifts `pose` only as far as needed so `(place.x, place.y)` plus `margin` is inside the viewport. Null if already visible. */

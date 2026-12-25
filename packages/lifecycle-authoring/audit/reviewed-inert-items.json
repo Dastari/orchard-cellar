@@ -1,11 +1,11 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 1076,
+    "bootstrapItemCount": 1077,
     "lifecycleRevision": 35,
     "lifecycleBundleSha256": "a57d6f0b1b4c0813620ece14e67eaee5b44456c27249365d670dc5193b167d9c",
     "authoredCallbackCount": 251,
-    "inertItemCount": 320,
+    "inertItemCount": 321,
     "dataGraphItemCount": 181,
     "transactionItemCount": 249
   },
@@ -289,6 +289,15 @@
       "reason": "Hung on a wall and taken back by the world's own actions hangClimbingRope and takeClimbingRope, which move it between the bag and the wall.",
       "itemIds": [
         "item:climbing_rope"
+      ]
+    },
+    {
+      "classification": "inventory-worn-view",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Carried in the backpack, it lets its owner see how well they are hidden. It has no direct item action.",
+      "itemIds": [
+        "item:smoked_glass"
       ]
     },
     {
