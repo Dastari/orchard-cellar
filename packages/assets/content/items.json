@@ -4467,7 +4467,7 @@
     ],
     "economy": {
       "buy": null,
-      "sell": 40
+      "sell": 51
     }
   },
   {
@@ -17038,7 +17038,7 @@
     ],
     "economy": {
       "buy": null,
-      "sell": 24
+      "sell": 9
     }
   },
   {
@@ -22691,7 +22691,7 @@
     ],
     "economy": {
       "buy": null,
-      "sell": 18
+      "sell": 7
     }
   },
   {
@@ -25627,7 +25627,13 @@
     "durability": {
       "max": 240,
       "repairMaterial": "item:iron_bar",
-      "repairCost": 1
+      "repairCost": 5
+    },
+    "tool": {
+      "specialization": "farming",
+      "tier": 0,
+      "reachTiles": 2,
+      "swingTicks": 6
     }
   },
   {
@@ -27199,7 +27205,13 @@
     "durability": {
       "max": 200,
       "repairMaterial": "item:iron_bar",
-      "repairCost": 1
+      "repairCost": 5
+    },
+    "tool": {
+      "specialization": "farming",
+      "tier": 0,
+      "reachTiles": 2,
+      "swingTicks": 6
     }
   },
   {
