@@ -1,0 +1,56 @@
+{
+  "name": "icon_fish_bream",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        "................",
+        ".....00.....0...",
+        ".....00....00...",
+        "....0110000000..",
+        "...01223320.....",
+        "...02332240.....",
+        "..033222000.....",
+        "..022240........",
+        "...00000........",
+        ".......0........",
+        "................",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1b1a2b",
+    "1": "#6b3d1c",
+    "2": "#e4c67c",
+    "3": "#a37b38",
+    "4": "#f8e6ae"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_fish_bream.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_fish_bream.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -97,8 +97,10 @@ export function wildHiveHoneycombs(
 export function beehiveHoneycombs(
   beehive: { readonly ticksPerComb: number; readonly capacity: number },
   fillingSinceTick: bigint, authorityTick: bigint, skills: Pick<FarmingSkillEffects, 'hiveKeeper'>,
+  /** What the flowers round it add, in percent (`beePace`). */
+  flowerPercent = 0,
 ): { readonly combs: number; readonly capacity: number; readonly fillingSinceTick: bigint } {
-  const { pieces, ...filled } = filledSince(combCost(beehive.ticksPerComb, skills), beehive.capacity + 2 * hiveKeeperRank(skills), fillingSinceTick, authorityTick);
+  const { pieces, ...filled } = filledSince(Math.max(1, Math.floor(combCost(beehive.ticksPerComb, skills) * 100 / (100 + flowerPercent))), beehive.capacity + 2 * hiveKeeperRank(skills), fillingSinceTick, authorityTick);
   return { combs: pieces, ...filled };
 }
 

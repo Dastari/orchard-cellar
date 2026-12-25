@@ -1,1 +1,0 @@
-- Ducks and swans paddle while they swim and sleep on the water; until now they swam asleep and slept as if on land.

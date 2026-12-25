@@ -2,6 +2,10 @@ import { worldAssetFrameSource } from './world-asset-presentation.js';
 import { AUTHORITY_HZ, type WeatherVisualState } from '@orchard/sim';
 import type { LoadedAsset } from '@orchard/ui';
 import { atlasFrames, selectAtlasFrame } from '@orchard/ui';
+import { weatherCellNoise } from './cell-noise.js';
+import { isLoadingArt } from './lazy-art.js';
+
+export { weatherCellNoise };
 
 const CLOUD_SPACING_X = 192;
 const CLOUD_SPACING_Y = 160;
@@ -16,19 +20,6 @@ export interface WindTreeSource {
   readonly kind: string;
   readonly leafProfile?: 'oak' | 'birch' | 'spruce';
   readonly canopyWidth?: number;
-}
-
-function mix32(value: number): number {
-  let mixed = value | 0;
-  mixed = Math.imul(mixed ^ (mixed >>> 16), 0x45d9f3b);
-  mixed = Math.imul(mixed ^ (mixed >>> 16), 0x45d9f3b);
-  return (mixed ^ (mixed >>> 16)) >>> 0;
-}
-
-/** Stable world-cell noise; exported so weather placement cannot silently become client-random. */
-export function weatherCellNoise(cellX: number, cellY: number, salt = 0): number {
-  return mix32(Math.imul(cellX | 0, 0x1f123bb5) ^ Math.imul(cellY | 0, 0x5f356495) ^ salt)
-    / 0x1_0000_0000;
 }
 
 export function weatherLoopPhase(seconds: number, period: number, offset: number): number {
@@ -105,6 +96,14 @@ export function windLeafEmission(windStrength: number): {
   };
 }
 
+/** A leaf turns over and over as it flies, each from another side; a leaf with one picture stays as it is. */
+export function leafPicture(leaf: LoadedAsset, age: number, start: number): readonly [group: string, picture: number] {
+  const count = leaf.metadata.animations['tumble']?.length ?? 0;
+  if (count === 0) return ['base', 0];
+  const speed = leaf.metadata.animationMeta?.['tumble']?.fps ?? 10;
+  return ['tumble', Math.floor(age * speed + start * count) % count];
+}
+
 export function windDirectionLabel(directionX: number, directionY: number): string {
   const horizontal = Math.abs(directionX) < 0.25 ? '' : directionX > 0 ? 'E' : 'W';
   const vertical = Math.abs(directionY) < 0.25 ? '' : directionY > 0 ? 'S' : 'N';
@@ -141,10 +140,14 @@ function drawFrame(
   y: number,
   scale: number,
   flipX = false,
+  asPainted = false,
 ): boolean {
+  if (isLoadingArt(asset)) return false;
   const frame = selectAtlasFrame(asset.metadata, animation, frameIndex);
   if (frame === null) return false;
-  const source = worldAssetFrameSource(context, asset, frame);
+  const source = asPainted
+    ? { image: asset.image, x: frame.x, y: frame.y, width: frame.width, height: frame.height }
+    : worldAssetFrameSource(context, asset, frame);
   if (source === null) return false;
   const drawX = Math.round(x);
   const drawY = Math.round(y);
@@ -162,22 +165,30 @@ function drawFrame(
   return true;
 }
 
+/** The pictures of clouds, wind and leaves. Asked for at each draw and never kept (see `RainArt`). */
+export interface WeatherArt {
+  readonly cloudShadow: LoadedAsset;
+  readonly windGust: LoadedAsset;
+  readonly oakLeaf: LoadedAsset;
+  readonly birchLeaf: LoadedAsset;
+  readonly spruceLeaf: LoadedAsset;
+}
+
 /** Authored cloud shadows and wind debris derived entirely from shared weather + clock state. */
 export class WeatherEffects {
   private readonly cloudDrift = new CloudDriftIntegrator();
 
-  constructor(
-    private readonly cloudShadow: LoadedAsset,
-    private readonly windGust: LoadedAsset,
-    private readonly oakLeaf: LoadedAsset,
-    private readonly birchLeaf: LoadedAsset,
-    private readonly spruceLeaf: LoadedAsset,
-  ) {}
+  constructor(private readonly art: WeatherArt) {}
 
   resetTimeline(): void {
     this.cloudDrift.reset();
   }
 
+  /**
+   * The shadows of the clouds over the land, drawn over everything that stands on it. `sunlight` (0 to 1) is how
+   * strongly the sun shines: a cloud can only take away light that is there, so the night stays as it is. The
+   * picture is all shadow colour, so it is drawn as painted; the world's own way leaves painted shadows out.
+   */
   drawCloudShadows(
     context: CanvasRenderingContext2D,
     weather: WeatherVisualState,
@@ -187,8 +198,9 @@ export class WeatherEffects {
     scale: number,
     viewportWorldWidth: number,
     viewportWorldHeight: number,
+    sunlight = 1,
   ): number {
-    if (weather.cloudShadow <= 0.01) return 0;
+    if (weather.cloudShadow <= 0.01 || sunlight <= 0.01 || isLoadingArt(this.art.cloudShadow)) return 0;
     const cloudSpeed = 3 + weather.wind * 12;
     const [driftX, driftY] = this.cloudDrift.advance(
       renderAuthorityTick,
@@ -196,7 +208,7 @@ export class WeatherEffects {
       weather.windDirectionX,
       weather.windDirectionY,
     );
-    const frames = atlasFrames(this.cloudShadow.metadata, 'base');
+    const { cloudShadow } = this.art, frames = atlasFrames(cloudShadow.metadata, 'base');
     const maximumFrameSize = frames.reduce((largest, frame) => (
       Math.max(largest, frame.width, frame.height)
     ), 64);
@@ -207,7 +219,7 @@ export class WeatherEffects {
     const lastCellY = Math.ceil((cameraY + viewportWorldHeight + margin - driftY) / CLOUD_SPACING_Y);
     const density = 0.08 + weather.cloudShadow * 0.68;
     const previousAlpha = context.globalAlpha;
-    const weatherAlpha = Math.min(1, 0.22 + weather.cloudShadow * 0.9);
+    const weatherAlpha = Math.min(1, 0.22 + weather.cloudShadow * 0.9) * Math.min(1, sunlight);
     let draws = 0;
     for (let cellY = firstCellY; cellY <= lastCellY; cellY += 1) {
       for (let cellX = firstCellX; cellX <= lastCellX; cellX += 1) {
@@ -223,12 +235,14 @@ export class WeatherEffects {
         const worldY = cellY * CLOUD_SPACING_Y + driftY + offsetY;
         if (drawFrame(
           context,
-          this.cloudShadow,
+          cloudShadow,
           'base',
           variant,
           (worldX - cameraX) * scale,
           (worldY - cameraY) * scale,
           scale * visualScale,
+          false,
+          true,
         )) draws += 1;
       }
     }
@@ -252,7 +266,7 @@ export class WeatherEffects {
     const seconds = renderAuthorityTick / AUTHORITY_HZ;
     const previousAlpha = context.globalAlpha;
     let draws = 0;
-    const gustFrames = this.windGust.metadata.animations['gust'] ?? [];
+    const { windGust } = this.art, gustFrames = windGust.metadata.animations['gust'] ?? [];
     const gustPeriod = 4.5 - weather.wind * 2.6;
     const gustDuration = Math.max(0.2, gustFrames.length / 14);
     const firstGustX = Math.floor((cameraX - 32) / GUST_SPACING_X);
@@ -274,7 +288,7 @@ export class WeatherEffects {
         const worldY = cellY * GUST_SPACING_Y + weatherCellNoise(cellX, cellY, 0x47555359) * 72
           + gustTravel * weather.windDirectionY;
         if (drawFrame(
-          context, this.windGust, 'gust', frameIndex,
+          context, windGust, 'gust', frameIndex,
           (worldX - cameraX) * scale, (worldY - cameraY) * scale, scale,
           weather.windDirectionX < 0,
         )) draws += 1;
@@ -327,11 +341,13 @@ export class WeatherEffects {
           - Math.sin(progress * Math.PI) * (7 + weather.wind * 5)
           + progress * progress * 9;
         context.globalAlpha = baseAlpha * opacity;
+        const leaf = this.leafAsset(tree.leafProfile ?? 'oak');
+        const [group, picture] = leafPicture(leaf, age, timeNoise);
         if (drawFrame(
           context,
-          this.leafAsset(tree.leafProfile ?? 'oak'),
-          'base',
-          0,
+          leaf,
+          group,
+          picture,
           (worldX - cameraX) * scale,
           (worldY - cameraY) * scale,
           scale * 0.7,
@@ -343,8 +359,8 @@ export class WeatherEffects {
   }
 
   private leafAsset(profile: 'oak' | 'birch' | 'spruce'): LoadedAsset {
-    if (profile === 'birch') return this.birchLeaf;
-    if (profile === 'spruce') return this.spruceLeaf;
-    return this.oakLeaf;
+    if (profile === 'birch') return this.art.birchLeaf;
+    if (profile === 'spruce') return this.art.spruceLeaf;
+    return this.art.oakLeaf;
   }
 }

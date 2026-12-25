@@ -1,5 +1,5 @@
 /**
- * Can every resident reach everything their day asks for? Walks from bed to work, meals, drinks and rest and back over a map, with the way finder the
+ * Can every resident reach everything their day asks for, and every child each stop of its round? Walks from bed to work, meals, drinks and rest and back over a map, with the way finder the
  * world itself uses, ferry and doors included. Reads a map file, changes nothing.
  *
  *   npx tsx scripts/resident-ways.ts <map.json> [<another map> ...]      ends with 1 when somebody cannot get through
@@ -11,11 +11,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import {
-  hearthInteriorCollision, hearthLobbyCollision, playerHitboxBounds, PLAYER_HITBOX_FOOT_OFFSET as foot, positionCollides, roomPlanCollisionForSpace, TILE_SIZE_FIXED as tile, villageBoards, type CollisionMap, type CollisionObstacle, type ContentRegistry, type MapDocumentV3,
+  childrenOf, hearthInteriorCollision, hearthLobbyCollision, mailFields, playerHitboxBounds, PLAYER_HITBOX_FOOT_OFFSET as foot, positionCollides, roomPlanCollisionForSpace, TILE_SIZE_FIXED as tile, villageBoards, type CollisionMap, type CollisionObstacle, type ContentRegistry, type MapDocumentV3,
 } from '../packages/sim/src/index.js';
 import { mapObjectCollisionObstacles } from '../packages/sim/src/object-bounds.js';
 import { crossing, delveWaypoint } from '../packages/world/src/resident-housing.js';
-import { advance, present, residentGround, route, type Point, type Site } from '../packages/world/src/resident-route.js';
+import { houseDoors } from '../packages/world/src/people-rounds.js';
+import { advance, present, residentGround, route, site, type Point, type Site } from '../packages/world/src/resident-route.js';
 import { residentRoster } from '../packages/world/src/residents.js';
 import { islandCollision, type SourcedObstacle } from './object-bounds-walk.js';
 
@@ -59,9 +60,10 @@ export function* legs(plan: Resident, from: Site, goal: Site): Generator<[Site, 
   }
 }
 
-/** Everybody's goals over the open world of one map. `sources` names what stands there. */
-export function residentFaults(registry: ContentRegistry, ground: CollisionMap, sources: readonly SourcedObstacle[] = [], walked?: (at: Point) => void): { readonly people: number; readonly ways: number; readonly faults: readonly ResidentFault[] } {
-  const maps = new Map<number, CollisionMap | null>([[0, ground]]), faults: ResidentFault[] = [], known = new Map<string, string>(); let ways = 0;
+export interface WaysWalked { readonly people: number; readonly ways: number; readonly faults: readonly ResidentFault[] }
+/** Says why somebody cannot walk from one place to another, or nothing when they can. `sources` names what stands there. */
+function wayFinder(registry: ContentRegistry, ground: CollisionMap, sources: readonly SourcedObstacle[], walked?: (at: Point) => void): (from: Site, to: Site) => string {
+  const maps = new Map<number, CollisionMap | null>([[0, ground]]), known = new Map<string, string>();
   const mapOf = (space: number) => { if (!maps.has(space)) maps.set(space, hearthLobbyCollision(registry, space) ?? hearthInteriorCollision(registry, space) ?? roomPlanCollisionForSpace(registry, space)); return maps.get(space)!; };
   const standing = (at: Site) => { const { left, right, top, bottom } = playerHitboxBounds(at);
     const names = at.spaceId === 0 ? sources.filter(({ obstacle: o }) => o.left <= right && o.right >= left && o.top <= bottom && o.bottom >= top).map(({ sourceId }) => sourceId) : [];
@@ -74,13 +76,17 @@ export function residentFaults(registry: ContentRegistry, ground: CollisionMap, 
     }
     return way.length > 0;
   };
-  const fault = (from: Site, to: Site): string => {
+  return (from, to) => {
     const key = `${place(from)}>${place(to)}`, before = known.get(key); if (before !== undefined) return before;
     const map = mapOf(from.spaceId), why = !map ? 'no such room' : positionCollides(from, map) ? `${standing(from)} stands on the start` : positionCollides(to, map) ? `${standing(to)} stands on the goal`
       : present(from, to) || found(map, from, to) ? '' : anyWay(map, from, to) ? 'there is a way, but the way finder gives up before it finds it' : 'there is no way';
     known.set(key, why); return why;
   };
-  const roster = residentRoster(registry);
+}
+
+/** Everybody's goals over the open world of one map. */
+export function residentFaults(registry: ContentRegistry, ground: CollisionMap, sources: readonly SourcedObstacle[] = [], walked?: (at: Point) => void): WaysWalked {
+  const fault = wayFinder(registry, ground, sources, walked), faults: ResidentFault[] = [], roster = residentRoster(registry); let ways = 0;
   for (const plan of roster) {
     if (!plan.home || !plan.sites) { faults.push({ who: plan.role, way: 'home', from: '', to: '', because: 'has no bed or no way out' }); continue; }
     const bed = plan.home.position, goals: [string, Site][] = [['work', plan.post], ...Object.entries(plan.sites).flatMap(([name, sites]) => sites.map((at): [string, Site] => [name, at]))];
@@ -95,6 +101,27 @@ export function residentFaults(registry: ContentRegistry, ground: CollisionMap, 
     for (const bad of open.values()) if (bad !== null) { const key = `${bad.from}>${bad.to}`; if (!seen.has(key)) { seen.add(key); faults.push(bad); } }
   }
   return { people: roster.length, ways, faults };
+}
+
+/**
+ * The rounds of the children as `people-rounds.ts` walks them: out of the house to any stop, from each stop to the next, and home from any of them.
+ * Nothing may stand on the same tile before their feet either: a child behind a post or the stocks can be reached and is not seen.
+ */
+export function childFaults(registry: ContentRegistry, ground: CollisionMap, sources: readonly SourcedObstacle[] = [], walked?: (at: Point) => void): WaysWalked {
+  const fault = wayFinder(registry, ground, sources, walked), faults: ResidentFault[] = [], children = [...childrenOf(registry).values()], doors = houseDoors(registry); let ways = 0;
+  for (const child of children) {
+    const door = doors(child.home.spaceId);
+    if (door === null) { faults.push({ who: child.id, way: 'home', from: '', to: '', because: 'has no way out of the house' }); continue; }
+    for (const { stops } of child.rounds ?? []) for (const [index, { tileX, tileY }] of stops.entries()) {
+      const here = site(0, tileX, tileY), next = stops[(index + 1) % stops.length]!, { left, right, bottom } = playerHitboxBounds(here);
+      for (const { sourceId, obstacle } of sources) if (obstacle.left <= right && obstacle.right >= left && obstacle.top >= bottom && obstacle.top < (tileY + 1) * tile)
+        faults.push({ who: child.id, way: 'stop', from: place(here), to: place(here), because: `${sourceId} stands before them` });
+      for (const [way, from, to] of [['out', door.exit.to, here], ['on', here, site(0, next.tileX, next.tileY)], ['home', here, door.enter.from]] as const) {
+        ways += 1; const because = fault(from, to); if (because) faults.push({ who: child.id, way, from: place(from), to: place(to), because });
+      }
+    }
+  }
+  return { people: children.length, ways, faults };
 }
 
 /** The ground for the test: every tile within this many of a way somebody walks or of a gift to a village. All else counts as solid. */
@@ -145,9 +172,10 @@ async function main(argv: readonly string[]): Promise<void> {
   const { values, positionals } = parseArgs({ args: [...argv], options: { before: { type: 'string' }, save: { type: 'boolean', default: false } }, allowPositionals: true });
   const look = (file: string) => {
     const island = islandCollision(file), { registry, map, water, sources } = island, walked: Point[] = [];
-    // What a village wishes for stands beside the ways, so the ground there belongs to the sample too (village-gifts.test.ts).
-    for (const { tileX, tileY } of villageBoards(registry).flatMap(({ fields }) => fields.gifts.flatMap(({ things }) => things))) walked.push({ x: (tileX + 0.5) * tile, y: (tileY + 0.5) * tile + foot });
-    return { island, walked, ...residentFaults(registry, residentGround(registry, map, () => water), sources, at => walked.push(at)) };
+    // What a village wishes for, and every post box, stands beside the ways, so the ground there belongs to the sample too (village-gifts.test.ts).
+    for (const { tileX, tileY } of [...villageBoards(registry).flatMap(({ fields }) => fields.gifts.flatMap(({ things }) => things)), ...mailFields(registry)?.boxes ?? []]) walked.push({ x: (tileX + 0.5) * tile, y: (tileY + 0.5) * tile + foot });
+    const ground = residentGround(registry, map, () => water), residents = residentFaults(registry, ground, sources, at => walked.push(at)), children = childFaults(registry, ground, sources, at => walked.push(at));
+    return { island, walked, people: residents.people, children: children.people, ways: residents.ways + children.ways, faults: [...residents.faults, ...children.faults] };
   };
   const key = ({ who, way, from, to }: ResidentFault) => [who, way, from, to].join('|'), known = new Set<string>();
   if (values.before !== undefined) {
@@ -157,8 +185,8 @@ async function main(argv: readonly string[]): Promise<void> {
   }
   const shut: string[] = [];
   for (const file of positionals) {
-    const { island, walked, people, ways, faults } = look(file), fresh = faults.filter(fault => !known.has(key(fault)));
-    console.log(`${file}: ${people} residents, ${ways} ways, ${fresh.length} shut${known.size > 0 ? ` (and ${known.size} before)` : ''}`);
+    const { island, walked, people, children, ways, faults } = look(file), fresh = faults.filter(fault => !known.has(key(fault)));
+    console.log(`${file}: ${people} residents and ${children} children, ${ways} ways, ${fresh.length} shut${known.size > 0 ? ` (and ${known.size} before)` : ''}`);
     shut.push(...fresh.map(({ who, way, from, to, because }) => `${who}, ${way}: from ${from} to ${to}: ${because}`));
     if (values.save && faults.length === 0) { writeFileSync(SAMPLE, `${JSON.stringify(cutOut(island, walked))}\n`); console.log(`wrote ${SAMPLE}`); }
   }

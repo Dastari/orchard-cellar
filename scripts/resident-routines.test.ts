@@ -15,16 +15,20 @@ import {
   TILE_SIZE_FIXED,
   PLAYER_HITBOX_FOOT_OFFSET,
   AUTHORITY_TICKS_PER_DAY as day,
+  positionCollides,
   type CollisionMap,
 } from '@orchard/sim';
 import { liveMapObjectCollisionObstacles } from '../packages/engine/src/live-map-runtime.js';
 import { tickResidentEconomy } from '../packages/world/src/resident-economy.js';
 import type { InnState } from '../packages/world/src/inn-orders.js';
-import { residentAttending, residentRoster, tickResidents } from '../packages/world/src/residents.js';
+import { residentRoster } from '../packages/world/src/residents.js';
+import { townServiceWorker } from '../packages/world/src/town-authority.js';
 import { present, site } from '../packages/world/src/resident-route.js';
 
 const registry = bootstrapContentRegistry();
 const plans = residentRoster(registry);
+/** The sixteen of the first town, five of the bakery and the school, five of the two cottages. */
+const RESIDENTS = 29;
 const portals = runtimeSpacePortalPlans(registry);
 const lookup = (id: number) => {
   const p = portals.find((row) => row.runtimeId === id);
@@ -74,109 +78,32 @@ function spawn(p: (typeof plans)[number]) {
     wanderDirection: 'idle',
   };
 }
-it(
-  'takes all sixteen from existing spawns through work, relief and exclusive overnight occupancy',
-  () => {
-    const maps = new Map<number, CollisionMap>([[0, island()]]);
-    const collision = (space: number) => {
-      if (!maps.has(space))
-        maps.set(space, hearthLobbyCollision(registry, space) ?? hearthInteriorCollision(registry, space) ?? roomPlanCollisionForSpace(registry, space)!);
-      return maps.get(space)!;
-    };
-    expect(new Set(plans.map((p) => p.home!.id)).size).toBe(16);
-    expect(plans).toHaveLength(16);
-    const byId = new Map(plans.map((p) => [p.id, p]));
-    const actors = new Map(plans.map((p) => [p.id, spawn(p)]));
-    const marlow = plans.find((p) => p.role === 'marlow')!;
-    const crossings = new Map<bigint, number>();
-    const saves = new Map<string, { role: string; state: string }>();
-    const activities = new Map(plans.map((p) => [p.id, new Set<string>()]));
-    const save = (row: { role: string; state: string }) => saves.set(row.role, row);
-    const ctx = {
-      db: {
-        world_npc: { id: { find: (id: bigint) => actors.get(id) ?? null } },
-        resident_routine: {
-          role: { find: (role: string) => saves.get(role) ?? null, update: save },
-          insert: save,
-        },
-        active_dialogue: { by_npc: { filter: () => [] } },
-        space_portal: { id: { find: lookup } },
-      },
-    } as unknown as Parameters<typeof tickResidents>[0];
-    for (let tick = 0; tick < day * 2; tick++) {
-      const time = BigInt(tick);
-      tickResidents(
-        ctx,
-        registry,
-        time,
-        time,
-        collision,
-        (next) => {
-          const before = actors.get(next.id)!;
-          if (
-            next.spaceId === before.spaceId &&
-            Math.hypot(next.x - before.x, next.y - before.y) >= TILE_SIZE_FIXED
-          ) {
-            const crossing = ferries.some(([from, to]) => {
-              const { threshold } = docks.get(from)!;
-              const { arrival } = docks.get(to)!;
-              return (
-                present(before, site(0, threshold.tileX, threshold.tileY)) &&
-                present(next, site(0, arrival.tileX, arrival.tileY))
-              );
-            });
-            crossings.set(next.id, (crossings.get(next.id) ?? 0) + 1);
-            if (!crossing || next.moving || next.wanderDirection !== 'walking')
-              throw Error('Unbudgeted step');
-          }
-          if (next.wanderDirection === 'sleep' && !present(next, byId.get(next.id)!.home!.position))
-            throw Error('Sleeping away from assigned bed');
-          if (
-            next.spaceId !== before.spaceId &&
-            !portals.some(
-              (p) =>
-                p.fromSpaceId === before.spaceId &&
-                p.toSpaceId === next.spaceId &&
-                present(before, site(p.fromSpaceId, p.fromTileX, p.fromTileY)) &&
-                present(next, site(p.toSpaceId, p.toTileX, p.toTileY)),
-            )
-          )
-            throw Error('Not a portal');
-          actors.set(next.id, next);
-          activities.get(next.id)!.add(next.wanderDirection);
-          if (next.wanderDirection === 'working' && !residentAttending(ctx, registry, next.id, time))
-            throw Error('Ghost worker');
-        },
-        true,
-      );
-      // Extremes of the fire's 06:30/18:30 schedule with ±24 minutes of jitter.
-      if ([230, 2070, 27830, 29670].includes(tick % day))
-        expect(residentAttending(ctx, registry, marlow.id, time), 'Marlow at tick ' + tick).toBe(true);
-      if (tick % day === day - 1) {
-        expect(saves.size).toBe(16);
-        for (const p of plans) {
-          expect([...activities.get(p.id)!], p.role).toEqual(
-            expect.arrayContaining(['walking', 'working', 'break', 'sleep']),
-          );
-          if (p.home?.ferry) expect(crossings.get(p.id) ?? 0, p.role).toBeGreaterThanOrEqual(2);
-          crossings.delete(p.id);
-          activities.get(p.id)!.clear();
-          // Marlow must leave before dawn to reach the morning fire.
-          if (p.definition === 'npc:marlow') continue;
-          expect(JSON.parse(saves.get(p.role)!.state).bed).toBe(p.home!.id);
-          expect(present(actors.get(p.id)!, p.home!.position)).toBe(true);
-        }
-      }
-    }
-  },
-  fixture ? 300000 : 60000,
-);
+it('leaves everybody a free place at a table to eat, and a free way to stand at the bed', () => {
+  const room = (space: number) =>
+    hearthLobbyCollision(registry, space) ?? hearthInteriorCollision(registry, space) ?? roomPlanCollisionForSpace(registry, space)!;
+  const shut = plans.flatMap((p) =>
+    (['meal', 'sleep'] as const)
+      .filter((what) => !p.sites?.[what].some((point) => !positionCollides(point, room(point.spaceId))))
+      .map((what) => p.role + ': ' + what),
+  );
+  expect(shut).toEqual([]);
+});
 
-it('runs the actual town scheduler with all tenants and finite inn stock', () => {
+it('takes every resident through two days of work, relief and exclusive overnight occupancy with finite inn stock', () => {
+  expect(new Set(plans.map((p) => p.home!.id)).size).toBe(RESIDENTS);
+  expect(plans).toHaveLength(RESIDENTS);
   const maps = new Map<number, CollisionMap>([[0, island()]]);
   const actors = new Map(plans.map((p) => [p.id, spawn(p)]));
-  const rows = new Map<string, { key: string; state: string }>();
-  const save = (r: { key: string; state: string }) => rows.set(r.key, r);
+  const byId = new Map(plans.map((p) => [p.id, p]));
+  const marlow = plans.find((p) => p.role === 'marlow')!;
+  const crossings = new Map<bigint, number>();
+  const activities = new Map(plans.map((p) => [p.id, new Set<string>()]));
+  const rows = new Map<string, { key: string; npcId: bigint; state: string }>();
+  const saved = new Map<bigint, string>();
+  const save = (r: { key: string; npcId: bigint; state: string }) => {
+    rows.set(r.key, r);
+    saved.set(r.npcId, r.state);
+  };
   let inn: { snapshot: string } | null = null;
   const store = (row: { snapshot: string }) => {
     inn = row;
@@ -199,10 +126,10 @@ it('runs the actual town scheduler with all tenants and finite inn stock', () =>
       maps.set(space, hearthLobbyCollision(registry, space) ?? hearthInteriorCollision(registry, space) ?? roomPlanCollisionForSpace(registry, space)!);
     return maps.get(space)!;
   };
-  for (let t = 0; t < day + 5000; ++t) {
+  for (let t = 0; t < day * 2; ++t) {
     if (t === day) {
-      expect(served.size).toBe(16);
-      expect(slept.size).toBe(16);
+      expect(served.size).toBe(RESIDENTS);
+      expect(slept.size).toBe(RESIDENTS);
       served.clear();
     }
     tickResidentEconomy(
@@ -212,18 +139,72 @@ it('runs the actual town scheduler with all tenants and finite inn stock', () =>
       BigInt(t),
       collision,
       (next) => {
+        const before = actors.get(next.id)!;
+        if (
+          next.spaceId === before.spaceId &&
+          Math.hypot(next.x - before.x, next.y - before.y) >= TILE_SIZE_FIXED
+        ) {
+          const crossing = ferries.some(([from, to]) => {
+            const { threshold } = docks.get(from)!;
+            const { arrival } = docks.get(to)!;
+            return (
+              present(before, site(0, threshold.tileX, threshold.tileY)) &&
+              present(next, site(0, arrival.tileX, arrival.tileY))
+            );
+          });
+          crossings.set(next.id, (crossings.get(next.id) ?? 0) + 1);
+          if (!crossing || next.moving || next.wanderDirection !== 'walking')
+            throw Error('Unbudgeted step');
+        }
+        if (next.wanderDirection === 'sleep' && !present(next, byId.get(next.id)!.home!.position))
+          throw Error('Sleeping away from the own bed: ' + byId.get(next.id)!.role);
+        if (
+          next.spaceId !== before.spaceId &&
+          !portals.some(
+            (p) =>
+              p.fromSpaceId === before.spaceId &&
+              p.toSpaceId === next.spaceId &&
+              present(before, site(p.fromSpaceId, p.fromTileX, p.fromTileY)) &&
+              present(next, site(p.toSpaceId, p.toTileX, p.toTileY)),
+          )
+        )
+          throw Error('Not a portal');
         actors.set(next.id, next);
+        activities.get(next.id)!.add(next.wanderDirection);
+        // At the post, in its hours, and the one who is written down for it.
+        if (next.wanderDirection === 'working') {
+          const { attending, station } = JSON.parse(saved.get(next.id)!).autonomy;
+          if (!attending || !present(next, station.post)) throw Error('Ghost worker');
+          // Who carries a meal works at the stops of the delivery, not at a post of the town.
+          const carrying = station.role === 'resident_reader' && !present(next, byId.get(next.id)!.post);
+          if (!carrying && townServiceWorker(ctx, registry, station.role, BigInt(t)) !== next.id)
+            throw Error('Ghost worker');
+        }
         moods.add(next.residentMood);
         if (next.wanderDirection === 'working') served.add(next.id);
-        if (next.wanderDirection === 'sleep') {
-          const plan = plans.find((p) => p.id === next.id)!;
-          if (!present(next, plan.home!.position)) throw Error('Wrong bed for ' + plan.role);
-          slept.add(next.id);
-        }
+        if (next.wanderDirection === 'sleep') slept.add(next.id);
       },
       true,
       false,
     );
+    // Extremes of the fire's 06:30/18:30 schedule with ±24 minutes of jitter.
+    if ([230, 2070, 27830, 29670].includes(t % day))
+      expect(townServiceWorker(ctx, registry, marlow.stationRole, BigInt(t)), 'Marlow at tick ' + t).toBe(marlow.id);
+    if (t % day === day - 1) {
+      expect(rows.size).toBe(RESIDENTS);
+      for (const p of plans) {
+        expect([...activities.get(p.id)!], p.role).toEqual(
+          expect.arrayContaining(['walking', 'working', 'break', 'sleep']),
+        );
+        if (p.home?.ferry) expect(crossings.get(p.id) ?? 0, p.role).toBeGreaterThanOrEqual(2);
+        crossings.delete(p.id);
+        activities.get(p.id)!.clear();
+        // Marlow must leave before dawn to reach the morning fire.
+        if (p.definition === 'npc:marlow') continue;
+        expect(JSON.parse(saved.get(p.id)!).bed).toBe(p.home!.id);
+        expect(present(actors.get(p.id)!, p.home!.position)).toBe(true);
+      }
+    }
   }
   const state: InnState = JSON.parse(inn!.snapshot);
   expect(moods).toContain('low');
@@ -234,8 +215,8 @@ it('runs the actual town scheduler with all tenants and finite inn stock', () =>
   expect(state.teaSupply!.apple).toBeLessThan(48);
   expect(state.teaSupply!.pear).toBeLessThan(48);
   expect(state.economy!.payroll!.employers).toHaveLength(13);
-  expect(rows.size).toBe(16);
-  expect(slept.size).toBe(16);
+  expect(rows.size).toBe(RESIDENTS);
+  expect(slept.size).toBe(RESIDENTS);
   for (const p of plans.filter((p) => p.start < 4000))
     expect(served.has(p.id), p.role + ' failed to resume work after sleeping').toBe(true);
-}, 180000);
+}, fixture ? 300000 : 180000);

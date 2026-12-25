@@ -79,6 +79,13 @@ it('explains compost treatment and refuses misleading repeat prompts', () => {
   expect(farmActionPrompt({ ...compost, cropName: null })).toBe('Target a growing crop');
 });
 
+it('asks for a step closer when the tool does not reach, as the key would do nothing', () => {
+  const far = { ...BASE, cropName: 'Strawberry', outOfReach: true };
+  expect(farmActionPrompt(far)).toBe('Step closer to water Strawberry');
+  expect(farmActionPrompt({ ...far, selectedTool: 'cultivate', cropName: null })).toBe('Step closer to restore grass');
+  expect(farmActionPrompt({ ...far, soilWatered: true })).toBe('Strawberry already watered');
+});
+
 describe('shovel prompt', () => {
   const state = {
     targeted: true, selectedTool: 'dig', seedSelected: false, treePlanting: null,

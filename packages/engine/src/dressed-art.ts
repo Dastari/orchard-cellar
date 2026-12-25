@@ -103,6 +103,8 @@ function canvasOf({ width, height, data }: Pixels): HTMLCanvasElement {
   markCanvasRevision(canvas);
   return canvas;
 }
+/** Apples have the colours of a flame and do not burn: a piece whose drawing names no colour that shines stays dark in every style. */
+export const ownLight = ({ emissiveFrames }: Pick<LoadedAsset, 'emissiveFrames'>, spans: readonly number[]): readonly number[] => emissiveFrames === undefined ? [] : spans;
 function dressFrame(asset: LoadedAsset, frame: AtlasFrame, how: Dress): LoadedAsset {
   const { pixels, spans } = dress(read(asset.image, frame.x, frame.y, frame.width, frame.height), how, 1), image = canvasOf(pixels), { width, height } = pixels;
   deriveArtDetail(image, asset.image, frame, (page, rect) =>
@@ -110,7 +112,7 @@ function dressFrame(asset: LoadedAsset, frame: AtlasFrame, how: Dress): LoadedAs
   const box = how.bend === undefined ? undefined : bentBox(how.bend, frame.width, Math.min(frame.height, how.foot)), rest: { -readonly [Key in keyof LoadedAsset]: LoadedAsset[Key] } = { ...asset };
   delete rest.bakedShadow;
   // A bent picture hangs by the point under its middle.
-  return { ...rest, image, anchor: box === undefined ? asset.anchor : [-box.left, -box.top], emissiveFrames: { base: [spans] },
+  return { ...rest, image, anchor: box === undefined ? asset.anchor : [-box.left, -box.top], emissiveFrames: { base: [ownLight(asset, spans)] },
     metadata: { ...asset.metadata, animations: { base: [{ ...frame, x: 0, y: 0, width, height }] }, variants: {}, states: {} } };
 }
 
@@ -134,12 +136,14 @@ export function placedPicture(asset: LoadedAsset, animation: string, style: unkn
   const frames = isArtStyle(style) ? dressedArt(asset, animation, style) : null;
   return frames === null || frames.length === 0 ? { asset, animation, frame } : { asset: frames[frame % frames.length]!, animation: 'base', frame: 0 };
 }
-/** The outline of a standing picture, from its first frame. */
+/** The outline of a standing picture, from its first frame. What only sways or idles has no `base`. */
 export function silhouette(asset: LoadedAsset): Silhouette | null {
   if (isLoadingArt(asset)) return null;
   let known = silhouettes.get(asset);
   if (known === undefined) {
-    const { x, y, width, height } = atlasFrames(asset.metadata, 'base')[0]!, { data } = read(asset.image, x, y, width, height), solid = new Uint8Array(width * height);
+    const first = atlasFrames(asset.metadata, 'base')[0] ?? Object.values(asset.metadata.animations)[0]?.[0];
+    if (first === undefined) return null;
+    const { x, y, width, height } = first, { data } = read(asset.image, x, y, width, height), solid = new Uint8Array(width * height);
     for (let at = 0; at < solid.length; at++) solid[at] = data[at * 4 + 3] === 255 ? 1 : 0;
     silhouettes.set(asset, known = { width, height, anchor: [asset.anchor[0], asset.anchor[1]], solid });
   }

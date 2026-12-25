@@ -1,0 +1,64 @@
+{
+  "name": "icon_wardrobe_chain_whip",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "......0000....1.",
+        "....00232200.141",
+        "...0225555230461",
+        "...025700757000.",
+        "..03530..055580.",
+        "..0250...05580..",
+        "..035000.03550..",
+        "..02555202570...",
+        "..09957555770...",
+        "...a40377700....",
+        "..aba.0000......",
+        ".aba............",
+        "16a.............",
+        ".6..............",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#241016",
+    "2": "#eef0ee",
+    "3": "#34364f",
+    "4": "#c57a2b",
+    "5": "#1b1a2e",
+    "6": "#965022",
+    "7": "#8b91a1",
+    "8": "#bfc4cb",
+    "9": "#33171c",
+    "a": "#0b0913",
+    "b": "#877d8a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_chain_whip.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_chain_whip.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

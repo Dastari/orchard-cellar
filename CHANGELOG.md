@@ -6,6 +6,331 @@ One heading per game version, newest first. Parallel branches that bumped to the
 
 New entries go into a file of their own in [`changes/`](changes/README.md), not here.
 
+## Root 0.111.0 / Game 0.83.0 / World 0.58.0 / Sim 0.61.0 / Engine 0.52.0 / Assets 0.50.0 / UI 0.75.0 / Studio 0.37.0 — A farm that lives, trades with a name, and letters in the box
+
+### A new start
+
+- Fourteen new quests about the people of the village and the farms. Anybody can take them. Most have more than one end, and some change a small thing in the world for you afterwards.
+- Scenes of quests can use the recorded sounds of the game.
+- A new character now begins in front of a campfire and a merchant with something to ask, not alone in the woods. Characters you already have stay where they are.
+- Fin's First Catch can be finished again: the dock had been built over the teaching pool.
+- Quests that wait for night or for a season now go by the clock on your screen.
+- The quest list writes long goals out in full, and says with whom to speak when nothing else is left to do. The Pocket Compass points to them.
+- When a tool does not reach far enough, the screen now asks you to step closer.
+- While a scene plays, nothing else stands in the picture. The list of quests no longer hides behind the panel of work in Willowharbour.
+- The quest list ends above your tools and can be scrolled, however many quests you follow.
+- Cellar Studio knows the people a quest brings along, plays scenes when you try a quest, and can put a stage behind an answer or a scene.
+- Rested: who was away learns half as much again for a while. After twelve hours away the rest is full. It never runs out by itself, and nobody learns less than before.
+- The work of Willowharbour now hangs on a real notice board: jobs with their pay, supper at the inn, goods for the cart and the ferry, and what can be done at the kitchen, the ferry landing and the farm.
+- Places go by their names. You open the board with the round letter button beside the others, or ask a person with work to give: "Is there work for me?"
+- The round map stays free on a phone.
+- The supper of the inn is told in plain words, and no dish on the menu is cut short.
+- The field map lies open in a frame like every other window. The coast is inked, names and buttons use the game's own letters, and two fingers draw it nearer.
+- The board at a ferry dock shows every shore with what waits there, and a button to sail.
+- Expedition rewards are all in sight at once, each with its goods and its own button. You no longer page through them.
+- Donating apples to Bramble's cart is an action like any other, so it works with the button of the thumb.
+- On a phone, selling an apple or a pear to the merchant of Willowharbour shows its price in coins beside the button.
+- On a phone, the windows for rewards and for the ferry no longer break names in two.
+- A window with a single thing in a row, such as a reward with one good, has no big empty hole in it any more.
+- "Donate 2 apples" shows only where Bramble can take them, not with a lamp post in between. The cart page says where to stand, and says it in plain words when Bramble is on the road.
+- At the supper, a chair that nobody has taken is called free, not booked.
+- Talks are easier to read: what you came back for stands first, long goals are shown whole, and a refusal is no longer hidden behind the window.
+
+### Drawn anew
+
+- Cows, pigs, sheep, hens and the cock are drawn anew: real coats for every breed, wool that curls, legs that walk without sliding.
+- Farm animals now start when something frightens them, run away in a gallop with flapping wings or a lifted tail, lie down to rest facing any way, and show it when they are hit.
+- Hens, geese, ducks and swans turn their back to you when they walk away.
+- Geese, ducks, swans, frogs, mice, snails, camels, scarabs, vultures and capybaras are drawn anew as well.
+- Geese swim on the water instead of standing on it, frogs hop instead of croaking along, mice and snails no longer walk backwards, a vulture flies towards you and away from you, and snails creep into their shell to sleep.
+- All 25 crops are drawn anew in every age, and each grows in three shapes, so a field no longer looks like a pattern.
+- The little crop signs are new too: weathered boards with the crop painted on them.
+- Leaves turn over and over in the wind, and rain, its splashes, gusts and the shadows of clouds are drawn finer.
+- The coop, shed, silo and both greenhouses are drawn anew, with real boards, roofs and glass.
+- Beds, tables, chairs, clocks, stoves, plants and all the other old furniture are drawn anew in the same detail as the newer rooms. Everything stands exactly where you put it.
+- The beehive, the wild hives, the cooking fire, the archery target and the red market stall are drawn anew. The cooking fire flickers and throws sparks.
+- The workbench, chest, furnace, anvil, torch, sprinkler, fruit press and signpost are drawn anew. The lid of a chest really swings open.
+- The old cottages, farmhouses, the river hut, the carpenter, the grey barn and the windmill are drawn anew. Their windows light up in the evening where they always did.
+- On the land of fire the trees with leaves of flame, the basalt columns, the crystals, the ember flowers and the thorn bushes are drawn anew. Some bushes still smoulder.
+- Stones and reeds in the water, the pond, the fountain on the square, the cellar ladder, the cave timber and three old floors are drawn anew.
+- Horses have a mane of single locks, a shining coat with muscles under it and a round shadow, in all five colours, also under a rider and before a cart.
+- The cinder ore in your bag glows in its cracks.
+- Dust, sand and snow fly up behind you when you run, water splashes when you wade, and in autumn the leaves of the woods hop up behind your heels. Hooves do it too. With reduced motion the ground stays still.
+- The shadows of the fish at a fishing place are drawn anew: two fish swim round each other under the surface, in the shade of the water they are in, by day and by night.
+- The lamp beside the door of a large house lights the steps and the ground before the door at night, not only its own wall.
+
+### Your farm
+
+- Animals of your own live on your farm. Buy a lamb, a calf or a chick from Farmer Bob and bring it to a barn or a coop. It grows up in a few days.
+- Shear your sheep and watch the coat grow back. Milk your cows with a bucket. Hens lay their eggs in nest boxes.
+- Animals graze by day and go in at night. In winter they eat hay: make a hay rack and fill it before the snow comes.
+- A hand on the neck every day makes an animal happy. A happy animal gives more, and its goods have more stars. A forgotten one gives less, but it never dies and never runs away.
+- Press milk into cheese, and fry eggs into an omelette.
+- Bees are quicker when flowers grow near the hive: fruit trees in spring, sunflowers and garden flowers. Many sorts are better than many of one.
+- Farmhands: build a Farmhand's Hut and somebody moves in. The board beside the door sets the work: water the field, pick what is ripe, carry goods to the chest, or feed the animals and gather eggs. Put a day's wage into the pay box, and the hand works from seven to six.
+- A hand needs a chest near the hut, is slower than you, and its goods have at most three stars. The finest things are still your own.
+- Fruit, vegetables, dishes and wine can now have one to five stars. They come from care, never from luck: the soil and the season a plant likes, steady water, compost, picking in time, and your Farming level.
+- Stars stay on the goods in the press, the cask, the mill and the kitchen. Good fruit makes better wine, and a bottle tells its year and who filled it.
+- Goods with stars sell for more, dishes and wines with stars do more and last longer, and good food fills more. Selling and handing in takes the plainest first.
+- Compost also feeds the fruit trees on your farm, for a whole year.
+- A Grower's Notebook, made at a Workbench, tells how many stars a plant will have and what it still lacks.
+- Grow your own vineyard: red, white and golden vines stand in rows on posts and wire, and change through the year from bare wood to buds, leaves, grapes and red leaves.
+- Prune your vines and fruit trees while they rest. A cut vine gives a new cutting, and its grapes are better for three years.
+- Grapes like a slope. On flat land they still ripen, but the very best ones grow where the ground falls away.
+- Tread your grapes by foot in the new treading tub. Feet are slower than the press, but they keep the best fruit at its best.
+- White and golden grapes make wines of their own.
+- Four new crops from far lands: rye, which grows even in winter and loves snow; rice and cranberries, which love wet ground; and the prickly pear, which loves the dry heat. The farm shop has the seeds.
+- Rye makes flour as wheat does. Rice and cranberries make Cranberry Rice at the oven: whoever eats it heals faster for an hour.
+- The date palm: plant a date seed from the farm shop and it grows from a sprig to a tall palm. In summer and autumn its dates hang in golden bunches, and you pick them one by one. It loves dry, warm land.
+- Dates, eggs, milk, honey and flour make a Date Cake at the oven.
+- Decide who may come onto your farm: only your own people, your friends as well, or everybody. Change it at the door of your house or at a Farm Sign, a new thing to build whose picture shows what holds.
+- Somebody stands before a closed farm? They can knock. If you are at home you can let them in for the day, let them in for good, or say not today. Visitors may look around; what they may touch is still up to you. Farms of today stay as open or closed as they are.
+
+### The Farmers' Union
+
+- The Farmers' Union takes members. Talk to Bob, or to Tavi, Nell or Mara in Willowharbour, and choose "Farmers' Union".
+- Dues are paid every fourteen real days from your purse, up to six times ahead. You are reminded in time, and there is a week of grace. If you stop paying, your membership only rests: you owe nothing and keep your rank.
+- Members pay ten percent less for seeds and produce at union shops, and get five to ten percent more there for crops, fruit, eggs and milk, by rank.
+- Union shops sell saffron, valerian and a union sign to members. What grows from them is for everybody: Saffron Rice for your mana, Valerian Tea to rest.
+- Goods sold at a union shop earn you standing. With standing and four tasks for the union you rise from Hand to Elder.
+- When your dues in the Farmers' Union run out, a letter with the bill comes to your mailbox. Pay it there, or at a union shop. Leave it and you owe nothing: the bill goes away and your membership rests.
+- Paid-up members of the Farmers' Union can rent a stall on the square of Willowharbour, 200 bronze for a real day, up to fourteen days ahead. A slate on the front shows which stall is free and where somebody sells.
+- Lay out up to eight stacks, each at your own price. Everybody can buy, one piece or all, also while you are away. The coins go straight into your purse.
+- When the rent ends nothing is lost: goods that nobody bought wait for you at every stall.
+- The errands of the Union come one after the other, each with the rank before it.
+
+### Trades and workshops
+
+- What you make in a trade can now have up to five stars. Skill in the trade gives up to three: at 3, 6 and 10 ranks. Good materials add the rest, so fine leather makes a finer saddle. The bench shows the stars before you start.
+- Shops pay the same for every star. Some village orders ask for good work with two or three stars.
+- Good work keeps its stars when you put it up at home and take it down again.
+- Leather is a trade of its own now. Scrape hides on a Fleshing Beam, grind bark in a Quern, stir tanning liquor in a Mixing Tub, and lay up to four hides in a Tanning Vat. The longer a hide lies, the stronger the leather.
+- Work at the new benches and at the Saddler's Bench takes a moment. You see your hands move and the bench at work, and everybody near sees it too. You can stop at any time and lose nothing.
+- New goods: leather strips, buckles, a Stitched Purse, a Saddle, a Fine Saddle and a Master's Saddle. The last two need skill in the trade.
+- Six new Leather skills in the Journeyman tree.
+- Tailoring is a trade of its own now. Spin thread on a Spinning Wheel, weave cloth on a Hand Loom, stir dyes in a Mixing Tub and sew at a Tailor's Table.
+- Jewels are a trade of their own now. Shake sand in a Sieve, and cut stones and draw filigree at a Jeweller's Bench.
+- New goods to sell: Pin Cushion, Cushion, Banner, Curtains, Fine Cushion, Master's Tapestry, Wire Ring, Fine Brooch and Master's Jewelled Egg. The finest need skill in the trade.
+- New things to work with: linen thread, bowstring, canvas, silk cloth, quilted lining, three dyes, fine chain and the Brilliant Ruby.
+- Thirteen new skills in the Journeyman tree: seven for Tailoring and six for Jewels.
+- Spider silk can be found now: one large rock in five has an old web behind it.
+- Woodwork has its own benches now: a Treadle Lathe, a Steam Box and a Joiner's Bench. Make handles, long shafts, bent wood, chests, barrels, a Turned Bowl, a Fine Casket and a Master's Cabinet.
+- Smiths have new goods to sell: a Coat Hook, a Fine Lantern Bracket and a Master's Iron Rose.
+- Fourteen new skills in the Journeyman tree: six for Woodwork and eight for Smithing. Skilled smiths need fewer blows, and their metal stays bright longer.
+- New buyers in Willowharbour: Tavi, Ada, Mara, Rowan and Bram each ask for goods of the trades and pay a bonus for a full order.
+- Finished goods belong in your home too. Hang the Banner, the Curtains, the Master's Tapestry, the Coat Hook and the Fine Lantern Bracket on a wall. Set out cushions, the Turned Bowl, the Jewelled Egg and the Iron Rose. The Fine Casket and the Master's Cabinet hold your things.
+- A merchant's list of orders no longer goes empty after you deliver one.
+- Bring grain to your workshop: the millstone turns wheat into flour, and the packing table packs flour into sacks. Planks, apples and bricks go into crates.
+- New ways to turn a shaft: a windmill, a horse that walks in a circle for its feed, and a crank for your own hands. A joining gear puts several of them on one shaft.
+- A gauge shows how much of the power is in use, and a clutch turns a whole part of the works off.
+- The sorter sends the goods you choose straight on and all others to its sides. Tell it one kind, or a whole group such as all ore.
+- Belts may cross: a belt bridge goes over another belt, a shaft or a pipe.
+- The crane arm takes goods from one machine and puts them into the next.
+- Water runs through pipes: pump it out of a stream, keep it in a tank and fill barrels with it. The juice press and the essence still give juice, oil and essence.
+- Every machine shows from the outside when it is full, has no power or stands still.
+- A workshop may have up to 200 machines.
+- You can build a horse cart. Make a cart frame at the workbench, set it down, and bring the wood, wheels and fittings to it step by step.
+- There are three: the farm cart, the pedlar's cart and the big dray.
+- Lead a horse to the shafts and drive off, in eight directions, with wheels that turn. The cart rides faster on a road and slower with a heavy load.
+- What lies on a cart can be seen from the outside. Only you can open your own cart.
+- Hang up to three carts behind one horse. When one of them is stuck, all of them stop. You can take any cart off again.
+- You can also pull one cart by hand, slowly.
+- Carts wear out on the way. Mend them with planks and nails before they get slow.
+- A hitching rail beside your house keeps a horse where you left it.
+
+### The village and your friends
+
+- Friends: ask another player to be friends. When they say yes, you see each other in a list with who plays now, whichever character they use. Anybody may say no in peace, and either of you can end it.
+- Parties: up to five players can play together. Members of a party share the ore veins they work on and have a line of their own: `/party` or `/p`, then what you want to say.
+- Press U, or the button in the player list, for friends and party. A line on the screen tells you when somebody asks you something.
+- Letters. At a mailbox you write to any player by the name of one of their characters, or answer a letter. A stamp costs 20 bronze and the letter is there after ten minutes, also when they are not playing. Only they can read it.
+- Post boxes stand on the village square and at the landings of Willowharbour, Bell Lake and Cinderwake. For your farm you can build a mailbox at the workbench: plain, red, blue or green. The flag goes up when something waits for you.
+- Parcels go out at every post box, and at home they come out of your own mailbox.
+- Express post: 5 silver more, and a letter or parcel is there in one minute.
+- The village writes back: a thank you when you bring an order of the week, and a letter when something you gave for has been put up.
+- You decide who may write to you: everybody, or friends only. And one button takes no more letters from somebody.
+- Parcels go by the same post. Choose a friend and a stack from your bag and pay 1 silver. The parcel is there after ten minutes, also when your friend is not playing, and it waits as long as it has to. You can take a parcel back as long as nobody has taken it.
+- The notice board on the square in Willowharbour can be read. Every day the village asks there for six things it is short of, and every week for two big ones: vegetables, preserves, meat and fish, metal, and goods from the workshop. Hand them over at the board and you are paid at once.
+- What the village has little of pays more. When many people bring the same, its store fills up and it asks for something else, or pays less. The price of an order never changes while it hangs.
+- Each player can bring every order once, whichever character does it. Nothing you could do before has changed.
+- The notice board has a second page: what the village wishes for. Everybody pays together, from ten silver up. When a wish is paid, it stands in the village for good: roses, a birdbath, clipped yews, a flower cart, a flag mast.
+- Who gives much gets a title, from Friend of the Village up to Benefactor. It stands on the board and in the window with friends. How much you gave, only you can see.
+- Eight kinds of fish. Every season has its own, some bite only at night and trout only in the rain. They come beside the fish you know, on a good or a rare catch. All of them can be cooked, and the inn may ask for them on the notice board.
+- Every such fish is weighed. The Angler's Notebook (general shop, or leather, paper and string at the workbench) says when each kind bites and keeps your heaviest one. It also names who caught the heaviest of all.
+- A pool that comes back in another place now rolls anew. Before, the same pool gave the same person the same catch every time.
+- Treasure maps: now and then one hangs on the line of somebody who fishes. Read it (F or click) and it tells you under which tree the cross is; a compass points there too. Take a shovel along.
+
+### New places and rooms
+
+- The older houses of Willowharbour have new rooms: the Willow Lantern, the smithy with its forge and bellows, the general store, the carpenter's and the furnisher's shops, the cottages and the farmhouse, the guild hall, the barn and the greenhouse. Everybody still lives and works where you know them.
+- By day the light comes in through the windows. At night there are fires, lanterns and candles.
+- Ada sells six new books of plans, with 50 pieces of furniture from these houses that you can make yourself.
+- People of the village sit down now: on the chairs at the table for supper, in the wing chair by the fire, on the settle in the smithy.
+- **A lodge in the old wood.** East of the oasis pond, where the pines stand closest, a trail from the beach now leads to a hall of logs with a lookout in the tall tree beside it. The door is open: there are three rooms, a long hearth, two sleeping hounds and lamps that burn day and night.
+- **Plans: A Log Lodge.** The furnisher sells a book that teaches all thirty pieces of its furniture, from the long hearth to the stave rack.
+- **A sunken court in the desert.** West of the southern hills a court of pale stone lies cut into the sand, with a stair down to its floor, two basins that ripple, lamps in the walls and trees full of ribbons at its rim. Its door is open: a hall of white columns and grey hangings, a fountain in the wall and candles that never go out.
+- **Plans: Pale Stone Furniture.** The furnisher sells a book that teaches all eighteen pieces of its furniture, from the high-backed chair to the wall fountain.
+- **The old drains of Willowharbour.** Two hatches stand open now, one on the quay and one beside the green. Rungs lead down into a brick tunnel with a channel of slow water, a dripping pipe, a rat and a few things on the ledge.
+- **Plans: Things for a Cellar.** The furnisher sells a book that teaches a candle niche, a barrel, a crossed crate, a low bench, a coil of rope and a standing lantern.
+
+### The sea
+
+- **A packet ferry.** It sails to and fro between Willowharbour and the North Quay, day and night, by the same clock for everybody. Wait on the quay, pay 15 coins and ride with whoever else is aboard; no ship of your own is needed.
+- **Take friends along.** Step up to a ship that lies still with somebody at the helm and go aboard: two on a sloop, four on a ketch, one on a smack or a cutter. On deck you may shoot and cast. If the helm is free, whoever is aboard can take it.
+- **Buoys and a light.** Red and green buoys mark the deep water, and by night they blink. The lighthouse of Willowharbour turns its beam over the bay.
+- **Life at sea.** Pods of dolphins leap by day, gulls wheel over fishing grounds and nets, flying fish glide over the water, whales rise and blow far out, and jellyfish glow by night. You hear them too: gulls, splashes, a bell on every buoy, and the ferry's bell as it leaves and comes in.
+- **Goods adrift.** Barrels, crates and now and then a chest float on the open sea: sail over them and your crew hauls them aboard. Wrecks lie awash far out; stop beside one and dive for what is left.
+- **The Sea Serpent.** After dark something hunts ships in the wide northern water. It circles, raises its head and rams along a line that you see beforehand: steer out of it, and it lies dazed for a while. Friends on deck can shoot it. If you only steer well it tires, dives and leaves something floating. A ram costs hull, and a hull that is gone means a ship that is gone; between fights your crew mends it. By day, or on the western way, you will not meet it.
+- **Three new ships.** The Fishing Smack is small, lands at beaches and tows a net: sail ahead under half sail and fish come into the hold. The Trading Ketch is slow and steady and carries forty stacks; you see from the quay how full it is. The Mail Cutter is the fastest thing on the water and carries next to nothing.
+- **Parts for your ship.** Copper Sheathing makes it faster, a Broad Rudder turns it quicker, a Storm Sail lets you keep all your canvas up in high waves, and a Stern Lantern lights the water at night. Stand at the helm with a part in your hand and use it. If the ship is lost, its parts come back to you with the cargo.
+- **Fishing grounds.** At certain places of the sea the net fills more than twice as fast, each in its own seasons and hours of the day. The carpenter of Willowharbour sells ships and parts; all of them can also be built.
+- The new ships, the net and the parts work with the new ship steering (Settings).
+- Four wind streams lie on the open sea. You see them by brighter water, long streaks that all run one way and short waves along the edge. A ship that sails with one is up to 30 per cent faster.
+- The far northern water runs high, most of all in rain and storm. A sloop is slower there, and in the worst of it her crew takes in the full sail.
+- The waves you see and the wind that drives your ship now always come from the same side.
+- The Sea Chart (240 at the village store by the harbour, or made at a workbench from a compass, ink and parchment) fills with the water you have sailed. The Harbour Road stands on it from the start. Sail another wind stream from end to end with ink and parchment on board and it is drawn in.
+- A rowing boat keeps its slanted direction when you stop rowing; it no longer swings to the side with the key you lift last.
+
+### Fighting and hiding
+
+- Enemies now have levels. The number before their name, and its colour, tell you how they stand to you: grey is far below you, white is an even fight, orange and red are too strong, and a skull is far too strong.
+- An enemy far above you sees you from further away, hits harder and hardly feels your blows. One far below you leaves you alone and teaches you nothing.
+- Entering a land with levels shows its name and levels, with a skull if it is far too much for you.
+- Now and then an ordinary enemy has more Health and a trick of its own. It has a word before its name, and better things on it.
+- When you wake after a knockout, nothing with a level notices you for twenty seconds, unless you strike first.
+- A beaten camp in a land with levels comes back as soon as nobody can see it, also while others are about.
+- Enemies can learn new ways to fight: sweeps, rings, volleys, falling stones, leaps, ground that stays dangerous, shields and calls for help. The ground shows each blow before it lands, and it hits only where it was shown.
+- Great enemies can change how they fight as the battle goes on.
+- Enemies fight as groups: some come from the side, some keep their distance, some guard their place, and some run to their friends when they are hurt.
+- Enemies can set you on fire, poison, chill, slow, root or frighten you. A small picture beside your Health shows what you have and for how long.
+- Rocks and big stones now give cover in fights: a wave, a shout along the ground or a flying stone stops at them, and whoever stands behind is safe. What falls from above still finds you.
+- At night the warning on the ground before an enemy strikes can be seen faintly through the dark.
+- Three new beasts for the high ground: Moor Wolves that leap and howl to spur on the pack, the Tusker that charges in a straight line and is stunned for a moment when it runs into something, and the Crag Hurler that throws stones from afar and slams the ground when you come close.
+- Three for the tall woods: the Web Spider throws a web that holds you and pounces, the Bark Walker sends roots along the ground and looks like a stump when it sleeps, and the Wild Stag runs you down unless a tree stops it.
+- Three for the shore: the Shore Crab with its claw and its foam, Angry Bees, and an Old Boar that is a fight for several people. It lies down when it has had enough.
+- Each one shows what it is about to do, sleeps, and drops something a trade uses.
+- **A blow from behind has a movement of its own:** out of the low walk you draw back, step in and thrust, with any sword, dagger, mace or club.
+- Strong enemies and guardians stagger from a blow out of hiding, but it never fells them. They have to be fought.
+- **Enemies who can speak say what they think:** "What was that?" while they wonder, a cry when they see you, and a grumble when they give up.
+- **The Smoked Glass:** a dark lens for your bag, from Harbour Provisions or your own workbench. While you walk low, a small eye over your head shows how well you are hidden.
+- Bushes and tall grass rustle when you go in or come out, and less when you go slowly.
+
+### Clothes and spells
+
+- Clothes that belong together now form sets. Wear two, four or six pieces and they do more than each piece alone. The card of a piece shows how many you would wear and what the set gives.
+- Winterhide, the first new set: hood, parka, mitts, trousers, boots and a wolf pelt, made of hide and wool at the workbench. It keeps you warm.
+- Five more sets for the lands: Marsh Oilskin against poison, Ranger's Green for the woods, Dune Scale against the heat, Crystal Plate and Black Bulwark. Light, middle and heavy armour can be told apart at a glance.
+- New clothes for every day and for feasts: shirts, jumpers, coats, dresses and skirts for anybody, hats, gloves, boots, shawls and scarves, and a basket, a satchel and a tool belt to wear. Each piece goes with each other.
+- Dye Vats: colour the cloth and leather you wear, one part at a time, with red, blue and yellow dye, salt and ink. You see the result before you pay, and washing it out is free.
+- What you wear against cold, heat and poison makes such a harm in a fight shorter and weaker.
+- Fourteen new spells, written down in seven books of charms you can bind yourself: Warm Breeze, Calm, Hanging Lantern, Lifting Hand, Root Bridge, Fair Wind, Arrow Shell, Mist Veil, Stone Skin, Chain of Light, Mirror, Spirit Friend, Quake and Starfall.
+- Nine spells can be copied onto scrolls that anybody may read once.
+- Elements meet: cold freezes a wet enemy, lightning goes through it, and fire runs through tall grass for a few seconds. The grass stands again after it, and nothing that belongs to anybody burns.
+
+### Lands to come: nobody can sail there yet
+
+- A larger land can now lie beside the island, on the same sea: whoever sails over the line between them sees no line.
+- Camps of enemies, places to wake after a defeat, climbing and horses work on such a land as on the island. Its camps sleep while nobody is there.
+- New for the lands to come: everything a camp is made of. Log walls that join by themselves, gates, watch towers, tents and banners in four colours, a field kitchen, picket lines and troughs, pens, stores, stone throwers and signal fires. Walls, towers and machines can stand broken, half mended or whole.
+- The ground of the lands to come stands and is planted, from a wood of trees that touch the clouds to a high moor of heather, wind and old stones. Nobody can sail there yet.
+- The lands to come will not look the same twice: many kinds of trees in several shapes each (tall, broad, split, leaning, broken by the wind), rocks in twelve forms for each of eleven lands, heather, gorse, ferns, cotton grass and driftwood.
+- A few big things to steer by in every land: piled rocks, stone arches one walks through, a hollow giant tree, a stone table, columns of dark rock and of ice, and the ribs of an old ship.
+- New for the lands to come: rope bridges, a long stone bridge with a gatehouse, a broken bridge that masons mend, a pass between walls of snow, a tunnel, a ferry on a rope, a log over the rapids, a frozen river and a great gate. All of them can be crossed by everybody.
+- White water that runs, ice along shores, mist in deep gorges, stones and thorns above high cliffs, and a few things one sees from far away: a frozen lighthouse, a ruined aqueduct, the bones of a giant, standing stones and a dead giant tree.
+- New ways to get about in the lands to come: a rope to slide down on, balloons in three colours that rise and land, a cavern mouth with a rope ladder, and an old mine railway on wooden trestles with an engine, a hand car and a little halt.
+- Places where a boat can land on a rough coast: a cove with a ledge, a shelf of ice and a black beach.
+- More ways to get about in the lands to come: a lift on a rock wall, baskets on a level rope, stepping stones and drowned steps through still water, paths of dark rock and glass over fire, the stalk of a fallen giant mushroom, and a bridge made of light.
+- New doors to walk through: a toll arch, a cave under the roots of a tree, and an old chimney that is still hot.
+- Something to remember in every part of the lands to come: the biggest tree there is, a tree on legs, a web as wide as a barn door, nests as wide as wagons, old mounds in the heather, a birch that leans over a lake, a sunk mill, pillars in the desert, bells of mushroom, swans of stone, chimneys that look out of the snow, and more.
+- Fallen trunks, great roots, thorns, heather, dry stone walls, ditches and more close the ways nobody can go through in the lands to come.
+- Twelve more kinds of trees and twenty-five more kinds of plants for the lands to come, each in several shapes: palms, a fig on its own roots, rowans full of berries, foxgloves, cactuses, frozen grass, and some that glow at night.
+- Drifts of white and yellow flowers, puddles, shells and weed along the high water line, and old trees cut back to their heads. In every other land something else lies on the ground: needles and cones, fallen leaves, rings of little mushrooms, ripples in the sand, prints in the snow.
+- A hundred and eighty small things to come upon by the ways of the lands to come: nets hung up to dry, a well with a cup on a chain, a beast of chalk on a hill, a tree bent into a gate, a frog on a sign post, a snail of stone with a crown of moss, a door like a slice of cheese, a cart full of jars, a warm iron bench, a snow man, a table with one warm plate, a house of driftwood, and many more.
+
+### Speed
+
+- Steering a ship no longer makes the world slow for everybody: each order at the helm used to look at the whole map.
+- After a jump across the island the ground around you is painted first, and what lies outside the screen after it.
+- Coming back to the world takes a few seconds instead of up to twenty, and it no longer flickers between the world and the loading screen.
+- Developer Mode opens at once after the page was reloaded. Before, it could say for half a minute that the game was still open in another window.
+
+### For authors and releases
+
+- The map can be published from inside the game. In Developer Mode the button says Publish instead of Draft only; a map can be named and a former one brought back there too. In twelve tries on a copy of the island the world stood still for 0.23 seconds at most.
+- Developer Mode now holds almost everything of the game: shops and prices, loot, enemies, animals, crops, machines, things, magic, travel speeds, rooms and names, beside the people, talk, quests and items it had before.
+- In Developer Mode you point at somebody or at an animal and choose what of it to change. "Publish and return" sends it to everybody and puts you back into the game, and "Undo it" takes it back with one press.
+- Going in and out of Developer Mode takes a moment only, and everything is as you left it.
+- Quests can ask for more now: mend or load a thing in several steps, fill a store together with all other players, drive animals off, take something without being noticed, and hold a place for a time.
+- Quests can remember how well you stand with two sides that do not get on.
+- Your records count the animals you drove off, and how often an enemy noticed you.
+- Somebody of a quest can walk along with you.
+- A part of a land can now have its own range of levels, which larger lands will need.
+- The first three lands of the north are written, with 32 people, 42 places and 60 quests. They wait for their ground.
+- The world takes lands of up to 256 MB in one publication, and holds up to 192 MB of an author's chunks that wait for it.
+- A new land beside the island goes live in short steps, so the world hardly waits for it.
+- For authors: building the pictures takes well under half the work it did. After a small change only the pages that changed are compressed.
+
+## Root 0.110.0 / Game 0.82.0 / World 0.57.0 / Sim 0.60.0 / Engine 0.51.0 / Assets 0.49.0 / UI 0.74.0 / Studio 0.36.0 — A new book, homes to come back to, and rivers that fall
+
+### Your book
+
+- **All five pages of your book are drawn anew,** in the same book, the same size and the same place: Character, Looks, Skills, Quests and Records.
+- **Character** shows you in the mirror between the things you wear, with your best profession below your name. Beside it stand health, mana and vigour, your attributes, all five professions with their level and the points that wait, and every effect with the time it still lasts. Press a profession to open its tree.
+- **Skills is a page of the book now,** no longer a window of its own. The trees keep their painted lands. They open so near that every name can be read; drag them to look around, zoom with the wheel or two fingers, and press All to see the whole tree. The magnifying glass finds a skill in any tree. A green number on the star tab says how many points wait to be spent.
+- **Quests** puts what is ready to hand in on top, then the quests you follow, then the rest. A quest begins with what to do next. Pin and Unpin are now called Follow and Stop following. Finished quests stand behind a tab of their own, with how long ago you handed them in.
+- **Records** has medals of bronze, silver and gold for the milestones you reach. You see what you won lately, what you are close to, and at every record how far it is to the next medal. If you have only just begun, three first medals are put forward to go after. Counters that only matter to the house, such as how often you signed in, are no longer listed.
+- On a phone every page is one tall page with buttons as big as a finger. With keys or a gamepad you reach everything, and Home and End jump to the ends of a list.
+- **Looks has a page of its own in your book,** on the tab with your own face: Body, Hair, Face and Clothes, with a picture for every choice, a big figure that turns, a box to see it with or without your gear, Random, and Undo all, which goes back to how you looked when you opened the book. Nothing on it scrolls, also on a phone.
+- The arrow keys walk over the pictures, Page Up and Page Down or the shoulder buttons of a gamepad change between Body, Hair, Face and Clothes.
+- Every hairstyle stands whole in its picture, buns and ponytails too, and the pictures of a page always change from coarse to fine together.
+- People no longer stay coarse for good on devices with little memory for pictures.
+- Changing hair, skin, colour or clothes in the character book no longer flicks the figure back to a default person while new drawings load; the old look stays in the book, in the world and in the small portrait until the new look is ready, then switches in one frame.
+- Each skill tree remembers its place while the book is open, and keys or a gamepad bring the chosen skill into view.
+
+### Homes for Marlow, Bob and Fin
+
+- Marlow's tent is a real tent inside: canvas on poles with a ridge, daylight through the open flap, trodden earth under a rug, a camp bed, the books, the table and tools for trade. The way out is the flap; there is no house door any more.
+- Bob's farmhouse and Fin's hut can be entered. Bob has a farm kitchen with a hearth and a chamber beside it, Fin one room with a bunk, nets, rods and a stove.
+- Marlow, Bob and Fin sleep at home now, a few steps from their work, and no longer cross the water to bed. Their rooms in Willowharbour stay, for guests.
+- Rooms can have hours: windows and an open flap give light by day, lamps by night, and it is darker at night in these three homes.
+- 34 new pieces of furniture for a tent, a farm and a hut can be built at the workbench. The Willowharbour furnisher sells the three books of plans.
+
+### Rivers, boats and animals
+
+- Waterfalls belong to their river now: the water darkens and runs faster before it bends over the edge, falls in the colours of that river, and its foam thins out into ripples below. This holds for every width of river and every height of cliff.
+- The rowing boat has a picture of its own for each of the eight ways it steers, empty and rowed, with whoever rows it on the middle thwart. The stroke is longer and calmer, and the ripples round it have the colours of the river instead of bright blue.
+- Red, blue, green and black rowing boats can lie on the water on the slant, in four directions.
+- Ducks, swans and capybaras lie in the river with a waterline, their shade and thin ripples, instead of in a bright blue ring.
+- Rowing boats go slower than before, at about two thirds of the old speed. Sea Legs, horses and sailing ships are as they were.
+- Three blows with a woodcutting axe break an empty rowing boat that is yours or nobody's, and you get the boat back as an item. Boats with somebody in them and boats of other players stay whole.
+- Ducks and swans paddle while they swim and sleep on the water; until now they swam asleep and slept as if on land.
+- Land animals and resting horses no longer stand in rivers. After a change of the map, the world leads them to dry ground once (BUG-224).
+
+### Fine things to make
+
+- **Twenty-four fine things:** goblets, candlesticks, rings, a brooch, silver for the table, small paintings, a clock,
+  glass and porcelain and more, each with a picture of its own. Twenty can be made at the anvil or the workbench
+  with Marlow's book. All of them sell well, and none is worth more than what goes into it.
+- Four moonwort plants that the new pine wood had closed in grow at its edge again, where they can be reached.
+
+### The world
+
+- A new character always begins on open ground. The start places were chosen for the first map of the island, and one of them now lies inside a new house.
+- A world that has no map yet lets its first players in again.
+- Farmer Jane's grave is drawn once and no longer throws two shadows (BUG-007).
+
+### Speed
+
+- The game starts with less waiting: its code is about a fifth smaller to download, and the item and recipe lists are prepared once instead of four times.
+- The map editor and map releases work out a changed map faster: walls and cliffs about 40 times, the ground about 5 times. The result is the same to the byte.
+
+### For authors and releases
+
+- Prepared embedded Developer Mode map publishing for worker repainting (keeping `DEVELOPER_MAP_PUBLISHING = false` until the private-world verification passes): enabled `repaint: true` in the embedded frame, enforced the 4 MiB `CHUNK_MANIFEST_MAX_LENGTH` check inside the publication worker before staging/upload, and added plain-language refusal messages naming the affected tile area for changed painted forest squares.
+- Publishing a map again after a try that failed an hour ago no longer loses chunks that were handed in the first time.
+- Publishing a map, or bringing a former one back, no longer makes the whole world stand still for several seconds. Everybody can keep walking meanwhile.
+- When a map cannot be published because a painted forest was changed, the map editor now says so within seconds, before it lays out and paints the island.
+
 ## Root 0.109.0 / Game 0.81.0 / World 0.56.0 / Sim 0.59.0 / Engine 0.50.0 / Assets 0.48.0 / UI 0.73.0 / Studio 0.35.0 — A longer day, recorded music, and houses to visit
 
 ### New places on the main island

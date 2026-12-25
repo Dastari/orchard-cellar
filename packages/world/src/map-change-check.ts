@@ -14,6 +14,7 @@ import { isFarmLand } from '@orchard/sim/spaces';
 import type { LiveIslandCollisionRuntime } from './content/chunk-authority-runtime.js';
 import { composeLiveIslandCollision } from './content/live-island-composition.js';
 import type { WorldReducerContext } from './index.js';
+import { WorkAhead } from './work-ahead.js';
 
 type Db = Pick<WorldReducerContext['db'], 'world_placeable' | 'world_chest' | 'chest_migration_mapping' | 'world_item' | 'world_crop' | 'world_soil' | 'crop_patch' | 'farm_parcel' | 'world_tree'
   | 'world_hive' | 'world_campfire_state' | 'world_surface' | 'world_combat_target' | 'world_resource' | 'world_npc' | 'world_wildlife_profile' | 'player_position' | 'player_spawn'
@@ -77,22 +78,41 @@ export function sameGround(before: Island, after: Island): boolean {
   const { ground: a } = before, { ground: b } = after;
   if (a.width !== b.width || a.height !== b.height || !sameBytes(a.blocked, b.blocked) || !sameBytes(a.elevations, b.elevations) || !sameBytes(a.terrainPlaneBlocked, b.terrainPlaneBlocked) || !sameBytes(before.water.blocked, after.water.blocked)) return false;
   for (let y = 0; y < a.height; y += 1) for (let x = 0; x < a.width; x += 1) if (before.staticView.biomeAt(x, y) !== after.staticView.biomeAt(x, y)) return false;
-  const rest = (island: Island) => JSON.stringify([island.ground.terrainTransitions, island.ground.obstacles, island.baseObstacles.ground, [...island.suppressedDecorationObstacleKeys.ground], mapStreetlampPlans(island.staticView).map(({ id }) => String(id))]);
+  const rest = (island: Island) => JSON.stringify([island.ground.decks?.decks ?? [], island.ground.terrainTransitions, island.ground.obstacles, island.baseObstacles.ground, [...island.suppressedDecorationObstacleKeys.ground], mapStreetlampPlans(island.staticView).map(({ id }) => String(id))]);
   return rest(before) === rest(after);
 }
 
+/** Both islands as the rule sees them, or null when their ground is the same. Each is walked once from where people arrive. */
+function changedGround(before: Island, after: Island, registry: ContentRegistry, work: WorkAhead) {
+  return work.once('ground', [before, after, registry], () => {
+    if (sameGround(before, after)) return null;
+    const arrivals = mapArrivals(registry, TOPSIDE_SPACE_ID);
+    const walkedOnce = (island: Island): MapChangeGround => {
+      const ground = groundOf(island); let reached: Uint8Array | undefined;
+      return { ...ground, reach: starts => starts === arrivals ? reached ??= ground.reach(starts) : ground.reach(starts) };
+    };
+    return { arrivals, old: walkedOnce(before), next: walkedOnce(after) };
+  });
+}
+
+/** The part that asks nothing about the things on the island: laying out the ground and walking it. */
+export function walkChangedGround(before: Island, after: Island, registry: ContentRegistry, work: WorkAhead): void {
+  const ground = changedGround(before, after, registry, work);
+  ground?.old.reach(ground.arrivals); ground?.next.reach(ground.arrivals);
+}
+
 /** Everything the new island takes from somebody; empty when it may be taken. */
-export function harmOfNewIsland(before: Island, after: Island, things: () => MapChangeThings, registry: ContentRegistry): readonly MapChangeRowReport[] {
-  if (sameGround(before, after)) return [];
-  const old = groundOf(before), next = groundOf(after), arrivals = mapArrivals(registry, TOPSIDE_SPACE_ID);
+export function harmOfNewIsland(before: Island, after: Island, things: () => MapChangeThings, registry: ContentRegistry, work = new WorkAhead()): readonly MapChangeRowReport[] {
+  const ground = changedGround(before, after, registry, work);
+  if (ground === null) return [];
+  const { arrivals, old, next } = ground;
   const { rows } = rowsOnChangedGround({ before: old, after: next, tables: things(), starts: arrivals, landings: arrivals, lamps: mapStreetlampPlans(after.staticView),
     box: { minX: 0, minY: 0, maxX: next.width - 1, maxY: next.height - 1 } });
   return rows.filter(({ fate }) => fate !== 'stays');
 }
 
 /** Throws the clear answer (`readMapChangeRefusal`) when the new island harms somebody. */
-export function requireNobodyHarmed(before: Island, after: Island, db: Db, registry: ContentRegistry, refuse: (message: string) => Error): void {
-  const harmed = harmOfNewIsland(before, after, () => thingsOnTheIsland(db, registry), registry);
+export function requireNobodyHarmed(before: Island, after: Island, db: Db, registry: ContentRegistry, refuse: (message: string) => Error, work = new WorkAhead()): void {
+  const harmed = harmOfNewIsland(before, after, () => thingsOnTheIsland(db, registry), registry, work);
   if (harmed.length > 0) throw refuse(mapChangeRefusal(harmed));
 }
-

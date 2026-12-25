@@ -4,16 +4,17 @@ import { compileEquipmentLoadout } from '../equipment-loadout.js';
 import { focuses } from '../pixel-magic.js';
 import { bootstrapContentRegistry } from './bootstrap-registry.js';
 import { MAX_ITEM_LEVEL } from './definitions.js';
+import { WEAPON_SET } from '../weapon-set.fixture.js';
 
 // The pieces of the wardrobe as items (wiki: Roadmap/Mix and Match Wardrobe, W4).
 const registry = bootstrapContentRegistry();
-const gear = [...registry.items.values()].filter(item => item.equip?.itemLevel !== undefined && !item.tags.includes('content.hearth'));
+const gear = [...registry.items.values()].filter(item => item.equip?.itemLevel !== undefined && !item.tags.includes('content.hearth') && !WEAPON_SET.has(item.id.slice('item:'.length)));
 const item = (kind: string) => registry.items.get(`item:${kind}` as never)!;
 const armour = (kind: string): number => item(kind).modifiers?.find(({ target }) => target === 'armor')?.value ?? 0;
 
 describe('wardrobe gear', () => {
   it('has an item level and one stack for every piece', () => {
-    expect(gear).toHaveLength(192);
+    expect(gear).toHaveLength(201);
     for (const piece of gear) {
       expect(piece.equip!.itemLevel, piece.id).toBeGreaterThanOrEqual(1);
       expect(piece.equip!.itemLevel, piece.id).toBeLessThanOrEqual(MAX_ITEM_LEVEL);
@@ -28,6 +29,9 @@ describe('wardrobe gear', () => {
     for (const process of registry.processes.values()) for (const output of process.outputs) found.add(output.item);
     for (const crop of registry.crops.values()) found.add(crop.harvestItem);
     for (const shop of registry.shops.values()) for (const offer of shop.offers) found.add(offer.item);
+    for (const encounter of registry.encounters.values()) for (const drop of encounter.reward.drops) if (drop.chanceBasisPoints > 0) found.add(drop.item);
+    // The delve pays this out at its end (`takeDelveEssence` of the world).
+    found.add('item:arcane_essence');
     const reachable = (id: string, above: readonly string[] = []): boolean => {
       if (found.has(id)) return true;
       const recipe = made.get(id); if (recipe === undefined || above.includes(id)) return false;
@@ -77,6 +81,6 @@ describe('wardrobe gear', () => {
       return hands === 0 ? [] : [[id.slice('item:'.length), { hands, tier: Math.floor((equip?.itemLevel ?? 0) / 10) }]];
     });
     expect(Object.fromEntries(tagged)).toEqual(focuses);
-    expect(tagged).toHaveLength(12);
+    expect(tagged).toHaveLength(17);
   });
 });

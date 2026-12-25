@@ -1,5 +1,222 @@
 [
   {
+    "id": "enemy:angry_bees",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "angry_bees",
+    "displayName": "Angry Bees",
+    "npcKind": "angry_bees",
+    "health": 26,
+    "damageCenti": 500,
+    "pattern": "dive",
+    "rangeTiles": 3,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 6,
+      "sightDegrees": 360,
+      "hearingPermille": 1200
+    },
+    "speedPermille": 1900,
+    "behavior": {
+      "engine": "orbit",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 20,
+      "retreatBelowTiles": 1.2,
+      "orbitWithinTiles": 2.6
+    },
+    "drops": [
+      {
+        "item": "item:beeswax",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 6000
+      },
+      {
+        "item": "item:honeycomb",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 4000
+      }
+    ],
+    "abilities": [
+      "combat_ability:angry_bees_dive",
+      "combat_ability:angry_bees_cloud"
+    ],
+    "group": {
+      "callTiles": 6,
+      "role": "flank"
+    },
+    "resist": {
+      "slowed": 500,
+      "rooted": 1000,
+      "afraid": 500
+    }
+  },
+  {
+    "id": "enemy:bandaged_dead",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "bandaged_dead",
+    "displayName": "Bandaged Dead",
+    "npcKind": "bandaged_dead",
+    "health": 92,
+    "damageCenti": 1050,
+    "pattern": "burst",
+    "rangeTiles": 2,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 6,
+      "sightDegrees": 160,
+      "hearingPermille": 900
+    },
+    "speedPermille": 650,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 20
+    },
+    "drops": [
+      {
+        "item": "item:bone",
+        "minimum": 1,
+        "maximum": 2,
+        "chanceBasisPoints": 8000
+      },
+      {
+        "item": "item:grave_dust",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 5000
+      }
+    ],
+    "abilities": [
+      "combat_ability:bandaged_dead_blow",
+      "combat_ability:bandaged_dead_dust"
+    ],
+    "group": {
+      "role": "front"
+    },
+    "resist": {
+      "poisoned": 1000,
+      "slowed": 400,
+      "afraid": 1000
+    }
+  },
+  {
+    "id": "enemy:bark_walker",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "bark_walker",
+    "displayName": "Bark Walker",
+    "npcKind": "bark_walker",
+    "health": 98,
+    "damageCenti": 1200,
+    "pattern": "burst",
+    "rangeTiles": 2,
+    "aggroTiles": 4,
+    "senses": {
+      "sightTiles": 5,
+      "sightDegrees": 100,
+      "hearingPermille": 1500
+    },
+    "strong": true,
+    "speedPermille": 700,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 20
+    },
+    "drops": [
+      {
+        "item": "item:wood",
+        "minimum": 2,
+        "maximum": 4,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:stick",
+        "minimum": 2,
+        "maximum": 3,
+        "chanceBasisPoints": 6000
+      }
+    ],
+    "abilities": [
+      "combat_ability:bark_walker_slam",
+      "combat_ability:bark_walker_roots"
+    ],
+    "group": {
+      "role": "front"
+    },
+    "resist": {
+      "poisoned": 800,
+      "slowed": 500,
+      "rooted": 1000
+    }
+  },
+  {
+    "id": "enemy:bog_crawler",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "bog_crawler",
+    "displayName": "Bog Crawler",
+    "npcKind": "bog_crawler",
+    "health": 86,
+    "damageCenti": 1000,
+    "pattern": "burst",
+    "rangeTiles": 2,
+    "aggroTiles": 4,
+    "senses": {
+      "sightTiles": 5,
+      "sightDegrees": 150,
+      "hearingPermille": 1800
+    },
+    "strong": true,
+    "speedPermille": 800,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 16
+    },
+    "drops": [
+      {
+        "item": "item:clay",
+        "minimum": 1,
+        "maximum": 3,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:pond_slime",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 5000
+      }
+    ],
+    "abilities": [
+      "combat_ability:bog_crawler_tongue",
+      "combat_ability:bog_crawler_dive"
+    ],
+    "group": {
+      "role": "front"
+    },
+    "resist": {
+      "burning": 300,
+      "poisoned": 600,
+      "slowed": 600
+    }
+  },
+  {
     "id": "enemy:caldera_warden",
     "kind": "enemy",
     "schemaVersion": 1,
@@ -115,6 +332,191 @@
             700
           ]
         ]
+      ],
+      [
+        "roots",
+        [
+          [
+            "skeleton",
+            "Rootbound Skeleton",
+            "m",
+            9,
+            9,
+            860
+          ],
+          [
+            "slime_small_green",
+            "Moss Slime",
+            "m",
+            6,
+            6,
+            760
+          ],
+          [
+            "slime_big_green",
+            "Hollow Slime",
+            "m",
+            13,
+            10,
+            640
+          ],
+          [
+            "skeleton_mage",
+            "Hollow Mage",
+            "g",
+            7,
+            8,
+            760
+          ]
+        ]
+      ],
+      [
+        "ice",
+        [
+          [
+            "skeleton_swordman",
+            "Frozen Blade",
+            "m",
+            10,
+            9,
+            860
+          ],
+          [
+            "skeleton_bowman",
+            "Frozen Bowman",
+            "r",
+            7,
+            8,
+            740
+          ],
+          [
+            "slime_small",
+            "Rime Slime",
+            "m",
+            6,
+            6,
+            720
+          ],
+          [
+            "slime_big",
+            "Great Rime Slime",
+            "m",
+            14,
+            10,
+            620
+          ]
+        ]
+      ],
+      [
+        "drowned",
+        [
+          [
+            "skeleton",
+            "Drowned Skeleton",
+            "m",
+            13,
+            11,
+            820
+          ],
+          [
+            "skeleton_swordman",
+            "Drowned Blade",
+            "m",
+            15,
+            12,
+            960
+          ],
+          [
+            "skeleton_mage",
+            "Drowned Mage",
+            "g",
+            11,
+            12,
+            760
+          ],
+          [
+            "slime_small",
+            "Water Slime",
+            "m",
+            9,
+            8,
+            780
+          ]
+        ]
+      ],
+      [
+        "caps",
+        [
+          [
+            "skeleton",
+            "Threadbound Skeleton",
+            "m",
+            10,
+            9,
+            840
+          ],
+          [
+            "slime_small_green",
+            "Spore Slime",
+            "m",
+            6,
+            6,
+            780
+          ],
+          [
+            "slime_big_green",
+            "Great Spore Slime",
+            "m",
+            15,
+            10,
+            620
+          ],
+          [
+            "skeleton_mage",
+            "Threadbound Mage",
+            "g",
+            8,
+            9,
+            740
+          ]
+        ]
+      ],
+      [
+        "sands",
+        [
+          [
+            "skeleton",
+            "Tomb Skeleton",
+            "m",
+            13,
+            11,
+            840
+          ],
+          [
+            "skeleton_swordman",
+            "Sand Blade",
+            "m",
+            15,
+            12,
+            1000
+          ],
+          [
+            "skeleton_bowman",
+            "Tomb Bowman",
+            "r",
+            11,
+            11,
+            860
+          ],
+          [
+            "skeleton_mage",
+            "Dust Mage",
+            "g",
+            11,
+            12,
+            760
+          ]
+        ]
       ]
     ]
   },
@@ -145,6 +547,116 @@
       "repositionTicks": 80,
       "retreatBelowTiles": 2.4,
       "orbitWithinTiles": 2.9
+    }
+  },
+  {
+    "id": "enemy:clay_blower",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "clay_blower",
+    "displayName": "Clay Blower",
+    "npcKind": "clay_blower",
+    "health": 88,
+    "damageCenti": 1050,
+    "pattern": "bolt",
+    "rangeTiles": 7,
+    "aggroTiles": 7,
+    "senses": {
+      "sightTiles": 9,
+      "sightDegrees": 110,
+      "hearingPermille": 1000
+    },
+    "speedPermille": 800,
+    "behavior": {
+      "engine": "kite",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 16,
+      "retreatBelowTiles": 2.5,
+      "holdWithinTiles": 6
+    },
+    "drops": [
+      {
+        "item": "item:clay",
+        "minimum": 2,
+        "maximum": 4,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:charged_dust",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 2500
+      }
+    ],
+    "abilities": [
+      "combat_ability:clay_blower_dart",
+      "combat_ability:clay_blower_breath"
+    ],
+    "group": {
+      "role": "back",
+      "keepTiles": 5
+    },
+    "resist": {
+      "burning": 1000,
+      "poisoned": 1000,
+      "afraid": 1000
+    }
+  },
+  {
+    "id": "enemy:coil_snake",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "coil_snake",
+    "displayName": "Coil Snake",
+    "npcKind": "coil_snake",
+    "health": 80,
+    "damageCenti": 1000,
+    "pattern": "burst",
+    "rangeTiles": 2,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 4,
+      "sightDegrees": 200,
+      "hearingPermille": 3000
+    },
+    "speedPermille": 1500,
+    "behavior": {
+      "engine": "orbit",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 20,
+      "retreatBelowTiles": 1.2,
+      "orbitWithinTiles": 2.6
+    },
+    "drops": [
+      {
+        "item": "item:leather",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 6000
+      },
+      {
+        "item": "item:raw_hide",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 5000
+      }
+    ],
+    "abilities": [
+      "combat_ability:coil_snake_strike",
+      "combat_ability:coil_snake_wind"
+    ],
+    "group": {
+      "role": "flank"
+    },
+    "resist": {
+      "poisoned": 1000,
+      "slowed": 300
     }
   },
   {
@@ -203,6 +715,610 @@
     }
   },
   {
+    "id": "enemy:crag_hurler",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "crag_hurler",
+    "displayName": "Crag Hurler",
+    "npcKind": "crag_hurler",
+    "health": 66,
+    "damageCenti": 900,
+    "pattern": "bolt",
+    "rangeTiles": 7,
+    "aggroTiles": 7,
+    "senses": {
+      "sightTiles": 11,
+      "sightDegrees": 120,
+      "hearingPermille": 800
+    },
+    "strong": true,
+    "speedPermille": 700,
+    "behavior": {
+      "engine": "kite",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 12,
+      "retreatBelowTiles": 2.5,
+      "holdWithinTiles": 6,
+      "alternateAttack": {
+        "cycleModulo": 3,
+        "cycle": 2,
+        "pattern": "burst",
+        "damageCenti": 800
+      }
+    },
+    "drops": [
+      {
+        "item": "item:stone",
+        "minimum": 2,
+        "maximum": 4,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:iron_ore",
+        "minimum": 1,
+        "maximum": 2,
+        "chanceBasisPoints": 3500
+      }
+    ],
+    "abilities": [
+      "combat_ability:crag_hurler_throw",
+      "combat_ability:crag_hurler_slam"
+    ],
+    "group": {
+      "role": "back",
+      "keepTiles": 5
+    },
+    "resist": {
+      "burning": 400,
+      "poisoned": 1000
+    }
+  },
+  {
+    "id": "enemy:crystal_wyrm",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "crystal_wyrm",
+    "displayName": "The Crystal Wyrm",
+    "npcKind": "crystal_wyrm",
+    "health": 1100,
+    "damageCenti": 1700,
+    "pattern": "charge",
+    "rangeTiles": 4,
+    "aggroTiles": 0,
+    "body": {
+      "wideTiles": 4,
+      "highTiles": 7
+    },
+    "speedPermille": 900,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 10
+    },
+    "drops": [
+      {
+        "item": "item:crown_shard",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:crystal_shard",
+        "minimum": 8,
+        "maximum": 14,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:cut_amethyst",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 3500
+      }
+    ],
+    "phases": [
+      {
+        "name": "A Light in the Rock",
+        "abilities": [
+          "combat_ability:wyrm_bite",
+          "combat_ability:wyrm_breath",
+          "combat_ability:wyrm_tail",
+          "combat_ability:wyrm_dive"
+        ],
+        "enterClip": "entrance",
+        "cueTicks": 60
+      },
+      {
+        "name": "The Crown Rings",
+        "enter": {
+          "healthBelowPermille": 650
+        },
+        "abilities": [
+          "combat_ability:wyrm_shards",
+          "combat_ability:wyrm_spires",
+          "combat_ability:wyrm_dive",
+          "combat_ability:wyrm_bite",
+          "combat_ability:wyrm_breath"
+        ],
+        "opens": "combat_ability:wyrm_shards",
+        "enterClip": "phase",
+        "cueTicks": 36
+      },
+      {
+        "name": "Without Its Crown",
+        "enter": {
+          "healthBelowPermille": 300
+        },
+        "abilities": [
+          "combat_ability:wyrm_hunt",
+          "combat_ability:wyrm_spires",
+          "combat_ability:wyrm_bite",
+          "combat_ability:wyrm_tail"
+        ],
+        "opens": "combat_ability:wyrm_hunt",
+        "speedPermille": 1300,
+        "enterClip": "shed",
+        "cueTicks": 44
+      }
+    ],
+    "rank": "boss",
+    "level": 38,
+    "resist": {
+      "poisoned": 700,
+      "chilled": 600,
+      "slowed": 600,
+      "rooted": 1000,
+      "afraid": 1000
+    }
+  },
+  {
+    "id": "enemy:delve_guardian_caps",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "delve_guardian_caps",
+    "displayName": "Threadbound Guardian",
+    "npcKind": "delve_guardian_caps",
+    "health": 60,
+    "damageCenti": 1000,
+    "pattern": "burst",
+    "rangeTiles": 1.5,
+    "aggroTiles": 0,
+    "speedPermille": 800,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 8
+    },
+    "abilities": [
+      "combat_ability:delve_blow",
+      "combat_ability:delve_crush",
+      "combat_ability:delve_spore_rain",
+      "combat_ability:delve_puff",
+      "combat_ability:delve_mend"
+    ],
+    "phases": [
+      {
+        "name": "Dormant",
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_crush",
+          "combat_ability:delve_spore_rain"
+        ],
+        "speedPermille": 800
+      },
+      {
+        "name": "In bloom",
+        "enter": {
+          "healthBelowPermille": 500
+        },
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_crush",
+          "combat_ability:delve_spore_rain",
+          "combat_ability:delve_puff",
+          "combat_ability:delve_mend"
+        ],
+        "opens": "combat_ability:delve_puff",
+        "speedPermille": 1300,
+        "cueTicks": 24
+      }
+    ],
+    "rank": "boss"
+  },
+  {
+    "id": "enemy:delve_guardian_cave",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "delve_guardian_cave",
+    "displayName": "Cavern Guardian",
+    "npcKind": "delve_guardian_cave",
+    "health": 60,
+    "damageCenti": 1000,
+    "pattern": "burst",
+    "rangeTiles": 1.5,
+    "aggroTiles": 0,
+    "speedPermille": 800,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 8
+    },
+    "abilities": [
+      "combat_ability:delve_blow",
+      "combat_ability:delve_shoulder",
+      "combat_ability:delve_rockfall",
+      "combat_ability:delve_quake"
+    ],
+    "phases": [
+      {
+        "name": "Watchful",
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_shoulder",
+          "combat_ability:delve_rockfall"
+        ],
+        "speedPermille": 800
+      },
+      {
+        "name": "The ceiling gives",
+        "enter": {
+          "healthBelowPermille": 500
+        },
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_shoulder",
+          "combat_ability:delve_rockfall",
+          "combat_ability:delve_quake"
+        ],
+        "opens": "combat_ability:delve_quake",
+        "speedPermille": 1300,
+        "cueTicks": 24
+      }
+    ],
+    "rank": "boss"
+  },
+  {
+    "id": "enemy:delve_guardian_drowned",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "delve_guardian_drowned",
+    "displayName": "Drowned Guardian",
+    "npcKind": "delve_guardian_drowned",
+    "health": 60,
+    "damageCenti": 1000,
+    "pattern": "burst",
+    "rangeTiles": 1.5,
+    "aggroTiles": 0,
+    "speedPermille": 800,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 8
+    },
+    "abilities": [
+      "combat_ability:delve_blow",
+      "combat_ability:delve_undertow",
+      "combat_ability:delve_breaker",
+      "combat_ability:delve_flood"
+    ],
+    "phases": [
+      {
+        "name": "Ebb",
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_undertow",
+          "combat_ability:delve_shoulder"
+        ],
+        "speedPermille": 800
+      },
+      {
+        "name": "Flood",
+        "enter": {
+          "healthBelowPermille": 500
+        },
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_undertow",
+          "combat_ability:delve_breaker",
+          "combat_ability:delve_flood"
+        ],
+        "opens": "combat_ability:delve_flood",
+        "speedPermille": 1300,
+        "cueTicks": 24
+      }
+    ],
+    "rank": "boss"
+  },
+  {
+    "id": "enemy:delve_guardian_dungeon",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "delve_guardian_dungeon",
+    "displayName": "Crypt Guardian",
+    "npcKind": "delve_guardian_dungeon",
+    "health": 60,
+    "damageCenti": 1000,
+    "pattern": "burst",
+    "rangeTiles": 1.5,
+    "aggroTiles": 0,
+    "speedPermille": 800,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 8
+    },
+    "abilities": [
+      "combat_ability:delve_blow",
+      "combat_ability:delve_crush",
+      "combat_ability:delve_dread",
+      "combat_ability:delve_quake"
+    ],
+    "phases": [
+      {
+        "name": "Unsleeping",
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_crush",
+          "combat_ability:delve_dread"
+        ],
+        "speedPermille": 800
+      },
+      {
+        "name": "The floor remembers",
+        "enter": {
+          "healthBelowPermille": 500
+        },
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_crush",
+          "combat_ability:delve_dread",
+          "combat_ability:delve_quake"
+        ],
+        "opens": "combat_ability:delve_quake",
+        "speedPermille": 1300,
+        "cueTicks": 24
+      }
+    ],
+    "rank": "boss"
+  },
+  {
+    "id": "enemy:delve_guardian_ice",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "delve_guardian_ice",
+    "displayName": "Rime Guardian",
+    "npcKind": "delve_guardian_ice",
+    "health": 60,
+    "damageCenti": 1000,
+    "pattern": "burst",
+    "rangeTiles": 1.5,
+    "aggroTiles": 0,
+    "speedPermille": 800,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 8
+    },
+    "abilities": [
+      "combat_ability:delve_blow",
+      "combat_ability:delve_ice_shards",
+      "combat_ability:delve_frost_breath",
+      "combat_ability:delve_black_ice"
+    ],
+    "phases": [
+      {
+        "name": "Cold",
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_ice_shards",
+          "combat_ability:delve_frost_breath"
+        ],
+        "speedPermille": 800
+      },
+      {
+        "name": "Black ice",
+        "enter": {
+          "healthBelowPermille": 500
+        },
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_ice_shards",
+          "combat_ability:delve_frost_breath",
+          "combat_ability:delve_black_ice"
+        ],
+        "opens": "combat_ability:delve_black_ice",
+        "speedPermille": 1300,
+        "cueTicks": 24
+      }
+    ],
+    "rank": "boss"
+  },
+  {
+    "id": "enemy:delve_guardian_roots",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "delve_guardian_roots",
+    "displayName": "Hollow Guardian",
+    "npcKind": "delve_guardian_roots",
+    "health": 60,
+    "damageCenti": 1000,
+    "pattern": "burst",
+    "rangeTiles": 1.5,
+    "aggroTiles": 0,
+    "speedPermille": 800,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 8
+    },
+    "abilities": [
+      "combat_ability:delve_blow",
+      "combat_ability:delve_root_line",
+      "combat_ability:delve_crush",
+      "combat_ability:delve_thorns"
+    ],
+    "phases": [
+      {
+        "name": "Stirring",
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_root_line",
+          "combat_ability:delve_crush"
+        ],
+        "speedPermille": 800
+      },
+      {
+        "name": "In thorns",
+        "enter": {
+          "healthBelowPermille": 500
+        },
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_root_line",
+          "combat_ability:delve_crush",
+          "combat_ability:delve_thorns"
+        ],
+        "opens": "combat_ability:delve_thorns",
+        "speedPermille": 1300,
+        "cueTicks": 24
+      }
+    ],
+    "rank": "boss"
+  },
+  {
+    "id": "enemy:delve_guardian_sands",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "delve_guardian_sands",
+    "displayName": "Buried Guardian",
+    "npcKind": "delve_guardian_sands",
+    "health": 60,
+    "damageCenti": 1000,
+    "pattern": "burst",
+    "rangeTiles": 1.5,
+    "aggroTiles": 0,
+    "speedPermille": 800,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 8
+    },
+    "abilities": [
+      "combat_ability:delve_blow",
+      "combat_ability:delve_sink",
+      "combat_ability:delve_crush",
+      "combat_ability:delve_quicksand"
+    ],
+    "phases": [
+      {
+        "name": "Under the sand",
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_sink",
+          "combat_ability:delve_shoulder"
+        ],
+        "speedPermille": 800
+      },
+      {
+        "name": "The sand wakes",
+        "enter": {
+          "healthBelowPermille": 500
+        },
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_sink",
+          "combat_ability:delve_crush",
+          "combat_ability:delve_quicksand"
+        ],
+        "opens": "combat_ability:delve_quicksand",
+        "speedPermille": 1300,
+        "cueTicks": 24
+      }
+    ],
+    "rank": "boss"
+  },
+  {
+    "id": "enemy:delve_guardian_volcanic",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "delve_guardian_volcanic",
+    "displayName": "Caldera Guardian",
+    "npcKind": "delve_guardian_volcanic",
+    "health": 60,
+    "damageCenti": 1000,
+    "pattern": "burst",
+    "rangeTiles": 1.5,
+    "aggroTiles": 0,
+    "speedPermille": 800,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 8
+    },
+    "abilities": [
+      "combat_ability:delve_blow",
+      "combat_ability:delve_shoulder",
+      "combat_ability:delve_ember_rain",
+      "combat_ability:delve_fire_ring"
+    ],
+    "phases": [
+      {
+        "name": "Smouldering",
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_shoulder",
+          "combat_ability:delve_ember_rain"
+        ],
+        "speedPermille": 800
+      },
+      {
+        "name": "Ablaze",
+        "enter": {
+          "healthBelowPermille": 500
+        },
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_shoulder",
+          "combat_ability:delve_ember_rain",
+          "combat_ability:delve_fire_ring"
+        ],
+        "opens": "combat_ability:delve_fire_ring",
+        "speedPermille": 1300,
+        "cueTicks": 24
+      }
+    ],
+    "rank": "boss"
+  },
+  {
     "id": "enemy:ember_cowling",
     "kind": "enemy",
     "schemaVersion": 1,
@@ -256,7 +1372,9 @@
     "npcKind": "slime_small_red",
     "aliases": [
       "slime_small",
-      "slime_big"
+      "slime_big",
+      "slime_small_green",
+      "slime_big_green"
     ],
     "health": 36,
     "damageCenti": 600,
@@ -274,6 +1392,1251 @@
       "minimumAttackRangeTiles": 0,
       "repositionTicks": 0
     }
+  },
+  {
+    "id": "enemy:frost_owl",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "frost_owl",
+    "displayName": "Frost Owl",
+    "npcKind": "frost_owl",
+    "health": 76,
+    "damageCenti": 1150,
+    "pattern": "dive",
+    "rangeTiles": 5,
+    "aggroTiles": 6,
+    "senses": {
+      "sightTiles": 12,
+      "sightDegrees": 220,
+      "hearingPermille": 3000
+    },
+    "speedPermille": 2000,
+    "behavior": {
+      "engine": "orbit",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 26,
+      "retreatBelowTiles": 2,
+      "orbitWithinTiles": 4
+    },
+    "drops": [
+      {
+        "item": "item:feather",
+        "minimum": 2,
+        "maximum": 4,
+        "chanceBasisPoints": 10000
+      }
+    ],
+    "abilities": [
+      "combat_ability:frost_owl_drop",
+      "combat_ability:frost_owl_scream"
+    ],
+    "group": {
+      "role": "back",
+      "keepTiles": 4
+    },
+    "resist": {
+      "chilled": 1000,
+      "rooted": 500
+    }
+  },
+  {
+    "id": "enemy:frost_shambler",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "frost_shambler",
+    "displayName": "Frost Shambler",
+    "npcKind": "frost_shambler",
+    "health": 150,
+    "damageCenti": 1400,
+    "pattern": "burst",
+    "rangeTiles": 2,
+    "aggroTiles": 4,
+    "senses": {
+      "sightTiles": 5,
+      "sightDegrees": 120,
+      "hearingPermille": 1600
+    },
+    "strong": true,
+    "speedPermille": 650,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 20
+    },
+    "drops": [
+      {
+        "item": "item:crystal_shard",
+        "minimum": 1,
+        "maximum": 2,
+        "chanceBasisPoints": 7000
+      },
+      {
+        "item": "item:stone",
+        "minimum": 1,
+        "maximum": 3,
+        "chanceBasisPoints": 7000
+      }
+    ],
+    "abilities": [
+      "combat_ability:frost_shambler_slam",
+      "combat_ability:frost_shambler_drift"
+    ],
+    "group": {
+      "role": "front"
+    },
+    "resist": {
+      "poisoned": 1000,
+      "chilled": 1000,
+      "slowed": 1000
+    }
+  },
+  {
+    "id": "enemy:ice_wolf",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "ice_wolf",
+    "displayName": "Ice Wolf",
+    "npcKind": "ice_wolf",
+    "health": 104,
+    "damageCenti": 1250,
+    "pattern": "dive",
+    "rangeTiles": 3,
+    "aggroTiles": 6,
+    "senses": {
+      "sightTiles": 9,
+      "sightDegrees": 140,
+      "hearingPermille": 2600
+    },
+    "strong": true,
+    "speedPermille": 2300,
+    "behavior": {
+      "engine": "orbit",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 24,
+      "retreatBelowTiles": 1.2,
+      "orbitWithinTiles": 2.6
+    },
+    "drops": [
+      {
+        "item": "item:raw_hide",
+        "minimum": 1,
+        "maximum": 2,
+        "chanceBasisPoints": 7000
+      },
+      {
+        "item": "item:bone",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 5000
+      }
+    ],
+    "abilities": [
+      "combat_ability:ice_wolf_bite",
+      "combat_ability:ice_wolf_breath"
+    ],
+    "group": {
+      "callTiles": 8,
+      "role": "flank"
+    },
+    "resist": {
+      "chilled": 1000,
+      "slowed": 500
+    }
+  },
+  {
+    "id": "enemy:leech_swarm",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "leech_swarm",
+    "displayName": "Leech Swarm",
+    "npcKind": "leech_swarm",
+    "health": 46,
+    "damageCenti": 650,
+    "pattern": "burst",
+    "rangeTiles": 2,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 3,
+      "sightDegrees": 360,
+      "hearingPermille": 2800
+    },
+    "speedPermille": 1300,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 16
+    },
+    "drops": [
+      {
+        "item": "item:pond_slime",
+        "minimum": 1,
+        "maximum": 2,
+        "chanceBasisPoints": 8000
+      }
+    ],
+    "abilities": [
+      "combat_ability:leech_swarm_fall",
+      "combat_ability:leech_swarm_flow"
+    ],
+    "group": {
+      "callTiles": 5,
+      "role": "flank"
+    },
+    "resist": {
+      "poisoned": 800,
+      "rooted": 1000
+    }
+  },
+  {
+    "id": "enemy:marsh_light",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "marsh_light",
+    "displayName": "Marsh Light",
+    "npcKind": "marsh_light",
+    "health": 34,
+    "damageCenti": 850,
+    "pattern": "bolt",
+    "rangeTiles": 6,
+    "aggroTiles": 7,
+    "senses": {
+      "sightTiles": 9,
+      "sightDegrees": 360,
+      "hearingPermille": 700
+    },
+    "speedPermille": 1100,
+    "behavior": {
+      "engine": "kite",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 16,
+      "retreatBelowTiles": 2.5,
+      "holdWithinTiles": 5.5
+    },
+    "drops": [
+      {
+        "item": "item:arcane_essence",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 3500
+      },
+      {
+        "item": "item:charged_dust",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 3000
+      }
+    ],
+    "abilities": [
+      "combat_ability:marsh_light_flame",
+      "combat_ability:marsh_light_call"
+    ],
+    "group": {
+      "role": "back",
+      "keepTiles": 5
+    },
+    "resist": {
+      "burning": 500,
+      "poisoned": 1000,
+      "chilled": 700,
+      "rooted": 1000
+    }
+  },
+  {
+    "id": "enemy:moor_tusker",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "moor_tusker",
+    "displayName": "Tusker",
+    "npcKind": "moor_tusker",
+    "health": 78,
+    "damageCenti": 1100,
+    "pattern": "charge",
+    "rangeTiles": 6,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 6,
+      "sightDegrees": 110,
+      "hearingPermille": 1800
+    },
+    "strong": true,
+    "speedPermille": 1200,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 16,
+      "alternateAttack": {
+        "cycleModulo": 3,
+        "cycle": 2,
+        "pattern": "burst",
+        "damageCenti": 800
+      }
+    },
+    "drops": [
+      {
+        "item": "item:raw_pork",
+        "minimum": 1,
+        "maximum": 2,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:raw_hide",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 5000
+      },
+      {
+        "item": "item:animal_fat",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 4000
+      }
+    ],
+    "abilities": [
+      "combat_ability:moor_tusker_charge",
+      "combat_ability:moor_tusker_gore"
+    ],
+    "group": {
+      "role": "front"
+    },
+    "resist": {
+      "slowed": 400,
+      "rooted": 300
+    }
+  },
+  {
+    "id": "enemy:moor_wolf",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "moor_wolf",
+    "displayName": "Moor Wolf",
+    "npcKind": "moor_wolf",
+    "health": 44,
+    "damageCenti": 700,
+    "pattern": "dive",
+    "rangeTiles": 3,
+    "aggroTiles": 6,
+    "senses": {
+      "sightTiles": 9,
+      "sightDegrees": 140,
+      "hearingPermille": 2600
+    },
+    "speedPermille": 2400,
+    "behavior": {
+      "engine": "orbit",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 24,
+      "retreatBelowTiles": 1.2,
+      "orbitWithinTiles": 2.6
+    },
+    "drops": [
+      {
+        "item": "item:raw_hide",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 5000
+      },
+      {
+        "item": "item:bone",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 4000
+      }
+    ],
+    "abilities": [
+      "combat_ability:moor_wolf_bite",
+      "combat_ability:moor_wolf_howl"
+    ],
+    "group": {
+      "callTiles": 8,
+      "role": "flank"
+    },
+    "resist": {
+      "chilled": 300
+    }
+  },
+  {
+    "id": "enemy:old_boar",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "old_boar",
+    "displayName": "Old Boar",
+    "npcKind": "old_boar",
+    "health": 330,
+    "damageCenti": 1500,
+    "pattern": "charge",
+    "rangeTiles": 7,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 6,
+      "sightDegrees": 110,
+      "hearingPermille": 1800
+    },
+    "strong": true,
+    "speedPermille": 1000,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 20
+    },
+    "drops": [
+      {
+        "item": "item:raw_hide",
+        "minimum": 2,
+        "maximum": 3,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:animal_fat",
+        "minimum": 1,
+        "maximum": 3,
+        "chanceBasisPoints": 10000
+      }
+    ],
+    "abilities": [
+      "combat_ability:old_boar_charge",
+      "combat_ability:old_boar_gore"
+    ],
+    "group": {
+      "role": "front"
+    },
+    "resist": {
+      "slowed": 600,
+      "rooted": 700,
+      "afraid": 1000
+    }
+  },
+  {
+    "id": "enemy:parasol_queen",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "parasol_queen",
+    "displayName": "The Parasol Queen",
+    "npcKind": "parasol_queen",
+    "health": 1000,
+    "damageCenti": 1500,
+    "pattern": "charge",
+    "rangeTiles": 4,
+    "aggroTiles": 0,
+    "body": {
+      "wideTiles": 3.2,
+      "highTiles": 5
+    },
+    "speedPermille": 700,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 10
+    },
+    "drops": [
+      {
+        "item": "item:cap_silk",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:arcane_essence",
+        "minimum": 1,
+        "maximum": 2,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:cut_amethyst",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 2500
+      }
+    ],
+    "phases": [
+      {
+        "name": "Closed",
+        "abilities": [
+          "combat_ability:queen_spin",
+          "combat_ability:queen_roots",
+          "combat_ability:queen_caps",
+          "combat_ability:queen_sink"
+        ],
+        "takenPermille": 700,
+        "enterClip": "entrance",
+        "cueTicks": 50
+      },
+      {
+        "name": "Open",
+        "enter": {
+          "healthBelowPermille": 650
+        },
+        "abilities": [
+          "combat_ability:queen_breath",
+          "combat_ability:queen_roots",
+          "combat_ability:queen_caps",
+          "combat_ability:queen_call",
+          "combat_ability:queen_spin"
+        ],
+        "opens": "combat_ability:queen_call",
+        "movement": "keep_away",
+        "enterClip": "phase",
+        "cueTicks": 40
+      },
+      {
+        "name": "Torn",
+        "enter": {
+          "healthBelowPermille": 300
+        },
+        "abilities": [
+          "combat_ability:queen_sink",
+          "combat_ability:queen_caps",
+          "combat_ability:queen_breath"
+        ],
+        "opens": "combat_ability:queen_sink",
+        "movement": "hold",
+        "enterClip": "torn",
+        "cueTicks": 40
+      }
+    ],
+    "rank": "boss",
+    "level": 31,
+    "resist": {
+      "poisoned": 1000,
+      "slowed": 500,
+      "rooted": 1000,
+      "afraid": 1000
+    }
+  },
+  {
+    "id": "enemy:puffball",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "puffball",
+    "displayName": "Puffball",
+    "npcKind": "puffball",
+    "health": 52,
+    "damageCenti": 1200,
+    "pattern": "burst",
+    "rangeTiles": 2,
+    "aggroTiles": 4,
+    "senses": {
+      "sightTiles": 3,
+      "sightDegrees": 360,
+      "hearingPermille": 2600
+    },
+    "speedPermille": 1400,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 16
+    },
+    "drops": [
+      {
+        "item": "item:compost",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 8000
+      }
+    ],
+    "abilities": [
+      "combat_ability:puffball_burst",
+      "combat_ability:puffball_hop"
+    ],
+    "group": {
+      "role": "flank"
+    },
+    "resist": {
+      "poisoned": 1000,
+      "rooted": 500
+    }
+  },
+  {
+    "id": "enemy:rime_stag",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "rime_stag",
+    "displayName": "The Rime Stag",
+    "npcKind": "rime_stag",
+    "health": 1050,
+    "damageCenti": 1700,
+    "pattern": "charge",
+    "rangeTiles": 4,
+    "aggroTiles": 0,
+    "body": {
+      "wideTiles": 3.4,
+      "highTiles": 5.5
+    },
+    "speedPermille": 1500,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 10
+    },
+    "drops": [
+      {
+        "item": "item:rime_antler",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:raw_hide",
+        "minimum": 3,
+        "maximum": 5,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:cut_sapphire",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 3000
+      }
+    ],
+    "phases": [
+      {
+        "name": "The Proud One",
+        "abilities": [
+          "combat_ability:stag_charge",
+          "combat_ability:stag_sweep",
+          "combat_ability:stag_stamp"
+        ],
+        "enterClip": "entrance",
+        "cueTicks": 50
+      },
+      {
+        "name": "Snow Falls",
+        "enter": {
+          "healthBelowPermille": 650
+        },
+        "abilities": [
+          "combat_ability:stag_icicles",
+          "combat_ability:stag_charge",
+          "combat_ability:stag_stamp",
+          "combat_ability:stag_sweep"
+        ],
+        "opens": "combat_ability:stag_icicles",
+        "movement": "circle",
+        "enterClip": "phase",
+        "cueTicks": 36
+      },
+      {
+        "name": "Last Winter",
+        "enter": {
+          "healthBelowPermille": 300
+        },
+        "abilities": [
+          "combat_ability:stag_leap",
+          "combat_ability:stag_charge",
+          "combat_ability:stag_icicles",
+          "combat_ability:stag_stamp"
+        ],
+        "opens": "combat_ability:stag_leap",
+        "speedPermille": 1750,
+        "enterClip": "phase",
+        "cueTicks": 36
+      }
+    ],
+    "rank": "boss",
+    "level": 38,
+    "resist": {
+      "chilled": 1000,
+      "rooted": 1000,
+      "afraid": 1000
+    }
+  },
+  {
+    "id": "enemy:river_giant",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "river_giant",
+    "displayName": "The River Giant",
+    "npcKind": "river_giant",
+    "health": 1100,
+    "damageCenti": 1700,
+    "pattern": "charge",
+    "rangeTiles": 4,
+    "aggroTiles": 0,
+    "body": {
+      "wideTiles": 3.6,
+      "highTiles": 6
+    },
+    "speedPermille": 800,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 10
+    },
+    "drops": [
+      {
+        "item": "item:river_heart",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:stone",
+        "minimum": 8,
+        "maximum": 14,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:cut_sapphire",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 2500
+      },
+      {
+        "item": "item:iron_ore",
+        "minimum": 2,
+        "maximum": 4,
+        "chanceBasisPoints": 5000
+      }
+    ],
+    "phases": [
+      {
+        "name": "Calm Water",
+        "abilities": [
+          "combat_ability:giant_throw",
+          "combat_ability:giant_slam",
+          "combat_ability:giant_sweep"
+        ],
+        "enterClip": "entrance",
+        "cueTicks": 56
+      },
+      {
+        "name": "High Water",
+        "enter": {
+          "healthBelowPermille": 600
+        },
+        "abilities": [
+          "combat_ability:giant_throw_three",
+          "combat_ability:giant_slam",
+          "combat_ability:giant_sweep",
+          "combat_ability:giant_wave"
+        ],
+        "opens": "combat_ability:giant_wave",
+        "enterClip": "phase",
+        "cueTicks": 40
+      },
+      {
+        "name": "The Weir Breaks",
+        "enter": {
+          "healthBelowPermille": 250
+        },
+        "abilities": [
+          "combat_ability:giant_stamp",
+          "combat_ability:giant_wave",
+          "combat_ability:giant_slam",
+          "combat_ability:giant_throw_three"
+        ],
+        "opens": "combat_ability:giant_stamp",
+        "speedPermille": 1000,
+        "enterClip": "phase",
+        "cueTicks": 40
+      }
+    ],
+    "rank": "boss",
+    "level": 18,
+    "resist": {
+      "chilled": 500,
+      "slowed": 500,
+      "rooted": 1000,
+      "afraid": 1000
+    }
+  },
+  {
+    "id": "enemy:road_archer",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "road_archer",
+    "displayName": "Road Archer",
+    "npcKind": "road_archer",
+    "health": 48,
+    "damageCenti": 850,
+    "pattern": "bolt",
+    "rangeTiles": 9,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 7,
+      "sightDegrees": 120,
+      "hearingPermille": 1000
+    },
+    "calls": {
+      "wonders": [
+        "The leaves moved.",
+        "Hush. Listen."
+      ],
+      "sure": [
+        "I have them!",
+        "There, by the trees!"
+      ],
+      "calms": [
+        "Only a jay.",
+        "Eyes open, stomach empty."
+      ]
+    },
+    "speedPermille": 700,
+    "behavior": {
+      "engine": "kite",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 40,
+      "retreatBelowTiles": 3,
+      "holdWithinTiles": 6
+    },
+    "abilities": [
+      "combat_ability:road_arrow",
+      "combat_ability:road_two_arrows"
+    ],
+    "group": {
+      "callTiles": 8,
+      "role": "back",
+      "keepTiles": 6
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "ponytail",
+        "shirtKind": "farmer_purple",
+        "pantsKind": "farmer_blue",
+        "shoesKind": "black",
+        "hairColour": "auburn",
+        "skin": "brown",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_cloth_hood",
+          "way": "cloth.brown/cloth.brown/metal.brass/cloth.brown"
+        },
+        "body": {
+          "piece": "body_road_coat",
+          "way": "cloth.green/cloth.mustard/metal.iron/leather.dark"
+        },
+        "legs": {
+          "piece": "legs_leather_leggings",
+          "way": "leather.dark/leather.dark/metal.bronze/leather.tan"
+        },
+        "feet": {
+          "piece": "feet_riding_boots"
+        },
+        "hands": {
+          "piece": "hands_leather_bracers"
+        }
+      },
+      "holds": {
+        "piece": "bow_short"
+      }
+    },
+    "voice": {
+      "entrance": "I see you. Do you see me?",
+      "givesUp": "No more arrows! None!"
+    },
+    "givesUpBelowPermille": 260
+  },
+  {
+    "id": "enemy:road_captain",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "road_captain",
+    "displayName": "The Tollkeeper",
+    "npcKind": "road_captain",
+    "health": 210,
+    "damageCenti": 1100,
+    "pattern": "burst",
+    "rangeTiles": 2.6,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 8,
+      "sightDegrees": 120,
+      "hearingPermille": 1000
+    },
+    "calls": {
+      "wonders": [
+        "Quiet. Somebody walks.",
+        "Coins or boots?"
+      ],
+      "sure": [
+        "To me, all of you!",
+        "A guest who did not pay!"
+      ],
+      "calms": [
+        "Count the purse again.",
+        "Nobody walks for free."
+      ]
+    },
+    "speedPermille": 640,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 0
+    },
+    "abilities": [
+      "combat_ability:road_signpost_smash",
+      "combat_ability:road_signpost_round",
+      "combat_ability:road_whistle"
+    ],
+    "rank": "elite",
+    "group": {
+      "callTiles": 12,
+      "role": "front"
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "long_wavy",
+        "shirtKind": "farmer_orange",
+        "pantsKind": "farmer_black",
+        "shoesKind": "brown",
+        "hairColour": "black",
+        "skin": "tan",
+        "eyes": "natural",
+        "beard": "full"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_wide_hat",
+          "way": "cloth.charcoal/leather.brown/cloth.red/cloth.linen"
+        },
+        "body": {
+          "piece": "body_road_coat",
+          "way": "cloth.purple/cloth.charcoal/metal.silver/leather.black"
+        },
+        "cloak": {
+          "piece": "cloak_fur_collar",
+          "way": "leather.dark/cloth.charcoal/metal.silver/leather.black"
+        },
+        "legs": {
+          "piece": "legs_leather_leggings",
+          "way": "leather.dark/leather.dark/metal.bronze/leather.tan"
+        },
+        "feet": {
+          "piece": "feet_riding_boots",
+          "way": "leather.black/leather.tan/metal.silver/-"
+        },
+        "hands": {
+          "piece": "hands_gauntlets",
+          "way": "metal.iron/metal.brass/metal.gold/-"
+        }
+      },
+      "holds": {
+        "piece": "signpost"
+      }
+    },
+    "voice": {
+      "entrance": "This road has a toll. It is everything.",
+      "givesUp": "Fine! The road is free! Run!"
+    },
+    "givesUpBelowPermille": 200
+  },
+  {
+    "id": "enemy:road_smoker",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "road_smoker",
+    "displayName": "Road Smoker",
+    "npcKind": "road_smoker",
+    "health": 52,
+    "damageCenti": 600,
+    "pattern": "bolt",
+    "rangeTiles": 7,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 7,
+      "sightDegrees": 120,
+      "hearingPermille": 1000
+    },
+    "calls": {
+      "wonders": [
+        "Did you cough? I did not cough.",
+        "Who is it?"
+      ],
+      "sure": [
+        "Company! Company!",
+        "Oh, there you are."
+      ],
+      "calms": [
+        "My own smoke again.",
+        "Must be the wind."
+      ]
+    },
+    "speedPermille": 700,
+    "behavior": {
+      "engine": "kite",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 40,
+      "retreatBelowTiles": 3,
+      "holdWithinTiles": 6
+    },
+    "abilities": [
+      "combat_ability:road_smoke",
+      "combat_ability:road_stone"
+    ],
+    "group": {
+      "callTiles": 8,
+      "role": "back",
+      "keepTiles": 5
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "bun",
+        "shirtKind": "farmer_orange",
+        "pantsKind": "farmer_black",
+        "shoesKind": "brown",
+        "hairColour": "black",
+        "skin": "fair",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_face_scarf",
+          "way": "cloth.teal/cloth.charcoal/-/-"
+        },
+        "body": {
+          "piece": "body_sleeveless_vest",
+          "way": "cloth.brown/cloth.mustard/-/-"
+        },
+        "cloak": {
+          "piece": "cloak_ragged_mantle",
+          "way": "cloth.charcoal/cloth.mustard/metal.iron/cloth.charcoal"
+        },
+        "legs": {
+          "piece": "legs_breeches",
+          "way": "cloth.charcoal/cloth.red/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes",
+          "way": "cloth.charcoal/cloth.mustard/-/-"
+        },
+        "hands": {
+          "piece": "hands_fingerless_gloves"
+        }
+      },
+      "holds": {
+        "piece": "sling"
+      }
+    },
+    "voice": {
+      "entrance": "Bit of fog today, is there not?",
+      "givesUp": "You saw nothing! Goodbye!"
+    },
+    "givesUpBelowPermille": 260
+  },
+  {
+    "id": "enemy:road_spearhand",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "road_spearhand",
+    "displayName": "Road Spearhand",
+    "npcKind": "road_spearhand",
+    "health": 76,
+    "damageCenti": 900,
+    "pattern": "burst",
+    "rangeTiles": 3,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 7,
+      "sightDegrees": 120,
+      "hearingPermille": 1000
+    },
+    "calls": {
+      "wonders": [
+        "Hm? Who goes?",
+        "I heard that."
+      ],
+      "sure": [
+        "Over here! Over here!",
+        "Stop right there!"
+      ],
+      "calms": [
+        "Nothing. Cold feet, that is all.",
+        "Back to standing, then."
+      ]
+    },
+    "speedPermille": 660,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 0
+    },
+    "abilities": [
+      "combat_ability:road_thrust",
+      "combat_ability:road_sweep"
+    ],
+    "group": {
+      "callTiles": 8,
+      "role": "flank"
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "undercut",
+        "shirtKind": "farmer_white_brown",
+        "pantsKind": "farmer_white_brown",
+        "shoesKind": "brown",
+        "hairColour": "blonde",
+        "skin": "tan",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_face_scarf",
+          "way": "cloth.brown/cloth.mustard/-/-"
+        },
+        "body": {
+          "piece": "body_leather_jerkin",
+          "way": "leather.dark/leather.brown/metal.iron/-"
+        },
+        "legs": {
+          "piece": "legs_trousers",
+          "way": "cloth.charcoal/leather.brown/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_work_boots"
+        },
+        "hands": {
+          "piece": "hands_wrist_wraps"
+        }
+      },
+      "holds": {
+        "piece": "hunting_spear"
+      }
+    },
+    "voice": {
+      "entrance": "That is close enough.",
+      "givesUp": "I am going! I am going!"
+    },
+    "givesUpBelowPermille": 220
+  },
+  {
+    "id": "enemy:road_swordhand",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "road_swordhand",
+    "displayName": "Road Swordhand",
+    "npcKind": "road_swordhand",
+    "health": 70,
+    "damageCenti": 900,
+    "pattern": "burst",
+    "rangeTiles": 1.8,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 7,
+      "sightDegrees": 120,
+      "hearingPermille": 1000
+    },
+    "calls": {
+      "wonders": [
+        "Somebody there?",
+        "That was a boot.",
+        "Come out of the bushes."
+      ],
+      "sure": [
+        "There! After them!",
+        "Got you!"
+      ],
+      "calms": [
+        "Badger. Always a badger.",
+        "Nobody. Pity."
+      ]
+    },
+    "speedPermille": 720,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 0
+    },
+    "abilities": [
+      "combat_ability:road_slash",
+      "combat_ability:road_rush"
+    ],
+    "group": {
+      "callTiles": 8,
+      "role": "front"
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "mop",
+        "shirtKind": "farmer_blue",
+        "pantsKind": "farmer_blue",
+        "shoesKind": "brown",
+        "hairColour": "umber",
+        "skin": "light",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_face_scarf"
+        },
+        "body": {
+          "piece": "body_road_coat"
+        },
+        "legs": {
+          "piece": "legs_trousers",
+          "way": "cloth.brown/leather.brown/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_riding_boots"
+        },
+        "hands": {
+          "piece": "hands_fingerless_gloves"
+        }
+      },
+      "holds": {
+        "piece": "sabre"
+      }
+    },
+    "voice": {
+      "entrance": "Purse on the ground, and then you!",
+      "givesUp": "All right, all right! Keep it!"
+    },
+    "givesUpBelowPermille": 220
   },
   {
     "id": "enemy:rogue_skeleton",
@@ -304,5 +2667,1104 @@
       "minimumAttackRangeTiles": 0,
       "repositionTicks": 0
     }
+  },
+  {
+    "id": "enemy:sand_scorpion",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "sand_scorpion",
+    "displayName": "Sand Scorpion",
+    "npcKind": "sand_scorpion",
+    "health": 78,
+    "damageCenti": 950,
+    "pattern": "burst",
+    "rangeTiles": 2,
+    "aggroTiles": 4,
+    "senses": {
+      "sightTiles": 5,
+      "sightDegrees": 260,
+      "hearingPermille": 2800
+    },
+    "strong": true,
+    "speedPermille": 1500,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 16
+    },
+    "drops": [
+      {
+        "item": "item:sand",
+        "minimum": 1,
+        "maximum": 3,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:salt",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 4000
+      }
+    ],
+    "abilities": [
+      "combat_ability:sand_scorpion_sting",
+      "combat_ability:sand_scorpion_burrow"
+    ],
+    "group": {
+      "role": "flank"
+    },
+    "resist": {
+      "burning": 500,
+      "poisoned": 1000,
+      "slowed": 300
+    }
+  },
+  {
+    "id": "enemy:shade",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "shade",
+    "displayName": "Shade",
+    "npcKind": "shade",
+    "health": 98,
+    "damageCenti": 1450,
+    "pattern": "burst",
+    "rangeTiles": 2,
+    "aggroTiles": 6,
+    "senses": {
+      "sightTiles": 10,
+      "sightDegrees": 360,
+      "hearingPermille": 700
+    },
+    "speedPermille": 1700,
+    "behavior": {
+      "engine": "orbit",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 20,
+      "retreatBelowTiles": 1.4,
+      "orbitWithinTiles": 3
+    },
+    "drops": [
+      {
+        "item": "item:arcane_essence",
+        "minimum": 1,
+        "maximum": 2,
+        "chanceBasisPoints": 8000
+      },
+      {
+        "item": "item:grave_dust",
+        "minimum": 1,
+        "maximum": 2,
+        "chanceBasisPoints": 5000
+      }
+    ],
+    "abilities": [
+      "combat_ability:shade_rake",
+      "combat_ability:shade_step"
+    ],
+    "group": {
+      "role": "flank"
+    },
+    "resist": {
+      "poisoned": 1000,
+      "slowed": 500,
+      "rooted": 1000,
+      "afraid": 1000
+    }
+  },
+  {
+    "id": "enemy:shard_crawler",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "shard_crawler",
+    "displayName": "Shard Crawler",
+    "npcKind": "shard_crawler",
+    "health": 160,
+    "damageCenti": 1500,
+    "pattern": "burst",
+    "rangeTiles": 2,
+    "aggroTiles": 4,
+    "senses": {
+      "sightTiles": 5,
+      "sightDegrees": 280,
+      "hearingPermille": 2000
+    },
+    "strong": true,
+    "speedPermille": 900,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 16
+    },
+    "drops": [
+      {
+        "item": "item:crystal_shard",
+        "minimum": 1,
+        "maximum": 3,
+        "chanceBasisPoints": 10000
+      }
+    ],
+    "abilities": [
+      "combat_ability:shard_crawler_claw",
+      "combat_ability:shard_crawler_burst"
+    ],
+    "group": {
+      "role": "front"
+    },
+    "resist": {
+      "burning": 500,
+      "poisoned": 1000,
+      "slowed": 400
+    }
+  },
+  {
+    "id": "enemy:shore_crab",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "shore_crab",
+    "displayName": "Shore Crab",
+    "npcKind": "shore_crab",
+    "health": 54,
+    "damageCenti": 800,
+    "pattern": "burst",
+    "rangeTiles": 2,
+    "aggroTiles": 4,
+    "senses": {
+      "sightTiles": 6,
+      "sightDegrees": 280,
+      "hearingPermille": 900
+    },
+    "speedPermille": 1000,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 16
+    },
+    "drops": [
+      {
+        "item": "item:salt",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 5000
+      },
+      {
+        "item": "item:sand",
+        "minimum": 1,
+        "maximum": 2,
+        "chanceBasisPoints": 6000
+      }
+    ],
+    "abilities": [
+      "combat_ability:shore_crab_claw",
+      "combat_ability:shore_crab_foam"
+    ],
+    "group": {
+      "role": "guard"
+    },
+    "resist": {
+      "poisoned": 300,
+      "slowed": 500
+    }
+  },
+  {
+    "id": "enemy:snap_plant",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "snap_plant",
+    "displayName": "Snap Plant",
+    "npcKind": "snap_plant",
+    "health": 120,
+    "damageCenti": 1250,
+    "pattern": "burst",
+    "rangeTiles": 3,
+    "aggroTiles": 3,
+    "senses": {
+      "sightTiles": 4,
+      "sightDegrees": 360,
+      "hearingPermille": 2400
+    },
+    "strong": true,
+    "speedPermille": 1,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 16
+    },
+    "drops": [
+      {
+        "item": "item:fiber",
+        "minimum": 1,
+        "maximum": 3,
+        "chanceBasisPoints": 10000
+      }
+    ],
+    "abilities": [
+      "combat_ability:snap_plant_bite",
+      "combat_ability:snap_plant_sap"
+    ],
+    "group": {
+      "role": "guard"
+    },
+    "resist": {
+      "slowed": 1000,
+      "rooted": 1000,
+      "afraid": 1000
+    }
+  },
+  {
+    "id": "enemy:spore_folk",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "spore_folk",
+    "displayName": "Spore Folk",
+    "npcKind": "spore_folk",
+    "health": 96,
+    "damageCenti": 1100,
+    "pattern": "burst",
+    "rangeTiles": 2,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 6,
+      "sightDegrees": 130,
+      "hearingPermille": 1500
+    },
+    "speedPermille": 1000,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 16
+    },
+    "drops": [
+      {
+        "item": "item:fiber",
+        "minimum": 1,
+        "maximum": 2,
+        "chanceBasisPoints": 8000
+      },
+      {
+        "item": "item:compost",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 5000
+      }
+    ],
+    "abilities": [
+      "combat_ability:spore_folk_club",
+      "combat_ability:spore_folk_shake"
+    ],
+    "group": {
+      "callTiles": 5,
+      "role": "front"
+    },
+    "resist": {
+      "poisoned": 1000
+    }
+  },
+  {
+    "id": "enemy:sporeling",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "sporeling",
+    "displayName": "Sporeling",
+    "npcKind": "sporeling",
+    "health": 22,
+    "damageCenti": 500,
+    "pattern": "burst",
+    "rangeTiles": 1.5,
+    "aggroTiles": 6,
+    "speedPermille": 620,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 14
+    },
+    "abilities": [
+      "combat_ability:sporeling_puff"
+    ],
+    "level": 30
+  },
+  {
+    "id": "enemy:storm_bird",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "storm_bird",
+    "displayName": "The Storm Bird",
+    "npcKind": "storm_bird",
+    "health": 1000,
+    "damageCenti": 1650,
+    "pattern": "charge",
+    "rangeTiles": 4,
+    "aggroTiles": 0,
+    "body": {
+      "wideTiles": 3,
+      "highTiles": 6
+    },
+    "speedPermille": 1700,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 10
+    },
+    "drops": [
+      {
+        "item": "item:storm_plume",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:feather",
+        "minimum": 6,
+        "maximum": 10,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:cut_topaz",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 2500
+      }
+    ],
+    "phases": [
+      {
+        "name": "High in the Wind",
+        "abilities": [
+          "combat_ability:bird_gust",
+          "combat_ability:bird_blades",
+          "combat_ability:bird_talons",
+          "combat_ability:bird_dive"
+        ],
+        "movement": "circle",
+        "enterClip": "entrance",
+        "cueTicks": 56
+      },
+      {
+        "name": "The Storm Breaks",
+        "enter": {
+          "healthBelowPermille": 650
+        },
+        "abilities": [
+          "combat_ability:bird_bolts",
+          "combat_ability:bird_dive",
+          "combat_ability:bird_clap",
+          "combat_ability:bird_blades",
+          "combat_ability:bird_gust"
+        ],
+        "opens": "combat_ability:bird_bolts",
+        "movement": "circle",
+        "enterClip": "phase",
+        "cueTicks": 36
+      },
+      {
+        "name": "On Its Feet",
+        "enter": {
+          "healthBelowPermille": 300
+        },
+        "abilities": [
+          "combat_ability:bird_peck",
+          "combat_ability:bird_clap",
+          "combat_ability:bird_bolts"
+        ],
+        "opens": "combat_ability:bird_clap",
+        "speedPermille": 1200,
+        "enterClip": "grounded",
+        "cueTicks": 44
+      }
+    ],
+    "rank": "boss",
+    "level": 35,
+    "resist": {
+      "chilled": 500,
+      "slowed": 500,
+      "rooted": 1000,
+      "afraid": 1000
+    }
+  },
+  {
+    "id": "enemy:walking_ruin",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "walking_ruin",
+    "displayName": "The Walking Ruin",
+    "npcKind": "walking_ruin",
+    "health": 1250,
+    "damageCenti": 1800,
+    "pattern": "charge",
+    "rangeTiles": 4,
+    "aggroTiles": 0,
+    "body": {
+      "wideTiles": 4,
+      "highTiles": 7
+    },
+    "speedPermille": 650,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 10
+    },
+    "drops": [
+      {
+        "item": "item:gate_bronze",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:cut_stone",
+        "minimum": 6,
+        "maximum": 10,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:cut_ruby",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 3500
+      }
+    ],
+    "phases": [
+      {
+        "name": "The Gate Is Shut",
+        "abilities": [
+          "combat_ability:ruin_stomp",
+          "combat_ability:ruin_sweep",
+          "combat_ability:ruin_arrows"
+        ],
+        "enterClip": "entrance",
+        "cueTicks": 60
+      },
+      {
+        "name": "The Bell Calls",
+        "enter": {
+          "healthBelowPermille": 700
+        },
+        "abilities": [
+          "combat_ability:ruin_bell",
+          "combat_ability:ruin_stones",
+          "combat_ability:ruin_fall",
+          "combat_ability:ruin_sweep",
+          "combat_ability:ruin_arrows"
+        ],
+        "opens": "combat_ability:ruin_bell",
+        "enterClip": "phase",
+        "cueTicks": 36
+      },
+      {
+        "name": "On Its Knees",
+        "enter": {
+          "healthBelowPermille": 320
+        },
+        "abilities": [
+          "combat_ability:ruin_last_stones",
+          "combat_ability:ruin_bell",
+          "combat_ability:ruin_sweep"
+        ],
+        "opens": "combat_ability:ruin_last_stones",
+        "speedPermille": 950,
+        "enterClip": "breaks",
+        "cueTicks": 44
+      }
+    ],
+    "rank": "boss",
+    "level": 50,
+    "resist": {
+      "poisoned": 1000,
+      "chilled": 700,
+      "slowed": 700,
+      "rooted": 1000,
+      "afraid": 1000
+    }
+  },
+  {
+    "id": "enemy:web_spider",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "web_spider",
+    "displayName": "Web Spider",
+    "npcKind": "web_spider",
+    "health": 42,
+    "damageCenti": 700,
+    "pattern": "bolt",
+    "rangeTiles": 6,
+    "aggroTiles": 6,
+    "senses": {
+      "sightTiles": 7,
+      "sightDegrees": 240,
+      "hearingPermille": 2200
+    },
+    "speedPermille": 1300,
+    "behavior": {
+      "engine": "kite",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 16,
+      "retreatBelowTiles": 1.5,
+      "holdWithinTiles": 5
+    },
+    "drops": [
+      {
+        "item": "item:spider_silk",
+        "minimum": 1,
+        "maximum": 2,
+        "chanceBasisPoints": 7000
+      }
+    ],
+    "abilities": [
+      "combat_ability:web_spider_net",
+      "combat_ability:web_spider_pounce"
+    ],
+    "group": {
+      "callTiles": 6,
+      "role": "back",
+      "keepTiles": 4
+    },
+    "resist": {
+      "poisoned": 1000,
+      "rooted": 600
+    }
+  },
+  {
+    "id": "enemy:wild_stag",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "wild_stag",
+    "displayName": "Wild Stag",
+    "npcKind": "wild_stag",
+    "health": 62,
+    "damageCenti": 1000,
+    "pattern": "charge",
+    "rangeTiles": 7,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 10,
+      "sightDegrees": 200,
+      "hearingPermille": 2800
+    },
+    "strong": true,
+    "speedPermille": 2200,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 18
+    },
+    "drops": [
+      {
+        "item": "item:raw_hide",
+        "minimum": 1,
+        "maximum": 2,
+        "chanceBasisPoints": 8000
+      },
+      {
+        "item": "item:bone",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 5000
+      }
+    ],
+    "abilities": [
+      "combat_ability:wild_stag_charge",
+      "combat_ability:wild_stag_stamp"
+    ],
+    "group": {
+      "role": "flank"
+    },
+    "resist": {
+      "slowed": 300,
+      "afraid": 500
+    }
+  },
+  {
+    "id": "enemy:wreck_crossbow",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "wreck_crossbow",
+    "displayName": "Wreck Lookout",
+    "npcKind": "wreck_crossbow",
+    "health": 46,
+    "damageCenti": 950,
+    "pattern": "bolt",
+    "rangeTiles": 9,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 7,
+      "sightDegrees": 120,
+      "hearingPermille": 1000
+    },
+    "calls": {
+      "wonders": [
+        "Something in the grass.",
+        "Hold the lamp up."
+      ],
+      "sure": [
+        "There! By the dunes!",
+        "I see you!"
+      ],
+      "calms": [
+        "Crab. Just a crab.",
+        "Dark as a barrel tonight."
+      ]
+    },
+    "speedPermille": 680,
+    "behavior": {
+      "engine": "kite",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 40,
+      "retreatBelowTiles": 3,
+      "holdWithinTiles": 6
+    },
+    "abilities": [
+      "combat_ability:wreck_bolt"
+    ],
+    "group": {
+      "callTiles": 12,
+      "role": "back",
+      "keepTiles": 6
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "twin_braids",
+        "shirtKind": "farmer_red",
+        "pantsKind": "farmer_white_brown",
+        "shoesKind": "black",
+        "hairColour": "blonde",
+        "skin": "fair",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_wool_hat",
+          "way": "cloth.teal/cloth.linen/cloth.linen/-"
+        },
+        "body": {
+          "piece": "body_flannel_braces",
+          "way": "cloth.linen/cloth.brown/metal.brass/leather.pale"
+        },
+        "legs": {
+          "piece": "legs_breeches",
+          "way": "cloth.blue/cloth.red/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_gumboots",
+          "way": "cloth.teal/cloth.mustard/-/-"
+        },
+        "hands": {
+          "piece": "hands_fingerless_gloves"
+        }
+      },
+      "holds": {
+        "piece": "crossbow_light"
+      }
+    },
+    "voice": {
+      "entrance": "Somebody on the beach!",
+      "givesUp": "I only hold the lamp!"
+    },
+    "givesUpBelowPermille": 260
+  },
+  {
+    "id": "enemy:wreck_cutlass",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "wreck_cutlass",
+    "displayName": "Wrecker",
+    "npcKind": "wreck_cutlass",
+    "health": 68,
+    "damageCenti": 850,
+    "pattern": "burst",
+    "rangeTiles": 1.8,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 7,
+      "sightDegrees": 120,
+      "hearingPermille": 1000
+    },
+    "calls": {
+      "wonders": [
+        "What was that splash?",
+        "Who is there?"
+      ],
+      "sure": [
+        "On the sand! There!",
+        "Mine!"
+      ],
+      "calms": [
+        "A gull. Fat one.",
+        "Tide playing tricks."
+      ]
+    },
+    "speedPermille": 740,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 0
+    },
+    "abilities": [
+      "combat_ability:wreck_cut",
+      "combat_ability:wreck_leap"
+    ],
+    "group": {
+      "callTiles": 8,
+      "role": "flank"
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "mohawk",
+        "shirtKind": "farmer_orange",
+        "pantsKind": "farmer_black",
+        "shoesKind": "brown",
+        "hairColour": "ginger",
+        "skin": "light",
+        "eyes": "natural",
+        "beard": "stubble"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_bandana",
+          "way": "cloth.red/cloth.linen/-/-"
+        },
+        "body": {
+          "piece": "body_sleeveless_vest",
+          "way": "cloth.blue/cloth.linen/-/-"
+        },
+        "legs": {
+          "piece": "legs_trousers",
+          "way": "cloth.linen/leather.brown/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes",
+          "way": "cloth.brown/cloth.mustard/-/-"
+        },
+        "hands": {
+          "piece": "hands_wrist_wraps"
+        }
+      },
+      "holds": {
+        "piece": "sabre"
+      }
+    },
+    "voice": {
+      "entrance": "Finders keepers, and I found you!",
+      "givesUp": "Keep your boots, then!"
+    },
+    "givesUpBelowPermille": 220
+  },
+  {
+    "id": "enemy:wreck_hookhand",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "wreck_hookhand",
+    "displayName": "Hookhand",
+    "npcKind": "wreck_hookhand",
+    "health": 84,
+    "damageCenti": 900,
+    "pattern": "burst",
+    "rangeTiles": 2.6,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 7,
+      "sightDegrees": 120,
+      "hearingPermille": 1000
+    },
+    "calls": {
+      "wonders": [
+        "Eh? Who is that?",
+        "I smell soap."
+      ],
+      "sure": [
+        "Grab them!",
+        "Oi! You!"
+      ],
+      "calms": [
+        "Bah. Seaweed.",
+        "Back to the chest."
+      ]
+    },
+    "speedPermille": 620,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 0
+    },
+    "abilities": [
+      "combat_ability:wreck_prongs",
+      "combat_ability:wreck_hook"
+    ],
+    "group": {
+      "callTiles": 8,
+      "role": "front"
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "balding",
+        "shirtKind": "farmer_white_brown",
+        "pantsKind": "farmer_white_brown",
+        "shoesKind": "brown",
+        "hairColour": "brown",
+        "skin": "deep",
+        "eyes": "natural",
+        "beard": "full"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_storm_hat",
+          "way": "cloth.charcoal/cloth.red/metal.iron/-"
+        },
+        "body": {
+          "piece": "body_storm_coat",
+          "way": "cloth.charcoal/cloth.red/metal.iron/cloth.linen"
+        },
+        "legs": {
+          "piece": "legs_trousers",
+          "way": "cloth.brown/leather.brown/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_gumboots",
+          "way": "cloth.charcoal/cloth.red/-/-"
+        },
+        "hands": {
+          "piece": "hands_work_gloves"
+        }
+      },
+      "holds": {
+        "piece": "trident"
+      }
+    },
+    "voice": {
+      "entrance": "Come here. No, closer.",
+      "givesUp": "Enough! My back!"
+    },
+    "givesUpBelowPermille": 220
+  },
+  {
+    "id": "enemy:wreck_mender",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "wreck_mender",
+    "displayName": "Wreck Mender",
+    "npcKind": "wreck_mender",
+    "health": 58,
+    "damageCenti": 600,
+    "pattern": "bolt",
+    "rangeTiles": 3,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 7,
+      "sightDegrees": 120,
+      "hearingPermille": 1000
+    },
+    "calls": {
+      "wonders": [
+        "Please be a gull.",
+        "Hello? Anybody hurt?"
+      ],
+      "sure": [
+        "Somebody, please hit that one!",
+        "They are here!"
+      ],
+      "calms": [
+        "A gull. Thank the sea.",
+        "Where was I? Bandages."
+      ]
+    },
+    "speedPermille": 640,
+    "behavior": {
+      "engine": "kite",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 40,
+      "retreatBelowTiles": 3,
+      "holdWithinTiles": 6
+    },
+    "abilities": [
+      "combat_ability:wreck_mend",
+      "combat_ability:wreck_slops"
+    ],
+    "group": {
+      "callTiles": 8,
+      "role": "back",
+      "keepTiles": 4
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "pinned_bun",
+        "shirtKind": "farmer_orange",
+        "pantsKind": "farmer_black",
+        "shoesKind": "brown",
+        "hairColour": "grey",
+        "skin": "brown",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_cooks_headscarf",
+          "way": "cloth.blue/cloth.linen/-/-"
+        },
+        "body": {
+          "piece": "body_cook_apron",
+          "way": "cloth.linen/cloth.red/metal.brass/leather.pale"
+        },
+        "cloak": {
+          "piece": "cloak_short_cape",
+          "way": "cloth.teal/cloth.mustard/metal.gold/cloth.charcoal"
+        },
+        "legs": {
+          "piece": "legs_long_skirt",
+          "way": "cloth.blue/cloth.purple/-/cloth.linen"
+        },
+        "feet": {
+          "piece": "feet_gumboots",
+          "way": "cloth.green/cloth.linen/-/-"
+        }
+      },
+      "holds": {
+        "piece": "pail_wood"
+      }
+    },
+    "voice": {
+      "entrance": "Oh, wonderful. More washing.",
+      "givesUp": "I just do the bandages!"
+    },
+    "givesUpBelowPermille": 280
+  },
+  {
+    "id": "enemy:wreck_mistress",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "wreck_mistress",
+    "displayName": "The Tidewarden",
+    "npcKind": "wreck_mistress",
+    "health": 240,
+    "damageCenti": 1150,
+    "pattern": "burst",
+    "rangeTiles": 4.5,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 8,
+      "sightDegrees": 120,
+      "hearingPermille": 1000
+    },
+    "calls": {
+      "wonders": [
+        "The sand has a new voice.",
+        "Hush, all of you."
+      ],
+      "sure": [
+        "The sea has sent one more!",
+        "Up! Up! A guest!"
+      ],
+      "calms": [
+        "Only foam.",
+        "Let the tide mutter."
+      ]
+    },
+    "speedPermille": 600,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 0
+    },
+    "abilities": [
+      "combat_ability:wreck_anchor_drop",
+      "combat_ability:wreck_anchor_drag",
+      "combat_ability:wreck_high_tide"
+    ],
+    "rank": "elite",
+    "group": {
+      "callTiles": 12,
+      "role": "front"
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "dreadlocks",
+        "shirtKind": "farmer_blue",
+        "pantsKind": "farmer_blue",
+        "shoesKind": "brown",
+        "hairColour": "grey",
+        "skin": "ebony",
+        "eyes": "natural",
+        "beard": "long_braided"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_tricorn",
+          "way": "leather.black/metal.gold/cloth.red/-"
+        },
+        "body": {
+          "piece": "body_storm_coat",
+          "way": "cloth.teal/cloth.charcoal/metal.brass/cloth.linen"
+        },
+        "cloak": {
+          "piece": "cloak_fur_collar",
+          "way": "leather.dark/cloth.linen/metal.brass/leather.black"
+        },
+        "legs": {
+          "piece": "legs_breeches",
+          "way": "cloth.charcoal/cloth.red/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_riding_boots",
+          "way": "leather.black/leather.tan/metal.silver/-"
+        },
+        "hands": {
+          "piece": "hands_leather_bracers"
+        }
+      },
+      "holds": {
+        "piece": "wreck_anchor"
+      }
+    },
+    "voice": {
+      "entrance": "The sea sends me gifts. You are late.",
+      "givesUp": "The tide turns! Leave it, leave it all!"
+    },
+    "givesUpBelowPermille": 200
   }
 ]

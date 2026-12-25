@@ -1,0 +1,59 @@
+{
+  "name": "icon_item_button",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".......00.......",
+        ".....006600.....",
+        "...0066225500...",
+        "..066223322550..",
+        "..062333311310..",
+        ".06224444441110.",
+        ".06233411451110.",
+        ".06231111177120.",
+        ".05214411447220.",
+        "..053145745320..",
+        "..051317773220..",
+        "...0113333220...",
+        "....00122200....",
+        "......0000......",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#140f36",
+    "1": "#1c8cf0",
+    "2": "#26369a",
+    "3": "#3fc0ff",
+    "4": "#1c1a52",
+    "5": "#9be9ff",
+    "6": "#f0fdff",
+    "7": "#2459d0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_item_button.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_item_button.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

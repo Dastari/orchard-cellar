@@ -1,9 +1,14 @@
-import { roomCircle, roomHolds, ROOM_POST_WIDTH, roomShapeDistance, roomWallHeight, type RoomPlan, type RoomPlanDoor, type RoomPlanRoom, type RoomShape } from '@orchard/sim/room-plan';
+import { roomCircle, roomHolds, ROOM_POST_WIDTH, roomShapeDistance, roomWallHeight, type RoomFloor, type RoomPlan, type RoomPlanDoor, type RoomPlanRoom, type RoomShape, type RoomWater } from '@orchard/sim/room-plan';
 import { SURVIVAL_CHUNK_TILES } from '@orchard/sim/survival-dimensions';
 import { artStyleMap } from './art-styles.js';
+import { wetFloor } from './room-water-paint.js';
 import { fittingPaint, FITTING_SHADOW } from './room-fitting-paint.js';
 import { houseBrass, houseTrim, onTileGrid } from './room-plan-house-patterns.js';
 import { homeTrim, rimPiece } from './home-room-patterns.js';
+import { courtTrim } from './court-room-patterns.js';
+import { lodgeTrim } from './lodge-room-patterns.js';
+import { drainStone, drainTrim } from './drain-room-patterns.js';
+import { villageTrim } from './room-plan-village-patterns.js';
 import { ashguardTrim } from './room-plan-ashguard-patterns.js';
 import { unionBrass, unionTrim } from './room-plan-union-patterns.js';
 import { hash, mod, ROOM_FLOOR_PATTERNS, ROOM_RAMPS, ROOM_WALL_PATTERNS, roomInlayPattern, ruinedWall, tone, wornFloor, type Colour, type FloorPattern, type InlayPattern } from './room-plan-patterns.js';
@@ -49,7 +54,7 @@ type Look = (x: number, y: number, foot: number) => Colour;
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]] as const;
 /** The floor of a room or a doorway with everything let into it. */
 function floorOf(floor: FloorPattern, inlays: readonly InlayPattern[], room?: RoomPlanRoom): Look {
-  const patches = (room?.patches ?? []).map(({ floor: look, shapes }) => ({ shapes, strip: houseBrass(look) ?? unionBrass(look) ?? ashguardTrim(look) ?? homeTrim(look) ?? brass, paint: ROOM_FLOOR_PATTERNS[look](shapes) }));
+  const patches = (room?.patches ?? []).map(({ floor: look, shapes }) => ({ shapes, strip: houseBrass(look) ?? unionBrass(look) ?? ashguardTrim(look) ?? homeTrim(look) ?? courtTrim(look) ?? lodgeTrim(look) ?? drainTrim(look) ?? villageTrim(look) ?? brass, paint: ROOM_FLOOR_PATTERNS[look](shapes) }));
   return (x, y, foot) => {
     for (const inlay of inlays) { const colour = inlay(x, y); if (colour !== null) return colour; }
     for (const patch of patches) if (roomHolds(patch, x, y)) {
@@ -61,7 +66,24 @@ function floorOf(floor: FloorPattern, inlays: readonly InlayPattern[], room?: Ro
   };
 }
 
+/** The floor of a room with the water and the planks of its plan. */
+function wateredFloor(plan: RoomPlan, look: RoomFloor, floor: FloorPattern, near: (water: RoomWater) => boolean): FloorPattern {
+  return plan.waters === undefined ? floor : wetFloor(floor, drainStone(look) ?? drainTrim(look) ?? stone, plan.waters.filter(near), plan.bridges ?? []);
+}
+
 const FLOOR = 1, FACE = 2;
+/** Marks every painted pixel whose middle lies in a shape. `gx, gy` is the first pixel of the field. */
+function fillShape(field: Uint8Array, shape: RoomShape, gx: number, gy: number, W: number, H: number, value: number): void {
+  // The first pixel whose middle lies past a line.
+  const past = (line: number, from: number) => Math.floor(line * DENSITY - from - .5) + 1, until = (line: number, from: number) => Math.ceil(line * DENSITY - from - .5);
+  const [left, top, right, bottom] = boundsOf(shape), y0 = Math.max(0, past(top, gy)), y1 = Math.min(H, until(bottom, gy));
+  for (let j = y0; j < y1; j++) {
+    let x0 = left, x1 = right;
+    if (shape.length === 3) { const half = Math.sqrt(Math.max(0, shape[2] ** 2 - ((gy + j + .5) / DENSITY - shape[1]) ** 2)); x0 = shape[0] - half; x1 = shape[0] + half; }
+    const from = Math.max(0, past(x0, gx)), to = Math.min(W, until(x1, gx));
+    if (from < to) field.fill(value, j * W + from, j * W + to);
+  }
+}
 function paintRoom(picture: RoomPicture, room: RoomPlanRoom, plan: RoomPlan): void {
   const { shapes, height } = room, rise = height * DENSITY, boxes = shapes.map(boundsOf);
   const reach = REACH + SHADE;
@@ -74,16 +96,25 @@ function paintRoom(picture: RoomPicture, room: RoomPlanRoom, plan: RoomPlan): vo
   // Every pixel is decided by its surroundings, so parts painted on their own always fit together.
   const gx = x0 - MARGIN, gy = y0 - REACH * 2, W = x1 + MARGIN - gx, H = y1 + REACH * 2 + rise - gy;
   const kind = new Uint8Array(W * H), below = new Int32Array(W * H), other = new Uint8Array(W * H);
-  const beside = [...plan.rooms.filter(next => next !== room), ...plan.doors.map(door => ({ shapes: [door.bounds] }))].filter(({ shapes: near }) => near.some(shape => {
+  /** Whether a shape reaches into what is looked at. In a maze only a few of all the walls are near. */
+  const close = (shape: RoomShape): boolean => {
     const [left, top, right, bottom] = boundsOf(shape);
     return left * DENSITY < gx + W && right * DENSITY > gx && top * DENSITY < gy + H && bottom * DENSITY > gy;
-  }));
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-    const at = j * W + i, x = (gx + i + .5) / DENSITY, y = (gy + j + .5) / DENSITY;
-    if (roomHolds(room, x, y)) kind[at] = FLOOR; else if (beside.some(next => roomHolds(next, x, y))) other[at] = 1;
-  }
+  };
+  const mark = (into: Uint8Array, near: Pick<RoomPlanRoom, 'shapes' | 'solid'>) => {
+    const floor = near.solid === undefined || !near.solid.some(close) ? into : new Uint8Array(W * H);
+    for (const shape of near.shapes) if (close(shape)) fillShape(floor, shape, gx, gy, W, H, 1);
+    if (floor === into) return;
+    for (const box of near.solid!) if (close(box)) fillShape(floor, box, gx, gy, W, H, 0);
+    for (let at = 0; at < floor.length; at++) if (floor[at] === 1) into[at] = 1;
+  };
+  for (const next of plan.rooms) if (next !== room) mark(other, next);
+  for (const door of plan.doors) mark(other, { shapes: [door.bounds] });
+  mark(kind, room);
+  if (!kind.includes(FLOOR)) return;
+  for (let at = 0; at < kind.length; at++) if (kind[at] === FLOOR) other[at] = 0;
   const open = (i: number, j: number) => i >= 0 && j >= 0 && i < W && j < H && (kind[j * W + i] === FLOOR || other[j * W + i] === 1);
-  const rim = houseTrim(room.wall) ?? unionTrim(room.wall) ?? ashguardTrim(room.wall) ?? homeTrim(room.wall) ?? stone, piece = rimPiece(room.wall), sides = sidesOf(room), uprights = [...shapes, ...room.solid ?? []].filter(shape => shape.length === 4);
+  const rim = houseTrim(room.wall) ?? unionTrim(room.wall) ?? ashguardTrim(room.wall) ?? homeTrim(room.wall) ?? courtTrim(room.wall) ?? lodgeTrim(room.wall) ?? drainTrim(room.wall) ?? villageTrim(room.wall) ?? stone, piece = rimPiece(room.wall), sides = sidesOf(room).filter(({ shape }) => close(shape)), uprights = [...shapes, ...room.solid ?? []].filter(shape => shape.length === 4 && close(shape));
   /** Whether floor begins `step` pixels to the side behind an upright edge; the wall there shows its top, not its face. */
   const upright = (i: number, j: number): boolean => uprights.length > 0 && [1, -1].some(way => {
     for (let step = 1; step <= RIM; step++) if (open(i + way * step, j)) {
@@ -119,7 +150,7 @@ function paintRoom(picture: RoomPicture, room: RoomPlanRoom, plan: RoomPlan): vo
     for (const side of sides) { const d = Math.abs(roomShapeDistance(side.shape, x, y)); if (d < distance) { distance = d; best = side; } }
     return best;
   };
-  const { worn } = room, wall = worn === undefined ? ROOM_WALL_PATTERNS[room.wall] : ruinedWall(room.wall, worn.wallSeed ?? worn.seed), whole = floorOf(ROOM_FLOOR_PATTERNS[room.floor](shapes), (room.inlays ?? []).map(roomInlayPattern), room);
+  const { worn } = room, wall = worn === undefined ? ROOM_WALL_PATTERNS[room.wall] : ruinedWall(room.wall, worn.wallSeed ?? worn.seed), whole = floorOf(wateredFloor(plan, room.floor, ROOM_FLOOR_PATTERNS[room.floor](shapes), ({ bounds }) => close(bounds)), (room.inlays ?? []).map(roomInlayPattern), room);
   const floor = worn === undefined ? whole : wornFloor(whole, room.floor, worn, (x, y) => -Math.min(...shapes.map(shape => roomShapeDistance(shape, x, y))));
   // Rows that hold nothing of the room near a pixel; most of the outside is skipped by them.
   const near = new Uint8Array(W * H);
@@ -189,7 +220,7 @@ function postColour(trim: readonly Colour[], across: number, down: number): Colo
   return tone(trim, down < 3.6 ? .2 : across < 1.4 ? .84 : across < 3 ? .6 : .4);
 }
 function doorColour(door: RoomPlanDoor, floor: Look, x: number, y: number): Colour | null {
-  const trim = houseTrim(door.floor) ?? unionTrim(door.floor) ?? ashguardTrim(door.floor) ?? homeTrim(door.floor) ?? stone, strip = houseBrass(door.floor) ?? unionBrass(door.floor) ?? ashguardTrim(door.floor) ?? homeTrim(door.floor) ?? brass, [left, top, right, bottom] = door.bounds, post = Math.min(x - left, right - x);
+  const trim = houseTrim(door.floor) ?? unionTrim(door.floor) ?? ashguardTrim(door.floor) ?? homeTrim(door.floor) ?? courtTrim(door.floor) ?? lodgeTrim(door.floor) ?? drainTrim(door.floor) ?? villageTrim(door.floor) ?? stone, strip = houseBrass(door.floor) ?? unionBrass(door.floor) ?? ashguardTrim(door.floor) ?? homeTrim(door.floor) ?? courtTrim(door.floor) ?? lodgeTrim(door.floor) ?? drainTrim(door.floor) ?? villageTrim(door.floor) ?? brass, [left, top, right, bottom] = door.bounds, post = Math.min(x - left, right - x);
   if (door.posts === 'side') {
     if (post < 4.4 && y > top - POST && y < top + .6) return postColour(trim, post, y - top + POST);
     if (y < top || y > bottom) return null;

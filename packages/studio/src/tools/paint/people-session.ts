@@ -98,7 +98,7 @@ export type HeldKind = typeof HELD_KINDS[number][0];
 export const HELD_GROUPS: readonly { readonly id: HeldKind; readonly name: string }[] = HELD_KINDS.map(([id, name]) => ({ id, name }));
 export const heldKind = (piece: string): HeldKind => HELD_KINDS.find(([, , fits]) => fits.test(piece))![0];
 /** The armour of the hearth and the blades in steps belong to the players: it shows how far one has come. */
-const forPlayers = (piece: string): boolean => /_hearth_/u.test(piece) || /^(sword|bow)_(wooden|stone|copper|iron|silver|gold)$/u.test(piece);
+const forPlayers = (piece: string): boolean => /_hearth_/u.test(piece) || /^((?:great)?sword|bow|greataxe|spear|knives|pair)_(wooden|stone|copper|bronze|iron|steel|silver|gold)$/u.test(piece);
 
 export interface LookChoice { readonly id: string; readonly name: string; readonly outfit: Outfit; readonly chosen: boolean }
 const wear = (outfit: Outfit, place: NpcOutfitPlace, piece: NpcOutfitPieceContentDefinition | undefined): Outfit => { const wears = Object.fromEntries(Object.entries({ ...outfit.wears, [place]: piece }).filter(([, value]) => value !== undefined)), rest = without(outfit, 'wears') as unknown as Outfit; return Object.keys(wears).length > 0 ? { ...rest, wears } : rest; };

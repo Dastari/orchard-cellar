@@ -12,6 +12,7 @@ import {
   type Resident,
 } from '../../sim/src/living/intentions.js';
 import { settleNeeds, type Need } from '../../sim/src/living/needs.js';
+import { HOME_SEAT } from '../../sim/src/living/room-homes.js';
 import {
   MAX_SOCIAL_CANDIDATES,
   classifyRelationship,
@@ -75,6 +76,8 @@ export interface ResidentFerryCrossing {
   readonly inbound: { readonly from: Site; readonly to: Site };
 }
 export interface ResidentHooks {
+  /** How far one walks in a tick, in fixed units; three pixels when nobody says. */
+  stride?: number;
   /** Roster-approved substitute for a post in the same space. Supply while assigned. */
   cover?: { worker: bigint; forNpc: bigint };
   raining?: boolean;
@@ -82,6 +85,8 @@ export interface ResidentHooks {
   cold?: boolean;
   sheltered?: boolean;
   climate?: (actor: Site) => ResidentClimate;
+  /** Is somebody in the world who has played for less than this and has never spoken to them? */
+  awaited?: (npcId: bigint, playedTicks: bigint) => boolean;
   /** Active off-duty player workshop shift target for this resident. */
   enterprise?: EnterpriseResidentTarget;
   /** Per-resident lookup for active player workshop shift targets. */
@@ -455,6 +460,10 @@ export function fixtureAt(point: Site) {
   return fixtures.get(point);
 }
 
+// Furniture says what one can do at it by the end of its name: HOME_SEAT, and these.
+const WASH = /_(washstand|wash_stand|bath|bathtub)$/;
+const READ = /_(bookshelf|bookcase|bookcase_narrow|writing_table|writing_desk|letter_table)$/;
+
 export function activitySites(furniture: readonly Furniture[], bed: Site) {
   const near = (pattern: RegExp) =>
     furniture
@@ -471,9 +480,11 @@ export function activitySites(furniture: readonly Furniture[], bed: Site) {
           return point;
         }),
       );
-  const table = near(/_(dining_table|writing_table|cupboard)$/);
-  const seat = near(/_(chair|armchair|bench|stool|loveseat)$/);
-  const wash = near(/_(washstand|bath)$/);
+  // Who has a table eats at it; the cupboard is for a room without one.
+  const tables = near(/_(dining_table|writing_table)$/);
+  const table = tables.length ? tables : near(/_cupboard$/);
+  const seat = near(HOME_SEAT);
+  const wash = near(WASH);
   return {
     meal: table,
     drink: table,
@@ -481,7 +492,7 @@ export function activitySites(furniture: readonly Furniture[], bed: Site) {
     wash: wash.length ? wash : [bed],
     toilet: wash.length ? wash : [bed],
     rest: seat,
-    read: near(/_(bookshelf|writing_table)$/),
+    read: near(READ),
     care: [bed],
     shelter: [bed],
     retreat: [bed],

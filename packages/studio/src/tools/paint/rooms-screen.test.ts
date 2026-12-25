@@ -14,7 +14,8 @@ function makeSpace(overrides: Partial<SpaceContentDefinition> = {}): SpaceConten
     id: 'space:test_cottage',
     kind: 'space',
     schemaVersion: 1,
-    spaceId: 65490,
+    // No space of the game has this number, or its rooms would be looked at instead of these.
+    spaceId: 65400,
     name: 'Test Cottage',
     sizeTiles: 32,
     generator: 'room_plan',
@@ -37,6 +38,7 @@ function makeSpace(overrides: Partial<SpaceContentDefinition> = {}): SpaceConten
 
 describe('live room checks', () => {
   const registry = bootstrapContentRegistry();
+  it('looks at the plan it is given and not at a room of the game', () => { expect([...registry.spaces.values()].map(({ spaceId }) => spaceId)).not.toContain(makeSpace().spaceId); });
 
   it('passes cleanly on a reachable, well-connected house with craftable furniture', () => {
     const clean = makeSpace({
@@ -163,6 +165,15 @@ describe('RoomsScreen content draft workflow', () => {
     expect(screen.currentSpace()!.roomPlan?.dark).toBe(true);
     session.undo();
     expect(screen.currentSpace()!.roomPlan?.dark).toBeUndefined();
+
+    // Line of sight has three settings; the plain one leaves no trace in the content.
+    expect(screen.currentSpace()!.sight).toBeUndefined();
+    screen.setSight(screen.currentSpace()!, 'full');
+    expect(screen.currentSpace()!.sight).toBe('full');
+    screen.setSight(screen.currentSpace()!, 'soft');
+    expect(screen.currentSpace()!.sight).toBe('soft');
+    screen.setSight(screen.currentSpace()!, 'off');
+    expect(screen.currentSpace()!).not.toHaveProperty('sight');
 
     // Add a one-way portal, verify live check flags it, then fix it with 1 click.
     screen.commitSpace('one-way door', {

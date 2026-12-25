@@ -1,0 +1,68 @@
+{
+  "name": "icon_wardrobe_winged_axe",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "........0.......",
+        "........00011...",
+        "........02331...",
+        "........0343566.",
+        ".......112277776",
+        "......189177776.",
+        ".....18917a77b6.",
+        "....1891777766..",
+        "...cd1166666....",
+        "..cee1..66......",
+        ".cdcc...........",
+        "03cc............",
+        "0f0.............",
+        ".0..............",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3a1018",
+    "1": "#160916",
+    "2": "#5a1a1c",
+    "3": "#16204e",
+    "4": "#4a9fe2",
+    "5": "#d8e5f0",
+    "6": "#1c1b36",
+    "7": "#abbcd6",
+    "8": "#995a44",
+    "9": "#763f38",
+    "a": "#4d5482",
+    "b": "#ffffff",
+    "c": "#10163a",
+    "d": "#8fd2fa",
+    "e": "#214488",
+    "f": "#d9690c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_winged_axe.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_winged_axe.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

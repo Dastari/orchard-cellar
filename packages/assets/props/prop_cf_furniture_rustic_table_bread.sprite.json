@@ -17,29 +17,44 @@
         "................",
         "................",
         "................",
+        ".....333333.....",
+        "....38111183....",
+        "...0981111440...",
+        "..0a9111144720..",
+        "..056444477620..",
+        "..055566665550..",
+        "..022222222220..",
+        "...0000000000...",
         "................",
-        "...000000.......",
-        "..011111100.....",
-        "..0111111110....",
-        "..0211111110....",
-        "..0222222330....",
-        "..0333333004....",
-        "..400000044.....",
-        "...444444.......",
         "................",
         "................"
       ]
     ]
   },
   "sourcePalette": {
-    "0": "#181425",
-    "1": "#bf6f4a",
-    "2": "#e69c69",
-    "3": "#8a4836",
-    "4": "#00000064"
+    "0": "#1e0f14",
+    "1": "#d49a3c",
+    "2": "#d3a05c",
+    "3": "#1e0f1a",
+    "4": "#b06f28",
+    "5": "#eac688",
+    "6": "#2a141a",
+    "7": "#84471f",
+    "8": "#fbe8a0",
+    "9": "#edc463",
+    "a": "#f8e4b8"
   },
-  "sourcePath": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Placeable_Decoration.png",
+  "sourcePath": "packages/assets/detail/structures/prop_cf_furniture_rustic_table_bread.hd2.png",
   "sourcePaletteMode": "exact",
   "approved": true,
-  "importedFrom": "Placeable_Decoration.png"
+  "importedFrom": "prop_cf_furniture_rustic_table_bread.hd2.png",
+  "frameKinds": {
+    "base": "state"
+  },
+  "animationFps": {
+    "base": 1
+  },
+  "animationLoop": {
+    "base": true
+  }
 }

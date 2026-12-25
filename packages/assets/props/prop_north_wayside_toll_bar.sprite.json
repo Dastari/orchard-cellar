@@ -1,0 +1,93 @@
+{
+  "name": "prop_north_wayside_toll_bar",
+  "category": "props",
+  "size": [
+    64,
+    24
+  ],
+  "anchor": [
+    35,
+    21
+  ],
+  "frames": {
+    "base": [
+      [
+        ".aaaaaa....77777................................................",
+        "arfffffa..7hhhhh7...............................................",
+        "affffffa..7hhhhh7........................555111111155555bb11....",
+        "affffff1155phhhh111111155555551111111555522288888882222222881...",
+        "af33333kc2n00000k888888222222288888882222222888888822222228c1...",
+        "a333333kc2n00000k8888882222222ccccccc2222222ccccccceeeeeeecc1...",
+        "a333333ki2e00000ccccccceeeeeeeiiiiiiieeeeoo511111115555emmi1....",
+        "a333333ki5700000111111155555551111111555555............bjgb.....",
+        "a333333a1.7000007......................................bjgb.....",
+        "a333333a..7000007......................................bjgb.....",
+        "a333333a..7000007......................................bjgb.....",
+        "a333333a..7000007......................................bjgb.....",
+        ".aaaaaa...7000007......................................bjgb.....",
+        "..........7000007......................................bggb.....",
+        "..........7000007SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSbggb.....",
+        "..........7000007SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSbggbSSSS.",
+        "..........7000007SSdSSSSSSSSSSSSSSSSdSSSSSSSSSSSSSSSSSSbggbSSSSS",
+        "..........7000007SS9Sd9SSSSSSSSdSdS9SdSSSSSSSSdSSSSSSSSbggb9SdSS",
+        "..........7900007dSdSd9SdSSSSSSdS9S6SdSSSSSSSS9SddSddSSb9gb6S9SS",
+        "..........7p00d09S99S9d99SSSSSS9S9SSS9SSdSSSSS9SSdSdSdSdjqb6S6S.",
+        ".........9.767976S64S4969SSSSSS6S649S66S9SSS.S6999SdS9696b466...",
+        "...........946646644644.6.9.....44l6.466.....946.66966444.444...",
+        "..........6..4444l..44l64.6.......444644.....444.446644.........",
+        "............4l.........444.........................444l........."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant"
+  },
+  "tags": [
+    "north"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#727f8a",
+    "1": "#1e0a14",
+    "2": "#eef0ee",
+    "3": "#53616a",
+    "4": "#1c4426",
+    "5": "#4c5068",
+    "6": "#2e642e",
+    "7": "#131722",
+    "8": "#d4735a",
+    "9": "#508438",
+    "a": "#0b0e17",
+    "b": "#171019",
+    "c": "#b6483e",
+    "d": "#80a648",
+    "e": "#d0d6de",
+    "f": "#78868a",
+    "g": "#82675a",
+    "h": "#99a4a8",
+    "i": "#8c3034",
+    "j": "#a78a72",
+    "k": "#2c0e1c",
+    "l": "#10281a",
+    "m": "#1f1620",
+    "n": "#7c8098",
+    "o": "#a8b0c0",
+    "p": "#bfc6c0",
+    "q": "#5e4745",
+    "r": "#a3aea6",
+    "S": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_north_wayside_toll_bar.hd2.png",
+  "sourcePath": "packages/assets/detail/north/prop_north_wayside_toll_bar.hd2.png",
+  "bakedShadowColor": "#00000064"
+}

@@ -7,6 +7,9 @@ import { selectAtlasFrame } from '@orchard/ui';
 import {seatedFurnitureForPlayer} from './hearth-seating.js';
 import {actionVisualForDirection} from '@orchard/engine/overworld-art';
 import { profilePainterProducer } from './painter-producer-profile.js';
+import { hayInRack, nestLook, rackLook } from './farm-animals.js';
+import { farmSignLook } from './farm-visits.js';
+import { hutLook, INSIDE_HUT } from './farmhands.js';
 import { treadingTubLook } from '@orchard/sim/vines';
 import { placedPosts } from '@orchard/sim/object-bounds';
 import { isClockLampAsset } from '@orchard/sim/streetlamp';
@@ -23,6 +26,7 @@ import { worldPointVisible } from '@orchard/engine/camera';
 import { isLightEmitterKind } from '@orchard/engine/light-sources';
 import { clockFace, forecastFace } from '@orchard/engine/clock-faces';
 import { insidePicture, litHousePicture, windowHour, windowsLitAt } from '@orchard/engine/window-lights';
+import { travelPace } from '@orchard/sim/travel-pace';
 import { forecastForSnapshot } from './content/snapshot-forecast.js';
 import { calendarTickForSnapshot } from './content/timing-clock.js';
 import { fruitPressContentsAnimation } from './fruit-press-presentation.js';
@@ -32,7 +36,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'terrain' | 'snapshot' | 'animatedOpenChestId' | 'closingChestId' | 'chestAnimationStartedAtMs' | 'debugEntitiesHidden' |
   'visible' | 'enqueueWorldDepth' | 'drawSouthFacingReceiver' | 'context' | 'art' |
   'cameraX' | 'cameraY' | 'scale' | 'projectionAt' | 'targetableEntities' |
-  'objectPresentations' | 'clientProcessorRuntime' | 'frameLightingModel'
+  'objectPresentations' | 'clientProcessorRuntime' | 'frameLightingModel' | 'eggsInNests' | 'farmhands'
 >;
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
@@ -46,7 +50,7 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
   const {
     snapshot, debugEntitiesHidden, visible, enqueueWorldDepth, drawSouthFacingReceiver,
     context, art, cameraX, cameraY, scale,
-    projectionAt, targetableEntities, objectPresentations, clientProcessorRuntime, frameLightingModel,
+    projectionAt, targetableEntities, objectPresentations, clientProcessorRuntime, frameLightingModel, eggsInNests, farmhands,
   } = input;
   let {
     animatedOpenChestId, closingChestId, chestAnimationStartedAtMs,
@@ -283,6 +287,12 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
       // Whoever treads stands inside: the tub lies behind their legs, and its front wall is a part of its own.
       const tub = authoredDefinition?.components.farming?.treadingTub, footY = tub === undefined ? y : y - 14;
       const tubLook = tub === undefined ? undefined : treadingTubLook(presentation.state['mash'], (snapshot.clock?.authorityTick ?? 0n) - (placeable.processStartTick ?? 0n));
+      const feeder = authoredDefinition?.components.farming?.feeder;
+      const hutHand = authoredDefinition?.components.farming?.hut === true ? farmhands.find(({ hutId }) => hutId === placeable.id) : undefined;
+      const yardLook = authoredDefinition?.components.farming?.hut === true
+        ? hutLook(hutHand, hutHand !== undefined && snapshot.npcs.get(hutHand.npcId)?.wanderDirection === INSIDE_HUT, hour) : feeder !== undefined ? rackLook(hayInRack(placeable.stateJson), feeder.capacity)
+        : authoredDefinition?.components.farming?.visitSign === true ? farmSignLook(snapshot.homesteads.get(placeable.spaceId))
+        : authoredDefinition?.components.farming?.nest !== undefined ? nestLook(eggsInNests.get(placeable.id) ?? 0) : tubLook;
       enqueueWorldDepth(x, footY, {
         footY,
         tie: `placeable:${placeable.id}`,
@@ -300,7 +310,7 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
               if (authoredSprite?.asset === null || authoredSprite?.asset === undefined) return;
               const crystalBed = authoredDefinition.components.farming?.crystalBed;
               drawAuthoredOverworldObject(
-                context, authoredSprite.asset, tubLook ?? (crystalBed === undefined ? litHousePicture(authoredSprite.asset.name, hour, calendarTick) ?? authoredSprite.animation
+                context, authoredSprite.asset, yardLook ?? (crystalBed === undefined ? litHousePicture(authoredSprite.asset.name, hour, calendarTick) ?? authoredSprite.animation
                   : crystalBedLook(crystalBed, placeable.processStartTick, snapshot.clock?.authorityTick ?? 0n)),
                 authoredDefinition.components.sprite?.fenceJoin === true
                   ? fenceMask : Math.floor(performance.now() / 125),
@@ -372,7 +382,8 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
         : drawOverworldHive(context, art, hive.kind, hive.variant, x, y, cameraX, cameraY, scale),
     });
   }
-  const horseAnimationFrame = Math.floor(performance.now() / 125);
+  // Eight pictures a second at a pace of a thousand; the feet of townspeople and horses keep step with the way they make.
+  const horseAnimationFrame = Math.floor(performance.now() * travelPace(snapshot.content.registry).walk / 125_000);
   return { horseAnimationFrame, animatedOpenChestId, closingChestId, chestAnimationStartedAtMs };
 }
 

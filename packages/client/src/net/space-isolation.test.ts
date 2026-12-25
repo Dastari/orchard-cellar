@@ -39,13 +39,16 @@ describe('World/Spaces & Interiors: two-client space isolation', () => {
     const client = readFileSync(new URL('./overworld-connection.ts', import.meta.url), 'utf8');
     const topside = readFileSync(new URL('./topside-fog-subscriptions.ts', import.meta.url), 'utf8');
     const authority = readFileSync(new URL('../../../world/src/index.ts', import.meta.url), 'utf8');
-    expect(client.match(/row\.spaceId\.eq\(spaceId\)/g)).toHaveLength(27);
-    expect(topside.match(/row\.spaceId\.eq\(TOPSIDE_SPACE_ID\)/g)).toHaveLength(28);
-    // Ropes hang on the walls of the open island and nowhere else.
-    expect(topside).toMatch(/tables\.climbingRope\s*\.where\(\(row\) => row\.spaceId\.eq\(TOPSIDE_SPACE_ID\)\)/); expect(client).not.toContain('tables.climbingRope');
-    expect(topside).toContain('row.fromSpace.eq(TOPSIDE_SPACE_ID)');
+    expect(client.match(/row\.spaceId\.eq\(spaceId\)/g)).toHaveLength(31);
+    // A guardian below the ground is seen by those in its own hall and by nobody else.
+    for (const table of ['enemyFight', 'enemyPatch']) expect(client).toMatch(new RegExp(`tables\\.${table}\\s*\\.where\\(\\(row\\) => row\\.spaceId\\.eq\\(spaceId\\)\\)`));
+    // The open ground asks for the land one stands on: the island, or a land beside it. No query is bound to the island alone.
+    expect(topside.match(/row\.spaceId\.eq\(spaceId\)/g)).toHaveLength(28); expect(topside).not.toMatch(/\.eq\(TOPSIDE_SPACE_ID\)/);
+    // Ropes hang on walls under the open sky and nowhere else.
+    expect(topside).toMatch(/tables\.climbingRope\s*\.where\(\(row\) => row\.spaceId\.eq\(spaceId\)\)/); expect(client).not.toContain('tables.climbingRope');
+    expect(topside).toContain('row.fromSpace.eq(spaceId)');
     expect(client).toMatch(/tables\.magicCast\s*\.where\(\(row\) => row\.spaceId\.eq\(spaceId\)\)/);
-    expect(topside).toMatch(/tables\.magicCast\s*\.where\(\(row\) => row\.spaceId\.eq\(TOPSIDE_SPACE_ID\)\)/);
+    expect(topside).toMatch(/tables\.magicCast\s*\.where\(\(row\) => row\.spaceId\.eq\(spaceId\)\)/);
     for (const table of ['travelCast', 'travelPassage', 'travelPortal']) { expect(client).toContain(`tables.${table}\n`); expect(topside).toContain(`tables.${table}\n`); }
     expect(client).toContain('clearSpaceScopedCaches');
     expect(authority).toContain('world_speech.by_space.filter(caller.spaceId)');

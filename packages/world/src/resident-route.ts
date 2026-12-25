@@ -7,12 +7,15 @@ import {
   stairPacedPosition,
   TILE_SIZE_FIXED as tile,
   runtimeTraversalPolicy,
+  standsUp,
+  stepped,
   traversalSolidGeometry,
   type CollisionMap,
   type ContentRegistry,
 } from '@orchard/sim';
 
-export type Point = { x: number; y: number };
+/** `deck`: on a deck above open ground. */
+export type Point = { x: number; y: number; deck?: boolean };
 export type Site = Point & { spaceId: number };
 export function site(spaceId: number, x: number, y: number): Site {
   return { spaceId, x: (x + 0.5) * tile, y: (y + 0.5) * tile + foot };
@@ -29,11 +32,11 @@ export const residentGround = (registry: ContentRegistry, ground: CollisionMap, 
 
 // Use identical substeps when planning and walking. Revalidate the next step
 // against this tick's dynamic geometry even when following a saved itinerary.
-export function advance(map: CollisionMap, from: Point, to: Point, steps = SIM_STEPS_PER_AUTHORITY_TICK) {
+// `reach` in fixed units: whole pixels, and what is left over in a last shorter one.
+export function advance(map: CollisionMap, from: Point, to: Point, steps = SIM_STEPS_PER_AUTHORITY_TICK, reach = steps * pixel) {
   // A walk follows monotone axes. Cull once for the entire tick, including
   // the starting overlap, before checking each pixel against live geometry.
   if (map.obstacles && map.obstacles.length > 16) {
-    const reach = steps * pixel;
     const { left, top } = playerHitboxBounds({
       x: Math.max(from.x - reach, Math.min(from.x, to.x)),
       y: Math.max(from.y - reach, Math.min(from.y, to.y)),
@@ -50,13 +53,14 @@ export function advance(map: CollisionMap, from: Point, to: Point, steps = SIM_S
     };
   }
   let p = from;
-  const clamp = (d: number) => Math.max(-pixel, Math.min(pixel, d));
-  for (let i = 0; i < steps && !same(p, to); i++) {
+  for (let left = reach; left > 0 && !same(p, to); left -= pixel) {
+    const most = Math.min(pixel, left);
+    const clamp = (d: number) => Math.max(-most, Math.min(most, d));
     const next = { x: p.x + clamp(to.x - p.x), y: p.y + (p.x === to.x ? clamp(to.y - p.y) : 0) };
     if (!movementPositionAllowed(p, next, map)) return null;
-    p = next;
+    p = stepped<Point>(p, next, map);
   }
-  return { x: p.x, y: p.y };
+  return map.decks === undefined && from.deck !== true ? { x: p.x, y: p.y } : { x: p.x, y: p.y, deck: p.deck === true };
 }
 
 // Each search sees one collision snapshot. Lazily narrow the obstacle list
@@ -87,13 +91,13 @@ function edgeMaps(map: CollisionMap) {
 }
 
 /** One tick of a walk, in the same whole pixels as the plan. On a stair it takes fewer of them, so people keep their pace there as players do. */
-export function walk(map: CollisionMap, from: Point, to: Point) {
-  const full = SIM_STEPS_PER_AUTHORITY_TICK * pixel;
+export function walk(map: CollisionMap, from: Point, to: Point, full = SIM_STEPS_PER_AUTHORITY_TICK * pixel) {
+  const go = (reach: number) => advance(map, from, to, undefined, reach);
   const ahead = { x: from.x, y: from.y + Math.max(-full, Math.min(full, to.y - from.y)) };
-  if (from.x !== to.x || ahead.y === from.y) return advance(map, from, to);
+  if (from.x !== to.x || ahead.y === from.y) return go(full);
   const paced = Math.abs(stairPacedPosition(from, ahead, map).y - from.y);
-  if (paced === Math.abs(ahead.y - from.y)) return advance(map, from, to);
-  return advance(map, from, to, Math.max(1, Math.round(paced / pixel)));
+  if (paced === Math.abs(ahead.y - from.y)) return go(full);
+  return go(Math.max(1, Math.round(paced)));
 }
 
 // Bounded best-first search. Only the remaining turns survive the reducer.
@@ -108,13 +112,16 @@ export function route(map: CollisionMap, from: Point, goal: Point): Point[] {
   const open = new Map<number, Node[]>();
   const seen = new Set<string>();
   let best = Infinity;
-  function add(parent: Node | null, p: Point) {
-    const key = p.x + '/' + p.y;
+  // On and below a deck are two places, and only one of them is the goal.
+  const goalUp = standsUp(goal, goal.deck, map);
+  function add(parent: Node | null, to: Point) {
+    const p = stepped<Point>(parent ?? from, to, map);
+    const key = p.x + '/' + p.y + (p.deck === true ? '/up' : '');
     if (seen.has(key)) return;
     const cost = Math.abs(goal.x - p.x) + Math.abs(goal.y - p.y);
     let bucket = open.get(cost);
     if (!bucket) open.set(cost, (bucket = []));
-    bucket.push({ x: p.x, y: p.y, parent, key });
+    bucket.push(map.decks === undefined ? { x: p.x, y: p.y, parent, key } : { x: p.x, y: p.y, deck: p.deck === true, parent, key });
     best = Math.min(best, cost);
   }
   const x = Math.floor(from.x / tile),
@@ -141,7 +148,7 @@ export function route(map: CollisionMap, from: Point, goal: Point): Point[] {
     }
     if (seen.has(n.key) || !advance(edgeMap(n), n.parent ?? from, n, (2 * tile) / pixel)) continue;
     seen.add(n.key);
-    if (same(n, goal)) {
+    if (same(n, goal) && (n.deck === true) === goalUp) {
       const path: Point[] = [];
       for (let p: Node | null = n; p; p = p.parent) {
         const last = path[path.length - 1];

@@ -60,8 +60,8 @@ export class GameDyeWindow {
     else {
       const says = colour === undefined ? part.dye === '-' ? 'Pick a colour.' : 'Pick a colour, or wash it out for nothing.' : colour.lacks === '' ? `${colour.name}: ${colour.cost}` : `${colour.name} still needs ${colour.lacks}`;
       this.side.replaceChildren([
-        wrap(pieces.map(one => uiButton({ id: `dye.piece.${one.slot}`, label: one.name, size: 'sm', tone: one === piece ? 'primary' : 'neutral', onPress: () => this.pick({ slot: one.slot }) }))),
-        wrap(piece.parts.map(one => uiButton({ id: `dye.part.${one.part}`, label: one.name, size: 'sm', tone: one === part ? 'primary' : 'neutral', onPress: () => this.pick({ part: one.part }),
+        wrap(pieces.map(one => uiButton({ id: `dye.piece.${one.slot}`, label: one.name, size: 'sm', tone: one === piece ? 'success' : 'neutral', onPress: () => this.pick({ slot: one.slot }) }))),
+        wrap(piece.parts.map(one => uiButton({ id: `dye.part.${one.part}`, label: one.name, size: 'sm', tone: one === part ? 'success' : 'neutral', onPress: () => this.pick({ part: one.part }),
           leading: new UiElement({ kind: 'dye-chip', style: { width: uiFixed(9), height: uiFixed(9), shrink: 0 }, paint: (element, { context }) => chip(context, one.inks, element.rect.x, element.rect.y, 9) }) }))),
         wrap(part.colours.map(one => uiButton({ id: `dye.colour.${one.dye}`, label: one.name, ariaLabel: `${one.name}, ${one.lacks === '' ? one.cost : `needs ${one.lacks}`}`, layout: { width: uiFixed(24), height: uiFixed(24), shrink: 0 }, onPress: () => this.pick({ dye: one.dye }),
           face: (element, { context, hovered, focused }) => {

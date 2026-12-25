@@ -10,12 +10,14 @@
  * module state). `packages/engine/src/generator-free-modules.test.ts` enforces the boundary. */
 import type { MapFeatureKind, MapSurfaceKind, TerrainOverride } from './map-document.js';
 import type { CellPart } from './map-cell-parts.js';
+import type { MapDeck } from './map-decks.js';
 import {
   resolveRaisedTerrainContoursAt,
   raisedTerrainProjectionRowsPerLevel,
   type RaisedTerrainRampRole,
 } from './raised-terrain-autotile.js';
 import { terrainCliffTileSet, type CliffFamilyId } from './terrain-tilesets.js';
+import type { DelveCliffFamilyId } from './delve-cliffs.js';
 import type { RuntimeTilesetResolver } from './terrain/tileset-registry.js';
 import { terrainTransitionLaneAt, type TerrainTransition } from './terrain-elevation.js';
 
@@ -43,6 +45,10 @@ export interface CompiledMapDocument {
   /** One byte per cell, 1 blocked (the CollisionMap.blocked convention). */
   readonly blocked: Uint8Array;
   readonly transitions: readonly TerrainTransition[];
+  /** Present only on a map with decks. */
+  readonly decks?: readonly MapDeck[];
+  /** Cells whose ground a low deck closes (part of `blocked`). */
+  readonly closedByDecks?: ReadonlySet<number>;
 }
 
 const compiledElevationRangeCache = new WeakMap<
@@ -217,7 +223,7 @@ export function terrainPlaneCollisionBytesForElevationGrid(
   height: number,
   elevations: Int16Array,
   transitions: readonly TerrainTransition[],
-  defaultCliffFamily: CliffFamilyId,
+  defaultCliffFamily: CliffFamilyId | DelveCliffFamilyId,
 ): Uint8Array {
   if (elevations.length !== width * height) {
     throw new Error(`Terrain elevation field has ${elevations.length} cells; expected ${width * height}`);

@@ -1,3 +1,4 @@
+import { parsePersonLifeFields, requireChildsDay, type PersonLifeFields } from './people-life-definition.js';
 import { parseTraversalAbilities } from './traversal-definition.js';
 import type { QuestDefinitionId } from './quest-definition.js';
 export * from './quest-definition.js';
@@ -126,6 +127,13 @@ export interface NpcDayContentDefinition {
     /** Their own cupboard or wardrobe in the same house. */
     readonly cupboard?: { readonly tileX: number; readonly tileY: number };
   };
+  /** Stays at their place after the shift while somebody new, who has never spoken to them, is in the world. */
+  readonly waitsForNew?: {
+    /** The full hour at which even they go to bed: 19 to 23, or 0 to 4 in the night after. */
+    readonly until: number;
+    /** So many minutes of play make somebody no longer new. */
+    readonly playedMinutes: number;
+  };
 }
 
 interface AuthoredBase<K extends 'npc' | 'dialogue', I extends string> {
@@ -136,7 +144,7 @@ interface AuthoredBase<K extends 'npc' | 'dialogue', I extends string> {
   readonly replacement?: I;
 }
 
-export interface NpcContentDefinition extends AuthoredBase<'npc', NpcDefinitionId> {
+export interface NpcContentDefinition extends AuthoredBase<'npc', NpcDefinitionId>, PersonLifeFields {
   readonly traversalAbilities?: readonly string[];
   readonly legacyCompatibility?: true;
   readonly runtimeId: string;
@@ -144,6 +152,8 @@ export interface NpcContentDefinition extends AuthoredBase<'npc', NpcDefinitionI
   readonly displayName: string;
   /** What people call them, if that is not the whole name: Farmer Bob is Bob. A text says it with `{first:npc:…}`. */
   readonly shortName?: string;
+  /** Their family's name, where they have one: Nell is Nell Swigg. Never above a head, only where the full name is said. A text says it with `{family:npc:…}`. */
+  readonly familyName?: string;
   readonly home: { readonly spaceId: number; readonly tileX: number; readonly tileY: number };
   readonly facing: 'up' | 'down' | 'left' | 'right';
   readonly ai: NpcAiContentDefinition;
@@ -171,6 +181,8 @@ export interface NpcContentDefinition extends AuthoredBase<'npc', NpcDefinitionI
     readonly recipeExchange?: NpcRecipeExchangeContentDefinition;
   };
   readonly day?: NpcDayContentDefinition;
+  /** One of the children of the town: nobody can hurt, rob or fight them, and no enemy ever sees them (`children.ts`). */
+  readonly child?: true;
   readonly outfit?: NpcOutfitContentDefinition;
 }
 
@@ -300,7 +312,12 @@ const personDay = (value: unknown): NpcDayContentDefinition => {
       } }),
     };
   })();
-  return { ...(hours === undefined ? {} : { hours }), ...(bed === undefined ? {} : { bed }) };
+  const waitsForNew = source.waitsForNew === undefined ? undefined : (() => {
+    const wait = object(source.waitsForNew, '$.day.waitsForNew'), until = boundedInteger(wait.until, '$.day.waitsForNew.until', 0, 23);
+    if (until > 4 && until < 19) throw new Error('$.day.waitsForNew.until: expected an hour of the evening or of the night');
+    return { until, playedMinutes: boundedInteger(wait.playedMinutes, '$.day.waitsForNew.playedMinutes', 1, 1_440) };
+  })();
+  return { ...(hours === undefined ? {} : { hours }), ...(bed === undefined ? {} : { bed }), ...(waitsForNew === undefined ? {} : { waitsForNew }) };
 };
 
 export function parseNpcDefinition(value: string | unknown): NpcContentDefinition {
@@ -445,6 +462,7 @@ export function parseNpcDefinition(value: string | unknown): NpcContentDefinitio
   if (parsedMount?.adapter === 'horse' && parsedWildlifeProfile === undefined) {
     throw new Error('$.wildlifeProfile: horse mount requires an authored wildlife profile');
   }
+  const life = parsePersonLifeFields(source);
   return {
     ...common(source, 'npc'),
     ...(source.traversalAbilities === undefined ? {} : { traversalAbilities: parseTraversalAbilities(source.traversalAbilities) }),
@@ -453,6 +471,7 @@ export function parseNpcDefinition(value: string | unknown): NpcContentDefinitio
     actorAsset: string(source.actorAsset, '$.actorAsset'),
     displayName: string(source.displayName, '$.displayName'),
     ...(source.shortName === undefined ? {} : { shortName: string(source.shortName, '$.shortName') }),
+    ...(source.familyName === undefined ? {} : { familyName: string(source.familyName, '$.familyName') }),
     home: { spaceId: integer(home.spaceId, '$.home.spaceId'), tileX: integer(home.tileX, '$.home.tileX'), tileY: integer(home.tileY, '$.home.tileY') },
     facing: facing as NpcContentDefinition['facing'],
     ai: parsedAi,
@@ -485,9 +504,20 @@ export function parseNpcDefinition(value: string | unknown): NpcContentDefinitio
       ...(villageOrders === undefined ? {} : { villageOrders }),
       ...(recipeExchange === undefined ? {} : { recipeExchange }),
     } }),
+    ...(source.child === undefined ? {} : { child: childOnly(source, life) }),
     ...(source.day === undefined ? {} : { day: personDay(source.day) }),
     ...(source.outfit === undefined ? {} : { outfit: parseNpcOutfit(source.outfit) }),
+    ...life,
   };
+}
+
+/** What could be fought, ridden, hunted or robbed is never a child. */
+function childOnly(source: Record<string, unknown>, { rounds }: PersonLifeFields): true {
+  if (source.child !== true) throw new Error('$.child: expected true');
+  const never = ['mount', 'wildlifeProfile', 'protectedPack', 'spawnPolicy', 'shop', 'commerce', 'work'].find((key) => source[key] !== undefined);
+  if (never !== undefined) throw new Error(`$.${never}: a child has no such thing`);
+  requireChildsDay(rounds);
+  return true;
 }
 
 export function parseDialogueDefinition(value: string | unknown): DialogueContentDefinition {

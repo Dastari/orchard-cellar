@@ -1,0 +1,2 @@
+- Down in the Old Drains you see what your eyes reach from where you stand. What lies round a corner is dark until you have been there, and afterwards you remember the place but not who is in it. People come out of the dark little by little.
+- For authors: each place with planned rooms has a line of sight, off, soft or full, in the room editor. Off is as before. A thing with the tag `blocks_sight` closes the view while it is shut.

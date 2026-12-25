@@ -65,22 +65,27 @@ export function resolveImport(from: string, specifier: string): string | null {
   return packageExport(match[1]!, match[2] === undefined ? '.' : `.${match[2]}`);
 }
 
+/** What a file imports is read once: the walks from every export of a package go over the same files. */
+const nextFiles = new Map<string, readonly string[]>();
+function importedFiles(file: string): readonly string[] {
+  let files = nextFiles.get(file);
+  if (files === undefined) nextFiles.set(file, files = valueImportSpecifiers(file).map((specifier) => resolveImport(file, specifier)).filter((next): next is string => next !== null));
+  return files;
+}
+
 /** Legacy modules reachable from `entry` (not counting `entry` itself), as
  * paths relative to `packages/`. Empty when the module is generator-free. */
 export function legacyModulesReachedFrom(entry: string): string[] {
   const found = new Set<string>();
   const seen = new Set<string>();
-  const stack = valueImportSpecifiers(entry).map((specifier) => resolveImport(entry, specifier)).filter((file): file is string => file !== null);
+  const stack = [...importedFiles(entry)];
   while (stack.length > 0) {
     const file = stack.pop()!;
     if (seen.has(file)) continue;
     seen.add(file);
     if (LEGACY_MODULE.test(file)) { found.add(file.slice(PACKAGES_ROOT.length + 1)); continue; }
     if (!file.endsWith('.ts')) continue;
-    for (const next of valueImportSpecifiers(file)) {
-      const resolved = resolveImport(file, next);
-      if (resolved !== null) stack.push(resolved);
-    }
+    stack.push(...importedFiles(file));
   }
   return [...found].sort();
 }

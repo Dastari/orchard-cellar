@@ -18,6 +18,7 @@ import {
   isGatherableResourceKind,
   growthProgressForElapsedTicks,
   growthStageIndexForProgress,
+  delveRoomNow,
   generateRogueRoomLayout,
   hearthLobbyCollision,
   resourceToolReachFixed,
@@ -165,12 +166,13 @@ export function terrainCollisionForSpace(
     readonly roomNumber?: number | undefined;
     readonly roomKind?: string | undefined;
     readonly theme?: string | undefined;
+    readonly marks?: string | undefined;
     readonly farmLand?: FarmLandSource | undefined;
   } | null,
   homesteadIsland?: HomesteadIslandBiomeSource,
 ): CollisionMap {
   if (instanceRow?.farmLand !== undefined && instanceRow.spaceId === spaceId) return instanceRow.farmLand.collision(medium);
-  const key = `${registry.contentHash}:${spaceId}:${medium}:${instanceRow?.sizeTier ?? 0}:${instanceRow?.seed ?? 0}:${instanceRow?.roomNumber ?? 0}:${instanceRow?.roomKind ?? ''}:${instanceRow?.theme ?? ''}:${instanceRow?.residenceExpansionRank??0}:${instanceRow?.residenceArchitectureJson??''}:${homesteadIsland?.key ?? ''}`;
+  const key = `${registry.contentHash}:${spaceId}:${medium}:${instanceRow?.sizeTier ?? 0}:${instanceRow?.seed ?? 0}:${instanceRow?.roomNumber ?? 0}:${instanceRow?.roomKind ?? ''}:${instanceRow?.theme ?? ''}:${instanceRow?.marks ?? '-'}:${instanceRow?.residenceExpansionRank??0}:${instanceRow?.residenceArchitectureJson??''}:${homesteadIsland?.key ?? ''}`;
   const cached = SPACE_TERRAIN_COLLISION.get(key);
   if (cached !== undefined) return cached;
   const definition = runtimeSpaceDefinition(registry, spaceId, instanceRow);
@@ -178,6 +180,12 @@ export function terrainCollisionForSpace(
     const prefix=`${registry.contentHash}:${spaceId}:${medium}:`;
     const keys=[...SPACE_TERRAIN_COLLISION.keys()].filter(candidate=>candidate.startsWith(prefix));
     while(keys.length>=4)SPACE_TERRAIN_COLLISION.delete(keys.shift()!);
+  }
+  const delveRoom = delveRoomNow(definition?.rogueRoom);
+  if (delveRoom !== null) {
+    // Every lever and every pushed stone is a new key: keep the last few of them.
+    const keys = [...SPACE_TERRAIN_COLLISION.keys()].filter(candidate => candidate.startsWith(`${registry.contentHash}:${spaceId}:${medium}:`));
+    while (keys.length >= 4) SPACE_TERRAIN_COLLISION.delete(keys.shift()!);
   }
   let collision: CollisionMap;
   if (definition?.generator === 'island') {
@@ -189,6 +197,16 @@ export function terrainCollisionForSpace(
           obstacles: [],
         }
       : islandFailSafeCollision(medium);
+  } else if (delveRoom !== null) {
+    const { layout, blocked } = delveRoom, open = medium === 'ground';
+    collision = {
+      width: layout.width, height: layout.height, blocked: open ? blocked : new Uint8Array(blocked.length).fill(1),
+      ...(open ? {
+        elevations: layout.elevations, terrainMinimumElevation: 0, terrainTransitions: layout.terrainTransitions,
+        terrainPlaneBlocked: terrainPlaneCollisionBytesForElevationGrid(layout.width, layout.height, layout.elevations, layout.terrainTransitions, `delve_${layout.theme}`),
+      } : {}),
+      horseJumpableTerrain: new Uint8Array(blocked.length), obstacles: [],
+    };
   } else if (definition?.generator === 'roguelike' && definition.rogueRoom !== undefined) {
     const layout = generateRogueRoomLayout(
       definition.rogueRoom.seed,
@@ -237,18 +255,21 @@ export function terrainCollisionForSpace(
       definition.generator === 'debug_flat' ? 'flat' : definition.generator,
       definition.residenceExpansionRank,
     );
+  } else if (definition?.generator === 'land') {
+    // Solid until its publication lies over it, as on the island.
+    collision = { width: definition.sizeTiles, height: definition.sizeTiles, blocked: new Uint8Array(definition.sizeTiles * definition.sizeTiles).fill(1), obstacles: [] };
   } else {
     collision = flatSpaceCollision(1, medium);
   }
   if(definition?.generator==='residence'&&medium==='ground')collision=persistedHearthArchitectureCollision(
     definition.residenceExpansionRank??0,collision,definition.residenceArchitectureJson);
-  if (definition?.generator !== 'island' && runtimeTraversalPolicy(registry) !== null) {
+  if (definition?.generator !== 'island' && definition?.generator !== 'land' && runtimeTraversalPolicy(registry) !== null) {
     if (medium !== 'ground') {
       const ground = terrainCollisionForSpace(registry, spaceId, 'ground', instanceRow, homesteadIsland);
       collision = { ...collision, ...(ground.traversalChannels === undefined ? {} : { traversalChannels: ground.traversalChannels }) };
     } else {
       const rogue = definition?.rogueRoom;
-      const layout = rogue === undefined ? null : generateRogueRoomLayout(rogue.seed, rogue.roomNumber, rogue.roomKind as Parameters<typeof generateRogueRoomLayout>[2]);
+      const layout = rogue === undefined ? null : delveRoom !== null ? delveRoom.layout : generateRogueRoomLayout(rogue.seed, rogue.roomNumber, rogue.roomKind as Parameters<typeof generateRogueRoomLayout>[2]);
       const hazards = new Set((layout?.hazards ?? []).map(point => point.tileY * collision.width + point.tileX));
       const site = definition?.homesteadSite;
       const homesteadBiome = (index: number): SurvivalBiome => {
@@ -754,6 +775,12 @@ export function presenceLeaseExpired(lastSeenMicros: bigint, nowMicros: bigint):
 
 export function inputIsStale(updatedAtMicros: bigint, nowMicros: bigint): boolean {
   return nowMicros - updatedAtMicros > STALE_INPUT_MICROS;
+}
+
+/** Whoever stands still says nothing new, so their last word grows old without having become wrong: they stay low for as
+ * long as they stand there. Only a walk needs to be confirmed. */
+export function staysLow(input: { readonly low: boolean; readonly direction: string }, stale: boolean): boolean {
+  return input.low && (!stale || input.direction === 'idle');
 }
 
 export interface SettledMovementRun {

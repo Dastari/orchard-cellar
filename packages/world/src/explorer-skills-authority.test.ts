@@ -52,24 +52,28 @@ describe('explorer skills in the world', () => {
     world.step(at(31, 5, 900), at(32, 5, 900));
     expect([world.reads(), world.granted.length]).toEqual([0, 0]);
   });
-  it('uses one Pathfinder rule in the authority step and in the client prediction', () => {
+  it('uses one rule for the pace in the authority step and in the client prediction', () => {
     const client = readFileSync(new URL('../../client/src/overworld-main.ts', import.meta.url), 'utf8');
-    // Both raise the same running or walking speed by the ground under the same position.
-    const rule = /const movementSpeedPermille = pathfinderSpeedPermille\([\s\S]*?1_000 \+ rogueMoveSpeed\), pathfinder, pathfinder === 0 \? undefined\s*: /u;
-    for (const code of [text, client]) expect(code.match(rule)).not.toBeNull();
-    // Both halve that same speed for the low walk.
-    for (const code of [text, client]) expect(code).toMatch(/const pacePermille = [^?\n]*(?:mayWalkLow|walksLow) \? lowWalkSpeedPermille\(movementSpeedPermille\) : movementSpeedPermille;/u);
+    // Both ask the same function with the same skills, the same ground and the same low walk.
+    const rule = /const pacePermille = footPermille\(pace, \{\s*running: [\s\S]*?plain: [\s\S]*? : null,\s*low: ([^,\n]+), softStep, boonPermille: rogueMoveSpeed,\s*skillPermille: huntersStride \* HUNTERS_STRIDE_PERCENT \* 10 \+ pathfinderPermille\(pathfinder, worn\),\s*\}\);/u;
+    expect(text.match(rule)?.[1]).toBe('intent.low && mayWalkLow'); expect(client.match(rule)?.[1]).toBe('walksLow');
+    // Both take the base speeds from the content, and give a horse the same skill.
+    expect(text).toMatch(/pace = travelPace\(wildlifeRegistry\)/u); expect(client).toMatch(/const pace = travelPace\(snapshot\.content\.registry\);/u);
+    expect(text).toMatch(/horsePermille\(horsemanship\)/u); expect(client).toMatch(/horsePermille\(explorerSkills\(snapshot\)\.horsemanship\)/u);
     // And both make of it what roots, frost and fear leave.
     for (const code of [text, client]) expect(code).toMatch(/permille: stepPermille \} = stepWithStatus\([\s\S]{0,300}, pacePermille\);/u);
     expect(client).toMatch(/recordPredictedStep\([\s\S]{0,160}: stepPermille,/u);
-    expect(text).toMatch(/: tickLiveMapRuntime\?\.staticView\.biomeAt\(Math\.floor\(beforeX/u);
-    expect(client).toMatch(/: terrainBiomeAt\(renderTerrainFor\(snapshot\), Math\.floor\(predicted\.position\.x/u);
+    expect(text).toMatch(/const worn = pathfinder === 0 \? undefined\s*: biomeWalked\(tickLiveMapRuntime\?\.staticView\.biomeAt\(Math\.floor\(beforeX[^;]*, player, movementCollision\);/u);
+    expect(client).toMatch(/const worn = pathfinder === 0 \? undefined\s*: biomeWalked\(terrainBiomeAt\(renderTerrainFor\(snapshot\), Math\.floor\(predicted\.position\.x[^;]*, predicted, worldCollision\);/u);
+    // A cart finds the same road below it, on a bridge too, whether the world or the client moves it.
+    expect(text).toMatch(/haul\.step\(player, walks \?\? 'idle', movementCollision, row\.spaceId !== TOPSIDE_SPACE_ID \? null\s*: biomeWalked\(tickLiveMapRuntime/u);
+    expect(readFileSync(new URL('../../client/src/horse-carts.ts', import.meta.url), 'utf8')).toMatch(/const biome = biomeWalked\(this\.biome\([^;]*, player, this\.map\);/u);
     // The faster step covers more ground, and rank 0 is the plain step.
     const start = { position: { x: 3_333, y: 4_444 }, facing: 'right', moving: false, location: 'estate' } as sim.PlayerState;
     const open = { width: 400, height: 400, blocked: new Uint8Array(160_000) } as sim.CollisionMap;
     const walk = (rank: number) => {
       let player = start;
-      for (let step = 0; step < 600; step += 1) player = sim.movePlayerAtSpeedPermille(player, 'right', open, sim.pathfinderSpeedPermille(1_000, rank, 'dirt_terrace'));
+      for (let step = 0; step < 600; step += 1) player = sim.movePlayerAtSpeedPermille(player, 'right', open, sim.footPermille(sim.USUAL_TRAVEL_PACE, { running: null, low: false, skillPermille: sim.pathfinderPermille(rank, 'dirt_terrace') }));
       return player.position.x - start.position.x;
     };
     expect(walk(1) / walk(0)).toBeCloseTo(1.05, 2);

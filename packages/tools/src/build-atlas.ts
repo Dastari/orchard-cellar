@@ -8,14 +8,15 @@ export {ATLAS_CATEGORY_SCHEMA_VERSION} from './assets/source-revision.js';
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { compileBakedShadow } from './assets/baked-shadow.js';
-import { ATLAS_PAGE_WIDTH, packAtlasPages } from './assets/atlas-pages.js';
+import { packAtlasPages } from './assets/atlas-pages.js';
 import { validateAtlasPages } from './assets/atlas-page-validation.js';
-import { framesForAsset, resolveColor } from './assets/pixels.js';
+import { PagePainter } from './assets/page-painter.js';
+import { framesForAsset } from './assets/pixels.js';
 export { expandBlob47 } from './assets/pixels.js';
 import { stableAssetId } from './assets/asset-id.js';
 import { frameKind, variantTopology } from './assets/frame-kind.js';
 import { loadAssets, loadPalette, readJson, workspaceRoot } from './assets/load.js';
-import { setPixel } from './assets/png.js';
+import { pageMemory } from './assets/page-memory.js';
 import { PngWriter } from './assets/png-writer.js';
 import { composeDetailBand, detailBandPeers, detailBands, loadDetailArt, type DetailArt, type DetailPlacement, type DetailTreatment } from './assets/detail-art.js';
 import type { AssetSource, BuiltFrame, BuiltPageAsset, BuiltPageDescriptor, PixelGrid } from './assets/types.js';
@@ -31,7 +32,6 @@ interface SeasonSource {
 type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 const seasons: readonly Season[] = ['spring', 'summer', 'autumn', 'winter'];
 const outputRoot = new URL('packages/assets/generated/', workspaceRoot);
-const ATLAS_WIDTH = ATLAS_PAGE_WIDTH;
 const MISSING_ASSET_NAME = 'system_missing_asset';
 const MISSING_ASSET_ID = 0;
 export const ASSET_REGISTRY_SCHEMA_VERSION = 4;
@@ -125,6 +125,16 @@ async function copyJsonAssets(folder: 'maps' | 'music' | 'sfx'): Promise<void> {
       }
       continue;
     }
+    if (folder === 'music' && entry.isDirectory() && entry.name === 'soundplan') {
+      const dir = new URL('soundplan/', source);
+      const dest = new URL('soundplan/', target);
+      await mkdir(dest, { recursive: true });
+      for (const file of await readdir(dir, { withFileTypes: true })) {
+        if (!file.isFile() || !/^s[0-9]{3}(?:\.song\.json|-[a-z0-9-]+\.opus)$/u.test(file.name)) continue;
+        await writeFile(new URL(file.name, dest), await readFile(new URL(file.name, dir)));
+      }
+      continue;
+    }
     if (folder === 'music' && entry.isDirectory() && entry.name === 'recordings') {
       const dir = new URL('recordings/', source);
       const dest = new URL('recordings/', target);
@@ -187,6 +197,7 @@ async function buildAtlasMode(mode: 'legacy' | 'packs', detailArt: DetailArt, de
   const markerAssetPages: Record<string, string> = {};
   const idOwners = new Map<number, string>([[MISSING_ASSET_ID, MISSING_ASSET_NAME]]);
 
+  const painter = new PagePainter(palette);
   const packIds = mode === 'packs' ? [...new Set(assets.map(semanticAtlasPack))].sort() : categories;
   const assetPacks = metadata['assetPacks'] as Record<string, string>;
   const packs = metadata['packs'] as Record<string, string>;
@@ -315,25 +326,6 @@ async function buildAtlasMode(mode: 'legacy' | 'packs', detailArt: DetailArt, de
         asset.name, assetRecords[asset.name] as DeclaredPageAsset,
       ])));
       const pagePlacements = placements.get(page.pageId) ?? [];
-      const paint = (season: Season): Uint8Array => {
-        const rgba = new Uint8Array(page.width * page.height * 4);
-        for (const placement of pagePlacements) {
-          for (let pixelY = 0; pixelY < placement.asset.size[1]; pixelY += 1) {
-            for (let pixelX = 0; pixelX < placement.asset.size[0]; pixelX += 1) {
-              const character = placement.grid[pixelY]?.[pixelX] ?? '.';
-              const color = resolveColor(
-                character,
-                palette,
-                seasonSource[season],
-                placement.asset.markers ?? {},
-                placement.asset.sourcePalette ?? {},
-              );
-              setPixel(rgba, ATLAS_WIDTH, placement.frame.x + pixelX, placement.frame.y + pixelY, color);
-            }
-          }
-        }
-        return rgba;
-      };
       const detailPlacements: DetailPlacement[] = pagePlacements.map(({ asset, frame, sourceIndex }) => ({
         name: asset.name, sourceIndex, x: frame.x, y: frame.y, width: frame.width, height: frame.height }));
       const writeDetail = async (filename: string, rgba: Uint8Array, treatment: DetailTreatment): Promise<void> => {
@@ -359,9 +351,10 @@ async function buildAtlasMode(mode: 'legacy' | 'packs', detailArt: DetailArt, de
         }
         if (Object.keys(steps).length > 0) detailPages[filename] = steps;
       };
-      const summer = paint('summer');
+      const summer = painter.paint(page.width, page.height, pagePlacements, seasonSource.summer);
       const painted = seasons.map((season) => {
-        const rgba = season === 'summer' ? summer.slice() : paint(season);
+        const rgba = season === 'summer' ? summer.slice()
+          : painter.repaint(summer, page.width, pagePlacements, seasonSource.summer, seasonSource[season]);
         const file = writer.write(page.width, page.height, rgba);
         if (shadowSelections.length === 0) return { season, rgba, file };
         const omitRgba = rgba.slice();
@@ -451,12 +444,22 @@ async function buildAtlasMode(mode: 'legacy' | 'packs', detailArt: DetailArt, de
   console.log(`Built ${assets.length} assets across ${categories.length} atlas categories (${Object.keys(pageRecords).length} pages per season).`);
 }
 
+/** The folder of an earlier build whose unchanged pages are taken over; CI puts its last build there, so that nothing
+ * old stays in the output. */
+function earlierBuild(): URL {
+  const folder = process.env['ORCHARD_ATLAS_EARLIER'];
+  return folder ? new URL(`${folder.replace(/\/$/, '')}/`, workspaceRoot) : outputRoot;
+}
+
 export async function buildAtlases(): Promise<void> {
   const detailArt = await loadDetailArt(await loadAssets());
-  const detailPages: DetailPages = {}, writer = new PngWriter(outputRoot);
+  const detailPages: DetailPages = {}, memory = pageMemory(earlierBuild(), new URL('packages/assets/.atlas-pages.json', workspaceRoot));
+  const writer = new PngWriter(outputRoot, memory);
   await buildAtlasMode('legacy', detailArt, detailPages, writer);
   await buildAtlasMode('packs', detailArt, detailPages, writer);
   await writer.settle();
+  await memory.save();
+  console.log(`Compressed ${writer.counts.compressed} pages, took ${writer.counts.reused} from the last build.`);
   // Its own file: atlas.packs.json is the world's asset revision, and detail art must not change it.
   await writeFile(new URL('atlas.detail.json', outputRoot), JSON.stringify({ schemaVersion: 1, pages: detailPages }));
   console.log(`Built detail art for ${Object.keys(detailPages).length} pages.`);

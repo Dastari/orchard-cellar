@@ -1,5 +1,5 @@
 import { bootstrapContentRegistry, parseContentDefinition, validateContentDefinitions, type SupportedContentDefinition } from '@orchard/sim';
-import type { QuestContentDefinition } from '@orchard/sim/quest-engine';
+import type { QuestContentDefinition, QuestShown } from '@orchard/sim/quest-engine';
 import { supplyGraph } from '@orchard/sim/living/supply';
 import { describe, expect, it } from 'vitest';
 import { ASKED, questBoard, questLanes } from './board.js';
@@ -16,7 +16,7 @@ const read = (quest: QuestContentDefinition): QuestContentDefinition => { expect
 const CODE = /\b(?:item|npc|quest|recipe|spell|statistic|crop):|undefined|NaN|_/u;
 
 describe('every quest of the game on the board', () => {
-  it('there are ten', () => { expect(ids).toHaveLength(10); });
+  it('all of the content are there, none twice', () => { expect(new Set(ids).size).toBe(ids.length); expect([...ids].sort()).toEqual([...content.values()].filter(({ kind }) => kind === 'quest').map(({ id }) => id).sort()); expect(ids.length).toBeGreaterThan(0); });
   it.each(ids)('%s is drawn whole, in words', id => {
     const quest = get(id), { cards, lines } = questBoard(quest, words); expect(cards.map(card => card.id)).toEqual([ASKED, ...quest.stages.map(stage => stage.id), ...quest.endings.map(ending => ending.id)]);
     expect(lines).toHaveLength(1 + quest.stages.reduce((sum, stage) => sum + stage.lines.length, 0)); for (const card of cards) for (const said of [card.title, ...card.rows.map(({ text }) => text)]) expect(said).not.toMatch(CODE);
@@ -25,11 +25,28 @@ describe('every quest of the game on the board', () => {
   it.each(ids)('%s passes Play through, on every road', id => {
     const { faults, roads, complete, endings } = playThrough(get(id), content, live, words); expect(faults).toEqual([]); expect(complete).toBe(true); expect(roads.length).toBeGreaterThan(0); expect(roads.every(({ good }) => good)).toBe(true); expect(endings).toBe(get(id).endings.length);
   });
+  it('says of a road that begins again that it comes round, and of one without a way on that it stops', () => {
+    const quest = get('quest:the_third_lamp'), { roads } = playThrough(quest, content, live, words); expect(roads.filter(({ ends }) => ends.startsWith('Comes round to '))).toHaveLength(2); expect(roads.filter(({ pays }) => pays !== '')).toHaveLength(2);
+    const cut = { ...quest, stages: quest.stages.map(stage => stage.id === 's4' ? { ...stage, lines: [] } : stage) }; expect(playThrough(cut, content, live, words).roads.find(({ lines }) => lines.join() === 'l1')).toMatchObject({ good: false, ends: expect.stringMatching(/^Stops at /u) as string });
+  });
   it.each(ids)('%s can be walked by hand to its end', id => {
-    const walk = new QuestWalk(get(id), content, words); for (let step = 0; !walk.over && step < 20; step++) { const act = walk.acts()[0]; expect(act, `${id} stops: ${walk.told.join(' ')}`).toBeDefined(); expect(act!.label).not.toMatch(CODE); walk.act(act!.id); }
+    const walk = new QuestWalk(get(id), content, words), tried = new Set<string>(); for (let step = 0; !walk.over && step < 20; step++) {
+      // Some quests begin again after a wrong turn: like a person, do what was not tried yet.
+      const acts = walk.acts(), act = acts.find(entry => !tried.has(`${walk.here} ${entry.id}`)) ?? acts[0]; tried.add(`${walk.here} ${act?.id}`);
+      expect(act, `${id} stops: ${walk.told.join(' ')}`).toBeDefined(); expect(act!.label).not.toMatch(CODE); walk.act(act!.id); }
     expect(walk.over).toBe(true); expect(walk.told.at(-1)).toMatch(/^Ends: /u); expect(walk.player.paid.some(({ kind }) => kind === 'reward')).toBe(true);
   });
-  it.each(ids)('%s has its letters: asked, accepted, reminded, thanked', id => { const letters = questLetters(live, id); expect(new Set(letters.map(({ moment }) => moment))).toEqual(new Set(['asks', 'accepted', 'reminds', 'thanks'])); expect(talkGaps(live, get(id))).toEqual([]); });
+  const inPeople = ids.filter(id => get(id).offer === undefined);
+  it('no new quest leaves its talk with the people: only the ten old ones do', () => { expect(inPeople).toHaveLength(10); });
+  it.each(inPeople)('%s has its letters: asked, accepted, reminded, thanked', id => { const letters = questLetters(live, id); expect(new Set(letters.map(({ moment }) => moment))).toEqual(new Set(['asks', 'accepted', 'reminds', 'thanks'])); expect(talkGaps(live, get(id))).toEqual([]); });
+  it('has the talk of the others in the quest itself, and nothing is missing there', () => { const own = ids.filter(id => !inPeople.includes(id)); expect(own.length).toBeGreaterThan(0); for (const id of own) { expect(questLetters(live, id)).toEqual([]); expect(talkGaps(live, get(id))).toEqual([]); } });
+  it('calls the people a quest brings along by their names, and says so when they are sealed', () => {
+    const quest = get('quest:marlow_important_book'), [stage, ...rest] = quest.stages, shows = [{ kind: 'person', id: 'o1', name: 'A Stranger' }] as unknown as readonly QuestShown[];
+    expect(words.of({ ...quest, stages: [{ ...stage!, shows }, ...rest] }).person('own:o1')).toBe('A Stranger'); expect(words.of({ ...quest, stages: [{ ...stage!, shows: 'sealed' }, ...rest] }).person('own:o1')).toBe('Somebody of this quest'); expect(words.of(quest).person('npc:marlow')).toBe('Marlow');
+  });
+  it('leaves an answer and a scene in the stage they belong to when a stage is put in behind it', () => {
+    for (const kind of ['choice', 'scene'] as const) { const quest = quests.find(({ stages: [first] }) => first!.lines[0]!.trigger.kind === kind)!, [first] = quest.stages, { quest: longer, id } = insertStage(quest, first!.id); expect(longer.stages[0]!.lines[0]).toEqual({ ...first!.lines[0], to: id }); expect(longer.stages.find(stage => stage.id === id)!.lines).toMatchObject([{ to: first!.lines[0]!.to, trigger: { kind: 'done' } }]); }
+  });
   it.each(ids)('%s can be changed in every part and is still a quest that passes', id => {
     const quest = get(id), { quest: longer, id: made } = insertStage(quest, quest.stages[0]!.id, 'On the way back'); read(longer);
     expect(playThrough(longer, content, live, words).faults).toEqual([]); expect(longer.stages.find(stage => stage.id === quest.stages[0]!.id)!.goals).toEqual(quest.stages[0]!.goals);

@@ -1,5 +1,6 @@
-import { expect, it, vi } from 'vitest';
-import { uiQuestTracker } from './quest-tracker.js';
+import { describe, expect, it, vi } from 'vitest';
+import { measurePixelText } from '../../pixel-ui.js';
+import { UI_QUEST_TRACKER_METRICS, uiQuestTracker, uiQuestTrackerEntryHeight, uiQuestTrackerGoalLines, uiQuestTrackerHeight } from './quest-tracker.js';
 import { UiRoot } from '../runtime/root.js';
 
 it('preserves the caller layout and retained controls when model data changes', () => {
@@ -40,4 +41,33 @@ it('paints the classic tracker: yellow text on a black outline, left-aligned aft
   // Text starts at the left edge (the chevron and QUESTS) and never reaches the far right of the box.
   expect(Math.min(...yellow)).toBeLessThan(20); expect(Math.max(...yellow)).toBeLessThan(120);
   root.dispose();
+});
+
+const entry = (...objectives: string[]) => ({ id: 'q', title: 'Strawberries', complete: false, objectives });
+
+describe('goals in the quest tracker', () => {
+  it('leaves the rows as much room as their lines were broken for', () => {
+    const root = new UiRoot({ scale: 1 }); root.resize(280, 220);
+    root.mount(uiQuestTracker({ entries: [entry("[Done] Pick up the book from Marlow's table")], layout: { height: 'grow' } })); root.arrange();
+    const row = root.entries().find(({ element }) => element.id === 'quest-tracker.quest.q')!.element, [first, ...more] = uiQuestTrackerGoalLines("[Done] Pick up the book from Marlow's table");
+    // The first line starts at 6 and the others at 12; both keep 2 free at the right.
+    expect(measurePixelText(first!)).toBeLessThanOrEqual(row.rect.width - 8);
+    for (const line of more) expect(measurePixelText(line)).toBeLessThanOrEqual(row.rect.width - 14);
+    root.dispose();
+  });
+  it('writes a long goal to its end in a second line instead of cutting off the name', () => {
+    const goal = '0/3 Bring 3 Strawberries to Farmer Bob', lines = uiQuestTrackerGoalLines(goal);
+    expect(lines).toHaveLength(2);
+    expect(lines.join(' ')).toBe(`- ${goal}`);
+    for (const line of lines) expect(measurePixelText(line)).toBeLessThanOrEqual(UI_QUEST_TRACKER_METRICS.width - UI_QUEST_TRACKER_METRICS.scroll - 14);
+  });
+  it('keeps a short goal in one line and never needs more than two', () => {
+    expect(uiQuestTrackerGoalLines('0/1 Eat')).toEqual(['- 0/1 Eat']);
+    expect(uiQuestTrackerGoalLines('one more word '.repeat(20))).toHaveLength(2);
+  });
+  it('gives the second line its room', () => {
+    const short = uiQuestTrackerEntryHeight(entry('0/1 Eat')), long = uiQuestTrackerEntryHeight(entry('0/3 Bring 3 Strawberries to Farmer Bob'));
+    expect(long - short).toBe(UI_QUEST_TRACKER_METRICS.line);
+    expect(uiQuestTrackerHeight([entry('0/3 Bring 3 Strawberries to Farmer Bob')], true)).toBe(UI_QUEST_TRACKER_METRICS.header);
+  });
 });

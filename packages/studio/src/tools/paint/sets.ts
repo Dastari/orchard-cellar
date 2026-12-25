@@ -10,6 +10,7 @@ export const MAP_JOBS = [
   { id: 'height', name: 'Height', words: 'Raise and lower the land' },
   { id: 'stairs', name: 'Stairs', words: 'Steps up a cliff' },
   { id: 'bridges', name: 'Bridges', words: 'Stone or oak, from bank to bank' },
+  { id: 'decks', name: 'Decks', words: 'A second floor: people pass over and under' },
   { id: 'houses', name: 'Houses', words: 'Walls, roofs, windows and ready houses' },
   { id: 'walls', name: 'Walls', words: 'Fences, hedges and walls in one line' },
   { id: 'things', name: 'Things', words: 'Houses, trees, furniture' },
@@ -18,7 +19,7 @@ export const MAP_JOBS = [
   { id: 'compare', name: 'Compare', words: 'Your map beside the live one' },
 ] as const;
 /** The number keys keep the jobs they always had. */
-export const MAP_JOB_KEYS = MAP_JOBS.filter(({ id }) => id !== 'regions' && id !== 'bridges' && id !== 'houses');
+export const MAP_JOB_KEYS = MAP_JOBS.filter(({ id }) => id !== 'regions' && id !== 'bridges' && id !== 'decks' && id !== 'houses');
 export type MapJob = typeof MAP_JOBS[number]['id'];
 export type PaintJob = Extract<MapJob, 'ground' | 'water' | 'path' | 'height'>;
 export const isPaintJob = (job: MapJob): job is PaintJob => job === 'ground' || job === 'water' || job === 'path' || job === 'height';

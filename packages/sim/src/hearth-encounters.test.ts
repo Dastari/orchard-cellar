@@ -8,16 +8,35 @@ import {spellBook} from './spell-book.js';
 
 describe('reviewed Cinderwake encounter sites',()=>{
   it('resolves every completion drop to a stackable authored material, or to a book that teaches a spell',()=>{
-    const definitions=loadBootstrapPackDefinitions();
+    const definitions=loadBootstrapPackDefinitions(),primers=spellBook(buildContentRegistry(bootstrapContentRows()).registry).primers;
     for(const camp of HEARTH_ENCOUNTERS)for(const drop of camp.reward.drops){
       const item=definitions.find(row=>row.id===`item:${drop.itemKind}`);
       expect(item,`${camp.id}: missing ${drop.itemKind}`).toBeDefined();
       if(item?.kind!=='item')throw new Error(`Reward is not an item: ${drop.itemKind}`);
-      if(spellBook(buildContentRegistry(bootstrapContentRows()).registry).primers.has(drop.itemKind))continue;
-      expect(item.maxStack).toBeGreaterThan(1);
+      if(primers.has(drop.itemKind))continue;
       expect(item.icon.asset).toBeTruthy();
-      expect(item.tags).toContain('item.material');
+      // The camps of people on the main island leave what they took from travellers, not the ores of Cinderwake.
+      if(!camp.id.startsWith('cinder')){expect(item.tags.some(tag=>['item.resource','item.valuable','equipment.plan','item.weapon'].includes(tag)),`${camp.id}: ${drop.itemKind} ${item.tags}`).toBe(true);continue;}
+      expect(item.maxStack).toBeGreaterThan(1);
+      // Beasts leave hide, bone and meat; a stone hurler leaves stone and ore.
+      expect(item.tags.some(tag=>['item.material','item.resource','item.food'].includes(tag)),drop.itemKind).toBe(true);
     }
+  });
+  it('adds what each member leaves to the reward of its camp',()=>{
+    const rows=bootstrapContentRows().map(row=>{
+      if(row.id!=='encounter:cinder_ash_shore')return row;
+      const json=JSON.parse(row.json as string) as {members:object[]};
+      return {...row,json:{...json,members:[{enemy:'enemy:moor_wolf',tileX:676,tileY:203},{enemy:'enemy:moor_wolf',tileX:678,tileY:203},{enemy:'enemy:moor_tusker',tileX:680,tileY:206}]}};
+    });
+    const built=buildContentRegistry(rows);expect(built.report.errors).toEqual([]);
+    const drops=runtimeHearthEncounterDefinition(built.registry,'cinder-ash-shore')!.reward.drops.map(drop=>drop.itemKind);
+    expect(drops.slice(0,2)).toEqual(['basalt','ember_essence']);
+    expect(drops.filter(kind=>kind==='raw_hide')).toHaveLength(3);expect(drops).toContain('raw_pork');
+  });
+  it('refuses an enemy that leaves something that does not exist',()=>{
+    const rows=bootstrapContentRows().map(row=>row.id==='enemy:moor_wolf'
+      ?{...row,json:{...JSON.parse(row.json as string) as object,drops:[{item:'item:no_such_thing',minimum:1,maximum:1,chanceBasisPoints:1}]}}:row);
+    expect(buildContentRegistry(rows).report.errors.some(error=>JSON.stringify(error).includes('no_such_thing'))).toBe(true);
   });
   it('makes the Warden opt-in and guarantees its seal independently of random drops',()=>{
     const warden=HEARTH_ENCOUNTERS.find(row=>row.id==='cinder-caldera-warden')!;
@@ -82,7 +101,9 @@ describe('reviewed Cinderwake encounter sites',()=>{
     const pools=[...registry.enemies.values()].flatMap(definition=>definition.delvePools??[]).flatMap(([,entries])=>entries);
     expect(Object.fromEntries(pools.map(([kind])=>[kind,runtimeRogueEnemyKind(registry,kind)]))).toEqual({
       skeleton:'rogue_skeleton',skeleton_swordman:'rogue_skeleton',skeleton_bowman:'cowling_pyromancer',skeleton_mage:'cowling_pyromancer',
-      slime_small:'ember_slime',slime_big:'ember_slime',cowling:'ember_cowling',cowling_mage:'cowling_pyromancer',flying_skull:'cinder_skull'});
+      slime_small:'ember_slime',slime_big:'ember_slime',slime_small_green:'ember_slime',slime_big_green:'ember_slime',cowling:'ember_cowling',cowling_mage:'cowling_pyromancer',flying_skull:'cinder_skull'});
+    // Nobody stands about below who does not know how to strike.
+    for(const [kind,name,archetype] of pools)expect(runtimeRogueEnemyAttackPattern(registry,kind,archetype),name).not.toBeNull();
     expect(runtimeRogueEnemyKind(registry,'unregistered')).toBeNull();
     const twin={...registry.enemies.get('enemy:cinder_skull')!,id:'enemy:other_skull' as const,runtimeKind:'other_skull'};
     expect(runtimeRogueEnemyKind({...registry,enemies:new Map(registry.enemies).set(twin.id,twin)},'flying_skull')).toBeNull();

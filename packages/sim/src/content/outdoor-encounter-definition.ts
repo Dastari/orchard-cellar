@@ -1,9 +1,14 @@
+import { parseCampThings, type CampThing } from './camp-things-definition.js';
 import { parseTraversalAbilities } from './traversal-definition.js';
 import type { EnemyAttackPattern } from '../combat-actions.js';
 import type { CombatAbilityDefinitionId } from './combat-ability-definition.js';
 import { parseArena, parseCampLevels, parseEnemyFightFields, parseEliteId, type EncounterArena, type EnemyFightFields } from './enemy-fight-definition.js';
+import { parseCampGround, type CampGround } from '../camp-ground.js';
+import { parsePersonEnemyFields, type PersonEnemyFields } from './people-enemy-definition.js';
 import { parseCreatureSenses, parseWatcherCalls, type CreatureSenses, type WatcherCalls } from './senses-definition.js';
 import { CONTENT_SCHEMA_VERSION, ContentParseError } from './parse-contract.js';
+import { StrictReader } from './strict-reader.js';
+import { FOE_BODY_LIMITS, type FoeBody } from '../foe-body.js';
 
 export type EnemyDefinitionId = `enemy:${string}`;
 export type EncounterDefinitionId = `encounter:${string}`;
@@ -17,7 +22,8 @@ interface OutdoorDefinitionBase<K extends 'enemy' | 'encounter', I extends strin
 }
 
 export type EnemyBehaviorEngine = 'pursue' | 'kite' | 'orbit' | 'warden';
-export type EnemyDelveTheme = 'cave' | 'volcanic' | 'dungeon';
+const DELVE_POOL_THEMES = ['cave', 'volcanic', 'dungeon', 'roots', 'ice', 'drowned', 'caps', 'sands'] as const;
+export type EnemyDelveTheme = typeof DELVE_POOL_THEMES[number];
 export type EnemyDelveArchetype = 'm' | 'r' | 'g' | 'f';
 export type EnemyDelvePoolEntry = readonly [
   npcKind: string,
@@ -35,7 +41,9 @@ export type EnemyDelvePool = readonly [
 /** Authored parameters for the trusted outdoor-combat engine. `runtimeKind`
  * remains stable across authoring-id renames because existing profile rows
  * persist it. */
-export interface EnemyContentDefinition extends OutdoorDefinitionBase<'enemy', EnemyDefinitionId>, EnemyFightFields {
+export interface EnemyContentDefinition extends OutdoorDefinitionBase<'enemy', EnemyDefinitionId>, EnemyFightFields, PersonEnemyFields {
+  /** What it leaves, wherever it lives: a camp gives this for each of its members, besides its own reward. */
+  readonly drops?: readonly EncounterRewardDrop[];
   readonly traversalAbilities?: readonly string[];
   readonly runtimeKind: string;
   readonly displayName: string;
@@ -53,6 +61,8 @@ export interface EnemyContentDefinition extends OutdoorDefinitionBase<'enemy', E
   readonly calls?: WatcherCalls;
   /** A strong enemy never falls to a blow from behind: it reels for two seconds. */
   readonly strong?: boolean;
+  /** Larger than a person: how far its feet and its body reach. */
+  readonly body?: FoeBody;
   readonly speedPermille: number;
   readonly behavior: {
     readonly engine: EnemyBehaviorEngine;
@@ -73,15 +83,16 @@ export interface EnemyContentDefinition extends OutdoorDefinitionBase<'enemy', E
   readonly delvePools?: readonly EnemyDelvePool[];
 }
 
+export interface EncounterRewardDrop {
+  readonly item: `item:${string}`;
+  readonly minimum: number;
+  readonly maximum: number;
+  readonly chanceBasisPoints: number;
+}
 export interface EncounterRewardContentDefinition {
   readonly revision: string;
   readonly combatExperience: number;
-  readonly drops: readonly {
-    readonly item: `item:${string}`;
-    readonly minimum: number;
-    readonly maximum: number;
-    readonly chanceBasisPoints: number;
-  }[];
+  readonly drops: readonly EncounterRewardDrop[];
 }
 
 /** `runtimeId` is the durable outdoor_encounter primary key. Definition ids
@@ -91,6 +102,8 @@ export interface EncounterContentDefinition extends OutdoorDefinitionBase<'encou
   readonly runtimeId: string;
   /** Stable deterministic NPC-id block. Never renumber after publication. */
   readonly runtimeIndex: number;
+  /** The land the camp stands on; absent = the main island. */
+  readonly spaceId?: number;
   readonly tileX: number;
   readonly tileY: number;
   readonly radiusTiles: number;
@@ -107,6 +120,8 @@ export interface EncounterContentDefinition extends OutdoorDefinitionBase<'encou
   }[];
   /** For a boss: when it starts anew, and how it grows with the number of players. */
   readonly arena?: EncounterArena;
+  /** Fighting ground of its own, for a camp on peaceful land. */
+  readonly ground?: CampGround;
   /** The lowest and the highest level of its enemies. Left out: those of its zone; without a zone they have none. */
   readonly levels?: readonly [lowest: number, highest: number];
   readonly reward: EncounterRewardContentDefinition;
@@ -117,6 +132,8 @@ export interface EncounterContentDefinition extends OutdoorDefinitionBase<'encou
     readonly subject?: string;
     readonly delta: number;
   }[];
+  /** What stands in the camp. */
+  readonly things?: readonly CampThing[];
   readonly summons?: {
     readonly phase: number;
     readonly enemy: EnemyDefinitionId;
@@ -219,7 +236,7 @@ export function parseEnemyDefinition(value: string | unknown): EnemyContentDefin
       const pool = array(value, path);
       if (pool.length !== 2) throw new ContentParseError('invalid_type', path, 'expected [theme, entries]');
       const theme = string(pool[0], `${path}[0]`) as EnemyDelveTheme;
-      if (theme !== 'cave' && theme !== 'volcanic' && theme !== 'dungeon') {
+      if (!DELVE_POOL_THEMES.includes(theme)) {
         throw new ContentParseError('invalid_type', `${path}[0]`, 'unknown Delve theme');
       }
       if (themes.has(theme)) throw new ContentParseError('invalid_type', `${path}[0]`, 'duplicate Delve theme');
@@ -246,7 +263,7 @@ export function parseEnemyDefinition(value: string | unknown): EnemyContentDefin
       if (entries.length === 0) throw new ContentParseError('invalid_type', `${path}[1]`, 'Delve pool must not be empty');
       return Object.freeze([theme, entries] as const);
     }));
-    if (delvePools.length !== 3 || themes.size !== 3) {
+    if (!themes.has('cave') || !themes.has('volcanic') || !themes.has('dungeon')) {
       throw new ContentParseError('invalid_type', '$.delvePools', 'complete cave, volcanic and dungeon pools required');
     }
   }
@@ -268,6 +285,7 @@ export function parseEnemyDefinition(value: string | unknown): EnemyContentDefin
     ...(source.senses === undefined ? {} : { senses: parseCreatureSenses(source.senses, '$.senses') }),
     ...(source.calls === undefined ? {} : { calls: parseWatcherCalls(source.calls, '$.calls') }),
     ...(source.strong === undefined ? {} : { strong: boolean(source.strong, '$.strong') }),
+    ...(source.body === undefined ? {} : { body: foeBody(source.body) }),
     speedPermille: integer(source.speedPermille, '$.speedPermille', 1),
     behavior: {
       engine,
@@ -279,7 +297,27 @@ export function parseEnemyDefinition(value: string | unknown): EnemyContentDefin
       ...(alternateAttack === undefined ? {} : { alternateAttack }),
     },
     ...(delvePools === undefined ? {} : { delvePools }),
+    ...(source.drops === undefined ? {} : { drops: rewardDrops(source.drops, '$.drops') }),
     ...parseEnemyFightFields(source),
+    ...parsePersonEnemyFields(source),
+  });
+}
+
+function foeBody(value: unknown): FoeBody {
+  const row = StrictReader.of(value, '$.body'), body = { wideTiles: row.number('wideTiles', 1, FOE_BODY_LIMITS.wideTiles), highTiles: row.number('highTiles', 1, FOE_BODY_LIMITS.highTiles) };
+  row.end();
+  return body;
+}
+function rewardDrops(value: unknown, at: string): readonly EncounterRewardDrop[] {
+  return array(value, at).map((entry, index) => {
+    const path = `${at}[${index}]`, drop = object(entry, path);
+    const minimum = integer(drop.minimum, `${path}.minimum`);
+    const maximum = integer(drop.maximum, `${path}.maximum`);
+    if (maximum < minimum) throw new ContentParseError('invalid_type', `${path}.maximum`, 'maximum must be at least minimum');
+    return {
+      item: reference(drop.item, 'item', `${path}.item`), minimum, maximum,
+      chanceBasisPoints: integer(drop.chanceBasisPoints, `${path}.chanceBasisPoints`),
+    };
   });
 }
 
@@ -288,16 +326,7 @@ function reward(value: unknown): EncounterRewardContentDefinition {
   return {
     revision: string(source.revision, '$.reward.revision'),
     combatExperience: integer(source.combatExperience, '$.reward.combatExperience'),
-    drops: array(source.drops, '$.reward.drops').map((value, index) => {
-      const path = `$.reward.drops[${index}]`, drop = object(value, path);
-      const minimum = integer(drop.minimum, `${path}.minimum`);
-      const maximum = integer(drop.maximum, `${path}.maximum`);
-      if (maximum < minimum) throw new ContentParseError('invalid_type', `${path}.maximum`, 'maximum must be at least minimum');
-      return {
-        item: reference(drop.item, 'item', `${path}.item`), minimum, maximum,
-        chanceBasisPoints: integer(drop.chanceBasisPoints, `${path}.chanceBasisPoints`),
-      };
-    }),
+    drops: rewardDrops(source.drops, '$.reward.drops'),
   };
 }
 
@@ -326,6 +355,7 @@ export function parseEncounterDefinition(value: string | unknown): EncounterCont
     ...base(source, 'encounter'),
     runtimeId: string(source.runtimeId, '$.runtimeId'),
     runtimeIndex: integer(source.runtimeIndex, '$.runtimeIndex'),
+    ...(source.spaceId === undefined ? {} : { spaceId: integer(source.spaceId, '$.spaceId') }),
     tileX: integer(source.tileX, '$.tileX', Number.MIN_SAFE_INTEGER),
     tileY: integer(source.tileY, '$.tileY', Number.MIN_SAFE_INTEGER),
     radiusTiles: integer(source.radiusTiles, '$.radiusTiles', 1),
@@ -343,6 +373,8 @@ export function parseEncounterDefinition(value: string | unknown): EncounterCont
       };
     }),
     ...(source.arena === undefined ? {} : { arena: parseArena(source.arena) }), ...(source.levels === undefined ? {} : { levels: parseCampLevels(source.levels) }),
+    ...(source.ground === undefined ? {} : { ground: parseCampGround(source.ground) }),
+    ...(source.things === undefined ? {} : { things: parseCampThings(source.things) }),
     reward: reward(source.reward),
     ...(source.completionStatistics === undefined ? {} : {
       completionStatistics: array(source.completionStatistics, '$.completionStatistics').map((value, index) => {

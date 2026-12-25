@@ -7,6 +7,7 @@ import {parseMapResourcePlacements,resourcePlacementChanges,type MapResourcePlac
 export type {MapResourcePlacement} from './map-resource-placement.js';
 import { parseCombatRegions, type CombatRegion } from './combat-regions.js';
 import { parseMapRegions, type MapRegion } from './map-regions.js';
+import { parseMapDecks, type MapDeck } from './map-decks.js';
 import { MAP_BIOME_IDS, type MapBiomeId } from './biomes.js';
 import {
   canonicalCell,
@@ -155,6 +156,8 @@ export interface MapDocumentV3 extends Omit<MapDocumentV2, 'schemaVersion' | 'ce
   readonly combatRegions?: readonly CombatRegion[];
   /** Names of the land (map-regions.ts); absent when nobody has painted any. */
   readonly regions?: readonly MapRegion[];
+  /** Walkable decks above the ground (map-decks.ts); absent when there is none. */
+  readonly decks?: readonly MapDeck[];
 }
 
 export type AuthoredMapContentKind = 'landmark' | 'object';
@@ -385,9 +388,10 @@ export function normalizeMapDocumentV3(document: MapDocumentV3): MapDocumentV3 {
   delete terrain.resourcePlacements;
   delete (terrain as MapDocumentV2 & {entityStates?:unknown}).entityStates;
   delete (terrain as MapDocumentV2 & { regions?: unknown }).regions;
+  delete (terrain as MapDocumentV2 & { decks?: unknown }).decks;
   const entityStates=parseMapEntityStates(document.entityStates??[]);
   const resourcePlacements=parseMapResourcePlacements(document.resourcePlacements??[],document.width,document.height);
-  const base={...document};delete base.resourcePlacements;delete base.entityStates;delete base.regions;
+  const base={...document};delete base.resourcePlacements;delete base.entityStates;delete base.regions;delete base.decks;
   const cells: Record<string, MapDocumentV3CellOverride> = {};
   const generated = mapDocumentUsesSurvivalIslandBase(document);
   for (const key of Object.keys(document.cells).sort((a, b) => a.localeCompare(b))) {
@@ -403,6 +407,7 @@ export function normalizeMapDocumentV3(document: MapDocumentV3): MapDocumentV3 {
   const suppliedLayers = new Map(document.layers.map((layer) => [layer.id, layer] as const));
   const layers = DEFAULT_MAP_CONTENT_LAYERS.map((fallback) => suppliedLayers.get(fallback.id) ?? fallback);
   const regions = parseMapRegions(document.regions ?? [], document.width, document.height);
+  const decks = parseMapDecks(document.decks ?? [], document.width, document.height);
   return {
     ...base,
     ...terrain,
@@ -423,6 +428,7 @@ export function normalizeMapDocumentV3(document: MapDocumentV3): MapDocumentV3 {
     generatedSuppressions: [...new Set(document.generatedSuppressions)].sort(),
     ...(document.combatRegions === undefined ? {} : {combatRegions:parseCombatRegions(document.combatRegions,document.width,document.height)}),
     ...(regions.length ? { regions } : {}),
+    ...(decks.length ? { decks } : {}),
   };
 }
 
@@ -519,6 +525,7 @@ export function parseMapDocumentV3(
     throw new TypeError('Map V3 ids and prefab references must be unique and complete');
   }
   for(const object of objects)if(object?.state)parseObjectPropertyState(object.state,prefabById.get(object.prefabId)?.presentation?.properties??{});
+  const hydratedDecorations = new Set(hydratedLandmarks.map((landmark) => `decoration-${landmark!.sourceDecorationId}`));
   return normalizeMapDocumentV3({
     ...terrain,
     schemaVersion: MAP_DOCUMENT_V3_SCHEMA_VERSION,
@@ -527,13 +534,14 @@ export function parseMapDocumentV3(
     ...(candidate['resourcePlacements']===undefined?{}:{resourcePlacements:parseMapResourcePlacements(candidate['resourcePlacements'],terrain.width,terrain.height)}),
     ...(candidate['combatRegions'] === undefined ? {} : {combatRegions:parseCombatRegions(candidate['combatRegions'],terrain.width,terrain.height)}),
     ...(candidate['regions'] === undefined ? {} : { regions: parseMapRegions(candidate['regions'], terrain.width, terrain.height) }),
+    ...(candidate['decks'] === undefined ? {} : { decks: parseMapDecks(candidate['decks'], terrain.width, terrain.height) }),
     cells,
     layers: layers as MapContentLayerDefinition[],
     prefabs,
     objects: objects as MapObjectInstance[],
     landmarks: hydratedLandmarks as MapLandmarkInstance[],
     generatedSuppressions: (candidate['generatedSuppressions'] as string[]).filter((id) => (
-      !hydratedLandmarks.some((landmark) => id === `decoration-${landmark!.sourceDecorationId}`)
+      !hydratedDecorations.has(id)
     )),
   });
 }

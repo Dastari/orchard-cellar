@@ -16,7 +16,8 @@ export interface DyeView {
   /** What is worn, by equipment index. */ readonly worn: readonly { readonly index: number; readonly itemKind: string }[];
   readonly visibleGear: string | undefined; readonly held: (itemKind: string) => number;
 }
-const inks = (colours: WardrobeColours, colour: string): readonly [string, string, string] => { const [material, name] = colour.split('.') as [string, string], ramp = colours.ramps[material]?.[name] ?? []; return [ramp[2] ?? '#555555', ramp[4] ?? '#888888', ramp[5] ?? '#aaaaaa']; };
+/** The ramps are written without the `#` a canvas wants; without it every chip keeps the brown of its edge. */
+const inks = (colours: WardrobeColours, colour: string): readonly [string, string, string] => { const [material, name] = colour.split('.') as [string, string], ramp = colours.ramps[material]?.[name] ?? []; return [`#${ramp[2] ?? '555555'}`, `#${ramp[4] ?? '888888'}`, `#${ramp[5] ?? 'aaaaaa'}`]; };
 /** What the window shows: every worn piece with a part that takes dye. */
 export function dyeModel(view: DyeView, pieces: Readonly<Record<string, { readonly way?: string }>>, colours: WardrobeColours): GameDyeModel {
   const words = (cost: readonly DyeCost[]): string => cost.map(({ item, count }) => `${count} ${view.registry.items.get(item)?.displayName ?? itemDefinition(item.slice(5))?.displayName ?? item}`).join(', '), dyes = ownDyes(view.visibleGear);

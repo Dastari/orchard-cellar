@@ -20,10 +20,14 @@ export function groupFrame(asset: LoadedAsset, animation: string, clock: number)
 /** What people send while they stand at their place in their working hours. */
 const AT_WORK = 'working';
 
-/** The work of somebody at their place, or null for whoever has no such pictures. */
+/** What people do besides standing and walking, and the group that shows it. A strip has only those that it needs: a child sits, plays, runs and lies on a bedroll. */
+const AT_REST: Readonly<Record<string, string>> = { [AT_WORK]: 'work', talk: 'talk', sit: 'sit', eat: 'sit', play: 'play', sleep: 'lie' };
+
+/** The work of somebody at their place, or how they talk, sit or run; null for whoever has no such pictures. */
 export function workAnimation(asset: LoadedAsset, activity: string, moving: boolean, facing: Facing): string | null {
-  const animation = `work_${facing}`;
-  return activity === AT_WORK && !moving && asset.metadata.animations[animation] !== undefined ? animation : null;
+  const group = moving ? activity === 'running' ? 'run' : undefined : AT_REST[activity];
+  const animation = group === 'lie' ? 'lie_down' : `${group}_${facing}`;
+  return group !== undefined && asset.metadata.animations[animation] !== undefined ? animation : null;
 }
 
 /** The picture of a blow so long ago. It plays once: null before a blow and after the last picture. */
@@ -39,4 +43,31 @@ export function hitFrame(asset: LoadedAsset, facing: Facing, ageMs: number): { r
 export function quadrupedAnimation(asset: LoadedAsset, preferred: string, facing: Facing): string {
   const standing = `idle_${facing}`;
   return asset.metadata.animations[preferred] === undefined && asset.metadata.animations[standing] !== undefined ? standing : preferred;
+}
+
+const FROM_BEHIND = '_alt';
+/** What only newer strips have. An animal with these pictures is startled, flees and lies down its own way. */
+function livelyGroups(activity: string, moving: boolean, look: string): readonly string[] {
+  if (activity === 'panic' || activity === 'alert') return moving ? (activity === 'panic' ? [`run_${look}`, 'run_side'] : []) : [`alert_${look}`, 'alert_side'];
+  return activity === 'rest' || activity === 'sleep' ? [`${activity}_${look}`] : [];
+}
+
+/** A bird that has pictures for the water lies in it instead of standing on it. */
+export function afloatAnimation(asset: LoadedAsset, preferred: string, activity: string, moving: boolean, inWater: boolean): string {
+  if (!inWater || asset.metadata.animations.idle_swim === undefined) return preferred;
+  // Despite its name the row `swim_side` shows the bird asleep on the water.
+  return activity === 'sleep' ? 'swim_side' : moving ? 'paddle_swim' : 'idle_swim';
+}
+
+/**
+ * The group of an animal whose strip shows more than the older ones, or null where the older rule holds.
+ * `preferred` is what the older rule says. A bird on the water has the look `swim` whichever way it goes.
+ */
+export function livelyAnimation(asset: LoadedAsset, preferred: string, activity: string, moving: boolean, facing: Facing, away: boolean): string | null {
+  const has = (group: string): boolean => asset.metadata.animations[group] !== undefined, look = preferred.endsWith('_swim') ? 'swim' : facing;
+  // In the older rows for resting the animal gets up. Whoever can be startled lies there, and has its own row for every sleep.
+  const newer = has('alert_side'), lively = preferred === 'swim_side' ? undefined
+    : livelyGroups(activity, moving, look).find((group) => has(group) && (newer || !/^(rest|sleep)_/.test(group)));
+  const group = lively ?? preferred;
+  return away && has(group + FROM_BEHIND) ? group + FROM_BEHIND : lively ?? null;
 }

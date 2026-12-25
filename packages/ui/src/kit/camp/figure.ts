@@ -1,5 +1,5 @@
 import type { Direction } from '@orchard/sim';
-import { settledAppearance, type StoredPlayerAppearance } from '@orchard/sim/appearance';
+import { settledAppearance, type StoredPlayerAppearance } from '@orchard/sim/stored-appearance';
 import { artDetailVersion } from '../../art-density.js';
 import type { LoadedAsset } from '../../assets.js';
 import { paintUiCharacterPortrait } from '../components/character-portrait.js';

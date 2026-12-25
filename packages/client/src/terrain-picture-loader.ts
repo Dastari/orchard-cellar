@@ -1,11 +1,12 @@
-import { groundPictureArrived, setGroundPictures, setSeaPictures, type GroundPictureStore } from '@orchard/engine/ground-pictures';
+import { groundPictureArrived, setGroundPictures, setSeaPictures, type GroundPictureStore, type PictureSquare } from '@orchard/engine/ground-pictures';
 import { chunkBlobPath } from '@orchard/sim/chunk-runtime';
-import { TERRAIN_PICTURE_MAX_BYTES, terrainPictureHash } from '@orchard/sim/terrain-pictures';
+import { TERRAIN_PICTURE_MAX_BYTES, TERRAIN_PICTURE_SQUARE, terrainPictureHash } from '@orchard/sim/terrain-pictures';
 import { fetchChunkBlob } from './chunk-shadow-loader.js';
 
 /**
  * Pictures of painted ground (wiki: Roadmap/Cliffs), loaded when the ground cache asks for them: first from `/world/`, where they lie beside the map
- * chunks, and from the world while the origin does not have them yet. Until a picture is here its square shows tiles.
+ * chunks, and from the world while the origin does not have them yet. Until a picture is here its square shows tiles. What lies nearest to the player
+ * comes first: after a jump across the map well over a hundred pictures are asked for at once, most of them outside the screen.
  */
 const PARALLEL = 6;
 /** Baked ground does not need its picture any more; these are kept for a square that is baked again. */
@@ -17,6 +18,9 @@ const RETRY_MS = [1_000, 4_000] as const, GIVE_UP_MS = 60_000;
 export const MADE_PICTURE = 'made:';
 export interface MadePictures { image(name: string): CanvasImageSource | 'pending' | null }
 
+/** A place on the main map, in tiles. */
+export interface PlayerTile { readonly tileX: number; readonly tileY: number }
+
 interface Entry { state: 'pending' | 'here' | 'failed'; image: CanvasImageSource | null; asked: number; until: number }
 export interface TerrainPictureSource {
   /** The bytes of a picture; rejects when there are none. */
@@ -25,11 +29,13 @@ export interface TerrainPictureSource {
   readonly now?: () => number;
   readonly wait?: (ms: number) => Promise<void>;
   readonly made?: MadePictures;
+  /** Where the player is; null while that is not on the map of the pictures. */
+  readonly near?: () => PlayerTile | null;
 }
 
 export class TerrainPictureLoader implements GroundPictureStore {
   readonly #entries = new Map<string, Entry>();
-  readonly #queue: string[] = [];
+  readonly #queue: { readonly hash: string; readonly square: PictureSquare | undefined }[] = [];
   readonly #now: () => number;
   readonly #wait: (ms: number) => Promise<void>;
   #running = 0;
@@ -39,7 +45,7 @@ export class TerrainPictureLoader implements GroundPictureStore {
   }
   get size(): number { return this.#entries.size; }
 
-  image(hash: string): CanvasImageSource | 'pending' | null {
+  image(hash: string, square?: PictureSquare): CanvasImageSource | 'pending' | null {
     if (hash.startsWith(MADE_PICTURE)) return this.source.made?.image(hash) ?? null;
     const now = this.#now(), known = this.#entries.get(hash);
     if (known !== undefined && !(known.state === 'failed' && now >= known.until)) {
@@ -49,14 +55,27 @@ export class TerrainPictureLoader implements GroundPictureStore {
       return known.state === 'pending' ? 'pending' : known.image;
     }
     this.#entries.set(hash, { state: 'pending', image: null, asked: now, until: 0 });
-    this.#queue.push(hash);
+    this.#queue.push({ hash, square });
     this.#pump();
     return 'pending';
   }
 
+  /** The one to load next. Among equals, and without a player, the one that was asked for first. */
+  #nearest(): number {
+    const player = this.source.near?.() ?? null;
+    if (player === null) return 0;
+    let best = 0, least = Infinity;
+    for (const [at, { square }] of this.#queue.entries()) {
+      const far = square === undefined ? 0 : Math.hypot(...[[square.squareX, player.tileX], [square.squareY, player.tileY]].map(([from, tile]) => {
+        const first = from! * TERRAIN_PICTURE_SQUARE; return Math.max(first - tile!, 0, tile! - first - TERRAIN_PICTURE_SQUARE);
+      }));
+      if (far < least) { best = at; least = far; }
+    }
+    return best;
+  }
   #pump(): void {
     while (this.#running < PARALLEL && this.#queue.length > 0) {
-      const hash = this.#queue.shift()!;
+      const { hash } = this.#queue.splice(this.#nearest(), 1)[0]!;
       this.#running += 1;
       void this.#fetch(hash).then(image => { this.#settle(hash, image); });
     }
@@ -106,11 +125,11 @@ export const SEA_PICTURES_KEY = 'orchard.sea-pictures';
 export const seaPicturesWanted = (build: string | undefined, storage: Pick<Storage, 'getItem'>): boolean => build !== 'off' && storage.getItem(SEA_PICTURES_KEY) !== 'off';
 export function startSeaPictures(wanted: boolean): void { setSeaPictures(wanted); }
 
-export function startGroundPictures(wanted: boolean, fromWorld: (hash: string) => Promise<Uint8Array>, made?: MadePictures): void {
+export function startGroundPictures(wanted: boolean, fromWorld: (hash: string) => Promise<Uint8Array>, made?: MadePictures, near?: () => PlayerTile | null): void {
   setGroundPictures(wanted ? new TerrainPictureLoader({
     load: terrainPictureBytes(fromWorld),
     // Colours exactly as painted, whatever the screen's profile.
     decode: bytes => createImageBitmap(new Blob([bytes.slice()], { type: 'image/png' }), { colorSpaceConversion: 'none' }),
-    ...(made === undefined ? {} : { made }),
+    ...(made === undefined ? {} : { made }), ...(near === undefined ? {} : { near }),
   }) : null);
 }

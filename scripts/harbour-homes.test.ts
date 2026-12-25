@@ -4,6 +4,7 @@ import {
   bootstrapContentRegistry,
   AUTHORITY_TICKS_PER_DAY as dawn,
   parseMapDocumentV3,
+  townLawOf,
 } from "../packages/sim/src/index.js";
 import {
   innFixture,
@@ -26,8 +27,15 @@ it("preserves duty posts and supper, with one private bed and cupboard per resid
   expect(innFixture(base).towns[0]).toEqual(fixture);
   // Three people of the main island sleep where they work, in houses of their own.
   const athome = ["npc:farmer_bob", "npc:fisherman_fin", "npc:marlow"];
+  // The guards and the buyer of the night are where the town law puts them, hour by hour. They have no household and no night at home.
+  const law = townLawOf(base)!,
+    byLaw = [...law.guards.map(({ npc }) => npc), law.buyer.npc] as string[];
+  expect(byLaw).toHaveLength(3);
+  for (const { rest } of law.guards)
+    expect(base.spaces.get(rest.space!)?.roomPlan).toBeDefined();
   const locals = [...base.npcs.values()].filter(
-    (n) => !n.mount && !n.retired && !athome.includes(n.id),
+    // The people of the roads (`outfit`) sleep out of doors, and the children with whoever takes them in.
+    (n) => !n.mount && !n.retired && !n.outfit && !n.child && !athome.includes(n.id) && !byLaw.includes(n.id),
   );
   expect(locals).toHaveLength(13);
   expect(inventory.map((a) => a.runtimeId).sort()).toEqual(
@@ -75,8 +83,8 @@ it.skipIf(!candidate)(
     // The rooms Bob and Fin rented stay, for guests.
     expect(r.unassignedBeds).toEqual(
       expect.arrayContaining([
-        ["river-cottage", "furniture_rustic_pink_bed:22:13"],
-        ["river-hut", "furniture_rustic_bed:9:13"],
+        ["river-cottage", "furniture_inn_bed:22:13"],
+        ["river-hut", "furniture_inn_bed:9:13"],
       ]),
     );
   },

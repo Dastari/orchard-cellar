@@ -8,14 +8,15 @@ const registry = bootstrapContentRegistry();
 describe('Living World supply evidence', () => {
   const graph = supplyGraph(registry);
   it('classifies the bootstrap catalogue without dropping residents or inventing sources', () => {
-    expect(graph.items).toHaveLength(1196);
-    expect(graph.methods).toHaveLength(971);
-    expect(graph.residents).toHaveLength(16);
+    expect(graph.items).toHaveLength(1562);
+    expect(graph.methods).toHaveLength(1297);
+    expect(graph.residents).toHaveLength(57);
     expect(graph.residents.find(r => r.id === 'npc:fisherman_fin')?.routine).toBe('fishing_cycle');
-    expect(graph.items.filter(i => i.disposition === 'pending-source')).toHaveLength(14);
+    expect(graph.items.filter(i => i.disposition === 'pending-source')).toHaveLength(7);
     expect(graph.items.filter(i => i.disposition === 'dormant')).toHaveLength(7);
     expect(graph.items.find(i => i.id === 'item:homestead_deed')?.disposition).toBe('restricted');
     expect(materialGaps(graph, true)).not.toContain('item:field_map');
+    expect(graph.items.find(i => i.id === 'item:river_heart')?.sources).toEqual([{ kind: 'encounter', id: 'enemy:river_giant' }]);
     expect(materialGaps(graph, true)).toEqual([]);
     expect(materialGaps(graph, false)).toContain('item:carrot_seeds');
   });
@@ -23,7 +24,10 @@ describe('Living World supply evidence', () => {
   it('shows alternate ways to obtain supper and upstream farm deliveries', () => {
     const fish = traceSupply(graph, 'item:cooked_fish');
     expect(fish.methods).toMatchObject([
+      // Every fish of the seasons can be cooked too.
+      { id: 'process:cook_bream' }, { id: 'process:cook_burbot' }, { id: 'process:cook_carp' }, { id: 'process:cook_eel' },
       { id: 'process:cook_fish', ticks: 800, fuelOptions: ['item:coal', 'item:wood', 'item:plank'] },
+      { id: 'process:cook_perch' }, { id: 'process:cook_pike' }, { id: 'process:cook_sturgeon' }, { id: 'process:cook_trout' },
       { id: 'recipe:planks' },
       // A crate gives back the planks that were packed into it, and is tied with a rope.
       { id: 'recipe:unpack_plank_crate' },
@@ -31,8 +35,10 @@ describe('Living World supply evidence', () => {
       { id: 'process:saw_planks' },
       { id: 'process:pack_plank_crate' },
       { id: 'recipe:rope' },
+      { id: 'recipe:rope_walk_rope' },
       { id: 'recipe:spin_string' },
       { id: 'recipe:string' },
+      { id: 'process:spin_string' },
     ]);
     expect(graph.items.find(({ id }) => id === 'item:water')?.sources).toEqual([{ kind: 'pump', id: 'machine:water_pump' }]);
     expect(fish.items[0]?.sources).toContainEqual({ kind: 'shop', id: 'shop:willow_cook' });

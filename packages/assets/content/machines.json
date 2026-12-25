@@ -369,7 +369,7 @@
     "kind": "machine",
     "schemaVersion": 1,
     "displayName": "Boiler",
-    "description": "Burns coal beside water and drives a steam engine",
+    "description": "Burns coal beside water, or with water from a pipe, and drives a steam engine",
     "order": 30,
     "cost": [
       {
@@ -416,6 +416,27 @@
         "y": 0,
         "flow": "in",
         "medium": "item"
+      },
+      {
+        "side": "north",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "liquid"
+      },
+      {
+        "side": "south",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "liquid"
+      },
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "liquid"
       }
     ],
     "stores": [
@@ -423,10 +444,16 @@
         "role": "fuel",
         "medium": "item",
         "room": 32
+      },
+      {
+        "role": "input",
+        "medium": "liquid",
+        "room": 8
       }
     ],
     "engine": {
-      "type": "boiler"
+      "type": "boiler",
+      "boils": "item:water"
     },
     "fuel": {
       "accepts": [
@@ -859,6 +886,111 @@
     }
   },
   {
+    "id": "machine:drum_tannery",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Drum Tannery",
+    "description": "Scrapes and tans four hides at a time",
+    "order": 90,
+    "cost": [
+      {
+        "item": "item:beam",
+        "count": 4
+      },
+      {
+        "item": "item:plank",
+        "count": 16
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 5
+      }
+    ],
+    "facings": [
+      "east"
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 0,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": -1,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 1,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "shaft": {
+      "ports": [
+        {
+          "side": "west",
+          "x": 0,
+          "y": -1,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 1,
+          "y": -1,
+          "flow": "out"
+        }
+      ],
+      "through": true
+    },
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 64
+      },
+      {
+        "role": "output",
+        "medium": "item",
+        "room": 32
+      }
+    ],
+    "engine": {
+      "type": "process",
+      "stationTag": "station.drum_tannery",
+      "speedPermille": 1000,
+      "defaultProcess": "process:tan_four_hides"
+    },
+    "power": {
+      "need": 8
+    },
+    "look": {
+      "asset": "automation_drum_tannery",
+      "icon": "item_drum_tannery"
+    }
+  },
+  {
     "id": "machine:essence_still",
     "kind": "machine",
     "schemaVersion": 1,
@@ -996,6 +1128,256 @@
     "look": {
       "asset": "automation_essence_still",
       "icon": "item_still"
+    }
+  },
+  {
+    "id": "machine:fed_furnace",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Belt Furnace",
+    "description": "Smelts what a belt brings, with a bellows on the shaft",
+    "order": 88,
+    "cost": [
+      {
+        "item": "item:brick",
+        "count": 24
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 4
+      },
+      {
+        "item": "item:leather",
+        "count": 2
+      },
+      {
+        "item": "item:cut_stone",
+        "count": 6
+      }
+    ],
+    "facings": [
+      "east"
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 0,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": -1,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 1,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "shaft": {
+      "ports": [
+        {
+          "side": "west",
+          "x": 0,
+          "y": -1,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 1,
+          "y": -1,
+          "flow": "out"
+        }
+      ],
+      "through": true
+    },
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 64
+      },
+      {
+        "role": "output",
+        "medium": "item",
+        "room": 32
+      },
+      {
+        "role": "fuel",
+        "medium": "item",
+        "room": 32
+      }
+    ],
+    "engine": {
+      "type": "process",
+      "stationTag": "station.furnace",
+      "speedPermille": 1000,
+      "defaultProcess": "process:smelt_iron_ore"
+    },
+    "power": {
+      "need": 4
+    },
+    "fuel": {
+      "accepts": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "burnPermille": 1000
+    },
+    "look": {
+      "asset": "automation_fed_furnace",
+      "icon": "item_fed_furnace"
+    }
+  },
+  {
+    "id": "machine:foundry",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Foundry",
+    "description": "Melts copper and tin together and pours bronze",
+    "order": 92,
+    "cost": [
+      {
+        "item": "item:brick",
+        "count": 24
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 8
+      },
+      {
+        "item": "item:cut_stone",
+        "count": 6
+      }
+    ],
+    "facings": [
+      "east"
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 2,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 0,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 2,
+        "y": -1,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 2,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "shaft": {
+      "ports": [
+        {
+          "side": "west",
+          "x": 0,
+          "y": -1,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 2,
+          "y": -1,
+          "flow": "out"
+        }
+      ],
+      "through": true
+    },
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 64
+      },
+      {
+        "role": "output",
+        "medium": "item",
+        "room": 32
+      },
+      {
+        "role": "fuel",
+        "medium": "item",
+        "room": 32
+      }
+    ],
+    "engine": {
+      "type": "process",
+      "stationTag": "station.crucible",
+      "speedPermille": 1000,
+      "defaultProcess": "process:pour_bronze"
+    },
+    "power": {
+      "need": 4
+    },
+    "fuel": {
+      "accepts": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "burnPermille": 1000
+    },
+    "look": {
+      "asset": "automation_foundry",
+      "icon": "item_foundry"
     }
   },
   {
@@ -1177,6 +1559,7 @@
       "type": "process",
       "stationTag": "station.plank_mill",
       "speedPermille": 1000,
+      "defaultProcess": "process:mill_planks",
       "strokeTicks": 4
     }
   },
@@ -1185,7 +1568,7 @@
     "kind": "machine",
     "schemaVersion": 1,
     "displayName": "Hopper",
-    "description": "Holds goods and puts them on a belt",
+    "description": "Holds goods for a belt. Empties the cart at its back",
     "order": 130,
     "cost": [
       {
@@ -1605,7 +1988,7 @@
     "kind": "machine",
     "schemaVersion": 1,
     "displayName": "Loader",
-    "description": "Loads a freight car that stops in front of it",
+    "description": "Loads the freight car or the cart that stands in front of it",
     "order": 150,
     "cost": [
       {
@@ -1730,7 +2113,7 @@
     "kind": "machine",
     "schemaVersion": 1,
     "displayName": "Mill",
-    "description": "Saws wood into planks",
+    "description": "Saws wood into planks or beams",
     "order": 70,
     "cost": [
       {
@@ -1829,7 +2212,8 @@
     "engine": {
       "type": "process",
       "stationTag": "station.plank_mill",
-      "speedPermille": 1000
+      "speedPermille": 1000,
+      "defaultProcess": "process:mill_planks"
     },
     "power": {
       "need": 8
@@ -2046,6 +2430,125 @@
     }
   },
   {
+    "id": "machine:paper_mill",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Paper Mill",
+    "description": "Beats fibre into paper",
+    "order": 82,
+    "cost": [
+      {
+        "item": "item:beam",
+        "count": 4
+      },
+      {
+        "item": "item:plank",
+        "count": 14
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 3
+      },
+      {
+        "item": "item:rope",
+        "count": 1
+      }
+    ],
+    "facings": [
+      "east"
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 2,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 0,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 2,
+        "y": -1,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 2,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "shaft": {
+      "ports": [
+        {
+          "side": "west",
+          "x": 0,
+          "y": -1,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 2,
+          "y": -1,
+          "flow": "out"
+        }
+      ],
+      "through": true
+    },
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 64
+      },
+      {
+        "role": "output",
+        "medium": "item",
+        "room": 32
+      }
+    ],
+    "engine": {
+      "type": "process",
+      "stationTag": "station.paper_mill",
+      "speedPermille": 1000,
+      "defaultProcess": "process:press_paper"
+    },
+    "power": {
+      "need": 4
+    },
+    "look": {
+      "asset": "automation_paper_mill",
+      "icon": "item_paper_mill"
+    }
+  },
+  {
     "id": "machine:pipe",
     "kind": "machine",
     "schemaVersion": 1,
@@ -2253,6 +2756,325 @@
     "look": {
       "asset": "automation_power_joint",
       "icon": "item_power_joint"
+    }
+  },
+  {
+    "id": "machine:power_lathe",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Power Lathe",
+    "description": "Turns wood into handles, poles and bowls",
+    "order": 84,
+    "cost": [
+      {
+        "item": "item:beam",
+        "count": 4
+      },
+      {
+        "item": "item:plank",
+        "count": 8
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 4
+      }
+    ],
+    "facings": [
+      "east"
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 0,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": -1,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 1,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "shaft": {
+      "ports": [
+        {
+          "side": "west",
+          "x": 0,
+          "y": -1,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 1,
+          "y": -1,
+          "flow": "out"
+        }
+      ],
+      "through": true
+    },
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 64
+      },
+      {
+        "role": "output",
+        "medium": "item",
+        "room": 32
+      }
+    ],
+    "engine": {
+      "type": "process",
+      "stationTag": "station.power_lathe",
+      "speedPermille": 1000,
+      "defaultProcess": "process:turn_handles"
+    },
+    "power": {
+      "need": 4
+    },
+    "look": {
+      "asset": "automation_power_lathe",
+      "icon": "item_power_lathe"
+    }
+  },
+  {
+    "id": "machine:power_loom",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Power Loom",
+    "description": "Weaves string, yarn and thread into cloth and canvas",
+    "order": 78,
+    "cost": [
+      {
+        "item": "item:beam",
+        "count": 6
+      },
+      {
+        "item": "item:plank",
+        "count": 12
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 4
+      },
+      {
+        "item": "item:rope",
+        "count": 2
+      }
+    ],
+    "facings": [
+      "east"
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 0,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": -1,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 1,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "shaft": {
+      "ports": [
+        {
+          "side": "west",
+          "x": 0,
+          "y": -1,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 1,
+          "y": -1,
+          "flow": "out"
+        }
+      ],
+      "through": true
+    },
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 64
+      },
+      {
+        "role": "output",
+        "medium": "item",
+        "room": 32
+      }
+    ],
+    "engine": {
+      "type": "process",
+      "stationTag": "station.power_loom",
+      "speedPermille": 1000,
+      "defaultProcess": "process:weave_linen"
+    },
+    "power": {
+      "need": 8
+    },
+    "look": {
+      "asset": "automation_power_loom",
+      "icon": "item_power_loom"
+    }
+  },
+  {
+    "id": "machine:power_mixer",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Power Mixer",
+    "description": "Stirs dyes and tanning liquor",
+    "order": 86,
+    "cost": [
+      {
+        "item": "item:beam",
+        "count": 2
+      },
+      {
+        "item": "item:plank",
+        "count": 14
+      },
+      {
+        "item": "item:copper_bar",
+        "count": 4
+      }
+    ],
+    "facings": [
+      "east"
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 0,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": -1,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 1,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "shaft": {
+      "ports": [
+        {
+          "side": "west",
+          "x": 0,
+          "y": -1,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 1,
+          "y": -1,
+          "flow": "out"
+        }
+      ],
+      "through": true
+    },
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 64
+      },
+      {
+        "role": "output",
+        "medium": "item",
+        "room": 32
+      }
+    ],
+    "engine": {
+      "type": "process",
+      "stationTag": "station.power_mixer",
+      "speedPermille": 1000,
+      "defaultProcess": "process:mix_tan_liquor"
+    },
+    "power": {
+      "need": 4
+    },
+    "look": {
+      "asset": "automation_power_mixer",
+      "icon": "item_power_mixer"
     }
   },
   {
@@ -2759,6 +3581,111 @@
     }
   },
   {
+    "id": "machine:spinning_frame",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Spinning Frame",
+    "description": "Spins fibre and wool into string, thread and yarn",
+    "order": 76,
+    "cost": [
+      {
+        "item": "item:beam",
+        "count": 4
+      },
+      {
+        "item": "item:plank",
+        "count": 10
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 3
+      }
+    ],
+    "facings": [
+      "east"
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 0,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": -1,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 1,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "shaft": {
+      "ports": [
+        {
+          "side": "west",
+          "x": 0,
+          "y": -1,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 1,
+          "y": -1,
+          "flow": "out"
+        }
+      ],
+      "through": true
+    },
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 64
+      },
+      {
+        "role": "output",
+        "medium": "item",
+        "room": 32
+      }
+    ],
+    "engine": {
+      "type": "process",
+      "stationTag": "station.spinning_frame",
+      "speedPermille": 1000,
+      "defaultProcess": "process:spin_string"
+    },
+    "power": {
+      "need": 4
+    },
+    "look": {
+      "asset": "automation_spinning_frame",
+      "icon": "item_spinning_frame"
+    }
+  },
+  {
     "id": "machine:splitter",
     "kind": "machine",
     "schemaVersion": 1,
@@ -2923,6 +3850,249 @@
     "look": {
       "asset": "automation_storm_jar",
       "icon": "automation_storm_jar_icon"
+    }
+  },
+  {
+    "id": "machine:trip_hammer",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Trip Hammer",
+    "description": "Beats metal into plates, rods, nails and chain links",
+    "order": 96,
+    "cost": [
+      {
+        "item": "item:beam",
+        "count": 6
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 8
+      },
+      {
+        "item": "item:cut_stone",
+        "count": 6
+      }
+    ],
+    "facings": [
+      "east"
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 2,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 0,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 2,
+        "y": -1,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 2,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "shaft": {
+      "ports": [
+        {
+          "side": "west",
+          "x": 0,
+          "y": -1,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 2,
+          "y": -1,
+          "flow": "out"
+        }
+      ],
+      "through": true
+    },
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 64
+      },
+      {
+        "role": "output",
+        "medium": "item",
+        "room": 32
+      }
+    ],
+    "engine": {
+      "type": "process",
+      "stationTag": "station.trip_hammer",
+      "speedPermille": 1000,
+      "defaultProcess": "process:beat_iron_plate"
+    },
+    "power": {
+      "need": 8
+    },
+    "look": {
+      "asset": "automation_trip_hammer",
+      "icon": "item_trip_hammer"
+    }
+  },
+  {
+    "id": "machine:tunnel_kiln",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Tunnel Kiln",
+    "description": "Burns three bricks or panes at a time",
+    "order": 94,
+    "cost": [
+      {
+        "item": "item:brick",
+        "count": 48
+      },
+      {
+        "item": "item:cut_stone",
+        "count": 8
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 4
+      }
+    ],
+    "facings": [
+      "east"
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 2,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 0,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 2,
+        "y": -1,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 2,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "shaft": {
+      "ports": [
+        {
+          "side": "west",
+          "x": 0,
+          "y": -1,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 2,
+          "y": -1,
+          "flow": "out"
+        }
+      ],
+      "through": true
+    },
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 64
+      },
+      {
+        "role": "output",
+        "medium": "item",
+        "room": 32
+      },
+      {
+        "role": "fuel",
+        "medium": "item",
+        "room": 32
+      }
+    ],
+    "engine": {
+      "type": "process",
+      "stationTag": "station.tunnel_kiln",
+      "speedPermille": 1000,
+      "defaultProcess": "process:burn_bricks"
+    },
+    "power": {
+      "need": 4
+    },
+    "fuel": {
+      "accepts": [
+        "item:coal",
+        "item:wood",
+        "item:plank"
+      ],
+      "burnPermille": 3000
+    },
+    "look": {
+      "asset": "automation_tunnel_kiln",
+      "icon": "item_tunnel_kiln"
     }
   },
   {

@@ -1,0 +1,1 @@
+- Whoever closed the game in the middle of a talk left that person standing there for good: no work, no way home, no sleep. Now they go back to their day about half a minute later.

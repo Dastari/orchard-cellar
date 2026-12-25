@@ -28,8 +28,8 @@ export interface ActorCover {
 export interface PaintedCover {
   readonly left: number; readonly top: number; readonly right: number; readonly bottom: number;
   readonly opaque: (x: number, y: number) => boolean;
-  /** Draws it open: what touches the opening through the mask, and the rest as ever. */
-  readonly open: (touches: (part: Rect) => boolean, masked: (draw: () => void) => void) => void;
+  /** Draws it open: what touches the opening through the mask, and the rest as ever. Left out, the whole item goes through the mask. */
+  readonly open?: (touches: (part: Rect) => boolean, masked: (draw: () => void) => void) => void;
 }
 type Rect = Parameters<typeof terrainCutawayOverlapsRect>[1];
 
@@ -131,7 +131,7 @@ export function openCoverRoundPlayer(items: WorldDepthItem[], view: CoverView): 
     (item as { draw: () => void }).draw = () => {
       mask ??= createTerrainCutawayMask(view.context, { ...focus, visibility: share, layers }, view.cameraX, view.cameraY, view.scale);
       const masked = (part: () => void): void => { drawWithTerrainCutaway(view.context, mask!, part); };
-      if (cover === undefined) masked(draw); else cover.open(rect => terrainCutawayOverlapsRect(focus, rect), masked);
+      if (cover?.open === undefined) masked(draw); else cover.open(rect => terrainCutawayOverlapsRect(focus, rect), masked);
     };
   }
   return { tests, opened: over.length };

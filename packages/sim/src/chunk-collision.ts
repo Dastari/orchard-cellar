@@ -1,5 +1,7 @@
 import { authorityObstacleKey } from './chunk-runtime.js';
 import type { CombatRegion } from './combat-regions.js';
+import { deckLayer } from './deck.js';
+import { worldChunkMapDecks } from './map-decks.js';
 import type { CollisionMap, CollisionObstacle } from './state.js';
 import type { TerrainTransition } from './terrain-elevation.js';
 import type { MediumCollisionChannels } from './traversal.js';
@@ -137,6 +139,18 @@ export interface AuthorityCollisionComposition {
 
 const COLLISION_RECORD_KINDS = ['authority.ground.obstacle', 'authority.water.obstacle', 'authority.suppressedObstacleKey', 'authority.ground.transition'];
 
+const COLLISION_CHANNELS = ['authority.ground.blocked', 'authority.ground.elevations', 'authority.ground.terrainPlaneBlocked', 'authority.ground.horseJumpableTerrain', 'authority.water.blocked', 'medium', 'solidBlocked'];
+
+/** Only what `AuthorityCollisionBuilder.add` reads of a chunk with these options, in memory of its own: for whoever wants to add it later, or again. */
+export function collisionExcerpt({ schema, mediumSchema, authoritySchema, spaceId, cx, cy, assetRevision, contentHash, arrays, records }: WorldChunk, options: AuthorityCollisionOptions = {}): WorldChunk {
+  const kinds = new Set([...COLLISION_RECORD_KINDS, ...(options.extraRecordKinds ?? [])]);
+  return { schema, spaceId, cx, cy, assetRevision, contentHash, assetIds: [], atlasPackIds: [],
+    ...(mediumSchema === undefined ? {} : { mediumSchema }), ...(authoritySchema === undefined ? {} : { authoritySchema }),
+    // A channel that is not there stays away: `add` names it.
+    arrays: Object.fromEntries([...COLLISION_CHANNELS, ...Object.keys(options.extraChannels ?? {})].flatMap(name => arrays[name] === undefined ? [] : [[name, arrays[name].slice()]])),
+    records: records.filter(({ kind }) => kinds.has(kind)) };
+}
+
 /** Accumulates chunks into bounds-sized channels and records, then composes. */
 export class AuthorityCollisionBuilder {
   readonly bounds: AuthorityCollisionBounds;
@@ -262,7 +276,7 @@ export class AuthorityCollisionBuilder {
     const channels = chunkAuthorityTraversalChannels(this.#meta), groundMeta = this.#meta.collisions.ground;
     const traversalChannels: MediumCollisionChannels | undefined = channels.ground || channels.water
       ? { width, height, medium: this.arrays['medium']!, solidBlocked: this.arrays['solidBlocked']! } : undefined;
-    const origin = window ? { originX, originY } : {};
+    const origin = window ? { originX, originY } : {}, decks = deckLayer(worldChunkMapDecks(this.#manifest));
     // Field set and order are the compiled server runtime's (compiledLiveIslandRuntime),
     // plus the origin for a window: the server spreads the overlay over its base map.
     const ground: CollisionMap = {
@@ -277,6 +291,7 @@ export class AuthorityCollisionBuilder {
       terrainPlaneBlocked: this.arrays['authority.ground.terrainPlaneBlocked'] as Uint8Array,
       horseJumpableTerrain: flags('authority.ground.horseJumpableTerrain'),
       obstacles: groundObstacles.authored,
+      ...(decks === undefined ? {} : { decks }),
     };
     const water: CollisionMap = {
       ...(traversalChannels === undefined || !channels.water ? {} : { traversalChannels }),
@@ -287,6 +302,7 @@ export class AuthorityCollisionBuilder {
       // SW-D1: the water horse-jump mask is all false and is not materialized.
       horseJumpableTerrain: new Uint8Array(cells),
       obstacles: waterObstacles.authored,
+      ...(decks === undefined ? {} : { overhead: decks }),
     };
     return { ground, water, baseObstacles: { ground: groundObstacles.base, water: waterObstacles.base }, suppressedObstacleKeys,
       orderIssues: this.#orderIssues };

@@ -11,16 +11,18 @@ function table(key: string) {
   const rows = new Map<string, Row>();
   const by = { find: (id: unknown) => rows.get(String(id)) ?? null, delete: (id: unknown) => rows.delete(String(id)), update: (row: Row) => { rows.set(String(row[key]), row); return row; } };
   return { rows, id: by, npcId: by, identity: by, insert: by.update,
-    by_encounter: { filter: (id: string) => [...rows.values()].filter(row => row.encounterId === id) },
     by_space: { filter: (spaceId: number) => [...rows.values()].filter(row => row.spaceId === spaceId) },
+    by_encounter: { filter: (id: string) => [...rows.values()].filter(row => row.encounterId === id) },
     by_target: { filter: (id: Identity) => [...rows.values()].filter(row => (row.targetIdentity as Identity).isEqual(id)) } };
 }
 const base = { kind: 'combat_ability', schemaVersion: 1, name: 'Test', reachTiles: 4, windUpTicks: 12, activeTicks: 4, recoveryTicks: 10, cooldownTicks: 100 };
 
 /** One enemy at the middle, one player two tiles to the right of it. */
-function fight(abilities: Record<string, object>, enemy: Partial<HearthEnemyProfile> = {}) {
+function fight(abilities: Record<string, object>, enemy: Partial<HearthEnemyProfile> = {}, walk = 1_000) {
   const rows = Object.entries(abilities).map(([slug, fields]) => parseContentDefinition('combat_ability', { ...base, id: `combat_ability:${slug}`, ...fields }));
-  const registry = { ...bootstrapContentRegistry(), combatAbilities: new Map(rows.map(row => [row.id, row])) } as unknown as ContentRegistry;
+  const played = new Map(rows.map(row => [row.id, row])), content = bootstrapContentRegistry();
+  const balances = new Map<string, unknown>([...content.balances, ['balance:travel_walk_permille', { value: walk }]]);
+  const registry = { ...content, balances, combatAbilities: played } as unknown as ContentRegistry;
   const db = { enemy_fight: table('npcId'), enemy_patch: table('id'), enemy_attack: table('npcId'), outdoor_enemy_profile: table('npcId'), world_npc: table('id'), player_position: table('identity'), outdoor_encounter: table('id'), spell_state: table('id') };
   const who = (letter: string) => Identity.fromString(letter.repeat(64)), player = { identity: who('a'), x: 2 * T, y: 0, spaceId: 0 };
   db.player_position.insert(player as Row);
@@ -55,7 +57,7 @@ function fight(abilities: Record<string, object>, enemy: Partial<HearthEnemyProf
     return turn;
   };
   const run = (from: number, to: number) => { for (let tick = from; tick <= to; tick++) step(BigInt(tick)); };
-  return { db, rows, struck, shoved, called, afflicted, walls, dodges, step, run, attack, state, npc: () => npc() as Row, player, who, ctx: { db } as never };
+  return { db, rows, abilities: played, struck, shoved, called, afflicted, walls, dodges, step, run, attack, state, npc: () => npc() as Row, player, who, ctx: { db } as never };
 }
 
 describe('an enemy plays its abilities', () => {
@@ -67,6 +69,14 @@ describe('an enemy plays its abilities', () => {
     f.run(112, 125); expect(f.struck).toEqual([{ damage: 1500, blockable: true, tick: 112n }]); expect(f.shoved).toEqual([1]);
     f.run(126, 199); expect(f.attack()).toBeNull();
     f.step(200n); expect(f.attack()?.ability).toBe('sweep');
+  });
+  it('warns for longer when everybody walks more slowly, and strikes, hides and rests by that longer warning', () => {
+    const f = fight({ sweep: { form: 'arc', degrees: 120, hidden: true, hit: { damagePermille: 1500 } } }, {}, 875);
+    f.step(100n);
+    expect(f.attack()).toMatchObject({ tellTicks: 14, activeTicks: 4, recoveryTicks: 10 }); expect(f.state().hiddenUntil).toBe(118n);
+    expect(f.db.outdoor_enemy_profile.npcId.find(5n)).toMatchObject({ nextAttackTick: 128n });
+    f.run(101, 113); expect(f.struck).toEqual([]);
+    f.run(114, 127); expect(f.struck.map(({ tick }) => tick)).toEqual([114n]);
   });
   it('misses whoever has stepped out, and does not push whoever dodged', () => {
     const away = fight({ sweep: { form: 'arc', degrees: 90, hit: { damagePermille: 1000 } } });
@@ -108,6 +118,59 @@ describe('an enemy plays its abilities', () => {
     f.run(100, 200);
     expect(f.struck.map(({ tick, damage }) => [tick, damage])).toEqual([[132n, 200], [152n, 200]]);
     expect(f.db.enemy_patch.rows.size).toBe(0);
+  });
+  describe('a stone that stays', () => {
+    const wave = { form: 'shot', widthTiles: 4, hit: { damagePermille: 1000, blockable: false } };
+    /** The stone lies there already; the ability under test plays at whoever stands two tiles to the right. */
+    const behind = (ability: object, stone: { x: number; y: number }, at: { x: number; y: number } = { x: 2 * T, y: 0 }) => {
+      const f = fight({ blow: ability }), lies = parseContentDefinition('combat_ability', { ...base, id: 'combat_ability:stone', form: 'lob', widthTiles: 0.5, patch: { ground: 'rubble', ticks: 400, everyTicks: 200, shelter: true } });
+      f.abilities.set(lies.id, lies);
+      f.db.enemy_patch.insert({ id: 'stone', encounterId: 'camp', ability: 'stone', x: stone.x * T, y: stone.y * T, radius: T / 2, damageCenti: 0, since: 90n, until: 490n });
+      f.db.player_position.identity.update({ ...f.player, ...at } as Row);
+      return f;
+    };
+    it('keeps a wave, a ring and a line from whoever stands behind it, and from nobody before or beside it', () => {
+      for (const ability of [wave, { form: 'ring', hit: { damagePermille: 1000 } }, { form: 'line', widthTiles: 1, hit: { damagePermille: 1000 } }]) {
+        for (const [stone, blows] of [[{ x: 1, y: 0 }, 0], [{ x: 3, y: 0 }, 1], [{ x: 1, y: 1 }, 1]] as const) {
+          const f = behind(ability, stone); f.run(100, 125);
+          expect(f.struck, `${JSON.stringify(ability)} ${JSON.stringify(stone)}`).toHaveLength(blows);
+        }
+      }
+    });
+    it('shelters along the way of the wave, not only before its middle', () => {
+      const side = (stone: { x: number; y: number }) => {
+        const f = behind(wave, stone); f.step(100n);
+        f.db.player_position.identity.update({ ...f.player, x: 3 * T, y: 1.5 * T } as Row); f.run(101, 125);
+        return f.struck.length;
+      };
+      expect(side({ x: 1.5, y: 1.5 })).toBe(0);
+      // This one lies between them and the enemy, but the wave runs past it.
+      expect(side({ x: 1.5, y: 0.75 })).toBe(1);
+    });
+    it('is what the great foes throw or raise themselves: the stone of the giant keeps his own wave off', () => {
+      const content = bootstrapContentRegistry(), wave = content.combatAbilities.get('combat_ability:giant_wave')!, stone = content.combatAbilities.get('combat_ability:giant_throw')!;
+      const struck = (lies: boolean) => {
+        const { form, reachTiles, widthTiles, hit, windUpTicks, activeTicks } = wave, f = fight({ blow: { form, reachTiles, widthTiles, hit, windUpTicks, activeTicks } });
+        f.abilities.set(stone.id, stone); f.db.player_position.identity.update({ ...f.player, x: 6 * T, y: 0 } as Row);
+        if (lies) f.db.enemy_patch.insert({ id: 'stone', encounterId: 'camp', ability: 'giant_throw', x: 3 * T, y: 0, radius: stone.widthTiles! * T, damageCenti: 0, since: 90n, until: 90n + BigInt(stone.patch!.ticks) });
+        f.run(100, 170); return f.struck.length;
+      };
+      expect(struck(false)).toBe(1); expect(struck(true)).toBe(0);
+    });
+    it('is no roof: what falls from above strikes behind it', () => {
+      const f = behind({ form: 'lob', widthTiles: 1, hit: { damagePermille: 1000 } }, { x: 1, y: 0 }); f.run(100, 125);
+      expect(f.struck).toHaveLength(1);
+    });
+    it('stops a charge, which then stands open', () => {
+      const f = behind({ form: 'charge', widthTiles: 1, beyond: true, hit: { damagePermille: 1000 }, opening: { when: 'blocked', ticks: 40, damageTakenPermille: 1500 } }, { x: 3, y: 0 });
+      f.run(100, 116); expect(f.npc()).toMatchObject({ x: 2 * T, wanderDirection: 'stagger' });
+    });
+    it('harms nobody who stands on it, and shelters no longer when it has gone', () => {
+      const f = behind(wave, { x: 1, y: 0 }); f.db.enemy_patch.id.update({ ...f.db.enemy_patch.id.find('stone'), until: 105n } as Row); f.run(100, 125);
+      expect(f.struck).toHaveLength(1); expect(f.db.enemy_patch.rows.size).toBe(0);
+      const on = behind({ form: 'arc', degrees: 90, use: { minTiles: 3 } }, { x: 2, y: 0 }); on.run(100, 480);
+      expect(on.struck).toEqual([]);
+    });
   });
   it('leaves its status on whom it touched, and so does the ground it leaves', () => {
     const sting = fight({ sting: { form: 'arc', degrees: 90, hit: { damagePermille: 500, status: { kind: 'poisoned', ticks: 60 } } } });

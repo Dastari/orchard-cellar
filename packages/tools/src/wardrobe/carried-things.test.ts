@@ -1,4 +1,5 @@
 import { heldItemLook } from '@orchard/ui/wardrobe/items';
+import { readWardrobeCatalogue } from '@orchard/ui/wardrobe/repository';
 import { expect, it } from 'vitest';
 import { assetsRoot, readJson } from '../assets/load.js';
 import { carriedItems, fewColours, repositoryItems, shrink } from './carried-things.js';
@@ -7,7 +8,7 @@ const cell = (width: number, height: number, paint: (x: number, y: number) => nu
 
 it('leaves no item without a way to be carried: a design with a class, or a size', async () => {
   const items = await readJson(new URL('content/items.json', assetsRoot)) as readonly { readonly id: string }[], things = new Map((await repositoryItems()).map(({ kind, size }) => [kind, size]));
-  const { held, carries } = await readJson(new URL('wardrobe/catalogue.json', assetsRoot)) as { held: Record<string, { carry: string }>; carries: Record<string, unknown> };
+  const { held, carries } = (await readWardrobeCatalogue(new URL('wardrobe/', assetsRoot))).catalogue as unknown as { held: Record<string, { carry: string }>; carries: Record<string, unknown> };
   for (const kind of items.map(({ id }) => id.slice('item:'.length)).filter(kind => kind !== 'empty')) {
     const design = heldItemLook(kind); expect(design === undefined ? things.has(kind) : carries[held[design.design]?.carry ?? ''] !== undefined, kind).toBe(true);
   }

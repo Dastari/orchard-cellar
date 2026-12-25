@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { bootstrapContentRegistry, mapArrivals, MAP_CHANGE_TABLES, plantedFruitTreeId, readMapChangeRefusal, TILE_SIZE_FIXED, type CollisionMap, type CollisionObstacle, type MapChangeTable } from '@orchard/sim';
+import { bootstrapContentRegistry, deckLayer, mapArrivals, MAP_CHANGE_TABLES, plantedFruitTreeId, readMapChangeRefusal, TILE_SIZE_FIXED, type CollisionMap, type CollisionObstacle, type MapChangeTable } from '@orchard/sim';
 import { harmOfNewIsland, requireNobodyHarmed, sameGround, thingsOnTheIsland } from './map-change-check.js';
 
 const registry = bootstrapContentRegistry(), SIZE = 832, T = TILE_SIZE_FIXED;
@@ -46,6 +46,13 @@ describe('the world before it takes a map', () => {
     expect(sameGround(GRASS, island([], { walls: [{ left: 1, right: 2, top: 1, bottom: 2 }] }))).toBe(false);
   });
 
+  it('takes no bridge away below somebody, though not one cell of the ground changes', () => {
+    const river = island([], { wet: [-3, -2, -1, 0, 1, 2, 3].map(row => [x, y + row] as const) }), decks = deckLayer([{ id: 'bridge', tileX: x, tileY: y, height: 0, rows: ['.'],
+      ends: [{ tileX: x, tileY: y, side: 'w', way: 'level' }, { tileX: x, tileY: y, side: 'e', way: 'level' }] }])!, bridged: Island = { ...river, ground: { ...river.ground, decks } };
+    expect(harm(river, { player_position: [fine] }, bridged)).toMatchObject([{ table: 'player_position', fate: 'blocked' }]);
+    expect(harm(bridged, { player_position: [fine] }, river)).toEqual([]); expect(sameGround(bridged, river)).toBe(false);
+  });
+
   it('leaves the trees of the wild and the animals to themselves, and no field under a path', () => {
     const lake = island([], { wet: [AT] });
     expect(harm(lake, { world_resource: [whole], world_npc: [{ ...fine, kind: 'duck' }, { ...fine, kind: 'bee' }, { ...fine, kind: [...registry.creatures.values()][0]!.species }] })).toEqual([]);
@@ -85,6 +92,7 @@ describe('the tables of the world', () => {
     'farm_plot', // the same, with all its tiles
     'farm_stair', // in tiles of the farm's own space, not of the island
     'farm_entry', // where somebody went in; the way out looks for free ground by itself
+    'treasure_spot', // a map that is read again after a while gives a new cross, and only its owner digs there
     'climbing_rope', // harms nobody without its wall, and comes back to the bag when its owner hangs the next one
     'rogue_room_exit', 'cellar_excavation', 'cellar_dig_progress']);
   it('has no table with a place that the check does not know', () => {

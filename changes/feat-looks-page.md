@@ -1,5 +1,0 @@
-- **Looks has a page of its own in your book,** on the tab with your own face: Body, Hair, Face and Clothes, with a picture for every choice, a big figure that turns, a box to see it with or without your gear, Random, and Undo all, which goes back to how you looked when you opened the book. Nothing on it scrolls, also on a phone.
-- The book is now the same size on every tab and lies in the same place, so turning a page moves nothing. On a phone held upright it is one tall page with tabs as wide as a finger.
-- The arrow keys walk over the pictures, Page Up and Page Down or the shoulder buttons of a gamepad change between Body, Hair, Face and Clothes.
-- Every hairstyle stands whole in its picture, buns and ponytails too, and the pictures of a page always change from coarse to fine together.
-- People no longer stay coarse for good on devices with little memory for pictures.

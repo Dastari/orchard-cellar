@@ -13,7 +13,7 @@ const JOBS = ['talk', 'letters', 'shop', 'quests', 'try', 'check'] as const;
 function table(width = 960, height = 540, access: 'write' | 'read_only' = 'write') {
   const publish = vi.fn(async () => undefined), root = new UiRoot({ scale: 1, label: 'Test' }); root.resize(width, height);
   const controller = { tools: { resolve: () => ({ access }) }, session: { snapshot: () => ({ role: 'owner' }) } };
-  const app = { root, registry, controller, refresh: vi.fn(), goTo: vi.fn(), go: vi.fn(), items: { show: vi.fn() }, pictures: { item: (id: string) => ({ item: id, art: {} }), items: {}, asset: () => undefined, frame: () => undefined, person: () => undefined }, map: { backdrop: () => ui.flex({}) } };
+  const app = { root, registry, controller, refresh: vi.fn(), goTo: vi.fn(), go: vi.fn(), items: { show: vi.fn() }, pictures: { item: (id: string) => ({ item: id, art: {} }), items: {}, asset: () => undefined, frame: () => undefined, person: () => undefined }, backdrop: () => ui.flex({}), map: { backdrop: () => ui.flex({}) } };
   const model = createItemsTool({ access, kinds: ['npc', 'dialogue'], head: HEAD, history: [] as ContentRevisionRecord[], createPublishAdapter: () => ({ publishContentChangeSet: publish, restoreContentRevision: vi.fn(async () => undefined) }) }), session = new TalkSession(model, () => undefined);
   const screen = new TalkScreen(app as unknown as StudioFrameApp); vi.spyOn(screen, 'session', 'get').mockReturnValue(session);
   let shown: UiElement | null = null; const show = () => { if (shown) { root.unmount(shown); shown.dispose(); } shown = screen.page(); root.mount(shown); root.arrange(); return root.entries().map(({ element }) => element); };

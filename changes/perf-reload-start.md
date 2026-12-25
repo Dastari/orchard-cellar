@@ -1,0 +1,1 @@
+- A reload blocks the browser for less time: the game no longer checks its own content again at every start. The build does it once.

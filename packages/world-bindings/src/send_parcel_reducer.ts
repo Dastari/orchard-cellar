@@ -17,4 +17,5 @@ export default {
   inventoryIndex: __t.u32(),
   itemKind: __t.string(),
   quantity: __t.u16(),
+  express: __t.bool(),
 };

@@ -23,6 +23,8 @@ export interface GuildMembershipRecord {
   readonly finishedAtMicros?: bigint | undefined;
   readonly dutyDay: number;
   readonly dutyStandingCount: number;
+  /** Until when its dues are paid, for a guild that has dues. */
+  readonly paidUntilMicros?: bigint | undefined;
 }
 
 export type GuildRefusalCode =
@@ -254,6 +256,15 @@ export function planGuildLeave(
     timesLeft: existing.timesLeft + 1,
     leftAtMicros: nowMicros,
   });
+}
+
+/** The rank that a quest is the trial for. */
+export function rankOfTrial(guilds: Iterable<GuildContentDefinition>, questId: string): { readonly guild: GuildContentDefinition; readonly rank: GuildContentDefinition['ranks'][number] } | null {
+  for (const guild of guilds) {
+    const rank = guild.retired === true ? undefined : guild.ranks.find(({ trialQuest }) => trialQuest === questId);
+    if (rank !== undefined) return { guild, rank };
+  }
+  return null;
 }
 
 export interface GuildRankCheckInput {

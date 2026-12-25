@@ -1,8 +1,0 @@
-- You can build a horse cart. Make a cart frame at the workbench, set it down, and bring the wood, wheels and fittings to it step by step.
-- There are three: the farm cart, the pedlar's cart and the big dray.
-- Lead a horse to the shafts and drive off, in eight directions, with wheels that turn. The cart rides faster on a road and slower with a heavy load.
-- What lies on a cart can be seen from the outside. Only you can open your own cart.
-- Hang up to three carts behind one horse. When one of them is stuck, all of them stop. You can take any cart off again.
-- You can also pull one cart by hand, slowly.
-- Carts wear out on the way. Mend them with planks and nails before they get slow.
-- A hitching rail beside your house keeps a horse where you left it.

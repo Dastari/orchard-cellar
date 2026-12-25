@@ -9,13 +9,17 @@ import {
 } from './resident-autonomy.js';
 export type { ResidentHooks, ResidentPurchase } from './resident-autonomy.js';
 import {
+  AUTHORITY_HZ,
   AUTHORITY_TICKS_PER_DAY as day,
+  besideWalkers,
   FIRST_HOMESTEAD_SPACE_ID,
   FIXED_UNITS_PER_PIXEL as pixel,
   dayProgressAtClockTime,
   runtimeLandmarkCampfirePlans,
   SURVIVAL_CHUNK_TILES,
   positionCollides,
+  SIM_STEPS_PER_AUTHORITY_TICK,
+  travelPace,
   TILE_SIZE_FIXED as tile,
   type CollisionMap,
   type ContentRegistry,
@@ -39,6 +43,7 @@ type Portal = {
   toTileY: number;
 };
 type Actor = Site & {
+  deck?: boolean;
   id: bigint;
   health: number;
   moving: boolean;
@@ -62,7 +67,8 @@ function buildRoster(registry: ContentRegistry) {
   const homes = [...housing.assignments, ...housing.others];
   return [...villageHomes.map(([id]) => id as string), ...housing.others.map((h) => h.actor.id)].flatMap((definition) => {
     const actor = registry.npcs.get(definition);
-    if (!actor || actor.retired || actor.mount) return [];
+    // A child only sleeps here: no wages, no meals to pay for, no errands. Their day is in `children.ts` of the sim.
+    if (!actor || actor.retired || actor.mount || actor.child) return [];
     // Keep movement ownership across a partial content edit. Handing Fin
     // back to the legacy fishing loop mid-journey would snap him to spawn.
     const assignment = homes.find((a) => a.actor.id === definition);
@@ -102,6 +108,7 @@ function buildRoster(registry: ContentRegistry) {
           }
         : null;
     const furniture = assignment && residentFurniture(housing, actor.runtimeId, assignment.interior);
+    const wait = actor.day?.waitsForNew;
     return [
       {
         role,
@@ -115,6 +122,7 @@ function buildRoster(registry: ContentRegistry) {
         start: at(start),
         end: at(end),
         pause: at(rest),
+        ...(wait && { late: { end: at(wait.until), playedTicks: BigInt(wait.playedMinutes * 60 * AUTHORITY_HZ) } }),
       },
     ];
   });
@@ -148,7 +156,24 @@ export function residentRoster(registry: ContentRegistry, cover?: ResidentHooks[
 type Plan = Omit<ReturnType<typeof buildRoster>[number], 'role' | 'stationRole'> & {
   role: string;
   stationRole: string;
+  /** Goes to bed later than the village tonight. */
+  bedtime?: number;
 };
+/** Somebody here who is still new and has never spoken to this person. */
+export function isAwaited<Id>(
+  here: readonly Id[],
+  npcId: bigint,
+  playedTicks: bigint,
+  statistic: (who: Id, kind: string, subject: string) => bigint,
+) {
+  return here.some((who) => statistic(who, 'time_played', '') < playedTicks && statistic(who, 'quest_npc_talks', String(npcId)) === 0n);
+}
+/** The same day with a longer evening, while somebody new still has to meet them. The wages stay those of the shift. */
+export function lateEvening(plan: Plan, time: number, awaited: ResidentHooks['awaited']): Plan {
+  const { late } = plan;
+  if (!late || time < plan.end || time >= late.end || !awaited?.(plan.id, late.playedTicks)) return plan;
+  return { ...plan, end: late.end, bedtime: late.end };
+}
 // Prefetch dynamic rows only near current outdoor walkers and exit landings.
 // The next step is always rechecked, even if a distant chunk was not loaded.
 export function residentStreetRows(
@@ -317,6 +342,9 @@ export function residentCue(state: State) {
   };
 }
 
+/** Townspeople walk as fast as a player who walks. */
+export const residentStride = (registry: ContentRegistry): number => besideWalkers(travelPace(registry), SIM_STEPS_PER_AUTHORITY_TICK * pixel);
+
 export function residentStep(
   plan: Plan,
   npc: Actor,
@@ -363,7 +391,7 @@ export function residentStep(
   // The calendar wraps at 06:00. Leave ~2 real minutes before dawn (05:00 on the 46-minute day, matching the
   // legacy 2,250-tick commute window) so Marlow reaches the fire before 06:06 without running down real-time needs.
   const early = tendsFire(plan) && time >= at(5);
-  const night = (time >= at(22) && !early) || (tendsFire(plan) && time >= at(11) && time < at(13));
+  const night = (time >= (plan.bedtime ?? at(22)) && !early) || (tendsFire(plan) && time >= at(11) && time < at(13));
   const p = state.person;
   const a = (state.autonomy ??= createAutonomy(p.seed));
   const pause = onBreak(plan, time);
@@ -595,7 +623,7 @@ export function residentStep(
     state.path = [];
     state.goal = '';
     delete state.trail;
-    return { ...stop('walking'), ...portal.to };
+    return { ...stop('walking'), ...portal.to, ...(npc.deck === true ? { deck: false } : {}) };
   }
   const leg =
     plan.role === 'delve_quartermaster' &&
@@ -626,7 +654,7 @@ export function residentStep(
     }
   }
   const waypoint = state.path[0];
-  const next = waypoint && walk(map, npc, waypoint);
+  const next = waypoint && walk(map, npc, waypoint, hooks.stride);
   if (!next || !waypoint) {
     state.path = [];
     state.retry = tick + 60;
@@ -707,6 +735,7 @@ export function tickResidents(
 ) {
   const owned = new Set<bigint>();
   let planned = false;
+  hooks = { stride: residentStride(registry), ...hooks };
   const roster = residentRoster(registry, hooks.cover);
   if (roster.length < villageHomes.length) {
     for (const role of villageHomes.map(([id]) => id.replace(/^npc:(willow_)?/, '')))

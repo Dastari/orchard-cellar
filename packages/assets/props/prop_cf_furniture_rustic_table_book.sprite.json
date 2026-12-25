@@ -17,30 +17,42 @@
         "................",
         "................",
         "................",
+        "...1111111111...",
+        "...1407008041...",
+        "...1044004401...",
+        "...1000000001...",
+        "...1440000441...",
+        "...2333354332...",
+        "...2333356332...",
+        "....22222222....",
         "................",
-        "....0000000.....",
-        "...012232210....",
-        "...012232210....",
-        "...012232210....",
-        "...012232210....",
-        "...044434440....",
-        "...000000000....",
-        "...555555555....",
         "................",
         "................"
       ]
     ]
   },
   "sourcePalette": {
-    "0": "#3f2832",
-    "1": "#b4b4b4",
-    "2": "#ffffff",
-    "3": "#5d2c28",
-    "4": "#858585",
-    "5": "#00000064"
+    "0": "#fffdf2",
+    "1": "#2f2230",
+    "2": "#1a0714",
+    "3": "#a14240",
+    "4": "#d8c5a8",
+    "5": "#f9cfac",
+    "6": "#260a1a",
+    "7": "#efe1c4",
+    "8": "#fbf3de"
   },
-  "sourcePath": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Placeable_Decoration.png",
+  "sourcePath": "packages/assets/detail/structures/prop_cf_furniture_rustic_table_book.hd2.png",
   "sourcePaletteMode": "exact",
   "approved": true,
-  "importedFrom": "Placeable_Decoration.png"
+  "importedFrom": "prop_cf_furniture_rustic_table_book.hd2.png",
+  "frameKinds": {
+    "base": "state"
+  },
+  "animationLoop": {
+    "base": true
+  },
+  "animationFps": {
+    "base": 1
+  }
 }

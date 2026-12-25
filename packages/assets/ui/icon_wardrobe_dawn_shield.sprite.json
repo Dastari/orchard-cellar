@@ -1,0 +1,65 @@
+{
+  "name": "icon_wardrobe_dawn_shield",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..001123221100..",
+        ".01242232234330.",
+        ".01442232334450.",
+        ".01346262624220.",
+        ".01626565656220.",
+        ".01665555565250.",
+        ".01556644556650.",
+        ".01665477455550.",
+        ".01554778845550.",
+        ".01554788845550.",
+        ".0169aaa8845bb0.",
+        ".0199999a8bbbb0.",
+        ".019a999bbbabb0.",
+        ".09ac99bbbbcab0.",
+        ".099a9bbbbbabb0.",
+        "..099bbbbbbbb0.."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#300a18",
+    "1": "#8c1f18",
+    "2": "#cf4313",
+    "3": "#ffae2b",
+    "4": "#4a0f1c",
+    "5": "#f77716",
+    "6": "#ffdf6b",
+    "7": "#fffbe0",
+    "8": "#ffec86",
+    "9": "#7436c4",
+    "a": "#2a1150",
+    "b": "#4a1f8c",
+    "c": "#f6f3ee"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_dawn_shield.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_dawn_shield.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

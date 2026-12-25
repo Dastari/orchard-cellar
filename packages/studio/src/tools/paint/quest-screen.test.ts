@@ -20,7 +20,7 @@ const IDS = [...registry.quests.keys()], CODE = /\b(?:item|npc|quest|recipe|spel
 /** The page with a draft behind it, on a screen of this size, without a world. */
 function desk(width = 960, height = 540, access: 'write' | 'read_only' = 'write') {
   const publish = vi.fn(async () => undefined), kept = new Map<string, string>(), root = new UiRoot({ scale: 1, label: 'Test' }); root.resize(width, height);
-  const app = { root, registry, refresh: vi.fn(), goTo: vi.fn(), pictures: { item: (id: string) => ({ item: id, art: {} }), items: {}, asset: () => undefined, frame: () => undefined, person: () => undefined }, controller: { tools: { resolve: () => ({ access }) }, session: { snapshot: () => ({ role: 'owner' }) } }, map: { backdrop: () => ui.flex({}), places: () => [{ name: 'Lighthouse', words: 'The east quay', at: { tileX: 201, tileY: 384 } }] } };
+  const app = { root, registry, refresh: vi.fn(), goTo: vi.fn(), pictures: { item: (id: string) => ({ item: id, art: {} }), items: {}, asset: () => undefined, frame: () => undefined, person: () => undefined }, controller: { tools: { resolve: () => ({ access }) }, session: { snapshot: () => ({ role: 'owner' }) } }, backdrop: () => ui.flex({}), map: { backdrop: () => ui.flex({}), places: () => [{ name: 'Lighthouse', words: 'The east quay', at: { tileX: 201, tileY: 384 } }] } };
   const model = createItemsTool({ access, head: HEAD, history: [] as ContentRevisionRecord[], kinds: ['npc', 'dialogue', 'quest', 'place'], persistence: { load: key => kept.get(key) ?? null, save: (key, value) => { kept.set(key, value); }, remove: key => { kept.delete(key); } }, createPublishAdapter: () => ({ publishContentChangeSet: publish, restoreContentRevision: vi.fn(async () => undefined) }) }), session = new TalkSession(model, () => undefined);
   const screen = new QuestScreen(app as unknown as StudioFrameApp); vi.spyOn(screen, 'session', 'get').mockReturnValue(session);
   let shown: UiElement | null = null; const show = () => { if (shown) { root.unmount(shown); shown.dispose(); } shown = screen.page(); root.mount(shown); root.arrange(); return root.entries().map(({ element }) => element); };
@@ -97,7 +97,7 @@ describe('named places', () => {
     expect(session.definitions.get('place:willowharbour_landing')).toMatchObject({ radius: 9 }); expect(quest()).toEqual(was); expect(session.changes.map(({ id }) => id)).toEqual(['place:willowharbour_landing']);
   });
   it('can be asked for at a way: only while the player is there', () => {
-    const { screen } = desk(), pick = vi.fn(); screen.show('quest:fisherman_first_catch'); screen.desk.pick(screen.desk.aCondition('What must be so?', '', pick)); screen.desk.picking!.pick('place'); expect(screen.desk.picking!.all).toHaveLength(registry.places.size); screen.desk.picking!.pick('0');
+    const { screen } = desk(), pick = vi.fn(); screen.show('quest:fisherman_first_catch'); screen.desk.pick(screen.desk.aCondition('What must be so?', '', pick)); screen.desk.picking!.pick('place'); expect(screen.desk.picking!.all).toHaveLength(registry.places.size); screen.desk.picking!.pick(screen.desk.picking!.all.find(({ name }) => name === "Farmer Bob's farm")!.id);
     expect(pick).toHaveBeenCalledWith({ inPlace: 'place:bob_farm' }); expect(screen.desk.words.condition({ inPlace: 'place:bob_farm' })).toBe("is at Farmer Bob's farm");
   });
 });

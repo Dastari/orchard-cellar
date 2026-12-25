@@ -1,0 +1,66 @@
+{
+  "name": "icon_wardrobe_storm_glass_sword",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..............0.",
+        "...........00010",
+        "...........0220.",
+        "..........02340.",
+        ".........022400.",
+        ".......002430...",
+        "...5..012240....",
+        "...55012440.....",
+        "..565022470.....",
+        ".556688470......",
+        "...599800.......",
+        "...a99b55.......",
+        ".5aca5bb55......",
+        "56ba..b5........",
+        "55d5..5.........",
+        ".55............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#140f36",
+    "1": "#9be9ff",
+    "2": "#3fc0ff",
+    "3": "#fff2a0",
+    "4": "#1c8cf0",
+    "5": "#0d0c1a",
+    "6": "#c2cfde",
+    "7": "#2459d0",
+    "8": "#15162b",
+    "9": "#5c2410",
+    "a": "#0b0913",
+    "b": "#5b6789",
+    "c": "#262230",
+    "d": "#3c4366"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_storm_glass_sword.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_storm_glass_sword.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

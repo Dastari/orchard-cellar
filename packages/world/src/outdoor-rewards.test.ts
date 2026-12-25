@@ -3,6 +3,7 @@ import ts from 'typescript';
 import {describe,it,expect,vi} from 'vitest';
 import {Identity} from 'spacetimedb';
 import * as sim from '@orchard/sim';
+import { heightAt } from './decks.js';
 import * as enemyAbilities from './enemy-abilities.js';
 import * as enemyLevel from './enemy-level.js';
 import * as enemyWatch from './enemy-watch.js';
@@ -40,7 +41,7 @@ function scheduledAmbientNpcPass(ctx:unknown,occupiedNpcs:readonly unknown[]):vo
   };
   visit(source);if(loop===undefined)throw new Error('scheduled ambient NPC loop missing');
   const code=ts.transpileModule(loop.getText(source),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}}).outputText;
-  new Function('ctx','occupiedNpcs','residents','additional','collisionBySpace','SERPENT',code)(ctx,occupiedNpcs,new Set(),{owned:new Set()},{get:()=>{throw new Error('deleted add reached ambient NPC processing');}},'sea_serpent');
+  new Function('ctx','occupiedNpcs','residents','townPeople','additional','collisionBySpace','SERPENT',code)(ctx,occupiedNpcs,new Set(),new Set(),{owned:new Set()},{get:()=>{throw new Error('deleted add reached ambient NPC processing');}},'sea_serpent');
 }
 function fixture(contentMode:'active'|'missing'|'retired'='active',before=false,more:object={}){
   const sender=Identity.fromString('a'.repeat(64)),other=Identity.fromString('b'.repeat(64));
@@ -81,7 +82,7 @@ function fixture(contentMode:'active'|'missing'|'retired'='active',before=false,
   // The content of before 0.103: the module is always a moment ahead of it.
   const registry=sim.buildContentRegistry([...sim.bootstrapContentRows().map(row=>before&&row.id==='statistic:enemies_defeated'?{...row,json:{...(typeof row.json==='string'?JSON.parse(row.json):row.json) as object,reserved:true}}:row),
     ...(contentMode==='missing'?[]:[{id:campDefinition.id,kind:campDefinition.kind,json:campDefinition}])]).registry;
-  const api=production({...sim,...enemyAbilities,...enemyLevel,showThemself:(_db:unknown,who:Identity)=>shown.push(who),isUnseen:()=>false,SERPENT:'sea_serpent',...enemyWatch,...spellGuards,...playerCellDependencies,Identity,SenderError:Error,RECENT_HELP_TICKS:600n,OUTDOOR_RETURN_PATHS:new Map(),HEARTH_ENCOUNTERS:[{id:'camp',tileX:4,tileY:4,radiusTiles:6,elevation:0}],
+  const api=production({...sim,heightAt,...enemyAbilities,...enemyLevel,showThemself:(_db:unknown,who:Identity)=>shown.push(who),isUnseen:()=>false,SERPENT:'sea_serpent',...enemyWatch,...spellGuards,...playerCellDependencies,Identity,SenderError:Error,RECENT_HELP_TICKS:600n,OUTDOOR_RETURN_PATHS:new Map(),HEARTH_ENCOUNTERS:[{id:'camp',tileX:4,tileY:4,radiusTiles:6,elevation:0}],
     liveIslandCombatPolicy:()=>policy,collisionForSpace:()=>collision,outdoorCollisionMap:()=>collision,outdoorRecoveryPosition:()=>recoveryAvailable?{x:0,y:0}:null,
     updateWorldNpc:(_ctx:unknown,npc:Npc)=>npcs.set(npc.id,npc),recordPlayerStatistic:(_ctx:unknown,identity:Identity,kind:string,value:bigint,_tick:bigint,subject:string)=>statistics.push({identity:identity.toHexString(),kind,value,subject}),requireAuthorizedSender:()=>{},
     requirePersistentInventoryAvailable:()=>{if(locked)throw new Error('descent_inventory_locked');},contentRegistry:()=>registry,
@@ -170,7 +171,7 @@ describe('outdoor completion and reserved item authority',()=>{
     expect(f.claims.rows.size).toBe(1);
   });
   it('moves outdoor combat metadata across regional boundaries with its NPC without redundant writes',()=>{
-    const api=production({},['updateWorldNpc']);
+    const api=production({contentRegistry:()=>sim.bootstrapContentRegistry(),keptWhole:sim.keptWhole},['updateWorldNpc']);
     let profile={npcId:1n,encounterId:'camp',generation:1n,enemyKind:'ember_slime',chunkX:2,chunkY:3,spaceId:0};
     const writes:typeof profile[]=[];
     const ctx={db:{world_npc:{id:{update:()=>{}}},
@@ -296,19 +297,20 @@ describe('outdoor completion and reserved item authority',()=>{
 });
 describe('the first blow',()=>{
   const low=(f:ReturnType<typeof fixture>,y:number,more:object={})=>Object.assign(f.player,{x:f.npcs.get(1n)!.x,y:f.npcs.get(1n)!.y+y*sim.TILE_SIZE_FIXED,low:true,shroud:0,...more});
+  const noticed=(f:ReturnType<typeof fixture>)=>f.statistics.filter(({kind})=>kind==='times_noticed').length;
   it('from behind is worth three, and the others only hear something fall',()=>{
     const f=fixture();f.spawn(1n,30);f.spawn(2n,30);f.encounters.id.update({...f.encounters.id.find('camp')!,maximumHealthCenti:6000,healthCenti:6000});
     low(f,-1);
     expect(f.api.damageOutdoorEnemy(f.ctx,f.npcs.get(1n),f.sender,1000,false,101n)).toBe(30);
-    expect(f.alarms.rows.size).toBe(0);expect([...f.doubts.rows.keys()]).toEqual([2n]);
+    expect(f.alarms.rows.size).toBe(0);expect([...f.doubts.rows.keys()]).toEqual([2n]);expect(noticed(f)).toBe(0);
     expect(f.npcs.get(1n)).toMatchObject({health:0,wanderDirection:'defeated',lastHitCritical:true});
   });
   it('wakes the camp when it does not kill, and the second blow is like any other',()=>{
     const f=fixture();f.spawn(1n,60);f.spawn(2n,40);f.encounters.id.update({...f.encounters.id.find('camp')!,maximumHealthCenti:10000,healthCenti:10000});
     low(f,-1);
     expect(f.api.damageOutdoorEnemy(f.ctx,f.npcs.get(1n),f.sender,1500,true,101n)).toBe(30);
-    expect([...f.alarms.rows.keys()].sort()).toEqual([1n,2n]);
-    expect(f.api.damageOutdoorEnemy(f.ctx,f.npcs.get(1n),f.sender,1000,false,110n)).toBe(10);
+    expect([...f.alarms.rows.keys()].sort()).toEqual([1n,2n]);expect(noticed(f)).toBe(1);
+    expect(f.api.damageOutdoorEnemy(f.ctx,f.npcs.get(1n),f.sender,1000,false,110n)).toBe(10);expect(noticed(f)).toBe(1);
   });
   it.each([['upright',-1,{low:false}],['in front',1,{}]] as const)('is a plain blow %s, and a kill is heard',(_name,y,more)=>{
     const f=fixture();f.spawn(1n,10);f.spawn(2n,40);f.encounters.id.update({...f.encounters.id.find('camp')!,maximumHealthCenti:5000,healthCenti:5000});

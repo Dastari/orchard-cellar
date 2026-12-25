@@ -12,7 +12,7 @@ export const ABILITY_FORMS = ['arc', 'cone', 'charge', 'leap', 'shot', 'volley',
 export type AbilityForm = typeof ABILITY_FORMS[number];
 export const COMBAT_STATUS_KINDS = ['burning', 'poisoned', 'chilled', 'slowed', 'rooted', 'afraid'] as const;
 export type CombatStatusKind = typeof COMBAT_STATUS_KINDS[number];
-export const PATCH_GROUNDS = ['frost', 'spores', 'water', 'rubble', 'fire'] as const;
+export const PATCH_GROUNDS = ['frost', 'spores', 'water', 'rubble', 'fire', 'smoke'] as const;
 export type PatchGround = typeof PATCH_GROUNDS[number];
 
 /** Half a second: with 150 ms of delay a player still has 350 ms to see a blow and step out of it. */
@@ -56,6 +56,9 @@ export interface AbilityPatch {
   readonly everyTicks: number;
   readonly damagePermille?: number;
   readonly status?: AbilityStatus;
+  /** A thing that lies there and does no harm: whoever stands behind it is safe from all that does not fall from above,
+   * and a charge ends at it. */
+  readonly shelter?: boolean;
 }
 /** What it does for itself, and for friends within `friendsTiles`. */
 export interface AbilitySelf {
@@ -178,7 +181,7 @@ const parseHit = (part: Reader): AbilityHit => ({
 });
 const parsePatch = (part: Reader): AbilityPatch => ({
   ground: part.one('ground', PATCH_GROUNDS), ticks: part.whole('ticks', 20, 1_200), everyTicks: part.whole('everyTicks', 10, 200),
-  ...permille(part, 'damagePermille'), ...part.maybe('status', key => part.part(key, status)),
+  ...permille(part, 'damagePermille'), ...part.maybe('status', key => part.part(key, status)), ...part.maybe('shelter', key => part.bool(key)),
 });
 function parseSelf(part: Reader): AbilitySelf {
   const self: AbilitySelf = {
@@ -233,6 +236,9 @@ export function parseCombatAbilityFields(source: Record<string, unknown>): Comba
   row.end();
   if ((ability.hit !== undefined || ability.patch !== undefined) && ability.windUpTicks < LEAST_WIND_UP_TICKS) {
     fail('$.windUpTicks', `what does harm warns at least ${LEAST_WIND_UP_TICKS} ticks`);
+  }
+  if (ability.patch?.shelter === true && (ability.patch.damagePermille !== undefined || ability.patch.status !== undefined)) {
+    fail('$.patch.shelter', 'a shelter does no harm: leave out damagePermille and status');
   }
   if ((ability.innerTiles ?? 0) >= ability.reachTiles) fail('$.innerTiles', 'must be smaller than reachTiles');
   if (form === 'self' && ability.self === undefined && ability.summon === undefined) fail('$.self', 'a self ability needs self or summon');

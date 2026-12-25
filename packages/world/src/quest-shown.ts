@@ -1,6 +1,6 @@
 import { SenderError, t } from 'spacetimedb/server';
 import {
-  findQuestTalk, openQuestTalks, questOwnNpcId, questPersonNow, questShownAnswers, questShownAtAll, questShownNow, questShownAs, questShownWhile, questShowsAnything, questTalkNode, readQuestTalkNode, runtimeQuestGraph,
+  findQuestTalk, openQuestTalks, questOwnNpcId, questPersonNow, questShownAnswers, questShownAtAll, questShownNow, questShownAs, questShownWhile, questShowsAnything, questTalkNode, questWorkAt, readQuestTalkNode, runtimeQuestGraph,
   type QuestGraph, type QuestPersonNow, type QuestRun, type QuestShown, type QuestShownFigure,
 } from '@orchard/sim/quest-engine';
 import type { ContentRegistry } from '@orchard/sim';
@@ -16,7 +16,8 @@ import { questFacts, questRunOf, type QuestServices } from './quest-runs.js';
  * than that a quest shows something.
  *
  * A row is a `person` or a `thing` of the quest's own, or a difference: `gone`, where `npcId` is somebody whom everybody
- * else still sees, and `object`, where what stands on that tile looks different.
+ * else still sees, and `object`, where what stands on that tile looks different. A `follower` is a person who walks along:
+ * the tile is only where they began, and the client says where they are now.
  */
 export const questShownRow = t.row('QuestOwnShown', {
   npcId: t.u64(), kind: t.string(), spaceId: t.u32(), tileX: t.u32(), tileY: t.u32(), facing: t.string(),
@@ -41,7 +42,7 @@ export const QUEST_OWN_GOODBYE = 'goodbye';
 
 export interface OwnShown { readonly graph: QuestGraph; readonly run: QuestRun; readonly entry: QuestShownFigure; readonly npcId: bigint }
 /** What is needed to see who is there. Not the clock: a view that could read it would run again on every tick. */
-type ShownServices = Pick<QuestServices, 'registry' | 'words'>;
+type ShownServices = Pick<QuestServices, 'registry' | 'words' | 'statisticValue'>;
 function* shownTo(ctx: Context, s: ShownServices): Generator<{ readonly graph: QuestGraph; readonly run: QuestRun; readonly shown: readonly QuestShown[] }> {
   const registry = s.registry(ctx);
   // Finished quests are looked at too: some of it stays.
@@ -71,9 +72,9 @@ export function questShownRows(ctx: Context, s: ShownServices) {
       const standsFor = runtimeIdOf(registry, entry.standsFor);
       return standsFor === undefined || questPersonNow(entry.standsFor, all).standIn !== entry ? [] : [{ ...at, name: entry.name, facing: entry.facing, look: JSON.stringify(entry.outfit), answers: true, standsFor }];
     }
-    const answers = questShownAnswers(graph, run, entry);
-    return [{ ...at, name: entry.name, facing: entry.kind === 'person' ? entry.facing : 'down', line: entry.kind === 'thing' ? entry.line : undefined,
-      look: JSON.stringify(entry.kind === 'person' ? entry.outfit : entry.look), answers, glint: answers && entry.kind === 'thing' && entry.quiet !== true }];
+    const work = entry.kind === 'thing' ? questWorkAt(graph, run, at.npcId, { statistic: (kind, subject) => s.statisticValue(ctx, ctx.sender, kind, subject) }) : null, answers = questShownAnswers(graph, run, entry, work?.next !== undefined);
+    return [{ ...at, ...(followsPlayer(entry) ? { kind: 'follower' } : {}), name: entry.name, facing: entry.kind === 'person' ? entry.facing : 'down', line: entry.kind === 'thing' ? work?.next?.does ?? entry.line : undefined,
+      look: JSON.stringify(entry.kind === 'person' ? entry.outfit : work?.look ?? entry.look), answers, glint: answers && entry.kind === 'thing' && entry.quiet !== true }];
   }));
 }
 /**
@@ -102,6 +103,8 @@ export function questShownTo(ctx: Context, s: ShownServices, npcId: bigint): Own
   }
   return null;
 }
+/** Somebody who walks along is always beside the player, in every space. */
+export const followsPlayer = (entry: QuestShownFigure): boolean => entry.kind === 'person' && entry.follows === true;
 export const questShownGreets = ({ entry }: OwnShown): string | undefined => entry.kind === 'person' ? entry.greeting : undefined;
 
 /** Where a talk with somebody of a quest's own begins: with their greeting, or with the first thing they have to say. */

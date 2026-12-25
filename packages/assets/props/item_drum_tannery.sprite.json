@@ -1,0 +1,76 @@
+{
+  "name": "item_drum_tannery",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "......l0.i0.....",
+        "....00050i0.....",
+        "....05199b500...",
+        "..00991111b10...",
+        "..059172271a500.",
+        ".00917222871a0..",
+        ".05112hh8821e0..",
+        "..0b1228882115c.",
+        "..0b17822871e00.",
+        ".005a172271d50..",
+        "...01a1111dd00..",
+        ".33j55e11155333.",
+        "06664444444f6660",
+        "02264444444f6gg0",
+        "0kc3333333333cc0",
+        ".00..........00."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#331522",
+    "2": "#190e1c",
+    "3": "#160916",
+    "4": "#763f38",
+    "5": "#17162a",
+    "6": "#1e0d1c",
+    "7": "#5a1a1c",
+    "8": "#b85d35",
+    "9": "#f3bb6b",
+    "a": "#b06436",
+    "b": "#d68d49",
+    "c": "#44475f",
+    "d": "#5a2726",
+    "e": "#86412b",
+    "f": "#552a30",
+    "g": "#ffcb3a",
+    "h": "#f7bd78",
+    "i": "#bfc4cb",
+    "j": "#62677f",
+    "k": "#8b91a1",
+    "l": "#eef0ee"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_drum_tannery.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_drum_tannery.hd2.png"
+}

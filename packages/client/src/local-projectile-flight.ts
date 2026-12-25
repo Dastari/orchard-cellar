@@ -1,5 +1,6 @@
 import type { CollisionMap, Vec2Fixed } from '@orchard/sim';
 import { AUTHORITY_TICK_MS } from '@orchard/sim/net-timing';
+import { collisionOnLevel, fliesUp } from '@orchard/sim/deck';
 import { BOW_MAX_PROJECTILE_FLIGHT_TICKS, firstProjectileBlock } from '@orchard/sim/ranged';
 
 /** How long an unconfirmed local shot waits calmly at its landing point for a
@@ -16,7 +17,10 @@ const OFFSET_BLEND_TAU_MS = 90;
 const MIN_MATCH_DIRECTION_DOT = 0.9;
 
 export interface LocalProjectileStart {
+  /** One for each time a string is let go: the arrows of a fan share it. */
   readonly token: number;
+  /** Which arrow of a fan; 0 is the middle one. */
+  readonly part?: number;
   readonly ammunitionItemKind: string;
   readonly origin: Vec2Fixed;
   readonly velocity: Vec2Fixed;
@@ -25,6 +29,8 @@ export interface LocalProjectileStart {
   readonly mounted: boolean;
   readonly ownerProjectileIdsAtRelease: ReadonlySet<bigint>;
   readonly releasedAtAuthorityTick: bigint;
+  /** Shot from a deck. */
+  readonly deck?: boolean;
 }
 
 export interface ServerProjectileRowLike {
@@ -41,6 +47,7 @@ export interface ServerProjectileRowLike {
   readonly hitId: string;
   readonly spaceId: number;
   readonly ammunitionItemKind: string;
+  readonly deck?: boolean;
 }
 
 export interface LocalProjectileHitEvent {
@@ -66,6 +73,8 @@ export interface LocalProjectileVisual {
   readonly hit: boolean;
   readonly hitKind: string;
   readonly hitId: string;
+  /** It flies at the height of a deck. */
+  readonly deck: boolean;
 }
 
 interface ServerHitInfo {
@@ -115,6 +124,7 @@ interface LocalFlight {
   serverLatestY: number;
   serverHit: ServerHitInfo | null;
   hitSoundEmitted: boolean;
+  deck: boolean;
 }
 
 function directionOf(vx: number, vy: number): { dirX: number; dirY: number; speedSq: number } {
@@ -171,7 +181,7 @@ export class LocalProjectileTracker {
     const flightTicks = Math.max(1, shot.lifetimeTicks);
     this.flights.push({
       token: shot.token,
-      tie: `projectile:local:${shot.token}`,
+      tie: `projectile:local:${shot.token}${shot.part ? `:${shot.part}` : ''}`,
       projectileId: null,
       ammunitionItemKind: shot.ammunitionItemKind,
       mounted: shot.mounted,
@@ -200,13 +210,15 @@ export class LocalProjectileTracker {
       serverLatestY: shot.origin.y,
       serverHit: null,
       hitSoundEmitted: false,
+      deck: shot.deck === true,
     });
   }
 
   /** End an unconfirmed local shot calmly when the world refuses the fire request. */
   reject(token: number): void {
-    const index = this.flights.findIndex((flight) => flight.token === token && flight.projectileId === null);
-    if (index >= 0) this.flights.splice(index, 1);
+    for (let index = this.flights.length - 1; index >= 0; index -= 1) {
+      if (this.flights[index]!.token === token && this.flights[index]!.projectileId === null) this.flights.splice(index, 1);
+    }
   }
 
   /** Ingest an authoritative server commit for a projectile owned by the local player. */
@@ -270,6 +282,7 @@ export class LocalProjectileTracker {
         serverLatestY: row.y,
         serverHit: null,
         hitSoundEmitted: false,
+        deck: row.deck === true,
       };
       this.flights.push(flight);
       this.byServerId.set(row.id, flight);
@@ -331,6 +344,7 @@ export class LocalProjectileTracker {
         hit: flight.visualState === 'hit',
         hitKind: flight.serverHit?.hitKind ?? '',
         hitId: flight.serverHit?.hitId ?? '',
+        deck: flight.deck,
       });
     }
     visuals.reverse();
@@ -352,6 +366,8 @@ export class LocalProjectileTracker {
         best === null
         || dot > bestDot + 0.01
         || (Math.abs(dot - bestDot) <= 0.01 && flight.startedAtMs < best.startedAtMs)
+        // The arrows of one fan lie close together: each row finds the one that flies its way.
+        || (flight.startedAtMs === best.startedAtMs && dot > bestDot)
       ) {
         best = flight;
         bestDot = dot;
@@ -371,6 +387,7 @@ export class LocalProjectileTracker {
     this.advancePredictedPosition(flight, nowMs);
 
     flight.projectileId = row.id;
+    flight.deck ||= row.deck === true;
     this.byServerId.set(row.id, flight);
     if (row.ammunitionItemKind !== '') flight.ammunitionItemKind = row.ammunitionItemKind;
 
@@ -583,6 +600,8 @@ export class LocalProjectileTracker {
     let terrainBlocked = false;
     let terrainHitPoint: Vec2Fixed | null = null;
 
+    // As the world reckons it: over a deck, or below it.
+    flight.deck = fliesUp({ x: flight.drawnX, y: flight.drawnY }, flight.deck, collision);
     if (flight.serverHit === null) {
       // Check local terrain obstacles ahead of the server's latest confirmed point
       // so the drawn arrow stops cleanly at walls instead of piercing through them.
@@ -596,7 +615,7 @@ export class LocalProjectileTracker {
           x: flight.originX + endTicks * flight.velocityX,
           y: flight.originY + endTicks * flight.velocityY,
         };
-        const block = firstProjectileBlock(checkFrom, checkTo, collision);
+        const block = firstProjectileBlock(checkFrom, checkTo, collisionOnLevel(collision, flight.deck));
         if (block !== null) {
           const blockTicks = checkStartTicks + block.fraction * (endTicks - checkStartTicks);
           if (blockTicks >= flight.progressTicks - 1e-4) {

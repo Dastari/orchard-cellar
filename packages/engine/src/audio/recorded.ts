@@ -79,22 +79,22 @@ export function soundFor(event: WorldSound): Recording {
       return 'cloth';
     case 'hurt': case 'alert': case 'idle':
       if (/snail|butterfly/.test(kind)) return 'leaves';
-      if (/bee|wasp|fly|beetle|insect/.test(kind)) return 'insect';
-      if (/camel|cow$|pig|capybara/.test(kind)) return 'grunt';
-      if (/horse|pony/.test(kind)) return 'bough';
+      if (/bee|wasp|fly|beetle|insect|spider|crab|scorpion/.test(kind)) return 'insect';
+      if (/camel|cow$|pig|capybara|stag/.test(kind)) return 'grunt';
+      if (/horse|pony|bark_walker|snap_plant/.test(kind)) return 'bough';
       if (/chicken|rooster|duck|goose|swan|vulture/.test(kind)) return 'call';
-      if (/scarab/.test(kind)) return 'insect';
-      if (/skeleton|skull/.test(kind)) return 'keys';
+      if (/scarab|snake/.test(kind)) return 'insect';
+      if (/skeleton|skull|shard_crawler/.test(kind)) return 'keys';
       if (/smith|carpenter/.test(kind)) return 'hammer';
       if (/willow|merchant|farmer|quartermaster|marlow|fisherman/.test(kind)) return 'town';
       if (/cat|kitten/.test(kind)) return 'cat';
       if (/dog|hound/.test(kind)) return 'dog';
       if (/sheep|lamb|goat/.test(kind)) return 'sheep';
-      if (/wolf|wraith/.test(kind)) return 'howl';
+      if (/wolf|wraith|shade$/.test(kind)) return 'howl';
       if (/bird|gull|crow|owl|bat/.test(kind)) return 'call';
       if (/rat|mouse|rabbit|chick|hen|slime|frog/.test(kind)) return 'small';
-      if (/bear|boar|guardian|warden|drake|ogre/.test(kind)) return 'roar';
-      if (/boat|sloop|fish/.test(kind)) return 'splash';
+      if (/bear|boar|tusker|hurler|shambler|guardian|warden|drake|ogre/.test(kind)) return 'roar';
+      if (/boat|sloop|fish|leech|bog_crawler/.test(kind)) return 'splash';
       return event.action === 'idle' ? 'cloth' : 'grunt';
     case 'machine': {
       const key = kind.replace(/^machine:/u, '');

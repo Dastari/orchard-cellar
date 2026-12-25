@@ -73,6 +73,8 @@ describe('production feedback parent',()=>{
  it('projects the prompt once with the adopted HUD and preserves toast failure tone',()=>{
   const {ui}=fixture();ui.enableRetainedHud({} as UiKitArt);
   expect(ui.feedbackHud(0)).toMatchObject({prompt:{text:'[E] Use'},tooltip:null,toast:{text:'Full inventory',tone:'danger'}});
+  // Over an open talk window the message moves up, above its name plate; when the window closes, it goes back.
+  const at=ui.feedbackHud(0).toast!.anchor.y;ui.coverFrom(40);expect(ui.feedbackHud(0).toast!.anchor.y).toBe(28);ui.coverFrom(null);expect(ui.feedbackHud(0).toast!.anchor.y).toBe(at);
   ui.openWindow='inventory';expect(ui.feedbackHud(0).prompt).toBeNull();ui.disposeRetainedHud();
  });
  it('names the hovered slot just above it, never over the window hotbar (owner item 7)',()=>{

@@ -79,6 +79,23 @@
     "harvestSellPriceBronze": 12
   },
   {
+    "id": "crop:cranberry",
+    "kind": "crop",
+    "schemaVersion": 1,
+    "sourceSheetOrder": 27,
+    "displayName": "Cranberry",
+    "seedItem": "item:cranberry_seeds",
+    "harvestItem": "item:cranberry",
+    "asset": "crop_cf_cranberry",
+    "growthTicks": "24000",
+    "harvestQuantity": 4,
+    "seedBuyPriceBronze": 30,
+    "harvestSellPriceBronze": 9,
+    "tags": [
+      "crop.far"
+    ]
+  },
+  {
     "id": "crop:cucumber",
     "kind": "crop",
     "schemaVersion": 1,
@@ -267,6 +284,23 @@
     "harvestSellPriceBronze": 8
   },
   {
+    "id": "crop:prickly_pear",
+    "kind": "crop",
+    "schemaVersion": 1,
+    "sourceSheetOrder": 28,
+    "displayName": "Prickly Pear",
+    "seedItem": "item:prickly_pear_seeds",
+    "harvestItem": "item:prickly_pear",
+    "asset": "crop_cf_prickly_pear",
+    "growthTicks": "36000",
+    "harvestQuantity": 4,
+    "seedBuyPriceBronze": 40,
+    "harvestSellPriceBronze": 14,
+    "tags": [
+      "crop.far"
+    ]
+  },
+  {
     "id": "crop:pumpkin",
     "kind": "crop",
     "schemaVersion": 1,
@@ -295,6 +329,58 @@
     "harvestQuantity": 3,
     "seedBuyPriceBronze": 30,
     "harvestSellPriceBronze": 12
+  },
+  {
+    "id": "crop:rice",
+    "kind": "crop",
+    "schemaVersion": 1,
+    "sourceSheetOrder": 26,
+    "displayName": "Rice",
+    "seedItem": "item:rice_seeds",
+    "harvestItem": "item:rice",
+    "asset": "crop_cf_rice",
+    "growthTicks": "21600",
+    "harvestQuantity": 4,
+    "seedBuyPriceBronze": 26,
+    "harvestSellPriceBronze": 8,
+    "tags": [
+      "crop.far"
+    ]
+  },
+  {
+    "id": "crop:rye",
+    "kind": "crop",
+    "schemaVersion": 1,
+    "sourceSheetOrder": 25,
+    "displayName": "Rye",
+    "seedItem": "item:rye_seeds",
+    "harvestItem": "item:rye",
+    "asset": "crop_cf_rye",
+    "growthTicks": "18000",
+    "harvestQuantity": 3,
+    "seedBuyPriceBronze": 20,
+    "harvestSellPriceBronze": 8,
+    "seasonless": true,
+    "tags": [
+      "crop.far"
+    ]
+  },
+  {
+    "id": "crop:saffron",
+    "kind": "crop",
+    "schemaVersion": 1,
+    "sourceSheetOrder": 29,
+    "displayName": "Saffron",
+    "seedItem": "item:saffron_seeds",
+    "harvestItem": "item:saffron",
+    "asset": "crop_cf_saffron",
+    "growthTicks": "36000",
+    "harvestQuantity": 2,
+    "seedBuyPriceBronze": 40,
+    "harvestSellPriceBronze": 28,
+    "tags": [
+      "crop.far"
+    ]
   },
   {
     "id": "crop:strawberry",
@@ -355,6 +441,23 @@
     "harvestQuantity": 2,
     "seedBuyPriceBronze": 18,
     "harvestSellPriceBronze": 8
+  },
+  {
+    "id": "crop:valerian",
+    "kind": "crop",
+    "schemaVersion": 1,
+    "sourceSheetOrder": 30,
+    "displayName": "Valerian",
+    "seedItem": "item:valerian_seeds",
+    "harvestItem": "item:valerian",
+    "asset": "crop_cf_valerian",
+    "growthTicks": "14400",
+    "harvestQuantity": 4,
+    "seedBuyPriceBronze": 12,
+    "harvestSellPriceBronze": 4,
+    "tags": [
+      "crop.herb"
+    ]
   },
   {
     "id": "crop:watermelon",

@@ -14,6 +14,7 @@ import { ENGINEER_BOOST_TICKS, STEAM_RESERVE_TICKS, beltRate, cleanPourPercent, 
 import { spellBook, spellNumbers, spellTrainedBy, type SpellNumbers } from '@orchard/sim/spell-book';
 import { MINING_ROCK_BONUS_PERCENT, miningHitsUntilYield, mixedNodeStoneChancePercent } from '@orchard/sim/mining';
 import { AUTHORITY_HZ } from '@orchard/sim/net-timing';
+import { HORSEMANSHIP_PERCENT, HUNTERS_STRIDE_PERCENT, SOFT_STEP_PERCENT } from '@orchard/sim/travel-pace';
 import { COAST_PILOT_TILES, LANTERN_WATCH_TILES, SAIL_TRIM_PERCENT, SEA_LEGS_PERCENT, STOWAGE_STACKS } from '@orchard/sim/sailing-skills';
 
 /** What a skill gives at a rank, from the rules the game itself runs on. `what` names the thing, `at` words its value. */
@@ -51,12 +52,16 @@ function bladeRhythm(): number {
 /** The skills whose effect is a rule and not a stat. Every number comes from the rule itself; a skill that only switches something on
  * says in a word what is there before and after. */
 const RULES: Readonly<Record<string, SkillValue>> = {
+  weapon_arts: opens('the special blow of a weapon', 'not yours', 'on Y'),
   power_swing: { what: 'damage after a rest', at: rank => percent(rank > 0 ? POWER_SWING_DAMAGE_PERCENT : 100) },
   shield_discipline: { what: 'Vigour to guard', at: rank => percent(rank > 0 ? SHIELD_DISCIPLINE_DRAIN_PERCENT : 100) },
   piercing_shot: { what: 'the arrow flies on', at: rank => some(rank, () => tiles(Math.round(PIERCING_FLIGHT_TICKS * PIERCING_SPEED_PIXELS_PER_TICK / 16))) },
   multishot: { what: 'arrows per full draw', at: rank => String(volley({ multishot: rank > 0, perfectVolley: false }).arrows.length) },
   perfect_volley: { what: 'chance of five arrows', at: rank => some(rank, () => percent(PERFECT_VOLLEY_CHANCE_PERCENT)) },
   blade_dancer: { what: 'most extra damage in a rhythm', at: rank => some(rank, () => `+${percent(bladeRhythm())}`) },
+  hunters_stride: { what: 'speed on foot', at: rank => percent(100 + HUNTERS_STRIDE_PERCENT * rank) },
+  soft_step: { what: 'speed when low', at: rank => percent(100 + SOFT_STEP_PERCENT * rank) },
+  horsemanship: { what: 'speed of your horse', at: rank => percent(100 + HORSEMANSHIP_PERCENT * rank) },
   steeplechase: opens('your horse over obstacles', 'stops', 'jumps'),
   cartographer: opens('your place on the minimap', 'hidden', 'shown'),
   keen_senses: { what: 'entrances shown within', at: rank => some(rank, () => tiles(KEEN_SENSES_TILES * rank)) },

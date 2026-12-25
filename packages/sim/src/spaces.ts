@@ -3,6 +3,7 @@ import { TILE_SIZE_FIXED } from './state.js';
 import { PLAYER_HITBOX_FOOT_OFFSET } from './movement.js';
 import { SURVIVAL_CHUNK_TILES } from './survival-dimensions.js';
 import type { TerrainTransition } from './terrain-elevation.js';
+import type { DelveTheme } from './delve-themes.js';
 
 export interface RgbColor {
   readonly r: number;
@@ -10,7 +11,7 @@ export interface RgbColor {
   readonly b: number;
 }
 
-export type SpaceGenerator = 'island' | 'mine' | 'homestead' | 'residence' | 'marlow_tent' | 'cellar' | 'delve_lobby' | 'village_interior' | 'room_plan' | 'roguelike' | 'debug_flat';
+export type SpaceGenerator = 'island' | 'mine' | 'homestead' | 'residence' | 'marlow_tent' | 'cellar' | 'delve_lobby' | 'village_interior' | 'room_plan' | 'roguelike' | 'debug_flat' | 'land';
 export type SpaceEnvironment = 'outdoor' | 'indoor' | 'underground';
 
 export interface SpaceRunEntrance {
@@ -19,6 +20,8 @@ export interface SpaceRunEntrance {
   readonly tileX: number;
   readonly tileY: number;
   readonly reachTiles: number;
+  /** The ground its first floor lies in, for a door that stands in a land of its own. Without it the run draws one, or a chart chooses. */
+  readonly theme?: DelveTheme;
 }
 
 export interface SpaceDefinition {
@@ -45,6 +48,8 @@ export interface SpaceDefinition {
     readonly roomNumber: number;
     readonly roomKind: string;
     readonly theme: string;
+    /** What was moved, opened and dug in the room (delve-marks.ts). Without it the room is one of the older kind. */
+    readonly marks?: string;
   };
 }
 
@@ -57,6 +62,7 @@ export interface InstanceSpaceRow {
   readonly roomNumber?: number | undefined;
   readonly roomKind?: string | undefined;
   readonly theme?: string | undefined;
+  readonly marks?: string | undefined;
   readonly ownerName?: string | undefined;
   readonly residenceSpaceId?: number | undefined;
   readonly residenceExpansionRank?: number | undefined;
@@ -66,6 +72,11 @@ export interface InstanceSpaceRow {
   readonly homeTileX?: number | undefined;
   readonly homeTileY?: number | undefined;
 }
+
+/** The light no torch adds to, in every kind of Delve: dim, but one sees what walks there and what the floor does. */
+const DELVE_AMBIENT: Readonly<Record<string, SpaceDefinition['ambient']>> = {
+  cave: { r: 128, g: 134, b: 150 }, volcanic: { r: 196, g: 124, b: 100 }, dungeon: { r: 116, g: 120, b: 158 }, roots: { r: 122, g: 138, b: 112 }, ice: { r: 116, g: 136, b: 164 }, drowned: { r: 104, g: 142, b: 148 }, caps: { r: 134, g: 122, b: 158 }, sands: { r: 146, g: 130, b: 106 },
+};
 
 export const TOPSIDE_SPACE_ID = 0;
 export const MARLOW_TENT_SPACE_ID = 65_533;
@@ -112,6 +123,9 @@ export const homesteadTentTile = (home: { readonly homeTileX?: number | undefine
 
 export const SPACES: readonly SpaceDefinition[] = BOOTSTRAP_COMPILED_CONTENT.spaces;
 
+/** Whether the ground of a space is a chunk publication: the island, and every land beside it (wiki: Architecture/Large Lands). */
+export const hasPublishedGround = (space: { readonly spaceId: number; readonly generator?: string | undefined }): boolean => space.spaceId === TOPSIDE_SPACE_ID || space.generator === 'land';
+
 const STATIC_SPACES = new Map(SPACES.map((space) => [space.spaceId, space] as const));
 
 function validSpaceId(spaceId: number): boolean {
@@ -150,11 +164,10 @@ export function instanceSpaceDefinitionFor(
       sizeTiles: 32,
       generator: 'roguelike',
       environment: 'underground',
-      ambient: theme === 'volcanic' ? { r: 142, g: 73, b: 51 } : theme === 'dungeon'
-        ? { r: 74, g: 79, b: 111 } : { r: 86, g: 92, b: 106 },
+      ambient: DELVE_AMBIENT[theme] ?? DELVE_AMBIENT['cave']!,
       weather: false,
       audioBed: 'cave',
-      rogueRoom: { seed, roomNumber, roomKind, theme },
+      rogueRoom: { seed, roomNumber, roomKind, theme, ...(instanceRow.marks === undefined ? {} : { marks: instanceRow.marks }) },
     };
   }
   const residenceSpaceId = instanceRow.residenceSpaceId;

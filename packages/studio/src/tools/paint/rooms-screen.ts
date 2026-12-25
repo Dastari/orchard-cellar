@@ -1,11 +1,13 @@
 import {
   ART_STYLES,
+  SPACE_SIGHTS,
   parseContentDefinition,
   type ArtStyle,
   type ContentRegistry,
   type ObjectContentDefinition,
   type SpaceContentDefinition,
   type SpacePortalContentDefinition,
+  type SpaceSight,
 } from '@orchard/sim';
 import {
   ROOM_FLOORS,
@@ -25,7 +27,7 @@ import {
 import { CanvasTextEditor, ui, uiFixed, UI_STUDIO_JOBS, UI_STUDIO_SHELF, UI_STUDIO_TOP, type UiElement, type UiPoint, type UiRect } from '@orchard/ui/studio';
 import type { DefinitionDiff } from '../items/contracts.js';
 import type { StudioFrameApp } from './app.js';
-import { contentBeforeWindow, ContentGoLive, contentPublishWindow, type ContentPage } from './content-publish.js';
+import { contentBeforeWindow, ContentGoLive, contentPublishWindow, contentNews, type ContentPage } from './content-publish.js';
 import { freshWord, plainName, without, type ContentSession } from './content-session.js';
 import type { RoomCamera } from './room-picture.js';
 import { checkRoomPlanSpace, furnitureHasRecipe, isCheckedFurniture, isGuildOrPublicSpace, reversePortalFor, type RoomCheckResult, type RoomFault } from './rooms-check.js';
@@ -43,6 +45,11 @@ type RoomsJob = typeof JOBS[number][0];
 type OutlineShape = 'rect' | 'circle';
 type DoorTool = 'opening' | 'portal' | 'arrival' | 'exit';
 
+const SIGHT_WORDS: Readonly<Record<SpaceSight, string>> = {
+  off: 'Everything shows at once.',
+  soft: 'Rooms out of sight are dimmer. People and animals in them are hidden.',
+  full: 'Dark until seen, then a faint memory. People and animals show only in sight.',
+};
 const RIGHT = 228;
 const wide = { width: 'grow' } as const;
 const row = (children: UiElement[], gap: 2 | 4 | 8 = 4): UiElement => ui.flex({ direction: 'row', gap, width: 'grow', align: 'center', shrink: 0 }, children);
@@ -279,6 +286,12 @@ export class RoomsScreen implements ContentPage {
       ? without(plan, 'dark') as unknown as RoomPlan
       : { ...plan, dark: true };
     this.commitSpace(plan.dark ? 'light room' : 'dark room', { ...space, roomPlan: nextPlan });
+  }
+
+  /** What one sees from where one stands. `off` is what a space without a choice has, so it is not written down. */
+  setSight(space: SpaceContentDefinition, sight: SpaceSight): void {
+    if ((space.sight ?? 'off') === sight) return;
+    this.commitSpace(`line of sight ${sight}`, sight === 'off' ? without(space, 'sight') as unknown as SpaceContentDefinition : { ...space, sight });
   }
 
   updateRoom(space: SpaceContentDefinition, index: number, patch: Partial<RoomPlanRoom>, label: string): void {
@@ -653,7 +666,7 @@ export class RoomsScreen implements ContentPage {
       ]));
     } else if (this.news && this.panel === null) {
       floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((room - RIGHT - 240) / 2))), bottom: uiFixed(8) } }, [
-        studio.note({ id: 'rooms.news', state: this.news.state, width: 240, title: this.news.title, words: this.news.words }),
+        contentNews(this, this.news, 240),
       ]));
     }
 
@@ -704,6 +717,8 @@ export class RoomsScreen implements ContentPage {
           row([
             studio.word({ id: 'rooms.dark.toggle', label: space.roomPlan.dark ? 'Dark room: on' : 'Dark room: off', chosen: space.roomPlan.dark === true, onPress: () => this.toggleDark(space) }),
           ]),
+          row([studio.quiet('Line of sight'), ...SPACE_SIGHTS.map(sight => studio.word({ id: `rooms.sight.${sight}`, label: niceWord(sight), chosen: (space.sight ?? 'off') === sight, onPress: () => this.setSight(space, sight) }))]),
+          studio.quiet(SIGHT_WORDS[space.sight ?? 'off']),
           row([
             studio.word({ id: 'rooms.rule.house', label: 'House', chosen: !guild, onPress: () => { this.#guildOverride.set(space.id, false); app.refresh(); } }),
             studio.word({ id: 'rooms.rule.public', label: 'Guild / public', chosen: guild, onPress: () => { this.#guildOverride.set(space.id, true); app.refresh(); } }),

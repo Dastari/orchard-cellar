@@ -1,1 +1,0 @@
-- Waterfalls belong to their river now: the water darkens and runs faster before it bends over the edge, falls in the colours of that river, and its foam thins out into ripples below. This holds for every width of river and every height of cliff.

@@ -1,0 +1,65 @@
+{
+  "name": "icon_farm_omelette",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        "................",
+        ".......999......",
+        ".....933379.....",
+        "...03334a7440...",
+        "..013344477770..",
+        ".614444457a5216.",
+        "0614422223332210",
+        "081233222222bb10",
+        "0612255a555baa10",
+        ".0611c555111110.",
+        "..068811888860..",
+        "...0000660000...",
+        ".......00......."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#2c2438",
+    "1": "#54476a",
+    "2": "#7a3c10",
+    "3": "#fffad0",
+    "4": "#ffe886",
+    "5": "#e8a324",
+    "6": "#ffffff",
+    "7": "#ffcf48",
+    "8": "#f8f5ec",
+    "9": "#50260f",
+    "a": "#42b045",
+    "b": "#86d64c",
+    "c": "#b86f14"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_farm_omelette.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_farm_omelette.hd2.png",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.crafted",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

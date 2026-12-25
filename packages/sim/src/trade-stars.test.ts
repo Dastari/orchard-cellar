@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import type { TradeId } from './content/definitions.js';
-import { hearthFurnitureLabel, hearthFurnitureStateIsValid, hearthFurnitureStateWithLabel, hearthFurnitureStateWithSupport } from './hearth-furniture-state.js';
+import { hearthFurnitureLabel, hearthFurniturePreservePlacementState, hearthFurnitureStateIsValid, hearthFurnitureStateWithLabel, hearthFurnitureStateWithSupport } from './hearth-furniture-state.js';
 import { itemContainerContentResolver } from './item-containers.js';
 import { recipeIngredientStacks } from './recipes.js';
 import { runtimeSpecializationRankTotal } from './skill-trees.js';
@@ -89,8 +89,11 @@ describe('good work in a home', () => {
     const placed = hearthFurnitureStateWithLabel('{"open":false}', '4');
     expect(hearthFurnitureLabel(placed)).toBe('4');
     expect(hearthFurnitureLabel(hearthFurnitureStateWithSupport(placed, '12'))).toBe('4');
+    // A lantern that goes out, or a casket that closes, is still the same piece.
+    expect(hearthFurnitureLabel(hearthFurniturePreservePlacementState('{"open":true}', placed))).toBe('4');
     expect(hearthFurnitureStateIsValid(placed, { open: { type: 'bool', default: false } })).toBe(true);
     expect(hearthFurnitureStateWithLabel(placed, undefined)).toBe('{"open":false}');
-    expect(hearthFurnitureLabel('{}')).toBeUndefined();
+    // Broken state of an old row still lets the thing be taken down.
+    expect([hearthFurnitureLabel('{}'), hearthFurnitureLabel('broken')]).toEqual([undefined, undefined]);
   });
 });

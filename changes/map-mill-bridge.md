@@ -1,0 +1,1 @@
+- The main island has its first bridge: stone, over the river east of the arrival stone. Walk, ride or drive your cart across it to the hill of the mage tower, a third of the way round the lake. Boats go through below.

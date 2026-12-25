@@ -1,0 +1,64 @@
+{
+  "name": "icon_wardrobe_sun_mace",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".........0......",
+        ".........000..0.",
+        "........001100..",
+        "......00022230..",
+        "......001445200.",
+        ".......02456270.",
+        ".......002662000",
+        "......01802700..",
+        "......0870000...",
+        "....00300..00...",
+        "....030.........",
+        "...9a00.........",
+        "..9a9...........",
+        "bb29............",
+        "b6b.............",
+        "bbb............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3a1018",
+    "1": "#fff0a0",
+    "2": "#5c2410",
+    "3": "#f99c1c",
+    "4": "#fff2a0",
+    "5": "#ffd84f",
+    "6": "#fbb01e",
+    "7": "#d9690c",
+    "8": "#5a1a1c",
+    "9": "#160916",
+    "a": "#a26c50",
+    "b": "#3a1610"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_sun_mace.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_sun_mace.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

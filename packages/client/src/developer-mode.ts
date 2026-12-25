@@ -1,6 +1,6 @@
 import { developerModeEnabled } from '../../sim/src/developer-mode.js';
 import type { DbConnection } from '@orchard/world-bindings';
-import type { MapHost, TalkHost, EmbeddedTool } from '@orchard/engine/developer-mode';
+import type { DeveloperLook, MapHost, TalkHost, EmbeddedTool } from '@orchard/engine/developer-mode';
 import { canAdministerWorld, TILE_SIZE_FIXED } from '@orchard/sim';
 import type { OverworldView } from './net/overworld-connection.js';
 
@@ -13,8 +13,12 @@ export interface Game {
   dialogueAt: TalkHost['dialogueAt'];
   ready(): boolean;
   connection(): DbConnection | null;
+  /** The tools read the rows of the content. Null: they are here. Else it resolves when they are, or the connection is gone. */
+  contentArrival?(): Promise<void> | null;
   view(): OverworldView;
   suspend(): void;
+  /** A draft on this screen only, or null for what is live. */
+  tryContent?(draft: Parameters<NonNullable<MapHost<DbConnection>['tryContent']>>[0] | null): boolean;
   notice(words: string, kind?: 'info' | 'failure'): void;
 }
 
@@ -69,6 +73,8 @@ export function installDeveloperMode(game: Game, live?: MapModule & { connection
     if (!live) game.suspend();
     try {
       const mount = async () => {
+        await game.contentArrival?.();
+        if (!current()) return;
         const view = game.view(), content = view.content;
         if (!admin(view) || content.status !== 'ready' || content.source !== 'live' || !content.head) throw new Error('not_ready');
         if (map) {
@@ -81,6 +87,11 @@ export function installDeveloperMode(game: Game, live?: MapModule & { connection
             hash: content.head.contentHash, zoom: game.worldZoom(),
             at: { tileX: Math.floor(here.x / TILE_SIZE_FIXED), tileY: Math.floor(here.y / TILE_SIZE_FIXED) },
             current: () => current() && admin(game.view()), back: () => { void back(); },
+            ...(game.tryContent ? { tryContent: draft => {
+              if (!current() || !game.tryContent!(draft)) return false;
+              void back().then(() => game.notice('You see your draft, nobody else does. Health, speed and what the world counts change when it is live. F4 goes back to it.', 'info'));
+              return true;
+            } } : {}),
           });
           if (current()) editor = tool; else tool.dispose();
           return;
@@ -162,6 +173,7 @@ export function installDeveloperMode(game: Game, live?: MapModule & { connection
       if (session && editor && (!admin(game.view()) || (live && !developerModeEnabled(session.db.spaceAdminFlag.spaceId.find(0)?.flagsJson)))) void back();
       return session !== null;
     },
+    look: (): DeveloperLook | null => editor?.look?.() ?? null,
     draw(context: CanvasRenderingContext2D, width: number, height: number, scale: number) {
       editor?.draw(context, width, height, scale);
     },

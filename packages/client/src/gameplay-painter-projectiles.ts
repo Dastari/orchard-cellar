@@ -2,21 +2,23 @@ import { profilePainterProducer } from './painter-producer-profile.js';
 import { BOW_MAX_PROJECTILE_FLIGHT_TICKS, bowProjectileArcPresentation } from '@orchard/sim/ranged';
 import { FIXED_UNITS_PER_PIXEL } from '@orchard/sim/state';
 import { drawOverworldArrow, drawOverworldStone } from '@orchard/engine/overworld-art';
+import { drawThrownKnife } from '@orchard/engine/thrown-knife';
 import { runtimeItemHasTag } from '@orchard/sim/content/runtime';
 import { worldPointVisible } from '@orchard/engine/camera';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
+import { levelOf } from './painter-level.js';
 
 type Inputs = Pick<GameplayPainterInputs,
   'visible' | 'enqueueWorldDepth' | 'context' | 'art' | 'cameraX' |
   'cameraY' | 'scale' | 'debugEntitiesHidden' | 'snapshot' | 'projectileDisplay' |
   'projectileFlightTicks' | 'projectileHitProgress' | 'renderTickClock' |
-  'localProjectiles' | 'localProjectileNowMs' | 'onLocalProjectileHit' | 'projectileCollision'
+  'localProjectiles' | 'localProjectileNowMs' | 'onLocalProjectileHit' | 'projectileCollision' | 'upper'
 >;
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
 function buildEnqueueGameplayProjectiles(input: Inputs): void {
   const {
-    visible, enqueueWorldDepth, context, art, cameraX,
+    visible, context, art, cameraX,
     cameraY, scale, debugEntitiesHidden, snapshot, projectileDisplay,
     projectileFlightTicks, projectileHitProgress, renderTickClock,
     localProjectiles, localProjectileNowMs, onLocalProjectileHit, projectileCollision,
@@ -24,6 +26,7 @@ function buildEnqueueGameplayProjectiles(input: Inputs): void {
   const registry = snapshot.content?.registry;
   const isArrow = (kind: string): boolean =>
     registry === undefined ? kind === 'arrow' : runtimeItemHasTag(registry, kind, 'ammo.arrow');
+  const isKnife = (kind: string): boolean => registry !== undefined && runtimeItemHasTag(registry, kind, 'ammo.knife');
   const isEmissiveArrow = (kind: string): boolean =>
     registry?.items.get(`item:${kind}`)?.light !== undefined;
   const enqueueProjectileVisual = (
@@ -38,6 +41,7 @@ function buildEnqueueGameplayProjectiles(input: Inputs): void {
     flightTicks: number,
     hit: boolean,
     foregroundDepthY?: number,
+    high?: boolean,
   ): void => {
     const physicalX = physicalXFixed / FIXED_UNITS_PER_PIXEL;
     const physicalY = physicalYFixed / FIXED_UNITS_PER_PIXEL;
@@ -52,10 +56,12 @@ function buildEnqueueGameplayProjectiles(input: Inputs): void {
     const renderX = arc.point.x / FIXED_UNITS_PER_PIXEL;
     const renderY = arc.point.y / FIXED_UNITS_PER_PIXEL;
     const emissive = isEmissiveArrow(ammunition);
-    enqueueWorldDepth(physicalX, physicalY, {
+    levelOf(input, high).enqueueWorldDepth(physicalX, physicalY, {
       footY: foregroundDepthY ?? physicalY,
       tie,
-      draw: () => !isArrow(ammunition) ? drawOverworldStone(context, renderX, renderY, cameraX, cameraY, scale) : drawOverworldArrow(
+      draw: () => isKnife(ammunition)
+        ? drawThrownKnife(context, { x: renderX, y: renderY, velocityX: arc.velocity.x, velocityY: arc.velocity.y, progress, stuck: hit }, cameraX, cameraY, scale)
+        : !isArrow(ammunition) ? drawOverworldStone(context, renderX, renderY, cameraX, cameraY, scale) : drawOverworldArrow(
         context,
         art,
         renderX,
@@ -134,6 +140,7 @@ function buildEnqueueGameplayProjectiles(input: Inputs): void {
         flightTicks,
         state === 'hit',
         embeddedTargetDepthY,
+        projectile.deck,
       );
     }
     for (const visual of localVisuals) {
@@ -155,6 +162,7 @@ function buildEnqueueGameplayProjectiles(input: Inputs): void {
         visual.flightTicks,
         visual.hit,
         embeddedTargetDepthY,
+        visual.deck,
       );
     }
   }

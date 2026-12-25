@@ -1,0 +1,58 @@
+{
+  "name": "icon_wardrobe_leather_grip",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "........000.....",
+        ".......01230.00.",
+        "......021220.40.",
+        ".....0122120030.",
+        "....0123222230..",
+        "...02123223000..",
+        "..021235200.....",
+        ".01233520.......",
+        "01233250........",
+        ".033250.........",
+        ".02520..........",
+        "..000...........",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1e0b16",
+    "1": "#e59f68",
+    "2": "#2a0f1a",
+    "3": "#a04c36",
+    "4": "#c97345",
+    "5": "#73302a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_leather_grip.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_leather_grip.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

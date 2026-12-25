@@ -1,10 +1,10 @@
 import { fillNames, normalizeMapDocumentV3, parseContentDefinition, type SupportedContentDefinition, type SupportedContentKind } from '@orchard/sim';
-import { heOrShe, nameFault, namedThings, nameSpelledByHand, nameUses, nameWarnings, textChanges, withOtherName, type NamedThing, type NameUse, type NameWarning, type TextChange } from '@orchard/sim/content/names';
+import { heOrShe, nameFault, namedThings, nameSpelledByHand, nameUses, nameWarnings, textChanges, withOtherFamilyName, withOtherName, FAMILY_NAME_LONGEST, type NamedThing, type NameUse, type NameWarning, type TextChange } from '@orchard/sim/content/names';
 import { CONTENT_KIND_SCOPE } from '../../../../sim/src/studio-scopes.js';
 import { CanvasTextEditor, ui, uiFixed, UI_STUDIO_JOBS, UI_STUDIO_SHELF, UI_STUDIO_TOP, type UiElement, type UiStudioPictureSource } from '@orchard/ui/studio';
 import type { DefinitionDiff } from '../items/contracts.js';
 import type { StudioFrameApp } from './app.js';
-import { changeSubject, contentBeforeWindow, ContentGoLive, contentPublishWindow, type ContentPage } from './content-publish.js';
+import { changeSubject, contentBeforeWindow, ContentGoLive, contentPublishWindow, contentNews, type ContentPage } from './content-publish.js';
 import type { ContentSession } from './content-session.js';
 import { DraftFields } from './draft-fields.js';
 import { regionMiddle, regionNameFault, regionsOf } from './regions-edit.js';
@@ -74,9 +74,9 @@ export class NamesScreen implements ContentPage {
     return this.#names = { from, written, live, things, byId: new Map(things.map(thing => [thing.id, thing])), was: new Map(namedThings(live, old).map(thing => [thing.id, thing])), uses: nameUses(written), byHand: nameSpelledByHand(written),
       warnings: new Map(things.flatMap(thing => { const found = nameWarnings(things, thing, thing.name); return found.length > 0 ? [[thing.id, found]] : []; })) };
   }
-  changedNames(names: Names): readonly NamedThing[] { return names.things.filter(({ id, name, short, follows }) => { const was = names.was.get(id); return was === undefined ? follows.length === 0 : (was.name !== name || was.short !== short) && this.#differs(names, id); }); }
+  changedNames(names: Names): readonly NamedThing[] { return names.things.filter(({ id, name, short, family, follows }) => { const was = names.was.get(id); return was === undefined ? follows.length === 0 : (was.name !== name || was.short !== short || was.family !== family) && this.#differs(names, id); }); }
   /** Bob's farm has another name when Bob has one, but nobody changed the farm. */
-  #differs({ written, live }: Names, id: string): boolean { const own = (from: Definitions) => { const entry = from.get(id) as { readonly displayName?: string; readonly name?: string; readonly shortName?: string } | undefined; return entry && [entry.displayName, entry.name, entry.shortName].join('|'); }; return id.startsWith('region:') || own(written) !== own(live); }
+  #differs({ written, live }: Names, id: string): boolean { const own = (from: Definitions) => { const entry = from.get(id) as { readonly displayName?: string; readonly name?: string; readonly shortName?: string; readonly familyName?: string } | undefined; return entry && [entry.displayName, entry.name, entry.shortName, entry.familyName].join('|'); }; return id.startsWith('region:') || own(written) !== own(live); }
 
   /** Gives a thing another name. False, with the reason on the page, when it cannot be one. */
   rename(id: string, name: string, short?: string): boolean {
@@ -88,6 +88,12 @@ export class NamesScreen implements ContentPage {
     if (thing.name === next && (named as { shortName?: string }).shortName === thing.short) { this.app.refresh(); return true; }
     try { return session.change('name', [parseContentDefinition(now.kind, named)], { more: true }) || refuse(session.error); } catch (error: unknown) { return refuse(error instanceof Error ? error.message : String(error)); }
   }
+  /** Gives a whole family another name, in one step. */
+  renameFamily(id: string, name: string): boolean {
+    const names = this.names(), thing = names?.byId.get(id), next = name.trim(); if (!names || thing?.family === undefined || !this.mayRename(thing)) return false; if (next === thing.family) return true;
+    const wrong = nameFault(next, FAMILY_NAME_LONGEST); this.news = null; this.#fault = wrong === null ? null : { id, words: wrong }; if (wrong) { this.app.refresh(); return false; }
+    return this.#session('people')!.change('family name', withOtherFamilyName(names.written, id, next).map(person => parseContentDefinition(person.kind, person)), { more: true });
+  }
   /** A name on the map is a step of the map. Typing on makes one step of it. */
   #renameRegion(id: string, name: string): string | null {
     const { session } = this.app.map!, fault = regionNameFault(regionsOf(session.document), name, id); if (fault) return fault;
@@ -98,7 +104,7 @@ export class NamesScreen implements ContentPage {
     this.#region = { id, step: session.changes.at(-1) }; return null;
   }
   /** The name that is live now, for this one thing only. */
-  putBack(id: string): void { const was = this.names()?.was.get(id); if (was) this.rename(id, was.name, was.short); }
+  putBack(id: string): void { const was = this.names()?.was.get(id); if (was) { this.rename(id, was.name, was.short); if (was.family !== undefined) this.renameFamily(id, was.family); } }
 
   // ---------- around it ----------
   show(id: string): void {
@@ -120,7 +126,7 @@ export class NamesScreen implements ContentPage {
   }
   #found(names: Names): readonly NamedThing[] {
     const words = this.#search.snapshot().value.toLowerCase().split(/\s+/u).filter(Boolean);
-    return names.things.filter(thing => (this.job === 'all' || (this.job === 'check' ? names.warnings.has(thing.id) : thing.group === this.job)) && words.every(word => `${thing.name} ${thing.id} ${KINDS[thing.kind] ?? ''}`.toLowerCase().includes(word)));
+    return names.things.filter(thing => (this.job === 'all' || (this.job === 'check' ? names.warnings.has(thing.id) : thing.group === this.job)) && words.every(word => `${thing.name} ${thing.family ?? ''} ${thing.id} ${KINDS[thing.kind] ?? ''}`.toLowerCase().includes(word)));
   }
   #picture({ id, kind }: NamedThing): UiStudioPictureSource {
     const { app } = this, icon = (name: 'box' | 'dot' | 'heat' | 'lock') => ({ icon: name });
@@ -136,7 +142,7 @@ export class NamesScreen implements ContentPage {
     const room = width - UI_STUDIO_JOBS, deep = height - UI_STUDIO_TOP - UI_STUDIO_SHELF, all = Math.min(room - 16, 860), left = Math.round(all * .42), body = Math.min(deep - 64, 420);
     return ui.flex({ direction: 'row', width: 'grow', height: 'grow' }, [
       studio.band({ id: 'names.jobs', edge: 'left', layout: { width: uiFixed(UI_STUDIO_JOBS), height: 'grow', padding: { left: 2, right: 6, top: 4, bottom: 4 }, gap: 2 }, children: JOBS.map(([id, label, picture]) => studio.job({ id: `names.job.${id}`, label, picture: picture === 'list' || picture === 'box' || picture === 'dot' || picture === 'tools' || picture === 'warn' ? { icon: picture } : id === 'people' ? () => app.pictures.person(picture) : () => app.pictures.frame(picture), chosen: this.job === id, ...(id === 'check' && names.warnings.size > 0 ? { mark: { text: String(names.warnings.size), tone: 'needs' as const } } : {}), onPress: () => this.#open(id) })) }),
-      ui.flex({ width: 'grow', height: 'grow' }, [ui.stack({ width: 'grow', height: 'grow' }, [app.map!.backdrop(app.map!.places()[0]!.at, .62), ui.flex({ direction: 'row', width: 'grow', height: 'grow', align: 'center', justify: 'center', gap: 8 }, [this.#list(names, thing, left, body), this.#one(names, thing, all - left - 8, body)]), ...this.#floats(room)]), this.#shelf(names, thing, room)]),
+      ui.flex({ width: 'grow', height: 'grow' }, [ui.stack({ width: 'grow', height: 'grow' }, [app.backdrop(0, .62), ui.flex({ direction: 'row', width: 'grow', height: 'grow', align: 'center', justify: 'center', gap: 8 }, [this.#list(names, thing, left, body), this.#one(names, thing, all - left - 8, body)]), ...this.#floats(room)]), this.#shelf(names, thing, room)]),
     ]);
   }
   #window(id: string, title: string, frame: 'window' | 'letter', width: number, body: number, children: UiElement[]): UiElement { return ui.window({ id: `names.${id}`, title, frame, layout: { width: uiFixed(width - 50), height: uiFixed(body), gap: 4 }, children }); }
@@ -149,7 +155,7 @@ export class NamesScreen implements ContentPage {
         ...(found.length > shown.length ? [ui.studio.quiet(`${found.length - shown.length} more. Type a part of the name.`, { layout: wide })] : [])])]);
   }
   #one(names: Names, thing: NamedThing, width: number, body: number): UiElement {
-    const { studio } = ui, { id } = thing, may = this.mayRename(thing), was = names.was.get(id), other = was !== undefined && (was.name !== thing.name || was.short !== thing.short) && this.#differs(names, id), warnings = names.warnings.get(id) ?? [], uses = names.uses.get(id) ?? [], hand = names.byHand.get(id) ?? 0, fault = this.#fault?.id === id ? this.#fault.words : null, small = body < 260;
+    const { studio } = ui, { id } = thing, may = this.mayRename(thing), was = names.was.get(id), other = was !== undefined && (was.name !== thing.name || was.short !== thing.short || was.family !== thing.family) && this.#differs(names, id), warnings = names.warnings.get(id) ?? [], uses = names.uses.get(id) ?? [], hand = names.byHand.get(id) ?? 0, fault = this.#fault?.id === id ? this.#fault.words : null, small = body < 260;
     const longest = draftOf(thing) === 'map' ? 40 : 48, field = this.#fields.field(`${id}.name`, thing.name, value => { this.rename(id, value); }, { most: longest }), person = names.written.get(id), called = person?.kind === 'npc' && person.mount === undefined && /\s/u.test(thing.name);
     // Without a new name the texts are set beside ones without any name, so that one sees where it stands.
     const beside = other ? names.live.get(id) : person && withOtherName(person, '*'), texts = beside ? textChanges(uses, new Map(names.written).set(id, beside), names.written) : [], rows = asRead(texts, thing.name), again = other ? this.#again(names, id, uses) : [];
@@ -158,10 +164,11 @@ export class NamesScreen implements ContentPage {
       row([studio.picture({ label: thing.name, picture: this.#picture(thing), well: true, layout: { width: uiFixed(38), height: uiFixed(38) } }), ui.flex({ width: 'grow', gap: 2 }, [ui.fact({ name: 'What', value: thing.group === 'items' && thing.kind === 'npc' ? 'Boat' : thing.group === 'creatures' && thing.kind === 'npc' ? 'Animal to ride' : KINDS[thing.kind] ?? thing.kind }), ui.fact({ name: 'Id, never changes', value: id.replace(/^region:/u, '') })])], 8),
       said('Name', ui.input({ id: 'names.name', label: 'Name', editor: field, readOnly: !may, layout: wide })),
       ...(called ? [said('Called', ui.input({ id: 'names.called', label: 'What people call them', editor: this.#fields.field(`${id}.called`, thing.short ?? '', value => { const now = this.names()?.byId.get(id); if (now && value.trim() !== '') this.rename(id, now.name, value.trim()); }, { most: 24 }), readOnly: !may, layout: wide }))] : []),
+      ...(thing.family === undefined ? [] : [said('Family', ui.input({ id: 'names.family', label: 'The name of the whole family', editor: this.#fields.field(`${id}.family`, thing.family, value => { this.renameFamily(id, value); }, { most: FAMILY_NAME_LONGEST }), readOnly: !may, layout: wide }))]),
       ...(fault ? [studio.row({ id: 'names.fault', label: fault, picture: { icon: 'cross' } })] : []),
       ...warnings.slice(0, small ? 2 : 4).map((warning, index) => studio.row({ id: `names.warning.${index}`, label: warning.words, picture: { icon: 'warn' }, ...(warning.other === undefined ? {} : { after: 'Show', onPress: () => this.show(warning.other!) }) })),
       ...thing.follows.map(follows => studio.row({ id: `names.follows.${follows}`, label: `Has the name of ${names.byId.get(follows)?.name ?? 'somebody'} in it`, picture: { icon: 'swap' }, after: 'Show', onPress: () => this.show(follows) })),
-      ...(other ? [row([ui.text(`Live now: ${was.name}`, { overflow: 'ellipsis', layout: wide }), ui.button({ id: 'names.back', label: 'Put it back', icon: 'turn', size: 'sm', disabled: !may, onPress: () => this.putBack(id) })])] : []),
+      ...(other ? [row([ui.text(`Live now: ${[was.name, was.family].filter(Boolean).join(' ')}`, { overflow: 'ellipsis', layout: wide }), ui.button({ id: 'names.back', label: 'Put it back', icon: 'turn', size: 'sm', disabled: !may, onPress: () => this.putBack(id) })])] : []),
       ...(!may ? [studio.quiet('You may look at this name, not change it.', { layout: wide })] : other ? [studio.quiet(draftOf(thing) === 'map' ? 'Goes live with the map.' : draftOf(thing) === 'items' ? 'Goes live with the items.' : 'Goes live with people, talk, quests and places.', { layout: wide })] : []),
       ui.heading(other ? texts.length === 0 ? 'No text changes' : `${count(texts.length, 'text reads', 'texts read')} so from then on` : texts.length === 0 ? 'No text names it' : `Stands in ${count(texts.length, 'text', 'texts')}`),
       ...(hand > 0 ? [studio.quiet(`${count(hand, 'more has', 'more have')} this word typed by hand and ${hand === 1 ? 'stays' : 'stay'} as ${hand === 1 ? 'it is' : 'they are'}.`, { layout: wide })] : []),
@@ -189,7 +196,7 @@ export class NamesScreen implements ContentPage {
   #floats(room: number): UiElement[] {
     const { session } = this, floats: UiElement[] = [];
     if (session && this.panel) floats.push(ui.flex({ position: 'absolute', inset: { right: uiFixed(4), top: uiFixed(6) } }, [this.panel === 'publish' ? contentPublishWindow(this, session) : contentBeforeWindow(this, session)]));
-    const news = this.news; if (news) floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((room - 260) / 2))), bottom: uiFixed(6) } }, [ui.studio.note({ id: 'names.news', width: 260, ...news })]));
+    const news = this.news; if (news) floats.push(ui.flex({ position: 'absolute', inset: { left: uiFixed(Math.max(4, Math.round((room - 260) / 2))), bottom: uiFixed(6) } }, [contentNews(this, news)]));
     return floats;
   }
 }

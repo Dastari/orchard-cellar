@@ -58,7 +58,7 @@ function groupOf(tags: readonly string[], slot: string | undefined): string {
   if (tags.includes('item.weapon')) return 'Weapons';
   if (tags.includes('item.tool')) return 'Tools';
   if (tags.includes('item.shield') || tags.includes('item.armor') || slot !== undefined && slot !== 'hand') return 'Worn';
-  return tags.includes('food.dish') ? 'Dishes' : 'Parts';
+  return tags.includes('food.dish') || tags.includes('item.food') ? 'Dishes' : 'Parts';
 }
 const GROUPS = ['Weapons', 'Worn', 'Tools', 'Dishes', 'Parts'];
 
@@ -90,10 +90,10 @@ export function tradeBenchPieces({ registry, station, carried, made, known, rank
         ...(item?.combat === undefined ? [] : [`Damage ${item.combat.baseDamageCenti / 100}`]),
         ...(item?.modifiers ?? []).map(equipmentModifierLabel),
         ...(dish ?? []),
-        ...(label === undefined || dish !== undefined ? [] : [`${labelStars(label)} of ${STARS_MAXIMUM} stars`]),
         ...(item?.durability === undefined ? [] : [`Lasts ${item.durability.max} uses`]),
       ],
-      quality: result.quality === 'common' ? 'Plain' : sentenceCase(result.quality),
+      // Goods with stars: the stars are the quality.
+      quality: result.quality !== 'common' ? sentenceCase(result.quality) : label !== undefined ? `${labelStars(label)} of ${STARS_MAXIMUM} stars` : 'Plain',
       needs: needs.map((need) => ({ ...need, name: name(need.itemKind) })), pieces: benchPieces(needs, benchBatchMaximum),
       experience: result.experience, firstBonus: result.firstBonus,
       ...(result.firstBonus > 0 ? { firstPieceFactor } : {}),

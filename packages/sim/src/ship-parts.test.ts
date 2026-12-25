@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { TILE_SIZE_FIXED } from './state.js';
 import { SHIP_DATA, mostSail, GALE, sailingShip, startSailing, stepSailing, takeOrder, type Ship } from './sailing.js';
 import { SHIP_PARTS, fittedShip, holdLevel, netOut, shipPartOf, sternLight } from './ship-parts.js';
-import { boardingTiles, mountedSpeed } from './boats.js';
+import { boardingTiles } from './boats.js';
+import { USUAL_TRAVEL_PACE, mountedPermille } from './travel-pace.js';
 import { shipCargoCapacity } from './ship-cargo.js';
 import { buildSea, groundAt, groundOpen } from './sea-streams.js';
 
@@ -10,7 +11,7 @@ const sea = { width: 400, height: 400, blocked: new Uint8Array(160_000) }, start
 /** Fixed units a ship covers in so many steps with the wind from the side. */
 function run(ship: Ship, steps: number, swell = 0, steer: -1 | 0 | 1 = 0) {
   const weather = { wind: 16_384, legs: 0, trim: 0, swell: () => swell };
-  let state = takeOrder(startSailing(ship, start), ship, { throttle: 2, steer, pole: 0, anchor: 0 }, sea, []);
+  let state = takeOrder(startSailing(ship, start), ship, { throttle: 2, steer, pole: 0, anchor: 0 }, () => sea, []);
   for (let step = 0; step < steps; step += 1) state = stepSailing(state, ship, sea, weather);
   return { way: Math.hypot(state.x - start.x, state.y - start.y), state };
 }
@@ -28,7 +29,7 @@ describe('ships that differ in their work', () => {
   });
   it('lets people step over from as far as half the ship and one tile', () => {
     for (const [kind, { hull }] of Object.entries(SHIP_DATA)) expect(boardingTiles(sailingShip(kind)!) * 16, kind).toBeGreaterThan(hull.length / 2 + 8);
-    expect(mountedSpeed('mail_cutter')).toBe(4);
+    expect(mountedPermille({ ...USUAL_TRAVEL_PACE, sailing: 1_000 }, 'mail_cutter')).toBe(4_000);
   });
 });
 

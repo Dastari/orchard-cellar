@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { AUTHORITY_TICKS_PER_DAY, bootstrapContentRegistry, TILE_SIZE_FIXED, type CollisionMap, dayProgressAtClockTime, hearthInteriorCollision, roomPlanCollisionForSpace, runtimeLandmarkCampfirePlans, runtimeSpacePortalPlans, type ContentRegistry, type NpcContentDefinition } from '@orchard/sim';
 import { villageHousing } from '@orchard/sim/living/harbour';
 import { requireHomes, settlePeople } from './content/people-places.js';
-import { newRoutine, residentRoster, residentStep } from './residents.js';
+import { isAwaited, lateEvening, newRoutine, residentRoster, residentStep } from './residents.js';
 import { present, site } from './resident-route.js';
 import { rentalFerry } from './resident-housing.js';
 
@@ -13,7 +13,7 @@ const withPeople = (...people: readonly NpcContentDefinition[]): ContentRegistry
 const without = (id: string): ContentRegistry => ({ ...registry, npcs: new Map([...registry.npcs].filter(([key]) => key !== id)) });
 const planOf = (content: ContentRegistry, id: string) => residentRoster(content).find(({ definition }) => definition === id)!;
 const bedOf = (id: string) => { const { interior, bed, storage } = homes.assignments.find(({ actor }) => actor.id === id)!; return { spaceId: interior.spaceId, tileX: bed.tileX, tileY: bed.tileY, cupboard: { tileX: storage.tileX, tileY: storage.tileY } }; };
-const free = homes.interiors.flatMap((house) => house.furniture.filter((thing) => thing.kind.endsWith('_bed') && !homes.assignments.some(({ bed }) => bed === thing)).map((bed) => ({ spaceId: house.spaceId, tileX: bed.tileX, tileY: bed.tileY })))[0]!;
+const free = homes.interiors.flatMap((house) => house.furniture.filter((thing) => thing.kind.endsWith('_bed') && ![...homes.assignments, ...homes.others].some(({ bed }) => bed === thing)).map((bed) => ({ spaceId: house.spaceId, tileX: bed.tileX, tileY: bed.tileY })))[0]!;
 const archivistBase = { ...person('npc:willow_archivist') };
 delete (archivistBase as { shop?: unknown }).shop;
 const tobit: NpcContentDefinition = { ...archivistBase, id: 'npc:tobit_inkle', runtimeId: '77001', displayName: 'Tobit Inkle' };
@@ -21,6 +21,8 @@ const open: CollisionMap = { width: 512, height: 512, blocked: new Uint8Array(51
 const collision = (space: number) => space === 0 ? open : hearthInteriorCollision(registry, space) ?? roomPlanCollisionForSpace(registry, space);
 const portals = runtimeSpacePortalPlans(registry);
 const lookup = (id: number) => { const row = portals.find((portal) => portal.runtimeId === id); return row ? { ...row, fromSpace: row.fromSpaceId, toSpace: row.toSpaceId } : null; };
+
+const standing = (id: bigint, where: ReturnType<typeof site>) => ({ ...where, id, health: 100, facing: 'down', moving: false, wanderDirection: 'idle' });
 
 describe('hours of a person\'s own', () => {
   it('changes only the shift of the one who has them', () => {
@@ -44,7 +46,8 @@ describe('a bed of a person\'s own', () => {
     expect(plan.home).not.toBeNull();
     expect(plan.home!.position).toEqual(site(free.spaceId, free.tileX, free.tileY + 1));
     expect(plan).toMatchObject({ role: 'tobit_inkle', start: at(8), end: at(18) });
-    expect(residentRoster(registry)).toHaveLength(16);
+    // The sixteen of the village, five in the bakery and the school, five in the two cottages, three in the houses on the square, by the river and on the rope walk.
+    expect(residentRoster(registry)).toHaveLength(29);
   });
 
   it('brings somebody home whose house became another one while they were indoors', () => {
@@ -76,7 +79,6 @@ describe('a bed of a person\'s own', () => {
 
 describe('those who live where they work, on the main island', () => {
   const AT_HOME = ['npc:marlow', 'npc:farmer_bob', 'npc:fisherman_fin'] as const, ferry = rentalFerry(registry)!;
-  const standing = (id: bigint, where: ReturnType<typeof site>) => ({ ...where, id, health: 100, facing: 'down', moving: false, wanderDirection: 'idle' });
 
   it.each(AT_HOME)('%s needs no ferry for the way to work', (id) => {
     const { home, post } = planOf(registry, id);
@@ -89,7 +91,8 @@ describe('those who live where they work, on the main island', () => {
   });
 
   it.each(AT_HOME)('%s comes home from the room over the water: to their own front door, once', (id) => {
-    const rented = planOf(withPeople({ ...person(id), day: {} }), id), plan = planOf(registry, id), npc = { ...standing(plan.id, rented.home!.position), wanderDirection: 'sleep' };
+    // Families live in the two cottages now; whoever still lies where the rented bed of Bob or Fin stood goes home just the same.
+    const rented = planOf(withPeople({ ...person(id), day: {} }), id).home?.position ?? (id === 'npc:farmer_bob' ? site(65_531, 22, 14) : site(65_530, 9, 14)), plan = planOf(registry, id), npc = { ...standing(plan.id, rented), wanderDirection: 'sleep' };
     const step = residentStep(plan, npc, newRoutine(plan.id), at(16), at(16), false, lookup, collision, () => true);
     expect(present({ ...npc, ...step }, site(0, plan.home!.exit.toTileX, plan.home!.exit.toTileY))).toBe(true);
   });
@@ -119,6 +122,43 @@ describe('those who live where they work, on the main island', () => {
     for (const dayAfter of [1, 2]) { expect(asleep[dayAfter]).toBeLessThan(2.1); expect(worked[dayAfter]).toBeGreaterThan(5); }
     expect(away).toBe(0);
     expect(state.person.urgent).not.toContain('energy');
+  }, 60_000);
+});
+
+describe('the people of the first quests', () => {
+  const FIRST = ['npc:marlow', 'npc:farmer_bob', 'npc:fisherman_fin', 'npc:willow_harbour_guide', 'npc:willow_carpenter'], yes = () => true, no = () => false;
+  it('stay up until one while somebody new has not met them, and nobody else does', () => {
+    expect(roster.filter(({ late }) => late).map(({ definition }) => definition).sort()).toEqual([...FIRST].sort());
+    for (const id of FIRST) {
+      const plan = planOf(registry, id);
+      expect(lateEvening(plan, plan.end, yes)).toMatchObject({ start: plan.start, end: at(1), bedtime: at(1) });
+      for (const same of [lateEvening(plan, plan.end - 1, yes), lateEvening(plan, at(1), yes), lateEvening(plan, plan.end, no), lateEvening(plan, plan.end, undefined)]) expect(same).toBe(plan);
+    }
+    const smith = planOf(registry, 'npc:willow_smith');
+    expect(lateEvening(smith, smith.end, yes)).toBe(smith);
+  });
+  it('wait for the new only, and only for those who never spoke to them', () => {
+    const here = { new: { time_played: 10n, 'quest_npc_talks/2': 0n }, met: { time_played: 10n, 'quest_npc_talks/2': 1n }, old: { time_played: 144_000n, 'quest_npc_talks/2': 0n } } as const;
+    const waits = (...who: (keyof typeof here)[]) => isAwaited(who, 2n, 144_000n, (id, kind, subject) => (here[id] as Record<string, bigint>)[subject ? `${kind}/${subject}` : kind] ?? 0n);
+    expect(waits('new')).toBe(true); expect(waits('met', 'old', 'new')).toBe(true);
+    expect(waits('met', 'old')).toBe(false); expect(waits()).toBe(false);
+  });
+  it.each(['npc:marlow', 'npc:farmer_bob', 'npc:fisherman_fin'])('%s is there in the late evening, sleeps after it, and works the next day', (id) => {
+    const base = planOf(registry, id), state = newRoutine(base.id), day = AUTHORITY_TICKS_PER_DAY, hour = day / 24;
+    let npc = standing(base.id, base.post), late = 0, worked = 0, asleep = 0, met = 0;
+    for (let tick = base.start; tick < day * 2 + at(22); tick += 1) {
+      const time = tick % day, evening = time >= at(22) && time < at(1), waits = tick < day * 2;
+      npc = { ...npc, ...residentStep(lateEvening(base, time, () => waits), npc, state, time, tick, false, lookup, collision, () => true) };
+      const works = npc.wanderDirection === 'working';
+      if (evening && works) late += 1 / hour;
+      if (time >= at(1) && npc.wanderDirection === 'sleep') asleep += 1 / hour;
+      if (tick >= day && time >= base.start && time < base.end && works) worked += 1 / hour;
+      // Once everybody has met them they go home as always.
+      if (!waits && time >= base.end + hour && works) met += 1;
+    }
+    // Two evenings of three hours: they are there for more than half of the time, and eat and rest in between.
+    expect({ late, asleep, worked }, JSON.stringify({ late, asleep, worked })).toEqual({ late: expect.toSatisfy((hours: number) => hours > 3), asleep: expect.toSatisfy((hours: number) => hours > 5), worked: expect.toSatisfy((hours: number) => hours > 8) });
+    expect(met).toBe(0);
   }, 60_000);
 });
 

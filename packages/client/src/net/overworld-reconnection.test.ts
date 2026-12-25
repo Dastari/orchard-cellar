@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { INPUT_REFRESH_STEPS } from '@orchard/sim';
 import { Identity } from 'spacetimedb';
 import { AlgebraicType, BinaryReader, BinaryWriter } from 'spacetimedb';
 import { bootstrapContentRows, contentDefinitionRowsHash, CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION, MAIN_HAND_SELECTED_SLOT, selectedSlotCell, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID } from '@orchard/sim';
@@ -258,6 +259,36 @@ describe('authenticated OverworldConnection recovery', () => {
     expect(network.view().shipHolds?.size).toBe(0);
   });
 
+  it('keeps the orders of a merchant after a delivery, when the old rows go after the new ones have come', async () => {
+    const network = create(); await flush();
+    const first = connections[0]!;
+    await hydrate(first); applyTopsideCore(first); await flush();
+    const table = first.table('ownVillageOrders');
+    const order = { id: 'store_saddle', npcId: 8n, itemKind: 'saddle', quantity: 1, totalBronze: 190n, revision: 0n, learnedMeals: [] };
+    const next = { ...order, revision: 1n };
+    table.inserted[0]!({ event: { id: 'first' } }, order); await flush();
+    table.inserted[0]!({ event: { id: 'sold' } }, next);
+    table.deleted[0]!({ event: { id: 'sold' } }, { ...order }); await flush();
+    expect(network.view().villageOrders?.get('store_saddle')).toEqual(next);
+    table.deleted[0]!({ event: { id: 'gone' } }, { ...next }); await flush();
+    expect(network.view().villageOrders?.size).toBe(0);
+  });
+
+  it('keeps the count a goal began with, when the next stage has a goal of the same name', async () => {
+    const network = create(); await flush();
+    const first = connections[0]!;
+    await hydrate(first); applyTopsideCore(first); await flush();
+    const table = first.table('ownPlayerQuestBaselines');
+    const begun = { id: 'me:sample:g1', identity, questId: 'sample', objectiveId: 'g1', value: 0n, currentValue: undefined }, next = { ...begun, value: 1n };
+    // The rows of this list have no key: the new one comes first, and then the old one goes.
+    table.rows = [begun]; table.inserted[0]!({ event: { id: 'taken' } }, begun); await flush();
+    expect(network.view().questBaselines.get(begun.id)).toEqual(begun);
+    table.rows = [next]; table.inserted[0]!({ event: { id: 'stage' } }, next); table.deleted[0]!({ event: { id: 'stage' } }, { ...begun }); await flush();
+    expect(network.view().questBaselines.get(begun.id)).toEqual(next);
+    table.rows = []; table.deleted[0]!({ event: { id: 'over' } }, { ...next }); await flush();
+    expect(network.view().questBaselines.size).toBe(0);
+  });
+
   it('rehydrates the owner sloop hold on a fresh connection, including slot sixteen', async () => {
     const network = create(); await flush();
     const hold = { boatId: 100n, id: 9n, owner: identity, capacity: 16, cells: [
@@ -377,6 +408,19 @@ describe('authenticated OverworldConnection recovery', () => {
     expect(network.gameplayReady).toBe(true);
     expect(connections).toHaveLength(1);
     expect(connection.disconnect).not.toHaveBeenCalled();
+  });
+
+  it('BUG-255: a held key goes on counting when only the network changes, and is forgotten when the tab is hidden', async () => {
+    const network = create(); await flush();
+    const connection = connections[0]!; await hydrate(connection); applyTopsideCore(connection); await flush();
+    const own = { position: { x: 0, y: 0 }, facing: 'right', moving: true, location: 'estate' } as const, sent = connection.reducers.setMovement;
+    /** The game says a direction only when it changes; after that the connection repeats it while people walk. */
+    const walks = async (): Promise<unknown> => { sent.mockClear(); for (let step = 0; step < 2 * INPUT_REFRESH_STEPS; step += 1) network.recordPredictedStep('right', own); await flush(); return sent.mock.calls.at(-1)?.[0]; };
+    network.setMovementIntent('right', false); await flush();
+    expect(await walks()).toMatchObject({ direction: 'right' });
+    network.resume(); expect(await walks()).toMatchObject({ direction: 'right' }); expect(connections).toHaveLength(1);
+    vi.stubGlobal('document', { hidden: true }); network.pause(); vi.stubGlobal('document', { hidden: false }); network.resume(); await flush();
+    expect(sent.mock.calls.at(-1)?.[0]).toMatchObject({ direction: 'idle' }); expect(await walks()).toMatchObject({ direction: 'idle' });
   });
 
   it('#250 review: a long hide stops heartbeating after the limit, so the lease lapses exactly once, and resumes cleanly', async () => {
@@ -591,7 +635,13 @@ describe('container cells (Uncapped Storage step 4c)', () => {
     // A binding form from a newer engine than this bundle's parser, correctly hashed and counted.
     const newer = rows.map(row => row.id !== 'frame:chest' ? row : { ...row, json: JSON.stringify({ ...JSON.parse(String(row.json)),
       panes: (JSON.parse(String(row.json)).panes as { bind: object }[]).map(pane => 'entitySlots' in pane.bind ? { ...pane, bind: { entitySlots: 'visible' } } : pane) }) });
+    const asked = () => connection.subscriptions.filter(each => Array.isArray(each.queries) && (each.queries as unknown[]).includes(tables.runtimeContentDefinitions));
+    // This browser holds what was live until now, so it never asked for the rows. Now it does, once, and plays on meanwhile.
+    expect(asked()).toHaveLength(0);
     publish(newer, 2n); await flush();
+    expect(asked()).toHaveLength(1);
+    expect(network.view().content).toBe(good);
+    asked()[0]!.applied(); await flush();
     const stale = network.view();
     expect(stale.error).toBe('content_registry_invalid');
     expect(stale.content.status).toBe('invalid');
@@ -605,6 +655,41 @@ describe('container cells (Uncapped Storage step 4c)', () => {
     publish(rows, 3n); await flush();
     expect(network.view().error).toBeNull();
     expect(network.view().content.status).toBe('ready');
+  });
+
+  it('waits with everything else for the rows of content it does not hold, and gives them to whoever may edit', async () => {
+    const changed = rows.map(row => row.id !== 'item:wood' ? row : { ...row, json: JSON.stringify({ ...JSON.parse(String(row.json)), displayName: 'Oak' }) });
+    const start = async (content: typeof rows, role: string) => {
+      const network = new OverworldConnection('owner', () => undefined, 'http://example.test', 'world', new LatencyInjector(0, 0));
+      networks.push(network); await flush();
+      const connection = connections.at(-1)!;
+      connection.table('runtimeContentDefinitions').rows = content.map(row => ({ ...row }));
+      connection.table('contentHead').rows = [{ packId: 'live', revision: 7n, engineVersion: CLIENT_CONTENT_ENGINE_VERSION, contentHash: contentDefinitionRowsHash(content), definitionCount: content.length }];
+      connection.table('ownMembership').rows = [{ identity, role }];
+      await connection.connected(connection, identity, 'test-token');
+      connection.subscriptions[0]!.applied(); connection.subscriptions[1]!.applied(); await flush();
+      return { network, connection };
+    };
+    const other = await start(changed, 'member');
+    expect(other.connection.subscriptions).toHaveLength(3);
+    expect(other.connection.subscriptions[2]!.queries).toEqual([tables.runtimeContentDefinitions]);
+    other.connection.subscriptions[2]!.applied(); await flush();
+    expect(other.network.view().content.registry.items.get('item:wood')?.displayName).toBe('Oak');
+    expect(other.connection.subscriptions).toHaveLength(4);
+    other.network.dispose();
+
+    const editor = await start(rows, 'admin');
+    editor.connection.subscriptions[2]!.applied(); await flush();
+    const arrived = vi.fn(); void editor.network.contentRowsArrival()?.then(arrived); await flush();
+    expect(arrived).not.toHaveBeenCalled();
+    editor.connection.subscriptions.find(({ queries }) => (queries as unknown[])[0] === tables.runtimeContentDefinitions)!.applied(); await flush();
+    expect(arrived).toHaveBeenCalledOnce();
+    expect(editor.network.contentRowsArrival()).toBeNull();
+    // Whoever waits for a connection that is gone is told, and asks the next one anew.
+    const late = await start(rows, 'admin'), told = vi.fn();
+    late.connection.subscriptions[2]!.applied(); await flush();
+    void late.network.contentRowsArrival()?.then(told); late.network.dispose(); await flush();
+    expect(told).toHaveBeenCalledOnce();
   });
 
   it('maps own_player_container_cells rows into the container model: all five containers, u32 indices, no legacy rows', async () => {

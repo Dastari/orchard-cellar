@@ -36,8 +36,9 @@ export class RoomSight {
   private since = 0;
 
   update({ identity, registry, spaceId, x, y, remembered, now, calm }: RoomSightFrame): RoomsShown | undefined {
-    const plan = roomPlanForSpace(registry, spaceId)?.plan;
-    if (plan?.dark !== true) { this.place = ''; this.shown = this.before = undefined; return undefined; }
+    const found = roomPlanForSpace(registry, spaceId), plan = found?.plan;
+    // Where one sees only what the eye reaches, whole rooms never open at once; see `line-of-sight.ts`.
+    if (plan?.dark !== true || found?.sight === 'full') { this.place = ''; this.shown = this.before = undefined; return undefined; }
     const place = `${identity}:${spaceId}`, moved = place !== this.place || plan !== this.plan;
     if (place !== this.place) this.entered = new Set();
     this.place = place; this.plan = plan;

@@ -124,7 +124,7 @@ for (const name of names) {
   // The stations of the five trades lie in a folder of their own.
   const first = (...paths: string[]) => paths.find((path) => existsSync(`${path}.hd2.png`)) ?? paths[0]!;
   const machine = first(join(art, 'out/tradework', name), join(art, 'out/supply/new', name), join(art, 'out/trades', name));
-  const icon = first(join(art, 'out/icons/new', `item_${name}`), join(art, 'out/trades', `icon_${name}`), join(art, 'out/tradework', `icon_${name}`), join(art, 'out/machines-lane', `icon_${name}`));
+  const icon = first(join(art, 'out/icons/new', `item_${name}`), join(art, 'out/tradework', `icon_${name}`), join(art, 'out/trades', `icon_${name}`), join(art, 'out/machines-lane', `icon_${name}`));
   const found = [machine, icon].map((path) => existsSync(`${path}.hd2.png`));
   if (!found.includes(true)) throw new Error(`Nothing drawn for ${name}`);
   // A station worked by hand is placed by its left tile, a machine of a workshop by the middle of its ground.

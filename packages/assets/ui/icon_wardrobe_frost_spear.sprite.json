@@ -1,0 +1,63 @@
+{
+  "name": "icon_wardrobe_frost_spear",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".........00..01.",
+        ".........000010.",
+        ".........00110..",
+        ".......0001120..",
+        "........031200..",
+        ".......45530000.",
+        ".......65500....",
+        "......676400....",
+        ".....676........",
+        "....676.........",
+        "...896..........",
+        "..898...........",
+        ".8a8............",
+        "658.............",
+        ".6.............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#0d2456",
+    "1": "#ffffff",
+    "2": "#38a0e8",
+    "3": "#2a2a4c",
+    "4": "#1c1b36",
+    "5": "#1c1a52",
+    "6": "#160916",
+    "7": "#763f38",
+    "8": "#140f36",
+    "9": "#3fc0ff",
+    "a": "#1c8cf0"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_frost_spear.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_frost_spear.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
