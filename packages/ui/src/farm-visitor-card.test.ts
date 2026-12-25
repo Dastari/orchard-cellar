@@ -22,6 +22,11 @@ describe('the note about somebody who knocks', () => {
   it('closes by itself when nobody stands there any more', () => {
     const { answer, made } = card(); made.open(ask); made.update(480, 270, new Set()); expect(made.active).toBe(false); expect(answer).not.toHaveBeenCalled(); made.dispose();
   });
+  it('stands in the middle of the screen', () => {
+    const { made } = card(); made.open(ask); made.update(480, 270, there); made.root.arrange();
+    const { rect } = made.root.entries().find(({ element }) => element.id === 'farm-visitor')!.element;
+    expect(Math.abs(rect.x + rect.width / 2 - 240)).toBeLessThanOrEqual(1); expect(Math.abs(rect.y + rect.height / 2 - 135)).toBeLessThanOrEqual(1); made.dispose();
+  });
   it('fits a phone', () => {
     const { made } = card(); made.open(ask); made.update(390 / 2, 300, there); made.root.arrange();
     const { rect } = made.root.entries().find(({ element }) => element.id === 'farm-visitor')!.element; expect(rect.x).toBeGreaterThanOrEqual(0); expect(rect.x + rect.width).toBeLessThanOrEqual(390 / 2); made.dispose();

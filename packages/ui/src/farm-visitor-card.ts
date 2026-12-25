@@ -28,7 +28,8 @@ export class FarmVisitorCard {
     Object.assign(this.#window.hooks, { onDismiss: () => { this.close(); } });
     this.#window.setProps({ singlePointer: true });
     this.#window.setStyle({ visible: false });
-    this.root.mount(this.#window);
+    // In the middle of the screen, like every other question.
+    this.root.mount(uiFlex({ width: 'grow', height: 'grow', align: 'center', justify: 'center' }, [this.#window]));
   }
   get active(): boolean { return this.#ask !== null; }
   open(ask: FarmVisitorAsk): void {
