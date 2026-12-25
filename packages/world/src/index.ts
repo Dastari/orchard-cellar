@@ -5723,7 +5723,8 @@ function mutableFarmTileAuthorized(
   if (position.spaceId === TOPSIDE_SPACE_ID) {
     return !activeWildlifeFeedReservedAt(ctx, tileX, tileY) && !farmPlotAt(ctx, tileX, tileY);
   }
-  if (home === null) return false;
+  // On a land one digs for finds, but lays no beds in the wild.
+  if (home === null) return action === 'dig' && openGround(ctx, position.spaceId);
   // In the cellar the walls decide; only the foot of the ladder stays clear.
   return home.spaceId === position.spaceId ? homesteadPlayableTile(tileX, tileY, space?.sizeTiles)
     : space?.generator === 'cellar' && (tileX !== CELLAR_ENTRY_TILE.tileX || tileY !== CELLAR_ENTRY_TILE.tileY);
