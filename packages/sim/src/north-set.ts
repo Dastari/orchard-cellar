@@ -224,23 +224,41 @@ export const LIFT_LEAST = 2;
 /** The cage and its own ropes cover so many rows; on a wall of two storeys hangs one with shorter ropes. */
 const LIFT_CAGE = 3;
 /** A lift on a wall of `steps` storeys, its cage at rest below. `tileX`, `tileY` is the tile at the foot of the wall; `top` belongs to the height above. The cage has a front, so that somebody can stand in it. */
-export function liftPieces({ tileX, tileY, steps }: NorthPlace & { readonly steps: number }): { readonly top: NorthPiece; readonly wall: readonly NorthPiece[] } {
+export function liftPieces({ tileX, tileY, steps, rides = false }: NorthPlace & { readonly steps: number; /** A passage moves the cage, the weight and the ropes here; the map has only the head. */ readonly rides?: boolean }): { readonly top: NorthPiece; readonly wall: readonly NorthPiece[] } {
   length(steps, LIFT_LEAST, 'a lift'); const cage = steps < LIFT_CAGE ? 'prop_north_lift_cage_low' : 'prop_north_lift_cage';
-  return { top: moving('prop_north_lift_head', 'base', tileX, tileY - 1, 'objects', true), wall: [moving('prop_north_lift_weight', 'base', tileX + 2, tileY - steps + 1), ...Array.from({ length: Math.max(0, steps - LIFT_CAGE) }, (_, at) => moving('prop_north_lift_rope', 'base', tileX, tileY - steps + at)),
+  return { top: moving('prop_north_lift_head', 'base', tileX, tileY - 1, 'objects', true), wall: rides ? [] : [moving('prop_north_lift_weight', 'base', tileX + 2, tileY - steps + 1), ...Array.from({ length: Math.max(0, steps - LIFT_CAGE) }, (_, at) => moving('prop_north_lift_rope', 'base', tileX, tileY - steps + at)),
     moving(cage, 'base', tileX, tileY - 1), moving(`${cage}_front`, 'base', tileX, tileY - 1)] };
 }
-/** Baskets on a level rope between two places of the same height. `tileX` is the western post, `at` how many tiles east of it the basket hangs. */
-export function basketLinePieces({ tileX, tileY, span, at }: NorthPlace & { readonly span: number; readonly at: number }): readonly NorthPiece[] {
-  length(span, 4, 'a line for baskets'); if (!Number.isInteger(at) || at < 2 || at > span - 2) throw new RangeError('the basket hangs between the posts');
+/** Baskets on a level rope between two places of the same height. `tileX` is the western post, `at` how many tiles east of it the basket hangs; without it the map has no basket, for a passage moves it. */
+export function basketLinePieces({ tileX, tileY, span, at }: NorthPlace & { readonly span: number; readonly at?: number }): readonly NorthPiece[] {
+  length(span, 4, 'a line for baskets'); if (at !== undefined && (!Number.isInteger(at) || at < 2 || at > span - 2)) throw new RangeError('the basket hangs between the posts');
   const top = 16 - ZIP_HIGH, foot = Math.ceil(top / 16);
   return [moving('prop_north_zip_head', 'e', tileX, tileY, 'objects', true), moving('prop_north_zip_head', 'w', tileX + span, tileY, 'objects', true), ...Array.from({ length: span - 3 }, (_, tile) => moving('prop_north_zip_rope', `e0h${foot * 16 - top}`, tileX + tile + 2, tileY + foot - 1)),
-    moving('prop_north_basket', 'base', tileX + at, tileY), moving('prop_north_basket_front', 'base', tileX + at, tileY)];
+    ...(at === undefined ? [] : [moving('prop_north_basket', 'base', tileX + at, tileY), moving('prop_north_basket_front', 'base', tileX + at, tileY)])];
 }
 /** The same from north to south: `tileY` is the northern post, `at` how many tiles south of it the basket hangs. */
-export function basketLineDownPieces({ tileX, tileY, span, at }: NorthPlace & { readonly span: number; readonly at: number }): readonly NorthPiece[] {
-  length(span, 4, 'a line for baskets'); if (!Number.isInteger(at) || at < 2 || at > span - 2) throw new RangeError('the basket hangs between the posts');
+export function basketLineDownPieces({ tileX, tileY, span, at }: NorthPlace & { readonly span: number; readonly at?: number }): readonly NorthPiece[] {
+  length(span, 4, 'a line for baskets'); if (at !== undefined && (!Number.isInteger(at) || at < 2 || at > span - 2)) throw new RangeError('the basket hangs between the posts');
   return [moving('prop_north_basket_post', 'base', tileX, tileY, 'objects', true), moving('prop_north_basket_post', 'base', tileX, tileY + span, 'objects', true), ...Array.from({ length: span }, (_, tile) => moving('prop_north_basket_rope', 'base', tileX, tileY + tile + 1)),
-    moving('prop_north_basket', 'base', tileX, tileY + at), moving('prop_north_basket_front', 'base', tileX, tileY + at)];
+    ...(at === undefined ? [] : [moving('prop_north_basket', 'base', tileX, tileY + at), moving('prop_north_basket_front', 'base', tileX, tileY + at)])];
+}
+
+// ---------------------------------------------------------------- the lines on which one rides
+/** What a passage of the sea content needs to know of such a line: the craft, its corners with the height of the ground at each, and the tiles where one gets in and out. */
+export interface RideLine { readonly craft: 'basket' | 'cage' | 'slide'; readonly look: string; readonly places: number; readonly line: readonly (readonly [number, number])[]; readonly high: readonly number[]; readonly ends: readonly [readonly [number, number], readonly [number, number]]; readonly oneWay?: true }
+/** The ride of `liftPieces` with `rides`: from the foot of the wall up to its edge. `elevation` is the height of the ground at the foot. Its upper end is the tile of the head, so that whoever stands above the edge is nearer to it than to the foot. */
+export function liftRide({ tileX, tileY, steps, elevation }: ZipEnd & { readonly steps: number }): RideLine {
+  length(steps, LIFT_LEAST, 'a lift'); return { craft: 'cage', look: steps < LIFT_CAGE ? 'low' : 'plain', places: 3, line: [[tileX, tileY], [tileX, tileY]], high: [elevation, elevation + steps], ends: [[tileX, tileY], [tileX, tileY - 1]] };
+}
+/** The ride of `basketLinePieces` or, with `down`, of `basketLineDownPieces`: from post to post, one tile clear of each. */
+export function basketRide({ tileX, tileY, span, elevation, down = false }: ZipEnd & { readonly span: number; readonly down?: boolean }): RideLine {
+  length(span, 4, 'a line for baskets'); const at = (tiles: number): readonly [number, number] => down ? [tileX, tileY + tiles] : [tileX + tiles, tileY];
+  return { craft: 'basket', look: 'plain', places: 2, line: [at(2), at(span - 2)], high: [elevation, elevation], ends: [at(1), at(span - 1)] };
+}
+/** The ride of `zipLinePieces`: along its rope, from the upper post to the straw before the lower one. */
+export function zipRide(high: ZipEnd, low: ZipEnd): RideLine {
+  zipLinePieces(high, low); const step = low.tileX > high.tileX ? 1 : -1;
+  return { craft: 'slide', look: 'plain', places: 1, line: [[high.tileX + step * 2, high.tileY], [low.tileX - step * 2, low.tileY]], high: [high.elevation, low.elevation], ends: [[high.tileX + step, high.tileY], [low.tileX - step * 2, low.tileY]], oneWay: true };
 }
 
 // ---------------------------------------------------------------- over hot rock, over a gorge
