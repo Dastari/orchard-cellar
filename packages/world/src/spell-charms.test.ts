@@ -84,14 +84,14 @@ describe('when elements meet', () => {
     fireFalls(w.cast('fire', { tiles: 1 }), { x: T * 21.5, y: T * 20.5 }); expect(w.states.size).toBe(0);
     w.sky.rain = true; fireFalls(w.cast('fire'), { x: T * 24.5, y: T * 20.5 }); expect(w.states.size).toBe(0);
     w.sky.rain = false; fireFalls(w.cast('fire'), { x: T * 24.5, y: T * 20.5 });
-    expect([...w.states.values()].map(({ subject, kind }) => `${subject} ${kind}`)).toEqual([23, 24, 25].map(x => `grass:${TOPSIDE_SPACE_ID}:${x}:20 burning`)); expect(w.grass.size).toBe(3);
+    expect([...w.states.values()].map(({ subject, kind }) => `${subject} ${kind}`)).toEqual([23, 24, 25].map(x => `grass:${TOPSIDE_SPACE_ID}:${x}:20 ablaze`)); expect(w.grass.size).toBe(3);
   });
   it('burns enemies in the grass in the name of the caster, not a wet one, and goes out in the rain', () => {
-    const w = world(), npc = w.enemy(5n, 4.5), numbers = spellWorldNumbers(w.registry); npc.y += T / 2; w.put(`grass:${TOPSIDE_SPACE_ID}:24:20`, 'burning', 0, 180n);
+    const w = world(), npc = w.enemy(5n, 4.5), numbers = spellWorldNumbers(w.registry); npc.y += T / 2; w.put(`grass:${TOPSIDE_SPACE_ID}:24:20`, 'ablaze', 0, 180n);
     const step = (tick: bigint) => stepElements(w.ctx, w.s, tick, () => w.cast('fire', { tick }));
     step(105n); expect(w.damage).not.toHaveBeenCalled(); step(110n); expect(w.damage.mock.calls.map(call => [call[2], call[3]])).toEqual([[w.me, numbers.burnCenti]]);
     w.put('npc:5', 'wet'); step(120n); expect(w.damage).toHaveBeenCalledTimes(1);
-    w.sky.rain = true; step(130n); expect([...w.states.values()].some(({ kind }) => kind === 'burning')).toBe(false);
+    w.sky.rain = true; step(130n); expect([...w.states.values()].some(({ kind }) => kind === 'ablaze')).toBe(false);
   });
 });
 

@@ -31,7 +31,7 @@ export function fireFalls({ ctx, s, cast, tick }: SpellMoment, at: { readonly x:
   if (!s.tallGrassAt(ctx, cast.spaceId, middleX, middleY)) return;
   for (let y = middleY - spread; y <= middleY + spread; y += 1) for (let x = middleX - spread; x <= middleX + spread; x += 1) {
     if (isProtectedPlace(s.contentRegistry(ctx), cast.spaceId, x, y) || !s.tallGrassAt(ctx, cast.spaceId, x, y)) continue;
-    setSpellState(ctx.db, { subject: grassSubject(cast.spaceId, x, y), kind: 'burning', spaceId: cast.spaceId, owner: cast.owner, amount: 0, since: tick, until: tick + BigInt(burnTicks) });
+    setSpellState(ctx.db, { subject: grassSubject(cast.spaceId, x, y), kind: 'ablaze', spaceId: cast.spaceId, owner: cast.owner, amount: 0, since: tick, until: tick + BigInt(burnTicks) });
   }
 }
 
@@ -41,7 +41,7 @@ export function stepElements(ctx: Context, s: MagicServices, tick: bigint, momen
   const burnt = new Set<bigint>(), { burnEvery, burnCenti } = numbersOf(ctx, s);
   // Read first, then act: most ticks there is nothing of either kind.
   const due: SpellState[] = [];
-  for (const row of ctx.db.spell_state.iter()) if (row.kind === 'rebound' || row.kind === 'burning') due.push(row);
+  for (const row of ctx.db.spell_state.iter()) if (row.kind === 'rebound' || row.kind === 'ablaze') due.push(row);
   for (const row of due) {
     if (row.kind === 'rebound') {
       ctx.db.spell_state.id.delete(row.id);
@@ -49,7 +49,7 @@ export function stepElements(ctx: Context, s: MagicServices, tick: bigint, momen
       if (npc && moment && strikeEnemy(moment, npc, row.amount, moment.player) > 0) {
         setSpellState(ctx.db, { subject: row.subject, kind: 'reflected', spaceId: row.spaceId, owner: row.owner, amount: 0, since: tick, until: tick + 12n });
       }
-    } else if (row.kind === 'burning' && row.until > tick) {
+    } else if (row.kind === 'ablaze' && row.until > tick) {
       if (s.rainFallsIn(ctx, row.spaceId)) { ctx.db.spell_state.id.delete(row.id); continue; }
       if ((tick - row.since) % BigInt(burnEvery) !== 0n || tick === row.since) continue;
       const moment = momentFor(row);

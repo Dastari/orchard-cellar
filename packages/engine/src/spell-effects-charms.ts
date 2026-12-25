@@ -233,7 +233,7 @@ export const mirrored = state('mirrored', GLASS, [...plates('panes', 'glass', 3,
   { kind: 'motes', phase: 'end', at: 'caster', dy: -17, depth: 'front', count: 20, life: 14, burst: true, radius: [12, 28], squash: .8, rise: -12, tone: [5, 1], size: [1.5, .5], look: 'star' },
 ], [{ phase: 'impact', at: 'caster', dy: -16, colour: GLASS_LIGHT, tiles: 3.6, curve: [0, .3, 9, .8, NEVER, .8] }, { phase: 'hit', at: 'caster', dy: -16, colour: GLASS_LIGHT, tiles: 5, curve: [0, 1.6, 8, .8] }, { phase: 'end', at: 'caster', dy: -16, colour: GLASS_LIGHT, tiles: 3.6, curve: [0, .8, 10, 0] }]);
 /** Fire in tall grass, on one tile. */
-export const burning = state('burning', FIRE, [
+export const ablaze = state('ablaze', FIRE, [
   { kind: 'sprite', phase: 'impact', at: 'caster', dy: 2, depth: 'ground', art: scorchArt('grass-scorch', 10, [0, 5], 8, 233), ramp: EMBER, lit: true, alpha: .7, to: NEVER },
   { kind: 'sprite', phase: 'impact', at: 'caster', dx: 3, dy: -3, depth: 'behind', art: flameArt('grass-back', 13, 4.6, [0, 6], 8, 235, 2), every: 1.4 },
   { kind: 'sprite', phase: 'impact', at: 'caster', dx: -3, dy: 4, depth: 'front', art: flameArt('grass-front', 6, 3.4, [1, 7], 8, 237, 2), every: 1.3 },
@@ -245,4 +245,4 @@ export const burning = state('burning', FIRE, [
 ], [{ phase: 'impact', at: 'caster', dy: -8, colour: [255, 172, 88], tiles: 3, curve: [0, .5, 5, .7, NEVER, .7], flicker: .14 }, { phase: 'end', at: 'caster', dy: -8, colour: [255, 172, 88], tiles: 3, curve: [0, .6, 12, 0] }]);
 
 export const CHARMS: readonly SpellEffect[] = [warmBreeze, calm, hangingLantern, lift, rootBridge, fairWind, arrowShell, mistVeil, stoneSkin, chainOfLight, mirror, spiritFriend, quake, starfall];
-export const CHARM_STATES: readonly SpellEffect[] = [lifted, calmed, frozen, jolted, reflected, stoneskin, mirrored, burning];
+export const CHARM_STATES: readonly SpellEffect[] = [lifted, calmed, frozen, jolted, reflected, stoneskin, mirrored, ablaze];

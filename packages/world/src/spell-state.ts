@@ -12,7 +12,7 @@ export const SPELL_STATE_KINDS = ['wet', 'slowed', 'mending', 'fed', 'held', 'fe
   // On a player: harder skin, a mirror for shots, given away by a blow out of the mist.
   'stoneskin', 'mirrored', 'revealed',
   // On a place: a dome, mist, burning grass.
-  'shelled', 'veiled', 'burning'] as const;
+  'shelled', 'veiled', 'ablaze'] as const;
 export type SpellStateKind = typeof SPELL_STATE_KINDS[number];
 export const spell_state = table(
   {
