@@ -400,7 +400,7 @@ export function delveBeside(reached: Uint8Array, x: number, y: number): boolean 
 }
 
 const POOLS: Readonly<Record<DelveTheme, readonly [permille: number, deep: boolean]>> = {
-  cave: [450, false], roots: [500, false], ice: [650, false], drowned: [1_000, true], volcanic: [900, true], dungeon: [200, false], caps: [800, true],
+  cave: [450, false], roots: [500, false], ice: [650, false], drowned: [1_000, true], volcanic: [900, true], dungeon: [200, false], caps: [800, true], sands: [600, true],
 };
 
 /** Standing water, ice or lava. Deep liquid never lies where it could cut the room in two. */
@@ -524,7 +524,7 @@ function furnish(dig: Dig, kind: DelveRoomKind): boolean {
 
 /** What wakes in the hall of a guardian when it gets up the first and the second time. */
 const HALL_TRAPS: Readonly<Record<DelveTheme, readonly ['spikes' | 'stones', 'spikes' | 'stones']>> = {
-  cave: ['stones', 'stones'], volcanic: ['spikes', 'stones'], dungeon: ['spikes', 'spikes'], roots: ['spikes', 'spikes'], ice: ['stones', 'spikes'], drowned: ['spikes', 'stones'], caps: ['spikes', 'spikes'],
+  cave: ['stones', 'stones'], volcanic: ['spikes', 'stones'], dungeon: ['spikes', 'spikes'], roots: ['spikes', 'spikes'], ice: ['stones', 'spikes'], drowned: ['spikes', 'stones'], caps: ['spikes', 'spikes'], sands: ['spikes', 'stones'],
 };
 /** Every hall has two seals in its middle, and each of them a figure of traps on the floor: a ring that runs round, bands
  * from wall to wall, or a board of squares. Offsets stay short, so that everything rests when a seal begins to glow. */

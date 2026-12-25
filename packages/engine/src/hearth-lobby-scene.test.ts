@@ -1,6 +1,7 @@
+import {readFileSync} from 'node:fs';
 import {describe,it,expect} from 'vitest';
 import {bootstrapContentRegistry,HEARTH_LOBBY_TORCHES} from '@orchard/sim';
-import {delveLobbyLights,enqueueHearthLobbyFurniture,hearthLobbyPointLights} from './hearth-lobby-scene.js';
+import {DELVE_THINGS,delveLobbyLights,enqueueHearthLobbyFurniture,hearthLobbyPointLights} from './hearth-lobby-scene.js';
 import type {OverworldArt} from './overworld-art.js';
 import type {WorldDepthItem} from './renderer.js';
 
@@ -31,6 +32,12 @@ describe('lobby permanent lighting',()=>{
         expect(light.strengthPerMille).toBeGreaterThanOrEqual(970);
         expect(light.strengthPerMille).toBeLessThanOrEqual(1030);
       }
+    }
+  });
+  it('plays every frame the things of the hall were painted with, and no more',()=>{
+    for(const [kind,thing] of Object.entries(DELVE_THINGS)){
+      const sheet=JSON.parse(readFileSync(new URL(`../../assets/props/delves/${thing.asset}.sprite.json`,import.meta.url),'utf8')) as {frames:Readonly<Record<string,readonly unknown[]>>};
+      expect([kind,thing.frames]).toEqual([kind,Object.values(sheet.frames)[0]!.length]);
     }
   });
   it('goes down through the shaft in the hall, and keeps the door where a hall has none',()=>{

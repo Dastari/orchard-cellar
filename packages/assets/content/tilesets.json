@@ -7099,6 +7099,165 @@
     ]
   },
   {
+    "id": "tileset:delve_sands",
+    "kind": "tileset",
+    "schemaVersion": 1,
+    "engineVersion": 1,
+    "familyId": "delve_sands",
+    "projectionStyle": "interior",
+    "baseDatum": 0,
+    "fixedPlane": 0,
+    "faceClearanceRows": 2,
+    "roleFrames": [
+      {
+        "group": "edge",
+        "role": "bottom",
+        "assetId": "tile_delve_sands_wall",
+        "frame": 5
+      },
+      {
+        "group": "edge",
+        "role": "bottom_left",
+        "assetId": "tile_delve_sands_wall",
+        "frame": 32
+      },
+      {
+        "group": "edge",
+        "role": "bottom_right",
+        "assetId": "tile_delve_sands_wall",
+        "frame": 33
+      },
+      {
+        "group": "edge",
+        "role": "left",
+        "assetId": "tile_delve_sands_wall",
+        "frame": 13
+      },
+      {
+        "group": "edge",
+        "role": "right",
+        "assetId": "tile_delve_sands_wall",
+        "frame": 11
+      },
+      {
+        "group": "edge",
+        "role": "top",
+        "assetId": "tile_delve_sands_wall",
+        "frame": 19
+      },
+      {
+        "group": "edge",
+        "role": "top_left",
+        "assetId": "tile_delve_sands_wall",
+        "frame": 25
+      },
+      {
+        "group": "edge",
+        "role": "top_right",
+        "assetId": "tile_delve_sands_wall",
+        "frame": 26
+      },
+      {
+        "group": "inset",
+        "role": "inner_bottom_left",
+        "assetId": "tile_delve_sands_wall",
+        "frame": 6
+      },
+      {
+        "group": "inset",
+        "role": "inner_bottom_right",
+        "assetId": "tile_delve_sands_wall",
+        "frame": 4
+      },
+      {
+        "group": "inset",
+        "role": "inner_top_left",
+        "assetId": "tile_delve_sands_wall",
+        "frame": 20
+      },
+      {
+        "group": "inset",
+        "role": "inner_top_right",
+        "assetId": "tile_delve_sands_wall",
+        "frame": 18
+      }
+    ],
+    "unavailableRoleGroups": [
+      {
+        "group": "ledge_edge",
+        "reason": "No separate authored ledge bank exists for this source family."
+      },
+      {
+        "group": "ledge_inset",
+        "reason": "No separate authored ledge bank exists for this source family."
+      }
+    ],
+    "faceProfiles": [
+      {
+        "id": "tall",
+        "rows": [
+          {
+            "id": "wall",
+            "assetId": "tile_delve_sands_wall",
+            "frames": [
+              46,
+              43,
+              47
+            ],
+            "blocksMovement": true,
+            "blocksLight": true,
+            "middleVariants": [
+              44,
+              42
+            ]
+          },
+          {
+            "id": "lower_wall",
+            "assetId": "tile_delve_sands_wall",
+            "frames": [
+              53,
+              50,
+              54
+            ],
+            "blocksMovement": true,
+            "blocksLight": true,
+            "middleVariants": [
+              51,
+              49
+            ]
+          }
+        ],
+        "repeatRows": []
+      }
+    ],
+    "transitions": {
+      "ramp": {
+        "available": false,
+        "reason": "No authored ramp variants are available for this source family."
+      },
+      "stair": {
+        "available": false,
+        "reason": "No authored stair variants are available for this source family."
+      },
+      "ladder": {
+        "available": true,
+        "assetId": "tile_cf_cave_floor_ladder",
+        "variants": [
+          {
+            "id": "ladder",
+            "frames": [
+              0
+            ]
+          }
+        ]
+      }
+    },
+    "assetIds": [
+      "tile_cf_cave_floor_ladder",
+      "tile_delve_sands_wall"
+    ]
+  },
+  {
     "id": "tileset:delve_volcanic",
     "kind": "tileset",
     "schemaVersion": 1,

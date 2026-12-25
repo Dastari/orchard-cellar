@@ -17,7 +17,7 @@ interface OutdoorDefinitionBase<K extends 'enemy' | 'encounter', I extends strin
 }
 
 export type EnemyBehaviorEngine = 'pursue' | 'kite' | 'orbit' | 'warden';
-const DELVE_POOL_THEMES = ['cave', 'volcanic', 'dungeon', 'roots', 'ice', 'drowned', 'caps'] as const;
+const DELVE_POOL_THEMES = ['cave', 'volcanic', 'dungeon', 'roots', 'ice', 'drowned', 'caps', 'sands'] as const;
 export type EnemyDelveTheme = typeof DELVE_POOL_THEMES[number];
 export type EnemyDelveArchetype = 'm' | 'r' | 'g' | 'f';
 export type EnemyDelvePoolEntry = readonly [

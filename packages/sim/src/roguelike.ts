@@ -9,7 +9,7 @@ export const ROGUE_ROOM_SIZE_TILES = 32;
 export const ROGUE_RUN_ROOM_COUNT = 12;
 export const ROGUE_RUN_ACT_ROOMS = 4;
 
-export type RogueTheme = 'cave' | 'volcanic' | 'dungeon' | 'roots' | 'ice' | 'drowned' | 'caps';
+export type RogueTheme = 'cave' | 'volcanic' | 'dungeon' | 'roots' | 'ice' | 'drowned' | 'caps' | 'sands';
 export type RogueRoomKind = 'combat' | 'elite' | 'shop' | 'recovery' | 'treasure' | 'boss';
 export type RogueDirection = 'north' | 'east' | 'south' | 'west';
 export type RogueRarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';

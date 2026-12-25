@@ -56,7 +56,7 @@ describe('the rooms of a Delve', () => {
       const { blocked, liquid, fixtures, doorTiles, enemySpawns } = generateDelveRoom(seeds[index]!, index, kind, DELVE_THEMES[index % DELVE_THEMES.length]!);
       for (const letter of JSON.stringify([[...blocked], [...liquid], fixtures, doorTiles, enemySpawns])) hash = Math.imul(hash ^ letter.charCodeAt(0), 16_777_619) >>> 0;
     }
-    expect(hash).toBe(1_268_520_560);
+    expect(hash).toBe(312_615_232);
   });
 
   it('decides nothing with functions that browsers round differently', () => {

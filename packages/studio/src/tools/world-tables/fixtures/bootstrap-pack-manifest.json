@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
   "engineVersion": 1,
-  "contentHash": "cc6d2679",
-  "definitionCount": 3303,
+  "contentHash": "b52ee35a",
+  "definitionCount": 3316,
   "kindCounts": {
-    "item": 1091,
-    "recipe": 735,
+    "item": 1094,
+    "recipe": 736,
     "process": 74,
     "shop": 10,
-    "tileset": 21,
-    "object": 795,
+    "tileset": 22,
+    "object": 797,
     "frame": 12,
-    "loot": 63,
+    "loot": 66,
     "npc": 19,
     "dialogue": 16,
     "quest": 10,
@@ -28,7 +28,7 @@
     "balance_group": 1,
     "resource": 30,
     "loadout": 1,
-    "enemy": 13,
+    "enemy": 14,
     "encounter": 5,
     "world_rules": 1,
     "machine": 22,
@@ -37,6 +37,6 @@
     "land_rules": 2,
     "dye": 11,
     "gear_set": 6,
-    "combat_ability": 23
+    "combat_ability": 25
   }
 }

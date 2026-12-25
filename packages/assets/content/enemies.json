@@ -263,6 +263,43 @@
             740
           ]
         ]
+      ],
+      [
+        "sands",
+        [
+          [
+            "skeleton",
+            "Tomb Skeleton",
+            "m",
+            13,
+            11,
+            840
+          ],
+          [
+            "skeleton_swordman",
+            "Sand Blade",
+            "m",
+            15,
+            12,
+            1000
+          ],
+          [
+            "skeleton_bowman",
+            "Tomb Bowman",
+            "r",
+            11,
+            11,
+            860
+          ],
+          [
+            "skeleton_mage",
+            "Dust Mage",
+            "g",
+            11,
+            12,
+            760
+          ]
+        ]
       ]
     ]
   },
@@ -676,6 +713,61 @@
           "combat_ability:delve_thorns"
         ],
         "opens": "combat_ability:delve_thorns",
+        "speedPermille": 1300,
+        "cueTicks": 24
+      }
+    ],
+    "rank": "boss"
+  },
+  {
+    "id": "enemy:delve_guardian_sands",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "delve_guardian_sands",
+    "displayName": "Buried Guardian",
+    "npcKind": "delve_guardian_sands",
+    "health": 60,
+    "damageCenti": 1000,
+    "pattern": "burst",
+    "rangeTiles": 1.5,
+    "aggroTiles": 0,
+    "speedPermille": 800,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 8
+    },
+    "abilities": [
+      "combat_ability:delve_blow",
+      "combat_ability:delve_sink",
+      "combat_ability:delve_crush",
+      "combat_ability:delve_quicksand"
+    ],
+    "phases": [
+      {
+        "name": "Under the sand",
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_sink",
+          "combat_ability:delve_shoulder"
+        ],
+        "speedPermille": 800
+      },
+      {
+        "name": "The sand wakes",
+        "enter": {
+          "healthBelowPermille": 500
+        },
+        "abilities": [
+          "combat_ability:delve_blow",
+          "combat_ability:delve_sink",
+          "combat_ability:delve_crush",
+          "combat_ability:delve_quicksand"
+        ],
+        "opens": "combat_ability:delve_quicksand",
         "speedPermille": 1300,
         "cueTicks": 24
       }
