@@ -6,15 +6,214 @@
     "name": "Home Waters",
     "space": "space:island",
     "streams": [
-      { "id": "harbour_road", "name": "Harbour Road", "open": true, "printed": true, "halfWidth": 8, "gain": 300, "line": [[243, 512], [240, 470], [240, 420], [246, 360], [256, 318]] },
-      { "id": "north_road", "name": "North Road", "open": true, "halfWidth": 8, "gain": 300, "line": [[254, 290], [282, 274], [330, 264], [390, 260], [428, 261]] },
-      { "id": "cinder_road", "name": "Cinder Road", "open": true, "halfWidth": 8, "gain": 300, "line": [[462, 262], [510, 250], [560, 238], [612, 230]] },
-      { "id": "homeward_road", "name": "Homeward Road", "open": true, "halfWidth": 9, "gain": 300, "line": [[596, 196], [540, 208], [480, 224], [420, 228], [340, 230], [276, 242], [236, 268], [224, 310], [226, 356]] },
-      { "id": "outbound_road", "name": "Outbound Road", "open": false, "halfWidth": 9, "gain": 300, "line": [[440, 200], [430, 150], [410, 80], [398, 10], [396, -60]] },
-      { "id": "inbound_road", "name": "Inbound Road", "open": false, "halfWidth": 9, "gain": 300, "line": [[430, -60], [440, 0], [462, 80], [478, 150], [480, 200]] }
+      {
+        "id": "harbour_road",
+        "name": "Harbour Road",
+        "open": true,
+        "printed": true,
+        "halfWidth": 8,
+        "gain": 300,
+        "line": [
+          [
+            243,
+            512
+          ],
+          [
+            240,
+            470
+          ],
+          [
+            240,
+            420
+          ],
+          [
+            246,
+            360
+          ],
+          [
+            256,
+            318
+          ]
+        ]
+      },
+      {
+        "id": "north_road",
+        "name": "North Road",
+        "open": true,
+        "halfWidth": 8,
+        "gain": 300,
+        "line": [
+          [
+            254,
+            290
+          ],
+          [
+            282,
+            274
+          ],
+          [
+            330,
+            264
+          ],
+          [
+            390,
+            260
+          ],
+          [
+            428,
+            261
+          ]
+        ]
+      },
+      {
+        "id": "cinder_road",
+        "name": "Cinder Road",
+        "open": true,
+        "halfWidth": 8,
+        "gain": 300,
+        "line": [
+          [
+            462,
+            262
+          ],
+          [
+            510,
+            250
+          ],
+          [
+            560,
+            238
+          ],
+          [
+            612,
+            230
+          ]
+        ]
+      },
+      {
+        "id": "homeward_road",
+        "name": "Homeward Road",
+        "open": true,
+        "halfWidth": 9,
+        "gain": 300,
+        "line": [
+          [
+            596,
+            196
+          ],
+          [
+            540,
+            208
+          ],
+          [
+            480,
+            224
+          ],
+          [
+            420,
+            228
+          ],
+          [
+            340,
+            230
+          ],
+          [
+            276,
+            242
+          ],
+          [
+            236,
+            268
+          ],
+          [
+            224,
+            310
+          ],
+          [
+            226,
+            356
+          ]
+        ]
+      },
+      {
+        "id": "outbound_road",
+        "name": "Outbound Road",
+        "open": false,
+        "halfWidth": 9,
+        "gain": 300,
+        "line": [
+          [
+            440,
+            200
+          ],
+          [
+            430,
+            150
+          ],
+          [
+            410,
+            80
+          ],
+          [
+            398,
+            10
+          ],
+          [
+            396,
+            -60
+          ]
+        ]
+      },
+      {
+        "id": "inbound_road",
+        "name": "Inbound Road",
+        "open": false,
+        "halfWidth": 9,
+        "gain": 300,
+        "line": [
+          [
+            430,
+            -60
+          ],
+          [
+            440,
+            0
+          ],
+          [
+            462,
+            80
+          ],
+          [
+            478,
+            150
+          ],
+          [
+            480,
+            200
+          ]
+        ]
+      }
     ],
     "swells": [
-      { "id": "northern_water", "name": "Northern Water", "open": true, "halfWidth": 120, "fade": 80, "fair": 350, "foul": 1000, "line": [[-64, 20], [960, 20]] }
+      {
+        "id": "northern_water",
+        "name": "Northern Water",
+        "open": true,
+        "halfWidth": 120,
+        "fade": 80,
+        "fair": 350,
+        "foul": 1000,
+        "line": [
+          [
+            -64,
+            20
+          ],
+          [
+            960,
+            20
+          ]
+        ]
+      }
     ]
   }
 ]
