@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./living/freight": "./src/living/freight.ts",
+    "./living/freight-road": "./src/living/freight-road.ts",
     "./living/quiet-greetings": "./src/living/quiet-greetings.ts",
     "./quest-engine": "./src/quest-engine/index.ts",
     ".": "./src/index.ts",

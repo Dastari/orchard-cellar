@@ -8,7 +8,7 @@ import { MAIN_PLACE } from '../main-island/ground.js';
 export const LANES = [
   // The steps of 0.111 (sunken court, wood lodge, old drains) are live since map 29.
   { island: 'the main island', place: MAIN_PLACE, steps: ['mill-bridge'] },
-  { island: 'Willowharbour', place: HEARTH_ISLANDS.willowharbour, steps: ['village-homes', 'village-houses', 'drains-hatches', 'willow-brick-deck', 'willow-setts-deck', 'willow-greenhouse-deck'] },
+  { island: 'Willowharbour', place: HEARTH_ISLANDS.willowharbour, steps: ['village-homes', 'village-houses', 'drains-hatches', 'willow-brick-deck', 'willow-setts-deck', 'willow-greenhouse-deck', 'willow-field-deck'] },
 ] as const;
 export type ReleaseStep = typeof LANES[number]['steps'][number];
 export const RELEASE_STEPS: readonly ReleaseStep[] = LANES.flatMap(({ steps }) => [...steps]);

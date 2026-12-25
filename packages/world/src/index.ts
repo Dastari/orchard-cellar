@@ -31276,7 +31276,7 @@ export const stepWorld = spacetimedb.reducer(
         chunkScope: new Set(chunkScope.keys()),
       }, liveMapRuntime);
       collisionBySpace.set(spaceId, spaceId === TOPSIDE_SPACE_ID
-        ? moveFreight(ctx, freight, Number(authorityTick), collision, liveMapRuntime, playersBySpace.get(spaceId) ?? [], npcs)
+        ? moveFreight(ctx, freight, Number(authorityTick), collision, liveMapRuntime, (playersBySpace.get(spaceId) ?? []).map(player => metAt(ctx, collision, player)), npcs)
         : collision);
       const waterCollision = waterCollisionForSpace(
         ctx,
