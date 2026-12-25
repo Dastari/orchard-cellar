@@ -11,6 +11,8 @@ export function weaponKindOf(registry: ContentRegistry, itemKind: string): Weapo
 export function weaponBlows(registry: ContentRegistry, itemKind: string): WeaponBlows | null { return weaponKindOf(registry, itemKind)?.blows ?? null; }
 export function weaponDraw(registry: ContentRegistry, itemKind: string): WeaponDraw | null { return weaponKindOf(registry, itemKind)?.draw ?? null; }
 export function shieldGuard(registry: ContentRegistry, itemKind: string): ShieldGuard | null { return weaponKindOf(registry, itemKind)?.guard ?? null; }
+/** A weapon that takes both hands to strike with leaves no arm for a shield. It hangs on the back until the hand is free again. */
+export function strikesWithBothHands(registry: ContentRegistry, itemKind: string): boolean { const kind = weaponKindOf(registry, itemKind); return kind?.blows !== undefined && kind.hands === 2; }
 
 /** Every move somebody can be seen in: those of the weapon, and `push`, the one of the shield. */
 export const SEEN_MOVES = ['light', 'second', 'heavy', 'special', 'push'] as const;

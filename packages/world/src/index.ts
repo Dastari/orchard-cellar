@@ -182,7 +182,7 @@ import {
   runtimeRogueEnemyKind,
   hearthAttackImpactsSeparated, hearthWardenDesiredPhase, hearthWardenAttack, WARDEN_PHASE_CUE_TICKS, type HearthWardenPhase,
   hearthEnemyAttack, hearthEnemyMovement, hearthEnemyStepDistance, type HearthEncounterDefinition,
-  FULL_DRAW_MS, bowChargeFraction, specialVolley, weaponDraw, weaponBlows, shieldGuard, blowAction, blowContains, blowTicks, type WeaponBlow, type SeenMove,
+  FULL_DRAW_MS, bowChargeFraction, specialVolley, weaponDraw, weaponBlows, shieldGuard, strikesWithBothHands, blowAction, blowContains, blowTicks, type WeaponBlow, type SeenMove,
   directionUnitVector,
   combatSkillEffects, bowDrawTimeMs, bowDrawProgressMs, resolveBowVolley, rotatedShot, MULTISHOT_VIGOUR_PERCENT,
   explorerSkillEffects, pathfinderSpeedPermille, pocketedBagCapacity, discoverRegion, discoveryRegionAt, discoveryExperience,
@@ -20822,7 +20822,8 @@ function combatRecovery(ctx: WorldReducerContext, identity: WorldReducerContext[
 
 function hasActiveShield(ctx: WorldReducerContext, identity: WorldReducerContext['sender']): boolean {
   if (ctx.db.bow_charge.identity.find(identity) !== null || handsOccupiedFor(ctx, identity)) return false;
-  const shield = equipmentInventorySlot(ctx, identity, 5);
+  const shield = equipmentInventorySlot(ctx, identity, 5), survival = ctx.db.player_survival.identity.find(identity);
+  if (survival !== null && strikesWithBothHands(contentRegistry(ctx), selectedInventorySlot(ctx, identity, survival.selectedSlot).itemKind)) return false;
   return shield.quantity === 1
     && runtimeItemHasTag(contentRegistry(ctx), shield.itemKind, 'item.shield')
     && activeEquipmentSlotAccepts(5, shield.itemKind, activeItemContainerContent(ctx));

@@ -364,6 +364,13 @@ describe('authoritative player defenses',()=>{
     expect(small.degrees).toBeLessThan(round.degrees);expect(round.degrees).toBeLessThan(tall.degrees);
     expect(small.through).toBeGreaterThan(tall.through);expect(small.drain).toBeLessThan(tall.drain);
   });
+  it('leaves no arm for a shield while the weapon in the hand is struck with both',()=>{
+    const f=fixture(),held=(itemKind:string)=>f.inventory.set(33,{...f.inventory.get(33)!,itemKind});
+    held('iron_great_sword');expect(()=>request(f,'block')).toThrow('shield_required');
+    held('sword');request(f,'block');expect(f.ctx.db.player_combat_state.identity.find()!.kind).toBe('block');
+    held('iron_great_sword');f.api.stepPlayerDefense(f.ctx,f.position.identity.find(),101n,collision);
+    expect(f.ctx.db.player_combat_state.identity.find()!.kind).not.toBe('block');
+  });
   it('only blocks the front and only dodges the first four committed ticks',()=>{
     const f=fixture();request(f,'block');const p=f.position.identity.find()!;
     const rear=f.api.resolveDefendedPlayerHit(f.ctx,f.ctx.sender,101n,{x:p.x-100,y:p.y},1000);
