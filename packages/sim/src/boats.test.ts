@@ -1,3 +1,4 @@
+import { sailingShip } from './sailing.js';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import { runtimeNpcMount } from './content/npc-runtime.js';
 import { isMountWithinReach } from './npc.js';

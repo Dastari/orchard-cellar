@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bootstrapContentRegistry } from './content/bootstrap.js';
+import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import { drawStream, seaKnown, STREAM_PARTS, STREAM_SAILED, streamDrawn, streamMark, streamPart, streamSailed, waterPiece, waterSeen, type SeaMark } from './sea-chart.js';
 import { buildSeaStreams, seaOf } from './sea-streams.js';
 import { TILE_SIZE_FIXED } from './state.js';

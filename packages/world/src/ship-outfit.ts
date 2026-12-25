@@ -1,5 +1,5 @@
 import { table, t } from 'spacetimedb/server';
-import { calendarAtTick, runtimeMaxStack, statelessRoll, type ContentRegistry } from '@orchard/sim';
+import { calendarAtTick, runtimeMaxStack, SIM_STEPS_PER_AUTHORITY_TICK, statelessRoll, type ContentRegistry } from '@orchard/sim';
 import { SHIP_DATA } from '@orchard/sim/sailing';
 import { fittedShip, holdLevel, netOut, SHIP_PARTS, shipPartOf } from '@orchard/sim/ship-parts';
 import { groundAt, seaOf } from '@orchard/sim/sea-streams';
@@ -57,7 +57,7 @@ export function haulNet(db: OutfitDb & HoldDb, registry: ContentRegistry, boat: 
   if (net === undefined || !netOut(boat.kind, helm)) return false;
   const way = Math.round(Math.hypot(to.x - from.x, to.y - from.y)), sea = seaOf(registry, from.spaceId);
   if (way === 0 || sea === null) return false;
-  const tiles = groundAt(sea, to, calendarAtTick(Number(calendarTick))) === null ? net.tiles : net.groundTiles;
+  const tiles = groundAt(sea, to, calendarAtTick(Number(calendarTick) * SIM_STEPS_PER_AUTHORITY_TICK)) === null ? net.tiles : net.groundTiles;
   if (statelessRoll(['ship.net', boat.id, tick], tiles * TILE_SIZE_FIXED) > way) return false;
   const row = db.ship_hold.boatId.find(boat.id);
   if (row === null) return false;

@@ -226,6 +226,27 @@
       },
       {
         "item": "item:clay"
+      },
+      {
+        "item": "item:fishing_smack"
+      },
+      {
+        "item": "item:mail_cutter"
+      },
+      {
+        "item": "item:trading_ketch"
+      },
+      {
+        "item": "item:storm_sail"
+      },
+      {
+        "item": "item:broad_rudder"
+      },
+      {
+        "item": "item:copper_sheathing"
+      },
+      {
+        "item": "item:stern_lantern"
       }
     ],
     "currency": {
@@ -763,49 +784,6 @@
     }
   },
   {
-    "id": "shop:willow_harbour_guide",
-    "kind": "shop",
-    "schemaVersion": 1,
-    "offers": [
-      {
-        "item": "item:sea_chart"
-      },
-      {
-        "item": "item:fishing_smack"
-      },
-      {
-        "item": "item:mail_cutter"
-      },
-      {
-        "item": "item:trading_ketch"
-      },
-      {
-        "item": "item:storm_sail"
-      },
-      {
-        "item": "item:broad_rudder"
-      },
-      {
-        "item": "item:copper_sheathing"
-      },
-      {
-        "item": "item:stern_lantern"
-      },
-      {
-        "item": "item:fishing_rod"
-      },
-      {
-        "item": "item:lantern"
-      },
-      {
-        "item": "item:torch"
-      }
-    ],
-    "currency": {
-      "kind": "bronze"
-    }
-  },
-  {
     "id": "shop:willow_innkeeper",
     "kind": "shop",
     "schemaVersion": 1,
@@ -991,6 +969,9 @@
       },
       {
         "item": "item:arrow"
+      },
+      {
+        "item": "item:sea_chart"
       },
       {
         "item": "item:wool"

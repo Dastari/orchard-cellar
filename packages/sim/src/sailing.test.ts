@@ -9,7 +9,7 @@ import { DIRECTIONS, FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED, type CollisionMap }
 import { windVectorForMode } from './weather.js';
 
 const sloopData = SHIP_DATA.orchard_sloop!, sloop = sailingShip('orchard_sloop')!, big = buildShip({ ...sloopData, hull: { length: 90, beam: 35 } });
-const steamer = buildShip({ hull: { length: 120, beam: 40 }, speed: 150, neutral: 1, throttle: [{ id: 'astern', permille: -300 }, { id: 'stop', permille: 0 }, { id: 'half', permille: 500 }, { id: 'full', permille: 1000 }],
+const steamer = buildShip({ hull: { length: 120, beam: 40 }, hold: 60, speed: 150, neutral: 1, throttle: [{ id: 'astern', permille: -300 }, { id: 'stop', permille: 0 }, { id: 'half', permille: 500 }, { id: 'full', permille: 1000 }],
   speedUpSeconds: 5, slowDownSeconds: 4, steering: 4640, steeringSpeed: .3, rudderSeconds: .5, pole: { speed: 15, turn: 12 } });
 const EAST = HEADING_TURN / 4, SOUTH = HEADING_TURN / 2, WEST = EAST * 3;
 /** The wind from the side unless a test says otherwise. */

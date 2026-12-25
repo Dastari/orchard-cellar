@@ -2,7 +2,7 @@
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
   "revision": 34,
-  "bundleSha256": "8c6c5d1e36454483c009b9ac72aff2d23db6721fff4563e0140efb5b60d425cc",
+  "bundleSha256": "fb6bc8584e0c6fb1ea434907d68d0dcce430ac5a37d8a5aad5e3ac109b839910",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -683,6 +683,15 @@
       ]
     },
     {
+      "itemId": "item:fishing_smack",
+      "event": "onUse",
+      "id": "item:fishing_smack.place",
+      "prompt": "LAUNCH SMACK",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:flamberge",
       "event": "onUse",
       "id": "item:flamberge.on_use",
@@ -1306,6 +1315,15 @@
       "event": "onUse",
       "id": "item.leek-seeds.on-use",
       "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:mail_cutter",
+      "event": "onUse",
+      "id": "item:mail_cutter.place",
+      "prompt": "LAUNCH CUTTER",
       "triggers": [
         "place"
       ]
@@ -2222,6 +2240,15 @@
       "triggers": [
         "equipmentUse",
         "worldItemUse"
+      ]
+    },
+    {
+      "itemId": "item:trading_ketch",
+      "event": "onUse",
+      "id": "item:trading_ketch.place",
+      "prompt": "LAUNCH KETCH",
+      "triggers": [
+        "place"
       ]
     },
     {
