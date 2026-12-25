@@ -21,6 +21,8 @@ export interface ZoneGround {
   readonly bends: readonly { readonly id: string; readonly kind: string; readonly line: readonly Corner[]; readonly gaps: readonly (readonly [number, number, number])[] }[];
   readonly ramps: readonly (readonly [number, number, number])[];
   readonly ways: readonly { readonly name: string; readonly kind: string; readonly line: readonly Corner[] }[];
+  /** With a direction and not `later`: a way over water beside the roads, stepping stones and the like. */
+  readonly bridges?: readonly { readonly at: Corner; readonly dir?: 'h' | 'v'; readonly half?: number; readonly later?: boolean }[];
 }
 export const readPlan = (file: string): LandPlan => JSON.parse(readFileSync(file, 'utf8')) as LandPlan;
 export const readZoneGround = (file: string): ZoneGround => JSON.parse(readFileSync(file, 'utf8')) as ZoneGround;

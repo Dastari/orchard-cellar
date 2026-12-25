@@ -3,7 +3,7 @@ import { bootstrapContentRegistry, serializeMapDocumentV3 } from '@orchard/sim';
 import { assembleChunkLiveIslandRuntime } from '../packages/world/src/content/chunk-authority-runtime.js';
 import { isLandResourceId } from '../packages/world/src/content/lands.js';
 import { checkDraft } from './large-lands/check.js';
-import { draftZone } from './large-lands/draft.js';
+import { draftLand } from './large-lands/draft.js';
 import { landPublication, landTerrain, placedInLand } from './large-lands/land-chunks.js';
 import type { Corner, LandPlan, PlanZone, ZoneGround } from './large-lands/plan.js';
 import { thingsOnLand } from './large-lands/things.js';
@@ -19,22 +19,22 @@ const PLAN: LandPlan = {
   places: [{ id: 'harbour', kind: 'port', zone: 'zone:low', at: [60, 138] }, { id: 'camp', kind: 'camp', zone: 'zone:low', at: [140, 110] }],
 };
 const GROUND: ZoneGround = { bends: [], ramps: [], ways: [{ name: 'road', kind: 'road', line: [[60, 138], [80, 110], [96, 90]] }, { name: 'path', kind: 'path', line: [[80, 110], [140, 110]] }] };
-const draft = draftZone(PLAN, GROUND, 'zone:low'), hard = (plan: LandPlan, of = draft) => checkDraft(plan, 'zone:low', of).faults.filter(({ kind }) => kind !== 'drawing');
+const draft = draftLand(PLAN, new Map([['zone:low', GROUND]])), hard = (plan: LandPlan, of = draft) => checkDraft(plan, ['zone:low'], of).faults.filter(({ kind }) => kind !== 'drawing');
 
 describe('the draft of the ground of a zone', () => {
   it('gives the same map for the same plan, and one that keeps what the plan promises', () => {
-    expect(serializeMapDocumentV3(draftZone(PLAN, GROUND, 'zone:low').document)).toBe(serializeMapDocumentV3(draft.document));
+    expect(serializeMapDocumentV3(draftLand(PLAN, new Map([['zone:low', GROUND]])).document)).toBe(serializeMapDocumentV3(draft.document));
     expect(draft.document.transitions.length).toBeGreaterThan(0);
     expect(hard(PLAN)).toEqual([]);
   });
   it('is told when a way leads into the next land that the plan does not know', () => {
     // The stair is there on the ground, and nobody has named it a crossing.
-    expect(hard(PLAN, { ...draft, crossings: new Map() }).map(({ kind, what }) => `${kind} ${what}`)).toEqual(expect.arrayContaining(['not_reached stair was not laid', 'hole into zone:high']));
+    expect(hard(PLAN, { ...draft, crossings: new Map() }).map(({ kind, what }) => `${kind} ${what}`)).toEqual(expect.arrayContaining(['not_reached stair was not laid', 'hole from zone:low into zone:high']));
   });
   it('is told when nobody gets to a place, or up a stair', () => {
     expect(hard({ ...PLAN, places: [...PLAN.places, { id: 'rock', kind: 'sight', zone: 'zone:low', at: [100, 175] }] })).toMatchObject([{ kind: 'not_reached', what: 'rock' }]);
     const flat = { ...draft, document: { ...draft.document, transitions: [] } };
-    expect(hard(PLAN, flat).map(({ what }) => what)).toContain('far side of stair');
+    expect(hard(PLAN, flat).map(({ what }) => what)).toContain('zone:high from stair');
   });
 });
 

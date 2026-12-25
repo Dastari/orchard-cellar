@@ -28,7 +28,7 @@ function reducer(name:string,owner:()=>void,extra:Record<string,unknown>={},help
  const statement=source.statements.find(node=>ts.isVariableStatement(node)&&node.declarationList.declarations.some(d=>d.name.getText(source)===name));
  if(!statement||!ts.isVariableStatement(statement))throw new Error(name);
  const declaration=statement.declarationList.declarations[0]!;
- const code=ts.transpileModule(`${topLevelFunctions([...helpers,"historyBlobReader"])}\nreturn ${declaration.initializer!.getText(source)};`,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+ const code=ts.transpileModule(`${topLevelFunctions([...helpers,"historyBlobReader","replaceChunkHeads"])}\nreturn ${declaration.initializer!.getText(source)};`,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
  const t={array:()=>null,u8:()=>null,string:()=>null,u32:()=>null,u64:()=>null,i32:()=>null};
  const dependencies:Record<string,unknown>={spacetimedb:{reducer:(_schema:unknown,handler:unknown)=>handler,procedure:(_schema:unknown,_returns:unknown,handler:unknown)=>handler},t,publicationBlobReader,requireWorldOwner:owner,validateShadowBlob,validateShadowPublication,
   contentRegistry:()=>({contentHash:'content-1'}),TOPSIDE_SPACE_ID:0,CHUNK_MANIFEST_MAX_LENGTH,LIVE_ISLAND_MAP_ID:'live-island',SenderError,withShadowPublicationRefusals:refusals(),
@@ -44,9 +44,10 @@ function withChunkStage(ctx:unknown):unknown{
  value.timestamp??={microsSinceUnixEpoch:0n};
  value.db['world_chunk_blob_stage']??={by_staged_by:{filter:()=>[]},contentHash:{delete:()=>true,find:()=>null},insert:()=>undefined};
  value.db['live_map_chunk_revision']??={iter:()=>[]};
- const heads=value.db['world_chunk_head'];
- if(heads!==undefined)heads['by_space']??={filter:()=>[]};
- else value.db['world_chunk_head']={by_space:{filter:()=>[]}};
+ const heads=value.db['world_chunk_head']??={};
+ heads['by_space']??={filter:()=>[]};
+ // The heads of every space: these fixtures know one.
+ heads['iter']??=()=>(heads['by_space'] as {filter:(space:bigint)=>unknown}).filter(0n);
  const blobs=value.db['world_chunk_blob'] as {contentHash?:Record<string,unknown>}|undefined;
  if(blobs?.contentHash!==undefined)blobs.contentHash['delete']??=()=>true;
  return ctx;
