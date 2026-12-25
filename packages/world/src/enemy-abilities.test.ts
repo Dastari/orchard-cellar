@@ -13,7 +13,6 @@ function table(key: string) {
   return { rows, id: by, npcId: by, identity: by, insert: by.update,
     by_space: { filter: (spaceId: number) => [...rows.values()].filter(row => row.spaceId === spaceId) },
     by_encounter: { filter: (id: string) => [...rows.values()].filter(row => row.encounterId === id) },
-    by_space: { filter: (spaceId: number) => [...rows.values()].filter(row => row.spaceId === spaceId) },
     by_target: { filter: (id: Identity) => [...rows.values()].filter(row => (row.targetIdentity as Identity).isEqual(id)) } };
 }
 const base = { kind: 'combat_ability', schemaVersion: 1, name: 'Test', reachTiles: 4, windUpTicks: 12, activeTicks: 4, recoveryTicks: 10, cooldownTicks: 100 };
