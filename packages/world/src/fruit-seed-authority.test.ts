@@ -140,6 +140,7 @@ it('pays ripe fruit and a seed roll when a fruit tree is felled, then wood only 
     liveMapGeneratedResourceSuppressed: () => false, requireUsableTool: noop, isVitalsToolKind: () => true,
     resourceHarvestResult: () => resource.depleted ? 'depleted' : 'ok',
     validateToolVigourSpend: noop, spendToolVigour: noop, wearInventoryTool: noop,
+    cropCalendarOffset: () => 0n,
     recordPlayerStatistic: noop, recordHearthResourceDepletion: noop, playerSkillRanks: () => ranks,
     grantSkillExperience: noop, lootAuthorityDependencies: {}, fruitLabel: noop,
     collisionForSpace: () => ({ width: 32, height: 32, blocked: new Uint8Array(1024) }),

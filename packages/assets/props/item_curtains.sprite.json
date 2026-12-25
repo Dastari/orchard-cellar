@@ -1,0 +1,66 @@
+{
+  "name": "item_curtains",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "3222222222222223",
+        "a8444449944444a8",
+        "37b0000220000b73",
+        "1000000110000001",
+        "1000001..1000001",
+        "1000001..1000001",
+        ".10001....10001.",
+        ".1001......1001.",
+        ".1553......3551.",
+        "366663....366663",
+        ".1553......3551.",
+        ".1001......1001.",
+        ".1001......1001.",
+        ".1001......1001.",
+        ".1001......1001.",
+        ".1111......1111."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#214488",
+    "1": "#10163a",
+    "2": "#260f1c",
+    "3": "#3a1018",
+    "4": "#331522",
+    "5": "#16204e",
+    "6": "#ffec86",
+    "7": "#5a1a1c",
+    "8": "#f99c1c",
+    "9": "#b06436",
+    "a": "#ffcb3a",
+    "b": "#8fd2fa"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_curtains.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_curtains.hd2.png"
+}

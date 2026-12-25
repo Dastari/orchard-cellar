@@ -1,0 +1,67 @@
+{
+  "name": "icon_skill_magic_light_calm",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0011111111121000",
+        "0011112332221100",
+        "0010333453330100",
+        "0010455667543000",
+        "0003433333373000",
+        "0033335375333300",
+        "0373533545353730",
+        "0344333885337730",
+        "095375a8ba553790",
+        "093735acca535390",
+        "0034573aa3754390",
+        "0013735447353d90",
+        "0013437445343e00",
+        "001133344333d100",
+        "01111dd33dd11100",
+        "11111009d1111000"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#070a1e",
+    "1": "#0e1738",
+    "2": "#182a54",
+    "3": "#3a1040",
+    "4": "#cc6a9c",
+    "5": "#ffd8e0",
+    "6": "#8c3a78",
+    "7": "#f0a4c0",
+    "8": "#ffffff",
+    "9": "#36293e",
+    "a": "#6a2c18",
+    "b": "#ffe07a",
+    "c": "#6a3c18",
+    "d": "#3b3353",
+    "e": "#43426a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_skill_magic_light_calm.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_skill_magic_light_calm.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -1,7 +1,7 @@
 {
   "format": "orchard-lifecycle-source-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 36,
+  "revision": 42,
   "engineApiVersion": 1,
   "handlers": [
     {
@@ -713,6 +713,16 @@
       "source": "if (context.event.type === 'useWith') {\n  const target = context.snapshot.target;\n  if (target === undefined || !('entityType' in target)\n    || target.definitionId !== 'object:anvil') context.pass();\n  else {\n    const maximum = context.item.snapshot.state?.repairMaximum;\n    const material = context.item.snapshot.state?.repairMaterial;\n    const cost = context.item.snapshot.state?.repairCostBronze;\n    const durability = context.item.snapshot.durability;\n    if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');\n    else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');\n    else {\n      context.player.consumeItem(material);\n      context.emit({ chargeBronze: cost });\n      context.item.repair();\n      context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });\n    }\n  }\n} else if (context.event.type === 'useAt') {\n  if (context.event.actionId === 'cast') {\n    const targetTile = context.tile;\n    if (targetTile === undefined) context.block('fishing_requires_water');\n    else context.emit({ fishing: { action: 'cast', poolId: context.event.targetId, at: targetTile } });\n  } else if (context.event.actionId === 'reel') context.emit({ fishing: { action: 'reel' } });\n  else context.pass();\n} else context.pass();"
     },
     {
+      "itemId": "item:fishing_smack",
+      "id": "item:fishing_smack.place",
+      "event": "onUse",
+      "prompt": "LAUNCH SMACK",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnNpc: { definitionId: 'npc:fishing_smack', at: targetTile } });\n    context.item.consume();\n  }\n}"
+    },
+    {
       "itemId": "item:flamberge",
       "id": "item:flamberge.on_use",
       "event": "onUse",
@@ -733,6 +743,16 @@
         "useWith"
       ],
       "source": "if (context.event.type === 'secondary') {\n  context.emit({ worldTool: { action: 'swing' } });\n} else if (context.event.type === 'useWith') {\n  if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)\n    || context.snapshot.target.definitionId !== 'object:anvil') context.pass();\n  else {\n    const maximum = context.item.snapshot.state?.repairMaximum;\n    const material = context.item.snapshot.state?.repairMaterial;\n    const cost = context.item.snapshot.state?.repairCostBronze;\n    const durability = context.item.snapshot.durability;\n    if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');\n    else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');\n    else {\n      context.player.consumeItem(material);\n      context.emit({ chargeBronze: cost });\n      context.item.repair();\n      context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });\n    }\n  }\n} else context.pass();"
+    },
+    {
+      "itemId": "item:fleshing_beam",
+      "id": "item:fleshing_beam.place",
+      "event": "onUse",
+      "prompt": "PLACE FLESHING BEAM",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:fleshing_beam', at: targetTile } });\n    context.item.consume();\n  }\n}"
     },
     {
       "itemId": "item:forge_hearth",
@@ -1036,6 +1056,16 @@
       "source": "if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)\n  || context.snapshot.target.definitionId !== 'object:anvil') context.pass();\nelse {\n  const maximum = context.item.snapshot.state?.repairMaximum;\n  const material = context.item.snapshot.state?.repairMaterial;\n  const cost = context.item.snapshot.state?.repairCostBronze;\n  const durability = context.item.snapshot.durability;\n  if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');\n  else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');\n  else {\n    context.player.consumeItem(material);\n    context.emit({ chargeBronze: cost });\n    context.item.repair();\n      context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });\n  }\n}"
     },
     {
+      "itemId": "item:hand_loom",
+      "id": "item:hand_loom.place",
+      "event": "onUse",
+      "prompt": "PLACE HAND LOOM",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:hand_loom', at: targetTile } });\n    context.item.consume();\n  }\n}"
+    },
+    {
       "itemId": "item:hatchet",
       "id": "item:hatchet.world_tool",
       "event": "onUse",
@@ -1175,6 +1205,16 @@
         "place"
       ],
       "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:hedge', at: targetTile } });\n    context.item.consume();\n  }\n}"
+    },
+    {
+      "itemId": "item:hitching_rail",
+      "id": "item:hitching_rail.place",
+      "event": "onUse",
+      "prompt": "PLACE HITCHING RAIL",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:hitching_rail', at: targetTile } });\n    context.item.consume();\n  }\n}"
     },
     {
       "itemId": "item:hoe",
@@ -1322,6 +1362,26 @@
       "source": "const recipes = ['recipe:barrel', 'recipe:fermentation_cask', 'recipe:fruit_press', 'recipe:orchard_tea', 'recipe:planks', 'recipe:workbench'];\nfor (const recipe of recipes) {\n  if (!context.player.findRecipe(recipe)) context.player.giveRecipe(recipe);\n}\ncontext.item.consume();"
     },
     {
+      "itemId": "item:jewellers_bench",
+      "id": "item:jewellers_bench.place",
+      "event": "onUse",
+      "prompt": "PLACE JEWELLER'S BENCH",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:jewellers_bench', at: targetTile } });\n    context.item.consume();\n  }\n}"
+    },
+    {
+      "itemId": "item:joiners_bench",
+      "id": "item:joiners_bench.place",
+      "event": "onUse",
+      "prompt": "PLACE JOINER'S BENCH",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:joiners_bench', at: targetTile } });\n    context.item.consume();\n  }\n}"
+    },
+    {
       "itemId": "item:kris",
       "id": "item:kris.on_use",
       "event": "onUse",
@@ -1405,11 +1465,31 @@
       "source": "const targetTile = context.tile;\nif (targetTile === undefined) context.block('farm_tile_required');\nelse context.emit({ plantSeed: targetTile });\ncontext.item.consume();"
     },
     {
+      "itemId": "item:mail_cutter",
+      "id": "item:mail_cutter.place",
+      "event": "onUse",
+      "prompt": "LAUNCH CUTTER",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnNpc: { definitionId: 'npc:mail_cutter', at: targetTile } });\n    context.item.consume();\n  }\n}"
+    },
+    {
       "itemId": "item:marlow_book",
       "id": "item:marlow_book.on_use",
       "event": "onUse",
       "prompt": "READ",
       "source": "const recipes = ['recipe:amethyst_ore', 'recipe:arrows', 'recipe:backpack', 'recipe:boat', 'recipe:camp_cooking_fire', 'recipe:campfire', 'recipe:chest', 'recipe:cooking_fire', 'recipe:copper_ore', 'recipe:emerald_ore', 'recipe:fence', 'recipe:fence_gate', 'recipe:fishing_rod', 'recipe:furnace', 'recipe:gold_ore', 'recipe:iron_ore', 'recipe:planks', 'recipe:ruby_ore', 'recipe:sapphire_ore', 'recipe:sign', 'recipe:standing_torch', 'recipe:sticks', 'recipe:stone', 'recipe:string', 'recipe:topaz_ore', 'recipe:torch', 'recipe:watch', 'recipe:workbench'];\nfor (const recipe of recipes) {\n  if (!context.player.findRecipe(recipe)) context.player.giveRecipe(recipe);\n}\ncontext.item.consume();"
+    },
+    {
+      "itemId": "item:mixing_tub",
+      "id": "item:mixing_tub.place",
+      "event": "onUse",
+      "prompt": "PLACE MIXING TUB",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:mixing_tub', at: targetTile } });\n    context.item.consume();\n  }\n}"
     },
     {
       "itemId": "item:moonwort_seeds",
@@ -1831,6 +1911,16 @@
       "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:quench_trough', at: targetTile } });\n    context.item.consume();\n  }\n}"
     },
     {
+      "itemId": "item:quern",
+      "id": "item:quern.place",
+      "event": "onUse",
+      "prompt": "PLACE QUERN",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:quern', at: targetTile } });\n    context.item.consume();\n  }\n}"
+    },
+    {
       "itemId": "item:rapier",
       "id": "item:rapier.on_use",
       "event": "onUse",
@@ -1997,6 +2087,16 @@
       "source": "if (context.event.type === 'secondary') {\n  context.emit({ worldTool: { action: 'swing' } });\n} else if (context.event.type === 'useWith') {\n  if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)\n    || context.snapshot.target.definitionId !== 'object:anvil') context.pass();\n  else {\n    const maximum = context.item.snapshot.state?.repairMaximum;\n    const material = context.item.snapshot.state?.repairMaterial;\n    const cost = context.item.snapshot.state?.repairCostBronze;\n    const durability = context.item.snapshot.durability;\n    if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');\n    else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');\n    else {\n      context.player.consumeItem(material);\n      context.emit({ chargeBronze: cost });\n      context.item.repair();\n      context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });\n    }\n  }\n} else context.pass();"
     },
     {
+      "itemId": "item:sieve",
+      "id": "item:sieve.place",
+      "event": "onUse",
+      "prompt": "PLACE SIEVE",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:sieve', at: targetTile } });\n    context.item.consume();\n  }\n}"
+    },
+    {
       "itemId": "item:sign",
       "id": "item:sign.place",
       "event": "onUse",
@@ -2117,6 +2217,16 @@
       "source": "if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)\n  || context.snapshot.target.definitionId !== 'object:anvil') context.pass();\nelse {\n  const maximum = context.item.snapshot.state?.repairMaximum;\n  const material = context.item.snapshot.state?.repairMaterial;\n  const cost = context.item.snapshot.state?.repairCostBronze;\n  const durability = context.item.snapshot.durability;\n  if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');\n  else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');\n  else {\n    context.player.consumeItem(material);\n    context.emit({ chargeBronze: cost });\n    context.item.repair();\n      context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });\n  }\n}"
     },
     {
+      "itemId": "item:spinning_wheel",
+      "id": "item:spinning_wheel.place",
+      "event": "onUse",
+      "prompt": "PLACE SPINNING WHEEL",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:spinning_wheel', at: targetTile } });\n    context.item.consume();\n  }\n}"
+    },
+    {
       "itemId": "item:sprinkler",
       "id": "item:sprinkler.place",
       "event": "onUse",
@@ -2185,6 +2295,16 @@
         "place"
       ],
       "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:standing_torch', at: targetTile } });\n    context.item.consume();\n  }\n}"
+    },
+    {
+      "itemId": "item:steam_box",
+      "id": "item:steam_box.place",
+      "event": "onUse",
+      "prompt": "PLACE STEAM BOX",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:steam_box', at: targetTile } });\n    context.item.consume();\n  }\n}"
     },
     {
       "itemId": "item:steel_axe",
@@ -2304,6 +2424,26 @@
       "source": "if (context.event.type === 'secondary') {\n  context.emit({ worldTool: { action: 'swing' } });\n} else if (context.event.type === 'useWith') {\n  if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)\n    || context.snapshot.target.definitionId !== 'object:anvil') context.pass();\n  else {\n    const maximum = context.item.snapshot.state?.repairMaximum;\n    const material = context.item.snapshot.state?.repairMaterial;\n    const cost = context.item.snapshot.state?.repairCostBronze;\n    const durability = context.item.snapshot.durability;\n    if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');\n    else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');\n    else {\n      context.player.consumeItem(material);\n      context.emit({ chargeBronze: cost });\n      context.item.repair();\n      context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });\n    }\n  }\n} else context.pass();"
     },
     {
+      "itemId": "item:tailors_table",
+      "id": "item:tailors_table.place",
+      "event": "onUse",
+      "prompt": "PLACE TAILOR'S TABLE",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:tailors_table', at: targetTile } });\n    context.item.consume();\n  }\n}"
+    },
+    {
+      "itemId": "item:tanning_vat",
+      "id": "item:tanning_vat.place",
+      "event": "onUse",
+      "prompt": "PLACE TANNING VAT",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:tanning_vat', at: targetTile } });\n    context.item.consume();\n  }\n}"
+    },
+    {
       "itemId": "item:tomahawk",
       "id": "item:tomahawk.on_use",
       "event": "onUse",
@@ -2354,6 +2494,16 @@
       "source": "const lit = context.item.snapshot.state?.lit !== false;\ncontext.emit({ toggleState: 'lit' });\ncontext.emit({ setLight: { enabled: !lit } });"
     },
     {
+      "itemId": "item:trading_ketch",
+      "id": "item:trading_ketch.place",
+      "event": "onUse",
+      "prompt": "LAUNCH KETCH",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnNpc: { definitionId: 'npc:trading_ketch', at: targetTile } });\n    context.item.consume();\n  }\n}"
+    },
+    {
       "itemId": "item:treading_tub",
       "id": "item:treading_tub.place",
       "event": "onUse",
@@ -2362,6 +2512,16 @@
         "place"
       ],
       "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:treading_tub', at: targetTile } });\n    context.item.consume();\n  }\n}"
+    },
+    {
+      "itemId": "item:treadle_lathe",
+      "id": "item:treadle_lathe.place",
+      "event": "onUse",
+      "prompt": "PLACE TREADLE LATHE",
+      "triggers": [
+        "place"
+      ],
+      "source": "if (context.event.type !== 'place') context.block('placement_tile_required');\nelse {\n  const targetTile = context.tile;\n  if (targetTile === undefined) context.block('placement_tile_required');\n  else {\n    context.emit({ spawnObject: { definitionId: 'object:treadle_lathe', at: targetTile } });\n    context.item.consume();\n  }\n}"
     },
     {
       "itemId": "item:trident",

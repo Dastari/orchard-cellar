@@ -1,4 +1,4 @@
-import { drawHearthLine, hearthMetrics, hearthWidth, type HearthFace } from '../../../hearth-font.js';
+import { drawHearthLine, hearthWidth, type HearthFace } from '../../../hearth-font.js';
 
 /** Hard pixels, painted by rule. The plates, links and flags of the skill window are drawn point by point in art px (the approved
  * drawings are made the same way) and kept as small canvases, because they are too many shapes in too many states to store as pictures. */
@@ -69,7 +69,6 @@ export function drawArtText(context: CanvasRenderingContext2D, text: string, x: 
   drawHearthLine(context, text, left, Math.round(y), 1, face, options.colour, screen); return width;
 }
 export const artTextWidth = (text: string, face: HearthFace = 'small'): number => hearthWidth(text, face);
-export const artCapHeight = (face: HearthFace = 'small'): number => hearthMetrics(face).cap;
 /** Runs a paint in art px at a logical point. */
 export function inArtPixels(context: CanvasRenderingContext2D, x: number, y: number, paint: () => void): void {
   context.save(); context.translate(x, y); context.scale(.5, .5); try { paint(); } finally { context.restore(); }

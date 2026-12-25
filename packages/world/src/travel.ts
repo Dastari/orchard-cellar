@@ -147,6 +147,7 @@ export function refuseStanding(ctx: Context, s: TravelServices, p: Traveller, ti
   if (s.handsOccupiedFor(ctx, id)) return 'Put down what you carry';
   if (!walks && p.moving || (p.jumpUntilTick ?? 0n) > tick) return 'Stand still';
   if (ctx.db.player_seat.identity.find(id) !== null || ctx.db.rail_rider.identity.find(id) !== null) return 'Stand up first';
+  if ((ctx.db.passage_rider?.identity.find(id) ?? null) !== null) return 'Wait until you are ashore';
   if (s.tradeForPlayer(ctx, id) !== null) return 'Finish the trade first';
   if (ctx.db.bow_charge.identity.find(id) !== null || ctx.db.fishing_cast.identity.find(id) !== null) return 'Your hands are not free';
   return null;

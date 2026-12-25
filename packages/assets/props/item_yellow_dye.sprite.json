@@ -1,0 +1,67 @@
+{
+  "name": "item_yellow_dye",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....188771.....",
+        "...1881111771...",
+        "..1811....1171..",
+        ".181...00...171.",
+        ".18000055000071.",
+        ".15555bbbb55551.",
+        ".15333c33c33351.",
+        ".02993333339920.",
+        "..022222222220..",
+        "..0924a4426660..",
+        "..088aaaa77770..",
+        "..092424426660..",
+        "..092424426660..",
+        "...084a442660...",
+        "....00000000....",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#260f1c",
+    "1": "#120f1f",
+    "2": "#331522",
+    "3": "#f8c84a",
+    "4": "#b06436",
+    "5": "#d68d49",
+    "6": "#86412b",
+    "7": "#62677f",
+    "8": "#eef0ee",
+    "9": "#f3bb6b",
+    "a": "#8b91a1",
+    "b": "#d6962a",
+    "c": "#fff08c"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_yellow_dye.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_yellow_dye.hd2.png"
+}

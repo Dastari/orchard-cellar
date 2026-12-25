@@ -1,0 +1,59 @@
+{
+  "name": "item_bent_wood",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        ".....000000.....",
+        "...0023333200...",
+        "..023311113320..",
+        ".02311100111320.",
+        ".031100..001130.",
+        "02310......01320",
+        "0440........0440",
+        "0220........0220",
+        "0220........0220",
+        "0000........0000",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#34191f",
+    "1": "#b3804f",
+    "2": "#fff0c4",
+    "3": "#f0d093",
+    "4": "#4d2a2a"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_bent_wood.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_bent_wood.hd2.png"
+}

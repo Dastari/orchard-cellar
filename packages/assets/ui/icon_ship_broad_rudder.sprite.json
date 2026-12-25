@@ -1,0 +1,65 @@
+{
+  "name": "icon_ship_broad_rudder",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "......0100......",
+        ".....40130......",
+        "..44dab130......",
+        ".4ca449110......",
+        "..44..0130......",
+        "......01190.....",
+        "....588222200...",
+        "....5562222220..",
+        "......013131310.",
+        "......031111310.",
+        ".....5022222220.",
+        "....56677668720.",
+        ".....5627222720.",
+        "......033133310.",
+        "......013333110.",
+        "......00111000.."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#240e1c",
+    "1": "#7c372c",
+    "2": "#2f1220",
+    "3": "#a95838",
+    "4": "#34191f",
+    "5": "#120f1f",
+    "6": "#62677f",
+    "7": "#17162a",
+    "8": "#bfc4cb",
+    "9": "#f0ac68",
+    "a": "#d9ac6d",
+    "b": "#4d2a2a",
+    "c": "#b3804f",
+    "d": "#fff0c4"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_ship_broad_rudder.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_ship_broad_rudder.hd2.png",
+  "tags": [
+    "ui.icon",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

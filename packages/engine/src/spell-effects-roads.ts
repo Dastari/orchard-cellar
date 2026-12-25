@@ -64,10 +64,12 @@ export const frostShard = effect('frost_shard', ICE, 120, [...gather('frost', [1
 
 export const mend = effect('mend', MEND, 74, [...gather('mend', [1, 5], 2.6),
   { kind: 'sprite', phase: 'release', at: 'origin', depth: 'front', art: starArt('mend-release', 9, [1, 5], 5), to: 5 },
+  { kind: 'trail', phase: 'flight', at: 'head', depth: 'front', art: puffArt('mend-trail', 2.2, [1, 5], 6, 167), spacing: 4, life: 9, jitter: 3, rise: 4 },
+  { kind: 'sprite', phase: 'flight', at: 'head', depth: 'front', art: orbArt('mend-head', 3, [1, 5], .8, 4, 169), every: 1.2 },
   { kind: 'sprite', phase: 'impact', at: 'ground', depth: 'ground', dy: SOLES, art: sigilArt('mend-sign', 17, [1, 5], 6, 14, .5, .16), to: 54 },
   { kind: 'motes', phase: 'impact', at: 'ground', depth: 'front', dy: SOLES, count: 16, life: 17, from: 2, to: 62, radius: [4, 15], squash: .5, rise: 36, sway: 2, tone: [4, 1], size: [1.5, .5] },
   { kind: 'motes', phase: 'impact', at: 'ground', depth: 'front', dy: SOLES, count: 7, life: 15, from: 6, to: 70, radius: [3, 13], squash: .5, rise: 30, tone: [5, 3], size: [2, 1], decorative: true },
-], [glow(MEND_LIGHT, 2.8), { phase: 'impact', at: 'ground', dy: -20, colour: MEND_LIGHT, tiles: 5, curve: [0, .9, 6, 1.2, 20, .4, 34, 0] }], { path: 'none', aim: 'point' });
+], [glow(MEND_LIGHT, 2.8), { phase: 'flight', at: 'head', colour: MEND_LIGHT, tiles: 3, curve: [0, .7, 60, .7] }, { phase: 'impact', at: 'ground', dy: -20, colour: MEND_LIGHT, tiles: 5, curve: [0, .9, 6, 1.2, 20, .4, 54, .3, 70, 0] }], { aimLift: 12, aim: 'point' });
 
 /** Leaves unroll upwards, with a few light green specks and no glow. */
 export const quicken = effect('quicken', LEAF, 60, [...gather('quicken', [1, 5], 2.4, -.5),
@@ -78,7 +80,7 @@ export const quicken = effect('quicken', LEAF, 60, [...gather('quicken', [1, 5],
   { kind: 'cells', phase: 'impact', at: 'ground', depth: 'behind', art: sproutArt('quicken-back', 21, [0, 5], 14, 5), stagger: 8, life: 34, scatter: 0, dx: 4, dy: 3, from: 1, lit: true },
   { kind: 'cells', phase: 'impact', at: 'ground', depth: 'front', art: sproutArt('quicken-front', 17, [0, 5], 14, 2), stagger: 8, life: 30, scatter: 0, dx: -4, dy: 6, from: 3, lit: true },
   { kind: 'motes', phase: 'impact', at: 'ground', depth: 'front', cells: true, count: 16, life: 20, from: 6, to: 44, radius: [2, 9], squash: .5, rise: 22, sway: 3, tone: [5, 2], size: [1.5, .5], lit: true },
-], [{ phase: 'charge', at: 'tip', colour: [214, 240, 160], tiles: 2.4, curve: [0, .1, 12, .7, 400, .7] }, { phase: 'impact', at: 'ground', dy: -8, colour: [220, 240, 166], tiles: 3.4, curve: [0, 0, 6, .7, 24, .5, 44, 0] }], { aimLift: 4, aim: 'area' });
+], [{ phase: 'charge', at: 'tip', colour: [214, 240, 160], tiles: 2.4, curve: [0, .1, 12, .7, 400, .7] }, { phase: 'flight', at: 'head', colour: [214, 240, 160], tiles: 2.6, curve: [0, .7, 60, .7] }, { phase: 'impact', at: 'ground', dy: -8, colour: [220, 240, 166], tiles: 3.4, curve: [0, 0, 6, .7, 24, .5, 44, 0] }], { aimLift: 4, aim: 'area' });
 
 // ---- what stays on someone: `caster` is the ground under them ----
 export const state = (id: string, ramp: SpellEffect['ramp'], layers: SpellEffect['layers'], lights: SpellEffect['lights'] = []): SpellEffect => ({ id, ramp, path: 'none', aimLift: 0, after: Number.POSITIVE_INFINITY, layers, lights });

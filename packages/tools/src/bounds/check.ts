@@ -112,6 +112,8 @@ export function machineDrawingNames(registry: ContentRegistry): ReadonlyMap<stri
 /** Machines that stand up from their tile and state no foot area, so the game would draw them flat under everybody. */
 export function machinesWithoutBounds(registry: ContentRegistry, pictures: SpritePixels): readonly string[] {
   return [...machineDrawingNames(registry)].flatMap(([id, assets]) => (assets.length === 0 ? [`${id}: has no drawing`] : assets.flatMap(asset => {
+    // A belt bridge is stepped over like the belt under it, and is drawn over that belt in its own turn.
+    if (registry.machines.get(id as never)?.span?.kind === 'bridge') return [];
     const frame = pictures.frame({ asset, animation: 'base', frame: 0 }), foot = frame && drawnFoot(frame);
     if (foot === null) return [`${id}: there is no drawing ${asset}`];
     // Belts, shafts, splitters and mergers lie within one tile; people step over them.
