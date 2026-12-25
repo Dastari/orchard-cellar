@@ -14,7 +14,7 @@ const step = (depth: number, row: UiElement): UiElement => depth < 2 ? row : ui.
 export function regionsPanel(screen: MapScreen): UiElement {
   const { regions: hand, app } = screen, { studio } = ui, { regions, region, naming } = hand, tree = regionTree(regions), count = new Map(regions.map(entry => [entry.id, mapRegionTileCount(entry)]));
   for (const { region: { id, parentId, kind } } of tree) if (kind === 'region' && parentId !== undefined) count.set(parentId, count.get(parentId)! + count.get(id)!);
-  const room = Math.max(2, Math.floor((app.root.viewport.height - (naming ? 222 : region?.kind === 'private' ? 218 : 196)) / 20)), press = (entry: MapRegion) => () => { hand.choose(entry.id); };
+  const room = Math.max(2, Math.floor((app.root.viewport.height - (naming ? 222 : region?.kind === 'private' ? 242 : 196)) / 20)), press = (entry: MapRegion) => () => { hand.choose(entry.id); };
   const show = (entry: MapRegion) => { const at = regionMiddle(entry) ?? (entry.kind === 'island' ? regions.filter(({ parentId }) => parentId === entry.id).map(regionMiddle).find(found => found !== null) ?? null : null); if (at) screen.goTo(at); };
   const list = tree.map(({ region: entry, depth }) => step(depth, studio.row({ id: `map.region.${entry.id}`, label: entry.name || 'Island without a name', chosen: hand.chosen === entry.id, after: number(count.get(entry.id) ?? 0), onPress: press(entry),
     // The kit fills a swatch with a dark, a middle and a light ink; the map keeps one colour for each region.
@@ -22,7 +22,8 @@ export function regionsPanel(screen: MapScreen): UiElement {
   const bare = hand.bare(), kinds: readonly MapRegionKind[] = region?.kind === 'region' || region?.kind === 'place' ? ['region', 'place', 'private'] : ['region', 'island', 'private'];
   return ui.window({ id: 'map.regions', title: 'Regions', frame: 'glass', onClose: () => screen.job('look'), layout: { width: uiFixed(WIDE), gap: 4 }, children: [
     list.length > 0 ? ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(room, list.length) * 20) }, list) : ui.text('No land has a name yet. Make the first one.', { wrap: true, layout: wide }),
-    ...(region?.kind === 'private' && !naming && !hand.merging ? [line([studio.word({ id: 'map.region.ground', label: 'On the ground', chosen: region.deck !== true, onPress: () => { hand.lift(false); } }), studio.word({ id: 'map.region.deck', label: 'Up on a deck', chosen: region.deck === true, onPress: () => { hand.lift(true); } })])] : []),
+    ...(region?.kind === 'private' && !naming && !hand.merging ? [line([studio.word({ id: 'map.region.ground', label: 'On the ground', chosen: region.deck !== true, onPress: () => { hand.lift(false); } }), studio.word({ id: 'map.region.deck', label: 'Up on a deck', chosen: region.deck === true, onPress: () => { hand.lift(true); } })]),
+      ...(region.deck === true || region.rows.length === 0 ? [] : [ui.button({ id: 'map.region.way', label: 'Does one get out?', size: 'md', layout: wide, onPress: () => { const caught = hand.lookForWaysOut(); if (caught) screen.goTo(caught); } })])] : []),
     ...(naming ? [
       ...(naming.own === null ? [line(kinds.map(kind => studio.word({ id: `map.region.kind.${kind}`, label: KIND_WORDS[kind], chosen: naming.kind === kind, onPress: () => { naming.kind = kind; naming.fault = null; app.refresh(); } })))] : []),
       ui.input({ id: 'map.region.name', label: 'Its name', placeholder: 'What people call it', editor: naming.editor, onSubmit: () => { hand.finishNaming(); }, layout: wide }), ...(naming.fault ? [studio.quiet(naming.fault, { layout: wide })] : []),

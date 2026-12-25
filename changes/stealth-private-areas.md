@@ -1,0 +1,6 @@
+- Some places are private now, some always and some at certain hours: the shops and workshops of Willowharbour after closing, their store rooms and bedrooms, the rooms of the inn, and the watch room. No door is locked by it. You can always go in, and you always get out.
+- You are told before you step in. A closed house has a board with a palm on its door, and the prompt says "Closed, opens at 7". Inside, a dashed line with the same palm shows where the private part begins.
+- While you are somewhere you should not be, a small sign at the top of the screen says so, and whether anybody has seen you. If nobody has, nothing happens.
+- Whoever sees you asks you to leave, and gives you time to go, twice. Only then they call a guard.
+- If you are inside a shop when it closes, you are told and get a minute to go. The same goes for coming back into the game inside.
+- New players, and everybody a quest sends there, are welcome at any hour.

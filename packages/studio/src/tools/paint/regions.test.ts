@@ -28,6 +28,10 @@ function table(regions: readonly MapRegion[] = REGIONS, width = 960, height = 54
 const name = ({ hand }: ReturnType<typeof table>, text: string) => { hand.naming!.editor.setValue(text); return hand.finishNaming(); };
 
 describe('the regions tool', () => {
+  it('says whether everybody gets out of a private area, and only on the ground', () => {
+    const it = table([...REGIONS, { id: 'yard', name: 'The Yard', kind: 'private', color: '#7fb2e5', rows: rows(4, 4, 9, 9) }]); it.hand.choose('yard'); it.press('map.region.way');
+    expect(it.session.news).toMatchObject({ state: expect.stringMatching(/ready|refused/u) as string, title: expect.stringContaining('gets out of') as string }); it.hand.lift(true); expect(it.show().has('map.region.way')).toBe(false); expect(it.hand.lookForWaysOut()).toBeNull();
+  });
   it('paints the chosen region in one step that can be undone, and asks for one first', () => {
     const t = table(); t.stroke([4, 4], [8, 4]); expect(t.session.changes).toEqual([]); expect(t.session.news?.title).toBe('Choose a region first');
     t.hand.choose('east'); t.stroke([14, 4], [10, 4], [10, 7]); expect([t.at(12, 4), t.at(10, 7), t.at(9, 4)]).toEqual(['east', 'east', 'west']); expect(t.session.changes.map(change => change.name)).toEqual(['East']);

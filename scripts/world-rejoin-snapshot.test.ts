@@ -295,6 +295,7 @@ describe('world rejoin snapshot normalization', () => {
       'ownFarmhands',
       'ownRest',
       'ownTownLock',
+      'ownPrivateAreas',
     ]);
     const tables = rawTables();
     tables['ownPlayerStatistics'] = [
@@ -391,8 +392,8 @@ describe('world rejoin snapshot normalization', () => {
     const current = snapshot();
     const previous = { ...current, exclusions: PRE_INDUSTRY_REJOIN_EXCLUSIONS };
     expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot(previous), current)).toEqual([]);
-    expect(() => parseWorldRejoinSnapshot({ ...current, // Without its last entry it is the list of the release before, which is accepted.
-      exclusions: WORLD_REJOIN_EXCLUSIONS.slice(0, -2) }))
+    expect(() => parseWorldRejoinSnapshot({ ...current, // Without its last two entries it is the list of the release before, which is accepted.
+      exclusions: WORLD_REJOIN_EXCLUSIONS.slice(0, -3) }))
       .toThrow('invalid_world_rejoin_snapshot');
   });
 

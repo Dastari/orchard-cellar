@@ -1,4 +1,5 @@
 import { mapPrivateRegionAt, mapRegionAt, normalizeMapDocumentV3, settleMapRegions, terrainBrush, type MapDocumentV3, type MapPoint, type MapRegion, type MapRegionKind } from '@orchard/sim';
+import { privateLandWithoutWayOut } from '@orchard/engine';
 import { CanvasTextEditor } from '@orchard/ui/studio';
 import { drawPaintRegions, drawPaintTiles, paintTileCorner, type PaintView } from '../map/paint-overlays.js';
 import { REGION_COLOURS } from '../map/spatial-colours.js';
@@ -51,6 +52,14 @@ export class RegionHand {
     const { region, regions } = this; if (region?.kind !== 'private' || (region.deck === true) === up) return;
     const { deck: _, ...rest } = region, next: MapRegion = up ? { ...rest, deck: true } : rest;
     this.#keep(settleMapRegions(regions.map(other => other === region ? next : other), new Set([region.id])), `${region.name} ${up ? 'on the deck' : 'on the ground'}`, region); this.refresh();
+  }
+  /** Whether everybody who stands in the private area can walk out of it. It returns a tile from which nobody can. */
+  lookForWaysOut(): MapPoint | null {
+    const { region, session } = this; if (region?.kind !== 'private') return null;
+    const caught = privateLandWithoutWayOut(session.document, region), many = caught.length;
+    session.news = many === 0 ? { state: 'ready', title: `Everybody gets out of ${region.name}`, words: 'Every tile one can stand on has a way out on foot.' }
+      : { state: 'refused', title: `Nobody gets out of ${many} ${many === 1 ? 'tile' : 'tiles'}`, words: `Give ${region.name} a way out there, or leave those tiles out of it. The map shows the first one.` };
+    this.refresh(); return caught[0] ?? null;
   }
   merge(from: string): void {
     const { region, session } = this, other = this.regions.find(({ id }) => id === from); this.merging = false; if (!region || !other) return;
