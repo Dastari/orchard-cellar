@@ -1,0 +1,66 @@
+{
+  "name": "icon_spells_ground_charms",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".0000000000000..",
+        ".01233333334540.",
+        ".04435354433640.",
+        ".75643384843340.",
+        ".04435484844340.",
+        ".01234844494340.",
+        ".01235489944140.",
+        ".01233499941140.",
+        ".04443344411640.",
+        ".04436666666640.",
+        ".01211111116640.",
+        ".0abccccccccc40.",
+        ".00dddddddddd40.",
+        "...000000000000.",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#200c16",
+    "1": "#804330",
+    "2": "#562726",
+    "3": "#aa6640",
+    "4": "#30141c",
+    "5": "#fffbe0",
+    "6": "#f99c1c",
+    "7": "#3a1018",
+    "8": "#f2fffc",
+    "9": "#52dcea",
+    "a": "#d39460",
+    "b": "#fff4da",
+    "c": "#6a3a2c",
+    "d": "#ecc994"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_spells_ground_charms.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_spells_ground_charms.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.magic",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

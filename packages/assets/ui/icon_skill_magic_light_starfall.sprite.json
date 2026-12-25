@@ -1,0 +1,64 @@
+{
+  "name": "icon_skill_magic_light_starfall",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0000000000000000",
+        "0011000000000000",
+        "1121100011110110",
+        "1133111111341110",
+        "1113331111134551",
+        "1111343111115667",
+        "7777344337855667",
+        "1177134958877871",
+        "1317715586657a77",
+        "13437758696857a7",
+        "aa1565758666857a",
+        "aaa696aa86855aaa",
+        "aaa565a058baaaaa",
+        "0000bb0050000000",
+        "0000000000000000",
+        "0000000000000000"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#0a0a24",
+    "1": "#12123c",
+    "2": "#fff6dc",
+    "3": "#5a54d0",
+    "4": "#a8b8ff",
+    "5": "#5a3410",
+    "6": "#fff6c0",
+    "7": "#22205c",
+    "8": "#ffd868",
+    "9": "#ffffff",
+    "a": "#3c3484",
+    "b": "#8c7cd8"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_skill_magic_light_starfall.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_skill_magic_light_starfall.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

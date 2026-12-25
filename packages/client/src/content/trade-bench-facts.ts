@@ -2,15 +2,16 @@ import {
   EMPTY_GRIMOIRE_RECORD, grimoireSpellPagesEnabled, HOTBAR_SLOT_COUNT, madeItemKinds, placeableObjectDefinition,
   runtimeItemContainerSize, runtimeItemHolds, type CharacterGrimoireRecord, type ContentRegistry, type ItemStack,
 } from '@orchard/sim';
+import { soakPlaces } from '@orchard/sim/bench-work';
 import type { HotPiece } from '@orchard/sim/smithing';
-import type { HotWork, OwnBookbindingJobRecord, OwnGrimoireRecord, WorldPlaceable } from '@orchard/world-bindings/types';
+import type { BenchWork, HotWork, OwnBookbindingJobRecord, OwnGrimoireRecord, WorldPlaceable } from '@orchard/world-bindings/types';
 import type { TradeBenchFacts } from '@orchard/ui/game';
 import type { FilledContainerCells } from '../net/filled-container-cells.js';
 import type { ReadonlyPlayerContainerCells } from '../net/player-container-cells.js';
 
 export interface TradeBenchSource {
   readonly registry: ContentRegistry;
-  readonly placeable: Pick<WorldPlaceable, 'kind' | 'definitionId'> & { readonly id?: bigint };
+  readonly placeable: Pick<WorldPlaceable, 'kind' | 'definitionId'> & { readonly id?: bigint; readonly stateJson?: string };
   readonly cells: ReadonlyPlayerContainerCells;
   /** What lies in the filled pouches: a bench takes from them too. */
   readonly filled?: Pick<FilledContainerCells, 'get' | 'revision'>;
@@ -20,6 +21,7 @@ export interface TradeBenchSource {
   readonly ranks: Readonly<Record<string, number>>;
   /** Stations near enough for hot work, by the name in their tag. */ readonly near?: ReadonlySet<string>;
   /** The character's own row, the same object until it changes. */ readonly hotWork?: HotWork | null;
+  /** What this character works on at a bench, the same object until it changes. */ readonly benchWork?: BenchWork | null;
   /** The character's grimoire record and any active binding job on this bench. */
   readonly grimoire?: OwnGrimoireRecord | null;
   readonly bookbindingJob?: OwnBookbindingJobRecord | null;
@@ -27,6 +29,9 @@ export interface TradeBenchSource {
 interface Cell { readonly index: number; readonly itemKind: string; readonly quantity: number; readonly durability: number; readonly contents?: bigint | undefined }
 /** The things of a smithy that open what is made at the anvil. */
 const WORKS_FOR: Readonly<Record<string, string>> = { forge_hearth: 'anvil', quench_trough: 'anvil' };
+const stateOf = (json: string | undefined): Readonly<Record<string, unknown>> => {
+  try { const state: unknown = JSON.parse(json ?? '{}'); return state !== null && typeof state === 'object' ? state as Record<string, unknown> : {}; } catch { return {}; }
+};
 const pieceOf = (row: HotWork): HotPiece => ({ recipeId: row.recipeId, pumps: row.pumps, brightTick: row.brightTick ?? null, heats: row.heats, freeTick: row.freeTick,
   done: { draw: row.draw, flatten: row.flatten, bend: row.bend, punch: row.punch } });
 
@@ -37,9 +42,9 @@ export class TradeBenchFactsMemo {
   private facts: TradeBenchFacts | null = null;
   read(source: TradeBenchSource | null): TradeBenchFacts | null {
     if (source === null) { this.key = []; return this.facts = null; }
-    const { registry, placeable, cells, filled, backpackSlots, record, knownRecipes, ranks, near, hotWork = null, grimoire = null, bookbindingJob = null } = source;
+    const { registry, placeable, cells, filled, backpackSlots, record, knownRecipes, ranks, near, hotWork = null, benchWork = null, grimoire = null, bookbindingJob = null } = source;
     const hearth = near?.has('forge_hearth') === true, trough = near?.has('quench_trough') === true;
-    const key = [registry, placeable.id, placeable.definitionId, placeable.kind, cells.revision, filled?.revision, backpackSlots, record, knownRecipes.revision, JSON.stringify(ranks), hearth, trough, hotWork, grimoire, bookbindingJob];
+    const key = [registry, placeable.id, placeable.definitionId, placeable.kind, cells.revision, filled?.revision, backpackSlots, record, knownRecipes.revision, JSON.stringify(ranks), hearth, trough, hotWork, benchWork, placeable.stateJson, grimoire, bookbindingJob];
     if (this.facts !== null && key.length === this.key.length && key.every((part, index) => part === this.key[index])) return this.facts;
     const object = placeableObjectDefinition(registry, placeable);
     const station = object?.components.identity?.tags.find((tag) => tag.startsWith('station.'))?.slice('station.'.length);
@@ -84,9 +89,12 @@ export class TradeBenchFactsMemo {
         },
       }
       : null;
+    const soaking = soakPlaces(object.components.states, stateOf(placeable.stateJson));
     return this.facts = {
       registry, station: stationResolved, title: object.displayName, made: madeItemKinds(record), ranks, hearth, trough,
       hot: hotWork === null ? null : { piece: pieceOf(hotWork), fuelHeats: hotWork.fuelHeats },
+      ...(benchWork === null || benchWork.placeableId !== placeable.id ? {} : { work: benchWork }),
+      ...(soaking.length === 0 ? {} : { soaking }),
       ...(bookbinding === null ? {} : { bookbinding }),
       carried: { hotbar: container('hotbar', HOTBAR_SLOT_COUNT), backpack: container('backpack', backpackSlots), pouches },
       known: new Set([...knownRecipes].map(({ recipeId }) => recipeId)),

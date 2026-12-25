@@ -1,25 +1,25 @@
 import { markCanvasRevision } from './webgl/hooks.js';
-import { type ActorMotion, actorPose, drawFigurePortrait, drawFigurePreview, type HoldState, riderPose, wardrobeArt, wardrobeFigures } from '@orchard/ui/wardrobe';
+import { type ActorMotion, actorPose, BENCH_POSES, drawFigurePortrait, drawFigurePreview, type HoldState, riderPose, wardrobeArt, wardrobeFigures } from '@orchard/ui/wardrobe';
 import { appearanceLook, drawPlayerFigure, type DrawnFigure, type FigureAppearance } from './player-figure.js';
 export type { DrawnFigure } from './player-figure.js';
 export { hearthResourceVisualAsset } from './hearth-resource-art.js';
 import { loadHearthResourceArt, hearthResourceVisualAsset } from './hearth-resource-art.js';
 import {LEGACY_LANDMARK_ASSET_NAMES} from './legacy-landmark-assets.js';
 import { litHousePicture } from './window-lights.js';
-import { defineLazyAsset, lazyAssetList, lazyAssetRecord, lazyContentArt } from './lazy-art.js';
+import { artSlot, defineLazyAsset, lazyAssetList, lazyAssetRecord, lazyContentArt } from './lazy-art.js';
 import { lazyHearthResourceArt } from './hearth-resource-art.js';
 import {authoredNpcArt} from './authored-npc-art.js';
 import { groupFrame, hitFrame, quadrupedAnimation, workAnimation } from './actor-animation.js';
 import { FOE_EFFECTS, type FoeMissileSprite } from './foe-missiles.js';
 import { FOE_ACTORS, foePicture, type FoeMoment } from './foe-art.js';
 import { saveSpriteTransform, restoreSpriteTransform } from './painter-context.js';
-import { lazyTreeArt, TREE_ART_NAMES, treeArtName } from './tree-art.js';
+import { lazyTreeArt, TREE_ART_NAMES, treeArtName, VINE_ART, VINE_GRAPES } from './tree-art.js';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
 import { receiverColor } from './receiver-frame-source.js';
 import type { RgbColor } from './lighting.js';
 import { groundSpriteSource } from './ground-light-source.js';
 import type { Direction, ContentRegistry, RuntimeCreaturePresentation, ResourceContentDefinition, MiningNodeClass, TreeGrowthStage, WildlifeSpecies } from '@orchard/sim';
-import { actionToolFlipsForDirection, avatarAnimationForDirection, axeAnimationForDirection, characterActionAnimation, idleAvatarAnimationForDirection, isCharacterActionKind } from '@orchard/sim/character-animation';
+import { actionToolFlipsForDirection, avatarAnimationForDirection, axeAnimationForDirection, characterActionAnimation, characterSheetFacing, idleAvatarAnimationForDirection, isCharacterActionKind } from '@orchard/sim/character-animation';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
 import { runtimeCreaturePresentation } from '@orchard/sim/content/runtime';
 import { itemDefinition } from '@orchard/sim/item-containers';
@@ -415,12 +415,13 @@ async function loadFruitTreeArt(): Promise<
   Readonly<Record<string, LoadedAsset>>
 > {
   return Object.fromEntries(
-    await Promise.all(
-      FRUIT_TREE_KINDS.map(async (kind) => [
+    await Promise.all([
+      ...FRUIT_TREE_KINDS.map(async (kind) => [
         `tree_${kind}`,
         await loadGeneratedAsset(`tree_cf_${kind}_fruiting`, "summer"),
-      ]),
-    ),
+      ] as const),
+      ...VINE_ART.map(async (name) => [name, await loadGeneratedAsset(name, "summer")] as const),
+    ]),
   );
 }
 
@@ -1098,8 +1099,8 @@ function withLazyWorldArt(eager: Omit<OverworldArt, LazyWorldArtKey>): Overworld
     poiDecorations: lazyAssetRecord({ ...LEGACY_LANDMARK_ASSET_NAMES, fisher_fixed_line: LEGACY_LANDMARK_ASSET_NAMES.camp_fishing_rod }),
     natureDecorations: lazyNatureDecorationArt(),
     oceanSurfaceDecorations: lazyAssetList(['nature_cf_ocean_surface_01', 'nature_cf_ocean_surface_02']),
-    fruitTrees: lazyAssetRecord(Object.fromEntries(FRUIT_TREE_KINDS.map(kind => [`tree_${kind}`, `tree_cf_${kind}_fruiting`]))),
-    fruits: lazyAssetRecord(Object.fromEntries(FRUIT_TREE_KINDS.map(kind => [kind, `fruit_cf_${kind}`]))),
+    fruitTrees: lazyAssetRecord(Object.fromEntries([...FRUIT_TREE_KINDS.map(kind => [`tree_${kind}`, `tree_cf_${kind}_fruiting`]), ...VINE_ART.map(name => [name, name])])),
+    fruits: lazyAssetRecord(Object.fromEntries([...FRUIT_TREE_KINDS, ...VINE_GRAPES].map(kind => [kind, `fruit_cf_${kind}`]))),
     trees: lazyTreeArt(),
     oreNodes: lazyAssetRecord(oreNodeAssetNames()),
   };
@@ -1208,7 +1209,7 @@ function stoneFrameSource(source: AssetFrameSource): AssetFrameSource {
   return { image: stoneFrame(source), x: 0, y: 0, width: source.width, height: source.height };
 }
 
-function drawAnchored(
+export function drawAnchored(
   context: CanvasRenderingContext2D,
   asset: LoadedAsset,
   animation: string,
@@ -2385,7 +2386,9 @@ export function drawOverworldAvatar(
 
   const place = { x, y, cameraX, cameraY, zoom }, stone = palette === "stone";
   const flipped = actionToolFlipsForDirection(facing), acting = actionFrame !== null && actionVisual !== null;
-  const look = appearanceLook(appearance, heldItemKind, heldLightLit);
+  // Whoever works at a bench has put down what they carried.
+  const { held, ...bare } = appearanceLook(appearance, heldItemKind, heldLightLit), atBench = acting && BENCH_POSES[figureAction(actionVisual, 0, holding).kind] !== undefined;
+  const look = atBench || held === undefined ? bare : { ...bare, held };
   const pose = actorPose(look, { facing, moving, frame: moving || acting ? locomotionFrame : heldLightAnimationFrame, flame: heldLightAnimationFrame, cast,
     hold: holding.hold ?? "rest", climbing: holding.climbing ?? false, low: holding.low ?? false, action: acting ? figureAction(actionVisual, actionFrame, holding) : null }, wardrobeArt.wardrobe);
   const figure = drawPlayerFigure(context, look, pose, flipped, place, { stone, ...(acting && actionVisual.drawTool !== false ? { drawTool: () => drawAnchored(
@@ -3036,10 +3039,10 @@ export function drawNpcPortrait(
       ? npc.npcKind === 'fisherman_fin' ? art.fishermanFinNpc
         : npc.npcKind === 'farmer_bob' ? art.farmerBobNpc : art.merchantNpc
       : (rogueEnemy ?? variants?.[npc.variant % Math.max(1, variants.length)] ??
-        art.missingItem));
+        (npc.npcKind === 'sea_serpent' ? artSlot('sea_serpent_head').loaded : undefined) ?? art.missingItem));
   const preferred = authored !== undefined || npc.npcKind === "merchant" || npc.npcKind === 'farmer_bob'
     || npc.npcKind === 'fisherman_fin' || rogueEnemy !== undefined
-    ? "idle_down" : "idle_side";
+    ? "idle_down" : npc.npcKind === 'sea_serpent' ? 'rear_se' : "idle_side";
   const animation = availableAnimation(asset, preferred);
   const selectedFrame = selectAtlasFrame(asset.metadata, animation, 0);
   if (selectedFrame === null) return;
@@ -3607,6 +3610,8 @@ export function drawOverworldHorse(
   variant = 0,
   activity = "idle",
   holding: ActorHolding = {},
+  /** Draws what lies on the horse, under the rider. */
+  harness?: () => void,
 ): void {
   const flip = horseFlipsForDirection(facing, mounted);
   const frameIndex = horseFrameForDirection(
@@ -3656,6 +3661,7 @@ export function drawOverworldHorse(
     );
   }
   if (!mounted) return;
+  harness?.();
   const look = appearanceLook(appearance);
   if (drawPlayerFigure(context, look, riderPose(look, { facing, ...holding }, frameIndex, wardrobeArt.wardrobe), flip, { x, y, cameraX, cameraY, zoom })) return;
   for (const layer of playerLayersForAppearance(art, appearance, true)) {
@@ -4043,6 +4049,11 @@ export function actionVisualForDirection(
   facing: Direction,
   authoredAsset?: LoadedAsset | null,
 ): ActionVisual | null {
+  if (BENCH_POSES[actionKind] !== undefined) {
+    // Work at a bench has no tool of its own: the bench shows it. The older figure keeps its arms still.
+    const animation = `${actionKind}_${characterSheetFacing(facing)}`;
+    return { asset: art.playerRig.base.action, animation, toolAnimation: animation, drawTool: false };
+  }
   const bodyOnly = actionKind === 'jump' || actionKind === 'sitting' || authoredAsset === null;
   const asset = bodyOnly
     ? art.playerRig.base.action

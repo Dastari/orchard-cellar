@@ -1,0 +1,73 @@
+{
+  "name": "icon_skill_magic_light_mirror",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0011200021121100",
+        "0034055503121660",
+        "0745588855446990",
+        "7755abbbac54a660",
+        "705aabba886a6000",
+        "708dbba8d6a64400",
+        "708bbb8996d04300",
+        "e08bbd8999664400",
+        "708bfdd8d6gg6400",
+        "708fffff8f66g600",
+        "70c8fffff8h66g60",
+        "070i88f88h043460",
+        "0740i888h0333100",
+        "0030000003331100",
+        "1110j03331111110",
+        "100kj01100011111"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#0a0c24",
+    "1": "#141c40",
+    "2": "#20305c",
+    "3": "#273558",
+    "4": "#314670",
+    "5": "#fff0a8",
+    "6": "#180a18",
+    "7": "#1e2740",
+    "8": "#14244c",
+    "9": "#dcf4ff",
+    "a": "#9cd0ea",
+    "b": "#ffffff",
+    "c": "#ecc058",
+    "d": "#5a94c4",
+    "e": "#36475f",
+    "f": "#2c5488",
+    "g": "#f45e48",
+    "h": "#331420",
+    "i": "#9c5820",
+    "j": "#673018",
+    "k": "#cc8a30"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_skill_magic_light_mirror.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_skill_magic_light_mirror.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

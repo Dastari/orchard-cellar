@@ -1,0 +1,3 @@
+- Fourteen new spells, written down in seven books of charms you can bind yourself: Warm Breeze, Calm, Hanging Lantern, Lifting Hand, Root Bridge, Fair Wind, Arrow Shell, Mist Veil, Stone Skin, Chain of Light, Mirror, Spirit Friend, Quake and Starfall.
+- Nine spells can be copied onto scrolls that anybody may read once.
+- Elements meet: cold freezes a wet enemy, lightning goes through it, and fire runs through tall grass for a few seconds. The grass stands again after it, and nothing that belongs to anybody burns.
