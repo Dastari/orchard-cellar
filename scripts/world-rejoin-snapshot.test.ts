@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import {
   OBSERVER_EFFECT_STATISTICS,
   PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS,
-  PRE_FARM_VISITS_REJOIN_EXCLUSIONS,
   PRE_FRIENDS_REJOIN_EXCLUSIONS,
   PRE_VILLAGE_GIFTS_REJOIN_EXCLUSIONS,
   PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
@@ -430,12 +429,6 @@ describe('world rejoin snapshot normalization', () => {
   it('accepts the exact exclusion list from before the orders on a notice board', () => {
     expect(createHash('sha256').update(JSON.stringify(PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS)).digest('hex')).toBe('719ca6e79fc4de62dcbd605ac48270cf5070988c2ac3776a8a105dc0878c7ea6');
     const current = snapshot(), previous = { ...current, exclusions: PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS };
-    expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot(previous), current)).toEqual([]);
-  });
-
-  it('accepts the exact exclusion list from before visits to a farm', () => {
-    const current = snapshot(), previous = { ...current, exclusions: PRE_FARM_VISITS_REJOIN_EXCLUSIONS };
-    expect(PRE_FARM_VISITS_REJOIN_EXCLUSIONS).toHaveLength(WORLD_REJOIN_EXCLUSIONS.length - 1);
     expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot(previous), current)).toEqual([]);
   });
 
