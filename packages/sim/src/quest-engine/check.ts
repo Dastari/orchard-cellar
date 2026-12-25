@@ -5,6 +5,7 @@ import {
   type QuestCondition, type QuestCounter, type QuestEffect, type QuestEnding, type QuestGoal, type QuestGraph, type QuestLine, type QuestStage, type QuestTalk, type QuestTalkAnswer,
 } from './model.js';
 import { questCondition } from './content.js';
+import { isQuestSide } from './steps.js';
 import { questSceneEnds, questSceneIssues } from './scene.js';
 
 export type QuestIssueCode =
@@ -63,6 +64,12 @@ const covers = (lines: readonly QuestLine[]): boolean => lines.some(free)
 const falls = (stage: QuestStage, line: QuestLine): boolean => free(line) && (line.trigger.kind === 'when'
   || (line.trigger.kind === 'done' && (stage.need === 0 || !stage.goals.some((goal) => goal.optional !== true))));
 
+/** Whoever can think well or badly of somebody: a guild, or one side of two that do not get on. */
+function checkHolder(holder: string, world: QuestCheckWorld, add: Add, where: Where): void {
+  if (holder.startsWith('guild:')) { if (world.has?.('guild', holder) === false) add({ code: 'missing_reference', ...where, message: `asks for guild ${holder}, which is not there` }); }
+  else if (!isQuestSide(holder)) add({ code: 'missing_reference', ...where, message: `${holder} is no guild and no side, so nobody keeps this standing` });
+}
+
 function checkCondition(condition: QuestCondition, world: QuestCheckWorld, add: Add, where: Where): void {
   const missing = (kind: QuestReferenceKind, id: string) => {
     if (world.has?.(kind, id) === false) add({ code: 'missing_reference', ...where, message: `asks for ${kind} ${id}, which is not there` });
@@ -81,13 +88,14 @@ function checkCondition(condition: QuestCondition, world: QuestCheckWorld, add: 
     const { id, rankAtLeast } = condition.guild;
     missing('guild', id);
     if (rankAtLeast !== undefined && world.guildRank?.(id, rankAtLeast) === false) add({ code: 'missing_reference', ...where, message: `asks for the rank ${rankAtLeast}, which ${id} does not have` });
-  } else if ('standing' in condition) { if (condition.standing.with.startsWith('guild:')) missing('guild', condition.standing.with); }
+  } else if ('standing' in condition) checkHolder(condition.standing.with, world, add, where);
   else if ('knowsSpell' in condition) missing('spell', condition.knowsSpell);
   else if ('knowsRecipe' in condition) missing('recipe', condition.knowsRecipe);
   else if ('wears' in condition) missing('item', condition.wears);
   else if ('hasItem' in condition) missing('item', condition.hasItem.itemKind);
   else if ('skillRank' in condition) missing('skill', condition.skillRank.skillId);
   else if ('inPlace' in condition) missing('place', condition.inPlace);
+  else if ('storeHolds' in condition) missing('item', condition.storeHolds.itemKind);
 }
 
 interface EffectCheckContext {
@@ -128,9 +136,8 @@ function checkEffects(effects: readonly QuestEffect[], world: QuestCheckWorld, a
     else if (effect.kind === 'offerReward') effect.options.forEach(({ reward }) => reward.items.forEach((item) => missing('item', item.itemKind)));
     else if (effect.kind === 'learnSpell') missing('spell', effect.spellId);
     else if (effect.kind === 'learnRecipe') missing('recipe', effect.recipeId);
-    else if (effect.kind === 'changeStanding') {
-      if (effect.with.startsWith('guild:')) missing('guild', effect.with);
-    } else if ('guildId' in effect) {
+    else if (effect.kind === 'changeStanding') checkHolder(effect.with, world, add, where);
+    else if ('guildId' in effect) {
       missing('guild', effect.guildId);
       if (effect.kind === 'setGuildRank') {
         if (world.guildRank?.(effect.guildId, effect.rank) === false) {
@@ -169,6 +176,10 @@ function checkGoal(goal: QuestGoal, world: QuestCheckWorld, add: Add, where: Whe
   }
   if (goal.kind === 'talk' || goal.kind === 'give') for (const npcId of goal.npcIds) {
     if (world.has?.('npc', npcId.toString()) === false) add({ code: 'missing_reference', ...where, message: `asks for person ${npcId}, who is not there` });
+  }
+  if (goal.kind === 'work') for (const { takes = [] } of goal.steps) for (const { itemKind } of takes) {
+    if (world.has?.('item', itemKind) === false) add({ code: 'missing_reference', ...where, message: `uses up ${itemKind}, which is not there` });
+    else if (world.obtainable?.(itemKind) === false) add({ code: 'impossible_goal', ...where, message: `nobody can get ${itemKind}` });
   }
   const counter = goal.kind === 'statistic' ? goal : goal.kind === 'action' ? { statisticKind: 'quest_actions', subjectKind: goal.actionKind } : null;
   if (counter !== null && world.countable?.({ statisticKind: counter.statisticKind, subjectKind: counter.subjectKind }) === false) {

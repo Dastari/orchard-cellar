@@ -443,6 +443,25 @@
     ]
   },
   {
+    "id": "statistic:creatures_driven_off",
+    "kind": "statistic",
+    "schemaVersion": 1,
+    "name": "Animals Driven Off",
+    "description": "Animals that fled from the player and got away alive, split by kind.",
+    "category": "combat",
+    "unit": "count",
+    "aggregation": "counter",
+    "subject": "creature_kind",
+    "milestones": [
+      "1",
+      "10",
+      "50",
+      "100",
+      "500",
+      "1000"
+    ]
+  },
+  {
     "id": "statistic:crops_harvested",
     "kind": "statistic",
     "schemaVersion": 1,
@@ -1640,6 +1659,25 @@
       "100"
     ],
     "reserved": true
+  },
+  {
+    "id": "statistic:times_noticed",
+    "kind": "statistic",
+    "schemaVersion": 1,
+    "name": "Times Noticed",
+    "description": "How often an enemy that knew of nobody noticed the player.",
+    "category": "combat",
+    "unit": "count",
+    "aggregation": "counter",
+    "subject": "none",
+    "milestones": [
+      "1",
+      "10",
+      "50",
+      "100",
+      "500",
+      "1000"
+    ]
   },
   {
     "id": "statistic:tool_uses",

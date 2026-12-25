@@ -2,7 +2,7 @@ import type { StateValue } from '../behaviour/effects.js';
 import { questCounterKey, type QuestItemRequirement } from '../quests.js';
 import type { QuestRoad } from './check.js';
 import type { QuestFacts } from './conditions.js';
-import { chooseInQuest, endSceneInQuest, handInQuest, refreshQuest, settleQuest, startQuest, type QuestRun, type QuestStep } from './engine.js';
+import { chooseInQuest, endSceneInQuest, handInQuest, questLineCounter, refreshQuest, settleQuest, startQuest, type QuestRun, type QuestStep } from './engine.js';
 import { questEnding, questStage, type QuestCondition, type QuestEffect, type QuestGoal, type QuestGraph, type QuestGuildMembership, type QuestLine } from './model.js';
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
@@ -26,7 +26,7 @@ export class QuestPlayer {
       memory: (key) => this.answers.get(`memory ${key}`), questState: (id) => (this.answers.get(`questState ${id}`) ?? 'available') as 'available', questEnding: (id) => this.answers.get(`questEnding ${id}`) as string | undefined,
       guildMembership: (id) => (this.answers.get(`guild ${id}`) ?? 'none') as QuestGuildMembership, guildRankAtLeast: (id, rank) => yes('rank')(`${id} ${rank}`), guildTimesLeft: (id) => held('timesLeft', id),
       get inAnyGuild() { return [...answers.entries()].some(([key, value]) => key.startsWith('guild ') && value === 'member'); },
-      standing: (holder) => held('standing', holder), knowsSpell: yes('spell'), knowsRecipe: yes('recipe'), wears: yes('wears'), skillRank: (id) => held('skill', id), inPlace: yes('place'),
+      standing: (holder) => held('standing', holder), storeHolds: (store, item) => held('store', `${store} ${item}`), knowsSpell: yes('spell'), knowsRecipe: yes('recipe'), wears: yes('wears'), skillRank: (id) => held('skill', id), inPlace: yes('place'),
       bronze: 0n, minuteOfDay: 720, day: 1, season: 'spring', weather: 'clear', moon: 'new', partySize: 1,
     };
   }
@@ -67,6 +67,7 @@ export class QuestPlayer {
     else if ('weather' in condition) this.facts.weather = wanted ? condition.weather : 'another';
     else if ('moon' in condition) this.facts.moon = wanted ? condition.moon : 'another';
     else if ('partySizeAtLeast' in condition) this.facts.partySize = wanted ? condition.partySizeAtLeast : condition.partySizeAtLeast - 1;
+    else if ('storeHolds' in condition) { const { store, itemKind, atLeast } = condition.storeHolds; set(`store ${store} ${itemKind}`, atLeast, atLeast - 1); }
     else set(`place ${condition.inPlace}`, true);
   }
 
@@ -77,7 +78,7 @@ export class QuestPlayer {
     else if (goal.kind === 'collect') { for (const { itemKind, count } of goal.items) this.items.set(itemKind, Math.max(count, this.facts.itemCount(itemKind))); }
     else if (goal.kind === 'equipment' || goal.kind === 'furnishing') this.answers.set(`${goal.kind} ${goal.category}`, 1);
     else if (goal.kind === 'talk') this.count('quest_npc_talks', (goal.npcIds[0] ?? 0n).toString(), BigInt(goal.count));
-    else { const key = questCounterKey(graph.id, goal); if (key !== null) this.count(key.statisticKind, key.subjectKind, goal.kind === 'location' ? 1n : BigInt(goal.count)); }
+    else { const key = questCounterKey(graph.id, goal); if (key !== null) this.count(key.statisticKind, key.subjectKind, goal.kind === 'location' ? 1n : BigInt(goal.kind === 'work' ? goal.steps.length : goal.kind === 'stay' ? goal.seconds : goal.count)); }
   }
 
   /** What the world would do. Everything a player gets is kept in `paid`. */
@@ -126,7 +127,7 @@ export function playQuestRoad(graph: QuestGraph, road: QuestRoad, option?: strin
           run = settle(seen);
         }
       }
-    } else if (trigger.kind === 'event') player.count(trigger.counter.statisticKind, trigger.counter.subjectKind, BigInt(trigger.count));
+    } else if (trigger.kind === 'event') { const { statisticKind, subjectKind } = questLineCounter(graph.id, id, trigger); player.count(statisticKind, subjectKind, BigInt(trigger.count)); }
     else if (trigger.kind === 'timeout' && run.clock !== undefined && 'dueTick' in run.clock) tick = run.clock.dueTick;
     if (run.road.at(-1) === id && run.road.length === road.lines.indexOf(id) + 1) continue;
     const choice = questEnding(graph, line.to)?.chooseOne === undefined ? undefined : option;

@@ -37,6 +37,12 @@ export function questOwnIssues(quest: QuestContentDefinition): readonly QuestOwn
   }
   if (sealed) return issues;
   for (const { goal, path } of questContentGoals(quest)) {
+    if (goal.kind === 'work') {
+      const entry = meant(goal.thing, quest.stages.find(({ goals }) => goals.includes(goal))!.id);
+      if (entry === undefined) add(`nothing called ${goal.thing} is shown in this stage`, `${path}.thing`);
+      else if (entry.kind !== 'thing') add(`${entry.name} is a person, and nobody works on people`, `${path}.thing`);
+      continue;
+    }
     if (goal.kind !== 'talk' && goal.kind !== 'give') continue;
     const stage = quest.stages.find(({ goals }) => goals.includes(goal))!.id;
     goal.npcs.forEach((npc, index) => {

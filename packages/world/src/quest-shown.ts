@@ -1,6 +1,6 @@
 import { SenderError, t } from 'spacetimedb/server';
 import {
-  findQuestTalk, openQuestTalks, questOwnNpcId, questPersonNow, questShownAnswers, questShownAtAll, questShownNow, questShownAs, questShownWhile, questShowsAnything, questTalkNode, readQuestTalkNode, runtimeQuestGraph,
+  findQuestTalk, openQuestTalks, questOwnNpcId, questPersonNow, questShownAnswers, questShownAtAll, questShownNow, questShownAs, questShownWhile, questShowsAnything, questTalkNode, questWorkAt, readQuestTalkNode, runtimeQuestGraph,
   type QuestGraph, type QuestPersonNow, type QuestRun, type QuestShown, type QuestShownFigure,
 } from '@orchard/sim/quest-engine';
 import type { ContentRegistry } from '@orchard/sim';
@@ -41,7 +41,7 @@ export const QUEST_OWN_GOODBYE = 'goodbye';
 
 export interface OwnShown { readonly graph: QuestGraph; readonly run: QuestRun; readonly entry: QuestShownFigure; readonly npcId: bigint }
 /** What is needed to see who is there. Not the clock: a view that could read it would run again on every tick. */
-type ShownServices = Pick<QuestServices, 'registry' | 'words'>;
+type ShownServices = Pick<QuestServices, 'registry' | 'words' | 'statisticValue'>;
 function* shownTo(ctx: Context, s: ShownServices): Generator<{ readonly graph: QuestGraph; readonly run: QuestRun; readonly shown: readonly QuestShown[] }> {
   const registry = s.registry(ctx);
   // Finished quests are looked at too: some of it stays.
@@ -71,9 +71,9 @@ export function questShownRows(ctx: Context, s: ShownServices) {
       const standsFor = runtimeIdOf(registry, entry.standsFor);
       return standsFor === undefined || questPersonNow(entry.standsFor, all).standIn !== entry ? [] : [{ ...at, name: entry.name, facing: entry.facing, look: JSON.stringify(entry.outfit), answers: true, standsFor }];
     }
-    const answers = questShownAnswers(graph, run, entry);
-    return [{ ...at, name: entry.name, facing: entry.kind === 'person' ? entry.facing : 'down', line: entry.kind === 'thing' ? entry.line : undefined,
-      look: JSON.stringify(entry.kind === 'person' ? entry.outfit : entry.look), answers, glint: answers && entry.kind === 'thing' && entry.quiet !== true }];
+    const work = entry.kind === 'thing' ? questWorkAt(graph, run, at.npcId, { statistic: (kind, subject) => s.statisticValue(ctx, ctx.sender, kind, subject) }) : null, answers = questShownAnswers(graph, run, entry, work?.next !== undefined);
+    return [{ ...at, name: entry.name, facing: entry.kind === 'person' ? entry.facing : 'down', line: entry.kind === 'thing' ? work?.next?.does ?? entry.line : undefined,
+      look: JSON.stringify(entry.kind === 'person' ? entry.outfit : work?.look ?? entry.look), answers, glint: answers && entry.kind === 'thing' && entry.quiet !== true }];
   }));
 }
 /**

@@ -6,6 +6,7 @@ import {
 } from '@orchard/sim/quest-engine';
 import type { WorldReducerContext as Context } from './index.js';
 import { acceptQuest, creditQuestSpeaker, moveQuest, questFacts, questRefusal, questRunOf, questText, running, type QuestServices } from './quest-runs.js';
+import { putInStore } from './quest-steps.js';
 import { ownName, QUEST_OWN_GOODBYE, QUEST_OWN_MENU, questPersonSeen, questShownGreets, questShownTo } from './quest-shown.js';
 
 /**
@@ -128,6 +129,8 @@ export function chooseInQuestTalk(ctx: Context, s: QuestServices, { npcId, nodeI
     const gift = nodeId === menuNode ? questGifts(ctx, s, npcId).find(({ id }) => id === choiceId) : undefined;
     if (gift !== undefined) {
       s.take(ctx, ctx.sender, gift.itemKind, gift.count);
+      // Into the store first: the count looks at the quest, and there everything that lies in it is counted once.
+      if (gift.store !== undefined) putInStore(ctx, gift.store, gift.itemKind, BigInt(gift.count));
       s.record(ctx, ctx.sender, QUEST_OWN_COUNTER, BigInt(gift.count), tick, `${gift.questId}:${gift.goalId}`);
       return { nodeId: menuNode };
     }

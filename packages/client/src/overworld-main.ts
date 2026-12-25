@@ -2103,9 +2103,13 @@ const homeMemory = new HomeMemory(explorationWorld, () => localStorage);
 function questGoalNow(snapshot: OverworldView, quest: QuestLogEntry): CompassPlace | null {
   const { registry } = snapshot.content, definition = runtimeQuestDefinition(registry, quest.id, questStageOf(snapshot, quest.id));
   return definition && questGoalPlace(registry, definition, quest.state === 'complete', index => quest.objectives[index]?.complete === true, (id: bigint) => {
+    const at = (row: typeof snapshot.ownShown[number]): { spaceId: number; x: number; y: number } => ({ spaceId: row.spaceId, x: row.tileX * TILE_SIZE_FIXED, y: row.tileY * TILE_SIZE_FIXED });
+    // Somebody or something of the quest's own. What lies hidden stays hidden.
+    const own = snapshot.ownShown.find(row => row.npcId === id && (row.kind === 'person' || row.glint));
+    if (own !== undefined) return at(own);
     if (!network.isGoneForMe(id)) return snapshot.npcs.get(id);
     const standIn = snapshot.ownShown.find(row => row.standsFor === id);
-    return standIn === undefined ? null : { spaceId: standIn.spaceId, x: standIn.tileX * TILE_SIZE_FIXED, y: standIn.tileY * TILE_SIZE_FIXED };
+    return standIn === undefined ? null : at(standIn);
   }, questNextPerson(registry, quest.id, questStageOf(snapshot, quest.id)));
 }
 /** The arrows of the Pocket Compass on the round map. */

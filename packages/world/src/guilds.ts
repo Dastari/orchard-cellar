@@ -16,6 +16,7 @@ import {
 } from '@orchard/sim';
 import type { QuestFacts, QuestGuildMembership } from '@orchard/sim/quest-engine';
 import type { WorldReducerContext as Context } from './index.js';
+import { changeSideStanding, sideStanding } from './standing.js';
 
 /**
  * Private per-character guild membership state.
@@ -180,7 +181,7 @@ export function playerGuildFacts(
     standing: (holder: string): number => (
       holder.startsWith('guild:')
         ? ctx.db.player_guild?.id.find(guildRowId(identity, holder))?.standing ?? 0
-        : 0
+        : sideStanding(ctx, identity, holder)
     ),
   };
 }
@@ -276,7 +277,7 @@ export function changePlayerGuildStanding(
   amount: number,
   options: { readonly duty?: boolean; readonly throwOnRefusal: boolean },
 ): boolean {
-  if (!holder.startsWith('guild:')) return false;
+  if (!holder.startsWith('guild:')) return changeSideStanding(ctx, identity, holder, amount);
   const guild = registry.guilds.get(holder);
   if (guild === undefined || guild.retired === true) {
     if (options.throwOnRefusal) throw new SenderError('guild_not_found');
