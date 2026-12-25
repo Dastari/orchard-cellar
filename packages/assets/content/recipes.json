@@ -2069,16 +2069,23 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "recipeKind": "shapeless",
-    "inputs": [
-      {
-        "item": "item:iron_piece",
-        "count": 2
-      },
-      {
-        "item": "item:nails",
-        "count": 2
-      }
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:nails",
+        null,
+        "item:nails"
+      ],
+      [
+        null,
+        "item:iron_piece",
+        null
+      ],
+      [
+        null,
+        "item:iron_piece",
+        null
+      ]
     ]
   },
   {
@@ -3560,24 +3567,23 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "recipeKind": "shapeless",
-    "inputs": [
-      {
-        "item": "item:iron_plate",
-        "count": 1
-      },
-      {
-        "item": "item:iron_rod",
-        "count": 1
-      },
-      {
-        "item": "item:chain_links",
-        "count": 2
-      },
-      {
-        "item": "item:silver_filigree",
-        "count": 1
-      }
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:iron_plate",
+        "item:iron_rod",
+        "item:silver_filigree"
+      ],
+      [
+        "item:chain_links",
+        null,
+        null
+      ],
+      [
+        "item:chain_links",
+        null,
+        null
+      ]
     ]
   },
   {
@@ -18498,20 +18504,18 @@
     "stationRequirement": {
       "objectTag": "station.anvil"
     },
-    "recipeKind": "shapeless",
-    "inputs": [
-      {
-        "item": "item:steel_bar",
-        "count": 2
-      },
-      {
-        "item": "item:copper_plate",
-        "count": 1
-      },
-      {
-        "item": "item:gold_filigree",
-        "count": 1
-      }
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:gold_filigree",
+        null
+      ],
+      [
+        "item:steel_bar",
+        "item:copper_plate",
+        "item:steel_bar"
+      ]
     ]
   },
   {
