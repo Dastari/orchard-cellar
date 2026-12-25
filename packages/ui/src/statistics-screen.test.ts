@@ -195,7 +195,7 @@ describe('production retained statistics adapter', () => {
     const source = bootstrapContentRegistry();
     const registry = (displayName: string) => buildContentRegistry(bootstrapContentRows().map(row => row.id === 'item:wood' ? { ...row, json: { ...source.items.get('item:wood')!, displayName } } : row)).registry;
     const f = fixture(); const statistics = [{ statisticKind: 'items_obtained', subjectKind: 'wood', value: 9007199254740993n }];
-    f.screen.update({ statistics, contentRegistry: registry('Old Authored Name') }); expect(f.said('statistics.record:items_obtained:wood')).toContain('Old Authored Name 9,007,199,254,740,993');
+    f.screen.update({ statistics, contentRegistry: registry('Old Authored Name') }); f.press('statistics.category.crafting'); expect(f.said('statistics.record:items_obtained:wood')).toContain('Old Authored Name 9,007,199,254,740,993');
     f.screen.update({ statistics, contentRegistry: registry('New Authored Name') }); expect(f.said('statistics.record:items_obtained:wood')).toContain('New Authored Name 9,007,199,254,740,993');
   });
   it('restores a focused record by identity and keeps its scroll when unrelated records arrive', () => {
@@ -216,12 +216,12 @@ describe('production retained statistics adapter', () => {
     expect(area.scroll.y).toBeGreaterThan(0);
     root.pointer({ type: 'up', point: { x: point.x, y: point.y - 12 }, pointerId: 1, button: 0, pointerType: 'touch', isPrimary: true });
     expect(f.heading()).toBe('Crafting');
-    root.focus.set(f.node(item(0))); root.key({ key: 'ArrowDown' }); expect(root.focus.current?.id).toBe(item(1));
-    root.key({ key: 'End' }); expect(root.focus.current?.id).toBe(item(17));
+    root.focus.set(f.node(item(0))); root.key({ key: 'ArrowDown' }); root.arrange(); expect(root.focus.current?.id).toBe(item(1));
+    root.key({ key: 'End' }); root.arrange(); expect(root.focus.current?.id).toBe(item(17));
     const row = root.focus.current!;
     f.screen.setBounds(progressionWindowRect(640, 400), 640, 400);
     expect(f.node('statistics.rows')).toBe(area); expect(root.focus.current).toBe(row);
-    root.key({ key: 'Home' }); expect(root.focus.current?.id).toBe(item(0));
+    root.key({ key: 'Home' }); root.arrange(); expect(root.focus.current?.id).toBe(item(0));
   });
   it('sizes the spread from the viewport, resizes it in place and lays it where every page of the book is', () => {
     const f = fixture(640, 400), root = f.root, book = f.node('game.statistics'), tab = f.node('book.tab.quests');

@@ -214,9 +214,3 @@ export function paintSkillTab(context: CanvasRenderingContext2D, x: number, y: n
   context.drawImage(keptArt(`tab:${width}:${height}:${face}:${chosen}`, () => { const raster = new ArtRaster(width, height), top = chosen ? 0 : 4, plate = artPlate(width, height + 30 - top, [{ r: 9 }, { r: 9 }, 0, 0]);
     raster.paint(0, 0, width, height, (i, j) => { const at = plate(i, j - top); return !at ? null : at.d === 0 ? colours.edge : at.d === 1 ? at.l > 0 ? colours.light : mixColour(colours.fill, '#000000', .3) : colours.fill; }); return raster.toCanvas(); }), x, y);
 }
-/** A filter chip of the phone: round corners, lit when chosen. */
-export function paintSkillChip(context: CanvasRenderingContext2D, x: number, y: number, width: number, height: number, face: string, dark: boolean, chosen: boolean): void {
-  const fill = chosen ? dark ? '#8a5a1c' : '#ffd98c' : mixColour(face, dark ? '#000000' : '#a87848', dark ? .34 : .3);
-  context.drawImage(keptArt(`chip:${width}:${height}:${face}:${chosen}`, () => { const raster = new ArtRaster(width, height), plate = artPlate(width, height, { r: 12 });
-    raster.paint(0, 0, width, height, (i, j) => { const at = plate(i, j); return !at ? null : at.d === 0 ? dark ? '#0d060c' : '#4a2620' : at.d < (chosen ? 3 : 2) ? chosen ? '#ffcf5a' : mixColour(fill, '#ffffff', .2) : fill; }); return raster.toCanvas(); }), x, y);
-}

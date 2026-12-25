@@ -360,8 +360,8 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'A knockout inside a delve ends the run instead, and restores the vitals you had when you entered.',
   ] },
   { title: 'Skills and equipment', touchEntries: [
-    'Open your book and tap the star. Choose Combat, Magic, Farming, Journeyman or Industry.',
-    'Drag the tree to look around it and pinch it to come nearer; All shows the whole tree. The magnifying glass finds a skill by a word, and the button beside it shows the skills as a list.',
+    'Open your book and tap the star for Skills. Choose Combat, Magic, Farming, Journeyman or Industry.',
+    'Drag the tree to look around it and pinch it to come nearer; All shows the whole tree. The magnifying glass finds a skill by a word, and List beside it shows them by name and level.',
     'Tap a skill to see what it does now and at its next rank. Tap Add a point as often as you like, then Learn.',
     'Tap your portrait to check gear and attributes. The tab with your own face opens Looks, where you change hair, face and clothes.',
   ], entries: [

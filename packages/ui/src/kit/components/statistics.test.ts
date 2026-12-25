@@ -22,7 +22,7 @@ it('opens the Records chapter, keeps rows live through counter ticks and exposes
 
 it('shows the medals won lately, newest first, and what is nearest to its next one', async () => {
   const { bootstrapContentRegistry, playerStatisticDefinition } = await import('@orchard/sim'), contentRegistry = bootstrapContentRegistry();
-  const goals = (kind: string) => playerStatisticDefinition(kind, contentRegistry)!.milestones, harvest = goals('crops_harvested'), items = goals('items_obtained');
+  const goals = (kind: string) => playerStatisticDefinition(kind)!.milestones, harvest = goals('crops_harvested'), items = goals('items_obtained');
   const root = new UiRoot({ scale: 1 }); root.resize(640, 480);
   const frame = uiStatistics({ page: { width: 280, height: 248, single: false }, model: { contentRegistry, now: 20n * 3600n * 50n, statistics: [
     { statisticKind: 'crops_harvested', subjectKind: 'strawberry', value: harvest[1]! - 1n }, { statisticKind: 'items_obtained', subjectKind: 'wood', value: items[0]! }, { statisticKind: 'connections_opened', subjectKind: '', value: 1n }],

@@ -115,7 +115,7 @@ describe('presses that are out of date', () => {
     f.send('down', learn, 3); f.ui.update({ ...model(), nodes: [] }); f.send('up', learn, 3); expect(f.purchase).not.toHaveBeenCalled(); f.paint();
   });
   it('listens to one finger at a time', () => {
-    setPixelTextDensity(1, 3); const f = fixture(844, 390, model()); f.tap('skills.view'); f.tap('skills.now.archery_basics'); f.tap('skills.add'); const add = f.point('skills.add'), learn = f.point('skills.learn');
+    setPixelTextDensity(1, 3); const f = fixture(844, 390, model()); f.press('skill:archery_basics'); f.tap('skills.add'); const add = f.point('skills.add'), learn = f.point('skills.learn');
     f.send('down', add, 1, { pointerType: 'touch', isPrimary: true }); f.send('down', learn, 2, { pointerType: 'touch', isPrimary: false }); f.send('up', learn, 2, { pointerType: 'touch', isPrimary: false }); expect(f.purchase).not.toHaveBeenCalled(); f.send('up', add, 1, { pointerType: 'touch', isPrimary: true }); expect(f.words()).toContain('2 of 12 points planned');
   });
 });
@@ -209,9 +209,9 @@ describe.each(SIZES)('at %ix%i', (width, height) => {
     const f = fixture(width, height); f.tap('skills.track.magic'); expect(f.ui.selectedTrack).toBe('magic'); f.tap('skills.track.combat'); expect(f.ui.selectedTrack).toBe('combat');
     if (uiGameBookPage(width, height).single) for (const id of ['skills.track.magic', 'skills.view', 'skills.search.open', 'skills.road.reset', 'skills.add', 'skills.learn']) expect(f.node(id).clip.height, id).toBeGreaterThanOrEqual(20);
     // The land moves under a finger; a skill chosen in the list is the one the tree then shows.
-    const road = f.node('skills.road'), before = road.scroll.x; expect(road.clip.height).toBeGreaterThanOrEqual(40); f.tap('skills.view'); const list = f.node('skills.list'), first = f.ui.root.entries().find(entry => entry.element.id?.startsWith('skills.now.'))!.element.id!;
-    f.tap(first, -30); expect(list.scroll.y).toBeGreaterThan(0); expect(f.words()).not.toContain(' 1 planned'); expect(before).toBeGreaterThanOrEqual(0);
-    const row = f.node('skills.row.blade_training'); for (let step = 0; step < 90 && row.rect.y + row.rect.height > list.clip.y + list.clip.height; step += 1) f.tap('skills.list', -16); f.tap('skills.row.blade_training'); f.tap('skills.view'); expect(f.node('skill:blade_training').props['selected']).toBe(true); expect(f.node('skill:blade_training').clip.width).toBeGreaterThan(0);
+    const road = f.node('skills.road'), before = road.scroll.x; expect(road.clip.height).toBeGreaterThanOrEqual(40); f.tap('skills.view'); const list = f.node('skills.list'), at = list.scroll.y, first = f.ui.root.entries().find(({ element }) => /^skills\.(?:now|row)\./u.test(element.id ?? '') && element.focusable && element.clip.height > 8)!.element.id!;
+    f.tap(first, at > 40 ? 30 : -30); expect(list.scroll.y).not.toBe(at); expect(f.words()).not.toContain(' 1 planned'); expect(before).toBeGreaterThanOrEqual(0);
+    const row = f.node('skills.row.blade_training'); for (let step = 0; step < 90 && row.clip.height < Math.min(row.rect.height, list.clip.height); step += 1) f.tap('skills.list', row.rect.y < list.clip.y ? 14 : -14); f.tap('skills.row.blade_training'); f.tap('skills.view'); expect(f.node('skill:blade_training').props['selected']).toBe(true); expect(f.node('skill:blade_training').clip.width).toBeGreaterThan(0);
     expect(f.node('skills.add').clip).toEqual(f.node('skills.add').rect); f.tap('skills.add'); expect(f.purchase).not.toHaveBeenCalled(); f.paint(); expect(f.node('skills.learn').clip).toEqual(f.node('skills.learn').rect);
     f.tap('skills.learn'); expect(f.purchase).toHaveBeenCalledExactlyOnceWith('blade_training'); f.tap('game.skills.close'); expect(f.close).toHaveBeenCalledOnce();
   });
@@ -238,8 +238,9 @@ describe('pan and zoom on the skill road', () => {
     // The All button shows the whole tree; from there on it is nearer only by choice.
     f.press('skills.road.reset'); const minZoom = Number(road.props['zoom']);
 
-    // Wheel zoom in toward the right side of the road.
-    const pt = { x: road.rect.x + road.rect.width * 0.7, y: road.rect.y + road.rect.height * 0.5 };
+    // Wheel zoom in toward a skill that is not chosen: it stays under the pointer.
+    const targetPlate = f.ui.root.entries().map(({ element }) => element).find(element => /^skill:/u.test(element.id ?? '') && element.props['selected'] !== true && element.clip.height === element.rect.height && element.clip.width === element.rect.width)!;
+    const pt = f.point(targetPlate.id!);
     expect(f.ui.root.wheel({ point: pt, deltaX: 0, deltaY: -120 })).toBe(true);
     f.ui.root.arrange();
     const zoomed = Number(road.props['zoom']);
@@ -248,9 +249,8 @@ describe('pan and zoom on the skill road', () => {
     expect(road.scroll.maxY).toBeGreaterThan(0);
 
     // Drag starting on a visible skill plate pans without selecting/clicking it.
-    const targetPlate = f.node('skill:battle_hardened');
     expect(targetPlate.props['selected']).toBe(false);
-    const start = f.point('skill:battle_hardened');
+    const start = f.point(targetPlate.id!);
     const beforeScroll = { x: road.scroll.x, y: road.scroll.y };
     f.send('down', start);
     f.send('move', { x: start.x - 45, y: start.y - 25 });
@@ -327,7 +327,7 @@ describe('pan and zoom on the skill road', () => {
     const f = fixture(800, 500, model(12));
     f.paint();
     const road = f.node('skills.road');
-    const pt = { x: road.rect.x + 300, y: road.rect.y + 100 };
+    const pt = { x: road.rect.x + road.rect.width * .7, y: road.rect.y + road.rect.height * .5 };
 
     // Record raster count after initial paint.
     const rastersBefore = skillRoadRasterCount();
