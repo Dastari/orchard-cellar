@@ -19,6 +19,10 @@ type Spot = { x: number; y: number };
 const pit = await loadImage(new URL('../../assets/detail/machines/prop_cf_campfire.hd2.png', import.meta.url).pathname);
 const campfire = (at: Spot, lit: number): Actor => ({ id: 'pit', ...at, facing: 'down', paint: (context, actor, tick, { x, y, scale }) => { const frame = tick < lit ? 0 : 1 + Math.floor(tick / 3) % (pit.width / 50 - 1);
   context.drawImage(pit as never, frame * 50, 0, 50, 68, Math.round((actor.x - 12 - x) * scale), Math.round((actor.y - 31 - y) * scale), 25 * scale, 34 * scale); } });
+/** Tall grass as it stands on the island, half behind whoever is in it and half in front. */
+const blades = await Promise.all((['back', 'front'] as const).map(half => loadImage(new URL(`../../assets/detail/nature/prop_hide_grass_green_${half}.hd2.png`, import.meta.url).pathname)));
+const tallGrass = (at: Spot): Actor[] => [-1, 0, 1].flatMap(row => blades.map((image, half): Actor => { const x = Math.floor(at.x / 16) * 16 + 8, foot = (Math.floor(at.y / 16) + row + 1) * 16;
+  return { id: `grass${row}:${half}`, x, y: half === 0 ? foot - 15 : foot, facing: 'down', paint: (context, _actor, _tick, camera) => context.drawImage(image as never, 0, 0, image.width, image.height, Math.round((x - 30 - camera.x) * camera.scale), Math.round((foot - 32 - camera.y) * camera.scale), image.width / 2 * camera.scale, image.height / 2 * camera.scale) }; }));
 /** Whole tiles by which a scene moves in the place: to the field, or to the water. */
 const MOVED: Record<string, Spot> = { quicken_growth: { x: 112, y: -32 }, ice_path: { x: 240, y: -32 }, root_bridge: { x: 240, y: -32 } };
 const across = (id: string, count = 5): string => Array.from({ length: count }, (_, i) => `${Math.floor((M.x + MOVED[id]!.x) / 16) + 2 + i}:${Math.floor((M.y + MOVED[id]!.y) / 16)}`).join(',');
@@ -66,7 +70,7 @@ const acts: Record<string, Act> = { ...old,
     subject: writeStrikes([[56, -14], [84, 14], [40, 18], [96, -20], [62, 24], [70, -30], [50, 2]].map(([dx, dy], i) => ({ tick: 14 + i * 9, x: near(dx!, dy!).x, y: near(dx!, dy!).y }))) }) },
   freeze: { name: 'Cold on wet', length: 80, ticks: [2, 18, 24, 40, 60], set: () => ({ actors: [foe('2', near(60, 0))], cast: { spell: 'frost_shard', aim: near(60, 0) }, states: [{ subject: 'npc:2', kind: 'wet', from: -30, to: 90 }, { subject: 'npc:2', kind: 'frozen', from: 16, to: 52 }] }) },
   jolt: { name: 'Lightning in wet', length: 60, ticks: [2, 12, 16, 22, 34], set: () => ({ actors: [foe('2', near(60, 0))], cast: { spell: 'spark', aim: near(60, 0), flight: 0 }, states: [{ subject: 'npc:2', kind: 'wet', from: -30, to: 90 }, { subject: 'npc:2', kind: 'jolted', from: 10, to: 30 }] }) },
-  grass_fire: { name: 'Fire in tall grass', length: 120, ticks: [8, 18, 24, 60, 100], set: () => ({ actors: [foe('2', near(60, 0))], cast: { spell: 'firebolt', aim: near(60, 0) }, states: [-1, 0, 1].flatMap(x => [-1, 0, 1].map(y => ({ subject: `grass:1:${Math.floor((M.x + 60) / 16) + x}:${Math.floor(M.y / 16) + y}`, kind: 'ablaze', from: 15 + Math.abs(x) * 2 + Math.abs(y), to: 95 }))) }) },
+  grass_fire: { name: 'Fire in tall grass', length: 120, ticks: [8, 18, 24, 60, 100], set: () => ({ actors: [foe('2', near(60, 0)), ...tallGrass(near(60, 0))], cast: { spell: 'firebolt', aim: near(60, 0) }, states: [-1, 0, 1].flatMap(x => [-1, 0, 1].map(y => ({ subject: `grass:1:${Math.floor((M.x + 60) / 16) + x}:${Math.floor(M.y / 16) + y}`, kind: 'ablaze', from: 15 + Math.abs(x) * 2 + Math.abs(y), to: 95 }))) }) },
 };
 /** Which of its five moments shows a spell best. */
 const HERO: Record<string, number> = { flame_wall: 3, quicken_growth: 3, harvest_moon: 3, quake: 3, spirit_friend: 3, mend: 3, mist_veil: 3, charge: 2 };
