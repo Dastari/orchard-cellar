@@ -1767,7 +1767,12 @@ function companyAction(group: string, row: string | null, action: string): { rea
 function companyAvailable(): boolean {
   return retainedUiAvailable() && overworldUi.openWindow === null && !characterNamePrompt.isActive && !npcInteractionUi.active && !tradeUi.active && !onlinePlayersVisible && !chatOverlay.isOpen && !villageBoard.open;
 }
-function setCompanyOpen(open: boolean): void { companyOpen = open; updateCompany(); retainedUi.reconcile(); }
+let companyCall: string | null = null;
+function setCompanyOpen(open: boolean): void {
+  // The line that says to look here has done its work.
+  if (open && companyCall === toast) toastTicks = 0;
+  companyOpen = open; updateCompany(); retainedUi.reconcile();
+}
 function updateCompany(): void {
   // Another window that opens takes its place.
   if (companyOpen && !companyAvailable()) companyOpen = false;
@@ -1780,7 +1785,7 @@ function tellCompanyNews(): void {
   // It waits while another window covers the screen.
   if (!companyAvailable()) return;
   const news = companyNews.read(`${latestSnapshot.identityHex}:${network.sessionGeneration}`, companyFacts());
-  if (news !== null && !companyOpen) setToast(`${news}. ${touchControls.available ? 'Look in the player list' : 'Press U'}`, 'info', 200);
+  if (news !== null && !companyOpen) { companyCall = `${news}. ${touchControls.available ? 'Look in the player list' : 'Press U'}`; setToast(companyCall, 'info', 200); }
 }
 const onlineRoster = new GameOnlinePlayers(kitArt, {
   onManage: manageOnlinePlayer,
