@@ -24,7 +24,7 @@ export const LOG = { id: 'village-scenery-village-giant-log-147-389', to: [147, 
 
 export const HOMES_THINGS: readonly PlacedThing[] = [
   { art: 'building_willow_bakery', at: BAKERY }, { art: 'prop_bakery_wood', at: [144, 386] }, { art: 'prop_bakery_rack', at: [145, 388] }, { art: 'prop_bakery_sacks', at: [151, 386], moves: true },
-  { art: 'prop_bakery_cart', at: [149, 389] }, { art: 'prop_bakery_pigeons', at: [150, 387], flat: true, moves: true },
+  { art: 'prop_bakery_cart', at: [146, 390] }, { art: 'prop_bakery_pigeons', at: [150, 387], flat: true, moves: true },
   { art: 'building_willow_school', at: SCHOOL }, { art: 'prop_school_hopscotch', at: [159, 380], flat: true }, { art: 'prop_school_easel', at: [160, 378] }, { art: 'prop_school_beds', at: [170, 378] },
   { art: 'prop_school_swing', at: [170, 380], moves: true }, { art: 'prop_school_dial', at: [159, 375] }, { art: 'prop_school_kite', at: [157, 373], moves: true }, { art: 'prop_garden_bench', at: [166, 379] },
 ];

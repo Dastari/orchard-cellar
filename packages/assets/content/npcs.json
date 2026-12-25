@@ -9,6 +9,7 @@
     "runtimeId": "4294966862",
     "actorAsset": "npc_cf_farmer_buba",
     "displayName": "Hanniball",
+    "familyName": "Swigg",
     "home": {
       "spaceId": 65496,
       "tileX": 15,
@@ -71,6 +72,7 @@
     "runtimeId": "4294966861",
     "actorAsset": "npc_cf_farmer_buba",
     "displayName": "Leonarde",
+    "familyName": "Swigg",
     "home": {
       "spaceId": 65496,
       "tileX": 23,
@@ -136,6 +138,7 @@
     "runtimeId": "4294966860",
     "actorAsset": "npc_cf_farmer_buba",
     "displayName": "Ury",
+    "familyName": "Swigg",
     "home": {
       "spaceId": 0,
       "tileX": 151,
@@ -194,6 +197,7 @@
     "runtimeId": "4294966863",
     "actorAsset": "npc_cf_farmer_buba",
     "displayName": "Joice",
+    "familyName": "Swigg",
     "home": {
       "spaceId": 65496,
       "tileX": 15,
@@ -365,6 +369,7 @@
     "actorAsset": "npc_cf_fisherman_fin",
     "displayName": "Fisherman Fin",
     "shortName": "Fin",
+    "familyName": "Profett",
     "home": {
       "spaceId": 0,
       "tileX": 409,
@@ -651,6 +656,7 @@
     "runtimeId": "4294966864",
     "actorAsset": "npc_cf_farmer_buba",
     "displayName": "Milson",
+    "familyName": "Koens",
     "home": {
       "spaceId": 65495,
       "tileX": 17,
@@ -750,6 +756,7 @@
     "runtimeId": "4294966936",
     "actorAsset": "npc_cf_witch",
     "displayName": "Iona",
+    "familyName": "Helmers",
     "home": {
       "spaceId": 65525,
       "tileX": 16,
@@ -797,6 +804,7 @@
     "runtimeId": "4294966933",
     "actorAsset": "npc_cf_lumberjack_jack",
     "displayName": "Rowan",
+    "familyName": "Fry",
     "home": {
       "spaceId": 65522,
       "tileX": 16,
@@ -852,6 +860,7 @@
     "runtimeId": "4294966931",
     "actorAsset": "npc_cf_chef_chloe",
     "displayName": "Nell",
+    "familyName": "Swigg",
     "home": {
       "spaceId": 65520,
       "tileX": 17,
@@ -905,6 +914,7 @@
     "runtimeId": "4294966934",
     "actorAsset": "npc_cf_desert_person_03",
     "displayName": "Ada",
+    "familyName": "Morgen",
     "home": {
       "spaceId": 65523,
       "tileX": 17,
@@ -959,6 +969,7 @@
     "runtimeId": "4294966937",
     "actorAsset": "npc_cf_desert_person_01",
     "displayName": "Pip",
+    "familyName": "Eriksen",
     "home": {
       "spaceId": 0,
       "tileX": 207,
@@ -992,6 +1003,7 @@
     "runtimeId": "4294966930",
     "actorAsset": "npc_cf_bartender_katy",
     "displayName": "Mara",
+    "familyName": "Versluijs",
     "home": {
       "spaceId": 65520,
       "tileX": 13,
@@ -1054,6 +1066,7 @@
     "runtimeId": "4294966941",
     "actorAsset": "npc_cf_desert_trader_02",
     "displayName": "Otto",
+    "familyName": "Bruijning",
     "home": {
       "spaceId": 0,
       "tileX": 128,
@@ -1078,6 +1091,7 @@
     "runtimeId": "4294966938",
     "actorAsset": "npc_cf_farmer_buba",
     "displayName": "Fern",
+    "familyName": "Calloway",
     "home": {
       "spaceId": 0,
       "tileX": 125,
@@ -1150,6 +1164,7 @@
     "runtimeId": "4294966935",
     "actorAsset": "npc_cf_miner_mike",
     "displayName": "Bram",
+    "familyName": "Leman",
     "home": {
       "spaceId": 65524,
       "tileX": 16,
@@ -1198,6 +1213,7 @@
     "runtimeId": "4294966932",
     "actorAsset": "npc_cf_desert_trader_01",
     "displayName": "Tavi",
+    "familyName": "Morgen",
     "home": {
       "spaceId": 65521,
       "tileX": 15,

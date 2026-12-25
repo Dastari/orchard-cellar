@@ -24237,7 +24237,7 @@
           "verb": "use",
           "prompt": "RING THE BELL",
           "feedback": "The bell rings over the roofs",
-          "reachTiles": 1.5,
+          "reachTiles": 2.5,
           "conditions": [],
           "effects": [],
           "priority": 70
