@@ -15,6 +15,7 @@ import {
 } from '../../packages/sim/src/index.js';
 import { deckFaults, deckOfTiles } from '../../packages/sim/src/deck-brush.js';
 import type { MapDeck } from '../../packages/sim/src/map-decks.js';
+import type { MapRegion } from '../../packages/sim/src/map-regions.js';
 import { housePartPrefab, houseTilePrefab } from '../../packages/sim/src/house-prefabs.js';
 import { mapHouses } from '../../packages/sim/src/map-houses.js';
 import { TerrainStroke, type TerrainPaint } from '../../packages/sim/src/terrain-paint.js';
@@ -22,7 +23,7 @@ import { makeMapChange } from '../map-change-make.js';
 import type { RowTables } from '../map-change-rows.js';
 import { buildSmallPlace, thingPrefab, type ArtEntry, type BuiltPlace, type SmallPlace, type Tile } from '../small-place.js';
 import {
-  CASTLE_DECKS, CASTLE_FRAME, CASTLE_GOALS, CASTLE_HOUSES, CASTLE_IVY, CASTLE_PARTS, CASTLE_STAIRS, CASTLE_THINGS, CASTLE_TREES, CASTLE_WALLS, castleLevel, castleRims, castleWay, GATE_LANDING, GATE_RAMP, GATE_STAIR, isLake, isNewLand, NECK, OLD_TRAIL,
+  CASTLE_DECKS, CASTLE_FRAME, CASTLE_GOALS, CASTLE_HOUSES, CASTLE_IVY, CASTLE_PARTS, CASTLE_STAIRS, CASTLE_THINGS, CASTLE_TREES, CASTLE_WALKS, CASTLE_WALLS, castleLevel, castleRims, castleWay, GATE_LANDING, GATE_RAMP, GATE_STAIR, isLake, isNewLand, NECK, OLD_TRAIL,
 } from './castle-plan.js';
 
 /** Things of one row are drawn in the order of their names, and what hangs on a house comes after "painted-house". */
@@ -73,11 +74,12 @@ export function castleGround(base: MapDocumentV3): MapDocumentV3 {
   return { ...map, cells, transitions: [...map.transitions, ...stairs] };
 }
 
+const tilesOf = ([left, top, right, bottom]: readonly [number, number, number, number]): Tile[] => Array.from({ length: (right - left + 1) * (bottom - top + 1) }, (_, i): Tile => [left + i % (right - left + 1), top + Math.floor(i / (right - left + 1))]);
 /** The walls people walk on. Below the floor is the inside of the wall, but for the way through the gate. */
 function castleDecks(map: MapDocumentV3): MapDocumentV3 {
   const cells = { ...map.cells };
   const decks = CASTLE_DECKS.map(({ id, height, floor, open, teeth, over, stairs, hollow }): MapDeck => {
-    const steps = stairs.flatMap(([left, top, right, bottom]) => Array.from({ length: (right - left + 1) * (bottom - top + 1) }, (_, i): Tile => [left + i % (right - left + 1), top + Math.floor(i / (right - left + 1))]));
+    const steps = stairs.flatMap(tilesOf);
     const chars = new Map<string, '.' | '#' | '/'>([...[...floor, ...open].map(([x, y]) => [key(x, y), '.'] as const), ...[...teeth, ...over].map(([x, y]) => [key(x, y), '#'] as const), ...steps.map(([x, y]) => [key(x, y), '/'] as const)]);
     for (const [x, y] of [...floor, ...open, ...steps]) {
       const cell = cells[key(x, y)]; if (cell === undefined || cell.surface === 'water' || hollow !== undefined && x >= hollow[0] && x <= hollow[2] && y >= hollow[1] && y <= hollow[3]) continue;
@@ -86,7 +88,12 @@ function castleDecks(map: MapDocumentV3): MapDocumentV3 {
     const deck = deckOfTiles(map, chars, height, id); if (deck === null || deck.ends.length > 0) throw new Error(`${id} is not one deck, or has a way onto it that nobody planned`);
     return { ...deck, ends: stairs.flatMap(([left, , right, bottom]) => Array.from({ length: right - left + 1 }, (_, i) => ({ tileX: left + i, tileY: bottom, side: 's' as const, way: 'stairs' as const }))) };
   });
-  const laid = { ...map, cells, decks: [...map.decks ?? [], ...decks] }, wrong = deckFaults(laid).filter(({ id }) => decks.some(deck => deck.id === id));
+  const walks = CASTLE_WALKS.map(({ id, name }): MapRegion => {
+    const { floor, open, stairs } = CASTLE_DECKS.find(deck => deck.id === id)!, rows = new Map<number, Set<number>>();
+    for (const [x, y] of [...floor, ...open, ...stairs.flatMap(tilesOf)]) rows.set(y, (rows.get(y) ?? new Set()).add(x));
+    return { id, name, kind: 'private', deck: true, rows: [...rows].sort(([a], [b]) => a - b).map(([y, xs]) => [y, ...[...xs].sort((a, b) => a - b).flatMap((x, i, all) => [...all[i - 1] === x - 1 ? [] : [x], ...all[i + 1] === x + 1 ? [] : [x]])]) };
+  });
+  const laid = { ...map, cells, decks: [...map.decks ?? [], ...decks], regions: [...map.regions ?? [], ...walks].sort((a, b) => a.id < b.id ? -1 : 1) }, wrong = deckFaults(laid).filter(({ id }) => decks.some(deck => deck.id === id));
   if (wrong.length > 0) throw new Error(wrong.map(({ id, words }) => `${id}: ${words}`).join(' '));
   return laid;
 }

@@ -7,6 +7,7 @@ import {
 } from '../packages/sim/src/index.js';
 import { deckRope } from '../packages/sim/src/climbing-rope.js';
 import { deckLayer, sameLevel } from '../packages/sim/src/deck.js';
+import { privateAreasAt } from '../packages/sim/src/private-areas.js';
 import { createIslandWalker, mapCollision } from '../packages/engine/src/island-walker.js';
 import { liveMapObjectCollisionObstacles } from '../packages/engine/src/live-map-runtime.js';
 import { wayBackFrom } from './map-change-make.js';
@@ -81,6 +82,11 @@ describe('the castle in the north of Willowharbour', () => {
     it('let people through the gate below whoever stands over it', () => {
       const inside = tileOf(goes(at(147, 361), ['up', 8])); expect(inside[1]).toBeLessThan(356); expect(inside[2]).toBe(false); expect(tileOf(goes(at(147, 358, true), ['up', 3], ['down', 3]))).toEqual([147, 358, true]);
       expect(sameLevel(at(147, 358).position, { ...at(147, 358).position, deck: true }, map)).toBe(false);
+    });
+    it('are for the guards from the first step on, and the gate below them is for everybody', () => {
+      const whose = (x: number, y: number, deck: boolean) => privateAreasAt(registry, document.regions!, { spaceId: TOPSIDE_SPACE_ID, x: (x + 0.5) * TILE_SIZE_FIXED, y: (y + 0.5) * TILE_SIZE_FIXED, deck }).map(({ id, minds }) => [id, minds]);
+      for (const { floor, open, stairs } of CASTLE_DECKS) for (const [x, y] of [...floor, ...open, ...stairs.map(([left, , , bottom]) => [left, bottom] as const)]) { expect(whose(x, y, true), `${x},${y}`).toEqual([['private_area:castle_walls', 'guards']]); expect(whose(x, y, false), `${x},${y}`).toEqual([]); }
+      expect(whose(158, 358, false)).toEqual([]); const { out } = registry.privateAreas.get('private_area:castle_walls')!; expect(positionCollides(at(out!.tileX, out!.tileY).position, map)).toBe(false);
     });
     it('can be climbed from outside on one stretch only', () => {
       const from = (x: number, y: number, way: 'up' | 'down') => { const who = at(x, y).position, rope = positionCollides(who, map) ? null : deckRope(who, way, map); return rope !== null && typeof rope !== 'string'; };

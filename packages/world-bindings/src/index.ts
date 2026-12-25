@@ -482,6 +482,7 @@ import OwnPlayerSpawnRow from "./own_player_spawn_table";
 import OwnPlayerStatisticMilestonesRow from "./own_player_statistic_milestones_table";
 import OwnPlayerStatisticsRow from "./own_player_statistics_table";
 import OwnPlayerThoughtRow from "./own_player_thought_table";
+import OwnPrivateAreasRow from "./own_private_areas_table";
 import OwnQuestTalkRow from "./own_quest_talk_table";
 import OwnQuestWorldItemsRow from "./own_quest_world_items_table";
 import OwnRestRow from "./own_rest_table";
@@ -2164,6 +2165,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnPlayerThoughtRow),
+  ownPrivateAreas: __table({
+    name: 'own_private_areas',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnPrivateAreasRow),
   ownQuestTalk: __table({
     name: 'own_quest_talk',
     indexes: [

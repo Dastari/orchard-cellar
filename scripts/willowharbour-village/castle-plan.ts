@@ -102,6 +102,8 @@ export const CASTLE_DECKS: readonly CastleDeck[] = [
   { id: 'castle-sea-wall', height: 5, floor: row(336, 97, 155), open: [[154, 337], [155, 337]], teeth: row(337, 97, 153),
     over: [...field([97, 334, 155, 335]), ...field([95, 334, 96, 337]), ...field([156, 334, 157, 337])], stairs: [[154, 338, 155, 340]] },
 ];
+/** The walks on the walls belong to the guards, from the first step of the stair; who may be there says `private-areas.json`. */
+export const CASTLE_WALKS: readonly { readonly id: string; readonly name: string }[] = [{ id: 'castle-gate-wall', name: 'The wall over the gate' }, { id: 'castle-sea-wall', name: 'The wall over the sea' }];
 /** Where an intruder with a rope gets up: the last tile of the ground before the wall. */
 export const CASTLE_CLIMB: readonly Tile[] = row(360, 153, 157);
 /** Ivy on the wall there, to be seen from the road. */

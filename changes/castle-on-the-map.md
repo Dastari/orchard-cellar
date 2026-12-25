@@ -4,3 +4,4 @@
 - A deck can have a stair of its own: it rises one step on each tile, and people go up it at the pace of every other stair.
 - What says that it stands in front on its row is now always drawn in front: gate piers, slanting walls, people on a bench.
 - The shadows of a crowded place at a low sun no longer run out of room: a level drawn earlier gives way and is prepared again when it is needed.
+- The walks on the walls, the upper floors, the treasury, the bedrooms and the rooms of the guards are private: a line shows it before one steps in, and guards mind. The court hall and the rooms around it are open from 7 to 21.
