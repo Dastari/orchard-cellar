@@ -1,0 +1,71 @@
+{
+  "name": "icon_skill_tailor_fine_strings",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "2222111000500007",
+        "2221110555000007",
+        "2111105504100007",
+        "1114055344400007",
+        "1440953333300007",
+        "1440006633300007",
+        "1408806663300007",
+        "1408806a66300007",
+        "1408806666300b07",
+        "1108806666300007",
+        "1140003333300007",
+        "2140953344400007",
+        "2211055444100007",
+        "2211105501100007",
+        "2211110555000007",
+        "2222222000500007"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1a0818",
+    "1": "#0d3c38",
+    "2": "#07202c",
+    "3": "#348a42",
+    "4": "#176040",
+    "5": "#aa5e34",
+    "6": "#70b64a",
+    "7": "#f8a060",
+    "8": "#7a322a",
+    "9": "#fbd08c",
+    "a": "#bfe06a",
+    "b": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "trades-skills.png",
+  "sourcePath": "art/custom/trades-skills.png",
+  "sourceRegion": [
+    80,
+    16,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.tailor_fine_strings",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

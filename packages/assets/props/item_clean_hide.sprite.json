@@ -1,0 +1,59 @@
+{
+  "name": "item_clean_hide",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "......0000......",
+        "..00..0320..00..",
+        ".03300032000440.",
+        ".03333311222110.",
+        ".03333311222140.",
+        "..033321122140..",
+        "...0332112240...",
+        "...0322112140...",
+        "...0322112140...",
+        "...0222111140...",
+        "..032221111140..",
+        ".03222211111140.",
+        ".03224021041110.",
+        ".04400.40.00440.",
+        "..00...00...00..",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#3e2a26",
+    "1": "#d9b184",
+    "2": "#efd5a8",
+    "3": "#fffaea",
+    "4": "#a87c5c"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_clean_hide.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_clean_hide.hd2.png"
+}

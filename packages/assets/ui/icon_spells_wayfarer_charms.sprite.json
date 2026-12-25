@@ -1,0 +1,66 @@
+{
+  "name": "icon_spells_wayfarer_charms",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".0000000000001..",
+        ".02344444445650.",
+        ".02344445444550.",
+        ".02344457544450.",
+        ".02345557755450.",
+        ".02345775885450.",
+        ".02344578854250.",
+        ".02344588885250.",
+        ".02344455552250.",
+        ".02344444222950.",
+        ".02322222229950.",
+        ".0abccccccccc50.",
+        ".00dddddddddd50.",
+        "...000000000000.",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3c1218",
+    "1": "#260d1a",
+    "2": "#cf6a20",
+    "3": "#97401c",
+    "4": "#f39636",
+    "5": "#5a1f1a",
+    "6": "#f7bd78",
+    "7": "#ffffff",
+    "8": "#f8ebda",
+    "9": "#b85d35",
+    "a": "#ffc76a",
+    "b": "#fff4da",
+    "c": "#6a3a2c",
+    "d": "#ecc994"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_spells_wayfarer_charms.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_spells_wayfarer_charms.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.magic",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

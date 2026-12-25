@@ -29,7 +29,7 @@ export function ends(from: Unit, next: (unit: Unit) => readonly Unit[]) {
   return [...found];
 }
 const makes = (unit: Unit, kind: string) => unit.spec.processes.some(({ outputs }) => outputs.some((s) => s.kind === kind));
-const gives = (unit: Unit) => (unit.spec.engine.type === 'process' ? unit.m.output : unit.m.input);
+const gives = (unit: Unit) => (unit.spec.engine.type === 'process' || unit.spec.engine.type === 'pump' ? unit.m.output : unit.m.input);
 
 /**
  * Works out what a window shows about one machine, from the workshop as the server last sent it. `now` only moves
@@ -46,7 +46,7 @@ export function machineView(works: Works, id: number, catalogue: MachineCatalogu
   const self = units.find((unit) => unit.m.id === id);
   const link = (stuck: (unit: Unit) => boolean) => (unit: Unit): MachineLink => (
     { id: unit.m.id, kind: unit.m.kind, name: unit.spec.definition.displayName, stuck: stuck(unit) });
-  const origins = self ? ends(self, (unit) => units.filter(({ outs }) => outs.some(({ to }) => to === unit))) : [];
+  const origins = self ? ends(self, (unit) => units.filter((other) => other === unit.takes || other.outs.some(({ to }) => to === unit))) : [];
   const targets = self ? ends(self, (unit) => unit.outs.map(({ to }) => to)) : [];
   const from = (...kinds: string[]) => origins
     .filter((unit) => kinds.some((kind) => makes(unit, kind) || countOf(gives(unit), kind) > 0)
@@ -67,14 +67,14 @@ export function machineView(works: Works, id: number, catalogue: MachineCatalogu
   const permille = spec?.engine.type === 'process' ? spec.engine.speedPermille * boost : 1000;
   const unitTicks = (process: SpecProcess) => process.ticks * 1000 / permille / speed;
   const recipeView = (process: SpecProcess): MachineRecipeView => ({ id: process.id, unitTicks: unitTicks(process), outputs: process.outputs });
-  const goods = (kinds: readonly { kind: string; count: number }[], held: Machine['input'], room: number, links: (kind: string) => readonly MachineLink[]) => {
+  const goods = (kinds: readonly { kind: string; count: number }[], held: Machine['input'], room: number, tank: number, links: (kind: string) => readonly MachineLink[]) => {
     const extra = [...new Set(held.map(({ kind }) => kind))].filter((kind) => !kinds.some((s) => s.kind === kind));
     return [...kinds, ...extra.map((kind) => ({ kind, count: 0 }))].map(({ kind, count }): MachineGoods => (
-      { kind, medium: 'item', stock: countOf(held, kind), room, perUnit: count, links: links(kind) }));
+      { kind, medium: catalogue.liquid(kind) ? 'liquid' : 'item', stock: countOf(held, kind), room: catalogue.liquid(kind) ? tank : room, perUnit: count, links: links(kind) }));
   };
-  const store = spec !== undefined && spec.engine.type !== 'process';
+  const store = spec !== undefined && spec.engine.type !== 'process' && spec.engine.type !== 'pump';
   // A long belt holds a piece on each of its tiles.
-  const room = (spec?.room.input ?? 0) * (isLong(machine) ? beltTiles(machine) : 1);
+  const room = ((spec?.room.input ?? 0) || (spec?.tank.input ?? 0)) * (isLong(machine) ? beltTiles(machine) : 1);
 
   const occupied = new Set(works.machines.flatMap((m) => footprint(m, catalogue).map(key)));
   const geometry = spec?.at[machine.direction];
@@ -83,7 +83,7 @@ export function machineView(works: Works, id: number, catalogue: MachineCatalogu
   const inOnly = geometry?.goodsIn.filter((port) => !geometry.goodsOut.some((out) => out.x === port.x && out.y === port.y && out.side === port.side)) ?? [];
 
   const engine = spec?.engine;
-  const own = engine?.type === 'wheel' || engine?.type === 'steam_engine' || engine?.type === 'jar' ? engine.gives : 0;
+  const own = engine && 'gives' in engine ? engine.gives : 0;
   const lines = self ? sources.filter(({ unit, loads, shafts }) => unit === self || shafts.includes(self) || loads.some((load) => load.unit === self)) : [];
   // Two sources can turn the same shaft; each machine on it counts once.
   const users = new Map(lines.flatMap(({ loads }) => loads.map(({ unit, speed: turns }) => [unit, powerNeed(unit.spec.power * turns, unit.ranks)] as const)).reverse());
@@ -117,8 +117,8 @@ export function machineView(works: Works, id: number, catalogue: MachineCatalogu
       endTick: self && self.rate > 0
         ? works.tick + STEP_TICKS * Math.ceil((recipe.ticks * WORK_PER_TICK - machine.progress) / self.rate) : null,
     } : null,
-    inputs: store ? [] : goods(recipe?.inputs ?? [], machine.input, spec?.room.input ?? 0, from),
-    outputs: store ? goods([], machine.input, room, to) : goods(recipe?.outputs ?? [], machine.output, spec?.room.output ?? 0, to),
+    inputs: store ? [] : goods(recipe?.inputs ?? [], machine.input, spec?.room.input ?? 0, spec?.tank.input ?? 0, from),
+    outputs: store ? goods([], machine.input, room, room, to) : goods(recipe?.outputs ?? [], machine.output, spec?.room.output ?? 0, spec?.tank.output ?? 0, to),
     ...all,
     room: Math.max(0, room - total(machine.input)),
     freeInputs: free(inOnly),
@@ -130,7 +130,13 @@ export function machineView(works: Works, id: number, catalogue: MachineCatalogu
       sources: lines.map(({ unit, ready, gives: most }) => ({ ...link(() => !ready || unit.m.state === 'no_water')(unit), gives: most / 1000 })),
       users: [...users].map(([unit, wants]) => ({ id: unit.m.id, kind: unit.m.kind, name: unit.spec.definition.displayName, need: wants })),
     } : null,
-    charge: engine?.type === 'jar' ? { leftTicks: (machine.burning?.left ?? 0) / WORK_PER_TICK, totalTicks: engine.holdsTicks } : null,
+    pick: engine?.type === 'belt' && engine.sorts ? (machine.pick ?? []).map((told) => {
+      const kind = catalogue.sample(told);
+      return { told, kind, group: told.startsWith('tag:') ? catalogue.groupOf(kind)?.name ?? told.slice(4) : null };
+    }) : null,
+    liquid: machine.liquid ?? (store ? machine.input.find(({ kind }) => catalogue.liquid(kind))?.kind : undefined) ?? null,
+    pipes: engine?.type === 'pipe' || (store && (spec?.tank.input ?? 0) > 0 && spec?.room.input === 0),
+    charge: engine?.type === 'jar' || engine?.type === 'hand_crank' ? { leftTicks: (machine.burning?.left ?? 0) / WORK_PER_TICK, totalTicks: engine.holdsTicks } : null,
     fuel: spec?.burns.length ? {
       burning: machine.burning && { kind: machine.burning.kind, leftTicks, totalTicks: burnTicks(machine.burning.kind) },
       stock: machine.fuel.map(({ kind, count }) => ({ kind, count })),

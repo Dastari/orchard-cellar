@@ -16,6 +16,8 @@ export interface HotWorkDependencies {
   readonly now: (ctx: WorldReducerContext) => bigint;
   /** Throws unless the recipe is known, allowed and its station in reach. */
   readonly recipe: (ctx: WorldReducerContext, recipeId: string) => RecipeDefinition;
+  /** What the smith's skills change about this piece: fewer blows, longer bright. */
+  readonly terms: (ctx: WorldReducerContext, recipe: RecipeDefinition) => { readonly brightTicks: bigint; readonly blows: BlowCounts | undefined };
   readonly stationNear: (ctx: WorldReducerContext, station: string) => boolean;
   /** Whether the goods for one piece are in the bag and there is room for it. Throws what is wrong. */
   readonly requireGoods: (ctx: WorldReducerContext, recipe: RecipeDefinition) => void;
@@ -56,15 +58,16 @@ function current(ctx: WorldReducerContext): HotWorkRow {
   if (row === null || row.recipeId === '') throw new SenderError('nothing_on_the_anvil');
   return row;
 }
-function pattern(recipe: RecipeDefinition): BlowCounts {
-  if (recipe.blows === undefined) throw new SenderError('not_hot_work');
-  return recipe.blows;
+function pattern(deps: HotWorkDependencies, ctx: WorldReducerContext, recipe: RecipeDefinition): { readonly blows: BlowCounts; readonly brightTicks: bigint } {
+  const { blows, brightTicks } = deps.terms(ctx, recipe);
+  if (blows === undefined) throw new SenderError('not_hot_work');
+  return { blows, brightTicks };
 }
 
 /** Lays the metal for one piece ready. Another piece on the anvil is put away; its goods never left the bag. */
 export function startHotWork(deps: HotWorkDependencies, ctx: WorldReducerContext, recipeId: string): void {
   const recipe = deps.recipe(ctx, recipeId);
-  pattern(recipe);
+  pattern(deps, ctx, recipe);
   if (!deps.stationNear(ctx, 'forge_hearth')) throw new SenderError('forge_hearth_required');
   deps.requireGoods(ctx, recipe);
   save(ctx, rowOf(ctx.sender, newHotPiece(recipeId, deps.now(ctx)), ctx.db.hot_work.identity.find(ctx.sender)?.fuelHeats ?? 0));
@@ -73,7 +76,7 @@ export function startHotWork(deps: HotWorkDependencies, ctx: WorldReducerContext
 export function pumpHotWork(deps: HotWorkDependencies, ctx: WorldReducerContext): void {
   const row = current(ctx);
   if (!deps.stationNear(ctx, 'forge_hearth')) throw new SenderError('forge_hearth_required');
-  const pumped = pumpBellows(pieceOf(row), deps.now(ctx));
+  const pumped = pumpBellows(pieceOf(row), deps.now(ctx), pattern(deps, ctx, deps.recipe(ctx, row.recipeId)).brightTicks);
   if (!pumped.ok) throw new SenderError(pumped.code);
   let fuel = row.fuelHeats;
   if (pumped.piece.heats > row.heats) {
@@ -91,16 +94,16 @@ export function pumpHotWork(deps: HotWorkDependencies, ctx: WorldReducerContext)
 export function strikeHotWork(deps: HotWorkDependencies, ctx: WorldReducerContext, blow: string): void {
   const row = current(ctx), recipe = deps.recipe(ctx, row.recipeId);
   if (!(BLOWS as readonly string[]).includes(blow)) throw new SenderError('unknown_blow');
-  const struck = strikeMetal(pieceOf(row), pattern(recipe), blow as Blow, deps.now(ctx));
+  const { blows, brightTicks } = pattern(deps, ctx, recipe), struck = strikeMetal(pieceOf(row), blows, blow as Blow, deps.now(ctx), brightTicks);
   if (!struck.ok) throw new SenderError(struck.code);
   save(ctx, rowOf(ctx.sender, struck.piece, row.fuelHeats));
 }
 
 /** Hardens the shaped piece. A trough does it at once; without one the metal cools in the air until it is dark. */
 export function quenchHotWork(deps: HotWorkDependencies, ctx: WorldReducerContext): void {
-  const row = current(ctx), recipe = deps.recipe(ctx, row.recipeId), piece = pieceOf(row);
-  if (!isShaped(pattern(recipe), piece.done)) throw new SenderError('piece_not_shaped');
-  if (metalHeat(piece, deps.now(ctx)).heat !== 'dark' && !deps.stationNear(ctx, 'quench_trough')) throw new SenderError('metal_still_hot');
+  const row = current(ctx), recipe = deps.recipe(ctx, row.recipeId), piece = pieceOf(row), { blows, brightTicks } = pattern(deps, ctx, recipe);
+  if (!isShaped(blows, piece.done)) throw new SenderError('piece_not_shaped');
+  if (metalHeat(piece, deps.now(ctx), brightTicks).heat !== 'dark' && !deps.stationNear(ctx, 'quench_trough')) throw new SenderError('metal_still_hot');
   deps.finish(ctx, recipe.experience === undefined ? recipe : { ...recipe, experience: hotWorkExperience(recipe.experience, row.heats) });
   save(ctx, rowOf(ctx.sender, { ...newHotPiece('', 0n), done: NO_BLOWS }, row.fuelHeats));
 }
