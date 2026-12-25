@@ -87,9 +87,9 @@ export class RulesScreen implements ContentPage {
   #itemName(id: string): string { return definitionName(this.#sessionOf('item')?.definitions.get(id), id); }
   picture(entry: Definition): UiStudioPictureSource {
     const { pictures } = this.app, art = (name: unknown): UiStudioPictureSource | null => typeof name === 'string' ? () => pictures.frame(name) : null;
-    const item = entry.kind === 'crop' ? entry.harvestItem : entry.kind === 'process' ? entry.outputs[0]?.item : entry.kind === 'shop' ? entry.offers[0]?.item : entry.kind === 'loot' ? entry.groups.flatMap(({ entries }) => entries.flatMap(({ target }) => 'item' in target ? [target.item] : []))[0] : undefined;
+    const item = entry.kind === 'item' ? entry.id : entry.kind === 'crop' ? entry.harvestItem : entry.kind === 'process' ? entry.outputs[0]?.item : entry.kind === 'shop' ? entry.offers[0]?.item : entry.kind === 'loot' ? entry.groups.flatMap(({ entries }) => entries.flatMap(({ target }) => 'item' in target ? [target.item] : []))[0] : undefined;
     if (item) return pictures.item(item);
-    return art(readFact(entry, 'presentation.asset') ?? readFact(entry, 'components.sprite.asset') ?? readFact(entry, 'visual.asset') ?? readFact(entry, 'iconAsset') ?? readFact(entry, 'icon.asset')) ?? { icon: ruleGroupOf(entry.kind)?.icon ?? 'box' };
+    return art(readFact(entry, 'presentation.asset') ?? readFact(entry, 'components.sprite.asset') ?? readFact(entry, 'visual.asset') ?? readFact(entry, 'iconAsset')) ?? { icon: ruleGroupOf(entry.kind)?.icon ?? 'box' };
   }
   /** What stands in the list. Whoever types a name finds it in every group, not only in the one that is open. */
   #found(): readonly Definition[] {
@@ -193,7 +193,7 @@ export class RulesScreen implements ContentPage {
   #shelf(): UiElement {
     const { studio } = ui, { session } = this, changes = (session?.changes ?? []).filter(({ definitionKind }) => ruleGroupOf(definitionKind as SupportedContentKind) !== null || definitionKind === 'item');
     return studio.band({ id: 'rules.shelf', edge: 'bottom', layout: { width: 'grow', height: uiFixed(UI_STUDIO_SHELF), padding: { left: 6, right: 6, top: 4 }, gap: 2, overflow: 'clip', align: 'center' }, children: changes.length === 0 ? [studio.quiet('What you change stands here until it goes live.', { layout: wide })]
-      : changes.slice(0, 12).map(diff => { const entry = (diff.after ?? diff.before)!; return studio.choice({ id: `rules.changed.${diff.id}`, label: this.nameOf(entry), picture: entry.kind === 'item' ? this.app.pictures.item(entry.id) : this.picture(entry), fit: 'contain', layout: { width: uiFixed(78) }, chosen: diff.id === this.#chosen, onPress: () => { this.opens(diff)?.(); } }); }) });
+      : changes.slice(0, 12).map(diff => { const entry = (diff.after ?? diff.before)!; return studio.choice({ id: `rules.changed.${diff.id}`, label: this.nameOf(entry), picture: this.picture(entry), fit: 'contain', layout: { width: uiFixed(78) }, chosen: diff.id === this.#chosen, onPress: () => { this.opens(diff)?.(); } }); }) });
   }
   #floats(room: number): UiElement[] {
     const { session } = this, floats: UiElement[] = [];
