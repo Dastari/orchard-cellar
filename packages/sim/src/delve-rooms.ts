@@ -444,7 +444,7 @@ function dress(dig: Dig, theme: DelveTheme, kind: DelveRoomKind, doors: readonly
   const slits = new Set(dig.fixtures.filter((fixture) => fixture.kind === 'darts').map((fixture) => at(fixture.tileX, fixture.tileY)));
   for (const wall of walls) {
     if (lights.length >= (kind === 'boss' ? 8 : 6)) break;
-    if (slits.has(at(wall.tileX, wall.tileY - 1)) || lights.some((light) => apart(light, wall) < 5)) continue;
+    if (slits.has(at(wall.tileX, wall.tileY - 1)) || doors.some((door) => apart(door, wall) < 2) || lights.some((light) => apart(light, wall) < 5)) continue;
     if (dig.taken.has(at(wall.tileX, wall.tileY)) && !dig.fixtures.every((fixture) => fixture.tileX !== wall.tileX || fixture.tileY !== wall.tileY)) continue;
     lights.push(wall);
     dig.decor.push({ kind: 'torch', tileX: wall.tileX, tileY: wall.tileY - 1, variant: dice.below(4) });
@@ -453,7 +453,7 @@ function dress(dig: Dig, theme: DelveTheme, kind: DelveRoomKind, doors: readonly
   const worn: RogueTilePoint[] = [];
   for (const wall of walls) {
     if (worn.length >= 6) break;
-    if ([...lights, ...worn].some((other) => apart(other, wall) < 2) || doors.some((door) => apart(door, wall) < 2) || dig.fixtures.some((fixture) => apart(fixture, wall) < 2)) continue;
+    if ([...lights, ...worn].some((other) => apart(other, wall) < 2) || doors.some((door) => apart(door, wall) < 3) || dig.fixtures.some((fixture) => apart(fixture, wall) < 2)) continue;
     worn.push(wall);
     dig.decor.push({ kind: 'hanging', tileX: wall.tileX, tileY: wall.tileY - 1, variant: dice.below(6) });
   }
@@ -468,8 +468,8 @@ function dress(dig: Dig, theme: DelveTheme, kind: DelveRoomKind, doors: readonly
   // Something glows where one comes in, and all along the walls: a room is dim, never blind.
   scatter('glow', 2, (x, y) => nearWall(x, y) && apart({ tileX: x, tileY: y }, dig.spawn) <= 4);
   scatter('glow', dice.between(7, 10), nearWall);
-  scatter('cluster', dice.between(2, 4), nearWall);
-  scatter('rubble', dice.between(3, 6), (x, y) => dig.open(x, y));
+  scatter('cluster', dice.between(4, 7), nearWall);
+  scatter('rubble', dice.between(6, 10), (x, y) => dig.open(x, y));
   scatter('bones', kind === 'recovery' || kind === 'landing' ? 0 : dice.between(1, 3), (x, y) => dig.open(x, y));
   scatter('drip', dice.between(2, 4), (x, y) => dig.open(x, y));
   scatter('dust', dice.between(2, 4), (x, y) => dig.roomy(x, y));
@@ -555,7 +555,7 @@ function attempt(seed: number, roomNumber: number, kind: DelveRoomKind, theme: D
   const doorTiles = chooseDoors(dig);
   if (doorTiles === null || !furnish(dig, kind)) return null;
   if (kind === 'combat' || kind === 'elite') monuments(dig, dig.dice.between(1, 2));
-  else if (kind === 'landing' || kind === 'recovery' || kind === 'shop') monuments(dig, 1);
+  else if (kind !== 'boss' && kind !== 'trap' && kind !== 'puzzle') monuments(dig, 1);
   if (kind === 'combat' || kind === 'elite' || kind === 'recovery') pools(dig, theme, kind === 'recovery' ? 1 : 3);
   dress(dig, theme, kind, Object.values(doorTiles));
   const elevations = Int16Array.from(dig.floor, (floor) => floor === 1 ? 0 : 1);

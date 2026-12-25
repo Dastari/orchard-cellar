@@ -4,7 +4,7 @@ import { ROGUE_ROOM_SIZE_TILES as SIZE, type DelveDecor, type DelveDecorKind, ty
 const share = (x: number, y: number, salt: number): number => (Math.imul(Math.imul(x, 73_856_093) ^ Math.imul(y, 19_349_663) ^ Math.imul(salt, 83_492_791), 0x9e37_79b1) >>> 0) / 2 ** 32;
 /** How many of each, and how far apart. */
 const DRESS: readonly (readonly [kind: DelveDecorKind, count: number, apart: number, where: 'face' | 'edge' | 'open'])[] = [
-  ['torch', 4, 4, 'face'], ['hanging', 4, 3, 'face'], ['glow', 7, 3, 'edge'], ['cluster', 4, 4, 'edge'], ['rubble', 5, 3, 'open'], ['drip', 3, 5, 'open'], ['dust', 4, 5, 'open'], ['bats', 1, 5, 'face'],
+  ['torch', 4, 4, 'face'], ['hanging', 4, 3, 'face'], ['glow', 7, 3, 'edge'], ['cluster', 6, 3, 'edge'], ['rubble', 8, 3, 'open'], ['drip', 3, 5, 'open'], ['dust', 4, 5, 'open'], ['bats', 1, 5, 'face'],
 ];
 
 let last: { readonly ground: object; readonly lobby: object; readonly room: DelveRoomNow } | null = null;
@@ -32,7 +32,7 @@ export function delveLobbyRoom(terrain: TerrainArray, lobby: RuntimeHearthLobbyD
     for (const spot of spots) {
       if (chosen.length >= count) break;
       const near = (other: { readonly tileX: number; readonly tileY: number }, reach: number): boolean => Math.abs(other.tileX - spot.tileX) + Math.abs(other.tileY - spot.tileY) < reach;
-      if (!chosen.some(other => near(other, apart)) && !decor.some(other => near(other, 2))) chosen.push(spot);
+      if (!chosen.some(other => near(other, apart)) && !decor.some(other => near(other, 2) || where === 'face' && Math.abs(other.tileX - spot.tileX) < 2 && Math.abs(other.tileY - spot.tileY) < 2)) chosen.push(spot);
     }
     decor.push(...chosen.map(({ tileX, tileY }) => ({ kind, tileX, tileY: kind === 'torch' || kind === 'hanging' ? tileY - 1 : tileY, variant: Math.floor(share(tileX, tileY, 17) * 4) })));
   }

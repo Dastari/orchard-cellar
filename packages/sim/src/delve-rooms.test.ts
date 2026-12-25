@@ -54,7 +54,7 @@ describe('the rooms of a Delve', () => {
       const { blocked, liquid, fixtures, doorTiles, enemySpawns } = generateDelveRoom(seeds[index]!, index, kind, DELVE_THEMES[index % DELVE_THEMES.length]!);
       for (const letter of JSON.stringify([[...blocked], [...liquid], fixtures, doorTiles, enemySpawns])) hash = Math.imul(hash ^ letter.charCodeAt(0), 16_777_619) >>> 0;
     }
-    expect(hash).toBe(2_607_727_178);
+    expect(hash).toBe(730_699_761);
   });
 
   it('decides nothing with functions that browsers round differently', () => {
@@ -93,7 +93,7 @@ describe('the rooms of a Delve', () => {
   });
 
   it('sets one or two great things into its larger rooms, with room to walk all around them', () => {
-    for (const kind of ['combat', 'elite', 'landing', 'recovery', 'shop'] as const) for (const layout of rooms(kind)) {
+    for (const kind of ['combat', 'elite', 'landing', 'recovery', 'shop', 'treasure', 'vault', 'vein'] as const) for (const layout of rooms(kind)) {
       const parts = layout.fixtures.filter((fixture) => fixture.kind === 'monument'), blocked = delveBlocked(layout, readDelveMarks(layout, ''));
       expect(parts.length % 2, layout.id).toBe(0); expect(parts.length, layout.id).toBeGreaterThan(0);
       for (const west of parts.filter((part) => part.beat === 0)) for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 2; dx += 1) {
@@ -110,9 +110,9 @@ describe('the rooms of a Delve', () => {
       hung += 1;
       for (const dx of [-1, 0, 1]) expect(layout.elevations[one.tileY * SIZE + one.tileX + dx], layout.id).toBe(1);
       expect(layout.elevations[(one.tileY + 1) * SIZE + one.tileX], layout.id).toBe(0);
-      const near = (other: RogueTilePoint): boolean => Math.abs(other.tileX - one.tileX) < 2 && Math.abs(other.tileY - one.tileY) < 2;
+      const near = (other: RogueTilePoint, reach = 2): boolean => Math.abs(other.tileX - one.tileX) < reach && Math.abs(other.tileY - one.tileY) < reach;
       expect(layout.decor.some((other) => other !== one && (other.kind === 'torch' || other.kind === 'hanging') && near(other)), layout.id).toBe(false);
-      expect(DOORS.some((side) => near({ tileX: layout.doorTiles[side].tileX, tileY: layout.doorTiles[side].tileY - 1 })), layout.id).toBe(false);
+      expect(DOORS.some((side) => near({ tileX: layout.doorTiles[side].tileX, tileY: layout.doorTiles[side].tileY - 1 }, 3)), layout.id).toBe(false);
     }
     expect(hung).toBeGreaterThan(600);
   });
