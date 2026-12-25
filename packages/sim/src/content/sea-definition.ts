@@ -32,6 +32,15 @@ export interface SeaGroundData {
   readonly seasons: readonly SeaSeason[];
   /** From this hour until that one; past midnight when the second is the smaller. */ readonly from: number; readonly until: number;
 }
+/** Waters where a creature hunts ships at some hours (sea-serpent.ts). */
+export interface SeaLairData {
+  readonly id: string; readonly name: string; readonly open: boolean; readonly at: SeaPoint; /** In tiles. */ readonly radius: number;
+  /** From this hour until that one, as for a ground. */ readonly from: number; readonly until: number;
+  /** Its own health, and what one ram takes from a hull. */ readonly health: number; readonly hurt: number;
+  /** After so many rams that hit nothing it gives up. */ readonly rams: number;
+  /** Combat experience for whoever ends it. */ readonly experience: number;
+  /** Goods that drift where it gave up, and where it was slain. */ readonly spent: number; readonly slain: number;
+}
 /** A buoy beside a way into a harbour: red to the left of whoever comes in, green to the right. */
 export interface SeaBuoyData { readonly at: SeaPoint; readonly side: 'port' | 'starboard' }
 /** The turning light of a lighthouse. */
@@ -65,6 +74,7 @@ export interface SeaContentDefinition {
   readonly buoys: readonly SeaBuoyData[];
   readonly beacons: readonly SeaBeaconData[];
   readonly passages: readonly SeaPassageData[];
+  readonly lairs: readonly SeaLairData[];
 }
 
 /** Over so many tiles at its edge a stream fades in. */
@@ -95,7 +105,7 @@ function line(value: unknown, path: string): readonly SeaPoint[] {
 }
 
 export function parseSeaFields(source: Record<string, unknown>): Omit<SeaContentDefinition, 'id' | 'kind' | 'schemaVersion' | 'retired' | 'replacement'> {
-  record(source, '$', ['id', 'kind', 'schemaVersion', 'retired', 'replacement', 'name', 'space', 'streams', 'swells', 'grounds', 'buoys', 'beacons', 'passages']);
+  record(source, '$', ['id', 'kind', 'schemaVersion', 'retired', 'replacement', 'name', 'space', 'streams', 'swells', 'grounds', 'buoys', 'beacons', 'passages', 'lairs']);
   const { space, buoys = [] } = source;
   return {
     name: text(source['name'], '$.name', 48),
@@ -134,6 +144,12 @@ export function parseSeaFields(source: Record<string, unknown>): Omit<SeaContent
       return { id: slug(row['id'], `${path}.id`), name: text(row['name'], `${path}.name`, 32), open: flag(row['open'], `${path}.open`), craft: craft === 'ship' || craft === 'balloon' ? craft : fail(`${path}.craft`, 'expected ship or balloon'),
         look: slug(row['look'], `${path}.look`), price: whole(row['price'], `${path}.price`, 0, 1_000_000), takes: whole(row['takes'], `${path}.takes`, 5, 600), waits: whole(row['waits'], `${path}.waits`, 5, 600), places: whole(row['places'], `${path}.places`, 1, 8),
         ends: [end(0), end(1)], legs: legs.map((leg: unknown, at) => { const one = record(leg, `${path}.legs[${at}]`, ['space', 'line']); return { space: spaceName(one['space'], `${path}.legs[${at}].space`), line: line(one['line'], `${path}.legs[${at}].line`) }; }) };
+    }),
+    lairs: source['lairs'] === undefined ? [] : list(source['lairs'], '$.lairs', (value, path): SeaLairData => {
+      const row = record(value, path, ['id', 'name', 'open', 'at', 'radius', 'from', 'until', 'health', 'hurt', 'rams', 'experience', 'spent', 'slain']), from = whole(row['from'], `${path}.from`, 0, 23), until = whole(row['until'], `${path}.until`, 0, 24);
+      return { id: slug(row['id'], `${path}.id`), name: text(row['name'], `${path}.name`, 32), open: flag(row['open'], `${path}.open`), at: point(row['at'], `${path}.at`), radius: whole(row['radius'], `${path}.radius`, 12, 256),
+        from, until: from === until ? fail(`${path}.until`, 'is the same as from') : until, health: whole(row['health'], `${path}.health`, 1, 10_000), hurt: whole(row['hurt'], `${path}.hurt`, 0, 10), rams: whole(row['rams'], `${path}.rams`, 1, 12),
+        experience: whole(row['experience'], `${path}.experience`, 0, 10_000), spent: whole(row['spent'], `${path}.spent`, 0, 6), slain: whole(row['slain'], `${path}.slain`, 0, 6) };
     }),
   };
 }

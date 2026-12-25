@@ -93,6 +93,7 @@ import {
 import { applyRailCommand, parseRailCommand, railSnapshot, receiptStatus } from './railway.js';
 import { ensureShipHold, ownHold, pilotHold } from './ship-cargo.js';
 import { sailPastDrift, sea_drift } from './sea-drift.js';
+import { hurtSerpent, sea_hunt, serpentOpen, SERPENT, stepSeaHunt, sweepSeaHunts } from './sea-serpent.js';
 import { ashore, boardPassage, crewAt, joinCrew, leavePassage, passage_rider, tickPassages, type CrewedShip } from './sea-passage.js';
 import { fitPart, haulNet, loseOutfit, shipOf, ship_outfit, showLoad } from './ship-outfit.js';
 import {
@@ -3889,6 +3890,7 @@ const spacetimedb = schema({
   ship_boat,
   ship_outfit,
   sea_drift,
+  sea_hunt,
   passage_rider,
   world_wildlife_profile,
   rogue_enemy_profile,
@@ -5947,6 +5949,12 @@ function mountedNpcFor(
   identity: WorldReducerContext['sender'],
 ) {
   return firstIndexRow(ctx.db.world_npc.by_rider.filter(identity));
+}
+
+/** The ship somebody stands on, at the helm or as one of the crew. */
+function deckUnder(ctx: WorldReducerContext, identity: WorldReducerContext['sender']): bigint | null {
+  const mount = mountedNpcFor(ctx, identity);
+  return mount !== null && sailingShip(mount.kind) !== null ? mount.id : crewShip(ctx.db.passage_rider.identity.find(identity)?.passage ?? '');
 }
 
 function horseAllowedInSpace(ctx: WorldReducerContext, spaceId: number): boolean {
@@ -26292,6 +26300,7 @@ function outdoorProjectileSegmentAllowed(policy:CombatRegionPolicy|undefined,spa
 
 function outdoorEnemyDamageAllowed(ctx:WorldReducerContext,npc:WorldNpcRow,attacker:WorldReducerContext['sender'],
   attackOrigin?:{x:number;y:number}):boolean {
+  if(npc.kind===SERPENT)return serpentOpen(ctx.db,npc)&&ctx.db.player_position.identity.find(attacker)?.spaceId===npc.spaceId;
   const profile=ctx.db.outdoor_enemy_profile.npcId.find(npc.id);
   const player=ctx.db.player_position.identity.find(attacker);
   if(profile===null||player===null||npc.health===0||npc.spaceId!==TOPSIDE_SPACE_ID||player.spaceId!==npc.spaceId)return false;
@@ -26316,6 +26325,11 @@ function damageOutdoorEnemy(ctx:WorldReducerContext,npc:WorldNpcRow,attacker:Wor
   damageCenti:number,critical:boolean,tick:bigint,attackOrigin?:{x:number;y:number},
   xpTrack: 'combat' | 'magic' = 'combat'):number {
   if(!outdoorEnemyDamageAllowed(ctx,npc,attacker,attackOrigin))return 0;
+  if(npc.kind===SERPENT){
+    noteFight(ctx,attacker,tick);
+    return hurtSerpent(ctx.db,contentRegistry(ctx),npc,attacker,damageCenti,critical,tick,{ experience:(who,amount)=>{grantSkillExperience(ctx,who,xpTrack,BigInt(amount));},
+      dealt:(who,centi)=>recordPlayerStatistic(ctx,who,'damage_dealt',BigInt(centi),tick,SERPENT), slain:who=>recordDefeat(ctx,who,[],SERPENT,tick) });
+  }
   const profile=ctx.db.outdoor_enemy_profile.npcId.find(npc.id)!;
   if(damageCenti<=0)return 0;
   const registry=contentRegistry(ctx),authored=runtimeHearthEnemyDefinition(registry,profile.enemyKind)!;
@@ -28749,6 +28763,7 @@ function runOneHertzTickMaintenance(
   updateCounters: ReturnType<typeof emptyTickUpdateCounters>,
 ): void {
   if (maintenanceAuthorityTick % BigInt(AUTHORITY_HZ) !== 0n) return;
+  sweepSeaHunts(ctx.db, maintenanceAuthorityTick);
   // Trade actions revalidate range synchronously; this cadence only expires
   // idle sessions and closes the UI after players move apart.
   for (const trade of ctx.db.player_trade_session.iter()) {
@@ -29668,6 +29683,18 @@ export const stepWorld = spacetimedb.reducer(
         const steered = helm === null ? null : ctx.db.ship_helm.boatId.find(mount.id);
         sailPastDrift(ctx.db, wildlifeRegistry, mount, sailingShip(mount.kind)?.beam ?? 16, { x: nextPosition.x, y: nextPosition.y, heading: steered?.heading ?? facingHeading(nextPosition.facing as Direction), speed: steered?.speed ?? (moved ? 1 : 0) },
           row, bare, { weather: isWeatherMode(environment.weatherMode) ? environment.weatherMode : 'auto', calendarTick, tick: authorityTick });
+        const hunted = steered === null ? null : shipOf(ctx.db, mount);
+        if (steered !== null && hunted !== null) stepSeaHunt(ctx.db, wildlifeRegistry, mount, hunted, steered, row, bare, calendarTick, authorityTick, {
+          mend: id => { const hull = ctx.db.world_npc.id.find(id), whole = hull === null ? 0 : runtimeNpcDefinition(contentRegistry(ctx), hull)?.health ?? 0; if (hull !== null && hull.health > 0 && hull.health < whole) updateWorldNpc(ctx, { ...hull, health: hull.health + 1, lastHitCritical: false, authorityTick }); },
+          // A ram takes the way off her as well.
+          hit: (id, hurt) => {
+            const hull = ctx.db.world_npc.id.find(id); if (hull === null) return false;
+            if (hull.health <= hurt) { sinkBoat(ctx, hull, authorityTick); return false; }
+            updateWorldNpc(ctx, { ...hull, health: hull.health - hurt, lastHitCritical: false, authorityTick });
+            const now = ctx.db.ship_helm.boatId.find(id); if (now !== null) ctx.db.ship_helm.boatId.update({ ...now, speed: Math.trunc(now.speed / 3), authorityTick });
+            return true;
+          },
+        });
       }
       for (const chest of ctx.db.world_chest.by_carrier.filter(row.identity)) {
         const tileX = Math.floor(player.position.x / TILE_SIZE_FIXED);
@@ -29799,14 +29826,16 @@ export const stepWorld = spacetimedb.reducer(
       const flyingOn = launch.piercedNpcId !== 0n;
       // Hulls precede riders at an overlapping landing point so an arrow can
       // sink an occupied boat instead of being swallowed by the rider hitbox.
+      // Whoever shoots from a deck hits neither that ship nor the people on it.
+      const deck = deckUnder(ctx, projectile.owner);
       for (const npc of flyingOn ? [] : npcsBySpace.get(projectile.spaceId) ?? []) {
-        if (runtimeNpcMount(contentRegistry(ctx), npc)?.adapter !== 'boat' || npc.health === 0 || npc.rider?.isEqual(projectile.owner) === true || waitsForCrew(ctx.db, npc)) continue;
+        if (npc.id === deck || runtimeNpcMount(contentRegistry(ctx), npc)?.adapter !== 'boat' || npc.health === 0 || npc.rider?.isEqual(projectile.owner) === true || waitsForCrew(ctx.db, npc)) continue;
         targets.push({ kind: 'npc', id: npc.id.toString(), ...boatProjectileBounds(npc) });
       }
       for (const previousPlayer of flyingOn ? [] : playersBySpace.get(projectile.spaceId) ?? []) {
         const player = ctx.db.player_position.identity.find(previousPlayer.identity);
         if (player === null || player.spaceId !== projectile.spaceId) continue;
-        if (player.identity.isEqual(projectile.owner) || triesScene(ctx, player.identity) || protectedInScene(ctx, questServices, player.identity, authorityTick)) continue;
+        if (player.identity.isEqual(projectile.owner) || deck !== null && deckUnder(ctx, player.identity) === deck || triesScene(ctx, player.identity) || protectedInScene(ctx, questServices, player.identity, authorityTick)) continue;
         const online = [
           ...ctx.db.connection_presence_v2.by_identity.filter(player.identity),
         ].length > 0;
@@ -29823,7 +29852,7 @@ export const stepWorld = spacetimedb.reducer(
           && runtimeCreatureIsHuntable(wildlifeRegistry, profile.species);
         const validRogueEnemy = rogueProfile !== null
           && rogueRunForIdentity(ctx, projectile.owner)?.id === rogueProfile.runId;
-        const validOutdoorEnemy=ctx.db.outdoor_enemy_profile.npcId.find(npc.id)!==null;
+        const validOutdoorEnemy=ctx.db.outdoor_enemy_profile.npcId.find(npc.id)!==null||npc.kind===SERPENT&&serpentOpen(ctx.db,npc);
         if (npc.health === 0 || (!validWildlife && !validRogueEnemy && !validOutdoorEnemy)) continue;
         targets.push({
         kind: 'npc', id: npc.id.toString(),
@@ -29920,7 +29949,7 @@ export const stepWorld = spacetimedb.reducer(
             pierced = launch.piercing && !flyingOn;
             const chargedDamage=launch.damageCenti;
             const rogueProfile = ctx.db.rogue_enemy_profile.npcId.find(npc.id);
-            if(ctx.db.outdoor_enemy_profile.npcId.find(npc.id)!==null) {
+            if(npc.kind===SERPENT||ctx.db.outdoor_enemy_profile.npcId.find(npc.id)!==null) {
               damageOutdoorEnemy(ctx,npc,projectile.owner,chargedDamage,launch.critical,authorityTick,anchorAbove(from));
             } else if (rogueProfile !== null
               && rogueRunForIdentity(ctx, projectile.owner)?.id === rogueProfile.runId) {
@@ -30207,7 +30236,7 @@ export const stepWorld = spacetimedb.reducer(
     const activeTraversal = runtimeTraversalPolicy(activeContentRegistry)?.mode === 'active';
     const animalFriends = followedAnimals(ctx, outdoorPlayers, authorityTick);
     for (const snapshotNpc of occupiedNpcs) {
-      if (residents.has(snapshotNpc.id) || additional.owned.has(snapshotNpc.id)) continue;
+      if (residents.has(snapshotNpc.id) || additional.owned.has(snapshotNpc.id) || snapshotNpc.kind === SERPENT) continue;
       const currentNpc = ctx.db.world_npc.id.find(snapshotNpc.id);
       if (currentNpc === null) continue;
       const npc = currentNpc.residentAction || currentNpc.residentMood

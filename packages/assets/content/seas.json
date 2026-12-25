@@ -523,6 +523,26 @@
           }
         ]
       }
+    ],
+    "lairs": [
+      {
+        "id": "night_water",
+        "name": "Sea Serpent",
+        "open": true,
+        "at": [
+          505,
+          70
+        ],
+        "radius": 60,
+        "from": 20,
+        "until": 5,
+        "health": 260,
+        "hurt": 2,
+        "rams": 4,
+        "experience": 160,
+        "spent": 1,
+        "slain": 3
+      }
     ]
   }
 ]

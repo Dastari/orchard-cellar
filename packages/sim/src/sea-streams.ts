@@ -63,14 +63,14 @@ export function streamAt(streams: readonly SeaStream[], place: Vec2Fixed): Strea
 
 /** One sea, ready to be asked. Only what is open is in it. */
 export interface Sea {
-  readonly name: string; readonly streams: readonly SeaStream[]; readonly swells: readonly SeaSwell[]; readonly grounds: readonly SeaGroundData[]; readonly buoys: readonly SeaBuoyData[]; readonly beacons: readonly SeaBeaconData[];
+  readonly name: string; readonly streams: readonly SeaStream[]; readonly swells: readonly SeaSwell[]; readonly grounds: readonly SeaGroundData[]; readonly buoys: readonly SeaBuoyData[]; readonly beacons: readonly SeaBeaconData[]; readonly lairs: readonly SeaLairData[];
   readonly streamAt: (place: Vec2Fixed) => StreamHere | null;
   /** Thousandths of the highest waves at a place, on a dry day or in rain and wind. */ readonly swellAt: (place: Vec2Fixed, foul: boolean) => number;
 }
-export function buildSea({ name, streams, swells, grounds = [], buoys = [], beacons = [] }: Pick<SeaContentDefinition, 'name' | 'streams' | 'swells'> & Partial<Pick<SeaContentDefinition, 'grounds' | 'buoys' | 'beacons'>>): Sea {
+export function buildSea({ name, streams, swells, grounds = [], buoys = [], beacons = [], lairs = [] }: Pick<SeaContentDefinition, 'name' | 'streams' | 'swells'> & Partial<Pick<SeaContentDefinition, 'grounds' | 'buoys' | 'beacons' | 'lairs'>>): Sea {
   const roads = buildSeaStreams(streams.filter(({ open }) => open)), waves = swells.filter(({ open }) => open).map(swell => Object.freeze({ ...swell, ...road(swell.id, swell.halfWidth, swell.line) }));
   return Object.freeze({
-    name, streams: roads, swells: waves, grounds, buoys, beacons, streamAt: (place: Vec2Fixed) => roads.length === 0 ? null : streamAt(roads, place),
+    name, streams: roads, swells: waves, grounds, buoys, beacons, lairs: lairs.filter(({ open }) => open), streamAt: (place: Vec2Fixed) => roads.length === 0 ? null : streamAt(roads, place),
     swellAt: (place: Vec2Fixed, foul: boolean) => {
       let most = 0;
       for (const swell of waves) if (!beyond(swell, place)) most = Math.max(most, Math.trunc(Math.max(0, inside(swell.halfWidth, swell.fade, Math.min(...waysTo(swell, place)))) * (foul ? swell.foul : swell.fair) / FULL));
@@ -99,6 +99,9 @@ export function seaOf(content: SeaContent, spaceId: number): Sea | null {
 /** Whether the fish are at this ground now. */
 export const groundOpen = ({ seasons, from, until }: Pick<SeaGroundData, 'seasons' | 'from' | 'until'>, { season, hour }: { readonly season: string; readonly hour: number }): boolean =>
   (seasons as readonly string[]).includes(season) && (from < until ? hour >= from && hour < until : hour >= from || hour < until);
+/** The creature that hunts at a place in fixed units and at this hour, or null. */
+export const lairAt = (sea: Pick<Sea, 'lairs'> | null, { x, y }: Vec2Fixed, hour: number, more = 0): SeaLairData | null =>
+  sea?.lairs.find(({ at, radius, from, until }) => ((at[0] + .5) * TILE_SIZE_FIXED - x) ** 2 + ((at[1] + .5) * TILE_SIZE_FIXED - y) ** 2 < ((radius + more) * TILE_SIZE_FIXED) ** 2 && (from < until ? hour >= from && hour < until : hour >= from || hour < until)) ?? null;
 /** The ground with fish in it at a place in fixed units, or null. */
 export const groundAt = (sea: Pick<Sea, 'grounds'> | null, { x, y }: Vec2Fixed, now: { readonly season: string; readonly hour: number }): SeaGroundData | null =>
   sea?.grounds.find(ground => ((ground.at[0] + .5) * TILE_SIZE_FIXED - x) ** 2 + ((ground.at[1] + .5) * TILE_SIZE_FIXED - y) ** 2 < (ground.radius * TILE_SIZE_FIXED) ** 2 && groundOpen(ground, now)) ?? null;

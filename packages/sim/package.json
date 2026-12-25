@@ -167,6 +167,7 @@
     "./sea-chart": "./src/sea-chart.ts",
     "./ship-parts": "./src/ship-parts.ts",
     "./sea-passage": "./src/sea-passage.ts",
+    "./sea-serpent": "./src/sea-serpent.ts",
     "./sea-drift": "./src/sea-drift.ts",
     "./sea-streams": "./src/sea-streams.ts",
     "./homestead-upgrades": "./src/homestead-upgrades.ts",
