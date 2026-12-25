@@ -123,7 +123,7 @@ describe('bootstrap item lifecycle catalog ownership', () => {
     expect(inertManifest.reviewedAgainst).toEqual({
       bootstrapItemCount: 1259,
       dataGraphItemCount: 201,
-      transactionItemCount: 299,
+      transactionItemCount: actionOwners.furnitureTransactions.itemIds.length + actionOwners.spellTransactions.itemIds.length,
       lifecycleRevision: 42,
       lifecycleBundleSha256: AUTHORED_LIFECYCLE_BUNDLE_SHA256,
       authoredCallbackCount: 274,

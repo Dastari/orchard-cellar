@@ -20,7 +20,7 @@ import { cutsPlants, feedsPlants, plantFed, plantPruned } from './plant-care.js'
 import {
   animalHomes, eggsInNest, feeders, hayIn, hensOfNest, houseAnimal, livestockOf, movedOut, nextFarmAnimalId, rackPoint, settledFarm, walkFarmAnimal, withHay, type FarmAnimalRow,
 } from './farm-animals.js';
-import { animalGoods, beePace, calendarDay, farmAnimalHand, farmFlowers, farmLivestock, givenAnimal, livestockOfYoung, strokedAnimal } from '@orchard/sim/livestock';
+import { animalGoods, beePace, calendarDay, farmAnimalHand, farmFlowers, givenAnimal, livestockOfYoung, strokedAnimal } from '@orchard/sim/livestock';
 import { missingPosts, standsInTub, treadFruit, treadingMash, vineOnSlope } from '@orchard/sim/vines';
 import { ripeSince } from '@orchard/sim/crops';
 import { cropStars, farmStars, labelStars, prunedNow, starredEffect, starredHunger, starredSale, takesStars, treeStars, writeLabel, seasonAtCalendarTick, yearAtCalendarTick } from '@orchard/sim/stars';
@@ -26109,7 +26109,7 @@ export const gatherEggs = spacetimedb.reducer(
 export const fillFeeder = spacetimedb.reducer(
   { placeableId: t.u64() },
   (ctx, { placeableId }) => {
-    const { position, registry, held } = requireFarmYard(ctx), rack = ctx.db.world_placeable.id.find(placeableId);
+    const { position, held } = requireFarmYard(ctx), rack = ctx.db.world_placeable.id.find(placeableId);
     const feeder = rack === null || rack.carriedBy !== undefined || rack.spaceId !== position.spaceId ? undefined : authoredPlaceableDefinition(ctx, rack)?.components.farming?.feeder;
     if (rack === null || feeder === undefined) throw new SenderError('target_not_ready');
     if (held === null || `item:${held.itemKind}` !== feeder.item) throw new SenderError('select_hay');

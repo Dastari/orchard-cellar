@@ -106,7 +106,7 @@ function sinkFixture(rogue = false, role = 'guard') {
     TOPSIDE_SPACE_ID: 1, outdoorRecoveryPosition: () => ({x:0,y:0}),
     cancelFishingCastFor: () => events.push('cancel_fishing'), noteFight: () => events.push('note_fight'), clearTraversalHazards: () => events.push('clear_hazards'),
     finishRogueRun: () => events.push('finish_run'), recoverOutdoorKnockout: () => events.push('recover'),
-    runtimeNpcMount: () => null, landRuntime: () => null,
+    runtimeNpcMount: () => null,
     npcTraversalActor: () => ({ kind: 'definition', definitionId: 'enemy:test' }),
     persistOutdoorEncounterDamage: (_ctx: unknown, _id: string, contributor: unknown, damage: number) => {
       expect(contributor).toBe(null); events.push('encounter_damage'); return damage;

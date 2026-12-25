@@ -413,7 +413,7 @@ describe('world rejoin snapshot normalization', () => {
     const before = snapshot(), line = { id: 'identity-a/pike', identity: 'identity-a', itemKind: 'pike', caught: 3, heaviestGrams: 4_100 };
     const having = (rows: readonly unknown[]) => ({ ...before, identities: [{ ...before.identities[0]!, tables: normalizeRejoinTables({ ...rawTables(), ownFishRecords: rows }, 'identity-a') }] });
     expect(compareWorldRejoinSnapshots(having([line]), having([{ ...line, heaviestGrams: 4_000 }])).map(({ table }) => table)).toEqual(['owner:ownFishRecords']);
-    const { ownFishRecords: _records, ...older } = before.identities[0]!.tables;
+    const older = Object.fromEntries(Object.entries(before.identities[0]!.tables).filter(([name]) => name !== 'ownFishRecords'));
     expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, exclusions: PRE_FISH_REJOIN_EXCLUSIONS, identities: [{ ...before.identities[0]!, tables: older }] }), having([]))).toEqual([]);
   });
 
@@ -421,7 +421,7 @@ describe('world rejoin snapshot normalization', () => {
     const before = snapshot(), spot = { identity: 'identity-a', spaceId: 0, tileX: 7, tileY: 9, beside: 'tree_oak', readMicros: 5n };
     const having = (rows: readonly unknown[]) => ({ ...before, identities: [{ ...before.identities[0]!, tables: normalizeRejoinTables({ ...rawTables(), ownTreasureSpot: rows }, 'identity-a') }] });
     expect(compareWorldRejoinSnapshots(having([spot]), having([{ ...spot, tileX: 8 }])).map(({ table }) => table)).toEqual(['owner:ownTreasureSpot']);
-    const { ownTreasureSpot: _spot, ...older } = before.identities[0]!.tables;
+    const older = Object.fromEntries(Object.entries(before.identities[0]!.tables).filter(([name]) => name !== 'ownTreasureSpot'));
     expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, identities: [{ ...before.identities[0]!, tables: older }] }), having([]))).toEqual([]);
   });
 

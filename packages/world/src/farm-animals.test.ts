@@ -102,7 +102,7 @@ describe('the yard', () => {
 
   it('gathers all eggs of a nest at once and fills the rack up to its room', () => {
     const { state, animals, placeables, call } = yard();
-    for (const _ of [1, 2]) { state.held = { itemKind: 'chick', quantity: 1 }; call('houseFarmAnimal', { placeableId: 2n }); }
+    for (let chicks = 0; chicks < 2; chicks++) { state.held = { itemKind: 'chick', quantity: 1 }; call('houseFarmAnimal', { placeableId: 2n }); }
     expect(() => call('gatherEggs', { nestId: 4n })).toThrow('nest_empty');
     state.tick = 4n * DAY; call('gatherEggs', { nestId: 4n }); expect(state.goods.reduce((sum, row) => sum + Number(row.quantity), 0)).toBe(6); expect(() => call('gatherEggs', { nestId: 4n })).toThrow('nest_empty');
     expect([...animals.values()].every((row) => row.givenDay === 4)).toBe(true);
