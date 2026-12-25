@@ -1,1 +1,0 @@
-- Rescued land animals and resting mounts whose position or home lies on a closed/water tile once per topside map revision on the server, and extended map-release `leadAside` to lead wild land animals and closed homes aside alongside resting mounts (BUG-224).

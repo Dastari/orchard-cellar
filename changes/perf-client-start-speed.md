@@ -1,1 +1,0 @@
-- The game starts with less waiting: its code is about a fifth smaller to download, and the item and recipe lists are prepared once instead of four times.

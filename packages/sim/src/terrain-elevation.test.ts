@@ -105,6 +105,38 @@ describe('World/Map & Terrain: integer terrain elevation', () => {
     expect(terrainWalkingStepAllowed(elevations, 4, 3, transitions, 1, 0, 0, 0)).toBe(false);
   });
 
+  it('finds the ends of stairs by tile and answers as if it had looked through all of them (BUG-228)', () => {
+    const DELTA = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] } as const, SIZE = 10;
+    type Point = readonly [x: number, y: number];
+    const ends = (all: readonly TerrainTransition[], [x, y]: Point) => all.flatMap(transition => transition.kind === 'ladder' ? []
+      : transition.lowerTileX === x && transition.lowerTileY === y ? [{ transition, lower: true }] : transition.upperTileX === x && transition.upperTileY === y ? [{ transition, lower: false }] : []);
+    /** The rule for a step on level ground, without any short cut. */
+    const allowed = (all: readonly TerrainTransition[], from: Point, to: Point): boolean => {
+      const fits = ({ transition: t, lower }: ReturnType<typeof ends>[number], [x, y]: Point, others: ReturnType<typeof ends>): boolean => {
+        const [dx, dy] = DELTA[t.direction], sign = lower ? -1 : 1;
+        return (x === (lower ? t.lowerTileX : t.upperTileX) + sign * dx && y === (lower ? t.lowerTileY : t.upperTileY) + sign * dy)
+          || others.some(other => other.lower === lower && other.transition.contourLevel === t.contourLevel && other.transition.direction === t.direction);
+      };
+      const own = ends(all, from), next = ends(all, to);
+      return own.every(end => fits(end, to, next)) && next.every(end => fits(end, from, own));
+    };
+    let seed = 7; const pick = (count: number): number => { seed = (seed * 48271) % 2147483647; return seed % count; };
+    let refused = 0;
+    for (let round = 0; round < 60; round += 1) {
+      const transitions = Array.from({ length: pick(30) }, (): TerrainTransition => {
+        const direction = (['up', 'down', 'left', 'right'] as const)[pick(4)]!, x = pick(SIZE + 2) - 1, y = pick(SIZE + 2) - 1, [dx, dy] = pick(12) === 0 ? [0, 0] : DELTA[direction];
+        return { contourLevel: 1 + pick(2), kind: (['slope', 'stairs', 'stairs', 'ladder'] as const)[pick(4)]!, direction, lowerTileX: x, lowerTileY: y, upperTileX: x + dx, upperTileY: y + dy };
+      });
+      const level = new Int16Array(SIZE * SIZE);
+      for (let y = 0; y < SIZE; y += 1) for (let x = 0; x < SIZE; x += 1) for (const [dx, dy] of [[0, 0], ...Object.values(DELTA)] as const) {
+        const nextX = x + dx, nextY = y + dy; if (nextX < 0 || nextY < 0 || nextX >= SIZE || nextY >= SIZE) continue;
+        const answer = allowed(transitions, [x, y], [nextX, nextY]); if (!answer) refused += 1;
+        expect(terrainWalkingStepAllowed(level, SIZE, SIZE, transitions, x, y, nextX, nextY)).toBe(answer);
+      }
+    }
+    expect(refused).toBeGreaterThan(1000);
+  });
+
   it('expands a three-level stair run into two ordinary lanes per contour', () => {
     const transitions = expandStairRun({
       x: 0, y: 3, direction: 'up', fromLevel: 0, toLevel: 3,

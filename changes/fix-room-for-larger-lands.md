@@ -1,0 +1,1 @@
+- The world takes lands of up to 256 MB in one publication, and holds up to 192 MB of an author's chunks that wait for it.

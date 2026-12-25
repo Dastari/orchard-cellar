@@ -1,4 +1,5 @@
-import {publicationBlobReader} from '@orchard/sim/world-chunk';
+import {WorkAhead} from '../work-ahead.js';
+import {decodeWorldChunk,encodeWorldChunk,publicationBlobReader} from '@orchard/sim/world-chunk';
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
 import {describe,expect,it,vi} from 'vitest';
@@ -6,6 +7,7 @@ import {CHUNK_MANIFEST_MAX_LENGTH} from '@orchard/sim/chunk-runtime';
 import {runtimeChunkFixture} from '@orchard/sim/chunk-runtime-fixture';
 import {chunkHistoryBlobReferences} from '../live-map-chunk-history.js';
 import {chunkHistoryFixture} from '../live-map-chunk-history.fixture.js';
+import * as checkedChunks from './checked-chunks.js';
 import {CHUNK_PUBLICATION_MAX_BYTES,CHUNK_STAGE_QUOTA_BYTES,CHUNK_STAGE_TTL_MICROS,ChunkBlobReadLimiter,planChunkStage,shadowPublicationRefusalCode,validateShadowBlob,validateShadowPublication} from './chunk-shadow-runtime.js';
 const source=ts.createSourceFile('index.ts',readFileSync(new URL('../index.ts',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true);
 class SenderError extends Error {}
@@ -30,9 +32,10 @@ function reducer(name:string,owner:()=>void,extra:Record<string,unknown>={},help
  const declaration=statement.declarationList.declarations[0]!;
  const code=ts.transpileModule(`${topLevelFunctions([...helpers,"historyBlobReader","replaceChunkHeads"])}\nreturn ${declaration.initializer!.getText(source)};`,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
  const t={array:()=>null,u8:()=>null,string:()=>null,u32:()=>null,u64:()=>null,i32:()=>null};
- const dependencies:Record<string,unknown>={spacetimedb:{reducer:(_schema:unknown,handler:unknown)=>handler,procedure:(_schema:unknown,_returns:unknown,handler:unknown)=>handler},t,publicationBlobReader,requireWorldOwner:owner,validateShadowBlob,validateShadowPublication,
+ const dependencies:Record<string,unknown>={accountOnly:(run:unknown)=>run,WorkAhead,mapPublicationInput:{},spacetimedb:{reducer:(_schema:unknown,handler:unknown)=>handler,procedure:(_schema:unknown,_returns:unknown,handler:unknown)=>handler},t,publicationBlobReader,requireWorldOwner:owner,validateShadowBlob,validateShadowPublication,
   contentRegistry:()=>({contentHash:'content-1'}),TOPSIDE_SPACE_ID:0,CHUNK_MANIFEST_MAX_LENGTH,LIVE_ISLAND_MAP_ID:'live-island',SenderError,withShadowPublicationRefusals:refusals(),
-  requireCurrentEditor:()=>{},requireLiveMapPublisher:owner,planChunkStage,chunkHistoryBlobReferences,chunkBlobReadLimiter:new ChunkBlobReadLimiter(),
+  requireCurrentEditor:()=>{},requireLiveMapPublisher:owner,planChunkStage,chunkHistoryBlobReferences,chunkBlobReadLimiter:new ChunkBlobReadLimiter(),chunkAuthorityDispatcher:{handedIn:()=>undefined},landRuntimes:{handedIn:()=>undefined},landSpace:()=>null,...checkedChunks,
+  checkedChunksOf:(ctx:{db:checkedChunks.ChunkTables})=>checkedChunks.checkedChunks(ctx.db,check=>{ctx.db.world_chunk_checked.insert(check);}),blobsOfPublication:()=>()=>undefined,
   publishedTerrainPictures:()=>({look:()=>undefined,commit:()=>undefined}),...extra};
  const handler=new Function(...Object.keys(dependencies),code)(...Object.values(dependencies)) as (ctx:unknown,args:unknown)=>unknown;
  return ((ctx:unknown,args:unknown)=>handler(withChunkStage(ctx),args)) as (ctx:unknown,args:unknown)=>void;
@@ -44,6 +47,7 @@ function withChunkStage(ctx:unknown):unknown{
  value.timestamp??={microsSinceUnixEpoch:0n};
  value.db['world_chunk_blob_stage']??={by_staged_by:{filter:()=>[]},contentHash:{delete:()=>true,find:()=>null},insert:()=>undefined};
  value.db['live_map_chunk_revision']??={iter:()=>[]};
+ value.db['world_chunk_checked']??={contentHash:{find:()=>null,delete:()=>true},insert:()=>undefined};
  const heads=value.db['world_chunk_head']??={};
  heads['by_space']??={filter:()=>[]};
  // The heads of every space: these fixtures know one.
@@ -61,6 +65,14 @@ it('actual staging reducer enforces ownership before writing and deduplicates im
  expect(()=>stage(ctx,{bytes:new Uint8Array(1024*1024+1)})).toThrow(new SenderError('chunk_blob_too_large'));
  let fault:unknown;try{stage(ctx,{bytes:new Uint8Array(16)});}catch(error){fault=error;}
  expect(fault).toBeInstanceOf(Error);expect(fault).not.toBeInstanceOf(SenderError);expect(insert).toHaveBeenCalledTimes(1);
+});
+it('hands a chunk to the ground of its own space: the island, or the land it is made for',()=>{
+ const island=vi.fn(),land=vi.fn(),own=decodeWorldChunk(runtimeChunkFixture().blobs[0]!);
+ const stage=reducer('stageWorldChunkBlob',()=>{},{chunkAuthorityDispatcher:{handedIn:island},landRuntimes:{handedIn:land},landSpace:(_registry:unknown,spaceId:number)=>({spaceId,sizeTiles:128})});
+ const ctx=()=>({sender:'a',db:{world_chunk_blob:{contentHash:{find:()=>null},insert:()=>undefined}}});
+ stage(ctx(),{bytes:runtimeChunkFixture().blobs[0]});expect(island).toHaveBeenCalledTimes(1);expect(land).not.toHaveBeenCalled();
+ const bytes=encodeWorldChunk({...own,spaceId:7});stage(ctx(),{bytes});
+ expect(island).toHaveBeenCalledTimes(1);expect(land).toHaveBeenCalledWith({spaceId:7,sizeTiles:128},expect.objectContaining({spaceId:7}),bytes.length);
 });
 it('actual publication checks completeness before replacing public heads',()=>{
  const {manifest,blobs}=runtimeChunkFixture();const inserted:unknown[]=[];const state:{blob?:Uint8Array}={};let shadow:unknown=null;
@@ -118,7 +130,7 @@ describe('publishLiveMapWithChunks (static world S7b): map and chunks in one tra
    requireNobodyHarmed:(before:{revision:number},after:{revision:number},_db:unknown,_registry:unknown,refuse:(message:string)=>Error)=>{
     events.push(`harm ${before.revision}-${after.revision}`);if(options.harm!==undefined)throw refuse(options.harm);
    },
-  },['commitWorldChunkShadow','requireServableChunkPublication','requireSameChunkAssetRevision','islandBeforePublication','requireIslandHarmsNobody']);
+  },['publishMapAndChunks','commitWorldChunkShadow','requireServableChunkPublication','requireSameChunkAssetRevision','islandBeforePublication','requireIslandHarmsNobody']);
   const args={mapId:'live-island',expectedRevision:2,documentJson:'{}',clientMutationId:'m-1',manifestJson:JSON.stringify(manifest),contentHash:'content-1',expectedChunkRevision:0};
   return {ctx,args,publish,events,inserted,shadow:()=>shadow,setShadow:(value:typeof shadow)=>{shadow=value;}};
  }

@@ -1,2 +1,0 @@
-- Skill trees can now be panned by dragging with a mouse or finger and zoomed toward the pointer with the mouse wheel or two fingers, with a double click or the All button to show the whole tree again.
-- The painted background moves and zooms with the tree without showing its edges, level labels stay at the top above their lines, skill names stay at their normal readable size, each tree remembers its place while the Skills window is open, and keyboard or gamepad navigation brings the chosen skill into view.

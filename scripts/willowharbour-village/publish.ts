@@ -236,19 +236,37 @@ export function walkersOn(tables: RowTables, solid: ReadonlySet<string>, deep: R
   return Object.entries(tables).filter(([table]) => walksAway({ table: table as RowReport['table'] })).flatMap(([table, rows]) => rows.filter(row => Number(row.spaceId ?? 0) === 0 && !NEEDS_NO_GROUND.has(String(row.kind)) && !isBoat(row))
     .map(row => ({ animal: isWildAnimal(row), tile: `${Math.floor(Number(row.x) / TILE_SIZE_FIXED)},${Math.floor(Number(row.y) / TILE_SIZE_FIXED)}` })).filter(({ animal, tile }) => (animal ? deep : solid).has(tile) && !(table === 'world_npc' && land.has(tile))).map(({ tile }) => `${table === 'player_position' ? 'a player' : 'a person or animal'} at ${tile}`));
 }
+/** Trees, rocks and what players put down: an animal is not led onto them. */
+const LIES_THERE = ['world_resource', 'world_placeable', 'world_chest', 'world_crop'];
+/** The world may refuse a tile: somebody came there meanwhile. So many tiles are tried for one animal before the release waits for it as for everybody else. */
+const LEAD_TRIES = 12;
 /** How far an animal is led at most, in tiles: out of a wood that closes round it. */
 const LED = 24;
 export interface Led { readonly id: string; readonly kind: string; readonly from: readonly [x: number, y: number]; readonly to: readonly [x: number, y: number] }
 /** While nobody is near, animals stand still for days, and no lane makes room for one. So the release leads aside a horse or camel that something solid
  * comes for, and any other animal that could not walk out by itself: to the nearest tile that is `open` today, with nothing that closes on it or beside it, and nobody else on it.
- * A mount somebody rides goes with its rider. */
-export function leadAside(tables: RowTables, { shut, deep }: { readonly shut: ReadonlySet<string>; readonly deep: ReadonlySet<string> }, open: (x: number, y: number) => boolean): readonly Led[] {
+ * A mount somebody rides goes with its rider. `barred` holds the tiles the world has refused already: somebody may have come there since the rows were read. */
+export function leadAside(tables: RowTables, { shut, deep }: { readonly shut: ReadonlySet<string>; readonly deep: ReadonlySet<string> }, open: (x: number, y: number) => boolean, barred: ReadonlySet<string> = new Set()): readonly Led[] {
   const feet = [...tables.world_npc ?? [], ...tables.player_position ?? []].filter(row => Number(row.spaceId ?? 0) === 0), at = (row: RowTables[string][number]) => [Math.floor(Number(row.x) / TILE_SIZE_FIXED), Math.floor(Number(row.y) / TILE_SIZE_FIXED)] as const;
-  const taken = new Set(feet.map(row => at(row).join()));
+  const taken = new Set([...feet.map(row => at(row).join()), ...barred,
+    ...LIES_THERE.flatMap(table => tables[table] ?? []).filter(row => Number(row.spaceId ?? 0) === 0).map(row => `${Number(row.tileX)},${Number(row.tileY)}`)]);
   const steps = Array.from({ length: (2 * LED + 1) ** 2 }, (_, i) => [i % (2 * LED + 1) - LED, Math.floor(i / (2 * LED + 1)) - LED] as const).sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
   return feet.filter(row => (isFreeMount(row) ? shut : isWildAnimal(row) && !NEEDS_NO_GROUND.has(String(row.kind)) ? deep : new Set()).has(at(row).join())).flatMap(row => {
     const from = at(row), step = steps.find(([a, b]) => { const x = from[0] + a, y = from[1] + b; return !taken.has(`${x},${y}`) && open(x, y) && [-1, 0, 1].every(d => [-1, 0, 1].every(c => !shut.has(`${x + c},${y + d}`))); });
     if (step === undefined) return []; const to = [from[0] + step[0], from[1] + step[1]] as const; taken.add(to.join()); return [{ id: String(row.id), kind: String(row.kind), from, to }]; });
+}
+/** Whether an animal that `leadAside` could lead away stands where something solid comes; those of `led` had their turn. */
+export const restingInTheWay = (tables: RowTables, { shut, deep, land }: { readonly shut: ReadonlySet<string>; readonly deep: ReadonlySet<string>; readonly land: ReadonlySet<string> }, led: ReadonlySet<string>): boolean =>
+  walkersOn({ world_npc: (tables.world_npc ?? []).filter(row => (isFreeMount(row) || isWildAnimal(row)) && !led.has(String(row.id))) }, shut, deep, land).length > 0;
+/** Leads every animal of `whom` that had no turn yet. A tile the world refuses is barred, and the next nearest one tried. Returns how many had their turn. */
+export async function leadAll(whom: (barred: ReadonlySet<string>) => readonly Led[], led: Set<string>, lead: (animal: Led) => Promise<boolean>): Promise<number> {
+  const barred = new Set<string>(); let turns = 0;
+  for (let next; (next = whom(barred).find(({ id }) => !led.has(id))) !== undefined; turns++) {
+    const { id } = next; led.add(id);
+    for (let tries = 1; next !== undefined && !await lead(next) && tries < LEAD_TRIES; tries++) { barred.add(next.to.join()); next = whom(barred).find(one => one.id === id); }
+    if (next !== undefined) barred.add(next.to.join());
+  }
+  return turns;
 }
 class NeedsDecision extends Error {}
 
@@ -356,15 +374,16 @@ export async function main(argv: readonly string[]): Promise<void> {
     await make();
     let predicted = await readJson<LiveMapRowJson>(join(work, 'predicted-map-head.json')), solid = await closing(), made = 1, looks = 0, checked = '', checks = 0;
     const again = async () => { await make(); made++; predicted = await readJson<LiveMapRowJson>(join(work, 'predicted-map-head.json')); solid = await closing(); checked = ''; };
-    const led = new Set<string>(), lead = async ({ id, kind, from, to }: Led) => {
-      const line = `the ${kind} at ${from.join()} ${mode === 'dry-run' ? 'would be' : 'is'} led to ${to.join()}`; say(line); if (mode === 'dry-run') return;
+    let listening = false; const led = new Set<string>(), lead = async ({ id, kind, from, to }: Led): Promise<boolean> => {
+      const line = `the ${kind} at ${from.join()} ${mode === 'dry-run' ? 'would be' : 'is'} led to ${to.join()}`; say(line); if (mode === 'dry-run') return true;
       const clientMutationId = `lead-aside-${id}-${Date.now()}`, common = { reason: 'A new map closes the ground it stands on', clientMutationId, npcId: id, spaceId: TOPSIDE_SPACE_ID, tileX: to[0], tileY: to[1] }, previews = world.connection.db.ownAdminMutationPreviews;
-      if (led.size === 1) await withTimeout('previews', new Promise<void>((done, fail) => { world.connection.subscriptionBuilder().onApplied(() => done()).onError(context => fail(new Error(String(context.event)))).subscribe([bindings.ownAdminMutationPreviews]); }), 60_000);
+      if (!listening) await withTimeout('previews', new Promise<void>((done, fail) => { world.connection.subscriptionBuilder().onApplied(() => done()).onError(context => fail(new Error(String(context.event)))).subscribe([bindings.ownAdminMutationPreviews]); }), 60_000); listening = true;
       try {
         await withTimeout('lead_aside', world.connection.reducers.adminRelocateNpc({ ...common, dryRun: true, expectedBaseVersion: '', previewFingerprint: undefined }), 30_000);
         let preview; for (let look = 0; preview === undefined && look < 40; look++) { preview = [...previews.iter()].find(row => row.clientMutationId === clientMutationId); if (preview === undefined) await sleep(250); }
         if (preview === undefined) throw new Error('no preview'); await withTimeout('lead_aside', world.connection.reducers.adminRelocateNpc({ ...common, dryRun: false, expectedBaseVersion: preview.baseVersion, previewFingerprint: preview.fingerprint }), 30_000);
-      } catch (error) { say(`it did not go: ${error instanceof Error ? error.message : String(error)}`); } // Then the release waits for it, as for everybody else.
+        return true;
+      } catch (error) { say(`it did not go: ${error instanceof Error ? error.message : String(error)}`); return false; }
     };
     for (let attempt = 1; ; attempt++) {
       let { tables } = await rows(); const key = places.map(one => thingsKey(tables, one)).join('\n\n');
@@ -381,11 +400,12 @@ export async function main(argv: readonly string[]): Promise<void> {
       const boats = (await solid.boats(tables)).map(boatLine), still = walkersOn({ player_position: tables.player_position ?? [], world_npc: (tables.world_npc ?? []).filter(row => !isWildAnimal(row)) }, solid.shut, solid.shut, solid.land);
       // The map from before gives a boat no more than it had; it stays where it is, and nothing of it is lost.
       if (undo && boats.length > 0) say(`with the old ground these boats are worse off: ${boats.join(', ')}`);
-      // Before anything waits or is made again. A dry run only says it, and sees the rest of the map as if they had gone.
-      if (!undo && walkersOn({ world_npc: (tables.world_npc ?? []).filter(row => (isFreeMount(row) || isWildAnimal(row)) && !led.has(String(row.id))) }, solid.shut, solid.deep, solid.land).length > 0) {
+      // Before anything waits or is made again. A dry run only says it, and sees the rest of the map as if they had gone. The way back needs it as much:
+      // an animal may graze for days where the old water or wall returns.
+      if (restingInTheWay(tables, solid, led)) {
         await sleep(50); const closed = solidTiles(parseMapDocumentV3(live.mapRow.documentJson, activeSurvivalLandmarks(theirs, TOPSIDE_SPACE_ID)));
-        const animals = leadAside(tables, solid, (x, y) => !closed(x, y)).filter(({ id }) => !led.has(id)); for (const animal of animals) { led.add(animal.id); await lead(animal); }
-        if (animals.length > 0) { attempt--; continue; }
+        const animals = await leadAll(barred => leadAside(tables, solid, (x, y) => !closed(x, y), barred), led, lead);
+        if (animals > 0) { attempt--; continue; }
       }
       // A person on the way or a horse that grazes is gone long before a new map is made, which takes minutes and leaves a gap where they stood. Only who stays there gets one.
       if (!undo && made <= 3 && boats.length === 0 && still.length > 0 && looks < LOOKS_BEFORE_MAKING) { looks++; say(`where something solid comes stands ${still.slice(0, 5).join(', ')}; looking again in ${WAIT_MS / 1000} s`); await sleep(WAIT_MS); attempt--; continue; }

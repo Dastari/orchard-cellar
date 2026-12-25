@@ -1,5 +1,0 @@
-- Marlow's tent is a real tent inside: canvas on poles with a ridge, daylight through the open flap, trodden earth under a rug, a camp bed, the books, the table and tools for trade. The way out is the flap; there is no house door any more.
-- Bob's farmhouse and Fin's hut can be entered. Bob has a farm kitchen with a hearth and a chamber beside it, Fin one room with a bunk, nets, rods and a stove.
-- Marlow, Bob and Fin sleep at home now, a few steps from their work, and no longer cross the water to bed. Their rooms in Willowharbour stay, for guests.
-- Rooms can have hours: windows and an open flap give light by day, lamps by night, and it is darker at night in these three homes.
-- 34 new pieces of furniture for a tent, a farm and a hut can be built at the workbench. The Willowharbour furnisher sells the three books of plans.
