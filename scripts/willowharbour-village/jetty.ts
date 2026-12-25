@@ -10,7 +10,8 @@ import { HEARTH_ISLANDS, type MapDocumentV3, type MapObjectInstance } from '../.
 import { makeMapChange } from '../map-change-make.js';
 import { OLD, RIVER_EAST } from './bridges.js';
 
-const OLD_LAMP = 'village-prop-village-lamp-quay-218-403', PARTS = [{ slot: 'surface', family: 'village_deck' }] as const, PLANKS = { surface: 'stone', biome: 'paving', parts: PARTS } as const;
+const OLD_LAMP = 'village-prop-village-lamp-quay-218-403', PARTS = [{ slot: 'surface', family: 'village_deck' }] as const;
+export const PLANKS = { surface: 'stone', biome: 'paving', parts: PARTS } as const;
 /** Planks on a beach: the cell stays sand, so sand and no grass shows round their edge. */
 export const PLANKS_ON_SAND = { elevation: 0, surface: 'sand', biome: 'beach', parts: PARTS } as const;
 /** A jetty from the land on its left out to the right: planks over all its tiles, piles in front from `wet` on, where the water begins, and what stands on it.

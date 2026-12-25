@@ -13,6 +13,7 @@ import { GroundPlan, key } from '../main-island/ground.js';
 import { makeMapChange } from '../map-change-make.js';
 import type { RowTables } from '../map-change-rows.js';
 import { buildSmallPlace, type ArtEntry, type BuiltPlace, type PlacedThing, type SmallPlace, type Tile } from '../small-place.js';
+import { PLANKS, PLANKS_ON_SAND } from './jetty.js';
 
 /** Stepping onto the tile before the house leads in; coming out puts you one tile further from it. */
 export const TIDE: Tile = [202, 413];
@@ -42,7 +43,8 @@ export function buildTideHouse(map: MapDocumentV3, tables: RowTables, registry: 
   // Three tiles of the house stand on land, and its stern stands on posts in the water.
   for (const [x, y] of [TIDE, ...BOARDS, ...SAND]) if (plan.level(x, y) !== 0 || plan.ground(x, y) === 'water') throw new Error(`there is no level land at ${key(x, y)}`);
   for (const [x, y] of SHORE) if (![[1, 0], [0, -1]].some(([a, b]) => /water|ocean|sea/u.test(resolvedMapBiomeAt(map, x + a!, y + b!)))) throw new Error(`there is no water beside the beach at ${key(x, y)}`);
-  for (const [x, y] of BOARDS) cells[key(x, y)] = { elevation: 0, surface: 'stone', biome: 'paving', parts: [{ slot: 'surface', family: 'village_deck' }] };
+  // The first board lies in the yard, the others on the beach.
+  for (const [index, [x, y]] of BOARDS.entries()) cells[key(x, y)] = index === 0 ? { elevation: 0, ...PLANKS } : PLANKS_ON_SAND;
   for (const [x, y] of SAND) cells[key(x, y)] = { elevation: 0, surface: 'sand', biome: 'beach' };
   const objects = map.objects.flatMap(thing => thing.id === CRATE ? [] : thing.id === LAMP.id ? [{ ...thing, tileX: LAMP.to[0], tileY: LAMP.to[1] }] : [thing]);
   return buildSmallPlace({ ...map, objects }, cells, tables, registry, artOf, assetRegistryRevision, TIDE_HOUSE);
