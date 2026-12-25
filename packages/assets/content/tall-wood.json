@@ -607,163 +607,163 @@
     },
     "outline": [
       {
-        "tileX": 456,
+        "tileX": 457,
         "tileY": 802
       },
       {
-        "tileX": 454,
+        "tileX": 455,
         "tileY": 806
       },
       {
-        "tileX": 452,
+        "tileX": 453,
         "tileY": 809
       },
       {
-        "tileX": 449,
+        "tileX": 450,
         "tileY": 811
       },
       {
-        "tileX": 446,
+        "tileX": 447,
         "tileY": 813
       },
       {
-        "tileX": 443,
+        "tileX": 444,
         "tileY": 814
       },
       {
-        "tileX": 441,
+        "tileX": 442,
         "tileY": 815
       },
       {
-        "tileX": 438,
+        "tileX": 439,
         "tileY": 816
       },
       {
-        "tileX": 435,
+        "tileX": 436,
         "tileY": 816
       },
       {
-        "tileX": 433,
+        "tileX": 434,
         "tileY": 816
       },
       {
-        "tileX": 431,
+        "tileX": 432,
         "tileY": 817
       },
       {
-        "tileX": 429,
+        "tileX": 430,
         "tileY": 816
       },
       {
-        "tileX": 427,
+        "tileX": 428,
         "tileY": 816
       },
       {
-        "tileX": 424,
+        "tileX": 425,
         "tileY": 816
       },
       {
-        "tileX": 421,
+        "tileX": 422,
         "tileY": 815
       },
       {
-        "tileX": 419,
+        "tileX": 420,
         "tileY": 814
       },
       {
-        "tileX": 416,
+        "tileX": 417,
         "tileY": 813
       },
       {
-        "tileX": 413,
+        "tileX": 414,
         "tileY": 811
       },
       {
-        "tileX": 410,
+        "tileX": 411,
         "tileY": 809
       },
       {
-        "tileX": 408,
+        "tileX": 409,
         "tileY": 806
       },
       {
-        "tileX": 407,
+        "tileX": 408,
         "tileY": 802
       },
       {
-        "tileX": 408,
+        "tileX": 409,
         "tileY": 798
       },
       {
-        "tileX": 410,
+        "tileX": 411,
         "tileY": 795
       },
       {
-        "tileX": 413,
+        "tileX": 414,
         "tileY": 793
       },
       {
-        "tileX": 416,
+        "tileX": 417,
         "tileY": 791
       },
       {
-        "tileX": 419,
+        "tileX": 420,
         "tileY": 790
       },
       {
-        "tileX": 421,
+        "tileX": 422,
         "tileY": 789
       },
       {
-        "tileX": 424,
+        "tileX": 425,
         "tileY": 788
       },
       {
-        "tileX": 427,
+        "tileX": 428,
         "tileY": 788
       },
       {
-        "tileX": 429,
+        "tileX": 430,
         "tileY": 788
       },
       {
-        "tileX": 431,
+        "tileX": 432,
         "tileY": 788
       },
       {
-        "tileX": 433,
+        "tileX": 434,
         "tileY": 788
       },
       {
-        "tileX": 435,
+        "tileX": 436,
         "tileY": 788
       },
       {
-        "tileX": 438,
+        "tileX": 439,
         "tileY": 788
       },
       {
-        "tileX": 441,
+        "tileX": 442,
         "tileY": 789
       },
       {
-        "tileX": 443,
+        "tileX": 444,
         "tileY": 790
       },
       {
-        "tileX": 446,
+        "tileX": 447,
         "tileY": 791
       },
       {
-        "tileX": 449,
+        "tileX": 450,
         "tileY": 793
       },
       {
-        "tileX": 452,
+        "tileX": 453,
         "tileY": 795
       },
       {
-        "tileX": 454,
+        "tileX": 455,
         "tileY": 798
       }
     ],
@@ -1468,20 +1468,6 @@
       }
     ],
     "shown": "found"
-  },
-  {
-    "id": "place:moor_horse",
-    "kind": "place",
-    "schemaVersion": 1,
-    "name": "The Horse People's Halt",
-    "words": "Eight wagons and thirty ponies. They stay until the grass says no.",
-    "space": "space:northern_lands",
-    "at": {
-      "tileX": 725,
-      "tileY": 788
-    },
-    "radius": 12,
-    "shown": "always"
   },
   {
     "id": "place:basin_camp",
@@ -6762,11 +6748,11 @@
       "pages": [
         {
           "id": "p1",
-          "body": "✉12b23522fd8cc1ae.0",
+          "body": "✉9d075091682d3474.0",
           "answers": [
             {
               "id": "a1",
-              "label": "✉12b23522fd8cc1ae.1",
+              "label": "✉9d075091682d3474.1",
               "to": "p3",
               "tone": "accept",
               "pulls": {
@@ -6775,12 +6761,12 @@
             },
             {
               "id": "a2",
-              "label": "✉12b23522fd8cc1ae.2",
+              "label": "✉9d075091682d3474.2",
               "to": "p2"
             },
             {
               "id": "a3",
-              "label": "✉12b23522fd8cc1ae.3",
+              "label": "✉9d075091682d3474.3",
               "to": "menu",
               "tone": "decline"
             }
@@ -6788,11 +6774,11 @@
         },
         {
           "id": "p2",
-          "body": "✉12b23522fd8cc1ae.4",
+          "body": "✉9d075091682d3474.4",
           "answers": [
             {
               "id": "a1",
-              "label": "✉12b23522fd8cc1ae.5",
+              "label": "✉9d075091682d3474.5",
               "to": "p3",
               "tone": "accept",
               "pulls": {
@@ -6801,7 +6787,7 @@
             },
             {
               "id": "a2",
-              "label": "✉12b23522fd8cc1ae.6",
+              "label": "✉9d075091682d3474.6",
               "to": "menu",
               "tone": "decline"
             }
@@ -6809,7 +6795,7 @@
         },
         {
           "id": "p3",
-          "body": "✉12b23522fd8cc1ae.7"
+          "body": "✉9d075091682d3474.7"
         }
       ]
     },
@@ -6817,7 +6803,7 @@
     "stages": [
       {
         "id": "s1",
-        "text": "✉12b23522fd8cc1ae.8",
+        "text": "✉9d075091682d3474.8",
         "goals": [
           {
             "id": "g1",
@@ -6848,7 +6834,7 @@
       },
       {
         "id": "s2",
-        "text": "✉12b23522fd8cc1ae.9",
+        "text": "✉9d075091682d3474.9",
         "goals": [],
         "talks": [
           {
@@ -6865,7 +6851,7 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉12b23522fd8cc1ae.10"
+                "body": "✉9d075091682d3474.10"
               }
             ]
           },
@@ -6883,16 +6869,16 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉12b23522fd8cc1ae.11",
+                "body": "✉9d075091682d3474.11",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉12b23522fd8cc1ae.12",
+                    "label": "✉9d075091682d3474.12",
                     "to": "p2"
                   },
                   {
                     "id": "a2",
-                    "label": "✉12b23522fd8cc1ae.13",
+                    "label": "✉9d075091682d3474.13",
                     "to": "p3",
                     "pulls": {
                       "kind": "choice",
@@ -6903,11 +6889,11 @@
               },
               {
                 "id": "p2",
-                "body": "✉12b23522fd8cc1ae.14",
+                "body": "✉9d075091682d3474.14",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉12b23522fd8cc1ae.15",
+                    "label": "✉9d075091682d3474.15",
                     "to": "p4",
                     "pulls": {
                       "kind": "choice",
@@ -6918,16 +6904,16 @@
               },
               {
                 "id": "p3",
-                "body": "✉12b23522fd8cc1ae.16"
+                "body": "✉9d075091682d3474.16"
               },
               {
                 "id": "p4",
-                "body": "✉12b23522fd8cc1ae.17"
+                "body": "✉9d075091682d3474.17"
               }
             ]
           }
         ],
-        "shows": "✉12b23522fd8cc1ae.18",
+        "shows": "✉9d075091682d3474.18",
         "lines": [
           {
             "id": "l2",
@@ -6949,7 +6935,7 @@
       },
       {
         "id": "s3",
-        "text": "✉12b23522fd8cc1ae.19",
+        "text": "✉9d075091682d3474.19",
         "goals": [],
         "talks": [
           {
@@ -6958,11 +6944,11 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉12b23522fd8cc1ae.20",
+                "body": "✉9d075091682d3474.20",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉12b23522fd8cc1ae.21",
+                    "label": "✉9d075091682d3474.21",
                     "to": "p2",
                     "pulls": {
                       "kind": "handIn"
@@ -6972,7 +6958,7 @@
               },
               {
                 "id": "p2",
-                "body": "✉12b23522fd8cc1ae.22"
+                "body": "✉9d075091682d3474.22"
               }
             ]
           }
@@ -6989,7 +6975,7 @@
       },
       {
         "id": "s4",
-        "text": "✉12b23522fd8cc1ae.23",
+        "text": "✉9d075091682d3474.23",
         "goals": [],
         "talks": [
           {
@@ -6998,11 +6984,11 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉12b23522fd8cc1ae.24",
+                "body": "✉9d075091682d3474.24",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉12b23522fd8cc1ae.25",
+                    "label": "✉9d075091682d3474.25",
                     "to": "p2",
                     "pulls": {
                       "kind": "handIn"
@@ -7012,7 +6998,7 @@
               },
               {
                 "id": "p2",
-                "body": "✉12b23522fd8cc1ae.26"
+                "body": "✉9d075091682d3474.26"
               }
             ]
           }
@@ -7031,7 +7017,7 @@
     "endings": [
       {
         "id": "a",
-        "text": "✉12b23522fd8cc1ae.27",
+        "text": "✉9d075091682d3474.27",
         "outcome": "success",
         "reward": {
           "bronze": 720,
@@ -7059,7 +7045,7 @@
       },
       {
         "id": "b",
-        "text": "✉12b23522fd8cc1ae.28",
+        "text": "✉9d075091682d3474.28",
         "outcome": "success",
         "reward": {
           "bronze": 720,

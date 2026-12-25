@@ -1,1 +1,1 @@
-- Nothing to see yet: the first two lands of the north are written, with 23 people, 27 places and 42 quests. They wait for their ground.
+- Nothing to see yet: the first three lands of the north are written, with 32 people, 42 places and 60 quests. They wait for their ground.

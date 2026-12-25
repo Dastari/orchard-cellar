@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import shoreRows from '../../../assets/content/south-shore.json' with { type: 'json' };
 import woodRows from '../../../assets/content/tall-wood.json' with { type: 'json' };
+import moorRows from '../../../assets/content/high-moor.json' with { type: 'json' };
 import { supplyGraph } from '../living/supply.js';
 import { questRoads } from '../quest-engine/check.js';
 import { questGraphFromContent } from '../quest-engine/content.js';
@@ -24,9 +25,10 @@ interface Land { readonly name: string; readonly rows: readonly { readonly kind:
 const LANDS: readonly Land[] = [
   { name: 'the South Shore', rows: shoreRows, levels: [8, 14], hubs: ['shore_quay', 'shore_drovers', 'shore_mill', 'shore_wreck', 'shore_ferry'] },
   { name: 'the Tall Wood', rows: woodRows, levels: [12, 18], hubs: ['wood_foresters_yard', 'wood_burners', 'wood_truffle', 'wood_weir', 'wood_lift'] },
+  { name: 'the High Moor', rows: moorRows, levels: [14, 20], hubs: ['moor_bothy', 'moor_silver_head', 'moor_horse', 'moor_ringhut'] },
 ];
 /** What the quests fight that is not in the game yet. */
-const ENEMIES_TO_COME = ['old_boar', 'antlered_one', 'river_giant'];
+const ENEMIES_TO_COME = ['old_boar', 'antlered_one', 'river_giant', 'grey_leader', 'barrow_rider'];
 
 type OfKind<K extends SupportedContentDefinition['kind']> = Extract<SupportedContentDefinition, { readonly kind: K }>;
 const today = bootstrapContentDefinitions(), lands = LANDS.map((land) => {

@@ -1820,20 +1820,6 @@
     "shown": "found"
   },
   {
-    "id": "place:moor_silver_head",
-    "kind": "place",
-    "schemaVersion": 1,
-    "name": "Silver Head",
-    "words": "A wheel over a hole, four huts, one bath. Wednesday is everybody's bath.",
-    "space": "space:northern_lands",
-    "at": {
-      "tileX": 884,
-      "tileY": 803
-    },
-    "radius": 12,
-    "shown": "always"
-  },
-  {
     "id": "place:water_smoke_landing",
     "kind": "place",
     "schemaVersion": 1,
