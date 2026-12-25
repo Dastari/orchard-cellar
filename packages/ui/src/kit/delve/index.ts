@@ -6,5 +6,5 @@ export { boonScreen, traderScreen, REVEAL_MS, CALM_MS, GIVE_MS } from './choice.
 export { entranceScreen, endScreen, leaveScreen } from './shaft.js';
 export { placeSigns, runForm, runHud, type DelveRoom } from './run.js';
 export { doorwayPicture, guardianGround, type DoorwayPicture, type DoorwaySide } from './doorway.js';
-export { actOfTheme, doorKindOf, type DelveAct, type DoorKind } from './pieces.js';
+export { actOfTheme, doorKindOf, placeOfTheme, type DelveAct, type DoorKind } from './pieces.js';
 export { delveSize } from './model.js';
