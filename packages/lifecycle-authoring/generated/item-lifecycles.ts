@@ -1,7 +1,7 @@
 /* This file is generated from validated Orchard lifecycle source. Do not edit. */
 import { defineItemOnUse, defineItemOnUseHandlers, type AnyHandlerRegistration } from '@orchard/sim';
 
-export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "8c6c5d1e36454483c009b9ac72aff2d23db6721fff4563e0140efb5b60d425cc" as const;
+export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "b63a4019555c95d911148419318610524def9f65f17bbbd296c7b5552846f10b" as const;
 
 export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistration[] = Object.freeze([
   ...defineItemOnUseHandlers({
@@ -2637,6 +2637,23 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
         if (targetTile === undefined) context.block('placement_tile_required');
         else {
           context.emit({ spawnObject: { definitionId: 'object:hedge', at: targetTile } });
+          context.item.consume();
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:hitching_rail",
+    id: "item:hitching_rail.place",
+    prompt: "PLACE HITCHING RAIL",
+    triggers: ["place"] as const,
+    run(context) {
+      if (context.event.type !== 'place') context.block('placement_tile_required');
+      else {
+        const targetTile = context.tile;
+        if (targetTile === undefined) context.block('placement_tile_required');
+        else {
+          context.emit({ spawnObject: { definitionId: 'object:hitching_rail', at: targetTile } });
           context.item.consume();
         }
       }
@@ -5634,6 +5651,7 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:hearth_uncommon_bow","event":"onUse","id":"item:hearth_uncommon_bow.on_use","prompt":"USE BOW","triggers":["useWith","aimedUse"]}),
   Object.freeze({"itemId":"item:hearth_uncommon_sword","event":"onUse","id":"item:hearth_uncommon_sword.on_use","prompt":"USE SWORD","triggers":["secondary","useWith"]}),
   Object.freeze({"itemId":"item:hedge","event":"onUse","id":"item:hedge.place","prompt":"PLACE HEDGE","triggers":["place"]}),
+  Object.freeze({"itemId":"item:hitching_rail","event":"onUse","id":"item:hitching_rail.place","prompt":"PLACE HITCHING RAIL","triggers":["place"]}),
   Object.freeze({"itemId":"item:hoe","event":"onUse","id":"item:hoe.on_use","prompt":"USE HOE","triggers":["secondary","useWith","place"]}),
   Object.freeze({"itemId":"item:hoe_claw","event":"onUse","id":"item:hoe_claw.on_use","prompt":"USE CLAW HOE","triggers":["secondary","useWith","place"]}),
   Object.freeze({"itemId":"item:hoe_swan","event":"onUse","id":"item:hoe_swan.on_use","prompt":"USE SWAN HOE","triggers":["secondary","useWith","place"]}),

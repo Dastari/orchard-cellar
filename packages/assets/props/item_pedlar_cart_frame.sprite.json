@@ -1,0 +1,69 @@
+{
+  "name": "item_pedlar_cart_frame",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....111111.....",
+        "...1133366411...",
+        "..199333644461..",
+        "..199111111461..",
+        ".1391......1641.",
+        ".131........141.",
+        "..31..0000..41..",
+        ".0880022ac00880.",
+        ".0bbc272522db70.",
+        ".000c2722252000.",
+        "...0a52227020...",
+        "...020e2225a0...",
+        "...02b5287220...",
+        "....02250720....",
+        ".....0da220.....",
+        "......0000......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#260f1c",
+    "1": "#392a38",
+    "2": "#331522",
+    "3": "#fffaee",
+    "4": "#f8ebd0",
+    "5": "#86412b",
+    "6": "#b52a36",
+    "7": "#b06436",
+    "8": "#5a2726",
+    "9": "#fb8662",
+    "a": "#17162a",
+    "b": "#f3bb6b",
+    "c": "#bfc4cb",
+    "d": "#44475f",
+    "e": "#d68d49"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_pedlar_cart_frame.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_pedlar_cart_frame.hd2.png"
+}

@@ -97,7 +97,7 @@ import {
 } from './filled-containers.js';
 import {
   buildCart, carryTeam, cartHold, cartObstacles, cartOfHold, coupleCart, harnessedForAnother, haulOf, hitchCart, horse_cart, horse_team, letOutAbsent, placeCart, pullsCart, repairCart,
-  setDriven, showLoad, standsInShafts, takeCartApart, uncoupleCart, unhitchCart, type CartHands,
+  setDriven, showLoad, standsInShafts, staysTied, railBeside, TIED, takeCartApart, uncoupleCart, unhitchCart, type CartHands,
 } from './horse-carts.js';
 import { boatToTakeUp, forgetOuting, mayBoard, ship_boat, stowBoatCargo, waitsForCrew } from './ship-boat.js';
 import {
@@ -24885,7 +24885,7 @@ function applyMountLifecycle(
   // The rowing boat stays behind on the water, unless it belongs to this ship: then it comes aboard.
   if (action === 'mount' && currentMount !== null) updateWorldNpc(ctx, { ...currentMount, rider: undefined, moving: false, authorityTick: clock.authorityTick });
   if (action === 'mount' && sailingShip(npc.kind) !== null) takeUpShipBoat(ctx, npc.id, clock.authorityTick);
-  updateWorldNpc(ctx, plan.npc);
+  updateWorldNpc(ctx, mount.adapter === 'horse' && action === 'dismount' && railBeside(ctx.db, plan.npc) ? { ...plan.npc, wanderDirection: TIED } : plan.npc);
   ctx.db.player_position.identity.update(plan.player);
   if (lowered !== null) {
     takeUpShipBoat(ctx, npc.id, clock.authorityTick);
@@ -30263,6 +30263,7 @@ export const stepWorld = spacetimedb.reducer(
         if (npc.moving || npc.wanderDirection !== 'idle') updateWorldNpc(ctx, { ...npc, moving: false, wanderDirection: 'idle', authorityTick });
         continue;
       }
+      if (npcMount?.adapter === 'horse' && staysTied(ctx.db, npc, authorityTick)) continue;
       // Empty boats stay where players leave them; they are vehicles, not
       // ambient NPCs, despite sharing the replicated world_npc substrate.
       if (npcMount?.adapter === 'boat') {

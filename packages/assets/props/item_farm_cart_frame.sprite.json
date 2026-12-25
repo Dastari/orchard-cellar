@@ -1,0 +1,63 @@
+{
+  "name": "item_farm_cart_frame",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".00000000000000.",
+        "0222222222222220",
+        ".01000000000010.",
+        ".02122255222120.",
+        ".02171133117120.",
+        ".02118151131120.",
+        ".02131215118120.",
+        ".00310201061400.",
+        "..032201100240..",
+        "..051011112110..",
+        "..031561100140..",
+        "...0110602220...",
+        "....02162110....",
+        ".....041440.....",
+        "......0000......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#260f1c",
+    "1": "#331522",
+    "2": "#b06436",
+    "3": "#bfc4cb",
+    "4": "#44475f",
+    "5": "#f3bb6b",
+    "6": "#86412b",
+    "7": "#5a2726",
+    "8": "#17162a"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_farm_cart_frame.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_farm_cart_frame.hd2.png"
+}

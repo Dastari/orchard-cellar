@@ -30,6 +30,8 @@ export const cartForItem = (item: string): CartSpec | null => {
 export const CART_CHAIN = data.chain;
 /** So many carts one player may own. */
 export const CARTS_OWNED = data.mostOwned;
+/** What a horse can be tied to, and from how far. */
+export const HITCHING_RAIL: { readonly object: string; readonly wide: number; readonly reachTiles: number } = data.hitchingRail;
 export const CART_REPAIR: readonly CartPart[] = data.wear.repair;
 
 const PX = FIXED_UNITS_PER_PIXEL;

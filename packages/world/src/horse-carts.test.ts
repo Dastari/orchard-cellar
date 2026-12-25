@@ -2,7 +2,7 @@ import { bootstrapContentRegistry, TILE_SIZE_FIXED, type CollisionMap, type Dire
 import { CART_REPAIR, CARTS_OWNED, cartRing, cartSpec } from '@orchard/sim/horse-cart';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  buildCart, carryTeam, cartHold, cartHoldNumber, cartNeeds, cartObstacles, chainOf, coupleCart, harnessedForAnother, haulOf, hitchCart, letOutAbsent, loadLook, placeCart, pullsCart, repairCart,
+  buildCart, carryTeam, cartHold, cartHoldNumber, cartNeeds, cartObstacles, chainOf, coupleCart, harnessedForAnother, haulOf, hitchCart, letOutAbsent, loadLook, placeCart, pullsCart, railBeside, repairCart, staysTied,
   setDriven, showLoad, standsInShafts, takeCartApart, uncoupleCart, unhitchCart, type CartHands, type CartRow,
 } from './horse-carts.js';
 import { memoryTable, type Row } from './memory-table.fixture.js';
@@ -223,5 +223,21 @@ describe('horse carts in the world', () => {
     expect(loadLook(registry, [{ itemKind: 'barrel' }, { itemKind: 'wheat' }], 12).loadKind).toBe('mixed');
     expect(loadLook(registry, [], 12)).toEqual({ loadKind: '', loadLevel: 0 });
     expect(cartRing({ kind: 'farm', x: 0, y: 0, heading: 0 }, 'front').x).toBeGreaterThan(0);
+  });
+
+  it('keeps a horse at a hitching rail until the rail is gone', () => {
+    const chunkOf = (tile: number) => Math.floor(tile / 16);
+    const rail = { id: 1n, kind: 'hitching_rail', spaceId: SPACE, tileX: 20, tileY: 20, chunkX: chunkOf(20), chunkY: chunkOf(20), carriedBy: undefined };
+    const rows = { world_placeable: memoryTable('id', { by_chunk: row => [row['spaceId'], row['chunkX'], row['chunkY']] }) } as unknown as Parameters<typeof railBeside>[0];
+    (rows.world_placeable as unknown as { insert(row: unknown): void }).insert(rail);
+    const horse = { id: HORSE, spaceId: SPACE, x: 24 * T, y: 20.5 * T, health: 100, wanderDirection: 'tied' }, check = 200n - HORSE;
+    expect(railBeside(rows, horse)).toBe(true);
+    expect(railBeside(rows, { ...horse, x: 25 * T })).toBe(false);
+    expect(railBeside(rows, { ...horse, spaceId: 9 })).toBe(false);
+    expect(staysTied(rows, horse, check)).toBe(true);
+    expect(staysTied(rows, { ...horse, wanderDirection: 'graze' }, check)).toBe(false);
+    rows.world_placeable.id.delete(1n);
+    expect(staysTied(rows, horse, check + 1n)).toBe(true);
+    expect(staysTied(rows, horse, check)).toBe(false);
   });
 });

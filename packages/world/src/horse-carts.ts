@@ -1,6 +1,6 @@
 import { FIXED_UNITS_PER_PIXEL, SURVIVAL_CHUNK_TILES, TILE_SIZE_FIXED, type CollisionMap, type CollisionObstacle, type ContentRegistry, type Direction, type ItemStack, type PlayerState } from '@orchard/sim';
 import {
-  cartForItem, cartGivesWay, cartHasRoom, cartLevel, cartMayStand, cartObstacle, cartPace, cartSpec, cartWorn, CART_CHAIN, CART_REPAIR, CARTS_OWNED, couple, COUPLE_REACH, directionStep, drive, harness, horseGround, isCartRoad, lineUpWithRoom,
+  cartForItem, cartGivesWay, cartHasRoom, cartLevel, cartMayStand, cartObstacle, cartPace, cartSpec, cartWorn, CART_CHAIN, CART_REPAIR, CARTS_OWNED, couple, COUPLE_REACH, directionStep, drive, harness, HITCHING_RAIL, horseGround, isCartRoad, lineUpWithRoom,
   type CartKind, type CartLink, type CartPart, type CartPuller, type CartTeam,
 } from '@orchard/sim/horse-cart';
 import { table, t } from 'spacetimedb/server';
@@ -98,6 +98,22 @@ export function standsInShafts(db: CartDb, npc: { readonly id: bigint; readonly 
   letOut(db, team.lead);
   return false;
 }
+/** What an unridden horse does that somebody has tied to a rail: it stays. */
+export const TIED = 'tied';
+/** Whether a hitching rail stands within reach of this place. */
+export function railBeside(db: Pick<Db, 'world_placeable'>, { spaceId, x, y }: { readonly spaceId: number; readonly x: number; readonly y: number }): boolean {
+  const { object, wide, reachTiles } = HITCHING_RAIL, reach = reachTiles * TILE_SIZE_FIXED, away = (at: number, from: number, size: number) => Math.max(from - at, 0, at - from - size);
+  for (let chunkY = chunk(y - reach); chunkY <= chunk(y + reach); chunkY += 1) for (let chunkX = chunk(x - reach) - 1; chunkX <= chunk(x + reach); chunkX += 1) {
+    for (const row of db.world_placeable.by_chunk.filter([spaceId, chunkX, chunkY])) {
+      if (row.kind === object && row.carriedBy === undefined
+        && Math.hypot(away(x, row.tileX * TILE_SIZE_FIXED, wide * TILE_SIZE_FIXED), away(y, row.tileY * TILE_SIZE_FIXED, TILE_SIZE_FIXED)) <= reach) return true;
+    }
+  }
+  return false;
+}
+/** A tied horse waits. Whether its rail still stands is looked up every ten seconds; without it the horse is loose. */
+export const staysTied = (db: Pick<Db, 'world_placeable'>, npc: { readonly id: bigint; readonly spaceId: number; readonly x: number; readonly y: number; readonly health: number; readonly wanderDirection: string }, tick: bigint): boolean =>
+  npc.wanderDirection === TIED && npc.health > 0 && ((tick + npc.id) % 200n !== 0n || railBeside(db, npc));
 /** Whether this horse is between the shafts of somebody else's cart. */
 export function harnessedForAnother(db: HoldDb, horseId: bigint, actor: Identity): boolean {
   const team = db.horse_team.horseId.find(horseId);
