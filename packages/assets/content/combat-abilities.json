@@ -183,7 +183,7 @@
     "recoveryTicks": 16,
     "cooldownTicks": 130,
     "use": {
-      "minTiles": 3,
+      "minTiles": 1,
       "weight": 130
     },
     "hit": {
@@ -617,7 +617,7 @@
     "recoveryTicks": 22,
     "cooldownTicks": 200,
     "use": {
-      "minTiles": 2.5
+      "minTiles": 1
     },
     "hit": {
       "damagePermille": 1200,
@@ -1212,7 +1212,7 @@
     "recoveryTicks": 18,
     "cooldownTicks": 130,
     "use": {
-      "minTiles": 2.5,
+      "minTiles": 1,
       "weight": 140
     },
     "hit": {

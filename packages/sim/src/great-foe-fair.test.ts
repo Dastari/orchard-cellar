@@ -25,6 +25,9 @@ function awayOnFoot(ability: CombatAbilityDefinition, distance: number, sequence
 const registry = bootstrapContentRegistry();
 const GREAT = ['river_giant', 'parasol_queen', 'storm_bird', 'rime_stag', 'crystal_wyrm', 'walking_ruin'];
 describe('a great foe is fair to somebody alone', () => {
+  it('shows its one idea to somebody who stays at its feet with a sword as well', () => {
+    for (const id of ['giant_wave', 'queen_sink', 'bird_dive', 'stag_charge', 'wyrm_dive', 'ruin_fall']) expect(registry.combatAbilities.get(`combat_ability:${id}`)!.use?.minTiles ?? 0, id).toBeLessThanOrEqual(1.5);
+  });
   for (const kind of GREAT) it(`${kind}: whoever sees the warning can walk out of it`, () => {
     const enemy = registry.enemies.get(`enemy:${kind}`)!, told: string[] = [];
     for (const id of new Set(enemy.phases!.flatMap(phase => phase.abilities))) { const ability = registry.combatAbilities.get(id)!; if (ability.hit === undefined) continue;
