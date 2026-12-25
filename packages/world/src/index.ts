@@ -26176,7 +26176,7 @@ function growArena(ctx:WorldReducerContext,definition:HearthEncounterDefinition,
   const before=arenaGrowth(definition.arena,camp.players),now=arenaGrowth(definition.arena,players);
   let health=0,maximum=0;
   for(const profile of [...ctx.db.outdoor_enemy_profile.by_encounter.filter(definition.id)].filter(row=>!isHelper(row))) {
-    const npc=ctx.db.world_npc.id.find(profile.npcId)!,maximumHealth=Math.round(profile.maximumHealth*now.healthPermille/before.healthPermille);
+    const npc=ctx.db.world_npc.id.find(profile.npcId)!,maximumHealth=Math.min(65_535,Math.round(profile.maximumHealth*now.healthPermille/before.healthPermille));
     const left=Math.min(maximumHealth,Math.ceil(npc.health*maximumHealth/profile.maximumHealth));
     ctx.db.outdoor_enemy_profile.npcId.update({...profile,maximumHealth,damageCenti:Math.round(profile.damageCenti*now.damagePermille/before.damagePermille)});
     if(left!==npc.health)updateWorldNpc(ctx,{...npc,health:left});

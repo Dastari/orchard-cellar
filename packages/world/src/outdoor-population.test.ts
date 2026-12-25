@@ -466,6 +466,11 @@ describe('an arena',()=>{
     f.tick(102n,[who('a')]);expect(enemy().profile.maximumHealth).toBe(most);
     f.tick(103n,['a','b','c','d'].map(letter=>who(letter)));expect(f.camp(id).players).toBe(3);
   });
+  it('grows no further than a row can hold',()=>{
+    const {f,who,enemy}=withArena();f.db.outdoor_enemy_profile.npcId.update({...enemy().profile,maximumHealth:60_000});f.db.world_npc.id.update({...enemy().npc,health:60_000});
+    f.db.outdoor_encounter.id.update({...f.camp(id),healthCenti:6_000_000,maximumHealthCenti:6_000_000});f.tick(100n,[who('a'),who('b')]);
+    expect(enemy().profile.maximumHealth).toBe(65_535);expect(enemy().npc.health).toBe(65_535);expect(f.camp(id).healthCenti).toBe(6_553_500);
+  });
   it('waits its own time, then begins anew at once, whoever stands at its edge',()=>{
     const {f,who,enemy}=withArena();f.tick(100n,[who('a'),who('b')]);f.hurt(id);
     const edge=who('a',735.5);f.tick(259n,[edge]);expect(f.camp(id).phase).toBe('active');

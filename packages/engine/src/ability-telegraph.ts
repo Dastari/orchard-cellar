@@ -64,6 +64,8 @@ export function drawAbilityWarning(context: CanvasRenderingContext2D, ability: C
   // Where a charge or a missile is at this moment.
   if (moves) for (const shape of abilityAreasAt(ability, cast, tick)) {
     if (ability.form === 'charge' || shape.kind !== 'band') { traceShape(context, shape, view); context.fillStyle = RED; context.fill(); continue; }
+    // What has a drawing of its own flies as that.
+    if (ability.projectile !== undefined) continue;
     const at = onScreen(view, shape.to.x, shape.to.y);
     context.fillStyle = EDGE_NOW; context.beginPath(); context.arc(at.x, at.y, 3 * view.scale, 0, Math.PI * 2); context.fill();
   }
