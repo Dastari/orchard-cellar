@@ -131,8 +131,8 @@ async function chased(encounterId: string, enemyId: string): Promise<void> {
     }
   }
   assert(steps.length > 0 && tells.size > 0, `Expected a chase and an attack: ${JSON.stringify({ steps: steps.length, tells: [...tells], near: near().map(({ kind, wanderDirection }) => [kind, wanderDirection]) })}`);
-  const middle = steps.sort((a, b) => a - b)[Math.floor(steps.length / 2)]!, planned = besideWalkers(pace, share) * 16 * SIM_STEPS_PER_AUTHORITY_TICK / 1_000;
-  console.log(`PASS ${enemyId} comes after the player with ${middle} parts a tick (planned ${round(planned)}, ${round(planned / (pace.walk * 16 * SIM_STEPS_PER_AUTHORITY_TICK / 1_000) * 100)} % of a walk, before ${share / 10} %), and warns ${[...tells].join(' or ')} ticks (before ${[...new Set(plain)].join(' or ')})`);
+  const middle = steps.sort((a, b) => a - b)[Math.floor(steps.length / 2)]!, planned = besideWalkers(pace, share) * 16 / 1_000, walk = pace.walk * 16 * SIM_STEPS_PER_AUTHORITY_TICK / 1_000;
+  console.log(`PASS ${enemyId} comes after the player with ${middle} parts a tick (planned ${round(planned)}, ${round(planned / walk * 100)} % of a walk, before ${round(share / SIM_STEPS_PER_AUTHORITY_TICK / 10)} %), and warns ${[...tells].join(' or ')} ticks (before ${[...new Set(plain)].join(' or ')})`);
   assert(Math.abs(middle - planned) <= 1.5, 'The enemy must keep its share of a walk');
   assert([...tells].every(tell => plain.some(ticks => warningTicks(pace, ticks) === tell)), `Expected warnings longer than ${plain.join(', ')} ticks`);
 }

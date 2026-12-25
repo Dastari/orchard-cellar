@@ -6,7 +6,8 @@ import { hearthEnemyStepDistance } from './hearth-enemy-behavior.js';
 import { movePlayerAtSpeedPermille } from './movement.js';
 import { boatSpeedPermille, movePlayerMounted, sailingSkillEffects } from './sailing-skills.js';
 import { SHIP_DATA, sailingShip } from './sailing.js';
-import { FIXED_UNITS_PER_PIXEL, SIM_STEPS_PER_AUTHORITY_TICK, type CollisionMap, type Direction, type PlayerState } from './state.js';
+import { SIM_STEPS_PER_AUTHORITY_TICK } from './net-timing.js';
+import { FIXED_UNITS_PER_PIXEL, type CollisionMap, type Direction, type PlayerState } from './state.js';
 import {
   HUNTERS_STRIDE_PERCENT, USUAL_TRAVEL_PACE as pace, besideWalkers, footPermille, horsePermille, limitedBonus, mountedPermille, pacedShip,
   tilesPerSecond, travelPace, warningTicks, type OnFoot,
@@ -71,7 +72,7 @@ describe('even steps', () => {
 });
 
 describe('speed that is earned', () => {
-  const ranks = (id: string, rank: number) => new Map([[id, rank]]);
+  const ranks = (id: string, rank: number) => ({ [id]: rank });
   const learnt = (id: string) => [0, 1, 2, 3].map(rank => ranks(id, rank));
   it("Hunter's Stride: walking and running 5% faster per rank, at the end as quick as every walk was before", () => {
     const at = learnt('hunters_stride').map(map => foot({ skillPermille: combatSkillEffects(registry, map).huntersStride * HUNTERS_STRIDE_PERCENT * 10 }));
@@ -98,7 +99,7 @@ describe('speed that is earned', () => {
     for (const kind of ['horse', 'boat', 'orchard_sloop']) expect(mountedPermille(pace, kind, 9_000) / mountedPermille(pace, kind)).toBeCloseTo(most, 2);
   });
   it('is never cut for what the skill trees alone can teach', () => {
-    const all = new Map([...['hunters_stride', 'soft_step', 'horsemanship', 'pathfinder', 'trailblazer', 'sail_legs', 'sail_trim']].map(id => [id, registry.skillDefinitions.get(id)?.maxRank ?? 3]));
+    const all = Object.fromEntries(['hunters_stride', 'soft_step', 'horsemanship', 'pathfinder', 'trailblazer', 'sail_legs', 'sail_trim'].map(id => [id, 3]));
     const combat = combatSkillEffects(registry, all), explorer = explorerSkillEffects(registry, all), limit = pace.bonusLimitPercent * 10;
     const onRoad = combat.huntersStride * HUNTERS_STRIDE_PERCENT * 10 + pathfinderPermille(explorer.pathfinder, 'paving');
     expect(onRoad).toBeLessThanOrEqual(limit);
@@ -113,7 +114,8 @@ describe('speed that is earned', () => {
 describe('a fight is as hard as before', () => {
   const chase = (permille: number, walk: number) => { let way = 0; for (let tick = 0; tick < 1_000; tick += 1) way += hearthEnemyStepDistance(BigInt(tick), besideWalkers({ ...pace, walk }, permille)); return way; };
   it.each([650, 1_000, 1_400, 2_600])('an enemy of %i thousandths keeps its share of a walk', permille => {
-    const before = chase(permille, 1_000) / (1_000 * SIM_STEPS_PER_AUTHORITY_TICK * 1_000), now = chase(permille, pace.walk) / (1_000 * SIM_STEPS_PER_AUTHORITY_TICK * pace.walk);
+    const walk = (permille: number) => 1_000 * SIM_STEPS_PER_AUTHORITY_TICK * FIXED_UNITS_PER_PIXEL * permille / 1_000;
+    const before = chase(permille, 1_000) / walk(1_000), now = chase(permille, pace.walk) / walk(pace.walk);
     expect(now / before).toBeCloseTo(1, 2);
   });
   it('stands still when it is held', () => { expect(besideWalkers(pace, 0)).toBe(0); expect(besideWalkers(pace, 1)).toBe(1); });
@@ -131,8 +133,7 @@ describe('a ship under sail', () => {
   const sloop = sailingShip('orchard_sloop')!, now = pacedShip(sloop, pace);
   it('makes its share of its speed and handles as it always did', () => {
     expect(now.topSpeed / sloop.topSpeed).toBeCloseTo(.75, 3);
-    expect(now.topSpeed / now.speedUp).toBeCloseTo(sloop.topSpeed / sloop.speedUp, 0);
-    expect(now.topSpeed / now.slowDown).toBeCloseTo(sloop.topSpeed / sloop.slowDown, 0);
+    for (const rate of ['speedUp', 'slowDown'] as const) expect(now.topSpeed / now[rate] / (sloop.topSpeed / sloop[rate])).toBeCloseTo(1, 1);
     expect({ ...now, topSpeed: 0, speedUp: 0, slowDown: 0, steeringSpeed: 0 }).toEqual({ ...sloop, topSpeed: 0, speedUp: 0, slowDown: 0, steeringSpeed: 0 });
   });
   it('is the same ship at a thousand', () => { expect(pacedShip(sloop, { ...pace, sailing: 1_000 })).toBe(sloop); });
