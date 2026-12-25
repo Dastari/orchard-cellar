@@ -353,7 +353,9 @@ function watchRooms(ctx: Context, services: TownServices, law: TownLawDefinition
       const doubt = ctx.db.npc_doubt.npcId.find(npc.id), guard = owned.has(npc.id), minded = strangers.filter(({ area }) => minds(registry, area, npc.id, guard));
       if (!low && takers.length === 0 && minded.length === 0 && doubt === null) continue;
       let facing = npc.facing;
+      const near = doubt === null ? besideThem(law, npc, minded) : undefined;
       if (doubt !== null) facing = facingOf(npc, doubt);
+      else if (near !== undefined) facing = facingOf(npc, near);
       else if (npc.wanderDirection === 'working') facing = calmLook(npc.id, tick, ahead(registry, npc)).facing;
       if (facing !== npc.facing && !npc.moving && !guard) env.write({ ...npc, facing, authorityTick: tick });
       const found = watch.look({ ...npc, facing }, guard ? law.senses.guards : law.senses.people, false, minded.length === 0 ? takers : [...new Set([...takers, ...minded.map(({ one }) => one)])]);
@@ -379,6 +381,8 @@ function watchRooms(ctx: Context, services: TownServices, law: TownLawDefinition
     }
   }
 }
+/** Somebody upright so near that one turns round for them, whatever way one looks. Whoever walks low slips by behind. */
+const besideThem = (law: TownLawDefinition, npc: Npc, strangers: readonly Trespasser[]): Position | undefined => strangers.find(({ one }) => !one.low && apart(npc, one) <= law.trespass.nearTiles)?.one;
 function speakTo(ctx: Context, law: TownLawDefinition, tick: bigint, stranger: Trespasser, npc: Npc, guard: boolean): void {
   const word = seenInside(ctx, law, tick, stranger, npc);
   if (word === null) return;
@@ -394,7 +398,7 @@ function watchLand(ctx: Context, law: TownLawDefinition, env: TownTick, registry
   for (const npc of near.values()) {
     const guard = owned.has(npc.id), minded = strangers.filter(({ area }) => minds(registry, area, npc.id, guard));
     if (minded.length === 0) continue;
-    const found = env.watch.look(npc, guard ? law.senses.guards : law.senses.people, false, minded.map(({ one }) => one));
+    const near = besideThem(law, npc, minded), found = env.watch.look(near === undefined ? npc : { ...npc, facing: facingOf(npc, near) }, guard ? law.senses.guards : law.senses.people, false, minded.map(({ one }) => one));
     const stranger = found.mood === 'sure' ? minded.find(({ one }) => one === found.towards) : undefined;
     if (stranger !== undefined) speakTo(ctx, law, env.tick, stranger, npc, guard);
   }

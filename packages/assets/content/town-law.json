@@ -321,7 +321,8 @@
       ],
       "closingSeconds": 60,
       "forgetMinutes": 10,
-      "newcomerMinutes": 120
+      "newcomerMinutes": 120,
+      "nearTiles": 3
     },
     "buyer": {
       "npc": "npc:quay_night_buyer",

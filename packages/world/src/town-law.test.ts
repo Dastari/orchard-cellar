@@ -415,6 +415,12 @@ describe('where one should not be', () => {
     const it = round(); it.stand({ spaceId: STREET, x: tiles(150.5), y: tiles(380.5) }); it.step(seconds(20));
     expect(it.db.town_guard.held.get(String(EAST))!['waitTick']).toBe(0n); expect(it.guard(EAST)['spaceId']).toBe(STREET);
   });
+  it('is noticed from behind as well by whoever stands beside them, but not when one walks low or farther off', () => {
+    // Bram looks at the wall, and the stranger stands behind their back.
+    const behind = (tilesAway: number, low = false) => { const it = shop(); it.person(SMITH, SMITHY, 15, 22, 'up'); it.stand({ x: tiles(15.5), y: tiles(22.5 + tilesAway), low }); it.step(seconds(4)); return it.inside(); };
+    expect(behind(2)).toMatchObject({ stage: 'asked', seenBy: SMITH });
+    expect(behind(2, true)).toMatchObject({ stage: 'unseen' }); expect(behind(4)).toMatchObject({ stage: 'unseen' });
+  });
   it('is not seen by somebody asleep', () => { const it = watched(); it.db.world_npc.held.set(String(SMITH), { ...it.guard(SMITH), wanderDirection: 'sleep' }); it.step(200); expect(it.inside()).toMatchObject({ stage: 'unseen' }); });
   it('is one word at a time: hands first, then the room', () => {
     const it = town(); it.stand({ x: tiles(11.5), y: tiles(13.5) }); it.person(SMITH, SMITHY, 11, 15, 'up'); it.db.town_hand.held.set('me', { identity: it.ctx['sender'], good: GOBLET, stage: 'warned', sinceTick: 1_000n, dueTick: 1_100n, x: 0, y: 0 });
