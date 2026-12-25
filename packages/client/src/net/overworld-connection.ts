@@ -799,7 +799,7 @@ export class OverworldConnection {
   }
   resume(): void {
     if (!document.hidden) this.hiddenSince = null;
-    this.clearHeldInput();
+    // Held keys stay: this also comes when only the network changed. A pause and a new connection forget them on their own.
     this.recovery.resume();
     // Back from a hidden or frozen tab (BUG-062): renew the presence lease now rather than at the
     // next interval tick, and refresh the sign-in if it lapsed so a needed reconnect is quick.
