@@ -252,7 +252,7 @@ import { drawFarmSoil, drawInteractionTileReticle, drawInsetGround, farmSoilKey 
 import { GroundChunkCache } from '@orchard/engine/ground-cache';
 import { SeaWaves } from '@orchard/engine/sea-waves';
 import { StreamWater } from '@orchard/engine/stream-water';
-import { collisionCellIndex } from '@orchard/sim/movement';
+import { collisionCellIndex, positionCollides } from '@orchard/sim/movement';
 import { ShipWater } from '@orchard/engine/ship-water';
 import type { ShipPose } from '@orchard/engine/ship-art';
 import {
@@ -1268,6 +1268,7 @@ function seaSceneNow(snapshot: OverworldView, view: SeaLifeView, seconds: number
   const { season, hour } = calendarAtTick(Number(calendarTick) * SIM_STEPS_PER_AUTHORITY_TICK), open = (x: number, y: number) => { const at = collisionCellIndex(water, Math.floor(x), Math.floor(y)); return at >= 0 && water.blocked[at] === 0; };
   const nets = [...snapshot.npcs].filter(({ id, kind }) => netOut(kind, network.shipHelmOf(id) as Parameters<typeof netOut>[1])).map(({ x, y }) => ({ x: x / TILE_SIZE_FIXED, y: y / TILE_SIZE_FIXED }));
   return seaScene(view, { sea, spaceId: activeSpaceDefinition.spaceId, seconds, season, hour, foul: foulWeather(worldWeatherMode(), calendarTick), calm: reducedMotionPreference.matches,
+    stands: (tileX, tileY) => positionCollides({ x: (tileX + .5) * TILE_SIZE_FIXED, y: (tileY + .5) * TILE_SIZE_FIXED }, worldCollision),
     deep: (x, y) => open(x, y) && open(x - 3, y) && open(x + 3, y) && open(x, y - 3) && open(x, y + 3), drifting: network.seaDrift(), nets });
 }
 /** How full a ship looks. The world says so, except for one that was loaded before it began to. */

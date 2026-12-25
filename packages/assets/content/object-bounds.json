@@ -80,6 +80,7 @@
     "building_country_house": { "line": 0, "height": [84, 76, 76], "feet": [[-98, -60, 98, 0], [-135, -50, -89, 17], [89, -50, 135, 17], [-21, -20, 21, 6], [-20, -8, -14, 13], [14, -8, 20, 13]], "use": [["south", -8, 8]], "differs": "the steps lie before the door; people walk over them" },
     "building_country_house_rose": { "line": 0, "height": [84, 76, 76], "feet": [[-98, -60, 98, 0], [-135, -50, -89, 17], [89, -50, 135, 17], [-21, -20, 21, 6], [-20, -8, -14, 13], [14, -8, 20, 13]], "use": [["south", -8, 8]], "differs": "the steps lie before the door; people walk over them" },
     "building_old_stone_gatehouse": { "line": 0, "front": true, "height": 190, "feet": [[-33, -34, 33, 4]] },
+    "building_quay_light": { "line": 0, "height": 88, "feet": [[-17, -33, 17, 0]], "use": [["south", -8, 8]], "differs": "the door step lies before the wall; people walk over it" },
     "building_village_farmhouse": { "line": 0, "height": 62, "feet": [[-24, -48, 41, 0]], "use": [["south", -8, 8]] },
     "building_village_river_cottage": { "line": 0, "height": 30, "feet": [[-24, -44, 56, 2]], "use": [["south", -8, 8]] },
     "building_village_river_hut": { "line": 0, "height": 40, "feet": [[-24, -48, 41, 0]], "use": [["south", -8, 8]] },
