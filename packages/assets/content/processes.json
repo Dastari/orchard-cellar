@@ -962,6 +962,23 @@
     "ticksPerUnit": 60
   },
   {
+    "id": "process:mill_beams",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.plank_mill",
+    "input": {
+      "item": "item:wood",
+      "count": 2
+    },
+    "outputs": [
+      {
+        "item": "item:beam",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 60
+  },
+  {
     "id": "process:mill_planks",
     "kind": "process",
     "schemaVersion": 1,

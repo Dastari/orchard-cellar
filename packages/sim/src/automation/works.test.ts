@@ -216,6 +216,12 @@ describe('spinning and weaving', () => {
 });
 
 describe('a lathe, a mixer and a paper mill', () => {
+  it('saws beams when somebody asks for them, and planks as before when nobody does', () => {
+    const s = shop('-2/-1', '-2/0'); s.put('waterwheel', -1, 0); const mill = s.put('mill', 0, 0);
+    s.feed(mill, 'wood', 1); s.run(60); expect(held(s.at(mill), 'plank')).toBe(4);
+    s.send({ op: 'choose', id: mill, recipe: 'process:mill_beams' }); s.feed(mill, 'wood', 4); s.run(120);
+    expect([held(s.at(mill), 'beam'), held(s.at(mill), 'plank'), held(s.at(mill), 'wood')]).toEqual([2, 4, 0]);
+  });
   it('grinds bark and stirs it into tanning liquor on one shaft', () => {
     const s = shop('-2/-1', '-2/-2'); s.put('waterwheel', -1, -1); const stone = s.put('millstone', 0, 0); s.put('belt_straight', 2, 0); s.put('shaft', 2, -1);
     const mixer = s.put('power_mixer', 3, 0), out = s.put('bin', 5, 0);

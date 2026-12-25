@@ -1431,6 +1431,7 @@
       "type": "process",
       "stationTag": "station.plank_mill",
       "speedPermille": 1000,
+      "defaultProcess": "process:mill_planks",
       "strokeTicks": 4
     }
   },
@@ -1984,7 +1985,7 @@
     "kind": "machine",
     "schemaVersion": 1,
     "displayName": "Mill",
-    "description": "Saws wood into planks",
+    "description": "Saws wood into planks or beams",
     "order": 70,
     "cost": [
       {
@@ -2083,7 +2084,8 @@
     "engine": {
       "type": "process",
       "stationTag": "station.plank_mill",
-      "speedPermille": 1000
+      "speedPermille": 1000,
+      "defaultProcess": "process:mill_planks"
     },
     "power": {
       "need": 8

@@ -116,11 +116,12 @@ const LAYOUTS: Record<string, Layout> = {
 for (const spec of now.machines.values()) {
   if (spec.engine.type !== 'process' || spec.power === 0) continue;
   const width = Math.max(...spec.at.east!.cells.map(({ x }) => x)) + 1, row = -Math.min(...spec.at.east!.shaftIn.map(({ y }) => y));
-  for (const { id, inputs } of spec.processes) for (const link of ['shaft', 'gearbox']) for (const many of spec.throughShaft ? [1, 3, 6] : [1]) {
+  for (const { id, inputs, ticks } of spec.processes) for (const link of ['shaft', 'gearbox']) for (const many of spec.throughShaft ? [1, 3, 6] : [1]) {
     LAYOUTS[`${many} × ${spec.kind} on a ${link}, ${id.slice(8)}`] = {
       places: [
-        ['boiler', 0, 0, 'east', { fuel: some('coal', 32) }], ['steam_engine', 1, 0], [link, 2, 0],
-        ...Array.from({ length: many }, (_, i): Place => [spec.kind, 3 + i * width, row, 'east', { recipe: id, input: inputs.map((s) => ({ kind: s.kind, count: s.count * 4 })) }]),
+        // Six drums that share an engine need hours for one hide.
+        ['boiler', 0, 0, 'east', { fuel: some('coal', ticks > 10_000 ? 99 : 32) }], ['steam_engine', 1, 0], [link, 2, 0],
+        ...Array.from({ length: many }, (_, i): Place => [spec.kind, 3 + i * width, row, 'east', { recipe: id, input: inputs.map((s) => ({ kind: s.kind, count: s.count * 4 })), ...(spec.burns[0] ? { fuel: some(spec.burns[0], 8) } : {}) }]),
       ], water: (_, y) => y === -1,
     };
   }

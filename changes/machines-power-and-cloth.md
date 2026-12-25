@@ -8,3 +8,4 @@
 - The menu to build a workshop has its parts under headings: machines, belts and boxes, turning power, shafts and gears, pipes and tanks.
 - That menu also shows the whole price of a part. Before, it left out what did not fit.
 - A loader fills the horse cart that stands before it, and a hopper with its back to the cart empties it onto the belt. Goods with stars stay on the cart.
+- The mill also saws beams, when you choose them in its window.
