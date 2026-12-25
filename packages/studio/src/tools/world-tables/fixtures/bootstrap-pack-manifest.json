@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
   "engineVersion": 1,
-  "contentHash": "80c85e93",
-  "definitionCount": 3022,
+  "contentHash": "f948c45a",
+  "definitionCount": 3182,
   "kindCounts": {
-    "item": 1016,
-    "recipe": 670,
+    "item": 1094,
+    "recipe": 729,
     "process": 74,
     "shop": 10,
     "tileset": 14,
     "object": 784,
     "frame": 12,
-    "loot": 41,
+    "loot": 42,
     "npc": 19,
     "dialogue": 16,
     "quest": 10,
@@ -34,6 +34,7 @@
     "machine": 22,
     "spell": 25,
     "place": 10,
-    "land_rules": 2
+    "land_rules": 2,
+    "weapon_kind": 22
   }
 }

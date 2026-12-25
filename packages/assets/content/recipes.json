@@ -14653,10 +14653,12 @@
     "recipeKind": "shaped",
     "pattern": [
       [
+        null,
         "item:bronze_bar"
       ],
       [
-        "item:bronze_bar"
+        "item:bronze_bar",
+        null
       ]
     ]
   },
@@ -14685,10 +14687,12 @@
     "recipeKind": "shaped",
     "pattern": [
       [
+        null,
         "item:iron_bar"
       ],
       [
-        "item:iron_bar"
+        "item:iron_bar",
+        null
       ]
     ]
   },
@@ -14717,10 +14721,12 @@
     "recipeKind": "shaped",
     "pattern": [
       [
+        null,
         "item:steel_bar"
       ],
       [
-        "item:steel_bar"
+        "item:steel_bar",
+        null
       ]
     ]
   },
@@ -14749,10 +14755,12 @@
     "recipeKind": "shaped",
     "pattern": [
       [
+        null,
         "item:silver_bar"
       ],
       [
-        "item:silver_bar"
+        "item:silver_bar",
+        null
       ]
     ]
   },

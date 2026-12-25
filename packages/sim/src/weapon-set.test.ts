@@ -33,6 +33,15 @@ describe('the weapons of the game', () => {
     const epic = new Set(armed.filter(item => item.quality === 'epic' && (item.equip?.itemLevel ?? 0) >= 42 && made.has(item.id)).map(item => kindOf(item.id)));
     for (const kind of registry.weaponKinds.keys()) if (!['sling', 'bow', 'round_shield'].includes(short(kind))) expect(epic, kind).toContain(short(kind));
   });
+  it('has a pattern of its own for every recipe, so that nothing hides behind another thing', () => {
+    const trimmed = (pattern: readonly (readonly (string | null)[])[]): string => {
+      const rows = pattern.filter(row => row.some(cell => cell !== null)), used = rows[0]!.map((_, column) => rows.some(row => (row[column] ?? null) !== null)), from = used.indexOf(true), to = used.lastIndexOf(true);
+      return JSON.stringify(rows.map(row => row.slice(from, to + 1)));
+    };
+    const seen = new Map<string, string>(), same: string[] = [];
+    for (const recipe of registry.recipes.values()) if (recipe.retired !== true && recipe.recipeKind === 'shaped') { const key = `${trimmed(recipe.pattern)} ${JSON.stringify(recipe.stationRequirement ?? null)}`, other = seen.get(key); if (other !== undefined) same.push(`${other} = ${recipe.id}`); seen.set(key, recipe.id); }
+    expect(same).toEqual([]);
+  });
   it('can be mended with something one can get, and never sells for more than its parts', () => {
     for (const item of armed) {
       const mend = item.durability?.repairMaterial; if (item.combat !== undefined) expect(mend === undefined ? undefined : registry.items.has(mend), item.id).toBe(true);
