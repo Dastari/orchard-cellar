@@ -13,7 +13,9 @@ export type DelvePuzzle = typeof DELVE_PUZZLES[number];
 export type DelveFixtureKind =
   | 'spikes' | 'darts' | 'stones'
   | 'gate' | 'lever' | 'plate' | 'block' | 'reset' | 'lamp' | 'mirror' | 'eye' | 'valve'
-  | 'chest' | 'vein' | 'fire' | 'spring' | 'stall' | 'seal';
+  | 'chest' | 'vein' | 'fire' | 'spring' | 'stall' | 'seal'
+  /** One great thing on two tiles; only the western one is drawn. */
+  | 'monument';
 export type DelveDecorKind = 'torch' | 'glow' | 'drip' | 'bats' | 'bones' | 'pillar' | 'cluster' | 'rubble' | 'dust';
 
 export interface DelveFixture extends RogueTilePoint {
@@ -418,6 +420,22 @@ function pools(dig: Dig, theme: DelveTheme, limit: number): void {
   }
 }
 
+/** Something great that belongs to the ground stands free in the middle of a place: one can always walk around it. */
+function monuments(dig: Dig, count: number): void {
+  for (let one = 0; one < count; one += 1) {
+    const spots = dig.cells((x, y) => {
+      if (apart({ tileX: x, tileY: y }, dig.spawn) < 5) return false;
+      // Its height covers three rows behind it, so nothing one needs may stand there.
+      for (let dy = -3; dy <= 2; dy += 1) for (let dx = -2; dx <= 3; dx += 1) if (!dig.open(x + dx, y + dy)) return false;
+      return true;
+    });
+    if (spots.length === 0) return;
+    const { tileX, tileY } = dig.dice.pick(spots);
+    for (const part of [0, 1]) dig.put('monument', tileX + part, tileY, { solid: true, beat: part });
+    for (let dy = -3; dy <= 1; dy += 1) for (let dx = -1; dx <= 2; dx += 1) dig.taken.add(at(tileX + dx, tileY + dy));
+  }
+}
+
 function dress(dig: Dig, theme: DelveTheme, kind: DelveRoomKind): void {
   const { dice } = dig;
   const walls = dice.shuffled(dig.cells((x, y) => dig.isFloor(x, y) && dig.hidden[at(x, y)] === 0 && !dig.isFloor(x, y - 1) && !dig.isFloor(x, y - 2)
@@ -528,6 +546,8 @@ function attempt(seed: number, roomNumber: number, kind: DelveRoomKind, theme: D
   for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) dig.taken.add(at(dig.spawn.tileX + dx, dig.spawn.tileY + dy));
   const doorTiles = chooseDoors(dig);
   if (doorTiles === null || !furnish(dig, kind)) return null;
+  if (kind === 'combat' || kind === 'elite') monuments(dig, dig.dice.between(1, 2));
+  else if (kind === 'landing' || kind === 'recovery' || kind === 'shop') monuments(dig, 1);
   if (kind === 'combat' || kind === 'elite' || kind === 'recovery') pools(dig, theme, kind === 'recovery' ? 1 : 3);
   dress(dig, theme, kind);
   const elevations = Int16Array.from(dig.floor, (floor) => floor === 1 ? 0 : 1);

@@ -54,7 +54,7 @@ describe('the rooms of a Delve', () => {
       const { blocked, liquid, fixtures, doorTiles, enemySpawns } = generateDelveRoom(seeds[index]!, index, kind, DELVE_THEMES[index % DELVE_THEMES.length]!);
       for (const letter of JSON.stringify([[...blocked], [...liquid], fixtures, doorTiles, enemySpawns])) hash = Math.imul(hash ^ letter.charCodeAt(0), 16_777_619) >>> 0;
     }
-    expect(hash).toBe(2_584_780_941);
+    expect(hash).toBe(314_687_390);
   });
 
   it('decides nothing with functions that browsers round differently', () => {
@@ -90,6 +90,17 @@ describe('the rooms of a Delve', () => {
       for (const side of DOORS) expect(layout.hidden[at(layout.doorTiles[side])]).toBe(0);
     }
     expect(thin).toEqual([]);
+  });
+
+  it('sets one or two great things into its larger rooms, with room to walk all around them', () => {
+    for (const kind of ['combat', 'elite', 'landing', 'recovery', 'shop'] as const) for (const layout of rooms(kind)) {
+      const parts = layout.fixtures.filter((fixture) => fixture.kind === 'monument'), blocked = delveBlocked(layout, readDelveMarks(layout, ''));
+      expect(parts.length % 2, layout.id).toBe(0); expect(parts.length, layout.id).toBeGreaterThan(0);
+      for (const west of parts.filter((part) => part.beat === 0)) for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 2; dx += 1) {
+        const own = dy === 0 && (dx === 0 || dx === 1);
+        expect(blocked[(west.tileY + dy) * SIZE + west.tileX + dx], `${layout.id} ${dx},${dy}`).toBe(own ? 1 : 0);
+      }
+    }
   });
 
   it('finishes every riddle by its own means', () => {

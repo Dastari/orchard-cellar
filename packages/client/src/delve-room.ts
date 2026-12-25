@@ -107,6 +107,7 @@ export class DelveRoomStage {
         case 'spring': stand(tie, x, y, at('prop_delve_spring', 'base', loop(6, 3), x, y)); break;
         // Two seals in one another, cut into the floor of a hall. They glow when the guardian gets up.
         case 'seal': { const inner = layout.fixtures.find(other => other.kind === 'seal') === fixture; items.push({ footY: y - 1e4, mapY: LAID_FIRST, elevationLayer: 0, depthPhase: 'surface', tie: `delve:${tie}`, draw: at(`prop_delve_seal_${inner ? 'inner' : 'outer'}`, theme, mark === 0 ? 0 : 1 + loop(6, 4), x, y - 7) }); break; }
+        case 'monument': if (fixture.beat === 0) stand(tie, x + 8, y, at(`prop_delve_monument_${theme}`, 'base', loop(6, 4, id), x + 8, y)); break;
         case 'stall': stand(tie, x, y, at('prop_delve_stall', 'base', loop(4, 6), x, y)); break;
       }
     }
@@ -238,7 +239,7 @@ export class DelveRoomStage {
 
   /** What shines in the room. */
   lights({ room, tick, calm, doors }: Pick<DelveRoomScene, 'room' | 'tick' | 'calm' | 'doors'>): PointLight[] {
-    const { layout, marks } = room, colour = LIGHTS[HUES[layout.theme]], lights: PointLight[] = [];
+    const { layout, marks } = room, { theme } = layout, colour = LIGHTS[HUES[theme]], lights: PointLight[] = [];
     const shine = (id: number, tileX: number, tileY: number, lift: number, radiusTiles: number, color: RgbColor, flame: boolean, strength = 1_000): void => {
       const flicker = flame && !calm ? deterministicFlameFlicker(BigInt(id * 7_919 + layout.fixtures.length), tick) : { radiusOffset: 0, strengthPerMille: 1_000 };
       lights.push({ worldX: tileX * 16 + 8, worldY: tileY * 16 + 14 - lift, receiverDirectionWorldY: tileY * 16 + 14, radiusTiles: radiusTiles + flicker.radiusOffset, steady: { radiusTiles, strengthPerMille: strength }, color,
@@ -257,6 +258,7 @@ export class DelveRoomStage {
       else if (kind === 'lamp' && mark === 1) shine(id + 201, tileX, tileY, 14, 3.5, layout.puzzle === 'mirrors' ? LIGHTS.amber : colour, true);
       else if (kind === 'eye' && beam?.eye === true) shine(id + 201, tileX, tileY, 10, 4, colour, false);
       else if (kind === 'chest' && mark === 1) shine(id + 201, tileX, tileY, 6, 3, LIGHTS.amber, false, 760);
+      else if (kind === 'monument' && fixture.beat === 0) shine(id + 201, tileX + 0.5, tileY, 18, 4.5, colour, theme === 'volcanic', 860);
       else if (kind === 'seal' && mark > 0) shine(id + 201, tileX, tileY, 2, 4.5, colour, false, 620);
       else if (kind === 'vein' && mark > 0) shine(id + 201, tileX, tileY, 6, 2, colour, false, 520);
       else if (kind === 'darts' && delveTrapState({ ...fixture, kind }, tick).phase === 'warn') shine(id + 201, tileX, tileY + 1, 8, 1.6, { r: 255, g: 96, b: 48 }, false, 700);
