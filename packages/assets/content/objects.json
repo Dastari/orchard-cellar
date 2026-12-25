@@ -35177,6 +35177,318 @@
     }
   },
   {
+    "id": "object:masters_cabinet",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Master's Cabinet",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "container",
+          "interface.chest"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trade_masters_cabinet"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:masters_cabinet",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "furniture": [
+        16,
+        10
+      ],
+      "container": {
+        "slotCount": 16,
+        "access": "private",
+        "sortAllowed": true
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:chest"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:chest"
+      }
+    }
+  },
+  {
+    "id": "object:masters_egg",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Master's Jewelled Egg",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trade_masters_egg"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:masters_egg",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        6,
+        7,
+        "t"
+      ]
+    }
+  },
+  {
+    "id": "object:masters_rose",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Master's Iron Rose",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trade_masters_rose"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:masters_rose",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        7,
+        7,
+        "t"
+      ]
+    }
+  },
+  {
+    "id": "object:masters_tapestry",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Master's Tapestry",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trade_masters_tapestry"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:masters_tapestry",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        8
+      ]
+    }
+  },
+  {
+    "id": "object:mixing_tub",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Mixing Tub",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "station.mixer",
+          "motion.stir"
+        ]
+      },
+      "sprite": {
+        "asset": "automation_mixing_tub",
+        "animationByState": {
+          "default": "idle"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:mixing_tub",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ]
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "work": {
+          "type": "enum",
+          "default": "idle",
+          "values": [
+            "idle",
+            "working",
+            "done",
+            "blocked"
+          ]
+        }
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "reachTiles": 1.5,
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:bench"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:bench"
+      },
+      "overrides": [
+        {
+          "when": {
+            "work": "working"
+          },
+          "sprite": {
+            "animation": "run"
+          }
+        },
+        {
+          "when": {
+            "work": "done"
+          },
+          "sprite": {
+            "animation": "done"
+          }
+        }
+      ],
+      "carry": {
+        "mode": "preserve_entity"
+      }
+    }
+  },
+  {
     "id": "object:north_arch_dead",
     "kind": "object",
     "schemaVersion": 1,
@@ -41859,318 +42171,6 @@
         "receivesGlobal": true,
         "castsShadow": "silhouette",
         "occludesLight": false
-      }
-    }
-  },
-  {
-    "id": "object:masters_cabinet",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Master's Cabinet",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "container",
-          "interface.chest"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_trade_masters_cabinet"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:masters_cabinet",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "states": {
-        "open": {
-          "type": "bool",
-          "default": false
-        }
-      },
-      "furniture": [
-        16,
-        10
-      ],
-      "container": {
-        "slotCount": 16,
-        "access": "private",
-        "sortAllowed": true
-      },
-      "interactions": [
-        {
-          "id": "open",
-          "verb": "use",
-          "conditions": [],
-          "effects": [
-            {
-              "openFrame": "frame:chest"
-            }
-          ],
-          "priority": 70
-        }
-      ],
-      "frame": {
-        "ref": "frame:chest"
-      }
-    }
-  },
-  {
-    "id": "object:masters_egg",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Master's Jewelled Egg",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_trade_masters_egg"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:masters_egg",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        6,
-        7,
-        "t"
-      ]
-    }
-  },
-  {
-    "id": "object:masters_rose",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Master's Iron Rose",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_trade_masters_rose"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:masters_rose",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        7,
-        7,
-        "t"
-      ]
-    }
-  },
-  {
-    "id": "object:masters_tapestry",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Master's Tapestry",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "wall_mounted"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_trade_masters_tapestry"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": false,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:masters_tapestry",
-        "layer": "overlay",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        "w",
-        8
-      ]
-    }
-  },
-  {
-    "id": "object:mixing_tub",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Mixing Tub",
-    "components": {
-      "identity": {
-        "tags": [
-          "item.placeable",
-          "item.crafted",
-          "station.mixer",
-          "motion.stir"
-        ]
-      },
-      "sprite": {
-        "asset": "automation_mixing_tub",
-        "animationByState": {
-          "default": "idle"
-        }
-      },
-      "collision": {
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": true
-      },
-      "placement": {
-        "item": "item:mixing_tub",
-        "layer": "object",
-        "spaces": [
-          "homestead"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15
-          ]
-        ]
-      },
-      "states": {
-        "open": {
-          "type": "bool",
-          "default": false
-        },
-        "work": {
-          "type": "enum",
-          "default": "idle",
-          "values": [
-            "idle",
-            "working",
-            "done",
-            "blocked"
-          ]
-        }
-      },
-      "interactions": [
-        {
-          "id": "open",
-          "verb": "use",
-          "reachTiles": 1.5,
-          "conditions": [],
-          "effects": [
-            {
-              "openFrame": "frame:bench"
-            }
-          ],
-          "priority": 70
-        }
-      ],
-      "frame": {
-        "ref": "frame:bench"
-      },
-      "overrides": [
-        {
-          "when": {
-            "work": "working"
-          },
-          "sprite": {
-            "animation": "run"
-          }
-        },
-        {
-          "when": {
-            "work": "done"
-          },
-          "sprite": {
-            "animation": "done"
-          }
-        }
-      ],
-      "carry": {
-        "mode": "preserve_entity"
       }
     }
   },
