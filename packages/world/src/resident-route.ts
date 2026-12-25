@@ -20,12 +20,6 @@ export function site(spaceId: number, x: number, y: number): Site {
 export const same = (a: Point, b: Point) => a.x === b.x && a.y === b.y;
 export const present = (a: Site, b: Site) => a.spaceId === b.spaceId && same(a, b);
 
-/** The tile itself, or if a bed stands on it, the free one beside it from which one gets in. */
-export function besideBed(map: CollisionMap, bed: Site): Site {
-  const around = [[0, 0], [-1, 0], [1, 0], [0, 1], [0, -1]].map(([x, y]) => ({ ...bed, x: bed.x + x! * tile, y: bed.y + y! * tile }));
-  return around.find(at => movementPositionAllowed(at, at, map)) ?? bed;
-}
-
 /**
  * What a resident may walk on, by the same rule as a player on foot (`movementPlanes`): what is solid only for boats counts only once the abilities of
  * the traversal policy decide. A dock is solid in the water below it. Residents took it for a wall, so nobody reached the ferry (BUG-205).

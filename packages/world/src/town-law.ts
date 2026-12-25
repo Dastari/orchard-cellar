@@ -6,7 +6,6 @@ import {
 } from '@orchard/sim';
 import { chunkAt } from './world-rules.js';
 import { openLock } from './town-locks.js';
-import { stepBuyer } from './town-buyer.js';
 import { advance, present, route, same, site, type Site } from './resident-route.js';
 import type { Watch } from './watching.js';
 import type { WorldReducerContext as Context } from './index.js';
@@ -55,10 +54,10 @@ export const ownTownLawRow = t.row('TownLawView', {
 
 type Identity = Context['sender'];
 type Position = NonNullable<ReturnType<Context['db']['player_position']['identity']['find']>>;
-export type Npc = NonNullable<ReturnType<Context['db']['world_npc']['id']['find']>>;
+type Npc = NonNullable<ReturnType<Context['db']['world_npc']['id']['find']>>;
 type Hand = NonNullable<ReturnType<Context['db']['town_hand']['identity']['find']>>;
 type Sought = NonNullable<ReturnType<Context['db']['town_sought']['identity']['find']>>;
-export type Guard = NonNullable<ReturnType<Context['db']['town_guard']['npcId']['find']>>;
+type Guard = NonNullable<ReturnType<Context['db']['town_guard']['npcId']['find']>>;
 /** What the world lends to this file. */
 export interface TownServices {
   readonly registry: (ctx: Context) => ContentRegistry;
@@ -89,7 +88,7 @@ export const lawOf = (ctx: Context, services: TownServices): { readonly registry
   return { registry, law };
 };
 const spaceOf = (registry: ContentRegistry, space: string | undefined): number | undefined => space === undefined ? TOPSIDE_SPACE_ID : registry.spaces.get(space as `space:${string}`)?.spaceId;
-export const placeOf = (registry: ContentRegistry, { space, tileX, tileY }: TownPlace): Site | null => {
+const placeOf = (registry: ContentRegistry, { space, tileX, tileY }: TownPlace): Site | null => {
   const spaceId = spaceOf(registry, space);
   return spaceId === undefined ? null : site(spaceId, tileX, tileY);
 };
@@ -287,8 +286,7 @@ export function tickTownLaw(ctx: Context, services: TownServices, env: TownTick)
   if (law === null) return owned;
   const guards = law.guards.flatMap(plan => { const id = npcIdOf(registry, plan.npc); return id === null ? [] : [{ plan, id }]; });
   for (const { id } of guards) owned.add(id);
-  const buyerId = npcIdOf(registry, law.buyer.npc);
-  if (buyerId !== null) owned.add(buyerId);
+  // Whoever buys at night has a day of their own (`rounds` of their row), so nobody here moves them.
   const { tick } = env, player = new Map(env.players.map(one => [one.identity.toHexString(), one])), rooms = new Set(law.goods.map(({ space }) => spaceOf(registry, space)));
   const roomId = spaceOf(registry, law.settle.room.space), about = env.players.filter(one => rooms.has(one.spaceId) || (one.spaceId === TOPSIDE_SPACE_ID && insideTown(law, one)));
 
@@ -323,7 +321,6 @@ export function tickTownLaw(ctx: Context, services: TownServices, env: TownTick)
   for (const one of env.players) if (one.spaceId === roomId && ctx.db.town_sought.identity.find(one.identity)?.stage !== 'sitting') letOut(ctx, services, registry, law, one);
 
   stepGuards(ctx, services, law, env, registry, guards, about, player);
-  if (buyerId !== null) stepBuyer(ctx, law, env, registry, buyerId, about.length > 0);
   // Nobody is about: a guard who stands still costs nothing.
   return owned;
 }
@@ -406,7 +403,6 @@ function seek(ctx: Context, one: Position, tick: bigint, dueTick: bigint): void 
   else if (before.stage === 'called' || before.stage === 'chase') ctx.db.town_sought.identity.update({ ...before, ...seen });
 }
 
-export const freshGuard = (npcId: bigint): Guard => ({ npcId, leg: 0, via: -1, target: undefined, goal: '', path: [], retryTick: 0n, waitTick: 0n, misses: 0 });
 function stepGuards(ctx: Context, services: TownServices, law: TownLawDefinition, env: TownTick, registry: ContentRegistry, guards: readonly { readonly plan: TownGuard; readonly id: bigint }[], about: readonly Position[], player: ReadonlyMap<string, Position>): void {
   const wanted = [...ctx.db.town_sought.iter()].filter(({ stage }) => stage !== 'sitting'), { tick } = env;
   if (about.length === 0 && wanted.length === 0) return;
@@ -415,7 +411,7 @@ function stepGuards(ctx: Context, services: TownServices, law: TownLawDefinition
     const npc = ctx.db.world_npc.id.find(id);
     if (npc === null) continue;
     let state = ctx.db.town_guard.npcId.find(id);
-    if (state === null) ctx.db.town_guard.insert(state = freshGuard(id));
+    if (state === null) ctx.db.town_guard.insert(state = { npcId: id, leg: 0, via: -1, target: undefined, goal: '', path: [], retryTick: 0n, waitTick: 0n, misses: 0 });
     crew.push({ plan, npc, state, duty: onWatch(hour, plan) });
   }
   // Who goes: the nearest one free, sooner if on duty.
@@ -527,7 +523,7 @@ function patrol(env: TownTick, law: TownLawDefinition, registry: ContentRegistry
 }
 
 /** One tick of the way to a place anywhere in the town, through doors if need be. Null: no way now. */
-export function go(env: TownTick, registry: ContentRegistry, plan: Pick<TownGuard, 'npc' | 'round'>, npc: Npc, state: Guard, goal: Site, permille: number, keepsTo: boolean): Npc | null {
+function go(env: TownTick, registry: ContentRegistry, plan: TownGuard, npc: Npc, state: Guard, goal: Site, permille: number, keepsTo: boolean): Npc | null {
   const { tick } = env, streets = plan.round.filter(({ space }) => space === undefined), inside = npc.spaceId !== TOPSIDE_SPACE_ID;
   const door = npc.spaceId === goal.spaceId ? undefined : inside ? doors(registry).out.get(npc.spaceId) : doors(registry).into.get(goal.spaceId);
   if (npc.spaceId !== goal.spaceId && door === undefined) return null;

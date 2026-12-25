@@ -136,8 +136,6 @@ export interface TownLawDefinition {
     /** What it costs to make a thing honest, as a share of the honest price. */
     readonly clearPermille: number;
     readonly clearedADay: number;
-    /** Where they sleep outside their hours. Without it they stay where they stand. */
-    readonly rest?: TownPlace;
   };
   readonly fences: readonly TownFence[];
   readonly words: Readonly<Record<TownWord, readonly string[]>>;
@@ -198,7 +196,7 @@ export function parseTownLawDefinition(value: string | unknown): TownLawDefiniti
   const senses = record(source['senses'], 'senses', ['people', 'guards']);
   const taking = record(source['taking'], 'taking', ['tenths', 'dearFromBronze', 'dearTenths', 'mostCarried', 'warnSeconds']);
   const settle = record(source['settle'], 'settle', ['backPermille', 'payPermille', 'pursePermille', 'sitSeconds', 'room', 'out']);
-  const buyer = record(source['buyer'], 'buyer', ['npc', 'fromHour', 'untilHour', 'payPermille', 'fullBronzeADay', 'afterPermille', 'clearPermille', 'clearedADay', 'rest']);
+  const buyer = record(source['buyer'], 'buyer', ['npc', 'fromHour', 'untilHour', 'payPermille', 'fullBronzeADay', 'afterPermille', 'clearPermille', 'clearedADay']);
   const words = record(source['words'], 'words', TOWN_WORDS);
   const goods = list(source['goods'], 'goods').map((entry, index): TownGood => {
     const path = `goods[${index}]`, good = record(entry, path, ['id', 'item', 'space', 'x', 'y', 'up', 'size', 'owner', 'trade', 'inside', 'opens']), id = text(good['id'], `${path}.id`, 40);
@@ -246,8 +244,7 @@ export function parseTownLawDefinition(value: string | unknown): TownLawDefiniti
       sitSeconds: whole(settle, 'settle', 'sitSeconds', 5, 600), room: place(settle['room'], 'settle.room'), out: place(settle['out'], 'settle.out') },
     memory: numbers(source['memory'], 'memory', { warnedMinutes: 1_440, settledMinutes: 1_440, soughtMinutes: 1_440, dearerPermille: 500, manyADay: 100 }),
     buyer: { npc: reference(buyer['npc'], 'buyer.npc', 'npc'), fromHour: whole(buyer, 'buyer', 'fromHour', 0, HOUR), untilHour: whole(buyer, 'buyer', 'untilHour', 0, HOUR), payPermille: whole(buyer, 'buyer', 'payPermille', 0, 1_000),
-      fullBronzeADay: whole(buyer, 'buyer', 'fullBronzeADay', 0, 1_000_000), afterPermille: whole(buyer, 'buyer', 'afterPermille', 0, 1_000), clearPermille: whole(buyer, 'buyer', 'clearPermille', 0, 2_000), clearedADay: whole(buyer, 'buyer', 'clearedADay', 0, 24),
-      ...(buyer['rest'] === undefined ? {} : { rest: place(buyer['rest'], 'buyer.rest') }) },
+      fullBronzeADay: whole(buyer, 'buyer', 'fullBronzeADay', 0, 1_000_000), afterPermille: whole(buyer, 'buyer', 'afterPermille', 0, 1_000), clearPermille: whole(buyer, 'buyer', 'clearPermille', 0, 2_000), clearedADay: whole(buyer, 'buyer', 'clearedADay', 0, 24) },
     fences,
     words: Object.fromEntries(TOWN_WORDS.map(word => [word, list(words[word], `words.${word}`).map((line, at) => text(line, `words.${word}[${at}]`, 80))])) as unknown as TownLawDefinition['words'],
     goods,
@@ -270,7 +267,7 @@ export function townLawIssues(definitions: readonly { readonly id: string; reado
     law.locked.forEach((lock, at) => { needs(`locked[${at}].space`, lock.space); needs(`locked[${at}].owner`, lock.owner); needs(`locked[${at}].loot`, lock.loot); });
     law.guards.forEach((guard, at) => { needs(`guards[${at}].npc`, guard.npc); [...guard.round, guard.rest].forEach(stop => needs(`guards[${at}].round`, stop.space)); });
     law.fences.forEach((fence, at) => needs(`fences[${at}].npc`, fence.npc));
-    needs('buyer.npc', law.buyer.npc); needs('buyer.rest', law.buyer.rest?.space); needs('settle.room.space', law.settle.room.space); needs('settle.out.space', law.settle.out.space);
+    needs('buyer.npc', law.buyer.npc); needs('settle.room.space', law.settle.room.space); needs('settle.out.space', law.settle.out.space);
     if (law.settle.room.space === undefined) found.push({ id: law.id, path: 'settle.room', message: 'the watch room has to be a room' });
   }
   return found;
