@@ -25,9 +25,10 @@ describe('a way of the draft', () => {
 
 describe('the ground of a drafted land', () => {
   const noise = noiseField(1225), kinds = (biome: string): Map<string | null, number> => { const count = new Map<string | null, number>(); for (let y = 0; y < 200; y += 2) for (let x = 0; x < 200; x += 2) { const floor = floorOf(biome, { x, y, water: 30, way: 30, wood: 30, noise }); count.set(floor, (count.get(floor) ?? 0) + 1); } return count; };
-  it('is known to the painter', () => { for (const biome of ['tall forest', 'moor', 'green']) for (const floor of kinds(biome).keys()) if (floor !== null) expect(LAND_GROUNDS).toContain(floor); for (const floor of HARD) expect(LAND_GROUNDS).toContain(floor); });
+  it('is known to the painter', () => { for (const biome of ['tall forest', 'moor', 'green', 'swamp', 'jungle', 'mushroom', 'desert', 'snow', 'volcanic', 'ethereal', 'desolate']) for (const floor of kinds(biome).keys()) if (floor !== null) expect(LAND_GROUNDS).toContain(floor); for (const biome of ['swamp', 'jungle', 'mushroom', 'desert', 'snow', 'volcanic', 'ethereal', 'desolate']) { const own = kinds(biome).get(null)! / 10_000; expect(own, biome).toBeGreaterThan(.3); expect(own, biome).toBeLessThan(.95); }
+    for (const floor of HARD) expect(LAND_GROUNDS).toContain(floor); });
   it('is dark in the old wood, with light in few places only', () => { const count = kinds('tall forest'), all = 10_000; expect(count.get('leaffloor')! / all).toBeGreaterThan(.35); expect(count.get('sunny')! / all).toBeLessThan(.15); expect(count.get('sunny')).toBeGreaterThan(0); });
-  it('stays as the biome has it where nothing is said', () => { expect(floorOf('desert', { x: 1, y: 1, water: 9, way: 9, wood: 9, noise })).toBeNull(); });
+  it('stays as the biome has it where nothing is said', () => { expect(floorOf('nowhere', { x: 1, y: 1, water: 9, way: 9, wood: 9, noise })).toBeNull(); });
 });
 
 /** Forty tiles of each ground side by side, with the sea in the south. */

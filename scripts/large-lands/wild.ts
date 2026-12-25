@@ -24,7 +24,7 @@ const PLANTING: Readonly<Record<WildLand, Planting>> = {
   pale: { trees: [.12, .015], plants: [.2, .025], rocks: [.05, .006], large: 42, apart: 3 },
   dead: { trees: [.05, .006], plants: [.07, .01], rocks: [.08, .012], large: 36, apart: 3.5 },
 };
-/** How much of a grove or a patch stands on a ground, and what grows there besides: leaves lie under old trees, and a clearing is one because nothing tall stands in it. */
+/** For wood and moor: how much of a grove or a patch stands on a ground, and what grows there besides: leaves lie under old trees, and a clearing is one because nothing tall stands in it. */
 const ON_FLOOR: Readonly<Partial<Record<string, { readonly trees: number; readonly plants: number; readonly mix?: readonly (readonly [string, number])[] }>>> = {
   leaffloor: { trees: 1, plants: 1.35, mix: [['prop_north_fern', 9], ['prop_north_toadstool', 3], ['prop_north_bramble', 2]] },
   bogmoss: { trees: .4, plants: 1, mix: [['prop_north_fern', 7], ['prop_north_rush', 3], ['prop_north_toadstool', 3]] },
@@ -115,8 +115,8 @@ export function wildOnLand(document: MapDocumentV3, landOf: (tileX: number, tile
   for (const turn of ['trees', 'rocks', 'plants'] as const) for (let y = 2; y < height - 2; y += 1) for (let x = 2; x < width - 2; x += 1) {
     const i = y * width + x; if (kind[i] !== LAND) continue;
     const land = landOf(x, y), planting = land === null ? undefined : PLANTING[land]; if (land === null || planting === undefined) continue;
-    const ground = floors.get(i) ?? '', floor = ON_FLOOR[ground], grove = land === 'wood' && floor !== undefined, beach = land === 'shore' && cells[`${x},${y}`]!.biome === 'beach';
-    const list: Mix = turn !== 'plants' ? WILD_MIX[land][turn] : floor?.mix !== undefined && land !== 'shore' ? land === 'moor' && fromRiver[i]! < 3.5 ? ON_FLOOR['peat']!.mix! : floor.mix : land !== 'shore' ? WILD_MIX[land].plants : beach ? SHORE.beach : fromRiver[i]! < 4.5 ? SHORE.bank : fromSea[i]! < 16 ? SHORE.edge : ground === 'dry' ? SHORE.field : SHORE.meadow;
+    const ground = floors.get(i) ?? '', floor = land === 'wood' || land === 'moor' ? ON_FLOOR[ground] : undefined, grove = land === 'wood' && floor !== undefined, beach = land === 'shore' && cells[`${x},${y}`]!.biome === 'beach';
+    const list: Mix = turn !== 'plants' ? WILD_MIX[land][turn] : floor?.mix !== undefined ? land === 'moor' && fromRiver[i]! < 3.5 ? ON_FLOOR['peat']!.mix! : floor.mix : land !== 'shore' ? WILD_MIX[land].plants : beach ? SHORE.beach : fromRiver[i]! < 4.5 ? SHORE.bank : fromSea[i]! < 16 ? SHORE.edge : ground === 'dry' ? SHORE.field : SHORE.meadow;
     const wide = DRIFTS[land], thick = turn === 'trees' ? grove ? 1 : noise(x, y, 26) * .6 + noise(x + 400, y, 9) * .4 - .08 : turn === 'rocks' ? rim[i]! < 3.5 ? 1 : noise(x, y + 400, 19) * .7 + noise(x + 300, y + 300, 6) * .3 - .4 : noise(x + 800, y, 13) * .6 + noise(x, y + 800, 5) * .4 + (grove ? .1 : wide === undefined ? -.02 : land === 'moor' ? -.03 : beach ? .14 : ground === 'dry' ? .02 : -.1) + (land === 'shore' && fromRiver[i]! < 3.5 ? .16 : 0);
     // Thin at the edge of a grove or patch, thick in the middle of it.
     const [most, least] = planting[turn], middle = Math.max(0, Math.min(1, thick / .22)), share = land === 'shore' ? turn === 'trees' && (beach || ground === 'lawn' || ground === 'dry') ? 0 : turn === 'plants' && ground === 'lawn' ? .15 : turn === 'plants' && beach ? .5 : 1 : turn === 'rocks' ? 1 : floor?.[turn] ?? 1; if (dice(x, y, turn.length) >= (least + (most - least) * middle) * share) continue;
