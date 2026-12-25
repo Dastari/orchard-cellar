@@ -94,7 +94,7 @@ describe('the picture of a deck', () => {
     // Six tiles wide and four rows deep; where the land comes up to the floor there is no below.
     expect(shade(3).rects).toEqual([[64, 160, 96, 16], [64, 176, 96, 16], [64, 192, 32, 16], [112, 192, 48, 16], [64, 208, 96, 16]]);
     expect(shade(1).rects).toEqual([]); expect(shade(3, { ...all, right: 40 }).rects).toEqual([]);
-    const [{ item }] = shade(3).items as [{ item: WorldDepthItem }], road: WorldDepthItem = { ...item, mapY: item.mapY! - 0.5, tie: 'road' };
+    const { item } = shade(3).items[0]!, road: WorldDepthItem = { ...item, mapY: item.mapY! - 0.5, tie: 'road' };
     expect(order([person(10, 'who'), { ...item, tie: 'shade' }, road])).toEqual(['road', 'shade', 'who']);
   });
 });
