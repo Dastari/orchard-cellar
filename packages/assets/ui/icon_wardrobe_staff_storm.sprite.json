@@ -1,0 +1,70 @@
+{
+  "name": "icon_wardrobe_staff_storm",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "............0...",
+        "..........00011.",
+        "........0230.11.",
+        ".......0200111..",
+        "......020.1441..",
+        ".....0230115110.",
+        ".....0201641020.",
+        ".....0771411030.",
+        ".....086110020..",
+        ".....9aba2230...",
+        "....9cd00330....",
+        "...9ef9..00.....",
+        "..9ef9..........",
+        "..gc9...........",
+        ".hh0............",
+        "..g............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#15152b",
+    "1": "#140f36",
+    "2": "#ffffff",
+    "3": "#3a4a78",
+    "4": "#9be9ff",
+    "5": "#1c8cf0",
+    "6": "#3fc0ff",
+    "7": "#1d2140",
+    "8": "#c9def0",
+    "9": "#160916",
+    "a": "#5f7fae",
+    "b": "#26369a",
+    "c": "#3b1b28",
+    "d": "#1f0e1c",
+    "e": "#a26c50",
+    "f": "#593030",
+    "g": "#34191f",
+    "h": "#4d2a2a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_staff_storm.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_staff_storm.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

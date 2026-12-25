@@ -1,0 +1,67 @@
+{
+  "name": "icon_wardrobe_staff_brazier",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".........00..11.",
+        ".......00201131.",
+        "......024153631.",
+        ".....020675561..",
+        ".....0477545520.",
+        ".....0075457240.",
+        ".....000457620..",
+        ".....028166240..",
+        "....009280240...",
+        "....ab000000....",
+        "...aca..........",
+        ".0aca...........",
+        ".d80............",
+        "0ed.............",
+        ".0.............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#3a1610",
+    "2": "#eef0ee",
+    "3": "#ffd84f",
+    "4": "#34364f",
+    "5": "#5c2410",
+    "6": "#fff2a0",
+    "7": "#d97d0a",
+    "8": "#1b1a2e",
+    "9": "#5c6179",
+    "a": "#260d1a",
+    "b": "#6b2c26",
+    "c": "#9c4a2e",
+    "d": "#160916",
+    "e": "#1e0d1c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_staff_brazier.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_staff_brazier.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

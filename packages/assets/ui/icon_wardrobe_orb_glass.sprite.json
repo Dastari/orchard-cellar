@@ -1,0 +1,63 @@
+{
+  "name": "icon_wardrobe_orb_glass",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        ".....000000.....",
+        "....01111110....",
+        "...0122111110...",
+        "...0122133310...",
+        "..011223333340..",
+        "..011133333340..",
+        "..011333555340..",
+        "..013333555440..",
+        "...0133355540...",
+        "....06666660....",
+        ".....7899a7.....",
+        "....78899aa7....",
+        "....78899aa7....",
+        ".....777777....."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#0d2456",
+    "1": "#7cd0ff",
+    "2": "#ffffff",
+    "3": "#38a0e8",
+    "4": "#1c67b8",
+    "5": "#c4f0ff",
+    "6": "#123a7c",
+    "7": "#241016",
+    "8": "#fbe08c",
+    "9": "#c57a2b",
+    "a": "#965022"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_orb_glass.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_orb_glass.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

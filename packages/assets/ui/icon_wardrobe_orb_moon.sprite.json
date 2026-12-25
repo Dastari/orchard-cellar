@@ -1,0 +1,63 @@
+{
+  "name": "icon_wardrobe_orb_moon",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "......0000......",
+        ".....011110222..",
+        "....01311111242.",
+        "...013311556022.",
+        "...013355556022.",
+        "..271155555582..",
+        ".2901555aa840...",
+        ".220155588880...",
+        ".22218898860....",
+        ".2222088660.....",
+        "......0000......",
+        "......2222......",
+        "......2442......",
+        ".......22......."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1c0b38",
+    "1": "#a35bec",
+    "2": "#3a1018",
+    "3": "#f0d6ff",
+    "4": "#f99c1c",
+    "5": "#7436c4",
+    "6": "#4a1f8c",
+    "7": "#5a1a1c",
+    "8": "#2a1150",
+    "9": "#fff0a0",
+    "a": "#cf96ff"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_orb_moon.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_orb_moon.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

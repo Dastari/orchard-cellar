@@ -1,0 +1,63 @@
+{
+  "name": "icon_wardrobe_orb_ember",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        ".....000000.....",
+        "....01111110....",
+        "...0122111110...",
+        "...0122133310...",
+        "..011223333340..",
+        "..011133333340..",
+        "..011333555340..",
+        "..013333555440..",
+        "...0133355540...",
+        "....06666660....",
+        ".....7899a7.....",
+        "....78899aa7....",
+        "....78899aa7....",
+        ".....777777....."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3a1610",
+    "1": "#fbb01e",
+    "2": "#fff2a0",
+    "3": "#d97d0a",
+    "4": "#9a4a0c",
+    "5": "#ffd84f",
+    "6": "#5c2410",
+    "7": "#120f1f",
+    "8": "#eef0ee",
+    "9": "#8b91a1",
+    "a": "#5c6179"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_orb_ember.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_orb_ember.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

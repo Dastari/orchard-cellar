@@ -1,0 +1,63 @@
+{
+  "name": "icon_wardrobe_orb_storm",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "......0000......",
+        ".....011110222..",
+        "....01311111242.",
+        "...013311556022.",
+        "...013355556022.",
+        "..271155555582..",
+        ".2901555aa840...",
+        ".220155588880...",
+        ".22218898860....",
+        ".2222088660.....",
+        "......0000......",
+        "......2222......",
+        "......2442......",
+        ".......22......."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#140f36",
+    "1": "#1c8cf0",
+    "2": "#1c1b36",
+    "3": "#9be9ff",
+    "4": "#abbcd6",
+    "5": "#2459d0",
+    "6": "#26369a",
+    "7": "#2a2a4c",
+    "8": "#1c1a52",
+    "9": "#ffffff",
+    "a": "#3fc0ff"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_orb_storm.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_orb_storm.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

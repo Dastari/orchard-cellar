@@ -1,7 +1,7 @@
 /* This file is generated from validated Orchard lifecycle source. Do not edit. */
 import { defineItemOnUse, defineItemOnUseHandlers, type AnyHandlerRegistration } from '@orchard/sim';
 
-export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "8c6c5d1e36454483c009b9ac72aff2d23db6721fff4563e0140efb5b60d425cc" as const;
+export const AUTHORED_LIFECYCLE_BUNDLE_SHA256 = "fa4f7d61d3ec459788d8026b2b3d6c4281472b4fb7fbeec8e47de780eb4d12ff" as const;
 
 export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistration[] = Object.freeze([
   ...defineItemOnUseHandlers({
@@ -4688,6 +4688,30 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
     },
   }),
   ...defineItemOnUseHandlers({
+    itemId: "item:staff_brazier",
+    id: "item:staff_brazier.repair_at_anvil",
+    prompt: "REPAIR BRAZIER STAFF",
+    triggers: ["useWith"] as const,
+    run(context) {
+      if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+        || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+      else {
+        const maximum = context.item.snapshot.state?.repairMaximum;
+        const material = context.item.snapshot.state?.repairMaterial;
+        const cost = context.item.snapshot.state?.repairCostBronze;
+        const durability = context.item.snapshot.durability;
+        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+        else {
+          context.player.consumeItem(material);
+          context.emit({ chargeBronze: cost });
+          context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
     itemId: "item:staff_crook",
     id: "item:staff_crook.repair_at_anvil",
     prompt: "REPAIR SHEPHERD'S CROOK",
@@ -4763,6 +4787,54 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
     itemId: "item:staff_ringed",
     id: "item:staff_ringed.repair_at_anvil",
     prompt: "REPAIR RINGED STAFF",
+    triggers: ["useWith"] as const,
+    run(context) {
+      if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+        || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+      else {
+        const maximum = context.item.snapshot.state?.repairMaximum;
+        const material = context.item.snapshot.state?.repairMaterial;
+        const cost = context.item.snapshot.state?.repairCostBronze;
+        const durability = context.item.snapshot.durability;
+        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+        else {
+          context.player.consumeItem(material);
+          context.emit({ chargeBronze: cost });
+          context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:staff_star",
+    id: "item:staff_star.repair_at_anvil",
+    prompt: "REPAIR STAR STAFF",
+    triggers: ["useWith"] as const,
+    run(context) {
+      if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+        || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+      else {
+        const maximum = context.item.snapshot.state?.repairMaximum;
+        const material = context.item.snapshot.state?.repairMaterial;
+        const cost = context.item.snapshot.state?.repairCostBronze;
+        const durability = context.item.snapshot.durability;
+        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+        else {
+          context.player.consumeItem(material);
+          context.emit({ chargeBronze: cost });
+          context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:staff_storm",
+    id: "item:staff_storm.repair_at_anvil",
+    prompt: "REPAIR STORM STAFF",
     triggers: ["useWith"] as const,
     run(context) {
       if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
@@ -5292,6 +5364,54 @@ export const AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS: readonly AnyHandlerRegistrat
     },
   }),
   ...defineItemOnUseHandlers({
+    itemId: "item:wand_ember",
+    id: "item:wand_ember.repair_at_anvil",
+    prompt: "REPAIR EMBER WAND",
+    triggers: ["useWith"] as const,
+    run(context) {
+      if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+        || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+      else {
+        const maximum = context.item.snapshot.state?.repairMaximum;
+        const material = context.item.snapshot.state?.repairMaterial;
+        const cost = context.item.snapshot.state?.repairCostBronze;
+        const durability = context.item.snapshot.durability;
+        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+        else {
+          context.player.consumeItem(material);
+          context.emit({ chargeBronze: cost });
+          context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
+    itemId: "item:wand_moon",
+    id: "item:wand_moon.repair_at_anvil",
+    prompt: "REPAIR MOON WAND",
+    triggers: ["useWith"] as const,
+    run(context) {
+      if (context.snapshot.target === undefined || !('entityType' in context.snapshot.target)
+        || context.snapshot.target.definitionId !== 'object:anvil') context.pass();
+      else {
+        const maximum = context.item.snapshot.state?.repairMaximum;
+        const material = context.item.snapshot.state?.repairMaterial;
+        const cost = context.item.snapshot.state?.repairCostBronze;
+        const durability = context.item.snapshot.durability;
+        if (typeof maximum !== 'number' || typeof material !== 'string' || typeof cost !== 'number') context.block('wrong_tool');
+        else if (durability === undefined || durability >= maximum) context.block('tool_not_damaged');
+        else {
+          context.player.consumeItem(material);
+          context.emit({ chargeBronze: cost });
+          context.item.repair();
+            context.emit({ statistic: { kind: 'tools_repaired', subject: context.item.snapshot.kind } });
+        }
+      }
+    },
+  }),
+  ...defineItemOnUseHandlers({
     itemId: "item:wand_spiral",
     id: "item:wand_spiral.repair_at_anvil",
     prompt: "REPAIR SPIRAL WAND",
@@ -5731,10 +5851,13 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:spade_tulip","event":"onUse","id":"item:spade_tulip.on_use","prompt":"USE TULIP SPADE","triggers":["useWith","place"]}),
   Object.freeze({"itemId":"item:spell_book","event":"onUse","id":"item:spell_book.repair_at_anvil","prompt":"REPAIR SPELL BOOK","triggers":["useWith"]}),
   Object.freeze({"itemId":"item:sprinkler","event":"onUse","id":"item:sprinkler.place","prompt":"PLACE SPRINKLER","triggers":["place"]}),
+  Object.freeze({"itemId":"item:staff_brazier","event":"onUse","id":"item:staff_brazier.repair_at_anvil","prompt":"REPAIR BRAZIER STAFF","triggers":["useWith"]}),
   Object.freeze({"itemId":"item:staff_crook","event":"onUse","id":"item:staff_crook.repair_at_anvil","prompt":"REPAIR SHEPHERD'S CROOK","triggers":["useWith"]}),
   Object.freeze({"itemId":"item:staff_crystal","event":"onUse","id":"item:staff_crystal.repair_at_anvil","prompt":"REPAIR CRYSTAL STAFF","triggers":["useWith"]}),
   Object.freeze({"itemId":"item:staff_orb","event":"onUse","id":"item:staff_orb.repair_at_anvil","prompt":"REPAIR ORB STAFF","triggers":["useWith"]}),
   Object.freeze({"itemId":"item:staff_ringed","event":"onUse","id":"item:staff_ringed.repair_at_anvil","prompt":"REPAIR RINGED STAFF","triggers":["useWith"]}),
+  Object.freeze({"itemId":"item:staff_star","event":"onUse","id":"item:staff_star.repair_at_anvil","prompt":"REPAIR STAR STAFF","triggers":["useWith"]}),
+  Object.freeze({"itemId":"item:staff_storm","event":"onUse","id":"item:staff_storm.repair_at_anvil","prompt":"REPAIR STORM STAFF","triggers":["useWith"]}),
   Object.freeze({"itemId":"item:staff_winged","event":"onUse","id":"item:staff_winged.repair_at_anvil","prompt":"REPAIR WINGED STAFF","triggers":["useWith"]}),
   Object.freeze({"itemId":"item:standing_torch","event":"onUse","id":"item:standing_torch.place","prompt":"PLACE STANDING TORCH","triggers":["place"]}),
   Object.freeze({"itemId":"item:steel_axe","event":"onUse","id":"item:steel_axe.world_tool","prompt":"USE STEEL AXE","triggers":["secondary","useWith"]}),
@@ -5758,6 +5881,8 @@ export const AUTHORED_ITEM_LIFECYCLE_METADATA = Object.freeze([
   Object.freeze({"itemId":"item:turnip_seeds","event":"onUse","id":"item.turnip-seeds.on-use","prompt":"PLANT SEEDS","triggers":["place"]}),
   Object.freeze({"itemId":"item:wand_bone","event":"onUse","id":"item:wand_bone.repair_at_anvil","prompt":"REPAIR BONE WAND","triggers":["useWith"]}),
   Object.freeze({"itemId":"item:wand_crystal","event":"onUse","id":"item:wand_crystal.repair_at_anvil","prompt":"REPAIR CRYSTAL WAND","triggers":["useWith"]}),
+  Object.freeze({"itemId":"item:wand_ember","event":"onUse","id":"item:wand_ember.repair_at_anvil","prompt":"REPAIR EMBER WAND","triggers":["useWith"]}),
+  Object.freeze({"itemId":"item:wand_moon","event":"onUse","id":"item:wand_moon.repair_at_anvil","prompt":"REPAIR MOON WAND","triggers":["useWith"]}),
   Object.freeze({"itemId":"item:wand_spiral","event":"onUse","id":"item:wand_spiral.repair_at_anvil","prompt":"REPAIR SPIRAL WAND","triggers":["useWith"]}),
   Object.freeze({"itemId":"item:wand_star","event":"onUse","id":"item:wand_star.repair_at_anvil","prompt":"REPAIR STAR WAND","triggers":["useWith"]}),
   Object.freeze({"itemId":"item:war_hammer","event":"onUse","id":"item:war_hammer.on_use","prompt":"USE WAR HAMMER","triggers":["secondary","useWith"]}),
