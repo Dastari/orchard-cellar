@@ -104,6 +104,33 @@
         "piece": "ladle"
       }
     },
+    "things": [
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 441,
+        "tileY": 327
+      },
+      {
+        "object": "object:farmers_union_sacks_3",
+        "tileX": 442,
+        "tileY": 325
+      },
+      {
+        "object": "object:furniture_rustic_firewood",
+        "tileX": 441,
+        "tileY": 330
+      },
+      {
+        "object": "object:ashguard_yard_bench",
+        "tileX": 445,
+        "tileY": 328
+      },
+      {
+        "object": "object:camp_tent",
+        "tileX": 449,
+        "tileY": 329
+      }
+    ],
     "rounds": [
       {
         "from": 5,
@@ -115,7 +142,8 @@
             "tileY": 327,
             "facing": "left"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 9,
@@ -145,7 +173,8 @@
             "tileY": 327,
             "facing": "left"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 14,
@@ -157,7 +186,8 @@
             "tileY": 330,
             "facing": "left"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 16,
@@ -169,7 +199,8 @@
             "tileY": 327,
             "facing": "left"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 20,
@@ -181,7 +212,8 @@
             "tileY": 330,
             "facing": "left"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 22,
@@ -192,7 +224,8 @@
             "tileX": 446,
             "tileY": 330
           }
-        ]
+        ],
+        "stayTicks": 400
       }
     ],
     "work": {
@@ -258,33 +291,6 @@
       {
         "say": "Cold outside, thick inside. That is the whole secret of winter food.",
         "season": "winter"
-      }
-    ],
-    "things": [
-      {
-        "object": "object:camp_cooking_fire",
-        "tileX": 441,
-        "tileY": 327
-      },
-      {
-        "object": "object:farmers_union_sacks_3",
-        "tileX": 442,
-        "tileY": 325
-      },
-      {
-        "object": "object:furniture_rustic_firewood",
-        "tileX": 441,
-        "tileY": 330
-      },
-      {
-        "object": "object:ashguard_yard_bench",
-        "tileX": 445,
-        "tileY": 328
-      },
-      {
-        "object": "object:camp_tent",
-        "tileX": 449,
-        "tileY": 329
       }
     ]
   },
@@ -388,7 +394,8 @@
             "tileY": 332,
             "facing": "left"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 13,
@@ -428,7 +435,8 @@
             "tileY": 332,
             "facing": "left"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 21,
@@ -457,7 +465,8 @@
             "tileX": 447,
             "tileY": 330
           }
-        ]
+        ],
+        "stayTicks": 400
       }
     ],
     "work": {
@@ -582,6 +591,28 @@
         "piece": "hammer_forge"
       }
     },
+    "things": [
+      {
+        "object": "object:cinder_anvil",
+        "tileX": 438,
+        "tileY": 324
+      },
+      {
+        "object": "object:ashguard_arms_rack",
+        "tileX": 439,
+        "tileY": 322
+      },
+      {
+        "object": "object:cinder_shore_crates",
+        "tileX": 434,
+        "tileY": 322
+      },
+      {
+        "object": "object:camp_tent",
+        "tileX": 432,
+        "tileY": 330
+      }
+    ],
     "rounds": [
       {
         "from": 6,
@@ -593,7 +624,8 @@
             "tileY": 324,
             "facing": "right"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 12,
@@ -605,7 +637,8 @@
             "tileY": 328,
             "facing": "right"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 13,
@@ -635,7 +668,8 @@
             "tileY": 328,
             "facing": "right"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 22,
@@ -646,7 +680,8 @@
             "tileX": 435,
             "tileY": 329
           }
-        ]
+        ],
+        "stayTicks": 400
       }
     ],
     "work": {
@@ -716,28 +751,6 @@
           "kind": "enemies_defeated",
           "atLeast": 40
         }
-      }
-    ],
-    "things": [
-      {
-        "object": "object:cinder_anvil",
-        "tileX": 438,
-        "tileY": 324
-      },
-      {
-        "object": "object:ashguard_arms_rack",
-        "tileX": 439,
-        "tileY": 322
-      },
-      {
-        "object": "object:cinder_shore_crates",
-        "tileX": 434,
-        "tileY": 322
-      },
-      {
-        "object": "object:camp_tent",
-        "tileX": 432,
-        "tileY": 330
       }
     ]
   },
@@ -810,6 +823,23 @@
         "piece": "book_quill"
       }
     },
+    "things": [
+      {
+        "object": "object:camp_tent",
+        "tileX": 546,
+        "tileY": 400
+      },
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 543,
+        "tileY": 399
+      },
+      {
+        "object": "object:cinder_shore_crates",
+        "tileX": 547,
+        "tileY": 394
+      }
+    ],
     "rounds": [
       {
         "from": 7,
@@ -839,7 +869,8 @@
             "tileY": 398,
             "facing": "down"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 13,
@@ -869,7 +900,8 @@
             "tileY": 398,
             "facing": "down"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 22,
@@ -880,7 +912,8 @@
             "tileX": 542,
             "tileY": 399
           }
-        ]
+        ],
+        "stayTicks": 400
       }
     ],
     "work": {
@@ -945,23 +978,6 @@
       {
         "say": "So the harbour is real. I had it as a rumour, with a small fish beside it.",
         "quest": "quest:hearth_willowharbour_arrival"
-      }
-    ],
-    "things": [
-      {
-        "object": "object:camp_tent",
-        "tileX": 546,
-        "tileY": 400
-      },
-      {
-        "object": "object:camp_cooking_fire",
-        "tileX": 543,
-        "tileY": 399
-      },
-      {
-        "object": "object:cinder_shore_crates",
-        "tileX": 547,
-        "tileY": 394
       }
     ]
   },
@@ -1108,6 +1124,33 @@
         "piece": "rod_cane"
       }
     },
+    "things": [
+      {
+        "object": "object:camp_tent",
+        "tileX": 496,
+        "tileY": 442
+      },
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 499,
+        "tileY": 445
+      },
+      {
+        "object": "object:willow_fish_rack",
+        "tileX": 496,
+        "tileY": 438
+      },
+      {
+        "object": "object:furniture_shore_pots",
+        "tileX": 501,
+        "tileY": 440
+      },
+      {
+        "object": "object:furniture_rustic_firewood",
+        "tileX": 496,
+        "tileY": 449
+      }
+    ],
     "rounds": [
       {
         "from": 6,
@@ -1137,7 +1180,8 @@
             "tileY": 450,
             "facing": "down"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 13,
@@ -1167,7 +1211,8 @@
             "tileY": 450,
             "facing": "down"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 22,
@@ -1178,7 +1223,8 @@
             "tileX": 497,
             "tileY": 450
           }
-        ]
+        ],
+        "stayTicks": 400
       }
     ],
     "work": {
@@ -1244,33 +1290,6 @@
           "kind": "times_knocked_out",
           "atLeast": 1
         }
-      }
-    ],
-    "things": [
-      {
-        "object": "object:camp_tent",
-        "tileX": 496,
-        "tileY": 442
-      },
-      {
-        "object": "object:camp_cooking_fire",
-        "tileX": 499,
-        "tileY": 445
-      },
-      {
-        "object": "object:willow_fish_rack",
-        "tileX": 496,
-        "tileY": 438
-      },
-      {
-        "object": "object:furniture_shore_pots",
-        "tileX": 501,
-        "tileY": 440
-      },
-      {
-        "object": "object:furniture_rustic_firewood",
-        "tileX": 496,
-        "tileY": 449
       }
     ]
   },
@@ -1467,7 +1486,8 @@
             "tileY": 331,
             "facing": "down"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 8,
@@ -1502,7 +1522,8 @@
             "tileY": 331,
             "facing": "up"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 13,
@@ -1532,7 +1553,8 @@
             "tileY": 331,
             "facing": "down"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 19,
@@ -1544,7 +1566,8 @@
             "tileY": 331,
             "facing": "up"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 23,
@@ -1555,7 +1578,8 @@
             "tileX": 437,
             "tileY": 332
           }
-        ]
+        ],
+        "stayTicks": 400
       }
     ],
     "work": {
@@ -1835,6 +1859,23 @@
         "piece": "basket_fruit"
       }
     },
+    "things": [
+      {
+        "object": "object:camp_tent",
+        "tileX": 417,
+        "tileY": 532
+      },
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 417,
+        "tileY": 535
+      },
+      {
+        "object": "object:farmers_union_sacks_3",
+        "tileX": 423,
+        "tileY": 534
+      }
+    ],
     "rounds": [
       {
         "from": 5,
@@ -1864,7 +1905,8 @@
             "tileY": 533,
             "facing": "down"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 10,
@@ -1899,7 +1941,8 @@
             "tileY": 533,
             "facing": "down"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 19,
@@ -1923,7 +1966,8 @@
             "tileX": 416,
             "tileY": 534
           }
-        ]
+        ],
+        "stayTicks": 400
       }
     ],
     "work": {
@@ -1992,23 +2036,6 @@
       {
         "say": "In winter I read the labels on the jars, and I miss them.",
         "season": "winter"
-      }
-    ],
-    "things": [
-      {
-        "object": "object:camp_tent",
-        "tileX": 417,
-        "tileY": 532
-      },
-      {
-        "object": "object:camp_cooking_fire",
-        "tileX": 417,
-        "tileY": 535
-      },
-      {
-        "object": "object:farmers_union_sacks_3",
-        "tileX": 423,
-        "tileY": 534
       }
     ]
   },
@@ -2086,6 +2113,28 @@
         "piece": "staff_crook"
       }
     },
+    "things": [
+      {
+        "object": "object:camp_tent",
+        "tileX": 389,
+        "tileY": 342
+      },
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 390,
+        "tileY": 345
+      },
+      {
+        "object": "object:furniture_rustic_firewood",
+        "tileX": 392,
+        "tileY": 345
+      },
+      {
+        "object": "object:farmers_union_sacks_3",
+        "tileX": 394,
+        "tileY": 343
+      }
+    ],
     "rounds": [
       {
         "from": 6,
@@ -2097,7 +2146,8 @@
             "tileY": 343,
             "facing": "down"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 8,
@@ -2132,7 +2182,8 @@
             "tileY": 343,
             "facing": "down"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 13,
@@ -2167,7 +2218,8 @@
             "tileY": 343,
             "facing": "down"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 21,
@@ -2178,7 +2230,8 @@
             "tileX": 389,
             "tileY": 350
           }
-        ]
+        ],
+        "stayTicks": 400
       }
     ],
     "work": {
@@ -2247,28 +2300,6 @@
           "kind": "times_knocked_out",
           "atLeast": 2
         }
-      }
-    ],
-    "things": [
-      {
-        "object": "object:camp_tent",
-        "tileX": 389,
-        "tileY": 342
-      },
-      {
-        "object": "object:camp_cooking_fire",
-        "tileX": 390,
-        "tileY": 345
-      },
-      {
-        "object": "object:furniture_rustic_firewood",
-        "tileX": 392,
-        "tileY": 345
-      },
-      {
-        "object": "object:farmers_union_sacks_3",
-        "tileX": 394,
-        "tileY": 343
       }
     ]
   },
@@ -2369,6 +2400,23 @@
         "piece": "lantern_barn"
       }
     },
+    "things": [
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 378,
+        "tileY": 335
+      },
+      {
+        "object": "object:furniture_rustic_firewood",
+        "tileX": 382,
+        "tileY": 337
+      },
+      {
+        "object": "object:cinder_shore_crates",
+        "tileX": 383,
+        "tileY": 331
+      }
+    ],
     "rounds": [
       {
         "from": 4,
@@ -2380,7 +2428,8 @@
             "tileY": 336,
             "facing": "down"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 7,
@@ -2392,7 +2441,8 @@
             "tileY": 333,
             "facing": "down"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 11,
@@ -2404,7 +2454,8 @@
             "tileY": 334,
             "facing": "down"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 12,
@@ -2434,7 +2485,8 @@
             "tileY": 334,
             "facing": "down"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 21,
@@ -2445,7 +2497,8 @@
             "tileX": 377,
             "tileY": 335
           }
-        ]
+        ],
+        "stayTicks": 400
       }
     ],
     "work": {
@@ -2515,23 +2568,6 @@
       {
         "say": "Snow. Now the book is quiet, and I write about the birds.",
         "season": "winter"
-      }
-    ],
-    "things": [
-      {
-        "object": "object:camp_cooking_fire",
-        "tileX": 378,
-        "tileY": 335
-      },
-      {
-        "object": "object:furniture_rustic_firewood",
-        "tileX": 382,
-        "tileY": 337
-      },
-      {
-        "object": "object:cinder_shore_crates",
-        "tileX": 383,
-        "tileY": 331
       }
     ]
   },
@@ -2606,6 +2642,11 @@
         "piece": "staff_root"
       }
     },
+    "beast": {
+      "kind": "horse",
+      "coat": 2,
+      "pack": true
+    },
     "rounds": [
       {
         "from": 7,
@@ -2653,7 +2694,8 @@
             "tileY": 345,
             "facing": "down"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 14,
@@ -2701,7 +2743,8 @@
             "tileY": 399,
             "facing": "down"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 22,
@@ -2712,16 +2755,12 @@
             "tileX": 394,
             "tileY": 401
           }
-        ]
+        ],
+        "stayTicks": 400
       }
     ],
     "work": {
       "act": "carry"
-    },
-    "beast": {
-      "kind": "horse",
-      "coat": 2,
-      "pack": true
     },
     "remarks": [
       {
@@ -2855,7 +2894,8 @@
             "tileY": 320,
             "facing": "up"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 9,
@@ -2867,7 +2907,8 @@
             "tileY": 321,
             "facing": "right"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 12,
@@ -2879,7 +2920,8 @@
             "tileY": 331,
             "facing": "up"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 13,
@@ -2909,7 +2951,8 @@
             "tileY": 321,
             "facing": "right"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 19,
@@ -2921,7 +2964,8 @@
             "tileY": 320,
             "facing": "up"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 22,
@@ -2932,7 +2976,8 @@
             "tileX": 448,
             "tileY": 330
           }
-        ]
+        ],
+        "stayTicks": 400
       }
     ],
     "work": {
@@ -3051,6 +3096,28 @@
         "piece": "staff_crook"
       }
     },
+    "beast": {
+      "kind": "dog",
+      "coat": 0,
+      "pack": false
+    },
+    "things": [
+      {
+        "object": "object:willow_farm_hay_stack",
+        "tileX": 426,
+        "tileY": 388
+      },
+      {
+        "object": "object:willow_farm_hay_bale",
+        "tileX": 421,
+        "tileY": 393
+      },
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 424,
+        "tileY": 396
+      }
+    ],
     "rounds": [
       {
         "from": 5,
@@ -3098,7 +3165,8 @@
             "tileY": 390,
             "facing": "down"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 14,
@@ -3150,14 +3218,12 @@
             "tileX": 423,
             "tileY": 391
           }
-        ]
+        ],
+        "stayTicks": 400
       }
     ],
     "work": {
       "act": "feed"
-    },
-    "beast": {
-      "kind": "dog"
     },
     "remarks": [
       {
@@ -3219,23 +3285,6 @@
       {
         "say": "The farmer says you are quick with strawberries. My flock would like to meet you.",
         "quest": "quest:farmer_bob_fast_strawberries"
-      }
-    ],
-    "things": [
-      {
-        "object": "object:willow_farm_hay_stack",
-        "tileX": 426,
-        "tileY": 388
-      },
-      {
-        "object": "object:willow_farm_hay_bale",
-        "tileX": 421,
-        "tileY": 393
-      },
-      {
-        "object": "object:camp_cooking_fire",
-        "tileX": 424,
-        "tileY": 396
       }
     ]
   },
@@ -3306,6 +3355,23 @@
         "piece": "pitchfork"
       }
     },
+    "things": [
+      {
+        "object": "object:willow_farm_hay_stack",
+        "tileX": 353,
+        "tileY": 378
+      },
+      {
+        "object": "object:willow_farm_hay_bale",
+        "tileX": 356,
+        "tileY": 379
+      },
+      {
+        "object": "object:farmers_union_sacks_3",
+        "tileX": 358,
+        "tileY": 376
+      }
+    ],
     "rounds": [
       {
         "from": 5,
@@ -3348,7 +3414,8 @@
             "tileY": 378,
             "facing": "down"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 13,
@@ -3383,7 +3450,8 @@
             "tileY": 378,
             "facing": "down"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 21,
@@ -3394,7 +3462,8 @@
             "tileX": 349,
             "tileY": 378
           }
-        ]
+        ],
+        "stayTicks": 400
       }
     ],
     "work": {
@@ -3463,23 +3532,6 @@
           "kind": "crops_harvested",
           "atLeast": 40
         }
-      }
-    ],
-    "things": [
-      {
-        "object": "object:willow_farm_hay_stack",
-        "tileX": 353,
-        "tileY": 378
-      },
-      {
-        "object": "object:willow_farm_hay_bale",
-        "tileX": 356,
-        "tileY": 379
-      },
-      {
-        "object": "object:farmers_union_sacks_3",
-        "tileX": 358,
-        "tileY": 376
       }
     ]
   },
@@ -3787,6 +3839,23 @@
         "piece": "knife"
       }
     },
+    "things": [
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 481,
+        "tileY": 422
+      },
+      {
+        "object": "object:furniture_rustic_firewood",
+        "tileX": 484,
+        "tileY": 421
+      },
+      {
+        "object": "object:ashguard_arms_rack",
+        "tileX": 485,
+        "tileY": 416
+      }
+    ],
     "rounds": [
       {
         "from": 5,
@@ -3816,7 +3885,8 @@
             "tileY": 420,
             "facing": "down"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 10,
@@ -3851,7 +3921,8 @@
             "tileY": 420,
             "facing": "down"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 21,
@@ -3862,7 +3933,8 @@
             "tileX": 481,
             "tileY": 421
           }
-        ]
+        ],
+        "stayTicks": 400
       }
     ],
     "work": {
@@ -3931,23 +4003,6 @@
           "kind": "enemies_defeated",
           "atLeast": 10
         }
-      }
-    ],
-    "things": [
-      {
-        "object": "object:camp_cooking_fire",
-        "tileX": 481,
-        "tileY": 422
-      },
-      {
-        "object": "object:furniture_rustic_firewood",
-        "tileX": 484,
-        "tileY": 421
-      },
-      {
-        "object": "object:ashguard_arms_rack",
-        "tileX": 485,
-        "tileY": 416
       }
     ]
   },
@@ -4540,6 +4595,33 @@
         "piece": "pick_mattock"
       }
     },
+    "things": [
+      {
+        "object": "object:camp_tent",
+        "tileX": 432,
+        "tileY": 293
+      },
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 436,
+        "tileY": 296
+      },
+      {
+        "object": "object:cinder_beach_boat",
+        "tileX": 442,
+        "tileY": 293
+      },
+      {
+        "object": "object:cinder_shore_crates",
+        "tileX": 438,
+        "tileY": 289
+      },
+      {
+        "object": "object:furniture_rustic_firewood",
+        "tileX": 434,
+        "tileY": 298
+      }
+    ],
     "rounds": [
       {
         "from": 6,
@@ -4569,7 +4651,8 @@
             "tileY": 294,
             "facing": "down"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 13,
@@ -4604,7 +4687,8 @@
             "tileY": 294,
             "facing": "down"
           }
-        ]
+        ],
+        "stayTicks": 400
       },
       {
         "from": 22,
@@ -4615,7 +4699,8 @@
             "tileX": 434,
             "tileY": 294
           }
-        ]
+        ],
+        "stayTicks": 400
       }
     ],
     "work": {
@@ -4681,33 +4766,6 @@
       {
         "say": "A rowing arm! You will be out there one day. Tie everything down.",
         "quest": "quest:hearth_willowharbour_arrival"
-      }
-    ],
-    "things": [
-      {
-        "object": "object:camp_tent",
-        "tileX": 432,
-        "tileY": 293
-      },
-      {
-        "object": "object:camp_cooking_fire",
-        "tileX": 436,
-        "tileY": 296
-      },
-      {
-        "object": "object:cinder_beach_boat",
-        "tileX": 442,
-        "tileY": 293
-      },
-      {
-        "object": "object:cinder_shore_crates",
-        "tileX": 438,
-        "tileY": 289
-      },
-      {
-        "object": "object:furniture_rustic_firewood",
-        "tileX": 434,
-        "tileY": 298
       }
     ]
   }

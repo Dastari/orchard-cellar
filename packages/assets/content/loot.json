@@ -1,5 +1,141 @@
 [
   {
+    "id": "loot:buried_treasure",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "chest",
+        "rollTag": "treasure.chest",
+        "entries": [
+          {
+            "id": "silver_goblet",
+            "weight": 26,
+            "target": {
+              "item": "item:silver_goblet",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "silver_cutlery",
+            "weight": 22,
+            "target": {
+              "item": "item:silver_cutlery",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "silver_mirror",
+            "weight": 14,
+            "target": {
+              "item": "item:silver_mirror",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "silver_teapot",
+            "weight": 12,
+            "target": {
+              "item": "item:silver_teapot",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "silver_branch_light",
+            "weight": 8,
+            "target": {
+              "item": "item:silver_branch_light",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "gold_goblet",
+            "weight": 8,
+            "target": {
+              "item": "item:gold_goblet",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "gold_bar",
+            "weight": 6,
+            "target": {
+              "item": "item:gold_bar",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "pearl_string",
+            "weight": 4,
+            "target": {
+              "item": "item:pearl_string",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "stones",
+        "rollTag": "treasure.stones",
+        "entries": [
+          {
+            "id": "amethyst",
+            "weight": 1,
+            "target": {
+              "item": "item:amethyst_ore",
+              "min": 1,
+              "max": 3
+            }
+          },
+          {
+            "id": "emerald",
+            "weight": 1,
+            "target": {
+              "item": "item:emerald_ore",
+              "min": 1,
+              "max": 3
+            }
+          },
+          {
+            "id": "ruby",
+            "weight": 1,
+            "target": {
+              "item": "item:ruby_ore",
+              "min": 1,
+              "max": 3
+            }
+          },
+          {
+            "id": "sapphire",
+            "weight": 1,
+            "target": {
+              "item": "item:sapphire_ore",
+              "min": 1,
+              "max": 3
+            }
+          },
+          {
+            "id": "topaz",
+            "weight": 1,
+            "target": {
+              "item": "item:topaz_ore",
+              "min": 1,
+              "max": 3
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "loot:delve_caps_chest",
     "kind": "loot",
     "schemaVersion": 1,
@@ -3126,142 +3262,6 @@
               "item": "item:desert_glass",
               "min": 1,
               "max": 1
-            }
-          }
-        ]
-      }
-    ]
-  },
-  {
-    "id": "loot:buried_treasure",
-    "kind": "loot",
-    "schemaVersion": 1,
-    "groups": [
-      {
-        "id": "chest",
-        "rollTag": "treasure.chest",
-        "entries": [
-          {
-            "id": "silver_goblet",
-            "weight": 26,
-            "target": {
-              "item": "item:silver_goblet",
-              "min": 1,
-              "max": 1
-            }
-          },
-          {
-            "id": "silver_cutlery",
-            "weight": 22,
-            "target": {
-              "item": "item:silver_cutlery",
-              "min": 1,
-              "max": 1
-            }
-          },
-          {
-            "id": "silver_mirror",
-            "weight": 14,
-            "target": {
-              "item": "item:silver_mirror",
-              "min": 1,
-              "max": 1
-            }
-          },
-          {
-            "id": "silver_teapot",
-            "weight": 12,
-            "target": {
-              "item": "item:silver_teapot",
-              "min": 1,
-              "max": 1
-            }
-          },
-          {
-            "id": "silver_branch_light",
-            "weight": 8,
-            "target": {
-              "item": "item:silver_branch_light",
-              "min": 1,
-              "max": 1
-            }
-          },
-          {
-            "id": "gold_goblet",
-            "weight": 8,
-            "target": {
-              "item": "item:gold_goblet",
-              "min": 1,
-              "max": 1
-            }
-          },
-          {
-            "id": "gold_bar",
-            "weight": 6,
-            "target": {
-              "item": "item:gold_bar",
-              "min": 1,
-              "max": 1
-            }
-          },
-          {
-            "id": "pearl_string",
-            "weight": 4,
-            "target": {
-              "item": "item:pearl_string",
-              "min": 1,
-              "max": 1
-            }
-          }
-        ]
-      },
-      {
-        "id": "stones",
-        "rollTag": "treasure.stones",
-        "entries": [
-          {
-            "id": "amethyst",
-            "weight": 1,
-            "target": {
-              "item": "item:amethyst_ore",
-              "min": 1,
-              "max": 3
-            }
-          },
-          {
-            "id": "emerald",
-            "weight": 1,
-            "target": {
-              "item": "item:emerald_ore",
-              "min": 1,
-              "max": 3
-            }
-          },
-          {
-            "id": "ruby",
-            "weight": 1,
-            "target": {
-              "item": "item:ruby_ore",
-              "min": 1,
-              "max": 3
-            }
-          },
-          {
-            "id": "sapphire",
-            "weight": 1,
-            "target": {
-              "item": "item:sapphire_ore",
-              "min": 1,
-              "max": 3
-            }
-          },
-          {
-            "id": "topaz",
-            "weight": 1,
-            "target": {
-              "item": "item:topaz_ore",
-              "min": 1,
-              "max": 3
             }
           }
         ]

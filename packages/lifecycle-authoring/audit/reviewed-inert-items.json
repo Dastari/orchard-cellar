@@ -1,11 +1,11 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 1344,
-    "lifecycleRevision": 48,
-    "lifecycleBundleSha256": "9dcea9dc028ff9ec9d49f40cd00c901ec6492da23452d38368eaa688dc667623",
-    "authoredCallbackCount": 289,
-    "inertItemCount": 391,
+    "bootstrapItemCount": 1459,
+    "lifecycleRevision": 49,
+    "lifecycleBundleSha256": "457cb5c221f8bac7936a6d7010965c66cd60a3e86e66c26c053bbbfaea78e4ec",
+    "authoredCallbackCount": 354,
+    "inertItemCount": 431,
     "dataGraphItemCount": 208,
     "transactionItemCount": 456
   },
@@ -162,7 +162,6 @@
         "item:iron_blade",
         "item:steel_blade",
         "item:silver_blade",
-        "item:long_shaft",
         "item:weapon_handle",
         "item:leather_grip"
       ]

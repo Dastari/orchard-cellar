@@ -3580,40 +3580,6 @@
     }
   },
   {
-    "id": "object:camp_tent",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Travel Tent",
-    "components": {
-      "identity": {
-        "tags": [
-          "decoration.village",
-          "scenery.only"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_cf_camp_tent",
-        "animationByState": {
-          "default": "base"
-        }
-      },
-      "collision": {
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "lighting": {
-        "receivesGlobal": true,
-        "castsShadow": "silhouette",
-        "occludesLight": false
-      }
-    }
-  },
-  {
     "id": "object:camp_earth_baskets",
     "kind": "object",
     "schemaVersion": 1,
@@ -4470,6 +4436,40 @@
         "asset": "prop_camp_stores",
         "animationByState": {
           "default": "half"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_tent",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Travel Tent",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_camp_tent",
+        "animationByState": {
+          "default": "base"
         }
       },
       "collision": {

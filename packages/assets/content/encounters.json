@@ -265,10 +265,6 @@
     "radiusTiles": 12,
     "elevation": 0,
     "activation": "proximity",
-    "levels": [
-      5,
-      7
-    ],
     "respawnDelayTicks": 12000,
     "roles": [
       "road_camp",
@@ -301,6 +297,10 @@
         "tileY": 465
       }
     ],
+    "levels": [
+      5,
+      7
+    ],
     "ground": {
       "marginTiles": 4,
       "recovery": {
@@ -308,6 +308,23 @@
         "tileY": 446
       }
     },
+    "things": [
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 507,
+        "tileY": 466
+      },
+      {
+        "object": "object:camp_tent",
+        "tileX": 504,
+        "tileY": 460
+      },
+      {
+        "object": "object:cinder_shore_crates",
+        "tileX": 506,
+        "tileY": 469
+      }
+    ],
     "reward": {
       "revision": "people-bands-v1",
       "combatExperience": 70,
@@ -350,23 +367,6 @@
         "subject": "road_camp_cleared",
         "delta": 1
       }
-    ],
-    "things": [
-      {
-        "object": "object:camp_cooking_fire",
-        "tileX": 507,
-        "tileY": 466
-      },
-      {
-        "object": "object:camp_tent",
-        "tileX": 504,
-        "tileY": 460
-      },
-      {
-        "object": "object:cinder_shore_crates",
-        "tileX": 506,
-        "tileY": 469
-      }
     ]
   },
   {
@@ -380,10 +380,6 @@
     "radiusTiles": 12,
     "elevation": 0,
     "activation": "proximity",
-    "levels": [
-      7,
-      9
-    ],
     "respawnDelayTicks": 12000,
     "roles": [
       "wreck_camp",
@@ -416,6 +412,10 @@
         "tileY": 452
       }
     ],
+    "levels": [
+      7,
+      9
+    ],
     "ground": {
       "marginTiles": 4,
       "recovery": {
@@ -423,6 +423,38 @@
         "tileY": 434
       }
     },
+    "things": [
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 557,
+        "tileY": 453
+      },
+      {
+        "object": "object:camp_tent",
+        "tileX": 559,
+        "tileY": 450
+      },
+      {
+        "object": "object:cinder_beach_boat",
+        "tileX": 552,
+        "tileY": 456
+      },
+      {
+        "object": "object:cinder_shore_crates",
+        "tileX": 560,
+        "tileY": 456
+      },
+      {
+        "object": "object:willow_fish_rack",
+        "tileX": 554,
+        "tileY": 453
+      },
+      {
+        "object": "object:farmers_union_sacks_3",
+        "tileX": 562,
+        "tileY": 459
+      }
+    ],
     "reward": {
       "revision": "people-bands-v1",
       "combatExperience": 80,
@@ -464,38 +496,6 @@
         "kind": "quest_actions",
         "subject": "wreck_camp_cleared",
         "delta": 1
-      }
-    ],
-    "things": [
-      {
-        "object": "object:camp_cooking_fire",
-        "tileX": 557,
-        "tileY": 453
-      },
-      {
-        "object": "object:camp_tent",
-        "tileX": 559,
-        "tileY": 450
-      },
-      {
-        "object": "object:cinder_beach_boat",
-        "tileX": 552,
-        "tileY": 456
-      },
-      {
-        "object": "object:cinder_shore_crates",
-        "tileX": 560,
-        "tileY": 456
-      },
-      {
-        "object": "object:willow_fish_rack",
-        "tileX": 554,
-        "tileY": 453
-      },
-      {
-        "object": "object:farmers_union_sacks_3",
-        "tileX": 562,
-        "tileY": 459
       }
     ]
   }

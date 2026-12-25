@@ -2861,6 +2861,26 @@
     }
   },
   {
+    "id": "item:cap_silk",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cap Silk",
+    "icon": {
+      "asset": "icon_boss_cap_silk"
+    },
+    "quality": "epic",
+    "maxStack": 99,
+    "tags": [
+      "item.material",
+      "item.resource",
+      "material.great_foe"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 420
+    }
+  },
+  {
     "id": "item:carp",
     "kind": "item",
     "schemaVersion": 1,
@@ -2882,26 +2902,6 @@
     "fish": {
       "leastGrams": 900,
       "mostGrams": 14000
-    }
-  },
-  {
-    "id": "item:cap_silk",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Cap Silk",
-    "icon": {
-      "asset": "icon_boss_cap_silk"
-    },
-    "quality": "epic",
-    "maxStack": 99,
-    "tags": [
-      "item.material",
-      "item.resource",
-      "material.great_foe"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 420
     }
   },
   {
@@ -6070,133 +6070,6 @@
     }
   },
   {
-    "id": "item:dawn_shield",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Dawn Shield",
-    "icon": {
-      "asset": "icon_wardrobe_dawn_shield"
-    },
-    "quality": "legendary",
-    "maxStack": 1,
-    "tags": [
-      "item.shield",
-      "gear.off_hand"
-    ],
-    "shield": {
-      "kind": "weapon_kind:tall_shield"
-    },
-    "modifiers": [
-      {
-        "id": "dawn_shield.armor",
-        "target": "armor",
-        "layer": "flat",
-        "value": 40,
-        "source": "equipment"
-      },
-      {
-        "id": "dawn_shield.reserve",
-        "target": "maxVigour",
-        "layer": "pctAdd",
-        "value": 500,
-        "source": "equipment"
-      },
-      {
-        "id": "dawn_shield.con",
-        "target": "con",
-        "layer": "flat",
-        "value": 7,
-        "source": "equipment"
-      },
-      {
-        "id": "dawn_shield.health",
-        "target": "maxHealth",
-        "layer": "pctAdd",
-        "value": 400,
-        "source": "equipment"
-      }
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 2400
-    },
-    "equip": {
-      "slot": "off_hand",
-      "itemLevel": 58
-    }
-  },
-  {
-    "id": "item:dawn_sword",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Dawn Sword",
-    "icon": {
-      "asset": "icon_wardrobe_dawn_sword"
-    },
-    "quality": "legendary",
-    "maxStack": 1,
-    "tags": [
-      "item.weapon",
-      "item.melee_weapon",
-      "gear.hand"
-    ],
-    "combat": {
-      "attackKind": "melee",
-      "baseDamageCenti": 2440,
-      "kind": "weapon_kind:sword"
-    },
-    "modifiers": [
-      {
-        "id": "dawn_sword.brutal",
-        "target": "attackPower",
-        "layer": "pctAdd",
-        "value": 1000,
-        "source": "equipment"
-      },
-      {
-        "id": "dawn_sword.str",
-        "target": "str",
-        "layer": "flat",
-        "value": 7,
-        "source": "equipment"
-      },
-      {
-        "id": "dawn_sword.crit",
-        "target": "criticalChance",
-        "layer": "flat",
-        "value": 400,
-        "source": "equipment"
-      }
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 2400
-    },
-    "durability": {
-      "max": 836,
-      "repairMaterial": "item:gold_bar",
-      "repairCost": 5
-    },
-    "vigour": {
-      "costCenti": 3200,
-      "minimumSwingTicks": 6
-    },
-    "tool": {
-      "tier": 0,
-      "reachTiles": 1,
-      "swingTicks": 6,
-      "swing": {
-        "rangeFixed": 384,
-        "arcDegrees": 90
-      }
-    },
-    "equip": {
-      "slot": "hand",
-      "itemLevel": 58,
-      "avatarAction": "swing_sword"
-    }
-  },
-  {
     "id": "item:dance_shoes",
     "kind": "item",
     "schemaVersion": 1,
@@ -6351,6 +6224,133 @@
     "economy": {
       "buy": 120,
       "sell": 1
+    }
+  },
+  {
+    "id": "item:dawn_shield",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Dawn Shield",
+    "icon": {
+      "asset": "icon_wardrobe_dawn_shield"
+    },
+    "quality": "legendary",
+    "maxStack": 1,
+    "tags": [
+      "item.shield",
+      "gear.off_hand"
+    ],
+    "shield": {
+      "kind": "weapon_kind:tall_shield"
+    },
+    "modifiers": [
+      {
+        "id": "dawn_shield.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 40,
+        "source": "equipment"
+      },
+      {
+        "id": "dawn_shield.reserve",
+        "target": "maxVigour",
+        "layer": "pctAdd",
+        "value": 500,
+        "source": "equipment"
+      },
+      {
+        "id": "dawn_shield.con",
+        "target": "con",
+        "layer": "flat",
+        "value": 7,
+        "source": "equipment"
+      },
+      {
+        "id": "dawn_shield.health",
+        "target": "maxHealth",
+        "layer": "pctAdd",
+        "value": 400,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 2400
+    },
+    "equip": {
+      "slot": "off_hand",
+      "itemLevel": 58
+    }
+  },
+  {
+    "id": "item:dawn_sword",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Dawn Sword",
+    "icon": {
+      "asset": "icon_wardrobe_dawn_sword"
+    },
+    "quality": "legendary",
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.melee_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "melee",
+      "baseDamageCenti": 2440,
+      "kind": "weapon_kind:sword"
+    },
+    "modifiers": [
+      {
+        "id": "dawn_sword.brutal",
+        "target": "attackPower",
+        "layer": "pctAdd",
+        "value": 1000,
+        "source": "equipment"
+      },
+      {
+        "id": "dawn_sword.str",
+        "target": "str",
+        "layer": "flat",
+        "value": 7,
+        "source": "equipment"
+      },
+      {
+        "id": "dawn_sword.crit",
+        "target": "criticalChance",
+        "layer": "flat",
+        "value": 400,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 2400
+    },
+    "durability": {
+      "max": 836,
+      "repairMaterial": "item:gold_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 3200,
+      "minimumSwingTicks": 6
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 6,
+      "swing": {
+        "rangeFixed": 384,
+        "arcDegrees": 90
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 58,
+      "avatarAction": "swing_sword"
     }
   },
   {
@@ -20506,6 +20506,132 @@
     ]
   },
   {
+    "id": "item:furniture_trophy_antlers",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rime Antlers on a Stone",
+    "icon": {
+      "asset": "prop_trophy_antlers"
+    },
+    "quality": "epic",
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.trophy"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1000
+    }
+  },
+  {
+    "id": "item:furniture_trophy_crystal_lamp",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "The Singing Crystal",
+    "icon": {
+      "asset": "prop_trophy_crystal_lamp"
+    },
+    "quality": "epic",
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.trophy"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 610
+    }
+  },
+  {
+    "id": "item:furniture_trophy_gate_bell",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "The Little Gate",
+    "icon": {
+      "asset": "prop_trophy_gate_bell"
+    },
+    "quality": "epic",
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.trophy"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 850
+    }
+  },
+  {
+    "id": "item:furniture_trophy_parasol",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Little Parasol Lamp",
+    "icon": {
+      "asset": "prop_trophy_parasol"
+    },
+    "quality": "epic",
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.trophy"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 440
+    }
+  },
+  {
+    "id": "item:furniture_trophy_river_heart",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "River Heart on a Pillar",
+    "icon": {
+      "asset": "prop_trophy_river_heart"
+    },
+    "quality": "epic",
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.trophy"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 270
+    }
+  },
+  {
+    "id": "item:furniture_trophy_storm_rod",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "The Storm Rod",
+    "icon": {
+      "asset": "prop_trophy_storm_rod"
+    },
+    "quality": "epic",
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.trophy"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 510
+    }
+  },
+  {
     "id": "item:furniture_wood_lodge_arrow_chest",
     "kind": "item",
     "schemaVersion": 1,
@@ -21283,132 +21409,6 @@
     "economy": {
       "buy": null,
       "sell": 21
-    }
-  },
-  {
-    "id": "item:furniture_trophy_antlers",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Rime Antlers on a Stone",
-    "icon": {
-      "asset": "prop_trophy_antlers"
-    },
-    "quality": "epic",
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.trophy"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 1000
-    }
-  },
-  {
-    "id": "item:furniture_trophy_crystal_lamp",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "The Singing Crystal",
-    "icon": {
-      "asset": "prop_trophy_crystal_lamp"
-    },
-    "quality": "epic",
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.trophy"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 610
-    }
-  },
-  {
-    "id": "item:furniture_trophy_gate_bell",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "The Little Gate",
-    "icon": {
-      "asset": "prop_trophy_gate_bell"
-    },
-    "quality": "epic",
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.trophy"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 850
-    }
-  },
-  {
-    "id": "item:furniture_trophy_parasol",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Little Parasol Lamp",
-    "icon": {
-      "asset": "prop_trophy_parasol"
-    },
-    "quality": "epic",
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.trophy"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 440
-    }
-  },
-  {
-    "id": "item:furniture_trophy_river_heart",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "River Heart on a Pillar",
-    "icon": {
-      "asset": "prop_trophy_river_heart"
-    },
-    "quality": "epic",
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.trophy"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 270
-    }
-  },
-  {
-    "id": "item:furniture_trophy_storm_rod",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "The Storm Rod",
-    "icon": {
-      "asset": "prop_trophy_storm_rod"
-    },
-    "quality": "epic",
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture",
-      "furniture.trophy"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 510
     }
   },
   {
@@ -30626,6 +30626,24 @@
     }
   },
   {
+    "id": "item:nest_box",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Nest Box",
+    "icon": {
+      "asset": "prop_nest_box"
+    },
+    "maxStack": 8,
+    "tags": [
+      "item.placeable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
     "id": "item:oak_buckler",
     "kind": "item",
     "schemaVersion": 1,
@@ -30704,24 +30722,6 @@
       "slot": "hand",
       "itemLevel": 4,
       "avatarAction": "swing_pickaxe"
-    }
-  },
-  {
-    "id": "item:nest_box",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Nest Box",
-    "icon": {
-      "asset": "prop_nest_box"
-    },
-    "maxStack": 8,
-    "tags": [
-      "item.placeable",
-      "item.crafted"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 5
     }
   },
   {
@@ -35246,70 +35246,6 @@
     }
   },
   {
-    "id": "item:rider_bow",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Rider's Bow",
-    "icon": {
-      "asset": "icon_wardrobe_rider_bow"
-    },
-    "quality": "rare",
-    "maxStack": 1,
-    "tags": [
-      "item.weapon",
-      "item.ranged_weapon",
-      "gear.hand"
-    ],
-    "combat": {
-      "attackKind": "ranged",
-      "baseDamageCenti": 1620,
-      "kind": "weapon_kind:short_bow"
-    },
-    "modifiers": [
-      {
-        "id": "rider_bow.deadeye",
-        "target": "rangedPower",
-        "layer": "pctAdd",
-        "value": 600,
-        "source": "equipment"
-      },
-      {
-        "id": "rider_bow.dex",
-        "target": "dex",
-        "layer": "flat",
-        "value": 4,
-        "source": "equipment"
-      }
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 307
-    },
-    "durability": {
-      "max": 500,
-      "repairMaterial": "item:ashwood",
-      "repairCost": 5
-    },
-    "vigour": {
-      "costCenti": 2700,
-      "minimumSwingTicks": 6
-    },
-    "tool": {
-      "tier": 0,
-      "reachTiles": 1,
-      "swingTicks": 6
-    },
-    "ranged": {
-      "ammunition": "item:arrow",
-      "projectile": "arrow"
-    },
-    "equip": {
-      "slot": "hand",
-      "itemLevel": 30,
-      "avatarAction": "ranged_weapon"
-    }
-  },
-  {
     "id": "item:reed_pack",
     "kind": "item",
     "schemaVersion": 1,
@@ -35382,6 +35318,70 @@
     "economy": {
       "buy": 26,
       "sell": 6
+    }
+  },
+  {
+    "id": "item:rider_bow",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rider's Bow",
+    "icon": {
+      "asset": "icon_wardrobe_rider_bow"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.ranged_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "ranged",
+      "baseDamageCenti": 1620,
+      "kind": "weapon_kind:short_bow"
+    },
+    "modifiers": [
+      {
+        "id": "rider_bow.deadeye",
+        "target": "rangedPower",
+        "layer": "pctAdd",
+        "value": 600,
+        "source": "equipment"
+      },
+      {
+        "id": "rider_bow.dex",
+        "target": "dex",
+        "layer": "flat",
+        "value": 4,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 307
+    },
+    "durability": {
+      "max": 500,
+      "repairMaterial": "item:ashwood",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 2700,
+      "minimumSwingTicks": 6
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 6
+    },
+    "ranged": {
+      "ammunition": "item:arrow",
+      "projectile": "arrow"
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 30,
+      "avatarAction": "ranged_weapon"
     }
   },
   {
@@ -36269,6 +36269,84 @@
     }
   },
   {
+    "id": "item:scale_gloves",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Scale Gloves",
+    "icon": {
+      "asset": "icon_wardrobe_scale_gloves"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.hands"
+    ],
+    "modifiers": [
+      {
+        "id": "scale_gloves.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 15,
+        "source": "equipment"
+      },
+      {
+        "id": "scale_gloves.heatResist",
+        "target": "heatResist",
+        "layer": "flat",
+        "value": 600,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 267
+    },
+    "equip": {
+      "slot": "hands",
+      "itemLevel": 22
+    }
+  },
+  {
+    "id": "item:scale_helm",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Scale Helm",
+    "icon": {
+      "asset": "icon_wardrobe_scale_helm"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "scale_helm.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 20,
+        "source": "equipment"
+      },
+      {
+        "id": "scale_helm.heatResist",
+        "target": "heatResist",
+        "layer": "flat",
+        "value": 700,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 367
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 23
+    }
+  },
+  {
     "id": "item:scaled_axe",
     "kind": "item",
     "schemaVersion": 1,
@@ -36677,84 +36755,6 @@
       "slot": "hand",
       "itemLevel": 42,
       "avatarAction": "swing_sword"
-    }
-  },
-  {
-    "id": "item:scale_gloves",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Scale Gloves",
-    "icon": {
-      "asset": "icon_wardrobe_scale_gloves"
-    },
-    "quality": "uncommon",
-    "maxStack": 1,
-    "tags": [
-      "item.armor",
-      "gear.hands"
-    ],
-    "modifiers": [
-      {
-        "id": "scale_gloves.armor",
-        "target": "armor",
-        "layer": "flat",
-        "value": 15,
-        "source": "equipment"
-      },
-      {
-        "id": "scale_gloves.heatResist",
-        "target": "heatResist",
-        "layer": "flat",
-        "value": 600,
-        "source": "equipment"
-      }
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 267
-    },
-    "equip": {
-      "slot": "hands",
-      "itemLevel": 22
-    }
-  },
-  {
-    "id": "item:scale_helm",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Scale Helm",
-    "icon": {
-      "asset": "icon_wardrobe_scale_helm"
-    },
-    "quality": "uncommon",
-    "maxStack": 1,
-    "tags": [
-      "item.armor",
-      "gear.head"
-    ],
-    "modifiers": [
-      {
-        "id": "scale_helm.armor",
-        "target": "armor",
-        "layer": "flat",
-        "value": 20,
-        "source": "equipment"
-      },
-      {
-        "id": "scale_helm.heatResist",
-        "target": "heatResist",
-        "layer": "flat",
-        "value": 700,
-        "source": "equipment"
-      }
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 367
-    },
-    "equip": {
-      "slot": "head",
-      "itemLevel": 23
     }
   },
   {
@@ -40724,6 +40724,26 @@
     }
   },
   {
+    "id": "item:storm_plume",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Storm Plume",
+    "icon": {
+      "asset": "icon_boss_storm_plume"
+    },
+    "quality": "legendary",
+    "maxStack": 99,
+    "tags": [
+      "item.material",
+      "item.resource",
+      "material.great_foe"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 460
+    }
+  },
+  {
     "id": "item:storm_pole",
     "kind": "item",
     "schemaVersion": 1,
@@ -40792,26 +40812,6 @@
       "slot": "hand",
       "itemLevel": 56,
       "avatarAction": "swing_pickaxe"
-    }
-  },
-  {
-    "id": "item:storm_plume",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Storm Plume",
-    "icon": {
-      "asset": "icon_boss_storm_plume"
-    },
-    "quality": "legendary",
-    "maxStack": 99,
-    "tags": [
-      "item.material",
-      "item.resource",
-      "material.great_foe"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 460
     }
   },
   {
@@ -40983,77 +40983,6 @@
     }
   },
   {
-    "id": "item:sun_mace",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Sun Mace",
-    "icon": {
-      "asset": "icon_wardrobe_sun_mace"
-    },
-    "quality": "legendary",
-    "maxStack": 1,
-    "tags": [
-      "item.weapon",
-      "item.melee_weapon",
-      "gear.hand"
-    ],
-    "combat": {
-      "attackKind": "melee",
-      "baseDamageCenti": 2710,
-      "kind": "weapon_kind:mace"
-    },
-    "modifiers": [
-      {
-        "id": "sun_mace.brutal",
-        "target": "attackPower",
-        "layer": "pctAdd",
-        "value": 1000,
-        "source": "equipment"
-      },
-      {
-        "id": "sun_mace.str",
-        "target": "str",
-        "layer": "flat",
-        "value": 7,
-        "source": "equipment"
-      },
-      {
-        "id": "sun_mace.crit",
-        "target": "criticalChance",
-        "layer": "flat",
-        "value": 400,
-        "source": "equipment"
-      }
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 2400
-    },
-    "durability": {
-      "max": 824,
-      "repairMaterial": "item:gold_bar",
-      "repairCost": 5
-    },
-    "vigour": {
-      "costCenti": 3800,
-      "minimumSwingTicks": 8
-    },
-    "tool": {
-      "tier": 0,
-      "reachTiles": 1,
-      "swingTicks": 8,
-      "swing": {
-        "rangeFixed": 384,
-        "arcDegrees": 90
-      }
-    },
-    "equip": {
-      "slot": "hand",
-      "itemLevel": 57,
-      "avatarAction": "swing_axe"
-    }
-  },
-  {
     "id": "item:sturgeon",
     "kind": "item",
     "schemaVersion": 1,
@@ -41215,6 +41144,77 @@
     "equip": {
       "slot": "head",
       "itemLevel": 8
+    }
+  },
+  {
+    "id": "item:sun_mace",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sun Mace",
+    "icon": {
+      "asset": "icon_wardrobe_sun_mace"
+    },
+    "quality": "legendary",
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.melee_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "melee",
+      "baseDamageCenti": 2710,
+      "kind": "weapon_kind:mace"
+    },
+    "modifiers": [
+      {
+        "id": "sun_mace.brutal",
+        "target": "attackPower",
+        "layer": "pctAdd",
+        "value": 1000,
+        "source": "equipment"
+      },
+      {
+        "id": "sun_mace.str",
+        "target": "str",
+        "layer": "flat",
+        "value": 7,
+        "source": "equipment"
+      },
+      {
+        "id": "sun_mace.crit",
+        "target": "criticalChance",
+        "layer": "flat",
+        "value": 400,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 2400
+    },
+    "durability": {
+      "max": 824,
+      "repairMaterial": "item:gold_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 3800,
+      "minimumSwingTicks": 8
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 8,
+      "swing": {
+        "rangeFixed": 384,
+        "arcDegrees": 90
+      }
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 57,
+      "avatarAction": "swing_axe"
     }
   },
   {

@@ -117,17 +117,17 @@ describe('bootstrap item lifecycle catalog ownership', () => {
 
     expect(inertManifest.format).toBe('orchard-reviewed-inert-items-v1');
     expect(lifecycleSource.revision).toBe(49);
-    expect(items).toHaveLength(1466);
+    expect(items).toHaveLength(1459);
     expect(callbackIds).toHaveLength(354);
-    expect(inertIds).toHaveLength(438);
+    expect(inertIds).toHaveLength(431);
     expect(inertManifest.reviewedAgainst).toEqual({
-      bootstrapItemCount: 1466,
+      bootstrapItemCount: 1459,
       dataGraphItemCount: 208,
       transactionItemCount: actionOwners.furnitureTransactions.itemIds.length + actionOwners.spellTransactions.itemIds.length,
       lifecycleRevision: 49,
       lifecycleBundleSha256: AUTHORED_LIFECYCLE_BUNDLE_SHA256,
       authoredCallbackCount: 354,
-      inertItemCount: 438,
+      inertItemCount: 431,
     });
     expect([...callbackCounts].filter(([, count]) => count !== 1)).toEqual([]);
     expect(callbackIds.filter((itemId) => !catalogIdSet.has(itemId))).toEqual([]);
