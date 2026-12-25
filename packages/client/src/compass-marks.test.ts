@@ -1,5 +1,5 @@
 import {
-  AUTHORITY_TICKS_PER_DAY, bootstrapContentRegistry, childHome, childrenOf, dayProgressAtClockTime, personStopAt, runtimeQuestDefinition, TILE_SIZE_FIXED, type QuestDefinition,
+  AUTHORITY_TICKS_PER_DAY, bootstrapContentRegistry, BREAD_DAY_EVERY, childHome, childrenOf, dayProgressAtClockTime, personStopAt, runtimeQuestDefinition, TILE_SIZE_FIXED, type QuestDefinition,
 } from '@orchard/sim';
 import { describe, expect, it } from 'vitest';
 import { compassMarks, HomeMemory, questGoalPlace, type CompassClock, type CompassView } from './compass-marks.js';
@@ -76,7 +76,7 @@ describe('the hours the Pocket Compass knows', () => {
       for (const hour of [15, 17, 19]) { const clock = at(hour), { stop } = personStopAt(child, id, clock.authorityTick, hour)!; expect(find(clock), child.id).toEqual(place(stop.tileX, stop.tileY)); }
       expect(find(at(11))?.spaceId, child.id).toBe(child.home.spaceId); expect(find(at(23))?.spaceId, child.id).toBe(childHome(child, true));
       // Bread day: outside from the morning on.
-      expect(find(at(11, 7))?.spaceId, child.id).toBe(0);
+      expect(find(at(11, Number(BREAD_DAY_EVERY)))?.spaceId, child.id).toBe(0);
     }
   });
   it('believes its eyes before the clock', () => {
