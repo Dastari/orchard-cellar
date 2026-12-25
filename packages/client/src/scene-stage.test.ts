@@ -138,4 +138,11 @@ describe('a scene only this player sees', () => {
     stage.update(null, { tick: 2031, spaceId: 0, calm: false });
     expect([stage.held, stage.hidesHud, stage.canSkip, stage.words(), stage.camera(100, 100, () => 0), stage.screenState(800, 600, project)]).toEqual([false, false, false, null, null, null]);
   });
+
+  it('keeps the interface away while words stand in the middle of the screen, without bars as well', () => {
+    const spoken: QuestScene = { spaceId: 0, tileX: 20, tileY: 30, withinTiles: 5, cast: scene.cast, steps: [{ ticks: 60, does: [{ kind: 'words', body: 'The water is quite smooth.' }] }, { ticks: 60, does: [] }] };
+    const row = (step: number): OwnSceneRecord => ({ spaceId: 0, step, stepTick: 2000n + BigInt(step) * 60n, dueTick: 2060n + BigInt(step) * 60n, tries: false, canSkip: false, shown: JSON.stringify(questSceneShown(spoken, [...Array(step + 1).keys()])) });
+    stage.update(row(0), { tick: 2030, spaceId: 0, calm: false }); expect([stage.words()?.level, stage.hidesHud]).toEqual([1, true]);
+    stage.update(row(1), { tick: 2100, spaceId: 0, calm: false }); expect([stage.words(), stage.hidesHud]).toEqual([null, false]);
+  });
 });

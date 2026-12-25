@@ -74,8 +74,8 @@ export class SceneStage {
   get brightness(): number { return this.light / FULL; }
   /** Whether the scene currently holds the player still. Derived purely from the active step so nothing lingers when it ends. */
   get held(): boolean { return this.screen().held; }
-  /** Map, tool bar and health hide while a scene holds the player, darkens the screen or shows black bars, and return by themselves. */
-  get hidesHud(): boolean { const s = this.screen(); return s.held || (s.cover?.level ?? 0) > 0 || (s.looks.bars ?? 0) > 0; }
+  /** Map, tool bar and health hide while a scene holds the player, darkens the screen, shows black bars or writes in the middle of the screen, and return by themselves. */
+  get hidesHud(): boolean { const s = this.screen(); return s.held || (s.cover?.level ?? 0) > 0 || (s.looks.bars ?? 0) > 0 || (s.words?.level ?? 0) > 0; }
   /** Whether the player has finished this scene before and may skip it now. */
   get canSkip(): boolean { return this.step !== null && this.step.row.canSkip === true; }
   /** Whether the player already pressed Escape once on the current open question. */
