@@ -4,7 +4,7 @@ import { bootstrapContentRegistry } from '../packages/sim/src/index.js';
 import { HEADING_TURN, sailingShip } from '../packages/sim/src/sailing.js';
 import { passageEnd, passageNow, seaPassages } from '../packages/sim/src/sea-passage.js';
 import { TILE_SIZE_FIXED } from '../packages/sim/src/state.js';
-import { Camera, OUT, SHIP_KINDS, captain, line, say, sea, wind } from './sailing-scenes.js';
+import { Camera, OUT, SHIP_KINDS, captain, line, near, say, sea, wind } from './sailing-scenes.js';
 import { tileCenterFixed } from './freight-voyage-helpers.js';
 import type { Screen, Stage, Traveller } from './travel-connected.js';
 
@@ -13,6 +13,7 @@ import type { Screen, Stage, Traveller } from './travel-connected.js';
  *
  *     packet       two players wait on the quay, pay, ride together and step ashore on the other side; one of them with 150 ms delay
  *     packetnight  the same way in the dark, looked at from a ship beside it
+ *     friends      two players on one ship: aboard at the quay, out to sea and round, ashore again; one with 150 ms delay
  *     lookout      buoys, the turning light, dolphins, whales, jellyfish: one picture each
  *     adrift       goods are hauled aboard in passing, a wreck is dived empty
  *     workships    the ships of the trades at sea, one picture each (TRAVEL_PHONE=phone or tall for small screens)
@@ -47,6 +48,15 @@ export const CROSSING_SCENES: Readonly<Record<string, (stage: Stage) => Promise<
     await sea(stage); await wind(stage, 'e'); const cat = await captain(stage, 'Pia', 'desktop', OUT.ada), dan = await stage.join(`Leo${tag}`), from = passageEnd(packet, 0); await dan.lever('coins', '', 40); await dan.to(from.tileX, from.tileY); await dan.light(22); await cat.who.light(22);
     await waitFor(stage, 'the ferry here', () => now(stage).waiting && now(stage).end === 0, 150_000); await stage.sleep(800); await dan.key('KeyE'); await waitFor(stage, 'aboard', () => rider(stage, dan) !== undefined, 8_000); const camera = await Camera.on(cat.who, 'ferry-night'); await dan.shot('ferry-night-aboard');
     await waitFor(stage, 'sailing', () => !now(stage).waiting, 40_000); for (let at = 0; at < 6; at += 1) { await stage.sleep(1300); await cat.who.shot(`ferry-night-from-a-ship-${at}`); } await dan.shot('ferry-night-under-way'); await camera.cut(stage.out);
+  },
+  async friends(stage) {
+    await sea(stage); await wind(stage, 'e'); const slow = await line(stage, 150), kind = process.env['TRAVEL_SHIP'] ?? 'trading_ketch', max = await captain(stage, 'Max', 'desktop', OUT.ada, true, undefined, kind), kim = await stage.join(`Kim${tag}`, 'desktop', slow.url); await kim.light(12);
+    // Beside the quay, close enough for a step.
+    await max.place(near(await sea(stage), [222, 402], HEADING_TURN / 4)); await kim.to(219, 401); await max.who.settled(); await kim.settled(); await stage.sleep(600); await kim.shot('friends-1-at-the-quay'); await kim.key('KeyE'); await waitFor(stage, 'aboard', () => rider(stage, kim)?.passage === `ship:${max.boatId}`, 8_000); await stage.sleep(700);
+    await Promise.all([kim.shot('friends-2-aboard-150ms'), max.who.shot('friends-2-aboard')]); say('PASS aboard with a friend', rider(stage, kim)!.place);
+    await max.place(OUT.ada); await max.who.settled(); await kim.settled(); const camera = await Camera.on(kim, 'friends'); await max.sail(2); await stage.sleep(3500); const smooth = await Promise.all([watchRide(kim, 5), watchRide(max.who, 5)]); say(`${smooth.every(({ most }) => most < 1) ? 'PASS' : 'FAIL'} both move without leaps`, smooth);
+    await Promise.all([kim.shot('friends-3-sailing-150ms'), max.who.shot('friends-3-sailing')]); await max.turn(180); await max.turn(270); await Promise.all([kim.shot('friends-4-turned-150ms'), max.who.shot('friends-4-turned')]); await kim.key('KeyE'); await stage.sleep(700); if (rider(stage, kim) === undefined) throw Error('stepped off a ship under sail');
+    await max.sail(0); await max.until('rest', () => max.row!.speed === 0, 15_000); await camera.cut(stage.out); await max.place(near(await sea(stage), [222, 402], HEADING_TURN / 4)); await stage.sleep(900); await kim.settled(); await kim.key('KeyE'); await waitFor(stage, 'ashore', () => rider(stage, kim) === undefined, 8_000); await stage.sleep(900); await kim.shot('friends-5-ashore-150ms'); say('PASS ashore again', kim.at());
   },
   async lookout(stage) {
     await sea(stage); await wind(stage, 'e'); const eve = await captain(stage, 'Ina', 'desktop', { ...tileCenterFixed(232, 396), heading: 0 });
