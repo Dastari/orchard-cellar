@@ -46,6 +46,9 @@ describe('the house on the square, the house by the river and the rope walk', ()
       seen.add(id); queue.push([x + a, y + b]);
     }
     for (const tile of HOUSES_GOALS) expect(seen.has(tile.join(',')), tile.join(',')).toBe(true);
+    // The children of the town stop at these places: nothing of the houses, nor the moved stocks, may stand on one.
+    const stops = [...registry.npcs.values()].flatMap(({ id, rounds = [] }) => rounds.flatMap(round => round.stops.filter(({ tileX, tileY }) => near(tileX, tileY)).map(({ tileX, tileY }) => `${id} ${tileX},${tileY}`)));
+    expect(stops.length).toBeGreaterThan(2); expect(stops.filter(stop => !seen.has(stop.split(' ')[1]!))).toEqual([]);
   });
 
   it('leaves the hatch beside the house open, on the ground and in the picture', () => {
