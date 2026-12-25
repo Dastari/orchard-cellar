@@ -51,6 +51,8 @@ export class CartDriver implements MovementReplay {
     this.before = this.team;
   }
   get active(): boolean { return this.team !== null; }
+  /** Who pulls: hooves are heard before a horse, steps before a person. */
+  get pulledBy(): CartTeam['by'] | undefined { return this.team?.by; }
   begin(at: PlayerState): void {
     const row = this.row, ground = horseGround(at.position);
     this.team = row === null || row.behind.length !== this.chain.length || row.trail.at(-2) !== ground.x || row.trail.at(-1) !== ground.y ? null : {
