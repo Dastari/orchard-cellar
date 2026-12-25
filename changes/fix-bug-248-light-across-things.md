@@ -1,0 +1,1 @@
+- At night a stall, a well or a wall amid lamplight is no longer pitch black because its foot stands in its own shadow. It takes some of the light around it, and light now runs softly along hedges and walls. The night itself is as dark as before.
