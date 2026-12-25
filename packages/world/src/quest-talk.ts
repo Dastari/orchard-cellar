@@ -1,5 +1,5 @@
 import { SenderError, t } from 'spacetimedb/server';
-import { calendarAtAuthorityTick, QUEST_OWN_COUNTER, type ContentRegistry } from '@orchard/sim';
+import { calendarAtAuthorityTick, QUEST_OWN_COUNTER, rankOfTrial, type ContentRegistry } from '@orchard/sim';
 import {
   answerInQuestTalk, isQuestOwnNpcId, openQuestGifts, openQuestTalks, questConditionMet, questTalkNode, questTalkPage, QUEST_TALK_MENU, readQuestTalkNode, runtimeQuestGraph,
   type QuestCondition, type QuestTalkOpening, type QuestTalkPlace,
@@ -65,6 +65,17 @@ function questGifts(ctx: Context, s: QuestServices, npcId: bigint) {
   }));
 }
 
+/** Whether an answer takes the quest. */
+const accepts = ({ graph }: QuestTalkPlace, at: { readonly talkId: string; readonly pageId?: string | undefined }, answerId: string): boolean =>
+  graph.offer?.id === at.talkId && graph.offer.pages.find(({ id }) => id === at.pageId)?.answers.find(({ id }) => id === answerId)?.pulls?.kind === 'accept';
+/** The trial of a guild says in its offer which level the rank asks for: nobody should gather for days and hear it at the end. */
+function rankAsks(ctx: Context, s: QuestServices, questId: string): string {
+  const trial = rankOfTrial(s.registry(ctx).guilds.values(), `quest:${questId}`);
+  if (trial === null) return '';
+  const { guild: { skillTrack }, rank: { name, requiredLevel } } = trial, level = s.trackLevel(ctx, ctx.sender, skillTrack);
+  return ` (To be called ${name} you also need ${skillTrack} level ${requiredLevel}. ${level < requiredLevel ? `You are at level ${level}.` : 'You have it.'})`;
+}
+
 /** What the player who speaks with somebody sees of their quests. `tick` is when this is judged; the view must not read the clock. */
 export function questTalkShown(ctx: Context, s: QuestServices, { npcId, nodeId }: Speaking, inMenu: boolean, tick: () => bigint) {
   const at = readQuestTalkNode(nodeId), ownPerson = isQuestOwnNpcId(npcId), seen = ownPerson ? undefined : questPersonSeen(ctx, s, npcId, nodeId);
@@ -84,7 +95,7 @@ export function questTalkShown(ctx: Context, s: QuestServices, { npcId, nodeId }
   const name = ownPerson ? ownName(ctx, s, npcId, at.questId) : seen?.standIn?.name ?? [...s.registry(ctx).npcs.values()].find(({ runtimeId }) => BigInt(runtimeId) === npcId)?.displayName ?? '', read = (text: string): string => questText(ctx, s, text);
   return { npcId, nodeId, ...heard, menu: [], page: {
     // The quest can be changed while somebody is in the middle of this talk.
-    speaker: page?.speaker === undefined ? name : read(page.speaker), body: page === null ? 'There is nothing more to say about this.' : read(page.body),
+    speaker: page?.speaker === undefined ? name : read(page.speaker), body: page === null ? 'There is nothing more to say about this.' : read(page.body) + (page.answers.some(({ id }) => accepts(place!, at, id)) ? rankAsks(ctx, s, at.questId) : ''),
     answers: (page?.answers ?? []).map(({ id, label, tone, lacks, final }) => ({ id, label: read(label), tone: tone as string | undefined, lacks: lacks === undefined ? undefined : read(lacks), final: final === true })),
   } };
 }
