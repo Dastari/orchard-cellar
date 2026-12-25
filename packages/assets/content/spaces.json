@@ -16230,7 +16230,7 @@
         {
           "object": "object:furniture_farm_chair_up",
           "at": [
-            204,
+            236,
             410
           ]
         },
@@ -17008,13 +17008,6 @@
           "object": "object:furniture_shore_stool",
           "at": [
             184,
-            412
-          ]
-        },
-        {
-          "object": "object:furniture_shore_stool",
-          "at": [
-            216,
             412
           ]
         },

@@ -32,7 +32,7 @@ describe('the day', () => {
     expect(withHours(smith, { from: 7, to: 15, rest: 9 }).day).toEqual({ hours: { from: 7, to: 15, rest: 9 } }); expect(withHours(smith, { from: 3, to: 30, rest: 40 }).day!.hours).toEqual({ from: 6, to: 22, rest: 21 }); expect(withHours(early, null)).toEqual(smith);
   });
   it('shows every bed, who sleeps in it, and the cupboard that goes with it', () => {
-    const beds = bedsOf(registry, 'npc:willow_smith'); expect(beds.filter(({ sleeper }) => sleeper !== null)).toHaveLength(21); const mine = bedOf(registry, 'npc:willow_smith')!; expect(mine.sleeper!.id).toBe('npc:willow_smith'); expect(mine.cupboard).not.toBeNull();
+    const beds = bedsOf(registry, 'npc:willow_smith'); expect(beds.filter(({ sleeper }) => sleeper !== null)).toHaveLength(26); const mine = bedOf(registry, 'npc:willow_smith')!; expect(mine.sleeper!.id).toBe('npc:willow_smith'); expect(mine.cupboard).not.toBeNull();
     const free = beds.find(({ sleeper, cupboard }) => sleeper === null && cupboard !== null)!, moved = withBed(who('willow_smith'), free), next = world(moved); expect(refused(moved)).toEqual([]); expect(bedOf(next, moved.id)).toMatchObject({ spaceId: free.spaceId, tileX: free.tileX, tileY: free.tileY }); expect(personFaults(next, moved, wardrobe)).toEqual([]);
     expect(bedsOf(next, 'npc:marlow').find(({ spaceId, tileX, tileY }) => spaceId === mine.spaceId && tileX === mine.tileX && tileY === mine.tileY)!.sleeper).toBeNull(); expect(withBed(moved, null)).toEqual(who('willow_smith'));
   });
