@@ -26,6 +26,8 @@ export interface ContainerCellStack {
   readonly lit: boolean;
   readonly gear?: ItemGear;
   readonly contents?: bigint | undefined;
+  /** The stars on farm goods. */
+  readonly label?: string | undefined;
 }
 export interface ContainerCellRow extends ContainerCellStack {
   readonly index: number;
@@ -46,9 +48,9 @@ export function assertContainerCellStack(stack: ContainerCellStack): void {
   }
 }
 
-/** For copying a row's contents into a stack: `{ ..., ...contentsOf(row) }`. */
-export function contentsOf(row: { readonly itemKind: string; readonly contents?: bigint | undefined }): { readonly contents?: bigint } {
-  return row.contents === undefined ? {} : { contents: row.contents };
+/** For copying what a row says besides kind and number into a stack: `{ ..., ...contentsOf(row) }`. */
+export function contentsOf(row: { readonly itemKind: string; readonly contents?: bigint | undefined; readonly label?: string | undefined }): { readonly contents?: bigint; readonly label?: string } {
+  return { ...(row.contents === undefined ? {} : { contents: row.contents }), ...(row.label === undefined ? {} : { label: row.label }) };
 }
 
 /** Exactly the stored columns, in one key order, so copies and fingerprints never carry row ids or owners. */
@@ -56,7 +58,7 @@ export function containerCellStack(stack: ContainerCellStack): ContainerCellStac
   return Object.freeze({
     itemKind: stack.itemKind, quantity: stack.quantity, durability: stack.durability, lit: stack.lit,
     ...(stack.gear === undefined ? {} : { gear: stack.gear }),
-    ...(stack.contents === undefined ? {} : { contents: stack.contents }),
+    ...contentsOf(stack),
   });
 }
 
@@ -66,7 +68,7 @@ function gearKey(gear: ItemGear | undefined): string {
 
 export function sameContainerCellStack(left: ContainerCellStack, right: ContainerCellStack): boolean {
   return left.itemKind === right.itemKind && left.quantity === right.quantity && left.durability === right.durability
-    && left.lit === right.lit && left.contents === right.contents && gearKey(left.gear) === gearKey(right.gear);
+    && left.lit === right.lit && left.contents === right.contents && left.label === right.label && gearKey(left.gear) === gearKey(right.gear);
 }
 
 /** Converts between stored columns and the dense `ItemStack` the container operations use. */
@@ -90,7 +92,7 @@ export function storedStackCodec(durableMaximum: (itemKind: string) => number | 
       ...(durableMaximum(stack.itemKind) === null ? {} : { durability: stack.durability }),
       lit: stack.lit,
       ...(stack.gear === undefined ? {} : { gear: stack.gear }),
-      ...(stack.contents === undefined ? {} : { contents: stack.contents }),
+      ...contentsOf(stack),
     },
     write: (stack: ItemStack): ContainerCellStack => {
       const maximum = durableMaximum(stack.itemKind);
@@ -103,7 +105,7 @@ export function storedStackCodec(durableMaximum: (itemKind: string) => number | 
         durability: maximum === null ? 0 : Math.max(0, Math.min(maximum, stack.durability ?? maximum)),
         lit: stack.lit ?? true,
         ...(stack.gear === undefined ? {} : { gear: stack.gear }),
-        ...(stack.contents === undefined ? {} : { contents: stack.contents }),
+        ...contentsOf(stack),
       });
     },
   });

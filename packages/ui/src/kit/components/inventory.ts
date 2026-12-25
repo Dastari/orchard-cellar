@@ -3,6 +3,7 @@ import { artDetailVersion, artSurfaceDensity, drawArt } from '../../art-density.
 import type { ContentRegistry, ItemStack } from '@orchard/sim';
 import { EQUIPMENT_SLOTS, HOTBAR_SLOT_COUNT } from '@orchard/sim/inventory-layout';
 import { itemDefinition } from '@orchard/sim/item-containers';
+import { labelStars } from '@orchard/sim/stars';
 import { uiDurabilityFraction } from '../../item-durability.js';
 import { containsPoint, type UiPoint, type UiRect } from '../../geometry.js';
 import type { LoadedAsset } from '../../assets.js';
@@ -201,6 +202,18 @@ function paintUiSlotRefusedFlash(context: CanvasRenderingContext2D, art: UiKitAr
   }
   paintUiSelector(context, art.skin.selector, 'deny', r, frame === 1 ? 1 : 0);
 }
+const STAR = ['...o...', '..olo..', 'ooolooo', 'ollllmo', '.ollmo.', '.olomo.', '.oo.oo.'] as const;
+const STAR_INKS: Readonly<Record<string, string>> = { o: '#5a3413', l: '#ffd45e', m: '#dd9a2c' };
+/** The stars of farm goods: how many, and one star, in the free corner of the slot. */
+function paintUiSlotStars(context: CanvasRenderingContext2D, art: UiKitArt, r: UiRect, stars: number, scale: number): void {
+  if (stars < 1) return;
+  const x = r.x + r.width - 11 * scale, y = r.y + 4 * scale;
+  STAR.forEach((line, row) => [...line].forEach((ink, column) => {
+    if (ink === '.') return;
+    context.fillStyle = STAR_INKS[ink]!; context.fillRect(x + column * scale, y + row * scale, scale, scale);
+  }));
+  drawOutlinedPixelText(context, art.pixel, String(stars), x, y, { align: 'right', ...UI_SLOT_INKS });
+}
 interface UiSlotBody {
   readonly item: ItemStack | null | undefined; readonly ghost?: boolean; readonly disabled?: boolean; readonly locked?: boolean;
   readonly slotArt: UiSlotArt; readonly face?: UiBarFace; readonly renderContent?: UiSlotOptions['renderContent']; readonly placeholder?: UiSlotPlaceholderSource;
@@ -237,6 +250,7 @@ function paintUiSlotBody(context: CanvasRenderingContext2D, art: UiKitArt, r: Ui
     }
     const count = body.uses ?? (item.quantity > 1 ? item.quantity : null);
     if (!ghost && count !== null) drawOutlinedPixelText(context, art.pixel, String(Math.min(count, body.uses == null ? count : 999)), r.x + r.width - 5 * scale, r.y + r.height - 15 * scale, { align: 'right', ...UI_SLOT_INKS });
+    if (!ghost) paintUiSlotStars(context, art, r, labelStars(item.label), scale);
     // A disabled or locked slot shows its item at 50% (render 01 B and C), its count, and its wear bar dimmed with
     // the item to 50%.
     const durability = uiDurabilityFraction(item.itemKind, item.durability, uiSlotArtRegistry(slotArt));
@@ -272,7 +286,7 @@ export interface UiSlotView {
 }
 /** What a drop verdict depends on in a stack: its kind and gear copy (rarity included), and for the slot's own stack
  * its quantity too (a full stack takes no more). The held quantity never matters, so a spread preview re-checks nothing. */
-interface UiVerdictStack { itemKind: string; quantity: number; instance: string; rarity: string }
+interface UiVerdictStack { itemKind: string; quantity: number; instance: string; rarity: string; label: string }
 interface UiSlotVerdict {
   readonly held: UiVerdictStack; readonly own: UiVerdictStack | null; readonly policy: unknown; readonly revision: number;
   /** The cell the verdict is for: a recycled slot re-checks when it shows another cell. */
@@ -282,15 +296,15 @@ interface UiSlotVerdict {
 function sameVerdictStack(kept: UiVerdictStack | null, stack: ItemStack | null): boolean {
   if (kept === null || stack === null) return kept === stack;
   return kept.itemKind === stack.itemKind && (kept.quantity < 0 || kept.quantity === stack.quantity)
-    && kept.instance === (stack.gear?.instanceId ?? '') && kept.rarity === (stack.gear?.rarity ?? '');
+    && kept.instance === (stack.gear?.instanceId ?? '') && kept.rarity === (stack.gear?.rarity ?? '') && kept.label === (stack.label ?? '');
 }
 /** Records a stack's verdict fields, reusing the previous record. */
 function verdictStack(stack: ItemStack, reuse: UiVerdictStack | null | undefined, quantity: boolean): UiVerdictStack;
 function verdictStack(stack: ItemStack | null, reuse: UiVerdictStack | null | undefined, quantity: boolean): UiVerdictStack | null;
 function verdictStack(stack: ItemStack | null, reuse: UiVerdictStack | null | undefined, quantity: boolean): UiVerdictStack | null {
   if (stack === null) return null;
-  const kept = reuse ?? { itemKind: '', quantity: 0, instance: '', rarity: '' };
-  kept.itemKind = stack.itemKind; kept.quantity = quantity ? stack.quantity : -1; kept.instance = stack.gear?.instanceId ?? ''; kept.rarity = stack.gear?.rarity ?? '';
+  const kept = reuse ?? { itemKind: '', quantity: 0, instance: '', rarity: '', label: '' };
+  kept.itemKind = stack.itemKind; kept.quantity = quantity ? stack.quantity : -1; kept.instance = stack.gear?.instanceId ?? ''; kept.rarity = stack.gear?.rarity ?? ''; kept.label = stack.label ?? '';
   return kept;
 }
 const slotDropTargets = new WeakMap<UiElement, () => 'accept' | 'refuse' | null>();

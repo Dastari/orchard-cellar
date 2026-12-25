@@ -1,6 +1,7 @@
 import type { ProcessContentDefinition } from '../../content/definitions.js';
 import type { ObjectContentDefinition } from '../../content/object-definition.js';
 import { maxStackFor, type ItemStack } from '../../item-containers.js';
+import { sameStars } from '../../stars.js';
 import { settleStationFire, type StationFireRules, type StationFireState, type StationFireStatus } from '../../station-fire.js';
 import { effectsResult } from '../handler.js';
 import {
@@ -32,6 +33,8 @@ export interface ProcessSettlementOptions {
   /** Rates and free units of a fire, for whoever's furnace it is. */
   readonly rates?: StationFireRules['rates'];
   readonly freeUnits?: StationFireRules['freeUnits'];
+  /** What stands on a finished thing made from these goods (`stars.ts`). Missing: nothing. */
+  readonly labelFor?: (outputKind: string, used: readonly ItemStack[]) => string | undefined;
 }
 
 export interface ProcessTopology {
@@ -79,9 +82,16 @@ function outputRoom(
   stack: ItemStack | null,
   kind: string,
   maximumFor: (itemKind: string) => number | null,
+  label: string | undefined,
 ): number {
-  if (stack !== null && stack.itemKind !== kind) return 0;
+  // Goods with other stars never mix: the station waits until somebody takes the first ones out.
+  if (stack !== null && (stack.itemKind !== kind || !sameStars(stack.label, label))) return 0;
   return Math.max(0, (maximumFor(kind) ?? 0) - (stack?.quantity ?? 0));
+}
+
+function labelled(options: ProcessSettlementOptions, kind: string, used: readonly ItemStack[]): { readonly label?: string } {
+  const label = options.labelFor?.(kind, used);
+  return label === undefined ? {} : { label };
 }
 
 function reduceStack(stack: ItemStack, quantity: number): ItemStack | null {
@@ -168,7 +178,7 @@ function settleBarrelProcess(
   const outputQuantity = completed * output.count;
   const nextSlots = Array.from({ length: options.topology.slotCount }, () => null as ItemStack | null);
   nextSlots[options.topology.outputSlots[0]!] = {
-    itemKind: itemKind(output.item), quantity: outputQuantity,
+    itemKind: itemKind(output.item), quantity: outputQuantity, ...labelled(options, itemKind(output.item), occupied),
   };
   return {
     slots: nextSlots,
@@ -230,6 +240,7 @@ export function settleProcess(
   const duration = options.ticksPerUnit ?? BigInt(definition?.ticksPerUnit ?? 0);
   const outputs = definition?.outputs ?? [];
   const targets = options.topology.outputSlots;
+  const labels = outputs.map((output) => input === null ? {} : labelled(options, itemKind(output.item), [input]));
   if (targets.length < outputs.length) {
     return { slots, startTick: undefined, completed: 0, completedInputKind: null };
   }
@@ -244,6 +255,7 @@ export function settleProcess(
           slots[targets[index]!] ?? null,
           itemKind(output.item),
           maximumFor,
+          labels[index]!.label,
         ) / output.count,
       )));
   const catchUpCap = options.catchUpCap === undefined
@@ -271,6 +283,7 @@ export function settleProcess(
     slots[slot] = {
       itemKind: itemKind(output.item),
       quantity: (current?.quantity ?? 0) + completed * output.count,
+      ...(current?.label === undefined ? labels[index]! : { label: current.label }),
     };
   });
   const nextBoundary = state.startTick + BigInt(completed) * duration;
@@ -283,6 +296,7 @@ export function settleProcess(
         slots[targets[index]!] ?? null,
         itemKind(output.item),
         maximumFor,
+        labels[index]!.label,
       ) >= output.count
     ));
   return {

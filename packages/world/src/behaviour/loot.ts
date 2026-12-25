@@ -12,7 +12,10 @@ import type { WorldReducerContext } from '../index.js';
 
 type WorldIdentity = WorldReducerContext['sender'];
 
-export interface AuthorityLootDrop extends LootDrop {
+/** Loot with what stands on it: the stars of picked fruit. */
+export interface LabelledLootDrop extends LootDrop { readonly label?: string | undefined }
+
+export interface AuthorityLootDrop extends LabelledLootDrop {
   readonly x: number;
   readonly y: number;
   readonly droppedAtTick: bigint;
@@ -27,6 +30,7 @@ export interface LootAuthorityDependencies {
     ctx: WorldReducerContext,
     itemKind: string,
     quantity: number,
+    metadata?: { readonly label?: string },
   ) => boolean;
   readonly dropWorldItemStack: (ctx: WorldReducerContext, drop: AuthorityLootDrop) => void;
   readonly recordPlayerStatistic: (
@@ -119,7 +123,7 @@ export function resolveLifecycleLootEffects(
  * item statistic order while keeping loot selection in the sim interpreter. */
 export function applyLootDropsBehaviour(
   ctx: WorldReducerContext,
-  drops: readonly LootDrop[],
+  drops: readonly LabelledLootDrop[],
   plan: LootDeliveryPlan,
   dependencies: LootAuthorityDependencies,
 ): void {
@@ -128,7 +132,8 @@ export function applyLootDropsBehaviour(
       throw new Error('invalid_loot_quantity');
     }
     const carried = plan.inventoryFirst === true && plan.recipient !== undefined
-      && dependencies.insertPlayerCarriedItem(ctx, drop.itemKind, drop.quantity);
+      && dependencies.insertPlayerCarriedItem(ctx, drop.itemKind, drop.quantity,
+        ...(drop.label === undefined ? [] : [{ label: drop.label }]));
     if (!carried) dependencies.dropWorldItemStack(ctx, {
       itemKind: drop.itemKind,
       quantity: drop.quantity,
@@ -136,6 +141,7 @@ export function applyLootDropsBehaviour(
       y: plan.y,
       droppedAtTick: plan.authorityTick,
       durability: 0,
+      ...(drop.label === undefined ? {} : { label: drop.label }),
       spaceId: plan.spaceId,
       ...(plan.recipient === undefined ? {} : { reservedFor: plan.recipient }),
       ...(plan.reservedUntilTick === undefined ? {} : {

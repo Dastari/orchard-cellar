@@ -127,7 +127,8 @@ function water({ ctx, s, cast, player, tick, practise }: SpellMoment, radius: nu
     if (!apply) return mask;
     const grown = cropGrowthAt(definition, crop.growthTicks, crop.growthUpdatedAtTick, soil.wateredAtTick, tick, soil.watered,
       false, s.cropCalendarOffset(ctx), s.cropGreenhouseProtected(ctx, player.spaceId));
-    ctx.db.world_crop.id.update({ ...crop, growthTicks: grown.growthTicks, growthUpdatedAtTick: tick });
+    ctx.db.world_crop.id.update({ ...crop, growthTicks: grown.growthTicks,
+      growthUpdatedAtTick: crop.growthTicks >= definition.growthTicks ? crop.growthUpdatedAtTick : tick });
     ctx.db.world_soil.id.update({ ...soil, watered: true, wateredAtTick: tick });
     watered.push(id);
   }

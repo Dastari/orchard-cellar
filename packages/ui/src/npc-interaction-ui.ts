@@ -3,6 +3,7 @@ import { HearthSealFlow, type HearthSealOffer } from './hearth-seal-flow.js';
 import { VillageOrderFlow, type VillageOrderOffer } from './village-order-flow.js';
 import type { DialogueChoice, FrameContentDefinition, ContentRegistry, ItemStack, MerchantCartLine } from '@orchard/sim';
 import { planShopSale, type ShopSalePlan, type ShopSaleState } from '@orchard/sim/shop-appetite';
+import { plainestFirst, starredSale } from '@orchard/sim/stars';
 import { ITEM_ECONOMY, merchantOffers, coinPurseFromBronze } from '@orchard/sim/commerce';
 import { dialogueDefinition, runtimeDialogueDefinition, dialogueNode, dialogueWorkChoice } from '@orchard/sim/dialogue';
 import { hearthRecipeExchangeNpcForRuntimeId } from '@orchard/sim/hearth-seal-exchange';
@@ -317,13 +318,25 @@ export class NpcInteractionUi {
     private salePlan(lines: readonly MerchantCartLine[]): ShopSalePlan | null {
         const registry = this.model?.contentRegistry, sale = this.saleState();
         if (registry === undefined || sale === undefined) return null;
-        const prices = new Map(this.allShopRows('sell').map(row => [row.itemKind, row.unitPrice]));
-        return planShopSale(registry, lines.map(line => ({ ...line, unitPriceBronze: prices.get(line.itemKind) ?? 0 })), sale);
+        return planShopSale(registry, this.starredLines(registry, lines), sale);
+    }
+    /** The picked goods by what they pay: the plainest of them go first, as the world takes them. */
+    private starredLines(registry: ContentRegistry, lines: readonly MerchantCartLine[]) {
+        const prices = new Map(this.allShopRows('sell').map(row => [row.itemKind, row.unitPrice])), capacity = this.backpackCapacity();
+        const carried = (this.model?.inventory ?? []).filter(slot => isAccessibleCarriedCell(slot, capacity) && isOccupiedCell(slot));
+        return starredSale(registry, lines.flatMap(line => plainestFirst(carried, line.itemKind, line.quantity)), itemKind => prices.get(itemKind) ?? 0);
+    }
+    /** What one of the picked goods brings on average, for its line in the ledger. */
+    private pickedPrice(row: ShopRow): number {
+        const registry = this.model?.contentRegistry, quantity = this.sellQuantities.get(row.itemKind) ?? 0;
+        if (registry === undefined || quantity < 1) return row.unitPrice;
+        const lines = this.starredLines(registry, [{ itemKind: row.itemKind, quantity }]);
+        return lines.length === 0 ? row.unitPrice : Math.floor(lines.reduce((sum, line) => sum + line.quantity * line.unitPriceBronze, 0) / lines.reduce((sum, line) => sum + line.quantity, 0));
     }
     private merchantModel() { const state = this.shopState, selling = this.tab === 'sell'; const plan = selling ? this.salePlan(state.lines) : null, full = plan && shopFullness(this.model!.contentRegistry!, plan, this.saleState()!, this.allShopRows('sell')); return { speaker: this.node?.speaker ?? '', title: npcInteractionFrame(this.model!)?.title, tab: this.tab,
         // Selling picks from the shared player inventory pane; the ledger lists what is picked (BUG-067).
         ...(selling ? { sell: this.sellInventory(), ...(plan ? { wishes: shopWishRows(this.model!.contentRegistry!, this.saleState()!) } : {}) } : {}),
-        rows: (selling ? this.allShopRows('sell').filter(row => (this.sellQuantities.get(row.itemKind) ?? 0) > 0) : this.shopRows()).map(row => ({ ...row, ownedQuantity: row.ownedQuantity ?? this.ownedCount(row.itemKind), quantity: this.cartQuantities().get(row.itemKind) ?? 0, ...(full?.reduced[row.itemKind] ? { reducedQuantity: full.reduced[row.itemKind]! } : {}) })), balanceBronze: this.model?.balanceBronze ?? 0n, totalBronze: state.totalBronze, pending: state.pending, canCommit: state.canCommit, filter: this.filterText, compact: (this.model?.width ?? 0) < 600, height: this.model?.height, width: this.model?.width, touch: this.model?.touchControls, sealsAvailable: this.sealExchangeAvailable(), notice: this.notice || (full?.text ?? '') }; }
+        rows: (selling ? this.allShopRows('sell').filter(row => (this.sellQuantities.get(row.itemKind) ?? 0) > 0).map(row => ({ ...row, unitPrice: this.pickedPrice(row) })) : this.shopRows()).map(row => ({ ...row, ownedQuantity: row.ownedQuantity ?? this.ownedCount(row.itemKind), quantity: this.cartQuantities().get(row.itemKind) ?? 0, ...(full?.reduced[row.itemKind] ? { reducedQuantity: full.reduced[row.itemKind]! } : {}) })), balanceBronze: this.model?.balanceBronze ?? 0n, totalBronze: state.totalBronze, pending: state.pending, canCommit: state.canCommit, filter: this.filterText, compact: (this.model?.width ?? 0) < 600, height: this.model?.height, width: this.model?.width, touch: this.model?.touchControls, sealsAvailable: this.sealExchangeAvailable(), notice: this.notice || (full?.text ?? '') }; }
     private panelModel(): UiMerchantPanelModel | null {
         if (this.sealsOpen) {
             const flow = this.sealFlow, review = flow.review;
@@ -639,7 +652,7 @@ export class NpcInteractionUi {
         for (const slot of this.model?.inventory ?? []) {
             if (!isAccessibleCarriedCell(slot, capacity) || !isOccupiedCell(slot)) continue;
             (slot.container === 'hotbar' ? hotbar : backpack).set(slot.index, { itemKind: slot.itemKind, quantity: slot.quantity,
-                ...(slot.durability === undefined ? {} : { durability: slot.durability }), ...(slot.lit === undefined ? {} : { lit: slot.lit }) });
+                ...(slot.durability === undefined ? {} : { durability: slot.durability }), ...(slot.lit === undefined ? {} : { lit: slot.lit }), ...(slot.label === undefined ? {} : { label: slot.label }) });
         }
         const sellable = new Set(rows.map(row => row.itemKind));
         return { hotbar, backpack, capacity, sellable: itemKind => sellable.has(itemKind),

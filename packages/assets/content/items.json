@@ -16425,6 +16425,24 @@
     }
   },
   {
+    "id": "item:growers_notebook",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Grower's Notebook",
+    "icon": {
+      "asset": "icon_craft_growers_notebook"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "utility.stars"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    }
+  },
+  {
     "id": "item:guardian_seal",
     "kind": "item",
     "schemaVersion": 1,

@@ -24,6 +24,12 @@ describe('repeatable peaceful order pre-commit plan',()=>{
     expect(result.containers.crafting).toBe(before.crafting);
     expect(planVillageOrderDelivery({...input(before),currentRevision:result.nextRevision})).toEqual({ok:false,code:'order_changed'});
   });
+  it('hands over the plainest goods first, so nobody gives fine ones away at the plain price',()=>{
+    const bag=inventory(0);bag.hotbar={id:'hotbar',capacity:2,slots:[{itemKind:'carrot',quantity:20,label:'5'},{itemKind:'carrot',quantity:15}]};
+    const result=planVillageOrderDelivery(input(bag));
+    expect(result.ok).toBe(true);if(!result.ok)return;
+    expect(result.containers.hotbar?.slots).toEqual([{itemKind:'carrot',quantity:15,label:'5'},null]);
+  });
   it('rejects missing goods, stale content, overflow and inaccessible or read-only custody without a partial plan',()=>{
     expect(planVillageOrderDelivery(input(inventory(19)))).toMatchObject({ok:false,code:'sale_quantity_missing'});
     expect(planVillageOrderDelivery({...input(),expectedContentHash:'stale'})).toMatchObject({ok:false,code:'order_content_changed'});

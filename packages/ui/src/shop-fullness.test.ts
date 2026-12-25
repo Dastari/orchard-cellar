@@ -133,7 +133,7 @@ describe('the Sell window when shops get full', () => {
   });
 
   it('tells what a glass of wine does', () => {
-    expect(courseNote(registry, 'fine_cherry_wine')).toBe('2 of 3 stars\n+5% melee power\n+5% ranged power\nLasts 120 minutes\nOne drink at a time');
+    expect(courseNote(registry, 'fine_cherry_wine')).toBe('2 of 5 stars\n+5% melee power\n+5% ranged power\nLasts 120 minutes\nOne drink at a time');
     expect(courseNote(registry, 'select_apple_wine')).toContain('running speed');
     expect(courseNote(registry, 'vegetable_pie')).toBe('-20% hunger from effort\nLasts 60 minutes\nOne meal at a time');
     expect(courseNote(registry, 'apple')).toBeNull();

@@ -112,6 +112,7 @@ function stackJson(stack: ItemStack | null): AdminJsonObject | null {
     ...(stack.durability === undefined ? {} : { durability: stack.durability }),
     ...(stack.lit === undefined ? {} : { lit: stack.lit }),
     ...(stack.contents === undefined ? {} : { contents: stack.contents.toString() }),
+    ...(stack.label === undefined ? {} : { label: stack.label }),
   };
 }
 

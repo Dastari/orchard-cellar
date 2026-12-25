@@ -11,7 +11,7 @@ function placeable(id: bigint, definitionId: string): WorldPlaceable {
     spaceId: 10_000, open: true, lit: false, facing: 'down', stateJson: '{}' } as unknown as WorldPlaceable;
 }
 function slot(placeableId: bigint, index: number, itemKind = 'empty'): PlaceableContainerCell {
-  return { id: `${placeableId}:${index}`, placeableId, index, itemKind, quantity: itemKind === 'empty' ? 0 : 3, durability: 0, lit: true, contents: undefined };
+  return { id: `${placeableId}:${index}`, placeableId, index, itemKind, quantity: itemKind === 'empty' ? 0 : 3, durability: 0, lit: true, contents: undefined, label: undefined };
 }
 function session() {
   const slots = new KeyedStore<number, PlaceableContainerCell>();

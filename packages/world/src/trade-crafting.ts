@@ -23,7 +23,7 @@ export function makePieces(
   const content = itemContainerContentResolver(registry);
   let pieces = 0, carried = containers;
   while (pieces < count) {
-    const made = makePiece(carried, recipe, content);
+    const made = makePiece(carried, recipe, content, registry);
     if (!made.ok) {
       if (pieces === 0) throw new SenderError(made.code);
       break;

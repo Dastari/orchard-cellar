@@ -75,7 +75,7 @@ export function refuseContents(row: MaybeFilled): void {
 
 /** The columns every stack table has. A copy without its number would lose everything inside, so it is always given. */
 export function stackColumns(stack: ContainerCellStack) {
-  return { itemKind: stack.itemKind, quantity: stack.quantity, durability: stack.durability, lit: stack.lit, contents: stack.contents };
+  return { itemKind: stack.itemKind, quantity: stack.quantity, durability: stack.durability, lit: stack.lit, contents: stack.contents, label: stack.label };
 }
 
 // --- player cells ---
@@ -90,7 +90,7 @@ export function playerCellId(identity: Identity, container: PlayerContainerId, i
 export function vacantPlayerCell(identity: Identity, container: PlayerContainerId, index: number): PlayerCellRow {
   return {
     id: playerCellId(identity, container, index), identity, container, index,
-    itemKind: 'empty', quantity: 0, durability: 0, lit: true, contents: undefined,
+    itemKind: 'empty', quantity: 0, durability: 0, lit: true, contents: undefined, label: undefined,
   };
 }
 
@@ -176,7 +176,7 @@ export function spillPlayerCells(
     for (let remaining = row.quantity; remaining > 0; remaining -= maximum) {
       db.inventory_overflow.insert({
         id: 0n, identity, itemKind: row.itemKind, quantity: Math.min(remaining, maximum), durability: row.durability, lit: row.lit,
-        contents: row.contents,
+        contents: row.contents, label: row.label,
       });
     }
     db.player_container_cell.id.delete(row.id);

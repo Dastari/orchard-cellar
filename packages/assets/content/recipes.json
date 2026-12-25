@@ -14553,6 +14553,33 @@
     ]
   },
   {
+    "id": "recipe:growers_notebook",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:growers_notebook",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:fiber",
+        "count": 4
+      },
+      {
+        "item": "item:leather",
+        "count": 1
+      },
+      {
+        "item": "item:coal",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "recipe:gumboots",
     "kind": "recipe",
     "schemaVersion": 1,

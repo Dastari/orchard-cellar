@@ -1,4 +1,5 @@
 import { BRONZE_PER_GOLD, type ItemEconomyDefinition } from '../commerce.js';
+import { mixedLabel } from '../stars.js';
 import type { ContainerSize } from '../container-sizes.js';
 import type { CropDefinition } from '../crops.js';
 import type { EffectDefinition } from '../effects.js';
@@ -585,7 +586,7 @@ export function runtimeConsumeCraftingRecipe(
   const recipe = runtimeRecipeDefinition(registry, recipeId);
   return recipe === null
     ? { ok: false, code: 'recipe_not_found' }
-    : consumeCraftingRecipeDefinition(grid, recipe, resultIndex);
+    : consumeCraftingRecipeDefinition(grid, recipe, resultIndex, (kind, used) => mixedLabel(registry, kind, used));
 }
 
 export function runtimeRecipeIdsUnlockedByBook(registry: ContentRegistry, bookItemKind: string): readonly string[] {
