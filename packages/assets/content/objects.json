@@ -34747,6 +34747,12 @@
         ],
         "requiresRole": "builder"
       },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
       "furniture": [
         17,
         14
@@ -34811,6 +34817,27 @@
             }
           ],
           "priority": 70
+        },
+        {
+          "id": "light",
+          "verb": "secondary",
+          "conditions": [
+            {
+              "state": "lit",
+              "equals": false
+            }
+          ],
+          "effects": [
+            {
+              "toggleState": "lit"
+            },
+            {
+              "setLight": {
+                "enabled": true
+              }
+            }
+          ],
+          "priority": 71
         }
       ],
       "frame": {

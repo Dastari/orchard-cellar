@@ -26,8 +26,8 @@ function reached(map: CollisionMap, from: { readonly tileX: number; readonly til
 }
 
 describe('houses of the village drawn from a floor plan', () => {
-  it('has all eighteen', () => {
-    expect(HOUSES.map(({ kind }) => kind).sort()).toEqual(['bakery', 'barn', 'carpenter', 'farmhouse', 'furnisher', 'garden-cottage', 'general-store', 'greenhouse', 'guild', 'inn', 'orchard-cottage', 'river-cottage', 'river-house', 'river-hut', 'rope-walk', 'school', 'smith', 'square-house']);
+  it('has all nineteen', () => {
+    expect(HOUSES.map(({ kind }) => kind).sort()).toEqual(['bakery', 'barn', 'carpenter', 'farmhouse', 'furnisher', 'garden-cottage', 'general-store', 'greenhouse', 'guild', 'inn', 'orchard-cottage', 'river-cottage', 'river-house', 'river-hut', 'rope-walk', 'school', 'smith', 'square-house', 'tide-house']);
   });
 
   it.each(HOUSES)('$kind leads from the door to the counter, to every bed, cupboard and seat, and to a table', (house) => {
