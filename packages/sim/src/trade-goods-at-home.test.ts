@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bootstrapContentRegistry } from './content/index.js';
+import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import { hearthFurnitureShapeFromDefinition } from './hearth-furniture-placement.js';
 
 const registry = bootstrapContentRegistry();
