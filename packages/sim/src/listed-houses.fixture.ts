@@ -13,7 +13,8 @@ export function listedHouseRows() {
   return bootstrapContentRows().map(row => {
     const list = LISTS.get(row.id);
     if (list === undefined) return row;
-    const { roomPlan: _plan, ...space } = JSON.parse(String(row.json)) as { readonly roomPlan?: unknown };
+    const space = JSON.parse(String(row.json)) as { roomPlan?: unknown };
+    delete space.roomPlan;
     return { ...row, json: JSON.stringify({ ...space, ...list }) };
   });
 }
