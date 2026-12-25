@@ -129,5 +129,11 @@
   "sourcePaletteMode": "exact",
   "approved": true,
   "importedFrom": "prop_north_organ_fire.hd2.png",
-  "sourcePath": "packages/assets/detail/north/prop_north_organ_fire.hd2.png"
+  "sourcePath": "packages/assets/detail/north/prop_north_organ_fire.hd2.png",
+  "emissiveColors": [
+    "#ffa214",
+    "#ffc825",
+    "#fff1a0",
+    "#ed7614"
+  ]
 }

@@ -496,5 +496,10 @@
   "sourcePaletteMode": "exact",
   "approved": true,
   "importedFrom": "prop_north_tree_capbell.hd2.png",
-  "sourcePath": "packages/assets/detail/north/prop_north_tree_capbell.hd2.png"
+  "sourcePath": "packages/assets/detail/north/prop_north_tree_capbell.hd2.png",
+  "emissiveColors": [
+    "#88ecd0",
+    "#e0fff0",
+    "#30b0a8"
+  ]
 }

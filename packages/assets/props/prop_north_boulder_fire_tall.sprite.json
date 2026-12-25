@@ -218,5 +218,11 @@
   "sourcePaletteMode": "exact",
   "approved": true,
   "importedFrom": "prop_north_boulder_fire_tall.hd2.png",
-  "sourcePath": "packages/assets/detail/north/prop_north_boulder_fire_tall.hd2.png"
+  "sourcePath": "packages/assets/detail/north/prop_north_boulder_fire_tall.hd2.png",
+  "emissiveColors": [
+    "#ed7614",
+    "#ffa214",
+    "#ffc825",
+    "#fff1a0"
+  ]
 }

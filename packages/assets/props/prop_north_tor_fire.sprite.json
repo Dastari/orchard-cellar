@@ -135,5 +135,11 @@
   "sourcePaletteMode": "exact",
   "approved": true,
   "importedFrom": "prop_north_tor_fire.hd2.png",
-  "sourcePath": "packages/assets/detail/north/prop_north_tor_fire.hd2.png"
+  "sourcePath": "packages/assets/detail/north/prop_north_tor_fire.hd2.png",
+  "emissiveColors": [
+    "#ed7614",
+    "#ffa214",
+    "#ffc825",
+    "#fff1a0"
+  ]
 }

@@ -838,7 +838,6 @@
     "k3": "animation",
     "k4": "animation"
   },
-  "fps": 3,
   "tags": [
     "north"
   ],
@@ -862,5 +861,6 @@
   "sourcePaletteMode": "exact",
   "approved": true,
   "importedFrom": "prop_north_dune.hd2.png",
-  "sourcePath": "packages/assets/detail/north/prop_north_dune.hd2.png"
+  "sourcePath": "packages/assets/detail/north/prop_north_dune.hd2.png",
+  "fps": 3
 }
