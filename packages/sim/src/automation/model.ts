@@ -73,6 +73,10 @@ export interface Machine extends Plan {
   by?: number;
   /** Boiler: steam put by for when the fire is out (Full Steam), in thousandths of an authority tick. */
   steam?: number;
+  /** Sorter: the kinds, or `tag:` and a tag, that go straight on. */
+  pick?: string[];
+  /** Pipe: the liquid of its line. */
+  liquid?: string;
   /** Double speed up to and including this authority tick (Master Engineer). */
   boostUntil?: number;
 }
@@ -289,7 +293,7 @@ export function byHand(spec: MachineSpec | undefined) {
 }
 /** How long one stroke takes, in milliseconds: as long as the work it does. */
 export const strokeTime = (spec: MachineSpec | undefined) =>
-  spec?.engine.type === 'process' ? (spec.engine.strokeTicks ?? 0) * AUTHORITY_TICK_MS : 0;
+  spec?.engine.type === 'process' || spec?.engine.type === 'hand_crank' ? (spec.engine.strokeTicks ?? 0) * AUTHORITY_TICK_MS : 0;
 /** Strokes the world takes at once from somebody whose hands were free: they may have waited on the way here. */
 export const STROKES_AT_ONCE = 5;
 /**
@@ -354,7 +358,13 @@ export function roomFor(m: Machine, kind: string, catalogue: MachineCatalogue, o
 }
 /** Null when the machine has no use for the kind at all. */
 function inputRoom(m: Machine, spec: MachineSpec, kind: string, catalogue: MachineCatalogue): number | null {
+  if (catalogue.liquid(kind)) {
+    // A tank holds one liquid at a time.
+    if (spec.engine.type === 'store') return spec.tank.input === 0 ? null : m.input.some((s) => s.kind !== kind) ? 0 : Math.max(0, spec.tank.input - total(m.input));
+    return spec.tank.input > 0 && spec.processes.some(({ inputs }) => inputs.some((s) => s.kind === kind)) ? Math.max(0, spec.tank.input - countOf(m.input, kind)) : null;
+  }
   if (spec.engine.type === 'store' || spec.engine.type === 'belt') {
+    if (spec.room.input === 0) return null;
     if (spec.engine.type === 'belt' && isLong(m)) return catalogue.carries(kind) ? lineRoom(m.places, beltTiles(m), spec.engine.travelTicks * WORK_PER_TICK) : null;
     return catalogue.carries(kind) ? Math.max(0, spec.room.input - total(m.input)) : null;
   }

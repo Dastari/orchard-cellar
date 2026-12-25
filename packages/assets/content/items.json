@@ -183,6 +183,25 @@
     ]
   },
   {
+    "id": "item:apple_crate",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crate of Apples",
+    "icon": {
+      "asset": "item_apple_crate"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "goods.packed"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 115
+    }
+  },
+  {
     "id": "item:apple_seed",
     "kind": "item",
     "schemaVersion": 1,
@@ -675,6 +694,82 @@
       "sell": 8
     },
     "containerSize": "large"
+  },
+  {
+    "id": "item:barrel_of_essence",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Barrel of Essence",
+    "icon": {
+      "asset": "item_barrel_of_essence"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "goods.packed"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 78
+    }
+  },
+  {
+    "id": "item:barrel_of_juice",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Barrel of Juice",
+    "icon": {
+      "asset": "item_barrel_of_juice"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "goods.packed"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 68
+    }
+  },
+  {
+    "id": "item:barrel_of_oil",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Barrel of Oil",
+    "icon": {
+      "asset": "item_barrel_of_oil"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "goods.packed"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 72
+    }
+  },
+  {
+    "id": "item:barrel_of_water",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Barrel of Water",
+    "icon": {
+      "asset": "item_barrel_of_water"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "goods.packed"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 10
+    }
   },
   {
     "id": "item:basalt",
@@ -1528,6 +1623,25 @@
     "economy": {
       "buy": null,
       "sell": 3
+    }
+  },
+  {
+    "id": "item:brick_crate",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crate of Bricks",
+    "icon": {
+      "asset": "item_brick_crate"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "goods.packed"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 84
     }
   },
   {
@@ -5709,6 +5823,25 @@
     }
   },
   {
+    "id": "item:flour_sack",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Flour Sack",
+    "icon": {
+      "asset": "item_flour_sack"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "goods.packed"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 186
+    }
+  },
+  {
     "id": "item:flower_garland",
     "kind": "item",
     "schemaVersion": 1,
@@ -5757,6 +5890,24 @@
     "economy": {
       "buy": null,
       "sell": 49
+    }
+  },
+  {
+    "id": "item:fruit_juice",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fruit Juice",
+    "icon": {
+      "asset": "item_fruit_juice"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.liquid"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
     }
   },
   {
@@ -20666,6 +20817,24 @@
     }
   },
   {
+    "id": "item:herb_essence",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Herb Essence",
+    "icon": {
+      "asset": "item_herb_essence"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.liquid"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6
+    }
+  },
+  {
     "id": "item:hitching_rail",
     "kind": "item",
     "schemaVersion": 1,
@@ -24458,6 +24627,25 @@
     "economy": {
       "buy": null,
       "sell": 3
+    }
+  },
+  {
+    "id": "item:plank_crate",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crate of Planks",
+    "icon": {
+      "asset": "item_plank_crate"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "goods.packed"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 78
     }
   },
   {
@@ -29987,6 +30175,24 @@
     }
   },
   {
+    "id": "item:sunflower_oil",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sunflower Oil",
+    "icon": {
+      "asset": "item_sunflower_oil"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.liquid"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
     "id": "item:sunflower_seeds",
     "kind": "item",
     "schemaVersion": 1,
@@ -31720,6 +31926,24 @@
     },
     "equip": {
       "slot": "ring"
+    }
+  },
+  {
+    "id": "item:water",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Water",
+    "icon": {
+      "asset": "item_water"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.liquid"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
     }
   },
   {

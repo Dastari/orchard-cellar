@@ -23140,6 +23140,70 @@
     ]
   },
   {
+    "id": "recipe:unpack_apple_crate",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:apple",
+      "count": 20
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:apple_crate",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "recipe:unpack_brick_crate",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:brick",
+      "count": 24
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:brick_crate",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "recipe:unpack_flour_sack",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:flour",
+      "count": 10
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:flour_sack",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "recipe:unpack_plank_crate",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:plank",
+      "count": 48
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:plank_crate",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "recipe:turned_bowl",
     "kind": "recipe",
     "schemaVersion": 1,

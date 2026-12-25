@@ -1,0 +1,76 @@
+{
+  "name": "item_windmill",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "..00......2b2...",
+        "..060.....2466..",
+        ".246600992e660..",
+        ".2e846633b460...",
+        "..2284433b60....",
+        "....93clg369....",
+        "....933gf339....",
+        "....07cfic82....",
+        "...07781144822..",
+        "...074e13774488.",
+        "..074b3kj337742.",
+        "..074b11111070..",
+        "...2811aa1d50...",
+        "....2h1aa1d5....",
+        "....5h1aa1d5....",
+        "....55555555...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#392a38",
+    "1": "#3a1a1c",
+    "2": "#260f1c",
+    "3": "#3d1426",
+    "4": "#5a4550",
+    "5": "#2a1218",
+    "6": "#f8ebd0",
+    "7": "#fffaee",
+    "8": "#f3bb6b",
+    "9": "#2a0d1c",
+    "a": "#552a30",
+    "b": "#86412b",
+    "c": "#331522",
+    "d": "#9c5823",
+    "e": "#b06436",
+    "f": "#f99c1c",
+    "g": "#ffcb3a",
+    "h": "#eeb24c",
+    "i": "#d9690c",
+    "j": "#dd7a42",
+    "k": "#f7ab6a",
+    "l": "#fffbe0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_windmill.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_windmill.hd2.png"
+}
