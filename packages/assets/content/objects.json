@@ -2101,517 +2101,6 @@
     }
   },
   {
-    "id": "object:sunken_court_candles",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Candles on a Stone",
-    "components": {
-      "identity": {
-        "tags": [
-          "decoration.island",
-          "scenery.only",
-          "emits.light"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_sunken_court_candles",
-        "animationByState": {
-          "default": "base",
-          "lit": "on"
-        }
-      },
-      "collision": {
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "states": {
-        "lit": {
-          "type": "bool",
-          "default": false
-        }
-      },
-      "light": {
-        "when": {
-          "state": "lit",
-          "equals": true
-        },
-        "color": [
-          124,
-          220,
-          176
-        ],
-        "radiusTiles": 3,
-        "intensityPerMille": 2400,
-        "profile": "flicker",
-        "offsetY": -14
-      },
-      "lighting": {
-        "receivesGlobal": true,
-        "castsShadow": "silhouette",
-        "occludesLight": false
-      }
-    }
-  },
-  {
-    "id": "object:sunken_court_lamp",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Silver Lamp",
-    "components": {
-      "identity": {
-        "tags": [
-          "decoration.island",
-          "scenery.only",
-          "emits.light"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_sunken_court_lamp",
-        "animationByState": {
-          "default": "base",
-          "lit": "on"
-        }
-      },
-      "collision": {
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "states": {
-        "lit": {
-          "type": "bool",
-          "default": false
-        }
-      },
-      "light": {
-        "when": {
-          "state": "lit",
-          "equals": true
-        },
-        "color": [
-          124,
-          220,
-          176
-        ],
-        "radiusTiles": 3,
-        "intensityPerMille": 2400,
-        "profile": "flicker",
-        "offsetY": -22
-      },
-      "lighting": {
-        "receivesGlobal": true,
-        "castsShadow": "silhouette",
-        "occludesLight": false
-      }
-    }
-  },
-  {
-    "id": "object:sunken_court_obelisk",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Dark Obelisk",
-    "components": {
-      "identity": {
-        "tags": [
-          "decoration.island",
-          "scenery.only"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_sunken_court_obelisk",
-        "animationByState": {
-          "default": "base"
-        }
-      },
-      "collision": {
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "lighting": {
-        "receivesGlobal": true,
-        "castsShadow": "silhouette",
-        "occludesLight": false
-      }
-    }
-  },
-  {
-    "id": "object:sunken_court_ribbon_tree",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Ribbon Tree",
-    "components": {
-      "identity": {
-        "tags": [
-          "decoration.island",
-          "scenery.only"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_sunken_court_ribbon_tree",
-        "animationByState": {
-          "default": "base"
-        }
-      },
-      "collision": {
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "lighting": {
-        "receivesGlobal": true,
-        "castsShadow": "silhouette",
-        "occludesLight": false
-      }
-    }
-  },
-  {
-    "id": "object:sunken_court_rim_back",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Low Stone Wall",
-    "components": {
-      "identity": {
-        "tags": [
-          "decoration.island",
-          "scenery.only"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_sunken_court_rim_back",
-        "animationByState": {
-          "default": "base"
-        }
-      },
-      "collision": {
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "lighting": {
-        "receivesGlobal": true,
-        "castsShadow": "silhouette",
-        "occludesLight": false
-      }
-    }
-  },
-  {
-    "id": "object:sunken_court_rim_front",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Low Stone Wall",
-    "components": {
-      "identity": {
-        "tags": [
-          "decoration.island",
-          "scenery.only"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_sunken_court_rim_front",
-        "animationByState": {
-          "default": "base"
-        }
-      },
-      "collision": {
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "lighting": {
-        "receivesGlobal": true,
-        "castsShadow": "silhouette",
-        "occludesLight": false
-      }
-    }
-  },
-  {
-    "id": "object:sunken_court_rim_side",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Low Stone Wall",
-    "components": {
-      "identity": {
-        "tags": [
-          "decoration.island",
-          "scenery.only"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_sunken_court_rim_side",
-        "animationByState": {
-          "default": "base"
-        }
-      },
-      "collision": {
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "lighting": {
-        "receivesGlobal": true,
-        "castsShadow": "silhouette",
-        "occludesLight": false
-      }
-    }
-  },
-  {
-    "id": "object:sunken_court_ripples",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Still Water",
-    "components": {
-      "identity": {
-        "tags": [
-          "decoration.island",
-          "scenery.only"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_sunken_court_ripples",
-        "animationByState": {
-          "default": "base"
-        }
-      },
-      "collision": {
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "blocksMovement": false,
-        "occludesLight": false
-      },
-      "lighting": {
-        "receivesGlobal": true,
-        "castsShadow": "none",
-        "occludesLight": false
-      }
-    }
-  },
-  {
-    "id": "object:sunken_court_stone_1",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Old Stone",
-    "components": {
-      "identity": {
-        "tags": [
-          "decoration.island",
-          "scenery.only"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_sunken_court_stone_1",
-        "animationByState": {
-          "default": "base"
-        }
-      },
-      "collision": {
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "lighting": {
-        "receivesGlobal": true,
-        "castsShadow": "silhouette",
-        "occludesLight": false
-      }
-    }
-  },
-  {
-    "id": "object:sunken_court_stone_2",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Old Stone",
-    "components": {
-      "identity": {
-        "tags": [
-          "decoration.island",
-          "scenery.only"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_sunken_court_stone_2",
-        "animationByState": {
-          "default": "base"
-        }
-      },
-      "collision": {
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "lighting": {
-        "receivesGlobal": true,
-        "castsShadow": "silhouette",
-        "occludesLight": false
-      }
-    }
-  },
-  {
-    "id": "object:sunken_court_stone_3",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Old Stone",
-    "components": {
-      "identity": {
-        "tags": [
-          "decoration.island",
-          "scenery.only"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_sunken_court_stone_3",
-        "animationByState": {
-          "default": "base"
-        }
-      },
-      "collision": {
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "lighting": {
-        "receivesGlobal": true,
-        "castsShadow": "silhouette",
-        "occludesLight": false
-      }
-    }
-  },
-  {
-    "id": "object:sunken_court_stone_4",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Old Stone",
-    "components": {
-      "identity": {
-        "tags": [
-          "decoration.island",
-          "scenery.only"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_sunken_court_stone_4",
-        "animationByState": {
-          "default": "base"
-        }
-      },
-      "collision": {
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "lighting": {
-        "receivesGlobal": true,
-        "castsShadow": "silhouette",
-        "occludesLight": false
-      }
-    }
-  },
-  {
-    "id": "object:sunken_court_yard",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Sunken Court",
-    "components": {
-      "identity": {
-        "tags": [
-          "decoration.island",
-          "scenery.only",
-          "emits.light"
-        ]
-      },
-      "sprite": {
-        "asset": "building_sunken_court",
-        "animationByState": {
-          "default": "base",
-          "lit": "on"
-        }
-      },
-      "collision": {
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "states": {
-        "lit": {
-          "type": "bool",
-          "default": false
-        }
-      },
-      "light": {
-        "when": {
-          "state": "lit",
-          "equals": true
-        },
-        "color": [
-          124,
-          220,
-          176
-        ],
-        "radiusTiles": 4,
-        "intensityPerMille": 2400,
-        "profile": "steady",
-        "offsetY": -116
-      },
-      "lighting": {
-        "receivesGlobal": true,
-        "castsShadow": "none",
-        "occludesLight": false
-      }
-    }
-  },
-  {
     "id": "object:barn",
     "kind": "object",
     "schemaVersion": 1,
@@ -35331,6 +34820,517 @@
         "animationByState": {
           "default": "base"
         }
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:sunken_court_candles",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Candles on a Stone",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_sunken_court_candles",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          124,
+          220,
+          176
+        ],
+        "radiusTiles": 3,
+        "intensityPerMille": 2400,
+        "profile": "flicker",
+        "offsetY": -14
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:sunken_court_lamp",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Silver Lamp",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_sunken_court_lamp",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          124,
+          220,
+          176
+        ],
+        "radiusTiles": 3,
+        "intensityPerMille": 2400,
+        "profile": "flicker",
+        "offsetY": -22
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:sunken_court_obelisk",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Dark Obelisk",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_sunken_court_obelisk",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:sunken_court_ribbon_tree",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Ribbon Tree",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_sunken_court_ribbon_tree",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:sunken_court_rim_back",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Low Stone Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_sunken_court_rim_back",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:sunken_court_rim_front",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Low Stone Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_sunken_court_rim_front",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:sunken_court_rim_side",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Low Stone Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_sunken_court_rim_side",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:sunken_court_ripples",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Still Water",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_sunken_court_ripples",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "none",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:sunken_court_stone_1",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Old Stone",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_sunken_court_stone_1",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:sunken_court_stone_2",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Old Stone",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_sunken_court_stone_2",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:sunken_court_stone_3",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Old Stone",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_sunken_court_stone_3",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:sunken_court_stone_4",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Old Stone",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_sunken_court_stone_4",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:sunken_court_yard",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Sunken Court",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.island",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "building_sunken_court",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          124,
+          220,
+          176
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 2400,
+        "profile": "steady",
+        "offsetY": -116
       },
       "lighting": {
         "receivesGlobal": true,
