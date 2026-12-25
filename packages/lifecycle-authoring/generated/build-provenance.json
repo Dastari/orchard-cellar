@@ -1,7 +1,7 @@
 {
   "format": "orchard-lifecycle-build-provenance-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 35,
-  "bundleSha256": "2821444862f32e44ebf4178e25363ea3a577f09858a0514a857ae0e64005b7d0",
-  "handlerCount": 255
+  "revision": 41,
+  "bundleSha256": "9748e51a0da43c4de6d94d2d65c03d2cb1bc5c3cfa9ceab2827839f9acd8567b",
+  "handlerCount": 271
 }

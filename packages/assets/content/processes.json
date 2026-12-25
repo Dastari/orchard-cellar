@@ -1693,6 +1693,23 @@
     }
   },
   {
+    "id": "process:press_sunflower_oil",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.juice_press",
+    "input": {
+      "item": "item:sunflower",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:sunflower_oil",
+        "count": 2
+      }
+    ],
+    "ticksPerUnit": 120
+  },
+  {
     "id": "process:press_white_grape",
     "kind": "process",
     "schemaVersion": 1,
@@ -1721,23 +1738,6 @@
     "presentation": {
       "contentsAnimation": "contents_pear"
     }
-  },
-  {
-    "id": "process:press_sunflower_oil",
-    "kind": "process",
-    "schemaVersion": 1,
-    "stationTag": "station.juice_press",
-    "input": {
-      "item": "item:sunflower",
-      "count": 1
-    },
-    "outputs": [
-      {
-        "item": "item:sunflower_oil",
-        "count": 2
-      }
-    ],
-    "ticksPerUnit": 120
   },
   {
     "id": "process:roast_chicken",
