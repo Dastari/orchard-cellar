@@ -9810,6 +9810,837 @@
     ]
   },
   {
+    "id": "space:willow_bakery",
+    "kind": "space",
+    "schemaVersion": 1,
+    "spaceId": 65496,
+    "name": "Bakery",
+    "sizeTiles": 36,
+    "generator": "room_plan",
+    "environment": "indoor",
+    "ambient": {
+      "r": 172,
+      "g": 158,
+      "b": 148
+    },
+    "weather": false,
+    "audioBed": "homestead",
+    "roomPlan": {
+      "night": [
+        62,
+        55,
+        80
+      ],
+      "house": {
+        "kind": "bakery",
+        "service": [
+          15,
+          22
+        ],
+        "approach": [
+          15,
+          24
+        ]
+      },
+      "arrival": [
+        18,
+        25
+      ],
+      "exit": [
+        18,
+        26
+      ],
+      "rooms": [
+        {
+          "id": "parlour",
+          "shapes": [
+            [
+              40,
+              180,
+              176,
+              268
+            ]
+          ],
+          "height": 46,
+          "wall": "union_hall",
+          "floor": "union_planks",
+          "inlays": [
+            {
+              "look": "rope_mat",
+              "shape": [
+                44,
+                250,
+                68,
+                264
+              ]
+            }
+          ]
+        },
+        {
+          "id": "bakehouse",
+          "shapes": [
+            [
+              192,
+              176,
+              400,
+              264
+            ]
+          ],
+          "height": 62,
+          "wall": "union_hall",
+          "floor": "farm_tiles"
+        },
+        {
+          "id": "children",
+          "shapes": [
+            [
+              432,
+              180,
+              544,
+              268
+            ]
+          ],
+          "height": 50,
+          "wall": "hut_boards",
+          "floor": "inn_boards",
+          "inlays": [
+            {
+              "look": "braided_rug",
+              "shape": [
+                486,
+                242,
+                18
+              ]
+            }
+          ]
+        },
+        {
+          "id": "old_pair",
+          "shapes": [
+            [
+              40,
+              316,
+              160,
+              400
+            ]
+          ],
+          "height": 46,
+          "wall": "inn_wainscot",
+          "floor": "inn_boards",
+          "inlays": [
+            {
+              "look": "old_rug",
+              "shape": [
+                84,
+                360,
+                150,
+                390
+              ]
+            }
+          ]
+        },
+        {
+          "id": "parents",
+          "shapes": [
+            [
+              432,
+              320,
+              544,
+              404
+            ]
+          ],
+          "height": 46,
+          "wall": "inn_wainscot",
+          "floor": "inn_boards",
+          "inlays": [
+            {
+              "look": "braided_rug",
+              "shape": [
+                494,
+                372,
+                18
+              ]
+            }
+          ]
+        },
+        {
+          "id": "shop",
+          "shapes": [
+            [
+              208,
+              328,
+              400,
+              416
+            ]
+          ],
+          "height": 62,
+          "wall": "union_hall",
+          "floor": "union_planks",
+          "inlays": [
+            {
+              "look": "union_rug_diamond",
+              "shape": [
+                264,
+                392,
+                328,
+                414
+              ]
+            }
+          ]
+        }
+      ],
+      "doors": [
+        {
+          "bounds": [
+            176,
+            210,
+            192,
+            236
+          ],
+          "floor": "inn_boards",
+          "posts": "side",
+          "inlays": [
+            {
+              "look": "oak_steps",
+              "shape": [
+                176,
+                210,
+                192,
+                236
+              ]
+            }
+          ]
+        },
+        {
+          "bounds": [
+            400,
+            210,
+            432,
+            236
+          ],
+          "floor": "inn_boards",
+          "posts": "side",
+          "inlays": [
+            {
+              "look": "oak_steps",
+              "shape": [
+                400,
+                210,
+                432,
+                236
+              ]
+            }
+          ]
+        },
+        {
+          "bounds": [
+            316,
+            264,
+            340,
+            328
+          ],
+          "floor": "farm_tiles"
+        },
+        {
+          "bounds": [
+            44,
+            268,
+            68,
+            316
+          ],
+          "floor": "union_planks"
+        },
+        {
+          "bounds": [
+            400,
+            354,
+            432,
+            380
+          ],
+          "floor": "inn_boards",
+          "posts": "side",
+          "inlays": [
+            {
+              "look": "oak_steps",
+              "shape": [
+                400,
+                354,
+                432,
+                380
+              ]
+            }
+          ]
+        },
+        {
+          "bounds": [
+            284,
+            416,
+            308,
+            432
+          ],
+          "floor": "union_planks"
+        }
+      ],
+      "things": [
+        {
+          "object": "object:furniture_bakery_flour_chute",
+          "at": [
+            208,
+            188
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_stone_sink",
+          "at": [
+            347,
+            188
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_bakery_leaven",
+          "at": [
+            347,
+            177
+          ],
+          "up": 32,
+          "words": "Five crocks of leaven. A label on the fullest: \"Older than this house. Feed me first.\""
+        },
+        {
+          "object": "object:furniture_bakery_tray_rack",
+          "at": [
+            383,
+            188
+          ]
+        },
+        {
+          "object": "object:furniture_bakery_work_table",
+          "at": [
+            270,
+            238
+          ]
+        },
+        {
+          "object": "object:furniture_bakery_trough",
+          "at": [
+            372,
+            244
+          ]
+        },
+        {
+          "object": "object:furniture_farm_churns",
+          "at": [
+            204,
+            260
+          ]
+        },
+        {
+          "object": "object:furniture_bakery_bread_wall",
+          "at": [
+            250,
+            338
+          ],
+          "words": "Chalked on the slate: \"Today: long, round, rye. Yesterday's bread: ask, it costs nothing.\""
+        },
+        {
+          "object": "object:furniture_bakery_counter",
+          "at": [
+            250,
+            386
+          ]
+        },
+        {
+          "object": "object:furniture_bakery_window",
+          "at": [
+            370,
+            329
+          ],
+          "up": 16
+        },
+        {
+          "object": "object:furniture_farm_dining_table",
+          "at": [
+            368,
+            390
+          ]
+        },
+        {
+          "object": "object:furniture_farm_chair",
+          "at": [
+            368,
+            374
+          ]
+        },
+        {
+          "object": "object:furniture_farm_chair_up",
+          "at": [
+            368,
+            408
+          ]
+        },
+        {
+          "object": "object:furniture_inn_lantern",
+          "at": [
+            306,
+            329
+          ],
+          "up": 28
+        },
+        {
+          "object": "object:furniture_old_house_plate_dresser",
+          "at": [
+            152,
+            192
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_farm_window",
+          "at": [
+            112,
+            181
+          ],
+          "up": 17
+        },
+        {
+          "object": "object:furniture_old_house_settle",
+          "at": [
+            104,
+            196
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_farm_pegs",
+          "at": [
+            58,
+            181
+          ],
+          "up": 22
+        },
+        {
+          "object": "object:furniture_inn_dining_table",
+          "at": [
+            120,
+            244
+          ]
+        },
+        {
+          "object": "object:furniture_farm_chair",
+          "at": [
+            88,
+            226
+          ]
+        },
+        {
+          "object": "object:furniture_farm_chair_up",
+          "at": [
+            88,
+            262
+          ]
+        },
+        {
+          "object": "object:furniture_farm_chair",
+          "at": [
+            120,
+            226
+          ]
+        },
+        {
+          "object": "object:furniture_farm_chair_up",
+          "at": [
+            120,
+            262
+          ]
+        },
+        {
+          "object": "object:furniture_farm_chair",
+          "at": [
+            152,
+            226
+          ]
+        },
+        {
+          "object": "object:furniture_farm_chair_up",
+          "at": [
+            152,
+            262
+          ]
+        },
+        {
+          "object": "object:furniture_home_double_left_bed",
+          "at": [
+            120,
+            336
+          ]
+        },
+        {
+          "object": "object:furniture_home_double_right_bed",
+          "at": [
+            136,
+            336
+          ]
+        },
+        {
+          "object": "object:furniture_farm_cupboard",
+          "at": [
+            88,
+            328
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_window_attic_pale",
+          "at": [
+            128,
+            317
+          ],
+          "up": 25
+        },
+        {
+          "object": "object:furniture_old_house_linen_basket",
+          "at": [
+            50,
+            398
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_old_house_armchair",
+          "at": [
+            100,
+            378
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_old_house_embroidery",
+          "at": [
+            136,
+            390
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_home_star_double_left_bed",
+          "at": [
+            504,
+            336
+          ]
+        },
+        {
+          "object": "object:furniture_home_star_double_right_bed",
+          "at": [
+            520,
+            336
+          ]
+        },
+        {
+          "object": "object:furniture_farm_cupboard",
+          "at": [
+            474,
+            330
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_window_attic_pale",
+          "at": [
+            448,
+            321
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_house_letter_table",
+          "at": [
+            452,
+            398
+          ],
+          "style": "country",
+          "words": "The books of the bakery, in a very small hand. Flour, wood, eggs. The last column of every day is called \"given away\"."
+        },
+        {
+          "object": "object:furniture_old_house_stool",
+          "at": [
+            452,
+            382
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_old_house_linen_basket",
+          "at": [
+            532,
+            398
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_home_berry_bed",
+          "at": [
+            456,
+            208
+          ]
+        },
+        {
+          "object": "object:furniture_home_gull_bed",
+          "at": [
+            504,
+            208
+          ]
+        },
+        {
+          "object": "object:furniture_farm_nightstand",
+          "at": [
+            480,
+            190
+          ]
+        },
+        {
+          "object": "object:furniture_farm_window",
+          "at": [
+            456,
+            181
+          ],
+          "up": 24
+        },
+        {
+          "object": "object:furniture_bakery_paper_gulls",
+          "at": [
+            508,
+            181
+          ],
+          "up": 30,
+          "words": "Gulls folded from sugar paper. Each one has a name under its wing."
+        },
+        {
+          "object": "object:furniture_old_house_rocking_horse",
+          "at": [
+            448,
+            258
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_shore_cupboard",
+          "at": [
+            531,
+            190
+          ]
+        }
+      ],
+      "lamps": [
+        {
+          "at": [
+            280,
+            196
+          ],
+          "radius": 130,
+          "light": "fire",
+          "strength": 1200
+        },
+        {
+          "at": [
+            345,
+            192
+          ],
+          "radius": 90,
+          "light": "day",
+          "strength": 700,
+          "when": "day"
+        },
+        {
+          "at": [
+            262,
+            232
+          ],
+          "radius": 80,
+          "light": "warm",
+          "strength": 1000,
+          "when": "night"
+        },
+        {
+          "at": [
+            370,
+            338
+          ],
+          "radius": 120,
+          "light": "day",
+          "strength": 1100,
+          "when": "day"
+        },
+        {
+          "at": [
+            296,
+            424
+          ],
+          "radius": 80,
+          "light": "day",
+          "strength": 800,
+          "when": "day"
+        },
+        {
+          "at": [
+            250,
+            370
+          ],
+          "radius": 90,
+          "light": "warm",
+          "strength": 1300,
+          "when": "night"
+        },
+        {
+          "at": [
+            306,
+            340
+          ],
+          "radius": 90,
+          "light": "warm",
+          "strength": 1400,
+          "when": "night"
+        },
+        {
+          "at": [
+            112,
+            190
+          ],
+          "radius": 110,
+          "light": "day",
+          "strength": 1000,
+          "when": "day"
+        },
+        {
+          "at": [
+            120,
+            238
+          ],
+          "radius": 90,
+          "light": "warm",
+          "strength": 1300,
+          "when": "night"
+        },
+        {
+          "at": [
+            128,
+            326
+          ],
+          "radius": 110,
+          "light": "day",
+          "strength": 1000,
+          "when": "day"
+        },
+        {
+          "at": [
+            110,
+            340
+          ],
+          "radius": 90,
+          "light": "warm",
+          "strength": 1200,
+          "when": "night"
+        },
+        {
+          "at": [
+            448,
+            330
+          ],
+          "radius": 100,
+          "light": "day",
+          "strength": 1000,
+          "when": "day"
+        },
+        {
+          "at": [
+            452,
+            390
+          ],
+          "radius": 70,
+          "light": "warm",
+          "strength": 1200,
+          "when": "night"
+        },
+        {
+          "at": [
+            498,
+            350
+          ],
+          "radius": 90,
+          "light": "warm",
+          "strength": 1100,
+          "when": "night"
+        },
+        {
+          "at": [
+            458,
+            190
+          ],
+          "radius": 110,
+          "light": "day",
+          "strength": 1100,
+          "when": "day"
+        },
+        {
+          "at": [
+            484,
+            192
+          ],
+          "radius": 80,
+          "light": "warm",
+          "strength": 1200,
+          "when": "night"
+        }
+      ]
+    },
+    "sight": "soft",
+    "landmarks": [
+      {
+        "id": "willow_bakery_oven",
+        "label": "Great Bread Oven",
+        "runtimeIdBase": "3300000000",
+        "bounds": {
+          "minimumTileX": 17,
+          "maximumTileX": 17,
+          "minimumTileY": 11,
+          "maximumTileY": 11
+        },
+        "decorations": [
+          {
+            "layer": "objects",
+            "kind": "point",
+            "decorationKind": "furniture_bakery_great_oven",
+            "tileX": 17,
+            "tileY": 11,
+            "placeable": {
+              "runtimeId": "3300000000",
+              "object": "object:furniture_bakery_great_oven"
+            }
+          }
+        ]
+      }
+    ],
+    "portals": [
+      {
+        "runtimeId": "4294966580",
+        "portalKind": "willow_bakery_enter",
+        "fromSpace": "space:island",
+        "fromTileX": 148,
+        "fromTileY": 386,
+        "toSpace": "space:willow_bakery",
+        "toTileX": 18,
+        "toTileY": 25
+      },
+      {
+        "runtimeId": "4294966581",
+        "portalKind": "willow_bakery_exit",
+        "fromSpace": "space:willow_bakery",
+        "fromTileX": 18,
+        "fromTileY": 26,
+        "toSpace": "space:island",
+        "toTileX": 148,
+        "toTileY": 387
+      }
+    ]
+  },
+  {
     "id": "space:willow_barn",
     "kind": "space",
     "schemaVersion": 1,
@@ -15736,6 +16567,691 @@
         "toSpace": "space:island",
         "toTileX": 151,
         "toTileY": 378
+      }
+    ]
+  },
+  {
+    "id": "space:willow_school",
+    "kind": "space",
+    "schemaVersion": 1,
+    "spaceId": 65495,
+    "name": "Schoolhouse",
+    "sizeTiles": 36,
+    "generator": "room_plan",
+    "environment": "indoor",
+    "ambient": {
+      "r": 170,
+      "g": 160,
+      "b": 154
+    },
+    "weather": false,
+    "audioBed": "homestead",
+    "roomPlan": {
+      "night": [
+        62,
+        55,
+        80
+      ],
+      "house": {
+        "kind": "school",
+        "service": [
+          17,
+          12
+        ],
+        "approach": [
+          17,
+          14
+        ]
+      },
+      "arrival": [
+        19,
+        24
+      ],
+      "exit": [
+        19,
+        25
+      ],
+      "rooms": [
+        {
+          "id": "master",
+          "shapes": [
+            [
+              16,
+              196,
+              144,
+              312
+            ]
+          ],
+          "height": 46,
+          "wall": "inn_wainscot",
+          "floor": "inn_boards",
+          "inlays": [
+            {
+              "look": "braided_rug",
+              "shape": [
+                84,
+                292,
+                18
+              ]
+            }
+          ]
+        },
+        {
+          "id": "under_the_bell",
+          "shapes": [
+            [
+              464,
+              196,
+              560,
+              284
+            ]
+          ],
+          "height": 58,
+          "wall": "hut_boards",
+          "floor": "inn_boards",
+          "inlays": [
+            {
+              "look": "rope_mat",
+              "shape": [
+                494,
+                240,
+                532,
+                262
+              ]
+            }
+          ]
+        },
+        {
+          "id": "hall",
+          "shapes": [
+            [
+              232,
+              356,
+              392,
+              400
+            ]
+          ],
+          "height": 44,
+          "wall": "union_hall",
+          "floor": "farm_tiles",
+          "inlays": [
+            {
+              "look": "rope_mat",
+              "shape": [
+                294,
+                378,
+                330,
+                398
+              ]
+            }
+          ]
+        },
+        {
+          "id": "schoolroom",
+          "shapes": [
+            [
+              176,
+              176,
+              432,
+              312
+            ]
+          ],
+          "height": 62,
+          "wall": "union_hall",
+          "floor": "union_planks"
+        }
+      ],
+      "doors": [
+        {
+          "bounds": [
+            144,
+            242,
+            176,
+            268
+          ],
+          "floor": "inn_boards",
+          "posts": "side",
+          "inlays": [
+            {
+              "look": "oak_steps",
+              "shape": [
+                144,
+                242,
+                176,
+                268
+              ]
+            }
+          ]
+        },
+        {
+          "bounds": [
+            432,
+            242,
+            464,
+            268
+          ],
+          "floor": "inn_boards",
+          "posts": "side",
+          "inlays": [
+            {
+              "look": "oak_steps",
+              "shape": [
+                432,
+                242,
+                464,
+                268
+              ]
+            }
+          ]
+        },
+        {
+          "bounds": [
+            300,
+            312,
+            324,
+            356
+          ],
+          "floor": "union_planks"
+        },
+        {
+          "bounds": [
+            300,
+            400,
+            324,
+            416
+          ],
+          "floor": "farm_tiles"
+        }
+      ],
+      "things": [
+        {
+          "object": "object:furniture_school_finds_cabinet",
+          "at": [
+            204,
+            187
+          ],
+          "words": "What children have carried in: a jaw with too many teeth, a nest with two eggs, a stone with a leaf in it, and a bottle that came by sea."
+        },
+        {
+          "object": "object:furniture_school_slate_wall",
+          "at": [
+            276,
+            177
+          ],
+          "up": 16,
+          "words": "Seven and five is still open. Beside the sums: high and low water of this week. Beside that: a ship, by somebody who was not listening."
+        },
+        {
+          "object": "object:furniture_school_land_map",
+          "at": [
+            373,
+            177
+          ],
+          "up": 16,
+          "words": "The land, painted by somebody who has walked it. The brass pins are places a child of this school has been to."
+        },
+        {
+          "object": "object:furniture_school_mitten_stove",
+          "at": [
+            411,
+            188
+          ]
+        },
+        {
+          "object": "object:furniture_school_master_writing_table",
+          "at": [
+            280,
+            218
+          ]
+        },
+        {
+          "object": "object:furniture_school_pupil_writing_table",
+          "at": [
+            236,
+            250
+          ]
+        },
+        {
+          "object": "object:furniture_school_stool",
+          "at": [
+            227,
+            262
+          ]
+        },
+        {
+          "object": "object:furniture_school_stool",
+          "at": [
+            245,
+            262
+          ]
+        },
+        {
+          "object": "object:furniture_school_pupil_writing_table_two",
+          "at": [
+            286,
+            250
+          ]
+        },
+        {
+          "object": "object:furniture_school_stool",
+          "at": [
+            277,
+            262
+          ]
+        },
+        {
+          "object": "object:furniture_school_stool",
+          "at": [
+            295,
+            262
+          ]
+        },
+        {
+          "object": "object:furniture_school_pupil_writing_table",
+          "at": [
+            356,
+            250
+          ]
+        },
+        {
+          "object": "object:furniture_school_stool",
+          "at": [
+            347,
+            262
+          ]
+        },
+        {
+          "object": "object:furniture_school_stool",
+          "at": [
+            365,
+            262
+          ]
+        },
+        {
+          "object": "object:furniture_school_pupil_writing_table_two",
+          "at": [
+            236,
+            290
+          ]
+        },
+        {
+          "object": "object:furniture_school_stool",
+          "at": [
+            227,
+            302
+          ]
+        },
+        {
+          "object": "object:furniture_school_stool",
+          "at": [
+            245,
+            302
+          ]
+        },
+        {
+          "object": "object:furniture_school_pupil_writing_table",
+          "at": [
+            286,
+            290
+          ]
+        },
+        {
+          "object": "object:furniture_school_stool",
+          "at": [
+            277,
+            302
+          ]
+        },
+        {
+          "object": "object:furniture_school_stool",
+          "at": [
+            295,
+            302
+          ]
+        },
+        {
+          "object": "object:furniture_school_pupil_writing_table_two",
+          "at": [
+            356,
+            290
+          ]
+        },
+        {
+          "object": "object:furniture_school_stool",
+          "at": [
+            347,
+            302
+          ]
+        },
+        {
+          "object": "object:furniture_school_stool",
+          "at": [
+            365,
+            302
+          ]
+        },
+        {
+          "object": "object:furniture_school_counting_frame",
+          "at": [
+            408,
+            304
+          ]
+        },
+        {
+          "object": "object:furniture_school_pegs",
+          "at": [
+            266,
+            357
+          ],
+          "up": 8
+        },
+        {
+          "object": "object:furniture_school_boots",
+          "at": [
+            266,
+            366
+          ]
+        },
+        {
+          "object": "object:furniture_school_height_marks",
+          "at": [
+            332,
+            357
+          ],
+          "up": 2,
+          "words": "Marks with dates, one for every first of the month. The lowest are older than the paint. One child has more lines than all the others."
+        },
+        {
+          "object": "object:furniture_school_low_bookshelf",
+          "at": [
+            362,
+            366
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_linen_basket",
+          "at": [
+            242,
+            396
+          ],
+          "style": "country",
+          "words": "A basket of lost things. Four gloves, all for the left hand."
+        },
+        {
+          "object": "object:furniture_old_house_range",
+          "at": [
+            40,
+            210
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_old_house_bookcase_narrow",
+          "at": [
+            84,
+            206
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_inn_bed",
+          "at": [
+            120,
+            224
+          ]
+        },
+        {
+          "object": "object:furniture_farm_dining_table",
+          "at": [
+            46,
+            264
+          ]
+        },
+        {
+          "object": "object:furniture_farm_chair",
+          "at": [
+            46,
+            248
+          ]
+        },
+        {
+          "object": "object:furniture_farm_chair_up",
+          "at": [
+            46,
+            282
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_armchair_left",
+          "at": [
+            102,
+            298
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_old_house_window_attic_pale",
+          "at": [
+            122,
+            197
+          ],
+          "up": 30
+        },
+        {
+          "object": "object:furniture_home_gull_bed",
+          "at": [
+            488,
+            224
+          ]
+        },
+        {
+          "object": "object:furniture_school_bridge_table",
+          "at": [
+            532,
+            208
+          ],
+          "words": "A bridge of split reeds, two bricks and a folding rule. A note: \"It holds nine stones. Ten tomorrow.\""
+        },
+        {
+          "object": "object:furniture_farm_window",
+          "at": [
+            532,
+            197
+          ],
+          "up": 32
+        },
+        {
+          "object": "object:furniture_school_stool",
+          "at": [
+            532,
+            222
+          ]
+        },
+        {
+          "object": "object:furniture_old_house_linen_basket",
+          "at": [
+            546,
+            280
+          ],
+          "style": "country"
+        },
+        {
+          "object": "object:furniture_old_house_rope_coil",
+          "at": [
+            478,
+            278
+          ],
+          "style": "country"
+        }
+      ],
+      "lamps": [
+        {
+          "at": [
+            411,
+            196
+          ],
+          "radius": 110,
+          "light": "fire",
+          "strength": 1000
+        },
+        {
+          "at": [
+            294,
+            184
+          ],
+          "radius": 150,
+          "light": "day",
+          "strength": 1000,
+          "when": "day"
+        },
+        {
+          "at": [
+            374,
+            220
+          ],
+          "radius": 120,
+          "light": "day",
+          "strength": 800,
+          "when": "day"
+        },
+        {
+          "at": [
+            212,
+            220
+          ],
+          "radius": 110,
+          "light": "day",
+          "strength": 700,
+          "when": "day"
+        },
+        {
+          "at": [
+            300,
+            212
+          ],
+          "radius": 110,
+          "light": "warm",
+          "strength": 1500,
+          "when": "night"
+        },
+        {
+          "at": [
+            312,
+            384
+          ],
+          "radius": 90,
+          "light": "day",
+          "strength": 900,
+          "when": "day"
+        },
+        {
+          "at": [
+            312,
+            372
+          ],
+          "radius": 80,
+          "light": "warm",
+          "strength": 900,
+          "when": "night"
+        },
+        {
+          "at": [
+            40,
+            212
+          ],
+          "radius": 90,
+          "light": "fire",
+          "strength": 900
+        },
+        {
+          "at": [
+            100,
+            206
+          ],
+          "radius": 110,
+          "light": "day",
+          "strength": 1100,
+          "when": "day"
+        },
+        {
+          "at": [
+            100,
+            250
+          ],
+          "radius": 90,
+          "light": "warm",
+          "strength": 1200,
+          "when": "night"
+        },
+        {
+          "at": [
+            532,
+            206
+          ],
+          "radius": 110,
+          "light": "day",
+          "strength": 1000,
+          "when": "day"
+        },
+        {
+          "at": [
+            546,
+            214
+          ],
+          "radius": 90,
+          "light": "warm",
+          "strength": 1300,
+          "when": "night"
+        }
+      ]
+    },
+    "sight": "soft",
+    "landmarks": [
+      {
+        "id": "willow_school_bell",
+        "label": "Rope of the Bell",
+        "runtimeIdBase": "3400000000",
+        "bounds": {
+          "minimumTileX": 20,
+          "maximumTileX": 20,
+          "minimumTileY": 10,
+          "maximumTileY": 10
+        },
+        "decorations": [
+          {
+            "layer": "objects",
+            "kind": "point",
+            "decorationKind": "furniture_school_bell_rope",
+            "tileX": 20,
+            "tileY": 10,
+            "placeable": {
+              "runtimeId": "3400000000",
+              "object": "object:furniture_school_bell_rope"
+            }
+          }
+        ]
+      }
+    ],
+    "portals": [
+      {
+        "runtimeId": "4294966582",
+        "portalKind": "willow_school_enter",
+        "fromSpace": "space:island",
+        "fromTileX": 163,
+        "fromTileY": 378,
+        "toSpace": "space:willow_school",
+        "toTileX": 19,
+        "toTileY": 24
+      },
+      {
+        "runtimeId": "4294966583",
+        "portalKind": "willow_school_exit",
+        "fromSpace": "space:willow_school",
+        "fromTileX": 19,
+        "fromTileY": 25,
+        "toSpace": "space:island",
+        "toTileX": 163,
+        "toTileY": 379
       }
     ]
   },

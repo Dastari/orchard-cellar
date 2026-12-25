@@ -15,6 +15,8 @@ interface LitHouse {
   /** Hours of the clock between which somebody has light, over midnight when the second is the smaller one. */
   readonly from: number;
   readonly until: number;
+  /** A second time with light, for those who are up before the sun. */
+  readonly early?: readonly [from: number, until: number];
   /** True for farm/country houses whose windows follow seasonal sunrise and sunset like the town lamps (World-D4). */
   readonly townClock?: boolean;
   /** Where the light comes from: pixels from the foot point, and how far it reaches in tiles. Windows side by side share one, in their middle. */
@@ -48,6 +50,8 @@ const LIT_HOUSES: Readonly<Record<string, LitHouse>> = {
   building_cf_hearth_furnisher: { from: 17, until: 21, lights: [[40, -13, 1.6]] },
   building_cf_hearth_garden_cottage: { from: 18.5, until: 23, lights: [[24, -15, 1.6], [0, -15, 1.2]] },
   building_cf_hearth_orchard_cottage: { from: 18, until: 22, lights: [[19, -13, 1.4], [40, -13, 1.4], [-14, -14, 1.2]] },
+  building_willow_bakery: { from: 17, until: 21.5, early: [4.5, 7], lights: [[16, -43, 1.2], [-5, -41, 1.2], [-32, -42, 1.2], [-28, -13, 2.6], [11, -17, 1.8]] },
+  building_willow_school: { from: 17, until: 22.5, lights: [[0, -59, 1.4], [-20, -26, 2.2], [19, -26, 2.2], [43, -18, 1.6], [63, -18, 1.6]] },
   building_cf_windmill: { from: 18, until: 20.5, lights: [[0, -50, 1.4], [-12, -17, 1.2]] },
   building_village_farmhouse: { from: 17.5, until: 21.5, lights: [[8, -45, 1.4], [24, -15, 1.6], [0, -14, 1.2]] },
   building_village_river_cottage: { from: 19, until: 0, lights: [[40, -13, 1.6], [-14, -14, 1.2]] },
@@ -76,6 +80,7 @@ export function litHousePicture(assetName: string | undefined, hour: number, cal
     const { sunrise, sunset } = daylightHoursAtTick(calendarTick);
     return (hour >= sunset || hour < sunrise) ? 'on' : 'base';
   }
+  if (house.early !== undefined && hour >= house.early[0] && hour < house.early[1]) return 'on';
   return (house.from < house.until ? hour >= house.from && hour < house.until : hour >= house.from || hour < house.until) ? 'on' : 'base';
 }
 

@@ -58,7 +58,7 @@ function groupOf(tags: readonly string[], slot: string | undefined): string {
   if (tags.includes('item.weapon')) return 'Weapons';
   if (tags.includes('item.tool')) return 'Tools';
   if (tags.includes('item.shield') || tags.includes('item.armor') || slot !== undefined && slot !== 'hand') return 'Worn';
-  return tags.includes('food.dish') ? 'Dishes' : 'Parts';
+  return tags.includes('food.dish') || tags.includes('item.food') ? 'Dishes' : 'Parts';
 }
 const GROUPS = ['Weapons', 'Worn', 'Tools', 'Dishes', 'Parts'];
 

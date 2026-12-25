@@ -90,6 +90,10 @@ describe('NPC/dialogue/quest content definitions', () => {
       'stable_keeper 4294966809', 'town_guard_east 4294966815', 'town_guard_west 4294966816', 'trapper 4294966802',
       'wreck_salvager 4294966810',
     ]);
+    // The grown-ups of the bakery and the school: their ids are kept in the world, so they never change.
+    expect(bootstrapNpcDefinitions().filter((npc) => /^npc:(?:bakery|school)_/u.test(npc.id)).map(({ id, runtimeId }) => [id, runtimeId])).toEqual([
+      ['npc:bakery_old_cook', '4294966860'], ['npc:bakery_old_baker', '4294966861'], ['npc:bakery_baker', '4294966862'], ['npc:bakery_seller', '4294966863'], ['npc:school_teacher', '4294966864'],
+    ]);
     expect(bootstrapDialogueDefinitions().map(({ id }) => id).sort()).toEqual(
       Object.keys(DIALOGUE_DEFINITIONS).map((id) => `dialogue:${id}`).sort(),
     );
