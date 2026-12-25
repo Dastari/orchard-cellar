@@ -12108,130 +12108,6 @@
     ]
   },
   {
-    "id": "recipe:furniture_trophy_river_heart",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "requiresKnowledge": false,
-    "output": {
-      "item": "item:furniture_trophy_river_heart",
-      "count": 1
-    },
-    "stationRequirement": {
-      "objectTag": "station.workbench"
-    },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        null,
-        "item:river_heart",
-        null
-      ],
-      [
-        "item:cut_stone",
-        "item:cut_stone",
-        "item:cut_stone"
-      ],
-      [
-        "item:cut_stone",
-        "item:cut_stone",
-        "item:cut_stone"
-      ]
-    ]
-  },
-  {
-    "id": "recipe:furniture_trophy_parasol",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "requiresKnowledge": false,
-    "output": {
-      "item": "item:furniture_trophy_parasol",
-      "count": 1
-    },
-    "stationRequirement": {
-      "objectTag": "station.workbench"
-    },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        "item:cap_silk",
-        "item:cap_silk",
-        "item:cap_silk"
-      ],
-      [
-        null,
-        "item:plank",
-        null
-      ],
-      [
-        null,
-        "item:plank",
-        null
-      ]
-    ]
-  },
-  {
-    "id": "recipe:furniture_trophy_antlers",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "requiresKnowledge": false,
-    "output": {
-      "item": "item:furniture_trophy_antlers",
-      "count": 1
-    },
-    "stationRequirement": {
-      "objectTag": "station.workbench"
-    },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        "item:rime_antler",
-        null,
-        "item:rime_antler"
-      ],
-      [
-        null,
-        "item:plank",
-        null
-      ],
-      [
-        "item:cut_stone",
-        "item:cut_stone",
-        "item:cut_stone"
-      ]
-    ]
-  },
-  {
-    "id": "recipe:furniture_trophy_gate_bell",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "requiresKnowledge": false,
-    "output": {
-      "item": "item:furniture_trophy_gate_bell",
-      "count": 1
-    },
-    "stationRequirement": {
-      "objectTag": "station.workbench"
-    },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        "item:cut_stone",
-        "item:gate_bronze",
-        "item:cut_stone"
-      ],
-      [
-        "item:cut_stone",
-        "item:rope",
-        "item:cut_stone"
-      ],
-      [
-        "item:cut_stone",
-        null,
-        "item:cut_stone"
-      ]
-    ]
-  },
-  {
     "id": "recipe:furniture_townhouse_armchair",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -13916,6 +13792,130 @@
         "item:plank",
         "item:plank",
         "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_trophy_antlers",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": false,
+    "output": {
+      "item": "item:furniture_trophy_antlers",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:rime_antler",
+        null,
+        "item:rime_antler"
+      ],
+      [
+        null,
+        "item:plank",
+        null
+      ],
+      [
+        "item:cut_stone",
+        "item:cut_stone",
+        "item:cut_stone"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_trophy_gate_bell",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": false,
+    "output": {
+      "item": "item:furniture_trophy_gate_bell",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:cut_stone",
+        "item:gate_bronze",
+        "item:cut_stone"
+      ],
+      [
+        "item:cut_stone",
+        "item:rope",
+        "item:cut_stone"
+      ],
+      [
+        "item:cut_stone",
+        null,
+        "item:cut_stone"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_trophy_parasol",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": false,
+    "output": {
+      "item": "item:furniture_trophy_parasol",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:cap_silk",
+        "item:cap_silk",
+        "item:cap_silk"
+      ],
+      [
+        null,
+        "item:plank",
+        null
+      ],
+      [
+        null,
+        "item:plank",
+        null
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_trophy_river_heart",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": false,
+    "output": {
+      "item": "item:furniture_trophy_river_heart",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:river_heart",
+        null
+      ],
+      [
+        "item:cut_stone",
+        "item:cut_stone",
+        "item:cut_stone"
+      ],
+      [
+        "item:cut_stone",
+        "item:cut_stone",
+        "item:cut_stone"
       ]
     ]
   },

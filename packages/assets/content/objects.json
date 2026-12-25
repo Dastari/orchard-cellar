@@ -25882,210 +25882,6 @@
     }
   },
   {
-    "id": "object:furniture_trophy_river_heart",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "River Heart on a Pillar",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "trophy",
-          "emits.light"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_trophy_river_heart"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_trophy_river_heart",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        7,
-        13
-      ],
-      "light": {
-        "color": [
-          90,
-          190,
-          220
-        ],
-        "radiusTiles": 2,
-        "profile": "steady",
-        "offsetY": -30
-      }
-    }
-  },
-  {
-    "id": "object:furniture_trophy_parasol",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Little Parasol Lamp",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "trophy",
-          "emits.light"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_trophy_parasol"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_trophy_parasol",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        10,
-        14
-      ],
-      "light": {
-        "color": [
-          100,
-          230,
-          170
-        ],
-        "radiusTiles": 4,
-        "profile": "steady",
-        "offsetY": -30
-      }
-    }
-  },
-  {
-    "id": "object:furniture_trophy_antlers",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Rime Antlers on a Stone",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "trophy"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_trophy_antlers"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_trophy_antlers",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        16,
-        16
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_trophy_gate_bell",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "The Little Gate",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "trophy"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_trophy_gate_bell"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_trophy_gate_bell",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        12,
-        14
-      ]
-    }
-  },
-  {
     "id": "object:furniture_townhouse_armchair",
     "kind": "object",
     "schemaVersion": 1,
@@ -28762,6 +28558,210 @@
         15,
         12
       ]
+    }
+  },
+  {
+    "id": "object:furniture_trophy_antlers",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Rime Antlers on a Stone",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "trophy"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trophy_antlers"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_trophy_antlers",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        16,
+        16
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_trophy_gate_bell",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "The Little Gate",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "trophy"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trophy_gate_bell"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_trophy_gate_bell",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        12,
+        14
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_trophy_parasol",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Little Parasol Lamp",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "trophy",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trophy_parasol"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_trophy_parasol",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        10,
+        14
+      ],
+      "light": {
+        "color": [
+          100,
+          230,
+          170
+        ],
+        "radiusTiles": 4,
+        "profile": "steady",
+        "offsetY": -30
+      }
+    }
+  },
+  {
+    "id": "object:furniture_trophy_river_heart",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "River Heart on a Pillar",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "trophy",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trophy_river_heart"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_trophy_river_heart",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        7,
+        13
+      ],
+      "light": {
+        "color": [
+          90,
+          190,
+          220
+        ],
+        "radiusTiles": 2,
+        "profile": "steady",
+        "offsetY": -30
+      }
     }
   },
   {
