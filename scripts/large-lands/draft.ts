@@ -281,6 +281,8 @@ export function draftLand(plan: LandPlan, grounds: ReadonlyMap<string, ZoneGroun
     const round = tiles.flatMap(beside); if (round.some((next) => kind[next] === LAND && level[next] === level[tiles[0]!] && !tiles.includes(next))) return;
     const wet = round.find((next) => kind[next] !== LAND); if (wet !== undefined) for (const i of tiles) { kind[i] = kind[wet]!; level[i] = level[wet]!; if (kind[i] === SEA) zones[i] = -1; }
   });
+  // A few tiles of a river in the notch where it meets the sea lie as high as the river, not down at the sea.
+  patches((i) => kind[i] === RIVER, (a, b) => level[a] === level[b], 4, (tiles) => { const next = tiles.flatMap(beside).find((one) => kind[one] === RIVER && level[one]! > level[tiles[0]!]!); if (next !== undefined) for (const i of tiles) level[i] = level[next]!; });
   // Boards that touch no bank at their own height lead nowhere: the way beside a deep river strayed over it.
   patches((i) => kind[i] === RIVER && way[i]! > 0, (a, b) => level[a] === level[b], size, (tiles) => { if (!tiles.some((i) => beside(i).some((next) => kind[next] === LAND && level[next] === level[i]))) for (const i of tiles) way[i] = 0; });
 
