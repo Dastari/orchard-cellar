@@ -96,8 +96,9 @@ export const lever = spacetimedb.reducer({ who: t.string(), what: t.string(), ki
   // The room of one's run in the Delve: `theme|kind|seed` at the room number `count`.
   else if (what === 'delve') {
     const [theme = '', room = 'combat', seed = '1'] = kind.split('|'), run = rogueRunForIdentity(ctx, identity)!;
-    ctx.db.delve_run_state.runId.update({ ...ctx.db.delve_run_state.runId.find(run.id)!, charted: theme, keys: 1 });
-    let from = Number(seed); while (leverSim.delveThemeFor(from, count, theme as never) !== theme) from += 1;
+    // A chart shows the first ground only, and no ground comes twice before all were there.
+    const first = count < 4; ctx.db.delve_run_state.runId.update({ ...ctx.db.delve_run_state.runId.find(run.id)!, charted: first ? theme : '', keys: 1 });
+    let from = Number(seed); for (let tries = 0; leverSim.delveThemeFor(from, count, first ? theme as never : undefined) !== theme; tries += 1) { if (tries > 5_000) throw new SenderError('this ground is never so deep'); from += 1; }
     leverDelve.enterRoom(ctx, delveServices, { ...run, seed: from, roomNumber: count }, room as never, ctx.db.world_clock.id.find(0)!.authorityTick);
   }
   else throw new SenderError('no_such_lever');

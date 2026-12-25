@@ -229,7 +229,7 @@ export type DoorKind = 'combat' | 'elite' | 'shop' | 'recovery' | 'treasure' | '
 export const DOORS: Readonly<Record<DoorKind, { readonly name: string; readonly words: string; readonly short: string }>> = {
   combat: { name: 'Battle', words: 'Fight, then a boon', short: 'One fight' }, elite: { name: 'Elite', words: 'Hard fight, better boon', short: 'Hard fight' },
   shop: { name: 'Trader', words: 'Boons for embers', short: 'For embers' }, recovery: { name: 'Sanctuary', words: 'Rest: 35% Health', short: 'Rest' },
-  treasure: { name: 'Treasure', words: 'Better boon, no fight', short: 'No fight' }, boss: { name: 'Guardian', words: 'It gets up twice', short: 'Rises twice' },
+  treasure: { name: 'Treasure', words: 'One keeper, better boon', short: 'One keeper' }, boss: { name: 'Guardian', words: 'It gets up twice', short: 'Rises twice' },
   trap: { name: 'Traps', words: 'Watch the floor. Embers', short: 'Watch out' }, puzzle: { name: 'Riddle', words: 'A gate with a trick', short: 'A gate' },
   vein: { name: 'Ore', words: 'Dig under a loose roof', short: 'Bring a pick' }, vault: { name: 'Locked vault', words: 'For a key or embers', short: 'Key or embers' },
   stair: { name: 'Deeper', words: 'Finds are safe. It gets harder', short: 'Finds are safe' }, home: { name: 'Way home', words: 'With all you found', short: 'With your finds' },

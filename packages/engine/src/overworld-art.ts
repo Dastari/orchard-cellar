@@ -382,7 +382,7 @@ async function loadRogueEnemyArt(): Promise<Readonly<Record<string, LoadedAsset>
     ['slime_small', 'enemy_cf_slime_small_blue'],
     ['slime_small_red', 'enemy_cf_slime_small_red'],
     ['slime_small_green', 'enemy_cf_slime_small_green'], ['slime_big_green', 'enemy_cf_slime_big_green'],
-  ['slime_big', 'enemy_cf_slime_big_blue'],
+    ['slime_big', 'enemy_cf_slime_big_blue'],
     ['cowling', 'enemy_cf_cowling_01'],
     ['cowling_mage', 'enemy_cf_cowling_mage_01'],
     ['flying_skull', 'enemy_cf_flying_skull'],
@@ -1042,10 +1042,12 @@ function lazyHeldLight(kind: 'torch' | 'lantern'): HeldLightArt {
   return Object.freeze(light);
 }
 
-const ROGUE_ENEMY_ACTORS = [
+/** Every body an enemy of the Delve or of a camp may have: a kind that is not here is not drawn. */
+export const ROGUE_ENEMY_ACTORS = [
   ['skeleton', 'enemy_cf_skeleton'], ['skeleton_bowman', 'enemy_cf_skeleton_bowman'], ['skeleton_mage', 'enemy_cf_skeleton_mage'],
   ['skeleton_swordman', 'enemy_cf_skeleton_swordman'], ['slime_small', 'enemy_cf_slime_small_blue'], ['slime_small_red', 'enemy_cf_slime_small_red'],
-  ['slime_big', 'enemy_cf_slime_big_blue'], ['cowling', 'enemy_cf_cowling_01'], ['cowling_mage', 'enemy_cf_cowling_mage_01'],
+  ['slime_small_green', 'enemy_cf_slime_small_green'], ['slime_big_green', 'enemy_cf_slime_big_green'],
+    ['slime_big', 'enemy_cf_slime_big_blue'], ['cowling', 'enemy_cf_cowling_01'], ['cowling_mage', 'enemy_cf_cowling_mage_01'],
   ['flying_skull', 'enemy_cf_flying_skull'], ...FOE_ACTORS,
 ] as const;
 

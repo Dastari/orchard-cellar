@@ -31,6 +31,12 @@ export class Delver {
     for (const key of keys) if (!this.held.has(key)) { await this.who.page.keyboard.down(key); this.held.add(key); }
   }
   still(): Promise<void> { return this.hold([]); }
+  /** On a slow computer the place one reads is an old one: a short step, then a look until one stands there. `DELVE_STEPS=long` holds the keys. */
+  private async short(from: Seen): Promise<void> {
+    if (process.env['DELVE_STEPS'] === 'long' || this.held.size === 0) return;
+    await this.stage.sleep(110); await this.still(); let last = from;
+    for (let look = 0, calm = 0; look < 14 && calm < 2; look += 1) { await this.stage.sleep(50); const now = await this.see(); calm = now.x === last.x && now.y === last.y && (look > 3 || now.x !== from.x || now.y !== from.y) ? calm + 1 : 0; last = now; }
+  }
   room(seen: Seen): { readonly now: DelveRoomNow | null; readonly blocked: Uint8Array } {
     const now = seen.run === null ? null : delveRoomNow(seen.run);
     return { now, blocked: now?.blocked ?? (seen.run === null ? new Uint8Array(SIZE * SIZE) : Uint8Array.from(generateRogueRoomLayout(seen.run.seed, seen.run.roomNumber, seen.run.roomKind as never).blocked)) };
@@ -59,7 +65,7 @@ export class Delver {
       const next = way[1]!, safe = !minding || now === null || [0, 3, 6, 9, 12].every(ahead => delveTrapStrikes(now.layout, next.tileX, next.tileY, seen.tick + ahead, now.marks) === null) || delveTrapStrikes(now.layout, at.tileX, at.tileY, seen.tick + 4, now.marks) !== null;
       const toX = (next.tileX + .5) * TILE - seen.x, toY = (next.tileY + .5) * TILE + FEET - seen.y, keys: string[] = [];
       if (safe) { if (Math.abs(toX) > TILE * .12) keys.push(toX > 0 ? KEYS.right : KEYS.left); if (Math.abs(toY) > TILE * .12) keys.push(toY > 0 ? KEYS.down : KEYS.up); }
-      await this.hold(keys);
+      await this.hold(keys); await this.short(seen);
       const here = `${Math.round(seen.x / 12)}:${Math.round(seen.y / 12)}`; stuck = safe && here === last ? stuck + 1 : 0; last = here;
       if (stuck > 25) { await this.hold([[KEYS.left, KEYS.right, KEYS.up, KEYS.down][Math.floor(Math.random() * 4)]!]); await this.stage.sleep(220); stuck = 0; }
       await this.stage.sleep(45);
@@ -77,14 +83,17 @@ export class Delver {
       const away = Math.hypot(near.x - seen.x, near.y - seen.y) / TILE;
       if (away > 1.5) { const x = Math.floor(near.x / TILE), y = Math.floor((near.y - FEET) / TILE); await this.step(seen, (a, b) => Math.abs(a - x) + Math.abs(b - y) <= 1); await this.stage.sleep(60); continue; }
       await this.still(); const zoom: number = await page.evaluate('window.__orchardOverworld.diagnostics().worldZoom ?? 3');
-      await page.mouse.move(width / 2 + (near.x - seen.x) / 16 * zoom, height / 2 + (near.y - seen.y) / 16 * zoom - 8 * zoom); await page.mouse.down(); await this.stage.sleep(60); await page.mouse.up(); await this.stage.sleep(260);
+      // The camera stops at the edge of the room, so nobody stands in the middle of the screen there.
+      const on = (at: number, me: number, screen: number): number => { const view = screen / zoom, room = SIZE * 16; return (at / 16 - (room <= view ? (room - view) / 2 : Math.min(room - view, Math.max(0, me / 16 - view / 2)))) * zoom; };
+      await page.mouse.move(on(near.x, seen.x, width), on(near.y, seen.y, height) - 8 * zoom); await page.mouse.down(); await this.stage.sleep(60); await page.mouse.up(); // The click only takes the target. F strikes, and only what stands before one's face.
+      const dx = near.x - seen.x, dy = near.y - seen.y; await this.who.key(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? KEYS.right : KEYS.left) : dy > 0 ? KEYS.down : KEYS.up, 50); await this.who.key('KeyF'); await this.stage.sleep(240);
     }
     await this.still();
   }
   private async step(seen: Seen, goal: (x: number, y: number) => boolean): Promise<void> {
     const at = this.feet(seen), way = Delver.way(this.room(seen).blocked, at, goal); if (way === null || way.length < 2) { await this.still(); return; }
     const next = way[Math.min(2, way.length - 1)]!, toX = (next.tileX + .5) * TILE - seen.x, toY = (next.tileY + .5) * TILE + FEET - seen.y;
-    await this.hold([...(Math.abs(toX) > TILE * .2 ? [toX > 0 ? KEYS.right : KEYS.left] : []), ...(Math.abs(toY) > TILE * .2 ? [toY > 0 ? KEYS.down : KEYS.up] : [])]);
+    await this.hold([...(Math.abs(toX) > TILE * .2 ? [toX > 0 ? KEYS.right : KEYS.left] : []), ...(Math.abs(toY) > TILE * .2 ? [toY > 0 ? KEYS.down : KEYS.up] : [])]); await this.short(seen);
   }
   /** Beside a fixture, and E. */
   async use(id: number, from?: RogueTilePoint): Promise<void> {

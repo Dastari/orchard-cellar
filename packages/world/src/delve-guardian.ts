@@ -6,6 +6,7 @@ import { givePlayerStatus } from './combat-status.js';
 import { clearPatches, fightTakes, forgetFight, hasPatches, phaseOf, stepAbility, stepPatches, takeTurn, type FightGround } from './enemy-abilities.js';
 import { delveAway, delveFall, delveState } from './delve-run.js';
 import type { DelveServices, WorldReducerContext as Context } from './index.js';
+import { inMist } from './spell-guards.js';
 import { enemyHeld } from './spell-state.js';
 
 /**
@@ -24,17 +25,19 @@ const fightId = (runId: bigint): string => `delve:${runId}`;
 const camper = (rogue: Rogue): Camper => ({
   npcId: rogue.npcId, encounterId: fightId(rogue.runId), maximumHealth: rogue.maxHealth, damageCenti: rogue.damage * 100, nextAttackTick: rogue.nextAttackTick, role: 'base',
 }) as unknown as Camper;
-/** The tables the abilities ask for. Of a member only the moment of its next blow is ever written. */
+/** The tables the abilities ask for. Of a member only the moment of its next blow is ever written. What the rules of others
+ * ask for besides (domes and mirrors of `spell-guards.ts`) comes from the world itself. */
 export function lentTables(db: Context['db']): Context['db'] {
   const find = (npcId: bigint): Camper | null => { const row = db.rogue_enemy_profile.npcId.find(npcId); return row === null || row === undefined ? null : camper(row); };
-  return {
+  const lent = {
     enemy_fight: db.enemy_fight, enemy_patch: db.enemy_patch, enemy_attack: db.enemy_attack, world_npc: db.world_npc, player_position: db.player_position, spell_state: db.spell_state,
     outdoor_encounter: { id: { find: () => null } },
     outdoor_enemy_profile: {
       npcId: { find, update: (row: Camper) => { const own = db.rogue_enemy_profile.npcId.find(row.npcId); if (own) db.rogue_enemy_profile.npcId.update({ ...own, nextAttackTick: row.nextAttackTick }); return row; } },
       by_encounter: { filter: (id: string) => [...db.rogue_enemy_profile.by_run.filter(BigInt(id.slice('delve:'.length)))].map(camper) },
     },
-  } as unknown as Context['db'];
+  };
+  return new Proxy(lent, { get: (own, name) => Reflect.get(name in own ? own : db, name) as unknown }) as unknown as Context['db'];
 }
 
 /** What an enemy of this run can do beyond its old way, or null. `only`: it no longer fights the old way. */
@@ -115,7 +118,8 @@ export function stepDelveMoves(ctx: Context, s: DelveServices, rogue: Rogue, tur
     else if (stepAbility(ground, npc, begun)) does = 'acts';
   }
   if (does !== 'acts' && (begun === null || begun === undefined || begun.ability !== '') && !enemyHeld(ctx.db, npc.id, tick)) {
-    const target = [...ground.players].sort((a, b) => (a.x - npc.x) ** 2 + (a.y - npc.y) ** 2 - ((b.x - npc.x) ** 2 + (b.y - npc.y) ** 2))[0], own = ctx.db.rogue_enemy_profile.npcId.find(rogue.npcId);
+    // Mist hides somebody from it, as from every enemy.
+    const target = ground.players.filter(player => !inMist(ctx.db, player, tick)).sort((a, b) => (a.x - npc.x) ** 2 + (a.y - npc.y) ** 2 - ((b.x - npc.x) ** 2 + (b.y - npc.y) ** 2))[0], own = ctx.db.rogue_enemy_profile.npcId.find(rogue.npcId);
     if (target !== undefined && own && takeTurn(ground, ctx.db.world_npc.id.find(npc.id) ?? npc, camper(own), moves.authored, target) === 'acts') does = 'acts';
   }
   for (const { identity } of fallen) if (!delveFall(ctx, s, run, identity, npc.displayName)) { s.finishRogueRun(ctx, run, { by: npc.displayName }); return 'acts'; }
