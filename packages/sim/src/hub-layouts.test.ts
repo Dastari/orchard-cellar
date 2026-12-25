@@ -31,6 +31,12 @@ it('every thing of a hub is an object of the game with a picture, in each of its
 
 describe.each(HUB_NAMES)('the hub %s', (hub) => {
   const layout: HubLayout = HUB_LAYOUTS[hub], placed = placeHub(hub), feet = placed.pieces.flatMap(hubFeet), reached = walk(hub);
+  it('two charcoal piles can be lit and the third stays cold; every lamp in the river has a light', () => {
+    const piles = placeHub('charcoal_piles'), at = (name: string) => piles.touches.filter(({ id }) => id.startsWith(name)).length;
+    expect([at('pile_'), at('cold_pile'), piles.pieces.filter(({ name }) => name === 'cold_pile').length]).toEqual([2, 0, 1]);
+    const lamps = placeHub('weir').pieces.filter(({ name }) => name === 'river_lamp'); expect(lamps).toHaveLength(3);
+    for (const { object } of lamps) expect(objects.get(object!)?.components.light).toBeDefined();
+  });
   it('has pictures for every wild piece, and knows the ground of everything that stops people', () => {
     for (const { object, asset, look, open, family } of placed.pieces) {
       if (object === null) { const shown = frames(asset); expect(typeof look === 'number' ? Object.values(shown)[0]![look] : shown[look!], `${asset} ${look}`).toBeDefined(); }

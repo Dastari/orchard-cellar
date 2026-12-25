@@ -35,12 +35,12 @@ export const HUB_THINGS = {
   trough: same('camp_trough', { touch: { does: 'fill', looks: looks('camp_trough_empty', 'camp_trough') } }), rack: same('camp_rack', { touch: { does: 'fill', looks: looks('camp_rack_empty', 'camp_rack') } }),
   kitchen_table: same('camp_kitchen_table'), map_table: same('camp_map_table'), bedroll: same('camp_bedroll', { open: true }), rails: same('camp_pen', { family: 'camp_pen' }), rails_gate: same('camp_pen_gate_open'),
   log_store: thing('willow_coal_shed', 'building_willow_coal_shed'), smithy: thing('willow_smithy', 'building_willow_smithy'), pole_hut: thing('willow_pole_hut', 'building_willow_pole_hut'),
-  pile: same('willow_charcoal_mound', { touch: { does: 'light', looks: looks('willow_charcoal_mound') } }), saw_mill: thing('village_sawmill', 'scenery_village_sawmill'), great_log: thing('village_giant_log_whole', 'scenery_village_giant_log'),
+  pile: same('willow_charcoal_mound', { touch: { does: 'light', looks: looks('willow_charcoal_mound') } }), cold_pile: same('willow_charcoal_mound'), river_lamp: same('north_sight_drowned_lamp'), saw_mill: thing('village_sawmill', 'scenery_village_sawmill'), great_log: thing('village_giant_log_whole', 'scenery_village_giant_log'),
   woodpile: same('village_woodpile'), board: same('village_notice_board'), bell: thing('village_bell', 'scenery_village_bell'), table: same('village_picnic_table'), bench: thing('village_bench_north', 'prop_village_bench_north'), handcart: same('village_handcart'), hay_cart: same('village_hay_cart'),
   small_table: same('isle_mug_table'), washing: same('isle_washing'), pedlar: same('isle_wagon'), hen_house: same('isle_hen_house'), crate: same('isle_crate'), signpost: same('isle_signpost'),
 } as const satisfies Record<string, HubThing>;
 export type HubThingName = keyof typeof HUB_THINGS;
-/** Pieces of the high lands without a row of their own: the number of a picture, or the name of a group that moves. */
+/** Pieces of the high lands of which one chooses a picture by its number, or by the name of a group that moves. */
 type Wild = readonly [x: number, y: number, asset: string, look: number | string, open?: true];
 /** The upper left and the lower right corner; `gaps` are tiles left out. */
 interface Fence { readonly of: 'rails' | 'wall'; readonly from: readonly [number, number]; readonly to: readonly [number, number]; readonly gaps: readonly (readonly [number, number])[] }
@@ -73,7 +73,7 @@ export const HUB_LAYOUTS = {
     people: [who('leader', 0, 0), who('cook', -6, 4, 'right'), who('apprentice', 7, 3, 'left'), who('sawyer', 5, -2, 'up'), who('lent hand', -12, 2, 'right'), who('lent hand', -7, 7, 'left')], beasts: [[5, -6, 'horse']], worn: [[4, 0, 7, 3.6], [-8, 6, 4.6, 2.6]], ways: [[[0, 11], [0, 1], [8, 1]], [[0, 2], [-12, 2]]] },
   /** Two piles that smoke and a cold one, where people sit although it warms nobody. */
   charcoal_piles: { title: 'Charcoal Piles', land: 'wood',
-    things: [[-4, -4, 'pile'], [2, -6, 'pile'], [9, -2, 'pile'], [-9, 1, 'pole_hut'], [-7, 6, 'pole_hut'], [-1, -3, 'woodpile'], [-3, 3, 'board'], [2, 7, 'handcart'], [6, 6, 'kitchen'], [10, 7, 'table'], [13, 1, 'tent'], [13, 5, 'tent'], [7, 0, 'bedroll'], [11, 0, 'bedroll'], [-3, 7, 'crate'], [-1, 7, 'crate'], [6, -3, 'bench'], [13, -3, 'bench'], [9, 2, 'bench']],
+    things: [[-4, -4, 'pile'], [2, -6, 'pile'], [9, -2, 'cold_pile'], [-9, 1, 'pole_hut'], [-7, 6, 'pole_hut'], [-1, -3, 'woodpile'], [-3, 3, 'board'], [2, 7, 'handcart'], [6, 6, 'kitchen'], [10, 7, 'table'], [13, 1, 'tent'], [13, 5, 'tent'], [7, 0, 'bedroll'], [11, 0, 'bedroll'], [-3, 7, 'crate'], [-1, 7, 'crate'], [6, -3, 'bench'], [13, -3, 'bench'], [9, 2, 'bench']],
     wild: [[-11, -4, 'sight_pit_ring', 0, true], [6, -8, 'sight_pit_ring', 1, true]], keep: [[-8, -4]],
     people: [who('oldest burner', 0, 0), who('night burner', 5, 3, 'left'), who('guest', 9, 0, 'up'), who('guest', 5, -1, 'right'), who('child', 7, -1, 'right')], worn: [[-3, -3, 4.4, 2.6], [8, 0, 4.6, 2.6], [1, 2, 4, 2]], ways: [[[-13, 4], [1, 2], [14, 3]], [[1, 2], [0, 10]]] },
   /** A house that leans, a pig with a pen of its own, and a hunter's tent at a polite distance. */
@@ -84,8 +84,8 @@ export const HUB_LAYOUTS = {
     people: [who('owner', 0, 0), who('hunter', 6, 3, 'left')], beasts: [[-6, 2, 'pig']], worn: [[0, 0, 3.4, 1.8], [7, 3, 2.8, 1.6]], ways: [[[0, 10], [0, 1], [7, 3]]] },
   /** One hut over the water, two gates in the river, and what somebody would need for a bridge. */
   weir: { title: 'Weir', land: 'wood',
-    things: [[0, -2, 'weir_hut'], [5, 0, 'gate_of_weir'], [8, 0, 'gate_of_weir'], [-4, 0, 'board'], [-6, 7, 'beams'], [-6, -3, 'woodpile'], [-1, 4, 'bench'], [-9, 1, 'tent'], [13, 5, 'tent']],
-    wild: [[-10, 6, 'mason_yard', 0], [6, 4, 'sight_drowned_lamp', 'on'], [8, 7, 'sight_drowned_lamp', 'on'], [6, 9, 'sight_drowned_lamp', 'on'], [12, 0, 'cairn', 0]], keep: [[-10, 4], [8, -4]], water: [[4, -14, 9, 14]],
+    things: [[0, -2, 'weir_hut'], [5, 0, 'gate_of_weir'], [8, 0, 'gate_of_weir'], [-4, 0, 'board'], [-6, 7, 'beams'], [-6, -3, 'woodpile'], [-1, 4, 'bench'], [-9, 1, 'tent'], [13, 5, 'tent'], [6, 4, 'river_lamp'], [8, 7, 'river_lamp'], [6, 9, 'river_lamp']],
+    wild: [[-10, 6, 'mason_yard', 0], [12, 0, 'cairn', 0]], keep: [[-10, 4], [8, -4]], water: [[4, -14, 9, 14]],
     people: [who('keeper', 0, 0), who('builder', -8, 4, 'right')], worn: [[0, 1, 3.8, 2], [-7, 4, 3.6, 2]], ways: [[[-13, 3], [2, 2]], [[12, 8], [15, 3]]] },
   /** One house above, one below, a rope between them, and a bell for each. */
   rope_lift: { title: 'Rope Lift', land: 'wood',
