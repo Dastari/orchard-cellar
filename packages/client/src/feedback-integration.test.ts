@@ -33,7 +33,7 @@ describe('actual feedback authority projections',()=>{
    const result=execute(body,deps) as {id:string;text:string;kind:string}[];
    expect(result.map(x=>x.text)).toEqual(['public','edge shout','latest private','private thought']);
    // While a scene plays, nobody else is heard. The chat window keeps what they say.
-   expect((execute(body,{...deps,sceneStage:{playing:true}}) as {text:string}[]).map(x=>x.text)).toEqual(['public','private thought']);
+   expect((execute(body,{...deps,sceneStage:{playing:true,hushes:(own:boolean)=>!own}}) as {text:string}[]).map(x=>x.text)).toEqual(['public','private thought']);
    expect(result.map(x=>x.kind)).toEqual(['say','shout','tell','thought']);
    // What a resident says about their day is a bubble over their own head, for six seconds.
    const bob={id:7n,x:120*256,y:90*256};

@@ -39,7 +39,7 @@ function fixture() {
     worldUpdateOverlay: { draw: vi.fn(), reset: vi.fn() }, worldGate: { loading: vi.fn(), recovery: vi.fn(), note: vi.fn(), close: vi.fn() },
     renderStarted: performance.now(), renderMetrics: { record: vi.fn(), recordRenderSubmit: vi.fn() },
     spawnReadiness: { status: () => ({ ready: true }) as { ready: boolean; reason?: string } }, WORLD_GAP_GRACE_MS, TOPSIDE_SPACE_ID: 0, TILE_SIZE_FIXED: 256,
-    activeSpaceDefinition: { spaceId: 0 }, localAuthority: undefined as { spaceId: number; x: number; y: number } | undefined, worldSource: { setView: vi.fn(), advance: vi.fn(), window: vi.fn() },
+    activeSpaceDefinition: { spaceId: 0, generator: 'island' }, hasPublishedGround: () => true, localAuthority: undefined as { spaceId: number; x: number; y: number } | undefined, worldSource: { setView: vi.fn(), advance: vi.fn(), window: vi.fn() },
     snapshot: { content: { registry: {} }, identityHex: 'me' }, travel: { crossing: vi.fn((): number | undefined => undefined) }, drawTravelVeil: vi.fn(),
     onFarmLand: () => false, drawEntryFade: vi.fn(), FARM_ENTRY_FADE_MS: 5_500, sceneStage: { update: vi.fn() },
   };
