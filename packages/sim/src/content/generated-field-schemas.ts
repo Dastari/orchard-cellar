@@ -1712,7 +1712,7 @@ export const CONTENT_FIELD_SCHEMAS: ContentFieldSchemaGraph = {
     "s1706": {"type":"string","reference":"sea"},
     "s1707": {"type":"literal","value":"sea"},
     "s1708": {"type":"array","items":"s1709"},
-    "s1709": {"type":"object","fields":{"id":{"schema":"s1"},"name":{"schema":"s1"},"open":{"schema":"s141","help":"Only an open stream carries ships, is seen on the water and can stand on a chart."},"halfWidth":{"schema":"s9","help":"Tiles from the middle to the edge."},"gain":{"schema":"s9","help":"Thousandths of its speed that a ship gains at most, straight along it."},"line":{"schema":"s1710","help":"In the order the wind blows."}}},
+    "s1709": {"type":"object","fields":{"id":{"schema":"s1"},"name":{"schema":"s1"},"open":{"schema":"s141","help":"Only an open stream carries ships, is seen on the water and can stand on a chart."},"halfWidth":{"schema":"s9","help":"Tiles from the middle to the edge."},"gain":{"schema":"s9","help":"Thousandths of its speed that a ship gains at most, straight along it."},"printed":{"schema":"s68","optional":true,"help":"It stands on every Sea Chart. The others a sailor draws."},"line":{"schema":"s1710","help":"In the order the wind blows."}}},
     "s1710": {"type":"array","items":"s1711"},
     "s1711": {"type":"tuple","items":["s9","s9"],"minItems":2},
     "s1712": {"type":"array","items":"s1713"},

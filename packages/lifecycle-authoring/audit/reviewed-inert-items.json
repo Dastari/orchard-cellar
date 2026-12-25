@@ -297,7 +297,8 @@
       "advertisedCapabilities": [],
       "reason": "Opens the client map without changing inventory or world state.",
       "itemIds": [
-        "item:field_map"
+        "item:field_map",
+        "item:sea_chart"
       ]
     },
     {
