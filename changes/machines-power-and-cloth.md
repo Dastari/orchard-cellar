@@ -5,6 +5,7 @@
 - Three more machines for a shaft: the paper mill makes paper from fibre, the power lathe turns handles, poles and bowls, and the power mixer stirs dyes and tanning liquor. The millstone also grinds bark, and the power loom weaves canvas from thread.
 - The belt furnace smelts what a belt brings, as fast as the furnace you feed yourself, and the drum tannery tans four hides at a time.
 - The foundry pours bronze, the tunnel kiln burns three bricks or panes at a time, and the trip hammer beats bars into plates, rods, nails and chain links.
+- The powered sawmill and the powered crusher can be made at the workbench. They saw planks, beams and blocks, and crush stone, crystals and gem ore. The build menu shows them to whoever has one in the bag.
 - The fire in a working furnace or boiler of a workshop shines at night.
 - The menu to build a workshop has its parts under headings: machines, belts and boxes, turning power, shafts and gears, pipes and tanks.
 - That menu also shows the whole price of a part. Before, it left out what did not fit.

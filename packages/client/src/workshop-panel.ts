@@ -76,9 +76,15 @@ export function partPlace({ engine: { type }, definition }: MachineSpec): (typeo
   if (type === 'pump' || type === 'pipe' || type === 'store' && definition.stores.some(({ medium }) => medium === 'liquid')) return 'Pipes and tanks';
   return type === 'belt' || type === 'store' ? 'Belts and boxes' : 'Turning power';
 }
+/** What somebody can build: what everybody is offered, and the machines that are made at the workbench and lie in the bag. */
+export function partsFor({ offered, machines }: MachineCatalogue, available: ((kind: string) => number) | undefined): readonly MachineSpec[] {
+  const made = [...machines.values()].filter(({ definition, cost }) => definition.hidden === true && definition.retired !== true && definition.item !== undefined && cost.every(({ kind, count }) => (available?.(kind) ?? 0) >= count));
+  return made.length ? [...offered, ...made].sort((a, b) => a.definition.order - b.definition.order || (a.kind < b.kind ? -1 : 1)) : offered;
+}
 /** The parts to build. What a machine does is in its own window. */
 export function workshopMenu(controller: Workshop, facts: WorkshopMenuFacts): GameDockModel {
   const { available, site: { machines } } = controller.read(), { part, ghost } = controller, { art } = facts;
+  const offer = partsFor(machines, available);
   const facing = label(ghost?.plan.direction ?? controller.direction), warning = ghost?.reason ?? null;
   const lacks = part && available ? missing(cost(part, machines), available) : '';
   const words = part && controller.span && controller.span.kind !== 'bridge' && (controller.halfway || !warning || ghost?.error === 'materials')
@@ -109,7 +115,7 @@ export function workshopMenu(controller: Workshop, facts: WorkshopMenuFacts): Ga
       ...(facts.message ? [{ kind: 'text' as const, text: facts.message, tone: 'warn' as const }] : []),
     ],
     body: PLACES.flatMap((place) => {
-      const parts = machines.offered.filter((spec) => partPlace(spec) === place && (facts.cliffs || spec.span?.kind !== 'cliff'));
+      const parts = offer.filter((spec) => partPlace(spec) === place && (facts.cliffs || spec.span?.kind !== 'cliff'));
       return parts.length ? [{ kind: 'heading' as const, text: place }, { kind: 'tiles' as const, tiles: parts.map(tileOf) }] : [];
     }),
   };

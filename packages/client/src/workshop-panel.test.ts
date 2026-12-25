@@ -3,7 +3,7 @@ import { bootstrapMachineCatalogue, createWorks } from '@orchard/sim/automation'
 import { createEnterprise } from '../../sim/src/living/enterprise.js';
 import { enterpriseMachineStaffSummary, enterpriseTriggerSummary } from './enterprise.js';
 import { railwayToolCost, railwayToolHint } from './railway.js';
-import { partPlace, workshopCost } from './workshop-panel.js';
+import { partPlace, partsFor, workshopCost } from './workshop-panel.js';
 
 describe('industry panel costs', () => {
   it('distinguishes missing materials from the total and handles unknown stock', () => {
@@ -23,6 +23,13 @@ describe('industry panel costs', () => {
     expect(places['Turning power']!.sort()).toEqual(['boiler', 'hand_crank', 'horse_walk', 'steam_engine', 'storm_jar', 'waterwheel', 'windmill']);
     expect(places['Pipes and tanks']!.sort()).toEqual(['liquid_tank', 'pipe', 'water_pump']);
     expect([places['Machines']!.includes('packing_table'), places['Belts and boxes']!.includes('sorter'), places['Shafts and gears']!.includes('rope_drive')]).toEqual([true, true, true]);
+  });
+
+  it('offers the sawmill and the crusher to somebody who made one at the workbench', () => {
+    const machines = bootstrapMachineCatalogue(), kinds = (bag: Record<string, number>) => partsFor(machines, (kind) => bag[kind] ?? 0).map(({ kind }) => kind);
+    expect(kinds({ sawmill: 1 })).toContain('sawmill');
+    expect(kinds({ sawmill: 1 })).not.toContain('crusher');
+    expect(kinds({})).toEqual(machines.offered.map(({ kind }) => kind));
   });
 
   it('describes placement and the cost of each rail tool', () => {

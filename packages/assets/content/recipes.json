@@ -2824,6 +2824,36 @@
     ]
   },
   {
+    "id": "recipe:crusher",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:crusher",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:iron_plate",
+        "item:iron_plate",
+        "item:iron_plate"
+      ],
+      [
+        "item:beam",
+        "item:iron_rod",
+        "item:beam"
+      ],
+      [
+        "item:cut_stone",
+        "item:cut_stone",
+        "item:cut_stone"
+      ]
+    ]
+  },
+  {
     "id": "recipe:crystal_bed",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -20815,6 +20845,36 @@
         "item:stone",
         "item:stone",
         "item:stone"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:sawmill",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:sawmill",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:beam",
+        "item:beam",
+        "item:beam"
+      ],
+      [
+        "item:iron_plate",
+        "item:iron_rod",
+        "item:iron_plate"
+      ],
+      [
+        "item:copper_plate",
+        "item:beam",
+        "item:copper_plate"
       ]
     ]
   },
