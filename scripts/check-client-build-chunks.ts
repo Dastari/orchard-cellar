@@ -1,5 +1,5 @@
 import { staticImports } from './client-chunk-imports.js';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { validChunkRuntimeBuildAudit } from '../packages/client/src/chunk-shadow-build-gate.js';
 
@@ -96,6 +96,23 @@ for (const [name, what] of [['delve', 'Delve screens'], ['deed', 'farm deed']] a
 if (!staticImports(readFileSync(resolve(assetsDirectory, backendEntry), 'utf8')).includes(webglChunk)) {
   throw new Error('Experimental backend entry no longer loads its isolated implementation');
 }
+
+// The page asks who is there while the big files are still on their way: its first file must not wait for them.
+const page = readFileSync(resolve(assetsDirectory, '../index.html'), 'utf8');
+const entry = /<script type="module"[^>]* src="\/assets\/([^"]+)"/.exec(page)?.[1];
+if (entry === undefined) throw new Error('The page has no module entry');
+visited.clear();
+visitStatic(entry);
+const bigChunks = ['simulation', 'spacetime-runtime', 'world-bindings', 'client-network', 'canvas-rendering', 'game-ui'].map(oneChunkNamed);
+const awaited = bigChunks.filter((file) => visited.has(file));
+if (awaited.length > 0) throw new Error(`The first file of the page waits for ${awaited.join(', ')}: import from a small module, not from a barrel`);
+const START_LIMIT = 100_000;
+const startBytes = [...visited].reduce((sum, file) => sum + statSync(resolve(assetsDirectory, file)).size, 0);
+if (startBytes > START_LIMIT) throw new Error(`The page loads ${startBytes} bytes of code before it asks for the account; the limit is ${START_LIMIT}`);
+for (const file of bigChunks.slice(0, 5)) {
+  if (!new RegExp(`<link rel="modulepreload"[^>]*href="/assets/${file.replaceAll('.', '\\.')}"`).test(page)) throw new Error(`The page does not preload ${file}`);
+}
+console.log(`The page starts with ${startBytes} bytes of code.`);
 
 console.log(`Client chunk boundaries verified: ${stableChunks.join(', ')}; diagnostics and experimental WebGL remain lazy.`);
 

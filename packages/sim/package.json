@@ -115,6 +115,7 @@
     "./weather": "./src/weather.ts",
     "./weather-forecast": "./src/weather-forecast.ts",
     "./appearance": "./src/appearance.ts",
+    "./stored-appearance": "./src/stored-appearance.ts",
     "./character-animation": "./src/character-animation.ts",
     "./content/runtime": "./src/content/runtime.ts",
     "./content/book-fixture": "./src/content/book.fixture.ts",
