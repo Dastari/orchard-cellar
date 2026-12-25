@@ -6,6 +6,7 @@
 import { WILD_MIX, WILD_PIECES, wildChoice, wildPieces, type WildLand } from '@orchard/sim/north-wild';
 import { JOINED_ROW_LOOKS, ROW_LOOKS, rowPieceAt, type NorthPiece, type RowLook } from '@orchard/sim/north-set';
 import type { MapDocumentV3 } from '@orchard/sim';
+import { floorAt } from './floors.js';
 import { distanceTo, noiseField } from './plan.js';
 
 /** How a land is planted: the chance of a thing on a tile, within a grove and in the open. */
@@ -23,6 +24,18 @@ const PLANTING: Readonly<Record<WildLand, Planting>> = {
   pale: { trees: [.12, .015], plants: [.2, .025], rocks: [.05, .006], large: 42, apart: 3 },
   dead: { trees: [.05, .006], plants: [.07, .01], rocks: [.08, .012], large: 36, apart: 3.5 },
 };
+/** How much of a grove or a patch stands on a ground, and what grows there besides: leaves lie under old trees, and a clearing is one because nothing tall stands in it. */
+const ON_FLOOR: Readonly<Partial<Record<string, { readonly trees: number; readonly plants: number; readonly mix?: readonly (readonly [string, number])[] }>>> = {
+  leaffloor: { trees: 1, plants: 1.35, mix: [['prop_north_fern', 9], ['prop_north_toadstool', 3], ['prop_north_bramble', 2]] },
+  bogmoss: { trees: .4, plants: 1, mix: [['prop_north_fern', 7], ['prop_north_rush', 3], ['prop_north_toadstool', 3]] },
+  forest: { trees: .4, plants: .75 },
+  sunny: { trees: 0, plants: .6, mix: [['prop_north_foxglove', 5], ['prop_north_fern', 2], ['prop_north_bracken', 2]] },
+  peat: { trees: 0, plants: .8, mix: [['prop_north_cotton', 6], ['prop_north_rush', 4]] },
+};
+/** The chance of a fallen trunk or a giant stump on a tile. */
+const LYING: Readonly<Partial<Record<string, number>>> = { leaffloor: .02, bogmoss: .024, forest: .008 };
+/** The share of the trees whose crowns may lean over a way: in the wood one walks in their shade. */
+const SHADE: Readonly<Partial<Record<WildLand, number>>> = { wood: .45 };
 /** A place that stays free of everything that stops people, and of trees that hide it. */
 export interface WildKeep { readonly tileX: number; readonly tileY: number; readonly radius: number }
 export interface WildThing { readonly piece: NorthPiece; readonly elevation: number }
@@ -40,9 +53,10 @@ export function rowsInBends({ cells }: MapDocumentV3): readonly WildThing[] {
 /** `landOf` says to which land a tile belongs, or null where another lane places the things. Tiles are those of the document. */
 export function wildOnLand(document: MapDocumentV3, landOf: (tileX: number, tileY: number) => WildLand | null, keep: readonly WildKeep[], shown: readonly { readonly tileX: number; readonly tileY: number }[] = [], seed = 1225): readonly WildThing[] {
   const { width, height, cells } = document, size = width * height, noise = noiseField(seed + 77), LAND = 1, WAY = 2, WATER = 3, WOOD = 4;
-  const kind = new Uint8Array(size), level = new Int16Array(size);
+  const kind = new Uint8Array(size), level = new Int16Array(size), floors = new Map<number, string>();
   for (const [key, cell] of Object.entries(cells)) {
     const [x, y] = key.split(',').map(Number) as [number, number], i = y * width + x, has = (slot: string): boolean => cell.parts?.some((part) => part.slot.startsWith(slot)) === true;
+    const floor = floorAt(cell); if (floor !== null) floors.set(i, floor);
     level[i] = cell.elevation ?? 0; kind[i] = has('path:') || cell.biome === 'paving' ? WAY : cell.surface === 'water' ? WATER : has('forest') || cell.collision === 'force_block' ? WOOD : LAND;
   }
   for (const { lowerTileX, lowerTileY, upperTileX, upperTileY } of document.transitions) { kind[lowerTileY * width + lowerTileX] = WAY; kind[upperTileY * width + upperTileX] = WAY; }
@@ -60,7 +74,7 @@ export function wildOnLand(document: MapDocumentV3, landOf: (tileX: number, tile
 
   /** A crown covers what lies north of its foot: up to seven tiles high and five wide. What people come to see, and nearly all of a way, stays free of it. */
   const behind = new Set(shown.flatMap(({ tileX, tileY }) => Array.from({ length: 11 * 8 }, (_, n) => (tileY + 1 + Math.floor(n / 11)) * width + tileX - 5 + n % 11)));
-  const covers = (x: number, y: number): boolean => { if (behind.has(y * width + x)) return true; for (let up = 2; up <= 7; up += 1) for (let dx = -2; dx <= 2; dx += 1) if (kind[(y - up) * width + x + dx] === WAY) return dice(x, y, 2) > .1; return false; };
+  const covers = (x: number, y: number): boolean => { if (behind.has(y * width + x)) return true; for (let up = 2; up <= 7; up += 1) for (let dx = -2; dx <= 2; dx += 1) if (kind[(y - up) * width + x + dx] === WAY) return dice(x, y, 2) > (SHADE[landOf(x, y)!] ?? .1); return false; };
 
   const found: { asset: string; tileX: number; tileY: number; reach: number }[] = [], near = new Map<number, number[]>(), square = (x: number, y: number): number => Math.floor(y / 8) * 4096 + Math.floor(x / 8);
   /** Nothing else stands within its reach. */
@@ -80,13 +94,20 @@ export function wildOnLand(document: MapDocumentV3, landOf: (tileX: number, tile
     }
   }
 
+  // Then what fell: a log or a giant stump needs more room than the trees leave, and lies where people pass more often than deep in the wood.
+  for (let y = 4; y < height - 4; y += 1) for (let x = 4; x < width - 4; x += 1) {
+    const i = y * width + x, floor = floors.get(i) ?? '', lying = LYING[floor]; if (lying === undefined || kind[i] !== LAND || landOf(x, y) !== 'wood') continue;
+    const road = fromWay[i]!; if (road < 3.6 || dice(x, y, 61) >= lying * (road < 9 ? 2.2 : 1) || kept(x, y, 1) || !free(x, y, 2, 1) || !alone(x, y, 6)) continue; put(dice(x, y, 62) < .68 ? 'prop_north_trunk' : 'prop_north_stump_giant', x, y, 2.6);
+  }
+
   // Trees first, then rocks, then what grows low between them: a fern never takes the place of a tree.
   for (const turn of ['trees', 'rocks', 'plants'] as const) for (let y = 2; y < height - 2; y += 1) for (let x = 2; x < width - 2; x += 1) {
     const i = y * width + x; if (kind[i] !== LAND) continue;
     const land = landOf(x, y), planting = land === null ? undefined : PLANTING[land]; if (land === null || planting === undefined) continue;
-    const list = WILD_MIX[land][turn], thick = turn === 'trees' ? noise(x, y, 26) * .6 + noise(x + 400, y, 9) * .4 - .08 : turn === 'rocks' ? rim[i]! < 3.5 ? 1 : noise(x, y + 400, 19) * .7 + noise(x + 300, y + 300, 6) * .3 - .4 : noise(x + 800, y, 13) * .6 + noise(x, y + 800, 5) * .4 - .02;
+    const floor = ON_FLOOR[floors.get(i) ?? ''], list = turn === 'plants' ? floor?.mix ?? WILD_MIX[land].plants : WILD_MIX[land][turn], grove = land === 'wood' && floor !== undefined;
+    const thick = turn === 'trees' ? grove ? 1 : noise(x, y, 26) * .6 + noise(x + 400, y, 9) * .4 - .08 : turn === 'rocks' ? rim[i]! < 3.5 ? 1 : noise(x, y + 400, 19) * .7 + noise(x + 300, y + 300, 6) * .3 - .4 : noise(x + 800, y, 13) * .6 + noise(x, y + 800, 5) * .4 + (grove ? .1 : -.02);
     // Thin at the edge of a grove or patch, thick in the middle of it.
-    const [most, least] = planting[turn], middle = Math.max(0, Math.min(1, thick / .22)); if (dice(x, y, turn.length) >= least + (most - least) * middle) continue;
+    const [most, least] = planting[turn], middle = Math.max(0, Math.min(1, thick / .22)), share = turn === 'rocks' ? 1 : floor?.[turn] ?? 1; if (dice(x, y, turn.length) >= (least + (most - least) * middle) * share) continue;
     const asset = wildChoice(list, { tileX: x, tileY: y }, turn.length); if (asset === null) continue;
     if (turn === 'trees') {
       if (fromWay[i]! < 2.4 || fromWater[i]! < 1.6 || kept(x, y) || !free(x, y, 1) || !alone(x, y, planting.apart) || covers(x, y)) continue; put(asset, x, y, planting.apart);
@@ -94,7 +115,7 @@ export function wildOnLand(document: MapDocumentV3, landOf: (tileX: number, tile
       if (fromWay[i]! < 2.6 || kept(x, y) || !free(x, y, 2, 1) || !alone(x, y, 2)) continue; put(asset, x, y, 2); // A rock is up to three tiles wide: on a ledge of four it would shut the way.
     } else {
       const { solid } = WILD_PIECES[asset]!, wide = asset === 'prop_north_trunk' ? 3 : asset === 'prop_north_stump_giant' ? 2 : 1, reach = wide > 1 ? 3 : solid ? 1.8 : 1;
-      if (fromWay[i]! < (wide > 1 ? wide + 1.4 : solid ? 2.4 : 1.3) || kept(x, y, solid ? 0 : -1.4) || !free(x, y, wide, 1) || !alone(x, y, reach)) continue; put(asset, x, y, reach);
+      if (fromWay[i]! < (wide > 1 ? wide + (land === 'wood' ? .4 : 1.4) : solid ? 2.4 : 1.3) || kept(x, y, solid ? 0 : -1.4) || !free(x, y, wide, 1) || !alone(x, y, reach)) continue; put(asset, x, y, reach);
     }
   }
   const at = ({ tileX, tileY }: { readonly tileX: number; readonly tileY: number }): number => level[tileY * width + tileX]!;
