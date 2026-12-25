@@ -163,35 +163,54 @@ export function projectDirectionalCaster(caster: DirectionalCaster, source: Cele
   return mask;
 }
 
+/** A castle or a dense town shows several hundred outlines at once, each on every level of its ground. What the last
+ * sweeps asked for may take this many budgets; older shapes make room as soon as one budget is full. */
+export const ACTIVE_MASK_BUDGETS = 4;
+/** Two sweeps over a crowded view: its casters, for sun and moon, on every level. */
+const RECENT_GETS = 16_384;
+const MAX_KNOWN_OUTLINES = 4096;
+
 /** Geometry cache is independent of camera, source intensity, and world foot.
  * Moving instances reuse the same local mask and translate it at sampling. */
 export class DirectionalShadowCache {
-  private readonly entries = new Map<number, { readonly signature: readonly number[]; readonly mask: DirectionalShadowMask | null }[]>();
+  private readonly entries = new Map<number, { readonly signature: readonly number[]; readonly mask: DirectionalShadowMask | null; used: number }[]>();
   private readonly signature = new LightingNumericKey();
   private entryCount = 0;
   private identities = new WeakMap<object, number>();
   private identitySequence = 0;
+  /** Pieces of a wall and storeys of a house are many pictures with few outlines: equal ones share an identity. */
+  private readonly outlines = new Map<number, { readonly body: NonNullable<DirectionalCaster['silhouette']>; readonly id: number }[]>();
+  private outlineCount = 0;
+  private gets = 0;
   private bytesValue = 0;
   builds = 0;
   constructor(readonly budgetBytes = 8 * 1024 * 1024) {}
   get bytes(): number { return this.bytesValue; }
+  private outline(body: NonNullable<DirectionalCaster['silhouette']>): number {
+    const known = this.identities.get(body.opaque); if (known !== undefined) return known;
+    let hash = body.width; for (let i = 0; i < body.opaque.length; i++) hash = Math.imul(hash ^ body.opaque[i]!, 16777619) >>> 0;
+    if (this.outlineCount >= MAX_KNOWN_OUTLINES) { this.outlines.clear(); this.outlineCount = 0; }
+    const bucket = this.outlines.get(hash);
+    const same = bucket?.find((other) => other.body.width === body.width && other.body.opaque.length === body.opaque.length
+      && other.body.opaque.every((value, i) => value === body.opaque[i]));
+    const id = same?.id ?? ++this.identitySequence;
+    if (same === undefined) { this.outlineCount++; if (bucket === undefined) this.outlines.set(hash, [{ body, id }]); else bucket.push({ body, id }); }
+    this.identities.set(body.opaque, id);
+    return id;
+  }
   get(caster: DirectionalCaster, source: CelestialSource, height: number, pixelsPerHeightSubunit: number): DirectionalShadowMask | null {
     const geometry = directionalGeometryKey(source);
     if (geometry === null) return null;
     const body = caster.silhouette;
-    let id = 0;
-    if (body !== undefined) {
-      id = this.identities.get(body.opaque) ?? ++this.identitySequence;
-      this.identities.set(body.opaque, id);
-    }
-    const f = caster.footprint;
-    const key = this.signature.reset().add(id).add(body?.width ?? 0).add(body?.height ?? 0)
+    this.gets++;
+    const key = this.signature.reset().add(body === undefined ? 0 : this.outline(body)).add(body?.width ?? 0).add(body?.height ?? 0)
       .add(body?.anchorX ?? 0).add(body?.anchorY ?? 0).add(caster.heightSubunits)
-      .add(height - caster.baseHeightSubunits).add(pixelsPerHeightSubunit).add(geometry)
-      .add(f.left).add(f.top).add(f.right).add(f.bottom);
+      .add(height - caster.baseHeightSubunits).add(pixelsPerHeightSubunit).add(geometry);
+    // Only a caster without a drawn body is projected from its footprint.
+    if (body === undefined) { const f = caster.footprint; key.add(f.left).add(f.top).add(f.right).add(f.bottom); }
     const bucket = this.entries.get(key.hash);
     if (bucket !== undefined) for (const entry of bucket) if (key.matches(entry.signature)) {
-      this.entries.delete(key.hash); this.entries.set(key.hash, bucket); return entry.mask;
+      this.entries.delete(key.hash); this.entries.set(key.hash, bucket); entry.used = this.gets; return entry.mask;
     }
     const mask = projectDirectionalCaster(caster, source, height, pixelsPerHeightSubunit);
     const bytes = directionalMaskBytes(mask);
@@ -199,16 +218,18 @@ export class DirectionalShadowCache {
     while (this.bytesValue + bytes > this.budgetBytes || this.entryCount >= 4096) {
       const key = this.entries.keys().next().value;
       if (key === undefined) break;
+      const recent = this.gets - Math.max(...this.entries.get(key)!.map(({ used }) => used)) < RECENT_GETS;
+      if (recent && this.entryCount < 4096 && this.bytesValue + bytes <= this.budgetBytes * ACTIVE_MASK_BUDGETS) break;
       for (const entry of this.entries.get(key)!) { this.bytesValue -= directionalMaskBytes(entry.mask); this.entryCount--; }
       this.entries.delete(key);
     }
-    const entry = { signature: key.copy(), mask };
+    const entry = { signature: key.copy(), mask, used: this.gets };
     const current = this.entries.get(key.hash);
     if (current === undefined) this.entries.set(key.hash, [entry]); else current.push(entry);
     this.entryCount++; this.bytesValue += bytes; this.builds++;
     return mask;
   }
-  reset(): void { this.entries.clear(); this.entryCount = 0; this.identities = new WeakMap(); this.identitySequence = 0; this.bytesValue = 0; this.builds = 0; }
+  reset(): void { this.entries.clear(); this.entryCount = 0; this.identities = new WeakMap(); this.outlines.clear(); this.outlineCount = 0; this.gets = 0; this.identitySequence = 0; this.bytesValue = 0; this.builds = 0; }
 }
 
 function maskIntegralAt(sums: Uint32Array, width: number, height: number, stride: number, px: number, py: number): number {

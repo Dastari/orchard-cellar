@@ -1,7 +1,7 @@
 import { renderOperationCounters } from '@orchard/ui';
 import { buildActorShadowStamps, type ActorShadowStamp } from './actor-shadow-stamps.js';
 import { maximumLight, type CelestialLighting, type CelestialSource } from './celestial-lighting.js';
-import { directionalGeometryKey, directionalMaskBytes, DirectionalShadowCache, sampleDirectionalMask, type DirectionalCaster, type DirectionalShadowMask } from './directional-shadows.js';
+import { ACTIVE_MASK_BUDGETS, directionalGeometryKey, directionalMaskBytes, DirectionalShadowCache, sampleDirectionalMask, type DirectionalCaster, type DirectionalShadowMask } from './directional-shadows.js';
 import type { RgbColor } from './lighting.js';
 import type { LightingReceiver, LightingReceiverClass, ReceiverLightContributions } from './lighting-types.js';
 import { LightingIdentities, LightingNumericKey } from './lighting-numeric-key.js';
@@ -311,7 +311,7 @@ export class CelestialReceiverScene {
       if (valid) {
         let bytes = 0;
         for (const mask of unique) bytes += directionalMaskBytes(mask);
-        if (bytes <= this.cache.budgetBytes) {
+        if (bytes <= this.cache.budgetBytes * ACTIVE_MASK_BUDGETS) {
           this.prepared = job.prepared;
           this.preparedBytes = bytes;
         } else {
@@ -417,7 +417,7 @@ export class CelestialReceiverScene {
       }
       let bytes = 0;
       for (const mask of unique) bytes += directionalMaskBytes(mask);
-      if (bytes > this.cache.budgetBytes) { this.prepared.clear(); this.preparedBytes = 0; this.activeMasks.clear(); throw new Error('directional_receiver_plane_budget_exceeded'); }
+      if (bytes > this.cache.budgetBytes * ACTIVE_MASK_BUDGETS) { this.prepared.clear(); this.preparedBytes = 0; this.activeMasks.clear(); throw new Error('directional_receiver_plane_budget_exceeded'); }
       this.preparedBytes = bytes;
     }
     return plane;

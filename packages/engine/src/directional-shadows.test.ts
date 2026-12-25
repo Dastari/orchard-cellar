@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { celestialLightingAtCalendar } from './celestial-lighting.js';
-import { DirectionalShadowCache, groundedSpriteCaster, projectDirectionalCaster, sampleDirectionalMask, type DirectionalCaster } from './directional-shadows.js';
+import { ACTIVE_MASK_BUDGETS, DirectionalShadowCache, groundedSpriteCaster, projectDirectionalCaster, sampleDirectionalMask, type DirectionalCaster } from './directional-shadows.js';
 import { CelestialReceiverScene, resolveReceiverLight } from './receiver-lighting.js';
 
 const skyAt = (clockHours: number, lunarIllumination = 1) => celestialLightingAtCalendar({ clockHours, continuousDay: 3.5, lunarProgress: 0, lunarIllumination });
@@ -29,6 +29,28 @@ describe('directional shadow geometry and receiver resolve', () => {
     expect(cache.builds).toBe(1);
     cache.reset(); expect(cache.bytes).toBe(0);
   });
+  it('gives one shape to equal outlines, whatever picture they come from and however wide they stand', () => {
+    const cache = new DirectionalShadowCache(), sun = skyAt(9).sun;
+    const wall = (footprint: DirectionalCaster['footprint'], gap = false): DirectionalCaster => ({ ...column, footprint,
+      silhouette: { width: 4, height: 4, opaque: new Uint8Array(16).fill(1).map((one, i) => gap && i === 5 ? 0 : one), anchorX: 2, anchorY: 4 } });
+    const first = cache.get(wall(column.footprint), sun, 0, 4);
+    expect(cache.get(wall({ left: -8, top: -16, right: 8, bottom: 0 }), sun, 0, 4)).toBe(first);
+    expect(cache.get(wall(column.footprint, true), sun, 0, 4)).not.toBe(first);
+    expect(cache.builds).toBe(2);
+  });
+
+  it('draws a crowded view that needs more than one budget, and lets go of it once it is out of sight', () => {
+    const cache = new DirectionalShadowCache(64 * 1024), scene = new CelestialReceiverScene(4, cache);
+    const crowd = (count: number, first = 0) => Array.from({ length: count }, (_, i): DirectionalCaster => ({ ...column, owner: `${first + i}`, worldX: i * 16, heightSubunits: 8 + (first + i) / 16 }));
+    scene.prepare(skyAt(12), crowd(60)); scene.rasterize(0, 0, 40, 40, 0, 4);
+    const { builds, bytes } = cache;
+    expect(bytes).toBeGreaterThan(cache.budgetBytes); expect(bytes).toBeLessThanOrEqual(cache.budgetBytes * ACTIVE_MASK_BUDGETS);
+    scene.prepare(skyAt(12), crowd(60)); scene.rasterize(0, 0, 40, 40, 0, 4); expect(cache.builds).toBe(builds);
+    for (let sweep = 0; sweep < 20_000; sweep++) cache.get(column, skyAt(12).sun, 0, 4);
+    cache.get({ ...column, heightSubunits: 5 }, skyAt(12).sun, 0, 4); expect(cache.bytes).toBeLessThanOrEqual(cache.budgetBytes);
+    expect(() => { scene.prepare(skyAt(12), crowd(400)); scene.rasterize(0, 0, 40, 40, 0, 4); }).toThrow('directional_receiver_plane_budget_exceeded');
+  });
+
   it('grounds contact and directional geometry on the body rather than transparent anchor padding', () => {
     const opaque = new Uint8Array(16); opaque.fill(1, 0, 8);
     const caster = groundedSpriteCaster({ owner: 'padded-tree', worldX: 20, worldY: 100, baseHeightSubunits: 4,
