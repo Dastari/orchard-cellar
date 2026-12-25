@@ -54,6 +54,7 @@
     "./house-plans": "./src/house-plans.ts",
     "./camp-stamps": "./src/camp-stamps.ts",
     "./camp-prefabs": "./src/camp-prefabs.ts",
+    "./hub-layouts": "./src/hub-layouts.ts",
     "./house-prefabs": "./src/house-prefabs.ts",
     "./house-set": "./src/house-set.ts",
     "./map-houses": "./src/map-houses.ts",
