@@ -100,7 +100,7 @@ export function keepFarmhands(services: FarmhandServices, ctx: Context, spaceId:
     ctx.db.world_npc.insert({
       id: npcId, kind: 'farmhand', displayName: 'Farmhand', x: door.x, y: door.y, homeX: door.x, homeY: door.y, chunkX: services.chunkAt(door.x), chunkY: services.chunkAt(door.y),
       facing: 'down', moving: false, rider: undefined, wanderDirection: 'stand', nextDecisionTick: authorityTick + 40n, authorityTick,
-      health: 100, spaceId, lastHitCritical: false, panicUntilTick: undefined, panicSource: undefined, panicSourceX: 0, panicSourceY: 0, residentAction: '', residentMood: '',
+      health: 100, spaceId, lastHitCritical: false, panicUntilTick: undefined, panicSource: undefined, panicSourceX: 0, panicSourceY: 0, residentAction: '', residentMood: '', deck: false,
     });
   }
 }

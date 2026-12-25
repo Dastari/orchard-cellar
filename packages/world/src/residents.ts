@@ -43,6 +43,7 @@ type Portal = {
   toTileY: number;
 };
 type Actor = Site & {
+  deck?: boolean;
   id: bigint;
   health: number;
   moving: boolean;
@@ -622,7 +623,7 @@ export function residentStep(
     state.path = [];
     state.goal = '';
     delete state.trail;
-    return { ...stop('walking'), ...portal.to };
+    return { ...stop('walking'), ...portal.to, ...(npc.deck === true ? { deck: false } : {}) };
   }
   const leg =
     plan.role === 'delve_quartermaster' &&

@@ -36,16 +36,18 @@ function boatFixture(kind: string) {
   const touchControls = { available: false };
   const npc = { id: 100n, kind, x: (kind === 'orchard_sloop' ? 4 : 3) * TILE_SIZE_FIXED, y: 0, health: 3 };
   const snapshot = { content: { registry: bootstrapContentRegistry() }, npcs: [npc] };
-  const localMount = vi.fn<() => typeof npc | null>(() => null);
+  const localMount = vi.fn<() => typeof npc | null>(() => null), onMyLevel = vi.fn(() => true);
   const { targetBoat, interactionPrompt } = new Function('predicted', 'localMount', 'runtimeNpcMount', 'isMountWithinReach',
-    'selectedItem', 'liveItemContentDefinition', 'selectedWoodcuttingUseWithAction', 'touchControls', 'shipHelm', 'boatStepNow', code)(
-    { position: { x: 0, y: 0 } }, localMount, runtimeNpcMount, isMountWithinReach, noSelection, noSelection, noSelection, touchControls, { state: null }, () => boatStep({ by: 'foot', at: npc }, null),
+    'selectedItem', 'liveItemContentDefinition', 'selectedWoodcuttingUseWithAction', 'touchControls', 'shipHelm', 'boatStepNow', 'onMyLevel', code)(
+    { position: { x: 0, y: 0 } }, localMount, runtimeNpcMount, isMountWithinReach, noSelection, noSelection, noSelection, touchControls, { state: null }, () => boatStep({ by: 'foot', at: npc }, null), onMyLevel,
   );
-  return { targetBoat, interactionPrompt, npc, snapshot, touchControls, localMount };
+  return { targetBoat, interactionPrompt, npc, snapshot, touchControls, localMount, onMyLevel };
 }
 
 it.each(['boat', 'orchard_sloop'])('offers E to board a freshly placed %s even with another launch selected', kind => {
-  const { targetBoat, interactionPrompt, npc, snapshot } = boatFixture(kind);
+  const { targetBoat, interactionPrompt, npc, snapshot, onMyLevel } = boatFixture(kind);
+  // From a bridge nobody boards the boat right below it, and the boat is asked for as one afloat.
+  onMyLevel.mockReturnValueOnce(false); expect(targetBoat(snapshot)).toBeNull(); expect(onMyLevel).toHaveBeenLastCalledWith({ x: npc.x, y: npc.y, afloat: true });
   expect(targetBoat(snapshot)).toBe(npc);
   const prompt = interactionPrompt({ kind: 'boat', npc }, snapshot);
   expect(worldActionPrompt(prompt, '[F] Launch boat')).toBe('[E] Board boat  [F] Launch boat');
@@ -79,14 +81,16 @@ it('does not offer E for a horse twenty tiles away, but offers it within two til
   const code = ts.transpileModule(declaration.getText(source) + '\nreturn targetHorse;', {
     compilerOptions: { target: ts.ScriptTarget.ES2022 },
   }).outputText;
-  const target = new Function('predicted', 'localMount', 'runtimeNpcMount', 'isMountWithinReach', code)(
-    { position: { x: 0, y: 0 } }, () => null, runtimeNpcMount, isMountWithinReach,
+  const target = new Function('predicted', 'localMount', 'runtimeNpcMount', 'isMountWithinReach', 'onMyLevel', code)(
+    { position: { x: 0, y: 0 } }, () => null, runtimeNpcMount, isMountWithinReach, (at: { deck?: boolean }) => at.deck !== true,
   );
   const horse = { id: 90001n, kind: 'horse', x: 20 * TILE_SIZE_FIXED, y: 0 };
   const snapshot = { content: { registry: bootstrapContentRegistry() }, npcs: [horse] };
   expect(target(snapshot)).toBeNull();
   horse.x = 2 * TILE_SIZE_FIXED;
   expect(target(snapshot)).toBe(horse);
+  // Not one on the bridge over the player.
+  expect(target({ ...snapshot, npcs: [{ ...horse, deck: true }] })).toBeNull();
   horse.x += 1;
   expect(target(snapshot)).toBeNull();
 });

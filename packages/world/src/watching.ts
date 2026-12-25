@@ -145,7 +145,7 @@ export function watchTick(ctx: Context, registry: ContentRegistry, tick: bigint,
   const inTheMist = (player: Player): boolean => { let hidden = misted.get(player); if (hidden === undefined) misted.set(player, hidden = inMist(ctx.db, player, tick)); return hidden; };
   /** The clearest sight and the first noise, of everybody who is about. */
   const perceive = (npc: Npc, common: CreatureSenses, among: readonly Player[], noticeOf?: NoticeOf, behindLow?: number) => {
-    const watcher = { x: npc.x, y: npc.y, facing: npc.facing as WatcherFacing };
+    const watcher = { x: npc.x, y: npc.y, deck: npc.deck, facing: npc.facing as WatcherFacing };
     let share: number | null = null, seen: Player | undefined, heard: Player | undefined;
     for (const player of among) {
       if (player.spaceId !== npc.spaceId) continue;

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { bootstrapContentRegistry, mapArrivals, MAP_CHANGE_TABLES, plantedFruitTreeId, readMapChangeRefusal, TILE_SIZE_FIXED, type CollisionMap, type CollisionObstacle, type MapChangeTable } from '@orchard/sim';
+import { bootstrapContentRegistry, deckLayer, mapArrivals, MAP_CHANGE_TABLES, plantedFruitTreeId, readMapChangeRefusal, TILE_SIZE_FIXED, type CollisionMap, type CollisionObstacle, type MapChangeTable } from '@orchard/sim';
 import { harmOfNewIsland, requireNobodyHarmed, sameGround, thingsOnTheIsland } from './map-change-check.js';
 
 const registry = bootstrapContentRegistry(), SIZE = 832, T = TILE_SIZE_FIXED;
@@ -44,6 +44,13 @@ describe('the world before it takes a map', () => {
     // The same ground: not one table is read.
     expect(harmOfNewIsland(GRASS, island(), () => { throw new Error('read'); }, registry)).toEqual([]);
     expect(sameGround(GRASS, island([], { walls: [{ left: 1, right: 2, top: 1, bottom: 2 }] }))).toBe(false);
+  });
+
+  it('takes no bridge away below somebody, though not one cell of the ground changes', () => {
+    const river = island([], { wet: [-3, -2, -1, 0, 1, 2, 3].map(row => [x, y + row] as const) }), decks = deckLayer([{ id: 'bridge', tileX: x, tileY: y, height: 0, rows: ['.'],
+      ends: [{ tileX: x, tileY: y, side: 'w', way: 'level' }, { tileX: x, tileY: y, side: 'e', way: 'level' }] }])!, bridged: Island = { ...river, ground: { ...river.ground, decks } };
+    expect(harm(river, { player_position: [fine] }, bridged)).toMatchObject([{ table: 'player_position', fate: 'blocked' }]);
+    expect(harm(bridged, { player_position: [fine] }, river)).toEqual([]); expect(sameGround(bridged, river)).toBe(false);
   });
 
   it('leaves the trees of the wild and the animals to themselves, and no field under a path', () => {

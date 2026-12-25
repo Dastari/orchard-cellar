@@ -55,9 +55,11 @@ export function stopAt(definition: NpcContentDefinition, id: bigint, tick: bigin
   return { stop, act: stop.act ?? round.act, spaceId: child?.home === true ? childHome(definition, round.act === 'sleep') : child === undefined ? definition.home.spaceId : 0 };
 }
 const present = (person: Site, goal: Site) => person.spaceId === goal.spaceId && same(person, goal);
+/** Whoever is put somewhere, at a stop or through a door, is put on the ground there: a deck is reached on foot. */
+const putDown = (person: WalkingPerson, to: Site): Site => person.deck === true && !present(person, to) ? { ...to, deck: false } : to;
 const arrived = (person: WalkingPerson, stop: PersonStop, act: PersonAct, goal: Site): Move | null => {
   const facing = stop.facing ?? person.facing;
-  return present(person, goal) && !person.moving && person.facing === facing && person.wanderDirection === act ? null : { ...goal, facing, moving: false, wanderDirection: act };
+  return present(person, goal) && !person.moving && person.facing === facing && person.wanderDirection === act ? null : { ...putDown(person, goal), facing, moving: false, wanderDirection: act };
 };
 const towards = (from: Point, to: Point, facing: string) => to.x !== from.x ? to.x > from.x ? 'right' : 'left' : to.y !== from.y ? to.y > from.y ? 'down' : 'up' : facing;
 
@@ -70,7 +72,7 @@ export function stepRounds(definition: NpcContentDefinition, person: WalkingPers
   // Whoever is under another roof first goes to the door: out of the one house, and then into the other.
   const door = person.spaceId === goal.spaceId ? null : person.spaceId === 0 ? doors?.(goal.spaceId)?.enter : doors?.(person.spaceId)?.exit;
   if (door === undefined) return watched(person) || watched(goal) ? waits() : arrived(person, now.stop, now.act, goal);
-  if (door !== null && same(person, door.from)) { ways.delete(person.id); return { ...door.to, facing: person.spaceId === 0 ? 'up' : 'down', moving: true, wanderDirection: 'walking' }; }
+  if (door !== null && same(person, door.from)) { ways.delete(person.id); return { ...putDown(person, door.to), facing: person.spaceId === 0 ? 'up' : 'down', moving: true, wanderDirection: 'walking' }; }
   const next = door?.from ?? goal, child = definition.child === true;
   let way = ways.get(person.id);
   if (way === undefined || !present(way.goal, next) || way.path.length === 0 && tick >= way.retry) ways.set(person.id, way = { goal: next, path: route(map, person, next), retry: tick + RETRY_TICKS });
@@ -89,7 +91,7 @@ export function unwatchedPlace(definition: NpcContentDefinition, person: Walking
   const now = stopAt(definition, person.id, tick, hour, breadDay); if (now === null) return null;
   const goal = site(now.spaceId, now.stop.tileX, now.stop.tileY), out = person.spaceId === 0 || person.spaceId === goal.spaceId ? undefined : doors?.(person.spaceId)?.exit.to;
   ways.delete(person.id);
-  return out !== undefined && watched(goal) ? { ...out, facing: 'down', moving: false, wanderDirection: 'stand' } : arrived(person, now.stop, now.act, goal);
+  return out !== undefined && watched(goal) ? { ...putDown(person, out), facing: 'down', moving: false, wanderDirection: 'stand' } : arrived(person, now.stop, now.act, goal);
 }
 /** How far a player sees, with a little over. */
 export const SIGHT = 16 * tile;

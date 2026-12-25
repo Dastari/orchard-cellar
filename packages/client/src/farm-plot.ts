@@ -85,7 +85,7 @@ export function openFarmPlotCover(items: readonly WorldDepthItem[], plots: reado
       const { draw } = item;
       opened += 1;
       const masked = (part: () => void): void => { drawWithTerrainCutaway(context, mask ??= createTerrainCutawayMask(context, focus, cameraX, cameraY, scale), part); };
-      const through = (): void => { if (painted === null) masked(draw); else painted.open(rect => terrainCutawayOverlapsRect(focus, rect), masked); };
+      const through = (): void => { if (painted?.open === undefined) masked(draw); else painted.open(rect => terrainCutawayOverlapsRect(focus, rect), masked); };
       // Two openings cannot lie in one drawing: beside the plot the player's own is the one that counts.
       (item as { draw: () => void }).draw = item.opened === true && !inside ? draw : through;
     }

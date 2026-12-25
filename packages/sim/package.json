@@ -11,6 +11,8 @@
     "./game-name": "./src/game-name.ts",
     "./coin-purse": "./src/coin-purse.ts",
     "./railway": "./src/railway/index.ts",
+    "./deck": "./src/deck.ts",
+    "./map-decks": "./src/map-decks.ts",
     "./horse-cart": "./src/carts/horse-cart.ts",
     "./cart-loading": "./src/carts/cart-loading.ts",
     "./automation": "./src/automation/index.ts",

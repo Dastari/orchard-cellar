@@ -48,7 +48,7 @@ export function beginHunt(db: Db, lair: NonNullable<ReturnType<typeof lairAt>>, 
   const at = huntPlace(seed, target), npcId = FIRST_ID + boat.id % 1_000_000_000n;
   if (!wet(at, water) || db.world_npc.id.find(npcId) !== null) return false;
   db.world_npc.insert({ id: npcId, kind: SERPENT, displayName: lair.name, x: at.x, y: at.y, homeX: at.x, homeY: at.y, chunkX: chunkAt(at.x), chunkY: chunkAt(at.y), facing: at.x < target.x ? 'right' : 'left', moving: true, rider: undefined,
-    wanderDirection: 'idle', nextDecisionTick: tick, authorityTick: tick, health: lair.health, spaceId: spaceId, lastHitCritical: false, panicUntilTick: undefined, panicSource: undefined, panicSourceX: 0, panicSourceY: 0, residentAction: '', residentMood: '' });
+    wanderDirection: 'idle', nextDecisionTick: tick, authorityTick: tick, health: lair.health, spaceId: spaceId, lastHitCritical: false, panicUntilTick: undefined, panicSource: undefined, panicSourceX: 0, panicSourceY: 0, residentAction: '', residentMood: '', deck: false });
   db.sea_hunt.insert({ npcId, boatId: boat.id, spaceId: spaceId, lair: lair.id, phase: 'rise', sinceTick: tick, fromX: 0, fromY: 0, toX: 0, toY: 0, missed: 0, struck: false, maximumHealth: lair.health, seenTick: tick });
   return true;
 }

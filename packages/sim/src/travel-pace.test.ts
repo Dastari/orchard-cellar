@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import { combatSkillEffects } from './combat-skills.js';
+import { deckLayer } from './deck.js';
 import { explorerSkillEffects, pathfinderPermille } from './explorer-skills.js';
 import { hearthEnemyStepDistance } from './hearth-enemy-behavior.js';
-import { movePlayerAtSpeedPermille } from './movement.js';
+import { PLAYER_HITBOX_FOOT_OFFSET, movePlayerAtSpeedPermille } from './movement.js';
 import { boatSpeedPermille, movePlayerMounted, sailingSkillEffects } from './sailing-skills.js';
 import { SHIP_DATA, sailingShip } from './sailing.js';
 import { SIM_STEPS_PER_AUTHORITY_TICK } from './net-timing.js';
-import { FIXED_UNITS_PER_PIXEL, type CollisionMap, type Direction, type PlayerState } from './state.js';
+import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED, type CollisionMap, type Direction, type PlayerState } from './state.js';
 import {
   HUNTERS_STRIDE_PERCENT, USUAL_TRAVEL_PACE as pace, besideWalkers, footPermille, horsePermille, limitedBonus, mountedPermille, pacedShip,
   tilesPerSecond, travelPace, warningTicks, type OnFoot,
@@ -68,6 +69,26 @@ describe('even steps', () => {
       }
       expect(client.position).toEqual(world.position);
     }
+  });
+});
+
+describe('a deck above the ground', () => {
+  /** A bridge of three rows, fourteen tiles from bank to bank, three steps above the road below it. */
+  const rows = ['##############', ...Array<string>(3).fill('..............'), '##############'];
+  const bridged: CollisionMap = { ...open, elevations: new Int16Array(160_000), decks: deckLayer([{ id: 'way', tileX: 10, tileY: 10, height: 3, rows, ends: [] }])! };
+  const tile = (at: number) => Math.round((at + .5) * TILE_SIZE_FIXED);
+  const way = (map: CollisionMap, kind: string | undefined, permille: number, up: boolean) => {
+    let one: PlayerState = { ...from(tile(11), tile(12) + PLAYER_HITBOX_FOOT_OFFSET + 48), ...(up ? { deck: true as const } : {}) }; const steps: number[] = [];
+    for (let i = 0; i < 60; i += 1) { const next = kind === undefined ? movePlayerAtSpeedPermille(one, 'right', map, permille) : movePlayerMounted(one, 'right', map, kind, permille, pace); steps.push(next.position.x - one.position.x); one = next; }
+    return { steps, up: one.deck === true };
+  };
+  it.each([
+    ['a walk', undefined, foot()], ['a run', undefined, foot({ running: run() })], ['a low walk', undefined, foot({ low: true })], ['a walk with every skill', undefined, foot({ skillPermille: 150 })],
+    ['a horse', 'horse', horsePermille(3)],
+  ] as const)('is crossed, and passed below, step for step as open ground is: %s', (_, kind, permille) => {
+    const plain = way(open, kind, permille, false), over = way(bridged, kind, permille, true), under = way(bridged, kind, permille, false);
+    expect(plain.steps.every(step => step > 0)).toBe(true);
+    expect(over).toEqual({ steps: plain.steps, up: true }); expect(under).toEqual({ steps: plain.steps, up: false });
   });
 });
 

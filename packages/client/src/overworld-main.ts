@@ -27,7 +27,7 @@ import { workshopWorldItems } from './workshop-render.js';
 import { innServiceDepthItems, loadInnServiceArt } from './inn-service.js';
 import { WorkDesk } from './inn-orders.js';
 import { nearWillowCart, drawFreight, freightCollision, freightView, willowCartInteractions } from './willow-freight.js';
-import { drawResidentPortrait, drawWorldResident, npcLook, residentActivity, residentAside, residentRemark, residentRemarkVisible, type ResidentRemark } from './gameplay-residents.js';
+import { drawResidentPortrait, drawWorldResident, npcLook, residentActivity, residentAside, residentRemark, residentRemarkVisible, type PlayerAnchor, type ResidentRemark } from './gameplay-residents.js';
 import { seenAt } from './resident-seats.js';
 import { dressedAppearance, gearLook, ownDyes, type WardrobeRole } from './gameplay-wardrobe.js';
 import { Greetings, personRemark } from './gameplay-people-remarks.js';
@@ -272,7 +272,7 @@ import {
   type NetworkDirection,
   type OverworldView,
 } from './net/overworld-connection.js';
-import { AvatarAnimationController, LocalActionPresentation, FrameVisualTickClock, PresentationCorrection, ProjectileSnapshotBuffer, RemoteSnapshotBuffer, RenderTickClock, VisualTickClock, presentationAuthorityTick, type SampledProjectile, type SampledRemote } from './net/netcode.js';
+import { AvatarAnimationController, LocalActionPresentation, FrameVisualTickClock, PresentationCorrection, ProjectileSnapshotBuffer, RemoteSnapshotBuffer, RenderTickClock, VisualTickClock, npcSnapshot, presentationAuthorityTick, type SampledProjectile, type SampledRemote } from './net/netcode.js';
 import { climbsStill, playerJumpPose } from '@orchard/engine/player-jump';
 import { DEFAULT_PLAYER_APPEARANCE, drawOverworldAvatar, drawOverworldPlaceable, drawPlayerHeadPortrait, drawPlayerPaperDoll, drawNpcPortrait, drawUiAsset, loadOverworldArt, type WorldVisualBounds } from '@orchard/engine/overworld-art';
 import { cameraAxisOffset, cameraAxisOffsetWithStartPadding } from '@orchard/engine/camera';
@@ -315,6 +315,10 @@ import {
   worldPassLayout,
 } from '@orchard/engine/renderer';
 import { cellarExposedWallAt, terrainBiomeAt, cellarWallSourceAtProjectedTile, terrainContactWorldYForPlayer, terrainElevationAtWorldFoot, terrainLyingMapY, terrainMapYOfDrawn, terrainColorAt, terrainBaseDatum, terrainPlaneCollisionCellAt, terrainProjectionStyle, terrainProjectedElevationAtFoot, terrainProjectedDepthAtFoot, terrainProjectedWorldYAtFoot, terrainVisualProjectionRowsPerLevel, type TerrainArray } from '@orchard/engine/terrain-sampling';
+import { deckView } from '@orchard/engine/deck-view';
+import { deckTileKey } from '@orchard/sim/map-decks';
+import { arrivesUp, deckAt, sameLevel, standsUp, type Standing } from '@orchard/sim/deck';
+import { levelOf } from './painter-level.js';
 import { interpolateFixedPosition, rebaseInterpolationPosition } from './overworld-prediction.js';
 import { LocalProjectileTracker } from './local-projectile-flight.js';
 import {
@@ -647,7 +651,7 @@ function castSpellAtPointer(spell: Spell): void {
   const row = liveSpellBook().spells.get(spell);
   if (!row) return;
   if (row.target.kind === 'chosen') return travel.choose(row.spellKind, travelView(latestSnapshot, renderTickClock.renderTick), subject => sendMagic(spell, { x: 0, y: 0, target: 0n, subject }));
-  const depth = terrainProjectedDepthAtFoot(renderTerrainFor(latestSnapshot),
+  const depth = terrainProjectedDepthAtFoot(ownGround(renderTerrainFor(latestSnapshot)),
     predicted.position.x / FIXED_UNITS_PER_PIXEL, terrainContactWorldYForPlayer(predicted.position.y / FIXED_UNITS_PER_PIXEL));
   const tileX = Math.floor(x / 16), tileY = Math.floor((y + depth) / 16);
   const aim = aimSpell(row, {
@@ -1214,7 +1218,11 @@ const dyeVats = new DyeVats({ root: document.body,
   closed: () => { overworldUi.openWindow = null; canvas.focus(); } });
 const climbingRopes = new ClimbingRopes({ rows: () => network.climbingRopes(),
   hang: () => showPickup(network.hangClimbingRope(), 'The rope hangs. Push against the wall to climb', 'rope_cast'),
+  climb: id => showResult(network.climbClimbingRope(id), null),
   take: id => showPickup(network.takeClimbingRope(id), 'Rope taken back', 'rope_pull') });
+/** Where the player stands, with the level. */
+const ownStanding = (): Standing | null => predicted === null ? null : { ...predicted.position, deck: predicted.deck === true, ...(worldCollision.decks !== undefined && rowsABoat(latestSnapshot, latestSnapshot.identityHex) && { afloat: true }) };
+const ownClimber = () => predicted === null ? null : { position: ownStanding()!, facing: predicted.facing };
 const townResult = (promise: Promise<void>): void => showResult(promise, null, undefined, TOWN_FAILURES);
 const townLaw = new TownLawClient({ calls: { own: () => network.ownTownLaw(), ask: good => townResult(network.askForTownGood(good)), take: good => townResult(network.takeTownGood(good)), letGo: () => townResult(network.letGoOfTownGood()),
   lock: () => network.ownTownLock(), begin: lock => townResult(network.beginTownLock(lock)), pin: heldMs => townResult(network.setTownPin(heldMs)), ease: () => townResult(network.easeTownLock()),
@@ -2808,10 +2816,16 @@ function directionFromKeys(): NetworkDirection {
 function playerState(row: PlayerPosition): PlayerState {
   return {
     position: { x: row.x, y: row.y },
+    ...(row.deck ? { deck: true as const } : {}),
     facing: row.facing as Direction,
     moving: row.moving,
     location: 'estate',
   };
+}
+
+/** This ground as the player has it under the feet: up on a deck that deck counts, below it the ground does. */
+function ownGround(terrain: TerrainArray): TerrainArray {
+  return predicted?.deck === true ? deckView(terrain, worldCollision.decks)?.terrain ?? terrain : terrain;
 }
 
 function projectedLightObstacle(
@@ -3846,7 +3860,7 @@ function update(): void {
     if (ride !== null) seaLine.approach(snapshot.content.registry, { spaceId: activeSpaceDefinition.spaceId, ...predicted.position });
     const terrain = renderTerrainFor(snapshot);
     const tileX = Math.floor(predicted.position.x / TILE_SIZE_FIXED), tileY = Math.floor(predicted.position.y / TILE_SIZE_FIXED);
-    const { biome, ground } = groundUnderFoot(snapshot, terrain, tileX, tileY);
+    const { biome, ground } = groundUnderFoot(snapshot, terrain, tileX, tileY, predicted.deck === true);
     worldSounds.observe(performance.now(), predicted.position, {
       space: activeSpaceDefinition.spaceId, day: authorityDayProgress(weatherTick),
       biome, ground, season: calendar.season,
@@ -4091,16 +4105,7 @@ function update(): void {
       boatHealth.set(npc.id, { health: npc.health, x: npc.x, y: npc.y, spaceId: npc.spaceId });
     }
     const buffer = npcBuffers.get(npc.id) ?? new RemoteSnapshotBuffer();
-    buffer.push({
-      authorityTick: npc.authorityTick,
-      x: npc.x,
-      y: npc.y,
-      facing: npc.facing,
-      actionKind: 'none',
-      actionStartedTick: 0n,
-      equippedKind: 'empty',
-      equippedLit: true,
-    });
+    buffer.push(npcSnapshot(npc));
     npcBuffers.set(npc.id, buffer);
   });
   network.drainDeletedNpcIds((id) => {
@@ -4666,7 +4671,7 @@ function bowTargetOriginWorld(): { readonly x: number; readonly y: number } | nu
 function cursorAimVector(): { readonly x: number; readonly y: number } | null {
   const origin = bowTargetOriginWorld();
   if (origin === null || worldPointer === null) return null;
-  return bowAimFromCursor(renderTerrainFor(latestSnapshot), origin, worldPointer,
+  return bowAimFromCursor(ownGround(renderTerrainFor(latestSnapshot)), origin, worldPointer,
     latestCameraX, latestCameraY, latestRenderedZoom);
 }
 
@@ -4903,7 +4908,7 @@ function refreshHoveredInteractionTile(): void {
     hoveredInteractionTile = null;
     return;
   }
-  const terrain = renderTerrainFor(latestSnapshot);
+  const terrain = ownGround(renderTerrainFor(latestSnapshot));
   const playerWorldX = predicted.position.x / FIXED_UNITS_PER_PIXEL;
   const playerWorldY = predicted.position.y / FIXED_UNITS_PER_PIXEL;
   const terrainProjectionPixels = terrainProjectedDepthAtFoot(
@@ -4986,7 +4991,7 @@ function homesteadPlacementBlocked(
 
 function targetWorldItem(snapshot: OverworldView): WorldItem | null {
   if (predicted === null) return null;
-  return nearbyWorldItem(predicted.position.x, predicted.position.y, snapshot.worldItems);
+  return nearbyWorldItem(predicted.position.x, predicted.position.y, worldCollision.decks === undefined ? snapshot.worldItems : [...snapshot.worldItems].filter(onMyLevel));
 }
 
 function targetEmbeddedArrow(snapshot: OverworldView): WorldProjectile | null {
@@ -4995,7 +5000,7 @@ function targetEmbeddedArrow(snapshot: OverworldView): WorldProjectile | null {
     predicted.position.x,
     predicted.position.y,
     [...snapshot.projectiles].filter((projectile) => (
-      projectile.state === 'hit' && projectile.hitKind === 'combat_target'
+      projectile.state === 'hit' && projectile.hitKind === 'combat_target' && onMyLevel(projectile)
     )),
   );
 }
@@ -5266,21 +5271,23 @@ function nearbyCraftingStations(snapshot: OverworldView): readonly CraftingStati
 }
 
 /** The ground as the footstep sounds and the dust under the feet know it. */
-function groundUnderFoot(snapshot: OverworldView, terrain: TerrainArray, tileX: number, tileY: number): { readonly biome: string; readonly ground: string } {
+function groundUnderFoot(snapshot: OverworldView, terrain: TerrainArray, tileX: number, tileY: number, up = false): { readonly biome: string; readonly ground: string } {
   const biome = activeSpaceDefinition.rogueRoom?.theme ?? terrainBiomeAt(terrain, tileX, tileY);
   const tile = terrainIndexAt(terrain, tileX, tileY);
   return { biome, ground: activeSpaceDefinition.environment === 'indoor' ? indoorSurface(terrain.hearthInteriorFloorStyles?.[tile])
-    : bridgeSurface(topsideMapRecords(snapshot)?.objects, tileX, tileY) ?? footSurface(biome, terrain.cellParts?.get(tile)) };
+    // Below a deck one walks on the ground, whatever the deck is made of.
+    : (up || worldCollision.decks === undefined || deckAt(worldCollision, tileX, tileY) === undefined ? bridgeSurface(topsideMapRecords(snapshot)?.objects, tileX, tileY) ?? (up ? 'stone_bridge' : undefined) : undefined)
+      ?? footSurface(biome, terrain.cellParts?.get(tile)) };
 }
 
-/** Everybody whose feet or hooves touch the ground now: not in the air, not on a wall, not in a boat. Whoever hides under a shroud leaves no trail. */
-function* walkersInSight(snapshot: OverworldView, anchors: ReadonlyMap<string, { readonly x: number; readonly y: number; readonly lift?: number }>): Generator<Walker> {
+/** Everybody whose feet or hooves touch the ground now: not on a deck, not in the air, not on a wall, not in a boat. Whoever hides under a shroud leaves no trail. */
+function* walkersInSight(snapshot: OverworldView, anchors: ReadonlyMap<string, PlayerAnchor>): Generator<Walker> {
   const mounts = new Map<string, WorldNpc>();
   for (const npc of snapshot.npcs) if (npc.rider !== undefined) mounts.set(npc.rider.toHexString(), npc);
   const tick = snapshot.clock?.authorityTick ?? 0n;
   for (const [id, anchor] of anchors) {
     const jump = snapshot.playerJumps.get(id), mount = mounts.get(id);
-    if (jump !== undefined && tick <= jump.untilTick) continue;
+    if (anchor.deck === true || jump !== undefined && tick <= jump.untilTick) continue;
     if (shroudStepOf(snapshot.players.get(id)?.shroud ?? 0) !== 0) continue;
     if (mount !== undefined && runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'boat') continue;
     yield { id, x: anchor.x, y: anchor.y + (anchor.lift ?? 0), mounted: mount !== undefined };
@@ -5304,6 +5311,8 @@ function localMount(snapshot: OverworldView): WorldNpc | null {
   return snapshot.npcs.find((npc) => npc.rider?.toHexString() === snapshot.identityHex) ?? null;
 }
 
+/** Whether somebody is in a boat: then no bridge is under them, only over them. */
+const rowsABoat = (snapshot: OverworldView, id: string | null): boolean => id !== null && [...snapshot.npcs].some(npc => npc.rider?.toHexString() === id && runtimeNpcMount(snapshot.content.registry, npc)?.adapter === 'boat');
 const NO_EGGS: ReadonlyMap<bigint, number> = new Map();
 const calendarTickNow = (snapshot: OverworldView): bigint => (snapshot.clock?.authorityTick ?? 0n) + cropCalendarOffsetForSnapshot(snapshot);
 /** What an animal looks like. One of a farm has a `family` of pictures while it is young or shorn, and `farm` set: nobody hunts it. */
@@ -5457,7 +5466,7 @@ function targetHorse(snapshot: OverworldView): WorldNpc | null {
   for (const npc of snapshot.npcs) {
     const mount = runtimeNpcMount(snapshot.content.registry, npc);
     if (mount?.adapter !== 'horse' || npc.rider !== undefined) continue;
-    if (!isMountWithinReach(predicted.position, npc, mount)) continue;
+    if (!isMountWithinReach(predicted.position, npc, mount) || !onMyLevel(npc)) continue;
     const dx = npc.x - predicted.position.x;
     const dy = npc.y - predicted.position.y;
     const distance = dx * dx + dy * dy;
@@ -5478,7 +5487,7 @@ function targetBoat(snapshot: OverworldView): WorldNpc | null {
   for (const npc of snapshot.npcs) {
     const mount = runtimeNpcMount(snapshot.content.registry, npc);
     if (mount?.adapter !== 'boat' || npc.rider !== undefined || npc.health === 0) continue;
-    if (!isMountWithinReach(predicted.position, npc, mount)) continue;
+    if (!isMountWithinReach(predicted.position, npc, mount) || !onMyLevel({ x: npc.x, y: npc.y, afloat: true })) continue;
     const dx = npc.x - predicted.position.x;
     const dy = npc.y - predicted.position.y;
     const distance = dx * dx + dy * dy;
@@ -5488,6 +5497,11 @@ function targetBoat(snapshot: OverworldView): WorldNpc | null {
     }
   }
   return nearest;
+}
+
+/** Whether no deck lies between the player and somebody or something, as the world judges it. */
+function onMyLevel(at: Standing): boolean {
+  return worldCollision.decks === undefined || predicted === null || sameLevel(ownStanding()!, at, worldCollision);
 }
 
 function targetMerchant(snapshot: OverworldView): WorldNpc | null {
@@ -5500,7 +5514,7 @@ function targetMerchant(snapshot: OverworldView): WorldNpc | null {
     const dx = npc.x - predicted.position.x;
     const dy = npc.y - predicted.position.y;
     const distanceSquared = dx * dx + dy * dy;
-    if (distanceSquared > maximumDistanceSquared || distanceSquared >= nearestDistanceSquared) continue;
+    if (distanceSquared > maximumDistanceSquared || distanceSquared >= nearestDistanceSquared || !onMyLevel(npc)) continue;
     nearest = npc;
     nearestDistanceSquared = distanceSquared;
   }
@@ -5754,7 +5768,7 @@ function collectLegacyInteractions(snapshot: OverworldView): EInteractionTarget[
   });
   const merchant = targetMerchant(snapshot);
   if (merchant !== null) candidates.push({
-    kind: 'merchant', x: merchant.x, y: merchant.y,
+    kind: 'merchant', x: merchant.x, y: merchant.y, deck: merchant.deck,
     stableId: `merchant:${merchant.id}`, npc: merchant,
   });
   for (const player of snapshot.players) {
@@ -5765,16 +5779,16 @@ function collectLegacyInteractions(snapshot: OverworldView): EInteractionTarget[
     const dx = player.x - predicted.position.x;
     const dy = player.y - predicted.position.y;
     if (dx * dx + dy * dy > (3 * TILE_SIZE_FIXED) ** 2) continue;
-    candidates.push({ kind: 'player', x: player.x, y: player.y, stableId: `player:${id}`, player });
+    candidates.push({ kind: 'player', x: player.x, y: player.y, deck: player.deck, ...(worldCollision.decks !== undefined && rowsABoat(snapshot, id) && { afloat: true }), stableId: `player:${id}`, player });
   }
   const horse = targetHorse(snapshot);
   if (horse !== null) candidates.push({
-    kind: 'horse', x: horse.x, y: horse.y,
+    kind: 'horse', x: horse.x, y: horse.y, deck: horse.deck,
     stableId: `horse:${horse.id}`, npc: horse,
   });
   const boat = targetBoat(snapshot);
   if (boat !== null) candidates.push({
-    kind: 'boat', x: boat.x, y: boat.y,
+    kind: 'boat', x: boat.x, y: boat.y, afloat: true,
     stableId: `boat:${boat.id}`, npc: boat,
   });
   for (const resource of snapshot.resources) {
@@ -5810,7 +5824,7 @@ function collectLegacyInteractions(snapshot: OverworldView): EInteractionTarget[
   }
   const embeddedArrow = targetEmbeddedArrow(snapshot);
   if (embeddedArrow !== null) candidates.push({
-    kind: 'embedded_arrow', x: embeddedArrow.x, y: embeddedArrow.y,
+    kind: 'embedded_arrow', x: embeddedArrow.x, y: embeddedArrow.y, deck: embeddedArrow.deck,
     stableId: `embedded-arrow:${embeddedArrow.id}`, projectile: embeddedArrow,
   });
   const crop = targetCrop(snapshot);
@@ -5834,7 +5848,7 @@ function collectLegacyInteractions(snapshot: OverworldView): EInteractionTarget[
   });
   const item = targetWorldItem(snapshot);
   if (item !== null) candidates.push({
-    kind: 'world_item', x: item.x, y: item.y,
+    kind: 'world_item', x: item.x, y: item.y, deck: item.deck,
     stableId: `item:${item.id}`, item,
   });
   return candidates;
@@ -5871,9 +5885,9 @@ worldInteractions.register('village-board', snapshot => predicted === null || lo
 worldInteractions.register('mailbox', snapshot => predicted === null || localMount(snapshot) !== null ? []
   : mailInteractions(snapshot.content.registry, boxesHere(), predicted.position, id => { mailboxUsed = id; updateMail(); retainedUi.reconcile(); }));
 worldInteractions.register('climbing-rope', snapshot => predicted === null || localMount(snapshot) !== null ? []
-  : climbingRopes.interactions(snapshot.identityHex, activeSpaceDefinition.spaceId, predicted.position));
+  : climbingRopes.interactions(snapshot.identityHex, activeSpaceDefinition.spaceId, ownStanding()!, openLand, () => climbStrength(snapshot)));
 worldInteractions.register('town-law', snapshot => predicted === null || localMount(snapshot) !== null ? []
-  : townLaw.interactions(townView(snapshot), { position: predicted.position, low: network.ownPosition()?.low === true }, snapshot.npcs));
+  : townLaw.interactions(townView(snapshot), { position: ownStanding()!, low: network.ownPosition()?.low === true }, snapshot.npcs));
 const worldSpellPages = new WorldSpellPages();
 worldInteractions.register('own-shown', snapshot => localMount(snapshot) !== null ? [] : ownShownInteractions(ownFollowers.placed(snapshot.ownShown), activeSpaceDefinition.spaceId, row => {
   overworldUi.openWindow = null;
@@ -6003,7 +6017,8 @@ worldInteractions.register('farmhand', snapshot => {
 
 function targetInteraction(snapshot: OverworldView) {
   return predicted === null ? null
-    : worldInteractions.resolve(snapshot, predicted.position.x, predicted.position.y);
+    : worldInteractions.resolve(snapshot, predicted.position.x, predicted.position.y, worldCollision.decks === undefined ? undefined
+      : at => onMyLevel({ x: at.x, y: at.y, deck: at.deck ?? arrivesUp(at, worldCollision), ...(at.afloat === true && { afloat: true }) }));
 }
 
 function interactionPrompt(target: EInteractionTarget, snapshot: OverworldView): string | null {
@@ -6845,7 +6860,7 @@ function renderFrame(alpha = 1): void {
   lastFramePresentation = 'playing';
   const standInsBeforeFrame = lazyArtStandInReads();
   const localJumpState = snapshot.identityHex === null ? undefined : snapshot.playerJumps.get(snapshot.identityHex);
-  const cameraJump = localAuthority === undefined ? null : playerJumpPose(renderTerrainFor(snapshot), localJumpState, localAuthority, renderTickClock.renderTick);
+  const cameraJump = localAuthority === undefined ? null : playerJumpPose(renderTerrainFor(snapshot), localJumpState, localAuthority, renderTickClock.renderTick, deckView(renderTerrainFor(snapshot), worldCollision.decks)?.terrain);
   // The first picture of an arrival comes before the tick that sets the predicted place. It has to look at the place the
   // world gives: the look chooses which land is kept, and a look elsewhere sent the land of the arrival away again.
   const standing = renderedLocal ?? localAuthority;
@@ -6871,7 +6886,7 @@ function renderFrame(alpha = 1): void {
   const localTerrainContactY = terrainContactWorldYForPlayer(localY);
   const ownContactY = terrainContactWorldYForPlayer(ownY);
   // Whoever climbs hangs at no height of the ground: the picture and the round of sight go with them.
-  const projectedOwnY = cameraJump?.climb ? ownY - cameraJump.climb.lift : terrainProjectedWorldYAtFoot(terrain, ownX, ownContactY) + (ownY - ownContactY);
+  const projectedOwnY = cameraJump?.climb ? ownY - cameraJump.climb.lift : terrainProjectedWorldYAtFoot(ownGround(terrain), ownX, ownContactY) + (ownY - ownContactY);
   const projectedLocalY = far === null ? projectedOwnY : terrainProjectedWorldYAtFoot(terrain, localX, localTerrainContactY) + (localY - localTerrainContactY);
   roomsShown = roomSight.update({ identity: snapshot.identityHex, registry: snapshot.content.registry, spaceId: activeSpaceDefinition.spaceId, x: ownX, y: ownContactY,
     remembered: snapshot.ownRoomsSeen, now: renderStarted, calm: reducedMotionPreference.matches || readReducedFlashes() });
@@ -6939,7 +6954,7 @@ function renderFrame(alpha = 1): void {
   const worldPixels = activeSpaceDefinition.sizeTiles * 16;
   const calmMotion = reducedMotionPreference.matches || readReducedMotion() || readReducedFlashes();
   sceneStage.update(snapshot.connected ? snapshot.ownScene : null, { tick: renderTickClock.renderTick, spaceId: activeSpaceDefinition.spaceId, calm: calmMotion });
-  const sceneCam = far === null && !lightingPreview ? sceneStage.camera(localX, projectedLocalY, (x, y) => terrainProjectedElevationAtFoot(terrain, x, y)) : null;
+  const sceneCam = far === null && !lightingPreview ? sceneStage.camera(localX, projectedLocalY, (x, y) => terrainProjectedElevationAtFoot(ownGround(terrain), x, y)) : null;
   const glide = cameraGlide.apply({ x: 0, y: 0 }, alpha);
   const greatFoe = bossHud.shown === null || calmMotion || sceneCam !== null || far !== null ? undefined : snapshot.npcs.get(bossHud.shown);
   const lean = bossLean.next(bossLeanTo(greatFoe === undefined ? null : { x: greatFoe.x / FIXED_UNITS_PER_PIXEL, y: greatFoe.y / FIXED_UNITS_PER_PIXEL,
@@ -7093,7 +7108,10 @@ function renderFrame(alpha = 1): void {
   const sea = helmWeather(snapshot), shipRow = (id: bigint) => { const row = network.shipHelmOf(id); return row === null ? null : helmRow(row); };
   const farmPlots = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? farmPlotTargets(snapshot.homesteads) : [];
   const clearStandTiles = clearStandTilesFor(terrain, debugEntitiesHidden ? [] : industry.occupiedTiles());
+  // Whoever walks is judged by the ground for walkers; nobody afloat is asked for.
   const painterInput = {
+    decks: deckView(terrain, worldCollision.decks), localOnDeck: far === null && predicted?.deck === true,
+    standsHigh: (x: number, y: number, deck: boolean | undefined) => standsUp({ x, y }, deck, worldCollision),
     terrain, cameraX, cameraY, frame, scale, sightCrop, nightEyes: explorerSkills(snapshot).nightEyes, brightness: sceneStage.brightness, clearStandTiles,
     context, seasonalDynamic, localX, localTerrainContactY, art,
     groundCache, viewportWidth, viewportHeight, debugEntitiesHidden, projectedLocalY, farView: far !== null,
@@ -7175,7 +7193,7 @@ function renderFrame(alpha = 1): void {
     };
     enqueueCarts(carts, row => { const pose = own.get(row.id); return pose === undefined ? cartViews.pose(row, alpha) : { ...pose, x: pose.x + glide.x, y: pose.y + glide.y }; }, {
       context, cameraX, cameraY, scale, dark, visible: (x, y) => inSight(x, y) && worldPointVisible(x, y, painter.visible),
-      enqueue: painter.enqueueWorldDepth, light: (light, y) => { if (inSight(light.worldX, light.worldY)) painter.pointLights.push(painter.projectedLight(light, y)); },
+      enqueue: (x, y, item, deck) => levelOf(painter, deck).enqueueWorldDepth(x, y, item), light: (light, y, deck) => { if (inSight(light.worldX, light.worldY)) painter.pointLights.push(levelOf(painter, deck).projectedLight(light, y)); },
       puller: lead => {
         const hand = handHauled.get(lead.id), horse = hand === undefined ? snapshot.npcs.get(lead.horseId) : undefined, rider = hand ?? horse?.rider?.toHexString();
         const now = horse === undefined ? undefined : npcDisplay.get(horse.id);
@@ -7189,10 +7207,13 @@ function renderFrame(alpha = 1): void {
     castStance: id => castStance(network.magicCasts(), id, renderAuthorityTick, spellBook(snapshot.content.registry)) });
   enqueueFootPuffs(snapshot, terrain, painterContext, painter.renderedPlayerAnchors);
   const {
-    terrainProjectionMargin, projectionAt, worldDepthItems, movingCelestialCasters,
+    terrainProjectionMargin, projectionAt, worldDepthItems, movingCelestialCasters, upper,
     nameplates, questMarkerAnchors, renderedPlayerAnchors, targetableEntities, pointLights,
     frameAmbient, frameSky, windTrees,
   } = painter;
+  // Where somebody is drawn who may stand on a deck, and what belongs to the player's own height.
+  const projectionOn = (x: number, y: number, deck: boolean | undefined): number => levelOf({ projectionAt, upper }, deck).projectionAt(x, y);
+  const ownProjectionAt = predicted?.deck === true && upper !== undefined ? upper.projectionAt : projectionAt;
   const { supper } = workDesk;
   if (supper && supper.spaceId === activeSpaceDefinition.spaceId) {
     loadSupperArt();
@@ -7250,7 +7271,7 @@ function renderFrame(alpha = 1): void {
         draw:()=>drawFreight(context,freight,cameraX,cameraY,scale)});
     }
   }
-  const fightGroundView={cameraX,cameraY,scale,projectY:(x:number,y:number)=>y-projectionAt(x,y)},fightSigns:(()=>void)[]=[];
+  const fightSigns:(()=>void)[]=[];
   const shelters=[...snapshot.enemyPatches??[]].filter(patch=>patch.spaceId===activeSpaceDefinition.spaceId&&patch.until>renderAuthorityTick
     &&snapshot.content.registry.combatAbilities.get(`combat_ability:${patch.ability}`)?.patch?.shelter===true);
   warningCover.keep(new Set([...snapshot.enemyAttacks??[]].map(({npcId})=>String(npcId))));
@@ -7258,8 +7279,10 @@ function renderFrame(alpha = 1): void {
     if(attack.spaceId!==activeSpaceDefinition.spaceId || (sight && !snapshot.npcs.get(attack.npcId)))continue;
     const ability=attack.ability?snapshot.content.registry.combatAbilities.get(`combat_ability:${attack.ability}`):undefined;
     if(attack.ability&&ability===undefined)continue;
+    // On the level of whoever strikes.
+    const deck=snapshot.npcs.get(attack.npcId)?.deck,fightGroundView={cameraX,cameraY,scale,projectY:(x:number,y:number)=>y-projectionOn(x,y,deck)};
     const draw=()=>ability===undefined?drawEnemyAttackTelegraph(context,{...attack,pattern:attack.pattern as EnemyAttackPattern},renderAuthorityTick,
-      cameraX,cameraY,scale,(x,y)=>y-projectionAt(x,y)):drawAbilityWarning(context,ability,attack,renderAuthorityTick,fightGroundView,
+      cameraX,cameraY,scale,fightGroundView.projectY):drawAbilityWarning(context,ability,attack,renderAuthorityTick,fightGroundView,
         warningCover.reached(String(attack.npcId),ability,attack,shelters,projectileCollision));
     fightSigns.push(draw);
     worldDepthItems.push({
@@ -7277,7 +7300,7 @@ function renderFrame(alpha = 1): void {
   for(const patch of snapshot.enemyPatches??[]) {
     const authored=snapshot.content.registry.combatAbilities.get(`combat_ability:${patch.ability}`)?.patch;
     if(authored===undefined||patch.spaceId!==activeSpaceDefinition.spaceId||!inSight(patch.x/FIXED_UNITS_PER_PIXEL,patch.y/FIXED_UNITS_PER_PIXEL))continue;
-    const draw=()=>drawEnemyPatch(context,authored.ground,patch,renderAuthorityTick,fightGroundView,authored.shelter);
+    const draw=()=>drawEnemyPatch(context,authored.ground,patch,renderAuthorityTick,{cameraX,cameraY,scale,projectY:(x,y)=>y-projectionAt(x,y)},authored.shelter);
     fightSigns.push(draw);
     worldDepthItems.push({footY:(terrain.worldHeight??terrain.height)*16+16,elevationLayer:patch.elevation,depthPhase:'surface',
       mapY:terrainLyingMapY(terrain,patch.x/FIXED_UNITS_PER_PIXEL,patch.y/FIXED_UNITS_PER_PIXEL),tie:`combat-ground:${patch.id}`,draw});
@@ -7302,7 +7325,7 @@ function renderFrame(alpha = 1): void {
   latestTargetableEntities = targetableEntities;
   // Lighting needs the spells before the depth pass. A hand and a tip are measured while the figures are drawn.
   spellStage.update({ rows: network.magicCasts(), passed: network.passedCasts(), passing: id => travel.passing(id), states: network.spellStates(), book: spellBook(snapshot.content.registry), reducedFlashes: readReducedFlashes(), space: activeSpaceDefinition.spaceId, tick: renderTickClock.renderTick, anchors: renderedPlayerAnchors,
-    project: projectionAt, elevationAt: (x, y) => terrainProjectedElevationAtFoot(terrain, x, y), visible: inSight, own: snapshot.identityHex ?? undefined,
+    project: ownProjectionAt, elevationAt: (x, y) => terrainProjectedElevationAtFoot(ownGround(terrain), x, y), visible: inSight, own: snapshot.identityHex ?? undefined,
     centreX: cameraX + frame.layout.width / scale / 2, centreY: cameraY + frame.layout.height / scale / 2, calm: reducedMotionPreference.matches,
     // Fire clings to what it hit, wherever that runs.
     target: (id, fallen) => {
@@ -7317,14 +7340,14 @@ function renderFrame(alpha = 1): void {
   const mapYOfDrawn = (x: number, footY: number, level: number, lying: boolean): number => terrainMapYOfDrawn(terrain, x, footY, level, lying);
   spellStage.enqueue(worldDepthItems, context, cameraX, cameraY, scale, (terrain.worldHeight ?? terrain.height) * 16 + 16, painter.drawSouthFacingReceiver, mapYOfDrawn);
   const journeys = travelView(snapshot, renderTickClock.renderTick);
-  travel.update(journeys, { tick: renderTickClock.renderTick, reducedFlashes: readReducedFlashes(), project: projectionAt, elevationAt: (x, y) => terrainProjectedElevationAtFoot(terrain, x, y), visible: inSight,
+  travel.update(journeys, { tick: renderTickClock.renderTick, reducedFlashes: readReducedFlashes(), project: ownProjectionAt, elevationAt: (x, y) => terrainProjectedElevationAtFoot(ownGround(terrain), x, y), visible: inSight,
     viewerX: ownX, viewerY: ownY, centreX: cameraX + frame.layout.width / scale / 2, centreY: cameraY + frame.layout.height / scale / 2, calm: reducedMotionPreference.matches, ambient: frameAmbient }, picture => sceneStage.doors(picture));
   for (const stone of travel.stones(journeys)) {
     if (!inSight(stone.x, stone.y)) continue;
     if (stone.light !== null && worldPointVisible(stone.x, stone.y, painter.lightVisible)) pointLights.push(painter.projectedLight(stone.light, stone.y));
     if (worldPointVisible(stone.x, stone.y, painter.visible)) painter.enqueueWorldDepth(stone.x, stone.y, { footY: stone.y, tie: `lodestone:${stone.id}`, draw: () => stone.draw(context, cameraX, cameraY, scale) });
   }
-  climbingRopes.enqueue({ context, terrain, spaceId: activeSpaceDefinition.spaceId, cameraX, cameraY, scale, enqueue: painter.enqueueWorldDepth,
+  climbingRopes.enqueue({ context, terrain: painterInput.decks?.terrain ?? terrain, spaceId: activeSpaceDefinition.spaceId, cameraX, cameraY, scale, enqueue: painter.enqueueWorldDepth, parapet: (x, y) => worldCollision.decks?.tiles.get(deckTileKey(x, y))?.floor === false,
     visible: (x, y) => inSight(x, y) && worldPointVisible(x, y, painter.visible) });
   const town = townView(snapshot); townLaw.update(town, snapshot.npcs, predicted?.position ?? null);
   townLaw.enqueue(town, { context, cameraX, cameraY, scale, picture: kind => art?.itemIcons[kind], own: renderedPlayerAnchors.get(snapshot.identityHex ?? '') ?? null,
@@ -7602,7 +7625,7 @@ function renderFrame(alpha = 1): void {
         snapshot.stats?.lastSwingTick ?? 0n, presentationAuthorityTick(snapshot.clock?.authorityTick, latestPositionAuthorityTick));
     if (glint !== null) {
       drawSkillGlint(context, (localX + 7 - cameraX) * scale,
-        (localTerrainContactY - 17 - projectionAt(localX, localTerrainContactY) - cameraY) * scale, scale, glint, guarded ? '#9fdcff' : '#ffd34e');
+        (localTerrainContactY - 17 - ownProjectionAt(localX, localTerrainContactY) - cameraY) * scale, scale, glint, guarded ? '#9fdcff' : '#ffd34e');
       renderItems += 1;
     }
   }
@@ -7615,7 +7638,7 @@ function renderFrame(alpha = 1): void {
     if (npc === undefined || npc.spaceId !== activeSpaceDefinition.spaceId || npc.health === 0) continue;
     const shown = npcDisplay.get(npcId) ?? npc;
     const x = shown.x / FIXED_UNITS_PER_PIXEL, y = shown.y / FIXED_UNITS_PER_PIXEL;
-    drawFriendHeart(context, (x - cameraX) * scale, (y - 32 - projectionAt(x, y) - cameraY) * scale, scale);
+    drawFriendHeart(context, (x - cameraX) * scale, (y - 32 - projectionOn(x, y, shown.deck) - cameraY) * scale, scale);
     renderItems += 1;
   }
   if (!interfaceHidden && !debugEntitiesHidden && far === null && predicted !== null) {
@@ -7628,7 +7651,7 @@ function renderFrame(alpha = 1): void {
     ], explorerSkills(snapshot).caveWhisperer, activeSpaceDefinition.environment === 'outdoor', tileX, tileY);
     if (target !== null && (target.tileX !== tileX || target.tileY !== tileY)) {
       drawWhisperArrow(context, (localX - cameraX) * scale,
-        (localTerrainContactY - 8 - projectionAt(localX, localTerrainContactY) - cameraY) * scale, scale,
+        (localTerrainContactY - 8 - ownProjectionAt(localX, localTerrainContactY) - cameraY) * scale, scale,
         target.tileX - tileX, target.tileY - tileY, alpha);
       renderItems += 1;
     }
@@ -7807,7 +7830,7 @@ function renderFrame(alpha = 1): void {
       : null;
   const selectedWorldTool = selectedItemSpeaksOfItsTarget(selectedContentDefinition);
   const selectedWoodcuttingAction = selectedWoodcuttingUseWithAction(selectedContentDefinition);
-  const ropePrompt = localMount(snapshot) === null ? climbingRopes.prompt(selectedItem(snapshot), activeSpaceDefinition.spaceId, predicted, openLand, () => climbStrength(snapshot)) : null;
+  const ropePrompt = localMount(snapshot) === null ? climbingRopes.prompt(selectedItem(snapshot), activeSpaceDefinition.spaceId, ownClimber(), openLand, () => climbStrength(snapshot)) : null;
   const selectedUsePrompt = selectedWorldTool ? null : selectedItemUsePrompt(
     selectedContentDefinition,
   ) ?? magicItemPrompt(selectedItem(snapshot), spellBook(snapshot.content.registry), selectedContentDefinition?.displayName)
@@ -7851,7 +7874,7 @@ function renderFrame(alpha = 1): void {
   const sitting = townLaw.sitting({ tick: Number(snapshot.clock?.authorityTick ?? 0n) });
   const worldPrompt = sitting !== null ? sitting : furniture?.place === 'ready' ? worldActionPrompt(nearbyPrompt, furniturePrompt)
     : withWallHint(contextualPrompt ?? furniturePrompt, localMount(snapshot) === null && predicted !== null && !debugEntitiesHidden && ropePrompt === null
-      ? climbingRopes.wallHint(activeSpaceDefinition.spaceId, predicted, openLand, () => climbStrength(snapshot)) : null);
+      ? climbingRopes.wallHint(activeSpaceDefinition.spaceId, ownClimber(), openLand, () => climbStrength(snapshot)) : null);
   const armedSpell = spellCaster.armed === null ? undefined : spellBook(snapshot.content.registry).spells.get(spellCaster.armed);
   const prompt = sceneStage.hidesHud ? null : far !== null ? touchControls.available ? '[E] Lower the glass' : '[WASD] Look around  [E] Lower the glass'
     : armedSpell !== undefined ? spellTargetPrompt(armedSpell, touchControls.available)
@@ -8445,7 +8468,7 @@ function renderFrame(alpha = 1): void {
     const x = at.x / FIXED_UNITS_PER_PIXEL, y = at.y / FIXED_UNITS_PER_PIXEL;
     if (!inSight(x, y)) continue;
     feedbackEntries.push({ id: `watch:${npc.id}`, kind: 'quest', artwork: asset, label: mark === 'alarm' ? 'Has noticed somebody' : 'Wonders',
-      x: anchorOffsetX(x) * worldZoom / uiScale, y: (anchorOffsetY(terrainProjectedWorldYAtFoot(terrain, x, y)) - 34) * worldZoom / uiScale });
+      x: anchorOffsetX(x) * worldZoom / uiScale, y: (anchorOffsetY(y - projectionOn(x, y, display === undefined ? npc.deck : display.deck)) - 34) * worldZoom / uiScale });
   }
   const ownRow = snapshot.identityHex === null ? undefined : snapshot.players.get(snapshot.identityHex);
   const eye = worldHudHidden || ownRow === undefined ? null : hiddenEye(ownRow, () => carriedInstruments(snapshot).smokedGlass);
@@ -8462,7 +8485,7 @@ function renderFrame(alpha = 1): void {
     const display = npcDisplay.get(call.id), x = call.x / FIXED_UNITS_PER_PIXEL, y = call.y / FIXED_UNITS_PER_PIXEL;
     if (display === undefined || !inSight(x, y)) continue;
     feedbackSpeech.push({ id: `watch-call:${call.id}`, text: call.text, kind: 'say', direction: 'down', x: anchorOffsetX(x) * worldZoom / uiScale,
-      y: (anchorOffsetY(terrainProjectedWorldYAtFoot(terrain, x, y)) - 10) * worldZoom / uiScale - speechBubbleHeadOffset(worldZoom, uiScale) });
+      y: (anchorOffsetY(y - projectionOn(x, y, display.deck)) - 10) * worldZoom / uiScale - speechBubbleHeadOffset(worldZoom, uiScale) });
   }
   const hoveredDetectedOre = !worldHudHidden && worldPointer !== null
     && overworldUi.openWindow === null && !chatOverlay.isOpen
@@ -8602,7 +8625,7 @@ function renderFrame(alpha = 1): void {
       const worldX = (target?.x ?? combatText.x) / FIXED_UNITS_PER_PIXEL;
       const worldY = (target?.y ?? combatText.y) / FIXED_UNITS_PER_PIXEL;
       if (!inSight(worldX, worldY)) continue;
-      const projection = projectionAt(worldX, worldY);
+      const projection = projectionOn(worldX, worldY, target !== undefined && 'deck' in target && target.deck === true);
       const screenX = (worldX - cameraX) * worldZoom / uiScale;
       const screenY = (worldY - projection - cameraY - 35 - progress * 13) * worldZoom / uiScale;
       feedbackEntries.push({ id: `combat:${combatText.targetKind}:${combatText.targetId}:${combatText.startedAtMs}:${combatIndex}`,
@@ -9089,6 +9112,7 @@ function releaseBowShot(): void {
             .map((projectile) => projectile.id),
         ),
         releasedAtAuthorityTick: latestSnapshot.clock?.authorityTick ?? 0n,
+        deck: predicted.deck === true,
       } satisfies PendingBowProjectile;
   if (startPromise === null) {
     setToast('Bow draw was not ready', 'failure', 90);

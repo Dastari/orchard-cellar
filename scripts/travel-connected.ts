@@ -16,9 +16,10 @@ import { DELVE_SCENES } from './delve-scenes.js';
 import { FIGHT_SCENES } from './fight-scenes.js';
 import { TOWN_LAW_SCENES } from './town-law-scenes.js';
 import { PACE_SCENES } from './pace-scenes.js';
+import { DECK_SCENES } from './deck-scenes.js';
 
 /** Real clients in the disposable world of scripts/travel-world.sh. LOCAL WORLDS ONLY: the target is checked before anything else. */
-const SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> = { ...TRAVEL_SCENES, ...SAILING_SCENES, ...LAND_SCENES, ...CROSSING_SCENES, ...DEVELOPER_SCENES, ...DELVE_SCENES, ...CONTENT_ROWS_SCENES, ...FIGHT_SCENES, ...TOWN_LAW_SCENES, ...PACE_SCENES };
+const SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> = { ...TRAVEL_SCENES, ...SAILING_SCENES, ...LAND_SCENES, ...CROSSING_SCENES, ...DEVELOPER_SCENES, ...DELVE_SCENES, ...CONTENT_ROWS_SCENES, ...FIGHT_SCENES, ...TOWN_LAW_SCENES, ...PACE_SCENES, ...DECK_SCENES };
 const values = new Map<string, string>(), names: string[] = [];
 for (let at = 2; at < process.argv.length; at += 1) { const word = process.argv[at]!; if (word.startsWith('--')) values.set(word, process.argv[at += 1] ?? ''); else names.push(word); }
 const need = (flag: string): string => { const value = values.get(flag); if (!value) throw new Error(`missing ${flag}`); return value; };
@@ -60,9 +61,9 @@ export class Traveller {
     const refused = await this.world.owner.teleport(this.identity, tileX, tileY); if (refused !== null) throw new Error(`${this.name} to ${tileX},${tileY}: ${refused}`);
     await sleep(250); await this.until('arrived', `window.__orchardOverworld.diagnostics().chunks.readiness?.ready === true && window.__orchardOverworld.connectionStatus().presentation === 'playing'`, 60_000); await sleep(500);
   }
-  /** A lever of scripts/travel-world-levers.txt, which only the disposable module has. */
+  /** A lever of scripts/travel-world-levers.txt, which only the disposable module has. Pulled by the owner: a call without a name brings a new character into the world each time. */
   async lever(what: 'bag' | 'hotbar' | 'skill' | 'rested' | 'door' | 'blink' | 'spell' | 'home' | 'woken' | 'indoors' | 'space' | 'put' | 'restyle' | 'clear' | 'heal' | 'coins' | 'adrift' | 'delve' | 'party' | 'admin', kind = '', count = 0, slot = 0): Promise<void> {
-    const answer = await fetch(`${host}/v1/database/${database}/call/lever`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify([this.identity, what, kind, count, slot]) });
+    const answer = await fetch(`${host}/v1/database/${database}/call/lever`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${(await readFile(options.tokenFile, 'utf8')).trim()}` }, body: JSON.stringify([this.identity, what, kind, count, slot]) });
     if (!answer.ok) throw new Error(`lever ${what}: ${await answer.text()}`);
   }
   /** Hours of the day for this screen only; null gives the clock of the world back. */
@@ -114,7 +115,7 @@ async function main(): Promise<void> {
   const owner = await OwnerWorld.open(options);
   try {
     if (names[0] === 'setup') {
-      if (owner.mapRow() === null) { await owner.publishMap(await islandJson()); }
+      if (owner.mapRow() === null || process.env['TRAVEL_MAP_AGAIN'] === 'yes') { await owner.publishMap(await islandJson()); }
       await runPipeline(options, 'travel'); await owner.setChunkAuthority('on'); await owner.trySetWeather('clear'); console.log('The world is ready.'); return;
     }
     const { chromium } = createRequire(import.meta.url)(options.playwrightModule) as any;

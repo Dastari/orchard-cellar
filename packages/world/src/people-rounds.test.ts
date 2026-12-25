@@ -39,6 +39,11 @@ describe('the rounds of people who live outdoors', () => {
     expect(stepRounds(shepherd, person, moment(other, { map, watched: () => false }))).toMatchObject({ x: at(9, 6).x, wanderDirection: 'talk' });
   });
   it('is asleep at home at night', () => { expect(unwatchedPlace(shepherd, at(9, 6), moment(5n, { hour: 23, watched: () => false }))).toMatchObject({ x: at(2, 2).x, wanderDirection: 'sleep' }); });
+  it('is put down on the ground, not on a deck, by whatever moves them at once', () => {
+    const up = { ...at(9, 6), deck: true };
+    expect(unwatchedPlace(shepherd, up, moment(5n, { hour: 23, watched: () => false }))).toMatchObject({ x: at(2, 2).x, deck: false });
+    expect(unwatchedPlace(shepherd, at(9, 6), moment(5n, { hour: 23, watched: () => false }))).not.toHaveProperty('deck');
+  });
   it('counts only players of the same place who are near', () => {
     const { x, y } = at(3, 3), sees = seenBy([{ x, y, spaceId: 0 }]);
     expect(sees(at(9, 6))).toBe(true); expect(sees(at(23, 3))).toBe(false); expect(seenBy([{ x, y, spaceId: 2 }])(at(3, 3))).toBe(false);

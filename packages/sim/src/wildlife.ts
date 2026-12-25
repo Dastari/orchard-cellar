@@ -1,3 +1,4 @@
+import { stepped, type Standing } from './deck.js';
 import { besideWalkers, type TravelPace } from './travel-pace.js';
 import { WILDLIFE_SPECIES, type WildlifeSpecies } from './wildlife-species.js';
 import { BOOTSTRAP_COMPILED_CONTENT } from './content/bootstrap-projection.js';
@@ -542,7 +543,7 @@ export function wildlifeMovementMedium(species: WildlifeSpecies): MovementMedium
 
 export interface AmbientWildlifeState {
   readonly id: bigint;
-  readonly position: Vec2Fixed;
+  readonly position: Standing;
   readonly home: Vec2Fixed;
   readonly facing: NpcFacing;
   readonly moving: boolean;
@@ -613,7 +614,7 @@ function panicDirections(
 }
 
 /** The step of an animal on its own feet. Wings know no stairs. */
-function wildlifeWalkCandidate(position: Vec2Fixed, direction: WildlifeMovementDirection, speedFixed: number, definition: WildlifeSpeciesDefinition, collision: CollisionMap): Vec2Fixed {
+function wildlifeWalkCandidate(position: Standing, direction: WildlifeMovementDirection, speedFixed: number, definition: WildlifeSpeciesDefinition, collision: CollisionMap): Vec2Fixed {
   const candidate = wildlifeStepCandidate(position, direction, speedFixed);
   return definition.locomotion === 'flutter' || definition.ignoresObstacles ? candidate : stairPacedPosition(position, candidate, collision);
 }
@@ -656,7 +657,7 @@ function movementHabitatAllowsTile(
 }
 
 function wildlifeCandidateAllowed(
-  position: Vec2Fixed,
+  position: Standing,
   candidate: Vec2Fixed,
   definition: WildlifeSpeciesDefinition,
   collision: CollisionMap,
@@ -703,7 +704,7 @@ function stepPanickedWildlifeWithDefinition(
     if (!wildlifeCandidateAllowed(state.position, candidate, definition, options.collision, seed)) continue;
     return {
       ...state,
-      position: candidate,
+      position: stepped(state.position, candidate, options.collision),
       facing: facingForMovement(direction),
       moving: true,
       activity: 'panic',
@@ -878,7 +879,7 @@ function stepWildlifeToward(
     if (!wildlifeCandidateAllowed(state.position, candidate, definition, options.collision, seed)) continue;
     return {
       ...state,
-      position: candidate,
+      position: stepped(state.position, candidate, options.collision),
       facing: facingForMovement(direction),
       moving: true,
       activity,
@@ -913,7 +914,7 @@ export function stepFollowingWildlife(
   for (const direction of directionsTowardTarget(state, options.friend, options.authorityTick).slice(0, 3)) {
     const candidate = stairPacedPosition(state.position, wildlifeStepCandidate(state.position, direction, speed), options.collision);
     if (!movementPositionAllowed(state.position, candidate, options.collision)) continue;
-    return { ...state, position: candidate, facing: facingForMovement(direction), moving: true, activity: direction };
+    return { ...state, position: stepped(state.position, candidate, options.collision), facing: facingForMovement(direction), moving: true, activity: direction };
   }
   return resting;
 }
@@ -1145,7 +1146,7 @@ function stepAmbientWildlifeWithDefinition(
   }
   return {
     ...state,
-    position: candidate,
+    position: stepped(state.position, candidate, options.collision),
     facing: facingForMovement(direction),
     moving: true,
     activity: direction,

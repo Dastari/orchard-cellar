@@ -35,7 +35,7 @@ function fixture(){
     player_wallet:{identity:{find:()=>wallet,update:(next:typeof wallet)=>{writes.push('wallet');wallet=next;}}},
     player_village_order_receipt:{identity:{find:receiptRead,update:(next:Receipt)=>{writes.push('receipt');receipt=next;}},insert:(next:Receipt)=>{writes.push('receipt');receipt=next;}}}};
   const rememberInteraction=vi.fn();
-  const dependencies={...sim,rememberInteraction,cropCalendarTick:()=>80n,SenderError:Error,contentRegistry:()=>registry,requireAuthorizedSender:vi.fn(),
+  const dependencies={...sim,deckBetween:()=>false,rememberInteraction,cropCalendarTick:()=>80n,SenderError:Error,contentRegistry:()=>registry,requireAuthorizedSender:vi.fn(),
     requirePersistentInventoryAvailable:()=>{if(locked)throw new Error('descent_inventory_locked');},
     questServices:{},questPersonSeen:()=>seen,npcWithinInteractionReach:()=>inReach,advancePlayerStats:()=>({healthCenti:alive?100:0}),
     mountedNpcFor:()=>mounted?{}:null,handsOccupiedFor:()=>hands,villageOrderVintageRank:()=>0,
