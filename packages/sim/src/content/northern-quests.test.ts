@@ -9,7 +9,7 @@ import { playQuestRoad } from '../quest-engine/play.js';
 import { skillExperienceForLevel } from '../skill-trees.js';
 import { bootstrapContentDefinitions, bootstrapContentRegistry } from './bootstrap-registry.js';
 import { parseContentDefinition, type SupportedContentDefinition, type SupportedContentKind } from './definitions.js';
-import { nameReferenceProblems, readNameReferences, textsIn } from './name-references.js';
+import { nameReferenceProblems, readNameReferences, spelledNames, textsIn } from './name-references.js';
 import { contentPlaces, questDefinitionIssues } from './quest-check.js';
 import type { QuestContentDefinition } from './quest-definition.js';
 import { questSeals } from './quest-letters.js';
@@ -58,6 +58,8 @@ describe('the lands of the north, before their ground is there', () => {
     const mine = new Set<string>(written.map(({ id }) => id)), { errors, warnings } = validateContentDefinitions(all, { authoredIds: 'all' });
     expect([...errors, ...warnings].filter(({ definitionId }) => definitionId !== undefined && mine.has(definitionId))).toEqual([]);
     expect(written.flatMap((entry) => [...textsIn(entry)].flatMap(([, text]) => readNameReferences(text).length === 0 ? [] : nameReferenceProblems(text, byId)))).toEqual([]);
+    // The owner has not picked the names yet: whoever is meant is pointed at, so that every text follows.
+    expect(spelledNames(all).filter(({ definition, person }) => mine.has(definition) || mine.has(person))).toEqual([]);
   });
 
   it.each(lands.map((land) => [land.name, land] as const))('%s has people in every hub, and all of it lies on the land', (_, { places, people, quests, hubs }) => {
