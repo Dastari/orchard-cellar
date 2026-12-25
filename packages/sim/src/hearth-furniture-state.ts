@@ -108,7 +108,7 @@ export function hearthFurnitureStateWithRevision(stateJson: string, revision: bi
 }
 
 export function hearthFurniturePreservePlacementState(nextStateJson: string, previousStateJson: string): string {
-  const withSupport = hearthFurnitureStateWithSupport(nextStateJson, hearthFurnitureSupportId(previousStateJson));
+  const withSupport = hearthFurnitureStateWithLabel(hearthFurnitureStateWithSupport(nextStateJson, hearthFurnitureSupportId(previousStateJson)), hearthFurnitureLabel(previousStateJson));
   const previous = stateObject(previousStateJson);
   return previous[HEARTH_FURNITURE_REVISION_STATE_KEY] === undefined ? withSupport
     : hearthFurnitureStateWithRevision(withSupport, hearthFurnitureRevision(previousStateJson));
@@ -139,8 +139,10 @@ export function hearthFurnitureStateWithSupport(stateJson: string, supportId?: s
 
 /** What stood on the thing in the bag, such as the stars of fine work. It waits in the row until it is taken down. */
 export function hearthFurnitureLabel(stateJson: string): string | undefined {
-  const value = stateObject(stateJson)[HEARTH_FURNITURE_LABEL_STATE_KEY];
-  return furnitureLabel(value) ? value : undefined;
+  try {
+    const value = stateObject(stateJson)[HEARTH_FURNITURE_LABEL_STATE_KEY];
+    return furnitureLabel(value) ? value : undefined;
+  } catch { return undefined; }
 }
 export function hearthFurnitureStateWithLabel(stateJson: string, label: string | undefined): string {
   const state = stateObject(stateJson);

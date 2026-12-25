@@ -12,7 +12,8 @@ import type { StudioFrameApp } from '../packages/studio/src/tools/paint/app.js';
 
 const ROWS = bootstrapContentRows().map(({ id, kind, json }) => ({ id, kind, json }));
 function fixture(more: readonly { id: string; kind: string; json: string }[] = []) {
-  const letters = sealQuestRows([...ROWS, ...more], () => undefined), data = letters.rows.map(row => ({ ...row }));
+  // The quests of the repository are sealed already, and nobody here knows their words.
+  const letters = sealQuestRows(more, () => undefined), data = [...ROWS, ...letters.rows].map(row => ({ ...row }));
   const hash = contentDefinitionRowsHash(data);
   let revision = 1n;
   const overrides: { scope: string; revokedAt: bigint }[] = [];

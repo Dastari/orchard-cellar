@@ -6,7 +6,7 @@ import {CHUNK_MANIFEST_MAX_LENGTH} from '@orchard/sim/chunk-runtime';
 import {runtimeChunkFixture} from '@orchard/sim/chunk-runtime-fixture';
 import {chunkHistoryBlobReferences} from '../live-map-chunk-history.js';
 import {chunkHistoryFixture} from '../live-map-chunk-history.fixture.js';
-import {CHUNK_STAGE_QUOTA_BYTES,CHUNK_STAGE_TTL_MICROS,ChunkBlobReadLimiter,planChunkStage,shadowPublicationRefusalCode,validateShadowBlob,validateShadowPublication} from './chunk-shadow-runtime.js';
+import {CHUNK_PUBLICATION_MAX_BYTES,CHUNK_STAGE_QUOTA_BYTES,CHUNK_STAGE_TTL_MICROS,ChunkBlobReadLimiter,planChunkStage,shadowPublicationRefusalCode,validateShadowBlob,validateShadowPublication} from './chunk-shadow-runtime.js';
 const source=ts.createSourceFile('index.ts',readFileSync(new URL('../index.ts',import.meta.url),'utf8'),ts.ScriptTarget.Latest,true);
 class SenderError extends Error {}
 /** The real index.ts refusal mapping, compiled with this test's SenderError. */
@@ -28,7 +28,7 @@ function reducer(name:string,owner:()=>void,extra:Record<string,unknown>={},help
  const statement=source.statements.find(node=>ts.isVariableStatement(node)&&node.declarationList.declarations.some(d=>d.name.getText(source)===name));
  if(!statement||!ts.isVariableStatement(statement))throw new Error(name);
  const declaration=statement.declarationList.declarations[0]!;
- const code=ts.transpileModule(`${topLevelFunctions([...helpers,"historyBlobReader"])}\nreturn ${declaration.initializer!.getText(source)};`,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+ const code=ts.transpileModule(`${topLevelFunctions([...helpers,"historyBlobReader","replaceChunkHeads"])}\nreturn ${declaration.initializer!.getText(source)};`,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
  const t={array:()=>null,u8:()=>null,string:()=>null,u32:()=>null,u64:()=>null,i32:()=>null};
  const dependencies:Record<string,unknown>={spacetimedb:{reducer:(_schema:unknown,handler:unknown)=>handler,procedure:(_schema:unknown,_returns:unknown,handler:unknown)=>handler},t,publicationBlobReader,requireWorldOwner:owner,validateShadowBlob,validateShadowPublication,
   contentRegistry:()=>({contentHash:'content-1'}),TOPSIDE_SPACE_ID:0,CHUNK_MANIFEST_MAX_LENGTH,LIVE_ISLAND_MAP_ID:'live-island',SenderError,withShadowPublicationRefusals:refusals(),
@@ -44,9 +44,10 @@ function withChunkStage(ctx:unknown):unknown{
  value.timestamp??={microsSinceUnixEpoch:0n};
  value.db['world_chunk_blob_stage']??={by_staged_by:{filter:()=>[]},contentHash:{delete:()=>true,find:()=>null},insert:()=>undefined};
  value.db['live_map_chunk_revision']??={iter:()=>[]};
- const heads=value.db['world_chunk_head'];
- if(heads!==undefined)heads['by_space']??={filter:()=>[]};
- else value.db['world_chunk_head']={by_space:{filter:()=>[]}};
+ const heads=value.db['world_chunk_head']??={};
+ heads['by_space']??={filter:()=>[]};
+ // The heads of every space: these fixtures know one.
+ heads['iter']??=()=>(heads['by_space'] as {filter:(space:bigint)=>unknown}).filter(0n);
  const blobs=value.db['world_chunk_blob'] as {contentHash?:Record<string,unknown>}|undefined;
  if(blobs?.contentHash!==undefined)blobs.contentHash['delete']??=()=>true;
  return ctx;
@@ -71,6 +72,15 @@ it('actual publication checks completeness before replacing public heads',()=>{
  state.blob=blobs[0]!;publish(ctx,args);expect(inserted).toHaveLength(1);expect(shadow).toMatchObject({revision:1,spaceId:0n});
  let conflict:unknown;try{publish(ctx,args);}catch(error){conflict=error;}
  expect(conflict).toBeInstanceOf(SenderError);expect((conflict as Error).message).toBe('chunk_shadow_revision_conflict');expect(inserted).toHaveLength(1);
+});
+it('takes a map of twice the northern land in one publication and nothing above 256 MiB',()=>{
+ const {manifest}=runtimeChunkFixture(),chunks=(byteLength:number)=>Array.from({length:512},(_,index)=>({cx:index%32,cy:Math.floor(index/32),contentHash:manifest.chunks[0]!.contentHash,byteLength}));
+ const publish=(byteLength:number)=>validateShadowPublication({manifestJson:JSON.stringify({...manifest,width:2048,height:1024,chunks:chunks(byteLength)}),contentHash:'content-1',expectedRevision:0},
+  {mapRevision:manifest.sourceRevision,mapHash:manifest.sourceHash,contentHash:'content-1',shadowRevision:0},()=>undefined);
+ expect(CHUNK_PUBLICATION_MAX_BYTES).toBeGreaterThan(150*2**20);
+ // Within the limit it goes on to ask for the first chunk; above it nothing is read.
+ expect(()=>publish(CHUNK_PUBLICATION_MAX_BYTES/512)).toThrow('chunk_shadow_blob_missing');
+ expect(()=>publish(CHUNK_PUBLICATION_MAX_BYTES/512+1)).toThrow('chunk_shadow_publication_too_large');
 });
 it('checks map access again on each staged blob and picture, even for admins',()=>{
  const {blobs}=runtimeChunkFixture();const insert=vi.fn();

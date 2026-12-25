@@ -115,6 +115,7 @@ import BuyMerchantCartReducer from "./buy_merchant_cart_reducer";
 import BuyMerchantItemReducer from "./buy_merchant_item_reducer";
 import CancelBookbindingJobReducer from "./cancel_bookbinding_job_reducer";
 import CancelTradeReducer from "./cancel_trade_reducer";
+import CareForFarmAnimalReducer from "./care_for_farm_animal_reducer";
 import CartActionReducer from "./cart_action_reducer";
 import CastSpellReducer from "./cast_spell_reducer";
 import CastSpellAtReducer from "./cast_spell_at_reducer";
@@ -152,8 +153,10 @@ import EnterFarmReducer from "./enter_farm_reducer";
 import EnterPortalReducer from "./enter_portal_reducer";
 import EnterpriseCommandReducer from "./enterprise_command_reducer";
 import FillCraftingRecipeReducer from "./fill_crafting_recipe_reducer";
+import FillFeederReducer from "./fill_feeder_reducer";
 import FitShipPartReducer from "./fit_ship_part_reducer";
 import FulfillVillageOrderReducer from "./fulfill_village_order_reducer";
+import GatherEggsReducer from "./gather_eggs_reducer";
 import GatherHoneycombReducer from "./gather_honeycomb_reducer";
 import GatherWorldResourceReducer from "./gather_world_resource_reducer";
 import GiveToVillageReducer from "./give_to_village_reducer";
@@ -161,6 +164,7 @@ import GrantContentEditorReducer from "./grant_content_editor_reducer";
 import HangClimbingRopeReducer from "./hang_climbing_rope_reducer";
 import HarvestCropTileReducer from "./harvest_crop_tile_reducer";
 import HeartbeatReducer from "./heartbeat_reducer";
+import HouseFarmAnimalReducer from "./house_farm_animal_reducer";
 import InnOrderReducer from "./inn_order_reducer";
 import InstallHearthGatheringSitesReducer from "./install_hearth_gathering_sites_reducer";
 import InteractEntityReducer from "./interact_entity_reducer";
@@ -200,6 +204,7 @@ import PlaceHomesteadBuildableReducer from "./place_homestead_buildable_reducer"
 import PlayTestSceneReducer from "./play_test_scene_reducer";
 import PrioritizeEquipmentSkillReducer from "./prioritize_equipment_skill_reducer";
 import PublishContentChangeSetReducer from "./publish_content_change_set_reducer";
+import PublishLandChunksReducer from "./publish_land_chunks_reducer";
 import PublishLiveMapDocumentReducer from "./publish_live_map_document_reducer";
 import PublishLiveMapWithChunksReducer from "./publish_live_map_with_chunks_reducer";
 import PublishWorldChunkShadowReducer from "./publish_world_chunk_shadow_reducer";
@@ -298,6 +303,7 @@ import UnsealSpellPageReducer from "./unseal_spell_page_reducer";
 import UpsertSpellTrailSecretReducer from "./upsert_spell_trail_secret_reducer";
 import UsePortalReducer from "./use_portal_reducer";
 import UseSelectedReducer from "./use_selected_reducer";
+import UseTreasureMapReducer from "./use_treasure_map_reducer";
 import WorkshopActionReducer from "./workshop_action_reducer";
 
 // Import all procedure arg schemas
@@ -353,8 +359,10 @@ import DelveWinsRow from "./delve_wins_table";
 import EnemyAttackRow from "./enemy_attack_table";
 import EnemyFightRow from "./enemy_fight_table";
 import EnemyPatchRow from "./enemy_patch_table";
+import FarmAnimalRow from "./farm_animal_table";
 import FarmPlotRow from "./farm_plot_table";
 import FarmStairRow from "./farm_stair_table";
+import FishBestRow from "./fish_best_table";
 import HomesteadRow from "./homestead_table";
 import HomesteadLayoutRow from "./homestead_layout_table";
 import HorseCartRow from "./horse_cart_table";
@@ -393,6 +401,7 @@ import OwnEffectsRow from "./own_effects_table";
 import OwnEnterpriseRow from "./own_enterprise_table";
 import OwnEquipmentPreferencesRow from "./own_equipment_preferences_table";
 import OwnFilledContainerCellsRow from "./own_filled_container_cells_table";
+import OwnFishRecordsRow from "./own_fish_records_table";
 import OwnFishingCastRow from "./own_fishing_cast_table";
 import OwnFriendsRow from "./own_friends_table";
 import OwnGrimoireRow from "./own_grimoire_table";
@@ -433,6 +442,7 @@ import OwnPlayerStatisticsRow from "./own_player_statistics_table";
 import OwnPlayerThoughtRow from "./own_player_thought_table";
 import OwnQuestTalkRow from "./own_quest_talk_table";
 import OwnQuestWorldItemsRow from "./own_quest_world_items_table";
+import OwnRestRow from "./own_rest_table";
 import OwnRogueRewardOffersRow from "./own_rogue_reward_offers_table";
 import OwnRogueRoomExitsRow from "./own_rogue_room_exits_table";
 import OwnRogueRunRow from "./own_rogue_run_table";
@@ -455,12 +465,13 @@ import OwnSurvivalRow from "./own_survival_table";
 import OwnTradeOffersRow from "./own_trade_offers_table";
 import OwnTradeSessionRow from "./own_trade_session_table";
 import OwnTravelRow from "./own_travel_table";
+import OwnTreasureSpotRow from "./own_treasure_spot_table";
 import OwnVillageGiftRow from "./own_village_gift_table";
 import OwnVillageOrdersRow from "./own_village_orders_table";
 import OwnWalletRow from "./own_wallet_table";
 import OwnWorkshopRow from "./own_workshop_table";
-import PlantCareRow from "./plant_care_table";
 import PassageRiderRow from "./passage_rider_table";
+import PlantCareRow from "./plant_care_table";
 import PlayerAppearanceRow from "./player_appearance_table";
 import PlayerJumpStateRow from "./player_jump_state_table";
 import PlayerPartyRow from "./player_party_table";
@@ -642,6 +653,20 @@ const tablesSchema = __schema({
       { name: 'enemy_patch_id_key', constraint: 'unique', columns: ['id'] },
     ],
   }, EnemyPatchRow),
+  farmAnimal: __table({
+    name: 'farm_animal',
+    indexes: [
+      { accessor: 'npcId', name: 'farm_animal_npc_id_idx_btree', algorithm: 'btree', columns: [
+        'npcId',
+      ] },
+      { accessor: 'by_space', name: 'farm_animal_space_id_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+      ] },
+    ],
+    constraints: [
+      { name: 'farm_animal_npc_id_key', constraint: 'unique', columns: ['npcId'] },
+    ],
+  }, FarmAnimalRow),
   farmPlot: __table({
     name: 'farm_plot',
     indexes: [
@@ -786,6 +811,17 @@ const tablesSchema = __schema({
       { name: 'outdoor_enemy_profile_npc_id_key', constraint: 'unique', columns: ['npcId'] },
     ],
   }, OutdoorEnemyProfileRow),
+  passageRider: __table({
+    name: 'passage_rider',
+    indexes: [
+      { accessor: 'identity', name: 'passage_rider_identity_idx_btree', algorithm: 'btree', columns: [
+        'identity',
+      ] },
+    ],
+    constraints: [
+      { name: 'passage_rider_identity_key', constraint: 'unique', columns: ['identity'] },
+    ],
+  }, PassageRiderRow),
   plantCare: __table({
     name: 'plant_care',
     indexes: [
@@ -802,17 +838,6 @@ const tablesSchema = __schema({
       { name: 'plant_care_resource_id_key', constraint: 'unique', columns: ['resourceId'] },
     ],
   }, PlantCareRow),
-  passageRider: __table({
-    name: 'passage_rider',
-    indexes: [
-      { accessor: 'identity', name: 'passage_rider_identity_idx_btree', algorithm: 'btree', columns: [
-        'identity',
-      ] },
-    ],
-    constraints: [
-      { name: 'passage_rider_identity_key', constraint: 'unique', columns: ['identity'] },
-    ],
-  }, PassageRiderRow),
   playerAppearance: __table({
     name: 'player_appearance',
     indexes: [
@@ -1506,6 +1531,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, ActiveRailwayRow),
+  fishBest: __table({
+    name: 'fish_best',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, FishBestRow),
   liveMapHead: __table({
     name: 'live_map_head',
     indexes: [
@@ -1730,6 +1762,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnFilledContainerCellsRow),
+  ownFishRecords: __table({
+    name: 'own_fish_records',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnFishRecordsRow),
   ownFishingCast: __table({
     name: 'own_fishing_cast',
     indexes: [
@@ -2010,6 +2049,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnQuestWorldItemsRow),
+  ownRest: __table({
+    name: 'own_rest',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnRestRow),
   ownRogueRewardOffers: __table({
     name: 'own_rogue_reward_offers',
     indexes: [
@@ -2164,6 +2210,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnTravelRow),
+  ownTreasureSpot: __table({
+    name: 'own_treasure_spot',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnTreasureSpotRow),
   ownVillageGift: __table({
     name: 'own_village_gift',
     indexes: [
@@ -2326,6 +2379,7 @@ const reducersSchema = __reducers(
   __reducerSchema("buy_merchant_item", BuyMerchantItemReducer),
   __reducerSchema("cancel_bookbinding_job", CancelBookbindingJobReducer),
   __reducerSchema("cancel_trade", CancelTradeReducer),
+  __reducerSchema("care_for_farm_animal", CareForFarmAnimalReducer),
   __reducerSchema("cart_action", CartActionReducer),
   __reducerSchema("cast_spell", CastSpellReducer),
   __reducerSchema("cast_spell_at", CastSpellAtReducer),
@@ -2363,8 +2417,10 @@ const reducersSchema = __reducers(
   __reducerSchema("enter_portal", EnterPortalReducer),
   __reducerSchema("enterprise_command", EnterpriseCommandReducer),
   __reducerSchema("fill_crafting_recipe", FillCraftingRecipeReducer),
+  __reducerSchema("fill_feeder", FillFeederReducer),
   __reducerSchema("fit_ship_part", FitShipPartReducer),
   __reducerSchema("fulfill_village_order", FulfillVillageOrderReducer),
+  __reducerSchema("gather_eggs", GatherEggsReducer),
   __reducerSchema("gather_honeycomb", GatherHoneycombReducer),
   __reducerSchema("gather_world_resource", GatherWorldResourceReducer),
   __reducerSchema("give_to_village", GiveToVillageReducer),
@@ -2372,6 +2428,7 @@ const reducersSchema = __reducers(
   __reducerSchema("hang_climbing_rope", HangClimbingRopeReducer),
   __reducerSchema("harvest_crop_tile", HarvestCropTileReducer),
   __reducerSchema("heartbeat", HeartbeatReducer),
+  __reducerSchema("house_farm_animal", HouseFarmAnimalReducer),
   __reducerSchema("inn_order", InnOrderReducer),
   __reducerSchema("install_hearth_gathering_sites", InstallHearthGatheringSitesReducer),
   __reducerSchema("interact_entity", InteractEntityReducer),
@@ -2411,6 +2468,7 @@ const reducersSchema = __reducers(
   __reducerSchema("play_test_scene", PlayTestSceneReducer),
   __reducerSchema("prioritize_equipment_skill", PrioritizeEquipmentSkillReducer),
   __reducerSchema("publish_content_change_set", PublishContentChangeSetReducer),
+  __reducerSchema("publish_land_chunks", PublishLandChunksReducer),
   __reducerSchema("publish_live_map_document", PublishLiveMapDocumentReducer),
   __reducerSchema("publish_live_map_with_chunks", PublishLiveMapWithChunksReducer),
   __reducerSchema("publish_world_chunk_shadow", PublishWorldChunkShadowReducer),
@@ -2509,6 +2567,7 @@ const reducersSchema = __reducers(
   __reducerSchema("upsert_spell_trail_secret", UpsertSpellTrailSecretReducer),
   __reducerSchema("use_portal", UsePortalReducer),
   __reducerSchema("use_selected", UseSelectedReducer),
+  __reducerSchema("use_treasure_map", UseTreasureMapReducer),
   __reducerSchema("workshop_action", WorkshopActionReducer),
 );
 
@@ -2572,6 +2631,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "enemy_fight": Omit<typeof tablesSchema.schemaType.tables["enemyFight"], "accessorName"> & { readonly accessorName: "enemy_fight" };
     /** @deprecated Use `enemyPatch` instead. This alias will be removed in the next major version. */
     readonly "enemy_patch": Omit<typeof tablesSchema.schemaType.tables["enemyPatch"], "accessorName"> & { readonly accessorName: "enemy_patch" };
+    /** @deprecated Use `farmAnimal` instead. This alias will be removed in the next major version. */
+    readonly "farm_animal": Omit<typeof tablesSchema.schemaType.tables["farmAnimal"], "accessorName"> & { readonly accessorName: "farm_animal" };
     /** @deprecated Use `farmPlot` instead. This alias will be removed in the next major version. */
     readonly "farm_plot": Omit<typeof tablesSchema.schemaType.tables["farmPlot"], "accessorName"> & { readonly accessorName: "farm_plot" };
     /** @deprecated Use `farmStair` instead. This alias will be removed in the next major version. */
@@ -2586,10 +2647,10 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "magic_cast": Omit<typeof tablesSchema.schemaType.tables["magicCast"], "accessorName"> & { readonly accessorName: "magic_cast" };
     /** @deprecated Use `outdoorEnemyProfile` instead. This alias will be removed in the next major version. */
     readonly "outdoor_enemy_profile": Omit<typeof tablesSchema.schemaType.tables["outdoorEnemyProfile"], "accessorName"> & { readonly accessorName: "outdoor_enemy_profile" };
-    /** @deprecated Use `plantCare` instead. This alias will be removed in the next major version. */
-    readonly "plant_care": Omit<typeof tablesSchema.schemaType.tables["plantCare"], "accessorName"> & { readonly accessorName: "plant_care" };
     /** @deprecated Use `passageRider` instead. This alias will be removed in the next major version. */
     readonly "passage_rider": Omit<typeof tablesSchema.schemaType.tables["passageRider"], "accessorName"> & { readonly accessorName: "passage_rider" };
+    /** @deprecated Use `plantCare` instead. This alias will be removed in the next major version. */
+    readonly "plant_care": Omit<typeof tablesSchema.schemaType.tables["plantCare"], "accessorName"> & { readonly accessorName: "plant_care" };
     /** @deprecated Use `playerAppearance` instead. This alias will be removed in the next major version. */
     readonly "player_appearance": Omit<typeof tablesSchema.schemaType.tables["playerAppearance"], "accessorName"> & { readonly accessorName: "player_appearance" };
     /** @deprecated Use `playerJumpState` instead. This alias will be removed in the next major version. */
@@ -2698,6 +2759,7 @@ const tableAccessorAliases = {
   "enemy_attack": "enemyAttack",
   "enemy_fight": "enemyFight",
   "enemy_patch": "enemyPatch",
+  "farm_animal": "farmAnimal",
   "farm_plot": "farmPlot",
   "farm_stair": "farmStair",
   "homestead_layout": "homesteadLayout",
@@ -2705,8 +2767,8 @@ const tableAccessorAliases = {
   "horse_team": "horseTeam",
   "magic_cast": "magicCast",
   "outdoor_enemy_profile": "outdoorEnemyProfile",
-  "plant_care": "plantCare",
   "passage_rider": "passageRider",
+  "plant_care": "plantCare",
   "player_appearance": "playerAppearance",
   "player_jump_state": "playerJumpState",
   "player_party": "playerParty",
@@ -2786,6 +2848,8 @@ export type Tables = __TablesBase & {
   readonly "enemy_fight": __TablesBase["enemyFight"];
   /** @deprecated Use `enemyPatch` instead. This alias will be removed in the next major version. */
   readonly "enemy_patch": __TablesBase["enemyPatch"];
+  /** @deprecated Use `farmAnimal` instead. This alias will be removed in the next major version. */
+  readonly "farm_animal": __TablesBase["farmAnimal"];
   /** @deprecated Use `farmPlot` instead. This alias will be removed in the next major version. */
   readonly "farm_plot": __TablesBase["farmPlot"];
   /** @deprecated Use `farmStair` instead. This alias will be removed in the next major version. */
@@ -2800,10 +2864,10 @@ export type Tables = __TablesBase & {
   readonly "magic_cast": __TablesBase["magicCast"];
   /** @deprecated Use `outdoorEnemyProfile` instead. This alias will be removed in the next major version. */
   readonly "outdoor_enemy_profile": __TablesBase["outdoorEnemyProfile"];
-  /** @deprecated Use `plantCare` instead. This alias will be removed in the next major version. */
-  readonly "plant_care": __TablesBase["plantCare"];
   /** @deprecated Use `passageRider` instead. This alias will be removed in the next major version. */
   readonly "passage_rider": __TablesBase["passageRider"];
+  /** @deprecated Use `plantCare` instead. This alias will be removed in the next major version. */
+  readonly "plant_care": __TablesBase["plantCare"];
   /** @deprecated Use `playerAppearance` instead. This alias will be removed in the next major version. */
   readonly "player_appearance": __TablesBase["playerAppearance"];
   /** @deprecated Use `playerJumpState` instead. This alias will be removed in the next major version. */

@@ -1,6 +1,6 @@
 vi.mock('spacetimedb/server', () => import('spacetimedb'));
 import { describe, expect, it, vi } from 'vitest';
-import { calendarAtTick, parseContentDefinition, parseQuestDefinition, type ContentRegistry } from '@orchard/sim';
+import { calendarAtAuthorityTick, parseContentDefinition, parseQuestDefinition, type ContentRegistry } from '@orchard/sim';
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
 import { QUEST_WORDS_LOST, readQuestTalkNode, sealQuest } from '@orchard/sim/quest-engine';
 import { sealedLetter } from '../../sim/src/quest-engine/talk.fixture.js';
@@ -133,7 +133,7 @@ describe('quest talk in the world', () => {
 
   it('moves an open talk on when an hour or a season comes that a quest asks about, and at no other tick', () => {
     const night = parseContentDefinition('quest', { ...JSON.parse(written) as object, offerWhen: [{ timeOfDay: { fromMinute: 21 * 60, toMinute: 5 * 60 } }] });
-    const at = (hour: number, minute = 0): bigint => { for (let tick = 0; ; tick += 1) { const time = calendarAtTick(tick); if (time.hour === hour && time.minute >= minute) return BigInt(tick); } };
+    const at = (hour: number, minute = 0): bigint => { for (let tick = 0n; ; tick += 1n) { const time = calendarAtAuthorityTick(tick); if (time.hour === hour && time.minute >= minute) return tick; } };
     const nights = { ...base, quests: new Map([...base.quests, [night.id, night]]) } as ContentRegistry, speaker = new Speaker().to(ada), offset = 7n;
     const talk = { identity: speaker.world.identity, npcId: speaker.npcId, nodeId: 'hello', judgedTick: at(20) - offset }, update = vi.fn((row: typeof talk) => { Object.assign(talk, row); });
     const ctx = { db: { active_dialogue: { iter: () => [{ ...talk }], identity: { update } } } } as unknown as typeof speaker.world.ctx, passes = (tick: bigint, content = nights) => keepQuestTalksOnTime(ctx, content, tick - offset, offset);

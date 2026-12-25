@@ -95,7 +95,7 @@ describe('authored space portal prompts', () => {
 
 
 it('labels every village building entrance and exit from its active authored name',()=>{
-  const interiors=authoredSpaces.filter(space=>space.generator==='village_interior');
+  const interiors=authoredSpaces.filter(space=>space.id.startsWith('space:willow_'));
   expect(interiors).toHaveLength(13);
   for(const interior of interiors){
     for(const portal of interior.portals??[]){
@@ -127,6 +127,23 @@ it("labels the Farmers' Union entrance and exit", () => {
     .toEqual({ authored: true, prompt: "Enter The Farmers' Union" });
   expect(authoredSpacePortalPrompt(base, portalRow('farmers_union_exit')))
     .toEqual({ authored: true, prompt: "Leave The Farmers' Union" });
+});
+
+it('labels both sides of the door of the sunken court', () => {
+  expect(authoredSpacePortalPrompt(base, portalRow('sunken_court_enter'))).toEqual({ authored: true, prompt: 'Enter Sunken Court' });
+  expect(authoredSpacePortalPrompt(base, portalRow('sunken_court_exit'))).toEqual({ authored: true, prompt: 'Leave Sunken Court' });
+});
+
+it('labels both sides of the door of the wood lodge', () => {
+  expect(authoredSpacePortalPrompt(base, portalRow('wood_lodge_enter'))).toEqual({ authored: true, prompt: 'Enter Wood Lodge' });
+  expect(authoredSpacePortalPrompt(base, portalRow('wood_lodge_exit'))).toEqual({ authored: true, prompt: 'Leave Wood Lodge' });
+});
+
+it('labels both sides of the door of the old drains', () => {
+  expect(authoredSpacePortalPrompt(base, portalRow('old_drains_enter'))).toEqual({ authored: true, prompt: 'Enter Old Drains' });
+  expect(authoredSpacePortalPrompt(base, portalRow('old_drains_exit'))).toEqual({ authored: true, prompt: 'Leave Old Drains' });
+  expect(authoredSpacePortalPrompt(base, portalRow('old_drains_green_enter'))).toEqual({ authored: true, prompt: 'Enter Old Drains' });
+  expect(authoredSpacePortalPrompt(base, portalRow('old_drains_green_exit'))).toEqual({ authored: true, prompt: 'Leave Old Drains' });
 });
 
 it('labels both sides of the door of the Ashguard hall', () => {

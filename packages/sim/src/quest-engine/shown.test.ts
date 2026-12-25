@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentDefinitions } from '../content/bootstrap-registry.js';
-import { questDefinitionIssues } from '../content/quest-check.js';
+import { questCheckWorld, questDefinitionIssues } from '../content/quest-check.js';
 import { parseQuestDefinition, type QuestContentDefinition } from '../content/quest-definition.js';
 import { openQuest, sealQuest, sealQuestRows } from '../content/quest-letters.js';
 import { questTellingNames } from '../content/quest-open-names.js';
 import { isQuestFigure, isQuestOwnNpcId, questOwnNpcId } from '../content/quest-shown.js';
+import { checkQuestGraph } from './check.js';
 import { questGraphFromContent } from './content.js';
 import type { QuestRun } from './engine.js';
 import { questPersonNow, questShownAnswers, questShownAs, questShownAtAll, questShownNow, questShownWhile, questShowsAnything } from './shown.js';
@@ -32,6 +33,12 @@ describe('people and things only the player of a quest sees', () => {
     expect([ownCrate, ownPost, ownHelper].every(isQuestOwnNpcId)).toBe(true); expect(isQuestOwnNpcId(12_345n)).toBe(false);
     expect(graph.stages[0]!.talks![0]!.npcId).toBe(ownCrate); expect(graph.stages[1]!.goals[0]).toMatchObject({ kind: 'give', npcIds: [ownHelper] });
     expect(questShownAs(graph, questShownNow(graph, met, NONE), ownHelper)?.name).toBe('Sample Helper'); expect(questShownAs(graph, questShownNow(graph, run(), NONE), ownHelper)).toBeUndefined();
+  });
+
+  it('are not missed by a check of the drawing alone, as the Studio makes it, while somebody who is nowhere is', () => {
+    const world = questCheckWorld(content);
+    expect(world.has!('npc', ownCrate.toString())).toBe(true); expect(world.has!('npc', '999999999')).toBe(false);
+    expect(checkQuestGraph(graph, world).filter(({ code }) => code === 'missing_reference')).toEqual([]);
   });
 
   it('answer the key when they have something to say', () => {

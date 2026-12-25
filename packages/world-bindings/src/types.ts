@@ -610,6 +610,21 @@ export const FarmActivity = __t.object("FarmActivity", {
 });
 export type FarmActivity = __Infer<typeof FarmActivity>;
 
+export const FarmAnimal = __t.object("FarmAnimal", {
+  npcId: __t.u64(),
+  spaceId: __t.u16(),
+  homeId: __t.u64(),
+  species: __t.string(),
+  variant: __t.u8(),
+  bornDay: __t.u32(),
+  settledDay: __t.u32(),
+  strokedDay: __t.i32(),
+  givenDay: __t.u32(),
+  care: __t.u8(),
+  hungry: __t.bool(),
+});
+export type FarmAnimal = __Infer<typeof FarmAnimal>;
+
 export const FarmEntry = __t.object("FarmEntry", {
   identity: __t.identity(),
   spaceId: __t.u16(),
@@ -648,6 +663,27 @@ export const FarmStair = __t.object("FarmStair", {
   climb: __t.string(),
 });
 export type FarmStair = __Infer<typeof FarmStair>;
+
+export const FishBest = __t.object("FishBest", {});
+export type FishBest = __Infer<typeof FishBest>;
+
+export const FishBestCatch = __t.object("FishBestCatch", {
+  itemKind: __t.string(),
+  grams: __t.u32(),
+  name: __t.string(),
+});
+export type FishBestCatch = __Infer<typeof FishBestCatch>;
+
+export const FishRecord = __t.object("FishRecord", {
+  id: __t.string(),
+  identity: __t.identity(),
+  itemKind: __t.string(),
+  caught: __t.u32(),
+  heaviestGrams: __t.u32(),
+  lastGrams: __t.u32(),
+  firstMicros: __t.i64(),
+});
+export type FishRecord = __Infer<typeof FishRecord>;
 
 export const FishingCast = __t.object("FishingCast", {
   identity: __t.identity(),
@@ -707,6 +743,13 @@ export const HearthStashSlot = __t.object("HearthStashSlot", {
   lit: __t.bool(),
 });
 export type HearthStashSlot = __Infer<typeof HearthStashSlot>;
+
+export const HeaviestFish = __t.object("HeaviestFish", {
+  itemKind: __t.string(),
+  identity: __t.identity(),
+  grams: __t.u32(),
+});
+export type HeaviestFish = __Infer<typeof HeaviestFish>;
 
 export const Homestead = __t.object("Homestead", {
   spaceId: __t.u16(),
@@ -1309,6 +1352,9 @@ export type OwnEquipmentPreferences = __Infer<typeof OwnEquipmentPreferences>;
 export const OwnFilledContainerCells = __t.object("OwnFilledContainerCells", {});
 export type OwnFilledContainerCells = __Infer<typeof OwnFilledContainerCells>;
 
+export const OwnFishRecords = __t.object("OwnFishRecords", {});
+export type OwnFishRecords = __Infer<typeof OwnFishRecords>;
+
 export const OwnFishingCast = __t.object("OwnFishingCast", {});
 export type OwnFishingCast = __Infer<typeof OwnFishingCast>;
 
@@ -1510,6 +1556,9 @@ export type OwnQuestTalk = __Infer<typeof OwnQuestTalk>;
 export const OwnQuestWorldItems = __t.object("OwnQuestWorldItems", {});
 export type OwnQuestWorldItems = __Infer<typeof OwnQuestWorldItems>;
 
+export const OwnRest = __t.object("OwnRest", {});
+export type OwnRest = __Infer<typeof OwnRest>;
+
 export const OwnRogueRewardOffers = __t.object("OwnRogueRewardOffers", {});
 export type OwnRogueRewardOffers = __Infer<typeof OwnRogueRewardOffers>;
 
@@ -1608,6 +1657,9 @@ export type OwnTradeSession = __Infer<typeof OwnTradeSession>;
 
 export const OwnTravel = __t.object("OwnTravel", {});
 export type OwnTravel = __Infer<typeof OwnTravel>;
+
+export const OwnTreasureSpot = __t.object("OwnTreasureSpot", {});
+export type OwnTreasureSpot = __Infer<typeof OwnTreasureSpot>;
 
 export const OwnVillageGift = __t.object("OwnVillageGift", {});
 export type OwnVillageGift = __Infer<typeof OwnVillageGift>;
@@ -2025,6 +2077,13 @@ export const PlayerRegionDiscovery = __t.object("PlayerRegionDiscovery", {
   regions: __t.byteArray(),
 });
 export type PlayerRegionDiscovery = __Infer<typeof PlayerRegionDiscovery>;
+
+export const PlayerRest = __t.object("PlayerRest", {
+  identity: __t.identity(),
+  extraLeft: __t.u64(),
+  awaySinceMicros: __t.u64(),
+});
+export type PlayerRest = __Infer<typeof PlayerRest>;
 
 export const PlayerRoomsSeen = __t.object("PlayerRoomsSeen", {
   id: __t.string(),
@@ -2896,6 +2955,16 @@ export const TraversalHazardState = __t.object("TraversalHazardState", {
   lastTick: __t.u64(),
 });
 export type TraversalHazardState = __Infer<typeof TraversalHazardState>;
+
+export const TreasureSpot = __t.object("TreasureSpot", {
+  identity: __t.identity(),
+  spaceId: __t.u16(),
+  tileX: __t.i32(),
+  tileY: __t.i32(),
+  beside: __t.string(),
+  readMicros: __t.i64(),
+});
+export type TreasureSpot = __Infer<typeof TreasureSpot>;
 
 export const VillageGift = __t.object("VillageGift", {
   account: __t.identity(),

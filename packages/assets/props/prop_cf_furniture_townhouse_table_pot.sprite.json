@@ -13,36 +13,56 @@
     "base": [
       [
         "................",
+        "............6...",
+        "...........66...",
+        ".......77.6e6...",
+        ".....07df7g0....",
+        "..0002222bc000..",
+        ".08312222213a80.",
+        "..011111144300..",
+        "...0331111350...",
+        "...0333444590...",
+        "...S08445550SS..",
+        "...SS005900SSS..",
+        ".....SS00SSSS...",
         "................",
         "................",
-        "......0000......",
-        ".....011220.....",
-        "....01333320....",
-        "..001344443200..",
-        ".05024666642050.",
-        ".03032666623030.",
-        "..003522223300..",
-        "...0355333330...",
-        "...7055333307...",
-        "....70533307....",
-        ".....700007.....",
-        "......7777......",
         "................"
       ]
     ]
   },
   "sourcePalette": {
-    "0": "#181425",
-    "1": "#f68187",
-    "2": "#f5555d",
-    "3": "#891e2b",
-    "4": "#0098dc",
-    "5": "#c42430",
-    "6": "#00cdf9",
-    "7": "#00000064"
+    "0": "#1a0714",
+    "1": "#f9cfac",
+    "2": "#d49a3c",
+    "3": "#e79a78",
+    "4": "#a63d3c",
+    "5": "#7c2430",
+    "6": "#1e0f14",
+    "7": "#1e0f1a",
+    "8": "#c9644f",
+    "9": "#4e1424",
+    "a": "#260a1a",
+    "b": "#2a141a",
+    "c": "#2a1420",
+    "d": "#edc463",
+    "e": "#eac688",
+    "f": "#fbe8a0",
+    "g": "#f8e4b8",
+    "S": "#00000064"
   },
-  "sourcePath": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Placeable_Decoration.png",
+  "sourcePath": "packages/assets/detail/structures/prop_cf_furniture_townhouse_table_pot.hd2.png",
   "sourcePaletteMode": "exact",
   "approved": true,
-  "importedFrom": "Placeable_Decoration.png"
+  "importedFrom": "prop_cf_furniture_townhouse_table_pot.hd2.png",
+  "frameKinds": {
+    "base": "state"
+  },
+  "animationFps": {
+    "base": 1
+  },
+  "animationLoop": {
+    "base": true
+  },
+  "bakedShadowColor": "#00000064"
 }

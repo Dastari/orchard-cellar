@@ -303,111 +303,112 @@ export function topsideDynamicQueryCount(
 export function buildTopsideDynamicQueries(
   window: TopsideWindowBounds,
   discoveryQueries: readonly ReturnType<typeof tables.worldResource.where>[] = [],
-  /** A second window, far from the player: without the trails that only a driver steers by, and without the spell states, which the usual window has for the whole island. */
+  spaceId = TOPSIDE_SPACE_ID,
+  /** A second window, far from the player: without the trails that only a driver steers by, and without the spell states, which the usual window has for the whole land. */
   far = false,
 ) {
   const { chunkBounds: chunks, fixedBounds: fixed, tileBounds: tiles } = window;
   const positions = tables.playerPosition
-    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY))
     .where((row) => row.x.gte(fixed.minX)).where((row) => row.x.lte(fixed.maxX))
     .where((row) => row.y.gte(fixed.minY)).where((row) => row.y.lte(fixed.maxY));
   const playerJumps = tables.playerJumpState
-    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY));
   const npcs = tables.worldNpc
-    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY))
     .where((row) => row.x.gte(fixed.minX)).where((row) => row.x.lte(fixed.maxX))
     .where((row) => row.y.gte(fixed.minY)).where((row) => row.y.lte(fixed.maxY));
   const wildlifeProfiles = tables.worldWildlifeProfile
-    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY));
   const outdoorEnemyProfiles = tables.outdoorEnemyProfile
-    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY));
   const enemyAttacks = tables.enemyAttack
-    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY));
   const enemyFights = tables.enemyFight
-    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY));
   const enemyPatches = tables.enemyPatch
-    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY));
   const projectiles = tables.worldProjectile
-    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY))
     .where((row) => row.x.gte(fixed.minX)).where((row) => row.x.lte(fixed.maxX))
     .where((row) => row.y.gte(fixed.minY)).where((row) => row.y.lte(fixed.maxY));
   const magicCasts = tables.magicCast
-    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY))
     .where((row) => row.x.gte(fixed.minX)).where((row) => row.x.lte(fixed.maxX))
     .where((row) => row.y.gte(fixed.minY)).where((row) => row.y.lte(fixed.maxY));
   const shipHelms = tables.shipHelm
-    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY));
   const horseCarts = tables.horseCart
-    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY));
   const horseTeams = tables.horseTeam
-    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY));
-  const spellStates = tables.spellState.where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID));
+  const spellStates = tables.spellState.where((row) => row.spaceId.eq(spaceId));
   const travelCasts = tables.travelCast
-    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY))
     .where((row) => row.x.gte(fixed.minX)).where((row) => row.x.lte(fixed.maxX))
     .where((row) => row.y.gte(fixed.minY)).where((row) => row.y.lte(fixed.maxY));
   const travelPassages = tables.travelPassage
-    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY))
     .where((row) => row.x.gte(fixed.minX)).where((row) => row.x.lte(fixed.maxX))
     .where((row) => row.y.gte(fixed.minY)).where((row) => row.y.lte(fixed.maxY));
   const travelPortals = tables.travelPortal
-    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY))
     .where((row) => row.x.gte(fixed.minX)).where((row) => row.x.lte(fixed.maxX))
     .where((row) => row.y.gte(fixed.minY)).where((row) => row.y.lte(fixed.maxY));
-  // Ropes hang on the open island only.
+  // Ropes hang in the open only.
   const climbingRopes = tables.climbingRope
-    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY));
   const spyglassLooks = tables.spyglassLook
-    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY));
   const worldItems = tables.worldItem
-    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY))
     .where((row) => row.x.gte(fixed.minX)).where((row) => row.x.lte(fixed.maxX))
     .where((row) => row.y.gte(fixed.minY)).where((row) => row.y.lte(fixed.maxY));
   const combatTargets = tables.worldCombatTarget
-    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY))
     .where((row) => row.x.gte(fixed.minX)).where((row) => row.x.lte(fixed.maxX))
     .where((row) => row.y.gte(fixed.minY)).where((row) => row.y.lte(fixed.maxY));
-  const includesWillowCart = topsideWindowCoversWillowCart(tiles);
+  const includesWillowCart = spaceId === TOPSIDE_SPACE_ID && topsideWindowCoversWillowCart(tiles);
   const willowCart = includesWillowCart ? [tables.willowCart] : [];
   const fishingCasts = tables.activeFishingCasts
     .where((row) => row.targetTileX.gte(tiles.minX)).where((row) => row.targetTileX.lte(tiles.maxX))
@@ -450,6 +451,7 @@ export function buildTopsideDynamicQueries(
 export function buildTopsideStaticQueries(
   window: TopsideWindowBounds,
   worldSizeTiles = SURVIVAL_WORLD_SIZE,
+  spaceId = TOPSIDE_SPACE_ID,
 ) {
   const { chunkBounds: chunks, tileBounds: tiles } = window;
   const maxTile = Math.max(0, worldSizeTiles - 1);
@@ -459,48 +461,48 @@ export function buildTopsideStaticQueries(
   const homesteadMaxY = Math.min(maxTile, tiles.maxY + TOPSIDE_HOMESTEAD_FOOTPRINT_PAD_TILES);
 
   const resources = tables.worldResource
-    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY))
     .where((row) => row.tileX.gte(tiles.minX)).where((row) => row.tileX.lte(tiles.maxX))
     .where((row) => row.tileY.gte(tiles.minY)).where((row) => row.tileY.lte(tiles.maxY));
   const soil = tables.worldSoil
-    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY))
     .where((row) => row.tileX.gte(tiles.minX)).where((row) => row.tileX.lte(tiles.maxX))
     .where((row) => row.tileY.gte(tiles.minY)).where((row) => row.tileY.lte(tiles.maxY));
   const crops = tables.worldCrop
-    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY))
     .where((row) => row.tileX.gte(tiles.minX)).where((row) => row.tileX.lte(tiles.maxX))
     .where((row) => row.tileY.gte(tiles.minY)).where((row) => row.tileY.lte(tiles.maxY));
   const placeables = tables.worldPlaceable
-    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY))
     .where((row) => row.tileX.gte(tiles.minX)).where((row) => row.tileX.lte(tiles.maxX))
     .where((row) => row.tileY.gte(tiles.minY)).where((row) => row.tileY.lte(tiles.maxY));
   const hives = tables.worldHive
-    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY))
     .where((row) => row.tileX.gte(tiles.minX)).where((row) => row.tileX.lte(tiles.maxX))
     .where((row) => row.tileY.gte(tiles.minY)).where((row) => row.tileY.lte(tiles.maxY));
   const surfaces = tables.worldSurface
-    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY))
     .where((row) => row.tileX.gte(tiles.minX)).where((row) => row.tileX.lte(tiles.maxX))
     .where((row) => row.tileY.gte(tiles.minY)).where((row) => row.tileY.lte(tiles.maxY));
 
   const portals = tables.spacePortal
-    .where((row) => row.fromSpace.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.fromSpace.eq(spaceId))
     .where((row) => row.fromTileX.gte(tiles.minX)).where((row) => row.fromTileX.lte(tiles.maxX))
     .where((row) => row.fromTileY.gte(tiles.minY)).where((row) => row.fromTileY.lte(tiles.maxY));
   const campfires = tables.worldCampfireState
-    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.tileX.gte(tiles.minX)).where((row) => row.tileX.lte(tiles.maxX))
     .where((row) => row.tileY.gte(tiles.minY)).where((row) => row.tileY.lte(tiles.maxY));
   const homesteads = tables.homestead
@@ -513,7 +515,8 @@ export function buildTopsideStaticQueries(
     .where((row) => row.overworldTileY.gte(homesteadMinY)).where((row) => row.overworldTileY.lte(homesteadMaxY));
 
   const core = [resources, soil, crops, placeables, hives, surfaces];
-  const auxiliary = [portals, campfires, homesteads, homesteadLayouts];
+  // Farms lie on the island; a land beside it numbers its tiles alike.
+  const auxiliary = spaceId === TOPSIDE_SPACE_ID ? [portals, campfires, homesteads, homesteadLayouts] : [portals, campfires];
   return {
     core,
     auxiliary,

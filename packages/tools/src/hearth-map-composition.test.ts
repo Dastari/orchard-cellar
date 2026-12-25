@@ -17,8 +17,9 @@ it('preserves the reviewed map, prefab, and object composition hashes at the too
   // The trees of the art pass are taller and wider: only the size and pivot of eight tree prefabs change; every object, and the tile under each trunk, stays.
   // Camp and farm pieces of the art pass are larger pictures: only size, pivot and cells of fourteen prefabs change; what blocks is in object-bounds.json.
   // The harbour sign of the art pass is a larger picture: only size, pivot and cells of its prefab change.
-  expect(sha256(serializeMapDocumentV3ForTransport(document))).toBe('6e4b0725a6a2e9d454c500721abf0d9037295cdb7f9b9fb4edb57899beb652ea');
-  expect(sha256(JSON.stringify(document.prefabs))).toBe('d139436472725e8ae4bcb7822263b49ffe71825fadec03a83db34a299ea5407a');
+  // The cow of the art pass is a longer animal: only size and pivot of its prefab change.
+  expect(sha256(serializeMapDocumentV3ForTransport(document))).toBe('4cba6ba42e42755747ccabb3e68bda8aa370ad8d721a195c79df759cb59d0a6b');
+  expect(sha256(JSON.stringify(document.prefabs))).toBe('82647a243b3b259e67e2e7dc0a9761e439575a93e57cd5ad7c666073f87156a1');
   expect(sha256(JSON.stringify(document.objects))).toBe('74dd1cba00c950f5fb631c8c2a6b5ee04c2b43e8a943b1210ad1f57bcbd0022c');
 });
 it('composes once, preserves original authoring and is exactly idempotent',()=>{

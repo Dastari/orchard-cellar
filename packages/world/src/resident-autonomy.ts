@@ -12,6 +12,7 @@ import {
   type Resident,
 } from '../../sim/src/living/intentions.js';
 import { settleNeeds, type Need } from '../../sim/src/living/needs.js';
+import { HOME_SEAT } from '../../sim/src/living/room-homes.js';
 import {
   MAX_SOCIAL_CANDIDATES,
   classifyRelationship,
@@ -457,6 +458,10 @@ export function fixtureAt(point: Site) {
   return fixtures.get(point);
 }
 
+// Furniture says what one can do at it by the end of its name: HOME_SEAT, and these.
+const WASH = /_(washstand|wash_stand|bath|bathtub)$/;
+const READ = /_(bookshelf|bookcase|bookcase_narrow|writing_table|writing_desk|letter_table)$/;
+
 export function activitySites(furniture: readonly Furniture[], bed: Site) {
   const near = (pattern: RegExp) =>
     furniture
@@ -473,9 +478,11 @@ export function activitySites(furniture: readonly Furniture[], bed: Site) {
           return point;
         }),
       );
-  const table = near(/_(dining_table|writing_table|cupboard)$/);
-  const seat = near(/_(chair|armchair|bench|stool|loveseat)$/);
-  const wash = near(/_(washstand|bath)$/);
+  // Who has a table eats at it; the cupboard is for a room without one.
+  const tables = near(/_(dining_table|writing_table)$/);
+  const table = tables.length ? tables : near(/_cupboard$/);
+  const seat = near(HOME_SEAT);
+  const wash = near(WASH);
   return {
     meal: table,
     drink: table,
@@ -483,7 +490,7 @@ export function activitySites(furniture: readonly Furniture[], bed: Site) {
     wash: wash.length ? wash : [bed],
     toilet: wash.length ? wash : [bed],
     rest: seat,
-    read: near(/_(bookshelf|writing_table)$/),
+    read: near(READ),
     care: [bed],
     shelter: [bed],
     retreat: [bed],

@@ -1,0 +1,6 @@
+- Animals of your own live on your farm. Buy a lamb, a calf or a chick from Farmer Bob and bring it to a barn or a coop. It grows up in a few days.
+- Shear your sheep and watch the coat grow back. Milk your cows with a bucket. Hens lay their eggs in nest boxes.
+- Animals graze by day and go in at night. In winter they eat hay: make a hay rack and fill it before the snow comes.
+- A hand on the neck every day makes an animal happy. A happy animal gives more, and its goods have more stars. A forgotten one gives less, but it never dies and never runs away.
+- Press milk into cheese, and fry eggs into an omelette.
+- Bees are quicker when flowers grow near the hive: fruit trees in spring, sunflowers and garden flowers. Many sorts are better than many of one.

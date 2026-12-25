@@ -79,6 +79,8 @@ export interface SpawnReadinessInput {
    * a publication the server would not serve, a window or collision that failed to build, or
    * records that cannot be built. The player cannot move on nothing, so it is "world updating". */
   readonly collisionBlocked?: string | null;
+  /** The space is a land beside the island: its ground comes in chunks too. */
+  readonly publishedGround?: boolean;
   /** The pinned chunks' atlas packs are still loading (ChunkRuntimeStatus.atlasPacksPending, S6). */
   readonly atlasPacksPending?: boolean;
 }
@@ -89,7 +91,7 @@ const LOADING_STATES: ReadonlySet<string> = new Set(['idle', 'subscribing', 'loa
 /** Chunk-level readiness for one instant (no timeout). */
 export function chunkSpawnReadiness(input: SpawnReadinessInput): SpawnReadiness {
   const ready = (reason: SpawnReadinessReason): SpawnReadiness => ({ ready: true, reason, missing: 0 });
-  if (input.spaceId !== TOPSIDE_SPACE_ID) {
+  if (input.spaceId !== TOPSIDE_SPACE_ID && input.publishedGround !== true) {
     if (input.awaitingSpaceTerrain === true) return { ready: false, reason: 'awaiting_space_terrain', missing: 0 };
     return input.awaitingSpacePictures === true ? { ready: false, reason: 'awaiting_space_pictures', missing: 0 } : ready('other_space');
   }

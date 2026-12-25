@@ -51,7 +51,7 @@ import type {
   BalanceDefinitionId,
   BalanceUnit,
   ResidenceConstructionBalanceTuple,
-  FarmStarsFields,
+  FarmStarsFields, FarmLivestockFields,
   ShopAppetiteFields,
   ShopWishFields,
   BoardGiftFields,
@@ -251,6 +251,8 @@ export interface ItemContentDefinition extends DefinitionBase<'item', ItemDefini
     readonly costCenti: number;
     readonly minimumSwingTicks: number;
   };
+  /** A fish with a weight: every catch is weighed between the two (wiki Systems/Fishing). */
+  readonly fish?: { readonly leastGrams: number; readonly mostGrams: number };
   readonly food?: {
     readonly restoreCenti: number;
     readonly cookedFrom?: ItemDefinitionId;
@@ -695,6 +697,7 @@ export function parseItemDefinition(json: string | unknown): ItemContentDefiniti
   const durability = source.durability === undefined ? undefined : record(source.durability, '$.durability');
   const vigour = source.vigour === undefined ? undefined : record(source.vigour, '$.vigour');
   const food = source.food === undefined ? undefined : record(source.food, '$.food');
+  const fish = source.fish === undefined ? undefined : record(source.fish, '$.fish'), leastGrams = fish === undefined ? 0 : integer(fish.leastGrams, '$.fish.leastGrams', 1, 1_000_000);
   const fuel = source.fuel === undefined ? undefined : record(source.fuel, '$.fuel');
   const tool = source.tool === undefined ? undefined : record(source.tool, '$.tool');
   const swing = tool?.swing === undefined ? undefined : record(tool.swing, '$.tool.swing');
@@ -805,6 +808,7 @@ export function parseItemDefinition(json: string | unknown): ItemContentDefiniti
       costCenti: integer(vigour.costCenti, '$.vigour.costCenti'),
       minimumSwingTicks: integer(vigour.minimumSwingTicks, '$.vigour.minimumSwingTicks', 1),
     } }),
+    ...(fish === undefined ? {} : { fish: { leastGrams, mostGrams: integer(fish.mostGrams, '$.fish.mostGrams', leastGrams, 1_000_000) } }),
     ...(food === undefined ? {} : { food: {
       restoreCenti: integer(food.restoreCenti, '$.food.restoreCenti'),
       ...(food.cookedFrom === undefined ? {} : { cookedFrom: itemId(food.cookedFrom, '$.food.cookedFrom') }),
@@ -1114,6 +1118,24 @@ function parseFarmStarsFields(value: unknown): FarmStarsFields {
   });
 }
 
+function parseFarmLivestockFields(value: unknown): FarmLivestockFields {
+  const at = '$.fields', source = record(value, at), bees = record(source.bees, `${at}.bees`);
+  const whole = (key: string, least: number, most: number) => integer(source[key], `${at}.${key}`, least, most);
+  const fields = {
+    startCare: whole('startCare', 0, 100), leastCare: whole('leastCare', 0, 100), contentCare: whole('contentCare', 0, 100), plentyCare: whole('plentyCare', 0, 100),
+    careFed: whole('careFed', 0, 100), careHungry: whole('careHungry', 0, 100), careStroked: whole('careStroked', 0, 100), careForgotten: whole('careForgotten', 0, 100),
+    skillPoints: whole('skillPoints', 0, 100), catchUpDays: whole('catchUpDays', 1, 100), mostAnimals: whole('mostAnimals', 1, 100),
+    outAtHour: whole('outAtHour', 0, 23), inAtHour: whole('inAtHour', 1, 24), roamTiles: whole('roamTiles', 1, 32), speedFixed: whole('speedFixed', 1, 64),
+    bees: Object.freeze({
+      reachTiles: integer(bees.reachTiles, `${at}.bees.reachTiles`, 1, 32), percentEach: integer(bees.percentEach, `${at}.bees.percentEach`, 0, 100),
+      percentSort: integer(bees.percentSort, `${at}.bees.percentSort`, 0, 100), mostPercent: integer(bees.mostPercent, `${at}.bees.mostPercent`, 0, 500),
+    }),
+  };
+  if (Object.keys(source).some((key) => !(key in fields)) || Object.keys(bees).some((key) => !(key in fields.bees))) fail('invalid_type', at, 'unknown balance field');
+  if (fields.outAtHour >= fields.inAtHour) fail('invalid_type', `${at}.inAtHour`, 'the animals go out before they come in');
+  return Object.freeze(fields);
+}
+
 function onlyKeys(source: Readonly<Record<string, unknown>>, at: string, keys: readonly string[]): void {
   if (Object.keys(source).some((key) => !keys.includes(key))) fail('invalid_type', at, 'unknown balance field');
 }
@@ -1222,6 +1244,11 @@ export function parseBalanceDefinition(json: string | unknown): BalanceContentDe
     if (profile === 'farm_stars') {
       return Object.freeze({
         ...base(source, 'balance'), group, description, profile, fields: parseFarmStarsFields(source.fields),
+      });
+    }
+    if (profile === 'farm_livestock') {
+      return Object.freeze({
+        ...base(source, 'balance'), group, description, profile, fields: parseFarmLivestockFields(source.fields),
       });
     }
     if (profile === 'village_board') {

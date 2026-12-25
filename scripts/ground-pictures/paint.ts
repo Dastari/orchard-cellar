@@ -4,7 +4,7 @@
  *
  *   WORLD_CHUNKS_TOKEN_FILE=FILE [WORLD_CHUNKS_TOKEN_LABEL=LABEL] \
  *   npx tsx scripts/ground-pictures/paint.ts --host URL --database NAME --origin URL --out <directory> [--list] [--jobs 2]
- *   npx tsx scripts/ground-pictures/paint.ts --map map.json --out <directory> [--content-rows rows.json] [--only x0,y0,x1,y1 (tiles)] [--cliffs] [--sea] [--close closed.json] [--rows rows.json] [--list] [--jobs 2]
+ *   npx tsx scripts/ground-pictures/paint.ts --map map.json [--space 1 (a land)] --out <directory> [--content-rows rows.json] [--only x0,y0,x1,y1 (tiles)] [--cliffs] [--sea] [--close closed.json] [--rows rows.json] [--list] [--jobs 2]
  *
  * The first form reads the published map of a world, and the pictures it shows already; it changes nothing there. The second reads a file.
  * Writes `<hash>.png` for each picture, `pictures.json`, the list of what the map has to say about them, and `painted.json`, everything painted into this
@@ -38,6 +38,7 @@ import { countKinds, makeWoodRoom, type WoodRoom, type WoodRow } from '../../pac
 import { connectWorld, EXIT, httpOrigin, readPublishedChunks, readTokenFile } from '../world-chunks-publish.js';
 import { groundToClose, readEdges, withCells, woodKinds, woodSets, woodToFiles, writeEdges, type WoodEdges } from './forest.js';
 import { pictureBytes } from './png.js';
+import { landTerrain } from '../large-lands/land-chunks.js';
 
 const option = (name: string): string | undefined => { const at = process.argv.indexOf(`--${name}`); return at < 0 ? undefined : process.argv[at + 1]; };
 
@@ -46,6 +47,9 @@ const documentOf = (source: object, contentRows: readonly ContentDefinitionRow[]
 /** The terrain of a map: a row with `documentJson`, or the map itself. */
 export function terrainOf(source: object, contentRows: readonly ContentDefinitionRow[] | null): TerrainArray {
   const registry = publicationRegistry(contentRows), document = documentOf(source, contentRows);
+  // A land beside the island (`--space`, wiki: Architecture/Large Lands) is no island: its map file is all there is of it.
+  const space = Number(option('space') ?? TOPSIDE_SPACE_ID);
+  if (space !== TOPSIDE_SPACE_ID) return landTerrain(document, space, registry).terrain;
   const documentJson = serializeMapDocumentV3(document);
   const row: LiveMapDocumentRow = { mapId: LIVE_ISLAND_MAP_ID, revision: document.revision, documentJson, contentHash: worldChunkHash(new TextEncoder().encode(documentJson)) };
   const terrain = liveIslandTerrain(row, registry);

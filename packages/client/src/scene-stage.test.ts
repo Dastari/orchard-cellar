@@ -112,7 +112,7 @@ describe('a scene only this player sees', () => {
 
     // Normal motion: shake, flash, iris and near zoom all active; HUD hidden; cannot skip on 1st viewing.
     stage.update(row1, { tick: 2004, spaceId: 0, calm: false });
-    expect([stage.held, stage.hidesHud, stage.canSkip]).toEqual([true, true, false]);
+    expect([stage.held, stage.hidesHud, stage.canSkip]).toEqual([true, true, false]); expect([stage.hushes(false), stage.hushes(true)]).toEqual([true, false]);
     const normal = stage.screenState(800, 600, project)!;
     expect(normal.cover?.way).toBe('iris');
     expect(normal.bars).toBeGreaterThan(0);
@@ -136,6 +136,13 @@ describe('a scene only this player sees', () => {
 
     // Disconnect (`null`): leaves zero dark screen, hold, words, camera lock, or hidden HUD behind!
     stage.update(null, { tick: 2031, spaceId: 0, calm: false });
-    expect([stage.held, stage.hidesHud, stage.canSkip, stage.words(), stage.camera(100, 100, () => 0), stage.screenState(800, 600, project)]).toEqual([false, false, false, null, null, null]);
+    expect([stage.held, stage.hidesHud, stage.canSkip, stage.words(), stage.camera(100, 100, () => 0), stage.screenState(800, 600, project)]).toEqual([false, false, false, null, null, null]); expect(stage.hushes(false)).toBe(false);
+  });
+
+  it('keeps the interface away while words stand in the middle of the screen, without bars as well', () => {
+    const spoken: QuestScene = { spaceId: 0, tileX: 20, tileY: 30, withinTiles: 5, cast: scene.cast, steps: [{ ticks: 60, does: [{ kind: 'words', body: 'The water is quite smooth.' }] }, { ticks: 60, does: [] }] };
+    const row = (step: number): OwnSceneRecord => ({ spaceId: 0, step, stepTick: 2000n + BigInt(step) * 60n, dueTick: 2060n + BigInt(step) * 60n, tries: false, canSkip: false, shown: JSON.stringify(questSceneShown(spoken, [...Array(step + 1).keys()])) });
+    stage.update(row(0), { tick: 2030, spaceId: 0, calm: false }); expect([stage.words()?.level, stage.hidesHud]).toEqual([1, true]);
+    stage.update(row(1), { tick: 2100, spaceId: 0, calm: false }); expect([stage.words(), stage.hidesHud]).toEqual([null, false]);
   });
 });

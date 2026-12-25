@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import * as sim from '@orchard/sim';
+import { withRest } from './rested.js';
 import { playerCellDependencies } from './player-cells.fixture.js';
 
 const source = ts.createSourceFile('index.ts', readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
@@ -26,6 +27,7 @@ function fixture(nodeClass: sim.MiningNodeClass, producedOre = true, depleted = 
     health: depleted ? 1 : 6, richness: depleted ? 1 : 6, maximumRichness: 6,
     yieldProgress: 9, yieldsProduced: depleted ? 5 : 0, producedOre: false, activationOrdinal: 0, depleted: false };
   const grants: sim.SkillTrack[] = [];
+  let rest: { extraLeft: bigint } | null = null;
   const ctx = { sender, senderAuth: { jwt: {} }, db: {
     membership: { identity: { find: () => ({}) } },
     player_position: { identity: { find: () => ({ spaceId: 0, x: 20 * sim.TILE_SIZE_FIXED,
@@ -39,14 +41,15 @@ function fixture(nodeClass: sim.MiningNodeClass, producedOre = true, depleted = 
     player_skill_track: { id: { update: (row: { id: sim.SkillTrack; track: sim.SkillTrack; experience: bigint }) => {
       tracks.set(row.track, row); grants.push(row.track);
     } } },
+    player_rest: { identity: { find: () => rest, update: (row: typeof rest) => { rest = row; } } },
   } };
   const noop = () => {};
-  const deps = { ...sim, ...playerCellDependencies, SenderError: Error, contentRegistry: () => registry,
+  const deps = { ...sim, ...playerCellDependencies, SenderError: Error, contentRegistry: () => registry, openGround: (_ctx: unknown, spaceId: number) => spaceId === sim.TOPSIDE_SPACE_ID,
     requireAuthorizedSender: noop, handsOccupiedFor: () => false, mountedNpcFor: () => null,
     requireWorldModificationAuthorized: noop, requireHearthResourceHarvestAccess: noop,
     liveMapGeneratedResourceSuppressed: () => false, isVitalsToolKind: () => true,
     resourceHarvestResult: () => resource.depleted ? 'depleted' : 'ok',
-    playerPartyId: () => undefined, playerSkillRanks: () => ({}),
+    withRest, playerPartyId: () => undefined, playerSkillRanks: () => ({}),
     spendToolVigour: noop, validateToolVigourSpend: noop, wearInventoryTool: noop,
     nextActionStartedTick: (_previous: bigint, tick: bigint) => tick,
     recordPlayerStatistic: noop, recordHearthResourceDepletion: noop,
@@ -56,12 +59,17 @@ function fixture(nodeClass: sim.MiningNodeClass, producedOre = true, depleted = 
   const harvest = new Function(...Object.keys(deps), code)(...Object.values(deps));
   return { tracks, grants,
     setProgress: (yieldProgress: number) => { resource = { ...resource, yieldProgress }; },
+    rested: (extraLeft: bigint) => { rest = { extraLeft }; }, rest: () => rest?.extraLeft,
     reject: () => { resource = { ...resource, depleted: true }; },
     harvest: (mutate = true, id = 1n) => harvest(ctx, id, mutate),
   };
 }
 
 describe('mining experience track', () => {
+  it('is worth half as much again for who is rested, and the rest gets less by just that', () => {
+    const f = fixture('pure'); f.rested(100n); f.harvest();
+    expect(f.tracks.get('farming')?.experience).toBe(100n + 10n + 5n); expect(f.rest()).toBe(95n);
+  });
   it('awards every payout and depletion bonus to the track containing the mining skills', () => {
     const miningNodes = [...registry.skillTrees.values()].flatMap(tree => tree.nodes)
       .filter(node => node.specialization === 'mining');

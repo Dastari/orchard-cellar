@@ -1,5 +1,138 @@
 [
   {
+    "id": "combat_ability:angry_bees_cloud",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Cloud of Stings",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 1.8,
+    "windUpTicks": 14,
+    "activeTicks": 8,
+    "recoveryTicks": 14,
+    "cooldownTicks": 110,
+    "hit": {
+      "damagePermille": 700
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:angry_bees_dive",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Sting",
+    "form": "charge",
+    "aim": "target",
+    "reachTiles": 4,
+    "widthTiles": 1,
+    "beyond": true,
+    "windUpTicks": 12,
+    "activeTicks": 8,
+    "recoveryTicks": 14,
+    "cooldownTicks": 50,
+    "use": {
+      "maxTiles": 4
+    },
+    "hit": {
+      "damagePermille": 1000,
+      "status": {
+        "kind": "poisoned",
+        "ticks": 60
+      }
+    },
+    "clip": "attack"
+  },
+  {
+    "id": "combat_ability:bark_walker_roots",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Creeping Roots",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 7,
+    "widthTiles": 1.2,
+    "windUpTicks": 26,
+    "activeTicks": 4,
+    "recoveryTicks": 16,
+    "cooldownTicks": 140,
+    "use": {
+      "minTiles": 2.5,
+      "maxTiles": 7
+    },
+    "hit": {
+      "damagePermille": 500,
+      "status": {
+        "kind": "rooted",
+        "ticks": 24
+      }
+    },
+    "clip": "special",
+    "projectile": "foe_root_creep"
+  },
+  {
+    "id": "combat_ability:bark_walker_slam",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Two-Arm Slam",
+    "form": "arc",
+    "aim": "target",
+    "reachTiles": 2.2,
+    "degrees": 130,
+    "windUpTicks": 18,
+    "activeTicks": 4,
+    "recoveryTicks": 22,
+    "cooldownTicks": 60,
+    "hit": {
+      "damagePermille": 1000,
+      "pushTiles": 1
+    },
+    "clip": "attack"
+  },
+  {
+    "id": "combat_ability:crag_hurler_slam",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Ground Slam",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 2.2,
+    "windUpTicks": 16,
+    "activeTicks": 3,
+    "recoveryTicks": 20,
+    "cooldownTicks": 80,
+    "hit": {
+      "damagePermille": 900,
+      "status": {
+        "kind": "slowed",
+        "ticks": 40
+      }
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:crag_hurler_throw",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Thrown Stone",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 8,
+    "widthTiles": 1.2,
+    "windUpTicks": 22,
+    "activeTicks": 2,
+    "recoveryTicks": 16,
+    "cooldownTicks": 70,
+    "use": {
+      "minTiles": 2.5,
+      "maxTiles": 8
+    },
+    "hit": {
+      "damagePermille": 1000
+    },
+    "clip": "attack",
+    "projectile": "foe_thrown_stone"
+  },
+  {
     "id": "combat_ability:elite_bound",
     "kind": "combat_ability",
     "schemaVersion": 1,
@@ -92,5 +225,289 @@
     "elite": {
       "title": "Heavy"
     }
+  },
+  {
+    "id": "combat_ability:moor_tusker_charge",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Tusk Charge",
+    "form": "charge",
+    "aim": "target",
+    "reachTiles": 7,
+    "widthTiles": 1.2,
+    "beyond": true,
+    "windUpTicks": 18,
+    "activeTicks": 16,
+    "recoveryTicks": 20,
+    "cooldownTicks": 90,
+    "use": {
+      "minTiles": 2,
+      "maxTiles": 7
+    },
+    "hit": {
+      "damagePermille": 1000,
+      "pushTiles": 1.5
+    },
+    "opening": {
+      "when": "blocked",
+      "ticks": 50,
+      "damageTakenPermille": 1500
+    },
+    "clip": "attack"
+  },
+  {
+    "id": "combat_ability:moor_tusker_gore",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Gore",
+    "form": "arc",
+    "aim": "target",
+    "reachTiles": 1.7,
+    "degrees": 140,
+    "windUpTicks": 11,
+    "activeTicks": 3,
+    "recoveryTicks": 14,
+    "cooldownTicks": 50,
+    "hit": {
+      "damagePermille": 700,
+      "pushTiles": 1
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:moor_wolf_bite",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Leaping Bite",
+    "form": "leap",
+    "aim": "target",
+    "reachTiles": 3,
+    "widthTiles": 0.9,
+    "windUpTicks": 12,
+    "activeTicks": 6,
+    "recoveryTicks": 14,
+    "cooldownTicks": 50,
+    "hit": {
+      "damagePermille": 1000
+    },
+    "clip": "attack"
+  },
+  {
+    "id": "combat_ability:moor_wolf_howl",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Howl",
+    "form": "self",
+    "aim": "self",
+    "reachTiles": 8,
+    "windUpTicks": 12,
+    "activeTicks": 20,
+    "recoveryTicks": 8,
+    "cooldownTicks": 400,
+    "use": {
+      "maxTiles": 8,
+      "weight": 60
+    },
+    "self": {
+      "hastePermille": 1300,
+      "hasteTicks": 160,
+      "friendsTiles": 8
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:old_boar_charge",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Downhill Charge",
+    "form": "charge",
+    "aim": "target",
+    "reachTiles": 9,
+    "widthTiles": 1.8,
+    "beyond": true,
+    "windUpTicks": 24,
+    "activeTicks": 20,
+    "recoveryTicks": 40,
+    "cooldownTicks": 110,
+    "use": {
+      "minTiles": 2,
+      "maxTiles": 9
+    },
+    "hit": {
+      "damagePermille": 1000,
+      "pushTiles": 2.5
+    },
+    "opening": {
+      "when": "always",
+      "ticks": 40,
+      "damageTakenPermille": 1300
+    },
+    "clip": "attack"
+  },
+  {
+    "id": "combat_ability:old_boar_gore",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Broken Tusk",
+    "form": "arc",
+    "aim": "target",
+    "reachTiles": 2.3,
+    "degrees": 150,
+    "windUpTicks": 14,
+    "activeTicks": 3,
+    "recoveryTicks": 18,
+    "cooldownTicks": 55,
+    "hit": {
+      "damagePermille": 700,
+      "pushTiles": 1.5
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:shore_crab_claw",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Claw Snap",
+    "form": "arc",
+    "aim": "target",
+    "reachTiles": 1.8,
+    "degrees": 110,
+    "windUpTicks": 14,
+    "activeTicks": 3,
+    "recoveryTicks": 14,
+    "cooldownTicks": 45,
+    "hit": {
+      "damagePermille": 1000
+    },
+    "clip": "attack"
+  },
+  {
+    "id": "combat_ability:shore_crab_foam",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Foam",
+    "form": "cone",
+    "aim": "target",
+    "reachTiles": 3,
+    "degrees": 80,
+    "windUpTicks": 14,
+    "activeTicks": 4,
+    "recoveryTicks": 14,
+    "cooldownTicks": 120,
+    "use": {
+      "maxTiles": 3,
+      "weight": 60
+    },
+    "hit": {
+      "damagePermille": 300,
+      "status": {
+        "kind": "slowed",
+        "ticks": 50
+      }
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:web_spider_net",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Thrown Web",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 7,
+    "widthTiles": 1,
+    "windUpTicks": 20,
+    "activeTicks": 2,
+    "recoveryTicks": 20,
+    "cooldownTicks": 110,
+    "use": {
+      "minTiles": 2,
+      "maxTiles": 7
+    },
+    "hit": {
+      "damagePermille": 300,
+      "status": {
+        "kind": "rooted",
+        "ticks": 24
+      }
+    },
+    "clip": "attack",
+    "projectile": "foe_web_shot"
+  },
+  {
+    "id": "combat_ability:web_spider_pounce",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Pounce",
+    "form": "leap",
+    "aim": "target",
+    "reachTiles": 3,
+    "widthTiles": 0.9,
+    "windUpTicks": 12,
+    "activeTicks": 5,
+    "recoveryTicks": 16,
+    "cooldownTicks": 50,
+    "use": {
+      "maxTiles": 3
+    },
+    "hit": {
+      "damagePermille": 1000,
+      "status": {
+        "kind": "poisoned",
+        "ticks": 80
+      }
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:wild_stag_charge",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Antler Charge",
+    "form": "charge",
+    "aim": "target",
+    "reachTiles": 8,
+    "widthTiles": 1.3,
+    "beyond": true,
+    "windUpTicks": 16,
+    "activeTicks": 15,
+    "recoveryTicks": 18,
+    "cooldownTicks": 80,
+    "use": {
+      "minTiles": 2,
+      "maxTiles": 8
+    },
+    "hit": {
+      "damagePermille": 1000,
+      "pushTiles": 1.5
+    },
+    "opening": {
+      "when": "blocked",
+      "ticks": 50,
+      "damageTakenPermille": 1500
+    },
+    "clip": "attack"
+  },
+  {
+    "id": "combat_ability:wild_stag_stamp",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Stamp",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 2.2,
+    "windUpTicks": 14,
+    "activeTicks": 3,
+    "recoveryTicks": 16,
+    "cooldownTicks": 70,
+    "hit": {
+      "damagePermille": 600,
+      "pushTiles": 1.5,
+      "status": {
+        "kind": "slowed",
+        "ticks": 30
+      }
+    },
+    "clip": "special"
   }
 ]

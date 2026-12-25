@@ -995,6 +995,115 @@
     "course": "drink"
   },
   {
+    "id": "effect:omelette",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Omelette",
+    "maxStacks": 1,
+    "durationTicks": 72000,
+    "modifiers": [
+      {
+        "id": "effect.omelette.vigour_regen",
+        "target": "vigourRegen",
+        "layer": "pctAdd",
+        "value": 1000,
+        "family": "course.vigour_regen",
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:omelette_1_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Omelette, 1 star",
+    "maxStacks": 1,
+    "durationTicks": 72000,
+    "modifiers": [
+      {
+        "id": "effect.omelette_1_star.vigour_regen",
+        "target": "vigourRegen",
+        "layer": "pctAdd",
+        "value": 1200,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:omelette_2_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Omelette, 2 stars",
+    "maxStacks": 1,
+    "durationTicks": 84000,
+    "modifiers": [
+      {
+        "id": "effect.omelette_2_star.vigour_regen",
+        "target": "vigourRegen",
+        "layer": "pctAdd",
+        "value": 1500,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:omelette_3_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Omelette, 3 stars",
+    "maxStacks": 1,
+    "durationTicks": 96000,
+    "modifiers": [
+      {
+        "id": "effect.omelette_3_star.vigour_regen",
+        "target": "vigourRegen",
+        "layer": "pctAdd",
+        "value": 1800,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:omelette_4_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Omelette, 4 stars",
+    "maxStacks": 1,
+    "durationTicks": 108000,
+    "modifiers": [
+      {
+        "id": "effect.omelette_4_star.vigour_regen",
+        "target": "vigourRegen",
+        "layer": "pctAdd",
+        "value": 2100,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
+    "id": "effect:omelette_5_star",
+    "kind": "effect",
+    "schemaVersion": 1,
+    "name": "Omelette, 5 stars",
+    "maxStacks": 1,
+    "durationTicks": 120000,
+    "modifiers": [
+      {
+        "id": "effect.omelette_5_star.vigour_regen",
+        "target": "vigourRegen",
+        "layer": "pctAdd",
+        "value": 2500,
+        "source": "effect"
+      }
+    ],
+    "course": "meal"
+  },
+  {
     "id": "effect:orchard_tea",
     "kind": "effect",
     "schemaVersion": 1,
