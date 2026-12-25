@@ -1749,7 +1749,7 @@ export class OverworldUi {
         setPinned: (id, pinned) => this.callbacks.setQuestPinned(id, pinned),
         drop: id => this.callbacks.abandonQuest(id),
       }, this.bookNavigation(), (context, bounds, reward) => {
-        if (reward.itemKind) this.drawItemIcon(context, bounds, reward.itemKind);
+        if (reward.itemKind) this.itemPicture(context, reward.itemKind, bounds.x, bounds.y, bounds.width);
         else if (reward.track) paintFittedArt(context, this.skin.skillIcons?.[SKILL_NODE_DEFINITIONS.find(node => node.track === reward.track && node.root)?.id ?? ''], bounds);
       });
       this.helpBook = new HelpBook(art, () => { this.openWindow = 'system'; }, undefined, uiSlotArt({ artwork: () => this.ensureRetainedArtwork(),
