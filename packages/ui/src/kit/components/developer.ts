@@ -24,7 +24,7 @@ export interface UiDeveloperModel {
 }
 /** A day of so many minutes, so many hours further on, or null: back to the day of the world. On this screen only. */
 export type UiDayLook = { readonly minutes: number } | { readonly hoursLater: number } | null;
-const DAY_LOOKS = [46, 190, 450] as const;
+const DAY_LOOKS = [46, 200, 450] as const;
 export interface UiDeveloperOptions {
   readonly model: UiDeveloperModel; readonly tab?: UiDeveloperTab; readonly layout?: UiStyle;
   readonly availableTabs?: readonly UiDeveloperTab[];

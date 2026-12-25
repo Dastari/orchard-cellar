@@ -22,13 +22,13 @@ it('looks at a day of another length, says that it is only a look, and ends it w
  const find=(id:string)=>root.entries().find(e=>e.element.id===`developer.${id}`)?.element;
  const press=(id:string,key='Enter')=>{root.focus.set(find(id)!,'keyboard');root.key({key});};
  const said=()=>root.entries().map(({element})=>String(element.props['text']??'')).join(' ');
- for(const minutes of [46,190,450])press(`day-look-${minutes}`);
+ for(const minutes of [46,200,450])press(`day-look-${minutes}`);
  press('day-look-minutes','End');
- expect(onDayLook.mock.calls.flat()).toEqual([{minutes:46},{minutes:190},{minutes:450},{minutes:600}]);
+ expect(onDayLook.mock.calls.flat()).toEqual([{minutes:46},{minutes:200},{minutes:450},{minutes:600}]);
  expect(find('day-look-end')).toBeUndefined();expect(said()).toContain('on your screen only');
- onDayLook.mockClear();panel.updateDeveloper({...model,dayLook:{minutes:190,sun:'18:40'}});root.arrange();
- expect(find('day-look-minutes')!.props['value']).toBe(190);
- expect(said()).toContain('Only a look: a day of 190 minutes. Your sun: 18:40. The world: 06:00');expect(said()).toContain('Dynamic lighting');
+ onDayLook.mockClear();panel.updateDeveloper({...model,dayLook:{minutes:200,sun:'18:40'}});root.arrange();
+ expect(find('day-look-minutes')!.props['value']).toBe(200);
+ expect(said()).toContain('Only a look: a day of 200 minutes. Your sun: 18:40. The world: 06:00');expect(said()).toContain('Dynamic lighting');
  press('day-look-later');press('day-look-end');expect(onDayLook.mock.calls.flat()).toEqual([{hoursLater:1},null]);
  expect([onAction,onTime].some(({mock})=>mock.calls.length>0)).toBe(false);
  onDayLook.mockClear();panel.updateDeveloper({...model,canAdministerWorld:false});root.arrange();press('day-look-450');expect(onDayLook).not.toHaveBeenCalled();
