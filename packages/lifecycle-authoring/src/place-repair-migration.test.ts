@@ -32,7 +32,7 @@ describe('authored placement and repair migration', () => {
       'item:trading_ketch',
       'item:homestead_deed',
     ].sort());
-    expect(handlers).toHaveLength(69);
+    expect(handlers).toHaveLength(73);
     expect(handlers.every(({ triggers }) => triggers?.[0] === 'place')).toBe(true);
     expect(metadata.handlers.filter(({ id }) => id.endsWith('.place')))
       .toHaveLength(69);
