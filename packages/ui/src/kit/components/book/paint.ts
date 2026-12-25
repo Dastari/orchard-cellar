@@ -21,8 +21,10 @@ export function bookText(context: Context, art: UiKitArt, words: string, x: numb
 /** The green mark for points that wait, with its right edge at `right`. Returns its width. */
 export function paintPointsMark(context: Context, art: UiKitArt, right: number, y: number, points: number, words = points > 99 ? '99+' : String(points)): number {
   const width = Math.max(9, measurePixelText(words, 1, 'body') + 5), x = right - width;
-  context.fillStyle = '#0a2028'; context.fillRect(x, y, width, 10); context.fillStyle = '#1f7a45'; context.fillRect(x + 1, y + 1, width - 2, 8); context.fillStyle = '#a8e56c'; context.fillRect(x + 1, y + 1, width - 2, .5);
-  bookText(context, art, words, x + width / 2, y + 1.5, { color: '#ffffff', align: 'center' }); return width;
+  // Letters such as the p of "to spend" hang below the line: the mark is one taller for them.
+  const height = /[gjpqy]/u.test(words) ? 11 : 10;
+  context.fillStyle = '#0a2028'; context.fillRect(x, y, width, height); context.fillStyle = '#1f7a45'; context.fillRect(x + 1, y + 1, width - 2, height - 2); context.fillStyle = '#a8e56c'; context.fillRect(x + 1, y + 1, width - 2, .5);
+  bookText(context, art, words, x + width / 2, y + (height > 10 ? 1 : 1.5), { color: '#ffffff', align: 'center' }); return width;
 }
 /** A line of dots between a name and its value. */
 export function paintLeader(context: Context, from: number, to: number, y: number): void { context.fillStyle = '#c08a5c'; for (let x = from; x < to; x += 3) context.fillRect(x, y, 1, 1); }

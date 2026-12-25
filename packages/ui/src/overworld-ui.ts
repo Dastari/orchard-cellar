@@ -127,7 +127,8 @@ import {
   type FantasyButtonGlyph,
   type FantasyButtonTone,
 } from './design-system/fantasy-controls.js';
-import { SKILL_NODE_DEFINITIONS, type Direction, type PlayerAppearanceSelection, type SkillTrack } from '@orchard/sim';
+import { SKILL_NODE_DEFINITIONS } from '@orchard/sim/skill-trees';
+import { type Direction, type PlayerAppearanceSelection, type SkillTrack } from '@orchard/sim';
 
 type LightingModel = 'classic' | 'unified';
 type LightingQuality = 'basic' | 'dynamic';

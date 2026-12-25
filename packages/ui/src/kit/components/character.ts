@@ -1,5 +1,5 @@
 import type { ContentRegistry, Direction, PlayerAppearanceSelection, SkillTrack } from '@orchard/sim';
-import { EQUIPMENT_SLOTS, SKILL_NODE_DEFINITIONS } from '@orchard/sim';
+import { EQUIPMENT_SLOTS } from '@orchard/sim/inventory-layout';
 import { BOOTSTRAP_PROGRESSION } from '@orchard/sim/progression';
 import { availableSkillPoints, skillExperienceForLevel, skillLevelForExperience } from '@orchard/sim/skill-trees';
 import { ATTRIBUTE_IDS } from '@orchard/sim/stats';

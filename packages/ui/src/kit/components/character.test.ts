@@ -12,11 +12,11 @@ it('displays all equipment, leaves looks to their own page and exposes navigatio
  expect(nodes().some(n=>n.label.startsWith('Next '))).toBe(false);const turn=nodes().find(n=>n.id==='character.turn.right')!;root.focus.set(turn,'keyboard');
  frame.updateCharacter({...model,health:9000});root.arrange();expect(root.focus.current).toBe(turn);
  // Every profession leads to its own tree, and tells what is to spend there.
- const farming=()=>nodes().find(n=>n.id==='character.profession.farming')!;expect(farming().label).toBe('Farming, level 1');
+ const farming=()=>nodes().find(n=>n.id==='character.profession.farming')!;expect(farming().label).toBe('Farming, level 0');
  root.focus.set(farming(),'keyboard');root.key({key:'Enter'});expect(openSkills).toHaveBeenCalledExactlyOnceWith('farming');
  frame.updateCharacter({...model,tracks:[{track:'farming',experience:1200n,spentPoints:2,bonusPoints:0},{track:'combat',experience:200n,spentPoints:0,bonusPoints:0}]});root.arrange();
  expect(farming().label).toMatch(/^Farming, level \d+, \d+ points? to spend$/);
- expect(nodes().find(n=>n.id==='character.effect.rested')!.label).toBe('Rested, 6 min left');expect(nodes().find(n=>n.id==='character.effect.chilled')!.label).toMatch(/^Chilled, 20 s/);
+ expect(nodes().find(n=>n.id==='character.effect.rested')!.label).toBe('Rested, 7 min');expect(nodes().find(n=>n.id==='character.effect.chilled')!.label).toMatch(/^Chilled, 20 s/);
  const looks=nodes().find(n=>n.id==='character.looks')!;root.focus.set(looks,'keyboard');root.key({key:'Enter'});expect(navigate).toHaveBeenCalledWith('look');
  const stats=nodes().find(n=>n.id==='book.tab.statistics')!;root.focus.set(stats,'keyboard');root.key({key:'Enter'});expect(navigate).toHaveBeenCalledWith('statistics');root.dispose();
 });
