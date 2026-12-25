@@ -10,7 +10,13 @@ export const SPELL_STATE_KINDS = ['wet', 'slowed', 'mending', 'fed', 'held', 'fe
   // Of a fight, on players and enemies (`combat-status.ts`); `steady`: held a moment ago, and not again so soon.
   'burning', 'poisoned', 'chilled', 'rooted', 'afraid', 'steady',
   // Just awake after a knockout: no enemy with a level notices them.
-  'unseen'] as const;
+  'unseen',
+  // On an enemy: lifted off its feet, at peace, frozen, felled by lightning, already frozen or felled a moment ago, a shot of its own on the way back, and struck by it.
+  'lifted', 'calmed', 'frozen', 'jolted', 'weathered', 'rebound', 'reflected',
+  // On a player: harder skin, a mirror for shots, given away by a blow out of the mist.
+  'stoneskin', 'mirrored', 'revealed',
+  // On a place: a dome, mist, burning grass.
+  'shelled', 'veiled', 'ablaze'] as const;
 export type SpellStateKind = typeof SPELL_STATE_KINDS[number];
 export const spell_state = table(
   {
@@ -21,10 +27,12 @@ export const spell_state = table(
     /** `subject|kind` */
     id: t.string().primaryKey(),
     spaceId: t.u16(),
-    /** `npc:12`, `player:<identity>`, `object:7`, `field:<space>:<tileX>:<tileY>` or `ice:<tileX>:<tileY>,...`. */
+    /** `npc:12`, `player:<identity>`, `object:7`, `field:<space>:<tileX>:<tileY>`, `ice:<tileX>:<tileY>,...`,
+     * `grass:<space>:<tileX>:<tileY>`, `dome:<space>:<x>:<y>` or `mist:<space>:<x>:<y>`. */
     subject: t.string(),
     kind: t.string(),
-    /** What the kind counts: percent slower, hundredths of Health still to come, or of the damage a ward still takes; for a field, its reach in tiles. */
+    /** What the kind counts: percent slower, hundredths of Health still to come, or of the damage a ward still takes; for a field, its reach in tiles; for a dome or mist,
+     * its reach in fixed units; for a mirror, the shots it still sends back. */
     amount: t.u32(),
     since: t.u64(),
     until: t.u64(),
@@ -53,10 +61,17 @@ export function endSpellStates(db: Db, tick: bigint): void {
   for (const row of [...db.spell_state.iter()]) if (row.until <= tick) db.spell_state.id.delete(row.id);
 }
 
-/** Roots (`held`) or a fall (`felled`) keep an enemy where it is: it neither walks nor begins an attack. */
-export const enemyHeld = (db: Db, npcId: bigint, tick: bigint): boolean => (['held', 'felled'] as const).some(kind => spellState(db, npcSubject(npcId), kind, tick) !== null);
-/** Takes from a blow what the ward of this player still holds; the answer is what comes through. */
-export function throughWard(db: Db, identity: Context['sender'], damageCenti: number, tick: bigint): number {
+/** What keeps an enemy where it is: it neither walks nor begins an attack. */
+export const HOLDS = ['held', 'felled', 'lifted', 'calmed', 'frozen', 'jolted'] as const satisfies readonly SpellStateKind[];
+/** Which resistance of an enemy (`resist` of its row, permille) helps it against each of these. */
+export const RESISTED_AS = { held: 'rooted', felled: 'rooted', lifted: 'rooted', jolted: 'rooted', frozen: 'chilled', calmed: 'afraid', slowed: 'slowed' } as const satisfies Readonly<Record<typeof HOLDS[number] | 'slowed', string>>;
+export const enemyHeld = (db: Db, npcId: bigint, tick: bigint): boolean => HOLDS.some(kind => spellState(db, npcSubject(npcId), kind, tick) !== null);
+/** Whoever is hurt remembers the quarrel. */
+export const rouse = (db: Db, npcId: bigint): void => { const id = `${npcSubject(npcId)}|calmed`; if (db.spell_state.id.find(id)) db.spell_state.id.delete(id); };
+/** Skin of stone takes its part of a blow, and a ward what it still holds; the answer is what comes through. */
+export function throughWard(db: Db, identity: Context['sender'], blowCenti: number, tick: bigint): number {
+  const stone = blowCenti > 0 ? spellState(db, playerSubject(identity), 'stoneskin', tick) : null;
+  const damageCenti = stone ? Math.ceil(blowCenti * (100 - Math.min(90, stone.amount)) / 100) : blowCenti;
   const ward = damageCenti > 0 ? spellState(db, playerSubject(identity), 'warded', tick) : null;
   if (!ward) return damageCenti;
   const taken = Math.min(ward.amount, damageCenti);

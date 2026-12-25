@@ -5,7 +5,7 @@
     "schemaVersion": 1,
     "displayName": "Spark of Aether · Primer",
     "icon": {
-      "asset": "icon_craft_fiber"
+      "asset": "icon_spells_aether_primer"
     },
     "maxStack": 99,
     "tags": [
@@ -183,6 +183,25 @@
     ]
   },
   {
+    "id": "item:apple_crate",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crate of Apples",
+    "icon": {
+      "asset": "item_apple_crate"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "goods.packed"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 115
+    }
+  },
+  {
     "id": "item:apple_seed",
     "kind": "item",
     "schemaVersion": 1,
@@ -349,6 +368,24 @@
     "economy": {
       "buy": 4,
       "sell": 1
+    }
+  },
+  {
+    "id": "item:arrow_shell_scroll",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Arrow Shell Scroll",
+    "icon": {
+      "asset": "icon_spells_arrow_shell_scroll"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "magic.scroll"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 20
     }
   },
   {
@@ -594,6 +631,27 @@
     }
   },
   {
+    "id": "item:banner",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Banner",
+    "icon": {
+      "asset": "item_banner"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "trade_good.tailoring",
+      "furniture",
+      "stars.trade"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 43
+    }
+  },
+  {
     "id": "item:bark",
     "kind": "item",
     "schemaVersion": 1,
@@ -646,13 +704,90 @@
       "item.placeable",
       "item.crafted",
       "container.barrel",
-      "interface.barrel"
+      "interface.barrel",
+      "wood.fitted"
     ],
     "economy": {
       "buy": 180,
       "sell": 8
     },
     "containerSize": "large"
+  },
+  {
+    "id": "item:barrel_of_essence",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Barrel of Essence",
+    "icon": {
+      "asset": "item_barrel_of_essence"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "goods.packed"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 78
+    }
+  },
+  {
+    "id": "item:barrel_of_juice",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Barrel of Juice",
+    "icon": {
+      "asset": "item_barrel_of_juice"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "goods.packed"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 68
+    }
+  },
+  {
+    "id": "item:barrel_of_oil",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Barrel of Oil",
+    "icon": {
+      "asset": "item_barrel_of_oil"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "goods.packed"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 72
+    }
+  },
+  {
+    "id": "item:barrel_of_water",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Barrel of Water",
+    "icon": {
+      "asset": "item_barrel_of_water"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "goods.packed"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 10
+    }
   },
   {
     "id": "item:basalt",
@@ -876,6 +1011,26 @@
     }
   },
   {
+    "id": "item:bent_wood",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bent Wood",
+    "icon": {
+      "asset": "item_bent_wood"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.wood",
+      "wood.bent"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1
+    }
+  },
+  {
     "id": "item:black_candle",
     "kind": "item",
     "schemaVersion": 1,
@@ -894,6 +1049,25 @@
     "economy": {
       "buy": null,
       "sell": 460
+    }
+  },
+  {
+    "id": "item:blue_dye",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Blue Dye",
+    "icon": {
+      "asset": "item_blue_dye"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.dye"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
     }
   },
   {
@@ -999,7 +1173,8 @@
     "tags": [
       "item.resource",
       "item.crafted",
-      "material.metalwork"
+      "material.metalwork",
+      "smith.small"
     ],
     "economy": {
       "buy": null,
@@ -1361,6 +1536,26 @@
     }
   },
   {
+    "id": "item:bowstring",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bowstring",
+    "icon": {
+      "asset": "item_bowstring"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.string",
+      "tailor.bowstring"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 12
+    }
+  },
+  {
     "id": "item:brass_candlestick",
     "kind": "item",
     "schemaVersion": 1,
@@ -1449,6 +1644,25 @@
     }
   },
   {
+    "id": "item:brick_crate",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crate of Bricks",
+    "icon": {
+      "asset": "item_brick_crate"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "goods.packed"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 84
+    }
+  },
+  {
     "id": "item:brigandine",
     "kind": "item",
     "schemaVersion": 1,
@@ -1477,6 +1691,46 @@
     "equip": {
       "slot": "body",
       "itemLevel": 15
+    }
+  },
+  {
+    "id": "item:brilliant_ruby",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Brilliant Ruby",
+    "icon": {
+      "asset": "item_brilliant_ruby"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "gem.ruby",
+      "jewel.brilliant",
+      "stars.trade"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 194
+    }
+  },
+  {
+    "id": "item:broad_rudder",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Broad Rudder",
+    "icon": {
+      "asset": "icon_ship_broad_rudder"
+    },
+    "quality": "uncommon",
+    "maxStack": 4,
+    "tags": [
+      "item.crafted",
+      "ship.part"
+    ],
+    "economy": {
+      "buy": 1200,
+      "sell": 90
     }
   },
   {
@@ -1541,7 +1795,8 @@
       "material.metal",
       "material.bar",
       "metal.bronze",
-      "material.alloy"
+      "material.alloy",
+      "smith.metal"
     ],
     "economy": {
       "buy": null,
@@ -1722,6 +1977,27 @@
     }
   },
   {
+    "id": "item:buckle",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Buckle",
+    "icon": {
+      "asset": "item_buckle"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.metalwork",
+      "leather.buckle",
+      "smith.small"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 28
+    }
+  },
+  {
     "id": "item:cabbage",
     "kind": "item",
     "schemaVersion": 1,
@@ -1840,6 +2116,24 @@
     }
   },
   {
+    "id": "item:calm_scroll",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Calm Scroll",
+    "icon": {
+      "asset": "icon_spells_calm_scroll"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "magic.scroll"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 11
+    }
+  },
+  {
     "id": "item:camp_cooking_fire",
     "kind": "item",
     "schemaVersion": 1,
@@ -1937,6 +2231,27 @@
     "economy": {
       "buy": null,
       "sell": 4
+    }
+  },
+  {
+    "id": "item:canvas",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Canvas",
+    "icon": {
+      "asset": "item_canvas"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.textile",
+      "material.cloth",
+      "stars.trade"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 18
     }
   },
   {
@@ -2117,7 +2432,9 @@
     "tags": [
       "item.resource",
       "item.crafted",
-      "material.metalwork"
+      "material.metalwork",
+      "smith.small",
+      "smith.metal"
     ],
     "economy": {
       "buy": null,
@@ -2379,7 +2696,8 @@
     "tags": [
       "item.placeable",
       "item.crafted",
-      "container.chest"
+      "container.chest",
+      "wood.fitted"
     ],
     "economy": {
       "buy": 160,
@@ -2480,6 +2798,26 @@
     "economy": {
       "buy": 4,
       "sell": 1
+    }
+  },
+  {
+    "id": "item:clean_hide",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Clean Hide",
+    "icon": {
+      "asset": "item_clean_hide"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.hide",
+      "vat.hide"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
     }
   },
   {
@@ -2627,6 +2965,27 @@
     },
     "fuel": {
       "smelts": 1
+    }
+  },
+  {
+    "id": "item:coat_hook",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Coat Hook",
+    "icon": {
+      "asset": "item_coat_hook"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "trade_good.smithing",
+      "furniture",
+      "stars.trade"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 21
     }
   },
   {
@@ -3160,7 +3519,8 @@
       "item.resource",
       "material.metal",
       "material.bar",
-      "metal.copper"
+      "metal.copper",
+      "smith.metal"
     ],
     "economy": {
       "buy": null,
@@ -3384,11 +3744,31 @@
     "tags": [
       "item.resource",
       "item.crafted",
-      "material.metalwork"
+      "material.metalwork",
+      "smith.metal"
     ],
     "economy": {
       "buy": null,
       "sell": 117
+    }
+  },
+  {
+    "id": "item:copper_sheathing",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Copper Sheathing",
+    "icon": {
+      "asset": "icon_ship_copper_sheathing"
+    },
+    "quality": "uncommon",
+    "maxStack": 4,
+    "tags": [
+      "item.crafted",
+      "ship.part"
+    ],
+    "economy": {
+      "buy": 3200,
+      "sell": 260
     }
   },
   {
@@ -4063,6 +4443,48 @@
     }
   },
   {
+    "id": "item:curtains",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Curtains",
+    "icon": {
+      "asset": "item_curtains"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "trade_good.tailoring",
+      "furniture",
+      "stars.trade"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 79
+    }
+  },
+  {
+    "id": "item:cushion",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Cushion",
+    "icon": {
+      "asset": "item_cushion"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "trade_good.tailoring",
+      "furniture",
+      "stars.trade"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 19
+    }
+  },
+  {
     "id": "item:cut_amethyst",
     "kind": "item",
     "schemaVersion": 1,
@@ -4076,7 +4498,8 @@
       "item.resource",
       "item.crafted",
       "material.gem",
-      "gem.amethyst"
+      "gem.amethyst",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -4097,7 +4520,8 @@
       "item.resource",
       "item.crafted",
       "material.gem",
-      "gem.emerald"
+      "gem.emerald",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -4118,7 +4542,8 @@
       "item.resource",
       "item.crafted",
       "material.gem",
-      "gem.ruby"
+      "gem.ruby",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -4139,7 +4564,8 @@
       "item.resource",
       "item.crafted",
       "material.gem",
-      "gem.sapphire"
+      "gem.sapphire",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -4179,7 +4605,8 @@
       "item.resource",
       "item.crafted",
       "material.gem",
-      "gem.topaz"
+      "gem.topaz",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -4192,7 +4619,7 @@
     "schemaVersion": 1,
     "displayName": "The First Light",
     "icon": {
-      "asset": "icon_cf_marlow_book"
+      "asset": "icon_spells_daybreak_book"
     },
     "quality": "rare",
     "maxStack": 1,
@@ -4333,6 +4760,25 @@
     "economy": {
       "buy": null,
       "sell": 29
+    }
+  },
+  {
+    "id": "item:dray_frame",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Dray Frame",
+    "icon": {
+      "asset": "item_dray_frame"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.vehicle",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 14
     }
   },
   {
@@ -4519,6 +4965,43 @@
     "economy": {
       "buy": null,
       "sell": 8
+    }
+  },
+  {
+    "id": "item:fair_wind_scroll",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fair Wind Scroll",
+    "icon": {
+      "asset": "icon_spells_fair_wind_scroll"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "magic.scroll"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 12
+    }
+  },
+  {
+    "id": "item:farm_cart_frame",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Farm Cart Frame",
+    "icon": {
+      "asset": "item_farm_cart_frame"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.vehicle",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 12
     }
   },
   {
@@ -4860,6 +5343,70 @@
     ]
   },
   {
+    "id": "item:fine_brooch",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fine Brooch",
+    "icon": {
+      "asset": "item_fine_brooch"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "trade_good.jewels",
+      "stars.trade"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 455
+    }
+  },
+  {
+    "id": "item:fine_casket",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fine Casket",
+    "icon": {
+      "asset": "item_fine_casket"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "trade_good.woodwork",
+      "wood.fitted",
+      "furniture",
+      "stars.trade"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 112
+    },
+    "containerSize": "large"
+  },
+  {
+    "id": "item:fine_chain",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fine Chain",
+    "icon": {
+      "asset": "item_fine_chain"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.metalwork",
+      "metal.silver",
+      "jewel.wire",
+      "stars.trade"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 81
+    }
+  },
+  {
     "id": "item:fine_cherry_wine",
     "kind": "item",
     "schemaVersion": 1,
@@ -4906,6 +5453,27 @@
         ]
       }
     ]
+  },
+  {
+    "id": "item:fine_cushion",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fine Cushion",
+    "icon": {
+      "asset": "item_fine_cushion"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "trade_good.tailoring",
+      "furniture",
+      "stars.trade"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 143
+    }
   },
   {
     "id": "item:fine_golden_grape_wine",
@@ -5004,6 +5572,27 @@
     ]
   },
   {
+    "id": "item:fine_lantern_bracket",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fine Lantern Bracket",
+    "icon": {
+      "asset": "item_fine_lantern_bracket"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "trade_good.smithing",
+      "furniture",
+      "stars.trade"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 310
+    }
+  },
+  {
     "id": "item:fine_peach_wine",
     "kind": "item",
     "schemaVersion": 1,
@@ -5098,6 +5687,25 @@
         ]
       }
     ]
+  },
+  {
+    "id": "item:fine_saddle",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fine Saddle",
+    "icon": {
+      "asset": "item_fine_saddle"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "trade_good.leather",
+      "stars.trade"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 182
+    }
   },
   {
     "id": "item:fine_white_grape_wine",
@@ -5365,6 +5973,27 @@
     }
   },
   {
+    "id": "item:fishing_smack",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fishing Smack",
+    "icon": {
+      "asset": "icon_ship_fishing_smack"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.vehicle",
+      "item.crafted",
+      "vehicle.boat"
+    ],
+    "economy": {
+      "buy": 2600,
+      "sell": 5
+    },
+    "containerSize": "vehicle"
+  },
+  {
     "id": "item:flamberge",
     "kind": "item",
     "schemaVersion": 1,
@@ -5433,7 +6062,7 @@
     "schemaVersion": 1,
     "displayName": "The Standing Flame",
     "icon": {
-      "asset": "icon_cf_marlow_book"
+      "asset": "icon_spells_flame_wall_book"
     },
     "quality": "rare",
     "maxStack": 1,
@@ -5542,6 +6171,25 @@
     }
   },
   {
+    "id": "item:fleshing_beam",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fleshing Beam",
+    "icon": {
+      "asset": "item_fleshing_beam"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.flesh"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
+    }
+  },
+  {
     "id": "item:flour",
     "kind": "item",
     "schemaVersion": 1,
@@ -5557,6 +6205,25 @@
     "economy": {
       "buy": null,
       "sell": 14
+    }
+  },
+  {
+    "id": "item:flour_sack",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Flour Sack",
+    "icon": {
+      "asset": "item_flour_sack"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "goods.packed"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 186
     }
   },
   {
@@ -5608,6 +6275,24 @@
     "economy": {
       "buy": null,
       "sell": 49
+    }
+  },
+  {
+    "id": "item:fruit_juice",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fruit Juice",
+    "icon": {
+      "asset": "item_fruit_juice"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.liquid"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
     }
   },
   {
@@ -16194,7 +16879,9 @@
       "item.resource",
       "item.crafted",
       "material.metalwork",
-      "metal.gold"
+      "metal.gold",
+      "jewel.filigree",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -16929,6 +17616,25 @@
     }
   },
   {
+    "id": "item:ground_charms",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "The Ground Awake",
+    "icon": {
+      "asset": "icon_spells_ground_charms"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    }
+  },
+  {
     "id": "item:growers_notebook",
     "kind": "item",
     "schemaVersion": 1,
@@ -17077,6 +17783,25 @@
     },
     "equip": {
       "slot": "hand"
+    }
+  },
+  {
+    "id": "item:hand_loom",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hand Loom",
+    "icon": {
+      "asset": "item_hand_loom"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.loom"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 20
     }
   },
   {
@@ -20532,6 +21257,42 @@
     }
   },
   {
+    "id": "item:herb_essence",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Herb Essence",
+    "icon": {
+      "asset": "item_herb_essence"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.liquid"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6
+    }
+  },
+  {
+    "id": "item:hitching_rail",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hitching Rail",
+    "icon": {
+      "asset": "item_hitching_rail"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 8
+    }
+  },
+  {
     "id": "item:hoe",
     "kind": "item",
     "schemaVersion": 1,
@@ -21034,7 +21795,8 @@
       "item.resource",
       "material.metal",
       "material.bar",
-      "metal.iron"
+      "metal.iron",
+      "smith.metal"
     ],
     "economy": {
       "buy": null,
@@ -21290,7 +22052,8 @@
     "tags": [
       "item.resource",
       "item.crafted",
-      "material.metalwork"
+      "material.metalwork",
+      "smith.metal"
     ],
     "economy": {
       "buy": null,
@@ -21309,7 +22072,8 @@
     "tags": [
       "item.resource",
       "item.crafted",
-      "material.metalwork"
+      "material.metalwork",
+      "smith.metal"
     ],
     "economy": {
       "buy": null,
@@ -21439,6 +22203,44 @@
     "economy": {
       "buy": null,
       "sell": 2400
+    }
+  },
+  {
+    "id": "item:jewellers_bench",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Jeweller's Bench",
+    "icon": {
+      "asset": "item_jewellers_bench"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.jeweller"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 60
+    }
+  },
+  {
+    "id": "item:joiners_bench",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Joiner's Bench",
+    "icon": {
+      "asset": "item_joiners_bench"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.joiner"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
     }
   },
   {
@@ -21623,6 +22425,24 @@
     }
   },
   {
+    "id": "item:lamp_charms",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Lamps and Light Hands",
+    "icon": {
+      "asset": "icon_spells_lamp_charms"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    }
+  },
+  {
     "id": "item:lantern",
     "kind": "item",
     "schemaVersion": 1,
@@ -21698,6 +22518,24 @@
     }
   },
   {
+    "id": "item:lantern_scroll",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hanging Lantern Scroll",
+    "icon": {
+      "asset": "icon_spells_lantern_scroll"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "magic.scroll"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 11
+    }
+  },
+  {
     "id": "item:leaf_blade",
     "kind": "item",
     "schemaVersion": 1,
@@ -21754,7 +22592,9 @@
     "maxStack": 99,
     "tags": [
       "item.resource",
-      "material.leather"
+      "material.leather",
+      "leather.vat",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -21901,6 +22741,26 @@
     }
   },
   {
+    "id": "item:leather_strip",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Leather Strip",
+    "icon": {
+      "asset": "item_leather_strip"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.leather",
+      "leather.small"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 8
+    }
+  },
+  {
     "id": "item:leek",
     "kind": "item",
     "schemaVersion": 1,
@@ -21995,11 +22855,32 @@
       "item.resource",
       "item.crafted",
       "material.textile",
-      "material.cloth"
+      "material.cloth",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
       "sell": 28
+    }
+  },
+  {
+    "id": "item:linen_thread",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Linen Thread",
+    "icon": {
+      "asset": "item_linen_thread"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.textile",
+      "tailor.thread"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
     }
   },
   {
@@ -22173,6 +23054,27 @@
     }
   },
   {
+    "id": "item:mail_cutter",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Mail Cutter",
+    "icon": {
+      "asset": "icon_ship_mail_cutter"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.vehicle",
+      "item.crafted",
+      "vehicle.boat"
+    ],
+    "economy": {
+      "buy": 7200,
+      "sell": 5
+    },
+    "containerSize": "vehicle"
+  },
+  {
     "id": "item:mail_mittens",
     "kind": "item",
     "schemaVersion": 1,
@@ -22328,6 +23230,111 @@
         ]
       }
     ]
+  },
+  {
+    "id": "item:masters_cabinet",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Master's Cabinet",
+    "icon": {
+      "asset": "item_masters_cabinet"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "trade_good.woodwork",
+      "wood.fitted",
+      "furniture",
+      "stars.trade"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 255
+    },
+    "containerSize": "large"
+  },
+  {
+    "id": "item:masters_egg",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Master's Jewelled Egg",
+    "icon": {
+      "asset": "item_masters_egg"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "trade_good.jewels",
+      "furniture",
+      "stars.trade"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1270
+    }
+  },
+  {
+    "id": "item:masters_rose",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Master's Iron Rose",
+    "icon": {
+      "asset": "item_masters_rose"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "trade_good.smithing",
+      "furniture",
+      "stars.trade"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 575
+    }
+  },
+  {
+    "id": "item:masters_saddle",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Master's Saddle",
+    "icon": {
+      "asset": "item_masters_saddle"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "trade_good.leather",
+      "stars.trade"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 385
+    }
+  },
+  {
+    "id": "item:masters_tapestry",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Master's Tapestry",
+    "icon": {
+      "asset": "item_masters_tapestry"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "trade_good.tailoring",
+      "furniture",
+      "stars.trade"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 365
+    }
   },
   {
     "id": "item:meat_pie",
@@ -22555,6 +23562,24 @@
     }
   },
   {
+    "id": "item:mend_scroll",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Mend Scroll",
+    "icon": {
+      "asset": "icon_spells_mend_scroll"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "magic.scroll"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 11
+    }
+  },
+  {
     "id": "item:milk",
     "kind": "item",
     "schemaVersion": 1,
@@ -22627,6 +23652,62 @@
     "equip": {
       "slot": "head",
       "itemLevel": 5
+    }
+  },
+  {
+    "id": "item:mirror_charms",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Light Returned",
+    "icon": {
+      "asset": "icon_spells_mirror_charms"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    }
+  },
+  {
+    "id": "item:mist_scroll",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Mist Veil Scroll",
+    "icon": {
+      "asset": "icon_spells_mist_scroll"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "magic.scroll"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 12
+    }
+  },
+  {
+    "id": "item:mixing_tub",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Mixing Tub",
+    "icon": {
+      "asset": "item_mixing_tub"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.mixer"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 28
     }
   },
   {
@@ -22786,7 +23867,8 @@
     "tags": [
       "item.resource",
       "item.crafted",
-      "material.metalwork"
+      "material.metalwork",
+      "smith.small"
     ],
     "economy": {
       "buy": null,
@@ -23284,7 +24366,7 @@
     "schemaVersion": 1,
     "displayName": "Orchard Sloop",
     "icon": {
-      "asset": "vehicle_cf_boat"
+      "asset": "icon_ship_orchard_sloop"
     },
     "quality": "uncommon",
     "maxStack": 1,
@@ -23928,6 +25010,25 @@
     }
   },
   {
+    "id": "item:pedlar_cart_frame",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pedlar's Cart Frame",
+    "icon": {
+      "asset": "item_pedlar_cart_frame"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.vehicle",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 28
+    }
+  },
+  {
     "id": "item:pick_smith",
     "kind": "item",
     "schemaVersion": 1,
@@ -24103,6 +25204,25 @@
     }
   },
   {
+    "id": "item:pin_cushion",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pin Cushion",
+    "icon": {
+      "asset": "item_pin_cushion"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "trade_good.tailoring",
+      "stars.trade"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 13
+    }
+  },
+  {
     "id": "item:pitchfork",
     "kind": "item",
     "schemaVersion": 1,
@@ -24160,7 +25280,8 @@
     "tags": [
       "item.resource",
       "material.wood",
-      "item.crafted"
+      "item.crafted",
+      "wood.plank"
     ],
     "economy": {
       "buy": 3,
@@ -24168,6 +25289,45 @@
     },
     "fuel": {
       "smelts": 1
+    }
+  },
+  {
+    "id": "item:plank_crate",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crate of Planks",
+    "icon": {
+      "asset": "item_plank_crate"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "goods.packed"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 78
+    }
+  },
+  {
+    "id": "item:pole_shaft",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Long Shaft",
+    "icon": {
+      "asset": "item_pole_shaft"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.wood",
+      "wood.turned"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
     }
   },
   {
@@ -25962,6 +27122,44 @@
     }
   },
   {
+    "id": "item:quern",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Quern",
+    "icon": {
+      "asset": "item_quern"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.mill"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 17
+    }
+  },
+  {
+    "id": "item:quilted_lining",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Quilted Lining",
+    "icon": {
+      "asset": "item_quilted_lining"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.textile"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 30
+    }
+  },
+  {
     "id": "item:quiver_basket",
     "kind": "item",
     "schemaVersion": 1,
@@ -26340,6 +27538,25 @@
     }
   },
   {
+    "id": "item:red_dye",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Dye",
+    "icon": {
+      "asset": "item_red_dye"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.dye"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 4
+    }
+  },
+  {
     "id": "item:red_ledger",
     "kind": "item",
     "schemaVersion": 1,
@@ -26535,6 +27752,25 @@
     }
   },
   {
+    "id": "item:river_charms",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Roots and Sails",
+    "icon": {
+      "asset": "icon_spells_river_charms"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    }
+  },
+  {
     "id": "item:rod_reel",
     "kind": "item",
     "schemaVersion": 1,
@@ -26570,6 +27806,24 @@
       "slot": "hand",
       "itemLevel": 14,
       "avatarAction": "fish_cast"
+    }
+  },
+  {
+    "id": "item:root_bridge_scroll",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Root Bridge Scroll",
+    "icon": {
+      "asset": "icon_spells_root_bridge_scroll"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "magic.scroll"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 12
     }
   },
   {
@@ -26644,7 +27898,8 @@
       "item.resource",
       "material.ore_piece",
       "material.raw",
-      "ore.ruby"
+      "ore.ruby",
+      "jewel.found"
     ],
     "economy": {
       "buy": null,
@@ -26781,6 +28036,25 @@
       "slot": "hand",
       "itemLevel": 16,
       "avatarAction": "swing_sword"
+    }
+  },
+  {
+    "id": "item:saddle",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Saddle",
+    "icon": {
+      "asset": "item_saddle"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "trade_good.leather",
+      "stars.trade"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 130
     }
   },
   {
@@ -27102,6 +28376,23 @@
       "slot": "hand",
       "itemLevel": 12,
       "avatarAction": "swing_axe"
+    }
+  },
+  {
+    "id": "item:sea_chart",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sea Chart",
+    "icon": {
+      "asset": "icon_craft_sea_chart"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": 240,
+      "sell": 8
     }
   },
   {
@@ -27511,6 +28802,25 @@
     }
   },
   {
+    "id": "item:shelter_charms",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Four Walls of Air",
+    "icon": {
+      "asset": "icon_spells_shelter_charms"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    }
+  },
+  {
     "id": "item:shield",
     "kind": "item",
     "schemaVersion": 1,
@@ -27806,6 +29116,25 @@
     }
   },
   {
+    "id": "item:sieve",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sieve",
+    "icon": {
+      "asset": "item_sieve"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.sieve"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 8
+    }
+  },
+  {
     "id": "item:sign",
     "kind": "item",
     "schemaVersion": 1,
@@ -27824,6 +29153,28 @@
     }
   },
   {
+    "id": "item:silk_cloth",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Silk Cloth",
+    "icon": {
+      "asset": "item_silk_cloth"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.textile",
+      "material.cloth",
+      "tailor.silk",
+      "stars.trade"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 79
+    }
+  },
+  {
     "id": "item:silk_thread",
     "kind": "item",
     "schemaVersion": 1,
@@ -27836,7 +29187,8 @@
     "tags": [
       "item.resource",
       "item.crafted",
-      "material.textile"
+      "material.textile",
+      "tailor.thread"
     ],
     "economy": {
       "buy": null,
@@ -28024,7 +29376,9 @@
       "item.resource",
       "item.crafted",
       "material.metalwork",
-      "metal.silver"
+      "metal.silver",
+      "jewel.filigree",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -28473,6 +29827,27 @@
     }
   },
   {
+    "id": "item:soft_leather",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Soft Leather",
+    "icon": {
+      "asset": "item_soft_leather"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.leather",
+      "leather.vat",
+      "stars.trade"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
+    }
+  },
+  {
     "id": "item:soft_shoes",
     "kind": "item",
     "schemaVersion": 1,
@@ -28501,6 +29876,27 @@
     "equip": {
       "slot": "feet",
       "itemLevel": 5
+    }
+  },
+  {
+    "id": "item:sole_leather",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sole Leather",
+    "icon": {
+      "asset": "item_sole_leather"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.leather",
+      "leather.vat",
+      "stars.trade"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
     }
   },
   {
@@ -28641,8 +30037,26 @@
     "tags": [
       "item.resource",
       "material.raw",
-      "material.fiber",
-      "material.pending_source"
+      "material.fiber"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 12
+    }
+  },
+  {
+    "id": "item:spinning_wheel",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Spinning Wheel",
+    "icon": {
+      "asset": "item_spinning_wheel"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.spin"
     ],
     "economy": {
       "buy": null,
@@ -29031,6 +30445,44 @@
     }
   },
   {
+    "id": "item:starfall_book",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "When Stars Fall",
+    "icon": {
+      "asset": "icon_spells_starfall_book"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    }
+  },
+  {
+    "id": "item:steam_box",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Steam Box",
+    "icon": {
+      "asset": "item_steam_box"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.steam_box"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 230
+    }
+  },
+  {
     "id": "item:steel_axe",
     "kind": "item",
     "schemaVersion": 1,
@@ -29089,7 +30541,8 @@
       "material.metal",
       "material.bar",
       "metal.steel",
-      "material.alloy"
+      "material.alloy",
+      "smith.metal"
     ],
     "economy": {
       "buy": null,
@@ -29125,6 +30578,25 @@
     "equip": {
       "slot": "body",
       "itemLevel": 20
+    }
+  },
+  {
+    "id": "item:stern_lantern",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stern Lantern",
+    "icon": {
+      "asset": "icon_ship_stern_lantern"
+    },
+    "quality": "uncommon",
+    "maxStack": 4,
+    "tags": [
+      "item.crafted",
+      "ship.part"
+    ],
+    "economy": {
+      "buy": 1400,
+      "sell": 140
     }
   },
   {
@@ -29190,6 +30662,26 @@
       "slot": "hand",
       "itemLevel": 16,
       "avatarAction": "swing_axe"
+    }
+  },
+  {
+    "id": "item:stitched_purse",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Stitched Purse",
+    "icon": {
+      "asset": "item_stitched_purse"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "trade_good.leather",
+      "leather.small",
+      "stars.trade"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 20
     }
   },
   {
@@ -29478,6 +30970,25 @@
     }
   },
   {
+    "id": "item:storm_sail",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Storm Sail",
+    "icon": {
+      "asset": "icon_ship_storm_sail"
+    },
+    "quality": "uncommon",
+    "maxStack": 4,
+    "tags": [
+      "item.crafted",
+      "ship.part"
+    ],
+    "economy": {
+      "buy": 1800,
+      "sell": 120
+    }
+  },
+  {
     "id": "item:straw_hat",
     "kind": "item",
     "schemaVersion": 1,
@@ -29647,6 +31158,24 @@
     }
   },
   {
+    "id": "item:sunflower_oil",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sunflower Oil",
+    "icon": {
+      "asset": "item_sunflower_oil"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.liquid"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
     "id": "item:sunflower_seeds",
     "kind": "item",
     "schemaVersion": 1,
@@ -29710,6 +31239,82 @@
     }
   },
   {
+    "id": "item:tailors_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tailor's Table",
+    "icon": {
+      "asset": "item_tailors_table"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.tailor"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 14
+    }
+  },
+  {
+    "id": "item:tan_liquor",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tanning Liquor",
+    "icon": {
+      "asset": "item_tan_liquor"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "vat.liquor"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    }
+  },
+  {
+    "id": "item:tannin",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tannin",
+    "icon": {
+      "asset": "item_tannin"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.tannin"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1
+    }
+  },
+  {
+    "id": "item:tanning_vat",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tanning Vat",
+    "icon": {
+      "asset": "item_tanning_vat"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.tanning_vat"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 10
+    }
+  },
+  {
     "id": "item:tent_plans",
     "kind": "item",
     "schemaVersion": 1,
@@ -29761,7 +31366,7 @@
     "schemaVersion": 1,
     "displayName": "Of Black Clouds",
     "icon": {
-      "asset": "icon_cf_marlow_book"
+      "asset": "icon_spells_thunderhead_book"
     },
     "quality": "rare",
     "maxStack": 1,
@@ -29807,7 +31412,8 @@
       "item.resource",
       "material.metal",
       "material.bar",
-      "metal.tin"
+      "metal.tin",
+      "smith.metal"
     ],
     "economy": {
       "buy": null,
@@ -30471,6 +32077,27 @@
     ]
   },
   {
+    "id": "item:trading_ketch",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Trading Ketch",
+    "icon": {
+      "asset": "icon_ship_trading_ketch"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.vehicle",
+      "item.crafted",
+      "vehicle.boat"
+    ],
+    "economy": {
+      "buy": 9000,
+      "sell": 5
+    },
+    "containerSize": "vehicle"
+  },
+  {
     "id": "item:travellers_pack",
     "kind": "item",
     "schemaVersion": 1,
@@ -30511,6 +32138,25 @@
     "economy": {
       "buy": null,
       "sell": 30
+    }
+  },
+  {
+    "id": "item:treadle_lathe",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Treadle Lathe",
+    "icon": {
+      "asset": "item_treadle_lathe"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.lathe"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 24
     }
   },
   {
@@ -30646,6 +32292,47 @@
     "economy": {
       "buy": 2400,
       "sell": 960
+    }
+  },
+  {
+    "id": "item:turned_bowl",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Turned Bowl",
+    "icon": {
+      "asset": "item_turned_bowl"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "trade_good.woodwork",
+      "furniture",
+      "stars.trade"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:turned_handle",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Turned Handle",
+    "icon": {
+      "asset": "item_turned_handle"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.wood",
+      "wood.turned"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1
     }
   },
   {
@@ -31070,6 +32757,24 @@
     }
   },
   {
+    "id": "item:ward_scroll",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ward Scroll",
+    "icon": {
+      "asset": "icon_spells_ward_scroll"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "magic.scroll"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 11
+    }
+  },
+  {
     "id": "item:warden_heartstone",
     "kind": "item",
     "schemaVersion": 1,
@@ -31088,6 +32793,24 @@
     "economy": {
       "buy": null,
       "sell": 400
+    }
+  },
+  {
+    "id": "item:warm_breeze_scroll",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Warm Breeze Scroll",
+    "icon": {
+      "asset": "icon_spells_warm_breeze_scroll"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "magic.scroll"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 11
     }
   },
   {
@@ -31112,6 +32835,24 @@
     },
     "equip": {
       "slot": "ring"
+    }
+  },
+  {
+    "id": "item:water",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Water",
+    "icon": {
+      "asset": "item_water"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.liquid"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
     }
   },
   {
@@ -31218,6 +32959,24 @@
     "economy": {
       "buy": 44,
       "sell": 11
+    }
+  },
+  {
+    "id": "item:wayfarer_charms",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Charms for the Road",
+    "icon": {
+      "asset": "icon_spells_wayfarer_charms"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
     }
   },
   {
@@ -31449,12 +33208,32 @@
     }
   },
   {
+    "id": "item:wire_ring",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wire Ring",
+    "icon": {
+      "asset": "item_wire_ring"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "trade_good.jewels",
+      "jewel.wire",
+      "stars.trade"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 23
+    }
+  },
+  {
     "id": "item:wisp_scroll",
     "kind": "item",
     "schemaVersion": 1,
     "displayName": "Wisp Light Scroll",
     "icon": {
-      "asset": "item_cf_crop_sunflower"
+      "asset": "icon_spells_wisp_scroll"
     },
     "maxStack": 99,
     "tags": [
@@ -31602,7 +33381,8 @@
       "item.resource",
       "item.crafted",
       "material.textile",
-      "material.cloth"
+      "material.cloth",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -31764,7 +33544,27 @@
     "tags": [
       "item.resource",
       "item.crafted",
-      "material.textile"
+      "material.textile",
+      "tailor.thread"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:yellow_dye",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Yellow Dye",
+    "icon": {
+      "asset": "item_yellow_dye"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.dye"
     ],
     "economy": {
       "buy": null,

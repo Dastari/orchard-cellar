@@ -1,0 +1,79 @@
+{
+  "name": "item_sieve",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "...33......33...",
+        "..3h3......3k3..",
+        "..331111111133..",
+        "..3100n7a70013..",
+        ".1007ml77oi4001.",
+        "1004a77ad7j74001",
+        "100444aadd444001",
+        "1e00000440000061",
+        ".1eff0000009661.",
+        ".11bbb999666611.",
+        "...1b19191661...",
+        "....222222222...",
+        "....225558222...",
+        "...2g55588882...",
+        "..g5555888cccc..",
+        "..222222222222.."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#331522",
+    "1": "#260f1c",
+    "2": "#5a2c2c",
+    "3": "#2a1218",
+    "4": "#190e1c",
+    "5": "#fadf9f",
+    "6": "#5a2726",
+    "7": "#1f2138",
+    "8": "#f0c57e",
+    "9": "#86412b",
+    "a": "#cbd1d2",
+    "b": "#d68d49",
+    "c": "#bd7a4c",
+    "d": "#757f94",
+    "e": "#b06436",
+    "f": "#f3bb6b",
+    "g": "#fff2c6",
+    "h": "#a36636",
+    "i": "#a81c38",
+    "j": "#db3540",
+    "k": "#cf9450",
+    "l": "#12895a",
+    "m": "#2cc06a",
+    "n": "#d6ffc4",
+    "o": "#fff0e4"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_sieve.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_sieve.hd2.png"
+}

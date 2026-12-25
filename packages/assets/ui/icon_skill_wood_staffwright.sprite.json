@@ -1,0 +1,75 @@
+{
+  "name": "icon_skill_wood_staffwright",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0022233441114222",
+        "0223347716661442",
+        "0222347166165142",
+        "022344766edc11f2",
+        "223347161deb1512",
+        "023111661cb15143",
+        "023a916611151742",
+        "022111611aa17442",
+        "0223315119944332",
+        "0022185141432220",
+        "0111851333322220",
+        "0a91551222222000",
+        "0115810000000000",
+        "0018500000000000",
+        "0055100000000000",
+        "0155000000000000"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#060a1a",
+    "1": "#1a0818",
+    "2": "#0b1530",
+    "3": "#12274a",
+    "4": "#2a4e61",
+    "5": "#d68e4a",
+    "6": "#fbd08c",
+    "7": "#326274",
+    "8": "#7a3a2a",
+    "9": "#3ca060",
+    "a": "#a8f088",
+    "b": "#148a58",
+    "c": "#3cc87c",
+    "d": "#98f0b0",
+    "e": "#eafff0",
+    "f": "#253f4b"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "trades-skills.png",
+  "sourcePath": "art/custom/trades-skills.png",
+  "sourceRegion": [
+    64,
+    48,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.wood_staffwright",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

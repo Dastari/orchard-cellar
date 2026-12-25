@@ -12,7 +12,8 @@ const inventory=(quantity=20):Record<string,ContainerSnapshot>=>({
 const input=(containers=inventory())=>({registry,expectedContentHash:registry.contentHash,orderId:'market_carrots',estateVintageRank:0,currentRevision:0n,expectedRevision:0n,balanceBronze:100n,expectedTotalBronze:530n,containers});
 describe('repeatable peaceful order pre-commit plan',()=>{
   it('preserves normal sale value and adds exactly350bronze, including all vintage ranks',()=>{
-    expect(villageOrders(registry).map(order=>villageOrderQuote(registry,order.id,0)?.totalBronze)).toEqual([530n,510n,530n,518n,494n,626n,5350n]);
+    expect(villageOrders(registry).map(order=>villageOrderQuote(registry,order.id,0)?.totalBronze)).toEqual([530n,510n,530n,518n,494n,626n,5350n,
+      140n,190n,136n,238n,233n,70n,146n,430n,202n,60n,186n,605n]);
     expect([0,1,2,3].map(rank=>villageOrderQuote(registry,'inn_vintage',rank)?.totalBronze)).toEqual([5350n,10350n,20350n,40350n]);
     expect(villageOrderQuote(registry,'inn_vintage',4)).toBeNull();
   });

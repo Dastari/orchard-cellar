@@ -28,7 +28,7 @@ function field({ radiance = DAY, blocked = [] as readonly number[], raining = fa
   const doubt = table<{ npcId: bigint; seen: boolean; dueTick: bigint }>(row => row.npcId.toString());
   const lamps: object[] = [];
   const ctx = { db: {
-    player_position: { identity: position.index }, player_input: { identity: input.index },
+    spell_state: { by_space: { filter: () => [] }, id: { find: () => null } }, player_position: { identity: position.index }, player_input: { identity: input.index },
     player_cover: { identity: cover.index, insert: cover.insert }, npc_doubt: { npcId: doubt.index, insert: doubt.insert },
     world_placeable: { by_chunk: { filter: ([, x, y]: number[]) => x === 0 && y === 0 ? lamps : [] } },
   } } as never;

@@ -1,8 +1,8 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 39,
-  "bundleSha256": "b8207b2a7f29ff81638fec1f323fe7aa6d4c9a5d0af0a128f953b194ec8bba55",
+  "revision": 45,
+  "bundleSha256": "c5789d9f4daea327dd3b239b2e72e581aa1d3faef2571017530f070c8c35e7ed",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -710,6 +710,15 @@
       ]
     },
     {
+      "itemId": "item:fishing_smack",
+      "event": "onUse",
+      "id": "item:fishing_smack.place",
+      "prompt": "LAUNCH SMACK",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:flamberge",
       "event": "onUse",
       "id": "item:flamberge.on_use",
@@ -727,6 +736,15 @@
       "triggers": [
         "secondary",
         "useWith"
+      ]
+    },
+    {
+      "itemId": "item:fleshing_beam",
+      "event": "onUse",
+      "id": "item:fleshing_beam.place",
+      "prompt": "PLACE FLESHING BEAM",
+      "triggers": [
+        "place"
       ]
     },
     {
@@ -1010,6 +1028,15 @@
       ]
     },
     {
+      "itemId": "item:hand_loom",
+      "event": "onUse",
+      "id": "item:hand_loom.place",
+      "prompt": "PLACE HAND LOOM",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:hatchet",
       "event": "onUse",
       "id": "item:hatchet.world_tool",
@@ -1133,6 +1160,15 @@
       "event": "onUse",
       "id": "item:hedge.place",
       "prompt": "PLACE HEDGE",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:hitching_rail",
+      "event": "onUse",
+      "id": "item:hitching_rail.place",
+      "prompt": "PLACE HITCHING RAIL",
       "triggers": [
         "place"
       ]
@@ -1278,6 +1314,24 @@
       ]
     },
     {
+      "itemId": "item:jewellers_bench",
+      "event": "onUse",
+      "id": "item:jewellers_bench.place",
+      "prompt": "PLACE JEWELLER'S BENCH",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:joiners_bench",
+      "event": "onUse",
+      "id": "item:joiners_bench.place",
+      "prompt": "PLACE JOINER'S BENCH",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:kris",
       "event": "onUse",
       "id": "item:kris.on_use",
@@ -1356,12 +1410,30 @@
       ]
     },
     {
+      "itemId": "item:mail_cutter",
+      "event": "onUse",
+      "id": "item:mail_cutter.place",
+      "prompt": "LAUNCH CUTTER",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:marlow_book",
       "event": "onUse",
       "id": "item:marlow_book.on_use",
       "prompt": "READ",
       "triggers": [
         "secondary"
+      ]
+    },
+    {
+      "itemId": "item:mixing_tub",
+      "event": "onUse",
+      "id": "item:mixing_tub.place",
+      "prompt": "PLACE MIXING TUB",
+      "triggers": [
+        "place"
       ]
     },
     {
@@ -1833,6 +1905,15 @@
       ]
     },
     {
+      "itemId": "item:quern",
+      "event": "onUse",
+      "id": "item:quern.place",
+      "prompt": "PLACE QUERN",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:rapier",
       "event": "onUse",
       "id": "item:rapier.on_use",
@@ -2004,6 +2085,15 @@
       ]
     },
     {
+      "itemId": "item:sieve",
+      "event": "onUse",
+      "id": "item:sieve.place",
+      "prompt": "PLACE SIEVE",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:sign",
       "event": "onUse",
       "id": "item:sign.place",
@@ -2113,6 +2203,15 @@
       ]
     },
     {
+      "itemId": "item:spinning_wheel",
+      "event": "onUse",
+      "id": "item:spinning_wheel.place",
+      "prompt": "PLACE SPINNING WHEEL",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:sprinkler",
       "event": "onUse",
       "id": "item:sprinkler.place",
@@ -2171,6 +2270,15 @@
       "event": "onUse",
       "id": "item:standing_torch.place",
       "prompt": "PLACE STANDING TORCH",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:steam_box",
+      "event": "onUse",
+      "id": "item:steam_box.place",
+      "prompt": "PLACE STEAM BOX",
       "triggers": [
         "place"
       ]
@@ -2285,6 +2393,24 @@
       ]
     },
     {
+      "itemId": "item:tailors_table",
+      "event": "onUse",
+      "id": "item:tailors_table.place",
+      "prompt": "PLACE TAILOR'S TABLE",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:tanning_vat",
+      "event": "onUse",
+      "id": "item:tanning_vat.place",
+      "prompt": "PLACE TANNING VAT",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:tomahawk",
       "event": "onUse",
       "id": "item:tomahawk.on_use",
@@ -2333,10 +2459,28 @@
       ]
     },
     {
+      "itemId": "item:trading_ketch",
+      "event": "onUse",
+      "id": "item:trading_ketch.place",
+      "prompt": "LAUNCH KETCH",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:treading_tub",
       "event": "onUse",
       "id": "item:treading_tub.place",
       "prompt": "PLACE TREADING TUB",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:treadle_lathe",
+      "event": "onUse",
+      "id": "item:treadle_lathe.place",
+      "prompt": "PLACE TREADLE LATHE",
       "triggers": [
         "place"
       ]

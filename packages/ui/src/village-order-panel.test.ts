@@ -1,5 +1,5 @@
 import { it, expect, vi } from 'vitest';
-import { bootstrapContentRegistry, villageOrderQuote } from '@orchard/sim';
+import { bootstrapContentRegistry, villageOrderQuote, villageOrders } from '@orchard/sim';
 import { NpcInteractionUi } from './npc-interaction-ui.js';
 import type { UiKitArt } from './kit/components/art.js';
 function fixture() {
@@ -54,6 +54,15 @@ it('places compact review controls within the frame and uses separate pointer ta
     expect(frame.rect.y + frame.rect.height).toBeLessThanOrEqual(180);
     press(f.ui, 'merchant.panel.confirm');
     expect(f.send).toHaveBeenCalledOnce();
+});
+it('lists every order of a person, however many there are', () => {
+    const f = fixture(), registry = f.model.contentRegistry, all = villageOrders(registry), asked = all.filter(order => order.npc === 'npc:willow_storekeeper');
+    expect(asked.length).toBeGreaterThan(3);
+    f.ui.update({ ...f.model, villageOrders: asked.map(order => ({ ...f.offer, ...villageOrderQuote(registry, order.id, 0)! })) });
+    openOrders(f.ui);
+    for (const order of asked) control(f.ui, `merchant.panel.offer:${order.id}`);
+    press(f.ui, `merchant.panel.offer:${asked.at(-1)!.id}`);
+    expect(f.ui.orderFlow.review?.id).toBe(asked.at(-1)!.id);
 });
 function control(ui: NpcInteractionUi, id: string) { ui.root.arrange(); const element = ui.root.entries().find(entry => entry.element.id === id)?.element; expect(element, id).toBeDefined(); ui.root.focus.set(element!, 'keyboard'); ui.root.arrange(); return element!; }
 function press(ui: NpcInteractionUi, id: string) { control(ui, id); ui.root.key({ key: 'Enter' }); ui.root.arrange(); }

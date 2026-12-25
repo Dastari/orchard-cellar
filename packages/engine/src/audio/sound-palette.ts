@@ -42,6 +42,8 @@ export const machines: Readonly<Record<string, Recording>> = {
   gearbox: 'metal_hit', hand_mill: 'stone', hopper: 'metal_hit', loader: 'wood_hit', merger: 'keys',
   mill: 'wood_cracking', press: 'hammer', rope_drive: 'rope_drive', sawmill: 'wood_cracking', shaft: 'bough', shaft_trestle: 'bough', splitter: 'click', storm_jar: 'chime',
   steam_engine: 'steam', waterwheel: 'river', furnace: 'coals', crane: 'keys', train: 'steam',
+  windmill: 'sailcloth', horse_walk: 'hooves', hand_crank: 'keys', power_joint: 'metal_hit', clutch: 'click', power_gauge: 'click', millstone: 'stone', packing_table: 'hammer',
+  sorter: 'click', crane_arm: 'rope_pull', water_pump: 'splash', pipe: 'drip', liquid_tank: 'drip', juice_press: 'splash', essence_still: 'steam', barrel_filler: 'splash',
 };
 
 export const toolVoices: readonly (readonly [RegExp, Recording])[] = [
