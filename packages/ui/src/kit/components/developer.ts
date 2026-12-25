@@ -19,13 +19,19 @@ export interface UiDeveloperModel {
   readonly windDirectionMode?: string; readonly windDirectionLabel?: string;
   readonly lightingEffectsDisabled?: boolean; readonly cellarOrePreview?: boolean;
   readonly dynamicLighting?: boolean; readonly renderProtocolLabel?: string;
+  /** The day as this screen draws it; `minutes` is null while it is the day of the world. */
+  readonly dayLook?: { readonly minutes: number | null; readonly sun: string };
 }
+/** A day of so many minutes, so many hours further on, or null: back to the day of the world. On this screen only. */
+export type UiDayLook = { readonly minutes: number } | { readonly hoursLater: number } | null;
+const DAY_LOOKS = [46, 190, 450] as const;
 export interface UiDeveloperOptions {
   readonly model: UiDeveloperModel; readonly tab?: UiDeveloperTab; readonly layout?: UiStyle;
   readonly availableTabs?: readonly UiDeveloperTab[];
   readonly onTab?: (tab: UiDeveloperTab) => void;
   readonly onAction: (action: UiDeveloperAction) => void;
   readonly onTime: (fraction: number) => void; readonly onBack: () => void;
+  readonly onDayLook?: (look: UiDayLook) => void;
 }
 export interface UiDeveloperElement extends UiElement {
   updateDeveloper(model: UiDeveloperModel): void;
@@ -43,9 +49,16 @@ export function uiDeveloper(options: UiDeveloperOptions): UiDeveloperElement {
   const lighting=uiSwitch({id:'developer.lighting-effects',label:'Lighting effects',layout:{width:'grow',shrink:0},onChange:()=>invoke('lighting-effects')});
   const ore=uiSwitch({id:'developer.ore-preview',label:'Cellar ore veins',layout:{width:'grow',shrink:0},onChange:()=>invoke('ore-preview')});
   const protocol=button('render-protocol', options.model.renderProtocolLabel ?? 'Render protocol');
+  const lookAt=(look:UiDayLook)=>{if(model.canAdministerWorld)options.onDayLook?.(look);};
+  const lookButton=(id:string,label:string,look:UiDayLook)=>uiButton({id:`developer.day-look-${id}`,label,layout:{width:'grow',shrink:0},onPress:()=>lookAt(look)});
+  const looks=DAY_LOOKS.map(minutes=>lookButton(String(minutes),`${minutes} min`,{minutes}));
+  const lookLength=uiSlider({id:'developer.day-look-minutes',label:'How long is a day, in minutes',min:10,max:600,step:5,value:DAY_LOOKS[0],valueLabel:true,onCommit:minutes=>lookAt({minutes})});
+  const lookLater=lookButton('later','Sun + 1 hour',{hoursLater:1}),lookEnd=lookButton('end','End the look',null);
+  const lookNote=uiText('',{wrap:true}),lookAct=uiFlex({direction:'row',wrap:true,width:'grow',gap:4},[lookLater,lookEnd]);
+  const dayLook=uiFlex({direction:'column',width:'grow',gap:8},[uiText('How long is a day? A look, on your screen only',{wrap:true}),uiFlex({direction:'row',wrap:true,width:'grow',gap:4},looks),lookLength,lookAct,lookNote]);
   const page=(children:readonly UiElement[])=>uiScrollArea({gap:8},children);
   const pages:Record<UiDeveloperTab,UiElement>={
-    world:page([uiFlex({direction:'row',wrap:true,width:'grow',gap:4},[previous,next]),uiText('Time of day'),time,weather,wind,date]),
+    world:page([uiFlex({direction:'row',wrap:true,width:'grow',gap:4},[previous,next]),uiText('Time of day'),time,weather,wind,date,dayLook]),
     player:page([uiText('Player administration has moved to Vespertine Studio.',{wrap:true})]),
     quests:page([uiText('Quest administration has moved to Vespertine Studio.',{wrap:true})]),
     render:page([lighting,ore,protocol,...['Collision bounds','Pathfinding overlay'].map(label=>uiSwitch({label,value:false,disabled:true,layout:{width:'grow',shrink:0}}))]),
@@ -54,12 +67,17 @@ export function uiDeveloper(options: UiDeveloperOptions): UiDeveloperElement {
   const frame=uiFrame({id:'game.developer',header:{title:'Developer tools',closable:true,onClose:options.onBack},layout:{width:'grow',height:'grow',...options.layout},children:[tabs,uiButton({label:'Back',size:'sm',onPress:options.onBack,layout:{shrink:0}})]});
   const updateDeveloper=(nextModel:UiDeveloperModel)=>{
     model=nextModel;
-    for(const control of [previous,next,time,weather,wind,lighting,ore,protocol])control.setDisabled(!model.canAdministerWorld);
+    for(const control of [previous,next,time,weather,wind,lighting,ore,protocol,...looks,lookLength,lookLater,lookEnd])control.setDisabled(!model.canAdministerWorld);
     time.setProps({value:model.timeFraction},false);
     weather.setProps({label:`Weather ${weatherModeName(model.weatherMode)}`,tone:model.raining?'success':'primary'});
     const direction=model.windDirectionMode??'auto';
     wind.setProps({label:`Wind ${direction}${direction==='auto'&&model.windDirectionLabel?` (${model.windDirectionLabel})`:''}`});
     date.setProps({text:`${model.dateLabel} · ${model.timeLabel}`});
+    const look=model.dayLook,minutes=look?.minutes??null; dayLook.setStyle({visible:look!==undefined}); lookAct.setStyle({visible:minutes!==null});
+    looks.forEach((node,index)=>node.setProps({tone:DAY_LOOKS[index]===minutes?'success':'primary'}));
+    if(!lookLength.props['held'])lookLength.setProps({value:minutes??DAY_LOOKS[0]},false);
+    lookNote.setProps({text:minutes===null?'Nothing changes for the world or for others.'
+      :`Only a look: a day of ${minutes} minutes. Your sun: ${look!.sun}. The world: ${model.timeLabel}, and shops, crops and people keep to it.${model.dynamicLighting===false?' Shadows turn only with Dynamic lighting.':''}`});
     protocol.setStyle({ visible: model.renderProtocolLabel !== undefined }); protocol.setProps({ label: model.renderProtocolLabel ?? '' });
     lighting.setProps({value:model.dynamicLighting ?? model.lightingEffectsDisabled!==true},false);ore.setProps({value:model.cellarOrePreview===true},false);
   };

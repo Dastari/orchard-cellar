@@ -15,3 +15,22 @@ it('preserves world and rendering controls and rejects stale actions after autho
  panel.selectDeveloperTab('world');root.arrange();expect(node('time')).toBe(time);expect(time.disabled).toBe(true);expect(node('wind').props['label']).toBe('Wind auto (SE)');
  root.dispose();
 });
+it('looks at a day of another length, says that it is only a look, and ends it with one press',()=>{
+ const onDayLook=vi.fn(),onAction=vi.fn(),onTime=vi.fn(),root=new UiRoot({scale:1});root.resize(640,900);
+ const model={canAdministerWorld:true,timeFraction:.25,dateLabel:'Spring 1',timeLabel:'06:00',weatherMode:'auto',raining:false,dynamicLighting:false,dayLook:{minutes:null,sun:'06:00'}} as const;
+ const panel=uiDeveloper({model,onAction,onTime,onBack:vi.fn(),onDayLook});root.mount(panel);root.arrange();
+ const find=(id:string)=>root.entries().find(e=>e.element.id===`developer.${id}`)?.element;
+ const press=(id:string,key='Enter')=>{root.focus.set(find(id)!,'keyboard');root.key({key});};
+ const said=()=>root.entries().map(({element})=>String(element.props['text']??'')).join(' ');
+ for(const minutes of [46,190,450])press(`day-look-${minutes}`);
+ press('day-look-minutes','End');
+ expect(onDayLook.mock.calls.flat()).toEqual([{minutes:46},{minutes:190},{minutes:450},{minutes:600}]);
+ expect(find('day-look-end')).toBeUndefined();expect(said()).toContain('on your screen only');
+ onDayLook.mockClear();panel.updateDeveloper({...model,dayLook:{minutes:190,sun:'18:40'}});root.arrange();
+ expect(find('day-look-minutes')!.props['value']).toBe(190);
+ expect(said()).toContain('Only a look: a day of 190 minutes. Your sun: 18:40. The world: 06:00');expect(said()).toContain('Dynamic lighting');
+ press('day-look-later');press('day-look-end');expect(onDayLook.mock.calls.flat()).toEqual([{hoursLater:1},null]);
+ expect([onAction,onTime].some(({mock})=>mock.calls.length>0)).toBe(false);
+ onDayLook.mockClear();panel.updateDeveloper({...model,canAdministerWorld:false});root.arrange();press('day-look-450');expect(onDayLook).not.toHaveBeenCalled();
+ root.dispose();
+});
