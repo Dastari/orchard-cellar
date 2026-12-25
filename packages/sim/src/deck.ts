@@ -6,7 +6,8 @@
  * closed to somebody there is only the deck, so nobody needs the mark there: whoever is set down on a bridge over a river stands on the bridge. */
 import { collisionCellIndex, collisionTileIsBlocked, PLAYER_HITBOX_FOOT_OFFSET, playerHitboxBounds } from './movement.js';
 import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED, type CollisionMap, type CollisionObstacle, type Vec2Fixed } from './state.js';
-import { DECK_HEADROOM, DECK_SIDES, DECK_STEP, deckCharAt, deckEndOutside, deckTileKey, deckTiles, type MapDeck } from './map-decks.js';
+import { DECK_HEADROOM, DECK_SIDES, DECK_STEP, deckCharAt, deckEndOutside, deckStairs, deckTileKey, deckTiles, type DeckSide, type MapDeck } from './map-decks.js';
+import { evenStairFlight, stairKey, type TerrainStairFlight, type TerrainTransitionDirection } from './terrain-elevation.js';
 
 const endKey = (tileX: number, tileY: number, side: number): number => deckTileKey(tileX, tileY) * 4 + side;
 
@@ -21,7 +22,11 @@ export interface DeckLayer {
   /** Where a door leads out onto a deck. */
   readonly doors: ReadonlySet<number>;
   readonly rails: readonly CollisionObstacle[];
+  /** The stairs up to the floors, by the tiles of `terrainStairFlightAt`. */
+  readonly flights: ReadonlyMap<number, TerrainStairFlight>;
 }
+/** The way up from an end is the way in. */
+const INWARD: Readonly<Record<DeckSide, TerrainTransitionDirection>> = { s: 'up', n: 'down', e: 'left', w: 'right' };
 const layers = new WeakMap<readonly MapDeck[], DeckLayer>();
 /** The layer for a list of decks, or undefined when there is none: a map without a deck has no trace of one. */
 export function deckLayer(decks: readonly MapDeck[] | undefined): DeckLayer | undefined {
@@ -31,10 +36,11 @@ export function deckLayer(decks: readonly MapDeck[] | undefined): DeckLayer | un
   return layer;
 }
 function makeLayer(decks: readonly MapDeck[]): DeckLayer {
-  const tiles = new Map<number, { deck: MapDeck; floor: boolean }>(), ends = new Set<number>(), outer = new Set<number>(), doors = new Set<number>(), rails: CollisionObstacle[] = [];
+  const tiles = new Map<number, { deck: MapDeck; floor: boolean }>(), ends = new Set<number>(), outer = new Set<number>(), doors = new Set<number>(), rails: CollisionObstacle[] = [], flights = new Map<number, TerrainStairFlight>();
   for (const deck of decks) {
     for (const { tileX, tileY, floor } of deckTiles(deck)) tiles.set(deckTileKey(tileX, tileY), { deck, floor });
     for (const end of deck.ends) if (end.way === 'door') doors.add(deckTileKey(end.tileX, end.tileY)); else { const out = deckEndOutside(end); ends.add(endKey(end.tileX, end.tileY, DECK_SIDES.indexOf(end.side))); outer.add(deckTileKey(out.tileX, out.tileY)); }
+    for (const { end, tiles: steps } of deckStairs(deck)) { const flight = evenStairFlight(end, INWARD[end.side], steps.length, deck.height); for (const { tileX, tileY } of steps) flights.set(stairKey(tileX, tileY), flight); }
   }
   // A thin rail just outside every open edge. Beside a wall the wall stops people.
   for (const deck of decks) for (const { tileX, tileY, floor } of deckTiles(deck)) if (floor) for (const [side, name] of DECK_SIDES.entries()) {
@@ -44,7 +50,7 @@ function makeLayer(decks: readonly MapDeck[]): DeckLayer {
     rails.push(name === 'n' ? { left, right, top: top - thin, bottom: top - 1, low: true } : name === 's' ? { left, right, top: bottom + 1, bottom: bottom + thin, low: true }
       : name === 'w' ? { left: left - thin, right: left - 1, top, bottom, low: true } : { left: right + 1, right: right + thin, top, bottom, low: true });
   }
-  return { decks, tiles, ends, outer, doors, rails };
+  return { decks, tiles, ends, outer, doors, rails, flights };
 }
 
 /** What the decks of a map add to its collision: the ground has them, and the water knows them as something overhead. */
