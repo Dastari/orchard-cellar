@@ -5,6 +5,8 @@ import { activeHearthInteriors, bootstrapContentRegistry, bootstrapContentRows, 
 import { authoredNpcArt, loadAuthoredNpcArt } from '@orchard/engine/authored-npc-art';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import type { LoadedAsset } from '@orchard/ui';
+import { listedHouses } from '@orchard/sim/listed-houses-fixture';
+import { roomPlanHomes } from '@orchard/sim/living/room-homes';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { enqueueGameplayNpcs } from './gameplay-painter-npcs.js';
 import { failureToastText } from './failure-wording.js';
@@ -64,7 +66,7 @@ function renderNpc(
   options: { readonly npc?: ReturnType<typeof worldNpc>; readonly wildlifeSpecies?: string; readonly rogue?: boolean;
     readonly previous?: { x: number; y: number }; readonly current?: { x: number; y: number };
     readonly alpha?: number; readonly cameraX?: number; readonly cameraY?: number; readonly hitAt?: number;
-    readonly boatShake?: number; readonly effectPhase?: number; readonly reducedMotion?: boolean;
+    readonly boatShake?: number; readonly visible?: { left: number; top: number; right: number; bottom: number }; readonly effectPhase?: number; readonly reducedMotion?: boolean;
   } = {},
 ) {
   const drawImage = vi.fn();
@@ -92,7 +94,7 @@ function renderNpc(
     effectPhase: options.effectPhase ?? 0,
     NPC_HIT_HOP_MS: 100,
     reducedMotionPreference: { matches: options.reducedMotion ?? true },
-    visible: { left: 0, top: 0, right: 320, bottom: 320 },
+    visible: options.visible ?? { left: 0, top: 0, right: 320, bottom: 320 },
     questMarkerForNpc: () => null,
     questMarkerAnchors: [],
     projectedWorldY: (_x: number, y: number) => y,
@@ -154,14 +156,17 @@ describe('authored NPC painter authority', () => {
     } finally { vi.unstubAllGlobals(); }
   });
 
-  it('tucks a sleeping resident into the bed behind them and only lies them down elsewhere', async () => {
+  it.each([
+    ['a house of tile lists', () => listedHouses().registry, activeHearthInteriors],
+    ['a house of floor plans', () => bootstrapContentRegistry(), roomPlanHomes],
+  ] as const)('tucks a sleeping resident into the bed behind them and only lies them down elsewhere, in %s', async (_name, content, houses) => {
     vi.stubGlobal('fetch', await wardrobeFetch());
     vi.stubGlobal('ImageData', ImageData);
     vi.stubGlobal('document', { createElement: () => createCanvas(64, 64) });
     await warmResidentSheets();
     try {
-      const registry = bootstrapContentRegistry();
-      const interior = activeHearthInteriors(registry).find(room => room.furniture.some(item => item.kind.endsWith('_bed')))!;
+      const registry = content();
+      const interior = houses(registry).find(room => room.furniture.some(item => item.kind.endsWith('_bed')))!;
       const bed = interior.furniture.find(item => item.kind.endsWith('_bed'))!;
       const at = (tileX: number, tileY: number) => {
         const x = tileX * 16 + 8, y = tileY * 16 + 8;
@@ -180,7 +185,7 @@ describe('authored NPC painter authority', () => {
       expect(tucked.last).toBe(bedBottom - 19);
       expect(tucked.last - tucked.first).toBeLessThan(20);
       expect(tucked.footY).toBe(tucked.y);
-      for (const room of activeHearthInteriors(registry)) for (const item of room.furniture)
+      for (const room of houses(registry)) for (const item of room.furniture)
         if (item.kind.endsWith('_bed'))
           expect(residentPillow(registry, room.spaceId, item.tileX * 16 + 8, item.tileY * 16 + 24), item.id).not.toBeNull();
       const floor = at(bed.tileX, bed.tileY + 3);
@@ -188,12 +193,25 @@ describe('authored NPC painter authority', () => {
     } finally { vi.unstubAllGlobals(); }
   });
 
+  it('draws who rests beside a chair on it: after a chair that looks at us, before one that shows its back', () => {
+    const registry = bootstrapContentRegistry(), { spaceId } = registry.spaces.get('space:willow_inn')!;
+    const depth = (tileX: number, tileY: number, wanderDirection: string) => {
+      const npc = { ...worldNpc(), id: 999992n, kind: 'willow_innkeeper', displayName: 'Mara', wanderDirection, spaceId,
+        x: (tileX * 16 + 8) * FIXED_UNITS_PER_PIXEL, y: (tileY * 16 + 14) * FIXED_UNITS_PER_PIXEL };
+      return renderNpc(registry, {}, { npc, visible: { left: 0, top: 0, right: 544, bottom: 544 } }).queued[0]!.footY;
+    };
+    // The long table of the tap room: chairs at 394 behind it, and at 430 before it.
+    expect(depth(18, 23, 'break')).toBe(394.5);
+    expect(depth(18, 23, 'working')).toBe(23 * 16 + 14);
+    expect(depth(19, 26, 'break')).toBe(429.5);
+  });
+
   it('lays somebody drawn as a whole on the pillow when their strip has a sleeper, and on no floor', async () => {
     const definition = fishingDefinition();
     const registry = buildContentRegistry([
       ...bootstrapContentRows(), { id: definition.id, kind: definition.kind, json: definition },
     ]).registry;
-    const interior = activeHearthInteriors(registry).find(room => room.furniture.some(item => item.kind.endsWith('_bed')))!;
+    const interior = roomPlanHomes(registry).find(room => room.furniture.some(item => item.kind.endsWith('_bed')))!;
     const bed = interior.furniture.find(item => item.kind.endsWith('_bed'))!;
     // Made up: 64 px cells with the feet on row 47, as every person has them. Two pictures of the sleeper, one every two seconds.
     const picture = (x: number, y: number) => ({ x, y, width: 64, height: 64, durationTicks: 1 });

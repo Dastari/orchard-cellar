@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry, FIXED_UNITS_PER_PIXEL as U, positionCollides } from '@orchard/sim';
+import { PLAYER_HITBOX_FOOT_OFFSET } from '@orchard/sim/movement';
 import { HOME_SEAT, roomPlanHomes } from '@orchard/sim/living/room-homes';
 import { roomPlanCollisionForSpace } from '@orchard/sim/room-plan-space';
-import { residentSeating, residentSeats, seatResidents } from './resident-seats.js';
+import { villagers } from './gameplay-residents.js';
+import { onTheirFeet, residentSeating, residentSeats, seatResidents } from './resident-seats.js';
 
 const registry = bootstrapContentRegistry(), INN = registry.spaces.get('space:willow_inn')!.spaceId, homes = roomPlanHomes(registry);
 /** Where residents stand on a tile. */
-const on = (tileX: number, tileY: number) => ({ x: (tileX * 16 + 8) * U, y: (tileY * 16 + 6) * U });
+const on = (tileX: number, tileY: number) => ({ x: (tileX * 16 + 8) * U, y: (tileY * 16 + 8) * U + PLAYER_HITBOX_FOOT_OFFSET });
 const somebody = (id: bigint, at: { x: number; y: number }, activity = 'sit', moving = false) => ({ id, ...at, activity, moving });
 
 describe('seats of residents', () => {
@@ -27,11 +29,18 @@ describe('seats of residents', () => {
     expect(places).toBeGreaterThan(60);
   });
   it('gives nobody the seat of somebody else, in whatever order they come', () => {
-    const seats = residentSeats(registry, INN), people = [somebody(1n, on(18, 23)), somebody(2n, on(19, 23)), somebody(3n, on(20, 23)), somebody(4n, on(19, 24), 'eat')];
+    const seats = residentSeats(registry, INN), people = [somebody(1n, on(18, 23)), somebody(2n, on(19, 23)), somebody(3n, on(20, 23)), somebody(4n, on(22, 23), 'eat')];
     const given = seatResidents(seats, people);
-    expect(given.size).toBeGreaterThan(2);
-    expect(new Set(given.values()).size).toBe(given.size);
+    // Three chairs stand on that side of the long table, and the one between two of them comes too late.
+    expect([...given.keys()].sort()).toEqual([1n, 3n, 4n]);
+    expect(new Set(given.values()).size).toBe(3);
     expect([...seatResidents(seats, [...people].reverse())].sort()).toEqual([...given].sort());
+  });
+  it('lets nobody sit on the floor of a house, only outside', () => {
+    const look = { figure: villagers.get('npc:willow_cook')!.work.figure, task: 'sit' } as const;
+    expect(onTheirFeet(registry, INN, look)).toEqual({ figure: look.figure });
+    expect(onTheirFeet(registry, 0, look)).toBe(look);
+    expect(onTheirFeet(registry, INN, { ...look, task: 'work' }).task).toBe('work');
   });
   it('leaves those on their feet who walk, work or stand far from a seat', () => {
     const seats = residentSeats(registry, INN), beside = on(18, 23);
