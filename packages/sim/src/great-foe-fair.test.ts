@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { abilityAreas, commitAbility, shapeHolds } from './combat-ability.js';
-import type { CombatAbilityDefinition } from './content/combat-ability-definition.js';
+import type { CombatAbilityContentDefinition } from './content/definitions.js';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import { TILE_SIZE_FIXED as T } from './state.js';
 
@@ -9,7 +9,7 @@ const STEP = 4, TILES_PER_STEP = 3 / 16 * STEP, SEES = 5, CELL = 0.25, HALF = 72
 const around: number[] = []; for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) if (Math.hypot(x, y) * CELL <= TILES_PER_STEP + 1e-9) around.push(y * SIDE + x);
 
 /** The places from which one can still walk away unhurt when the warning is seen, as a share of the places it will strike. */
-function awayOnFoot(ability: CombatAbilityDefinition, distance: number, sequence: bigint): { readonly target: boolean; readonly share: number } {
+function awayOnFoot(ability: CombatAbilityContentDefinition, distance: number, sequence: bigint): { readonly target: boolean; readonly share: number } {
   const to = { x: Math.round(distance * T), y: 0 }, cast = commitAbility(ability, sequence, 0n, { x: 0, y: 0 }, to), areas = abilityAreas(ability, cast), end = Math.max(...areas.map(area => area.until));
   const middle = Math.round(distance / CELL / 2), place = (at: number) => ({ x: ((at % SIDE) - HALF + middle) * CELL * T, y: (Math.floor(at / SIDE) - HALF) * CELL * T });
   const struck = areas.map(area => { const cells = new Uint8Array(SIDE * SIDE); for (let at = 0; at < cells.length; at++) if (shapeHolds(area.shape, place(at))) cells[at] = 1; return cells; });
