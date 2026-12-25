@@ -23756,7 +23756,7 @@
         "count": 10
       },
       {
-        "item": "item:pole_shaft",
+        "item": "item:long_shaft",
         "count": 4
       },
       {
@@ -24975,28 +24975,6 @@
         "item:wool_cloth",
         "item:wool_cloth"
       ]
-    ]
-  },
-  {
-    "id": "recipe:pole_shaft",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "trade": "woodwork",
-    "experience": 3,
-    "workSeconds": 8,
-    "output": {
-      "item": "item:pole_shaft",
-      "count": 1
-    },
-    "stationRequirement": {
-      "objectTag": "station.lathe"
-    },
-    "recipeKind": "shapeless",
-    "inputs": [
-      {
-        "item": "item:wood",
-        "count": 2
-      }
     ]
   },
   {
@@ -29429,6 +29407,28 @@
     "output": {
       "item": "item:turned_handle",
       "count": 3
+    },
+    "stationRequirement": {
+      "objectTag": "station.lathe"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:wood",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "recipe:turned_long_shaft",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 3,
+    "workSeconds": 8,
+    "output": {
+      "item": "item:long_shaft",
+      "count": 1
     },
     "stationRequirement": {
       "objectTag": "station.lathe"

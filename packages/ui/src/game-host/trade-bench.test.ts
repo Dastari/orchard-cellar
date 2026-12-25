@@ -6,6 +6,7 @@ import { registryWithTestGrimoire, TEST_GRIMOIRE_CHAPTER_KIND, TEST_GRIMOIRE_TRA
 import { uiTestArt, uiTestAsset, useUiTestDetailArt } from '../kit/lab/testing/art.js';
 import { newHotPiece, type HotPiece } from '@orchard/sim/smithing';
 import type { UiKitArt } from '../kit/components/art.js';
+import { uiCountOf } from '../kit/components/machine/stations.js';
 import { vatPlaceViews } from './bench-work.js';
 import { TradeBenchWindow, tradeBenchPieces, type TradeBenchFacts } from './trade-bench.js';
 
@@ -70,10 +71,10 @@ describe('stars on the work of a trade', () => {
   const goods = [['leather', 4], ['buckle', 2], ['wool_cloth', 1], ['beam', 1]].map(([itemKind, quantity]) => ({ itemKind: itemKind as string, quantity: quantity as number, ...(itemKind === 'beam' || itemKind === 'buckle' ? {} : { label: '3' }) }));
   const saddle = (ranks: Readonly<Record<string, number>>, carried = goods) => tradeBenchPieces(facts(carried, { station: 'saddler', title: 'Saddler\u2019s Bench', ranks })).find(({ id }) => id === 'saddle')!;
   it('are shown before the work begins', () => {
-    expect(saddle(master).output.label).toBe('5'); expect(saddle(master).gives).toContain('5 of 5 stars');
-    expect(saddle({}).gives).toContain('2 of 5 stars');
+    expect(saddle(master).output.label).toBe('5'); expect(saddle(master).quality).toBe('5 of 5 stars');
+    expect(saddle({}).quality).toBe('2 of 5 stars');
     const plain = saddle({}, goods.map(({ itemKind, quantity }) => ({ itemKind, quantity })));
-    expect(plain.output.label).toBeUndefined(); expect(plain.gives.some((line) => line.includes('stars'))).toBe(false);
+    expect(plain.output.label).toBeUndefined(); expect(plain.quality).toBe('Plain');
   });
   it('are shown on a hide in the vat', () => {
     const views = (ranks: Readonly<Record<string, number>>) => vatPlaceViews(registry, 'tanning_vat', ranks, [{ since: 1_000, liquor: 4 }, { since: 0, liquor: 0 }], 1_000n + 72_000n);
@@ -300,4 +301,11 @@ describe('Bookbinder\'s Bench mending and binding window', () => {
     window.update(benchFacts, { ...DESKTOP, tick: 200n });
     expect(find('bookbinding.collect')?.disabled).toBe(false);
   });
+});
+
+it('counts the goods of the trades as one says them', () => {
+  const said = (kind: string, count: number) => uiCountOf(count, registry.items.get(`item:${kind}`)!.displayName);
+  expect([said('bark', 3), said('tannin', 4), said('tan_liquor', 2), said('wool_cloth', 2), said('yarn', 4), said('silk_thread', 4), said('blue_dye', 1)])
+    .toEqual(['3 bark', '4 tannin', '2 tanning liquor', '2 wool cloth', '4 yarn', '4 silk thread', '1 blue dye']);
+  expect([said('buckle', 2), said('turned_handle', 2), said('feather', 1), said('feather', 4), said('beam', 2)]).toEqual(['2 buckles', '2 turned handles', '1 feather', '4 feathers', '2 beams']);
 });
