@@ -30,6 +30,8 @@ const registry = bootstrapContentRegistry(), ship = pacedShip(sailingShip('orcha
 interface Tile { readonly tileX: number; readonly tileY: number }
 const began = performance.now();
 const QUAY = DEFAULT_FREIGHT_PORTS['orchard:quay']!, START = [[222, 401], [223, 403], [221, 403]] as const;
+/** Where the two lie at the end. A tile and a half further south the dock is so near that people step off on foot, and no ship puts out its boat. */
+const BERTH = { guest: tileCenterFixed(446, 289), owner: tileCenterFixed(450, 289) };
 const round = (value: number) => Math.round(value * 10) / 10;
 
 /** The clock of the world, as soon as somebody hears it. */
@@ -206,7 +208,7 @@ async function run(): Promise<void> {
   assert.equal([...owner.db.shipHelm.iter()].length, 0, 'A boat that nobody steers the new way must have no row');
   guest.aboard(water);
   await until('the helm', () => guest.helm.state !== null, 10_000);
-  guest.pilot = new TrialPilot(wayTo(water, guest.place, tileCenterFixed(445, 291)));
+  guest.pilot = new TrialPilot(wayTo(water, guest.place, BERTH.guest));
   await until('full sail', () => (guest.row?.speed ?? 0) > ship.topSpeed / 2, 30_000);
   await assert.rejects(guest.reducers.interactHorse({ horseId: guest.boatId }), /ship_under_way/);
   console.log('PASS the ship sails, and nobody steps off while it does');
@@ -215,7 +217,7 @@ async function run(): Promise<void> {
   await launch(owner);
   owner.aboard(water);
   await until('the second helm', () => owner.helm.state !== null, 10_000);
-  owner.pilot = new TrialPilot(wayTo(water, owner.place, tileCenterFixed(449, 291)));
+  owner.pilot = new TrialPilot(wayTo(water, owner.place, BERTH.owner));
   await until('two ships under sail', () => (owner.row?.speed ?? 0) > ship.topSpeed / 2, 30_000);
   await until('full sail before the break', () => (guest.row?.throttle ?? 0) === 2 && (guest.row?.speed ?? 0) > ship.topSpeed * .7, 40_000);
   const seen = () => owner.db.shipHelm.boatId.find(guest.boatId)!, broke = seen(), brokeAt = performance.now();
@@ -233,7 +235,7 @@ async function run(): Promise<void> {
   assert.deepEqual({ x: guest.place.x, y: guest.place.y }, rest);
   assert.equal(guest.cargo, cargo, 'The hold must be as before');
   guest.aboard(water);
-  guest.pilot = new TrialPilot(wayTo(water, guest.place, tileCenterFixed(445, 291)));
+  guest.pilot = new TrialPilot(wayTo(water, guest.place, BERTH.guest));
 
   // --- Both arrive -----------------------------------------------------------------------------------------------------------
   await until('both ships at the Orchard quay', () => guest.pilot!.arrived && owner.pilot!.arrived, 150_000);
@@ -253,7 +255,7 @@ async function run(): Promise<void> {
   await until('the anchor', () => guest.row?.anchor === 'down', 10_000);
   const lying = { x: guest.row!.x, y: guest.row!.y };
   guest.pilot = null; guest.ashore();
-  // There is no dock at this quay, so the ship puts out its boat.
+  // The dock is too far away from here, so the ship puts out its boat.
   const rowed = (who: Sailor) => [...who.db.worldNpc.iter()].find(({ kind, rider }) => kind === 'boat' && rider?.toHexString() === who.world.identityHex);
   await guest.reducers.interactHorse({ horseId: guest.boatId });
   await until('the guest in the boat of the ship', () => guest.boat?.rider === undefined && rowed(guest) !== undefined);
@@ -273,7 +275,13 @@ async function run(): Promise<void> {
   owner.pilot = null; owner.ashore(); assert.equal(owner.helm.anchor(), null);
   owner.leave(); await owner.join(); await until('the other captain again', () => owner.boat !== undefined && owner.boat !== null); await owner.sendAnchor();
   await until('the other anchor', () => owner.db.shipHelm.boatId.find(owner.boatId)?.anchor === 'down', 15_000);
-  await owner.reducers.interactHorse({ horseId: owner.boatId }); await until('the other captain in a boat', () => rowed(owner) !== undefined);
+  await owner.reducers.interactHorse({ horseId: owner.boatId });
+  await until('the other captain in a boat', () => rowed(owner) !== undefined, 15_000).catch(error => {
+    const { x, y } = owner.place, at = tileOfFixed(owner.place);
+    console.log('The other captain:', { x, y, ...at, landing: landingKind(shore, at.tileX, at.tileY), ship: { x: owner.boat?.x, y: owner.boat?.y, rider: owner.boat?.rider?.toHexString().slice(0, 8), facing: owner.boat?.facing },
+      boats: [...owner.db.worldNpc.iter()].filter(({ kind }) => kind === 'boat').map(({ id, x: boatX, y: boatY, rider }) => ({ id, boatX, boatY, rider: rider?.toHexString().slice(0, 8) })), me: owner.world.identityHex.slice(0, 8) });
+    throw error;
+  });
   const beside = guest.boat!; for (const tile of wayBetween(shore, tileOfFixed(owner.place), tileOfFixed(beside), 3)) await owner.row1(tile);
   await assert.rejects(owner.reducers.interactHorse({ horseId: guest.boatId }), /crew_is_ashore/); console.log('PASS nobody else boards the waiting ship');
   // Back the same way.
