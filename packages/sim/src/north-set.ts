@@ -195,10 +195,15 @@ export const ROW_LOOKS = ['log', 'root', 'thorn', 'heather', 'bones', 'hut', 'cr
 /** These two know their neighbours: a dry stone wall with turf inside, and a ditch of black water. */
 export const JOINED_ROW_LOOKS = ['wall', 'ditch'] as const;
 export type RowLook = typeof ROW_LOOKS[number] | typeof JOINED_ROW_LOOKS[number];
+/** The joints of a thin wall, in the order of their pictures: north 1, east 2, south 4, west 8. */
+const JOINTS = [7, 11, 13, 14, 15];
 /** The piece for one tile of a closed row, or null outside of it. `shut` says which tiles the row has. Low at its edge, high inside; never the same twice side by side. */
 export function rowPieceAt(look: RowLook, shut: NorthTiles, tileX: number, tileY: number): NorthPiece | null {
   if (!shut(tileX, tileY)) return null;
   const mask = SIDES.reduce((sum, [x, y], side) => shut(tileX + x, tileY + y) ? sum | 1 << side : sum, 0);
+  // Where three or four arms of a wall of one tile meet there is no inside for turf: such joints are stone all over.
+  const joint = look === 'wall' ? JOINTS.indexOf(mask) : -1;
+  if (joint >= 0 && !CORNERS.some(([x, y]) => shut(tileX + x, tileY + y) && shut(tileX + x, tileY) && shut(tileX, tileY + y))) return still('prop_north_row_wall', 32 + joint * 2 + ((tileX + tileY) & 1), tileX, tileY, 'objects', true);
   if (look === 'wall' || look === 'ditch') return still(`prop_north_row_${look}`, mask * 2 + ((tileX + tileY) & 1), tileX, tileY, look === 'ditch' ? 'ground' : 'objects', true);
   return still(`prop_north_row_${look}`, (mask === 15 ? 4 : 0) + ((tileX + (tileY & 1) * 2 + (tileX >> 3)) & 3), tileX, tileY, 'objects', true);
 }
