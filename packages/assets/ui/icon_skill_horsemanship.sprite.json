@@ -1,0 +1,83 @@
+{
+  "name": "icon_skill_horsemanship",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0000011111222111",
+        "0111333322222221",
+        "1113445563227777",
+        "1344477886792222",
+        "33A777B5538C9992",
+        "A7AAA88B55887999",
+        "4448888BB5C88C99",
+        "46888885BB55C839",
+        "888885553335D3BE",
+        "88855555EEEF55BE",
+        "8855555EEFFEE3EE",
+        "5555DD8FFEEEEEEE",
+        "5GGHD8I3JJJJJJJJ",
+        "KKKHHI3JJJJJJJJJ",
+        "KKKBBB3LLMMMMLLL",
+        "KBBBBBNNNNNNNNNN"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#14305e",
+    "1": "#1f548c",
+    "2": "#3180b4",
+    "3": "#1c1030",
+    "4": "#d6b89c",
+    "5": "#a05c50",
+    "6": "#f4c088",
+    "7": "#ffffff",
+    "8": "#d08a60",
+    "9": "#58acd0",
+    "A": "#f2dfb8",
+    "B": "#6c3c4c",
+    "C": "#d03038",
+    "D": "#f2b474",
+    "E": "#d8f4ea",
+    "F": "#981c36",
+    "G": "#86d04c",
+    "H": "#f59c1c",
+    "I": "#a8522f",
+    "J": "#3a7e8a",
+    "K": "#40a442",
+    "L": "#5a9450",
+    "M": "#e4dc86",
+    "N": "#2d6a48"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "travel-skills.png",
+  "sourcePath": "art/custom/travel-skills.png",
+  "sourceRegion": [
+    32,
+    0,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.horsemanship",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

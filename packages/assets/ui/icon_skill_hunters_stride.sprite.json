@@ -1,0 +1,83 @@
+{
+  "name": "icon_skill_hunters_stride",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0000111122222200",
+        "0000011120033300",
+        "0000001245567300",
+        "0000880255990700",
+        "00018A4556BCDD00",
+        "00011AEE66600000",
+        "00011FF5556DG900",
+        "0001205H556GG000",
+        "00011555560G0700",
+        "0000D15556003300",
+        "000010ICIII03300",
+        "00000JIIIII02200",
+        "0000KK001II22200",
+        "000KK0100L011100",
+        "00MF01100ML01100",
+        "BB0F0NNNNN0BNBBB"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#170a1c",
+    "1": "#34102a",
+    "2": "#5c1a30",
+    "3": "#8e2c30",
+    "4": "#86d04c",
+    "5": "#40a442",
+    "6": "#1c7440",
+    "7": "#c0502f",
+    "8": "#d03038",
+    "9": "#d2825a",
+    "A": "#ffce40",
+    "B": "#0d3c38",
+    "C": "#ffdcb0",
+    "D": "#e88a3c",
+    "E": "#d27e42",
+    "F": "#7a322a",
+    "G": "#0e4a3c",
+    "H": "#d4f27c",
+    "I": "#5f68b0",
+    "J": "#2a2350",
+    "K": "#40407e",
+    "L": "#a8522f",
+    "M": "#240e1c",
+    "N": "#348a42"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "travel-skills.png",
+  "sourcePath": "art/custom/travel-skills.png",
+  "sourceRegion": [
+    0,
+    0,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.hunters_stride",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

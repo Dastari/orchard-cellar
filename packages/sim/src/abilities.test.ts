@@ -21,10 +21,10 @@ describe('sprint ability', () => {
   it('runs 25% faster at baseline and Constitution improves efficiency', () => {
     expect(resolveSprintAbility(sprint, BASE_ATTRIBUTES)).toEqual({
       speedPermille: 1_250,
-      vigourDrainCentiPerSecond: 1_000,
+      vigourDrainCentiPerSecond: 875,
     });
-    expect(resolveSprintAbility(sprint, { ...BASE_ATTRIBUTES, con: 20 }).vigourDrainCentiPerSecond).toBe(500);
-    expect(resolveSprintAbility(sprint, { ...BASE_ATTRIBUTES, con: 5 }).vigourDrainCentiPerSecond).toBe(2_000);
+    expect(resolveSprintAbility(sprint, { ...BASE_ATTRIBUTES, con: 20 }).vigourDrainCentiPerSecond).toBe(438);
+    expect(resolveSprintAbility(sprint, { ...BASE_ATTRIBUTES, con: 5 }).vigourDrainCentiPerSecond).toBe(1_750);
   });
 
   it('accepts buffs, skills, debuffs, and equipment through modifier targets', () => {
@@ -35,7 +35,7 @@ describe('sprint ability', () => {
     ];
     expect(resolveSprintAbility(sprint, BASE_ATTRIBUTES, modifiers)).toEqual({
       speedPermille: 1_125,
-      vigourDrainCentiPerSecond: 750,
+      vigourDrainCentiPerSecond: 656,
     });
   });
 
