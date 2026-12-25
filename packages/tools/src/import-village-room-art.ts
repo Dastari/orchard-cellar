@@ -17,6 +17,6 @@ const { PIECES } = await import(pathToFileURL(join(resolve(folder), 'families/vi
 const pieces = Object.fromEntries(Object.entries(PIECES).filter(([name]) => only.length === 0 || only.includes(`prop_${name}`)).map(([name, { draw, loop, hangs, burns }]): readonly [string, PieceSpec] => {
   const drawn = loop?.[0] ?? draw!(), night = loop === undefined ? drawn[1] : undefined;
   return [`prop_${name}`, { category: 'props', draw: (lit, turn) => loop === undefined ? (lit > 0 && night !== undefined ? night : drawn[0]!) : drawn[Math.round(turn * drawn.length)]!,
-    ...(loop === undefined ? {} : { loop: { count: drawn.length, fps: loop[1] } }), ...(night === undefined ? {} : { nightOn: true }), ...(hangs === undefined ? {} : { hangs }), ...(burns === undefined ? {} : { alwaysLit: burns }) }];
+    ...(loop === undefined ? {} : { moves: { count: drawn.length, fps: loop[1] } }), ...(night === undefined ? {} : { nightOn: true }), ...(hangs === undefined ? {} : { hangs }), ...(burns === undefined ? {} : { alwaysLit: burns }) }];
 }));
 await cutDrawnPieces({ pieces, only, folder: 'village-rooms', tag: 'village_rooms' });
