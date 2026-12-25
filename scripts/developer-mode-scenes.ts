@@ -110,12 +110,16 @@ export const DEVELOPER_SCENES: Readonly<Record<string, (stage: Stage) => Promise
   },
   /** Presses the land all over what one sees and tells what answered, then goes from the first of each kind to its page. */
   async point(stage) {
-    const { ed } = await desk(stage); await ed.open(); const land = (await ed.part('map.stage'))!, found = new Map<string, { readonly x: number; readonly y: number; readonly pages: readonly string[] }>();
+    const { ed } = await desk(stage); await ed.open(); const land = (await ed.part('map.stage'))!, found = new Set<string>();
     const at = async (x: number, y: number) => { await ed.page.mouse.move(x, y); await ed.page.mouse.down(); await ed.page.mouse.up(); await ed.who.settle(120); const parts = await ed.parts('world.pointed'); return { name: parts.find(({ id }) => id === 'world.pointed')?.label ?? '', pages: parts.filter(({ id }) => /^world\.pointed\.\d/u.test(id)).map(({ label }) => label), open: parts.length > 0 }; };
-    for (let y = land.y + 100; y < land.y + land.height - 20; y += 48) for (let x = land.x + 230; x < land.x + land.width - 20; x += 32) { const told = await at(x, y); if (told.open && !found.has(told.name)) found.set(told.name, { x, y, pages: told.pages }); }
     const rows: Record<string, unknown>[] = [];
-    for (const [name, { x, y, pages }] of found) { const row: Record<string, unknown> = { name, pages }; rows.push(row); await at(x, y); await ed.who.shot(`developer-point-${rows.length}`); if (pages.length > 0) { await ed.press('world.pointed.0'); await ed.who.settle(300); row['leads to'] = (await ed.parts('')).filter(({ id }) => /\.(?:chosen|fact|looks|search)/u.test(id)).slice(0, 3).map(({ id }) => id); await ed.who.shot(`developer-point-${rows.length}-page`); await ed.tool('map'); await ed.who.settle(300); } }
-    console.log(JSON.stringify(rows)); await writeFile(join(stage.out, 'developer-point.json'), JSON.stringify(rows, null, 1));
+    // Right of the window that opens, so that no press lands on it. Each is followed at once: an animal does not wait to be pressed a second time.
+    for (let y = land.y + 100; y < land.y + land.height - 20; y += 32) for (let x = land.x + 490; x < land.x + land.width - 20; x += 32) {
+      const { open, name, pages } = await at(x, y); if (!open || found.has(name + pages.join())) continue; found.add(name + pages.join()); const row: Record<string, unknown> = { name, pages }; rows.push(row); await ed.who.shot(`developer-point-${rows.length}`);
+      if (pages.length > 0) { await ed.press('world.pointed.0'); await ed.who.settle(400); row['page'] = (await ed.parts('')).filter(({ id }) => id.startsWith('rules.') || id.startsWith('people.')).length > 0; await ed.who.shot(`developer-point-${rows.length}-page`); await ed.tool('map'); await ed.who.settle(300); await ed.who.shot(`developer-point-${rows.length}-back`); }
+      console.log(JSON.stringify(row)); if (rows.length === 6) break;
+    }
+    await ed.who.shot('developer-point-end'); console.log(JSON.stringify(rows)); await writeFile(join(stage.out, 'developer-point.json'), JSON.stringify(rows, null, 1));
   },
   /** Pictures of the way: the menu, Bob pressed on the land, a page of rules, the window to publish, and the land again. */
   async pictures(stage) {
