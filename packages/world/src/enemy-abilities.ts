@@ -1,6 +1,6 @@
 import { table, t } from 'spacetimedb/server';
 import {
-  abilityAreas, abilityAreasAt, abilityBodyAt, abilityPlaces, blowSource, chooseAbility, commitAbility, fleeTarget, FLEE_TICKS, isHelper, MAX_COMMITTED_ATTACKERS, nextPhase, shapeHolds, standsBehind, statelessRoll,
+  abilityAreas, abilityAreasAt, abilityBodyAt, abilityPlaces, blowSource, chooseAbility, commitAbility, fleeTarget, FLEE_TICKS, isHelper, MAX_COMMITTED_ATTACKERS, nextPhase, shapeHolds, shelteredBy, statelessRoll,
   TILE_SIZE_FIXED as T, type AbilityCast, type AbilityStatus, type CombatAbilityContentDefinition, type CombatPoint, type ContentRegistry, type EnemyPhase, type HearthEnemyProfile,
 } from '@orchard/sim';
 import type { WorldReducerContext as Context } from './index.js';
@@ -280,7 +280,7 @@ function blowLands(ground: FightGround, npc: Npc, ability: Ability, row: Attack,
   if (hit !== undefined) for (const shape of shapes) for (const player of ground.players) {
     const falls = thrown && shape.kind === 'slice', from = falls ? shape.at : origin, comes = falls ? from : blowSource(ability, cast, player);
     if (row.hitIdentities.some(who => who.isEqual(player.identity)) || !shapeHolds(shape, player) || !ground.reaches(comes, player)) continue;
-    if (!thrown && sheltersOf(ground).some(thing => standsBehind(thing, comes, player))) continue;
+    if (!thrown && sheltersOf(ground).some(thing => shelteredBy(thing, comes, player))) continue;
     row = { ...row, hitIdentities: [...row.hitIdentities, player.identity] };
     if (!ground.strike(player, { from, damageCenti: Math.round(row.damageCenti * (hit.damagePermille ?? 0) / 1000), blockable: hit.blockable !== false, flies })) continue;
     // A knockout carried them away.
