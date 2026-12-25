@@ -7,6 +7,8 @@ import { FARM_PLOT, farmBuildRefusal, farmPieces, farmPlotRefusal } from './farm
 import { readFarmLand, writeFarmLand } from './farm-land-record.js';
 import { rampPlacementFindings } from './terrain-elevation.js';
 
+interface CpuTime { readonly user: number; readonly system: number }
+declare const process: { threadCpuUsage(since?: CpuTime): CpuTime };
 const island = liveIsland(), SIZE = FARM_PLOT * B;
 const grow = (tileX: number, tileY: number): FarmLand => farmLand(island, tileX * B, tileY * B, SIZE, SIZE), grown = new Map<string, FarmLand>();
 const plotLand = (tileX: number, tileY: number): FarmLand => {
