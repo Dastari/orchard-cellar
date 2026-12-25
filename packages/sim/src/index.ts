@@ -276,6 +276,7 @@ export * from './connected-boundaries.js';
 export * from './turf-bank.js';
 export * from './streetlamp.js';
 export * from './sight-lines.js';
+export * from './sight-field.js';
 export * from './tile-light.js';
 export * from './hiding-places.js';
 export * from './quiet-blow.js';

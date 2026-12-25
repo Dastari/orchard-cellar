@@ -1,4 +1,4 @@
-import type { ArtStyle, ContentRegistry } from '@orchard/sim';
+import { objectBounds, type ArtStyle, type ContentRegistry } from '@orchard/sim';
 import { roomAt, roomWallAbove, type RoomPlan, type RoomThing } from '@orchard/sim/room-plan';
 import { atlasFrames, type LoadedAsset } from '@orchard/ui';
 import { roomLight } from './art-styles.js';
@@ -20,6 +20,7 @@ interface Placed {
   readonly x: number; readonly y: number; readonly foot: number; readonly up: number; readonly bend: Bend | undefined;
   /** How far the wall goes on above the point it hangs from; none for what stands. */
   readonly wall: number | undefined;
+  readonly lies: boolean;
   /** Two of a kind do not move in step. */
   readonly phase: number;
 }
@@ -39,7 +40,7 @@ function placedThings(registry: ContentRegistry, plan: RoomPlan): readonly Place
     const cases = circle === undefined ? [] : (wall?.room.fittings ?? []).filter(({ from, to }) => [-360, 0, 360].some(turn => from + turn < reach + 25 && to + turn > reach - 25));
     const paints = cases.map(fitting => fittingPaint(circle![2], fitting, true));
     const behind = paints.length === 0 ? {} : { behind: { key: `${JSON.stringify(cases)}:${up}`, hides: (dx: number, dy: number) => paints.some(paint => (paint(dx, dy - up) ?? FITTING_SHADOW) !== FITTING_SHADOW) } };
-    return [{ thing, asset: sprite.asset, style: thing.style ?? roomAt(plan, x, y)?.style ?? 'tower', x, y: foot, foot, up, wall: wall === null ? undefined : wall.room.height - up, phase: index * 7,
+    return [{ thing, asset: sprite.asset, style: thing.style ?? roomAt(plan, x, y)?.style ?? 'tower', x, y: foot, foot, up, wall: wall === null ? undefined : wall.room.height - up, phase: index * 7, lies: objectBounds(sprite.asset)?.flat === true,
       bend: circle === undefined ? undefined : { radius: circle[2], offset: x - circle[0], middleY: circle[1], ...behind } }];
   });
   plans.set(plan, { registry, things });
@@ -85,11 +86,11 @@ export function enqueueRoomThings(registry: ContentRegistry, plan: RoomPlan, { c
     }
     return solid.get(piece) ?? 1;
   };
-  placed.forEach(({ thing, asset: name, style, bend, x, y, foot, up, wall, phase }, index) => {
+  placed.forEach(({ thing, asset: name, style, bend, x, y, foot, up, wall, phase, lies }, index) => {
     if (!near(x, y, 96)) return;
     const asset = artSlot(name).loaded;
     if (asset === undefined) return;
-    enqueue(x, y, { footY: foot, elevationLayer: 0, depthPhase: 'entity', tie: `room-thing:${index}`, draw: () => {
+    enqueue(x, y, { footY: foot, elevationLayer: 0, depthPhase: 'entity', tie: `room-thing:${index}`, ...(lies ? { lies } : {}), draw: () => {
       const { animation, frame } = thingFrame(asset, now, night, phase), dressed = dressedArt(asset, animation, style, bend, wall);
       const clear = (bend === undefined ? seen(index) : 1) * (appeared?.(...thing.at) ?? 1), before = context.globalAlpha;
       if (clear < 1) context.globalAlpha = before * clear;
