@@ -10,6 +10,7 @@ import { uiWindow } from '../kit/components/window.js';
 import { uiFixed } from '../kit/layout/box.js';
 import { UiElement } from '../kit/runtime/element.js';
 import { UiRoot } from '../kit/runtime/root.js';
+import { WindowFocus } from './window-focus.js';
 import { WINDOW_SAID_HEIGHT, WindowSaid } from './window-said.js';
 
 export interface GameBoardRow {
@@ -38,12 +39,14 @@ export class GameVillageBoard {
   private readonly list = uiScrollArea({ id: 'village-board:list', width: 'grow', height: 'fit', gap: 6, maxHeight: uiFixed(240) });
   private readonly said = new WindowSaid('village-board:said');
   private readonly window;
+  private readonly keys: WindowFocus;
   private readonly stage: UiElement;
   constructor(art: UiKitArt, private readonly options: GameBoardOptions) {
     this.root = new UiRoot({ art, scale: 1, label: 'Notice board' });
     this.window = uiWindow({ id: 'village-board', title: 'Notice board', frame: 'notice', onClose: () => options.onClose(), layout: { direction: 'column' },
       children: [uiFlex({ direction: 'column', width: uiFixed(WIDE), maxWidth: { mode: 'percent', fraction: 1 } }, [this.list, this.said.element])] });
     this.window.focusable = true;
+    this.keys = new WindowFocus(this.root, this.window, 'village-board:');
     this.window.setStyle({ visible: false, zLayer: 'modal' });
     this.stage = new UiElement({ id: 'village-board.stage', style: { display: 'flex', justify: 'center', align: 'center', width: 'grow', height: 'grow' }, children: [this.window],
       onKeyCapture: (event) => {
@@ -57,7 +60,7 @@ export class GameVillageBoard {
   /** `null` closes the window. `said` is what the game says now: the window lies over the place where it says it. */
   update(model: GameBoardModel | null, view: { readonly width: number; readonly height: number }, said: string | null = null): void {
     const opened = this.model === null && model !== null;
-    if (model === null && this.model !== null) { this.root.input.cancelPointers(); this.root.focus.set(null); this.shown = ''; }
+    if (model === null && this.model !== null) { this.root.input.cancelPointers(); this.root.focus.set(null); this.keys.forget(); this.shown = ''; }
     this.model = model;
     this.window.setStyle({ visible: model !== null });
     if (model === null) return;
@@ -83,8 +86,7 @@ export class GameVillageBoard {
         ...group.rows.map((row) => this.row(row)),
       ]));
     this.root.arrange(); this.list.scroll.y = Math.min(scrolled, this.list.scroll.maxY);
-    // A row that was just handed over has no button any more: the window keeps the keys.
-    if (focused?.startsWith('village-board:bring:')) this.root.focus.set(this.root.entries().find(({ element }) => element.id === focused && !element.disabled)?.element ?? this.window);
+    this.keys.keep(focused);
   }
   private row(row: GameBoardRow): UiElement {
     const ready = row.carried >= row.quantity, waiting = this.bringing === row.id;
