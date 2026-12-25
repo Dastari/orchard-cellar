@@ -3,16 +3,18 @@ vi.mock('spacetimedb/server', () => {
   return { table: () => ({}), t: new Proxy({}, { get: () => () => column }), SenderError: class SenderError extends Error {} };
 });
 import { describe, expect, it, vi } from 'vitest';
-import { authorityTickAtDayProgress, bootstrapContentRegistry, childrenOf, deckLayer, honestWorth, lockPin, onWatch, playerWalkMilliTiles, roomPlanCollisionForSpace, roomSightCollision, skyRadiance, TILE_SIZE_FIXED, townGood, townLawOf, townLock, type AreaGuest, type MapDeck } from '@orchard/sim';
+import { authorityTickAtDayProgress, bootstrapContentRegistry, childrenOf, deckLayer, honestWorth, lockPin, onWatch, playerWalkMilliTiles, roomPlanCollisionForSpace, roomSightCollision, skyRadiance, TILE_SIZE_FIXED, townGood, townLawOf, townLock, parsePrivateAreaDefinition, privateAreasAt, type AreaGuest, type ContentRegistry, type MapDeck, type MapRegion } from '@orchard/sim';
 import { askForGood, clearGood, letGoOfGood, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, townDearer, type TownServices } from './town-law.js';
 import { comesBackInside, minds, ownPrivateAreasRows } from './private-areas.js';
 import { beginLock, easeLock, ownTownLockRows, setPin } from './town-locks.js';
 import { stepRounds, unwatchedPlace } from './people-rounds.js';
+import { levelOf } from './decks.js';
 import { residentStride } from './residents.js';
 import { present, site } from './resident-route.js';
 import { roomRadiance, watchTick, type WatchedPlace } from './watching.js';
 
 const tiles = (value: number) => value * TILE_SIZE_FIXED, registry = bootstrapContentRegistry(), law = townLawOf(registry)!;
+const bootstrap = registry;
 const NOON = authorityTickAtDayProgress(0n, .25), MIDNIGHT = authorityTickAtDayProgress(0n, .75), DAY = skyRadiance(NOON);
 const SMITHY = registry.spaces.get('space:willow_smith')!.spaceId, WATCH_ROOM = registry.spaces.get('space:willow_watch_room')!.spaceId, STREET = 0;
 const idOf = (npc: string) => BigInt(registry.npcs.get(npc as `npc:${string}`)!.runtimeId);
@@ -21,7 +23,7 @@ const EAST = idOf('npc:town_guard_east'), WEST = idOf('npc:town_guard_west'), SM
 const GOBLET = 'smith_goblet', worth = honestWorth(registry, 'item:gold_goblet');
 
 /** A town without walls: the tables this file uses, one player and the people one puts there. */
-function town({ calendarTick = NOON, purse = 100_000n, furnished = false, decks = [] as readonly MapDeck[] } = {}) {
+function town({ calendarTick = NOON, purse = 100_000n, furnished = false, decks = [] as readonly MapDeck[], regions = [] as readonly MapRegion[], registry = bootstrap } = {}) {
   const writes = vi.fn();
   type Row = Record<string, unknown>;
   const text = (value: unknown): string => typeof value === 'bigint' || typeof value === 'number' ? String(value) : (value as object).toString();
@@ -56,7 +58,7 @@ function town({ calendarTick = NOON, purse = 100_000n, furnished = false, decks 
     registry: () => registry, calendarTick: () => calendarTick, busyHands: () => false,
     requireReady: () => { if (mounted) throw new Error('mounted_action_forbidden'); },
     teleport: (_ctx, _position, spaceId, x, y) => stand({ spaceId, x, y }), give: (_ctx, item) => { bag.push(item); return true; }, has: (_ctx, item) => bag.includes(item), spend: (_ctx, item) => { bag.splice(bag.indexOf(item), 1); }, earned: () => undefined, trust: () => trust, find: (_ctx, _identity, loot) => { found.push(loot); },
-    areas: { guest: () => guest, onDeck: () => false },
+    areas: { guest: () => guest },
   };
   const size = 640, layer = deckLayer(decks), open = { width: size, height: size, blocked: new Uint8Array(size * size), ...(layer === undefined ? {} : { decks: layer }) };
   // Furnished: the real smithy, with its counter between the smith and whoever buys something.
@@ -66,7 +68,7 @@ function town({ calendarTick = NOON, purse = 100_000n, furnished = false, decks 
     tick += 1n; db.world_clock.held.set('0', { id: 0, authorityTick: tick });
     const players = (away ? [] : [...db.player_position.held.values()]) as never, watch = watchTick(ctx, registry, tick, players, () => place);
     watch.settleCovers();
-    owned = tickTownLaw(ctx, services, { tick, calendarTick: hour, players, watch, ground: space => furnished && space === SMITHY ? roomPlanCollisionForSpace(registry, SMITHY) : open, regions: () => [], write: npc => { writes(npc); db.world_npc.held.set(String(npc.id), npc); } });
+    owned = tickTownLaw(ctx, services, { tick, calendarTick: hour, players, watch, ground: space => furnished && space === SMITHY ? roomPlanCollisionForSpace(registry, SMITHY) : open, regions: () => regions, up: one => levelOf(one, open), write: npc => { writes(npc); db.world_npc.held.set(String(npc.id), npc); } });
   } };
   const said = () => [...db.world_speech.held.values()].map(({ body }) => body as string), hears = (word: keyof typeof law.words) => said().some(line => law.words[word].includes(line));
   const ask = () => askForGood(ctx, services, GOBLET), take = () => takeGood(ctx, services, GOBLET);
@@ -78,7 +80,7 @@ function town({ calendarTick = NOON, purse = 100_000n, furnished = false, decks 
   const carry = () => { reach(); step(80); expect(taken()).toMatchObject({ carried: true }); };
   /** Held by a guard with the goblet under the coat. */
   const caught = () => { carry(); db.town_sought.held.set('me', { identity: me, stage: 'held', sinceTick: tick, dueTick: tick + 1_200n, spaceId: SMITHY, x: 0, y: 0, seenTick: tick, besideTick: tick, guard: EAST }); person(EAST, SMITHY, 16, 24, 'left'); db.town_guard.held.set(String(EAST), { npcId: EAST, leg: 0, via: -1, target: me, goal: '', path: [], retryTick: 0n, waitTick: 0n, misses: 0 }); };
-  return { owns: () => { step(); return [...owned]; }, now: () => tick, ctx, services, db, writes, bag, found, stand, person, step, hears, ask, take, reach, carry, caught, name, sought, taken, hand, purseNow, guard, inside: () => db.trespass.held.get('me'), welcome: (more: Partial<AreaGuest>) => { guest = { ...guest, ...more }; }, clock: (at: bigint) => { hour = at; }, leaveGame: (gone: boolean) => { away = gone; }, mount: (on: boolean) => { mounted = on; }, trusted: (step: number) => { trust = step; }, minutes: (count: number) => { tick += BigInt(count * 1_200); } };
+  return { owns: () => { step(); return [...owned]; }, now: () => tick, ctx, services, db, writes, bag, found, stand, person, step, hears, ask, take, reach, carry, caught, name, sought, taken, hand, purseNow, guard, inside: () => db.trespass.held.get('me'), shut: (tileX: number, tileY: number) => { open.blocked[tileY * size + tileX] = 1; }, welcome: (more: Partial<AreaGuest>) => { guest = { ...guest, ...more }; }, clock: (at: bigint) => { hour = at; }, leaveGame: (gone: boolean) => { away = gone; }, mount: (on: boolean) => { mounted = on; }, trusted: (step: number) => { trust = step; }, minutes: (count: number) => { tick += BigInt(count * 1_200); } };
 }
 
 describe('taking a thing of the town', () => {
@@ -497,6 +499,66 @@ describe('where one should not be', () => {
   it('is one word at a time: hands first, then the room', () => {
     const it = town(); it.stand({ x: tiles(11.5), y: tiles(13.5) }); it.person(SMITH, SMITHY, 11, 15, 'up'); it.db.town_hand.held.set('me', { identity: it.ctx['sender'], good: GOBLET, stage: 'warned', sinceTick: 1_000n, dueTick: 1_100n, x: 0, y: 0 });
     it.step(80); expect(it.hears('leave')).toBe(false); it.step(80); expect(it.hears('leave')).toBe(true);
+  });
+  describe('on the land, in any shape and on two levels', () => {
+    const STORE = idOf('npc:willow_storekeeper'), out = { tileX: 40, tileY: 40 };
+    /** `rows` as in a map: `y, from, to, from, to`. */
+    const painted = (id: string, rows: readonly (readonly number[])[], deck = false): MapRegion => ({ id, name: id, kind: 'private', rows, ...(deck ? { deck: true as const } : {}) });
+    const owned = (id: string, npc: string) => parsePrivateAreaDefinition({ id: `private_area:${id}`, kind: 'private_area', schemaVersion: 1, name: `the ${id}`, places: [{ region: id }], open: [], belongs: [npc], minds: 'own', leave: [], out });
+    const two: ContentRegistry = { ...registry, privateAreas: new Map([owned('yard', 'npc:willow_smith'), owned('walk', 'npc:willow_storekeeper')].map(area => [area.id, area])) };
+    /** A ring of 7 x 7 with a hole of 3 x 3, a strip one tile wide, and a tile on its own. */
+    const RING = [20, 21, 22, 23, 24, 25, 26].map(y => y >= 22 && y <= 24 ? [y, 20, 21, 25, 26, ...(y === 23 ? [35, 35] : [])] : [y, 20, 26, ...(y === 20 ? [30, 34] : [])]);
+    /** Over the ring from west to east, with its own way up in the west. */
+    const DECK: MapDeck = { id: 'walk', tileX: 19, tileY: 21, height: 2, rows: ['..........'], ends: [{ tileX: 19, tileY: 21, side: 'w', way: 'stairs' }] };
+    const WALK = [[21, 19, 28]];
+    const land = (regions: readonly MapRegion[], x: number, y: number, deck = false) => { const it = town({ registry: two, regions, decks: [DECK] }); it.stand({ spaceId: STREET, x: tiles(x + .5), y: tiles(y + .5), low: false, deck }); return it; };
+    const near = (it: ReturnType<typeof town>, id: bigint, x: number, y: number, deck = false, facing = 'left') => { it.person(id, STREET, x, y, facing); it.db.world_npc.held.set(String(id), { ...it.guard(id), deck }); };
+    it('counts in every part of a ring, a strip and a tile apart, and not in the hole or between them', () => {
+      for (const [x, y, inside] of [[20, 20, true], [26, 26, true], [21, 23, true], [23, 23, false], [22, 22, false], [30, 20, true], [32, 20, true], [32, 21, false], [28, 20, false], [35, 23, true], [36, 23, false]] as const) {
+        const it = land([painted('yard', RING)], x, y); near(it, SMITH, x + 2, y); it.step(60);
+        expect(it.inside()?.['stage'] ?? null, `${x},${y}`).toBe(inside ? 'asked' : null);
+      }
+    });
+    it('goes on from one part of an area to the next as one, and ends in the hole', () => {
+      const it = land([painted('yard', RING)], 20, 20); near(it, SMITH, 22, 20); it.step(60); expect(it.inside()).toMatchObject({ stage: 'asked', asked: 1 });
+      it.stand({ x: tiles(21.5), y: tiles(23.5) }); it.step(10); expect(it.inside()).toMatchObject({ stage: 'asked', asked: 1 }); it.stand({ x: tiles(23.5), y: tiles(23.5) }); it.step(10); expect(it.inside()).toMatchObject({ stage: 'left' });
+    });
+    it('never blames a walker below for the deck above, whoever stands beside them or over them', () => {
+      for (const [x, y] of [[24, 21], [27, 21], [20, 21]] as const) for (const [ownerUp, ownerX] of [[false, x + 1], [true, x], [true, x + 2]] as const) {
+        const it = land([painted('walk', WALK, true)], x, y); near(it, STORE, ownerX, y, ownerUp); it.step(200); expect(it.inside(), `${x} under ${ownerX} ${ownerUp}`).toBeUndefined();
+      }
+      const up = land([painted('walk', WALK, true)], 24, 21, true); near(up, STORE, 26, 21, true); up.step(60); expect(up.inside()).toMatchObject({ area: 'private_area:walk', stage: 'asked', seenBy: STORE });
+    });
+    it('lets everybody walk over a private yard on a deck that is open to all', () => {
+      const over = land([painted('yard', RING)], 24, 21, true); near(over, SMITH, 25, 21); over.step(200); expect(over.inside()).toBeUndefined();
+      const below = land([painted('yard', RING)], 24, 21); near(below, SMITH, 26, 21); below.step(60); expect(below.inside()).toMatchObject({ area: 'private_area:yard', stage: 'asked' });
+    });
+    it('is minded on each level by its own people, and nobody sees or hears through the floor', () => {
+      const both = [painted('yard', RING), painted('walk', WALK, true)];
+      for (const up of [false, true]) {
+        // Right above or below them stands the owner of their level, but on the other one; a step further, on their level, the owner of the other.
+        const mine = up ? STORE : SMITH, other = up ? SMITH : STORE, it = land(both, 24, 21, up); near(it, mine, 24, 21, !up); near(it, other, 26, 21, up); it.step(200);
+        expect(it.inside(), `up ${up}`).toMatchObject({ area: up ? 'private_area:walk' : 'private_area:yard', stage: 'unseen', asked: 0 });
+        near(it, mine, 26, 21, up); it.step(60); expect(it.inside(), `up ${up}`).toMatchObject({ stage: 'asked', seenBy: mine });
+      }
+    });
+    it('follows whoever goes up or down in the middle of it', () => {
+      const it = land([painted('yard', RING), painted('walk', WALK, true)], 24, 21); it.step(20); expect(it.inside()).toMatchObject({ area: 'private_area:yard' });
+      it.stand({ deck: true }); it.step(10); expect(it.inside()).toMatchObject({ area: 'private_area:walk', stage: 'unseen' });
+      const free = land([painted('walk', WALK, true)], 24, 21, true); near(free, STORE, 26, 21, true); free.step(60); expect(free.inside()).toMatchObject({ stage: 'asked' }); free.stand({ deck: false }); free.step(10); expect(free.inside()).toMatchObject({ stage: 'left' });
+    });
+    it('needs no mark where the ground below is closed, as on a bridge over a river', () => {
+      const water = land([painted('walk', WALK, true)], 24, 21); water.shut(24, 21); near(water, STORE, 26, 21, true); water.step(60); expect(water.inside()).toMatchObject({ area: 'private_area:walk' });
+    });
+    it('is the same rule in a room', () => {
+      const space = registry.spaces.get('space:willow_smith')!, areas = [{ id: 'low', rows: [[24, 15, 16]] }, { id: 'high', rows: [[24, 15, 16]], deck: true as const }], place = (area: string, npc: string) => ({ ...owned(area, npc), places: [{ space: space.id, area }] });
+      const rooms: ContentRegistry = { ...registry, spaces: new Map([...registry.spaces, [space.id, { ...space, roomPlan: { ...space.roomPlan!, areas } }]]), privateAreas: new Map([place('low', 'npc:willow_smith'), place('high', 'npc:willow_storekeeper')].map(area => [area.id, area])) };
+      for (const [x, y, deck, id] of [[15, 24, false, 'low'], [15, 24, true, 'high'], [17, 24, true, null]] as const) expect(privateAreasAt(rooms, [], { spaceId: SMITHY, x: tiles(x + .5), y: tiles(y + .5), deck }).map(area => area.id), `${x} ${deck}`).toEqual(id === null ? [] : [`private_area:${id}`]);
+      const it = town({ registry: rooms, decks: [{ ...DECK, tileX: 14, tileY: 24, rows: ['....'], ends: [] }] }); it.stand({ low: false, x: tiles(15.5), y: tiles(24.5), deck: true }); it.step(10); expect(it.inside()).toMatchObject({ area: 'private_area:high' }); it.stand({ deck: false }); it.step(10); expect(it.inside()).toMatchObject({ area: 'private_area:low' });
+      // Nobody turns their head for somebody right over them, but for somebody on their own floor they do.
+      const head = (up: boolean) => { const one = town({ registry: rooms, decks: [{ ...DECK, tileX: 14, tileY: 24, rows: ['....'], ends: [] }] }); one.person(STORE, SMITHY, 17, 24, 'right'); one.db.world_npc.held.set(String(STORE), { ...one.guard(STORE), deck: up }); one.stand({ low: false, x: tiles(15.5), y: tiles(24.5), deck: true }); one.step(30); return one.guard(STORE)['facing']; };
+      expect(head(true)).toBe('left'); expect(head(false)).toBe('right');
+    });
   });
   it('counts by day in the rooms behind the shop', () => { const it = shop(NOON); it.stand({ x: tiles(11.5), y: tiles(13.5) }); it.step(10); expect(it.inside()).toMatchObject({ area: 'private_area:ember_and_iron_rooms' }); });
 });

@@ -23,7 +23,7 @@ export function regionsPanel(screen: MapScreen): UiElement {
   return ui.window({ id: 'map.regions', title: 'Regions', frame: 'glass', onClose: () => screen.job('look'), layout: { width: uiFixed(WIDE), gap: 4 }, children: [
     list.length > 0 ? ui.scrollArea({ width: 'grow', height: uiFixed(Math.min(room, list.length) * 20) }, list) : ui.text('No land has a name yet. Make the first one.', { wrap: true, layout: wide }),
     ...(region?.kind === 'private' && !naming && !hand.merging ? [line([studio.word({ id: 'map.region.ground', label: 'On the ground', chosen: region.deck !== true, onPress: () => { hand.lift(false); } }), studio.word({ id: 'map.region.deck', label: 'Up on a deck', chosen: region.deck === true, onPress: () => { hand.lift(true); } })]),
-      ...(region.deck === true || region.rows.length === 0 ? [] : [ui.button({ id: 'map.region.way', label: 'Does one get out?', size: 'md', layout: wide, onPress: () => { const caught = hand.lookForWaysOut(); if (caught) screen.goTo(caught); } })])] : []),
+      ...(region.rows.length === 0 ? [] : [ui.button({ id: 'map.region.way', label: 'Does one get out?', size: 'md', layout: wide, onPress: () => { const caught = hand.lookForWaysOut(); if (caught) screen.goTo(caught); } })])] : []),
     ...(naming ? [
       ...(naming.own === null ? [line(kinds.map(kind => studio.word({ id: `map.region.kind.${kind}`, label: KIND_WORDS[kind], chosen: naming.kind === kind, onPress: () => { naming.kind = kind; naming.fault = null; app.refresh(); } })))] : []),
       ui.input({ id: 'map.region.name', label: 'Its name', placeholder: 'What people call it', editor: naming.editor, onSubmit: () => { hand.finishNaming(); }, layout: wide }), ...(naming.fault ? [studio.quiet(naming.fault, { layout: wide })] : []),

@@ -28,7 +28,6 @@ type Npc = NonNullable<ReturnType<Context['db']['world_npc']['id']['find']>>;
 /** What the world lends to this file. */
 export interface AreaServices {
   /** What there is to know about somebody: whether they are new, and what their quests want. */ readonly guest: (ctx: Context, identity: Identity) => AreaGuest;
-  /** Up on a deck. */ readonly onDeck: (ctx: Context, position: Position) => boolean;
 }
 export interface Trespasser { readonly one: Position; readonly area: PrivateAreaDefinition; /** Somebody who sees them now would speak. */ readonly unseen: boolean }
 
@@ -60,7 +59,7 @@ export function tickPrivateAreas(ctx: Context, services: TownServices, law: Town
     const row = ctx.db.trespass.identity.find(one.identity), turn = tick + BigInt(index), private_ = hasPrivateAreas(registry, one.spaceId);
     if ((private_ || one.spaceId === TOPSIDE_SPACE_ID) && (turn % WELCOME_TICKS === 0n || ctx.db.area_welcome.identity.find(one.identity) === null)) welcomeNow(ctx, services.areas, registry, one.identity);
     if (row === null ? !private_ || turn % LOOK_TICKS !== 0n : row.stage === 'left' && tick < row.dueTick && (!private_ || turn % LOOK_TICKS !== 0n)) continue;
-    const spot = { ...feetOf(one), deck: services.areas.onDeck(ctx, one) }, known = ctx.db.area_welcome.identity.find(one.identity);
+    const spot = { ...feetOf(one), deck: private_ && env.up(one) }, known = ctx.db.area_welcome.identity.find(one.identity);
     const closedFor = (welcome: Welcome) => private_ ? closedAreasAt(registry, regions, spot, hour, welcome) : [];
     let closed = closedFor({ everywhere: known?.everywhere ?? false, areas: new Set(known?.areas ?? []) });
     // What was kept may be some seconds old. Before anybody becomes a trespasser it is worked out again.
@@ -86,8 +85,7 @@ export function comesBackInside(ctx: Context, registry: ContentRegistry, identit
   if (position === null || (row !== null && row.stage !== 'left') || !hasPrivateAreas(registry, position.spaceId)) return;
   keep(ctx, { identity, area: row?.area ?? '', stage: 'away', sinceTick: 0n, dueTick: 0n, asked: row?.asked ?? 0, seenBy: 0n });
 }
-/** Whether this person cares. Guards always do. */
-/** A child is no witness, not even at home. */
+/** Whether this person cares. Guards always do. A child is no witness, not even at home. */
 export const minds = (registry: ContentRegistry, area: PrivateAreaDefinition, npcId: bigint, guard: boolean): boolean => !isChild(registry, { id: npcId }) && (
   guard || area.minds === 'anybody' || (area.minds === 'own' && belongs(registry, area, npcId)));
 export const belongs = (registry: ContentRegistry, area: PrivateAreaDefinition, npcId: bigint): boolean => area.belongs.some(npc => registry.npcs.get(npc)?.runtimeId === String(npcId));

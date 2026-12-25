@@ -40,11 +40,12 @@ export function paintPrivateBoard(pen: Pen, x: number, y: number, scale = 1): vo
   paintPrivatePalm(pen, x + 3.2 * scale, y + 6.8 * scale, scale);
 }
 /** The line on the floor of a way in, dashed, with the palm over its middle. Its ends are in device dots; it runs along the floor or down it. */
-export function paintPrivateLine(pen: Pen, from: { readonly x: number; readonly y: number }, to: { readonly x: number; readonly y: number }, scale = 1): void {
+export function paintPrivateLine(pen: Pen, from: { readonly x: number; readonly y: number }, to: { readonly x: number; readonly y: number }, scale = 1, palm = true): void {
   const along = Math.abs(to.x - from.x) >= Math.abs(to.y - from.y), length = (along ? Math.abs(to.x - from.x) : Math.abs(to.y - from.y)) / scale, left = Math.min(from.x, to.x), top = Math.min(from.y, to.y);
   const count = Math.max(1, Math.floor((length + 1) / 5)), first = (length - (count * 5 - 2)) / 2;
   const box = (ink: string, at: number, across: number, long: number, wide: number): void => { pen.fillStyle = ink; if (along) pen.fillRect(left + at * scale, from.y + across * scale, long * scale, wide * scale); else pen.fillRect(from.x + across * scale, top + at * scale, wide * scale, long * scale); };
   for (let dash = 0; dash < count; dash += 1) { const at = first + dash * 5; box(INK, at - .5, -1.5, 4, 3); box(LIGHT, at, -1, 3, 1.5); box(SHADE, at, .5, 3, .5); }
+  if (!palm) return;
   const middle = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
   paintPrivatePalm(pen, middle.x - 5 * scale, along ? middle.y - 14 * scale : middle.y - 5.5 * scale, scale);
 }

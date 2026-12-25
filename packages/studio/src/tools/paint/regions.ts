@@ -1,9 +1,10 @@
-import { mapPrivateRegionAt, mapRegionAt, normalizeMapDocumentV3, settleMapRegions, terrainBrush, type MapDocumentV3, type MapPoint, type MapRegion, type MapRegionKind } from '@orchard/sim';
+import { deckLayer, mapPrivateRegionAt, mapRegionAt, mapRegionTileCount, normalizeMapDocumentV3, settleMapRegions, terrainBrush, type MapDocumentV3, type MapPoint, type MapRegion, type MapRegionKind } from '@orchard/sim';
 import { privateLandWithoutWayOut } from '@orchard/engine';
+import { deckView } from '@orchard/engine/deck-view';
 import { CanvasTextEditor } from '@orchard/ui/studio';
 import { drawPaintRegions, drawPaintTiles, paintTileCorner, type PaintView } from '../map/paint-overlays.js';
 import { REGION_COLOURS } from '../map/spatial-colours.js';
-import { eraseRegions, landWithoutRegion, levelOf, mergeRegions, paintRegion, regionFill, REGION_FILL_LIMIT, regionId, regionMiddle, regionNameFault, regionOwners, regionParent, regionsOf, removeRegion, type LandWithoutRegion, type RegionLevel } from './regions-edit.js';
+import { deckOver, eraseRegions, landWithoutRegion, levelOf, mergeRegions, paintRegion, regionFill, REGION_FILL_LIMIT, regionId, regionMiddle, regionNameFault, regionOwners, regionParent, regionsOf, removeRegion, type LandWithoutRegion, type RegionLevel } from './regions-edit.js';
 import { paintBox, paintLine, type MapPaintSession } from './session.js';
 
 export const REGION_SHAPES = [
@@ -16,7 +17,7 @@ export const KIND_WORDS: Readonly<Record<MapRegionKind, string>> = { island: 'Is
 export class RegionHand {
   chosen: string | null = null; shape: RegionShape = 'brush'; /** Waits for the one that goes into the chosen one. */ merging = false; /** The second yes to taking a name away. */ sure = false;
   naming: { readonly editor: CanvasTextEditor; readonly own: string | null; kind: MapRegionKind; fault: string | null } | null = null;
-  #stroke: { readonly level: RegionLevel; readonly tiles: Set<number>; readonly start: MapPoint; last: MapPoint; readonly shown: Uint16Array; readonly ink: number } | null = null;
+  #stroke: { readonly level: RegionLevel; readonly tiles: Set<number>; readonly start: MapPoint; last: MapPoint; readonly shown: Uint16Array; readonly ink: number; /** The height of the deck it began on. */ readonly plane: number | undefined } | null = null;
   constructor(readonly session: MapPaintSession, readonly refresh: () => void) {}
 
   get regions(): readonly MapRegion[] { return regionsOf(this.session.document); }
@@ -24,6 +25,9 @@ export class RegionHand {
   get level(): RegionLevel { return (this.region && levelOf(this.region)) ?? 'region'; }
   #at(tile: MapPoint, level?: RegionLevel): MapRegion | null { return level === 'private' || level === 'raised' ? mapPrivateRegionAt(this.regions, tile.tileX, tile.tileY, level === 'raised') : mapRegionAt(this.regions, tile.tileX, tile.tileY, level); }
   get busy(): boolean { return this.#stroke !== null; }
+  /** The hand works up on a deck, where the picture of a tile lies higher than on the ground. A stroke stays at the height at which it began. */
+  get raised(): boolean { return (this.#stroke?.level ?? this.level) === 'raised'; }
+  get plane(): number | undefined { return this.#stroke?.plane; }
   cancel(): void { this.#stroke = null; }
   /** Leaves the tool or a half-done question. */
   rest(): void { this.#stroke = null; this.merging = this.sure = false; this.naming = null; }
@@ -56,8 +60,11 @@ export class RegionHand {
   /** Whether everybody who stands in the private area can walk out of it. It returns a tile from which nobody can. */
   lookForWaysOut(): MapPoint | null {
     const { region, session } = this; if (region?.kind !== 'private') return null;
+    // Whoever paints for a deck may paint past it. Nobody can be there.
+    const beside = region.deck !== true ? [] : region.rows.flatMap(([tileY, ...spans]) => spans.flatMap((from, at) => at % 2 === 1 ? [] : Array.from({ length: spans[at + 1]! - from + 1 }, (_, step) => ({ tileX: from + step, tileY: tileY! })))).filter(({ tileX, tileY }) => deckOver(session.document, tileX, tileY) === undefined);
+    if (beside.length > 0 && beside.length === mapRegionTileCount(region)) { session.news = { state: 'needs', title: `There is no deck under ${region.name}`, words: 'Build the deck there, or put the area on the ground.' }; this.refresh(); return beside[0]!; }
     const caught = privateLandWithoutWayOut(session.document, region), many = caught.length;
-    session.news = many === 0 ? { state: 'ready', title: `Everybody gets out of ${region.name}`, words: 'Every tile one can stand on has a way out on foot.' }
+    session.news = many === 0 ? { state: 'ready', title: `Everybody gets out of ${region.name}`, words: `Every tile one can stand on has a way out on foot.${beside.length === 0 ? '' : ` ${beside.length} ${beside.length === 1 ? 'tile lies' : 'tiles lie'} beside the deck, where nobody stands.`}` }
       : { state: 'refused', title: `Nobody gets out of ${many} ${many === 1 ? 'tile' : 'tiles'}`, words: `Give ${region.name} a way out there, or leave those tiles out of it. The map shows the first one.` };
     this.refresh(); return caught[0] ?? null;
   }
@@ -78,7 +85,7 @@ export class RegionHand {
     if (pick || shape === 'pick' || this.merging) { const there = this.#at(tile, this.merging || level === 'private' || level === 'raised' ? level : undefined); if (there && this.merging) this.merge(there.id); else if (there) { if (this.chosen !== there.id) this.choose(there.id); this.shape = 'brush'; } else session.news = { state: 'needs', title: 'This land has no name yet' }; this.refresh(); return; }
     if (shape !== 'rub' && (!region || region.kind === 'island')) { session.news = { state: 'needs', title: 'Choose a region first', words: region ? 'An island is only a name. Its regions hold the land.' : 'Press one in the list, or make a new one.' }; this.refresh(); return; }
     if (shape === 'fill') { const tiles = regionFill(document, tile, level); if (tiles) this.#paint(tiles, level, tile); else session.news = { state: 'refused', title: 'That is too much for one go', words: `Fill stops at ${REGION_FILL_LIMIT} tiles. Close the edge with a line first.` }; this.refresh(); return; }
-    this.#stroke = { level, tiles: new Set(), start: tile, last: tile, shown: regionOwners(document)[level].slice(), ink: shape === 'rub' ? 0 : this.regions.findIndex(({ id }) => id === region!.id) + 1 }; this.#add([tile]);
+    this.#stroke = { level, tiles: new Set(), start: tile, last: tile, shown: regionOwners(document)[level].slice(), ink: shape === 'rub' ? 0 : this.regions.findIndex(({ id }) => id === region!.id) + 1, plane: level === 'raised' ? deckOver(document, tile.tileX, tile.tileY)?.height : undefined }; this.#add([tile]);
   }
   drag(tile: MapPoint): void {
     const stroke = this.#stroke; if (!stroke || tile.tileX === stroke.last.tileX && tile.tileY === stroke.last.tileY) return; const from = stroke.last; stroke.last = tile;
@@ -103,16 +110,20 @@ export class RegionHand {
     const regions = regionsOf(document), grids = regionOwners(document), colors = regions.map(({ color }) => color), stroke = quiet ? null : this.#stroke, chosen = quiet ? 0 : regions.findIndex(({ id }) => id === this.chosen) + 1, { width, height } = document;
     drawPaintRegions(context, view, { width, height, owner: stroke?.level === 'region' ? stroke.shown : grids.region, colors, chosen });
     drawPaintRegions(context, view, { width, height, owner: stroke?.level === 'place' ? stroke.shown : grids.place, colors, chosen });
-    for (const layer of ['private', 'raised'] as const) drawPaintRegions(context, view, { width, height, owner: stroke?.level === layer ? stroke.shown : grids[layer], colors, chosen });
+    // Both levels show at once, each at its own height. While one of them is painted the other is only an outline.
+    const decks = view.terrain === null ? undefined : deckView(view.terrain, deckLayer(document.decks)), up: PaintView = decks === undefined ? view : { ...view, terrain: decks.terrain }, hand = quiet || this.region?.kind !== 'private' ? null : this.level;
+    for (const layer of ['private', 'raised'] as const) drawPaintRegions(context, layer === 'raised' ? up : view, { width, height, owner: stroke?.level === layer ? stroke.shown : grids[layer], colors, chosen, wash: hand === null || hand === layer });
     if (quiet || this.session.hover === null || this.shape === 'pick' || this.merging) return;
-    drawPaintTiles(context, view, this.shape === 'fill' ? [this.session.hover] : terrainBrush(this.session.hover, this.session.size), this.shape === 'rub' ? 'bad' : 'hand');
+    drawPaintTiles(context, this.raised ? up : view, this.shape === 'fill' ? [this.session.hover] : terrainBrush(this.session.hover, this.session.size), this.shape === 'rub' ? 'bad' : 'hand');
   }
   names(view: PaintView, document: MapDocumentV3 = this.session.document): { text: string; at: { x: number; y: number }; chosen: boolean }[] {
     // From far away the places would lie on the names of their regions.
-    return regionsOf(document).flatMap(region => { const at = region.kind === 'island' || region.kind === 'place' && view.camera.zoom < 1 ? null : regionMiddle(region); if (!at) return []; const { x, y, size } = paintTileCorner(view, at.tileX, at.tileY); return [{ text: region.name, at: { x: x + size / 2, y: y + size / 2 }, chosen: region.id === this.chosen }]; });
+    const decks = view.terrain === null ? undefined : deckView(view.terrain, deckLayer(document.decks));
+    return regionsOf(document).flatMap(region => { const at = region.kind === 'island' || region.kind === 'place' && view.camera.zoom < 1 ? null : regionMiddle(region); if (!at) return []; const { x, y, size } = paintTileCorner(region.deck === true && decks !== undefined ? { ...view, terrain: decks.terrain } : view, at.tileX, at.tileY); return [{ text: region.name, at: { x: x + size / 2, y: y + size / 2 }, chosen: region.id === this.chosen }]; });
   }
   /** What the tile under the hand is called. */
-  words(tile: MapPoint): readonly string[] { const { regions } = this, place = mapRegionAt(regions, tile.tileX, tile.tileY, 'place'), region = mapRegionAt(regions, tile.tileX, tile.tileY, 'region'); return region ? [...(place ? [place.name] : []), region.name] : ['No name yet']; }
+  words(tile: MapPoint): readonly string[] { const { regions } = this, place = mapRegionAt(regions, tile.tileX, tile.tileY, 'place'), region = mapRegionAt(regions, tile.tileX, tile.tileY, 'region'); const kept = ([[false, 'private'], [true, 'private, up on the deck']] as const).flatMap(([deck, word]) => { const area = mapPrivateRegionAt(regions, tile.tileX, tile.tileY, deck); return area ? [`${area.name}: ${word}`] : []; });
+    return [...kept, ...(region ? [...(place ? [place.name] : []), region.name] : ['No name yet'])]; }
 
   #bare: { readonly cells: MapDocumentV3['cells']; readonly regions: readonly MapRegion[]; readonly found: LandWithoutRegion | null } | null = null; #looking = false;
   /** Land that nobody has named. Looking takes a moment, so it follows a change and never holds a stroke up. */

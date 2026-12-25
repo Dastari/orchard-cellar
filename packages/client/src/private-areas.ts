@@ -1,6 +1,6 @@
 import type { WorldDepthItem } from '@orchard/engine/renderer';
-import { areaEdges, areaNotice, areaOpensAt, closedAreasAt, closedDoor, FIXED_UNITS_PER_PIXEL, hasPrivateAreas, PLAYER_HITBOX_FOOT_OFFSET, roomAreaEdges, roomPlanForSpace, TILE_SIZE_PIXELS as TILE, TOPSIDE_SPACE_ID,
-  type AreaEdge, type ContentRegistry, type MapRegion, type PrivateAreaDefinition, type Vec2Fixed, type Welcome } from '@orchard/sim';
+import { areaNotice, areaOpensAt, closedAreasAt, closedDoor, deckTileKey, FIXED_UNITS_PER_PIXEL, hasPrivateAreas, landAreaEdges, PLAYER_HITBOX_FOOT_OFFSET, roomAreaEdges, roomPlanForSpace, TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE, TOPSIDE_SPACE_ID,
+  type AreaEdge, type CollisionMap, type ContentRegistry, type LandAreaEdge, type MapRegion, type PrivateAreaDefinition, type Vec2Fixed, type Welcome } from '@orchard/sim';
 import type { LoadedAsset } from '@orchard/ui';
 import { paintPrivateBoard, paintPrivateLine, PRIVATE_BOARD, type UiPrivateSignModel } from '@orchard/ui/game';
 import type { PrivateAreasView } from '@orchard/world-bindings/types';
@@ -13,29 +13,40 @@ export type PrivateAreasRecord = PrivateAreasView;
 export interface AreaView {
   readonly registry: ContentRegistry; readonly spaceId: number; /** Of the game day. */ readonly hour: number; readonly tick: number;
   readonly regions: () => readonly MapRegion[]; /** Where the player stands; null while nobody is there. */ readonly position: Vec2Fixed | null; /** Up on a deck. */ readonly up: boolean;
-  /** Whether one can stand on a tile of the land. */ readonly stands: (tileX: number, tileY: number) => boolean;
+  /** The land as the player meets it, with its decks. From a boat there are none: it goes below them. */ readonly ground: CollisionMap;
 }
 export interface AreaDoor { readonly toSpace: number; readonly fromSpace: number; readonly fromTileX: number; readonly fromTileY: number }
 export interface AreaScene {
   readonly context: CanvasRenderingContext2D; readonly cameraX: number; readonly cameraY: number; readonly scale: number; readonly inSight: (x: number, y: number) => boolean;
-  /** How high the ground is drawn there. */ readonly projectY: (x: number, y: number) => number;
-  /** Flat on the floor, under everybody, or standing against a wall. */ readonly enqueue: (kind: 'floor' | 'wall', x: number, y: number, item: Pick<WorldDepthItem, 'tie' | 'draw'>) => void;
+  /** How far the ground is lifted there on the screen, or the deck over it. */ readonly lift: (x: number, y: number, up: boolean) => number;
+  /** Flat on the floor, under everybody, or standing against a wall. What is drawn is lifted already. */ readonly enqueue: (kind: 'floor' | 'wall', x: number, y: number, item: Pick<WorldDepthItem, 'tie' | 'draw'>, up: boolean) => void;
 }
-interface Line extends AreaEdge { readonly area: PrivateAreaDefinition }
+interface Line extends LandAreaEdge<PrivateAreaDefinition> { /** The palm lies in the middle of it. */ readonly palm: boolean }
 
 /** The line shows within so many pixels, and is whole one tile nearer. */
 const SHOWN = 3 * TILE + 8, WHOLE = 2 * TILE + 8;
 /** So near one reads what lies behind it. */
 const READ = 20;
+/** So far apart lie the palms of a line with many bends. */
+const PALMS = 3 * TILE;
 /** The part of the land around the player in which lines are looked for. */
 const AROUND = 5;
 const titleOf = (area: PrivateAreaDefinition, hour: number): string => `${areaOpensAt(area, hour) !== null ? 'Closed' : area.minds === 'guards' ? 'Guards only' : 'Private'}: ${area.name}`;
 /** The middle of the feet in pixels, as the world looks at it. */
 const feet = ({ x, y }: Vec2Fixed): { readonly x: number; readonly y: number } => ({ x: x / FIXED_UNITS_PER_PIXEL, y: (y - PLAYER_HITBOX_FOOT_OFFSET - 1) / FIXED_UNITS_PER_PIXEL });
+/** One palm for each stretch of a line, on its longest pieces first, and not one at each bend. */
+function withPalms(edges: readonly LandAreaEdge<PrivateAreaDefinition>[]): readonly Line[] {
+  const length = ({ left, top, right, bottom }: AreaEdge): number => right - left + bottom - top, palms: { readonly x: number; readonly y: number }[] = [], chosen = new Set<AreaEdge>();
+  for (const edge of [...edges].sort((a, b) => length(b) - length(a))) {
+    const x = (edge.left + edge.right) / 2, y = (edge.top + edge.bottom) / 2; if (palms.some(palm => Math.hypot(palm.x - x, palm.y - y) < PALMS)) continue;
+    palms.push({ x, y }); chosen.add(edge);
+  }
+  return edges.map(edge => ({ ...edge, palm: chosen.has(edge) }));
+}
 const away = ({ left, top, right, bottom }: AreaEdge, x: number, y: number): number => Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom));
 
 export class PrivateAreas {
-  private cut: { readonly key: string; readonly registry: ContentRegistry; readonly lines: readonly Line[] } | undefined;
+  private cut: { readonly key: string; readonly registry: ContentRegistry; readonly blocked: CollisionMap['blocked']; readonly lines: readonly Line[] } | undefined;
   private time: { readonly due: bigint; readonly span: number } | undefined;
   constructor(private readonly host: { readonly own: () => PrivateAreasRecord | undefined; readonly eye: (seen: boolean) => LoadedAsset | undefined; readonly person: (id: bigint) => string | undefined }) {}
 
@@ -68,38 +79,39 @@ export class PrivateAreas {
       default: return { place, says: 'Nobody has seen you', seen: false, ...eye(false) };
     }
   }
-  /** All lines of the room, or of the land around the player. */
+  /** All lines of the room, or of the land around the player, on the level they are on. */
   private lines(view: AreaView): readonly Line[] {
-    const { registry, spaceId, hour, position, up } = view; if (position === null || !hasPrivateAreas(registry, spaceId)) return [];
+    const { registry, spaceId, hour, position, up, ground } = view; if (position === null || !hasPrivateAreas(registry, spaceId)) return [];
     const welcome = this.welcome(); if (welcome.everywhere) return [];
-    const room = roomPlanForSpace(registry, spaceId), at = feet(position), tileX = Math.floor(at.x / TILE), tileY = Math.floor(at.y / TILE), key = `${spaceId}:${hour}:${[...welcome.areas].join()}${room === null ? `:${tileX}:${tileY}:${up}` : ''}`;
-    if (this.cut?.key === key && this.cut.registry === registry) return this.cut.lines;
-    const regions = view.regions(), areaAt = (x: number, y: number) => closedAreasAt(registry, regions, { spaceId, x: x * FIXED_UNITS_PER_PIXEL, y: y * FIXED_UNITS_PER_PIXEL, deck: up }, hour, welcome, 0)[0];
-    const edges = room !== null ? roomAreaEdges(registry, spaceId, room.plan, room.sizeTiles, hour, welcome) : spaceId !== TOPSIDE_SPACE_ID ? [] : (() => {
-      const left = (tileX - AROUND) * TILE, top = (tileY - AROUND) * TILE, size = (AROUND * 2 + 1) * TILE;
-      return areaEdges(size, size, TILE, (x, y) => view.stands(Math.floor((left + x) / TILE), Math.floor((top + y) / TILE)), (x, y) => areaAt(left + x, top + y) !== undefined)
-        .map(edge => ({ left: edge.left + left, right: edge.right + left, top: edge.top + top, bottom: edge.bottom + top }));
-    })();
-    const lines = edges.flatMap(edge => {
-      const x = (edge.left + edge.right) / 2, y = (edge.top + edge.bottom) / 2, along = edge.top === edge.bottom, area = along ? areaAt(x, y - 2) ?? areaAt(x, y + 2) : areaAt(x - 2, y) ?? areaAt(x + 2, y);
-      return area === undefined ? [] : [{ ...edge, area }];
-    });
-    this.cut = { key, registry, lines }; return lines;
+    const room = roomPlanForSpace(registry, spaceId), at = feet(position), tileX = Math.floor(at.x / TILE), tileY = Math.floor(at.y / TILE), key = `${spaceId}:${hour}:${up}:${[...welcome.areas].join()}${room === null ? `:${tileX}:${tileY}` : ''}`;
+    if (this.cut?.key === key && this.cut.registry === registry && this.cut.blocked === ground.blocked) return this.cut.lines;
+    const regions = view.regions(), closed = (x: number, y: number, deck: boolean) => closedAreasAt(registry, regions, { spaceId, x: (x + .5) * TILE_SIZE_FIXED, y: (y + .5) * TILE_SIZE_FIXED, deck }, hour, welcome, 0)[0];
+    const lines = withPalms(room !== null ? roomAreaEdges(registry, spaceId, room.plan, room.sizeTiles, hour, welcome, up).map(edge => ({ ...edge, up, side: 1 as const }))
+      : spaceId !== TOPSIDE_SPACE_ID ? [] : landAreaEdges(ground, { tileX, tileY }, up, AROUND, closed));
+    this.cut = { key, registry, blocked: ground.blocked, lines }; return lines;
   }
 
   /** The boards on closed doors, and the lines near the player. */
   enqueue(view: AreaView, doors: Iterable<AreaDoor>, scene: AreaScene): void {
-    const { context, cameraX, cameraY, scale, projectY } = scene, at = (x: number, y: number) => ({ x: Math.round((x - cameraX) * scale), y: Math.round((projectY(x, y) - cameraY) * scale) });
+    const { context, cameraX, cameraY, scale, lift } = scene;
+    /** A point on the screen, as high as the floor at the second point. */
+    const at = (x: number, y: number, floorX: number, floorY: number, up: boolean) => ({ x: Math.round((x - cameraX) * scale), y: Math.round((y - lift(floorX, floorY, up) - cameraY) * scale) });
     if (view.registry.spaces.size > 0 && view.registry.privateAreas.size > 0) for (const door of doors) {
       const x = door.fromTileX * TILE + TILE / 2, y = door.fromTileY * TILE; if (door.fromSpace !== view.spaceId || roomPlanForSpace(view.registry, view.spaceId) !== null || !scene.inSight(x, y) || this.door(view, door) === null) continue;
-      const foot = at(x, y); scene.enqueue('wall', x, y + 1, { tie: `private-board:${door.fromTileX}:${door.fromTileY}`, draw: () => { paintPrivateBoard(context, foot.x - PRIVATE_BOARD.width / 2 * scale, foot.y - (PRIVATE_BOARD.height + 4) * scale, scale); } });
+      const up = view.ground.decks?.doors.has(deckTileKey(door.fromTileX, door.fromTileY)) === true, foot = at(x, y, x, y + 1, up);
+      scene.enqueue('wall', x, y + 1, { tie: `private-board:${door.fromTileX}:${door.fromTileY}`, draw: () => { paintPrivateBoard(context, foot.x - PRIVATE_BOARD.width / 2 * scale, foot.y - (PRIVATE_BOARD.height + 4) * scale, scale); } }, up);
     }
     if (view.position === null) return;
     const own = feet(view.position);
     for (const [index, line] of this.lines(view).entries()) {
       const far = away(line, own.x, own.y); if (far >= SHOWN) continue;
-      const from = at(line.left, line.top), to = at(line.right, line.bottom), strength = Math.min(1, (SHOWN - far) / (SHOWN - WHOLE));
-      scene.enqueue('floor', (line.left + line.right) / 2, (line.top + line.bottom) / 2, { tie: `private-line:${index}`, draw: () => { context.save(); context.globalAlpha *= strength; paintPrivateLine(context, from, to, scale); context.restore(); } });
+      const strength = Math.min(1, (SHOWN - far) / (SHOWN - WHOLE)), { up, side } = line, along = line.top === line.bottom, middle = (line.top + line.bottom) / 2;
+      // High ground and decks are laid row by row, and each row covers what was painted before it. So a line that goes down the map is a piece in each row.
+      for (let top = line.top; top < line.bottom || (along && top === line.top); top = (Math.floor(top / TILE) + 1) * TILE) {
+        const bottom = along ? line.bottom : Math.min(line.bottom, (Math.floor(top / TILE) + 1) * TILE), [floorTop, floorBottom] = along ? [top + side, top + side] : [top + 1, bottom], [floorLeft, floorRight] = along ? [line.left + 1, line.right - 1] : [line.left + side, line.right + side];
+        const from = at(line.left, top, floorLeft, floorTop, up), to = at(line.right, bottom, floorRight, floorBottom, up), palm = line.palm && (along || (middle >= top && middle < bottom));
+        scene.enqueue('floor', (floorLeft + floorRight) / 2, floorBottom, { tie: `private-line:${index}:${top}`, draw: () => { context.save(); context.globalAlpha *= strength; paintPrivateLine(context, from, to, scale, palm); context.restore(); } }, up);
+      }
     }
   }
 }

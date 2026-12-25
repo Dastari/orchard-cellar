@@ -529,6 +529,94 @@
     "leave": []
   },
   {
+    "id": "private_area:willow_river_house",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the house by the river",
+    "places": [
+      {
+        "space": "space:willow_river_house"
+      }
+    ],
+    "open": [
+      {
+        "from": 8,
+        "to": 18
+      }
+    ],
+    "belongs": [
+      "npc:willow_midwife"
+    ],
+    "minds": "own",
+    "leave": []
+  },
+  {
+    "id": "private_area:willow_river_house_rooms",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the private rooms",
+    "places": [
+      {
+        "space": "space:willow_river_house",
+        "room": "bedroom"
+      },
+      {
+        "space": "space:willow_river_house",
+        "room": "guest"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:willow_midwife"
+    ],
+    "minds": "own",
+    "leave": []
+  },
+  {
+    "id": "private_area:willow_rope_walk",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the rope walk",
+    "places": [
+      {
+        "space": "space:willow_rope_walk"
+      }
+    ],
+    "open": [
+      {
+        "from": 7,
+        "to": 17
+      }
+    ],
+    "belongs": [
+      "npc:willow_rope_maker"
+    ],
+    "minds": "own",
+    "leave": []
+  },
+  {
+    "id": "private_area:willow_rope_walk_rooms",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the private rooms",
+    "places": [
+      {
+        "space": "space:willow_rope_walk",
+        "room": "bedroom"
+      },
+      {
+        "space": "space:willow_rope_walk",
+        "room": "son"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:willow_rope_maker"
+    ],
+    "minds": "own",
+    "leave": []
+  },
+  {
     "id": "private_area:willow_school",
     "kind": "private_area",
     "schemaVersion": 1,
@@ -568,6 +656,50 @@
     "open": [],
     "belongs": [
       "npc:school_teacher"
+    ],
+    "minds": "own",
+    "leave": []
+  },
+  {
+    "id": "private_area:willow_square_house",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the house on the square",
+    "places": [
+      {
+        "space": "space:willow_square_house"
+      }
+    ],
+    "open": [
+      {
+        "from": 9,
+        "to": 17
+      }
+    ],
+    "belongs": [
+      "npc:willow_councillor"
+    ],
+    "minds": "own",
+    "leave": []
+  },
+  {
+    "id": "private_area:willow_square_house_rooms",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the private rooms",
+    "places": [
+      {
+        "space": "space:willow_square_house",
+        "room": "study"
+      },
+      {
+        "space": "space:willow_square_house",
+        "room": "bedroom"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:willow_councillor"
     ],
     "minds": "own",
     "leave": []

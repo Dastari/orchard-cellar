@@ -3,7 +3,9 @@ import { bootstrapContentRegistry, bootstrapContentRows } from './content/bootst
 import { parsePrivateAreaDefinition, privateAreaIssues, type PrivateAreaDefinition } from './content/private-area-definition.js';
 import type { ContentRegistry } from './content/registry.js';
 import { workHours } from './living/harbour.js';
-import { areaEdges, areaIsOpen, areaNotice, closedAreasAt, closedDoor, hasPrivateAreas, privateAreasAt, roomAreaEdges, stepTrespass, tilesWithoutWayOut, welcomeTo, type Trespass, type TrespassNow, type TrespassRule, type Welcome } from './private-areas.js';
+import { deckLayer } from './deck.js';
+import type { MapDeck } from './map-decks.js';
+import { areaEdges, areaIsOpen, areaNotice, closedAreasAt, closedDoor, hasPrivateAreas, landAreaEdges, privateAreasAt, roomAreaEdges, stepTrespass, tilesWithoutWayOut, welcomeTo, type Trespass, type TrespassNow, type TrespassRule, type Welcome } from './private-areas.js';
 import { roomPlanForSpace } from './room-plan-space.js';
 import { TILE_SIZE_FIXED } from './state.js';
 import { townLawOf } from './town-law.js';
@@ -25,11 +27,12 @@ describe('where one may be', () => {
   });
   it('is the shop, the schoolroom and the living room of the families by day, and never where they sleep', () => {
     const closed = (space: string, tileX: number, tileY: number, hour: number, welcome = STRANGER) => names(closedAreasAt(registry, [], at(registry.spaces.get(`space:${space}`)!.spaceId, tileX, tileY), hour, welcome));
-    for (const [space, x, y, open, shut] of [['willow_bakery', 18, 23, 12, 21], ['willow_school', 18, 14, 12, 16], ['willow_river_cottage', 16, 24, 12, 21], ['willow_river_hut', 16, 24, 12, 21]] as const) {
+    for (const [space, x, y, open, shut] of [['willow_bakery', 18, 23, 12, 21], ['willow_school', 18, 14, 12, 16], ['willow_river_cottage', 16, 24, 12, 21], ['willow_river_hut', 16, 24, 12, 21], ['willow_square_house', 17, 23, 12, 17], ['willow_square_house', 30, 23, 9, 8], ['willow_river_house', 17, 23, 8, 18], ['willow_river_house', 5, 23, 17, 7], ['willow_rope_walk', 14, 23, 7, 17], ['willow_rope_walk', 30, 23, 16, 6]] as const) {
       expect(closed(space, x, y, open), space).toEqual([]); expect(closed(space, x, y, shut), space).toHaveLength(1);
     }
     for (const [space, x, y, id] of [['willow_bakery', 6, 14, 'willow_bakery_rooms'], ['willow_bakery', 30, 14, 'willow_bakery_rooms'], ['willow_bakery', 6, 22, 'willow_bakery_rooms'], ['willow_bakery', 30, 22, 'willow_bakery_rooms'], ['willow_school', 5, 16, 'willow_school_rooms'], ['willow_school', 32, 15, 'willow_school_rooms'],
-      ['willow_river_cottage', 6, 13, 'reedbank_cottage_rooms'], ['willow_river_cottage', 22, 13, 'reedbank_cottage_rooms'], ['willow_river_hut', 12, 13, 'fishermans_hut_rooms'], ['willow_river_hut', 21, 13, 'fishermans_hut_rooms'], ['willow_river_hut', 5, 23, 'fishermans_hut_rooms']] as const) expect(closed(space, x, y, 12), `${space} ${x},${y}`).toEqual([id]);
+      ['willow_river_cottage', 6, 13, 'reedbank_cottage_rooms'], ['willow_river_cottage', 22, 13, 'reedbank_cottage_rooms'], ['willow_river_hut', 12, 13, 'fishermans_hut_rooms'], ['willow_river_hut', 21, 13, 'fishermans_hut_rooms'], ['willow_river_hut', 5, 23, 'fishermans_hut_rooms'],
+      ['willow_square_house', 12, 13, 'willow_square_house_rooms'], ['willow_square_house', 22, 13, 'willow_square_house_rooms'], ['willow_river_house', 12, 13, 'willow_river_house_rooms'], ['willow_river_house', 22, 13, 'willow_river_house_rooms'], ['willow_rope_walk', 12, 13, 'willow_rope_walk_rooms'], ['willow_rope_walk', 20, 13, 'willow_rope_walk_rooms']] as const) expect(closed(space, x, y, 12), `${space} ${x},${y}`).toEqual([id]);
   });
   it('is the bakehouse by day, for whoever has baked ten loaves', () => {
     const bakes = (loaves: bigint, hour: number) => { const facts = () => ({ statistic: (kind: string, subject: string) => kind === 'items_crafted' && subject === 'bread' ? loaves : 0n, itemCount: () => 0, minuteOfDay: hour * 60 }) as never;
@@ -77,6 +80,21 @@ describe('nobody is ever caught', () => {
     const map = { width: 6, height: 1 }, inside = (tile: number) => tile >= 1 && tile <= 4, step = (from: number, to: number) => !(from === 4 && (to === 3 || to === 5));
     expect(tilesWithoutWayOut(map, step, inside, () => true, () => false)).toEqual([4]); expect(tilesWithoutWayOut(map, step, inside, () => true, tile => tile === 4)).toEqual([]); expect(tilesWithoutWayOut(map, () => true, inside, () => true, () => false)).toEqual([]);
   });
+  it('does not take the hole of a ring for a way out of it, but walks through it', () => {
+    // A ring of 5 x 5 round one free tile, in a field of 7 x 7. Its outer edge is a wall all round, but for one gate.
+    const map = { width: 7, height: 7 }, far = (tile: number) => Math.max(Math.abs(tile % 7 - 3), Math.abs(Math.floor(tile / 7) - 3)), inside = (tile: number) => far(tile) === 1 || far(tile) === 2;
+    const walled = (gate: number | null) => (from: number, to: number) => (far(from) < 3) === (far(to) < 3) || from === gate || to === gate;
+    expect(tilesWithoutWayOut(map, walled(null), inside, () => true, () => false)).toHaveLength(24); expect(tilesWithoutWayOut(map, walled(8), inside, () => true, () => false)).toEqual([]);
+    // The ring itself is cut in two by walls, and the way from its one half to the gate leads through the hole.
+    const cut = (tile: number) => ![22, 23, 25, 26].includes(tile); expect(tilesWithoutWayOut(map, walled(8), inside, cut, () => false)).toEqual([]); expect(tilesWithoutWayOut(map, walled(8), inside, tile => cut(tile) && tile !== 24, () => false)).toHaveLength(10);
+  });
+  it('knows two levels, and the way from one to the other', () => {
+    // A row of five on the ground, and five on a deck over it. Up there one comes down only at tile 1, to tile 0 on the ground.
+    const map = { width: 5, height: 1, levels: 2 as const }, up = (tile: number) => tile >= 5, step = (open: boolean) => (from: number, to: number) => up(from) === up(to) || (open && from === 6 && to === 0);
+    const inside = (tile: number) => up(tile), stands = (tile: number) => tile < 5 || (tile > 5 && tile < 9);
+    expect(tilesWithoutWayOut(map, step(true), inside, stands, () => false)).toEqual([]); expect(tilesWithoutWayOut(map, step(false), inside, stands, () => false)).toEqual([6, 7, 8]);
+    expect(tilesWithoutWayOut(map, step(false), tile => !up(tile) && tile > 1, stands, () => false)).toEqual([]);
+  });
 });
 
 describe('what happens there', () => {
@@ -94,10 +112,55 @@ describe('what happens there', () => {
 });
 
 describe('the line on the floor', () => {
-  it('runs between floor inside and floor outside, and nowhere along a wall', () => expect(areaEdges(32, 32, 16, () => true, x => x < 16)).toEqual([{ left: 16, top: 0, right: 16, bottom: 32 }]));
+  it('runs between floor inside and floor outside, and nowhere along a wall', () => expect(areaEdges(32, 32, 16, () => true, x => x < 16 || undefined)).toEqual([{ left: 16, top: 0, right: 16, bottom: 32, area: true }]));
+  /** The tiles of a drawing: a letter is an area, a dot is free floor, a space is a wall. */
+  const drawn = (rows: readonly string[]) => { const on = (x: number, y: number) => rows[Math.floor(y)]?.[Math.floor(x)] ?? ' '; return areaEdges(rows[0]!.length, rows.length, 1, (x, y) => on(x, y) !== ' ', (x, y) => on(x, y) === '.' ? undefined : on(x, y)); };
+  const lengthOf = (edges: readonly { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number }[]) => edges.reduce((sum, { left, top, right, bottom }) => sum + right - left + bottom - top, 0);
+  it('goes round any shape: bends, a hole, pieces apart, one tile wide', () => {
+    expect(lengthOf(drawn(['.....', '.a...', '.a...', '.aa..', '.....']))).toBe(10); expect(drawn(['.....', '.a...', '.a...', '.aa..', '.....'])).toHaveLength(6);
+    expect(lengthOf(drawn(['.....', '.a.a.', '.a.a.', '.aaa.', '.....']))).toBe(16);
+    // Twelve round a ring of 3 x 3, and four round its hole.
+    const ring = drawn(['.....', '.aaa.', '.a.a.', '.aaa.', '.....']); expect(lengthOf(ring)).toBe(16); expect(ring).toHaveLength(8); expect(ring).toContainEqual({ left: 2, top: 2, right: 3, bottom: 2, area: 'a' });
+    expect(lengthOf(drawn(['.......', '.a..aa.', '.......']))).toBe(10); expect(drawn(['...', 'aaa', '...'])).toHaveLength(2); expect(drawn(['   ', 'aaa', '   '])).toEqual([]);
+  });
+  it('is another line for another owner, and none between two of them', () => expect(drawn(['.....', '.aab.', '     '])).toEqual([{ left: 1, top: 1, right: 3, bottom: 1, area: 'a' }, { left: 3, top: 1, right: 4, bottom: 1, area: 'b' }, { left: 1, top: 1, right: 1, bottom: 2, area: 'a' }, { left: 4, top: 1, right: 4, bottom: 2, area: 'b' }]));
+  it('belongs to a level: in a room the deck has its own, and below it there is no word of it', () => {
+    const shop = registry.spaces.get('space:willow_smith')!, rows = [[22, 14, 16], [23, 14, 14, 16, 16], [24, 14, 16]], roomPlan = { ...shop.roomPlan!, areas: [{ id: 'high', rows, deck: true as const }] };
+    const high = { ...registry, spaces: new Map([[shop.id, { ...shop, roomPlan }]]), privateAreas: new Map([[`private_area:high`, parsePrivateAreaDefinition(written({ id: 'private_area:high', places: [{ space: shop.id, area: 'high' }] }))]]) } as unknown as ContentRegistry;
+    const lines = (up: boolean) => roomAreaEdges(high, shop.spaceId, roomPlan, shop.sizeTiles, 12, STRANGER, up); expect(lines(false)).toEqual([]);
+    // The floor of the shop may end somewhere in it, but the hole in the middle is there with all its four sides.
+    expect(lines(true)).toEqual(expect.arrayContaining([[240, 368, 256, 368], [240, 384, 256, 384], [240, 368, 240, 384], [256, 368, 256, 384]].map(([left, top, right, bottom]) => expect.objectContaining({ left, top, right, bottom }) as object)));
+  });
+  describe('on the land', () => {
+    const SIZE = 32, DECK: MapDeck = { id: 'walk', tileX: 10, tileY: 10, height: 2, rows: ['......', '.#....'], ends: [{ tileX: 10, tileY: 10, side: 'w', way: 'stairs' }] };
+    const ground = (decks: readonly MapDeck[] = [DECK], shut: (x: number, y: number) => boolean = () => false, height: (x: number, y: number) => number = () => 0) => { const layer = deckLayer(decks); return { width: SIZE, height: SIZE, blocked: Uint8Array.from({ length: SIZE * SIZE }, (_, at) => shut(at % SIZE, Math.floor(at / SIZE)) ? 1 : 0), elevations: Int16Array.from({ length: SIZE * SIZE }, (_, at) => height(at % SIZE, Math.floor(at / SIZE))), ...(layer === undefined ? {} : { decks: layer }) }; };
+    const lines = (map: ReturnType<typeof ground>, tileX: number, tileY: number, up: boolean, held: (x: number, y: number, deck: boolean) => string | undefined) => landAreaEdges(map, { tileX, tileY }, up, 5, held).map(({ left, top, right, bottom, ...more }) => ({ at: [left / 16, top / 16, right / 16, bottom / 16], ...more }));
+    it('runs over the deck for whoever is up, and never for whoever is below', () => {
+      const held = (x: number, y: number, deck: boolean) => deck && x >= 13 && y === 10 ? 'walk' : undefined;
+      expect(lines(ground(), 12, 10, true, held)).toEqual([{ at: [13, 11, 16, 11], area: 'walk', up: true, side: 1 }, { at: [13, 10, 13, 11], area: 'walk', up: true, side: 1 }]);
+      for (const [x, y] of [[12, 10], [14, 10], [14, 12]] as const) expect(lines(ground(), x, y, false, held)).toEqual([]);
+      // Under the head of the stairs one is told nothing either, though they lead to it.
+      expect(lines(ground(), 10, 10, false, (_x, _y, deck) => deck ? 'walk' : undefined)).toEqual([]);
+    });
+    it('runs over the ground under a deck for whoever is below, and never for whoever is up', () => {
+      const held = (x: number, y: number, deck: boolean) => !deck && x === 13 && y === 10 ? 'yard' : undefined; expect(lines(ground(), 12, 12, false, held)).toHaveLength(4); expect(lines(ground(), 12, 10, true, held)).toEqual([]);
+    });
+    it('shows before the stairs onto a private deck, from both sides', () => {
+      const held = (_x: number, _y: number, deck: boolean) => deck ? 'walk' : undefined, at = [10, 10, 10, 11];
+      expect(lines(ground(), 8, 10, false, held)).toEqual([{ at, area: 'walk', up: false, side: -1 }]); expect(lines(ground(), 11, 10, true, held)).toEqual([{ at, area: 'walk', up: true, side: 1 }]);
+      // And before a private yard at the foot of the stairs of a public one.
+      const yard = (x: number, _y: number, deck: boolean) => !deck && x < 10 ? 'yard' : undefined; expect(lines(ground(), 11, 10, true, yard)).toEqual([{ at, area: 'yard', up: true, side: 1 }]);
+    });
+    it('goes on over a bridge as high as its banks', () => {
+      const bridge: MapDeck = { id: 'bridge', tileX: 10, tileY: 10, height: 1, rows: ['......'], ends: [{ tileX: 10, tileY: 10, side: 'w', way: 'level' }, { tileX: 15, tileY: 10, side: 'e', way: 'level' }] }, map = ground([bridge], x => x >= 10 && x <= 15, () => 1);
+      const half = (x: number, _y: number, deck: boolean) => deck && x >= 12 ? 'half' : undefined; expect(lines(map, 9, 10, false, half)).toEqual([{ at: [12, 10, 12, 11], area: 'half', up: true, side: 1 }]);
+      const valley = ground([{ ...bridge, height: 2 }], () => false, x => x >= 10 && x <= 15 ? 0 : 2); expect(lines(valley, 9, 10, false, half)).toEqual([{ at: [12, 10, 12, 11], area: 'half', up: true, side: 1 }]); expect(lines(valley, 12, 14, false, half)).toEqual([]);
+    });
+  });
   it('lies in the two doorways behind the shop by day, and nowhere for whoever is welcome', () => {
     const { plan } = roomPlanForSpace(registry, STORE)!, size = registry.spaces.get('space:willow_general_store')!.sizeTiles, lines = roomAreaEdges(registry, STORE, plan, size, 12, STRANGER);
-    expect(lines).toEqual([{ left: 152, top: 244, right: 176, bottom: 244 }, { left: 348, top: 244, right: 368, bottom: 244 }]);
+    const area = registry.privateAreas.get('private_area:harbour_provisions_rooms');
+    expect(lines).toEqual([{ left: 152, top: 244, right: 176, bottom: 244, area }, { left: 348, top: 244, right: 368, bottom: 244, area }]);
     expect(roomAreaEdges(registry, STORE, plan, size, 12, { everywhere: true, areas: new Set() })).toEqual([]);
   });
 });

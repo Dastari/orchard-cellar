@@ -1,5 +1,5 @@
 import {
-  MAP_REGION_NAME_MAX, mapRegionRows, resolvedMapBiomeAt, resolvedMapCellAt, settleMapRegions,
+  deckLayer, deckTileKey, MAP_REGION_NAME_MAX, mapRegionRows, resolvedMapBiomeAt, resolvedMapCellAt, settleMapRegions,
   type MapDocumentV2, type MapDocumentV3, type MapPoint, type MapRegion, type MapRegionKind,
 } from '@orchard/sim';
 
@@ -45,17 +45,19 @@ export function eraseRegions(document: MapDocumentV3, level: RegionLevel, tiles:
 const sameRows = (one: MapRegion['rows'], two: MapRegion['rows']): boolean => one.length === two.length && one.every((row, at) => row.length === two[at]!.length && row.every((value, index) => value === two[at]![index]));
 
 export const REGION_FILL_LIMIT = 60_000;
+/** The deck over a tile whose floor one walks on, or nothing. */
+export const deckOver = (document: MapDocumentV3, tileX: number, tileY: number) => { const over = deckLayer(document.decks)?.tiles.get(deckTileKey(tileX, tileY)); return over?.floor === true ? over.deck : undefined; };
 /** The land around a tile up to water, a cliff or another region, or null when it would be too much for one press.
- * Water is filled the same way, up to its banks. */
+ * Water is filled the same way, up to its banks. Up on a deck it is the floor of that deck, up to its walls. */
 export function regionFill(document: MapDocumentV3, start: MapPoint, level: RegionLevel): Set<number> | null {
   const { width, height } = document, grid = regionOwners(document)[level], cells = document as unknown as MapDocumentV2;
   const water = (x: number, y: number) => { const biome = resolvedMapBiomeAt(document, x, y); return biome === 'water' ? 2 : biome === 'freshwater' || biome === 'waterfall' ? 1 : 0; };
-  const first = start.tileY * width + start.tileX, owner = grid[first]!, wet = water(start.tileX, start.tileY), step = resolvedMapCellAt(cells, start.tileX, start.tileY).elevation, found = new Set([first]), seen = new Set([first]), next = [first];
+  const first = start.tileY * width + start.tileX, owner = grid[first]!, wet = water(start.tileX, start.tileY), step = resolvedMapCellAt(cells, start.tileX, start.tileY).elevation, deck = level === 'raised' ? deckOver(document, start.tileX, start.tileY) : undefined, found = new Set([first]), seen = new Set([first]), next = [first];
   while (next.length > 0) {
     const tile = next.pop()!, x = tile % width, y = (tile - x) / width;
     for (const [u, v] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as const) {
       const other = v * width + u; if (u < 0 || v < 0 || u >= width || v >= height || seen.has(other)) continue; seen.add(other);
-      if (grid[other] !== owner || water(u, v) !== wet || resolvedMapCellAt(cells, u, v).elevation !== step) continue;
+      if (grid[other] !== owner || (level === 'raised' ? deck === undefined || deckOver(document, u, v) !== deck : water(u, v) !== wet || resolvedMapCellAt(cells, u, v).elevation !== step)) continue;
       found.add(other); next.push(other); if (found.size > REGION_FILL_LIMIT) return null;
     }
   }

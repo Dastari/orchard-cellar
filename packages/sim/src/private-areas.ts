@@ -1,6 +1,9 @@
 import type { PrivateAreaDefinition } from './content/private-area-definition.js';
 import type { ContentRegistry } from './content/registry.js';
 import type { SpaceContentDefinition } from './content/world-definition.js';
+import { deckEndBetween } from './deck.js';
+import { deckTileKey } from './map-decks.js';
+import { collisionCellIndex, collisionTileIsBlocked } from './movement.js';
 import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED, type CollisionMap } from './state.js';
 import { questConditionMet, type QuestFacts } from './quest-engine/conditions.js';
 import { questCondition } from './quest-engine/content.js';
@@ -143,43 +146,88 @@ export function stepTrespass(rule: TrespassRule, before: Trespass | null, now: T
 
 /** A piece of the line between where one may be and where one may not, in pixels. */
 export interface AreaEdge { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number }
-/** The line of an area over open floor: between two cells one can stand in, of which one is inside. Lines that go on in the same way are one. */
-export function areaEdges(width: number, height: number, cell: number, floor: (x: number, y: number) => boolean, inside: (x: number, y: number) => boolean): readonly AreaEdge[] {
-  const found: AreaEdge[] = [], middle = (at: number): number => (at + .5) * cell;
-  const run = (along: number, across: number, crosses: (at: number, line: number) => boolean, edge: (from: number, to: number, line: number) => AreaEdge): void => {
+/** All lines between two cells side by side, with what `between` says of the two. Pieces that go on in the same way are one. */
+function linesBetween<M extends object>(columns: number, rows: number, cell: number, between: (ax: number, ay: number, bx: number, by: number) => M | undefined, same: (a: M, b: M) => boolean): readonly (AreaEdge & M)[] {
+  const found: (AreaEdge & M)[] = [];
+  const run = (along: number, across: number, crosses: (at: number, line: number) => M | undefined, edge: (from: number, to: number, line: number) => AreaEdge): void => {
     for (let line = 1; line < across; line += 1) for (let at = 0; at < along; at += 1) {
-      if (!crosses(at, line)) continue;
-      const from = at; while (at + 1 < along && crosses(at + 1, line)) at += 1;
-      found.push(edge(from * cell, (at + 1) * cell, line * cell));
+      const first = crosses(at, line); if (first === undefined) continue;
+      const from = at; for (let next; at + 1 < along && (next = crosses(at + 1, line)) !== undefined && same(first, next);) at += 1;
+      found.push({ ...edge(from * cell, (at + 1) * cell, line * cell), ...first });
     }
   };
-  const differs = (ax: number, ay: number, bx: number, by: number): boolean => floor(ax, ay) && floor(bx, by) && inside(ax, ay) !== inside(bx, by);
-  const columns = Math.ceil(width / cell), rows = Math.ceil(height / cell);
-  run(columns, rows, (x, y) => differs(middle(x), middle(y - 1), middle(x), middle(y)), (left, right, top) => ({ left, top, right, bottom: top }));
-  run(rows, columns, (y, x) => differs(middle(x - 1), middle(y), middle(x), middle(y)), (top, bottom, left) => ({ left, top, right: left, bottom }));
+  run(columns, rows, (x, y) => between(x, y - 1, x, y), (left, right, top) => ({ left, top, right, bottom: top }));
+  run(rows, columns, (y, x) => between(x - 1, y, x, y), (top, bottom, left) => ({ left, top, right: left, bottom }));
   return found;
 }
-/** The lines of all areas of a room in which this player should not be now. */
-export function roomAreaEdges(registry: ContentRegistry, spaceId: number, plan: RoomPlan, sizeTiles: number, hour: number, welcome: Welcome): readonly AreaEdge[] {
-  const closed = (x: number, y: number): boolean => closedAreasAt(registry, [], { spaceId, x: x * FIXED_UNITS_PER_PIXEL, y: y * FIXED_UNITS_PER_PIXEL }, hour, welcome, 0).length > 0;
+/** The line of an area over open floor: between two cells one can stand in, of which one is inside. `inside` says whose it is, or nothing. Any shape has one: with
+ * bends, with a hole, in several pieces, one cell wide. */
+export function areaEdges<T>(width: number, height: number, cell: number, floor: (x: number, y: number) => boolean, inside: (x: number, y: number) => T | undefined): readonly (AreaEdge & { readonly area: T })[] {
+  const middle = (at: number): number => (at + .5) * cell;
+  return linesBetween(Math.ceil(width / cell), Math.ceil(height / cell), cell, (ax, ay, bx, by) => {
+    if (!floor(middle(ax), middle(ay)) || !floor(middle(bx), middle(by))) return undefined;
+    const a = inside(middle(ax), middle(ay)), b = inside(middle(bx), middle(by)), area = a === undefined ? b : b === undefined ? a : undefined;
+    return area === undefined ? undefined : { area };
+  }, (a, b) => a.area === b.area);
+}
+/** A line on the land: up on a deck or down on the ground, and on which side of it the floor is on which it lies, 1 for right and below. */
+export type LandAreaEdge<T> = AreaEdge & { readonly area: T; readonly up: boolean; readonly side: 1 | -1 };
+/**
+ * The lines on the land around somebody, on the level they are on. Whoever is below a deck has no line of the deck over them, and whoever is up there none of the ground
+ * below. Only at an end of a deck the two meet: there the line shows from both sides, before one steps up or down over it. Whoever stands under the deck, or lower
+ * than the ground before its end, cannot step over it from there, and is told nothing.
+ */
+export function landAreaEdges<T>(map: CollisionMap, at: { readonly tileX: number; readonly tileY: number }, viewerUp: boolean, around: number, closed: (tileX: number, tileY: number, up: boolean) => T | undefined): readonly LandAreaEdge<T>[] {
+  const { decks } = map, left = at.tileX - around, top = at.tileY - around, size = around * 2 + 1;
+  const deckOn = (x: number, y: number) => decks?.tiles.get(deckTileKey(x, y)), shut = (x: number, y: number): boolean => collisionTileIsBlocked(map, x, y), heightOf = (x: number, y: number): number => map.elevations?.[collisionCellIndex(map, x, y)] ?? 0;
+  const own = (viewerUp ? deckOn(at.tileX, at.tileY)?.deck.height : undefined) ?? heightOf(at.tileX, at.tileY);
+  const under = !viewerUp && deckOn(at.tileX, at.tileY) !== undefined;
+  /** The level of a tile as it goes on from where the player is; null where it does not, or where nobody stands. */
+  const levelHere = (x: number, y: number): boolean | null => {
+    const over = deckOn(x, y);
+    if (over?.floor === true && (viewerUp || shut(x, y) || over.deck.height === own)) return true;
+    return shut(x, y) || (viewerUp && (over !== undefined || heightOf(x, y) !== own)) ? null : false;
+  };
+  const atEnd = (x: number, y: number): boolean | null => deckOn(x, y)?.floor === true ? true : shut(x, y) ? null : false;
+  return linesBetween(size, size, TILE, (cx, cy, dx, dy) => {
+    const ax = left + cx, ay = top + cy, bx = left + dx, by = top + dy, end = decks !== undefined && deckEndBetween(decks, ax, ay, bx, by);
+    const a = end ? atEnd(ax, ay) : levelHere(ax, ay), b = end ? atEnd(bx, by) : levelHere(bx, by);
+    // Without an end there is a rail between a deck and the ground.
+    if (a === null || b === null || (a !== b && !end)) return undefined;
+    if (a !== b && !viewerUp && (under || (a ? heightOf(bx, by) : heightOf(ax, ay)) !== own)) return undefined;
+    const one = closed(ax, ay, a), two = closed(bx, by, b), area = one === undefined ? two : two === undefined ? one : undefined;
+    return area === undefined ? undefined : a === b ? { area, up: a, side: 1 as const } : { area, up: viewerUp, side: a === viewerUp ? -1 as const : 1 as const };
+  }, (a, b) => a.area === b.area && a.up === b.up && a.side === b.side)
+    .map(edge => ({ ...edge, left: edge.left + left * TILE, right: edge.right + left * TILE, top: edge.top + top * TILE, bottom: edge.bottom + top * TILE }));
+}
+/** The lines of all areas of a room in which this player should not be now, on the level they are on: whoever is below a deck learns nothing of what is private up there. */
+export function roomAreaEdges(registry: ContentRegistry, spaceId: number, plan: RoomPlan, sizeTiles: number, hour: number, welcome: Welcome, up = false): readonly (AreaEdge & { readonly area: PrivateAreaDefinition })[] {
+  const closed = (x: number, y: number): PrivateAreaDefinition | undefined => closedAreasAt(registry, [], { spaceId, x: x * FIXED_UNITS_PER_PIXEL, y: y * FIXED_UNITS_PER_PIXEL, deck: up }, hour, welcome, 0)[0];
   const floor = (x: number, y: number): boolean => plan.rooms.some(room => roomHolds(room, x, y)) || plan.doors.some(({ bounds }) => roomShapeDistance(bounds, x, y) < 0);
   return areaEdges(sizeTiles * TILE, sizeTiles * TILE, 4, floor, closed);
 }
 
-/** Tiles inside from which no way leads out on foot. Nobody may ever be caught: an area with such a tile is no good. */
-export function tilesWithoutWayOut(map: Pick<CollisionMap, 'width' | 'height'>, canStep: (from: number, to: number) => boolean, inside: (tile: number) => boolean, stands: (tile: number) => boolean, isDoor: (tile: number) => boolean): readonly number[] {
-  const { width, height } = map, free = new Set<number>(), next: number[] = [];
-  for (let tile = 0; tile < width * height; tile += 1) if (stands(tile) && (!inside(tile) || isDoor(tile))) { free.add(tile); next.push(tile); }
+/**
+ * Tiles inside from which no way leads out on foot. Nobody may ever be caught: an area with such a tile is no good. Out is whoever comes to the edge of the
+ * map without being inside, or to a door. A tile in the middle that is not inside is only on the way: the hole of a ring is no way out of the ring.
+ * With `levels` 2 the tiles of the deck follow those of the ground, and one may come from one level to the other.
+ */
+export function tilesWithoutWayOut({ width, height, levels = 1 }: { readonly width: number; readonly height: number; readonly levels?: 1 | 2 }, canStep: (from: number, to: number) => boolean, inside: (tile: number) => boolean, stands: (tile: number) => boolean, isDoor: (tile: number) => boolean): readonly number[] {
+  const size = width * height, free = new Set<number>(), next: number[] = [];
+  for (let tile = 0; tile < size * levels; tile += 1) {
+    const x = tile % width, y = Math.floor(tile % size / width), edge = x === 0 || y === 0 || x === width - 1 || y === height - 1;
+    if (stands(tile) && (isDoor(tile) || (edge && !inside(tile)))) { free.add(tile); next.push(tile); }
+  }
   // Backwards from everything outside: whoever can step onto a good tile stands on a good tile.
   while (next.length > 0) {
-    const tile = next.pop()!, x = tile % width, y = (tile - x) / width;
-    for (const [u, v] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as const) {
-      const from = v * width + u;
+    const tile = next.pop()!, x = tile % width, y = Math.floor(tile % size / width);
+    for (const [u, v] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as const) for (let level = 0; level < levels; level += 1) {
+      const from = level * size + v * width + u;
       if (u < 0 || v < 0 || u >= width || v >= height || free.has(from) || !stands(from) || !canStep(from, tile)) continue;
       free.add(from); next.push(from);
     }
   }
   const caught: number[] = [];
-  for (let tile = 0; tile < width * height; tile += 1) if (stands(tile) && inside(tile) && !free.has(tile)) caught.push(tile);
+  for (let tile = 0; tile < size * levels; tile += 1) if (stands(tile) && inside(tile) && !free.has(tile)) caught.push(tile);
   return caught;
 }

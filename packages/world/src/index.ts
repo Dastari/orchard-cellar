@@ -959,7 +959,7 @@ import {
 } from './legacy-farm-retirement.js';
 import { frameActionHandlerRegistrations } from '@orchard/sim';
 import { biomeWalked, collisionOnLevel, deckAt, fliesUp, flightMeets, standsUp, tileAnchor, type Standing } from '@orchard/sim';
-import { arrived, atHeight, deckParts, heightAt, reachesHull, setDownUp } from './decks.js';
+import { arrived, atHeight, deckParts, heightAt, levelOf, reachesHull, setDownUp } from './decks.js';
 import {
   claimProcessJobBehaviour,
   planProcessJobInventoryGrant,
@@ -32068,7 +32068,7 @@ export const stepWorld = spacetimedb.reducer(
       },
     );
     tickSupper(ctx, activeContentRegistry, authorityTick, calendarTick);
-    const townPeople = tickTownLaw(ctx, townServices, { tick: authorityTick, calendarTick, players: outdoorPlayers, watch, ground: groundOfPeople, write: npc => {
+    const townPeople = tickTownLaw(ctx, townServices, { tick: authorityTick, calendarTick, players: outdoorPlayers, watch, ground: groundOfPeople, up: one => { const ground = collisionBySpace.get(one.spaceId); return levelOf(one, ground) && asBoatsGo(ctx, one).afloat !== true; }, write: npc => {
       updateWorldNpc(ctx, npc);
       recordTickRowTouch(updateCounters, 'npcUpdates');
     }, regions: () => tickMapRegions(ctx, tickLiveMapRuntime?.key) });
@@ -33125,8 +33125,6 @@ const townServices: TownServices = {
       everywhere: questServices.statisticValue(ctx, identity, 'time_played', '') < BigInt((townLawOf(contentRegistry(ctx))?.trespass.newcomerMinutes ?? 0) * 60 * AUTHORITY_HZ) || ctx.db.passage_rider.identity.find(identity) !== null,
       business: questBusiness(ctx, questServices, identity), facts: () => questFacts(ctx, questServices, identity),
     }),
-    // Decks are not there yet. Everybody walks on the ground.
-    onDeck: () => false,
   },
 };
 /** Everything a player does with the things of a town goes through these. */
