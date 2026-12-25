@@ -3136,8 +3136,8 @@
     "things": [
       {
         "object": "object:willow_farm_hay_stack",
-        "tileX": 425,
-        "tileY": 391
+        "tileX": 426,
+        "tileY": 388
       },
       {
         "object": "object:willow_farm_hay_bale",
