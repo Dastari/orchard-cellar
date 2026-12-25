@@ -1820,20 +1820,6 @@
     "shown": "found"
   },
   {
-    "id": "place:wood_foresters_yard",
-    "kind": "place",
-    "schemaVersion": 1,
-    "name": "The Foresters' Yard",
-    "words": "Saw mill, log store with beds between the beams, a horn for silence.",
-    "space": "space:northern_lands",
-    "at": {
-      "tileX": 566,
-      "tileY": 728
-    },
-    "radius": 15,
-    "shown": "always"
-  },
-  {
     "id": "place:moor_silver_head",
     "kind": "place",
     "schemaVersion": 1,
@@ -1922,10 +1908,10 @@
           "sortOrder": 40
         },
         {
-          "id": "shore_harbour_master_plank",
-          "title": "Planks for the pier",
-          "item": "item:plank",
-          "quantity": 16,
+          "id": "shore_harbour_master_nails",
+          "title": "Nails for the pier",
+          "item": "item:nails",
+          "quantity": 12,
           "bonusBronze": 380,
           "sortOrder": 41
         },
