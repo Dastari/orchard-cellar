@@ -273,6 +273,21 @@ describe('authenticated OverworldConnection recovery', () => {
     expect(network.view().villageOrders?.size).toBe(0);
   });
 
+  it('keeps the count a goal began with, when the next stage has a goal of the same name', async () => {
+    const network = create(); await flush();
+    const first = connections[0]!;
+    await hydrate(first); applyTopsideCore(first); await flush();
+    const table = first.table('ownPlayerQuestBaselines');
+    const begun = { id: 'me:sample:g1', identity, questId: 'sample', objectiveId: 'g1', value: 0n, currentValue: undefined }, next = { ...begun, value: 1n };
+    // The rows of this list have no key: the new one comes first, and then the old one goes.
+    table.rows = [begun]; table.inserted[0]!({ event: { id: 'taken' } }, begun); await flush();
+    expect(network.view().questBaselines.get(begun.id)).toEqual(begun);
+    table.rows = [next]; table.inserted[0]!({ event: { id: 'stage' } }, next); table.deleted[0]!({ event: { id: 'stage' } }, { ...begun }); await flush();
+    expect(network.view().questBaselines.get(begun.id)).toEqual(next);
+    table.rows = []; table.deleted[0]!({ event: { id: 'over' } }, { ...next }); await flush();
+    expect(network.view().questBaselines.size).toBe(0);
+  });
+
   it('rehydrates the owner sloop hold on a fresh connection, including slot sixteen', async () => {
     const network = create(); await flush();
     const hold = { boatId: 100n, id: 9n, owner: identity, capacity: 16, cells: [

@@ -1,0 +1,1 @@
+- The world no longer stands still for a moment when somebody enters it with a new character.
