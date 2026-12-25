@@ -335,7 +335,7 @@ export interface OverworldUiModel {
   readonly touchControls?: boolean;
   readonly touchControlPreferences?: TouchControlPreferences;
   /** The menus of the workshop and the railway that can open here. */
-  readonly homesteadMenus?: { readonly workshop?: GameHudMenu | undefined; readonly railway?: GameHudMenu | undefined };
+  readonly homesteadMenus?: { readonly workshop?: GameHudMenu | undefined; readonly railway?: GameHudMenu | undefined; readonly work?: GameHudMenu | undefined };
   readonly playerCount: number;
   readonly onlinePlayersVisible?: boolean;
   readonly trackedQuestCount?: number;
@@ -468,7 +468,7 @@ export type MinimapDrawer = (
 export interface OverworldUiCallbacks {
   readonly clearTarget?: (expectedTargetId: string) => void;
   readonly toggleBuild?: () => void;
-  readonly toggleMenu?: (menu: 'workshop' | 'railway') => void;
+  readonly toggleMenu?: (menu: 'workshop' | 'railway' | 'work') => void;
   readonly selectHotbar: (slot: number) => void;
   /** Use the spell on a place of a spell bar, by its stored number. */
   readonly pressSpellSlot?: (slot: number) => void;

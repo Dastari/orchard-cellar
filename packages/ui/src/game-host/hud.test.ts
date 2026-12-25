@@ -353,6 +353,18 @@ describe('buttons of a homestead in the shortcut row', () => {
       expect(discs).toHaveLength(6);
     }
   });
+  // BUG-207: on a phone the button of the work panel covered the round map.
+  it('offer the work of a town without touching the round map or the thumbs', () => {
+    for (const [width, height, touch] of [[640, 360, false], [360, 780, true], [390, 797, true], [844, 390, true], [320, 640, true]] as const) {
+      const f = fixture(width, height), original = model(), toggleMenu = vi.fn(); Object.assign(f.callbacks, { toggleMenu });
+      f.host.update({ ...original, ...(touch ? { touchControls: { enabled: true, preferences: { swapped: false, bottomOffset: 0, shortcuts: 5 } } } : {}), controls: { ...original.controls, work: { name: 'Work', open: false } } }); f.host.roots.hotbarVitals.arrange();
+      const disc = f.node('hotbarVitals', 'game.hud.work'), map = f.host.minimapBounds, where = `${width}x${height}`;
+      expect(disc.rect.width, where).toBeGreaterThan(0); expect(clash(disc.rect, map), where).toBe(false);
+      f.click('hotbarVitals', 'game.hud.work'); expect(toggleMenu.mock.calls, where).toEqual([['work']]);
+      f.host.update(original); f.host.roots.hotbarVitals.arrange();
+      expect(f.host.roots.hotbarVitals.entries().some(({ element }) => element.id === 'game.hud.work'), where).toBe(false);
+    }
+  });
   it('have a picture, a name and a press of their own, and are gone where there is nothing to open', () => {
     const f = at(640, 360, false), root = f.host.roots.hotbarVitals;
     expect(art.skin.icon['hud.workshop'] && art.skin.icon['hud.railway']).toBeTruthy();
