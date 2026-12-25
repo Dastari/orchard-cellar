@@ -19,7 +19,7 @@ describe('the mail in the game', () => {
   });
   it('names who wrote, also when nobody knows them any more', () => {
     expect([letterFrom(registry, { from: '', name: 'Ann' }), letterFrom(registry, { from: '', name: '' }), letterFrom(registry, { from: 'npc:gone', name: '' })]).toEqual(['Ann', 'Somebody', 'Somebody']);
-    const guild = [...registry.guilds.values()][0]!; expect(letterFrom(registry, { from: guild.id, name: '' })).toBe(guild.displayName);
+    const guilds = new Map([['guild:growers', { displayName: 'The Growers' }]]); expect(letterFrom({ ...registry, guilds } as never, { from: 'guild:growers', name: '' })).toBe('The Growers');
     expect([letterAge(NOW, NOW), letterAge(NOW + 1n, NOW)]).toEqual(['today', 'today']);
   });
   it('shows friends, parcels with who and when, and only what may be sent', () => {

@@ -83,6 +83,19 @@ export function billState(db: Db, account: Identity, key: string): 'open' | 'pai
   return row === undefined ? null : row.paidMicros === undefined ? 'open' : 'paid';
 }
 
+/** Takes back the letter with a bill nobody has to pay any more, wherever it is. One that was paid stays. */
+export function withdrawBill(db: Db, account: Identity, key: string): boolean {
+  const row = lettersOf(db, account).find((letter) => letter.sender === undefined && letter.billKey === key && key !== '' && letter.paidMicros === undefined);
+  return row !== undefined && db.letter.id.delete(row.id);
+}
+
+/** Who wants to know that a bill was paid: by the part of its key before the first `:`, in the same action as the payment. */
+export type BillsPaid = Readonly<Record<string, (ctx: WorldReducerContext, registry: ContentRegistry, key: string) => void>>;
+export function tellBillPaid(ctx: WorldReducerContext, registry: ContentRegistry, bills: BillsPaid, key: string): void {
+  const kind = key.split(':', 1)[0]!;
+  if (Object.hasOwn(bills, kind)) bills[kind]!(ctx, registry, key);
+}
+
 /** A letter of an account that has come. One on its way does not exist for who waits for it. */
 function letterHere(ctx: Context, account: Identity, id: bigint, refuse: Refuse): LetterRow {
   const letter = ctx.db.letter.id.find(id);

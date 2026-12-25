@@ -35,7 +35,7 @@ export function authority(names: readonly string[], dependencies: Record<string,
   }).outputText)(...Object.values(dependencies)) as Record<string, (...input: unknown[]) => unknown>;
 }
 
-const identity = (hex: string) => ({ toHexString: () => hex, isEqual: (other: { toHexString(): string }) => other.toHexString() === hex });
+const identity = (hex: string) => ({ __identity__: BigInt(`0x${hex}`), toHexString: () => hex, isEqual: (other: { toHexString(): string }) => other.toHexString() === hex });
 export type Who = ReturnType<typeof identity>;
 export const alice = identity('a1'), bob = identity('b2');
 export const registry = sim.bootstrapContentRegistry();
@@ -44,7 +44,7 @@ export interface Stack { readonly itemKind: string; readonly quantity?: number; 
 export const row = (stack: Stack) => ({ durability: 0, lit: true, quantity: 1, contents: undefined, ...stack });
 
 export function storageWorld({ ship = false, aboard = ship, content = registry }: { readonly ship?: boolean; readonly aboard?: boolean; readonly content?: sim.ContentRegistry } = {}) {
-  const rest = { now: true };
+  const rest = { now: true }, paid: Record<string, mail.BillsPaid[string]> = {};
   const byOwner = (found: Row) => found['identity'], byPlaceable = (found: Row) => found['placeableId'], byCarrier = (found: Row) => found['carriedBy'];
   const log: WriteLog = { done: 0, stopAt: null };
   const plain = (primary: string, indexes: Record<string, (found: Row) => unknown> = {}, unique: readonly string[] = []) => memoryTable(primary, indexes, unique, log);
@@ -106,7 +106,7 @@ export function storageWorld({ ship = false, aboard = ship, content = registry }
     requirePersistentInventoryAvailable: nothing, hearthStashSessionAvailable: () => true, activeHearthLobbyDefinition: () => ({ stashCapacity: 20 }),
     hearthStashFrameRestrictions: () => ({}), advancePlayerStats: () => ({ healthCenti: 100 }), sendParcelFor: parcels.sendParcel, takeParcelFor: parcels.takeParcel,
     accountByName: mail.accountByName, mailboxBeside: mail.mailboxBeside, writeLetter: mail.writeLetter, openLetterFor: mail.openLetter, dropLetterFor: mail.dropLetter, payLetterBillFor: mail.payLetterBill,
-    shutOutWriterFor: mail.shutOutWriter, letWriterIn: mail.letWriterIn, setFriendsOnly: mail.setFriendsOnly,
+    shutOutWriterFor: mail.shutOutWriter, letWriterIn: mail.letWriterIn, setFriendsOnly: mail.setFriendsOnly, tellBillPaid: mail.tellBillPaid, billsPaid: paid,
     updateEquippedForIdentity: nothing, refreshSenderQuestsFromInventory: nothing,
     refreshPlayerQuests: nothing, resetTradeAcceptance: nothing, recordPlayerStatistic: nothing, mountedNpcFor: mounted,
     handsOccupiedFor: (_ctx: unknown, who: Who) => db.world_placeable.all().some(({ carriedBy }) => carriedBy !== undefined && text(carriedBy) === who.toHexString()),
@@ -132,7 +132,7 @@ export function storageWorld({ ship = false, aboard = ship, content = registry }
   const everyStack = (): Row[] => [...db.player_container_cell.all(), ...db.placeable_container_cell.all(), ...db.inventory_cursor.all(), ...db.inventory_overflow.all(),
     ...db.world_item.all(), ...db.player_trade_offer.all(), ...db.parcel.all(), ...db.ship_hold.all().filter(hold => hold['container'] === undefined).flatMap(hold => hold['cells'] as Row[])];
   return {
-    db, api, call, transaction, log, put, placed, /** Whether the players rest. */ rest,
+    db, api, call, transaction, log, put, placed, /** Whether the players rest. */ rest, /** What a paid bill does, by the first part of its key. */ paid,
     give: (who: Who, container: sim.PlayerContainerId, index: number, stack: Stack) => db.player_container_cell.insert({ id: cells.playerCellId(who as never, container, index), identity: who, container, index, ...row(stack) }),
     open: (who: Who, placeableId: bigint) => { db.active_placeable.id.delete(who); db.active_placeable.insert({ identity: who, placeableId }); },
     hold: (who: Who, stack: Stack) => db.inventory_cursor.insert({ identity: who, ...row(stack) }),

@@ -28,7 +28,7 @@ import type { HelmOrder } from '@orchard/sim/sailing';
 import type { WorkshopRows } from '../workshop-source.js';
 import { ensureOidcSession, localProfilesEnabled, oidcConfigured, readOidcSession } from '@orchard/auth';
 import type {
-  FishRecord, FishBestCatch, PlayerRest, TreasureSpot, DelveRecord, FarmPlot, FarmStair, ShipHold, VillageOrderQuote, OutdoorEnemyProfile, OutdoorRewardClaim, PlayerCombatState, EnemyAttack, EnemyFight, EnemyPatch, CellarExcavation, CharacterProfile, ChatChannel, ChatMessage, ConnectionNotice, RuntimeContentDefinition, ContentHead, FishingCast, Homestead, HomesteadGuest, HomesteadLayout, HomesteadUpgrade, Membership, PlayerAppearance, PlayerCookingJob, PlayerEffect, PlayerJumpState, PlayerKnownRecipe, PlayerPosition, PlayerPredictionState, PlayerPublic, PlayerQuest, PlayerQuestBaseline as StoredPlayerQuestBaseline, PlayerQuestRun, PlayerSkillNode, PlayerSkillTrack, PlayerStatistic, PlayerStats, PlayerSurvival, PlayerThought, OwnGuildRecord, OwnRoomsSeenRecord, OwnSceneRecord, QuestOwnShown, QuestTalkShown, QuestWorldItem, RogueEnemyProfile, RogueRewardOffer, RogueRoomExit, RogueRun, RogueRunUpgrade, SessionChatNotice, ShopHunger, ShopSpared, OwnBoardOrder, OwnFriend, OwnPartyInvite, OwnPartyMember, VillageGift, VillageThanksRow, VillageWork, OwnLetter, OwnShutOut, OwnParcel, MailChoice, PassageRider, SeaDrift, SeaHunt, ShipOutfit, OwnSeaKnownRecord, PlayerStatisticMilestone,
+  FishRecord, FishBestCatch, PlayerRest, TreasureSpot, DelveRecord, FarmPlot, FarmStair, ShipHold, VillageOrderQuote, OutdoorEnemyProfile, OutdoorRewardClaim, PlayerCombatState, EnemyAttack, EnemyFight, EnemyPatch, CellarExcavation, CharacterProfile, ChatChannel, ChatMessage, ConnectionNotice, RuntimeContentDefinition, ContentHead, FishingCast, Homestead, HomesteadGuest, HomesteadLayout, HomesteadUpgrade, Membership, PlayerAppearance, PlayerCookingJob, PlayerEffect, PlayerJumpState, PlayerKnownRecipe, PlayerPosition, PlayerPredictionState, PlayerPublic, PlayerQuest, PlayerQuestBaseline as StoredPlayerQuestBaseline, PlayerQuestRun, PlayerSkillNode, PlayerSkillTrack, PlayerStatistic, PlayerStats, PlayerSurvival, PlayerThought, OwnGuildRecord, OwnRoomsSeenRecord, OwnSceneRecord, QuestOwnShown, QuestTalkShown, QuestWorldItem, RogueEnemyProfile, RogueRewardOffer, RogueRoomExit, RogueRun, RogueRunUpgrade, SessionChatNotice, ShopHunger, ShopSpared, OwnBoardOrder, OwnFriend, OwnPartyInvite, OwnPartyMember, VillageGift, VillageThanksRow, VillageWork, OwnLetter, ShutOutRow, OwnParcel, MailChoice, PassageRider, SeaDrift, SeaHunt, ShipOutfit, OwnSeaKnownRecord, PlayerStatisticMilestone,
   SpacePortal, WorldCampfireState, WorldChest, WorldClock, WorldCombatTarget, WorldCrop, WorldEnvironment, WorldHive, WorldItem, WorldMerchant, WorldNpc, PlaceableContainerCell, WorldPlaceable, StationFire, WorldProjectile, WorldResource, WorldSeed, WorldSoil, WorldSpeech, WorldWildlifeProfile, WorldWind,
   WorldSurface, BenchWork, HotWork,
 } from '@orchard/world-bindings/types';
@@ -302,7 +302,7 @@ export interface OverworldView {
   readonly letters: ReadonlyKeyedStore<bigint, OwnLetter>;
   readonly mailChoice: ReadonlyKeyedStore<string, MailChoice>;
   /** Whose letters this account takes no more. */
-  readonly shutOut: ReadonlyKeyedStore<bigint, OwnShutOut>;
+  readonly shutOut: ReadonlyKeyedStore<bigint, ShutOutRow>;
   /** What this character has caught of each fish with a weight. */
   readonly fishRecords: ReadonlyKeyedStore<string, FishRecord>;
   /** Where the cross on the treasure map of this character is; at most one row. */
@@ -667,7 +667,7 @@ export class OverworldConnection {
   private readonly parcels = new KeyedStore<bigint, OwnParcel>();
   private readonly letters = new KeyedStore<bigint, OwnLetter>();
   private readonly mailChoice = new KeyedStore<string, MailChoice>();
-  private readonly shutOut = new KeyedStore<bigint, OwnShutOut>();
+  private readonly shutOut = new KeyedStore<bigint, ShutOutRow>();
   private readonly fishRecords = new KeyedStore<string, FishRecord>();
   private readonly fishBest = new KeyedStore<string, FishBestCatch>();
   private readonly rest = new KeyedStore<string, PlayerRest>();
@@ -3104,7 +3104,7 @@ export class OverworldConnection {
     keep(connection.db.ownParcels, this.parcels, (row: OwnParcel) => row.id);
     keep(connection.db.ownLetters, this.letters, (row: OwnLetter) => row.id);
     keep(connection.db.ownMailChoice, this.mailChoice, () => 'own');
-    keep(connection.db.ownShutOut, this.shutOut, (row: OwnShutOut) => row.id);
+    keep(connection.db.ownShutOut, this.shutOut, (row: ShutOutRow) => row.id);
     keep(connection.db.ownFishRecords, this.fishRecords, (row: FishRecord) => row.id);
     keep(connection.db.ownRest, this.rest, () => 'own');
     keep(connection.db.ownTreasureSpot, this.treasure, () => 'own');

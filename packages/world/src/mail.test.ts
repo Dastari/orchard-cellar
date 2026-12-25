@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { mailFields, TILE_SIZE_FIXED } from '@orchard/sim';
-import { billState, ownLetterRows, ownShutOutRows, raisePostBoxes, sendWorldLetter } from './mail.js';
+import { billState, ownLetterRows, ownShutOutRows, raisePostBoxes, sendWorldLetter, withdrawBill } from './mail.js';
 import type { MemoryTable } from './memory-table.fixture.js';
 import { alice, bob, registry, storageWorld, type Who } from './storage-world.fixture.js';
 
@@ -50,11 +50,11 @@ describe('letters between players', () => {
     const { w, write, purse } = world();
     const no = (change: object, code: string) => { expect(() => write(alice, change), code).toThrow(code); expect([w.db.letter.all(), w.db.mail_choice.all(), purse(alice)]).toEqual([[], [], PURSE]); };
     no({ name: 'Nobody' }, 'letter_no_such_name'); no({ name: '  ' }, 'letter_no_such_name'); no({ name: 'Alice' }, 'letter_to_yourself'); no({ text: ' \n ' }, 'letter_text'); no({ text: 'x'.repeat(mail.mostCharacters + 1) }, 'letter_text');
-    no({ person: { toHexString: () => 'c3', isEqual: () => false } }, 'letter_no_such_name');
+    no({ person: { __identity__: 0xc3n, toHexString: () => 'c3', isEqual: () => false } }, 'letter_no_such_name');
     by(w.db.player_wallet, 'identity').update({ identity: alice, balanceBronze: STAMP - 1n }); expect(() => write()).toThrow('insufficient_funds'); expect(w.db.letter.all()).toEqual([]);
   });
   it('ask for a choice when two people have the name, and need none for a person', () => {
-    const { w, write } = world(), other = { toHexString: () => 'c3', isEqual: (who: Who) => who.toHexString() === 'c3' }; w.db.player_public.insert({ identity: other, displayName: 'BOB', online: false });
+    const { w, write } = world(), other = { __identity__: 0xc3n, toHexString: () => 'c3', isEqual: (who: Who) => who.toHexString() === 'c3' }; w.db.player_public.insert({ identity: other, displayName: 'BOB', online: false });
     expect(() => write()).toThrow('letter_name_twice'); write(alice, { person: bob }); expect(w.db.letter.all()).toHaveLength(1);
   });
   it('stop when somebody writes too often, or is not read', () => {
@@ -94,6 +94,16 @@ describe('letters of the world', () => {
     by(w.db.player_wallet, 'identity').update({ identity: bob, balanceBronze: 899n }); expect(pay).toThrow('insufficient_funds'); expect(state('dues:1')).toBe('open');
     by(w.db.player_wallet, 'identity').update({ identity: bob, balanceBronze: PURSE }); pay(); expect([purse(bob), state('dues:1')]).toEqual([PURSE - 900n, 'paid']); expect(pay).toThrow('letter_bill_paid'); expect(purse(bob)).toBe(PURSE - 900n);
     w.call(bob, 'dropLetter', { box: BOX, id }); expect(w.db.letter.all()).toEqual([]); expect(() => w.call(bob, 'shutOutWriter', { letter: id })).toThrow('letter_not_found');
+  });
+  it('take a bill back that nobody has to pay any more, but never one that is paid', () => {
+    const { w, arrive, ctx } = world(), bill = (key: string) => sendWorldLetter(ctx, registry, { recipient: bob as never, letter: 'wish_done', words: { wish: 'x' }, bill: { key, bronze: 5n } }), back = (key: string) => withdrawBill(w.db as never, bob as never, key);
+    bill('dues:1'); expect([back('dues:2'), back(''), back('dues:1'), back('dues:1'), w.db.letter.all()]).toEqual([false, false, true, false, []]);
+    bill('dues:1'); arrive(); w.call(bob, 'payLetterBill', { box: BOX, id: w.db.letter.all()[0]!['id'] }); expect(back('dues:1')).toBe(false); expect(billState(w.db as never, bob as never, 'dues:1')).toBe('paid');
+  });
+  it('tell whoever sent the bill that it is paid, with the key, once the coins are gone', () => {
+    const { w, arrive, ctx, purse } = world(), key = 'try_dues:b2:7', heard: unknown[] = [];
+    w.paid['try_dues'] = (_ctx, _registry, paidKey) => { heard.push([paidKey, purse(bob)]); }; sendWorldLetter(ctx, registry, { recipient: bob as never, letter: 'wish_done', words: { wish: 'x' }, bill: { key, bronze: 5n } }); arrive();
+    w.call(bob, 'payLetterBill', { box: BOX, id: w.db.letter.all()[0]!['id'] }); expect(heard).toEqual([[key, PURSE - 5n]]);
   });
   it('make room for themselves without losing a bill, and leave the letters of players alone', () => {
     const { w, write, ctx } = world(), send = (more: object = {}) => sendWorldLetter(ctx, registry, { recipient: bob as never, letter: 'wish_done', words: { wish: 'x' }, ...more }); write();

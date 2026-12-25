@@ -719,7 +719,7 @@ import { bringBoardOrder, keepVillageBoards, ownBoardOrderRows } from './village
 import { comeBackRested, goAway, withRest } from './rested.js';
 import { isShovel, readTreasureMap } from './treasure-maps.js';
 import { fishBestRows, fishingHour, weighCatch } from './fish-records.js';
-import { accountByName, dropLetter as dropLetterFor, letWriterIn, mailboxBeside, openLetter as openLetterFor, ownLetterRows, ownShutOutRows, payLetterBill as payLetterBillFor, raisePostBoxes, sendWorldLetter, setFriendsOnly, shutOutWriter as shutOutWriterFor, writeLetter } from './mail.js';
+import { accountByName, dropLetter as dropLetterFor, letWriterIn, mailboxBeside, openLetter as openLetterFor, ownLetterRows, ownShutOutRows, payLetterBill as payLetterBillFor, raisePostBoxes, sendWorldLetter, setFriendsOnly, shutOutWriter as shutOutWriterFor, tellBillPaid, writeLetter, type BillsPaid } from './mail.js';
 import { ownParcelRows, sendParcel as sendParcelFor, takeParcel as takeParcelFor } from './parcels.js';
 import { giveToVillage as giveToVillageFor, raiseVillageWorks, villageThanksRows } from './village-gifts.js';
 import { askFriend as askFriendFor, dropFriend as dropFriendFor, leavePartyChat, openPartyChat, ownFriendRows, ownPartyInviteRows, ownPartyRows } from './friends.js';
@@ -9335,7 +9335,7 @@ export const ownMailChoice = spacetimedb.view(
 
 export const ownShutOut = spacetimedb.view(
   { name: 'own_shut_out', public: true },
-  t.array(t.row('OwnShutOut', { id: t.u64().primaryKey(), name: t.string() })),
+  t.array(t.row('ShutOutRow', { id: t.u64().primaryKey(), name: t.string() })),
   (ctx) => ownShutOutRows(ctx.db as unknown as WorldReducerContext['db'], accountOf(ctx.sender)),
 );
 
@@ -24825,11 +24825,15 @@ export const dropLetter = spacetimedb.reducer({ box: t.string(), id: t.u64() }, 
   mailboxBeside(ctx.db, contentRegistry(ctx), box, place, refuse); dropLetterFor(ctx, accountOf(ctx.sender), id, refuse);
 });
 
+/** What a paid bill does, by the first part of its key. */
+const billsPaid: BillsPaid = {};
 /** Pays what a letter of the world asks for. */
 export const payLetterBill = spacetimedb.reducer({ box: t.string(), id: t.u64() }, (ctx, { box, id }) => {
   const place = requirePostUser(ctx), refuse = (code: string): never => { throw new SenderError(code); };
   mailboxBeside(ctx.db, contentRegistry(ctx), box, place, refuse);
-  payPost(ctx, (balanceBronze) => payLetterBillFor(ctx, accountOf(ctx.sender), id, balanceBronze, refuse).balanceBronze);
+  let key = '';
+  payPost(ctx, (balanceBronze) => { const paid = payLetterBillFor(ctx, accountOf(ctx.sender), id, balanceBronze, refuse); key = paid.key; return paid.balanceBronze; });
+  tellBillPaid(ctx, contentRegistry(ctx), billsPaid, key);
 });
 
 /** No more letters from who wrote this one; and yes again. */

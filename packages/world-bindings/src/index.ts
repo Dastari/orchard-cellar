@@ -144,6 +144,7 @@ import DistributeInventoryItemReducer from "./distribute_inventory_item_reducer"
 import DonateWillowApplesReducer from "./donate_willow_apples_reducer";
 import DropFriendReducer from "./drop_friend_reducer";
 import DropInventoryCursorReducer from "./drop_inventory_cursor_reducer";
+import DropLetterReducer from "./drop_letter_reducer";
 import DropSelectedReducer from "./drop_selected_reducer";
 import EditResidenceArchitectureReducer from "./edit_residence_architecture_reducer";
 import EndDeveloperModeReducer from "./end_developer_mode_reducer";
@@ -180,6 +181,7 @@ import LeaveChatChannelReducer from "./leave_chat_channel_reducer";
 import LeaveGuildReducer from "./leave_guild_reducer";
 import LeaveLodestoneReducer from "./leave_lodestone_reducer";
 import LeavePartyReducer from "./leave_party_reducer";
+import LetInWriterReducer from "./let_in_writer_reducer";
 import LookAtSceneReducer from "./look_at_scene_reducer";
 import LookThroughSpyglassReducer from "./look_through_spyglass_reducer";
 import LowerSpyglassReducer from "./lower_spyglass_reducer";
@@ -191,6 +193,8 @@ import MovePlaceableItemReducer from "./move_placeable_item_reducer";
 import NameLiveMapReducer from "./name_live_map_reducer";
 import OpenHearthStashReducer from "./open_hearth_stash_reducer";
 import OpenHearthSupplyCacheReducer from "./open_hearth_supply_cache_reducer";
+import OpenLetterReducer from "./open_letter_reducer";
+import PayLetterBillReducer from "./pay_letter_bill_reducer";
 import PickupEmbeddedArrowReducer from "./pickup_embedded_arrow_reducer";
 import PickupHearthFurnitureReducer from "./pickup_hearth_furniture_reducer";
 import PickupQuestWorldItemReducer from "./pickup_quest_world_item_reducer";
@@ -234,6 +238,7 @@ import SelectHotbarReducer from "./select_hotbar_reducer";
 import SellMerchantCartReducer from "./sell_merchant_cart_reducer";
 import SellMerchantItemReducer from "./sell_merchant_item_reducer";
 import SendChatMessageReducer from "./send_chat_message_reducer";
+import SendLetterReducer from "./send_letter_reducer";
 import SendParcelReducer from "./send_parcel_reducer";
 import SendWhisperReducer from "./send_whisper_reducer";
 import SendWorldSpeechReducer from "./send_world_speech_reducer";
@@ -245,6 +250,7 @@ import SetDisplayNameReducer from "./set_display_name_reducer";
 import SetFollowedSpellTrailReducer from "./set_followed_spell_trail_reducer";
 import SetHomesteadMemberRoleReducer from "./set_homestead_member_role_reducer";
 import SetInputReducer from "./set_input_reducer";
+import SetLettersFromFriendsOnlyReducer from "./set_letters_from_friends_only_reducer";
 import SetMessageOfDayReducer from "./set_message_of_day_reducer";
 import SetMovementReducer from "./set_movement_reducer";
 import SetQuestPinnedReducer from "./set_quest_pinned_reducer";
@@ -258,6 +264,7 @@ import SetWorldTimeReducer from "./set_world_time_reducer";
 import SetWorldWeatherReducer from "./set_world_weather_reducer";
 import SetWorldWindDirectionReducer from "./set_world_wind_direction_reducer";
 import ShipFreightReducer from "./ship_freight_reducer";
+import ShutOutWriterReducer from "./shut_out_writer_reducer";
 import SitHearthFurnitureReducer from "./sit_hearth_furniture_reducer";
 import SkipRogueRewardReducer from "./skip_rogue_reward_reducer";
 import SkipSceneReducer from "./skip_scene_reducer";
@@ -409,6 +416,8 @@ import OwnInventoryCursorRow from "./own_inventory_cursor_table";
 import OwnInventoryOverflowRow from "./own_inventory_overflow_table";
 import OwnInventorySlotsRow from "./own_inventory_slots_table";
 import OwnKnownRecipesRow from "./own_known_recipes_table";
+import OwnLettersRow from "./own_letters_table";
+import OwnMailChoiceRow from "./own_mail_choice_table";
 import OwnMembershipRow from "./own_membership_table";
 import OwnNearbySpellPagesRow from "./own_nearby_spell_pages_table";
 import OwnOpenChestSlotsRow from "./own_open_chest_slots_table";
@@ -450,6 +459,7 @@ import OwnShipmentRow from "./own_shipment_table";
 import OwnShopHungerRow from "./own_shop_hunger_table";
 import OwnShopSparedRow from "./own_shop_spared_table";
 import OwnShownRow from "./own_shown_table";
+import OwnShutOutRow from "./own_shut_out_table";
 import OwnSpellCastsRow from "./own_spell_casts_table";
 import OwnSpellsRow from "./own_spells_table";
 import OwnStatsRow from "./own_stats_table";
@@ -1840,6 +1850,20 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnKnownRecipesRow),
+  ownLetters: __table({
+    name: 'own_letters',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnLettersRow),
+  ownMailChoice: __table({
+    name: 'own_mail_choice',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnMailChoiceRow),
   ownMembership: __table({
     name: 'own_membership',
     indexes: [
@@ -2127,6 +2151,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnShownRow),
+  ownShutOut: __table({
+    name: 'own_shut_out',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnShutOutRow),
   ownSpellCasts: __table({
     name: 'own_spell_casts',
     indexes: [
@@ -2388,6 +2419,7 @@ const reducersSchema = __reducers(
   __reducerSchema("donate_willow_apples", DonateWillowApplesReducer),
   __reducerSchema("drop_friend", DropFriendReducer),
   __reducerSchema("drop_inventory_cursor", DropInventoryCursorReducer),
+  __reducerSchema("drop_letter", DropLetterReducer),
   __reducerSchema("drop_selected", DropSelectedReducer),
   __reducerSchema("edit_residence_architecture", EditResidenceArchitectureReducer),
   __reducerSchema("end_developer_mode", EndDeveloperModeReducer),
@@ -2424,6 +2456,7 @@ const reducersSchema = __reducers(
   __reducerSchema("leave_guild", LeaveGuildReducer),
   __reducerSchema("leave_lodestone", LeaveLodestoneReducer),
   __reducerSchema("leave_party", LeavePartyReducer),
+  __reducerSchema("let_in_writer", LetInWriterReducer),
   __reducerSchema("look_at_scene", LookAtSceneReducer),
   __reducerSchema("look_through_spyglass", LookThroughSpyglassReducer),
   __reducerSchema("lower_spyglass", LowerSpyglassReducer),
@@ -2435,6 +2468,8 @@ const reducersSchema = __reducers(
   __reducerSchema("name_live_map", NameLiveMapReducer),
   __reducerSchema("open_hearth_stash", OpenHearthStashReducer),
   __reducerSchema("open_hearth_supply_cache", OpenHearthSupplyCacheReducer),
+  __reducerSchema("open_letter", OpenLetterReducer),
+  __reducerSchema("pay_letter_bill", PayLetterBillReducer),
   __reducerSchema("pickup_embedded_arrow", PickupEmbeddedArrowReducer),
   __reducerSchema("pickup_hearth_furniture", PickupHearthFurnitureReducer),
   __reducerSchema("pickup_quest_world_item", PickupQuestWorldItemReducer),
@@ -2478,6 +2513,7 @@ const reducersSchema = __reducers(
   __reducerSchema("sell_merchant_cart", SellMerchantCartReducer),
   __reducerSchema("sell_merchant_item", SellMerchantItemReducer),
   __reducerSchema("send_chat_message", SendChatMessageReducer),
+  __reducerSchema("send_letter", SendLetterReducer),
   __reducerSchema("send_parcel", SendParcelReducer),
   __reducerSchema("send_whisper", SendWhisperReducer),
   __reducerSchema("send_world_speech", SendWorldSpeechReducer),
@@ -2489,6 +2525,7 @@ const reducersSchema = __reducers(
   __reducerSchema("set_followed_spell_trail", SetFollowedSpellTrailReducer),
   __reducerSchema("set_homestead_member_role", SetHomesteadMemberRoleReducer),
   __reducerSchema("set_input", SetInputReducer),
+  __reducerSchema("set_letters_from_friends_only", SetLettersFromFriendsOnlyReducer),
   __reducerSchema("set_message_of_day", SetMessageOfDayReducer),
   __reducerSchema("set_movement", SetMovementReducer),
   __reducerSchema("set_quest_pinned", SetQuestPinnedReducer),
@@ -2502,6 +2539,7 @@ const reducersSchema = __reducers(
   __reducerSchema("set_world_weather", SetWorldWeatherReducer),
   __reducerSchema("set_world_wind_direction", SetWorldWindDirectionReducer),
   __reducerSchema("ship_freight", ShipFreightReducer),
+  __reducerSchema("shut_out_writer", ShutOutWriterReducer),
   __reducerSchema("sit_hearth_furniture", SitHearthFurnitureReducer),
   __reducerSchema("skip_rogue_reward", SkipRogueRewardReducer),
   __reducerSchema("skip_scene", SkipSceneReducer),

@@ -1,0 +1,6 @@
+- Letters. At a mailbox you write to any player by the name of one of their characters, or answer a letter. A stamp costs 20 bronze and the letter is there after ten minutes, also when they are not playing. Only they can read it.
+- Post boxes stand on the village square and at the quay. For your farm you can build a mailbox at the workbench: plain, red, blue or green. The flag goes up when something waits for you.
+- Parcels have moved from the notice board to the post box beside it. At home they come out of your own mailbox.
+- Express post: 5 silver more, and a letter or parcel is there in one minute.
+- The village writes back: a thank you when you bring an order of the week, and a letter when something you gave for has been put up.
+- You decide who may write to you: everybody, or friends only. And one button takes no more letters from somebody.
