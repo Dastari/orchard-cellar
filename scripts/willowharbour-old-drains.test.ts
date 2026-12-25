@@ -5,8 +5,8 @@ import {
   mapDocumentSemanticHash, parseMapDocumentV3, terrainPlacementRefusal, TOPSIDE_SPACE_ID,
 } from '../packages/sim/src/index.js';
 import { createIslandWalker } from '../packages/engine/src/island-walker.js';
-import { RELEASE_STEPS } from './release-map/steps.js';
 import type { ArtEntry } from './small-place.js';
+import { BROOK_HATCH, buildDrainsHatches, inHatchesSite, SMITHY_HATCH } from './willowharbour-village/drains-hatches.js';
 import { buildOldDrains, GREAT_BARREL, GREEN_HATCH, inDrainsSite, OLD_DRAINS_PIECES, OLD_DRAINS_THINGS, QUAY_HATCH } from './willowharbour-village/old-drains.js';
 
 const registry = bootstrapContentRegistry(), landmarks = activeSurvivalLandmarks(registry, TOPSIDE_SPACE_ID);
@@ -57,12 +57,25 @@ describe('the old drains map step', () => {
   it('knows its pieces and leads down and up again', () => {
     const known = new Set([...registry.objects.values()].map(({ components }) => components.sprite?.asset as string));
     expect(OLD_DRAINS_PIECES.filter(name => !known.has(name))).toEqual([]);
-    const { portals = [], ...space } = registry.spaces.get('space:old_drains')!;
+    const { portals = [], ...space } = registry.spaces.get('space:old_drains_ways')!;
     expect([...registry.spaces.values()].filter(({ spaceId }) => spaceId === space.spaceId)).toHaveLength(1);
-    for (const [x, y] of [QUAY_HATCH, GREEN_HATCH]) {
+    for (const [x, y] of [QUAY_HATCH, GREEN_HATCH, BROOK_HATCH, SMITHY_HATCH]) {
       expect(portals.filter(({ fromTileX, fromTileY, toSpace }) => fromTileX === x && fromTileY === y && toSpace === space.id)).toHaveLength(1);
       expect(portals.filter(({ toTileX, toTileY, fromSpace }) => toTileX === x && toTileY === y + 1 && fromSpace === space.id)).toHaveLength(1);
     }
-    expect(RELEASE_STEPS).toContain('old-drains');
+  });
+
+  it('puts two more hatches down in the grass, by the brook and behind the smithy', () => {
+    const cells = { ...base.cells }, beside = (x: number, y: number) => [BROOK_HATCH, SMITHY_HATCH].some(([a, b]) => Math.abs(x - a) <= 4 && Math.abs(y - b) <= 4);
+    for (const [a, b] of [BROOK_HATCH, SMITHY_HATCH]) for (let y = b - 4; y <= b + 4; y += 1) for (let x = a - 4; x <= a + 4; x += 1) cells[`${x},${y}`] = { elevation: 0, surface: 'grass', biome: 'meadow' };
+    const ground = parse(JSON.stringify({ ...base, cells, objects: base.objects.filter(({ tileX, tileY }) => !beside(tileX, tileY)) }));
+    const make = (tables = {}, map = ground) => buildDrainsHatches(map, tables, registry, artOf, art.revision), target = parse(JSON.stringify(make().document));
+    expect(target.objects.filter(({ id }) => id.startsWith('drains-hatches-')).map(({ tileX, tileY }) => [tileX, tileY])).toEqual([[...BROOK_HATCH], [...SMITHY_HATCH]]);
+    expect(target.cells).toEqual(ground.cells);
+    expect(mapDocumentSemanticHash(parse(applyMapDocumentDelta(target, createMapDocumentDelta(target, ground))))).toBe(mapDocumentSemanticHash(ground));
+    const { walk } = createIslandWalker(target);
+    for (const [x, y] of [BROOK_HATCH, SMITHY_HATCH]) { expect(walk(x, y + 1, 0, -1)).toBe(true); expect([inHatchesSite(x, y), inHatchesSite(x + 1, y), inHatchesSite(x, y + 1)]).toEqual([true, true, false]); }
+    expect(() => make({ world_chest: [{ id: 1, spaceId: 0, tileX: 133, tileY: 376 }] })).toThrow('somebody has settled');
+    expect(() => make({}, { ...ground, cells: { ...ground.cells, [`${SMITHY_HATCH[0]},${SMITHY_HATCH[1] + 1}`]: { elevation: 1, surface: 'grass', biome: 'meadow' } } } as typeof ground)).toThrow('no level ground');
   });
 });

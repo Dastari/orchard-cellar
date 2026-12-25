@@ -1350,6 +1350,29 @@
     ]
   },
   {
+    "id": "recipe:bread",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:bread",
+      "count": 2
+    },
+    "stationRequirement": {
+      "objectTag": "station.oven"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:dough",
+        "count": 1
+      },
+      {
+        "item": "item:wood",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "recipe:bread_oven",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -5995,6 +6018,346 @@
     ]
   },
   {
+    "id": "recipe:furniture_bakery_bread_wall",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_bakery_bread_wall",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:bakery_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:dough",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:dough",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_bakery_counter",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_bakery_counter",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:bakery_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:dough",
+        "item:dough",
+        "item:dough"
+      ],
+      [
+        "item:plank",
+        "item:blue_dye",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_bakery_flour_chute",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_bakery_flour_chute",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:bakery_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:linen_cloth",
+        "item:rope",
+        "item:linen_cloth"
+      ],
+      [
+        "item:plank",
+        "item:flour",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_bakery_great_oven",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_bakery_great_oven",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:bakery_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:brick",
+        "item:brick",
+        "item:brick"
+      ],
+      [
+        "item:iron_rod",
+        "item:dough",
+        "item:iron_rod"
+      ],
+      [
+        "item:cut_stone",
+        "item:cut_stone",
+        "item:cut_stone"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_bakery_leaven",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_bakery_leaven",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:bakery_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:clay",
+        "item:flour",
+        "item:clay"
+      ],
+      [
+        "item:clay",
+        "item:water",
+        "item:clay"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_bakery_paper_gulls",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_bakery_paper_gulls",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:bakery_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:stick",
+        "item:stick",
+        "item:stick"
+      ],
+      [
+        "item:fiber",
+        "item:fiber",
+        "item:fiber"
+      ],
+      [
+        "item:paper",
+        "item:paper",
+        "item:paper"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_bakery_tray_rack",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_bakery_tray_rack",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:bakery_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:dough",
+        "item:plank"
+      ],
+      [
+        "item:stick",
+        "item:dough",
+        "item:stick"
+      ],
+      [
+        "item:plank",
+        "item:iron_piece",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_bakery_trough",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_bakery_trough",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:bakery_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:linen_cloth",
+        "item:flour",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:stick",
+        null,
+        "item:stick"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_bakery_window",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_bakery_window",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:bakery_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:wool_cloth",
+        "item:plank",
+        "item:wool_cloth"
+      ],
+      [
+        "item:glass_pane",
+        "item:plank",
+        "item:glass_pane"
+      ],
+      [
+        "item:dough",
+        "item:plank",
+        "item:candle"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_bakery_work_table",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_bakery_work_table",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:bakery_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:flour",
+        "item:cranberry",
+        "item:flour"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:stick",
+        null,
+        "item:stick"
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_camp_barrel",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -6362,6 +6725,380 @@
         "item:stick",
         "item:stick",
         "item:stick"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_cottage_berth_boat_bed",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_cottage_berth_boat_bed",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:cottage_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:canvas",
+        "item:plank"
+      ],
+      [
+        "item:wool",
+        "item:red_dye",
+        "item:wool"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_cottage_berth_seal_bed",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_cottage_berth_seal_bed",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:cottage_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:yarn",
+        "item:plank"
+      ],
+      [
+        "item:wool",
+        "item:yellow_dye",
+        "item:wool"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_cottage_berth_shells_bed",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_cottage_berth_shells_bed",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:cottage_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:glass_pane",
+        "item:plank"
+      ],
+      [
+        "item:wool",
+        "item:blue_dye",
+        "item:wool"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_cottage_boats_board",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_cottage_boats_board",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:cottage_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:blue_dye",
+        "item:plank"
+      ],
+      [
+        "item:stick",
+        "item:paper",
+        "item:stick"
+      ],
+      [
+        "item:plank",
+        "item:iron_piece",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_cottage_coat_stand",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_cottage_coat_stand",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:cottage_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:plank",
+        null
+      ],
+      [
+        "item:blue_dye",
+        "item:wool_cloth",
+        "item:yarn"
+      ],
+      [
+        "item:stick",
+        "item:stick",
+        "item:stick"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_cottage_graft_bench",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_cottage_graft_bench",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:cottage_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:pear",
+        "item:clay",
+        "item:pear"
+      ],
+      [
+        "item:plank",
+        "item:fiber",
+        "item:plank"
+      ],
+      [
+        "item:stick",
+        "item:iron_piece",
+        "item:stick"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_cottage_kite",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_cottage_kite",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:cottage_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:stick",
+        null
+      ],
+      [
+        "item:stick",
+        "item:canvas",
+        "item:stick"
+      ],
+      [
+        null,
+        "item:rope",
+        "item:red_dye"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_cottage_little_boat",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_cottage_little_boat",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:cottage_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:stick",
+        "item:rope",
+        "item:stick"
+      ],
+      [
+        "item:plank",
+        "item:iron_piece",
+        "item:plank"
+      ],
+      [
+        "item:stick",
+        "item:paper",
+        "item:stick"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_cottage_net_frame",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_cottage_net_frame",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:cottage_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:rope",
+        "item:blue_dye",
+        "item:rope"
+      ],
+      [
+        "item:stick",
+        "item:fiber",
+        "item:stick"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_cottage_sewing_table",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_cottage_sewing_table",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:cottage_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:yarn",
+        "item:linen_cloth",
+        "item:yarn"
+      ],
+      [
+        "item:iron_piece",
+        "item:plank",
+        "item:candle"
+      ],
+      [
+        "item:stick",
+        null,
+        "item:stick"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_cottage_weigh_table",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_cottage_weigh_table",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:cottage_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:copper_piece",
+        "item:rope",
+        "item:copper_piece"
+      ],
+      [
+        "item:paper",
+        "item:copper_piece",
+        "item:ink"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
       ]
     ]
   },
@@ -6898,6 +7635,448 @@
         "item:glass_pane",
         "item:plank",
         "item:glass_pane"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_home_berry_bed",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_home_berry_bed",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:family_beds_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:wool",
+        "item:cranberry",
+        "item:wool"
+      ],
+      [
+        "item:plank",
+        "item:linen_cloth",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_home_double_left_bed",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_home_double_left_bed",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:family_beds_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:wool",
+        "item:linen_cloth",
+        null
+      ],
+      [
+        "item:plank",
+        "item:wool_cloth",
+        null
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_home_double_right_bed",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_home_double_right_bed",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:family_beds_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:linen_cloth",
+        "item:wool"
+      ],
+      [
+        null,
+        "item:wool_cloth",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_home_gull_bed",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_home_gull_bed",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:family_beds_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:wool",
+        "item:feather",
+        "item:wool"
+      ],
+      [
+        "item:plank",
+        "item:linen_cloth",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_home_hay_bed",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_home_hay_bed",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:family_beds_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:hay",
+        "item:wool_cloth",
+        "item:hay"
+      ],
+      [
+        "item:hay",
+        "item:red_dye",
+        "item:hay"
+      ],
+      [
+        "item:hay",
+        "item:hay",
+        "item:hay"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_home_leaf_double_left_bed",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_home_leaf_double_left_bed",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:family_beds_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:wool",
+        "item:linen_cloth",
+        null
+      ],
+      [
+        "item:plank",
+        "item:fiber",
+        null
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_home_leaf_double_right_bed",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_home_leaf_double_right_bed",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:family_beds_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:linen_cloth",
+        "item:wool"
+      ],
+      [
+        null,
+        "item:fiber",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_home_made_up_bed",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_home_made_up_bed",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:family_beds_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:wool",
+        "item:linen_cloth",
+        "item:wool"
+      ],
+      [
+        "item:plank",
+        "item:linen_cloth",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_home_star_double_left_bed",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_home_star_double_left_bed",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:family_beds_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:wool",
+        "item:blue_dye",
+        null
+      ],
+      [
+        "item:plank",
+        "item:linen_cloth",
+        null
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_home_star_double_right_bed",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_home_star_double_right_bed",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:family_beds_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:blue_dye",
+        "item:wool"
+      ],
+      [
+        null,
+        "item:linen_cloth",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_home_truckle_bed",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_home_truckle_bed",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:family_beds_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:wool",
+        "item:yarn",
+        "item:wool"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:iron_piece",
+        "item:rope",
+        "item:iron_piece"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_home_waves_double_left_bed",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_home_waves_double_left_bed",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:family_beds_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:wool",
+        "item:canvas",
+        null
+      ],
+      [
+        "item:plank",
+        "item:blue_dye",
+        null
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_home_waves_double_right_bed",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_home_waves_double_right_bed",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:family_beds_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:canvas",
+        "item:wool"
+      ],
+      [
+        null,
+        "item:blue_dye",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
       ]
     ]
   },
@@ -12921,6 +14100,491 @@
       [
         "item:plank",
         null,
+        "item:stick"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_school_bell_rope",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_school_bell_rope",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:school_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank"
+      ],
+      [
+        "item:rope"
+      ],
+      [
+        "item:yarn"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_school_boots",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_school_boots",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:school_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:leather",
+        "item:leather",
+        "item:leather"
+      ],
+      [
+        "item:leather_strip",
+        null,
+        "item:leather_strip"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_school_bridge_table",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_school_bridge_table",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:school_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:stick",
+        "item:paper",
+        "item:stick"
+      ],
+      [
+        "item:brick",
+        "item:stick",
+        "item:brick"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_school_counting_frame",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_school_counting_frame",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:school_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:stick",
+        "item:red_dye",
+        "item:stick"
+      ],
+      [
+        "item:stick",
+        "item:yellow_dye",
+        "item:stick"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_school_finds_cabinet",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_school_finds_cabinet",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:school_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:stone",
+        "item:feather",
+        "item:bone"
+      ],
+      [
+        "item:plank",
+        "item:glass_pane",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_school_height_marks",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_school_height_marks",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:school_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:paper"
+      ],
+      [
+        "item:plank",
+        "item:ink"
+      ],
+      [
+        "item:plank",
+        "item:fiber"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_school_land_map",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_school_land_map",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:school_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:stick",
+        "item:rope",
+        "item:stick"
+      ],
+      [
+        "item:parchment",
+        "item:blue_dye",
+        "item:parchment"
+      ],
+      [
+        "item:parchment",
+        "item:yellow_dye",
+        "item:parchment"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_school_low_bookshelf",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_school_low_bookshelf",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:school_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:paper",
+        "item:red_dye",
+        "item:paper"
+      ],
+      [
+        "item:paper",
+        "item:paper",
+        "item:paper"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_school_master_writing_table",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_school_master_writing_table",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:school_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:paper",
+        "item:ink",
+        "item:candle"
+      ],
+      [
+        "item:plank",
+        "item:wool_cloth",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_school_mitten_stove",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_school_mitten_stove",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:school_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:yarn",
+        "item:iron_rod",
+        "item:yarn"
+      ],
+      [
+        "item:iron_piece",
+        "item:coal",
+        "item:iron_piece"
+      ],
+      [
+        "item:brick",
+        "item:brick",
+        "item:brick"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_school_pegs",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_school_pegs",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:school_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:stick",
+        "item:stick",
+        "item:stick"
+      ],
+      [
+        "item:leather",
+        "item:wool_cloth",
+        "item:leather"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_school_pupil_writing_table",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_school_pupil_writing_table",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:school_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:ink",
+        "item:feather",
+        "item:apple"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:iron_piece",
+        null,
+        "item:iron_piece"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_school_pupil_writing_table_two",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_school_pupil_writing_table_two",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:school_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:ink",
+        "item:feather",
+        "item:paper"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:iron_piece",
+        null,
+        "item:iron_piece"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_school_slate_wall",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_school_slate_wall",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:school_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:basalt",
+        "item:basalt",
+        "item:basalt"
+      ],
+      [
+        "item:plank",
+        "item:bone",
+        "item:plank"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_school_stool",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": true,
+    "output": {
+      "item": "item:furniture_school_stool",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:school_plans"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:yarn"
+      ],
+      [
+        "item:plank"
+      ],
+      [
         "item:stick"
       ]
     ]

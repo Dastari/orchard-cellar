@@ -128,9 +128,9 @@
           }
         ],
         "rest": {
-          "space": "space:willow_inn",
-          "tileX": 16,
-          "tileY": 25
+          "space": "space:willow_watch_room",
+          "tileX": 4,
+          "tileY": 7
         }
       },
       {
@@ -276,9 +276,9 @@
           }
         ],
         "rest": {
-          "space": "space:willow_guild",
-          "tileX": 17,
-          "tileY": 25
+          "space": "space:willow_watch_room",
+          "tileX": 11,
+          "tileY": 7
         }
       }
     ],

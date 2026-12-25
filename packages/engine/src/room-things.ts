@@ -1,5 +1,6 @@
 import { objectBounds, type ArtStyle, type ContentRegistry } from '@orchard/sim';
 import { roomAt, roomWallAbove, type RoomPlan, type RoomThing } from '@orchard/sim/room-plan';
+import { lookAround, sightAlong, sightWall, type SightGround } from '@orchard/sim/sight-field';
 import { atlasFrames, type LoadedAsset } from '@orchard/ui';
 import { roomLight } from './art-styles.js';
 import { dressedArt, silhouette, type Bend } from './dressed-art.js';
@@ -62,7 +63,9 @@ export interface RoomThingsFrame {
 }
 /** Which animation and frame an asset shows now, by its own pace. */
 export function thingFrame(asset: LoadedAsset, now: number, night: boolean, phase = 0): { readonly animation: string; readonly frame: number } {
-  const { metadata } = asset, animation = insidePicture(asset, 'base', night), count = atlasFrames(metadata, animation).length;
+  const { metadata } = asset, wanted = insidePicture(asset, 'base', night), found = atlasFrames(metadata, wanted).length;
+  // Plants of the outdoors only have the picture in which they sway.
+  const animation = found > 0 ? wanted : Object.keys(metadata.animations)[0] ?? wanted, count = found > 0 ? found : atlasFrames(metadata, animation).length;
   return { animation, frame: count > 1 ? (Math.floor(now / 1000 * (metadata.animationMeta?.[animation]?.fps ?? 8)) + phase) % count : 0 };
 }
 export function enqueueRoomThings(registry: ContentRegistry, plan: RoomPlan, { context, cameraX, cameraY, scale, now, night, people, appeared, visible, enqueue }: RoomThingsFrame): void {
@@ -118,7 +121,7 @@ export function enqueueRoomThings(registry: ContentRegistry, plan: RoomPlan, { c
     } });
   });
 }
-const lamps = new WeakMap<RoomPlan, Partial<Record<'day' | 'night', readonly PointLight[]>>>();
+const lamps = new WeakMap<RoomPlan, Partial<Record<string, readonly PointLight[]>>>();
 /** The light that is everywhere in a planned room now. `night` are the hours in which windows are lit. */
 export function roomAmbient(plan: RoomPlan | undefined, ambient: RgbColor, night: boolean): RgbColor {
   const [r, g, b] = night ? plan?.night ?? [] : [];
@@ -132,26 +135,55 @@ function lampStyle(plan: RoomPlan, x: number, y: number): ArtStyle | undefined {
   }
   return undefined;
 }
-/** The light of a plan, as one field: `ambient` is there everywhere, and the lamps add to it. They burn steadily, so this is worked out once for the day and once for the night. */
-export function roomPlanLights(plan: RoomPlan, daylight: RgbColor, night = false): readonly PointLight[] {
-  const hours = night ? 'night' : 'day', known = lamps.get(plan) ?? {}, ambient = roomAmbient(plan, daylight, night);
-  if (known[hours] !== undefined) return known[hours];
-  const keep = (lights: readonly PointLight[]) => { lamps.set(plan, { ...known, [hours]: lights }); return lights; };
+/** The point of the floor by which each texel is lit: its own, or, on the face of a wall, the foot of that wall. */
+function litFeet(walls: SightGround, left: number, top: number, width: number, height: number): Float32Array {
+  const feet = new Float32Array(width * height);
+  for (let i = 0; i < width; i++) for (let j = height - 1; j >= 0; j--) {
+    const x = left + (i + .5) * LIGHT_FIELD_TEXEL, y = top + (j + .5) * LIGHT_FIELD_TEXEL;
+    feet[j * width + i] = sightWall(walls, x, y) && j + 1 < height ? feet[(j + 1) * width + i]! : y;
+  }
+  return feet;
+}
+/** How much of a lamp comes to a point of the floor. One on a wall shines from the foot of that wall. */
+function lampReach(walls: SightGround | undefined, { x, y, radius }: { readonly x: number; readonly y: number; readonly radius: number }): (x: number, foot: number) => number {
+  if (walls === undefined) return () => 1;
+  let from = y;
+  while (from < y + 80 && sightWall(walls, x, from)) from += 2;
+  const fan = lookAround(walls, [], x, from + (from === y ? 0 : 3), radius + 40);
+  return (px, foot) => {
+    const far = Math.hypot(px - fan.x, foot - fan.y);
+    // A soft edge, a texel wide on either side.
+    return far < 10 ? 1 : Math.min(1, Math.max(0, (sightAlong(fan, Math.atan2(foot - fan.y, px - fan.x)) - far + 10) / 8));
+  };
+}
+/** The light of a plan, as one field: `ambient` is there everywhere, and the lamps add to it. They burn steadily, so this is worked out once for the day and once for the night.
+ * With `walls` no lamp shines through one; that is for places in which one does not look through them either. */
+export function roomPlanLights(plan: RoomPlan, daylight: RgbColor, night = false, walls?: SightGround): readonly PointLight[] {
+  const hours = night ? 'night' : 'day', key = walls === undefined ? hours : `${hours}:walls`, known = lamps.get(plan) ?? {}, ambient = roomAmbient(plan, daylight, night);
+  if (known[key] !== undefined) return known[key];
+  const keep = (lights: readonly PointLight[]) => { lamps.set(plan, { ...known, [key]: lights }); return lights; };
   const list = (plan.lamps ?? []).filter(({ when }) => when === undefined || when === hours).map(({ at: [x, y], radius, light, strength = 1000, style }) =>
     ({ x, y, radius, colour: roomLight(light, style ?? lampStyle(plan, x, y)).map(value => value * strength / 1000) as unknown as readonly [number, number, number] }));
   if (list.length === 0) return keep([]);
   const snap = (value: number) => Math.floor(value / LIGHT_FIELD_TEXEL) * LIGHT_FIELD_TEXEL;
   const left = snap(Math.min(...list.map(lamp => lamp.x - lamp.radius))), top = snap(Math.min(...list.map(lamp => lamp.y - lamp.radius)));
   const right = Math.max(...list.map(lamp => lamp.x + lamp.radius)), bottom = Math.max(...list.map(lamp => lamp.y + lamp.radius));
-  const field = lightField(left, top, Math.ceil((right - left) / LIGHT_FIELD_TEXEL), Math.ceil((bottom - top) / LIGHT_FIELD_TEXEL), (x, y) => {
-    let r = ambient.r / 255, g = ambient.g / 255, b = ambient.b / 255;
-    for (const lamp of list) {
-      const far = Math.hypot(x - lamp.x, (y - lamp.y) * 1.1) / lamp.radius;
+  const width = Math.ceil((right - left) / LIGHT_FIELD_TEXEL), height = Math.ceil((bottom - top) / LIGHT_FIELD_TEXEL);
+  const sum = new Float32Array(width * height * 3), foot = walls === undefined ? undefined : litFeet(walls, left, top, width, height);
+  // Lamp by lamp, each only as far as it shines: a maze has hundreds.
+  for (const lamp of list) {
+    const reach = lampReach(walls, lamp), from = Math.max(0, Math.floor((lamp.x - lamp.radius - left) / LIGHT_FIELD_TEXEL)), to = Math.min(width, Math.ceil((lamp.x + lamp.radius - left) / LIGHT_FIELD_TEXEL));
+    const high = Math.max(0, Math.floor((lamp.y - lamp.radius / 1.1 - top) / LIGHT_FIELD_TEXEL)), low = Math.min(height, Math.ceil((lamp.y + lamp.radius / 1.1 - top) / LIGHT_FIELD_TEXEL));
+    for (let j = high; j < low; j++) for (let i = from; i < to; i++) {
+      const x = left + (i + .5) * LIGHT_FIELD_TEXEL, y = top + (j + .5) * LIGHT_FIELD_TEXEL, far = Math.hypot(x - lamp.x, (y - lamp.y) * 1.1) / lamp.radius;
       if (far >= 1) continue;
-      const share = (1 - far) ** 1.35;
-      r += lamp.colour[0] * share; g += lamp.colour[1] * share; b += lamp.colour[2] * share;
+      const share = (1 - far) ** 1.35 * (foot === undefined ? 1 : reach(x, foot[j * width + i]!));
+      if (share > 0) for (let channel = 0; channel < 3; channel++) sum[(j * width + i) * 3 + channel]! += lamp.colour[channel]! * share;
     }
-    return [r, g, b];
+  }
+  const field = lightField(left, top, width, height, (x, y) => {
+    const at = (Math.floor((y - top) / LIGHT_FIELD_TEXEL) * width + Math.floor((x - left) / LIGHT_FIELD_TEXEL)) * 3;
+    return [ambient.r / 255 + sum[at]!, ambient.g / 255 + sum[at + 1]!, ambient.b / 255 + sum[at + 2]!];
   });
   return keep([{ worldX: (left + right) / 2, worldY: (top + bottom) / 2, radiusTiles: Math.max(right - left, bottom - top) / 16, color: { r: 0, g: 0, b: 0 }, profile: 'steady', elevationLayer: 0, field }]);
 }

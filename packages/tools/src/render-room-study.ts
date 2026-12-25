@@ -10,6 +10,8 @@
  * first, tile by tile in a straight line each, and the film shows the walk; `--others=24,12;30,14` puts people somewhere.
  * `--measure=1280x720`: walks up and down in a window of that size, with line of sight and without in turn, and says how long a picture takes.
  * `--slow=6` does it on a processor six times slower, as in a cheap phone.
+ * `--at=400,300,480,270` shows only this part, in pixels of the space: its left and upper edge, its width and its height.
+ * `--turned=<id>,<id>` shows the wheels of these ids turned, and the ways they open and flood.
  * `--seated`: somebody of the village on every seat, as they rest there in the game.
  * `--style` turns all its rooms into another style, for a set that has more than one.
  * Needs `npm run assets:build` once, and Chrome.
@@ -55,7 +57,7 @@ function areas() {
 }
 const spots = (name: string) => flag(name)?.split('=')[1]?.split(';').map(spot => spot.split(',').map(Number)) ?? [];
 const settings = { check: flag('check') === undefined ? null : areas(), space: spaceId, own, scale: flag('native') === undefined ? 2 : 1, lit: flag('unlit') === undefined, night: flag('day') === undefined, time: flag('time')?.split('=')[1]?.split(':').map(Number) ?? null, webgl: flag('webgl') !== undefined, seated: flag('seated') !== undefined, film: flag('film')?.split('=')[1]?.split(',').map(Number) ?? null, seen: flag('seen')?.split('=')[1]?.split(',') ?? null, player: flag('player')?.split('=')[1]?.split(',').map(Number) ?? null,
-  sight: flag('sight')?.split('=')[1] ?? null, walk: spots('walk'), others: spots('others'), measure: flag('measure')?.split('=')[1]?.split('x').map(Number) ?? null };
+  sight: flag('sight')?.split('=')[1] ?? null, walk: spots('walk'), others: spots('others'), at: spots('at')[0] ?? null, turned: flag('turned')?.split('=')[1]?.split(',') ?? [], measure: flag('measure')?.split('=')[1]?.split('x').map(Number) ?? null };
 const slow = Number(flag('slow')?.split('=')[1] ?? 1);
 if (settings.sight !== null && settings.walk.length === 0 && settings.player === null) throw new Error('--sight needs --player or --walk');
 if (settings.measure !== null && (settings.sight === null || settings.walk.length < 2)) throw new Error('--measure needs --sight and a --walk of two places or more');
@@ -71,8 +73,10 @@ import {installCanvasDetail} from '/packages/engine/src/world-detail.ts';
 import {worldAtlasVariants,worldArtDiagnostics} from '/packages/ui/src/index.ts';
 import {terrainForSpace,terrainProjectedDepthAtFoot} from '/packages/engine/src/terrain.ts';
 import {GroundChunkCache} from '/packages/engine/src/ground-cache.ts';
-import {loadOverworldArt,drawOverworldAvatar,drawOverworldPoiDecoration} from '/packages/engine/src/overworld-art.ts';
+import {loadOverworldArt,drawOverworldAvatar,drawAuthoredOverworldObject,drawOverworldPoiDecoration} from '/packages/engine/src/overworld-art.ts';
 import {enqueueRoomThings,roomAmbient,roomPlanLights} from '/packages/engine/src/room-things.ts';
+import {enqueueRoomWater} from '/packages/engine/src/room-water.ts';
+import {roomPlanSightGround} from '/packages/sim/src/sight-field.ts';
 import {LineOfSight} from '/packages/client/src/line-of-sight.ts';
 import {darkRooms,drawRoomCover} from '/packages/engine/src/room-dark.ts';
 import {windowsLitAt} from '/packages/engine/src/window-lights.ts';
@@ -92,12 +96,13 @@ try{
  let {scale}=settings;const shapes=[...space.roomPlan.rooms.flatMap(room=>room.shapes.map(shape=>({shape,height:room.height}))),...space.roomPlan.doors.map(door=>({shape:door.bounds,height:0}))]
    .map(({shape,height})=>shape.length===3?[shape[0]-shape[2],shape[1]-shape[2]-height,shape[0]+shape[2],shape[1]+shape[2]]:[shape[0],shape[1]-height,shape[2],shape[3]]);
  let left=Math.min(...shapes.map(b=>b[0]))-24,top=Math.min(...shapes.map(b=>b[1]))-24,width=Math.max(...shapes.map(b=>b[2]))+24-left,height=Math.max(...shapes.map(b=>b[3]))+24-top;
+ if(settings.at)[left,top,width,height]=settings.at;
  const canvas=document.createElement('canvas');canvas.width=width*scale;canvas.height=height*scale;
  const page=canvas.getContext('2d'),gpu=settings.webgl?new WebGLWorldPassBackend():null,ctx=gpu?.context??page;gpu?.reserve(canvas.width,canvas.height,canvas.width,canvas.height);ctx.imageSmoothingEnabled=false;
  const terrain=terrainForSpace(space,1,1,registry),sky0=celestialLightingAtTick(0n),off={intensity:0,illumination:{r:0,g:0,b:0}};
  const night=settings.time?windowsLitAt(BigInt(Math.round(dayProgressAtClockTime(...settings.time)*AUTHORITY_TICKS_PER_DAY))):settings.night,ambient=roomAmbient(space.roomPlan,space.ambient,night);
  const sky={...sky0,diffuse:ambient,combined:ambient,sun:{...sky0.sun,...off},moon:{...sky0.moon,...off}};
- const lightmap=new TileLightmap(),lighting=new WorldLightingRenderer(terrain),ground=new GroundChunkCache(),dark=settings.seen&&darkRooms({...space.roomPlan,dark:true},new Set(settings.seen)),lights=roomPlanLights(dark?.plan??space.roomPlan,space.ambient,night),visible={left,top,right:left+width,bottom:top+height};
+ const lightmap=new TileLightmap(),lighting=new WorldLightingRenderer(terrain),ground=new GroundChunkCache(),dark=settings.seen&&darkRooms({...space.roomPlan,dark:true},new Set(settings.seen)),lights=roomPlanLights(dark?.plan??space.roomPlan,space.ambient,night,space.sight==='full'?roomPlanSightGround(registry,space.roomPlan,space.sizeTiles):undefined),turned=new Set(settings.turned),visible={left,top,right:left+width,bottom:top+height};
  if(settings.lit){
    if(!await worldAtlasVariants.prepare()||!worldAtlasVariants.commit())throw new Error('Lighting atlas unavailable');
    setWorldAssetPresentation(ctx,worldAtlasVariants,'omit-baked-shadow');
@@ -119,6 +124,8 @@ try{
    const {worldDepthItems,enqueueWorldDepth}=createGameplayPainter({terrain,context:ctx,scale,seasonalDynamic:settings.lit,
      projectionAt:(x,y)=>terrainProjectedDepthAtFoot(terrain,x,y),drawWorldReceiver:(x,y,draw,face='south')=>settings.lit?lighting.drawReceiver(ctx,x,y,0,face,draw):draw()});
    enqueueRoomThings(registry,dark?.plan??space.roomPlan,{context:ctx,cameraX:left,cameraY:top,scale,now,night,...(fade?{people:()=>crowd}:{}),visible,enqueue:enqueueWorldDepth});
+   enqueueRoomWater(space.roomPlan,turned,{context:ctx,cameraX:left,cameraY:top,scale,now,visible,enqueue:enqueueWorldDepth});
+   for(const {placeable,tileX,tileY} of (space.landmarks??[]).flatMap(landmark=>landmark.decorations)){const asset=placeable&&registry.objects.get(placeable.object)?.components.sprite?.asset,x=tileX*16+8,y=(tileY+1)*16;if(asset)enqueueWorldDepth(x,y,{footY:y,elevationLayer:0,depthPhase:'entity',tie:'placeable:'+placeable.runtimeId,draw:()=>{const art=lazyArt.artSlot(asset).loaded;if(art)lighting.drawReceiver(ctx,x,y,0,'south',()=>drawAuthoredOverworldObject(ctx,art,turned.has(placeable.runtimeId)?'on':'base',0,x,y,left,top,scale));}});}
    // The tables on which quests lay their things out.
    for(const {id,tileX,tileY} of space.surfaces??[]){const x=tileX*16+8,y=(tileY+1)*16;enqueueWorldDepth(x,y,{footY:y,elevationLayer:0,depthPhase:'entity',tie:'surface:'+id,draw:()=>{const table=()=>drawOverworldPoiDecoration(ctx,art,'marlow_tent_table',x,y,left,top,scale);if(settings.lit)lighting.drawReceiver(ctx,x,y,0,'south',table);else table();}});}
    crowd.forEach(({x,y},index)=>enqueueWorldDepth(x,y,{footY:y,elevationLayer:0,depthPhase:'entity',tie:'player:'+index,draw:()=>drawOverworldAvatar(ctx,art,x,y,'down',false,0,left,top,scale,null)}));

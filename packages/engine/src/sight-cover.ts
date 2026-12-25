@@ -1,6 +1,6 @@
 import { roomAt, roomHolds, roomWallHeight, type RoomPlan, type RoomShape } from '@orchard/sim/room-plan';
 import { SIGHT_CELL, SIGHT_FADE, sightWall, type SightFan, type SightGround } from '@orchard/sim/sight-field';
-import { markCanvasRevision } from './webgl/hooks.js';
+import { markCanvasRevision, webglWorldBackend } from './webgl/hooks.js';
 
 /**
  * The dark over what is out of sight (wiki: Decisions/World-D6). The ground is painted whole and once. Over it lies one small
@@ -67,10 +67,46 @@ export function sightOutline(fan: SightFan, ground: SightGround, rise: (x: numbe
   return { floor: straightened(floor), faces, edges };
 }
 
+/** A part of the cover in cells. `alpha` is how dark all of it is, or -1 where that changes. */
+export interface CoverPart { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number; readonly alpha: number }
+/** Cells in one block of the cover, and how much darkness may differ within a plain one. */
+const BLOCK = 4, PLAIN = 2;
+/**
+ * Splits the cover into plain parts and the rest. Laying a soft picture over the whole window is the dearest thing of the dark on a
+ * Canvas without a graphics card; most of it is plain, and a plain rectangle costs a fraction. What is clear is left out.
+ */
+export function coverParts(rgba: Uint8ClampedArray | Uint8Array, wide: number, high: number): readonly CoverPart[] {
+  const across = Math.ceil(wide / BLOCK), down = Math.ceil(high / BLOCK), done: CoverPart[] = [];
+  /** The one darkness of a block and of the cells round it, which its soft edge would mix in. */
+  const plain = (bx: number, by: number): number => {
+    const x1 = Math.min(wide, (bx + 1) * BLOCK + 1), y1 = Math.min(high, (by + 1) * BLOCK + 1), x0 = Math.max(0, bx * BLOCK - 1), y0 = Math.max(0, by * BLOCK - 1);
+    let least = 255, most = 0;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const alpha = rgba[(y * wide + x) * 4 + 3]!; if (alpha < least) least = alpha; if (alpha > most) most = alpha; if (most - least > PLAIN) return -1; }
+    return most <= PLAIN ? 0 : most;
+  };
+  let above: CoverPart[] = [];
+  for (let by = 0; by < down; by++) {
+    const row: CoverPart[] = [], top = by * BLOCK, bottom = Math.min(high, top + BLOCK);
+    for (let bx = 0; bx < across;) {
+      const alpha = plain(bx, by); let end = bx + 1;
+      while (end < across && plain(end, by) === alpha) end++;
+      if (alpha !== 0) {
+        const left = bx * BLOCK, right = Math.min(wide, end * BLOCK), over = above.find(part => part.left === left && part.right === right && part.alpha === alpha);
+        row.push(over === undefined ? { left, top, right, bottom, alpha } : { ...over, bottom });
+        if (over !== undefined) done.splice(done.indexOf(over), 1);
+        done.push(row.at(-1)!);
+      }
+      bx = end;
+    }
+    above = row;
+  }
+  return done;
+}
+
 type Surface = { readonly canvas: HTMLCanvasElement; readonly context: CanvasRenderingContext2D };
-function surface(width: number, height: number): Surface | null {
+function surface(width: number, height: number, read = false): Surface | null {
   const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
-  const context = canvas.getContext('2d');
+  const context = canvas.getContext('2d', read ? { willReadFrequently: true } : undefined);
   return context === null ? null : { canvas, context };
 }
 /** Leaves out the points along a straight wall. */
@@ -96,6 +132,8 @@ export class SightCover {
   private nowTop = 0;
   private memory?: Surface | null;
   private view?: Surface | null;
+  /** What the view is made of. Only a Canvas is drawn in parts: a graphics card lays one picture over everything at once. */
+  private parts?: readonly CoverPart[];
   private readonly squares: Uint8Array;
   private readonly wide: number;
   private learnt?: SightFan;
@@ -198,12 +236,13 @@ export class SightCover {
   draw(context: CanvasRenderingContext2D, cameraX: number, cameraY: number, scale: number, width: number, height: number): void {
     const left = Math.floor(cameraX / COVER_CELL) - 1, top = Math.floor(cameraY / COVER_CELL) - 1;
     const wide = Math.ceil(width / scale / COVER_CELL) + 3, high = Math.ceil(height / scale / COVER_CELL) + 3;
-    if (this.view === undefined || this.view !== null && (this.view.canvas.width !== wide || this.view.canvas.height !== high)) { this.view = surface(wide, high); this.drawn = ''; }
+    const whole = webglWorldBackend(context) !== undefined;
+    if (this.view === undefined || this.view !== null && (this.view.canvas.width !== wide || this.view.canvas.height !== high)) { this.view = surface(wide, high, !whole); this.drawn = ''; }
     const view = this.view;
     if (view === null) return;
     const key = `${this.turn}:${left}:${top}`;
     if (key !== this.drawn) {
-      this.drawn = key;
+      this.drawn = key; this.parts = undefined;
       const into = view.context, veil = VEIL[this.mode];
       into.globalCompositeOperation = 'copy'; into.globalAlpha = this.mode === 'soft' ? veil : 1; into.fillStyle = DARK; into.fillRect(0, 0, wide, high);
       into.globalCompositeOperation = 'destination-out';
@@ -212,10 +251,18 @@ export class SightCover {
       if (this.now) into.drawImage(this.now.canvas, this.nowLeft / COVER_CELL - left, this.nowTop / COVER_CELL - top);
       markCanvasRevision(view.canvas, ++revisions);
     }
-    const smooth = context.imageSmoothingEnabled;
+    const { imageSmoothingEnabled: smooth, globalAlpha: alpha, fillStyle } = context, x = (cell: number) => ((left + cell) * COVER_CELL - cameraX) * scale, y = (cell: number) => ((top + cell) * COVER_CELL - cameraY) * scale;
+    const picture = () => context.drawImage(view.canvas, 0, 0, wide, high, x(0), y(0), wide * COVER_CELL * scale, high * COVER_CELL * scale);
     context.imageSmoothingEnabled = true;
-    context.drawImage(view.canvas, 0, 0, wide, high, (left * COVER_CELL - cameraX) * scale, (top * COVER_CELL - cameraY) * scale, wide * COVER_CELL * scale, high * COVER_CELL * scale);
-    context.imageSmoothingEnabled = smooth;
+    if (whole) picture();
+    else for (const part of this.parts ??= coverParts(view.context.getImageData(0, 0, wide, high).data, wide, high)) {
+      // Whole pixels, so that two parts neither overlap nor leave a line between them.
+      const x0 = Math.max(0, Math.round(x(part.left))), y0 = Math.max(0, Math.round(y(part.top))), across = Math.min(width, Math.round(x(part.right))) - x0, down = Math.min(height, Math.round(y(part.bottom))) - y0;
+      if (across <= 0 || down <= 0) continue;
+      if (part.alpha > 0) { context.globalAlpha = alpha * part.alpha / 255; context.fillStyle = DARK; context.fillRect(x0, y0, across, down); context.globalAlpha = alpha; continue; }
+      context.save(); context.beginPath(); context.rect(x0, y0, across, down); context.clip(); picture(); context.restore();
+    }
+    context.imageSmoothingEnabled = smooth; context.fillStyle = fillStyle;
   }
 }
 let revisions = 0;
