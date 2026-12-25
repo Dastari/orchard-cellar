@@ -4,11 +4,15 @@ import { parseGuildDefinition, parseQuestDefinition, placeAreas, QUEST_OWN_COUNT
 import { bootstrapContentRegistry } from '@orchard/sim/content/bootstrap-registry';
 import { QUEST_CONDITIONS_TODAY, QUEST_EFFECTS_TODAY, questBeyondToday, runtimeQuestGraph, type QuestGraph } from '@orchard/sim/quest-engine';
 import { abandonQuest, acceptQuest, countQuestWork, creditQuestSpeaker, openQuestGoal, ownQuestResource, questFacts, questMoment, refreshQuests, turnInQuest, visitQuestPlaces } from './quest-runs.js';
+import { joinPlayerGuild } from './guilds.js';
 import { QuestsBefore } from './quests-before.fixture.js';
 import { QuestWorld } from './quest-runs.fixture.js';
 
-const registry = bootstrapContentRegistry(), QUESTS = [...registry.quests.values()].filter(({ retired }) => retired !== true).map(({ id }) => id.slice('quest:'.length));
+const registry = bootstrapContentRegistry(), QUESTS = [...registry.quests.values()].filter(({ retired, offerWhen }) => retired !== true && offerWhen === undefined).map(({ id }) => id.slice('quest:'.length));
 const graphOf = (quest: string): QuestGraph => runtimeQuestGraph(registry, quest)!;
+
+/** The old program knew no quest that asks who one is before it is offered. Those of a guild are played through below. */
+const ASKED = [...registry.quests.values()].filter(({ retired, offerWhen }) => retired !== true && offerWhen !== undefined).map(({ id }) => id.slice('quest:'.length));
 
 /** The same keys pressed in the world of today. */
 class QuestsNow {
@@ -122,6 +126,29 @@ const LAMP: QuestContentDefinition = {
 };
 const lamps = { ...registry, quests: new Map([...registry.quests, [LAMP.id, LAMP]]) } as typeof registry;
 const world = () => { const w = new QuestWorld(lamps); return { w, keys: new QuestsNow(w) }; };
+
+describe('the quests of the Farmers\u2019 Union', () => {
+  it('are for members of enough standing, and each one gives the next rank', () => {
+    const road = ['union_first_basket', 'union_full_pantry', 'union_long_table', 'union_from_far_fields'], w = new QuestWorld(registry), keys = new QuestsNow(w), union = registry.guilds.get('guild:farmers')!;
+    expect(ASKED.filter((quest) => quest.startsWith('union_')).sort()).toEqual([...road].sort());
+    for (const quest of road) expect(w.attempt(() => keys.accept(quest)), quest).toBe('quest_not_available');
+    joinPlayerGuild(w.ctx, registry, w.identity, union.id); w.experience.set('farming', 100_000_000n);
+    road.forEach((quest, index) => {
+      const need = graphOf(quest).stages[0]!.goals.flatMap((goal) => goal.kind === 'collect' ? goal.items : []), standing = [100, 400, 900, 1_600][index]!;
+      expect(w.attempt(() => keys.accept(quest)), quest).toBe('quest_not_available');
+      const row = [...w.db['player_guild']!.rows.values()][0]!;
+      w.db['player_guild']!.id.update({ ...row, standing } as never);
+      expect(w.attempt(() => keys.accept(quest)), quest).toBeNull();
+      expect(w.attempt(() => keys.turnIn(quest)), quest).toBe('quest_objectives_incomplete');
+      for (const { itemKind, count } of need) w.put(itemKind, count);
+      keys.refresh();
+      expect(w.attempt(() => keys.turnIn(quest)), quest).toBeNull();
+      expect(w.quest(quest)).toMatchObject({ state: 'turned_in' });
+      expect(need.map(({ itemKind }) => w.bag.get(itemKind))).toEqual(need.map(() => 0));
+      expect([...w.db['player_guild']!.rows.values()][0]).toMatchObject({ rank: index + 2 });
+    });
+  });
+});
 
 describe('what is new on the server', () => {
   it('is a quest the game can play', () => {
