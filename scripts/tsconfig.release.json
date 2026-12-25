@@ -29,6 +29,7 @@
     "quest-letters-world.ts",
     "quest-upgrade-check.ts",
     "quest-upgrade-island.ts",
+    "quest-upgrade-rows.ts",
     "freight-recovery-check.ts",
     "freight-voyage-check.ts",
     "magic-connected.ts",
