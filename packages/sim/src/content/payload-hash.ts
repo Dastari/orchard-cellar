@@ -13,13 +13,16 @@ function canonicalJson(value: unknown): string {
 
 /** Platform-neutral FNV-1a keeps the registry deterministic in browsers and
  * the SpaceTimeDB runtime. A cryptographic publish hash can wrap these bytes. */
-export function contentDefinitionsHash(definitions: readonly SupportedContentDefinition[]): string {
-  return hashCanonicalDefinitions(definitions.map((definition) => {
-    if (definition.kind !== 'item' || definition.quality !== 'common') return definition;
-    const { quality, ...canonical } = definition;
-    void quality;
-    return canonical;
-  }));
+export function contentDefinitionsHash(definitions: readonly SupportedContentDefinition[], written = canonicalText): string {
+  return hashTexts([...definitions].sort((left, right) => left.id.localeCompare(right.id)).map(written));
+}
+
+/** The text of one definition that `contentDefinitionsHash` reads. */
+export function canonicalText(definition: SupportedContentDefinition): string {
+  if (definition.kind !== 'item' || definition.quality !== 'common') return canonicalJson(definition);
+  const { quality, ...canonical } = definition;
+  void quality;
+  return canonicalJson(canonical);
 }
 
 /** Fingerprints the immutable row topology independently of payload JSON. It
@@ -29,10 +32,11 @@ export function contentDefinitionRowIdentityHash(rows:readonly ContentDefinition
 }
 
 function hashCanonicalDefinitions(definitions: readonly { readonly id: string }[]): string {
-  const canonical = [...definitions]
-    .sort((left, right) => left.id.localeCompare(right.id))
-    .map(canonicalJson)
-    .join('\n');
+  return hashTexts([...definitions].sort((left, right) => left.id.localeCompare(right.id)).map(canonicalJson));
+}
+
+function hashTexts(texts: readonly string[]): string {
+  const canonical = texts.join('\n');
   let hash = 0x811c9dc5;
   for (let index = 0; index < canonical.length; index += 1) {
     hash ^= canonical.charCodeAt(index);
