@@ -161,11 +161,13 @@ export class Delver {
 }
 const rank = (wish: readonly string[], kind: string): number => { const at = wish.indexOf(kind); return at < 0 ? 99 : at; };
 
-export async function goDown(stage: Stage, name: string, sword = 'gold_sword'): Promise<Delver> {
+export async function goDown(stage: Stage, name: string, sword = 'gold_sword', friendOf?: Delver, tileX = 12): Promise<Delver> {
   const who = await stage.join(`${name}${tag}`); await who.look(3);
   await who.lever('hotbar', sword, 1, 0); await who.lever('bag', 'iron_pickaxe', 1, 3); await who.lever('skill', 'combat', 60_000);
-  await who.lever('space', 'space:delve_lobby', 12, 4); await stage.sleep(3500); await who.settled(); await who.lever('heal').catch(() => undefined); await who.key('Digit1');
-  await who.shot(`${name}-lobby`); await who.key('KeyE'); await stage.sleep(1500); await who.shot(`${name}-entrance`); await stage.sleep(1500); await who.key('KeyE');
+  if (friendOf !== undefined) await who.lever('party', friendOf.who.identity);
+  await who.lever('space', 'space:delve_lobby', tileX, 4); await stage.sleep(3500); await who.settled(); await who.lever('heal').catch(() => undefined); await who.key('Digit1');
+  if (friendOf === undefined) await who.shot(`${name}-lobby`);
+  await who.key('KeyE'); await stage.sleep(1500); if (friendOf === undefined) await who.shot(`${name}-entrance`); await stage.sleep(1500); await who.key('KeyE');
   await who.until('below', 'window.__orchardOverworld.snapshot().rogueRun !== null'); await stage.sleep(1200); await who.settled(); return new Delver(stage, who);
 }
 
@@ -190,6 +192,21 @@ export const DELVE_SCENES: Readonly<Record<string, (stage: Stage) => Promise<voi
       await stage.sleep(400); await one.who.shot(`look-${theme}-${kind}-${seed}`);
     }
     console.log(one.log.join('\n'));
+  },
+  /** Three friends: they fight together, one goes home by the rope or loses the connection, and the others go on. */
+  async delvefriends(stage) {
+    const ann = await goDown(stage, 'Ann'), bo = await goDown(stage, 'Bo', 'gold_sword', ann, 11), cy = await goDown(stage, 'Cy', 'gold_sword', ann, 13), all = [ann, bo, cy];
+    await ann.who.shot('friends-fire'); await Promise.all(all.map(one => one.boon()));
+    for (const [theme, kind, number] of [['roots', 'combat', 1], ['ice', 'elite', 5], ['drowned', 'boss', 7]] as const) {
+      await ann.who.lever('delve', `${theme}|${kind}|3`, number); await stage.sleep(2500); await Promise.all(all.map(one => one.who.settled()));
+      const fights = all.map(one => one.fight(90_000)); await stage.sleep(4000); await ann.who.shot(`friends-${theme}-${kind}`); await Promise.all(fights); await Promise.all(all.map(one => one.boon()));
+      ann.log.push(`${theme}/${kind}: ${(await Promise.all(all.map(async one => `${one.who.name} ${(await one.see()).finds.map(f => `${f.itemKind} ${f.secured}+${f.loose}`).join(',')}`))).join(' | ')}`);
+    }
+    const home = (await cy.see()).exits.find(exit => exit.destinationKind === 'home');
+    if (home !== undefined) { await cy.walk((x, y) => Math.abs(x - home.tileX) <= 1 && y >= home.tileY && y <= home.tileY + 1); await cy.who.shot('friends-stair'); await cy.who.key('KeyE'); await stage.sleep(2500); await cy.who.shot('friends-home'); }
+    ann.log.push(`Cy is at ${JSON.stringify(cy.who.at())}, the run of the others is ${(await ann.see()).run === null ? 'over' : 'on'}`);
+    await bo.who.page.close(); await stage.sleep(1500); await ann.room1(['stair', 'combat']); await ann.who.shot('friends-alone');
+    ann.log.push(`Bo is gone, Ann stands in room ${((await ann.see()).run?.roomNumber ?? -1) + 1}`); console.log(ann.log.join('\n'));
   },
   /** A strip of pictures of one room, for a film: `DELVE_FILM=theme:kind:seed:frames:ms`. */
   async delvefilm(stage) {
