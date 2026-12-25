@@ -1,4 +1,4 @@
-import { AUTHORITY_TICKS_PER_DAY } from './time.js';
+import { AUTHORITY_TICKS_PER_DAY, DAYS_PER_SEASON } from './time.js';
 
 /**
  * How fast the calendar runs beside the real clock. A day always has the same number of calendar ticks; a longer day is a
@@ -13,7 +13,16 @@ export type CalendarLead = bigint | readonly CalendarPace[];
 export const DAY_MINUTES = 46;
 /** What the owner may choose. Never shorter than the day of before: then the calendar takes at most one step for each step of
  * the clock, and the villagers' pay, which counts them one by one, misses none. Longer, and most people never see a night. */
-export const DAY_MINUTES_LIMITS = { least: 46, most: 720 } as const;
+export const DAY_MINUTES_LIMITS = { least: 46, most: 700 } as const;
+/** Whoever plays each evening at the same time wants to meet other hours of the day, and in time every season. `hour`: such a
+ * day shows (nearly) the same hour every evening. `seasons`: after at most five days the same moments of the year come again. */
+export function eveningsAlike(dayMinutes: number): 'hour' | 'seasons' | null {
+  // Two hours of play see the whole of a shorter day.
+  if (dayMinutes <= 120) return null;
+  const days = 24 * 60 / dayMinutes, near = (value: number, by: number) => value >= 0.5 && Math.abs(value - Math.round(value)) < by;
+  if (near(days, 0.04)) return 'hour';
+  return [1, 2, 3, 4, 5].some((evenings) => near(evenings * days / (DAYS_PER_SEASON * 4), 0.01)) ? 'seasons' : null;
+}
 
 const DAY = BigInt(AUTHORITY_TICKS_PER_DAY), REAL_TICKS_PER_MINUTE = 1_200n;
 const down = (value: bigint, by: bigint) => value >= 0n ? value / by : -((-value + by - 1n) / by);

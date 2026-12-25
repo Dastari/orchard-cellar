@@ -27,7 +27,7 @@ export class DayLengthLook {
   }
   end(): void { this.look = null; }
   /** What Developer tools ask for, and the words that tell it. */
-  show(clocks: Clocks, asked: UiDayLook): string {
+  show(clocks: Clocks, asked: Exclude<UiDayLook, { readonly everybody: number }>): string {
     if (asked === null) this.end();
     else if ('minutes' in asked) this.begin(clocks, asked.minutes);
     else this.later(clocks, asked.hoursLater);

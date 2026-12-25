@@ -227,6 +227,7 @@ import { readPlayerNameplates, writePlayerNameplates } from './player-ui-prefere
 import { forecastForSnapshot } from './content/snapshot-forecast.js';
 import { calendarTickForSnapshot, cropCalendarOffsetForSnapshot, snapshotTimingClocks } from './content/timing-clock.js';
 import { DayLengthLook } from './day-length-look.js';
+import { dayMinutesOf } from '@orchard/sim/calendar-pace';
 import { activeObjectFrameId, activeObjectFrameState, processJobFrameState, processJobMatchesFrame } from './content/frame-presentation.js';
 import { DyeVats, isDyeVats } from './dye-vats.js';
 import { WorkbenchCraftingWindow } from './content/workbench-crafting-window.js';
@@ -1589,7 +1590,9 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
     localStorage.setItem(CELLAR_ORE_PREVIEW_KEY, String(cellarOrePreview));
     setToast(`Cellar ore veins ${cellarOrePreview ? 'shown' : 'hidden'}`);
   },
-  lookAtDay: look => setToast(dayLook.show(snapshotTimingClocks(latestSnapshot), look)),
+  lookAtDay: look => look !== null && 'everybody' in look
+    ? showResult(network.setWorldDayMinutes(look.everybody).then(() => dayLook.end()), `A day lasts ${look.everybody} minutes now, for everybody`)
+    : setToast(dayLook.show(snapshotTimingClocks(latestSnapshot), look)),
   setQuestPinned: (questId, pinned) => showResult(
     network.setQuestPinned(questId, pinned).then(() => worldSounds.action('quest')), pinned ? 'Quest tracked' : 'Quest untracked',
   ),
@@ -8137,7 +8140,7 @@ function renderFrame(alpha = 1): void {
     lightingFallbackReason: lightingQuality.reason,
     lightingModel,
     cellarOrePreview,
-    dayLook: { minutes: dayLook.minutes, sun: formatDayTime(simTickOfDayAtAuthorityTick(dayLook.skyTick(snapshotTimingClocks(snapshot))), TICKS_PER_DAY) },
+    dayLook: { minutes: dayLook.minutes, sun: formatDayTime(simTickOfDayAtAuthorityTick(dayLook.skyTick(snapshotTimingClocks(snapshot))), TICKS_PER_DAY), world: dayMinutesOf(cropCalendarOffsetForSnapshot(snapshot)) },
     fullscreen: standaloneWebApp || documentIsFullscreen(),
     fullscreenAvailable: webFullscreenAvailable,
     pwaUpdateStatus: pwaClient.status,

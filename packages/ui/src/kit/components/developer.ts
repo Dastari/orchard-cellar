@@ -1,4 +1,5 @@
 import { weatherModeName } from '@orchard/sim/weather';
+import { DAY_MINUTES_LIMITS, eveningsAlike } from '@orchard/sim/calendar-pace';
 import { sentenceCase } from '../../wording.js';
 import type { UiElement } from '../runtime/element.js';
 import type { UiStyle } from '../layout/box.js';
@@ -20,10 +21,11 @@ export interface UiDeveloperModel {
   readonly lightingEffectsDisabled?: boolean; readonly cellarOrePreview?: boolean;
   readonly dynamicLighting?: boolean; readonly renderProtocolLabel?: string;
   /** The day as this screen draws it; `minutes` is null while it is the day of the world. */
-  readonly dayLook?: { readonly minutes: number | null; readonly sun: string };
+  readonly dayLook?: { readonly minutes: number | null; readonly sun: string; /** How long a day lasts for everybody. */ readonly world?: number };
 }
-/** A day of so many minutes, so many hours further on, or null: back to the day of the world. On this screen only. */
-export type UiDayLook = { readonly minutes: number } | { readonly hoursLater: number } | null;
+/** A day of so many minutes, so many hours further on, or null: back to the day of the world. On this screen only. Only
+ * `everybody` changes the world. */
+export type UiDayLook = { readonly minutes: number } | { readonly hoursLater: number } | { readonly everybody: number } | null;
 const DAY_LOOKS = [46, 190, 450] as const;
 export interface UiDeveloperOptions {
   readonly model: UiDeveloperModel; readonly tab?: UiDeveloperTab; readonly layout?: UiStyle;
@@ -55,7 +57,14 @@ export function uiDeveloper(options: UiDeveloperOptions): UiDeveloperElement {
   const lookLength=uiSlider({id:'developer.day-look-minutes',label:'How long is a day, in minutes',min:10,max:600,step:5,value:DAY_LOOKS[0],valueLabel:true,onCommit:minutes=>lookAt({minutes})});
   const lookLater=lookButton('later','Sun + 1 hour',{hoursLater:1}),lookEnd=lookButton('end','End the look',null);
   const lookNote=uiText('',{wrap:true}),lookAct=uiFlex({direction:'row',wrap:true,width:'grow',gap:4},[lookLater,lookEnd]);
-  const dayLook=uiFlex({direction:'column',width:'grow',gap:8},[uiText('How long is a day? A look, on your screen only',{wrap:true}),uiFlex({direction:'row',wrap:true,width:'grow',gap:4},looks),lookLength,lookAct,lookNote]);
+  // Two presses: the first says what will happen. Looking at another length asks anew.
+  let sure:number|null=null;
+  const everybody=uiButton({id:'developer.day-everybody',label:'',layout:{width:'grow',shrink:0},onPress:()=>{
+    const minutes=model.dayLook?.minutes??null; if(minutes===null)return;
+    if(sure===minutes){sure=null;lookAt({everybody:minutes});}else sure=minutes;
+    updateDeveloper(model);
+  }}),everybodyNote=uiText('',{wrap:true});
+  const dayLook=uiFlex({direction:'column',width:'grow',gap:8},[uiText('How long is a day? A look, on your screen only',{wrap:true}),uiFlex({direction:'row',wrap:true,width:'grow',gap:4},looks),lookLength,lookAct,lookNote,everybody,everybodyNote]);
   const page=(children:readonly UiElement[])=>uiScrollArea({gap:8},children);
   const pages:Record<UiDeveloperTab,UiElement>={
     world:page([uiFlex({direction:'row',wrap:true,width:'grow',gap:4},[previous,next]),uiText('Time of day'),time,weather,wind,date,dayLook]),
@@ -67,7 +76,7 @@ export function uiDeveloper(options: UiDeveloperOptions): UiDeveloperElement {
   const frame=uiFrame({id:'game.developer',header:{title:'Developer tools',closable:true,onClose:options.onBack},layout:{width:'grow',height:'grow',...options.layout},children:[tabs,uiButton({label:'Back',size:'sm',onPress:options.onBack,layout:{shrink:0}})]});
   const updateDeveloper=(nextModel:UiDeveloperModel)=>{
     model=nextModel;
-    for(const control of [previous,next,time,weather,wind,lighting,ore,protocol,...looks,lookLength,lookLater,lookEnd])control.setDisabled(!model.canAdministerWorld);
+    for(const control of [previous,next,time,weather,wind,lighting,ore,protocol,...looks,lookLength,lookLater,lookEnd,everybody])control.setDisabled(!model.canAdministerWorld);
     time.setProps({value:model.timeFraction},false);
     weather.setProps({label:`Weather ${weatherModeName(model.weatherMode)}`,tone:model.raining?'success':'primary'});
     const direction=model.windDirectionMode??'auto';
@@ -78,6 +87,13 @@ export function uiDeveloper(options: UiDeveloperOptions): UiDeveloperElement {
     if(!lookLength.props['held'])lookLength.setProps({value:minutes??DAY_LOOKS[0]},false);
     lookNote.setProps({text:minutes===null?'Nothing changes for the world or for others.'
       :`Only a look: a day of ${minutes} minutes. Your sun: ${look!.sun}. The world: ${model.timeLabel}, and shops, crops and people keep to it.${model.dynamicLighting===false?' Shadows turn only with Dynamic lighting.':''}`});
+    const world=look?.world,may=minutes!==null&&world!==undefined&&minutes!==world,alike=may?eveningsAlike(minutes):null;
+    const wrong=may&&(minutes<DAY_MINUTES_LIMITS.least||minutes>DAY_MINUTES_LIMITS.most||alike==='hour'); if(!may||sure!==minutes)sure=null;
+    everybody.setStyle({visible:may}); everybodyNote.setStyle({visible:world!==undefined});
+    if(wrong)everybody.setDisabled(true);
+    everybody.setProps({label:sure===null?`Make a day ${minutes} minutes for everybody`:`Press again: ${minutes} minutes for everybody`,tone:sure===null?'primary':'danger'});
+    everybodyNote.setProps({text:`For everybody a day lasts ${world} minutes.${!may?'':alike==='hour'?` With ${minutes} the same hour comes every evening, so it cannot be chosen.`
+      :wrong?` It can be ${DAY_MINUTES_LIMITS.least} to ${DAY_MINUTES_LIMITS.most}.`:alike==='seasons'?` With ${minutes} the same few moments of the year come again and again.`:''}${sure===null?'':' The date and the sun go on from where they are.'}`});
     protocol.setStyle({ visible: model.renderProtocolLabel !== undefined }); protocol.setProps({ label: model.renderProtocolLabel ?? '' });
     lighting.setProps({value:model.dynamicLighting ?? model.lightingEffectsDisabled!==true},false);ore.setProps({value:model.cellarOrePreview===true},false);
   };

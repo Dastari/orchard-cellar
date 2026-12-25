@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { calendarAt, calendarStepsBetween, changedPace, dayMinutesOf, leadBefore, realTicksWhile, tickAtCalendar, type CalendarLead } from './calendar-pace.js';
+import { calendarAt, calendarStepsBetween, changedPace, dayMinutesOf, eveningsAlike, leadBefore, realTicksWhile, tickAtCalendar, type CalendarLead } from './calendar-pace.js';
 import { celestialLightingAtTick } from './celestial-lighting.js';
 import { cropDefinition, cropGrowingTimeBetween, cropGrowthAt, cropSeasonalGrowthBetween, moonIsUpAt, realTicksUntilMoonlit, ticksUntilMoonlit } from './crops.js';
 import { objectEnvironmentIntervals } from './object-lifecycle-environment.js';
@@ -104,4 +104,9 @@ it('counts the steps the calendar took by itself, across changes and without a t
   let sum = 0n; for (let tick = 0n; tick < 8_000n; tick += 1n) { const step = calendarStepsBetween(turned, tick, tick + 1n); expect(step === 0n || step === 1n).toBe(true); sum += step; }
   expect(sum).toBe(calendarStepsBetween(turned, 0n, 8_000n));
   for (const one of [LEAD, lead, turned]) expect(leadBefore(one)).toBe(LEAD);
+});
+it('knows the lengths that show the same hour every evening, or the same few moments of the year', () => {
+  expect([46, 60, 120, 190, 250, 450, 700].map(eveningsAlike)).toEqual([null, null, null, null, null, null, null]);
+  expect([180, 240, 241, 288, 360, 480, 720].map(eveningsAlike)).toEqual(['hour', 'hour', 'hour', 'hour', 'hour', 'hour', 'hour']);
+  expect(eveningsAlike(200)).toBe('seasons');
 });

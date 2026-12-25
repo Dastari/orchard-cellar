@@ -23,7 +23,7 @@ describe('the length of a day in the world', () => {
   });
   it('goes on from where the calendar stands, writes one row for a change, and goes back to 46', () => {
     const { db, rows, clock } = world(); let last = calendarNow(db);
-    for (const minutes of [190, 450, 46, 720]) {
+    for (const minutes of [190, 450, 46, 700]) {
       expect(chooseDayMinutes(db, minutes)).toBe(true); expect(calendarNow(db)).toBe(last); expect(chooseDayMinutes(db, minutes)).toBe(false);
       clock.authorityTick += BigInt(minutes) * 1_200n; expect(calendarNow(db)).toBe(last + 55_200n); last = calendarNow(db);
     }
@@ -32,7 +32,8 @@ describe('the length of a day in the world', () => {
   });
   it('refuses what is no sensible length and changes nothing', () => {
     const { db, rows } = world();
-    for (const minutes of [0, 20, 45, 721, 65_535, 46.5, Number.NaN]) expect(() => chooseDayMinutes(db, minutes)).toThrow('day_length_out_of_range');
+    for (const minutes of [0, 20, 45, 701, 65_535, 46.5, Number.NaN]) expect(() => chooseDayMinutes(db, minutes)).toThrow('day_length_out_of_range');
+    for (const minutes of [180, 240, 288, 360, 480]) expect(() => chooseDayMinutes(db, minutes)).toThrow('day_length_same_hour_every_evening');
     expect(chooseDayMinutes(db, 46)).toBe(false); expect(rows.size).toBe(0);
   });
   it('turns the clock of the world at any length and leaves the past alone; before the first change the offset does it', () => {
