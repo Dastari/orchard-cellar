@@ -982,6 +982,7 @@ This records bootstrap content, not the published database head. Numeric paths i
 | item:linen_tunic | inert: wardrobe_equipment_passives | — | economy.sell=96; equip.itemLevel=3; maxStack=1; modifiers.0.value=12; schemaVersion=1 |
 | item:long_robe | inert: wardrobe_equipment_passives | — | economy.sell=312; equip.itemLevel=26; maxStack=1; modifiers.0.value=16; modifiers.1.value=1040; modifiers.2.value=3; schemaVersion=1 |
 | item:long_scarf | inert: wardrobe_equipment_passives | — | economy.sell=20; equip.itemLevel=7; maxStack=1; modifiers.0.value=5; modifiers.1.value=400; schemaVersion=1 |
+| item:long_shaft | inert: crafting_material | — | economy.sell=3; maxStack=99; schemaVersion=1 |
 | item:long_skirt | inert: wardrobe_equipment_passives | — | economy.sell=92; equip.itemLevel=9; maxStack=1; modifiers.0.value=8; schemaVersion=1 |
 | item:loom_plans | data graph | secondary | economy.buy=450; economy.sell=0; maxStack=1; onUse.0.effects.1.consumeSelected=1; schemaVersion=1 |
 | item:mail_chausses | inert: wardrobe_equipment_passives | — | economy.sell=214; equip.itemLevel=13; maxStack=1; modifiers.0.value=22; schemaVersion=1 |
@@ -1022,7 +1023,7 @@ This records bootstrap content, not the published database head. Numeric paths i
 | item:must | inert: cellar_intermediate | — | economy.sell=12; maxStack=99; schemaVersion=1 |
 | item:nails | inert: crafting_material | — | economy.sell=2; maxStack=99; schemaVersion=1 |
 | item:necklace | inert: prototype_gear | — | economy.buy=2000; economy.sell=800; maxStack=1; schemaVersion=1 |
-| item:nest_box | callback | place | economy.sell=7; maxStack=8; schemaVersion=1 |
+| item:nest_box | callback | place | economy.sell=5; maxStack=8; schemaVersion=1 |
 | item:oil_gloves | inert: wardrobe_equipment_passives | — | economy.sell=31; equip.itemLevel=18; maxStack=1; modifiers.0.value=10; modifiers.1.value=600; schemaVersion=1 |
 | item:oilskin_coat | inert: wardrobe_equipment_passives | — | economy.sell=218; equip.itemLevel=22; maxStack=1; modifiers.0.value=27; modifiers.1.value=1300; modifiers.2.value=3; schemaVersion=1 |
 | item:old_drains_plans | data graph | secondary | economy.buy=450; economy.sell=0; maxStack=1; onUse.0.effects.1.consumeSelected=1; schemaVersion=1 |
@@ -1067,7 +1068,6 @@ This records bootstrap content, not the published database head. Numeric paths i
 | item:plank | inert: crafting_material | — | economy.buy=3; economy.sell=1; fuel.smelts=1; maxStack=99; schemaVersion=1 |
 | item:plank_crate | inert: packed_goods | — | economy.sell=78; maxStack=16; schemaVersion=1 |
 | item:plumed_beret | inert: wardrobe_equipment_passives | — | economy.sell=82; equip.itemLevel=16; maxStack=1; modifiers.0.value=7; modifiers.1.value=2; schemaVersion=1 |
-| item:pole_shaft | inert: crafting_material | — | economy.sell=3; maxStack=99; schemaVersion=1 |
 | item:pomace | inert: cellar_intermediate | — | economy.sell=4; maxStack=99; schemaVersion=1 |
 | item:pond_slime | inert: crafting_material_pending_source | — | economy.buy=20; economy.sell=4; maxStack=99; schemaVersion=1 |
 | item:potato | callback | secondary | economy.sell=8; food.restoreCenti=700; maxStack=99; onUse.0.conditions.0.vitals.hunger.atLeast=10000; onUse.0.priority=10; onUse.1.effects.0.consumeSelected=1; onUse.1.effects.1.restoreHunger=700; schemaVersion=1 |
