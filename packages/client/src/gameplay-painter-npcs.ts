@@ -10,6 +10,7 @@ import { drawAuthoredOverworldWildlife, drawOverworldHorse, drawOverworldBoat, d
 import { worldPointVisible } from '@orchard/engine/camera';
 import { readReducedFlashes } from '@orchard/ui';
 import { drawShip, shipArtOf, shipLight } from './ship-view.js';
+import { BEFORE_CREW } from './passages.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 
 type Inputs = Pick<GameplayPainterInputs,
@@ -19,7 +20,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'art' | 'horseAnimationFrame' | 'cameraX' | 'cameraY' | 'scale' |
   'targetableFromVisualBounds' | 'nameplates' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'wildlifeProfile' |
   'NPC_HIT_FLASH_MS' | 'terrain' | 'shipPose' | 'shipOnWater' | 'boatShakeRemaining' | 'effectPhase'
-  | 'collectLights' | 'lightVisible' | 'pointLights' | 'projectedLight'
+  | 'collectLights' | 'lightVisible' | 'pointLights' | 'projectedLight' | 'crewed'
 >;
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
@@ -90,11 +91,13 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
       if (lantern !== null) pointLights.push(projectedLight(lantern));
       const boatShaking = ship === null && (boatShakeRemaining?.get(npc.id) ?? 0) > 0;
       const boatShakeX = boatShaking && !reducedMotionPreference.matches ? ((effectPhase ?? 0) < 2 ? -1 : 1) : 0;
+      const crewed = ship !== null && input.crewed?.(npc.id) === true;
+      if (crewed && pose !== null) enqueueWorldDepth(x, y, { footY: y + BEFORE_CREW, tie: `boat:${npc.id}:sails`, draw: () => { drawShip(context, ship, pose, x, y, cameraX, cameraY, scale, { ship: String(npc.id), water: false, part: 'over' }); } });
       enqueueWorldDepth(x, y, {
         footY: y,
         tie: `boat:${npc.id}`,
         draw: () => ship !== null && pose !== null
-          ? drawShip(context, ship, pose, x, y, cameraX, cameraY, scale, { ship: String(npc.id), water: false })
+          ? drawShip(context, ship, pose, x, y, cameraX, cameraY, scale, { ship: String(npc.id), water: false, ...(crewed && { part: 'under' }) })
           : drawOverworldBoat(
             context, art, x + boatShakeX, y, facing, npc.moving,
             horseAnimationFrame + Number(npc.id % 19n), cameraX, cameraY, scale,

@@ -3,6 +3,7 @@
     "hull": { "length": 76, "beam": 25 },
     "boat": "boat",
     "hold": 16,
+    "crew": 2,
     "speed": 180,
     "neutral": 0,
     "throttle": [
@@ -23,6 +24,7 @@
   "fishing_smack": {
     "hull": { "length": 56, "beam": 24 },
     "hold": 12,
+    "crew": 1,
     "net": { "sail": 1, "tiles": 120, "groundTiles": 48, "item": "raw_fish" },
     "speed": 144,
     "neutral": 0,
@@ -45,6 +47,7 @@
     "hull": { "length": 108, "beam": 42 },
     "boat": "boat",
     "hold": 40,
+    "crew": 4,
     "speed": 150,
     "neutral": 0,
     "throttle": [
@@ -66,6 +69,7 @@
     "hull": { "length": 70, "beam": 23 },
     "boat": "boat",
     "hold": 6,
+    "crew": 1,
     "speed": 240,
     "neutral": 0,
     "throttle": [

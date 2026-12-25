@@ -366,8 +366,9 @@ import { AuthoredActionArt } from './content/action-art.js';
 import { collisionBootstrapReady } from './world-startup-readiness.js';
 import { WorldStaticProjectionCache } from './world-static-projection.js';
 import { ANCHOR_REFUSALS, SeaNews, ShipHelm, SteeringChoice, glideSeconds, helmHint, helmLine, helmModel, helmRow } from './ship-helm.js';
-import { headingFacing, headingOf, keptOpen, sailingShip } from '@orchard/sim/sailing';
-import { PASSAGE_FAILURES, PassageClock, aboardAt, balloonSights, ferryLight, ferryPose, passageCrafts, passageOffer, type PassageRider } from './passages.js';
+import { facingHeading, headingFacing, headingOf, keptOpen, sailingShip } from '@orchard/sim/sailing';
+import { crewPlaces, crewShip } from '@orchard/sim/sea-passage';
+import { BEFORE_CREW, PASSAGE_FAILURES, PassageClock, aboardAt, crewAboard, balloonSights, ferryLight, ferryPose, passageCrafts, passageOffer, type PassageRider } from './passages.js';
 import { SeaHaul, drawGullShade, drawSeaSight, seaScene, type SeaScene } from './sea-sights.js';
 import type { SeaLifeView } from '@orchard/engine/sea-life';
 import { SHIP_PARTS, fittedShip, netOut, shipPartOf, sternLight } from '@orchard/sim/ship-parts';
@@ -1208,6 +1209,20 @@ function presentHelm(snapshot: OverworldView, width: number, height: number): vo
 }
 const passageClock = new PassageClock();
 const ownPassage = (snapshot: OverworldView): PassageRider | null => { for (const rider of network.passageRiders()) if (rider.identity.toHexString() === snapshot.identityHex) return rider; return null; };
+/** Where a ship with a crew is on this screen, and which way it points. A ship somebody steers is drawn with its helmsman, any other for itself. `alpha`: how far between two steps. */
+function shipUnderCrew(snapshot: OverworldView, boatId: bigint, own: Vec2Fixed | null, alpha: number): { readonly boat: WorldNpc; readonly at: Vec2Fixed; readonly heading: number } | null {
+  const boat = snapshot.npcs.get(boatId), pilot = boat?.rider?.toHexString();
+  if (boat === undefined || boat.spaceId !== activeSpaceDefinition.spaceId) return null;
+  const mine = pilot !== undefined && pilot === snapshot.identityHex, now = pilot === undefined ? npcDisplay.get(boatId) : remoteDisplay.get(pilot), before = pilot === undefined ? previousNpcDisplay.get(boatId) : previousRemoteDisplay.get(pilot);
+  return { boat, at: mine && own !== null ? own : now === undefined ? boat : interpolateFixedPosition(before ?? now, now, alpha), heading: (mine ? shipHelm.state?.heading : undefined) ?? network.shipHelmOf(boatId)?.heading ?? facingHeading(boat.facing as Direction) };
+}
+/** Where a rider of a ferry, a balloon or a friend's ship stands on this screen. */
+function rideAt(snapshot: OverworldView, rider: PassageRider, tick: number, own: Vec2Fixed | null, alpha: number): ReturnType<typeof aboardAt> {
+  const crewed = crewShip(rider.passage);
+  if (crewed === null) return aboardAt(snapshot.content.registry, rider, activeSpaceDefinition.spaceId, tick);
+  const under = shipUnderCrew(snapshot, crewed, own, alpha);
+  return under === null ? null : crewAboard(under.boat.kind, under.at, under.heading, rider.place);
+}
 const seaHaul = new SeaHaul(), NO_SEA: SeaScene = { low: [], high: [], standing: [], lights: [] };
 /** The animals, buoys, lights and drifting goods of the sea in sight. */
 function seaSceneNow(snapshot: OverworldView, view: SeaLifeView, seconds: number, calendarTick: bigint, water: CollisionMap): SeaScene {
@@ -3450,7 +3465,7 @@ function update(): void {
     if (previous !== null) previous = { ...previous, position: rebaseInterpolationPosition(previous.position, from, to) };
     if (Math.hypot(from.x - to.x, from.y - to.y) > 24 * TILE_SIZE_FIXED) presentationCorrection.clear(); else presentationCorrection.begin(from, to, glideSeconds(sailed.corrected));
   }
-  const ride = ownPassage(snapshot), passageTick = passageClock.step(visualTickClock.renderTick), carried = ride === null ? null : aboardAt(snapshot.content.registry, ride, activeSpaceDefinition.spaceId, passageTick);
+  const ride = ownPassage(snapshot), passageTick = passageClock.step(visualTickClock.renderTick), carried = ride === null ? null : rideAt(snapshot, ride, passageTick, null, 1);
   if (authoritative !== null && sailed?.state == null && carried === null) {
     const reconciliation = network.reconcile(predicted, playerState(authoritative), movementCollision);
     if (reconciliation !== null) {
@@ -5237,6 +5252,21 @@ worldInteractions.register('passage', snapshot => {
     else setToast(offer.prompt, 'info', 120);
   } }];
 });
+worldInteractions.register('crew', snapshot => {
+  if (predicted === null || localMount(snapshot) !== null) return [];
+  const at = predicted.position, { registry } = snapshot.content, ride = ownPassage(snapshot), own = ride === null ? null : crewShip(ride.passage);
+  if (own !== null) {
+    const boat = snapshot.npcs.get(own), free = boat !== undefined && boat.rider === undefined;
+    return [{ kind: 'boat', stableId: 'crew', x: at.x, y: at.y, prompt: free ? '[E] Take the helm' : '[E] Step ashore', exclusive: true, activate: () => {
+      if (free) showResult(network.interactEntity('npc', own, 'use'), 'You take the helm', undefined, BOAT_FAILURES); else showResult(network.quitPassage(), null, undefined, PASSAGE_FAILURES);
+    } }];
+  }
+  return ride !== null ? [] : [...snapshot.npcs].flatMap(boat => {
+    const mount = boat.rider === undefined || crewPlaces(boat.kind) === 0 ? null : runtimeNpcMount(registry, boat);
+    return mount === null || boat.health === 0 || !isMountWithinReach(at, boat, mount) ? [] : [{ kind: 'boat' as const, stableId: `crew:${boat.id}`, x: boat.x, y: boat.y, prompt: `[E] Go aboard with ${profileName(snapshot.profiles, boat.rider!.toHexString())}`,
+      activate: () => { showResult(network.joinShip(boat.id), null, undefined, PASSAGE_FAILURES); } }];
+  });
+});
 worldInteractions.register('workshop', snapshot => localMount(snapshot) !== null ? [] : industry.interactions(loadInArms(snapshot)));
 worldInteractions.register('ship-loading', snapshot => predicted === null || localMount(snapshot) !== null ? [] : shipLoading({
   registry: snapshot.content.registry, npcs: snapshot.npcs, holds: snapshot.shipHolds, player: predicted.position, load: loadInArms(snapshot),
@@ -6236,7 +6266,7 @@ function renderFrame(alpha = 1): void {
       scale, localX, projectedLocalY, sight?.radius);
   const seaScenery = seaSceneNow(snapshot, { left: cameraX / 16 - 2, top: cameraY / 16 - 2, right: (cameraX + frame.layout.width / scale) / 16 + 2, bottom: (cameraY + frame.layout.height / scale) / 16 + 5 },
     weatherVisualTick * AUTHORITY_TICK_MS / 1_000, renderWeatherTick, boatCollision);
-  const craftTick = passageClock.frame(alpha), riders = new Map([...network.passageRiders()].map(rider => [rider.identity.toHexString(), rider])), craftSeconds = weatherVisualTick * AUTHORITY_TICK_MS / 1_000;
+  const craftTick = passageClock.frame(alpha), riders = new Map([...network.passageRiders()].map(rider => [rider.identity.toHexString(), rider])), crewed = new Set([...riders.values()].map(({ passage }) => crewShip(passage))), craftSeconds = weatherVisualTick * AUTHORITY_TICK_MS / 1_000;
   const crafts = passageCrafts(snapshot.content.registry, activeSpaceDefinition.spaceId, craftTick, { left: cameraX / 16, top: cameraY / 16, right: (cameraX + frame.layout.width / scale) / 16, bottom: (cameraY + frame.layout.height / scale) / 16 })
     .map((craft, index) => craft.passage.craft === 'balloon' ? { craft, pose: null } : { craft, pose: ferryPose(craft, index, helmWeather(snapshot).wind, calendarAtTick(Number(renderWeatherTick) * SIM_STEPS_PER_AUTHORITY_TICK).hour, reducedMotionPreference.matches ? 0 : craftSeconds) });
   for (const { craft, pose } of crafts) { const hull = pose === null ? null : shipHullOf(craft.passage.look); if (pose !== null && hull !== null) shipWater.note({ id: `passage:${craft.passage.id}`, x: craft.x, y: craft.y, heading: pose.heading, sails: pose.sails, hull }, renderStarted); }
@@ -6365,7 +6395,8 @@ function renderFrame(alpha = 1): void {
       const layout = snapshot.homesteadLayouts.get(spaceId);
       return layout === undefined ? null : farmMiniatures.of(layout, snapshot.content.registry, worldDetailScale(context) > 1 ? 2 : 1);
     },
-    aboard: (id: string) => { const rider = riders.get(id); return rider === undefined ? null : aboardAt(snapshot.content.registry, rider, activeSpaceDefinition.spaceId, craftTick); },
+    aboard: (id: string) => { const rider = riders.get(id); return rider === undefined ? null : rideAt(snapshot, rider, craftTick, renderedLocal, alpha); },
+    crewed: (boatId: bigint) => crewed.has(boatId),
     shipPose: (boat: Boat, facing: Direction, moving: boolean) => shipViews.pose(boat, boat.id === shipHelm.boat ? shipHelm.state === null ? null : { ...shipHelm.state, pilot: true } : shipRow(boat.id), sea.wind,
       { facing, moving }, shipLoad(snapshot, boat.id), reducedMotionPreference.matches ? 0 : renderStarted / 1_000,
       // Hook for drawing the rowing boat on deck: once deck state is published, subtract ships whose boat is out.
@@ -6524,7 +6555,8 @@ function renderFrame(alpha = 1): void {
   for (const { craft, pose } of crafts) {
     const tie = `passage:${craft.passage.id}`, art = pose === null ? null : shipArtOf(craft.passage.look);
     if (pose !== null && art !== null) {
-      painter.enqueueWorldDepth(craft.x, craft.y, { footY: craft.y, tie, draw: () => { drawShip(context, art, pose, craft.x, craft.y, cameraX, cameraY, scale, { ship: tie, water: false }); } });
+      painter.enqueueWorldDepth(craft.x, craft.y, { footY: craft.y, tie, draw: () => { drawShip(context, art, pose, craft.x, craft.y, cameraX, cameraY, scale, { ship: tie, water: false, part: 'under' }); } });
+      painter.enqueueWorldDepth(craft.x, craft.y, { footY: craft.y + BEFORE_CREW, tie: `${tie}:sails`, draw: () => { drawShip(context, art, pose, craft.x, craft.y, cameraX, cameraY, scale, { ship: tie, water: false, part: 'over' }); } });
       const lamp = ferryLight(craft, pose); if (lamp !== null && inSight(lamp.worldX, lamp.worldY)) pointLights.push(painter.projectedLight(lamp, craft.y));
     } else if (pose === null) {
       const { back, front } = balloonSights(craft, craftSeconds), flying = craft.up > 8 ? 160 : 0;

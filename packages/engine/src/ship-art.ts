@@ -102,6 +102,7 @@ export function drawShip(context: CanvasRenderingContext2D, art: ShipArt, pose: 
   x: number, y: number, cameraX: number, cameraY: number, zoom: number,
   options: { readonly helmsman?: (x: number, y: number) => void; readonly ship?: string;
     /** False where ship-water.ts draws the sea round the ship. */ readonly water?: boolean;
+    /** Only what lies behind people on deck, or only what hangs before them, for a ship that has more people aboard than its helmsman. */ readonly part?: 'under' | 'over';
     readonly sheet?: (picture: number) => LoadedAsset | undefined } = {}): boolean {
   const load = options.sheet ?? ((picture: number) => shipSheet(art, picture).loaded);
   const { ship, helmsman } = options, earlier = ship === undefined ? undefined : lastDrawn.get(ship);
@@ -112,12 +113,16 @@ export function drawShip(context: CanvasRenderingContext2D, art: ShipArt, pose: 
   const frame = sheet === undefined ? null : selectAtlasFrame(sheet.metadata, 'sheet', 0);
   if (sheet === undefined || frame === null) return false;
   if (ship !== undefined) lastDrawn.set(ship, shown.heading);
+  let over = false;
   for (const layer of shipLayers(art, shown, options.water)) {
     if (layer === 'helm') {
+      over = true;
+      if (options.part === 'over') continue;
       const [helmX, helmY] = shipHeading(art, shown.heading).helm;
       helmsman?.(x + helmX, y + helmY);
       continue;
     }
+    if (options.part !== undefined && over !== (options.part === 'over')) continue;
     const [left, top, width, height, fromX, fromY] = layer, worldX = x + fromX, worldY = y + fromY;
     const part = worldAssetFrameSource(context, sheet, frame,
       whole => ({ image: whole.image, x: whole.x + left, y: whole.y + top, width, height }));

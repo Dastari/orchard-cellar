@@ -1290,6 +1290,8 @@ export class OverworldConnection {
   /** Everybody who rides on a ferry or a balloon. */
   passageRiders(): Iterable<PassageRider> { return this.connection?.db.passageRider.iter() ?? []; }
   takePassage(): Promise<void> { return this.reducer(connection => connection.reducers.takePassage({})); }
+  /** Goes along on a ship that somebody else steers. */
+  joinShip(boatId: bigint): Promise<void> { return this.reducer(connection => connection.reducers.joinShip({ boatId })); }
   quitPassage(): Promise<void> { return this.reducer(connection => connection.reducers.quitPassage({})); }
   /** Goods adrift and wrecks. */
   seaDrift(): Iterable<SeaDrift> { return this.connection?.db.seaDrift.iter() ?? []; }

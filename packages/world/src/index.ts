@@ -93,7 +93,7 @@ import {
 import { applyRailCommand, parseRailCommand, railSnapshot, receiptStatus } from './railway.js';
 import { ensureShipHold, ownHold, pilotHold } from './ship-cargo.js';
 import { sailPastDrift, sea_drift } from './sea-drift.js';
-import { ashore, boardPassage, leavePassage, passage_rider, tickPassages } from './sea-passage.js';
+import { ashore, boardPassage, crewAt, joinCrew, leavePassage, passage_rider, tickPassages, type CrewedShip } from './sea-passage.js';
 import { fitPart, haulNet, loseOutfit, shipOf, ship_outfit, showLoad } from './ship-outfit.js';
 import {
   containerClaims, containerHoldsSpellChapter, filledCellsInSight, loadPouch, newContainer, packObject, pouchAddress, pouchPlace, pouchGoods, readHoldCells, settlePouches, stowInWagon, takeFromWagon, useFromPouch, type SightDb,
@@ -109,6 +109,7 @@ import {
 } from './animal-ground-rescue.js';
 import { keepCourse, layUpShip, mannedHelm, orderHelm, sailHelm, sailingOf, steersTheOldWay } from './ship-helm.js';
 import { facingHeading, headingFacing, keptOpen, sailingShip, type Helm } from '@orchard/sim/sailing';
+import { crewShip } from '@orchard/sim/sea-passage';
 import { sailingWeather, seaOf } from '@orchard/sim/sea-streams';
 import { CHUNK_MANIFEST_MAX_LENGTH } from '@orchard/sim/chunk-runtime';
 import { worldChunkHash, publicationBlobReader, type ChunkBlobReader, type WorldChunkManifest } from '@orchard/sim/world-chunk';
@@ -5006,6 +5007,12 @@ function sinkBoat(
         authorityTick,
       });
     }
+  }
+  // Whoever went along comes ashore with the helmsman.
+  if (sailingShip(boat.kind) !== null) for (const mate of [...ctx.db.passage_rider.iter()]) {
+    const row = crewShip(mate.passage) === boat.id ? ctx.db.player_position.identity.find(mate.identity) : null;
+    if (row === null) continue;
+    const landing = landingAfterWreck(ctx, boat, row, authorityTick); teleportPlayer(ctx, row, boat.spaceId, landing.x, landing.y);
   }
   loseOutfit(ctx.db, boat.id, (owner, itemKind) => stashOverflow(ctx, owner, { itemKind, quantity: 1 }));
   recoverManifest(ctx.db, boat.id, authorityTick);
@@ -24748,11 +24755,48 @@ export const takePassage = spacetimedb.reducer({}, (ctx) => {
   const to = withSenderErrors(() => boardPassage(ctx.db, contentRegistry(ctx), ctx.sender, position, tick));
   ctx.db.player_position.identity.update({ ...position, ...to, chunkX: chunkAt(to.x), chunkY: chunkAt(to.y), moving: false, authorityTick: tick });
 });
-/** Goes ashore again while the craft still lies at the quay; the fare comes back. */
+const crewedShip = (ctx: WorldReducerContext, boat: WorldNpcRow | null): CrewedShip | null => boat === null || boat.health === 0 ? null
+  : { kind: boat.kind, spaceId: boat.spaceId, x: boat.x, y: boat.y, heading: ctx.db.ship_helm.boatId.find(boat.id)?.heading ?? facingHeading(parseDirection(boat.facing) ?? 'right') };
+function outOfTheWater(ctx: WorldReducerContext, who: Identity): void {
+  const row = ctx.db.player_position.identity.find(who), bank = row === null ? null : nearestBank(collisionForSpace(ctx, row.spaceId), row);
+  if (row !== null && bank !== null) teleportPlayer(ctx, row, row.spaceId, bank.x, bank.y);
+}
+/** Goes along on a ship that somebody else steers, while it lies still or is only poled. */
+export const joinShip = spacetimedb.reducer({ boatId: t.u64() }, (ctx, { boatId }) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  const position = ctx.db.player_position.identity.find(ctx.sender), tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, boat = ctx.db.world_npc.id.find(boatId);
+  const ship = boat === null ? null : sailingShip(boat.kind), mount = runtimeNpcMount(contentRegistry(ctx), boat);
+  if (position === null || advancePlayerStats(ctx, ctx.sender, tick).healthCenti <= 0) throw new SenderError('player_not_ready');
+  if (boat === null || ship === null || mount === null || boat.health === 0 || boat.spaceId !== position.spaceId) throw new SenderError('mount_not_ready');
+  if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('dismount_first');
+  if (boat.rider === undefined) throw new SenderError('crew_no_helmsman');
+  if (ctx.db.player_seat.identity.find(ctx.sender) !== null || ctx.db.rail_rider.identity.find(ctx.sender) !== null) throw new SenderError('stand_before_action');
+  if (handsOccupiedFor(ctx, ctx.sender)) throw new SenderError('hands_occupied');
+  if (!isMountWithinReach(position, boat, mount)) throw new SenderError('mount_out_of_range');
+  if (Math.abs(ctx.db.ship_helm.boatId.find(boatId)?.speed ?? 0) > ship.poleSpeed) throw new SenderError('ship_under_way');
+  clearBowCharge(ctx, ctx.sender); cancelFishingCastFor(ctx, ctx.sender, tick); resetHearthSeatMovement(ctx, ctx.sender);
+  const out = withSenderErrors(() => joinCrew(ctx.db, ctx.sender, boat, who => ctx.db.player_public.identity.find(who)?.online === true));
+  if (out !== null) outOfTheWater(ctx, out);
+  const to = crewAt(crewedShip(ctx, boat)!, ctx.db.passage_rider.identity.find(ctx.sender)!.place);
+  ctx.db.player_position.identity.update({ ...position, ...to, chunkX: chunkAt(to.x), chunkY: chunkAt(to.y), moving: false, authorityTick: tick });
+});
+/** Goes ashore again while the craft still lies at the quay; the fare comes back. From a friend's ship one steps off wherever its helmsman could. */
 export const quitPassage = spacetimedb.reducer({}, (ctx) => {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   const position = ctx.db.player_position.identity.find(ctx.sender), tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
   if (position === null) throw new SenderError('player_not_ready');
+  const crewed = crewShip(ctx.db.passage_rider.identity.find(ctx.sender)?.passage ?? '');
+  if (crewed !== null) {
+    const boat = ctx.db.world_npc.id.find(crewed), helm = ctx.db.ship_helm.boatId.find(crewed), ship = boat === null ? null : sailingShip(boat.kind);
+    if (boat !== null && ship !== null) {
+      if (Math.abs(helm?.speed ?? 0) > ship.poleSpeed) throw new SenderError('ship_under_way');
+      const ground = collisionForSpace(ctx, boat.spaceId), water = waterCollisionForSpace(ctx, boat.spaceId);
+      const way = wayOff(boat, boatFacingForDirection(parseDirection(boat.facing) ?? 'right'), helm === null ? null : sailingOf(helm), shoreForSpace(ctx, boat.spaceId, ground, water), keptOpen(runtimeHearthFerryNetwork(contentRegistry(ctx)), boat.spaceId), ground);
+      if (way.by !== 'foot') throw new SenderError('crew_no_landing');
+      teleportPlayer(ctx, position, boat.spaceId, way.at.x, way.at.y);
+    } else outOfTheWater(ctx, ctx.sender);
+    return;
+  }
   const { passage, end } = withSenderErrors(() => leavePassage(ctx.db, contentRegistry(ctx), ctx.sender, tick)), to = ashore(passage, end, collisionForSpace(ctx, position.spaceId));
   teleportPlayer(ctx, position, to.spaceId, to.x, to.y);
 });
@@ -24771,7 +24815,9 @@ function applyMountLifecycle(
   const registry = contentRegistry(ctx);
   const mount = runtimeNpcMount(registry, npc);
   if (position === null || clock === null) throw new SenderError('player_not_ready');
-  requireCombatActionReady(ctx, ctx.sender, clock.authorityTick);
+  // Whoever is aboard already may take the helm when it is free.
+  const fromDeck = action === 'mount' && crewShip(ctx.db.passage_rider?.identity.find(ctx.sender)?.passage ?? '') === npcId;
+  if (!fromDeck) requireCombatActionReady(ctx, ctx.sender, clock.authorityTick);
   if (npc === null || mount === null || npc.spaceId !== position.spaceId) {
     throw new SenderError('mount_not_ready');
   }
@@ -24819,6 +24865,7 @@ function applyMountLifecycle(
     throw new SenderError('horses_outdoors_only');
   }
   if (!mutate) return;
+  if (fromDeck) ctx.db.passage_rider.identity.delete(ctx.sender);
   // Older boats have no launcher record. Only the first successful rider initializes their empty hold.
   if (mount.adapter === 'boat' && action === 'mount') {
     ensureShipHold(ctx.db, npc.id, npc.kind, ctx.sender, sailingSkills(ctx, ctx.sender).stowage);
@@ -29353,6 +29400,8 @@ export const stepWorld = spacetimedb.reducer(
       carry: (who, to) => { const row = ctx.db.player_position.identity.find(who)!; ctx.db.player_position.identity.update({ ...row, ...to, chunkX: chunkAt(to.x), chunkY: chunkAt(to.y), moving: false, authorityTick }); },
       land: (who, to) => { teleportPlayer(ctx, ctx.db.player_position.identity.find(who)!, to.spaceId, to.x, to.y); },
       ground: spaceId => collisionForSpace(ctx, spaceId),
+      ship: id => crewedShip(ctx, ctx.db.world_npc.id.find(id)),
+      overboard: who => outOfTheWater(ctx, who),
     });
     for (const row of onlinePlayers) {
       if (ctx.db.player_seat.identity.find(row.identity) !== null || ctx.db.rail_rider.identity.find(row.identity) || ctx.db.passage_rider.identity.find(row.identity)) continue;

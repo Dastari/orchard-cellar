@@ -27,6 +27,7 @@ import { withFigureGuise, withPlayerArt } from '@orchard/engine/player-figure';
 import { shroudFinish, shroudSolid, shroudStepOf } from '@orchard/engine/shroud';
 import type { CastStance } from './spell-bar.js';
 import { drawShip, shipArtOf, shipLight } from './ship-view.js';
+import { BEFORE_CREW } from './passages.js';
 import type { createGameplayPainter } from './gameplay-painter.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 
@@ -55,7 +56,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'nameplates' | 'profileName' | 'avatarAnimations' | 'bowChargeStartedAtMs' |
   'localActionPresentation' | 'authoredActionArt' | 'art' | 'unknownActionKinds' | 'currentBowChargeMs' |
   'context' | 'horseAnimationFrame' | 'cameraX' | 'cameraY' | 'scale' |
-  'reducedMotionPreference' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'objectPresentations' | 'shipPose' | 'shipOnWater'
+  'reducedMotionPreference' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'objectPresentations' | 'shipPose' | 'shipOnWater' | 'crewed'
 > & {
   /** The painter's own, which also takes somebody who hangs on a wall. */
   enqueueWorldDepth: ReturnType<typeof createGameplayPainter>['enqueueWorldDepth'];
@@ -251,6 +252,8 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     if (pose !== null && mount !== null) shipOnWater(mount, pose, x, y);
     const lantern = ship === null || pose === null || !collectLights || !worldPointVisible(x, y, lightVisible) ? null : shipLight(ship, pose, x, y);
     if (lantern !== null) pointLights.push(projectedLight(lantern));
+    const crewed = ship !== null && mount !== null && input.crewed?.(mount.id) === true;
+    if (crewed && pose !== null) enqueueWorldDepth(x, footY, { footY: footY + BEFORE_CREW, tie: `player:${id}:sails`, draw: () => { drawShip(context, ship, pose, x, y, cameraX, cameraY, scale, { ship: String(mount.id), water: false, part: 'over' }); } });
     enqueueWorldDepth(x, footY, {
       footY,
       // On a bench one sits before its back edge, whatever the names of the two say.
@@ -331,7 +334,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
           if (mount !== null) {
             if (runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'boat') {
               if (ship !== null && pose !== null) {
-                drawShip(context, ship, pose, x, y, cameraX, cameraY, scale, { ship: String(mount.id), water: false,
+                drawShip(context, ship, pose, x, y, cameraX, cameraY, scale, { ship: String(mount.id), water: false, ...(crewed && { part: 'under' }),
                   helmsman: (feetX, feetY) => { drawOverworldAvatar(context, art, feetX, feetY, facing, false, 0, cameraX, cameraY, scale, actionFrame, actionVisual, appearance, undefined, undefined, undefined, undefined, undefined, held); } });
               } else if (actionKind === 'ranged_weapon' && actionFrame !== null && actionVisual !== null) {
                 drawOverworldBoatMountedAction(

@@ -4,7 +4,7 @@ import { passageEnd, passageNow, seaPassages } from '@orchard/sim/sea-passage';
 import { Identity } from 'spacetimedb';
 import { expect, it, vi } from 'vitest';
 import { memoryTable } from './memory-table.fixture.js';
-import { ashore, boardPassage, leavePassage, tickPassages } from './sea-passage.js';
+import { ashore, boardPassage, crewAt, joinCrew, leavePassage, tickPassages, type CrewedShip } from './sea-passage.js';
 
 type Db = Parameters<typeof boardPassage>[0];
 const registry = bootstrapContentRegistry(), passage = seaPassages(registry)[0]!, one = BigInt((passage.takes + passage.waits) * AUTHORITY_HZ), who = (at: number) => Identity.fromString(String(at).repeat(64));
@@ -13,8 +13,8 @@ const quay = (end: 0 | 1) => { const { spaceId, tileX, tileY } = passageEnd(pass
 function world(coins = 100n) {
   const db = { passage_rider: memoryTable('identity'), player_wallet: memoryTable('identity') } as unknown as Db;
   for (let at = 0; at < 10; at += 1) db.player_wallet.identity.find(who(at)) ?? db.player_wallet.insert({ identity: who(at), balanceBronze: coins } as never);
-  const place = { ...quay(0), facing: 'down' }, land = vi.fn(), carry = vi.fn((_who: Identity, to: object) => { Object.assign(place, to); });
-  return { db, place, land, carry, coins: (at = 1) => db.player_wallet.identity.find(who(at))!.balanceBronze, tick: (tick: bigint, map = registry) => tickPassages(db, map, tick, { position: () => place, carry, land, ground: () => open }) };
+  const place = { ...quay(0), facing: 'down' }, land = vi.fn(), overboard = vi.fn(), ships = new Map<bigint, CrewedShip>(), carry = vi.fn((_who: Identity, to: object) => { Object.assign(place, to); });
+  return { db, place, land, carry, overboard, ships, coins: (at = 1) => db.player_wallet.identity.find(who(at))!.balanceBronze, tick: (tick: bigint, map = registry) => tickPassages(db, map, tick, { position: () => place, carry, land, ground: () => open, ship: id => ships.get(id) ?? null, overboard }) };
 }
 
 it('takes the fare, puts one on deck and says no to everybody it cannot take', () => {
@@ -45,4 +45,13 @@ it('leaves nobody at sea when a passage is closed', () => {
 it('puts people on free ground near the end of the quay', () => {
   const blocked = new Uint8Array(832 * 832), { tileX, tileY } = passageEnd(passage, 1); for (let y = tileY - 1; y <= tileY + 1; y += 1) for (let x = tileX - 1; x <= tileX + 1; x += 1) blocked[y * 832 + x] = 1;
   const to = ashore(passage, 1, { ...open, blocked }); expect(Math.max(Math.abs(to.x / TILE_SIZE_FIXED - .5 - tileX), Math.abs(to.y / TILE_SIZE_FIXED - .5 - tileY))).toBe(2);
+});
+it('takes friends along on a ship that somebody steers, as many as it has places for', () => {
+  const { db, place, ships, tick, overboard, carry } = world(), sloop = { id: 7n, kind: 'orchard_sloop' }, everybody = () => true, ship: CrewedShip = { kind: 'orchard_sloop', spaceId: 0, x: 80_000, y: 80_000, heading: 16_384 };
+  expect(joinCrew(db, who(1), sloop, everybody)).toBeNull(); expect(joinCrew(db, who(2), sloop, everybody)).toBeNull(); expect(() => joinCrew(db, who(3), sloop, everybody)).toThrow('passage_full'); expect(() => joinCrew(db, who(1), sloop, everybody)).toThrow('passage_aboard');
+  // Somebody who left the game makes room for a friend who is there.
+  expect(joinCrew(db, who(3), sloop, one => !one.isEqual(who(2)))?.isEqual(who(2))).toBe(true); expect(db.passage_rider.identity.find(who(3))).toMatchObject({ passage: 'ship:7', place: 1 });
+  db.passage_rider.identity.delete(who(3)); ships.set(7n, ship); tick(1n); expect(place).toMatchObject(crewAt(ship, 0));
+  ships.set(7n, { ...ship, x: 90_000, spaceId: 3 }); tick(2n); expect(place).toMatchObject(crewAt({ ...ship, x: 90_000, spaceId: 3 }, 0)); const moved = carry.mock.calls.length; tick(3n); expect(carry.mock.calls.length).toBe(moved);
+  ships.clear(); tick(4n); expect(overboard).toHaveBeenCalledExactlyOnceWith(who(1)); expect(db.passage_rider.identity.find(who(1))).toBeNull();
 });

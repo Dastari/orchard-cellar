@@ -2,7 +2,7 @@ import type { PointLight } from '@orchard/engine/lighting';
 import type { ShipPose } from '@orchard/engine/ship-art';
 import type { SeaLifeView, SeaSight } from '@orchard/engine/sea-life';
 import { AUTHORITY_HZ } from '@orchard/sim/net-timing';
-import { PASSAGE_REACH, clockWords, passageEnd, passageNow, passageOf, passagePlace, seaPassages, type PassageContent, type PassageNow, type SeaPassage } from '@orchard/sim/sea-passage';
+import { PASSAGE_REACH, clockWords, crewPlace, passageEnd, passageNow, passageOf, passagePlace, seaPassages, type PassageContent, type PassageNow, type SeaPassage } from '@orchard/sim/sea-passage';
 import { headingFacing } from '@orchard/sim/sailing';
 import { TILE_SIZE_FIXED } from '@orchard/sim/state';
 import type { Direction } from '@orchard/sim';
@@ -39,6 +39,14 @@ export function aboardAt(content: PassageContent, rider: Pick<PassageRider, 'pas
   // Whoever stands nearer to the eye covers the others; all of them stand on the craft, never under it.
   return { x: now.x * TILE_SIZE_FIXED + x * FIXED_PER_PIXEL, y: now.y * TILE_SIZE_FIXED + y * FIXED_PER_PIXEL, footY: now.y * TILE_SIZE_FIXED + (1 + (y + 40) / 80) * FIXED_PER_PIXEL, up: passageHeight(passage, now), facing: headingFacing(now.heading), craft: passage.craft };
 }
+
+/** Where somebody of the crew stands on a ship that another one steers. `ship`: where the ship is drawn, in fixed units. */
+export function crewAboard(kind: string, ship: { readonly x: number; readonly y: number }, heading: number, place: number): AboardAt {
+  const [x, y] = crewPlace(kind, heading, place);
+  return { x: ship.x + x * FIXED_PER_PIXEL, y: ship.y + y * FIXED_PER_PIXEL, footY: ship.y + (1 + (y + 40) / 80) * FIXED_PER_PIXEL, up: DECK, facing: headingFacing(heading), craft: 'ship' };
+}
+/** What hangs before the people on deck, the sails above all, is drawn after them. */
+export const BEFORE_CREW = 3;
 
 /** The tick the picture shows. The step before is kept, for a frame that lies between two steps. */
 export class PassageClock {
@@ -83,5 +91,6 @@ export function passageOffer(content: PassageContent, rider: PassageRider | null
 }
 export const PASSAGE_FAILURES: readonly (readonly [string, string])[] = [
   ['passage_away', 'It has just left'], ['passage_full', 'There is no room left on board'], ['passage_too_dear', 'You have not enough coins for the fare'], ['passage_under_way', 'You are at sea already'],
+  ['crew_no_landing', 'There is no land close enough here'], ['ship_under_way', 'Wait until the ship lies still'], ['crew_no_helmsman', 'Nobody steers this ship'], ['mount_out_of_range', 'The ship is too far away'],
   ['dismount_first', 'Leave your mount ashore first'], ['hands_occupied', 'Put down what you carry'], ['stand_before_action', 'Stand up first'],
 ];

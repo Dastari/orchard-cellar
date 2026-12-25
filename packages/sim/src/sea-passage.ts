@@ -1,6 +1,6 @@
 import type { SeaContentDefinition, SeaPassageData } from './content/sea-definition.js';
 import { AUTHORITY_HZ } from './net-timing.js';
-import { headingOf } from './sailing.js';
+import { SHIP_DATA, headingOf, headingPicture } from './sailing.js';
 
 /**
  * Passages (wiki Roadmap/The Crossing North): a ship, or a balloon, that goes to and fro between two places by the clock of the world. Where it is follows
@@ -42,6 +42,16 @@ export function passagePlace(craft: SeaPassageData['craft'], heading: number, pl
   if (craft === 'balloon') return [[-4, 0], [4, 0], [0, 1], [-7, 1], [7, 1], [0, -1]][place % 6] as unknown as readonly [number, number];
   const keel = -24 + Math.floor(place / 2) * 13, beam = place % 2 === 0 ? -5 : 5, turn = heading / 65_536 * Math.PI * 2, ahead = [Math.sin(turn), -Math.cos(turn)] as const;
   return [ahead[0] * keel - ahead[1] * beam, (ahead[1] * keel + ahead[0] * beam) * .8];
+}
+
+/** Who goes along on a ship that somebody else steers rides on a passage named after that ship. */
+export const crewPassage = (boatId: bigint): string => `ship:${boatId}`;
+export const crewShip = (passage: string): bigint | null => /^ship:\d+$/u.test(passage) ? BigInt(passage.slice(5)) : null;
+export const crewPlaces = (kind: string): number => SHIP_DATA[kind]?.crew ?? 0;
+/** Places for the crew, before the helm: two and two along the keel. A ship is drawn with sixteen headings, and its people stand on the one that is drawn. */
+export function crewPlace(kind: string, heading: number, place: number): readonly [x: number, y: number] {
+  const { length = 0, beam = 0 } = SHIP_DATA[kind]?.hull ?? {}, keel = length * (.04 + Math.floor(place / 2) * .17), across = beam * (place % 2 === 0 ? -.2 : .2), turn = headingPicture(heading, 16) / 16 * Math.PI * 2, ahead = [Math.sin(turn), -Math.cos(turn)] as const;
+  return [ahead[0] * keel - ahead[1] * across, (ahead[1] * keel + ahead[0] * across) * .8];
 }
 
 /** What of the content this module needs. */

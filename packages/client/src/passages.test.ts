@@ -1,8 +1,9 @@
 import { bootstrapContentRegistry, TILE_SIZE_FIXED } from '@orchard/sim';
+import { HEADING_TURN, SHIP_DATA } from '@orchard/sim/sailing';
 import { AUTHORITY_HZ } from '@orchard/sim/net-timing';
-import { passageEnd, passageNow, seaPassages, type SeaPassage } from '@orchard/sim/sea-passage';
+import { crewPlaces, passageEnd, passageNow, seaPassages, type SeaPassage } from '@orchard/sim/sea-passage';
 import { describe, expect, it } from 'vitest';
-import { PassageClock, aboardAt, coins, ferryPose, passageCrafts, passageHeight, passageOffer } from './passages.js';
+import { BEFORE_CREW, PassageClock, aboardAt, coins, crewAboard, ferryPose, passageCrafts, passageHeight, passageOffer } from './passages.js';
 
 const content = bootstrapContentRegistry(), packet = seaPassages(content)[0]!, rest = packet.waits * AUTHORITY_HZ, go = packet.takes * AUTHORITY_HZ;
 const rider = (some = {}) => ({ identity: { toHexString: () => 'a' }, passage: packet.id, toEnd: 1, place: 0, ...some });
@@ -33,6 +34,16 @@ describe('a ferry on the screen', () => {
     let before = aboardAt(content, rider(), 0, rest)!, far = 0;
     for (let tick = rest + .25; tick < rest + go; tick += .25) { const here = aboardAt(content, rider(), 0, tick)!; far = Math.max(far, Math.hypot(here.x - before.x, here.y - before.y) / TILE_SIZE_FIXED); before = here; }
     expect(far).toBeLessThan(.4);
+  });
+});
+describe('friends on a ship', () => {
+  it('stand inside the hull on every heading, each at a place of their own, behind the sails', () => {
+    for (const [kind, { hull }] of Object.entries(SHIP_DATA)) for (let heading = 0; heading < HEADING_TURN; heading += HEADING_TURN / 32) {
+      const places = Array.from({ length: crewPlaces(kind) }, (_, place) => crewAboard(kind, { x: 1_000, y: 1_000 }, heading, place));
+      expect(new Set(places.map(({ x, y }) => `${Math.round(x / 32)}:${Math.round(y / 32)}`)).size).toBe(places.length);
+      for (const { x, y, footY } of places) { expect(Math.hypot(x - 1_000, y - 1_000) / 16).toBeLessThan(hull.length / 2 - 6); expect(footY).toBeGreaterThan(1_000); expect(footY).toBeLessThan(1_000 + BEFORE_CREW * 16); }
+    }
+    expect(crewPlaces('boat')).toBe(0); expect(crewPlaces('trading_ketch')).toBeGreaterThan(crewPlaces('orchard_sloop'));
   });
 });
 describe('a balloon', () => {

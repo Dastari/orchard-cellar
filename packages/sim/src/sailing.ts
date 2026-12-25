@@ -61,6 +61,7 @@ export interface ShipData {
   /** The kind of rowing boat it carries. Its people go ashore in it wherever there is no dock. A ship without one lands them at beaches too, or they would be caught aboard. */
   readonly boat?: string;
   /** Places in its hold. */ readonly hold: number;
+  /** So many people may go along with whoever steers. */ readonly crew?: number;
   /** It tows a net while it goes on under so much sail: one catch in so many tiles, and in fewer where the fish gather. */
   readonly net?: { readonly sail: number; readonly tiles: number; readonly groundTiles: number; readonly item: string };
   /** Pixels a second with everything up and no wind. */ readonly speed: number;
