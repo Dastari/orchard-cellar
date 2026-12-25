@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   OBSERVER_EFFECT_STATISTICS,
+  PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS,
   PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
   PRE_LIVING_REJOIN_EXCLUSIONS,
   PRE_INDUSTRY_REJOIN_EXCLUSIONS,
@@ -280,6 +281,7 @@ describe('world rejoin snapshot normalization', () => {
       'ownActivePlaceable', 'ownOpenPlaceableSlots', 'ownOpenPlaceableContainerCells', 'visibleWorldSpeech', 'observer statistics', 'ownInnBoard',
       'activeRailway', 'ownWorkshop', 'ownOpenStationFire',
       'visitedWorkshop', 'visitedMachine', 'ownQuestTalk', 'ownShown', 'ownScene', 'ownNearbySpellPages',
+      'ownBoardOrders',
     ]);
     const tables = rawTables();
     tables['ownPlayerStatistics'] = [
@@ -376,8 +378,14 @@ describe('world rejoin snapshot normalization', () => {
     const current = snapshot();
     const previous = { ...current, exclusions: PRE_INDUSTRY_REJOIN_EXCLUSIONS };
     expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot(previous), current)).toEqual([]);
-    expect(() => parseWorldRejoinSnapshot({ ...current, exclusions: WORLD_REJOIN_EXCLUSIONS.slice(0, -5) }))
+    expect(() => parseWorldRejoinSnapshot({ ...current, exclusions: WORLD_REJOIN_EXCLUSIONS.slice(0, 28) }))
       .toThrow('invalid_world_rejoin_snapshot');
+  });
+
+  it('accepts the exact exclusion list from before the orders on a notice board', () => {
+    expect(createHash('sha256').update(JSON.stringify(PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS)).digest('hex')).toBe('719ca6e79fc4de62dcbd605ac48270cf5070988c2ac3776a8a105dc0878c7ea6');
+    const current = snapshot(), previous = { ...current, exclusions: PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS };
+    expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot(previous), current)).toEqual([]);
   });
 
   it('accepts the exact exclusion list from before scenes only one player sees', () => {
