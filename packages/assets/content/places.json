@@ -28,6 +28,19 @@
     "shown": "always"
   },
   {
+    "id": "place:country_house_gate",
+    "kind": "place",
+    "schemaVersion": 1,
+    "name": "The gate of the Country House",
+    "space": "space:island",
+    "at": {
+      "tileX": 479,
+      "tileY": 499
+    },
+    "radius": 2,
+    "shown": "never"
+  },
+  {
     "id": "place:farmers_union",
     "kind": "place",
     "schemaVersion": 1,

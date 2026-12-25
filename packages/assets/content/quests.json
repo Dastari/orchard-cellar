@@ -1510,6 +1510,350 @@
     ]
   },
   {
+    "id": "quest:bread_for_a_gull",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Bread for a Gull",
+    "summary": "{first:npc:child_gerhardus} has a dare for you, and it has something to do with a gull.",
+    "giver": "npc:child_gerhardus",
+    "offerWhen": [
+      {
+        "timeOfDay": {
+          "fromMinute": 900,
+          "toMinute": 1200
+        }
+      }
+    ],
+    "offer": {
+      "id": "t0",
+      "npc": "npc:child_gerhardus",
+      "pages": [
+        {
+          "id": "p1",
+          "body": "✉b9d7455d94ef892b.0",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉b9d7455d94ef892b.1",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉b9d7455d94ef892b.2",
+              "to": "p2"
+            },
+            {
+              "id": "a3",
+              "label": "✉b9d7455d94ef892b.3",
+              "to": "no",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "p2",
+          "body": "✉b9d7455d94ef892b.4",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉b9d7455d94ef892b.5",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉b9d7455d94ef892b.6",
+              "to": "no",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "ok",
+          "body": "✉b9d7455d94ef892b.7"
+        },
+        {
+          "id": "no",
+          "body": "✉b9d7455d94ef892b.8"
+        }
+      ]
+    },
+    "start": "s1",
+    "stages": [
+      {
+        "id": "s1",
+        "text": "✉b9d7455d94ef892b.9",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "Hold out the bread to the gull",
+            "kind": "work",
+            "thing": "own:o1",
+            "steps": [
+              {
+                "does": "Hold out the bread"
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "t1",
+            "npc": "npc:child_gerhardus",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉b9d7455d94ef892b.10"
+              }
+            ]
+          }
+        ],
+        "shows": "✉b9d7455d94ef892b.11",
+        "lines": [
+          {
+            "id": "l1",
+            "to": "s2",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s2",
+        "text": "✉b9d7455d94ef892b.12",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t2",
+            "npc": "npc:child_gerhardus",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉b9d7455d94ef892b.13"
+              }
+            ]
+          }
+        ],
+        "scene": "✉b9d7455d94ef892b.14",
+        "lines": [
+          {
+            "id": "l2",
+            "to": "s5",
+            "trigger": {
+              "kind": "scene",
+              "ends": "a"
+            }
+          },
+          {
+            "id": "l3",
+            "to": "s3",
+            "trigger": {
+              "kind": "scene",
+              "ends": "b"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s3",
+        "text": "✉b9d7455d94ef892b.15",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "Hold out the bread to the gull",
+            "kind": "work",
+            "thing": "own:o1",
+            "steps": [
+              {
+                "does": "Hold out the bread"
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "t3",
+            "npc": "npc:child_gerhardus",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉b9d7455d94ef892b.16"
+              }
+            ]
+          }
+        ],
+        "shows": "✉b9d7455d94ef892b.17",
+        "lines": [
+          {
+            "id": "l4",
+            "to": "s4",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s4",
+        "text": "✉b9d7455d94ef892b.18",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t4",
+            "npc": "npc:child_gerhardus",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉b9d7455d94ef892b.19"
+              }
+            ]
+          }
+        ],
+        "scene": "✉b9d7455d94ef892b.20",
+        "lines": [
+          {
+            "id": "l5",
+            "to": "s5",
+            "trigger": {
+              "kind": "scene",
+              "ends": "a"
+            }
+          },
+          {
+            "id": "l6",
+            "to": "s6",
+            "trigger": {
+              "kind": "scene",
+              "ends": "b"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s5",
+        "text": "✉b9d7455d94ef892b.21",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t5",
+            "npc": "npc:child_gerhardus",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉b9d7455d94ef892b.22",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉b9d7455d94ef892b.23",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "a2",
+                    "label": "✉b9d7455d94ef892b.24",
+                    "to": "p3",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉b9d7455d94ef892b.25"
+              },
+              {
+                "id": "p3",
+                "body": "✉b9d7455d94ef892b.26"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l7",
+            "to": "a",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s6",
+        "text": "✉b9d7455d94ef892b.27",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "Hold out the bread to the gull",
+            "kind": "work",
+            "thing": "own:o1",
+            "steps": [
+              {
+                "does": "Hold out the bread"
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "t6",
+            "npc": "npc:child_gerhardus",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉b9d7455d94ef892b.28"
+              }
+            ]
+          }
+        ],
+        "shows": "✉b9d7455d94ef892b.29",
+        "lines": [
+          {
+            "id": "l8",
+            "to": "s2",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "a",
+        "title": "✉b9d7455d94ef892b.30",
+        "text": "✉b9d7455d94ef892b.31",
+        "outcome": "success",
+        "reward": {
+          "bronze": 0,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 25
+            }
+          ],
+          "items": [
+            {
+              "item": "item:button",
+              "count": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
     "id": "quest:buttons_for_pears",
     "kind": "quest",
     "schemaVersion": 1,
@@ -1904,6 +2248,265 @@
           "items": [
             {
               "item": "item:pear",
+              "count": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:count_to_ten",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Count to Ten",
+    "summary": "{first:npc:child_dewens} has a dare for you: a gate, and a number.",
+    "giver": "npc:child_dewens",
+    "offerWhen": [
+      {
+        "timeOfDay": {
+          "fromMinute": 900,
+          "toMinute": 1200
+        }
+      }
+    ],
+    "offer": {
+      "id": "t0",
+      "npc": "npc:child_dewens",
+      "pages": [
+        {
+          "id": "p1",
+          "body": "✉849bc3ddc1186088.0",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉849bc3ddc1186088.1",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉849bc3ddc1186088.2",
+              "to": "p2"
+            },
+            {
+              "id": "a3",
+              "label": "✉849bc3ddc1186088.3",
+              "to": "no",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "p2",
+          "body": "✉849bc3ddc1186088.4",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉849bc3ddc1186088.5",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉849bc3ddc1186088.6",
+              "to": "no",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "ok",
+          "body": "✉849bc3ddc1186088.7"
+        },
+        {
+          "id": "no",
+          "body": "✉849bc3ddc1186088.8"
+        }
+      ]
+    },
+    "start": "s1",
+    "stages": [
+      {
+        "id": "s1",
+        "text": "✉849bc3ddc1186088.9",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "Touch the gate of {name:place:country_house}",
+            "kind": "location",
+            "place": "place:country_house_gate"
+          }
+        ],
+        "talks": [
+          {
+            "id": "t1",
+            "npc": "npc:child_dewens",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉849bc3ddc1186088.10"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l1",
+            "to": "s2",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s2",
+        "text": "✉849bc3ddc1186088.11",
+        "goals": [],
+        "scene": "✉849bc3ddc1186088.12",
+        "lines": [
+          {
+            "id": "l2",
+            "to": "s3",
+            "trigger": {
+              "kind": "scene",
+              "ends": "a"
+            }
+          },
+          {
+            "id": "l3",
+            "to": "s4",
+            "trigger": {
+              "kind": "when"
+            },
+            "conditions": [
+              {
+                "not": {
+                  "inPlace": "place:country_house_gate"
+                }
+              }
+            ],
+            "effects": [
+              {
+                "kind": "say",
+                "body": "✉849bc3ddc1186088.13",
+                "tone": "thought",
+                "durationTicks": 100
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "s3",
+        "text": "✉849bc3ddc1186088.14",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t2",
+            "npc": "npc:child_dewens",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉849bc3ddc1186088.15",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉849bc3ddc1186088.16",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "a2",
+                    "label": "✉849bc3ddc1186088.17",
+                    "to": "p3",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉849bc3ddc1186088.18"
+              },
+              {
+                "id": "p3",
+                "body": "✉849bc3ddc1186088.19"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l4",
+            "to": "a",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s4",
+        "text": "✉849bc3ddc1186088.20",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "Touch the gate of {name:place:country_house}",
+            "kind": "location",
+            "place": "place:country_house_gate"
+          }
+        ],
+        "talks": [
+          {
+            "id": "t3",
+            "npc": "npc:child_dewens",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉849bc3ddc1186088.21"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l5",
+            "to": "s2",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "a",
+        "title": "✉849bc3ddc1186088.22",
+        "text": "✉849bc3ddc1186088.23",
+        "outcome": "success",
+        "reward": {
+          "bronze": 0,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 25
+            }
+          ],
+          "items": [
+            {
+              "item": "item:button",
               "count": 1
             }
           ]
@@ -3487,6 +4090,263 @@
     ]
   },
   {
+    "id": "quest:hello_down_there",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Hello Down There",
+    "summary": "{first:npc:child_thieleman} has a dare for you, and it has something to do with the well.",
+    "giver": "npc:child_thieleman",
+    "offerWhen": [
+      {
+        "timeOfDay": {
+          "fromMinute": 900,
+          "toMinute": 1200
+        }
+      }
+    ],
+    "offer": {
+      "id": "t0",
+      "npc": "npc:child_thieleman",
+      "pages": [
+        {
+          "id": "p1",
+          "body": "✉90efb6e759af7afb.0",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉90efb6e759af7afb.1",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉90efb6e759af7afb.2",
+              "to": "p2"
+            },
+            {
+              "id": "a3",
+              "label": "✉90efb6e759af7afb.3",
+              "to": "no",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "p2",
+          "body": "✉90efb6e759af7afb.4",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉90efb6e759af7afb.5",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉90efb6e759af7afb.6",
+              "to": "no",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "ok",
+          "body": "✉90efb6e759af7afb.7"
+        },
+        {
+          "id": "no",
+          "body": "✉90efb6e759af7afb.8"
+        }
+      ]
+    },
+    "start": "s1",
+    "stages": [
+      {
+        "id": "s1",
+        "text": "✉90efb6e759af7afb.9",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "Say your name into the well",
+            "kind": "work",
+            "thing": "own:o1",
+            "steps": [
+              {
+                "does": "Say your name"
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "t1",
+            "npc": "npc:child_thieleman",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉90efb6e759af7afb.10"
+              }
+            ]
+          }
+        ],
+        "shows": "✉90efb6e759af7afb.11",
+        "lines": [
+          {
+            "id": "l1",
+            "to": "s2",
+            "trigger": {
+              "kind": "done"
+            },
+            "effects": [
+              {
+                "kind": "say",
+                "body": "✉90efb6e759af7afb.12",
+                "tone": "thought",
+                "durationTicks": 100
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "s2",
+        "text": "✉90efb6e759af7afb.13",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "Shout your name into the well",
+            "kind": "work",
+            "thing": "own:o1",
+            "steps": [
+              {
+                "does": "Shout your name"
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "t2",
+            "npc": "npc:child_thieleman",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉90efb6e759af7afb.14"
+              }
+            ]
+          }
+        ],
+        "shows": "✉90efb6e759af7afb.15",
+        "lines": [
+          {
+            "id": "l2",
+            "to": "s3",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s3",
+        "text": "✉90efb6e759af7afb.16",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t3",
+            "npc": "npc:child_thieleman",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉90efb6e759af7afb.17"
+              }
+            ]
+          }
+        ],
+        "scene": "✉90efb6e759af7afb.18",
+        "lines": [
+          {
+            "id": "l3",
+            "to": "s4",
+            "trigger": {
+              "kind": "scene",
+              "ends": "a"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s4",
+        "text": "✉90efb6e759af7afb.19",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t4",
+            "npc": "npc:child_thieleman",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉90efb6e759af7afb.20",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉90efb6e759af7afb.21",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉90efb6e759af7afb.22"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l4",
+            "to": "a",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "a",
+        "title": "✉90efb6e759af7afb.23",
+        "text": "✉90efb6e759af7afb.24",
+        "outcome": "success",
+        "reward": {
+          "bronze": 0,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 25
+            }
+          ],
+          "items": [
+            {
+              "item": "item:button",
+              "count": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
     "id": "quest:marlow_first_bottle",
     "kind": "quest",
     "schemaVersion": 1,
@@ -3635,6 +4495,496 @@
           "items": [
             {
               "item": "item:marlow_book",
+              "count": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:one_hat_hardly_used",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "One Hat, Hardly Used",
+    "summary": "{first:npc:child_salome} has a dare for you, and it has something to do with trade.",
+    "giver": "npc:child_salome",
+    "offerWhen": [
+      {
+        "timeOfDay": {
+          "fromMinute": 900,
+          "toMinute": 1200
+        }
+      }
+    ],
+    "offer": {
+      "id": "t0",
+      "npc": "npc:child_salome",
+      "pages": [
+        {
+          "id": "p1",
+          "body": "✉b1519b0ff352355c.0",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉b1519b0ff352355c.1",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉b1519b0ff352355c.2",
+              "to": "p2"
+            },
+            {
+              "id": "a3",
+              "label": "✉b1519b0ff352355c.3",
+              "to": "no",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "p2",
+          "body": "✉b1519b0ff352355c.4",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉b1519b0ff352355c.5",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉b1519b0ff352355c.6",
+              "to": "no",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "ok",
+          "body": "✉b1519b0ff352355c.7"
+        },
+        {
+          "id": "no",
+          "body": "✉b1519b0ff352355c.8"
+        }
+      ]
+    },
+    "start": "s1",
+    "stages": [
+      {
+        "id": "s1",
+        "text": "✉b1519b0ff352355c.9",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t1",
+            "npc": "npc:willow_resident_farmer",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉b1519b0ff352355c.10",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉b1519b0ff352355c.11",
+                    "to": "p2"
+                  },
+                  {
+                    "id": "a2",
+                    "label": "✉b1519b0ff352355c.12",
+                    "to": "p3"
+                  },
+                  {
+                    "id": "a3",
+                    "label": "✉b1519b0ff352355c.13",
+                    "to": "g",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "b"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉b1519b0ff352355c.14",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉b1519b0ff352355c.15",
+                    "to": "p4"
+                  },
+                  {
+                    "id": "a2",
+                    "label": "✉b1519b0ff352355c.16",
+                    "to": "g",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "b"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "body": "✉b1519b0ff352355c.17",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉b1519b0ff352355c.18",
+                    "to": "p4"
+                  },
+                  {
+                    "id": "a2",
+                    "label": "✉b1519b0ff352355c.19",
+                    "to": "g",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "b"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p4",
+                "body": "✉b1519b0ff352355c.20",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉b1519b0ff352355c.21",
+                    "to": "p5",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "a"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p5",
+                "body": "✉b1519b0ff352355c.22"
+              },
+              {
+                "id": "g",
+                "body": "✉b1519b0ff352355c.23"
+              }
+            ]
+          },
+          {
+            "id": "t2",
+            "npc": "npc:child_salome",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉b1519b0ff352355c.24"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l1",
+            "to": "s3",
+            "trigger": {
+              "kind": "choice",
+              "choice": "a"
+            }
+          },
+          {
+            "id": "l2",
+            "to": "s2",
+            "trigger": {
+              "kind": "choice",
+              "choice": "b"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s2",
+        "text": "✉b1519b0ff352355c.25",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t3",
+            "npc": "npc:child_salome",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉b1519b0ff352355c.26",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉b1519b0ff352355c.27",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "a"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l3",
+            "to": "s4",
+            "trigger": {
+              "kind": "choice",
+              "choice": "a"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s3",
+        "text": "✉b1519b0ff352355c.28",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t4",
+            "npc": "npc:child_salome",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉b1519b0ff352355c.29",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉b1519b0ff352355c.30",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉b1519b0ff352355c.31"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l4",
+            "to": "a",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s4",
+        "text": "✉b1519b0ff352355c.32",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t5",
+            "npc": "npc:willow_resident_farmer",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉b1519b0ff352355c.33",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉b1519b0ff352355c.34",
+                    "to": "p2"
+                  },
+                  {
+                    "id": "a2",
+                    "label": "✉b1519b0ff352355c.35",
+                    "to": "g",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "b"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉b1519b0ff352355c.36",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉b1519b0ff352355c.37",
+                    "to": "p3"
+                  },
+                  {
+                    "id": "a2",
+                    "label": "✉b1519b0ff352355c.38",
+                    "to": "g",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "b"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "body": "✉b1519b0ff352355c.39",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉b1519b0ff352355c.40",
+                    "to": "p4",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "a"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p4",
+                "body": "✉b1519b0ff352355c.41"
+              },
+              {
+                "id": "g",
+                "body": "✉b1519b0ff352355c.42"
+              }
+            ]
+          },
+          {
+            "id": "t6",
+            "npc": "npc:child_salome",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉b1519b0ff352355c.43"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l5",
+            "to": "s6",
+            "trigger": {
+              "kind": "choice",
+              "choice": "a"
+            }
+          },
+          {
+            "id": "l6",
+            "to": "s5",
+            "trigger": {
+              "kind": "choice",
+              "choice": "b"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s5",
+        "text": "✉b1519b0ff352355c.44",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t7",
+            "npc": "npc:child_salome",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉b1519b0ff352355c.45",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉b1519b0ff352355c.46",
+                    "pulls": {
+                      "kind": "choice",
+                      "choice": "a"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l7",
+            "to": "s1",
+            "trigger": {
+              "kind": "choice",
+              "choice": "a"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s6",
+        "text": "✉b1519b0ff352355c.47",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t8",
+            "npc": "npc:child_salome",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉b1519b0ff352355c.48",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉b1519b0ff352355c.49",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉b1519b0ff352355c.50"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l8",
+            "to": "a",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "a",
+        "title": "✉b1519b0ff352355c.51",
+        "text": "✉b1519b0ff352355c.52",
+        "outcome": "success",
+        "reward": {
+          "bronze": 0,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 25
+            }
+          ],
+          "items": [
+            {
+              "item": "item:button",
               "count": 1
             }
           ]
@@ -4533,6 +5883,247 @@
           "items": [
             {
               "item": "item:compass",
+              "count": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:the_highest_leaf",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "The Highest Leaf",
+    "summary": "{first:npc:child_tiberia} has a dare for you, and it has something to do with a tree.",
+    "giver": "npc:child_tiberia",
+    "offerWhen": [
+      {
+        "timeOfDay": {
+          "fromMinute": 900,
+          "toMinute": 1200
+        }
+      }
+    ],
+    "offer": {
+      "id": "t0",
+      "npc": "npc:child_tiberia",
+      "pages": [
+        {
+          "id": "p1",
+          "body": "✉367a8f6692dc8b74.0",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉367a8f6692dc8b74.1",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉367a8f6692dc8b74.2",
+              "to": "p2"
+            },
+            {
+              "id": "a3",
+              "label": "✉367a8f6692dc8b74.3",
+              "to": "no",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "p2",
+          "body": "✉367a8f6692dc8b74.4",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉367a8f6692dc8b74.5",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉367a8f6692dc8b74.6",
+              "to": "no",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "ok",
+          "body": "✉367a8f6692dc8b74.7"
+        },
+        {
+          "id": "no",
+          "body": "✉367a8f6692dc8b74.8"
+        }
+      ]
+    },
+    "start": "s1",
+    "stages": [
+      {
+        "id": "s1",
+        "text": "✉367a8f6692dc8b74.9",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "Jump for a leaf",
+            "kind": "work",
+            "thing": "own:o1",
+            "steps": [
+              {
+                "does": "Jump for it"
+              },
+              {
+                "does": "Jump for it"
+              },
+              {
+                "does": "Jump for it"
+              },
+              {
+                "does": "Jump for it"
+              },
+              {
+                "does": "Jump for it"
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "t1",
+            "npc": "npc:child_tiberia",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉367a8f6692dc8b74.10"
+              }
+            ]
+          }
+        ],
+        "shows": "✉367a8f6692dc8b74.11",
+        "lines": [
+          {
+            "id": "l1",
+            "to": "s2",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s2",
+        "text": "✉367a8f6692dc8b74.12",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t2",
+            "npc": "npc:child_tiberia",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉367a8f6692dc8b74.13"
+              }
+            ]
+          }
+        ],
+        "scene": "✉367a8f6692dc8b74.14",
+        "lines": [
+          {
+            "id": "l2",
+            "to": "s3",
+            "trigger": {
+              "kind": "scene",
+              "ends": "a"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s3",
+        "text": "✉367a8f6692dc8b74.15",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t3",
+            "npc": "npc:child_tiberia",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉367a8f6692dc8b74.16",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉367a8f6692dc8b74.17",
+                    "to": "p3",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "a2",
+                    "label": "✉367a8f6692dc8b74.18",
+                    "to": "p2"
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉367a8f6692dc8b74.19",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉367a8f6692dc8b74.20",
+                    "to": "p3",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p3",
+                "body": "✉367a8f6692dc8b74.21"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l3",
+            "to": "a",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "a",
+        "title": "✉367a8f6692dc8b74.22",
+        "text": "✉367a8f6692dc8b74.23",
+        "outcome": "success",
+        "reward": {
+          "bronze": 0,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 25
+            }
+          ],
+          "items": [
+            {
+              "item": "item:button",
               "count": 1
             }
           ]
@@ -7323,6 +8914,286 @@
             }
           ],
           "items": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "quest:under_the_long_table",
+    "kind": "quest",
+    "schemaVersion": 1,
+    "title": "Under the Long Table",
+    "summary": "{first:npc:child_amye} has a dare for you, and it has something to do with a table.",
+    "giver": "npc:child_amye",
+    "offerWhen": [
+      {
+        "timeOfDay": {
+          "fromMinute": 900,
+          "toMinute": 1200
+        }
+      }
+    ],
+    "offer": {
+      "id": "t0",
+      "npc": "npc:child_amye",
+      "pages": [
+        {
+          "id": "p1",
+          "body": "✉2fb468383cd33579.0",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉2fb468383cd33579.1",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉2fb468383cd33579.2",
+              "to": "p2"
+            },
+            {
+              "id": "a3",
+              "label": "✉2fb468383cd33579.3",
+              "to": "no",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "p2",
+          "body": "✉2fb468383cd33579.4",
+          "answers": [
+            {
+              "id": "a1",
+              "label": "✉2fb468383cd33579.5",
+              "to": "ok",
+              "tone": "accept",
+              "pulls": {
+                "kind": "accept"
+              }
+            },
+            {
+              "id": "a2",
+              "label": "✉2fb468383cd33579.6",
+              "to": "no",
+              "tone": "decline"
+            }
+          ]
+        },
+        {
+          "id": "ok",
+          "body": "✉2fb468383cd33579.7"
+        },
+        {
+          "id": "no",
+          "body": "✉2fb468383cd33579.8"
+        }
+      ]
+    },
+    "start": "s1",
+    "stages": [
+      {
+        "id": "s1",
+        "text": "✉2fb468383cd33579.9",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "Crawl under the long table",
+            "kind": "work",
+            "thing": "own:o1",
+            "steps": [
+              {
+                "does": "Crawl under the cloth"
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "t1",
+            "npc": "npc:child_amye",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉2fb468383cd33579.10"
+              }
+            ]
+          }
+        ],
+        "shows": "✉2fb468383cd33579.11",
+        "lines": [
+          {
+            "id": "l1",
+            "to": "s2",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s2",
+        "text": "✉2fb468383cd33579.12",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t2",
+            "npc": "npc:child_amye",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉2fb468383cd33579.13"
+              }
+            ]
+          }
+        ],
+        "shows": "✉2fb468383cd33579.14",
+        "scene": "✉2fb468383cd33579.15",
+        "lines": [
+          {
+            "id": "l2",
+            "to": "s4",
+            "trigger": {
+              "kind": "scene",
+              "ends": "a"
+            }
+          },
+          {
+            "id": "l3",
+            "to": "s3",
+            "trigger": {
+              "kind": "scene",
+              "ends": "b"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s3",
+        "text": "✉2fb468383cd33579.16",
+        "goals": [
+          {
+            "id": "g1",
+            "label": "Crawl under the long table",
+            "kind": "work",
+            "thing": "own:o1",
+            "steps": [
+              {
+                "does": "Crawl under the cloth"
+              }
+            ]
+          }
+        ],
+        "talks": [
+          {
+            "id": "t3",
+            "npc": "npc:child_amye",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉2fb468383cd33579.17"
+              }
+            ]
+          },
+          {
+            "id": "t4",
+            "npc": "npc:willow_cook",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉2fb468383cd33579.18"
+              }
+            ]
+          }
+        ],
+        "shows": "✉2fb468383cd33579.19",
+        "lines": [
+          {
+            "id": "l4",
+            "to": "s2",
+            "trigger": {
+              "kind": "done"
+            }
+          }
+        ]
+      },
+      {
+        "id": "s4",
+        "text": "✉2fb468383cd33579.20",
+        "goals": [],
+        "talks": [
+          {
+            "id": "t5",
+            "npc": "npc:child_amye",
+            "pages": [
+              {
+                "id": "p1",
+                "body": "✉2fb468383cd33579.21",
+                "answers": [
+                  {
+                    "id": "a1",
+                    "label": "✉2fb468383cd33579.22",
+                    "to": "p2",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  },
+                  {
+                    "id": "a2",
+                    "label": "✉2fb468383cd33579.23",
+                    "to": "p3",
+                    "pulls": {
+                      "kind": "handIn"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "p2",
+                "body": "✉2fb468383cd33579.24"
+              },
+              {
+                "id": "p3",
+                "body": "✉2fb468383cd33579.25"
+              }
+            ]
+          }
+        ],
+        "lines": [
+          {
+            "id": "l5",
+            "to": "a",
+            "trigger": {
+              "kind": "handIn"
+            }
+          }
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "a",
+        "title": "✉2fb468383cd33579.26",
+        "text": "✉2fb468383cd33579.27",
+        "outcome": "success",
+        "reward": {
+          "bronze": 0,
+          "experience": [
+            {
+              "skill": "explorer",
+              "amount": 25
+            }
+          ],
+          "items": [
+            {
+              "item": "item:button",
+              "count": 1
+            }
+          ]
         }
       }
     ]
