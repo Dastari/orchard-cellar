@@ -34560,6 +34560,508 @@
     }
   },
   {
+    "id": "object:furniture_tide_blanket_window",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Blanket over a Window",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tide_blanket_window"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tide_blanket_window",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        4
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tide_dial",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Dial of the Tides",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tide_dial"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tide_dial",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        1
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tide_dinghy_bed",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Bed in a Dinghy",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tide_dinghy_bed"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tide_dinghy_bed",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        12,
+        25
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tide_galley_stove",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Galley Stove",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home",
+          "emits.light",
+          "station.campfire"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tide_galley_stove"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tide_galley_stove",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        17,
+        14
+      ],
+      "light": {
+        "color": [
+          255,
+          168,
+          84
+        ],
+        "radiusTiles": 4,
+        "profile": "flicker",
+        "offsetY": -8
+      },
+      "container": {
+        "slotCount": 3,
+        "access": "private",
+        "sortAllowed": false,
+        "restrictions": [
+          {
+            "slots": [
+              1
+            ],
+            "readOnly": true
+          }
+        ]
+      },
+      "processor": {
+        "processTag": "station.campfire",
+        "slotRoles": {
+          "input": [
+            0
+          ],
+          "fuel": [
+            2
+          ],
+          "output": [
+            1
+          ]
+        },
+        "ticksPerUnit": 1000,
+        "catchUpCap": 64,
+        "autoStart": true,
+        "completionRewards": {
+          "statistics": [
+            {
+              "statistic": "statistic:food_cooked",
+              "quantity": "units",
+              "subject": "output"
+            }
+          ]
+        }
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:cooking"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:cooking"
+      }
+    }
+  },
+  {
+    "id": "object:furniture_tide_goose",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Goose from a Bow",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tide_goose"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tide_goose",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        7,
+        11
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tide_gull_window",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Round Window with a Gull",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tide_gull_window"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tide_gull_window",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        4
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tide_hatch_dining_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Hatch Table",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tide_hatch_dining_table"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tide_hatch_dining_table",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        24,
+        18
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tide_mug_wall",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Mugs of the Boats",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tide_mug_wall"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tide_mug_wall",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        1
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_tide_thwart_bench",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Seat of a Rowing Boat",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tide_thwart_bench"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_tide_thwart_bench",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        18,
+        10
+      ]
+    }
+  },
+  {
     "id": "object:furniture_tower_arch_desk",
     "kind": "object",
     "schemaVersion": 1,
@@ -64425,6 +64927,40 @@
     }
   },
   {
+    "id": "object:tide_slate",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Slate of the Tides",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_tide_slate",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:treading_tub",
     "kind": "object",
     "schemaVersion": 1,
@@ -69256,6 +69792,63 @@
         "intensityPerMille": 3500,
         "profile": "steady",
         "offsetY": -40
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:willow_tide_house",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tide House",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "building_willow_tide",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          188,
+          100
+        ],
+        "radiusTiles": 5,
+        "intensityPerMille": 2400,
+        "profile": "steady",
+        "offsetY": -16
       },
       "lighting": {
         "receivesGlobal": true,
