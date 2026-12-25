@@ -51,7 +51,8 @@ export function bossWorldBounds(boss: { readonly art: BossArt; readonly picture:
   return { left: x + middle - half, top: y + Math.max(top, -150), right: x + middle + half, bottom: y + Math.min(8, top + height) };
 }
 
-const GROUND_CLIP: Readonly<Record<PatchGround, string>> = { frost: 'frost_patch', spores: 'spore_patch', water: 'water_patch', rubble: 'rubble_patch', fire: 'fire_patch' };
+/** Other kinds of ground have only their colour. */
+const GROUND_CLIP: Readonly<Partial<Record<PatchGround, string>>> = { frost: 'frost_patch', spores: 'spore_patch', water: 'water_patch', rubble: 'rubble_patch', fire: 'fire_patch' };
 export interface BlowScene {
   readonly context: CanvasRenderingContext2D; readonly cameraX: number; readonly cameraY: number; readonly scale: number; readonly spaceId: number; readonly tick: bigint;
   /** Below everything: the ground of the whole map comes first. */
@@ -85,7 +86,9 @@ export function enqueueBossBlows(snapshot: Snapshot, scene: BlowScene, items: Pi
         draw: () => { drawBossCell(context, BOSS_EFFECTS, rests, 0, x, footY, cameraX, cameraY, scale, false); } });
       continue;
     }
-    const clip = GROUND_CLIP[ground], frame = Math.floor(Number(tick) * (BOSS_EFFECTS.clips[clip]?.fps ?? 3) / AUTHORITY_HZ);
+    const clip = GROUND_CLIP[ground];
+    if (clip === undefined) continue;
+    const frame = Math.floor(Number(tick) * (BOSS_EFFECTS.clips[clip]?.fps ?? 3) / AUTHORITY_HZ);
     for (const [index, [dx, dy]] of patchPlaces(patch.radius / FIXED_UNITS_PER_PIXEL).entries()) {
       items.push({ footY: scene.groundFootY, mapY: y + dy, elevationLayer: patch.elevation, depthPhase: 'surface', tie: `combat-ground:${patch.id}:${index}`,
         draw: () => { drawBossCell(context, BOSS_EFFECTS, clip, frame + index, x + dx, y + dy - scene.projectionAt(x, y), cameraX, cameraY, scale, index % 2 === 1); } });
@@ -96,7 +99,7 @@ export function enqueueBossBlows(snapshot: Snapshot, scene: BlowScene, items: Pi
 export function patchPlaces(radius: number): readonly (readonly [number, number])[] {
   if (radius <= 26) return [[0, 0]];
   const places: [number, number][] = [];
-  for (let row = 0, y = -radius + 12; y <= radius - 12 + 0.01; row += 1, y += Math.max(12, (radius * 2 - 24) / Math.max(1, Math.round((radius * 2 - 24) / 15)))) {
+  for (let y = -radius + 12; y <= radius - 12 + 0.01; y += Math.max(12, (radius * 2 - 24) / Math.max(1, Math.round((radius * 2 - 24) / 15)))) {
     const half = Math.sqrt(Math.max(0, radius * radius - (Math.abs(y) + 8) ** 2)) - 20;
     if (half < 0) { if (Math.abs(y) < radius - 11) places.push([0, y]); continue; }
     const count = Math.max(1, Math.round(half * 2 / 34) + 1);

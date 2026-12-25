@@ -137,7 +137,7 @@ describe('an enemy plays its abilities', () => {
     it('is what the great foes throw or raise themselves: the stone of the giant keeps his own wave off', () => {
       const content = bootstrapContentRegistry(), wave = content.combatAbilities.get('combat_ability:giant_wave')!, stone = content.combatAbilities.get('combat_ability:giant_throw')!;
       const struck = (lies: boolean) => {
-        const { id: _id, use: _use, clip: _clip, projectile: _projectile, ...fields } = wave, f = fight({ blow: fields });
+        const { form, reachTiles, widthTiles, hit, windUpTicks, activeTicks } = wave, f = fight({ blow: { form, reachTiles, widthTiles, hit, windUpTicks, activeTicks } });
         f.abilities.set(stone.id, stone); f.db.player_position.identity.update({ ...f.player, x: 6 * T, y: 0 } as Row);
         if (lies) f.db.enemy_patch.insert({ id: 'stone', encounterId: 'camp', ability: 'giant_throw', x: 3 * T, y: 0, radius: stone.widthTiles! * T, damageCenti: 0, since: 90n, until: 90n + BigInt(stone.patch!.ticks) });
         f.run(100, 170); return f.struck.length;

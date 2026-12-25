@@ -1,4 +1,4 @@
-import { AUTHORITY_HZ, FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED } from '@orchard/sim';
+import { AUTHORITY_HZ, TILE_SIZE_FIXED } from '@orchard/sim';
 import { KeptPicture, paintUiBossPlate, uiBossPlateRect, type UiBossPlateModel, type UiKitArt } from '@orchard/ui/game';
 import { bossFacesReady, drawBossFace } from '@orchard/engine/boss-art';
 import { bossPhase, isBossKind } from './boss-view.js';

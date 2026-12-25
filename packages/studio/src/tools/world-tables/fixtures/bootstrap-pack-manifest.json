@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "engineVersion": 1,
-  "contentHash": "1d055c8c",
-  "definitionCount": 3118,
+  "contentHash": "3785752c",
+  "definitionCount": 3120,
   "kindCounts": {
-    "item": 1022,
-    "recipe": 673,
+    "item": 1023,
+    "recipe": 674,
     "process": 74,
     "shop": 10,
     "tileset": 14,
