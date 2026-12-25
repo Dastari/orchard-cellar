@@ -96,6 +96,7 @@ function fixture(ranks:Record<string,number>={}) {
       hasTag:(kind:string,tag:string)=>sim.runtimeItemHasTag(sim.bootstrapContentRegistry(),kind,tag)}),
     playerInventoryCursor:()=>null,parseDirection:(value:string)=>value,isUniqueQuestItemKind:()=>false,
     dropWorldItemStack:(_ctx:unknown,drop:Record<string,unknown>)=>state.drops.push(drop),
+    /* Nobody of these runs is away, and who falls ends it: the newer Delve has its own tests. */delveAway:()=>false,delveFall:()=>false,delveServices:{},
     isRooted:()=>state.rooted,/* Domes and mirrors have their own test: spell-charms.test.ts. */shotStopped:()=>false,throughWard:(_db:unknown,_identity:unknown,damage:number)=>Math.max(0,damage-state.ward),
     chunkAt:()=>0,wearInventoryTool:()=>{},DEFAULT_BACKPACK_CAPACITY:sim.BASE_BACKPACK_CAPACITY,heldInScene:()=>false,protectedInScene:()=>false,sceneTick:()=>0n,questServices:{},
     syncCarriedGrimoireState:()=>{},grimoireServices:{},

@@ -5599,7 +5599,6 @@ function finishRogueRun(ctx: WorldReducerContext, run: RogueRunRow, fall: RogueR
   const newer = delveState(ctx, run.id);
   const victorious = newer !== null ? newer.won && fall.left === true
     : run.phase === 'complete' && run.roomNumber === ROGUE_RUN_ROOM_COUNT - 1 && run.roomKind === 'boss';
-  const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? run.updatedTick;
   const outcome: DelveOutcome = victorious ? 'won' : fall.left === true ? 'left' : 'fell';
   const boons = [...ctx.db.rogue_run_upgrade.by_run.filter(run.id)];
   const foes = ctx.db.rogue_run_tally.runId.find(run.id)?.foes ?? 0;
