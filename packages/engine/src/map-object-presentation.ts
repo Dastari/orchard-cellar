@@ -769,7 +769,8 @@ function nativeLavaLight(asset:LoadedAsset,frame:AtlasFrame,ground:boolean):(Res
     offsetY:weightedY/pixels-asset.anchor[1]+(ground&&frame.height===16?asset.anchor[1]-16:0)};
 }
 /** Lights follow the same loaded native placements as the map renderer. */
-export interface MapObjectPointLight extends PointLight {readonly terrainContactX:number}
+/** `stands`: the foot and the height of a thing that is not at the height 0, which say whether it belongs to a deck. */
+export interface MapObjectPointLight extends PointLight {readonly terrainContactX:number;readonly stands?:{readonly footY:number;readonly elevation:number}}
 interface AnimatedVisual {
   readonly asset: LoadedAsset;
   readonly visual: MapStampVisual;
@@ -967,7 +968,7 @@ export function mapObjectPointLights(
     lights.push({
       ...light,
       ...(component.facing === undefined ? {} : { facing: component.facing }),
-      worldX: x + dx, worldY: y + dy, receiverDirectionWorldY: from, terrainContactX: x,
+      worldX: x + dx, worldY: y + dy, receiverDirectionWorldY: from, terrainContactX: x, ...(object.elevation !== 0 && { stands: { footY: y, elevation: object.elevation } }),
     });
   }
   return lights;

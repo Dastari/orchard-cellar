@@ -3,6 +3,7 @@ import {expect,it,vi} from 'vitest';
 import {enqueueGameplayDecorations} from './gameplay-painter-decorations.js';
 import {mapObjectPointLights} from '@orchard/engine/map-object-presentation';
 import {TOPSIDE_SPACE_ID} from '@orchard/sim';
+import {deckTileKey} from '@orchard/sim/map-decks';
 import type {PointLight} from '@orchard/engine/lighting';
 vi.mock('@orchard/engine/map-object-presentation',()=>({mapObjectPointLights:vi.fn()}));
 it('collects offscreen map-light influence with contact projection only on the active visible topside',()=>{
@@ -22,6 +23,16 @@ it('collects offscreen map-light influence with contact projection only on the a
     input.debugEntitiesHidden=state==='hidden';input.collectLights=state!=='lighting-off';
     render();expect(lights,state).toEqual([]);expect(mapObjectPointLights,state).not.toHaveBeenCalled();
   }
+});
+it('lets the lamps of a deck shine from its height, and the lamps below it from the ground',()=>{
+  const lamp=(elevation:number)=>({worldX:104,worldY:40,radiusTiles:2,color:{r:255,g:196,b:120},terrainContactX:104,...(elevation!==0&&{stands:{footY:64,elevation}}),receiverDirectionWorldY:40});
+  const lights:PointLight[]=[],below=vi.fn((light:PointLight)=>light),above=vi.fn((light:PointLight)=>light);
+  vi.mocked(mapObjectPointLights).mockClear().mockReturnValue([lamp(2),lamp(0)]);
+  enqueueGameplayDecorations({collectLights:true,debugEntitiesHidden:false,activeSpaceDefinition:{spaceId:Number(TOPSIDE_SPACE_ID),generator:'debug_flat'},
+    snapshot:{content:{registry:{}},placeables:[],homesteads:[],clock:{authorityTick:42n}},topsideMapRecords:null,pointLights:lights,projectedLight:below,upper:{projectedLight:above},
+    decks:{layer:{tiles:new Map([[deckTileKey(6,3),{deck:{height:2},floor:false}]])}},topsideDecorations:()=>[],
+    visible:{left:0,top:0,right:100,bottom:100},lightVisible:{left:0,top:0,right:100,bottom:100}} as unknown as Parameters<typeof enqueueGameplayDecorations>[0]);
+  expect([above.mock.calls,below.mock.calls]).toEqual([[[lamp(2),64,104]],[[lamp(0),40,104]]]);
 });
 it('gives lamps drawn from the map the time of day, not the age of the world',()=>{
   const lights:PointLight[]=[];vi.mocked(mapObjectPointLights).mockClear().mockReturnValue([]);

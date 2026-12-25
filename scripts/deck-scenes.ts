@@ -1,5 +1,6 @@
 import { tables } from '@orchard/world-bindings';
 import { Identity } from 'spacetimedb';
+import { authorityDayProgress, clockMinutesAtDayProgress } from '../packages/sim/src/index.js';
 import { TRIAL } from './deck-trial-map.js';
 import type { Screen, Stage, Traveller } from './travel-connected.js';
 
@@ -23,7 +24,7 @@ const place = (stage: Stage, who: Traveller) => { const { x, y, deck } = row(sta
 let watched = false;
 async function watch(stage: Stage): Promise<void> {
   if (watched) return; watched = true;
-  await new Promise<void>((done, fail) => stage.owner.world.connection.subscriptionBuilder().onApplied(() => done()).onError(() => fail(Error('nobody to watch'))).subscribe([tables.worldNpc.where(one => one.id.eq(BigInt(RESIDENT))), tables.worldNpc.where(one => one.kind.eq('pig')), tables.horseCart, tables.horseTeam]));
+  await new Promise<void>((done, fail) => stage.owner.world.connection.subscriptionBuilder().onApplied(() => done()).onError(() => fail(Error('nobody to watch'))).subscribe([tables.worldNpc.where(one => one.id.eq(BigInt(RESIDENT))), tables.worldNpc.where(one => one.kind.eq('pig')), tables.horseCart, tables.horseTeam, tables.worldClock]));
 }
 /** Holds a key until the player is where they should be. */
 async function goes(stage: Stage, who: Traveller, code: string, there: () => boolean, ms = 20_000): Promise<void> {
@@ -35,6 +36,12 @@ async function goes(stage: Stage, who: Traveller, code: string, there: () => boo
 async function comes(who: Traveller, tileX: number, tileY: number, beside: readonly (readonly [number, number])[] = [[0, 0], [-1, 0], [0, 1], [1, 0], [0, -1], [-1, 1], [-2, 0], [-2, 1]]): Promise<void> {
   for (const [index, [dx, dy]] of beside.entries()) try { await who.to(tileX + dx, tileY + dy); break; } catch (error) { if (index === beside.length - 1 || !String(error).includes('blocked')) throw error; }
   await who.settled();
+}
+/** Sets the clock of the world, which the lamps follow. */
+async function hour(stage: Stage, wanted: number): Promise<void> {
+  const now = stage.owner.db.worldClock.id.find(0)!.authorityTick; let calendarTick = now;
+  while (Math.abs(clockMinutesAtDayProgress(authorityDayProgress(calendarTick)) - wanted * 60) > 6) calendarTick += 20n;
+  await stage.owner.world.connection.reducers.setWorldTime({ calendarTick }); await stage.sleep(800);
 }
 /** Out of the way of the scenes after this one. */
 async function leaves(stage: Stage, ...all: readonly Traveller[]): Promise<void> { for (const [index, who] of all.entries()) await comes(who, TRIAL.left + 3 + stage.travellers.length + index, TRIAL.bottom - 3); }
@@ -59,9 +66,9 @@ export const DECK_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void
     await goes(stage, ada, 'KeyA', () => x(stage, ada) <= valley[0] - 2); check(!place(stage, ada).up, 'the mark is gone on the hill', place(stage, ada)); await leaves(stage, ada, bob);
   },
   async decknight(stage) {
-    const [ada, bob] = await pair(stage, 'Cleo', 'Dan'); await comes(bob, under, high[1] + 6); await ontoBridge(stage, ada); for (const who of [ada, bob]) await who.light(22.5);
+    const [ada, bob] = await pair(stage, 'Cleo', 'Dan'); await hour(stage, 22.5); await comes(bob, under, high[1] + 6); await ontoBridge(stage, ada); for (const who of [ada, bob]) await who.light(22.5);
     await stage.sleep(1200); await bob.shot('night-over'); await goes(stage, bob, 'KeyW', () => y(stage, bob) <= way + .6); await stage.sleep(900); await Promise.all([ada.shot('night-both-from-above'), bob.shot('night-both-from-below')]);
-    for (const who of [ada, bob]) await who.light(18.6); await stage.sleep(900); await bob.shot('dusk-both-from-below'); await leaves(stage, ada, bob);
+    for (const who of [ada, bob]) await who.light(18.6); await stage.sleep(900); await bob.shot('dusk-both-from-below'); await hour(stage, 12); await leaves(stage, ada, bob);
   },
   async deckcart(stage) {
     const [eva, sam] = await pair(stage, 'Eva', 'Sam'); await comes(sam, under, high[1] + 6); await comes(eva, valley[0] - 5, way); await eva.key('KeyD', 120); await lever(eva, 'ride', 'horse', 1); await stage.sleep(1200); await eva.shot('cart-before');

@@ -16,6 +16,7 @@ import { enqueueRoomThings, roomPlanLights } from '@orchard/engine/room-things';
 import { calendarTickForSnapshot } from './content/timing-clock.js';
 import { isLightEmitterKind, placeablePointLight } from '@orchard/engine/light-sources';
 import { litHouseLights, litLandmarkLights, windowHour, windowsLitAt } from '@orchard/engine/window-lights';
+import { pieceOnDeck } from '@orchard/engine/deck-view';
 import { mapObjectPointLights } from '@orchard/engine/map-object-presentation';
 import { homesteadTentPresentationTargets } from './homestead-presentation.js';
 import { drawFarmMiniature, drawFarmPlotTile, farmGroundTiles } from './farm-miniature.js';
@@ -187,7 +188,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'projectedLight' | 'debugEntitiesHidden' | 'activeSpaceDefinition' | 'homesteadSurroundingDecorations' | 'seed' |
   'topsideDecorations' | 'topsideMapRecords' | 'roomsShown' | 'visible' | 'enqueueWorldDepth' | 'context' | 'art' |
   'cameraX' | 'cameraY' | 'scale' | 'visualTickClock' | 'renderWeather' |
-  'frameLightingModel' | 'drawSouthFacingReceiver' | 'renderedPlayerAnchors' | 'farmMiniature' | 'farmPlots' | 'farmPlotPicture' | 'farmNeighbours' | 'farmNeighbourArt'
+  'frameLightingModel' | 'drawSouthFacingReceiver' | 'renderedPlayerAnchors' | 'farmMiniature' | 'farmPlots' | 'farmPlotPicture' | 'farmNeighbours' | 'farmNeighbourArt' | 'decks' | 'upper'
 >;
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
@@ -247,8 +248,12 @@ function buildEnqueueGameplayDecorations(input: Inputs): { readonly farmGround: 
   }
   if(collectLights&&!debugEntitiesHidden&&hasPublishedGround(activeSpaceDefinition)){
     for(const light of mapObjectPointLights(topsideMapRecords,snapshot.content.registry,snapshot.clock?.authorityTick??0n,true,visible,calendarTickForSnapshot(snapshot))){
-      if(worldPointVisible(light.worldX,light.worldY,{left:visible.left-light.radiusTiles*16,right:visible.right+light.radiusTiles*16,top:visible.top-light.radiusTiles*16,bottom:visible.bottom+light.radiusTiles*16}))
-        pointLights.push(projectedLight(light,light.receiverDirectionWorldY,light.terrainContactX));
+      if(worldPointVisible(light.worldX,light.worldY,{left:visible.left-light.radiusTiles*16,right:visible.right+light.radiusTiles*16,top:visible.top-light.radiusTiles*16,bottom:visible.bottom+light.radiusTiles*16})){
+        // A lamp on a deck shines from there: its own foot says so, the wall it hangs on stands before the deck or behind it.
+        const{stands,terrainContactX}=light,up=stands!==undefined&&input.decks!==undefined&&pieceOnDeck(input.decks,stands.elevation,terrainContactX,stands.footY)?input.upper:undefined;
+        pointLights.push(up!==undefined?up.projectedLight(light,stands!.footY,terrainContactX)
+          :projectedLight(light,light.receiverDirectionWorldY,terrainContactX));
+      }
     }
   }
   // Only emitting furniture needs the support graph. Keep it local to this
