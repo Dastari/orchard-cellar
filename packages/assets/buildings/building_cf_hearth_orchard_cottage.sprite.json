@@ -276,13 +276,13 @@
     "base": "state",
     "on": "state"
   },
-  "animationFps": {
-    "base": 1,
-    "on": 1
-  },
   "animationLoop": {
     "base": true,
     "on": true
+  },
+  "animationFps": {
+    "base": 1,
+    "on": 1
   },
   "bakedShadowColor": "#00000064"
 }

@@ -35,7 +35,7 @@
     "0": "#fffdf2",
     "1": "#2f2230",
     "2": "#1a0714",
-    "3": "#a63d3c",
+    "3": "#a14240",
     "4": "#d8c5a8",
     "5": "#f9cfac",
     "6": "#260a1a",
@@ -49,10 +49,10 @@
   "frameKinds": {
     "base": "state"
   },
-  "animationFps": {
-    "base": 1
-  },
   "animationLoop": {
     "base": true
+  },
+  "animationFps": {
+    "base": 1
   }
 }

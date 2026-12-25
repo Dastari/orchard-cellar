@@ -50,7 +50,7 @@
   "sourcePalette": {
     "0": "#7a2034",
     "1": "#501226",
-    "2": "#a03842",
+    "2": "#9c3d45",
     "3": "#240a18",
     "4": "#bc5c58",
     "5": "#e4c478",
@@ -66,10 +66,10 @@
   "frameKinds": {
     "base": "state"
   },
-  "animationFps": {
-    "base": 1
-  },
   "animationLoop": {
     "base": true
+  },
+  "animationFps": {
+    "base": 1
   }
 }

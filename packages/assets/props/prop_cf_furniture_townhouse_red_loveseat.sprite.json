@@ -48,8 +48,8 @@
     ]
   },
   "sourcePalette": {
-    "0": "#9c3340",
-    "1": "#c0585a",
+    "0": "#973943",
+    "1": "#bd5b5c",
     "2": "#dd9080",
     "3": "#18060f",
     "4": "#240a18",
@@ -71,11 +71,11 @@
   "frameKinds": {
     "base": "state"
   },
-  "animationFps": {
-    "base": 1
-  },
   "animationLoop": {
     "base": true
+  },
+  "animationFps": {
+    "base": 1
   },
   "bakedShadowColor": "#00000064"
 }

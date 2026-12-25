@@ -33,15 +33,15 @@
   },
   "sourcePalette": {
     "0": "#3a1018",
-    "1": "#ffcb3a",
+    "1": "#f6ce69",
     "2": "#fffdf2",
     "3": "#2f2230",
     "4": "#ffa214",
     "5": "#5a1a1c",
     "6": "#d8c5a8",
     "7": "#fffbe0",
-    "8": "#f99c1c",
-    "9": "#d9690c",
+    "8": "#eaa354",
+    "9": "#c9743f",
     "a": "#ffec86",
     "S": "#00000064"
   },
@@ -52,11 +52,11 @@
   "frameKinds": {
     "base": "state"
   },
-  "animationFps": {
-    "base": 1
-  },
   "animationLoop": {
     "base": true
+  },
+  "animationFps": {
+    "base": 1
   },
   "bakedShadowColor": "#00000064"
 }

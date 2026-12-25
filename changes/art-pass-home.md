@@ -5,3 +5,4 @@
 - The old cottages, farmhouses, the river hut, the carpenter, the grey barn and the windmill are drawn anew. Their windows light up in the evening where they always did.
 - On the land of fire the trees with leaves of flame, the basalt columns, the crystals, the ember flowers and the thorn bushes are drawn anew. Some bushes still smoulder.
 - Stones and reeds in the water, the pond, the fountain on the square, the cellar ladder, the cave timber and three old floors are drawn anew.
+- Horses have a mane of single locks, a shining coat with muscles under it and a round shadow, in all five colours, also under a rider and before a cart.
