@@ -24,10 +24,10 @@ import { WorkAhead } from './work-ahead.js';
 const file = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
 const source = ts.createSourceFile('index.ts', file, ts.ScriptTarget.Latest, true);
 const FUNCTIONS = ['liveMapHeadReader', 'commitLiveMapSnapshot', 'historyBlobReader', 'archiveLiveMapChunkRevision', 'liveMapRevisionDocument', 'commitRestoredLiveMapSnapshot',
-  'repinnedManifest', 'preparedLiveMapPublication', 'publishMapAndChunks', 'inSteps', 'rowsOfPublication', 'chunksInPortions', 'namedChunkBlobs', 'requireSamePublicationBase', 'workOnIsland', 'bringBackMap',
+  'repinnedManifest', 'preparedLiveMapPublication', 'publishMapAndChunks', 'inSteps', 'contentRows', 'rowsOfPublication', 'chunksInPortions', 'namedChunkBlobs', 'requireSamePublicationBase', 'workOnIsland', 'bringBackMap',
   'restoredLiveMapDocument', 'restoreLiveMapFromHistory', 'chunkAuthoritySource', 'withShadowPublicationRefusals', 'commitWorldChunkShadow', 'requireSameChunkAssetRevision',
   'requireServableChunkPublication', 'islandBeforePublication', 'requireIslandHarmsNobody'];
-const ACTIONS = ['publishLiveMapWithChunks', 'publishLiveMapInSteps', 'bringBackLiveMap', 'bringBackLiveMapInSteps'] as const;
+const ACTIONS = ['publishLiveMapWithChunks', 'publishLiveMapInSteps', 'bringBackLiveMap', 'bringBackLiveMapInSteps', 'previousLiveMapDocument'] as const;
 const CONSTANTS = ['blobsOfPublication', 'MAIN_ISLAND', 'CHUNKS_IN_A_PORTION'] as const;
 const text = [...FUNCTIONS.map(name => source.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === name)!.getText(source)),
   ...[...CONSTANTS, ...ACTIONS].map(name => { const all = source.statements.flatMap(node => ts.isVariableStatement(node) ? [...node.declarationList.declarations] : []); return `const ${all.find(node => node.name.getText(source) === name)!.getText(source)};`; })].join('\n');
@@ -72,21 +72,24 @@ function world(between: (world: { tables: Record<string, MemoryTable>; allow: { 
   const tx = { db, sender: 'somebody', timestamp: { microsSinceUnixEpoch: 0n }, databaseIdentity: 'world' };
   const transaction = <T,>(run: (value: typeof tx) => T): T => {
     const saved = Object.entries(tables).map(([name, table]) => [name, table.save()] as const);
-    try { return run(tx); } catch (error) { for (const [name, rows] of saved) tables[name]!.restore(rows); throw error; }
+    open = true;
+    try { return run(tx); } catch (error) { for (const [name, rows] of saved) tables[name]!.restore(rows); throw error; } finally { open = false; }
   };
-  let transactions = 0;
+  /** Whether a transaction was open each time a former map was put together. */
+  let transactions = 0, open = false; const putTogether: boolean[] = [];
   const ctx = { withTx: <T,>(run: (value: typeof tx) => T): T => { if (++transactions === LAST) between({ tables, allow }); return transaction(run); } };
   /** A new instance of the module: every cache is empty. */
   const start = () => {
     const dispatcher = new ChunkAuthorityDispatcher({ worldSize: { width: SIZE, height: SIZE }, logger: { info: () => undefined, warn: () => undefined, time: () => undefined, timeEnd: () => undefined } });
     const dependencies: Record<string, unknown> = { ...sim, ...shadowRuntime, ...checkedChunks, ...history, ...publication, ...mapCheck, ...chunkRuntime, planLiveMapEntityStates, planLiveMapResourceMoves, publishedTerrainPictures, publicationBlobReader, WorkAhead, SenderError,
       chunkAuthorityDispatcher: dispatcher, LIVE_CONTENT_PACK_ID: 'live', LIVE_ISLAND_MAP_ID: 'live-island', TOPSIDE_SPACE_ID: 0, STREETLAMP_DEFINITION: 'none', accountOnly: (run: unknown) => run, mapPublicationInput: {}, mapRestoreInput: {}, t: { unit: () => null },
-      spacetimedb: { reducer: (_input: unknown, run: (value: typeof tx, input: unknown) => void) => (input: unknown) => transaction(value => run(value, input)), procedure: (_input: unknown, _answer: unknown, run: (value: typeof ctx, input: unknown) => void) => (input: unknown) => { transactions = 0; run(ctx, input); } },
+      verifiedChunkHistoryDocument: (...all: Parameters<typeof history.verifiedChunkHistoryDocument>) => { putTogether.push(open); return history.verifiedChunkHistoryDocument(...all); },
+      spacetimedb: { reducer: (_input: unknown, run: (value: typeof tx, input: unknown) => void) => (input: unknown) => transaction(value => run(value, input)), procedure: (_input: unknown, _answer: unknown, run: (value: typeof ctx, input: unknown) => unknown) => (input: unknown) => { transactions = 0; return run(ctx, input); } },
       requireLiveMapPublisher: () => { if (!allow.publish) throw new SenderError('studio_scope_required:map'); },
       contentRegistry: (value: typeof tx) => { const hash = (value.db['content_head'] as MemoryTable & { packId: MemoryTable['id'] }).packId.find('live')!['contentHash'] as string; return hash === CONTENT ? registry : { ...registry, contentHash: hash }; },
       contentDefinitionRows: () => [], activeTopsideLandmarks: () => undefined, runtimeTraversalPolicy: () => ({}), settleTownStreetlamps: () => undefined, liveIslandCollisionRuntime: () => null,
       insertLegacyAdminAudit: (value: typeof tx, row: Row) => (value.db['audit'] as MemoryTable).insert(row), validatedLiveMapDocument: (_: unknown, id: string, json: string) => { const map = sim.parseMapDocumentV3(json); if (map.id !== id) throw new SenderError('live_map_id_mismatch'); return map; } };
-    return { dispatcher, ...new Function(...Object.keys(dependencies), javascript)(...Object.values(dependencies)) as Record<typeof ACTIONS[number], (input: Row) => void> };
+    return { dispatcher, ...new Function(...Object.keys(dependencies), javascript)(...Object.values(dependencies)) as Record<typeof ACTIONS[number], (input: Row) => unknown> };
   };
   /** `checked: false`: handed in before there was a row for the check. */
   const stage = ({ contentHash, bytes }: ReturnType<typeof chunksOf>, checked = true) => {
@@ -97,9 +100,9 @@ function world(between: (world: { tables: Record<string, MemoryTable>; allow: { 
   tables['content_head']!.insert({ packId: 'live', revision: 1n, contentHash: CONTENT });
   const first = chunksOf(ground, 1); stage(first); start().publishLiveMapWithChunks(input(ground, first, 0, 'first'));
   const rows = () => Object.fromEntries(Object.entries(tables).map(([name, table]) => [name, table.all()]));
-  return { tables, allow, start, stage, input, rows, shadow: () => tables['world_chunk_shadow']!.all()[0]! };
+  return { tables, allow, start, stage, input, rows, putTogether, shadow: () => tables['world_chunk_shadow']!.all()[0]! };
 }
-const refusal = (run: () => void): string => { try { run(); } catch (error) { expect(error).toBeInstanceOf(SenderError); return (error as Error).message; } throw new Error('expected a refusal'); };
+const refusal = (run: () => unknown): string => { try { run(); } catch (error) { expect(error).toBeInstanceOf(SenderError); return (error as Error).message; } throw new Error('expected a refusal'); };
 const edited = () => chunksOf(EDIT, 2, [WALL]);
 
 describe('a publication in steps (BUG-228)', () => {
@@ -206,6 +209,16 @@ describe('a publication in steps (BUG-228)', () => {
     place.module.publishLiveMapInSteps(place.input(free, chunks, 1, 'free'));
     const cold = world(); cold.stage(place.chunks); cold.stage(chunks); cold.tables['world_chest']!.insert(CHEST); cold.start().publishLiveMapWithChunks(cold.input(free, chunks, 1, 'free'));
     expect(place.rows()).toEqual(cold.rows());
+  });
+
+  it('shows a former map without holding up the clock, writes nothing, and only to whoever may publish', () => {
+    const place = here(() => undefined), revisionId = place.tables['live_map_revision']!.all()[0]!['id'];
+    place.module.publishLiveMapInSteps(place.input(EDIT, place.chunks, 1, 'edit')); place.tables['world_chunk_checked']!.id.delete(chunksOf(ground, 1).contentHash);
+    const before = place.rows(); place.putTogether.length = 0;
+    expect(sim.parseMapDocumentV3(place.start().previousLiveMapDocument({ revisionId }) as string)).toEqual(chunksOf(ground, 1).head.document);
+    expect(place.putTogether).toEqual([false]); expect(place.rows()).toEqual(before);
+    expect(refusal(() => place.module.previousLiveMapDocument({ revisionId: 99n }))).toBe('live_map_revision_not_found');
+    place.allow.publish = false; expect(refusal(() => place.module.previousLiveMapDocument({ revisionId }))).toBe('studio_scope_required:map');
   });
 
   it('knows a publication that is handed in twice', () => {
