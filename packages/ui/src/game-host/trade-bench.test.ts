@@ -86,7 +86,7 @@ describe('the Bread Oven', () => {
   it('says what each dish does for you, how long, and that one meal counts at a time', () => {
     const dishes = tradeBenchPieces(facts(larder, { station: 'oven', title: 'Bread Oven' }));
     expect(dishes.map(({ name, group, pieces }) => [name, group, pieces])).toEqual([
-      ['Fish Pie', 'Dishes', 2], ['Fruit Tart', 'Dishes', 0], ['Hearty Stew', 'Dishes', 1], ['Meat Pie', 'Dishes', 0], ['Vegetable Pie', 'Dishes', 0]]);
+      ['Fish Pie', 'Dishes', 2], ['Fruit Tart', 'Dishes', 0], ['Hearty Stew', 'Dishes', 1], ['Meat Pie', 'Dishes', 0], ['Omelette', 'Dishes', 0], ['Vegetable Pie', 'Dishes', 0]]);
     expect(dishes[2]!.line).toBe('+8% max health');
     expect(dishes[0]!.line).toBe('+2 luck with the fishing rod');
     expect(dishes[2]!.gives).toEqual(['+8% max health', 'Lasts 60 minutes', 'One meal at a time']);

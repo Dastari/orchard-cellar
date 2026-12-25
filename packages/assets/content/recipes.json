@@ -7160,9 +7160,9 @@
         "item:plank"
       ],
       [
-        "item:stick",
+        "item:wood",
         null,
-        "item:stick"
+        "item:wood"
       ]
     ]
   },
@@ -13659,8 +13659,8 @@
         "item:plank"
       ],
       [
-        "item:stick",
-        "item:stick"
+        "item:wood",
+        "item:wood"
       ]
     ]
   },
@@ -17999,7 +17999,7 @@
     "pattern": [
       [
         "item:plank",
-        "item:iron_piece",
+        "item:rope",
         "item:plank"
       ],
       [
@@ -18796,7 +18796,7 @@
       ],
       [
         "item:plank",
-        null,
+        "item:leather",
         "item:plank"
       ],
       [

@@ -27,15 +27,16 @@ describe('bench fruit press artwork', () => {
       for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
         if (overlay[y]![x] === '.') continue;
         expect(base[y]![x]).not.toBe('.');
-        const inBasket = y >= 14 && y <= 15 && x >= 10 && x < 20;
-        const inBucket = y === 26 && x >= 21 && x < 25;
+        // The redrawn press shows its fruit at the rim, between the staves and at the foot of the basket, and the juice in the spout and the bucket.
+        const inBucket = y >= 21 && y <= 25 && x >= 20 && x < 25;
+        const inBasket = !inBucket && y >= 9 && y <= 21 && x >= 8 && x < 23;
         expect(inBasket || inBucket, `${name}: changes machinery at ${x},${y}`).toBe(true);
         if (inBasket) fruitPixels++;
         if (inBucket) juicePixels++;
       }
       expect(fruitPixels).toBeGreaterThan(0);
       expect(juicePixels).toBeGreaterThan(0);
-      expect(fruitPixels + juicePixels).toBeLessThan(32);
+      expect(fruitPixels + juicePixels).toBeLessThan(100);
       palettes.add([...new Set(overlay.join('').replaceAll('.', ''))].sort().join(''));
     }
     expect(palettes.size).toBe(5);

@@ -137,7 +137,8 @@ export function villageHousing(registry: ContentRegistry) {
     const household = id === 'npc:willow_cook' ? 'nell' : id === 'npc:willow_innkeeper' ? 'mara' : id;
     const home = chosen.get(id);
     if (home) return [{ actor, runtimeId: actor.runtimeId, site: home.interior.kind, household, interior: home.interior, bed: home.bed, storage: home.storage! }];
-    const interior = interiors.find((i) => i.kind === site);
+    // Another town can have a barn or a store too: theirs is the one with this bed and this cupboard in it.
+    const interior = interiors.find((i) => i.kind === site && at(i, bx, by, isBed) && at(i, sx, sy, isStorage));
     const bed = at(interior, bx, by, isBed);
     const storage = at(interior, sx, sy, isStorage);
     if (!interior || !bed || !storage || !claim(actor, interior, bed, storage)) return [];

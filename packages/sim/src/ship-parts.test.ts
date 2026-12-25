@@ -10,7 +10,7 @@ const sea = { width: 400, height: 400, blocked: new Uint8Array(160_000) }, start
 /** Fixed units a ship covers in so many steps with the wind from the side. */
 function run(ship: Ship, steps: number, swell = 0, steer: -1 | 0 | 1 = 0) {
   const weather = { wind: 16_384, legs: 0, trim: 0, swell: () => swell };
-  let state = takeOrder(startSailing(ship, start), ship, { throttle: 2, steer, pole: 0, anchor: 0 }, sea, []);
+  let state = takeOrder(startSailing(ship, start), ship, { throttle: 2, steer, pole: 0, anchor: 0 }, () => sea, []);
   for (let step = 0; step < steps; step += 1) state = stepSailing(state, ship, sea, weather);
   return { way: Math.hypot(state.x - start.x, state.y - start.y), state };
 }

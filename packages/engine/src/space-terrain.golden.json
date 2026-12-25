@@ -886,7 +886,7 @@
    "width": 32
   }
  },
- "static:65511:room_plan/bootstrap": {
+ "static:65497:room_plan/bootstrap": {
   "cachedIdentity": true,
   "terrain": {
    "baseDatum": 0,
@@ -902,12 +902,12 @@
    "projectionStyle": "raised",
    "roomPlan": "sha256:b5c4a8718c1a5f7a5c49ecb2292762c04855a326698427fab6192fc0b1a93076",
    "seed": 1234,
-   "spaceId": 65511,
+   "spaceId": 65497,
    "version": 7,
    "width": 32
   }
  },
- "static:65511:room_plan/registry": {
+ "static:65497:room_plan/registry": {
   "cachedIdentity": true,
   "terrain": {
    "baseDatum": 0,
@@ -923,7 +923,7 @@
    "projectionStyle": "raised",
    "roomPlan": "sha256:b5c4a8718c1a5f7a5c49ecb2292762c04855a326698427fab6192fc0b1a93076",
    "seed": 1234,
-   "spaceId": 65511,
+   "spaceId": 65497,
    "version": 7,
    "width": 32
   }
@@ -1474,7 +1474,7 @@
    "width": 34
   }
  },
- "static:65510:room_plan/bootstrap": {
+ "static:65498:room_plan/bootstrap": {
   "cachedIdentity": true,
   "terrain": {
    "baseDatum": 0,
@@ -1490,12 +1490,12 @@
    "projectionStyle": "raised",
    "roomPlan": "sha256:b6f301ea9401f7aadc0206780f4780a919eecaab924ea21d3597042f2d4a14b2",
    "seed": 1234,
-   "spaceId": 65510,
+   "spaceId": 65498,
    "version": 7,
    "width": 32
   }
  },
- "static:65510:room_plan/registry": {
+ "static:65498:room_plan/registry": {
   "cachedIdentity": true,
   "terrain": {
    "baseDatum": 0,
@@ -1511,7 +1511,7 @@
    "projectionStyle": "raised",
    "roomPlan": "sha256:b6f301ea9401f7aadc0206780f4780a919eecaab924ea21d3597042f2d4a14b2",
    "seed": 1234,
-   "spaceId": 65510,
+   "spaceId": 65498,
    "version": 7,
    "width": 32
   }

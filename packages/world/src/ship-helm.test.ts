@@ -18,7 +18,7 @@ function voyage() {
   return {
     table, get place() { return place; }, get row() { return table.rows.get(boat.id)!; },
     give: (sequence: number, some: Partial<HelmOrder>, by = pilot, of: typeof boat | null = boat) =>
-      orderHelm(table.db, of, by, ship, place, sequence, order(some), sea, [], tick, tick * TICK),
+      orderHelm(table.db, of, by, ship, place, sequence, order(some), () => sea, [], tick, tick * TICK),
     sail(ticks: number, hear = true) {
       for (let at = 0; at < ticks; at += 1) {
         tick += 1n;
@@ -96,13 +96,22 @@ describe('the helm in the world', () => {
     trip.give(1, {});
     expect(trip.row.heading).toBe(facingHeading('down'));
   });
+  it('asks for the map of the water only when the anchor is to go down', () => {
+    const { db } = helmTable(); let asked = 0;
+    const water = () => { asked += 1; return sea; };
+    const orders: readonly Partial<HelmOrder>[] = [{ throttle: 2 }, { steer: 1 }, { pole: -1 }, { anchor: -1 }, {}];
+    orders.forEach((some, at) => orderHelm(db, boat, pilot, ship, berth, at + 1, order(some), water, [], 10n, 0n));
+    expect(asked).toBe(0);
+    orderHelm(db, boat, pilot, ship, berth, orders.length + 1, order({ anchor: 1 }), water, [], 10n, 0n);
+    expect(asked).toBe(1);
+  });
   it('works a wedged ship free after three seconds with the pole, and not before', () => {
     // A slot just as wide as the hull, open to the right.
     const slot: CollisionMap = { width: 100, height: 100, blocked: Uint8Array.from({ length: 10_000 }, (_, at) => at % 100 < 60 && Math.floor(at / 100) !== 50 ? 1 : 0),
       obstacles: [{ left: 52 * TILE_SIZE_FIXED, right: 53 * TILE_SIZE_FIXED, top: 50 * TILE_SIZE_FIXED, bottom: 51 * TILE_SIZE_FIXED }] };
     const narrow = { ...ship, radius: 120, keel: [-300, 0, 300] }, table = helmTable();
     let place: ShipBerth = { ...berth, x: 55 * TILE_SIZE_FIXED, y: 50.5 * TILE_SIZE_FIXED }, tick = 10n;
-    orderHelm(table.db, boat, pilot, narrow, place, 1, order({ pole: -1 }), slot, [], tick, 0n);
+    orderHelm(table.db, boat, pilot, narrow, place, 1, order({ pole: -1 }), () => slot, [], tick, 0n);
     const sail = (ticks: number) => { for (let at = 0; at < ticks; at += 1) { tick += 1n; const { x, y } = sailHelm(table.db, table.rows.get(boat.id)!, narrow, place, slot, weather, tick, 0n); place = { ...place, x, y }; } };
     sail(55);
     expect(place.x).toBeLessThan(56 * TILE_SIZE_FIXED);
@@ -122,7 +131,7 @@ describe('the helm in the world', () => {
     const near: CollisionMap = { ...sea, blocked: sea.blocked.map((_, at) => at % 100 > 55 ? 1 : 0) }, trip = voyage();
     trip.give(1, { throttle: 1, steer: 1 });
     trip.sail(20);
-    orderHelm(trip.table.db, boat, pilot, ship, trip.place, 2, order({ anchor: 1 }), near, [], 40n, 2_000_000n);
+    orderHelm(trip.table.db, boat, pilot, ship, trip.place, 2, order({ anchor: 1 }), () => near, [], 40n, 2_000_000n);
     expect(trip.row.anchor).toBe('falling');
     const { heading } = trip.row;
     layUpShip(trip.table.db, boat.id, ship, 41n);
@@ -130,7 +139,7 @@ describe('the helm in the world', () => {
     expect(mannedHelm(trip.table.db, boat, pilot)).toBeNull();
     // The world only knows eight directions for an empty ship; the row remembers the exact one.
     const facing = heading > facingHeading('right') + HEADING_TURN / 16 ? 'downRight' : 'right';
-    orderHelm(trip.table.db, { ...boat, rider: other }, other, ship, { ...trip.place, facing }, 1, order(), near, [], 50n, 2_500_000n);
+    orderHelm(trip.table.db, { ...boat, rider: other }, other, ship, { ...trip.place, facing }, 1, order(), () => near, [], 50n, 2_500_000n);
     expect(trip.row).toMatchObject({ heading, anchor: 'down', sequence: 1 });
   });
   it('is given up for a pilot whose client steers the old way again, but never under way', () => {
