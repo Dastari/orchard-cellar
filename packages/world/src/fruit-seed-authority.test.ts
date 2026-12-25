@@ -42,7 +42,7 @@ function fixture(fruit = 'apple', spaceId = 10) {
     removePlayerCarriedItem: (_ctx: unknown, kind: string, count: number) => { bag[kind]! -= count; },
     contentRegistry: () => registry, worldSoilId: () => 'soil',
     activeWildlifeFeedReservedAt: () => !switches.authorized,
-    homesteadForSpace: () => ({ spaceId: 10 }),
+    openGround: () => true, homesteadForSpace: () => ({ spaceId: 10 }),
     homesteadRoleFor: () => switches.authorized ? 'worker' : null,
     instanceForSpace: () => null,
     activeSpaceDefinition: () => ({ sizeTiles: 128 }),
@@ -136,7 +136,7 @@ it('pays ripe fruit and a seed roll when a fruit tree is felled, then wood only 
   const primary = [{ itemKind: 'wood', quantity: 3 }, { itemKind: 'apple', quantity: 2 }];
   const actions = compile(['applyHarvestResourceLifecycle', 'dropHangingFruit', 'selectedInventorySlot'], { ...sim, ...playerCellDependencies, SenderError: Error,
     contentRegistry: () => registry, nextActionStartedTick, requireAuthorizedSender: noop, handsOccupiedFor: () => false,
-    mountedNpcFor: () => null, requireWorldModificationAuthorized: noop, requireHearthResourceHarvestAccess: noop,
+    mountedNpcFor: () => null, openGround: () => true, requireWorldModificationAuthorized: noop, requireHearthResourceHarvestAccess: noop,
     liveMapGeneratedResourceSuppressed: () => false, requireUsableTool: noop, isVitalsToolKind: () => true,
     resourceHarvestResult: () => resource.depleted ? 'depleted' : 'ok',
     validateToolVigourSpend: noop, spendToolVigour: noop, wearInventoryTool: noop,
