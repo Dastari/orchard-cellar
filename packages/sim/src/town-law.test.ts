@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  askedAnswer, askedPrice, bootstrapContentRegistry, buyerGives, clearingCosts, dearerPermille, GOOD_NAME, hearthInteriorCollision, hearthInteriorNativePlacements, honestWorth, insideTown, onWatch, paceSteps, paidPrice,
-  parseTownLawDefinition, playerWalkMilliTiles, positionCollides, reachesGood, roundLeg, roomPlanCollisionForSpace, roomPlanForSpace, runtimeHearthInteriorForSpace, settleBill, settledName, takingTicks, TILE_SIZE_FIXED, townLawIssues, townLawOf, townPrices,
+  ANYBODYS_BUYER, askedAnswer, askedPrice, bootstrapContentRegistry, buyerGives, buyersFor, buyerTerms, clearingCosts, dearerPermille, GOOD_NAME, hearthInteriorCollision, hearthInteriorNativePlacements, honestWorth, insideTown, onWatch, paceSteps, paidPrice,
+  parseTownLawDefinition, playerWalkMilliTiles, positionCollides, reachesGood, roundLeg, roomPlanCollisionForSpace, roomPlanForSpace, runtimeHearthInteriorForSpace, settleBill, settledName, takingTicks, TILE_SIZE_FIXED, townLawIssues, townLawOf, townPrices, TOWN_TRADES,
 } from './index.js';
 import { hearthFurniturePresentationAnchor } from './hearth-furniture-placement.js';
 
@@ -30,7 +30,7 @@ describe('the things of the town', () => {
   });
   it('bring less on one day than a day of full pay allows, twice over at the most', () => {
     const all = law.goods.map(({ item }) => honestWorth(registry, item)).sort((a, b) => b - a); let sold = 0, got = 0;
-    for (const worth of all) { got += buyerGives(law, worth, sold); sold += Math.floor(worth * law.buyer.payPermille / 1_000); }
+    for (const worth of all) { got += buyerGives(law.buyer, worth, sold); sold += Math.floor(worth * law.buyer.payPermille / 1_000); }
     expect(got).toBeLessThan(all.reduce((sum, worth) => sum + worth, 0) / 2);
     expect(got).toBeLessThan(law.buyer.fullBronzeADay * 2.5);
   });
@@ -64,7 +64,40 @@ describe('what it costs', () => {
     expect(townPrices({ buyPriceBronze: null, sellPriceBronze: 5 }, 100)?.buyPriceBronze).toBeNull();
   });
   it('to make a thing honest is as much as the buyer pays, so nobody earns by going round in a circle', () => {
-    for (const worth of [180, 1_000, 2_400]) expect(clearingCosts(law, worth)).toBeGreaterThanOrEqual(buyerGives(law, worth, 0));
+    for (const worth of [180, 1_000, 2_400]) expect(clearingCosts(law, worth)).toBeGreaterThanOrEqual(buyerGives(law.buyer, worth, 0));
+  });
+});
+
+describe('those who pay well for one kind', () => {
+  const [fence] = law.fences, top = fence!.steps.at(-1)!.trust, other = TOWN_TRADES.find(trade => trade !== fence!.trade)!;
+  const met = { ...law, fences: law.fences.map(one => ({ ...one, npc: law.buyer.npc })) };
+  it('are one for each kind, and everything that can be taken is of a kind somebody knows about', () => {
+    expect(law.fences.map(({ trade }) => trade).sort()).toEqual([...TOWN_TRADES].sort());
+    for (const { id, opens, trade } of law.goods) if (opens === undefined) expect(trade, id).toBeDefined();
+    expect(new Set(law.goods.flatMap(({ trade }) => trade ?? []))).toEqual(new Set(TOWN_TRADES));
+  });
+  it('are not there for a stranger, and nobody meets one who has no place yet', () => {
+    expect(buyersFor(met, 0).map(({ id }) => id)).toEqual([ANYBODYS_BUYER]); expect(buyersFor(met, 1)).toHaveLength(1 + law.fences.length);
+    expect(buyersFor(law, top)).toHaveLength(1 + law.fences.filter(({ npc }) => npc !== undefined).length);
+    expect(buyerTerms(law, fence!.id, fence!.trade, 0)).toBeNull();
+  });
+  it('pay more than anybody for their kind, less for the rest, and never as much as an honest shop', () => {
+    for (const { id, trade, steps } of law.fences) for (const { trust } of steps) {
+      const kind = buyerTerms(law, id, trade, trust)!.payPermille, rest = buyerTerms(law, id, TOWN_TRADES.find(one => one !== trade), trust)!.payPermille;
+      expect(kind).toBeGreaterThan(law.buyer.payPermille); expect(rest).toBeLessThan(law.buyer.payPermille); expect(kind).toBeLessThan(1_000);
+    }
+    expect(buyerTerms(law, fence!.id, undefined, top)!.payPermille).toBe(fence!.restPermille); expect(buyerTerms(law, ANYBODYS_BUYER, other, 0)).toBe(law.buyer);
+  });
+  it('pay more, and for more on one day, the more they trust somebody, and little after that', () => {
+    for (const { steps } of law.fences) steps.slice(1).forEach((step, at) => { expect(step.kindPermille).toBeGreaterThan(steps[at]!.kindPermille); expect(step.fullBronzeADay).toBeGreaterThan(steps[at]!.fullBronzeADay); });
+    const terms = buyerTerms(law, fence!.id, fence!.trade, 1)!, much = 1_000_000;
+    expect(buyerGives(terms, much, 0)).toBe(terms.fullBronzeADay + Math.floor((Math.floor(much * terms.payPermille / 1_000) - terms.fullBronzeADay) * terms.afterPermille / 1_000));
+    expect(buyerGives(terms, 1_000, terms.fullBronzeADay)).toBe(Math.floor(terms.payPermille * terms.afterPermille / 1_000));
+  });
+  it('are refused by the parser when one pays as much as a shop or comes twice', () => {
+    const broken = (change: (fences: Record<string, unknown>[]) => void) => { const source = structuredClone(law) as unknown as { fences: Record<string, unknown>[] }; change(source.fences); return () => parseTownLawDefinition(source); };
+    expect(broken(() => undefined)).not.toThrow(); expect(broken(fences => { fences[1]!['id'] = fences[0]!['id']; })).toThrow(); expect(broken(fences => { fences[0]!['steps'] = [{ trust: 1, kindPermille: 1_000, fullBronzeADay: 1 }]; })).toThrow();
+    expect(broken(fences => { fences[0]!['steps'] = [{ trust: 2, kindPermille: 700, fullBronzeADay: 1 }, { trust: 1, kindPermille: 800, fullBronzeADay: 1 }]; })).toThrow();
   });
 });
 

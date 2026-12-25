@@ -1,6 +1,6 @@
 /** The law of a town: what a thing costs that is not one's own, and what people remember. Pure rules, all numbers from content. */
 import type { ContentRegistry } from './content/registry.js';
-import type { TownGood, TownLawDefinition } from './content/town-law-definition.js';
+import type { TownGood, TownLawDefinition, TownTrade } from './content/town-law-definition.js';
 import { AUTHORITY_HZ } from './net-timing.js';
 import { FIXED_UNITS_PER_PIXEL, SIM_TICKS_PER_SECOND, TILE_SIZE_FIXED, type Vec2Fixed } from './state.js';
 
@@ -50,13 +50,13 @@ export interface TownName {
   readonly warnedUntil: bigint; readonly settledUntil: bigint; readonly soughtUntil: bigint; readonly dearerUntil: bigint;
   /** Whose shop remembers. */ readonly keeper: string;
   /** The real day the counters belong to. */ readonly day: number;
-  readonly timesToday: number; readonly soldToday: number; readonly clearedToday: number;
+  readonly timesToday: number; readonly clearedToday: number;
 }
-export const GOOD_NAME: TownName = { warnedUntil: 0n, settledUntil: 0n, soughtUntil: 0n, dearerUntil: 0n, keeper: '', day: 0, timesToday: 0, soldToday: 0, clearedToday: 0 };
+export const GOOD_NAME: TownName = { warnedUntil: 0n, settledUntil: 0n, soughtUntil: 0n, dearerUntil: 0n, keeper: '', day: 0, timesToday: 0, clearedToday: 0 };
 const MINUTE = 60_000_000n, DAY = 86_400_000_000n;
 export const realDay = (micros: bigint): number => Number(micros / DAY);
 /** The counters of today. */
-export const nameToday = (name: TownName, micros: bigint): TownName => name.day === realDay(micros) ? name : { ...name, day: realDay(micros), timesToday: 0, soldToday: 0, clearedToday: 0 };
+export const nameToday = (name: TownName, micros: bigint): TownName => name.day === realDay(micros) ? name : { ...name, day: realDay(micros), timesToday: 0, clearedToday: 0 };
 export const warnedName = (law: TownLawDefinition, name: TownName, micros: bigint): TownName => ({ ...nameToday(name, micros), warnedUntil: micros + BigInt(law.memory.warnedMinutes) * MINUTE });
 /** Nobody got the things back, but they know the face. */
 export const soughtName = (law: TownLawDefinition, name: TownName, micros: bigint): TownName => ({ ...nameToday(name, micros), soughtUntil: micros + BigInt(law.memory.soughtMinutes) * MINUTE });
@@ -77,10 +77,26 @@ export const paidPrice = (bronze: number, dearer: number): number => dearer === 
 export const townPrices = <E extends { readonly buyPriceBronze: number | null; readonly sellPriceBronze: number } | null>(economy: E, dearer: number): E =>
   economy === null || dearer === 0 ? economy : { ...economy, buyPriceBronze: economy.buyPriceBronze === null ? null : askedPrice(economy.buyPriceBronze, dearer), sellPriceBronze: paidPrice(economy.sellPriceBronze, dearer) };
 
-/** What the one who asks no questions gives for a thing, after what they gave today already. */
-export function buyerGives(law: TownLawDefinition, worth: number, soldToday: number): number {
-  const { payPermille, fullBronzeADay, afterPermille } = law.buyer, price = Math.floor(worth * payPermille / 1_000), full = Math.min(price, Math.max(0, fullBronzeADay - soldToday));
-  return full + Math.floor((price - full) * afterPermille / 1_000);
+/** What somebody pays who does not ask: a share of the honest price, up to so much on one real day, and after that a share of that share. */
+export interface BuyerTerms { readonly payPermille: number; readonly fullBronzeADay: number; readonly afterPermille: number }
+/** The one who buys from everybody. */
+export const ANYBODYS_BUYER = 'fence:anybody';
+export interface TownBuyer { readonly id: string; readonly npc: `npc:${string}`; readonly fromHour: number; readonly untilHour: number; /** What they know about, or null for a little of everything. */ readonly trade: TownTrade | null }
+/** Everybody who buys and is there, and who does so for somebody trusted so far. Whoever is not trusted learns nothing about the others. */
+export const buyersFor = (law: TownLawDefinition, trust: number): readonly TownBuyer[] => [{ id: ANYBODYS_BUYER, npc: law.buyer.npc, fromHour: law.buyer.fromHour, untilHour: law.buyer.untilHour, trade: null },
+  ...law.fences.flatMap(({ id, npc, fromHour, untilHour, trade, steps }) => npc === undefined || trust < steps[0]!.trust ? [] : [{ id, npc, fromHour, untilHour, trade }])];
+/** What this buyer pays for this kind of goods. Null: they do not deal with somebody trusted so little. */
+export function buyerTerms(law: TownLawDefinition, buyer: string, trade: TownTrade | undefined, trust: number): BuyerTerms | null {
+  if (buyer === ANYBODYS_BUYER) return law.buyer;
+  const fence = law.fences.find(({ id }) => id === buyer), step = fence?.steps.filter(one => one.trust <= trust).at(-1);
+  return fence === undefined || step === undefined ? null : { payPermille: fence.trade === trade ? step.kindPermille : fence.restPermille, fullBronzeADay: step.fullBronzeADay, afterPermille: fence.afterPermille };
+}
+/** The price before the limit of the day. It is what counts towards that limit. */
+export const fullPrice = ({ payPermille }: BuyerTerms, worth: number): number => Math.floor(worth * payPermille / 1_000);
+/** What they give for a thing, after what they bought from the same person today already. */
+export function buyerGives(terms: BuyerTerms, worth: number, soldToday: number): number {
+  const price = fullPrice(terms, worth), full = Math.min(price, Math.max(0, terms.fullBronzeADay - soldToday));
+  return full + Math.floor((price - full) * terms.afterPermille / 1_000);
 }
 export const clearingCosts = (law: TownLawDefinition, worth: number): number => Math.ceil(worth * law.buyer.clearPermille / 1_000);
 
