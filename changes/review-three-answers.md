@@ -1,0 +1,3 @@
+- The offer of an errand for a higher rank in a union now says which level that rank asks for, and whether you have it.
+- The people you meet in your first hours stay at their places until one in the night while somebody new has not met them yet.
+- Somebody who asks for a quiet moment no longer welcomes you in the same breath.

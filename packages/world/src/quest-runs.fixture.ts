@@ -110,6 +110,7 @@ export class QuestWorld {
       if (table.identity.find(this.me) === null) table.insert(row); else table.identity.update(row);
     },
     guildFacts: (ctx, identity) => playerGuildFacts(ctx, this.registry, identity),
+    trackLevel: (_ctx, _identity, track) => skillLevelForExperience(this.experience.get(track) ?? 0n, runtimeProgression(this.registry)),
     joinGuild: (ctx, identity, guildId, _tick, throwOnRefusal) => { joinPlayerGuild(ctx, this.registry, identity, guildId, throwOnRefusal); },
     leaveGuild: (ctx, identity, guildId, _tick, throwOnRefusal) => { leavePlayerGuild(ctx, identity, guildId, throwOnRefusal); },
     setGuildRank: (ctx, identity, guildId, rank, _tick, throwOnRefusal) => {

@@ -54,6 +54,8 @@ export interface QuestServices {
   /** What is carried, and what is counted at home or on the body. Looked up only when a goal asks. */
   readonly counts: (ctx: Context, identity: Identity) => Omit<QuestProgressSource, 'statistic'>;
   readonly skillRank: (ctx: Context, identity: Identity, skill: string) => number;
+  /** The level in a whole craft, such as farming. */
+  readonly trackLevel: (ctx: Context, identity: Identity, track: string) => number;
   readonly knowsSpell: (ctx: Context, identity: Identity, spell: string) => boolean;
   readonly knowsRecipe: (ctx: Context, identity: Identity, recipe: string) => boolean;
   readonly calendarTick: (ctx: Context) => bigint;
