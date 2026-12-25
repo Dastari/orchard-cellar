@@ -24,6 +24,12 @@ it('shows the dye that is on, and tries another without changing anything', asyn
   expect(triedGear(dyed, null)).toBe('oilskin_coat@red/-/-/-,bulwark_helm'); expect(triedGear(dyed, { slot: 'body', part: 'main', dye: 'blue' })).toBe('oilskin_coat@blue/-/-/-,bulwark_helm');
   expect(triedGear(dyed, { slot: 'body', part: 'main', dye: '-' })).toBe('oilskin_coat,bulwark_helm'); expect(triedGear(dyed, { slot: 'body', part: 'sleeve', dye: 'blue' })).toBe('oilskin_coat@red/-/-/-,bulwark_helm');
 });
+it('gives every chip colours a canvas understands, and each dye its own', async () => {
+  const { pieces, colours } = (await localWardrobe()).wardrobe!;
+  const [main] = dyeModel(view(), pieces, colours).pieces.find(({ slot }) => slot === 'body')!.parts;
+  for (const ink of [main!.inks, ...main!.colours.map(({ inks }) => inks)].flat()) expect(ink).toMatch(/^#[0-9a-f]{6}$/i);
+  expect(new Set(main!.colours.map(({ inks }) => inks[1])).size).toBe(main!.colours.length);
+});
 it('knows the vats from another station', () => {
   expect(isDyeVats(registry, { kind: 'dye_vats', definitionId: 'object:dye_vats' } as never)).toBe(true); expect(isDyeVats(registry, { kind: 'workbench', definitionId: 'object:workbench' } as never)).toBe(false); expect(isDyeVats(registry, null)).toBe(false);
 });
