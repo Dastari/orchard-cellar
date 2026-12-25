@@ -1567,6 +1567,7 @@ function validateNpcDialogueDefinition(
     }
     if (definition.shop !== undefined) unresolved(definition.shop, 'shop', 'shop');
     definition.questGiver.forEach((reference, index) => unresolved(reference, 'quest', `questGiver[${index}]`));
+    definition.things?.forEach(({ object }, index) => unresolved(object, 'object', `things[${index}].object`));
     definition.remarks?.forEach(({ quest }, index) => { if (quest !== undefined) unresolved(quest, 'quest', `remarks[${index}].quest`); });
     definition.commerce?.recipeExchange?.recipes.forEach((reference, index) => {
       unresolved(reference, 'recipe', `commerce.recipeExchange.recipes[${index}]`);
@@ -2097,6 +2098,7 @@ export function validateContentDefinitions(
           }
         }
         if (definition.kind === 'encounter') {
+          definition.things?.forEach(({ object }, at) => { if (byId.get(object)?.kind !== 'object') errors.push(issue('error', 'unresolved_reference', `object reference does not resolve: ${object}`, definition.id, `things[${at}].object`)); });
           const index = String(definition.runtimeIndex), indexOwner = activeEncounterRuntimeIndexes.get(index);
           if (indexOwner !== undefined) errors.push(issue(
             'error', 'invalid_world_definition',

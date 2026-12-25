@@ -1,3 +1,4 @@
+import { parseCampThings, type CampThing } from './camp-things-definition.js';
 import { SEASONS, type Season } from '../time.js';
 
 /**
@@ -45,10 +46,21 @@ export interface PersonRemark {
   /** The player has finished this. */
   readonly quest?: `quest:${string}`;
 }
+/** An animal that goes with somebody wherever they go. Only shown: it is nobody's, and nobody can take or hurt it. */
+export interface PersonBeast {
+  readonly kind: 'horse';
+  /** One of the five coats of the horses. */
+  readonly coat: number;
+  /** Carries baskets and blankets. */
+  readonly pack: boolean;
+}
 export interface PersonLifeFields {
   readonly rounds?: readonly PersonRound[];
   readonly work?: PersonWorkFields;
   readonly remarks?: readonly PersonRemark[];
+  readonly beast?: PersonBeast;
+  /** What stands where they live. */
+  readonly things?: readonly CampThing[];
 }
 
 type Source = Readonly<Record<string, unknown>>;
@@ -111,7 +123,11 @@ export function parsePersonLifeFields(source: Source): PersonLifeFields {
   }
   const work = source.work === undefined ? undefined : record(source.work, '$.work', ['act', 'tool']);
   const tool = work?.tool === undefined ? undefined : record(work.tool, '$.work.tool', ['piece', 'way']);
+  const beast = source.beast === undefined ? undefined : record(source.beast, '$.beast', ['kind', 'coat', 'pack']);
+  if (beast?.pack !== undefined && typeof beast.pack !== 'boolean') throw new Error('$.beast.pack: expected true or false');
   return {
+    ...(beast === undefined ? {} : { beast: { kind: oneOf(beast.kind, '$.beast.kind', ['horse'] as const), coat: beast.coat === undefined ? 0 : whole(beast.coat, '$.beast.coat', 0, 4), pack: beast.pack === true } }),
+    ...(source.things === undefined ? {} : { things: parseCampThings(source.things) }),
     ...(rounds === undefined ? {} : { rounds }),
     ...(work === undefined ? {} : { work: { act: oneOf(work.act, '$.work.act', PERSON_WORK),
       ...(tool === undefined ? {} : { tool: { piece: name(tool.piece, '$.work.tool.piece', SLUG), ...(tool.way === undefined ? {} : { way: name(tool.way, '$.work.tool.way', /^\S+$/u) }) } }) } }),

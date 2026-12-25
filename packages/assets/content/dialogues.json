@@ -1280,7 +1280,7 @@
       {
         "id": "about",
         "speaker": "{name:npc:pedlar}",
-        "body": "The donkey carries the heavy half, and I carry the half with the opinions.",
+        "body": "The horse carries the heavy half, and I carry the half with the opinions.",
         "mode": "dialogue",
         "choices": [
           {

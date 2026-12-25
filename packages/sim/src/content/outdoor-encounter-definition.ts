@@ -1,3 +1,4 @@
+import { parseCampThings, type CampThing } from './camp-things-definition.js';
 import { parseTraversalAbilities } from './traversal-definition.js';
 import type { EnemyAttackPattern } from '../combat-actions.js';
 import type { CombatAbilityDefinitionId } from './combat-ability-definition.js';
@@ -117,6 +118,8 @@ export interface EncounterContentDefinition extends OutdoorDefinitionBase<'encou
     readonly subject?: string;
     readonly delta: number;
   }[];
+  /** What stands in the camp. */
+  readonly things?: readonly CampThing[];
   readonly summons?: {
     readonly phase: number;
     readonly enemy: EnemyDefinitionId;
@@ -344,6 +347,7 @@ export function parseEncounterDefinition(value: string | unknown): EncounterCont
     }),
     ...(source.arena === undefined ? {} : { arena: parseArena(source.arena) }),
     ...(source.ground === undefined ? {} : { ground: parseCampGround(source.ground) }),
+    ...(source.things === undefined ? {} : { things: parseCampThings(source.things) }),
     reward: reward(source.reward),
     ...(source.completionStatistics === undefined ? {} : {
       completionStatistics: array(source.completionStatistics, '$.completionStatistics').map((value, index) => {

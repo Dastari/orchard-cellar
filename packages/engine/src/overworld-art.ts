@@ -96,6 +96,8 @@ export interface OverworldArt {
   readonly avatarAxe: LoadedAsset;
   readonly horse: LoadedAsset;
   readonly mountedHorse: LoadedAsset;
+  /** What a pedlar's horse carries, over a loose horse of any coat. */
+  readonly horsePack: LoadedAsset;
   readonly wildlife: Readonly<Record<string, readonly LoadedAsset[]>>;
   readonly rogueEnemies: Readonly<Record<string, LoadedAsset>>;
   readonly mountedHorses: readonly LoadedAsset[];
@@ -941,6 +943,7 @@ export const GAMEPLAY_ART_ASSET_NAMES = {
   avatarAxe: 'avatar_cf_farmer_axe',
   horse: 'horse_cf_bramble',
   mountedHorse: 'horse_cf_bramble_mounted',
+  horsePack: 'horse_pack',
   merchantNpc: 'npc_cf_bartender_bruno',
   farmerBobNpc: 'npc_cf_farmer_bob',
   fishermanFinNpc: 'npc_cf_fisherman_fin',
@@ -3645,6 +3648,11 @@ export function drawOverworldHorse(
       flip,
     );
   }
+}
+
+/** The load on a horse that stands or walks beside its owner; drawn right after it, with the same clock. */
+export function drawHorsePack(context: CanvasRenderingContext2D, art: OverworldArt, x: number, y: number, facing: Direction, moving: boolean, animationFrame: number, cameraX: number, cameraY: number, zoom: number): void {
+  drawAnchored(context, art.horsePack, `${moving ? "walk" : "idle"}_${wildlifeDirection(facing)}`, moving ? animationFrame : 0, x, y, cameraX, cameraY, zoom, horseFlipsForDirection(facing, false));
 }
 
 export function horseWorldBounds(

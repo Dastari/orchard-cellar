@@ -346,6 +346,33 @@
         "subject": "road_camp_cleared",
         "delta": 1
       }
+    ],
+    "things": [
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 507,
+        "tileY": 464
+      },
+      {
+        "object": "object:camp_tent",
+        "tileX": 502,
+        "tileY": 461
+      },
+      {
+        "object": "object:camp_tent",
+        "tileX": 507,
+        "tileY": 462
+      },
+      {
+        "object": "object:cinder_shore_crates",
+        "tileX": 507,
+        "tileY": 468
+      },
+      {
+        "object": "object:farmers_union_sacks_3",
+        "tileX": 503,
+        "tileY": 468
+      }
     ]
   },
   {
@@ -439,6 +466,38 @@
         "kind": "quest_actions",
         "subject": "wreck_camp_cleared",
         "delta": 1
+      }
+    ],
+    "things": [
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 557,
+        "tileY": 453
+      },
+      {
+        "object": "object:camp_tent",
+        "tileX": 559,
+        "tileY": 451
+      },
+      {
+        "object": "object:cinder_beach_boat",
+        "tileX": 552,
+        "tileY": 456
+      },
+      {
+        "object": "object:cinder_shore_crates",
+        "tileX": 560,
+        "tileY": 456
+      },
+      {
+        "object": "object:willow_fish_rack",
+        "tileX": 554,
+        "tileY": 453
+      },
+      {
+        "object": "object:farmers_union_sacks_3",
+        "tileX": 562,
+        "tileY": 458
       }
     ]
   }

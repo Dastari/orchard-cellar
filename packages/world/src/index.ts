@@ -44,6 +44,7 @@ import { residentClimate, type ResidentLocation } from './resident-climate.js';
 import { residentAttending, residentStreetRows } from './residents.js';
 import { residentGround } from './resident-route.js';
 import { seenBy, stepRounds, SWEEP_TICKS, unwatchedPlace } from './people-rounds.js';
+import { campThingRow, campThingTiles, settleCampThings } from './camp-things.js';
 import { fishingActivity, tickResidentEconomy } from './resident-economy.js';
 import { checkManifest, freightAction, moveManifest, recoverManifest, shipmentFor, shipmentNotice } from './player-freight.js';
 import { vesselAtPort } from '@orchard/sim/living/freight';
@@ -147,7 +148,7 @@ import {validateLiveMapShape} from './live-map-shape.js';
 import {planLiveMapResourceMoves} from './live-map-resource-placement.js';
 import { placeableWorkedAt, placeableReach, runtimeObjectFootprintTiles } from '@orchard/sim';
 import { requireHomes, settlePeople } from './content/people-places.js';
-import {mapStreetlampPlans,streetlampState,STREETLAMP_DEFINITION} from '@orchard/sim';
+import {isCampThingId,mapStreetlampPlans,streetlampState,STREETLAMP_DEFINITION} from '@orchard/sim';
 import { lowWalkSpeedPermille, runtimeWildlifeSleepingAtTick, skyRadiance } from '@orchard/sim';
 import { requireContentUnused } from './content/content-in-use.js';
 import { keepQuestLetters, quest_letters, questsWithLostNames, questWordsOf, shownQuestWords } from './content/quest-letters.js';
@@ -14940,7 +14941,23 @@ function commitLiveMapSnapshot(
   });
 }
 
+/** What stands with people and camps outdoors belongs to the world, like a landmark. */
+function settleStandingCamps(ctx: WorldReducerContext): void {
+  settleCampThings<WorldPlaceableRow>(contentRegistry(ctx), {
+    find: id => ctx.db.world_placeable.id.find(id), own: () => ctx.db.world_placeable.by_placer.filter(ctx.databaseIdentity),
+    taken: plan => campThingTiles(plan).some(({ tileX, tileY }) => {
+      for (const row of ctx.db.world_placeable.by_chunk.filter([0, Math.floor(tileX / SURVIVAL_CHUNK_TILES), Math.floor(tileY / SURVIVAL_CHUNK_TILES)])) if (row.tileX === tileX && row.tileY === tileY && row.id !== plan.id) return true;
+      for (const player of ctx.db.player_position.iter()) if (player.spaceId === 0 && Math.abs(player.x / TILE_SIZE_FIXED - tileX - 0.5) < 1.5 && Math.abs(player.y / TILE_SIZE_FIXED - tileY - 0.5) < 1.5) return true;
+      return false;
+    }),
+    put: plan => { ctx.db.world_placeable.insert(campThingRow(plan, ctx.databaseIdentity)); },
+    light: (row, lit) => { ctx.db.world_placeable.id.update({ ...row, lit }); },
+    remove: row => { ctx.db.object_lifecycle_state.placeableId.delete(row.id); ctx.db.world_placeable.id.delete(row.id); },
+  });
+}
+
 function isAuthoredLandmarkPlaceable(ctx: Pick<WorldReducerContext, 'db'>, id: bigint): boolean {
+  if (isCampThingId(id)) return true;
   const row = ctx.db.world_placeable.id.find(id);
   return row !== null && runtimeLandmarkPlaceablePlans(contentRegistry(ctx)).some((plan) => (
     plan.runtimeId === id && row.definitionId === plan.objectDefinitionId
@@ -30167,6 +30184,7 @@ export const stepWorld = spacetimedb.reducer(
     const animalFriends = followedAnimals(ctx, outdoorPlayers, authorityTick);
     const roundsHour = Math.floor(clockMinutesAtDayProgress(authorityDayProgress(calendarTick)) / 60);
     if (authorityTick % SWEEP_TICKS === 0n) {
+      settleStandingCamps(ctx);
       const near = new Set(occupiedNpcs.map(({ id }) => id));
       for (const definition of authoredNpcsByRuntimeId.values()) {
         if (definition.rounds === undefined || near.has(BigInt(definition.runtimeId))) continue;

@@ -12,6 +12,7 @@ describe('the days of people who live outdoors', () => {
     expect(read.rounds![0]).toEqual({ from: 6, to: 18, act: 'work', stayTicks: 400, stops: [stop, { tileX: 9, tileY: 5, facing: 'left', act: 'talk' }] });
     expect(read.work).toEqual({ act: 'stir', tool: { piece: 'camp_ladle' } }); expect(read.remarks).toHaveLength(4);
     expect(parsePersonLifeFields({})).toEqual({});
+    expect(parsePersonLifeFields({ beast: { kind: 'horse', pack: true } })).toEqual({ beast: { kind: 'horse', coat: 0, pack: true } });
   });
   it('refuses to have somebody at two places in one hour, over midnight too', () => {
     expect(() => parsePersonLifeFields({ rounds: [...day.rounds, { from: 5, to: 7, act: 'eat', stops: [stop] }] })).toThrow('two places at 5');
@@ -19,6 +20,7 @@ describe('the days of people who live outdoors', () => {
   });
   it('refuses words it does not know', () => {
     expect(() => parsePersonLifeFields({ work: { act: 'juggle' } })).toThrow('$.work.act');
+    expect(() => parsePersonLifeFields({ beast: { kind: 'dragon' } })).toThrow('$.beast.kind');
     expect(() => parsePersonLifeFields({ remarks: [{ say: 'Oh', wether: 'rain' }] })).toThrow('unknown field');
     expect(() => parsePersonLifeFields({ rounds: [{ from: 0, to: 24, act: 'work', stops: [stop] }] })).toThrow('from 0 to 23');
   });

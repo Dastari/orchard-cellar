@@ -259,6 +259,33 @@
         "say": "Cold outside, thick inside. That is the whole secret of winter food.",
         "season": "winter"
       }
+    ],
+    "things": [
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 441,
+        "tileY": 327
+      },
+      {
+        "object": "object:farmers_union_sacks_3",
+        "tileX": 442,
+        "tileY": 325
+      },
+      {
+        "object": "object:furniture_rustic_firewood",
+        "tileX": 441,
+        "tileY": 330
+      },
+      {
+        "object": "object:ashguard_yard_bench",
+        "tileX": 445,
+        "tileY": 328
+      },
+      {
+        "object": "object:camp_tent",
+        "tileX": 449,
+        "tileY": 329
+      }
     ]
   },
   {
@@ -690,6 +717,28 @@
           "atLeast": 40
         }
       }
+    ],
+    "things": [
+      {
+        "object": "object:cinder_anvil",
+        "tileX": 438,
+        "tileY": 324
+      },
+      {
+        "object": "object:ashguard_arms_rack",
+        "tileX": 439,
+        "tileY": 322
+      },
+      {
+        "object": "object:cinder_shore_crates",
+        "tileX": 434,
+        "tileY": 322
+      },
+      {
+        "object": "object:camp_tent",
+        "tileX": 432,
+        "tileY": 330
+      }
     ]
   },
   {
@@ -896,6 +945,23 @@
       {
         "say": "So the harbour is real. I had it as a rumour, with a small fish beside it.",
         "quest": "quest:hearth_willowharbour_arrival"
+      }
+    ],
+    "things": [
+      {
+        "object": "object:camp_tent",
+        "tileX": 546,
+        "tileY": 400
+      },
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 543,
+        "tileY": 399
+      },
+      {
+        "object": "object:cinder_shore_crates",
+        "tileX": 547,
+        "tileY": 394
       }
     ]
   },
@@ -1174,6 +1240,33 @@
           "kind": "times_knocked_out",
           "atLeast": 1
         }
+      }
+    ],
+    "things": [
+      {
+        "object": "object:camp_tent",
+        "tileX": 496,
+        "tileY": 442
+      },
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 497,
+        "tileY": 449
+      },
+      {
+        "object": "object:willow_fish_rack",
+        "tileX": 495,
+        "tileY": 438
+      },
+      {
+        "object": "object:furniture_shore_pots",
+        "tileX": 500,
+        "tileY": 442
+      },
+      {
+        "object": "object:furniture_rustic_firewood",
+        "tileX": 495,
+        "tileY": 449
       }
     ]
   },
@@ -1812,6 +1905,23 @@
         "say": "In winter I read the labels on the jars, and I miss them.",
         "season": "winter"
       }
+    ],
+    "things": [
+      {
+        "object": "object:camp_tent",
+        "tileX": 417,
+        "tileY": 532
+      },
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 417,
+        "tileY": 535
+      },
+      {
+        "object": "object:farmers_union_sacks_3",
+        "tileX": 423,
+        "tileY": 534
+      }
     ]
   },
   {
@@ -2049,6 +2159,28 @@
           "kind": "times_knocked_out",
           "atLeast": 2
         }
+      }
+    ],
+    "things": [
+      {
+        "object": "object:camp_tent",
+        "tileX": 388,
+        "tileY": 345
+      },
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 391,
+        "tileY": 349
+      },
+      {
+        "object": "object:furniture_rustic_firewood",
+        "tileX": 393,
+        "tileY": 349
+      },
+      {
+        "object": "object:farmers_union_sacks_3",
+        "tileX": 393,
+        "tileY": 345
       }
     ]
   },
@@ -2296,6 +2428,23 @@
         "say": "Snow. Now the book is quiet, and I write about the birds.",
         "season": "winter"
       }
+    ],
+    "things": [
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 378,
+        "tileY": 335
+      },
+      {
+        "object": "object:furniture_rustic_firewood",
+        "tileX": 382,
+        "tileY": 337
+      },
+      {
+        "object": "object:cinder_shore_crates",
+        "tileX": 383,
+        "tileY": 331
+      }
     ]
   },
   {
@@ -2481,6 +2630,11 @@
     "work": {
       "act": "carry"
     },
+    "beast": {
+      "kind": "horse",
+      "coat": 2,
+      "pack": true
+    },
     "remarks": [
       {
         "say": "Everything on my back is for sale except the back."
@@ -2492,7 +2646,7 @@
         "say": "Buy something heavy, would you? You would be doing my knees a kindness."
       },
       {
-        "say": "The donkey carries the heavy half, and I carry the half with the opinions."
+        "say": "The horse carries the heavy half, and I carry the half with the opinions."
       },
       {
         "say": "In the rain people buy tea, and in the sun they buy lanterns. Explain that.",
@@ -2972,6 +3126,23 @@
         "say": "The farmer says you are quick with strawberries. My flock would like to meet you.",
         "quest": "quest:farmer_bob_fast_strawberries"
       }
+    ],
+    "things": [
+      {
+        "object": "object:willow_farm_hay_stack",
+        "tileX": 425,
+        "tileY": 391
+      },
+      {
+        "object": "object:willow_farm_hay_bale",
+        "tileX": 419,
+        "tileY": 394
+      },
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 422,
+        "tileY": 397
+      }
     ]
   },
   {
@@ -3198,6 +3369,23 @@
           "kind": "crops_harvested",
           "atLeast": 40
         }
+      }
+    ],
+    "things": [
+      {
+        "object": "object:willow_farm_hay_stack",
+        "tileX": 353,
+        "tileY": 378
+      },
+      {
+        "object": "object:willow_farm_hay_bale",
+        "tileX": 356,
+        "tileY": 379
+      },
+      {
+        "object": "object:farmers_union_sacks_3",
+        "tileX": 358,
+        "tileY": 376
       }
     ]
   },
@@ -3611,6 +3799,23 @@
           "kind": "enemies_defeated",
           "atLeast": 10
         }
+      }
+    ],
+    "things": [
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 481,
+        "tileY": 422
+      },
+      {
+        "object": "object:furniture_rustic_firewood",
+        "tileX": 484,
+        "tileY": 421
+      },
+      {
+        "object": "object:ashguard_arms_rack",
+        "tileX": 485,
+        "tileY": 416
       }
     ]
   },
@@ -4215,6 +4420,33 @@
       {
         "say": "A rowing arm! You will be out there one day. Tie everything down.",
         "quest": "quest:hearth_willowharbour_arrival"
+      }
+    ],
+    "things": [
+      {
+        "object": "object:camp_tent",
+        "tileX": 432,
+        "tileY": 293
+      },
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 436,
+        "tileY": 296
+      },
+      {
+        "object": "object:cinder_beach_boat",
+        "tileX": 442,
+        "tileY": 293
+      },
+      {
+        "object": "object:cinder_shore_crates",
+        "tileX": 438,
+        "tileY": 289
+      },
+      {
+        "object": "object:furniture_rustic_firewood",
+        "tileX": 434,
+        "tileY": 298
       }
     ]
   }
