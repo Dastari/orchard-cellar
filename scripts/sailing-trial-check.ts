@@ -78,7 +78,7 @@ class Sailor {
         // As the client asks: by the calendar, with the streams and the swell of this sea.
         const weather = sailingWeather(seaOf(registry, TOPSIDE_SPACE_ID), isWeatherMode(weatherMode) ? weatherMode : 'auto', isWindDirectionMode(mode) ? mode : 'auto', sky?.calendarTick ?? this.db.worldClock.id.find(0)?.authorityTick ?? 0n, { legs: 0, trim: 0 });
         const result = helm.update({
-          boatId: this.boatId, kind: 'orchard_sloop', row: row === null ? null : helmRow(row), mine: row?.pilot?.toHexString() === this.world.identityHex,
+          boatId: this.boatId, ship, row: row === null ? null : helmRow(row), mine: row?.pilot?.toHexString() === this.world.identityHex,
           direction: state === null || this.pilot === null ? 'idle' : this.pilot.hold(helm, state, ship), water, keepOpen, weather,
         });
         this.steps += 1;
