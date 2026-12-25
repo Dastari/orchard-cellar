@@ -310,7 +310,7 @@ import { clearedStandScreenTiles } from '@orchard/engine/raised-terrain-depth';
 import type { RenderBenchmarkScenarioId } from '@orchard/engine/render-benchmark-scenarios';
 import { WeatherEffects, windDirectionLabel } from '@orchard/engine/weather-effects';
 import { setWetSkins, WetSkins } from '@orchard/engine/wet-skins';
-import { WetLand, wetTileAt, type WetPlace } from '@orchard/engine/wet-land';
+import { ringHasRoom, splashesAt, WetLand, wetTileAt, type WetPlace } from '@orchard/engine/wet-land';
 import { WetTile } from '@orchard/engine/weather-paint';
 import { rainLookAt, ShownRain } from '@orchard/sim/rain-look';
 import { WorkerWeatherPainter } from './weather-painter.js';
@@ -1248,11 +1248,10 @@ const NO_LANDING: LandingSpot = { kind: Landing.None, lift: 0 };
 function rainLandsAt(terrain: TerrainArray, place: WetPlace, liftAt: (x: number, y: number) => number, deckLiftAt: ((x: number, y: number) => number) | undefined, x: number, y: number): LandingSpot {
   const tileX = Math.floor(x / 16), tileY = Math.floor(y / 16);
   if (deckLiftAt !== undefined && worldCollision.decks?.tiles.has(deckTileKey(tileX, tileY)) === true) return { kind: Landing.Ground, lift: deckLiftAt(x, y) };
-  if (place.covered(tileX, tileY)) return NO_LANDING;
-  const kind = wetTileAt(terrain, tileX, tileY);
-  if (kind === WetTile.Dry) return NO_LANDING;
-  const bridge = kind === WetTile.Water && bridgeSurface(topsideMapRecords(latestSnapshot)?.objects, tileX, tileY) !== undefined;
-  return { kind: kind === WetTile.Water && !bridge ? Landing.Water : Landing.Ground, lift: liftAt(x, y) };
+  if (place.covered(tileX, tileY) || !splashesAt(terrain, tileX, tileY)) return NO_LANDING;
+  const lift = liftAt(x, y);
+  if (wetTileAt(terrain, tileX, tileY) !== WetTile.Water || bridgeSurface(topsideMapRecords(latestSnapshot)?.objects, tileX, tileY) !== undefined) return { kind: Landing.Ground, lift };
+  return ringHasRoom(terrain, x, y) ? { kind: Landing.Water, lift } : NO_LANDING;
 }
 /** Where the player stands, with the level. */
 const ownStanding = (): Standing | null => predicted === null ? null : { ...predicted.position, deck: predicted.deck === true, ...(worldCollision.decks !== undefined && rowsABoat(latestSnapshot, latestSnapshot.identityHex) && { afloat: true }) };
@@ -7128,7 +7127,7 @@ function renderFrame(alpha = 1): void {
   let weatherStageMs = 0;
   const weatherFollowStartedAt = performance.now();
   // The rain goes on by the clock of the world also while the player is under a roof.
-  const rainLook = shownRain.follow(rainLookAt(worldWeatherMode(), renderWeatherTick), weatherVisualTick / AUTHORITY_TICKS_PER_DAY * 24);
+  const rainLook = shownRain.follow(rainLookAt(worldWeatherMode(), renderWeatherTick), Number(renderWeatherTick) / AUTHORITY_TICKS_PER_DAY * 24);
   const rainsHere = activeSpaceDefinition.environment === 'outdoor' && activeSpaceDefinition.weather, wetShown = rainsHere && dynamicLighting ? rainLook : null;
   wetSkins.begin(wetShown, rainDaylight, renderStarted); setWetSkins(context, wetSkins.active ? wetSkins : null);
   weatherStageMs += performance.now() - weatherFollowStartedAt;

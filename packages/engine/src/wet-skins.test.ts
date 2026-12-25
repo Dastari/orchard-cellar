@@ -7,9 +7,9 @@ import type { WeatherPainter } from './wet-land.js';
 import { WetSkins, setWetSkins, wetKindOf, wetSkinsOf } from './wet-skins.js';
 
 const RAIN = { force: 1, amount: 1, wet: 1, pools: 1 }, FRAME = { x: 0, y: 0, width: 16, height: 16 } as AtlasFrame;
-const paper = () => ({ width: 0, height: 0, getContext: () => ({ drawImage: vi.fn(), fillRect: vi.fn(), fillStyle: '', imageSmoothingEnabled: true, globalCompositeOperation: '' }) }) as unknown as HTMLCanvasElement;
+const paper = () => { const canvas = { width: 0, height: 0 }, context = { canvas, drawImage: vi.fn(), fillRect: vi.fn(), fillStyle: '', imageSmoothingEnabled: true, globalCompositeOperation: '' }; return Object.assign(canvas, { getContext: () => context }) as unknown as HTMLCanvasElement; };
 const picture = (name: string): LoadedAsset => ({ name, image: { width: 16, height: 16 } }) as unknown as LoadedAsset;
-const screen = () => { const alphas: number[] = []; return { alphas, context: { globalAlpha: 1, drawImage() { alphas.push(this.globalAlpha); } } as unknown as CanvasRenderingContext2D }; };
+const screen = () => { const alphas: number[] = []; return { alphas, context: { globalAlpha: 1, drawImage(this: { globalAlpha: number }) { alphas.push(this.globalAlpha); } } as unknown as CanvasRenderingContext2D }; };
 function skins(roof: WeatherPainter['roof'] = async () => null) {
   const painter: WeatherPainter = { roof, ground: async () => null, puddles: async () => null, cloud: async () => null };
   return new WetSkins(painter, new RainFall(null, paper), paper);
@@ -49,6 +49,15 @@ describe('the wet of things', () => {
     wet.begin(null, 1, 901); expect(close).toHaveBeenCalledTimes(1);
     wet.begin(RAIN, 1, 1_000); wet.draw(context, barn, FRAME, 0, 0, 2, 1); wet.begin(null, 1, 1_001); await Promise.resolve(); await Promise.resolve();
     expect(close).toHaveBeenCalledTimes(2);
+  });
+  it('darkens the rock of a hill in the tone of the land it stands in, with one copy of its sheet', () => {
+    const papers: HTMLCanvasElement[] = [], painter: WeatherPainter = { roof: async () => null, ground: async () => null, puddles: async () => null, cloud: async () => null };
+    const wet = new WetSkins(painter, new RainFall(null, paper), () => { const one = paper(); papers.push(one); return one; }), { context, alphas } = screen(), at = { x: 0, y: 0, width: 16, height: 16 }, hard = vi.fn(() => true), green = paper(), ash = paper();
+    wet.begin(RAIN, 1, 0); wet.wall(context, green, () => false, at, at); wet.wall(context, ash, hard, at, at);
+    wet.begin(RAIN, 1, 600); wet.wall(context, green, () => false, at, at); wet.wall(context, ash, hard, { ...at, x: 16 }, at);
+    expect(alphas).toEqual([0, 0, 1, 1]); expect(papers.length).toBe(2); expect(hard).toHaveBeenCalledTimes(1); expect(wet.count).toBe(2);
+    expect(papers.map(one => (one.getContext('2d') as CanvasRenderingContext2D).fillStyle)).toEqual(['rgba(40,52,66,0.14901960784313725)', 'rgba(26,20,30,0.24313725490196078)']);
+    wet.begin(null, 1, 700); expect(wet.count).toBe(0); wet.wall(context, green, () => false, at, at); expect(alphas.length).toBe(4);
   });
   it('belongs to one canvas: other pictures of the same things stay dry', () => {
     const game = screen().context, book = screen().context, wet = skins(); setWetSkins(game, wet); expect(wetSkinsOf(game)).toBe(wet); expect(wetSkinsOf(book)).toBe(null);

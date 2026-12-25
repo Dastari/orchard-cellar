@@ -23,27 +23,33 @@ export interface WetPlace {
   /** Something stands here, or a stair goes up: no place for a puddle. */
   readonly closed: (tileX: number, tileY: number) => boolean;
 }
-const WATER = new Set<string>(['water', 'freshwater', 'oasis_water', 'waterfall']), DRY = new Set<string>(['lava', 'ridge', 'desert_ridge', 'coastal_cliff']);
+const WATER = new Set<string>(['water', 'freshwater', 'oasis_water', 'waterfall']), CLIFF = new Set<string>(['ridge', 'desert_ridge', 'coastal_cliff']);
 /** Ground without a cover of plants. It gets darker in the rain than a meadow. */
 const HARD = new Set<string>(['paving', 'dirt_terrace', 'dirt_ridge', 'beach', 'black_beach', 'desert', 'desert_shore', 'volcanic_ash']);
 /** Rain runs away in sand and ash. */
 const POOLS = new Set<string>(['paving', 'dirt_terrace']);
+/** A trodden trail is only a soft line in the colours of the ground it crosses. */
+const isPath = (slot: string): boolean => slot.startsWith('path') && slot !== 'path:trodden';
 
 export function wetTileAt(terrain: TerrainArray, tileX: number, tileY: number): WetTile {
   const index = terrainIndexAt(terrain, tileX, tileY);
   if (index < 0) return WetTile.Dry;
   const biome = terrainBiomeAt(terrain, tileX, tileY);
-  if (DRY.has(biome)) return WetTile.Dry;
+  if (biome === 'lava') return WetTile.Fire;
   if (WATER.has(biome)) return WetTile.Water;
   let hard = HARD.has(biome);
-  for (const { slot, family } of terrain.cellParts?.get(index) ?? []) if (slot.startsWith('path') || slot === 'ground' && family === 'path') hard = true; else if (slot === 'surface' && family === 'village_mown') hard = false;
+  for (const { slot, family } of terrain.cellParts?.get(index) ?? []) if (isPath(slot) || slot === 'ground' && family === 'path') hard = true; else if (slot === 'surface' && family === 'village_mown') hard = false;
   return hard ? WetTile.Hard : WetTile.Soft;
 }
+/** Where the splash of a drop can be seen: on level ground and on water. */
+export const splashesAt = (terrain: TerrainArray, tileX: number, tileY: number): boolean => { const kind = wetTileAt(terrain, tileX, tileY); return kind !== WetTile.Dry && kind !== WetTile.Fire && !CLIFF.has(terrainBiomeAt(terrain, tileX, tileY)); };
+/** The picture of a bank reaches into the tile of the water: a ring needs a little water on all sides. In native pixels of the world. */
+export const ringHasRoom = (terrain: TerrainArray, x: number, y: number): boolean => [[-9, 0], [9, 0], [0, -9], [0, 7]].every(([dx, dy]) => wetTileAt(terrain, Math.floor((x + dx!) / 16), Math.floor((y + dy!) / 16)) === WetTile.Water);
 /** A puddle lies on open, level ground that has room for it. */
 function poolsAt(terrain: TerrainArray, tileX: number, tileY: number, { closed }: WetPlace): boolean {
   const index = terrainIndexAt(terrain, tileX, tileY), parts = terrain.cellParts?.get(index) ?? [];
-  if (index < 0 || closed(tileX, tileY) || !(POOLS.has(terrainBiomeAt(terrain, tileX, tileY)) || parts.some(({ slot }) => slot.startsWith('path')))) return false;
-  if (parts.some(({ slot, family }) => slot === 'surface' && family === 'village_deck')) return false;
+  if (index < 0 || closed(tileX, tileY) || !(POOLS.has(terrainBiomeAt(terrain, tileX, tileY)) || parts.some(({ slot }) => isPath(slot)))) return false;
+  if (parts.some(({ slot, family }) => slot === 'path:boards' || slot === 'surface' && family === 'village_deck')) return false;
   const level = terrainElevationAt(terrain, tileX, tileY);
   for (let y = -1; y <= 1; y += 1) for (let x = -1; x <= 1; x += 1) if (terrainElevationAt(terrain, tileX + x, tileY + y) !== level) return false;
   return true;

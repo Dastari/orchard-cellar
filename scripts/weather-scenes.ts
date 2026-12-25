@@ -43,7 +43,8 @@ async function wander(stage: Stage, who: Traveller, ahead: string, ms: number): 
 
 /** A moment about this hour of a summer day in which rain that is switched on has this force, and keeps it for a while. */
 function momentOf(force: RainForce, hour: number): bigint {
-  for (let year = 0; year < 40; year += 1) for (let day = 3; day < 6; day += 1) for (let late = 0; late < 2; late += .25) {
+  // Another year than that of the dry pictures: after a jump of the clock the land is at once as wet as the rain makes it.
+  for (let year = 1; year < 40; year += 1) for (let day = 3; day < 6; day += 1) for (let late = 0; late < 2; late += .25) {
     const tick = BigInt(Math.round((year * 12 + day + dayProgressAtClockTime(Math.floor((hour + late) % 24), late % 1 * 60)) * AUTHORITY_TICKS_PER_DAY));
     const looks = [tick, tick + BigInt(Math.round(AUTHORITY_TICKS_PER_DAY / 24))].map(one => rainLookAt('rain', one));
     if (looks.every(look => Number.isInteger(look.force) && rainForceName(look) === force)) return tick;
@@ -90,6 +91,14 @@ export const WEATHER_SCENES: Readonly<Record<string, (stage: Stage) => Promise<v
       }
     }
     await writeFile(join(stage.out, 'rain.json'), JSON.stringify(told, null, 1));
+  },
+  /** RAIN_ROADS=x,y,KeyD: `rain.cpuprofile` of eight seconds on foot in a downpour. */
+  async rainprofile(stage) {
+    const who = await stage.join(`Prof${Date.now().toString(36).slice(-4)}`), [x, y, ahead] = (process.env['RAIN_ROADS'] ?? '122,449,KeyA').split(',') as [string, string, string];
+    await who.look(Number(process.env['WEATHER_ZOOM'] ?? 2)); await rain(stage, 'downpour', NOON); await near(who, Number(x), Number(y)); await wander(stage, who, ahead, 3000);
+    const tools = await who.page.context().newCDPSession(who.page); await tools.send('Profiler.enable'); await tools.send('Profiler.setSamplingInterval', { interval: 250 }); await tools.send('Profiler.start');
+    const seen = await wander(stage, who, ahead, 8000), { profile } = await tools.send('Profiler.stop');
+    await writeFile(join(stage.out, 'rain.cpuprofile'), JSON.stringify({ ...profile, frames: seen.length }));
   },
   /** RAIN_ROADS=x,y,KeyD;x,y,KeyA: the cost of walking and riding there, dry and in the rain. RAIN_WEBGL=1: the other way of drawing. */
   async rainroads(stage) {

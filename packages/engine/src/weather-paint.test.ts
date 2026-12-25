@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CLOUD_HEIGHT, CLOUD_KINDS, CLOUD_WIDTH, PUDDLE_HEIGHT, PUDDLE_SHAPES, PUDDLE_SIZES, PUDDLE_WIDTH, WET_RING, WET_SQUARE, WetTile, paintCloud, paintPuddles, paintWetGround, paintWetRoof, puddleSize } from './weather-paint.js';
 
 const SIZE = 256, TILE = SIZE / WET_SQUARE;
-const COLOURS: Readonly<Record<number, readonly [number, number, number]>> = { [WetTile.Dry]: [40, 10, 10], [WetTile.Soft]: [80, 140, 60], [WetTile.Hard]: [170, 130, 90], [WetTile.Water]: [50, 100, 170] };
+const COLOURS: Readonly<Record<number, readonly [number, number, number]>> = { [WetTile.Dry]: [40, 10, 10], [WetTile.Soft]: [80, 140, 60], [WetTile.Hard]: [170, 130, 90], [WetTile.Water]: [50, 100, 170], [WetTile.Fire]: [250, 120, 30] };
 /** A square with a path from north to south, water in the east and a dry corner. `paint` says what the picture shows, which may bulge over the tiles. */
 function square(paint: (x: number, y: number) => number) {
   const tiles = new Uint8Array(WET_RING * WET_RING), pixels = new Uint8ClampedArray(SIZE * SIZE * 4);
@@ -25,6 +25,14 @@ describe('the wet ground of a square', () => {
     const { pixels } = paintWetGround(square((x, y) => x >= 10 * TILE && x < 10 * TILE + 7 ? WetTile.Hard : plain(x, y)));
     expect(alpha(pixels, 10 * TILE + 4, 120)).toBeGreaterThanOrEqual(50); expect(alpha(pixels, 10 * TILE + 12, 120)).toBe(38);
   });
+  it('leaves the glow of lava alone, up to its painted edge', () => {
+    const order = square((x, y) => x >= 4 * TILE && x < 10 * TILE + 5 ? WetTile.Fire : plain(x, y));
+    for (let n = 0; n < order.tiles.length; n += 1) if (order.tiles[n] === WetTile.Hard) order.tiles[n] = WetTile.Fire;
+    const { pixels, puddles } = paintWetGround(order);
+    expect([alpha(pixels, 7 * TILE, 120), alpha(pixels, 10 * TILE + 2, 120), alpha(pixels, 10 * TILE + 12, 120)]).toEqual([0, 0, 38]); expect(puddles).toEqual([]);
+    // Ash in a tile of lava gets as wet as the ash beside it.
+    const ash = square(() => WetTile.Hard); ash.tiles.fill(WetTile.Fire); expect(alpha(paintWetGround(ash).pixels, 100, 100)).toBeGreaterThanOrEqual(50);
+  });
   it('is the same every time, for all players', () => { expect(paintWetGround(square(plain))).toEqual(paintWetGround(square(plain))); });
 });
 
@@ -35,7 +43,7 @@ describe('puddles', () => {
       const { puddles } = paintWetGround({ ...square(plain), squareX }), left = squareX * 512, top = 5 * 512;
       for (const [n, { x, y, rank, shape }] of puddles.entries()) {
         seen += 1;
-        expect(x - left).toBeGreaterThanOrEqual(4 * 32 + 15); expect(x - left).toBeLessThanOrEqual(10 * 32 - 15);
+        expect(x - left).toBeGreaterThanOrEqual(4 * 32 + 29); expect(x - left).toBeLessThanOrEqual(10 * 32 - 29);
         expect(y - top - PUDDLE_HEIGHT / 2).toBeGreaterThanOrEqual(0); expect(y - top + PUDDLE_HEIGHT / 2).toBeLessThanOrEqual(512);
         expect(rank).toBeGreaterThanOrEqual(0); expect(rank).toBeLessThan(1); expect(shape).toBeLessThan(PUDDLE_SHAPES);
         for (const other of puddles.slice(n + 1)) expect(Math.abs(other.x - x) >= 90 || Math.abs(other.y - y) >= 54).toBe(true);

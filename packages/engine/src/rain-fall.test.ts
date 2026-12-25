@@ -13,7 +13,8 @@ describe('rain on the ground', () => {
   it('lands only where there is open ground or water', () => {
     const rain = new RainFall(null, paper);
     rain.begin(view()); expect(rain.activeCount).toBeGreaterThan(100);
-    rain.begin(view({ landingAt: () => ({ kind: Landing.None, lift: 0 }) })); expect(rain.activeCount).toBe(0);
+    // What has landed already is seen to its end.
+    rain.begin(view({ nowMs: 6_000, landingAt: () => ({ kind: Landing.None, lift: 0 }) })); expect(rain.activeCount).toBe(0);
     rain.begin(null); expect(rain.enabled).toBe(false); expect(rain.activeCount).toBe(0);
     const { context, at } = screen(); expect(rain.drawDepthRange(context, 0, 0, 2) + rain.drawFalling(context) + at.length).toBe(0);
   });

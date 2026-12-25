@@ -78,6 +78,11 @@ describe('what a client shows', () => {
     expect(shown.follow(DRY, 11.4).wet).toBeCloseTo(.3, 5);
     expect(shown.follow(DRY, 12.3).wet).toBe(0);
   });
+  it('is at once how it is after a skipped night, and takes no notice of a clock that is put right by a little', () => {
+    const shown = new ShownRain(); shown.follow(RAIN, 10);
+    expect(shown.follow(DRY, 17)).toBe(DRY); expect(shown.follow(RAIN, 3)).toBe(RAIN);
+    const soon = shown.follow(DRY, 3.5); expect(shown.follow(DRY, 3.45)).toEqual(soon); expect(shown.follow(DRY, 3.5)).toEqual(soon);
+  });
   it('keeps up with the clock', () => {
     const shown = new ShownRain(), day = rainDays[0]!;
     for (let n = 0; n <= 2000; n += 1) {

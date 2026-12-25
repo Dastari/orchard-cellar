@@ -14,11 +14,13 @@ export const weatherNoise = (x: number, y: number, salt: number): number => {
 };
 
 /* ---- the wet ground of one square ---- */
-/** What a tile is to the rain. `Dry`: nothing gets wet there (lava, the ground below a high deck, outside the map). */
-export const enum WetTile { Dry = 0, Soft = 1, Hard = 2, Water = 3 }
+/** What a tile is to the rain. `Dry`: nothing gets wet there (the ground below a high deck, outside the map). */
+export const enum WetTile { Dry = 0, Soft = 1, Hard = 2, Water = 3, /** Lava. It stays dry, and the ash round it does not. */ Fire = 4 }
 export const WET_SQUARE = 16;
 /** Tiles of one square with one more all round. */
 export const WET_RING = WET_SQUARE + 2;
+/** What the rain lays over a meadow and over a bare path (the lighter and the darker patches on it), and over rock in such land. */
+export const WET_SOFT = [40, 52, 66, 38] as const, WET_HARD = [26, 20, 30, 62] as const;
 export interface WetGroundOrder {
   /** The square as it is painted, `size` pixels wide and high. */
   readonly pixels: Uint8ClampedArray; readonly size: number;
@@ -34,7 +36,9 @@ export interface WetGround { readonly pixels: Uint8ClampedArray; readonly puddle
 
 export const PUDDLE_WIDTH = 76, PUDDLE_HEIGHT = 34, PUDDLE_SHAPES = 6, PUDDLE_SIZES = 5;
 /** Puddles stay this far from the edge of a path, and this far from each other. */
-const SHORE = 15, APART_X = 90, APART_Y = 54, PUDDLES_IN_SQUARE = 4;
+const SHORE = 13, APART_X = 90, APART_Y = 54, PUDDLES_IN_SQUARE = 3;
+/** All of a puddle lies on the path: these places round its middle as well. */
+const SHORES = [[-29, 0], [29, 0], [-20, -9], [20, -9], [-20, 9], [20, 9], [0, -13], [0, 13]] as const;
 const DEEP = 40;
 
 type Mean = readonly [number, number, number];
@@ -90,11 +94,11 @@ function kindsOf(order: WetGroundOrder): Uint8Array {
   // A blade on the path or a stone in the grass belongs to what lies round it.
   const reach = Math.max(1, Math.round(size / 256)), before = kinds.slice();
   for (const [tx, ty] of mixed) for (let y = ty * tile; y < (ty + 1) * tile; y += 1) for (let x = tx * tile; x < (tx + 1) * tile; x += 1) {
-    let soft = 0, hard = 0, water = 0;
+    let soft = 0, hard = 0, water = 0, fire = 0;
     for (let v = Math.max(0, y - reach); v <= Math.min(size - 1, y + reach); v += 1) for (let u = Math.max(0, x - reach); u <= Math.min(size - 1, x + reach); u += 1) {
-      const kind = before[v * size + u]; if (kind === WetTile.Soft) soft += 1; else if (kind === WetTile.Hard) hard += 1; else if (kind === WetTile.Water) water += 1;
+      const kind = before[v * size + u]; if (kind === WetTile.Soft) soft += 1; else if (kind === WetTile.Hard) hard += 1; else if (kind === WetTile.Water) water += 1; else if (kind === WetTile.Fire) fire += 1;
     }
-    kinds[y * size + x] = water > soft && water > hard ? WetTile.Water : hard > soft ? WetTile.Hard : WetTile.Soft;
+    kinds[y * size + x] = fire > soft && fire > hard ? WetTile.Fire : water > soft && water > hard ? WetTile.Water : hard > soft ? WetTile.Hard : WetTile.Soft;
   }
   return kinds;
 }
@@ -109,24 +113,27 @@ function depthsOf(kinds: Uint8Array, size: number, unit: number): Uint8Array {
   return far;
 }
 
+/** Lava and embers; the ash that a tile of lava also shows gets as wet as the ash beside it. */
+const glows = (pixels: Uint8ClampedArray, at: number): boolean => pixels[at]! > 110 && pixels[at]! > pixels[at + 2]! * 1.7;
+
 export function paintWetGround(order: WetGroundOrder): WetGround {
   const { size, squareX, squareY, open } = order, unit = WET_SQUARE * 32 / size, kinds = kindsOf(order), far = depthsOf(kinds, size, unit), out = new Uint8ClampedArray(size * size * 4);
   const left = squareX * WET_SQUARE * 32, top = squareY * WET_SQUARE * 32;
   for (let y = 0; y < size; y += 1) for (let x = 0; x < size; x += 1) {
     const i = y * size + x, kind = kinds[i], to = i * 4;
-    if (kind === WetTile.Soft) { out[to] = 40; out[to + 1] = 52; out[to + 2] = 66; out[to + 3] = 38; continue; }
-    if (kind !== WetTile.Hard) continue;
+    if (kind === WetTile.Soft) { [out[to], out[to + 1], out[to + 2], out[to + 3]] = WET_SOFT; continue; }
+    if (kind !== WetTile.Hard && (kind !== WetTile.Fire || glows(pixels, to))) continue;
     const wx = left + x * unit, wy = top + y * unit, depth = far[i]!, up = Math.round(5 / unit);
     // The edge of a wet path shines on the side the light comes from.
     if (depth >= 3 && depth <= 4 && (x < up || y < up || kinds[i - up * size - up] !== WetTile.Hard) && weatherNoise(wx / 11, wy / 11, 3) > .56) { out[to] = 196; out[to + 1] = 214; out[to + 2] = 222; out[to + 3] = 74; continue; }
-    out[to] = 26; out[to + 1] = 20; out[to + 2] = 30; out[to + 3] = weatherNoise(wx / 46, wy / 30, 9) > .52 ? 78 : 50;
+    [out[to], out[to + 1], out[to + 2]] = WET_HARD; out[to + 3] = weatherNoise(wx / 46, wy / 30, 9) > .52 ? 78 : 50;
   }
   const puddles: Puddle[] = [], full = WET_SQUARE * 32, halfWide = PUDDLE_WIDTH / 2, halfHigh = PUDDLE_HEIGHT / 2;
   const depth = (x: number, y: number): number => far[Math.floor(y / unit) * size + Math.floor(x / unit)]!;
-  for (let n = 0; n < 90 && puddles.length < PUDDLES_IN_SQUARE; n += 1) {
+  for (let n = 0; n < 160 && puddles.length < PUDDLES_IN_SQUARE; n += 1) {
     // A puddle lies in one square as a whole.
     const x = Math.floor(halfWide + weatherHash(n * 2, squareX, 77 + squareY * 131) * (full - PUDDLE_WIDTH)), y = Math.floor(halfHigh + weatherHash(n * 2 + 1, squareX, 77 + squareY * 131) * (full - PUDDLE_HEIGHT));
-    if (depth(x, y) < SHORE || depth(x - 16, y) < 5 || depth(x + 16, y) < 5 || puddles.some(p => Math.abs(p.x - left - x) < APART_X && Math.abs(p.y - top - y) < APART_Y)) continue;
+    if (depth(x, y) < SHORE || SHORES.some(([dx, dy]) => depth(x + dx, y + dy) < 3) || puddles.some(p => Math.abs(p.x - left - x) < APART_X && Math.abs(p.y - top - y) < APART_Y)) continue;
     let free = true;
     for (let ty = Math.floor((y - halfHigh) / 32); ty <= Math.floor((y + halfHigh - 1) / 32) && free; ty += 1) for (let tx = Math.floor((x - halfWide) / 32); tx <= Math.floor((x + halfWide - 1) / 32); tx += 1) if (open[ty * WET_SQUARE + tx] !== 1) { free = false; break; }
     if (free) puddles.push({ x: left + x, y: top + y, shape: Math.floor(weatherHash(x + left, y + top, 5) * PUDDLE_SHAPES), rank: weatherHash(x + left, y + top, 6) });
@@ -168,7 +175,7 @@ export interface RoofOrder extends HouseRoofOrder { readonly pixels: Uint8Clampe
 /** `landing`: places on the roof where drops can be seen to land, x and y in turn, in native pixels of the picture. There is one for every 60 pixels of roof. */
 export interface WetRoof extends Painted { readonly landing: readonly number[] }
 export const ROOF_LANDINGS = 400, ROOF_FOR_LANDING = 60;
-export const WET_ROOF_COLOUR = [26, 20, 30, 62] as const;
+export const WET_ROOF_COLOUR = WET_HARD;
 
 export function paintWetRoof({ pixels, width, height, density, spots, within }: RoofOrder): WetRoof {
   const colourAt = (i: number): number => pixels[i * 4]! << 16 | pixels[i * 4 + 1]! << 8 | pixels[i * 4 + 2]!, counts = new Map<number, number>(), queue: number[] = [];

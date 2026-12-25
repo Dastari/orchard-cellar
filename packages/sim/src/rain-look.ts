@@ -96,12 +96,12 @@ export const rainForceName = ({ force }: Pick<RainLook, 'force'>): RainForce => 
 export class ShownRain {
   private shown: RainLook | null = null;
   private last = 0;
-  /** `hours`: any clock in game hours that only goes forward, to know how much time went by. */
+  /** `hours`: the clock of the world in game hours. It may step back a little when the server puts it right. */
   follow(target: RainLook, hours: number): RainLook {
-    const before = this.shown, passed = before === null ? 0 : hours - this.last;
-    this.last = hours;
-    // The first look, and the one after a long sleep, is simply how it is.
-    if (before === null || passed < 0 || passed > 1) return this.shown = target;
+    const before = this.shown, gone = before === null ? 0 : hours - this.last, passed = Math.max(0, gone);
+    // The first look, and the one after a skipped night, is simply how it is.
+    if (before === null || gone < -.2 || gone > 1) { this.last = hours; return this.shown = target; }
+    this.last = Math.max(this.last, hours);
     const toward = (from: number, to: number, up: number, down: number): number => to > from ? Math.min(to, from + passed / up) : Math.max(to, from - passed / down);
     // A little faster than the clock wets and dries by itself, so that this never lags behind it.
     return this.shown = { force: toward(before.force, target.force, .1, .1), amount: toward(before.amount, target.amount, .25, .25),
