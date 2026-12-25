@@ -184,6 +184,7 @@ import { gameplayDiagnostics } from './gameplay-diagnostic-snapshot.js';
 
 import { GameplayCelestialPass } from './gameplay-celestial-pass.js';
 import { GameplayLightingPresentation, renderWithGameplayLightingFallback } from './gameplay-lighting-presentation.js';
+import { debugKey } from './debug-keys.js';
 import { sortGameplayWorldDepthItems } from './gameplay-painter.js';
 import { createGameplayRenderer } from './gameplay-renderer.js';
 import { selectedLightEquipRequest } from './selected-item-use.js';
@@ -8912,6 +8913,7 @@ function renderFrame(alpha = 1): void {
         `Cache item ${net.cacheSizes['worldItem']} chest ${net.cacheSizes['worldChest']} proj ${net.cacheSizes['worldProjectile']} chat ${net.cacheSizes['chat']}`,
         `Unknown actions ${[...unknownActionKinds].join(',') || 'none'}`,
         `Entity art ${debugEntitiesHidden ? 'hidden' : 'visible'} [H]`,
+        `Collision overlay ${debugCollision ? 'on' : 'off'} [G]`,
         ...(playerVitals === null || snapshot.stats === null ? ['Stats not ready'] : [
           `Attr STR ${snapshot.stats.str}->${playerVitals.attributes.str} DEX ${snapshot.stats.dex}->${playerVitals.attributes.dex} CON ${snapshot.stats.con}->${playerVitals.attributes.con}`,
           `Attr INT ${snapshot.stats.int}->${playerVitals.attributes.int} WIS ${snapshot.stats.wis}->${playerVitals.attributes.wis} CHA ${snapshot.stats.cha}->${playerVitals.attributes.cha}`,
@@ -9475,24 +9477,22 @@ window.addEventListener('keydown', (event) => {
     event.preventDefault();
     return;
   }
-  if (event.code === 'KeyG' && !event.repeat) {
-    setCollisionDebug(!debugCollision);
-    setToast(debugCollision
-      ? 'Collision: red blocked / cyan transition / click to inspect terrain'
-      : 'Collision overlay off', 'info', 180);
-    event.preventDefault();
-    return;
-  }
-  if (event.code === 'KeyH' && !event.repeat) {
-    debugEntitiesHidden = !debugEntitiesHidden;
-    setToast(debugEntitiesHidden
-      ? 'Entity art hidden: terrain-only debug'
-      : 'Entity art visible', 'info', 180);
-    event.preventDefault();
-    return;
-  }
-  if (event.code === 'F3' && !event.repeat) {
-    renderDiagnostics.enabled = !renderDiagnostics.enabled;
+  const debug = debugKey(event.code, event.repeat, renderDiagnostics.enabled);
+  if (debug !== null) {
+    if (debug === 'panel') {
+      renderDiagnostics.enabled = !renderDiagnostics.enabled;
+      if (!renderDiagnostics.enabled) { debugEntitiesHidden = false; setCollisionDebug(false); }
+    } else if (debug === 'collision') {
+      setCollisionDebug(!debugCollision);
+      setToast(debugCollision
+        ? 'Collision: red blocked / cyan transition / click to inspect terrain'
+        : 'Collision overlay off', 'info', 180);
+    } else {
+      debugEntitiesHidden = !debugEntitiesHidden;
+      setToast(debugEntitiesHidden
+        ? 'Entity art hidden: terrain-only debug'
+        : 'Entity art visible', 'info', 180);
+    }
     event.preventDefault();
     return;
   }
