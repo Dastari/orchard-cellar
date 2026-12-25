@@ -8,8 +8,8 @@ const registry = bootstrapContentRegistry();
 describe('Living World supply evidence', () => {
   const graph = supplyGraph(registry);
   it('classifies the bootstrap catalogue without dropping residents or inventing sources', () => {
-    expect(graph.items).toHaveLength(1020);
-    expect(graph.methods).toHaveLength(770);
+    expect(graph.items).toHaveLength(1032);
+    expect(graph.methods).toHaveLength(796);
     expect(graph.residents).toHaveLength(16);
     expect(graph.residents.find(r => r.id === 'npc:fisherman_fin')?.routine).toBe('fishing_cycle');
     expect(graph.items.filter(i => i.disposition === 'pending-source')).toHaveLength(15);
@@ -25,9 +25,15 @@ describe('Living World supply evidence', () => {
     expect(fish.methods).toMatchObject([
       { id: 'process:cook_fish', ticks: 800, fuelOptions: ['item:coal', 'item:wood', 'item:plank'] },
       { id: 'recipe:planks' },
+      // A crate gives back the planks that were packed into it, and is tied with a rope.
+      { id: 'recipe:unpack_plank_crate' },
       { id: 'process:mill_planks' },
       { id: 'process:saw_planks' },
+      { id: 'process:pack_plank_crate' },
+      { id: 'recipe:rope' },
+      { id: 'recipe:string' },
     ]);
+    expect(graph.items.find(({ id }) => id === 'item:water')?.sources).toEqual([{ kind: 'pump', id: 'machine:water_pump' }]);
     expect(fish.items[0]?.sources).toContainEqual({ kind: 'shop', id: 'shop:willow_cook' });
     expect(fish.items.find(item => item.id === 'item:raw_fish')?.sources).toContainEqual({ kind: 'loot', id: 'loot:fishing_pool' });
     const carrots = traceSupply(graph, 'item:preserved_carrot');

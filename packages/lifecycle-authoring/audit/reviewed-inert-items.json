@@ -1,17 +1,17 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 1020,
+    "bootstrapItemCount": 1032,
     "lifecycleRevision": 35,
     "lifecycleBundleSha256": "b63a4019555c95d911148419318610524def9f65f17bbbd296c7b5552846f10b",
     "authoredCallbackCount": 251,
-    "inertItemCount": 264,
+    "inertItemCount": 276,
     "dataGraphItemCount": 181,
     "transactionItemCount": 249
   },
   "reattestation": {
     "date": "2026-12-25",
-    "note": "The first pieces of Smithing: the Bronze Pickaxe uses the callback of its kind and the Crucible is placed as the furnace is; bolts, plates, pipes, rods and candles are goods to craft with. Hot work: the Forge Hearth and the Quench Trough are placed as the Crucible is, and Bellows are a part to craft with. The Bread Oven is placed as the Cauldron is; flour and dough are goods to bake with. The furniture of the old house: 59 pieces that are placed, four books of plans, and amethyst dust, which now gives furniture its pale colours. Garden pieces: walls, a hedge, benches, an urn, rose arches and a pavilion are placed as a sign is, hedge cuttings are a good to craft with, and one book of plans teaches them. The garden gate and two low walls are placed as the walls are. Horse carts: three frames are set down as the start of a cart by the world, and the hitching rail is placed as a sign is."
+    "note": "The first pieces of Smithing: the Bronze Pickaxe uses the callback of its kind and the Crucible is placed as the furnace is; bolts, plates, pipes, rods and candles are goods to craft with. Hot work: the Forge Hearth and the Quench Trough are placed as the Crucible is, and Bellows are a part to craft with. The Bread Oven is placed as the Cauldron is; flour and dough are goods to bake with. The furniture of the old house: 59 pieces that are placed, four books of plans, and amethyst dust, which now gives furniture its pale colours. Garden pieces: walls, a hedge, benches, an urn, rose arches and a pavilion are placed as a sign is, hedge cuttings are a good to craft with, and one book of plans teaches them. The garden gate and two low walls are placed as the walls are. Horse carts: three frames are set down as the start of a cart by the world, and the hitching rail is placed as a sign is. The works: four liquids that only run through pipes, and sacks, crates and full barrels as goods to carry and sell."
   },
   "groups": [
     {
@@ -441,6 +441,34 @@
         "item:dray_frame",
         "item:farm_cart_frame",
         "item:pedlar_cart_frame"
+      ]
+    },
+    {
+      "classification": "piped_liquid",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "A liquid stands in tanks and runs through pipes. The world refuses to put one into a bag, so there is no action for a hand.",
+      "itemIds": [
+        "item:fruit_juice",
+        "item:herb_essence",
+        "item:sunflower_oil",
+        "item:water"
+      ]
+    },
+    {
+      "classification": "packed_goods",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Sacks, crates and full barrels are goods to carry and sell. A crate is opened by a recipe; none has an action of its own.",
+      "itemIds": [
+        "item:apple_crate",
+        "item:barrel_of_essence",
+        "item:barrel_of_juice",
+        "item:barrel_of_oil",
+        "item:barrel_of_water",
+        "item:brick_crate",
+        "item:flour_sack",
+        "item:plank_crate"
       ]
     }
   ]

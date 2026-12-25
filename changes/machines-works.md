@@ -1,0 +1,8 @@
+- Bring grain to your workshop: the millstone turns wheat into flour, and the packing table packs flour into sacks. Planks, apples and bricks go into crates.
+- New ways to turn a shaft: a windmill, a horse that walks in a circle for its feed, and a crank for your own hands. A joining gear puts several of them on one shaft.
+- A gauge shows how much of the power is in use, and a clutch turns a whole part of the works off.
+- The sorter sends the goods you choose straight on and all others to its sides. Tell it one kind, or a whole group such as all ore.
+- The crane arm takes goods from one machine and puts them into the next.
+- Water runs through pipes: pump it out of a stream, keep it in a tank and fill barrels with it. The juice press and the essence still give juice, oil and essence.
+- Every machine shows from the outside when it is full, has no power or stands still.
+- A workshop may have up to 200 machines.
