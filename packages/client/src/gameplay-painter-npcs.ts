@@ -1,4 +1,5 @@
-import { drawTuckedResident, drawWorldResident, npcLook, residentActivity, residentPillow } from './gameplay-residents.js';
+import { drawSeatedResident, drawTuckedResident, drawWorldResident, npcLook, residentActivity, residentPillow } from './gameplay-residents.js';
+import { residentSeating } from './resident-seats.js';
 import { interpolateFixedPosition } from './overworld-prediction.js';
 import {authoredNpcArt} from '@orchard/engine/authored-npc-art';
 import { profilePainterProducer } from './painter-producer-profile.js';
@@ -11,6 +12,9 @@ import { worldPointVisible } from '@orchard/engine/camera';
 import { readReducedFlashes } from '@orchard/ui';
 import { drawShip, shipArtOf } from './ship-view.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
+
+/** How much higher than the foot of the seat somebody who sits seems to stand, for their name and for the cursor. */
+const SEATED_LIFT = 4;
 
 type Inputs = Pick<GameplayPainterInputs,
   'debugEntitiesHidden' | 'snapshot' | 'npcDisplay' | 'previousNpcDisplay' | 'alpha' | 'renderStarted' | 'npcHitFeedback' |
@@ -37,6 +41,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     const visibleMaxXFixed = visible.right * FIXED_UNITS_PER_PIXEL;
     const visibleMinYFixed = visible.top * FIXED_UNITS_PER_PIXEL;
     const visibleMaxYFixed = (visible.bottom + 3) * FIXED_UNITS_PER_PIXEL;
+    const seating = residentSeating(snapshot.content.registry, snapshot.npcs);
     for (const npc of snapshot.npcs) {
     if (npc.rider !== undefined) continue;
     const display = npcDisplay.get(npc.id);
@@ -111,18 +116,19 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
         : horseAnimationFrame + Number(npc.id % 19n);
       // A resident in bed is drawn, named and targeted on the pillow; anywhere else they lie on the floor.
       const pillow = sleeping ? residentPillow(snapshot.content.registry, npc.spaceId, x, baseY) : null;
-      const top = pillow?.y ?? y;
+      const look = npcLook(definition, gesture), seat = look === undefined ? undefined : seating.get(npc.id);
+      const top = pillow?.y ?? (seat ? seat.foot - SEATED_LIFT : y), middle = seat?.x ?? x;
       if (npc.health > 0) targetableEntities.push(projectTargetable(targetableFromVisualBounds(
         { kind: 'npc', id: npc.id },
         merchantWorldBounds(
-          art, x, top, facing, moving, fishermanActionFrame,
+          art, middle, top, facing, moving, fishermanActionFrame,
           authoredKind, npc.wanderDirection, fishingCycle,
         ),
-        x, top, { halfWidth: 9, height: 24 },
+        middle, top, { halfWidth: 9, height: 24 },
       ), x, y));
-      if (npc.displayName.trim()) nameplates.push({ id: `npc:${npc.id}`, x, y: projectedWorldY(x, top), name: npc.displayName });
-      const look = npcLook(definition, gesture);
+      if (npc.displayName.trim()) nameplates.push({ id: `npc:${npc.id}`, x: middle, y: projectedWorldY(x, top), name: npc.displayName });
       const drawMerchant = () => {
+        if (seat && drawSeatedResident(context, look, seat, fishermanActionFrame, cameraX, cameraY, scale)) return;
         const fishing = fishingCycle && /^(fish|fish_wait|fish_cast|fish_reel)$/.test(npc.wanderDirection);
         if (pillow && drawTuckedResident(context, look, pillow, cameraX, cameraY, scale)) return;
         if (pillow && drawOverworldSleeper(context, art, authoredKind, pillow.x, pillow.y, fishermanActionFrame, cameraX, cameraY, scale)) return;
@@ -131,13 +137,14 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
         drawOverworldMerchant(context, art, x, y, facing, moving,
           fishermanActionFrame, cameraX, cameraY, scale, authoredKind, npc.wanderDirection, fishingCycle);
       };
-      enqueueWorldDepth(x, y, {
-        footY: y,
+      const ground = seat?.foot ?? baseY, depth = seat?.depth ?? y;
+      enqueueWorldDepth(middle, depth, {
+        footY: depth,
         tie: `merchant:${npc.id}`,
         draw: () => frameLightingModel === 'unified'
-          ? drawSouthFacingReceiver(x, baseY, drawMerchant)
+          ? drawSouthFacingReceiver(middle, ground, drawMerchant)
           : drawMerchant(),
-      }, baseY, 'south', humanoidShadowContactY(baseY));
+      }, ground, 'south', humanoidShadowContactY(ground));
       continue;
     }
     if (rogueEnemyProfile !== undefined) {

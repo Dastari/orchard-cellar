@@ -10997,7 +10997,7 @@
           ]
         },
         {
-          "object": "object:furniture_old_house_settle_left",
+          "object": "object:furniture_old_house_settle_right",
           "at": [
             170,
             424
@@ -12209,12 +12209,13 @@
           "style": "country"
         },
         {
-          "object": "object:furniture_inn_window",
+          "object": "object:furniture_old_house_window_attic_pale",
           "at": [
-            280,
+            269,
             305
           ],
-          "up": 18
+          "up": 24,
+          "style": "country"
         },
         {
           "object": "object:furniture_old_house_label_drawers",
@@ -12428,7 +12429,7 @@
       "lamps": [
         {
           "at": [
-            280,
+            269,
             286
           ],
           "radius": 120,
@@ -14161,7 +14162,7 @@
           ]
         },
         {
-          "object": "object:furniture_old_house_settle_right",
+          "object": "object:furniture_old_house_settle_left",
           "at": [
             352,
             392
@@ -14186,15 +14187,15 @@
         {
           "object": "object:furniture_old_house_rope_coil",
           "at": [
-            176,
-            424
+            216,
+            428
           ],
           "style": "country"
         },
         {
           "object": "object:furniture_shore_rods",
           "at": [
-            214,
+            178,
             430
           ]
         },

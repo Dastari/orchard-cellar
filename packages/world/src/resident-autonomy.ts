@@ -12,6 +12,7 @@ import {
   type Resident,
 } from '../../sim/src/living/intentions.js';
 import { settleNeeds, type Need } from '../../sim/src/living/needs.js';
+import { HOME_SEAT } from '../../sim/src/living/room-homes.js';
 import {
   MAX_SOCIAL_CANDIDATES,
   classifyRelationship,
@@ -455,8 +456,7 @@ export function fixtureAt(point: Site) {
   return fixtures.get(point);
 }
 
-// Furniture says what one can do at it by the end of its name. A joiner's or a gardener's bench is no seat.
-const SEAT = /(?<!_joiner|_potting)_(bench|stool|loveseat|(chair|armchair|settle)(_up|_left|_right)?)$/;
+// Furniture says what one can do at it by the end of its name: HOME_SEAT, and these.
 const WASH = /_(washstand|wash_stand|bath|bathtub)$/;
 const READ = /_(bookshelf|bookcase|bookcase_narrow|writing_table|writing_desk|letter_table)$/;
 
@@ -477,7 +477,7 @@ export function activitySites(furniture: readonly Furniture[], bed: Site) {
         }),
       );
   const table = near(/_(dining_table|writing_table|cupboard)$/);
-  const seat = near(SEAT);
+  const seat = near(HOME_SEAT);
   const wash = near(WASH);
   return {
     meal: table,

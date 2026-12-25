@@ -3,6 +3,8 @@ import type { SpaceContentDefinition } from '../content/world-definition.js';
 import type { HearthInterior, HearthInteriorFurniture } from '../hearth-interiors.js';
 
 const TILE = 16;
+/** What one can sit on in a house, by the end of its name; the last group is the side it shows. A joiner's or a gardener's bench is no seat. */
+export const HOME_SEAT = /(?<!_joiner|_potting)_(bench|stool|loveseat|(chair|armchair|settle)(_up|_left|_right)?)$/;
 /**
  * Rooms drawn from a floor plan in which somebody can live or serve, in the same words as the houses of the village.
  *
