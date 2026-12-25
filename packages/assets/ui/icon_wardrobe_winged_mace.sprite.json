@@ -1,0 +1,65 @@
+{
+  "name": "icon_wardrobe_winged_mace",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..........0.....",
+        "........000.....",
+        "........01022...",
+        ".......0132442..",
+        ".......0544462..",
+        ".......054462000",
+        ".......27466380.",
+        ".......29758800.",
+        "......0822000...",
+        "....2080........",
+        "....260.........",
+        "...ab22.........",
+        "..aba...........",
+        "225a............",
+        "262.............",
+        ".c2............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1c1b36",
+    "1": "#d8e5f0",
+    "2": "#3a1018",
+    "3": "#4d5482",
+    "4": "#fff0a0",
+    "5": "#5a1a1c",
+    "6": "#f99c1c",
+    "7": "#16204e",
+    "8": "#abbcd6",
+    "9": "#4a9fe2",
+    "a": "#1e0b16",
+    "b": "#c97345",
+    "c": "#d9690c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_winged_mace.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_winged_mace.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

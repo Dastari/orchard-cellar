@@ -1,0 +1,67 @@
+{
+  "name": "icon_wardrobe_storm_glass_spear",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..............0.",
+        "............0010",
+        ".........220330.",
+        "........2433560.",
+        "........273650..",
+        ".......2776552..",
+        ".......28977a2..",
+        ".......b48722...",
+        "......bcb22.....",
+        ".....bcb........",
+        "....bcb.........",
+        "...bdb..........",
+        "..bdb...........",
+        ".bcb............",
+        "beb.............",
+        "bb.............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#140f36",
+    "1": "#2459d0",
+    "2": "#0d0c1a",
+    "3": "#3fc0ff",
+    "4": "#c2cfde",
+    "5": "#1c8cf0",
+    "6": "#fff2a0",
+    "7": "#15162b",
+    "8": "#5c2410",
+    "9": "#fbb01e",
+    "a": "#5b6789",
+    "b": "#160916",
+    "c": "#763f38",
+    "d": "#995a44",
+    "e": "#1e0d1c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_storm_glass_spear.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_storm_glass_spear.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

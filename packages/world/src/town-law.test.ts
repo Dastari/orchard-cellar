@@ -122,6 +122,11 @@ describe('being seen', () => {
     expect(it.hears('call')).toBe(true);
     expect(it.sought()).toMatchObject({ stage: 'called' });
   });
+  it('is not seen by people of the roads out of doors, nor by a robber; whoever of them stands in the room does see it', () => {
+    const PEDLAR = idOf('npc:pedlar'), ROBBER = 9_000_001n, watched = (id: bigint, spaceId: number) => { const it = town(); it.person(id, spaceId, 12, 24, 'right'); it.reach(); it.step(80); return it; };
+    for (const it of [watched(PEDLAR, 0), watched(ROBBER, SMITHY)]) { expect(it.taken()).toMatchObject({ carried: true }); expect(it.name()).toBeUndefined(); expect(it.hears('notice')).toBe(false); }
+    const seen = watched(PEDLAR, SMITHY); expect(seen.hears('notice')).toBe(true); expect(seen.taken()).toBeUndefined();
+  });
   it('does not happen behind the back of somebody', () => {
     const it = town(); it.person(SMITH, SMITHY, 15, 30, 'down'); it.reach(); it.step(80);
     expect(it.taken()).toMatchObject({ carried: true });

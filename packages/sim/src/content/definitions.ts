@@ -8,6 +8,7 @@ import { parseCombatAbilityFields, type CombatAbilityContentDefinition, type Com
 import { parseSeaFields, type SeaContentDefinition } from './sea-definition.js';
 import { parseSpellFields, type SpellContentDefinition, type SpellDefinitionId } from './spell-definition.js';
 import { parseSpellTrailFields, type SpellTrailContentDefinition, type SpellTrailDefinitionId } from './spell-trail-definition.js';
+import { parseWeaponKindFields, type WeaponKindContentDefinition, type WeaponKindDefinitionId } from './weapon-kind-definition.js';
 import { parseMachineFields, type MachineContentDefinition, type MachineDefinitionId } from './machine-definition.js';
 import { parseWorldRulesDefinition, type WorldRulesContentDefinition, type WorldRulesDefinitionId } from './world-rules-definition.js';
 import { parsePrivateAreaDefinition, type PrivateAreaDefinition } from './private-area-definition.js';
@@ -125,7 +126,7 @@ export const SUPPORTED_CONTENT_KINDS = [
   'npc', 'dialogue', 'quest', 'balance', 'progression',
   'crop', 'creature', 'spawn', 'space', 'skill_tree', 'effect', 'statistic',
   'upgrade', 'balance_group', 'resource',
-  'loadout', 'enemy', 'encounter', 'world_rules', 'gear', 'machine', 'spell', 'spell_trail', 'place', 'land_rules', 'guild', 'town_law', 'private_area', 'gear_set', 'dye', 'combat_ability', 'zone', 'sea',
+  'loadout', 'enemy', 'encounter', 'world_rules', 'gear', 'machine', 'spell', 'spell_trail', 'weapon_kind', 'place', 'land_rules', 'guild', 'town_law', 'private_area', 'gear_set', 'dye', 'combat_ability', 'zone', 'sea',
 ] as const;
 export type SupportedContentKind = typeof SUPPORTED_CONTENT_KINDS[number];
 
@@ -166,6 +167,7 @@ export type ContentDefinitionId =
   | MachineDefinitionId
   | SpellDefinitionId
   | SpellTrailDefinitionId
+  | WeaponKindDefinitionId
   | PlaceDefinitionId
   | LandRulesDefinitionId
   | GuildDefinitionId
@@ -229,7 +231,9 @@ export interface ItemContentDefinition extends DefinitionBase<'item', ItemDefini
   readonly maxStack: number;
   readonly tags: readonly string[];
   readonly modifiers?: readonly Modifier[];
-  readonly combat?: { readonly attackKind: 'melee' | 'ranged'; readonly baseDamageCenti: number };
+  readonly combat?: { readonly attackKind: 'melee' | 'ranged'; readonly baseDamageCenti: number; /** How it is swung or shot. Without one it swings the way tools do. */ readonly kind?: WeaponKindDefinitionId };
+  /** How well a shield covers, and its push. */
+  readonly shield?: { readonly kind: WeaponKindDefinitionId };
   readonly economy: {
     readonly buy: number | null;
     readonly sell: number;
@@ -506,6 +510,7 @@ export type SupportedContentDefinition =
   | MachineContentDefinition
   | SpellContentDefinition
   | SpellTrailContentDefinition
+  | WeaponKindContentDefinition
   | PlaceContentDefinition
   | LandRulesContentDefinition
   | GuildContentDefinition
@@ -795,7 +800,9 @@ export function parseItemDefinition(json: string | unknown): ItemContentDefiniti
     quality: quality as ContentItemQuality,
     maxStack: integer(source.maxStack, '$.maxStack', 1),
     tags: strings(source.tags, '$.tags'),
-    ...(combat === undefined ? {} : { combat: { attackKind: combat.attackKind as 'melee' | 'ranged', baseDamageCenti: combat.baseDamageCenti as number } }),
+    ...(combat === undefined ? {} : { combat: { attackKind: combat.attackKind as 'melee' | 'ranged', baseDamageCenti: combat.baseDamageCenti as number,
+      ...(combat.kind === undefined ? {} : { kind: stringValue(combat.kind, '$.combat.kind') as WeaponKindDefinitionId }) } }),
+    ...(source.shield === undefined ? {} : { shield: { kind: stringValue(record(source.shield, '$.shield').kind, '$.shield.kind') as WeaponKindDefinitionId } }),
     ...(source.modifiers === undefined ? {} : {
       modifiers: array(source.modifiers, '$.modifiers')
         .map((entry, index) => parseModifier(entry, `$.modifiers[${index}]`)),
@@ -1016,6 +1023,11 @@ export function parseSpellDefinition(json: string | unknown): SpellContentDefini
 export function parseSpellTrailDefinition(json: string | unknown): SpellTrailContentDefinition {
   const source = definitionRecord(json, 'spell_trail');
   return Object.freeze({ ...base(source, 'spell_trail'), ...parseSpellTrailFields(source) }) as SpellTrailContentDefinition;
+}
+
+export function parseWeaponKindDefinition(json: string | unknown): WeaponKindContentDefinition {
+  const source = definitionRecord(json, 'weapon_kind');
+  return Object.freeze({ ...base(source, 'weapon_kind'), ...parseWeaponKindFields(source) }) as WeaponKindContentDefinition;
 }
 
 export function parsePlaceDefinition(json: string | unknown): PlaceContentDefinition {
@@ -1758,6 +1770,7 @@ export function parseContentDefinition(kind: string, json: string | unknown): Su
     case 'machine': return parseMachineDefinition(json);
     case 'spell': return parseSpellDefinition(json);
     case 'spell_trail': return parseSpellTrailDefinition(json);
+    case 'weapon_kind': return parseWeaponKindDefinition(json);
     case 'place': return parsePlaceDefinition(json);
     case 'land_rules': return parseLandRulesDefinition(json);
     case 'town_law': return parseTownLawDefinition(json);

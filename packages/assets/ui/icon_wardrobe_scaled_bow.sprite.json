@@ -1,0 +1,63 @@
+{
+  "name": "icon_wardrobe_scaled_bow",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..0.............",
+        ".00....1........",
+        ".20..11111......",
+        "0220034331......",
+        ".054346430......",
+        "..004000780.....",
+        "....5..0898011..",
+        ".....5..084771..",
+        "......5..007611.",
+        ".......5..0661..",
+        "........5.0461..",
+        ".........5060...",
+        "..........040...",
+        "..........05a200",
+        "...........0a00.",
+        "............0..."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#08202e",
+    "1": "#2a1626",
+    "2": "#fff3d6",
+    "3": "#d6ffc4",
+    "4": "#0e5550",
+    "5": "#ffffff",
+    "6": "#12895a",
+    "7": "#7be88a",
+    "8": "#8493b0",
+    "9": "#262a47",
+    "a": "#c3a17c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_scaled_bow.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_scaled_bow.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -16,7 +16,10 @@ const OFFSET_BLEND_TAU_MS = 90;
 const MIN_MATCH_DIRECTION_DOT = 0.9;
 
 export interface LocalProjectileStart {
+  /** One for each time a string is let go: the arrows of a fan share it. */
   readonly token: number;
+  /** Which arrow of a fan; 0 is the middle one. */
+  readonly part?: number;
   readonly ammunitionItemKind: string;
   readonly origin: Vec2Fixed;
   readonly velocity: Vec2Fixed;
@@ -171,7 +174,7 @@ export class LocalProjectileTracker {
     const flightTicks = Math.max(1, shot.lifetimeTicks);
     this.flights.push({
       token: shot.token,
-      tie: `projectile:local:${shot.token}`,
+      tie: `projectile:local:${shot.token}${shot.part ? `:${shot.part}` : ''}`,
       projectileId: null,
       ammunitionItemKind: shot.ammunitionItemKind,
       mounted: shot.mounted,
@@ -205,8 +208,9 @@ export class LocalProjectileTracker {
 
   /** End an unconfirmed local shot calmly when the world refuses the fire request. */
   reject(token: number): void {
-    const index = this.flights.findIndex((flight) => flight.token === token && flight.projectileId === null);
-    if (index >= 0) this.flights.splice(index, 1);
+    for (let index = this.flights.length - 1; index >= 0; index -= 1) {
+      if (this.flights[index]!.token === token && this.flights[index]!.projectileId === null) this.flights.splice(index, 1);
+    }
   }
 
   /** Ingest an authoritative server commit for a projectile owned by the local player. */
@@ -352,6 +356,8 @@ export class LocalProjectileTracker {
         best === null
         || dot > bestDot + 0.01
         || (Math.abs(dot - bestDot) <= 0.01 && flight.startedAtMs < best.startedAtMs)
+        // The arrows of one fan lie close together: each row finds the one that flies its way.
+        || (flight.startedAtMs === best.startedAtMs && dot > bestDot)
       ) {
         best = flight;
         bestDot = dot;

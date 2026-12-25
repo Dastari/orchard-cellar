@@ -1,5 +1,6 @@
 import { BENCH_POSES, wardrobeArt } from '@orchard/ui/wardrobe';
 import { HoldingMemory, isUse } from './gameplay-holding.js';
+import { blowView, drawBlowTrail, drawReadyGlint, ownHitStop } from './blow-trails.js';
 import { dressedAppearance } from './gameplay-wardrobe.js';
 import {seatedFurnitureForPlayer,outdoorSeatOfPlayer,hearthSeatedFrame} from './hearth-seating.js';
 import {drawHearthSeatedGroup} from '@orchard/engine/hearth-seating-scene';
@@ -281,6 +282,8 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
         // Before an edge one stands, and a climber has both hands on the wall.
         const actionKind = defenseKind !== null || climb !== undefined || presentedAction === 'edge' ? 'none' : presentedAction;
         const actionStartedTick = localAction?.startedTick ?? display?.actionStartedTick ?? player.actionStartedTick;
+        const blowMs = localAction?.elapsedMs === undefined ? (renderTick - Number(actionStartedTick)) * AUTHORITY_TICK_MS : localAction.elapsedMs - ownHitStop.held(performance.now());
+        const blow = mount !== null ? null : blowView(snapshot.content.registry, actionKind, local ? localSelectedKind : equipped, blowMs), bodyAction = blow === null && !actionKind.startsWith('blow_') ? actionKind : 'none';
         const heldLightEquipped = focus === null && equippedLight !== undefined
           && equippedDefinition?.equip?.slot === 'off_hand';
         // The figure of the old atlas holds a light out in front, with a walk of its own.
@@ -294,7 +297,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
           // Remote wire state carries the off-hand light instead of the main
           // hand. Keep the body pose without inventing an unknown tool tier.
           : !local && equippedLight !== undefined ? null : undefined;
-        const actionVisual = actionVisualForDirection(art, actionKind, facing, actionAsset);
+        const actionVisual = actionVisualForDirection(art, bodyAction, facing, actionAsset);
         const benchPose = BENCH_POSES[actionKind];
         const actionFrames = benchPose !== undefined ? benchPose.steps.length : actionVisual === null
           ? 4
@@ -307,7 +310,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
         const elapsedMs = localAction?.elapsedMs ?? (local || remoteDrawing || actionKind !== 'ranged_weapon' ? undefined
           : (renderTick - Number(actionStartedTick)) * AUTHORITY_TICK_MS + DRAWN_ALREADY_MS);
         const animation = controller.update(
-          xFixed, yFixed - (aboard?.up ?? climb?.lift ?? 0) * FIXED_UNITS_PER_PIXEL, actionKind, actionStartedTick, renderTick,
+          xFixed, yFixed - (aboard?.up ?? climb?.lift ?? 0) * FIXED_UNITS_PER_PIXEL, bodyAction, actionStartedTick, renderTick,
           locomotionAsset.metadata.animations[walkAnimation]?.length ?? 6,
           locomotionAsset.metadata.animationMeta?.[walkAnimation]?.fps ?? 8,
           actionFrames,
@@ -316,7 +319,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
           elapsedMs,
           localAction?.predictionToken,
         );
-        if (!localBowCharging && animation.channel === 'locomotion' && localAction?.predictionToken !== undefined) {
+        if (!localBowCharging && blow === null && animation.channel === 'locomotion' && localAction?.predictionToken !== undefined) {
           localActionPresentation.complete(localAction.predictionToken);
         }
         if (animation.fallback) unknownActionKinds.add(actionKind);
@@ -334,8 +337,8 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
             // Once cast, the rod stays over the water as long as the line is out.
             : fishing && actionVisual !== null && !moving ? actionFrames - 1 : null);
         const hold = offline ? 'rest' : holding.update(id, { kind: equipped, actionKind, startedTick: actionStartedTick,
-          acting: actionFrame !== null && isUse(actionKind), casting: stance !== null, tick: renderTick });
-        const held = { hold, ...(drawing ? { drawing } : {}) };
+          acting: blow !== null || actionFrame !== null && isUse(bodyAction), casting: stance !== null, tick: renderTick });
+        const held = { hold, ...(drawing ? { drawing } : {}), ...(blow === null ? {} : { blow: blow.action }) };
         const drawPlayer = (): void => {
           if (mount !== null) {
             if (runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'boat') {
@@ -397,6 +400,8 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
             context, defenseKind, facing, x, y-playerProjection, cameraX, cameraY, scale);
           const pulls = input.inShafts?.(id, null) === true, look = pulls ? authoritativeFacing : facing, place = { cameraX, cameraY, zoom: scale };
           if (pulls) drawShafts(context, 'behind', { x, y, facing: look }, true, place);
+          // What is struck away from us goes behind the back of the striker.
+          if (blow !== null && facing.startsWith('up')) drawBlowTrail(context, blow, facing, x, y, cameraX, cameraY, scale);
           const anchors = drawOverworldAvatar(
             context, art, x, y, look, moving, animation.locomotionFrame,
             cameraX, cameraY, scale, actionFrame, actionVisual, appearance, shown,
@@ -404,6 +409,8 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
             shownLit,
             offline ? 'stone' : 'normal', stance, climb === undefined ? held : { ...held, climbing: true },
           );
+          if (blow !== null && !facing.startsWith('up')) drawBlowTrail(context, blow, facing, x, y, cameraX, cameraY, scale);
+          if (blow !== null) drawReadyGlint(context, blow, facing, x, y, cameraX, cameraY, scale);
           if (pulls) drawShafts(context, 'before', { x, y, facing: look }, true, place);
           if (anchors !== undefined && !offline) {
             const project = (point: { x: number; y: number }) => ({ x: point.x, y: point.y - playerProjection });

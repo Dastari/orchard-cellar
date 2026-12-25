@@ -293,7 +293,7 @@ describe('world rejoin snapshot normalization', () => {
       'ownFarmVisits',
       'fishBest',
       'ownFarmhands',
-      'ownRest',
+      'ownRest', 'ownDelveState',
       'ownTownLock',
       'ownPrivateAreas',
     ]);
@@ -392,8 +392,7 @@ describe('world rejoin snapshot normalization', () => {
     const current = snapshot();
     const previous = { ...current, exclusions: PRE_INDUSTRY_REJOIN_EXCLUSIONS };
     expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot(previous), current)).toEqual([]);
-    expect(() => parseWorldRejoinSnapshot({ ...current, // Without its last two entries it is the list of the release before, which is accepted.
-      exclusions: WORLD_REJOIN_EXCLUSIONS.slice(0, -3) }))
+    expect(() => parseWorldRejoinSnapshot({ ...current, exclusions: WORLD_REJOIN_EXCLUSIONS.filter(({ accessor }) => accessor !== 'fishBest') }))
       .toThrow('invalid_world_rejoin_snapshot');
   });
 

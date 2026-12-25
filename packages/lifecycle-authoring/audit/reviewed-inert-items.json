@@ -1,17 +1,17 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 1347,
-    "lifecycleRevision": 48,
-    "lifecycleBundleSha256": "9dcea9dc028ff9ec9d49f40cd00c901ec6492da23452d38368eaa688dc667623",
-    "authoredCallbackCount": 289,
-    "inertItemCount": 394,
+    "bootstrapItemCount": 1462,
+    "lifecycleRevision": 49,
+    "lifecycleBundleSha256": "457cb5c221f8bac7936a6d7010965c66cd60a3e86e66c26c053bbbfaea78e4ec",
+    "authoredCallbackCount": 354,
+    "inertItemCount": 434,
     "dataGraphItemCount": 208,
-    "transactionItemCount": 456
+    "transactionItemCount": 466
   },
   "reattestation": {
     "date": "2026-12-25",
-    "note": "The first pieces of Smithing: the Bronze Pickaxe uses the callback of its kind and the Crucible is placed as the furnace is; bolts, plates, pipes, rods and candles are goods to craft with. Hot work: the Forge Hearth and the Quench Trough are placed as the Crucible is, and Bellows are a part to craft with. The Bread Oven is placed as the Cauldron is; flour and dough are goods to bake with. The furniture of the old house: 59 pieces that are placed, four books of plans, and amethyst dust, which now gives furniture its pale colours. Garden pieces: walls, a hedge, benches, an urn, rose arches and a pavilion are placed as a sign is, hedge cuttings are a good to craft with, and one book of plans teaches them. The garden gate and two low walls are placed as the walls are. The leather trade: the Fleshing Beam, the Tanning Vat, the Quern and the Mixing Tub are placed as the Saddler's Bench is; hides, leathers, strips, buckles, tannin and liquor are goods to craft with, and purses and saddles are goods to sell. Goods, dyes and benches of tailoring and jewels: 24 ingredients and trade goods without an action of their own, 5 benches that are placed. Goods and benches of woodwork and smithing: 9 ingredients and trade goods without an action of their own, 3 benches that are placed. The finished goods of the trades are furniture for a home; placing furniture is a transaction of its own. The Grower's Notebook gives a bonus while it is carried. Horse carts: three frames are set down as the start of a cart by the world, and the hitching rail is placed as a sign is. The works: four liquids that only run through pipes, and sacks, crates and full barrels as goods to carry and sell. The mailboxes in four colours are placed as the Stone Urn is."
+    "note": "The first pieces of Smithing: the Bronze Pickaxe uses the callback of its kind and the Crucible is placed as the furnace is; bolts, plates, pipes, rods and candles are goods to craft with. Hot work: the Forge Hearth and the Quench Trough are placed as the Crucible is, and Bellows are a part to craft with. The Bread Oven is placed as the Cauldron is; flour and dough are goods to bake with. The furniture of the old house: 59 pieces that are placed, four books of plans, and amethyst dust, which now gives furniture its pale colours. Garden pieces: walls, a hedge, benches, an urn, rose arches and a pavilion are placed as a sign is, hedge cuttings are a good to craft with, and one book of plans teaches them. The garden gate and two low walls are placed as the walls are. The leather trade: the Fleshing Beam, the Tanning Vat, the Quern and the Mixing Tub are placed as the Saddler's Bench is; hides, leathers, strips, buckles, tannin and liquor are goods to craft with, and purses and saddles are goods to sell. Goods, dyes and benches of tailoring and jewels: 24 ingredients and trade goods without an action of their own, 5 benches that are placed. Goods and benches of woodwork and smithing: 9 ingredients and trade goods without an action of their own, 3 benches that are placed. The finished goods of the trades are furniture for a home; placing furniture is a transaction of its own. The Grower's Notebook gives a bonus while it is carried. Horse carts: three frames are set down as the start of a cart by the world, and the hitching rail is placed as a sign is. The works: four liquids that only run through pipes, and sacks, crates and full barrels as goods to carry and sell. The mailboxes in four colours are placed as the Stone Urn is. The kinds of weapons: every new hand weapon uses the callback of the Broadsword and every new bow, crossbow and belt of knives that of the Vine Bow, for the plain use and for mending; the wind-up of a blow is a request of its own. Blades, shafts, handles and grips are goods to craft with, throwing knives are used up as arrows are, and shields act only by being worn."
   },
   "groups": [
     {
@@ -81,6 +81,7 @@
         "item:cut_sapphire",
         "item:cut_stone",
         "item:cut_topaz",
+        "item:desert_glass",
         "item:dough",
         "item:ember_phial",
         "item:emberglass",
@@ -102,6 +103,7 @@
         "item:iron_fittings",
         "item:iron_plate",
         "item:iron_rod",
+        "item:lantern_spore",
         "item:leather",
         "item:leather_strip",
         "item:linen_cloth",
@@ -118,6 +120,9 @@
         "item:quartz",
         "item:quilted_lining",
         "item:red_dye",
+        "item:rime_crystal",
+        "item:river_pearl",
+        "item:root_amber",
         "item:rope",
         "item:ruby_dust",
         "item:rice",
@@ -146,7 +151,19 @@
         "item:wool",
         "item:wool_cloth",
         "item:yarn",
-        "item:yellow_dye"
+        "item:yellow_dye",
+        "item:cap_silk",
+        "item:crown_shard",
+        "item:gate_bronze",
+        "item:rime_antler",
+        "item:river_heart",
+        "item:storm_plume",
+        "item:bronze_blade",
+        "item:iron_blade",
+        "item:steel_blade",
+        "item:silver_blade",
+        "item:weapon_handle",
+        "item:leather_grip"
       ]
     },
     {
@@ -244,9 +261,10 @@
       "classification": "ammunition_payload",
       "interactionPolicy": "inert",
       "advertisedCapabilities": [],
-      "reason": "Arrows are consumed by the bow lifecycle and have no standalone use action.",
+      "reason": "Arrows and throwing knives are used up by the weapon that sends them and have no standalone use action.",
       "itemIds": [
-        "item:arrow"
+        "item:arrow",
+        "item:throwing_knife"
       ]
     },
     {
@@ -425,7 +443,7 @@
       "advertisedCapabilities": [
         "component:equip"
       ],
-      "reason": "Armour, clothes, cloaks and quivers act only by being worn.",
+      "reason": "Armour, clothes, cloaks, quivers and orbs act only by being worn.",
       "itemIds": [
         "item:archer_gloves",
         "item:bandana",
@@ -499,6 +517,10 @@
         "item:miners_helmet",
         "item:oil_gloves",
         "item:oilskin_coat",
+        "item:orb_ember",
+        "item:orb_glass",
+        "item:orb_moon",
+        "item:orb_storm",
         "item:overalls",
         "item:plumed_beret",
         "item:quiver_basket",
@@ -597,6 +619,26 @@
       ]
     },
     {
+      "classification": "weapon_kind_shields",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [
+        "component:equip"
+      ],
+      "reason": "Shields act by being worn. Holding one up and pushing with it are requests of combat authority, never an item callback.",
+      "itemIds": [
+        "item:oak_buckler",
+        "item:steel_buckler",
+        "item:silver_buckler",
+        "item:scaled_buckler",
+        "item:mirror_buckler",
+        "item:tall_oak_shield",
+        "item:tall_iron_shield",
+        "item:painted_shield",
+        "item:cinder_shield",
+        "item:dawn_shield"
+      ]
+    },
+    {
       "classification": "cart_frame",
       "interactionPolicy": "inert",
       "advertisedCapabilities": [
@@ -635,6 +677,22 @@
         "item:brick_crate",
         "item:flour_sack",
         "item:plank_crate"
+      ]
+    },
+    {
+      "classification": "delve_chart",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Read and used up by the world when its owner goes down into the Delve. Using it from the hand does nothing.",
+      "itemIds": [
+        "item:delve_chart_caps",
+        "item:delve_chart_sands",
+        "item:delve_chart_cave",
+        "item:delve_chart_drowned",
+        "item:delve_chart_dungeon",
+        "item:delve_chart_ice",
+        "item:delve_chart_roots",
+        "item:delve_chart_volcanic"
       ]
     }
   ]

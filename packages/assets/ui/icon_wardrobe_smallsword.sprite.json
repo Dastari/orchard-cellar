@@ -1,0 +1,62 @@
+{
+  "name": "icon_wardrobe_smallsword",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...............0",
+        ".............01.",
+        "............010.",
+        "...........010..",
+        "..........020...",
+        ".........020....",
+        "........020.....",
+        ".......020......",
+        "..33..020.......",
+        "..343020........",
+        "..35560.........",
+        "...7653.........",
+        "..787665........",
+        "3367.393........",
+        "3663993.........",
+        ".33333.........."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#eef0ee",
+    "2": "#5c6179",
+    "3": "#2c1a18",
+    "4": "#fffbcc",
+    "5": "#a87a2a",
+    "6": "#43241c",
+    "7": "#1e0b16",
+    "8": "#c97345",
+    "9": "#d4ac40"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_smallsword.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_smallsword.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

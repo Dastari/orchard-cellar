@@ -19,6 +19,8 @@ const spellIds = ['magic_ways_recall'];
 /** Spells out of books and scrolls belong to no skill. Their pictures were drawn finer, and the 16 pixels come from that drawing. */
 const drawnSpellIds = [...bootstrapContentRegistry().spells.values()].map(({ icon }) => icon)
   .filter((icon) => !spellIds.includes(icon) && !SKILL_NODE_DEFINITIONS.some(({ iconAsset }) => iconAsset === `icon_skill_${icon}`));
+/** Skills whose icon was drawn for the game like those of the new spells. */
+const drawnSkillIds = ['weapon_arts'];
 const workIds = SKILL_NODE_DEFINITIONS.filter(({ id }) => /^(?:industry_root|ind_|sail_)/u.test(id)).map(({ id }) => id);
 const tradeIds = SKILL_NODE_DEFINITIONS.filter(({ specialization }) => ['leather', 'tailoring', 'jewels', 'woodwork', 'smithing'].includes(specialization ?? '')).map(({ id }) => id);
 const originalIds = [...magicIds, ...roadIds, ...spellIds, ...workIds, ...tradeIds];
@@ -71,7 +73,7 @@ describe('skill icon coverage', () => {
       ) as AssetSource;
       const nodeId = source.name.replace(/^icon_skill_/, '');
       expect(source.size).toEqual([16, 16]);
-      if (drawnSpellIds.includes(nodeId)) {
+      if (drawnSpellIds.includes(nodeId) || drawnSkillIds.includes(nodeId)) {
         expect(source.sourcePath).toBe(`packages/assets/detail/icons/${source.name}.hd2.png`);
         await expect(readFile(path.join(workspace, source.sourcePath!))).resolves.toBeDefined();
         expect(source.tags).toEqual(expect.arrayContaining(['ui.icon', 'ui.skill', 'source.orchard_original']));

@@ -1,0 +1,68 @@
+{
+  "name": "icon_wardrobe_feathered_spear",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".............000",
+        "...........00110",
+        ".........2013140",
+        "........2521160.",
+        "........2711640.",
+        "........281420..",
+        "....9999aa87b2..",
+        "...9ccddaa222...",
+        "..9999ead9......",
+        ".....efed9......",
+        "....efe9c9......",
+        "...efe.9c9......",
+        "..efe..c9.......",
+        ".efe...9........",
+        "efe.............",
+        ".e.............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1c1b36",
+    "1": "#ffffff",
+    "2": "#3a1018",
+    "3": "#d8e5f0",
+    "4": "#4d5482",
+    "5": "#fff0a0",
+    "6": "#7c8bb4",
+    "7": "#2a2a4c",
+    "8": "#5a1a1c",
+    "9": "#0a2434",
+    "a": "#0f3a4a",
+    "b": "#f99c1c",
+    "c": "#16606a",
+    "d": "#4cbfa6",
+    "e": "#160916",
+    "f": "#763f38"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_feathered_spear.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_feathered_spear.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

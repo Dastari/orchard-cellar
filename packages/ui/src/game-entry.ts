@@ -30,6 +30,8 @@ export { GameLockWindow, type GameLockMetal, type GameLockModel } from './game-h
 export { gameHudFramesTop, type GameHudMenu } from './game-host/hud.js';
 export { paintPrivateBoard, paintPrivateLine, PRIVATE_BOARD, uiPrivateSignSize, type UiPrivateSignModel } from './kit/components/private-sign.js';
 export type { UiRoundMapMark } from './kit/components/round-map.js';
+export { KeptPicture } from './kit/components/unit-frame.js';
+export { paintUiBossPlate, uiBossPlateRect, type UiBossPlateModel } from './kit/components/boss-plate.js';
 export { GameHelm } from './game-host/helm.js';
 export type { UiHelmModel } from './kit/components/helm-game.js';
 export { GameDockMenu, type GameDockModel, type GameDockPart, type GameDockPrice, type GameDockTile } from './game-host/dock-menu.js';

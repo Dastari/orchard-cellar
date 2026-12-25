@@ -2168,7 +2168,7 @@
         ],
         "descent": [
           12,
-          3
+          8
         ],
         "counter": [
           5,
@@ -2225,15 +2225,15 @@
           "1",
           "object:standing_torch",
           "standing_torch",
-          10,
-          4
+          6,
+          5
         ],
         [
           "2",
           "object:standing_torch",
           "standing_torch",
-          14,
-          4
+          17,
+          5
         ],
         [
           "3",
@@ -2285,29 +2285,56 @@
           9
         ],
         [
-          "west-books",
-          "object:furniture_rustic_bookshelf",
-          "residence_bookshelf",
-          8,
-          3,
-          22,
-          7
+          "delve-shaft",
+          "object:delve_mouth_cave",
+          "delve_shaft",
+          12,
+          7,
+          35,
+          24
         ],
         [
-          "east-books",
+          "delve-board",
           "object:furniture_rustic_bookshelf",
-          "residence_bookshelf",
-          15,
-          3,
-          22,
+          "delve_board",
+          8,
+          4,
+          17,
+          5
+        ],
+        [
+          "delve-rack",
+          "object:furniture_rustic_bookshelf",
+          "delve_rack",
+          16,
+          4,
+          14,
+          5
+        ],
+        [
+          "delve-arms",
+          "object:furniture_rustic_bookshelf",
+          "delve_arms",
+          17,
+          7,
+          13,
+          5
+        ],
+        [
+          "delve-fire",
+          "object:campfire",
+          "delve_fire",
+          12,
+          14,
+          7,
           7
         ],
         [
           "supply-stool-west",
           "object:furniture_rustic_stool",
           "camp_round_stool",
-          4,
-          14,
+          10,
+          13,
           5,
           5
         ],
@@ -2315,8 +2342,8 @@
           "supply-stool-east",
           "object:furniture_rustic_stool",
           "camp_round_stool",
-          6,
           14,
+          13,
           5,
           5
         ],
@@ -2324,8 +2351,8 @@
           "gathering-bench-west",
           "object:furniture_rustic_bench",
           "camp_bench",
-          8,
-          16,
+          9,
+          15,
           7,
           5
         ],
@@ -2333,8 +2360,8 @@
           "gathering-bench-east",
           "object:furniture_rustic_bench",
           "camp_bench",
-          16,
-          16,
+          15,
+          15,
           7,
           5
         ]
@@ -2346,7 +2373,7 @@
         "kind": "roguelike",
         "reachTiles": 1.5,
         "tileX": 12,
-        "tileY": 3
+        "tileY": 8
       }
     ],
     "portals": [

@@ -1,0 +1,70 @@
+{
+  "name": "icon_wardrobe_wand_moon",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..........000...",
+        ".........00010..",
+        "........0201340.",
+        "........05014610",
+        "........07011100",
+        "........07800000",
+        ".......08887250.",
+        ".......9ab0000..",
+        "......9c90......",
+        "....dda9........",
+        "...defd.........",
+        "..defgd.........",
+        ".0efgd..........",
+        "02hfd...........",
+        "0870............",
+        ".00............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1c1b36",
+    "1": "#0d2456",
+    "2": "#ffffff",
+    "3": "#c4f0ff",
+    "4": "#7cd0ff",
+    "5": "#7c8bb4",
+    "6": "#1c67b8",
+    "7": "#abbcd6",
+    "8": "#d8e5f0",
+    "9": "#15152b",
+    "a": "#1d2140",
+    "b": "#4d5482",
+    "c": "#c9def0",
+    "d": "#160916",
+    "e": "#a26c50",
+    "f": "#3b1b28",
+    "g": "#593030",
+    "h": "#2a2a4c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_wand_moon.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_wand_moon.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

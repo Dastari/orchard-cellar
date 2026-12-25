@@ -16,7 +16,8 @@ const definitions = bootstrapContentDefinitions()
 
 describe('authored NPC authority plans', () => {
   it('preserves the exact starter and lobby NPC row and profile projections', () => {
-    expect(definitions.filter(definition=>!definition.id.startsWith('npc:willow_')).map((definition) => {
+    // The people of the roads dress by their row (`outfit`); their places are checked in the test below.
+    expect(definitions.filter(definition=>!definition.id.startsWith('npc:willow_') && definition.outfit === undefined).map((definition) => {
       const row = authoredNpcRowPlan(definition, 0n);
       return { id: row.id, kind: row.kind, name: row.displayName, x: row.x, y: row.y,
         activity: row.wanderDirection, profile: authoredNpcProfilePlan(definition) };
@@ -29,13 +30,21 @@ describe('authored NPC authority plans', () => {
         profile: { npcId: 3n, dialogueId: 'farmer_bob', shopId: 'farmer_supplies' } },
       { id: 7n, kind: 'fisherman_fin', name: 'Fisherman Fin', x: 104832, y: 81280, activity: 'fish_rest',
         profile: { npcId: 7n, dialogueId: 'fisherman_fin', shopId: '' } },
-      // The people of the town law; it moves them hour by hour, and none of them has a dialogue or a shop.
-      { id: 4294966815n, kind: 'town_guard_east', name: 'Town Guard', x: 4224, y: 6528, activity: 'idle', profile: null },
-      { id: 4294966816n, kind: 'town_guard_west', name: 'Town Guard', x: 4480, y: 6528, activity: 'idle', profile: null },
-      { id: 4294966903n, kind: 'quay_night_buyer', name: 'Night Buyer', x: 54912, y: 102528, activity: 'idle', profile: null },
       { id: 4294966920n, kind: 'delve_quartermaster', name: 'Orrin', x: 1408, y: 2944, activity: 'idle',
         profile: { npcId: 4294966920n, dialogueId: 'delve_quartermaster', shopId: 'delve_supplies' } },
     ]);
+  });
+
+  it('puts everybody with an outfit where their row says, with their talk', () => {
+    const people = definitions.filter(({ outfit }) => outfit !== undefined); expect(people).toHaveLength(18);
+    for (const definition of people) {
+      const row = authoredNpcRowPlan(definition, 0n);
+      expect(row, definition.id).toMatchObject({ id: BigInt(definition.runtimeId), displayName: definition.displayName, spaceId: definition.home.spaceId });
+      expect([Math.floor(row.x / 256), Math.floor(row.y / 256)], definition.id).toEqual([definition.home.tileX, definition.home.tileY]);
+      // The buyer of the night has a window of the town law and no talk; the law moves them and the two guards hour by hour.
+      if (definition.id === 'npc:quay_night_buyer') expect(authoredNpcProfilePlan(definition)).toBeNull();
+      else expect(authoredNpcProfilePlan(definition)?.dialogueId, definition.id).toBeTruthy();
+    }
   });
 
   it('updates metadata without moving or healing an existing persistent NPC', () => {

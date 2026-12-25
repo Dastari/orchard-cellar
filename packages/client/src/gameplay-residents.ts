@@ -214,11 +214,10 @@ const TUCKED: FigureFinish = { key: 'tucked', apply: (rgba, width) => {
 /** Where somebody sits or lies on the ground, against where they stand. */
 const DOWN: Readonly<Partial<Record<NonNullable<ResidentLook['task']>, readonly [x: number, y: number]>>> = { sit: [0, 8], lie: [-3, 12] };
 const clothesOf = ({ work, doing }: Villager, wardrobe: Wardrobe) => new Set([work, ...doing.values()].flatMap(({ figure }) => lookSheets(figure, wardrobe)));
-/** Resolves when everything that villagers wear and work with is here, and the outfits of `people`, for tests and proof pictures. */
-export async function warmResidentSheets(density: WardrobeDensity = 1, people: Iterable<NpcContentDefinition> = []): Promise<void> {
+/** Resolves when everything that villagers wear and work with is here, for tests and proof pictures. */
+export async function warmResidentSheets(density: WardrobeDensity = 1): Promise<void> {
   const wardrobe = await wardrobeArt.load();
-  const outfits = [...people].flatMap(({ outfit }) => { const figure = outfit && outfitLook(outfit); return figure ? [figure, undressed(figure)].flatMap((look) => lookSheets(look, wardrobe)) : []; });
-  await Promise.all([...new Set([...[...villagers.values()].flatMap((person) => [...clothesOf(person, wardrobe)]), ...outfits])].map((sheet) => wardrobeArt.request(sheet, density)));
+  await Promise.all([...new Set([...villagers.values()].flatMap((person) => [...clothesOf(person, wardrobe)]))].map((sheet) => wardrobeArt.request(sheet, density)));
 }
 const dressed = new Set<string>();
 /** Fetches all that a villager wears through the day at once, so that nobody waits for clothes when they change them. */

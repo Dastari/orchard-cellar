@@ -1,0 +1,62 @@
+{
+  "name": "icon_wardrobe_bronze_daggers",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".........00.....",
+        ".........10.....",
+        "........020.....",
+        ".......0120.....",
+        ".......03240....",
+        ".....00032430000",
+        ".055511612622100",
+        "01789676146240..",
+        "0725557064000...",
+        ".00...01770.....",
+        ".......5670.....",
+        ".......595......",
+        ".......595......",
+        "......0175......",
+        "......0720......",
+        ".......00......."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#241016",
+    "1": "#fbe08c",
+    "2": "#965022",
+    "3": "#e6a745",
+    "4": "#63301f",
+    "5": "#260d1a",
+    "6": "#33171c",
+    "7": "#c57a2b",
+    "8": "#e99d52",
+    "9": "#6b2c26"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_bronze_daggers.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_bronze_daggers.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

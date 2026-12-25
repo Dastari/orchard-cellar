@@ -34,7 +34,8 @@ it("preserves duty posts and supper, with one private bed and cupboard per resid
   for (const { rest } of law.guards)
     expect(base.spaces.get(rest.space!)?.roomPlan).toBeDefined();
   const locals = [...base.npcs.values()].filter(
-    (n) => !n.mount && !n.retired && !athome.includes(n.id) && !byLaw.includes(n.id),
+    // The people of the roads (`outfit`) sleep out of doors.
+    (n) => !n.mount && !n.retired && !n.outfit && !athome.includes(n.id) && !byLaw.includes(n.id),
   );
   expect(locals).toHaveLength(13);
   expect(inventory.map((a) => a.runtimeId).sort()).toEqual(

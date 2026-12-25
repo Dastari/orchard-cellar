@@ -137,6 +137,16 @@ describe('an enemy plays its abilities', () => {
       // This one lies between them and the enemy, but the wave runs past it.
       expect(side({ x: 1.5, y: 0.75 })).toBe(1);
     });
+    it('is what the great foes throw or raise themselves: the stone of the giant keeps his own wave off', () => {
+      const content = bootstrapContentRegistry(), wave = content.combatAbilities.get('combat_ability:giant_wave')!, stone = content.combatAbilities.get('combat_ability:giant_throw')!;
+      const struck = (lies: boolean) => {
+        const { form, reachTiles, widthTiles, hit, windUpTicks, activeTicks } = wave, f = fight({ blow: { form, reachTiles, widthTiles, hit, windUpTicks, activeTicks } });
+        f.abilities.set(stone.id, stone); f.db.player_position.identity.update({ ...f.player, x: 6 * T, y: 0 } as Row);
+        if (lies) f.db.enemy_patch.insert({ id: 'stone', encounterId: 'camp', ability: 'giant_throw', x: 3 * T, y: 0, radius: stone.widthTiles! * T, damageCenti: 0, since: 90n, until: 90n + BigInt(stone.patch!.ticks) });
+        f.run(100, 170); return f.struck.length;
+      };
+      expect(struck(false)).toBe(1); expect(struck(true)).toBe(0);
+    });
     it('is no roof: what falls from above strikes behind it', () => {
       const f = behind({ form: 'lob', widthTiles: 1, hit: { damagePermille: 1000 } }, { x: 1, y: 0 }); f.run(100, 125);
       expect(f.struck).toHaveLength(1);

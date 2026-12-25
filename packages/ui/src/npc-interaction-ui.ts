@@ -66,6 +66,8 @@ export interface NpcInteractionModel {
     readonly questTalk?: NpcQuestTalk | null;
     /** This person has jobs to give away. */
     readonly hasWork?: boolean;
+    /** What this person says of the day in place of the first words of their dialogue; a quest goes before it. */
+    readonly greeting?: string;
     readonly touchControls?: boolean;
     readonly contentRegistry?: ContentRegistry;
 }
@@ -220,8 +222,8 @@ export class NpcInteractionUi {
     get active(): boolean { return this.model !== null; }
     private get node() { const model = this.model; if (!model)
         return null; const said = this.questPage; if (said)
-        return { id: model.nodeId, speaker: said.speaker, body: said.body, mode: 'dialogue' as const, choices: [] }; const definition = model.contentRegistry === undefined ? dialogueDefinition(model.dialogueId) : runtimeDialogueDefinition(model.contentRegistry, model.dialogueId); const node = definition === null ? null : dialogueNode(definition, model.nodeId), talk = model.questTalk;
-        return node === null || definition === null || (talk?.greeting ?? talk?.standIn) === undefined ? node : { ...node, speaker: talk!.standIn ?? node.speaker, body: talk!.greeting !== undefined && node.id === definition.initialNodeId ? talk!.greeting : node.body }; }
+        return { id: model.nodeId, speaker: said.speaker, body: said.body, mode: 'dialogue' as const, choices: [] }; const definition = model.contentRegistry === undefined ? dialogueDefinition(model.dialogueId) : runtimeDialogueDefinition(model.contentRegistry, model.dialogueId); const node = definition === null ? null : dialogueNode(definition, model.nodeId), talk = model.questTalk, greeting = talk?.greeting ?? (talk?.standIn === undefined ? model.greeting : undefined);
+        return node === null || definition === null || (greeting ?? talk?.standIn) === undefined ? node : { ...node, speaker: talk?.standIn ?? node.speaker, body: greeting !== undefined && node.id === definition.initialNodeId ? greeting : node.body }; }
     /** The page of a quest that is open. The row that names it and the page itself come together. */
     private get questPage() { const talk = this.model?.questTalk; return talk && talk.nodeId === this.model?.nodeId ? talk.page : undefined; }
     get shopOpen(): boolean { return this.node?.mode === 'shop'; }

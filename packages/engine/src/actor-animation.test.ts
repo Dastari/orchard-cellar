@@ -298,6 +298,11 @@ describe('somebody with a trade', () => {
     expect((await show(smith, 'working', 'down', 0, true)).group).toBe('walk_down');
   });
 
+  it('talks with their hands if there are pictures of that', async () => {
+    const child = strip('child', { frames: { ...standing, talk_down: 6, talk_right: 6, talk_up: 6 }, fps: { talk_down: 8, talk_right: 8, talk_up: 8 } });
+    expect((await show(child, 'talk', 'down')).group).toBe('talk_down'); expect((await show(child, 'talk', 'left')).group).toBe('talk_right');
+    expect((await show(child, 'talk', 'down', 0, true)).group).toBe('walk_down'); expect((await show(smith, 'talk', 'down')).group).toBe('idle_down');
+  });
   it('stands at their place without pictures of the work', async () => {
     expect(await show(strip('clerk', { frames: standing }), 'working', 'down', 5)).toEqual({ group: 'idle_down', picture: 1 });
   });
