@@ -17,7 +17,7 @@ const NAMED: readonly RuleGroup[] = [
   { id: 'growth', name: 'Growth', icon: 'list', kinds: ['skill_tree', 'effect', 'progression', 'statistic', 'gear', 'loadout'] },
   { id: 'travel', name: 'Travel', icon: 'load', kinds: ['balance'], within: 'travel' },
   { id: 'numbers', name: 'Numbers', icon: 'gear', kinds: ['balance', 'balance_group', 'world_rules', 'land_rules'] },
-  { id: 'places', name: 'Places', icon: 'dot', kinds: ['place', 'space', 'zone'] },
+  { id: 'places', name: 'Places', icon: 'dot', kinds: ['place', 'space', 'zone', 'sea'] },
 ];
 /** Kinds that came after this page was made: they stand here with every fact until somebody gives them a better place. */
 const late = RULES_DRAFT_KINDS.filter(kind => !NAMED.some(({ kinds }) => kinds.includes(kind)));
@@ -47,7 +47,7 @@ export const ruleGroupOf = (kind: SupportedContentKind): RuleGroup | null => RUL
 export const rulePageOf = (entry: SupportedContentDefinition): RuleGroup | null => (entry.kind === 'balance' ? RULE_GROUPS.find(({ within }) => within !== undefined && within === entry.group) : undefined) ?? ruleGroupOf(entry.kind);
 /** A press on plus or minus moves a large number further than a small one. */
 export const stepOf = (now: number, { step, path }: RuleFact): number => path !== 'value' ? step : Math.abs(now) >= 500 ? 25 : Math.abs(now) >= 100 ? 5 : Number.isInteger(now) ? 1 : .05;
-export const KIND_NAMES: Readonly<Partial<Record<SupportedContentKind, string>>> = { shop: 'Shop', loot: 'Loot', enemy: 'Enemy', encounter: 'Camp of enemies', creature: 'Animal', spawn: 'Where they live', crop: 'Crop', resource: 'Tree, rock or plant', process: 'Made at a station', machine: 'Machine', upgrade: 'Improvement', object: 'Thing', spell: 'Spell', skill_tree: 'Skills', effect: 'Effect', progression: 'Levels', statistic: 'What is counted', gear: 'Gear', loadout: 'What everybody starts with', balance: 'Number', balance_group: 'Group of numbers', world_rules: 'Rules of the world', land_rules: 'Rules of the land', place: 'Place', space: 'House or room', combat_ability: 'What an enemy can do', zone: 'Part of a land and its levels' };
+export const KIND_NAMES: Readonly<Partial<Record<SupportedContentKind, string>>> = { shop: 'Shop', loot: 'Loot', enemy: 'Enemy', encounter: 'Camp of enemies', creature: 'Animal', spawn: 'Where they live', crop: 'Crop', resource: 'Tree, rock or plant', process: 'Made at a station', machine: 'Machine', upgrade: 'Improvement', object: 'Thing', spell: 'Spell', skill_tree: 'Skills', effect: 'Effect', progression: 'Levels', statistic: 'What is counted', gear: 'Gear', loadout: 'What everybody starts with', balance: 'Number', balance_group: 'Group of numbers', world_rules: 'Rules of the world', land_rules: 'Rules of the land', place: 'Place', space: 'House or room', combat_ability: 'What an enemy can do', zone: 'Part of a land and its levels', sea: 'Winds, fish and ferries of a sea' };
 
 /** The drawing of an animal or a tree. Both name only their family: the first animal of it stands for all, and the young tree, which fits a small place. */
 export const drawingOf = (entry: SupportedContentDefinition): string | null => entry.kind === 'creature' ? `wildlife_cf_${entry.presentation.asset}_01`
