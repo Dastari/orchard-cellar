@@ -95,7 +95,7 @@ it('captures new public digest through SDK only and compares every old byte and 
   // A snapshot taken from the 0.108 world (60 views, before ownGuilds/ownGrimoire/ownBookbindingJobs and ownNearbySpellPages)
   // still verifies cleanly against the 0.109 world.
   const pre0109Tables = Object.fromEntries(Object.entries(old.identities[0]!.tables)
-    .filter(([accessor]) => accessor !== 'ownGuilds' && accessor !== 'ownGrimoire' && accessor !== 'ownBookbindingJobs'));
+    .filter(([accessor]) => accessor !== 'ownGuilds' && accessor !== 'ownGrimoire' && accessor !== 'ownBookbindingJobs' && accessor !== 'ownFriends' && accessor !== 'ownParty' && accessor !== 'ownVillageGift'));
   expect(Object.keys(pre0109Tables)).toHaveLength(60);
   const from0108 = parseWorldRejoinSnapshot(JSON.parse(JSON.stringify({
     ...old,
