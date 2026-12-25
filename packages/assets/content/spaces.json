@@ -9371,6 +9371,7 @@
         }
       ]
     },
+    "sight": "full",
     "portals": [
       {
         "runtimeId": "4294966612",
@@ -10562,6 +10563,7 @@
         }
       ]
     },
+    "sight": "soft",
     "landmarks": [
       {
         "id": "willow_bakery_oven",
@@ -17176,6 +17178,7 @@
         }
       ]
     },
+    "sight": "soft",
     "landmarks": [
       {
         "id": "willow_school_bell",

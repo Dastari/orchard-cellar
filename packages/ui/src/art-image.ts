@@ -6,10 +6,11 @@ const LIMITS = [15_000, 45_000] as const;
 const PAUSE_MS = 1_000;
 const pause = (milliseconds: number): Promise<void> => new Promise(resolve => { setTimeout(resolve, milliseconds); });
 
-/** Loads a picture of the art atlas, and asks once more when it does not come. Its place in the queue is free between the two tries. */
-export async function loadArtImage(url: string, description: string): Promise<HTMLImageElement> {
+/** Loads a picture of the art atlas, and asks once more when it does not come. Its place in the queue is free between the two tries.
+ * `later`: other art goes first. */
+export async function loadArtImage(url: string, description: string, later = false): Promise<HTMLImageElement> {
   for (let attempt = 0; ; attempt += 1) {
-    try { return await assetRequestQueue.run(() => loadHtmlImage(url, description, LIMITS[attempt])); }
+    try { return await assetRequestQueue.run(() => loadHtmlImage(url, description, LIMITS[attempt]), later); }
     catch (error) {
       if (attempt >= LIMITS.length - 1) throw error;
       await pause(PAUSE_MS);
