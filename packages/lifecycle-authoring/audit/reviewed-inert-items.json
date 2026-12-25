@@ -1,11 +1,11 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 1016,
+    "bootstrapItemCount": 1017,
     "lifecycleRevision": 34,
     "lifecycleBundleSha256": "8c6c5d1e36454483c009b9ac72aff2d23db6721fff4563e0140efb5b60d425cc",
     "authoredCallbackCount": 250,
-    "inertItemCount": 261,
+    "inertItemCount": 262,
     "dataGraphItemCount": 181,
     "transactionItemCount": 249
   },
@@ -307,6 +307,15 @@
       "reason": "Looking is a request of its own that the world grants by place and item. The glass itself is never changed or used up.",
       "itemIds": [
         "item:spyglass"
+      ]
+    },
+    {
+      "classification": "carried_reference",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Carried to show how many stars a plant will give. The screen reads it from the bag; using it from the hand does nothing.",
+      "itemIds": [
+        "item:growers_notebook"
       ]
     },
     {
