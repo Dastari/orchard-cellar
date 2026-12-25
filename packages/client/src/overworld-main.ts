@@ -76,7 +76,7 @@ import { beePace, farmFlowers } from '@orchard/sim/livestock';
 import { soilWhisper } from './content/soil-whisper.js';
 import { glancingSwingNodes, miningToolNeeded, miningWorkAdvanced, MINING_GLANCE_TICKS } from './mining-feedback.js';
 import { ammunitionFailures, ANVIL_FAILURES, BENCH_FAILURES, failureToastText, RECIPE_PLACE_FAILURES, SILENT_FAILURES, type FailureWording } from './failure-wording.js';
-import { ITEM_PICKUP_REACH_FIXED } from '@orchard/sim';
+import { childAsleep, ITEM_PICKUP_REACH_FIXED } from '@orchard/sim';
 import { SignInAgain } from './sign-in-card.js';
 import { WorldGate } from './world-gate.js';
 import { digGroundAt, type DigGround } from '@orchard/sim';
@@ -171,7 +171,7 @@ import { enqueueGameplayNpcs } from './gameplay-painter-npcs.js';
 import { SAY_NOTHING, SceneStage } from './scene-stage.js';
 import { OwnPictures } from './own-pictures.js';
 import { OwnFollowers } from './own-followers.js';
-import { drawOwnGlints, enqueueOwnShown, ownArtReady, ownFigure, ownShownInteractions } from './gameplay-own-shown.js';
+import { drawOwnGlints, drawOwnThing, enqueueOwnShown, ownArtReady, ownFigure, ownShownInteractions } from './gameplay-own-shown.js';
 import { spellPageInteractions, WorldSpellPages } from './gameplay-spell-pages.js';
 import { FootPuffs, type FootPuffScene, type Walker } from './foot-puffs.js';
 import { shroudStepOf } from '@orchard/engine/shroud';
@@ -1899,7 +1899,8 @@ const npcInteractionUi = new NpcInteractionUi(kitArt, itemArt, {
   sell: (lines) => showReportedResult(network.sellMerchantCart(lines), 'Sale complete'),
 }, (context, npcId, rect) => {
   const standsIn = latestSnapshot.questTalk?.standIn !== undefined;
-  const own = [...latestSnapshot.ownShown, ...sceneStage.rows].find(row => (row.kind === 'person' || row.kind === 'follower') && (standsIn && 'standsFor' in row ? row.standsFor === npcId : row.npcId === npcId));
+  const own = [...latestSnapshot.ownShown, ...sceneStage.rows].find(row => (standsIn && 'standsFor' in row ? row.standsFor === npcId : row.npcId === npcId));
+  if (own?.kind === 'thing') { drawOwnThing(context, own, latestSnapshot.content, art, objectPresentations, rect); return; }
   if (own !== undefined) { drawResidentPortrait(context, ownFigure(own), rect); return; }
   const npc = network.npcRow(npcId);
   if (npc === undefined) return;
@@ -5510,7 +5511,7 @@ function targetMerchant(snapshot: OverworldView): WorldNpc | null {
   let nearest: WorldNpc | null = null;
   let nearestDistanceSquared = Number.POSITIVE_INFINITY;
   for (const npc of snapshot.npcs) {
-    if (snapshot.merchants.get(npc.id) === undefined) continue;
+    if (snapshot.merchants.get(npc.id) === undefined || childAsleep(snapshot.content.registry, npc)) continue;
     const dx = npc.x - predicted.position.x;
     const dy = npc.y - predicted.position.y;
     const distanceSquared = dx * dx + dy * dy;

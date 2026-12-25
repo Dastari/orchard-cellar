@@ -147,12 +147,13 @@ describe('quest talk in the world', () => {
   it('moves an open talk on when an hour or a season comes that a quest asks about, and at no other tick', () => {
     const night = parseContentDefinition('quest', { ...JSON.parse(written) as object, offerWhen: [{ timeOfDay: { fromMinute: 21 * 60, toMinute: 5 * 60 } }] });
     const at = (hour: number, minute = 0): bigint => { for (let tick = 0n; ; tick += 1n) { const time = calendarAtAuthorityTick(tick); if (time.hour === hour && time.minute >= minute) return tick; } };
-    const nights = { ...base, quests: new Map([...base.quests, [night.id, night]]) } as ContentRegistry, speaker = new Speaker().to(ada), offset = 7n;
+    // Quests of the game that wait for an hour of their own would move the talk as well.
+    const none = { ...base, quests: new Map() } as ContentRegistry, nights = { ...base, quests: new Map([[night.id, night]]) } as unknown as ContentRegistry, speaker = new Speaker().to(ada), offset = 7n;
     const talk = { identity: speaker.world.identity, npcId: speaker.npcId, nodeId: 'hello', judgedTick: at(20) - offset }, update = vi.fn((row: typeof talk) => { Object.assign(talk, row); });
     const ctx = { db: { active_dialogue: { iter: () => [{ ...talk }], identity: { update } } } } as unknown as typeof speaker.world.ctx, passes = (tick: bigint, content = nights) => keepQuestTalksOnTime(ctx, content, tick - offset, offset);
     const menu = () => questTalkShown(speaker.world.ctx, { ...speaker.world.services, registry: () => nights, calendarTick: () => talk.judgedTick + offset }, talk, true, () => talk.judgedTick).menu.map(({ label }) => label);
     passes(at(20, 30)); expect(update).not.toHaveBeenCalled(); expect(menu()).toEqual([]);
-    passes(at(22), base); expect(update).not.toHaveBeenCalled();
+    passes(at(22), none); expect(update).not.toHaveBeenCalled();
     passes(at(22)); expect(update).toHaveBeenCalledTimes(1); expect(talk.judgedTick).toBe(at(22) - offset); expect(menu()).toEqual(['The Letter']);
     passes(at(23)); expect(update).toHaveBeenCalledTimes(1);
   });

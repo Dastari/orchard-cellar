@@ -43,7 +43,9 @@ describe('every quest in the game', () => {
   it.each(quests.map(({ id }) => id))('%s plays every road to its end', (id) => {
     const graph = questGraph(registry, registry.quests.get(id)!), { roads, complete } = questRoads(graph);
     expect(complete).toBe(true);
-    expect(new Set(roads.map(({ ending }) => ending))).toEqual(new Set(graph.endings.map((ending) => ending.id)));
+    expect(new Set(roads.flatMap(({ ending }) => ending ?? []))).toEqual(new Set(graph.endings.map((ending) => ending.id)));
+    // Each line is walked once. Whoever may fail in two ways and begin again comes round to a stage that has nothing new: a round, and never a stage that leads nowhere.
+    for (const { ending, stages, lines } of roads) if (ending === undefined) { const last = graph.stages.find(({ id: stage }) => stage === stages.at(-1))!; expect(last.lines.length, id).toBeGreaterThan(0); expect(stages.slice(0, -1), id).toContain(last.id); expect(lines, id).toEqual(expect.arrayContaining(last.lines.map((line) => line.id))); }
     for (const road of roads) for (const option of graph.endings.find((ending) => ending.id === road.ending)?.chooseOne?.map((entry) => entry.id) ?? [undefined]) {
       const { run, stuckAt } = playQuestRoad(graph, road, option);
       expect({ road: road.lines, stuckAt, ending: run.ending }).toEqual({ road: road.lines, stuckAt: undefined, ending: road.ending });

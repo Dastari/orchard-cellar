@@ -452,6 +452,446 @@
     ]
   },
   {
+    "id": "dialogue:child_amye",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:child_amye}",
+        "body": "Ssh. I am not here.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "about",
+            "label": "What are you doing?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:child_amye}",
+        "body": "I am looking for a good place to be under.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:child_dewens",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:child_dewens}",
+        "body": "Hello down there.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "about",
+            "label": "What are you doing?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:child_dewens}",
+        "body": "I can see your house from up here. Nearly.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:child_fransois",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:child_fransois}",
+        "body": "Eleven. No, that was you. Twelve.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "about",
+            "label": "What are you doing?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:child_fransois}",
+        "body": "I count who goes on board. Somebody has to know.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:child_gerhardus",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:child_gerhardus}",
+        "body": "Psst. You are standing on his place.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "about",
+            "label": "What are you doing?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:child_gerhardus}",
+        "body": "I am waiting for a gull. He is late. He does not know that he is late.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:child_hilbrand",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:child_hilbrand}",
+        "body": "I am not following you. I just always go the same way.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "about",
+            "label": "What are you doing?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:child_hilbrand}",
+        "body": "I look at people's backs. Nobody else does.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:child_pauwel",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:child_pauwel}",
+        "body": "Mind your step.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "about",
+            "label": "What are you doing?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:child_pauwel}",
+        "body": "Nobody goes down into the drains without telling me. That is not a dare. That is the law.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:child_salome",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:child_salome}",
+        "body": "Good day. If it is about money, sit down.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "about",
+            "label": "What are you doing?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:child_salome}",
+        "body": "I am not playing. I am taking stock.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:child_shadrack",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:child_shadrack}",
+        "body": "Stand still a moment. Thank you. I had put you down too tall.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "about",
+            "label": "What are you doing?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:child_shadrack}",
+        "body": "I am measuring the town. It has not been done properly before.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:child_thieleman",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:child_thieleman}",
+        "body": "Hello. I am busy, but not very.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "about",
+            "label": "What are you doing?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:child_thieleman}",
+        "body": "I know a hole that can talk.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:child_tiberia",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:child_tiberia}",
+        "body": "Look up. No, further.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "about",
+            "label": "What are you doing?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:child_tiberia}",
+        "body": "Do not say anything. I am just working out where I would put my foot.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "dialogue:cottage_gardener",
     "kind": "dialogue",
     "schemaVersion": 1,
