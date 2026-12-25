@@ -3770,6 +3770,168 @@
     "runtimeKind": "trading_ketch"
   },
   {
+    "id": "npc:quay_night_buyer",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966903",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Night Buyer",
+    "home": {
+      "spaceId": 0,
+      "tileX": 214,
+      "tileY": 400
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "quay_night_buyer",
+    "outfit": {
+      "looks": {
+        "hairKind": "side_swept",
+        "shirtKind": "farmer_white_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "grey",
+        "skin": "tan",
+        "eyes": "grey",
+        "beard": "goatee"
+      },
+      "wears": {
+        "cloak": {
+          "piece": "cloak_hooded_cloak",
+          "way": "cloth.charcoal/cloth.brown/metal.iron/cloth.charcoal"
+        },
+        "legs": {
+          "piece": "legs_breeches"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        },
+        "hands": {
+          "piece": "hands_fingerless_gloves"
+        }
+      }
+    }
+  },
+  {
+    "id": "npc:town_guard_east",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966815",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Town Guard",
+    "home": {
+      "spaceId": 65520,
+      "tileX": 16,
+      "tileY": 25
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "town_guard_east",
+    "outfit": {
+      "looks": {
+        "hairKind": "curly_short",
+        "shirtKind": "farmer_blue",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "black",
+        "skin": "brown",
+        "eyes": "brown",
+        "beard": "short"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_kettle_hat"
+        },
+        "body": {
+          "piece": "body_wrap_coat",
+          "way": "cloth.blue/cloth.linen/metal.brass/leather.dark"
+        },
+        "legs": {
+          "piece": "legs_trousers"
+        },
+        "feet": {
+          "piece": "feet_riding_boots"
+        },
+        "hands": {
+          "piece": "hands_leather_bracers"
+        }
+      },
+      "holds": {
+        "piece": "lantern_barn"
+      }
+    }
+  },
+  {
+    "id": "npc:town_guard_west",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966816",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Town Guard",
+    "home": {
+      "spaceId": 65525,
+      "tileX": 17,
+      "tileY": 25
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "town_guard_west",
+    "outfit": {
+      "looks": {
+        "hairKind": "ponytail",
+        "shirtKind": "farmer_blue",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "auburn",
+        "skin": "light",
+        "eyes": "green",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_kettle_hat"
+        },
+        "body": {
+          "piece": "body_wrap_coat",
+          "way": "cloth.blue/cloth.linen/metal.brass/leather.dark"
+        },
+        "legs": {
+          "piece": "legs_trousers"
+        },
+        "feet": {
+          "piece": "feet_riding_boots"
+        },
+        "hands": {
+          "piece": "hands_leather_bracers"
+        }
+      },
+      "holds": {
+        "piece": "lantern_barn"
+      }
+    }
+  },
+  {
     "id": "npc:trapper",
     "kind": "npc",
     "schemaVersion": 1,

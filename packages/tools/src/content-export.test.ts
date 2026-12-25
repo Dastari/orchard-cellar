@@ -17,7 +17,7 @@ describe('bootstrap content export', () => {
       'crops.json', 'creatures.json', 'spawns.json', 'spaces.json', 'skill-trees.json',
       'effects.json', 'statistics.json', 'upgrades.json', 'balance-groups.json',
       'objects.json', 'resources.json', 'loadouts.json',
-      'enemies.json', 'encounters.json', 'world-rules.json', 'gear.json', 'machines.json', 'spells.json', 'spell-trails.json', 'weapon-kinds.json', 'places.json', 'land-rules.json', 'guilds.json', 'gear-sets.json', 'dyes.json', 'combat-abilities.json', 'zones.json', 'seas.json',
+      'enemies.json', 'encounters.json', 'world-rules.json', 'gear.json', 'machines.json', 'spells.json', 'spell-trails.json', 'weapon-kinds.json', 'places.json', 'land-rules.json', 'town-law.json', 'guilds.json', 'gear-sets.json', 'dyes.json', 'combat-abilities.json', 'zones.json', 'seas.json',
     ]);
 
     const definitions = first.flatMap(({ json }) => (

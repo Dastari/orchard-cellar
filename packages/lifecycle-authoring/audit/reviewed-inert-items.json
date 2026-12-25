@@ -376,6 +376,17 @@
       ]
     },
     {
+      "classification": "lock-tools-and-keys",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Carried in the backpack, a hook pick and a tension iron let their owner work at a lock. Found keys only lie under a coat. None of them has a direct item action.",
+      "itemIds": [
+        "item:found_keys",
+        "item:hook_pick",
+        "item:tension_iron"
+      ]
+    },
+    {
       "classification": "exploration_display",
       "interactionPolicy": "inert",
       "advertisedCapabilities": [],

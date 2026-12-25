@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {bootstrapContentRegistry,HEARTH_INTERIORS,hearthInteriorCollision,positionCollides,TILE_SIZE_FIXED,merchantOffers,itemEconomyDefinition} from '@orchard/sim';
+import {bootstrapContentRegistry,HEARTH_INTERIORS,hearthInteriorCollision,positionCollides,TILE_SIZE_FIXED,merchantOffers,itemEconomyDefinition,planMerchantPurchase,runtimeItemPurchaseRequirement} from '@orchard/sim';
 import {roomPlanHomes} from '@orchard/sim/living/room-homes';
 import {authoredNpcRowPlan,authoredNpcProfilePlan} from './behaviour/npc.js';
 
@@ -52,8 +52,15 @@ describe('Willowharbour authored services',()=>{
     const smithOffers=merchantOffers('willow_smith');
     // Smithing supplies (recipe recosting, Craft-D2): the interim peaceful source for coal and tin ore.
     const smithSupplies=['coal','tin_ore'];
-    const smithGear=smithOffers.filter(item=>!item.endsWith('_plan')&&!smithSupplies.includes(item));
-    expect(smithOffers).toHaveLength(42);
+    // The two tools for locks (Systems/Town Law).
+    const smithPicks=['hook_pick','tension_iron'];
+    const smithGear=smithOffers.filter(item=>!item.endsWith('_plan')&&!smithSupplies.includes(item)&&!smithPicks.includes(item));
+    expect(smithOffers).toHaveLength(44);
+    expect(smithOffers.filter(item=>smithPicks.includes(item)).sort()).toEqual(smithPicks);
+    const empty={hotbar:{id:'hotbar',capacity:3,slots:[null,null,null]},backpack:{id:'backpack',capacity:0,slots:[]}};
+    const bought=planMerchantPurchase(empty,smithPicks.map(itemKind=>({itemKind,quantity:1})),smithOffers);
+    expect(bought).toMatchObject({ok:true,totalBronze:BigInt(smithPicks.reduce((sum,item)=>sum+itemEconomyDefinition(item)!.buyPriceBronze!,0))});
+    for(const item of smithPicks)expect(runtimeItemPurchaseRequirement(registry,item)).toBeNull();
     expect(smithOffers.filter(item=>smithSupplies.includes(item)).sort()).toEqual(smithSupplies);
     expect(smithGear).toHaveLength(8);
     expect(smithGear.every(item=>item.startsWith('hearth_common_'))).toBe(true);

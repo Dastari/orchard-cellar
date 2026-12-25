@@ -80,6 +80,7 @@ describe('NPC/dialogue/quest content definitions', () => {
     expect(bootstrapNpcDefinitions().filter((npc) => npc.spawnPolicy !== 'dynamic' && !npc.id.startsWith('npc:willow_') && npc.outfit === undefined)
       .map(({ id, runtimeId }) => [id, runtimeId])).toEqual([
       ['npc:horse', '1'], ['npc:marlow', '2'], ['npc:farmer_bob', '3'], ['npc:fisherman_fin', '7'],
+      ['npc:town_guard_east', '4294966815'], ['npc:town_guard_west', '4294966816'], ['npc:quay_night_buyer', '4294966903'],
       ['npc:delve_quartermaster', '4294966920'],
     ]);
     // The people of the roads: their ids are kept in the world, so they never change.

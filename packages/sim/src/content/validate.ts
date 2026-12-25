@@ -34,6 +34,7 @@ import { spellTrailDefinitionIssues } from './spell-trail-definition.js';
 import { questContentEffects, questContentGoals, questContentRewards } from './quest-definition.js';
 import { questDefinitionIssues } from './quest-check.js';
 import { roomPlanProblems } from '../room-plan.js';
+import { townLawIssues } from './town-law-definition.js';
 import { objectsWithInteriorArt } from './interior-art.js';
 
 /** One row. The largest is `tileset:basic`, which holds the rules of every fence, hedge and wall that joins itself. */
@@ -276,6 +277,7 @@ function itemReferences(definition: SupportedContentDefinition): readonly ItemDe
     case 'balance_group': case 'progression': case 'place': case 'land_rules': case 'combat_ability': case 'zone': case 'sea': return [];
     case 'gear_set': return definition.pieces;
     case 'dye': return definition.cost.map(({ item }) => item);
+    case 'town_law': return definition.goods.map(({ item }) => item);
     case 'quest': return [
       ...questContentGoals(definition).flatMap(({ goal }) => goal.kind === 'collect' ? goal.items.map(({ item }) => item) : goal.kind === 'give' ? [goal.item] : goal.kind === 'work' ? goal.steps.flatMap(({ takes = [] }) => takes.map(({ item }) => item))
         : goal.kind === 'statistic' && goal.ownResource !== undefined ? [goal.ownResource.item] : []),
@@ -1773,6 +1775,7 @@ export function validateContentDefinitions(
   for (const { id, path, message } of weaponKindIssues(
     definitions.filter(definition => definition.kind === 'weapon_kind'), definitions.filter(definition => definition.kind === 'item'),
   )) errors.push(issue('error', 'invalid_weapon_kind_definition', message, id, path));
+  for (const { id, path, message } of townLawIssues(definitions)) errors.push(issue('error', 'invalid_world_definition', message, id, path));
   for (const place of definitions) {
     if (place.kind !== 'place') continue;
     const space = byId.get(place.space);
