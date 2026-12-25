@@ -1849,7 +1849,7 @@ export const CONTENT_FIELD_SCHEMAS: ContentFieldSchemaGraph = {
     "s1843": {"type":"literal","value":"port"},
     "s1844": {"type":"literal","value":"starboard"},
     "s1845": {"type":"array","items":"s1846"},
-    "s1846": {"type":"object","fields":{"id":{"schema":"s1"},"name":{"schema":"s1"},"at":{"schema":"s1834"},"up":{"schema":"s9","help":"World pixels from its foot up to the lamp."},"reach":{"schema":"s9","help":"Tiles the beam reaches, and seconds of one turn."},"turn":{"schema":"s9"}}},
+    "s1846": {"type":"object","fields":{"id":{"schema":"s1"},"name":{"schema":"s1"},"at":{"schema":"s1834"},"up":{"schema":"s9","help":"World pixels from its foot up to the lamp."},"reach":{"schema":"s9","help":"Tiles the beam reaches, and seconds of one turn."},"turn":{"schema":"s9"},"signal":{"schema":"s1834","optional":true,"help":"Where the yard of the storm signal meets the tower: world pixels to the right of its foot and up, measured as `up` is."}}},
     "s1847": {"type":"array","items":"s1848"},
     "s1848": {"type":"object","fields":{"id":{"schema":"s1"},"name":{"schema":"s1"},"open":{"schema":"s141"},"craft":{"schema":"s1849"},"look":{"schema":"s1"},"price":{"schema":"s9","help":"Bronze for one way."},"takes":{"schema":"s9","help":"Seconds for one way, and seconds it lies at each end."},"waits":{"schema":"s9"},"places":{"schema":"s9","help":"How many ride at once."},"ends":{"schema":"s1852","help":"Where one goes aboard and ashore."},"legs":{"schema":"s1854"}}},
     "s1849": {"type":"union","options":["s1850","s1851"]},
