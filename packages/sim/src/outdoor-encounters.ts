@@ -1,4 +1,5 @@
 import { statelessRoll } from './checks.js';
+import { shareThresholdCenti } from './encounter-arena.js';
 
 export const OUTDOOR_ENCOUNTER_PARTICIPANT_LIMIT = 64;
 export const OUTDOOR_CONTRIBUTION_LIFETIME_TICKS = 600n;
@@ -92,7 +93,7 @@ export function damageOutdoorEncounter(state:OutdoorEncounterState,identity:stri
   const appliedDamageCenti=Math.min(state.healthCenti,damageCenti),healthCenti=state.healthCenti-appliedDamageCenti;
   const contributions=identity===null?state.contributions:creditedContribution(state,identity,appliedDamageCenti,0,tick);
   if(healthCenti>0)return {state:{...state,healthCenti,contributions},appliedDamageCenti,completion:null};
-  const threshold=Math.max(100,Math.ceil(state.maximumHealthCenti*0.05));
+  const threshold=shareThresholdCenti(state.maximumHealthCenti,contributions.filter(row=>row.damageCenti+row.supportCenti>=100).length);
   const eligible=contributions.filter(row=>tick>=row.lastUsefulTick&&tick-row.lastUsefulTick<=OUTDOOR_CONTRIBUTION_LIFETIME_TICKS
     &&row.damageCenti+Math.floor(row.supportCenti/2)>=threshold);
   const grants=eligible.map(row=>{

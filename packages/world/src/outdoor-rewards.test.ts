@@ -40,7 +40,7 @@ function scheduledAmbientNpcPass(ctx:unknown,occupiedNpcs:readonly unknown[]):vo
   const code=ts.transpileModule(loop.getText(source),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}}).outputText;
   new Function('ctx','occupiedNpcs','residents','additional','collisionBySpace',code)(ctx,occupiedNpcs,new Set(),{owned:new Set()},{get:()=>{throw new Error('deleted add reached ambient NPC processing');}});
 }
-function fixture(contentMode:'active'|'missing'|'retired'='active',before=false){
+function fixture(contentMode:'active'|'missing'|'retired'='active',before=false,more:object={}){
   const sender=Identity.fromString('a'.repeat(64)),other=Identity.fromString('b'.repeat(64));
   const encounters=records<{id:string;generation:bigint;phase:string;maximumHealthCenti:number;healthCenti:number;
     worldSeed:number;rewardJson:string;respawnAfterTick:bigint;respawnDelayTicks:bigint}>();
@@ -74,7 +74,7 @@ function fixture(contentMode:'active'|'missing'|'retired'='active',before=false)
       runtimeId:'camp',runtimeIndex:99,tileX:4,tileY:4,radiusTiles:6,elevation:0,activation:'proximity',
       respawnDelayTicks:6000,roles:[],members:[{enemy:'enemy:ember_slime',tileX:4,tileY:4}],
       reward:{revision:'test-v1',combatExperience:24,drops:[{item:'item:stone',minimum:2,maximum:2,chanceBasisPoints:10000}]},
-      ...(contentMode==='retired'?{retired:true,replacement:'encounter:cinder_ash_shore'}:{})};
+      ...more,...(contentMode==='retired'?{retired:true,replacement:'encounter:cinder_ash_shore'}:{})};
   // The content of before 0.103: the module is always a moment ahead of it.
   const registry=sim.buildContentRegistry([...sim.bootstrapContentRows().map(row=>before&&row.id==='statistic:enemies_defeated'?{...row,json:{...(typeof row.json==='string'?JSON.parse(row.json):row.json) as object,reserved:true}}:row),
     ...(contentMode==='missing'?[]:[{id:campDefinition.id,kind:campDefinition.kind,json:campDefinition}])]).registry;
@@ -123,6 +123,14 @@ describe('outdoor completion and reserved item authority',()=>{
     expect(f.statistics).toHaveLength(2);expect(f.claims.id.find(claim.id)!.claimed).toBe(false);
     f.empty();f.api.claimOutdoorReward(f.ctx,{claimId:claim.id});f.api.claimOutdoorReward(f.ctx,{claimId:claim.id});
     expect(f.statistics).toHaveLength(2);
+  });
+  it('is not hurt from outside an arena, while a camp allows two tiles',()=>{
+    const arena={resetTicks:160,healthPermillePerPlayer:0,damagePermillePerPlayer:0,mostPlayers:6};
+    for(const [more,inside,outside] of [[{},5,5],[{arena},5,0]] as const){
+      const f=fixture('active',false,more),npc=f.spawn(1n,10);
+      f.player.x=sim.TILE_SIZE_FIXED*10;expect(f.api.damageOutdoorEnemy(f.ctx,npc,f.sender,500,false,101n)).toBe(inside);
+      f.player.x=sim.TILE_SIZE_FIXED*12;expect(f.api.damageOutdoorEnemy(f.ctx,f.npcs.get(1n)!,f.sender,500,false,102n)).toBe(outside);
+    }
   });
   it('credits a spell finisher to Magic without redirecting another contributor’s Combat award',()=>{
     const f=fixture();
