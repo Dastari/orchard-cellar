@@ -58,7 +58,7 @@ import { rememberInteraction } from './town-social.js';
 import { takingOrderInDialogue, townServiceAttending } from './town-authority.js';
 import { visibleGear } from './resident-projection.js';
 import { residentClimate, type ResidentLocation } from './resident-climate.js';
-import { residentAttending, residentStreetRows } from './residents.js';
+import { isAwaited, residentAttending, residentStreetRows } from './residents.js';
 import { residentGround } from './resident-route.js';
 import { fishingActivity, tickResidentEconomy } from './resident-economy.js';
 import { checkManifest, freightAction, moveManifest, recoverManifest, shipmentFor, shipmentNotice } from './player-freight.js';
@@ -31614,7 +31614,8 @@ export const stepWorld = spacetimedb.reducer(
       const biome = (spaceId === TOPSIDE_SPACE_ID ? tickLiveMapRuntime : landRuntime(ctx, spaceId))
         ?.staticView.biomeAt(Math.floor(x / TILE_SIZE_FIXED), Math.floor(y / TILE_SIZE_FIXED));
       return residentClimate(calendarTick, environment.weatherMode, { ...location, biome: biome ?? undefined });
-    }, enterpriseTargetForNpc);
+    }, enterpriseTargetForNpc, (npcId, playedTicks) => isAwaited(onlinePlayers.map(player => player.identity), npcId, playedTicks,
+      (identity, kind, subject) => questServices.statisticValue(ctx, identity, kind, subject)));
     const occupiedHomesteadSpaces = new Set<number>();
     for (const spaceId of playersBySpace.keys()) {
       if (spaceId >= FIRST_HOMESTEAD_SPACE_ID) occupiedHomesteadSpaces.add(spaceId);
