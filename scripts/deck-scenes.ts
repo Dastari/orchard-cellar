@@ -21,6 +21,7 @@ import type { Screen, Stage, Traveller } from './travel-connected.js';
  *                  (play it last: its camp stays)
  *     millbridge   the bridge of the main island: on foot and with a cart over it, a boat through below, by day and by night (TRAVEL_MAP: a map with its step)
  *     brickbridge, settsbridge, greenhousebridge   three bridges of Willowharbour: a boat through below both ways, a resident and a cart over it at the pace of the road, by day and by night (DECK_HOURS=night: only that)
+ *     castlewall   the walls of the castle in Willowharbour: up the stair, over the gate while somebody goes through below, down and up by rope where that is possible and not elsewhere, and the wall over the sea, by day and by night (TRAVEL_MAP: a map with its step)
  */
 const tag = Date.now().toString(36).slice(-4), { valley, high, low, road, river } = TRIAL, way = high[0] + 1, under = road[0] + 1;
 const RESIDENT = 3_999_000_001;
@@ -213,6 +214,22 @@ export const DECK_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void
       // The cart of the day stands farther on.
       await goes(stage, pia, 'KeyD', () => x(stage, pia) >= to.tileX + (when === 'day' ? 5 : 2.3)); check(!place(stage, pia).up, `${when}: horse and cart go over it`, place(stage, pia));
       for (const [index, who] of [ivy, joe, pia].entries()) await comes(who, from.tileX - 10 + index, line + 4);
+    }
+  },
+  async castlewall(stage) {
+    for (const [when, at] of ([['day', 12], ['night', 23]] as const).filter(([name]) => (process.env['DECK_HOURS'] ?? name) === name)) {
+      await watch(stage); await hour(stage, at); const [una, vic] = await pair(stage, `Una${when[0]}`, `Vic${when[0]}`); for (const who of [una, vic]) await who.light(at);
+      await comes(una, 158, 360); await una.shot(`castle-${when}-stair-foot`); await goes(stage, una, 'KeyW', () => y(stage, una) <= 356.4); await una.shot(`castle-${when}-on-the-stair`);
+      await goes(stage, una, 'KeyW', () => y(stage, una) <= 354.6); check(place(stage, una).up, `${when}: the stair leads onto the wall`, place(stage, una));
+      await goes(stage, una, 'KeyA', () => x(stage, una) <= 157.2); await goes(stage, una, 'KeyS', () => y(stage, una) >= 358.3); await goes(stage, una, 'KeyA', () => x(stage, una) <= 148.2);
+      await comes(vic, 147, 363); await lines(stage, vic, ACROSS, () => x(stage, vic), 148); await goes(stage, vic, 'KeyW', () => y(stage, vic) <= 359.6); await stage.sleep(500); await Promise.all([una.shot(`castle-${when}-over-the-gate`), vic.shot(`castle-${when}-under-the-gate`)]);
+      check(place(stage, una).up && !place(stage, vic).up, `${when}: one over the gate, one below it`, { over: place(stage, una), below: place(stage, vic) }); await goes(stage, vic, 'KeyW', () => y(stage, vic) <= 356.5); check(!place(stage, vic).up, `${when}: and out into the court`, place(stage, vic));
+      // Two tiles of battlement hold no rope; the stretch beside the gate is one tile deep.
+      await lever(una, 'hotbar', 'climbing_rope', 1, 0); await una.key('Digit1'); await una.key('KeyS', 500); await una.key('KeyF'); await stage.sleep(700); await una.key('KeyS', 900); await stage.sleep(1500); check(place(stage, una).up, `${when}: no rope over the gate`, place(stage, una));
+      await goes(stage, una, 'KeyD', () => x(stage, una) >= 155.3); await una.key('KeyS', 500); await una.key('KeyF'); await stage.sleep(900); await una.shot(`castle-${when}-rope`); await goes(stage, una, 'KeyS', () => !place(stage, una).up); await stage.sleep(2000); await una.shot(`castle-${when}-rope-below`);
+      check(!place(stage, una).up && y(stage, una) > 360, `${when}: down by the rope beside the gate`, place(stage, una));
+      await comes(vic, 154, 342); await goes(stage, vic, 'KeyW', () => y(stage, vic) <= 337.2); await goes(stage, vic, 'KeyA', () => x(stage, vic) <= 145.5); await stage.sleep(400); await vic.shot(`castle-${when}-sea-wall`); check(place(stage, vic).up, `${when}: along the wall over the sea`, place(stage, vic));
+      for (const [index, who] of [una, vic].entries()) await comes(who, 138 + index, 350);
     }
   },
   brickbridge: stage => riverBridge(stage, 'brick'), settsbridge: stage => riverBridge(stage, 'setts'), greenhousebridge: stage => riverBridge(stage, 'greenhouse'),
