@@ -74,7 +74,7 @@ export function sendPlain(res: ServerResponse, method: string | undefined, statu
 }
 
 /** Keep any Vary set by earlier middleware (Vite's CORS adds `Origin`). */
-function appendVary(res: ServerResponse, field: string): void {
+export function appendVary(res: ServerResponse, field: string): void {
   const fields = varyFields(res);
   if (!fields.some(item => item === '*' || item.toLowerCase() === field.toLowerCase())) fields.push(field);
   res.setHeader('Vary', fields.join(', '));
