@@ -37,9 +37,9 @@ describe('Marlow campfire schedule', () => {
     expect(authoredCampfireShouldBeLit(tickAt(3n, 2),automated.automation!)).toBe(true);
   });
 
-  it('resolves both canonical landmark fires through active object lifecycle capabilities',()=>{
-    expect(plans.map(plan=>plan.runtimeId)).toEqual([3000000004n,3200000003n]);
-    expect(plans.map(plan=>plan.objectDefinitionId)).toEqual(['object:camp_cooking_fire','object:campfire']);
+  it('resolves every canonical landmark fire through active object lifecycle capabilities',()=>{
+    expect(plans.map(plan=>plan.runtimeId)).toEqual([3000000004n,3200000003n,3600000000n]);
+    expect(plans.map(plan=>plan.objectDefinitionId)).toEqual(['object:camp_cooking_fire','object:campfire','object:furniture_tide_galley_stove']);
   });
   it('supports renamed identities and fails neutral for missing, retired, ambiguous, or mismatched authority',()=>{
     const island=registry.spaces.get('space:island')!;
