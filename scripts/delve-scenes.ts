@@ -7,7 +7,7 @@ import {
 import type { Stage, Traveller } from './travel-connected.js';
 
 /** Runs through the Delve in the disposable world of scripts/travel-world.sh, played by keys and mouse like a person. */
-const tag = Date.now().toString(36).slice(-4), TILE = 256;
+const tag = Date.now().toString(36).slice(-4), TILE = 256, FEET = 144;
 interface Seen {
   readonly run: { readonly seed: number; readonly roomNumber: number; readonly roomKind: string; readonly theme: string; readonly phase: string; readonly marks?: string; readonly wave: number; readonly currency: number } | null;
   readonly x: number; readonly y: number; readonly health: number; readonly tick: number; readonly unit: number;
@@ -47,7 +47,7 @@ export class Delver {
     }
     return null;
   }
-  feet(seen: Seen): RogueTilePoint { return { tileX: Math.floor(seen.x / TILE), tileY: Math.floor(seen.y / TILE) }; }
+  feet(seen: Seen): RogueTilePoint { return { tileX: Math.floor(seen.x / TILE), tileY: Math.floor((seen.y - FEET) / TILE) }; }
   /** Walks until `goal` holds for the tile one stands on. Waits before traps until they rest. */
   async walk(goal: (x: number, y: number) => boolean, ms = 30_000, minding = true): Promise<boolean> {
     let last = '', stuck = 0;
@@ -57,7 +57,7 @@ export class Delver {
       const way = Delver.way(blocked, at, goal, now === null ? undefined : (x, y) => now.layout.fixtures.some(f => isDelveTrap(f) && (f.kind === 'darts' ? f.tileX === x && y > f.tileY && y <= f.tileY + f.reach : f.tileX === x && f.tileY === y)) ? 3 : 0);
       if (way === null || way.length < 2) { await this.still(); return false; }
       const next = way[1]!, safe = !minding || now === null || [0, 3, 6, 9, 12].every(ahead => delveTrapStrikes(now.layout, next.tileX, next.tileY, seen.tick + ahead) === null) || delveTrapStrikes(now.layout, at.tileX, at.tileY, seen.tick + 4) !== null;
-      const toX = (next.tileX + .5) * TILE - seen.x, toY = (next.tileY + .5) * TILE - seen.y, keys: string[] = [];
+      const toX = (next.tileX + .5) * TILE - seen.x, toY = (next.tileY + .5) * TILE + FEET - seen.y, keys: string[] = [];
       if (safe) { if (Math.abs(toX) > TILE * .12) keys.push(toX > 0 ? KEYS.right : KEYS.left); if (Math.abs(toY) > TILE * .12) keys.push(toY > 0 ? KEYS.down : KEYS.up); }
       await this.hold(keys);
       const here = `${Math.round(seen.x / 12)}:${Math.round(seen.y / 12)}`; stuck = safe && here === last ? stuck + 1 : 0; last = here;
@@ -75,7 +75,7 @@ export class Delver {
       const near = [...seen.enemies].sort((a, b) => Math.hypot(a.x - seen.x, a.y - seen.y) - Math.hypot(b.x - seen.x, b.y - seen.y))[0];
       if (near === undefined) { await this.still(); await this.stage.sleep(120); continue; }
       const away = Math.hypot(near.x - seen.x, near.y - seen.y) / TILE;
-      if (away > 1.5) { const x = Math.floor(near.x / TILE), y = Math.floor(near.y / TILE); await this.step(seen, (a, b) => Math.abs(a - x) + Math.abs(b - y) <= 1); await this.stage.sleep(60); continue; }
+      if (away > 1.5) { const x = Math.floor(near.x / TILE), y = Math.floor((near.y - FEET) / TILE); await this.step(seen, (a, b) => Math.abs(a - x) + Math.abs(b - y) <= 1); await this.stage.sleep(60); continue; }
       await this.still(); const zoom: number = await page.evaluate('window.__orchardOverworld.diagnostics().worldZoom ?? 3');
       await page.mouse.move(width / 2 + (near.x - seen.x) / 16 * zoom, height / 2 + (near.y - seen.y) / 16 * zoom - 8 * zoom); await page.mouse.down(); await this.stage.sleep(60); await page.mouse.up(); await this.stage.sleep(260);
     }
@@ -83,7 +83,7 @@ export class Delver {
   }
   private async step(seen: Seen, goal: (x: number, y: number) => boolean): Promise<void> {
     const at = this.feet(seen), way = Delver.way(this.room(seen).blocked, at, goal); if (way === null || way.length < 2) { await this.still(); return; }
-    const next = way[Math.min(2, way.length - 1)]!, toX = (next.tileX + .5) * TILE - seen.x, toY = (next.tileY + .5) * TILE - seen.y;
+    const next = way[Math.min(2, way.length - 1)]!, toX = (next.tileX + .5) * TILE - seen.x, toY = (next.tileY + .5) * TILE + FEET - seen.y;
     await this.hold([...(Math.abs(toX) > TILE * .2 ? [toX > 0 ? KEYS.right : KEYS.left] : []), ...(Math.abs(toY) > TILE * .2 ? [toY > 0 ? KEYS.down : KEYS.up] : [])]);
   }
   /** Beside a fixture, and E. */
@@ -92,7 +92,7 @@ export class Delver {
     const there = from ?? null; await this.walk((x, y) => there !== null ? x === there.tileX && y === there.tileY : Math.abs(x - tile.tileX) + Math.abs(y - tile.tileY) === 1, 40_000);
     const before = (await this.see()).run?.marks;
     for (let presses = 0; presses < 4; presses += 1) { await this.who.key('KeyE'); for (let wait = 0; wait < 50; wait += 1) { await this.stage.sleep(60); if ((await this.see()).run?.marks !== before) return; } }
-    this.log.push(`fixture ${id} (${fixture.kind}) did not move`);
+    await this.who.shot(`stuck-${fixture.kind}-${id}`); this.log.push(`fixture ${id} (${fixture.kind}) did not move`);
   }
   /** Solves the riddle of the room the way a person would, by trying in mind first. */
   async solve(): Promise<void> {
