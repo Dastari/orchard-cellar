@@ -163,7 +163,7 @@ const rank = (wish: readonly string[], kind: string): number => { const at = wis
 
 export async function goDown(stage: Stage, name: string, sword = 'gold_sword', friendOf?: Delver, tileX = 12): Promise<Delver> {
   const who = await stage.join(`${name}${tag}`); await who.look(3);
-  await who.lever('hotbar', sword, 1, 0); await who.lever('bag', 'iron_pickaxe', 1, 3); await who.lever('skill', 'combat', 60_000);
+  await who.lever('hotbar', process.env['DELVE_SWORD'] ?? sword, 1, 0); await who.lever('bag', 'iron_pickaxe', 1, 3); await who.lever('skill', 'combat', Number(process.env['DELVE_SKILL'] ?? 60_000));
   if (friendOf !== undefined) await who.lever('party', friendOf.who.identity);
   await who.lever('space', 'space:delve_lobby', tileX, 4); await stage.sleep(3500); await who.settled(); await who.lever('heal').catch(() => undefined); await who.key('Digit1');
   if (friendOf === undefined) await who.shot(`${name}-lobby`);
@@ -172,11 +172,11 @@ export async function goDown(stage: Stage, name: string, sword = 'gold_sword', f
 }
 
 export const DELVE_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void>>> = {
-  /** A run from the lobby to its end: `DELVE_ROOMS` rooms at most, `DELVE_WISH` names the doors one likes best. */
+  /** A run from the lobby to its end: `DELVE_ROOMS` rooms at most, `DELVE_WISH` names the doors one likes best. `DELVE_HEAL=0` with `DELVE_SWORD` and `DELVE_SKILL`: how somebody fares who starts out. */
   async delverun(stage) {
     const one = await goDown(stage, 'Dan'), wish = (process.env['DELVE_WISH'] ?? 'treasure,vein,puzzle,trap,elite,combat,recovery,shop,vault,boss,stair').split(',');
     for (let room = 0; room < Number(process.env['DELVE_ROOMS'] ?? 12); room += 1) {
-      await one.who.shot(`run-${String(room + 1).padStart(2, '0')}-a`); const on = await one.room1(wish); if (!on) break;
+      await one.who.shot(`run-${String(room + 1).padStart(2, '0')}-a`); const on = await one.room1(wish, process.env['DELVE_HEAL'] !== '0'); if (!on) break;
     }
     await stage.sleep(1500); await one.who.shot('run-end'); console.log(one.log.join('\n'));
   },
