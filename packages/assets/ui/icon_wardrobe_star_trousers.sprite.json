@@ -1,0 +1,72 @@
+{
+  "name": "icon_wardrobe_star_trousers",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....011110.....",
+        "....02344320....",
+        "....05346370....",
+        "...8999699998...",
+        "...8aaab9ab78...",
+        "..8caaab9abbd8..",
+        "..8aaaab9abbd8..",
+        "..8aaaebfaabd8..",
+        "..8aaab88aabd8..",
+        "..8c9ab88aa9d8..",
+        "..8999b88f9998..",
+        "..0222e882eee0..",
+        "..8e23g88h3ee8..",
+        "...8hig88hii8...",
+        "...8hhg88hgj8...",
+        "....888..888...."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3a1018",
+    "1": "#1c0b38",
+    "2": "#fff0a0",
+    "3": "#5a1a1c",
+    "4": "#f0d6ff",
+    "5": "#ffcb3a",
+    "6": "#a35bec",
+    "7": "#d9690c",
+    "8": "#10163a",
+    "9": "#16204e",
+    "a": "#4a9fe2",
+    "b": "#2b70bf",
+    "c": "#d6f3ff",
+    "d": "#214488",
+    "e": "#f99c1c",
+    "f": "#8fd2fa",
+    "g": "#7341a4",
+    "h": "#a068cc",
+    "i": "#2a1448",
+    "j": "#4a2678"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_star_trousers.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_star_trousers.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

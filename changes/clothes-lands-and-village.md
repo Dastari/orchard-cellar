@@ -4,3 +4,4 @@
 - New clothes for every day and for feasts: shirts, jumpers, coats, dresses and skirts for anybody, hats, gloves, boots, shawls and scarves, and a basket, a satchel and a tool belt to wear. Each piece goes with each other.
 - Dye Vats: colour the cloth and leather you wear, one part at a time, with beetroot, sunflowers, copper, salt and ink. You see the result before you pay, and washing it out is free.
 - What you wear against cold, heat and poison makes such a harm in a fight shorter and weaker.
+- Starlit Regalia, a set of light cloth for whoever works with spells: a crowned hat, a robe with winged shoulders and two stars that float over them, a night mantle with stars that come and go, and slippers with small wings.

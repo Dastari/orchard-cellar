@@ -30132,6 +30132,289 @@
     }
   },
   {
+    "id": "item:star_gloves",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Starlit Gloves",
+    "icon": {
+      "asset": "icon_wardrobe_star_gloves"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.hands"
+    ],
+    "modifiers": [
+      {
+        "id": "star_gloves.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 7,
+        "source": "equipment"
+      },
+      {
+        "id": "star_gloves.int",
+        "target": "int",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      },
+      {
+        "id": "star_gloves.manaRegen",
+        "target": "manaRegen",
+        "layer": "flat",
+        "value": 40,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 198
+    },
+    "equip": {
+      "slot": "hands",
+      "itemLevel": 41
+    }
+  },
+  {
+    "id": "item:star_hat",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Starlit Hat",
+    "icon": {
+      "asset": "icon_wardrobe_star_hat"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "star_hat.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 10,
+        "source": "equipment"
+      },
+      {
+        "id": "star_hat.arcana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 1100,
+        "source": "equipment"
+      },
+      {
+        "id": "star_hat.int",
+        "target": "int",
+        "layer": "flat",
+        "value": 4,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 459
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 42
+    }
+  },
+  {
+    "id": "item:star_mantle",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Night Mantle",
+    "icon": {
+      "asset": "icon_wardrobe_star_mantle"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.cloak"
+    ],
+    "modifiers": [
+      {
+        "id": "star_mantle.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 8,
+        "source": "equipment"
+      },
+      {
+        "id": "star_mantle.arcana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 1000,
+        "source": "equipment"
+      },
+      {
+        "id": "star_mantle.cha",
+        "target": "cha",
+        "layer": "flat",
+        "value": 4,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 372
+    },
+    "equip": {
+      "slot": "cloak",
+      "itemLevel": 44
+    }
+  },
+  {
+    "id": "item:star_robe",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Starlit Robe",
+    "icon": {
+      "asset": "icon_wardrobe_star_robe"
+    },
+    "quality": "epic",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "star_robe.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 20,
+        "source": "equipment"
+      },
+      {
+        "id": "star_robe.arcana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 1500,
+        "source": "equipment"
+      },
+      {
+        "id": "star_robe.manaRegen",
+        "target": "manaRegen",
+        "layer": "flat",
+        "value": 70,
+        "source": "equipment"
+      },
+      {
+        "id": "star_robe.wis",
+        "target": "wis",
+        "layer": "flat",
+        "value": 4,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 478
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 45
+    }
+  },
+  {
+    "id": "item:star_slippers",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Winged Slippers",
+    "icon": {
+      "asset": "icon_wardrobe_star_slippers"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.feet"
+    ],
+    "modifiers": [
+      {
+        "id": "star_slippers.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 10,
+        "source": "equipment"
+      },
+      {
+        "id": "star_slippers.sprint",
+        "target": "sprintVigourCost",
+        "layer": "pctAdd",
+        "value": -800,
+        "source": "equipment"
+      },
+      {
+        "id": "star_slippers.wis",
+        "target": "wis",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 195
+    },
+    "equip": {
+      "slot": "feet",
+      "itemLevel": 41
+    }
+  },
+  {
+    "id": "item:star_trousers",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Starlit Trousers",
+    "icon": {
+      "asset": "icon_wardrobe_star_trousers"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.legs"
+    ],
+    "modifiers": [
+      {
+        "id": "star_trousers.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 12,
+        "source": "equipment"
+      },
+      {
+        "id": "star_trousers.arcana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 900,
+        "source": "equipment"
+      },
+      {
+        "id": "star_trousers.manaRegen",
+        "target": "manaRegen",
+        "layer": "flat",
+        "value": 50,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 222
+    },
+    "equip": {
+      "slot": "legs",
+      "itemLevel": 42
+    }
+  },
+  {
     "id": "item:steel_axe",
     "kind": "item",
     "schemaVersion": 1,

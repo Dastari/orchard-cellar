@@ -302,6 +302,65 @@
     ]
   },
   {
+    "id": "gear_set:starlit_regalia",
+    "kind": "gear_set",
+    "schemaVersion": 1,
+    "displayName": "Starlit Regalia",
+    "pieces": [
+      "item:star_hat",
+      "item:star_robe",
+      "item:star_gloves",
+      "item:star_trousers",
+      "item:star_slippers",
+      "item:star_mantle"
+    ],
+    "bonuses": [
+      {
+        "worn": 2,
+        "modifiers": [
+          {
+            "id": "arcana",
+            "target": "maxMana",
+            "layer": "pctAdd",
+            "value": 1000,
+            "source": "equipment"
+          }
+        ]
+      },
+      {
+        "worn": 4,
+        "modifiers": [
+          {
+            "id": "manaRegen",
+            "target": "manaRegen",
+            "layer": "flat",
+            "value": 120,
+            "source": "equipment"
+          }
+        ]
+      },
+      {
+        "worn": 6,
+        "modifiers": [
+          {
+            "id": "int",
+            "target": "int",
+            "layer": "flat",
+            "value": 4,
+            "source": "equipment"
+          },
+          {
+            "id": "wis",
+            "target": "wis",
+            "layer": "flat",
+            "value": 4,
+            "source": "equipment"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "gear_set:winterhide",
     "kind": "gear_set",
     "schemaVersion": 1,

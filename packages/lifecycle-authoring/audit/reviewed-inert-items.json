@@ -1,11 +1,11 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 1077,
+    "bootstrapItemCount": 1083,
     "lifecycleRevision": 35,
     "lifecycleBundleSha256": "a57d6f0b1b4c0813620ece14e67eaee5b44456c27249365d670dc5193b167d9c",
     "authoredCallbackCount": 251,
-    "inertItemCount": 321,
+    "inertItemCount": 327,
     "dataGraphItemCount": 181,
     "transactionItemCount": 249
   },
@@ -434,6 +434,12 @@
         "item:snow_boots",
         "item:soft_shoes",
         "item:souwester",
+        "item:star_gloves",
+        "item:star_hat",
+        "item:star_mantle",
+        "item:star_robe",
+        "item:star_slippers",
+        "item:star_trousers",
         "item:steel_cuirass",
         "item:straw_hat",
         "item:studded_jerkin",
