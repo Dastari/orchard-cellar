@@ -6,6 +6,7 @@ import { registryWithTestGrimoire, TEST_GRIMOIRE_CHAPTER_KIND, TEST_GRIMOIRE_TRA
 import { uiTestArt, uiTestAsset, useUiTestDetailArt } from '../kit/lab/testing/art.js';
 import { newHotPiece, type HotPiece } from '@orchard/sim/smithing';
 import type { UiKitArt } from '../kit/components/art.js';
+import { uiCountOf } from '../kit/components/machine/stations.js';
 import { vatPlaceViews } from './bench-work.js';
 import { TradeBenchWindow, tradeBenchPieces, type TradeBenchFacts } from './trade-bench.js';
 
@@ -300,4 +301,11 @@ describe('Bookbinder\'s Bench mending and binding window', () => {
     window.update(benchFacts, { ...DESKTOP, tick: 200n });
     expect(find('bookbinding.collect')?.disabled).toBe(false);
   });
+});
+
+it('counts the goods of the trades as one says them', () => {
+  const said = (kind: string, count: number) => uiCountOf(count, registry.items.get(`item:${kind}`)!.displayName);
+  expect([said('bark', 3), said('tannin', 4), said('tan_liquor', 2), said('wool_cloth', 2), said('yarn', 4), said('silk_thread', 4), said('blue_dye', 1)])
+    .toEqual(['3 bark', '4 tannin', '2 tanning liquor', '2 wool cloth', '4 yarn', '4 silk thread', '1 blue dye']);
+  expect([said('buckle', 2), said('turned_handle', 2), said('feather', 1), said('feather', 4), said('beam', 2)]).toEqual(['2 buckles', '2 turned handles', '1 feather', '4 feathers', '2 beams']);
 });
