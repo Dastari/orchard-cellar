@@ -7,7 +7,7 @@ export const STUDIO_SCOPES = ['map', 'tilesets', 'objects', 'items_economy', 'fr
 export type StudioScope = typeof STUDIO_SCOPES[number];
 export const CONTENT_KIND_SCOPE: Readonly<Record<SupportedContentKind, StudioScope>> = {
   item: 'items_economy', recipe: 'items_economy', shop: 'items_economy',
-  process: 'objects', machine: 'objects', spell: 'world_rules', spell_trail: 'world_rules', object: 'objects', resource: 'objects', tileset: 'tilesets',
+  process: 'objects', machine: 'objects', spell: 'world_rules', spell_trail: 'world_rules', weapon_kind: 'items_economy', object: 'objects', resource: 'objects', tileset: 'tilesets',
   progression: 'loot_progression', frame: 'frames', loot: 'loot_progression', npc: 'actors', dialogue: 'narrative', quest: 'narrative', guild: 'narrative', gear_set: 'items_economy', dye: 'items_economy',
   world_rules: 'world_rules', land_rules: 'world_rules', balance: 'world_rules', balance_group: 'world_rules', crop: 'world_rules',
   creature: 'actors', spawn: 'actors', enemy: 'actors', encounter: 'actors', combat_ability: 'actors',

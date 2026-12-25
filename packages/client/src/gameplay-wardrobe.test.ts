@@ -1,5 +1,6 @@
 import { bootstrapContentRegistry } from '@orchard/sim';
 import { heldItemLook, LookHold, lookSheets, personLook, quiverItemLook, WardrobeArt, wornItemLook } from '@orchard/ui/wardrobe';
+import { WEAPON_DESIGNS } from '@orchard/ui/wardrobe/weapon-looks';
 import { localWardrobe, repositoryWardrobe } from '@orchard/ui/wardrobe/testing';
 import { expect, it } from 'vitest';
 import { villagers } from './gameplay-residents.js';
@@ -37,7 +38,12 @@ it('has a look for every item that is worn or used in the hand, with a drawing o
     const design = wardrobe!.held[held.design]!, { groups } = wardrobe!.sheets.get(design.sheet)!;
     // A bow has frames of its own for the shot, and a sling is thrown.
     const action = equip.avatarAction === 'ranged_weapon' ? design.carry === 'sling' ? 'idle_cast' : 'idle_bow' : equip.avatarAction;
-    if (action) for (const face of ['down', 'right', 'up']) expect(groups.has(`${action}_${face}`), `${kind} ${action}_${face}`).toBe(true);
+    // A weapon with a kind strikes the blows of that kind, each with a drawing of its own.
+    const weapon = item.combat?.kind === undefined ? undefined : registry.weaponKinds.get(item.combat.kind)!, blows = wardrobe!.sheets.get(`${design.sheet}_blow`)?.groups;
+    if (weapon?.blows && equip.avatarAction !== 'ranged_weapon') for (const blow of [weapon.blows.light, weapon.blows.second, weapon.blows.heavy, weapon.blows.special]) if (blow)
+      for (const face of ['down', 'right', 'up']) expect(blows?.has(`blow_${blow.pose}${blow.back ? 'back' : ''}_${face}`), `${kind} blow_${blow.pose} ${face}`).toBe(true);
+    // The newer weapons have no swing beside their blows.
+    if (action && !(weapon && Object.hasOwn(WEAPON_DESIGNS, kind) && action.startsWith('swing_'))) for (const face of ['down', 'right', 'up']) expect(groups.has(`${action}_${face}`), `${kind} ${action}_${face}`).toBe(true);
   }
   expect(blank).toEqual([]);
 });

@@ -29,6 +29,7 @@ import { zoneDefinitionIssues } from './zone-definition.js';
 import { campRadiusIssues } from './camp-radius.js';
 import { guildDefinitionIssues } from './guild-definition.js';
 import { spellDefinitionIssues } from './spell-definition.js';
+import { weaponKindIssues } from './weapon-kind-definition.js';
 import { spellTrailDefinitionIssues } from './spell-trail-definition.js';
 import { questContentEffects, questContentGoals, questContentRewards } from './quest-definition.js';
 import { questDefinitionIssues } from './quest-check.js';
@@ -78,6 +79,7 @@ export const CONTENT_VALIDATION_ERROR_CODES = [
   'invalid_machine_definition',
   'invalid_spell_definition',
   'invalid_spell_trail_definition',
+  'invalid_weapon_kind_definition',
   'invalid_place_definition',
   'invalid_guild_definition',
   'invalid_zone_definition',
@@ -1767,6 +1769,9 @@ export function validateContentDefinitions(
       items: new Map(definitions.filter((definition) => definition.kind === 'item').map((item) => [item.id, item] as const)),
     },
   )) errors.push(issue('error', 'invalid_spell_trail_definition', message, id, path));
+  for (const { id, path, message } of weaponKindIssues(
+    definitions.filter(definition => definition.kind === 'weapon_kind'), definitions.filter(definition => definition.kind === 'item'),
+  )) errors.push(issue('error', 'invalid_weapon_kind_definition', message, id, path));
   for (const place of definitions) {
     if (place.kind !== 'place') continue;
     const space = byId.get(place.space);

@@ -1,6 +1,7 @@
 import { splitDyedKind } from '@orchard/sim/dyeing';
 import type { WornSlot } from './catalogue.js';
 import type { HeldLook, WornChoice } from './look.js';
+import { SHIELD_DESIGNS, WEAPON_DESIGNS } from './weapon-looks.js';
 
 /**
  * How items look on a character. An item that is not here is worn without being seen, and carried as its picture.
@@ -49,9 +50,11 @@ const OWN_DESIGNS: Readonly<Record<string, string | readonly [design: string, wa
 };
 const entry = (value: string | readonly [string, string]): readonly [string, string?] => typeof value === 'string' ? [value] : value;
 for (const [kind, value] of Object.entries(OWN_DESIGNS)) { const [design, way] = entry(value); HELD[kind] = { design, ...(way === undefined ? {} : { way }) }; }
+for (const [kind, design] of Object.entries(WEAPON_DESIGNS)) HELD[kind] = { design };
 
 const WORN: Record<string, readonly [WornSlot, WornChoice]> = {};
 for (const rank of RANKS) for (const slot of ['head', 'body', 'legs', 'feet', 'hands', 'shield'] as const) WORN[`hearth_${rank}_${slot}`] = [slot, { piece: `${slot}_hearth_${rank}` }];
+for (const [kind, design] of Object.entries(SHIELD_DESIGNS)) WORN[kind] = ['shield', { piece: `shield_${design}` }];
 
 /** The pieces of each slot by item. An item has the name of its design unless it is written out. */
 const OWN_PIECES: Readonly<Record<Exclude<WornSlot, 'shield'>, readonly (string | readonly [kind: string, design: string, way?: string])[]>> = {

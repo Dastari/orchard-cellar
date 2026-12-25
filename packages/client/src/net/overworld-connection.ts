@@ -1171,7 +1171,7 @@ export class OverworldConnection {
     const key = `${row.authorityTick}:${lastProcessedSequence}:${row.x}:${row.y}`;
     if (key === this.lastReconciledRowKey) return null;
     this.lastReconciledRowKey = key;
-    if (this.combatState?.kind === 'dodge' || this.combatState?.kind === 'block') {
+    if (this.combatState?.kind === 'dodge' || this.combatState?.kind === 'block' || this.combatState?.kind === 'leap') {
       this.prediction.discardPendingMovement();
       return { player: authoritative, replayDepth: 0, errorFixed: 0, hardSnap: true };
     }

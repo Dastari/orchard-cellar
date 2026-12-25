@@ -1,8 +1,11 @@
+vi.mock('spacetimedb/server', () => import('spacetimedb'));
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as sim from '@orchard/sim';
+import { crewShip } from '@orchard/sim/sea-passage';
 import { visibleGear } from './resident-projection.js';
+import * as blowState from './blow-state.js';
 import {CURRENT_PROTOCOL,PLAYER_CELL_HELPER_NAMES,currentContainerLayout,legacySlotCellTable,playerCellDependencies} from './player-cells.fixture.js';
 import {toolSpendResult,sprintIntentSuppressesVigourRegen,nextActionStartedTick,itemDropPosition,settleMovementRun,queueMovementAcknowledgement} from './world-rules.js';
 
@@ -55,13 +58,13 @@ function fixture(ranks:Record<string,number>={}) {
   const stats=table({...sim.BASE_ATTRIBUTES,...sim.createFullVitalState(sim.resolveStats(sim.BASE_ATTRIBUTES),100n),lastSwingTick:0n});
   const position=table({identity:sender,x:sim.TILE_SIZE_FIXED*3,y:sim.TILE_SIZE_FIXED*3,facing:'down',spaceId:0,equippedKind:'hearth_rare_shield',equippedLit:true,actionKind:'none',actionStartedTick:0n});
   const protocol=table({identity:sender,version:CURRENT_PROTOCOL});
-  const state={run:false,mounted:false,rooted:false,stale:false,ward:0,projectiles:[] as Record<string,unknown>[],charges:[] as Record<string,unknown>[],drops:[] as Record<string,unknown>[]};
+  const state={special:new WeakSet<object>(),strokes:[] as Record<string,unknown>[],run:false,mounted:false,rooted:false,stale:false,ward:0,projectiles:[] as Record<string,unknown>[],charges:[] as Record<string,unknown>[],drops:[] as Record<string,unknown>[]};
   const defenseInputs=new Map<string,{connectionId:{toHexString:()=>string};sequence:bigint}>();
   const defenseInputIndex={find:(id:{toHexString:()=>string})=>defenseInputs.get(id.toHexString())??null,
     update:(row:{connectionId:{toHexString:()=>string};sequence:bigint})=>{defenseInputs.set(row.connectionId.toHexString(),row);return row;}};
   const charges=table();
   const ctx={sender,connectionId:{toHexString:()=> 'connection'},senderAuth:{jwt:{}},timestamp:{microsSinceUnixEpoch:0n},db:{
-    membership:table({}),player_seat:table(),player_defense_input:{connectionId:defenseInputIndex,insert:defenseInputIndex.update},player_combat_state:table(),player_jump_state:table(),inventory_protocol:protocol,player_survival:survival,player_position:position,
+    membership:table({}),player_seat:table(),player_defense_input:{connectionId:defenseInputIndex,insert:defenseInputIndex.update},player_combat_state:table(),player_blow:table(),player_jump_state:table(),inventory_protocol:protocol,player_survival:survival,player_position:position,
     player_appearance:table({identity:sender,visibleGear:''}),
     player_stats:stats,player_input:input,bow_charge:bow,world_clock:table(clock),world_seed:table({seed:123}),
     player_container_cell:legacySlotCellTable(inventory,sender),inventory_migration:currentContainerLayout(sender),
@@ -78,16 +81,17 @@ function fixture(ranks:Record<string,number>={}) {
     'clearBowCharge','updateEquippedForIdentity','writeInventorySlot','playerCanAffordSprintStep','spendToolVigour','validateToolVigourSpend',
     'authorityBowChargeMs','applyBowBeginLifecycle','applyBowCancelLifecycle','applyBowFireLifecycle','selectHotbar','dropSelected',
     'projectilePlayerTarget','combatElevationAt','attackCommitmentFromRow','stepCommittedRogueAttack',
-    'setInput','setMovement','acceptMovementIntent','brokenGuardTicks','requireOffDeck','requireCombatActionReady','climbsNow','combatRecovery','hasActiveShield','combatDefense','stepPlayerDefense','resolveDefendedPlayerHit','resolveUnwardedPlayerHit',
+    'setInput','setMovement','acceptMovementIntent','brokenGuardTicks','requireOffDeck','requireCombatActionReady','climbsNow','combatRecovery','hasActiveShield','combatDefense','stepPlayerDefense','resolveDefendedPlayerHit','resolveUnwardedPlayerHit','shieldInHand','parries','pushingShield','applyWeaponBlow','leapLanding','startLeap',
     'requireInventoryProtocol','requirePersistentInventoryAvailable','loadOpenMenuInventory','inventoryCursorClick','inventoryCursorQuickCraft',
     'inventoryCursorPickupAll','inventoryCursorSwapHotbar','sortMenuContainer','closeCrafting',
     'inventoryContainerCapacity','accessibleInventoryContainerCapacity','equippedInventoryCapacity','deepPocketsRank','carriedInventoryFor',
     'carriedAmmunitionRows','cellsInReach','goodsInPouches','takeFromPouches','spendAmmunition','expeditionPreparationFor',...PLAYER_CELL_HELPER_NAMES];
   const api=authority(names,{
-    ...sim,...playerCellDependencies,visibleGear,dyesOf:()=>():undefined=>undefined,settleMovementRun,steersBlind:()=>false,queueMovementAcknowledgement,toolSpendResult,sprintIntentSuppressesVigourRegen,nextActionStartedTick,itemDropPosition,SenderError:Error,requireAuthorizedSender:()=>{},ensurePlayerStats:()=>stats.identity.find(),
+    ...sim,crewShip,...playerCellDependencies,...blowState,SPECIAL_SHOTS:state.special,STRIKER_REACH:3*sim.TILE_SIZE_FIXED,LEAP_TICKS:4,isEnemy:()=>true,resistOf:()=>({}),haltEnemy:()=>{},visibleGear,dyesOf:()=>():undefined=>undefined,settleMovementRun,steersBlind:()=>false,queueMovementAcknowledgement,toolSpendResult,sprintIntentSuppressesVigourRegen,nextActionStartedTick,itemDropPosition,SenderError:Error,requireAuthorizedSender:()=>{},ensurePlayerStats:()=>stats.identity.find(),
     activePlayerModifiers:modifiers,contentRegistry:sim.bootstrapContentRegistry,
     activeCharacterCombatBalance:()=>sim.runtimeCharacterCombatBalance(sim.bootstrapContentRegistry()),playerSkillRanks:()=>ranks,
-    collisionForSpace:()=>({width:32,height:32,blocked:new Uint8Array(1024),elevations:Array(1024).fill(0)}),
+    collisionForSpace:()=>({width:32,height:32,blocked:new Uint8Array(1024),elevations:Array(1024).fill(0),obstacles:[]}),
+    applyToolSwingLifecycle:(_ctx:unknown,_mutate:boolean,stroke:Record<string,unknown>)=>{state.strokes.push(stroke);},accountOf:(who:unknown)=>who,
     inputIsStale:()=>state.stale,mountedNpcFor:()=>state.mounted?{}:null,cancelFishingCastFor:()=>{},noteFight:()=>{},
     loadPlayerInventory:()=>({containers:containers()}),storedLit:(_kind:string,lit:boolean)=>lit,
     handsOccupiedFor:()=>false,requireUsableTool:()=>{},spendPlayerHunger:()=>{},recordPlayerStatistic:()=>{},
@@ -349,6 +353,67 @@ describe('authoritative player defenses',()=>{
     expect(f.stats.identity.find()!.vigourCenti).toBe(after);
     f.state.mounted=true;f.api.stepPlayerDefense(f.ctx,f.position.identity.find(),102n,collision);
     expect(f.ctx.db.player_combat_state.identity.find()!.kind).toBe('recovery');
+  });
+  it('turns a hit from the front aside with a held blade, and only while it is held',()=>{
+    const f=fixture(),p=f.position.identity.find()!,special=sim.weaponBlows(sim.bootstrapContentRegistry(),'sword')!.special,front={x:p.x,y:p.y+200},rear={x:p.x,y:p.y-200};
+    const struck=(tick:bigint,parryUntilTick:bigint)=>f.ctx.db.player_blow.identity.update({identity:f.ctx.sender,itemKind:'sword',move:'special',startedTick:tick-4n,struckTick:tick,strikes:1,readyTick:tick+9n,parryUntilTick,riposteUntilTick:0n,ripostePercent:100});
+    Object.assign(f.ctx.db,{world_npc:{by_chunk:{filter:()=>[]}}});
+    struck(100n,100n+BigInt(special.parry!));
+    expect(f.api.resolveDefendedPlayerHit(f.ctx,f.ctx.sender,101n,rear,1000).damageCenti).toBeGreaterThan(0);
+    expect(f.api.resolveDefendedPlayerHit(f.ctx,f.ctx.sender,101n,front,1000).damageCenti).toBe(0);
+    expect(f.ctx.db.player_blow.identity.find()).toMatchObject({ripostePercent:special.riposte!.damage,riposteUntilTick:101n+BigInt(special.riposte!.ticks)});
+    struck(100n,103n);expect(f.api.resolveDefendedPlayerHit(f.ctx,f.ctx.sender,104n,front,1000).damageCenti).toBeGreaterThan(0);
+  });
+  it('lets a small shield stop part of a hit in a narrow front, and a tall one all of it in a wide one',()=>{
+    const guards=(kind:string)=>sim.bootstrapContentRegistry().weaponKinds.get(`weapon_kind:${kind}`)!.guard!;
+    const small=guards('buckler'),round=guards('round_shield'),tall=guards('tall_shield');
+    expect(small.degrees).toBeLessThan(round.degrees);expect(round.degrees).toBeLessThan(tall.degrees);
+    expect(small.through).toBeGreaterThan(tall.through);expect(small.drain).toBeLessThan(tall.drain);
+  });
+  it('gathers a blow and lets it fall in two steps, with the wind-up measured by the world',()=>{
+    const f=fixture(),hand=(itemKind:string)=>f.inventory.set(33,{...f.inventory.get(33)!,itemKind}),light=sim.weaponBlows(sim.bootstrapContentRegistry(),'iron_great_sword')!.light;
+    const at=(tick:bigint)=>{f.clock.authorityTick=tick;},action=()=>f.ctx.db.player_position.identity.find()!.actionKind;
+    hand('iron_great_sword');
+    expect(()=>f.api.applyWeaponBlow(f.ctx,'fire','light')).toThrow('blow_not_begun');
+    f.api.applyWeaponBlow(f.ctx,'begin','light');expect(action()).toBe('blow_light_wind');
+    expect(()=>f.api.applyWeaponBlow(f.ctx,'fire','light')).toThrow('blow_not_ready');
+    at(100n+BigInt(light.windup));f.api.applyWeaponBlow(f.ctx,'fire','light');
+    expect(f.state.strokes).toMatchObject([{move:'light',percent:light.damage,paid:false}]);
+    expect(()=>f.api.applyWeaponBlow(f.ctx,'fire','light')).toThrow('blow_not_begun');
+    expect(()=>f.api.applyWeaponBlow(f.ctx,'begin','light')).toThrow('combat_recovery');
+  });
+  it('leaves the time between two blows to the blows, and never lets the older rest of a tool refuse one',()=>{
+    const f=fixture();f.inventory.set(33,{...f.inventory.get(33)!,itemKind:'stone_sword'});
+    f.api.spendToolVigour(f.ctx,f.ctx.sender,'stone_sword',100n,false,100,false,true);
+    expect(()=>f.api.validateToolVigourSpend(f.ctx,f.ctx.sender,'stone_sword',102n,false,100)).toThrow('swing_too_soon');
+    expect(()=>f.api.validateToolVigourSpend(f.ctx,f.ctx.sender,'stone_sword',102n,false,100,false,true)).not.toThrow();
+  });
+  it('asks for the skill of the arts, and lets no blow fall from another weapon, a seat or after a feint',()=>{
+    const f=fixture(),g=fixture({weapon_arts:1}),hand=(on:typeof f,itemKind:string)=>on.inventory.set(33,{...on.inventory.get(33)!,itemKind});
+    hand(f,'sword');hand(g,'sword');
+    expect(()=>f.api.applyWeaponBlow(f.ctx,'begin','special')).toThrow('weapon_arts_required');
+    expect(()=>g.api.applyWeaponBlow(g.ctx,'begin','special')).not.toThrow();
+    f.api.applyWeaponBlow(f.ctx,'begin','light');f.clock.authorityTick=110n;
+    hand(f,'iron_great_sword');expect(()=>f.api.applyWeaponBlow(f.ctx,'fire','light')).toThrow('blow_not_begun');
+    hand(f,'sword');f.ctx.db.player_seat.identity.update({identity:f.ctx.sender});
+    expect(()=>f.api.applyWeaponBlow(f.ctx,'fire','light')).toThrow('stand_before_action');
+    f.ctx.db.player_seat.identity.delete();f.api.applyWeaponBlow(f.ctx,'cancel','');
+    expect(()=>f.api.applyWeaponBlow(f.ctx,'fire','light')).toThrow('blow_not_begun');expect(f.state.strokes).toEqual([]);
+  });
+  it('leaps with a great axe, but not while roots hold the feet, nor off the deck of a ship',()=>{
+    const swing=(rooted:boolean,aboard=false)=>{
+      const f=fixture({weapon_arts:1}),leap=sim.weaponBlows(sim.bootstrapContentRegistry(),'double_axe')!.special;f.state.rooted=rooted;if(aboard)Object.assign(f.ctx.db,{passage_rider:{identity:{find:()=>({passage:'ship:1'})}}});expect(leap.leap).toBeGreaterThan(0);
+      f.inventory.set(33,{...f.inventory.get(33)!,itemKind:'double_axe'});f.api.applyWeaponBlow(f.ctx,'begin','special');f.clock.authorityTick=100n+BigInt(leap.windup);f.api.applyWeaponBlow(f.ctx,'fire','special');
+      const from=(f.state.strokes[0] as {from:{x:number;y:number}}).from,at=f.position.identity.find()!;return Math.hypot(from.x-at.x,from.y-at.y);
+    };
+    expect(swing(false)).toBeGreaterThan(0);expect(swing(true)).toBe(0);expect(swing(false,true)).toBe(0);
+  });
+  it('leaves no arm for a shield while the weapon in the hand is struck with both',()=>{
+    const f=fixture(),held=(itemKind:string)=>f.inventory.set(33,{...f.inventory.get(33)!,itemKind});
+    held('iron_great_sword');expect(()=>request(f,'block')).toThrow('shield_required');
+    held('sword');request(f,'block',2n);expect(f.ctx.db.player_combat_state.identity.find()!.kind).toBe('block');
+    held('iron_great_sword');f.api.stepPlayerDefense(f.ctx,f.position.identity.find(),101n,collision);
+    expect(f.ctx.db.player_combat_state.identity.find()!.kind).not.toBe('block');
   });
   it('only blocks the front and only dodges the first four committed ticks',()=>{
     const f=fixture();request(f,'block');const p=f.position.identity.find()!;

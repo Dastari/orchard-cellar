@@ -5,7 +5,7 @@ import * as sim from '@orchard/sim';
 
 const source = ts.createSourceFile('index.ts', readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
 function load(dependencies: Record<string, unknown>) {
-  const names = ['playerStatisticRowId', 'syncDelveCompletionKeepsake', 'recordDelveCompletion', 'dropDelveBook', 'finishRogueRun'];
+  const names = ['playerStatisticRowId', 'syncDelveCompletionKeepsake', 'recordDelveCompletion', 'dropDelveBook', 'dropDelveWeapon', 'finishRogueRun'];
   const text = names.map(name => source.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === name)!.getText(source)).join('\n');
   const code = ts.transpileModule(text + `\nreturn {${names.join(',')}};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
   return new Function(...Object.keys(dependencies), code)(...Object.values(dependencies));
@@ -35,7 +35,7 @@ function fixture() {
   const stats = new Map<string, Row>([identity, partner].map(id => [id.toHexString(), { identity: id, healthCenti: 99000 }]));
   const survival = new Map<string, Row>([identity, partner].map(id => [id.toHexString(), { identity: id, hungerCenti: 9900 }]));
   const known = new Set<string>(), dropped: Row[] = [];
-  let cleaned = 0;
+  let cleaned = 0, lucky = false;
   const ctx = { sender: identity, db: {
     world_clock: { id: { find: () => ({ authorityTick: 100n }) } },
     rogue_run: { id: { find: (id: bigint) => storedRun?.id === id ? storedRun : null, delete: () => { storedRun = null; } } },
@@ -59,7 +59,9 @@ function fixture() {
     player_statistic: { id: { find: (id: string) => statistics.get(id) ?? null } },
   } };
   let essence = 0; const kept: [string, string, number][] = [];
-  const api = load({ ...sim, contentRegistry: () => registry,
+  // The weapon at the end is a matter of luck; a test that is about something else has none.
+  const rollLoot: typeof sim.rollLoot = (loots, options) => lucky || options.lootId !== 'loot:delve_weapon' ? sim.rollLoot(loots, lucky ? { ...options, seedParts: ['a stroke of luck'] } : options) : { ...sim.rollLoot(loots, options), drops: [] };
+  const api = load({ ...sim, rollLoot, contentRegistry: () => registry,
     spellRow: (_db: unknown, id: typeof identity, spell: string) => known.has(`${id.toHexString()}:${spell}`) ? { learned: true } : null,
     dropWorldItemStack: (_ctx: unknown, row: Row) => { dropped.push(row); },
     clearRogueRoomRows: () => { cleaned++; }, takeDelveEssence: () => essence, stashOverflow: (_ctx: unknown, id: typeof identity, stack: { itemKind: string; quantity: number }) => { kept.push([id.toHexString(), stack.itemKind, stack.quantity]); },
@@ -72,6 +74,7 @@ function fixture() {
   });
   return { known, dropped, run, receipt, records, wins, knowledge, statistics, members, upgrades, stats, survival, positions,
     get cleaned() { return cleaned; },
+    beLucky: () => { lucky = true; },
     kept, findEssence: (amount: number) => { essence = amount; },
     finish: (patch = {}, fall?: { left?: boolean; by?: string }) => api.finishRogueRun(ctx, { ...run, ...patch }, fall),
     reconnect: () => api.syncDelveCompletionKeepsake(ctx, identity, 200n),
@@ -127,6 +130,13 @@ describe('Delve completion return-home reward', () => {
     expect(f.dropped).toEqual([{ spaceId: 0, x: 5, y: 6, itemKind: 'daybreak_book', quantity: 1, durability: 0, droppedAtTick: 100n, reservedFor: expect.objectContaining({}) }]);
     expect((f.dropped[0]!.reservedFor as { toHexString(): string }).toHexString()).toBe('player');
     const lost = fixture(); Object.assign(lost.run, { phase: 'combat' }); lost.finish(); expect(lost.dropped).toEqual([]);
+  });
+  it('may leave a rare weapon at the entrance, whole and for the winner alone, and never after a defeat', () => {
+    const f = fixture(); f.known.add('player:daybreak').add('partner:daybreak'); f.beLucky(); f.finish();
+    const { itemKind } = f.dropped[0]! as { itemKind: string }, item = sim.bootstrapContentRegistry().items.get(`item:${itemKind}`)!;
+    expect(item.quality).toBe('legendary');
+    expect(f.dropped.map(({ reservedFor, durability, spaceId }) => [(reservedFor as { toHexString(): string }).toHexString(), durability, spaceId])).toEqual(['player', 'partner'].map(owner => [owner, item.durability!.max, 0]));
+    const lost = fixture(); lost.beLucky(); Object.assign(lost.run, { phase: 'combat' }); lost.finish(); expect(lost.dropped).toEqual([]);
   });
   it('does not trust a complete caller snapshot for death, abandonment, early rooms or non-guardian endings', () => {
     for (const patch of [{ phase: 'combat' }, { phase: 'reward' }, { phase: 'doors' }, { roomNumber: 3 }, { roomKind: 'treasure' }]) {

@@ -157,6 +157,380 @@
     ]
   },
   {
+    "id": "loot:delve_weapon",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "weapon",
+        "rollTag": "delve.weapon_kind",
+        "entries": [
+          {
+            "id": "moonlit_great_sword",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:moonlit_great_sword",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "ember_great_axe",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:ember_great_axe",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "thunder_hammer",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:thunder_hammer",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "frost_spear",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:frost_spear",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "moon_halberd",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:moon_halberd",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "star_daggers",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:star_daggers",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "storm_pole",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:storm_pole",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "ember_whip",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:ember_whip",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "star_knife_belt",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:star_knife_belt",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "glass_rapier",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:glass_rapier",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "frost_axe",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:frost_axe",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "sun_mace",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:sun_mace",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "moon_dagger",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:moon_dagger",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "dawn_sword",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:dawn_sword",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "comet_bow",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:comet_bow",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "moth_bow",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:moth_bow",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "raven_crossbow",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:raven_crossbow",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "mirror_buckler",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:mirror_buckler",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "dawn_shield",
+            "weight": 1,
+            "conditions": [
+              {
+                "rareRoll": {
+                  "seedTag": "delve.weapon",
+                  "comparison": "lt",
+                  "threshold": 1,
+                  "outOf": 10
+                }
+              }
+            ],
+            "target": {
+              "item": "item:dawn_shield",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "loot:dig_clay",
     "kind": "loot",
     "schemaVersion": 1,
@@ -715,6 +1089,37 @@
               "item": "item:treasure_map",
               "min": 1,
               "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "scales",
+        "conditions": [
+          {
+            "context": {
+              "key": "quality",
+              "operator": "eq",
+              "value": "rare"
+            }
+          },
+          {
+            "rareRoll": {
+              "seedTag": "fishing.scale",
+              "comparison": "lt",
+              "threshold": 30,
+              "outOf": 100
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "scale",
+            "weight": 1,
+            "target": {
+              "item": "item:scale",
+              "min": 1,
+              "max": 2
             }
           }
         ]

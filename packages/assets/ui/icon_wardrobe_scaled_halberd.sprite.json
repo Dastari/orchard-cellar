@@ -1,0 +1,67 @@
+{
+  "name": "icon_wardrobe_scaled_halberd",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "............0010",
+        ".......0..00210.",
+        "....0012002210..",
+        ".....00123330...",
+        ".......045667788",
+        ".......89366a4b8",
+        "......c9d46a4b8.",
+        ".....cec4aa4998.",
+        "....cec.444988..",
+        "...cec..8b98....",
+        "..cec...888.....",
+        ".cec............",
+        "cec.............",
+        "cc..............",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2a1626",
+    "1": "#c3a17c",
+    "2": "#fff3d6",
+    "3": "#0b2f3f",
+    "4": "#15162b",
+    "5": "#d6ffc4",
+    "6": "#7be88a",
+    "7": "#08202e",
+    "8": "#0d0c1a",
+    "9": "#c2cfde",
+    "a": "#2cc06a",
+    "b": "#5b6789",
+    "c": "#160916",
+    "d": "#3c4366",
+    "e": "#995a44"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_scaled_halberd.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_scaled_halberd.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

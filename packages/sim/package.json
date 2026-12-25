@@ -183,6 +183,8 @@
     "./fishing": "./src/fishing.ts",
     "./fruit-seeds": "./src/fruit-seeds.ts",
     "./spell-book": "./src/spell-book.ts",
+    "./blows": "./src/blows.ts",
+    "./weapon-kinds": "./src/weapon-kinds.ts",
     "./grimoire": "./src/grimoire.ts",
     "./grimoire-fixture": "./src/grimoire.fixture.ts",
     "./industry-skills": "./src/industry-skills.ts",

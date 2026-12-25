@@ -10,6 +10,7 @@ import type { GearSetContentDefinition } from './gear-set-definition.js';
 import type { ZoneContentDefinition } from './zone-definition.js';
 import type { SeaContentDefinition } from './sea-definition.js';
 import type { SpellContentDefinition } from './spell-definition.js';
+import type { WeaponKindContentDefinition } from './weapon-kind-definition.js';
 import type { SpellTrailContentDefinition } from './spell-trail-definition.js';
 import type { GearContentDefinition } from './gear-definition.js';
 import { fillNamesIn } from './name-references.js';
@@ -119,6 +120,8 @@ export interface ContentRegistry {
   readonly spells: ReadonlyMap<string, SpellContentDefinition>;
   /** Found-spell page trails (`grimoireCatalogue` compiles these). */
   readonly spellTrails: ReadonlyMap<string, SpellTrailContentDefinition>;
+  /** How each kind of weapon and shield strikes, shoots and covers. */
+  readonly weaponKinds: ReadonlyMap<string, WeaponKindContentDefinition>;
   /** Named places: `placeAreas` (place-definition.ts) measures them. */
   readonly places: ReadonlyMap<string, PlaceContentDefinition>;
   /** Action permissions by land and role: `checkLandAction` (land-rules.ts) reads them. */
@@ -244,6 +247,7 @@ export function buildContentRegistry(
   const machines = shown.filter((definition): definition is MachineContentDefinition => definition.kind === 'machine');
   const spells = shown.filter((definition): definition is SpellContentDefinition => definition.kind === 'spell');
   const spellTrails = shown.filter((definition): definition is SpellTrailContentDefinition => definition.kind === 'spell_trail');
+  const weaponKinds = shown.filter((definition): definition is WeaponKindContentDefinition => definition.kind === 'weapon_kind');
   const places = shown.filter((definition): definition is PlaceContentDefinition => definition.kind === 'place');
   const landRules = shown.filter((definition): definition is LandRulesContentDefinition => definition.kind === 'land_rules');
   const seas = shown.filter((definition): definition is SeaContentDefinition => definition.kind === 'sea');
@@ -285,6 +289,7 @@ export function buildContentRegistry(
     machines: new ImmutableMap(machines.map(definition => [definition.id, definition] as const)),
     spells: new ImmutableMap(spells.map(definition => [definition.id, definition] as const)),
     spellTrails: new ImmutableMap(spellTrails.map(definition => [definition.id, definition] as const)),
+    weaponKinds: new ImmutableMap(weaponKinds.map(definition => [definition.id, definition] as const)),
     places: new ImmutableMap(places.map(definition => [definition.id, definition] as const)),
     landRules: new ImmutableMap(landRules.map(definition => [definition.id, definition] as const)),
     seas: new ImmutableMap(seas.map(definition => [definition.id, definition] as const)),

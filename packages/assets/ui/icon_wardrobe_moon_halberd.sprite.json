@@ -1,0 +1,65 @@
+{
+  "name": "icon_wardrobe_moon_halberd",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..............0.",
+        ".............00.",
+        "......1....0020.",
+        "......111134250.",
+        ".......161370040",
+        ".......11893.050",
+        ".......339710550",
+        ".......3a31b1c50",
+        "......3a3.177540",
+        ".....320005c540.",
+        "....3a30555540..",
+        "...3a3..00000...",
+        "..3a3...........",
+        ".3a3............",
+        "3a3.............",
+        ".3.............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1c1b36",
+    "1": "#3a1018",
+    "2": "#2a2a4c",
+    "3": "#160916",
+    "4": "#ffffff",
+    "5": "#d8e5f0",
+    "6": "#1c8cf0",
+    "7": "#5a1a1c",
+    "8": "#fff0a0",
+    "9": "#f99c1c",
+    "a": "#763f38",
+    "b": "#ffcb3a",
+    "c": "#7c8bb4"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_moon_halberd.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_moon_halberd.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

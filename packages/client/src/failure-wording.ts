@@ -27,6 +27,10 @@ export const KNOWN_FAILURES = [
   ['inventory_full', 'Not enough inventory space'],
   ['container_full', 'Not enough inventory space'],
   ['insufficient_vigour', 'Insufficient vigour'],
+  ['shield_required', 'You need a shield, and an arm that is free for it'],
+  ['weapon_arts_required', 'Learn Weapon Arts in the combat skills first'],
+  ['blow_not_known', 'This cannot be done with what you hold'],
+  ['combat_recovery', 'Still busy with the last blow'],
   ['anvil_copper_missing', 'Anvil repair needs 5 copper'],
   ['anvil_not_in_reach', 'Face a nearby anvil'],
   // Every slot rule (allow and deny lists, item types, take-only outputs) refuses with this one code.

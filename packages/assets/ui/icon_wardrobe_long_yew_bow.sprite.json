@@ -1,0 +1,60 @@
+{
+  "name": "icon_wardrobe_long_yew_bow",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".0..............",
+        "00..............",
+        "0100000.........",
+        ".01223300.......",
+        "..00002230......",
+        "....1.00240.....",
+        ".....1..0560....",
+        "......1..0220...",
+        ".......1..020...",
+        "........1.0320..",
+        ".........1.020..",
+        "..........1020..",
+        "...........020..",
+        "...........010..",
+        "............0170",
+        ".............00."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#260a18",
+    "1": "#ffffff",
+    "2": "#bf5238",
+    "3": "#eee8d8",
+    "4": "#214488",
+    "5": "#4a9fe2",
+    "6": "#8fd2fa",
+    "7": "#abbcd6"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_long_yew_bow.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_long_yew_bow.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

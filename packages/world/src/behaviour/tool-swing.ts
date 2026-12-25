@@ -3,6 +3,10 @@ export interface ToolSwingContact {
   readonly prepaid: true;
   /** Power Swing: this swing was rested long enough to strike harder. */
   readonly power?: boolean;
+  /** Of the damage of the weapon, for the blow of a weapon kind. */
+  readonly percent?: number;
+  /** Struck with something else than the thing in the hand: a shield. */
+  readonly baseDamageCenti?: number;
 }
 
 export interface SwingTarget {

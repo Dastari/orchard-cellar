@@ -1,0 +1,66 @@
+{
+  "name": "icon_wardrobe_war_bill",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".............0..",
+        "...........000..",
+        ".....000..010...",
+        ".....00200100...",
+        ".......03440200.",
+        ".......044224210",
+        ".....5678224000.",
+        "...5598a0200....",
+        "...59bc6.0......",
+        "...cbc..........",
+        "..cdc...........",
+        ".cdc............",
+        "cdc.............",
+        "cc..............",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#15152b",
+    "1": "#ffffff",
+    "2": "#5f7fae",
+    "3": "#1d2140",
+    "4": "#c9def0",
+    "5": "#2c081c",
+    "6": "#3a1018",
+    "7": "#fff0a0",
+    "8": "#5a1a1c",
+    "9": "#f56c55",
+    "a": "#f99c1c",
+    "b": "#420c26",
+    "c": "#160916",
+    "d": "#995a44"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_war_bill.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_war_bill.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

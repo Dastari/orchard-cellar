@@ -201,7 +201,7 @@ import { benchWorkTerms } from '@orchard/sim/bench-work';
 import { HOT_WORK_REACH, metalHeat } from '@orchard/sim/smithing';
 import { TradeBenchFactsMemo } from './content/trade-bench-facts.js';
 import { ammunitionInReach, carriedItemCounts, clientBackpackSlotCapacity, equippedBackpackCapacity, pouchesInReach, reachableCarriedRows } from './backpack-capacity.js';
-import { levelBalance, stepWithStatus, zoneAt, lowWalkSpeedPermille, type TimingProjection, LANTERN_WATCH_TILES, boatSpeedPermille, industrySkillEffects, movePlayerMounted, sailingSkillEffects, windVectorForMode, caveWhispererTarget, discoveryExperience, explorerSkillEffects, keenSensesEntrances, pathfinderSpeedPermille, spaceEntrances, runtimeActivityExperience, cargoAddress, AUTHORITY_TICK_MS, AUTHORITY_HZ, MAIN_HAND_SELECTED_SLOT, selectedSlotCell, compileEquipmentLoadout, itemContainerContentResolver, ACTIVE_EQUIPMENT_SLOT_INDEXES, activeEquipmentSlotAccepts, HUNGER_MAX_CENTI, BASE_BACKPACK_CAPACITY, CHEST_STORAGE_CAPACITY, CROP_WATERING_TICKS, BOW_MAX_CHARGE_MS, BOW_MAX_PROJECTILE_FLIGHT_TICKS, BOW_MAX_TARGET_RANGE_PIXELS, BOW_MIN_TARGET_RANGE_PIXELS, CHEST_INTERACTION_REACH_FIXED, CAMPFIRE_INTERACTION_REACH_FIXED, FIXED_UNITS_PER_PIXEL, INPUT_REFRESH_STEPS, SIM_STEPS_PER_AUTHORITY_TICK, SIM_TICKS_PER_SECOND, SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_VERSION, TILE_SIZE_FIXED, TICKS_PER_DAY, SKILL_TRACKS, TOPSIDE_SPACE_ID, authorityDayProgress, authorityTickAtDayProgress, calendarAtTick, canAdministerWorld, craftingStationWithinReach, runtimeCropDefinition, runtimeCropDefinitionForSeed, cropPlantingRefusal, resourceIsOpen, runtimeResourcePerception, runtimeNpcMount, runtimeNpcDefinition, runtimeObjectIrrigatesTile, runtimeObjectProtectsCropSeasons, cropGrowthAt, bowChargedRangePixels, bowChargeTracerFraction, bowChargeVigourCostCenti, bowDrawProgressMs, bowDrawTimeMs, combatSkillEffects, bowProjectileArcPresentation, bowProjectileOrigin, bowProjectileRangePixels, firstProjectileBlock, bowProjectileTargetOrigin, bowShotForTarget, directionFromAim, directionUnitVector, encodedBowTargetAim, isWindDirectionMode, isWeatherMode, lunarIlluminationAtAuthorityTick, lunarPhaseAtAuthorityTick, homesteadPathTiles, homesteadPortalName, HOMESTEAD_GATE_TILE, HOMESTEAD_TENT_TILE, cellarOreKindAt, runtimeLandmarkCampfirePlans, hearthLobbyFurnitureObstacles, homesteadTentFootprint, homesteadMarkerPlacementTiles, homesteadBoundaryTiles, homesteadPlotBounds, homesteadPlayableTile, runtimeHomesteadBuildDefinition, homesteadBuildDefinitions, homesteadBuildFootprintTiles, instanceSpaceRowFor, isBreakableRockKind, isChoppableTreeKind, isMineableOreKind, miningHitsUntilYield, miningNodeRichnessLabel, mixedNodeStoneChancePercent, miningWorkPerHit, MINING_YIELD_WORK, fishingCastTicks, projectileTraversalCollision, forwardSwingTargetInReach, survivalResourceInitialHealth, survivalResourceObstacle, treeGrowthStageName, isMountWithinReach, runtimeEffectDefinition, runtimeItemContainerSize, runtimeItemDefinition, runtimeItemSalePremium, runtimeObjectContainerSize, runtimeRangedWeaponDefinition, runtimeToolDefinition, runtimeWeaponBaseDamageCenti, runtimeVigourDefinition, runtimeHomesteadUpgradeRank, coinPurseFromBronze, itemActionRejection, isPlayerAppearanceSelection, runtimePlayerAppearanceCatalog, isSkillTrack, runtimePlaceableDefinition, placeableObjectDefinition, questObjectiveProgress, richSoilGrowthTicks, estateVintageTier, runtimeCreatureDefinition, runtimeCreatureIsHuntable, runtimeResolveCreatureStats, nextWeatherMode, nextWindDirectionMode, weatherVisualState, collisionTileIsBlockedAtPlane, shiftAuthorityDay, simTickOfDayAtAuthorityTick, movePlayer, mountedSpeed, boatPlacementClear, tileTargetInReach, vesselCollision, movePlayerAtSpeedPermille, modifiersForEffects, guildAttributeModifiers, type GuildMembershipState, DELVE_COURSE_SHARE, nearestTileTarget, normalizedBowAim, playerHitboxBounds, tileTargetIsBlocked, tileTargetWithinFixedReach, tileToolInteractionOrigin, playerInteractionOrigin, resourceToolReachFixed, resourceToolForwardOffsetFixed, toolUsesForwardSwing, resolveStatsWithProfile, runtimeCharacterCombatBalance, resolveSprintAbility, runtimeSprintAbilityDefinition, resolveModifierTarget, sprintVigourCostForSteps, type CollisionMap, type CollisionObstacle, type CraftingStation, type Direction, type MerchantCartLine, type PlayerState, type PlayerAppearanceSelection, type SpaceDefinition, type WeatherMode, type WindDirectionMode, type HomesteadUpgradeMechanic, type MiningNodeClass, type ProcessAdapter, rogueUpgradeDefinition, rogueUpgradeModifiers, SURVIVAL_BIOMES, SURVIVAL_WORLD_SIZE, type GeneratedSurvivalDecoration, settledAppearance, fairWindPercent, type Vec2Fixed, hasPublishedGround, TREASURE_MAP, fishingHour, type FishingHour } from '@orchard/sim';
+import { levelBalance, stepWithStatus, zoneAt, lowWalkSpeedPermille, type TimingProjection, LANTERN_WATCH_TILES, boatSpeedPermille, industrySkillEffects, movePlayerMounted, sailingSkillEffects, windVectorForMode, caveWhispererTarget, discoveryExperience, explorerSkillEffects, keenSensesEntrances, pathfinderSpeedPermille, spaceEntrances, runtimeActivityExperience, cargoAddress, AUTHORITY_TICK_MS, AUTHORITY_HZ, MAIN_HAND_SELECTED_SLOT, selectedSlotCell, compileEquipmentLoadout, itemContainerContentResolver, ACTIVE_EQUIPMENT_SLOT_INDEXES, activeEquipmentSlotAccepts, HUNGER_MAX_CENTI, BASE_BACKPACK_CAPACITY, CHEST_STORAGE_CAPACITY, CROP_WATERING_TICKS, BOW_MAX_CHARGE_MS, BOW_MAX_PROJECTILE_FLIGHT_TICKS, BOW_MAX_TARGET_RANGE_PIXELS, BOW_MIN_TARGET_RANGE_PIXELS, CHEST_INTERACTION_REACH_FIXED, CAMPFIRE_INTERACTION_REACH_FIXED, FIXED_UNITS_PER_PIXEL, INPUT_REFRESH_STEPS, SIM_STEPS_PER_AUTHORITY_TICK, SIM_TICKS_PER_SECOND, SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_VERSION, TILE_SIZE_FIXED, TICKS_PER_DAY, SKILL_TRACKS, TOPSIDE_SPACE_ID, authorityDayProgress, authorityTickAtDayProgress, calendarAtTick, canAdministerWorld, craftingStationWithinReach, runtimeCropDefinition, runtimeCropDefinitionForSeed, cropPlantingRefusal, resourceIsOpen, runtimeResourcePerception, runtimeNpcMount, runtimeNpcDefinition, runtimeObjectIrrigatesTile, runtimeObjectProtectsCropSeasons, cropGrowthAt, bowChargedRangePixels, bowChargeTracerFraction, bowChargeVigourCostCenti, bowDrawProgressMs, bowDrawTimeMs, combatSkillEffects, bowProjectileArcPresentation, bowProjectileOrigin, bowProjectileRangePixels, firstProjectileBlock, bowProjectileTargetOrigin, bowShotForTarget, directionFromAim, directionUnitVector, encodedBowTargetAim, isWindDirectionMode, isWeatherMode, lunarIlluminationAtAuthorityTick, lunarPhaseAtAuthorityTick, homesteadPathTiles, homesteadPortalName, HOMESTEAD_GATE_TILE, HOMESTEAD_TENT_TILE, cellarOreKindAt, runtimeLandmarkCampfirePlans, hearthLobbyFurnitureObstacles, homesteadTentFootprint, homesteadMarkerPlacementTiles, homesteadBoundaryTiles, homesteadPlotBounds, homesteadPlayableTile, runtimeHomesteadBuildDefinition, homesteadBuildDefinitions, homesteadBuildFootprintTiles, instanceSpaceRowFor, isBreakableRockKind, isChoppableTreeKind, isMineableOreKind, miningHitsUntilYield, miningNodeRichnessLabel, mixedNodeStoneChancePercent, miningWorkPerHit, MINING_YIELD_WORK, fishingCastTicks, projectileTraversalCollision, forwardSwingTargetInReach, survivalResourceInitialHealth, survivalResourceObstacle, treeGrowthStageName, isMountWithinReach, runtimeEffectDefinition, runtimeItemContainerSize, runtimeItemDefinition, runtimeItemSalePremium, runtimeObjectContainerSize, runtimeRangedWeaponDefinition, runtimeToolDefinition, runtimeWeaponBaseDamageCenti, runtimeVigourDefinition, runtimeHomesteadUpgradeRank, coinPurseFromBronze, itemActionRejection, isPlayerAppearanceSelection, runtimePlayerAppearanceCatalog, isSkillTrack, runtimePlaceableDefinition, placeableObjectDefinition, questObjectiveProgress, richSoilGrowthTicks, estateVintageTier, runtimeCreatureDefinition, runtimeCreatureIsHuntable, runtimeResolveCreatureStats, nextWeatherMode, nextWindDirectionMode, weatherVisualState, collisionTileIsBlockedAtPlane, shiftAuthorityDay, simTickOfDayAtAuthorityTick, movePlayer, mountedSpeed, boatPlacementClear, tileTargetInReach, vesselCollision, movePlayerAtSpeedPermille, modifiersForEffects, guildAttributeModifiers, type GuildMembershipState, DELVE_COURSE_SHARE, nearestTileTarget, normalizedBowAim, playerHitboxBounds, tileTargetIsBlocked, tileTargetWithinFixedReach, tileToolInteractionOrigin, playerInteractionOrigin, resourceToolReachFixed, resourceToolForwardOffsetFixed, toolUsesForwardSwing, resolveStatsWithProfile, runtimeCharacterCombatBalance, resolveSprintAbility, runtimeSprintAbilityDefinition, resolveModifierTarget, sprintVigourCostForSteps, type CollisionMap, type CollisionObstacle, type CraftingStation, type Direction, type MerchantCartLine, type PlayerState, type PlayerAppearanceSelection, type SpaceDefinition, type WeatherMode, type WindDirectionMode, type HomesteadUpgradeMechanic, type MiningNodeClass, type ProcessAdapter, rogueUpgradeDefinition, rogueUpgradeModifiers, SURVIVAL_BIOMES, SURVIVAL_WORLD_SIZE, type GeneratedSurvivalDecoration, settledAppearance, fairWindPercent, type Vec2Fixed, hasPublishedGround, TREASURE_MAP, fishingHour, type FishingHour, FULL_DRAW_MS, rotatedShot } from '@orchard/sim';
 import {
   clientSpaceDefinition,
   spacePresentationKey,
@@ -380,6 +380,10 @@ import { CharacterNamePrompt, FarmVisitorCard } from '@orchard/ui';
 import { NpcInteractionUi } from '@orchard/ui';
 import { TradeUi } from '@orchard/ui';
 import { BACKPACK_EQUIPMENT_INDEX, OFF_HAND_EQUIPMENT_INDEX } from '@orchard/ui';
+import { nextLightMove, type BlowMove } from '@orchard/sim/blows';
+import { blowAction, shieldGuard, specialVolley, weaponBlows, weaponDraw, weaponKindOf, type SeenMove } from '@orchard/sim/weapon-kinds';
+import { BlowInput, type BlowBook, WEAPON_ART_KEY } from './blow-input.js';
+import { blowSounds, ownHitStop } from './blow-trails.js';
 import { agoWords, QuestTracker, type QuestLogReward, type QuestTrackerEntry } from '@orchard/ui';
 import { HomesteadBuildPalette, type HomesteadBuildPaletteModel } from '@orchard/ui';
 import type { QuestLogEntry } from '@orchard/ui';
@@ -2648,6 +2652,76 @@ function softwareKeyboardInset(uiScale: number): number {
   return obscuredCssPixels < 80 ? 0 : Math.max(0, obscuredCssPixels - hudBottomInset()) / uiScale;
 }
 
+/** The weapon in the hand of the player (wiki: Systems/Weapon Kinds). */
+let blowKind = '', lastBlow: { readonly move: string; readonly readyTick: bigint } | null = null;
+const blowClock = (now = performance.now()): bigint => BigInt(Math.floor(now / AUTHORITY_TICK_MS));
+const shieldKind = (): string => latestSnapshot.playerCells.get({ container: 'equipment', index: OFF_HAND_EQUIPMENT_INDEX })?.itemKind ?? '';
+const blocking = (): boolean => latestSnapshot.combatState?.kind === 'block';
+const weaponArts = (): boolean => combatSkillEffects(latestSnapshot.content.registry, trainedSkillRanks(latestSnapshot)).weaponArts;
+function blowBook(): BlowBook {
+  const registry = latestSnapshot.content.registry, kind = selectedItem(latestSnapshot), blows = weaponBlows(registry, kind);
+  return { next: nextLightMove(lastBlow, blowClock(), blows?.follow ?? 0), blow: move => move === 'push' ? shieldGuard(registry, shieldKind())?.push ?? null : blows?.[move] ?? null };
+}
+/** What the blow costs now, or null when the thing in the hand cannot strike. Says why not. */
+function blowCost(move: SeenMove, kind: string): number | null {
+  const rejection = itemActionRejection(selectedItemRow(latestSnapshot), [], () => null, value => runtimeDurabilityDefinition(latestSnapshot.content.registry, value) !== null);
+  if (rejection !== null) { setFailureToast(new Error(rejection)); return null; }
+  const balance = runtimeCharacterCombatBalance(latestSnapshot.content.registry), base = runtimeVigourDefinition(latestSnapshot.content.registry, kind)?.costCenti, blow = blowBook().blow(move);
+  if (balance === null || base === undefined || blow === null) return null;
+  const cost = resolveModifierTarget('toolVigourCost', Math.ceil(base * blow.cost / 100), snapshotPlayerModifiers(latestSnapshot), balance), stats = latestSnapshot.stats;
+  if (stats !== null && (optimisticVigourCenti ?? stats.vigourCenti) < cost) { vigourDenyTicks = 24; setToast('Insufficient vigour', 'failure', 90); return null; }
+  return cost;
+}
+/** Tells the world, one after the other; a wind-up it refuses ends the blow here too. */
+function tellBlow(phase: 'begin' | 'fire' | 'cancel', move: BlowMove | 'push', token: number | null): void {
+  const send = async (again: boolean): Promise<void> => {
+    try { await network.useSelected('secondary', { phase, actionId: move }); } catch (error) {
+      // The line was a little faster than the arm: once more.
+      if (phase === 'fire' && again && error instanceof Error && error.message.includes('blow_not_ready')) { await new Promise(done => { setTimeout(done, AUTHORITY_TICK_MS); }); return send(false); }
+      throw error;
+    }
+  };
+  void send(true).catch((error: unknown) => {
+    if (token !== null) localActionPresentation.reject(token); if (phase === 'cancel') return; blowInput.reject();
+    if (!(error instanceof Error && /combat_recovery|blow_already_begun|blow_not_begun/.test(error.message))) setFailureToast(error);
+  }).finally(() => { if (phase === 'fire') optimisticVigourCenti = null; });
+}
+const blowInput: BlowInput = new BlowInput({
+  begin: (move, shown) => {
+    const kind = selectedItem(latestSnapshot); if (blowCost(shown, kind) === null) return false;
+    blowKind = kind; tellBlow('begin', move, startPredictedAction(blowAction(shown, false))); return true;
+  },
+  grow: () => { const before = blowBook().blow('light')?.windup ?? 0; tellBlow('begin', 'heavy', startPredictedAction(blowAction('heavy', false), before * AUTHORITY_TICK_MS)); },
+  fire: (shown, again) => {
+    const now = performance.now(), blow = blowBook().blow(shown), cost = again > 0 ? 0 : blowCost(shown, blowKind) ?? 0;
+    if (latestSnapshot.stats !== null && again === 0) optimisticVigourCenti = Math.max(0, (optimisticVigourCenti ?? latestSnapshot.stats.vigourCenti) - cost);
+    if (blow !== null && again === 0) lastBlow = { move: shown, readyTick: blowClock(now) + BigInt(blow.strike * (blow.strikes ?? 1) + blow.recovery) };
+    ownHitStop.strike(shown, now); if (blow !== null) for (const sound of blowSounds(blow, weaponKindOf(latestSnapshot.content.registry, blowKind)?.id ?? '')) audio.emit(sound);
+    tellBlow('fire', shown === 'second' ? 'light' : shown, again > 0 ? null : startPredictedAction(blowAction(shown, true)));
+    if (again === 0) glanceSwing(latestSnapshot, blowKind);
+  },
+  cancel: () => { localActionPresentation.reset(); tellBlow('cancel', 'light', null); },
+});
+function pressBlow(move: BlowMove | 'push'): void { blowInput.press(move, blowBook, performance.now()); }
+/** The special blow of a weapon, the special shot of a bow that is being drawn. */
+let specialShot = false;
+function pressSpecial(): void {
+  const registry = latestSnapshot.content.registry, kind = weaponKindOf(registry, selectedItem(latestSnapshot)); if (kind?.blows === undefined && kind?.draw === undefined) return;
+  if (!weaponArts()) { setToast('Learn Weapon Arts in the combat skills first', 'info', 150); return; }
+  if (kind.blows !== undefined) { pressBlow('special'); return; }
+  if (bowChargeStartedAtMs === null) { setToast(touchControls.available ? `Draw first, then tap F for ${kind.draw!.special.name}` : `Draw first, then press Y for ${kind.draw!.special.name}`, 'info', 150); return; }
+  specialShot = !specialShot; setToast(specialShot ? `${kind.draw!.special.name}: draw it fully` : 'A plain shot', 'info', 90);
+}
+/** How far the thing in the hand shoots, in pixels. */
+function shotRangePixels(): number { return weaponDraw(latestSnapshot.content.registry, selectedItem(latestSnapshot))?.rangePixels ?? BOW_MAX_TARGET_RANGE_PIXELS; }
+let attackTouched = false;
+function updateBlow(): void {
+  // The thumb left the button: what was wound up falls.
+  if (attackTouched && !touchControls.attackHeld) { attackTouched = false; blowInput.release(performance.now()); }
+  if (blowInput.busy && (!blowInputAvailable() || selectedItem(latestSnapshot) !== blowKind)) blowInput.drop();
+  blowInput.step(performance.now());
+}
+
 const defenseHoldInput=new DefenseHoldInput(
   (action,aim)=>network.combatDefense(action,aim.x,aim.y),
   error=>setToast(error instanceof Error ? error.message : String(error),'failure'),
@@ -2658,11 +2732,13 @@ function defenseAim(): {x: number; y: number} {
   return {x: /left/i.test(facing) ? -1 : /right/i.test(facing) ? 1 : 0,
     y: /up/i.test(facing) ? -1 : /down/i.test(facing) ? 1 : 0};
 }
-function defenseInputAvailable(): boolean {
-  return worldTouchActionAvailable() && !document.hidden && !interfaceHidden && !homesteadBuildMode
+/** The hands are free for a blow. A hidden interface does not bind them. */
+function blowInputAvailable(): boolean {
+  return worldTouchActionAvailable() && !document.hidden && !homesteadBuildMode
     && !overworldUi.blockingUpdatePromptVisible && latestSnapshot.tradeSession === null
     && !characterNamePrompt.isActive && !npcInteractionUi.active && !spyglass.looking;
 }
+function defenseInputAvailable(): boolean { return blowInputAvailable() && !interfaceHidden; }
 function releaseDefenseHold(): void { defenseHoldInput.release(); }
 function updateDefenseHold(): void {
   defenseHoldInput.update(defenseInputAvailable() && (keys.has('KeyX') || touchControls.blockHeld),defenseAim(),performance.now());
@@ -3810,7 +3886,7 @@ function update(): void {
   })) refreshCollision(snapshot);
   syncTouchControls();
   if (!worldTouchActionAvailable()) worldTouchInput.reset();
-  updateDefenseHold();
+  updateDefenseHold(); updateBlow();
   const defending = snapshot.combatState?.kind === 'dodge' || snapshot.combatState?.kind === 'block';
   if (perfectGuardWatch.observe(snapshot.combatState?.perfectGuardTick)) {
     perfectGuardUntilMs = performance.now() + 350;
@@ -4043,7 +4119,7 @@ function update(): void {
     const startedAtMs = combatTextNow + delayMs;
     floatingCombatTexts.push({ ...commit, startedAtMs });
     if (commit.targetKind === 'npc') {
-      npcHitFeedback.set(commit.targetId, startedAtMs);
+      npcHitFeedback.set(commit.targetId, startedAtMs); ownHitStop.hit(combatTextNow);
       const target = snapshot.npcs.get(commit.targetId);
       if (target) {
         worldSounds.at({ action: 'strike', material: 'body', ...(delayMs > 0 ? { delay: delayMs / 1_000 } : {}) }, target, target.spaceId);
@@ -4565,10 +4641,10 @@ function drawBowAimGuide(
   const aim = cursorAimVector();
   if (aim === null) return false;
   const chargeMs = currentBowChargeMs();
-  const encodedAim = encodedBowTargetAim(aim.x, aim.y, BOW_MAX_TARGET_RANGE_PIXELS);
+  const encodedAim = encodedBowTargetAim(aim.x, aim.y, shotRangePixels());
   if (encodedAim === null) return false;
   const normalizedAim = normalizedBowAim(encodedAim.x, encodedAim.y);
-  const shot = bowShotForTarget(encodedAim.x, encodedAim.y, BOW_MAX_TARGET_RANGE_PIXELS);
+  const shot = bowShotForTarget(encodedAim.x, encodedAim.y, shotRangePixels());
   if (normalizedAim === null || shot === null) return false;
   const mounted = localMount(latestSnapshot) !== null;
   const origin = bowProjectileOrigin(predicted.position, normalizedAim, mounted);
@@ -4578,12 +4654,12 @@ function drawBowAimGuide(
   );
   const targetDistance = Math.max(
     BOW_MIN_TARGET_RANGE_PIXELS,
-    shot.rangeFraction * BOW_MAX_TARGET_RANGE_PIXELS,
+    shot.rangeFraction * shotRangePixels(),
   );
   const chargedTracerFraction = bowChargeTracerFraction(
     chargeMs,
     targetDistance,
-    BOW_MAX_TARGET_RANGE_PIXELS,
+    shotRangePixels(),
   );
   const dots = Math.max(2, Math.floor(range / 12));
   const pixel = Math.max(1, Math.round(zoom));
@@ -8847,9 +8923,10 @@ function releaseBowShot(): void {
     ?? 0;
   const startPromise = bowChargeAuthorityPromise;
   clearBowChargePresentation();
+  const ammunition = ammunitionInReach(latestSnapshot.content.registry, latestSnapshot.playerCells.carried(), latestSnapshot.filledCells, latestSnapshot.survival?.debugBackpackSlots ?? 0, explorerSkills(latestSnapshot).deepPockets);
   const rejection = itemActionRejection(
     selectedItemRow(latestSnapshot),
-    ammunitionInReach(latestSnapshot.content.registry, latestSnapshot.playerCells.carried(), latestSnapshot.filledCells, latestSnapshot.survival?.debugBackpackSlots ?? 0, explorerSkills(latestSnapshot).deepPockets),
+    ammunition,
     (kind) => runtimeRangedWeaponDefinition(
       latestSnapshot.content.registry, kind,
     )?.ammunitionItemKind ?? null,
@@ -8864,7 +8941,8 @@ function releaseBowShot(): void {
     settleCanceledBowCharge(startPromise, chargeMs);
     return;
   }
-  const chargedRangePixels = bowChargedRangePixels(chargeMs, BOW_MAX_TARGET_RANGE_PIXELS);
+  const chargedRangePixels = bowChargedRangePixels(chargeMs, shotRangePixels()), special = specialShot && chargeMs >= FULL_DRAW_MS;
+  specialShot = false;
   const encodedAim = encodedBowTargetAim(aim.x, aim.y, chargedRangePixels);
   if (encodedAim === null) {
     settleCanceledBowCharge(startPromise, chargeMs);
@@ -8899,13 +8977,20 @@ function releaseBowShot(): void {
     setToast('Bow draw was not ready', 'failure', 90);
     return;
   }
-  if (candidate !== null) localProjectiles.start(candidate);
+  if (candidate !== null) {
+    // A fan leaves the string as a whole; the world counts the arrows by the same rule.
+    const art = special ? weaponDraw(latestSnapshot.content.registry, selectedItem(latestSnapshot))?.special : undefined;
+    const carried = ammunition.reduce((sum, { itemKind, quantity }) => sum + (itemKind === candidate.ammunitionItemKind ? quantity : 0), 0);
+    (art === undefined ? [{ angleDegrees: 0 }] : specialVolley(art, carried).arrows).forEach(({ angleDegrees }, part) => {
+      localProjectiles.start({ ...candidate, part, velocity: rotatedShot(candidate.velocity.x, candidate.velocity.y, angleDegrees) });
+    });
+  }
   optimisticVigourCenti = Math.max(0, startingVigour - resolvedBowChargeCostCenti(chargeMs));
   const actionPresentationToken = startPredictedAction('ranged_weapon', 450);
   audio.emit({ action: 'swing', kind: 'bow' });
   showResult(
     startPromise.then(async () => await network.useSelected('aimed_use', {
-      phase: 'fire', aimX, aimY, chargeMs,
+      phase: 'fire', aimX, aimY, chargeMs, ...(special ? { actionId: 'special' } : {}),
     })).catch((error: unknown) => {
       localProjectiles.reject(token);
       throw error;
@@ -9300,6 +9385,11 @@ window.addEventListener('keydown', (event) => {
         tileX: cellarWall.tileX, tileY: cellarWall.tileY, actionId: cellarToolAction!.actionId,
       }), 'Cellar wall struck', selectedUseKind);
       if (performed) facePredictedTowardTile(cellarWall);
+      event.preventDefault();
+      return;
+    }
+    if (swingIntent === 'swing' && localMount(snapshot) === null && weaponBlows(snapshot.content.registry, selectedUseKind) !== null) {
+      pressBlow(blocking() && weaponArts() && shieldGuard(snapshot.content.registry, shieldKind()) !== null ? 'push' : 'light');
       event.preventDefault();
       return;
     }
@@ -9704,6 +9794,7 @@ window.addEventListener('keydown', (event) => {
     showResult(network.combatDefense('dodge',aim.x,aim.y),'Dodge · 18 vigour');
     event.preventDefault();return;
   }
+  if (event.code === WEAPON_ART_KEY && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey && blowInputAvailable()) { pressSpecial(); event.preventDefault(); return; }
   if (event.code === 'KeyX') { keys.add(event.code); event.preventDefault();return; }
   if (event.code === LOW_WALK_KEY && !event.ctrlKey && !event.metaKey && !event.altKey) {
     if (!event.repeat) lowWalk.press(performance.now());
@@ -9759,6 +9850,7 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('keyup', (event) => {
   keys.delete(event.code);
+  if (event.code === 'KeyF') blowInput.release(performance.now());
   if (event.code === LOW_WALK_KEY) lowWalk.release(performance.now());
 });
 
@@ -9772,7 +9864,7 @@ function clearPointerPresentation(): void {
 
 window.addEventListener('blur', () => {
   retainedPointers.cancel();
-  releaseDefenseHold();
+  releaseDefenseHold(); blowInput.drop();
   setOnlinePlayersVisible(false);
   keys.clear();
   lowWalk.release(performance.now());
@@ -9784,6 +9876,9 @@ window.addEventListener('blur', () => {
 function dispatchTouchControlAction(action: TouchControlAction): void {
   if (action === 'movement' || action === 'block') return;
   if (action === 'dodge' && shipHelm.state !== null) { useAnchor(); return; }
+  // Both thumbs at once, or the attack button while the bow is drawn: the art of the weapon.
+  if (action === 'dodge' && touchControls.attackHeld && blowInput.busy && weaponArts()) { blowInput.drop(); pressSpecial(); return; }
+  if (action === 'secondary' && bowChargeStartedAtMs !== null) { pressSpecial(); return; }
   if (action === 'dodge') { if(!defenseInputAvailable())return; const aim=defenseAim();showResult(network.combatDefense('dodge',aim.x,aim.y),'Dodge · 18 vigour');return; }
   // Control touches are intercepted before world-pointer handling, preserving
   // the last deliberately selected tile without replacing it with this button.
@@ -9794,6 +9889,7 @@ function dispatchTouchControlAction(action: TouchControlAction): void {
     code,
     key: action === 'interact' ? 'e' : action === 'secondary' ? 'f' : ' ',
   }));
+  if (action === 'secondary') attackTouched = true;
 }
 
 function touchControlsBlocked(): boolean {
@@ -10219,7 +10315,8 @@ function performWorldPointerAction(
       event.preventDefault();
       return;
     }
-    bowDrawTime = bowDrawTimeMs(snapshotPlayerModifiers(latestSnapshot));
+    specialShot = false;
+    bowDrawTime = Math.round(bowDrawTimeMs(snapshotPlayerModifiers(latestSnapshot)) * (weaponDraw(latestSnapshot.content.registry, selectedItem(latestSnapshot))?.drawMs ?? BOW_MAX_CHARGE_MS) / BOW_MAX_CHARGE_MS);
     bowChargeStartedAtMs = performance.now();
     bowChargeStartingVigourCenti = availableVigour;
     bowChargePointerId = event.pointerId;

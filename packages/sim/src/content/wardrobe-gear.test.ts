@@ -4,10 +4,11 @@ import { compileEquipmentLoadout } from '../equipment-loadout.js';
 import { focuses } from '../pixel-magic.js';
 import { bootstrapContentRegistry } from './bootstrap-registry.js';
 import { MAX_ITEM_LEVEL } from './definitions.js';
+import { WEAPON_SET } from '../weapon-set.fixture.js';
 
 // The pieces of the wardrobe as items (wiki: Roadmap/Mix and Match Wardrobe, W4).
 const registry = bootstrapContentRegistry();
-const gear = [...registry.items.values()].filter(item => item.equip?.itemLevel !== undefined && !item.tags.includes('content.hearth'));
+const gear = [...registry.items.values()].filter(item => item.equip?.itemLevel !== undefined && !item.tags.includes('content.hearth') && !WEAPON_SET.has(item.id.slice('item:'.length)));
 const item = (kind: string) => registry.items.get(`item:${kind}` as never)!;
 const armour = (kind: string): number => item(kind).modifiers?.find(({ target }) => target === 'armor')?.value ?? 0;
 

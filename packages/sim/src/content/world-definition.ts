@@ -67,6 +67,7 @@ export const SKILL_NODE_CAPABILITIES = [
   'farming_herd_keeper',
   'farming_beekeeping',
   'farming_hive_keeper',
+  'combat_weapon_arts',
   'combat_power_swing',
   'combat_shield_discipline',
   'combat_guard_recovery',

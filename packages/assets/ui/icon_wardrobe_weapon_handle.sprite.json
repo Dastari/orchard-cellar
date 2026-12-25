@@ -1,0 +1,58 @@
+{
+  "name": "icon_wardrobe_weapon_handle",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "............01..",
+        "...........1021.",
+        ".........1132241",
+        "........10023451",
+        ".......10022431.",
+        "......10022451..",
+        ".....100224551..",
+        "....100224551...",
+        "....10224551....",
+        ".1110224551.....",
+        "1000324551......",
+        "100223511.......",
+        "1022451.........",
+        ".124551.........",
+        "..15551.........",
+        "...111.........."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#f0ac68",
+    "1": "#240e1c",
+    "2": "#d17f49",
+    "3": "#2f1220",
+    "4": "#a95838",
+    "5": "#54222a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_weapon_handle.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_weapon_handle.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

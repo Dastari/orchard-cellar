@@ -33,7 +33,7 @@ describe('materials foundation', () => {
     // Raw drops that feed planned alchemy, enchanting and gear recipes (Magic and Journeyman trees), and the four valuables that are only found.
     expect(unused.sort()).toEqual([
       'item:black_candle', 'item:chitin', 'item:harbour_seal', 'item:ichor_vial', 'item:jade_owl', 'item:marble_bust', 'item:pearl_string',
-      'item:scale', 'item:shell', 'item:sinew', 'item:slime_gel', 'item:warden_heartstone',
+      'item:shell', 'item:sinew', 'item:slime_gel', 'item:warden_heartstone',
     ]);
   });
 
@@ -45,6 +45,7 @@ describe('materials foundation', () => {
     expect(dropsOf('loot:mining_rock_large')).toContain('item:coal');
     expect(dropsOf('loot:mining_rock_large')).toContain('item:spider_silk');
     expect(dropsOf('loot:mining_ore_copper')).toContain('item:tin_ore');
+    expect(dropsOf('loot:fishing_pool')).toContain('item:scale');
     // Leather is tanned from raw hide, never found on an animal (Craft-D2).
     for (const id of registry.loots.keys()) if (id.startsWith('loot:wildlife_')) expect(dropsOf(id)).not.toContain('item:leather');
   });

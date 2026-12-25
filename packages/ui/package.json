@@ -10,6 +10,7 @@
     "./wardrobe/items": "./src/wardrobe/items.ts",
     "./wardrobe/colours": "./src/wardrobe/colours.ts",
     "./wardrobe/catalogue": "./src/wardrobe/catalogue.ts",
+    "./wardrobe/weapon-looks": "./src/wardrobe/weapon-looks.ts",
     "./wardrobe/more": "./src/wardrobe/more.ts",
     "./wardrobe/repository": "./src/wardrobe/repository.ts",
     "./wardrobe/testing": "./src/wardrobe/testing.ts",
