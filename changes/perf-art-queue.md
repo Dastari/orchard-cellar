@@ -1,0 +1,1 @@
+- After a reload the world stands on the screen sooner: pictures that are still missing no longer wait behind the sharper copies of others.
