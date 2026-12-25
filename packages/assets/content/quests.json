@@ -7351,15 +7351,15 @@
     "offer": {
       "id": "a",
       "npc": "npc:willow_storekeeper",
-      "label": "What else can I do for the union?",
+      "label": "✉279cf6baf8fb761c.0",
       "pages": [
         {
           "id": "a",
-          "body": "You bring us goods, and good ones. If you want to be called a grower, bring me one full basket: twenty potatoes and twenty carrots.",
+          "body": "✉279cf6baf8fb761c.1",
           "answers": [
             {
               "id": "a",
-              "label": "I will bring them.",
+              "label": "✉279cf6baf8fb761c.2",
               "to": "b",
               "tone": "accept",
               "pulls": {
@@ -7368,7 +7368,7 @@
             },
             {
               "id": "b",
-              "label": "Not now.",
+              "label": "✉279cf6baf8fb761c.3",
               "to": "menu",
               "tone": "decline"
             }
@@ -7376,7 +7376,7 @@
         },
         {
           "id": "b",
-          "body": "Take your time. Good things do."
+          "body": "✉279cf6baf8fb761c.4"
         }
       ]
     },
@@ -7405,28 +7405,28 @@
           {
             "id": "b",
             "npc": "npc:willow_storekeeper",
-            "label": "What did the union need?",
+            "label": "✉279cf6baf8fb761c.5",
             "goals": "open",
             "pages": [
               {
                 "id": "a",
-                "body": "Twenty potatoes and twenty carrots. Your own or bought, but fresh."
+                "body": "✉279cf6baf8fb761c.6"
               }
             ]
           },
           {
             "id": "c",
             "npc": "npc:willow_storekeeper",
-            "label": "I have what the union needs.",
+            "label": "✉279cf6baf8fb761c.7",
             "goals": "done",
             "pages": [
               {
                 "id": "a",
-                "body": "Let me see.",
+                "body": "✉279cf6baf8fb761c.8",
                 "answers": [
                   {
                     "id": "a",
-                    "label": "Here you are.",
+                    "label": "✉279cf6baf8fb761c.9",
                     "to": "b",
                     "pulls": {
                       "kind": "handIn"
@@ -7434,14 +7434,14 @@
                   },
                   {
                     "id": "b",
-                    "label": "Not yet.",
+                    "label": "✉279cf6baf8fb761c.10",
                     "to": "menu"
                   }
                 ]
               },
               {
                 "id": "b",
-                "body": "Good weight, clean roots. From today you are a grower of the union."
+                "body": "✉279cf6baf8fb761c.11"
               }
             ]
           }
@@ -7475,7 +7475,7 @@
     "endings": [
       {
         "id": "b",
-        "title": "A First Basket",
+        "title": "✉279cf6baf8fb761c.12",
         "outcome": "success",
         "reward": {
           "bronze": 600,
@@ -7521,15 +7521,15 @@
     "offer": {
       "id": "a",
       "npc": "npc:willow_storekeeper",
-      "label": "What else can I do for the union?",
+      "label": "✉5af22c3c8660fa26.0",
       "pages": [
         {
           "id": "a",
-          "body": "There is one thing left that I cannot teach you. Bring me what grows in the wet and in the dry: forty rice, forty cranberries, thirty dates.",
+          "body": "✉5af22c3c8660fa26.1",
           "answers": [
             {
               "id": "a",
-              "label": "I will bring them.",
+              "label": "✉5af22c3c8660fa26.2",
               "to": "b",
               "tone": "accept",
               "pulls": {
@@ -7538,7 +7538,7 @@
             },
             {
               "id": "b",
-              "label": "Not now.",
+              "label": "✉5af22c3c8660fa26.3",
               "to": "menu",
               "tone": "decline"
             }
@@ -7546,7 +7546,7 @@
         },
         {
           "id": "b",
-          "body": "Take your time. Good things do."
+          "body": "✉5af22c3c8660fa26.4"
         }
       ]
     },
@@ -7579,28 +7579,28 @@
           {
             "id": "b",
             "npc": "npc:willow_storekeeper",
-            "label": "What did the union need?",
+            "label": "✉5af22c3c8660fa26.5",
             "goals": "open",
             "pages": [
               {
                 "id": "a",
-                "body": "Forty rice, forty cranberries and thirty dates. Your own or bought, but fresh."
+                "body": "✉5af22c3c8660fa26.6"
               }
             ]
           },
           {
             "id": "c",
             "npc": "npc:willow_storekeeper",
-            "label": "I have what the union needs.",
+            "label": "✉5af22c3c8660fa26.7",
             "goals": "done",
             "pages": [
               {
                 "id": "a",
-                "body": "Let me see.",
+                "body": "✉5af22c3c8660fa26.8",
                 "answers": [
                   {
                     "id": "a",
-                    "label": "Here you are.",
+                    "label": "✉5af22c3c8660fa26.9",
                     "to": "b",
                     "pulls": {
                       "kind": "handIn"
@@ -7608,14 +7608,14 @@
                   },
                   {
                     "id": "b",
-                    "label": "Not yet.",
+                    "label": "✉5af22c3c8660fa26.10",
                     "to": "menu"
                   }
                 ]
               },
               {
                 "id": "b",
-                "body": "I have sold seeds for half my life and never held all three at once. You are an elder of the union."
+                "body": "✉5af22c3c8660fa26.11"
               }
             ]
           }
@@ -7653,7 +7653,7 @@
     "endings": [
       {
         "id": "b",
-        "title": "From Far Fields",
+        "title": "✉5af22c3c8660fa26.12",
         "outcome": "success",
         "reward": {
           "bronze": 15000,
@@ -7699,15 +7699,15 @@
     "offer": {
       "id": "a",
       "npc": "npc:willow_storekeeper",
-      "label": "What else can I do for the union?",
+      "label": "✉987cf7a6b05e6d45.0",
       "pages": [
         {
           "id": "a",
-          "body": "A steward knows more than one kind of work. Bring me thirty grapes, ten eggs and six pails of milk, and I will write your name down.",
+          "body": "✉987cf7a6b05e6d45.1",
           "answers": [
             {
               "id": "a",
-              "label": "I will bring them.",
+              "label": "✉987cf7a6b05e6d45.2",
               "to": "b",
               "tone": "accept",
               "pulls": {
@@ -7716,7 +7716,7 @@
             },
             {
               "id": "b",
-              "label": "Not now.",
+              "label": "✉987cf7a6b05e6d45.3",
               "to": "menu",
               "tone": "decline"
             }
@@ -7724,7 +7724,7 @@
         },
         {
           "id": "b",
-          "body": "Take your time. Good things do."
+          "body": "✉987cf7a6b05e6d45.4"
         }
       ]
     },
@@ -7757,28 +7757,28 @@
           {
             "id": "b",
             "npc": "npc:willow_storekeeper",
-            "label": "What did the union need?",
+            "label": "✉987cf7a6b05e6d45.5",
             "goals": "open",
             "pages": [
               {
                 "id": "a",
-                "body": "Thirty grapes, ten eggs and six pails of milk. Your own or bought, but fresh."
+                "body": "✉987cf7a6b05e6d45.6"
               }
             ]
           },
           {
             "id": "c",
             "npc": "npc:willow_storekeeper",
-            "label": "I have what the union needs.",
+            "label": "✉987cf7a6b05e6d45.7",
             "goals": "done",
             "pages": [
               {
                 "id": "a",
-                "body": "Let me see.",
+                "body": "✉987cf7a6b05e6d45.8",
                 "answers": [
                   {
                     "id": "a",
-                    "label": "Here you are.",
+                    "label": "✉987cf7a6b05e6d45.9",
                     "to": "b",
                     "pulls": {
                       "kind": "handIn"
@@ -7786,14 +7786,14 @@
                   },
                   {
                     "id": "b",
-                    "label": "Not yet.",
+                    "label": "✉987cf7a6b05e6d45.10",
                     "to": "menu"
                   }
                 ]
               },
               {
                 "id": "b",
-                "body": "Field, vine and shed, all from one farm. You are a steward now."
+                "body": "✉987cf7a6b05e6d45.11"
               }
             ]
           }
@@ -7831,7 +7831,7 @@
     "endings": [
       {
         "id": "b",
-        "title": "A Full Pantry",
+        "title": "✉987cf7a6b05e6d45.12",
         "outcome": "success",
         "reward": {
           "bronze": 2400,
@@ -7877,15 +7877,15 @@
     "offer": {
       "id": "a",
       "npc": "npc:willow_storekeeper",
-      "label": "What else can I do for the union?",
+      "label": "✉4ce40e9981505527.0",
       "pages": [
         {
           "id": "a",
-          "body": "We eat together soon, all of us at one table. Three hearty stews, three vegetable pies and three omelettes would do. Will you cook?",
+          "body": "✉4ce40e9981505527.1",
           "answers": [
             {
               "id": "a",
-              "label": "I will bring them.",
+              "label": "✉4ce40e9981505527.2",
               "to": "b",
               "tone": "accept",
               "pulls": {
@@ -7894,7 +7894,7 @@
             },
             {
               "id": "b",
-              "label": "Not now.",
+              "label": "✉4ce40e9981505527.3",
               "to": "menu",
               "tone": "decline"
             }
@@ -7902,7 +7902,7 @@
         },
         {
           "id": "b",
-          "body": "Take your time. Good things do."
+          "body": "✉4ce40e9981505527.4"
         }
       ]
     },
@@ -7935,28 +7935,28 @@
           {
             "id": "b",
             "npc": "npc:willow_storekeeper",
-            "label": "What did the union need?",
+            "label": "✉4ce40e9981505527.5",
             "goals": "open",
             "pages": [
               {
                 "id": "a",
-                "body": "Three hearty stews, three vegetable pies and three omelettes. Your own or bought, but fresh."
+                "body": "✉4ce40e9981505527.6"
               }
             ]
           },
           {
             "id": "c",
             "npc": "npc:willow_storekeeper",
-            "label": "I have what the union needs.",
+            "label": "✉4ce40e9981505527.7",
             "goals": "done",
             "pages": [
               {
                 "id": "a",
-                "body": "Let me see.",
+                "body": "✉4ce40e9981505527.8",
                 "answers": [
                   {
                     "id": "a",
-                    "label": "Here you are.",
+                    "label": "✉4ce40e9981505527.9",
                     "to": "b",
                     "pulls": {
                       "kind": "handIn"
@@ -7964,14 +7964,14 @@
                   },
                   {
                     "id": "b",
-                    "label": "Not yet.",
+                    "label": "✉4ce40e9981505527.10",
                     "to": "menu"
                   }
                 ]
               },
               {
                 "id": "b",
-                "body": "They will talk about this for weeks. The others want you as their reeve."
+                "body": "✉4ce40e9981505527.11"
               }
             ]
           }
@@ -8009,7 +8009,7 @@
     "endings": [
       {
         "id": "b",
-        "title": "The Long Table",
+        "title": "✉4ce40e9981505527.12",
         "outcome": "success",
         "reward": {
           "bronze": 9000,
