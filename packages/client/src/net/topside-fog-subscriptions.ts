@@ -304,6 +304,8 @@ export function buildTopsideDynamicQueries(
   window: TopsideWindowBounds,
   discoveryQueries: readonly ReturnType<typeof tables.worldResource.where>[] = [],
   spaceId = TOPSIDE_SPACE_ID,
+  /** A second window, far from the player: without the trails that only a driver steers by, and without the spell states, which the usual window has for the whole land. */
+  far = false,
 ) {
   const { chunkBounds: chunks, fixedBounds: fixed, tileBounds: tiles } = window;
   const positions = tables.playerPosition
@@ -358,13 +360,14 @@ export function buildTopsideDynamicQueries(
     .where((row) => row.spaceId.eq(spaceId))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY));
-  const horseCarts = [tables.horseCart
+  const horseCarts = tables.horseCart
     .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
-    .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY)), tables.horseTeam
+    .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY));
+  const horseTeams = tables.horseTeam
     .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
-    .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY))];
+    .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY));
   const spellStates = tables.spellState.where((row) => row.spaceId.eq(spaceId));
   const travelCasts = tables.travelCast
     .where((row) => row.spaceId.eq(spaceId))
@@ -416,7 +419,8 @@ export function buildTopsideDynamicQueries(
     playerJumps,
     npcs,
     shipHelms,
-    ...horseCarts,
+    horseCarts,
+    ...(far ? [] : [horseTeams]),
     wildlifeProfiles,
     outdoorEnemyProfiles,
     enemyAttacks,
@@ -424,7 +428,7 @@ export function buildTopsideDynamicQueries(
     enemyPatches,
     projectiles,
     magicCasts,
-    spellStates,
+    ...(far ? [] : [spellStates]),
     travelCasts,
     travelPassages,
     travelPortals,

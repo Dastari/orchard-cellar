@@ -140,7 +140,7 @@ describe('the page with the post', () => {
   const page = (change: Partial<GameBoardParcels> = {}, screen = { width: 640, height: 360 }) => {
     const kinds = [...post.incoming, ...post.sent, ...post.bag].map(({ itemKind }) => itemKind);
     const artwork = Object.fromEntries(kinds.map((kind) => { const { asset } = registry.items.get(`item:${kind}`)!.icon; return [kind, uiTestAsset(asset, asset.startsWith('icon_') ? 'ui' : 'props')]; }));
-    const send = vi.fn((_friend: string, _stack: GameParcelStack) => Promise.resolve()), take = vi.fn((_id: string) => Promise.resolve());
+    const send = vi.fn<(friend: string, stack: GameParcelStack) => Promise<void>>(() => Promise.resolve()), take = vi.fn<(id: string) => Promise<void>>(() => Promise.resolve());
     const made = new GameVillageBoard(art, { artwork, contentRegistry: () => registry, onBring: () => Promise.resolve(), onSend: send, onTake: take, onClose: vi.fn() }); open.push(made);
     const show = (now: Partial<GameBoardParcels>) => made.update({ title: 'Notice board', groups: [], parcels: { ...post, ...now } }, screen); show(change);
     const node = (id: string) => made.root.entries().find(({ element }) => element.id === `village-board:${id}`)?.element;
