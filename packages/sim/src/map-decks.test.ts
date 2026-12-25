@@ -24,7 +24,9 @@ describe('decks in a map', () => {
     const document = withDecks({ ...DECK, id: 'z' }, { ...DECK, id: 'a', tileY: 7, ends: DECK.ends.map(end => ({ ...end, tileY: 7 })) });
     const read = parseMapDocumentV3(serializeMapDocumentV3(document));
     expect(read.decks?.map(({ id }) => id)).toEqual(['a', 'z']); expect(serializeMapDocumentV3(read)).toBe(serializeMapDocumentV3(document));
-    expect(() => parseMapDocumentV3(JSON.stringify(withDecks({ ...DECK, ends: [] })))).toThrow('no_end');
+    expect(() => parseMapDocumentV3(JSON.stringify(withDecks({ ...DECK, ends: DECK.ends.map(end => ({ ...end, tileX: end.tileX + 20 })) })))).toThrow('end');
+    // Half drawn it may be kept; the check of the map asks for a way up.
+    expect(parseMapDocumentV3(JSON.stringify(withDecks({ ...DECK, ends: [] }))).decks?.[0]?.ends).toEqual([]);
     expect(() => parseMapDocumentV3(JSON.stringify(withDecks(DECK, { ...DECK, id: 'b' })))).toThrow('overlap');
   });
 

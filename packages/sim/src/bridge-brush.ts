@@ -2,7 +2,11 @@
  * neither a screen nor a tool.
  *
  * The stroke says where and which way; the banks are found by themselves, so it may stop short of them or run past. A press on the water without
- * a stroke takes the shorter way across. What cannot be built is refused in plain words. */
+ * a stroke takes the shorter way across. What cannot be built is refused in plain words.
+ *
+ * The way over a bridge is a deck (wiki: Architecture/Decks): the river stays a river, and boats go through below. */
+import { deckGround, deckOfTiles } from './deck-brush.js';
+import { deckCharAt, type MapDeck } from './map-decks.js';
 import { bridgePrefab, bridgePrefabId, isBridgePrefabId } from './bridge-prefabs.js';
 import { bridgeDeck, bridgePieces, type BridgeKind, type BridgePlace, type BridgePlan } from './bridge-set.js';
 import type { HousePicture } from './house-prefabs.js';
@@ -18,7 +22,7 @@ export interface BridgeChoice { readonly kind: BridgeKind; readonly place: Bridg
 export interface BridgeChange {
   readonly plan: BridgePlan;
   readonly prefabs: readonly MapPrefabDocumentV2[]; readonly added: readonly MapObjectInstance[];
-  readonly cells: Readonly<Record<string, MapDocumentV3['cells'][string]>>;
+  /** What carries the people. */ readonly deck: MapDeck;
   /** Everything the bridge covers: nothing may grow there. */ readonly closed: readonly MapPoint[];
 }
 export type BridgeStroke = { readonly ok: true; readonly change: BridgeChange } | { readonly ok: false; readonly why: string; /** What was meant, as far as it is known. */ readonly tiles: readonly MapPoint[] };
@@ -26,8 +30,6 @@ export type BridgeStroke = { readonly ok: true; readonly change: BridgeChange } 
 /** The longest bridge, and how much farther than the middle of the way a bank may lie at its edge. */
 export const BRIDGE_MOST = 39, BRIDGE_WIDEST = 6;
 const CROOKED = 4, ROAD_NEAR = 3;
-/** Water with a way over it: still drawn as river, and open to feet. */
-const underWay = (elevation: number): MapDocumentV3['cells'][string] => ({ surface: 'stone', biome: 'paving', elevation, parts: [{ slot: 'water', exact: { frame: 4 } }] });
 const upright = { quarterTurns: 0, flipX: false, enabled: true } as const;
 
 interface Ground { readonly inside: boolean; readonly water: boolean; readonly river: boolean; readonly elevation: number; readonly road: string | null }
@@ -112,14 +114,13 @@ function roadAt(lines: (side: number) => (at: number) => Ground, own: number, ba
 
 /** One planned bridge as changes of a map, or what stands in its way. */
 export function layBridge(document: MapDocumentV3, plan: BridgePlan, pictures: HousePicture, stamp: string): BridgeStroke {
-  const { along, span, width } = plan, terrain = terrainDocumentForMapV3(document), closed: MapPoint[] = [], cells: Record<string, MapDocumentV3['cells'][string]> = {};
+  const { along, span, width } = plan, terrain = terrainDocumentForMapV3(document), closed: MapPoint[] = [];
   const place = (at: number, side: number): MapPoint => along ? { tileX: plan.tileX + side, tileY: plan.tileY + at } : { tileX: plan.tileX + at, tileY: plan.tileY + side };
   for (let side = -1; side <= width; side += 1) for (let at = -1; at <= span; at += 1) {
-    const tile = place(at, side); closed.push(tile); if (at === -1 || at === span) continue;
-    const cell = resolvedMapCellAt(terrain, tile.tileX, tile.tileY);
-    if (side >= 0 && side < width && cell.surface === 'water') cells[mapCellKey(tile.tileX, tile.tileY)] = underWay(cell.elevation);
+    closed.push(place(at, side));
   }
   const covered = new Set(closed.map(tile => mapCellKey(tile.tileX, tile.tileY))), names = new Map(document.prefabs.map(({ id, title, placements }) => [id, { title, asset: placements[0]?.assetName ?? '' }]));
+  if ((document.decks ?? []).some(deck => closed.some(({ tileX, tileY }) => deckCharAt(deck, tileX, tileY) !== ' '))) return { ok: false, why: 'A deck is here already.', tiles: closed };
   for (const object of document.objects) {
     if (!object.enabled || Math.abs(object.tileX - plan.tileX) > 80 || Math.abs(object.tileY - plan.tileY) > 80) continue;
     if (isBridgePrefabId(object.prefabId)) { if (covered.has(mapCellKey(object.tileX, object.tileY))) return { ok: false, why: 'A bridge stands here already.', tiles: closed }; continue; }
@@ -132,26 +133,55 @@ export function layBridge(document: MapDocumentV3, plan: BridgePlan, pictures: H
     if (prefabRevision === undefined) { const prefab = bridgePrefab(piece, pictures); fresh.set(prefabId, prefab); revisions.set(prefabId, prefabRevision = prefab.revision); }
     return { ...upright, id: `bridge-${stamp}-${String(index).padStart(3, '0')}`, prefabId, prefabRevision, tileX: piece.tileX, tileY: piece.tileY, elevation, layer: piece.layer };
   });
-  return { ok: true, change: { plan, prefabs: [...fresh.values()], added, cells, closed } };
+  const deck = bridgeDeckOver(document, added, `bridge-${stamp}`);
+  if (deck === null) return { ok: false, why: 'The banks leave no room for a way over here.', tiles: closed };
+  return { ok: true, change: { plan, prefabs: [...fresh.values()], added, deck, closed } };
 }
 
 /** The map with a bridge in it. */
-export function withBridge(document: MapDocumentV3, { prefabs, added, cells }: BridgeChange): MapDocumentV3 {
-  return { ...document, prefabs: [...document.prefabs, ...prefabs], objects: [...document.objects, ...added], cells: { ...document.cells, ...cells } };
+export function withBridge(document: MapDocumentV3, { prefabs, added, deck }: BridgeChange): MapDocumentV3 {
+  return { ...document, prefabs: [...document.prefabs, ...prefabs], objects: [...document.objects, ...added], decks: [...document.decks ?? [], deck] };
 }
+
+type Cell = MapDocumentV3['cells'][string];
+/** The way over an older bridge took the place of the river: a paved tile that is still drawn as water. */
+const underOldWay = ({ surface, biome, parts }: Cell): boolean => surface === 'stone' && biome === 'paving' && parts?.some(({ slot }) => slot === 'water') === true;
+const riverAgain = ({ elevation }: Cell): Cell => ({ surface: 'water', biome: 'freshwater', ...(elevation === undefined ? {} : { elevation }) });
 
 /** The bridge under a tile, as the names of all its pieces, or null. */
 export function bridgeUnder(document: MapDocumentV3, { tileX, tileY }: MapPoint): readonly string[] | null {
   const own = document.objects.filter(({ prefabId }) => isBridgePrefabId(prefabId)), found = own.find(object => object.tileX === tileX && object.tileY === tileY); if (found === undefined) return null;
   const stamp = found.id.replace(/-\d+$/u, '-'); return own.filter(({ id }) => id.startsWith(stamp) && /^\d+$/u.test(id.slice(stamp.length))).map(({ id }) => id);
 }
-/** The map without the bridge under a tile: its pieces go, and the river has its tiles back. */
+/** The map without the bridge under a tile: its pieces go, its deck with them, and the river has its tiles back. */
 export function withoutBridge(document: MapDocumentV3, at: MapPoint): MapDocumentV3 | null {
   const names = bridgeUnder(document, at); if (names === null) return null;
   const gone = new Set(names), cells: Record<string, MapDocumentV3['cells'][string]> = { ...document.cells };
   for (const { id, layer, tileX, tileY } of document.objects) if (layer === 'ground' && gone.has(id)) {
     const key = mapCellKey(tileX, tileY), cell = cells[key];
-    if (cell?.surface === 'stone' && cell.biome === 'paving' && cell.parts?.some(({ slot }) => slot === 'water')) cells[key] = { surface: 'water', biome: 'freshwater', ...(cell.elevation === undefined ? {} : { elevation: cell.elevation }) };
+    if (cell !== undefined && underOldWay(cell)) cells[key] = riverAgain(cell);
   }
-  return { ...document, cells, objects: document.objects.filter(({ id }) => !gone.has(id)) };
+  const ways = document.objects.filter(({ id, layer }) => layer === 'ground' && gone.has(id)), decks = (document.decks ?? []).filter(deck => !ways.some(({ tileX, tileY }) => deckCharAt(deck, tileX, tileY) !== ' '));
+  const next = { ...document, cells, objects: document.objects.filter(({ id }) => !gone.has(id)), decks }; if (decks.length === 0) delete (next as { decks?: unknown }).decks;
+  return next;
+}
+/** The deck of a bridge of the set: its way is the floor and its walls the parapets, wherever water is below. `name` is no other deck's. */
+export function bridgeDeckOver(document: MapDocumentV3, pieces: readonly Pick<MapObjectInstance, 'tileX' | 'tileY' | 'layer' | 'prefabId'>[], name: string): MapDeck | null {
+  const ground = deckGround(document), chars = new Map<string, '.' | '#'>(); let height = 0;
+  for (const { tileX, tileY, layer, prefabId } of pieces) {
+    const below = ground(tileX, tileY), key = mapCellKey(tileX, tileY); if (below === null || !below.water || prefabId.startsWith('bridge-lantern-')) continue;
+    height = below.elevation; if (layer === 'ground' || !chars.has(key)) chars.set(key, layer === 'ground' ? '.' : '#');
+  }
+  return deckOfTiles(document, chars, height, name);
+}
+/** An older bridge as a deck: the river runs through below it again, and boats with it. Null when there is none here, or it is one already. */
+export function bridgeAsDeck(document: MapDocumentV3, at: MapPoint, name: string): MapDocumentV3 | null {
+  const names = new Set(bridgeUnder(document, at) ?? []), pieces = document.objects.filter(({ id }) => names.has(id)), cells: Record<string, MapDocumentV3['cells'][string]> = { ...document.cells };
+  let river = false;
+  for (const { layer, tileX, tileY } of pieces) {
+    const key = mapCellKey(tileX, tileY), cell = cells[key]; if (layer !== 'ground' || cell === undefined || !underOldWay(cell)) continue;
+    cells[key] = riverAgain(cell); river = true;
+  }
+  const next = { ...document, cells }, deck = river ? bridgeDeckOver(next, pieces, name) : null;
+  return deck === null ? null : { ...next, decks: [...document.decks ?? [], deck] };
 }

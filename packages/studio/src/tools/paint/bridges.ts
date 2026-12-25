@@ -52,8 +52,8 @@ export class BridgeHand {
     const { session } = this, stroke = this.meant(), before = session.document; this.#from = null;
     if (stroke === null) { session.news = { state: 'working', title: 'One moment', words: 'The pictures of the bridges are on their way.' }; void this.open(); this.refresh(); return; }
     if (!stroke.ok) { session.news = { state: 'refused', title: 'No bridge fits here', words: stroke.why }; this.refresh(); return; }
-    const { change } = stroke, stamp = Date.now().toString(36), added = change.added.map(object => ({ ...object, id: object.id.replace('bridge-hand-', `bridge-${stamp}-`) }));
-    const { document, moved, cleared, left } = clearWildGrowth(withBridge(before, { ...change, added }), { before, closed: change.closed, rows: session.rows(), grown: session.renderer.grownPlants() });
+    const { change } = stroke, stamp = Date.now().toString(36), added = change.added.map(object => ({ ...object, id: object.id.replace('bridge-hand-', `bridge-${stamp}-`) })), deck = { ...change.deck, id: `bridge-${stamp}` };
+    const { document, moved, cleared, left } = clearWildGrowth(withBridge(before, { ...change, added, deck }), { before, closed: change.closed, rows: session.rows(), grown: session.renderer.grownPlants() });
     const first = left[0]; if (first) { session.news = { state: 'refused', title: 'No bridge fits here', words: `${worldThingName(first.kind)} stands in the way.` }; this.refresh(); return; }
     const { along, tileX, tileY, span, width } = change.plan, half = span >> 1; session.change({ ...document, revision: before.revision + 1 }, { name: `${KIND_NAMES[this.kind].toLowerCase()} bridge`, tiles: (span + 2) * width, at: along ? { tileX, tileY: tileY + half } : { tileX: tileX + half, tileY } }, true);
     const wild = moved.length + cleared; session.news = { state: 'ready', title: `A bridge over ${span} ${span === 1 ? 'tile' : 'tiles'} of water`, words: `${width} wide.${wild > 0 ? ' What grew there made room.' : ''}` }; this.refresh();

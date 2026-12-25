@@ -46,7 +46,8 @@ export function deckError(value: unknown, width: number, height: number): string
   // One set of tiles has one form, so that equal decks compare equal.
   if ([rows[0]!, rows.at(-1)!].some(row => row.trim() === '') || rows.every(row => row.startsWith(' ')) || rows.every(row => row.endsWith(' '))) return 'rows';
   if (!whole(deck.tileX, 0, width - rows[0]!.length) || !whole(deck.tileY, 0, height - rows.length)) return 'outside';
-  if (!Array.isArray(ends) || ends.length === 0) return 'no_end';
+  // A deck without a way onto it is a deck half drawn: nobody gets up, and the check of the map says so (`deckFaults`).
+  if (!Array.isArray(ends)) return 'end';
   const seen = new Set<string>();
   for (const end of ends as readonly unknown[]) {
     if (typeof end !== 'object' || end === null || Object.keys(end).some(key => !END_KEYS.includes(key))) return 'end';

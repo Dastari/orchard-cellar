@@ -119,8 +119,8 @@ describe('the decks of a map', () => {
   const wrong = (change: object) => deckError({ ...BRIDGE, ...change }, SIZE, SIZE);
   it('takes one form only and names what is wrong', () => {
     expect(deckError(BRIDGE, SIZE, SIZE)).toBeNull();
-    expect([wrong({ rows: ['...', '..'] }), wrong({ rows: ['   ', '...'] }), wrong({ rows: [' ..', ' ..'] }), wrong({ rows: ['x'] }), wrong({ tileX: 20 }), wrong({ ends: [] }), wrong({ look: 1 }), wrong({ height: 1.5 }), wrong({ bears: 'ship' })])
-      .toEqual(['rows', 'rows', 'rows', 'rows', 'outside', 'no_end', 'id', 'height', 'bears']);
+    expect([wrong({ rows: ['...', '..'] }), wrong({ rows: ['   ', '...'] }), wrong({ rows: [' ..', ' ..'] }), wrong({ rows: ['x'] }), wrong({ tileX: 20 }), wrong({ ends: undefined }), wrong({ look: 1 }), wrong({ height: 1.5 }), wrong({ bears: 'ship' })])
+      .toEqual(['rows', 'rows', 'rows', 'rows', 'outside', 'end', 'id', 'height', 'bears']);
     // An end lies on the floor and leads out, once.
     for (const end of [{ tileX: 9, tileY: 11, side: 'w', way: 'level' }, { tileX: 8, tileY: 10, side: 'w', way: 'level' }, { tileX: 8, tileY: 11, side: 'w', way: 'jump' }]) expect(wrong({ ends: [end] })).toBe('end');
     expect(wrong({ ends: [BRIDGE.ends[0], BRIDGE.ends[0]] })).toBe('end');
