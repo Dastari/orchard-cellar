@@ -860,7 +860,7 @@ This records bootstrap content, not the published database head. Numeric paths i
 | item:preserved_watermelon | callback | secondary | economy.sell=60; food.restoreCenti=2300; maxStack=99; onUse.0.conditions.0.vitals.hunger.atLeast=10000; onUse.0.priority=10; onUse.1.effects.0.consumeSelected=1; onUse.1.effects.1.restoreHunger=2300; schemaVersion=1 |
 | item:preserved_wheat | callback | secondary | economy.sell=11; food.restoreCenti=1400; maxStack=99; onUse.0.conditions.0.vitals.hunger.atLeast=10000; onUse.0.priority=10; onUse.1.effects.0.consumeSelected=1; onUse.1.effects.1.restoreHunger=1400; schemaVersion=1 |
 | item:preserved_yellow_pepper | callback | secondary | economy.sell=18; food.restoreCenti=1500; maxStack=99; onUse.0.conditions.0.vitals.hunger.atLeast=10000; onUse.0.priority=10; onUse.1.effects.0.consumeSelected=1; onUse.1.effects.1.restoreHunger=1500; schemaVersion=1 |
-| item:pruning_shears | callback | useWith | durability.max=240; durability.repairCost=1; economy.buy=180; economy.sell=24; maxStack=1; schemaVersion=1 |
+| item:pruning_shears | callback | useWith | durability.max=240; durability.repairCost=5; economy.buy=180; economy.sell=24; maxStack=1; schemaVersion=1; tool.reachTiles=2; tool.swingTicks=6; tool.tier=0 |
 | item:pumpkin | callback | secondary | economy.sell=38; food.restoreCenti=1200; maxStack=99; onUse.0.conditions.0.vitals.hunger.atLeast=10000; onUse.0.priority=10; onUse.1.effects.0.consumeSelected=1; onUse.1.effects.1.restoreHunger=1200; schemaVersion=1 |
 | item:pumpkin_seeds | callback | place | economy.buy=42; economy.sell=10; maxStack=99; schemaVersion=1 |
 | item:quartz | inert: crafting_material | — | economy.sell=25; maxStack=99; schemaVersion=1 |
