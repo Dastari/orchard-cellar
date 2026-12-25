@@ -1,0 +1,67 @@
+{
+  "name": "icon_wardrobe_scale_gloves",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....00000......",
+        ".....01020......",
+        "..0003134000....",
+        "..02231520260...",
+        "..025315402100..",
+        "..0555555155010.",
+        "..0555555555510.",
+        "..0777788888560.",
+        "..9aaaaaaaaa50..",
+        "..9bcccdddee59..",
+        ".9bacccddddae9..",
+        ".9bbbaaaaaeee9..",
+        "9baacccdddeaae9.",
+        "9bbbaaaaaaaee9..",
+        ".999cccddde99...",
+        "....9999999....."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#332c3e",
+    "1": "#ddd6c9",
+    "2": "#f3eee0",
+    "3": "#ffffff",
+    "4": "#bbb1ae",
+    "5": "#574e60",
+    "6": "#8a8088",
+    "7": "#f56c55",
+    "8": "#dc4a42",
+    "9": "#241016",
+    "a": "#33171c",
+    "b": "#fbe08c",
+    "c": "#e6a745",
+    "d": "#c57a2b",
+    "e": "#965022"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_scale_gloves.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_scale_gloves.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

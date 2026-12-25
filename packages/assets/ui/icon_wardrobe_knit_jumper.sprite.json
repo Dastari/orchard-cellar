@@ -1,0 +1,63 @@
+{
+  "name": "icon_wardrobe_knit_jumper",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....000000.....",
+        ".....012130.....",
+        "...0041213400...",
+        "..005444442300..",
+        ".05455111223410.",
+        ".05461111227410.",
+        ".06859911aa38a0.",
+        ".05469911aa3410.",
+        "0668651112278aa0",
+        "0554551112234110",
+        "0554551112234110",
+        "0110511112230330",
+        ".00051111223000.",
+        "...0511212340...",
+        "...0000000000...",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2c081c",
+    "1": "#dc4a42",
+    "2": "#b52a36",
+    "3": "#7c1830",
+    "4": "#420c26",
+    "5": "#f56c55",
+    "6": "#ffffff",
+    "7": "#bbb1ae",
+    "8": "#574e60",
+    "9": "#f3eee0",
+    "a": "#ddd6c9"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_knit_jumper.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_knit_jumper.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -3299,6 +3299,31 @@
     ]
   },
   {
+    "id": "recipe:dye_vats",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:dye_vats",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:stick",
+        "item:rope",
+        "item:stick"
+      ],
+      [
+        "item:barrel",
+        null,
+        "item:barrel"
+      ]
+    ]
+  },
+  {
     "id": "recipe:ember_phial",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -20352,31 +20377,6 @@
         null,
         "item:stone",
         null
-      ]
-    ]
-  },
-  {
-    "id": "recipe:dye_vats",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "output": {
-      "item": "item:dye_vats",
-      "count": 1
-    },
-    "stationRequirement": {
-      "objectTag": "station.workbench"
-    },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        "item:stick",
-        "item:rope",
-        "item:stick"
-      ],
-      [
-        "item:barrel",
-        null,
-        "item:barrel"
       ]
     ]
   },

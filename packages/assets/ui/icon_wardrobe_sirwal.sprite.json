@@ -1,0 +1,69 @@
+{
+  "name": "icon_wardrobe_sirwal",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......00.......",
+        "...0000110000...",
+        "...0222132220...",
+        "..456557785984..",
+        "..465657759694..",
+        ".a755557788887a.",
+        "ab76666c795997ca",
+        ".a75557c778887a.",
+        ".ab756ccbb987ca.",
+        "..ac7dcaabc7ca..",
+        "...acdcaaeeda...",
+        "...afdcaaceda...",
+        "....a3gaa3ea....",
+        "....aaaaaaaa....",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2c081c",
+    "1": "#ffa184",
+    "2": "#420c26",
+    "3": "#dc4a42",
+    "4": "#241016",
+    "5": "#e6a745",
+    "6": "#c57a2b",
+    "7": "#574e60",
+    "8": "#965022",
+    "9": "#63301f",
+    "a": "#332c3e",
+    "b": "#ffffff",
+    "c": "#bbb1ae",
+    "d": "#8a8088",
+    "e": "#ddd6c9",
+    "f": "#f3eee0",
+    "g": "#b52a36"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_sirwal.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_sirwal.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

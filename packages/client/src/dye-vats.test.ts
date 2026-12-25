@@ -9,7 +9,7 @@ const view = (more: Partial<DyeView> = {}): DyeView => ({ registry, worn: [{ ind
 beforeAll(() => { useDyes(registry.dyes); });
 
 it('offers for each worn piece only the parts of cloth and leather, with what they cost and what is missing', async () => {
-  const { wardrobe: { pieces, colours } } = await localWardrobe(), held = (item: string): number => item === 'item:beetroot' ? 1 : 0;
+  const { pieces, colours } = (await localWardrobe()).wardrobe!, held = (item: string): number => item === 'beetroot' ? 1 : 0;
   const body = dyeModel(view({ held }), pieces, colours).pieces.find(({ slot }) => slot === 'body')!; expect(body.name).toBe('Oilskin Coat');
   const look = wornItemLook('oilskin_coat')![1], made = (look.way ?? (pieces as Record<string, { way?: string }>)[look.piece]!.way)!.split('/');
   expect(body.parts.map(({ part }) => part)).toEqual((['main', 'trim', 'accent', 'lining'] as const).filter((_, index) => /^(cloth|leather)\./.test(made[index]!)));
@@ -19,7 +19,7 @@ it('offers for each worn piece only the parts of cloth and leather, with what th
   expect(dyeModel(view({ worn: [{ index: at('watch'), itemKind: 'brass_watch' }] }), pieces, colours).pieces).toEqual([]);
 });
 it('shows the dye that is on, and tries another without changing anything', async () => {
-  const { wardrobe: { pieces, colours } } = await localWardrobe(), dyed = view({ visibleGear: 'oilskin_coat@red/-/-/-,bulwark_helm' });
+  const { pieces, colours } = (await localWardrobe()).wardrobe!, dyed = view({ visibleGear: 'oilskin_coat@red/-/-/-,bulwark_helm' });
   expect(dyeModel(dyed, pieces, colours).pieces.find(({ slot }) => slot === 'body')!.parts.find(({ part }) => part === 'main')!.dye).toBe('red');
   expect(triedGear(dyed, null)).toBe('oilskin_coat@red/-/-/-,bulwark_helm'); expect(triedGear(dyed, { slot: 'body', part: 'main', dye: 'blue' })).toBe('oilskin_coat@blue/-/-/-,bulwark_helm');
   expect(triedGear(dyed, { slot: 'body', part: 'main', dye: '-' })).toBe('oilskin_coat,bulwark_helm'); expect(triedGear(dyed, { slot: 'body', part: 'sleeve', dye: 'blue' })).toBe('oilskin_coat@red/-/-/-,bulwark_helm');

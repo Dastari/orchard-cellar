@@ -41,7 +41,7 @@ export class GameDyeWindow {
         this.options.drawFigure(context, this.dye === '' ? null : { slot: this.slot, part: this.part, dye: this.dye }, this.facing, { x: x + 4, y: y + 2, width: width - 8, height: height - 8 });
       } });
     const turn = uiButton({ id: 'dye.turn', label: 'Turn', ariaLabel: 'Turn round', size: 'sm', onPress: () => { this.facing = (this.facing + 1) % 4; this.root.invalidate(true); } });
-    const window = uiWindow({ id: 'dye', title: 'Dye Vats', onClose: options.onClose, layout: { gap: 8 }, children: [uiFlex({ direction: 'row', gap: 10 }, [uiFlex({ direction: 'column', gap: 4, align: 'center', shrink: 0 }, [this.mirror, turn]), this.side])] });
+    const window = uiWindow({ id: 'dye', title: 'Dye Vats', onClose: options.onClose, layout: { gap: 8 }, children: [uiFlex({ direction: 'row', gap: 8 }, [uiFlex({ direction: 'column', gap: 4, align: 'center', shrink: 0 }, [this.mirror, turn]), this.side])] });
     this.root = new UiRoot({ art: options.art, label: 'Dye Vats' });
     this.root.mount(uiFlex({ width: 'grow', height: 'grow', align: 'center', justify: 'center' }, [window])); this.build();
   }
@@ -55,7 +55,7 @@ export class GameDyeWindow {
     const { pieces } = this.model, piece = pieces.find(one => one.slot === this.slot) ?? pieces[0], part = piece?.parts.find(one => one.part === this.part) ?? piece?.parts[0], held = this.root.focus.current?.id;
     this.slot = piece?.slot ?? ''; this.part = part?.part ?? ''; const colour = part?.colours.find(one => one.dye === this.dye); if (colour === undefined) this.dye = '';
     const line = (text: string, ink: string = GROUND.muted): UiElement => { const words = uiText(text, { overflow: 'wrap', layout: { alignSelf: 'stretch' } }); words.setProps({ ink }); return words; };
-    const wrap = (children: readonly UiElement[]): UiElement => uiFlex({ direction: 'row', gap: 3, wrap: true, alignSelf: 'stretch', shrink: 0 }, children);
+    const wrap = (children: readonly UiElement[]): UiElement => uiFlex({ direction: 'row', gap: 4, wrap: true, alignSelf: 'stretch', shrink: 0 }, children);
     if (piece === undefined || part === undefined) this.side.replaceChildren([line('You wear nothing that takes a dye. Put on a piece of cloth or leather first.')]);
     else {
       const says = colour === undefined ? part.dye === '-' ? 'Pick a colour.' : 'Pick a colour, or wash it out for nothing.' : colour.lacks === '' ? `${colour.name}: ${colour.cost}` : `${colour.name} still needs ${colour.lacks}`;
