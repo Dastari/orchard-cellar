@@ -162,12 +162,13 @@ export class SightProjection {
   private resources = byId<Row<OverworldView['resources']>>();
   private surfaces = byId<Row<OverworldView['surfaces']>>();
 
-  project(view: OverworldView, sight: Sight): OverworldView {
+  /** `still` is the sight for what does not move, where that is remembered longer than people are. */
+  project(view: OverworldView, sight: Sight, still = sight): OverworldView {
     const spaceId = sight.rooms?.spaceId ?? sight.spaceId ?? TOPSIDE_SPACE_ID;
     const at = (row: { spaceId: number; x: number; y: number }) =>
       row.spaceId === spaceId && within(sight, row.x / TILE_SIZE_FIXED, row.y / TILE_SIZE_FIXED);
     const tileVisible = (row: { spaceId: number; tileX: number; tileY: number }) =>
-      row.spaceId !== spaceId || within(sight, row.tileX + 0.5, row.tileY + 0.5);
+      row.spaceId !== spaceId || within(still, row.tileX + 0.5, row.tileY + 0.5);
     const actor = view.identityHex;
     const players = this.players(
       view.players,
@@ -186,10 +187,10 @@ export class SightProjection {
       players,
       npcs,
       ...(sight.rooms && {
-        placeables: this.placeables(view.placeables, sight, actor, tileVisible),
-        chests: this.chests(view.chests, sight, actor, tileVisible),
-        resources: this.resources(view.resources, sight, actor, tileVisible),
-        surfaces: this.surfaces(view.surfaces, sight, actor, tileVisible),
+        placeables: this.placeables(view.placeables, still, actor, tileVisible),
+        chests: this.chests(view.chests, still, actor, tileVisible),
+        resources: this.resources(view.resources, still, actor, tileVisible),
+        surfaces: this.surfaces(view.surfaces, still, actor, tileVisible),
         ownShown: view.ownShown.filter((row) => row.kind === 'follower' || tileVisible(row)),
       }),
       combatTargets: this.targets(view.combatTargets, sight, actor, at),

@@ -28,6 +28,11 @@ describe('the rooms a character has been in', () => {
     w.step(house, [40, 60], [40, 60], w.me, 0, TOWER);
     expect(w.seen()).toEqual([{ spaceId: TOWER, rooms: ['hall'] }]);
   });
+  it('are remembered as well where one sees only what the eye reaches', () => {
+    const plain = registry(false, room('hall', 32)), sighted = (sight: string) => ({ ...plain, spaces: new Map([...plain.spaces].map(([id, space]) => [id, space.spaceId === TOWER ? { ...space, sight } : space])) }) as unknown as ContentRegistry;
+    const w = world(); w.step(sighted('soft'), [40, 60], [56, 60]); expect(w.seen()).toEqual([]);
+    w.step(sighted('full'), [40, 60], [56, 60]); expect(w.seen()).toEqual([{ spaceId: TOWER, rooms: ['hall'] }]);
+  });
   it('are looked up only on a step to another tile, in a place whose rooms stay dark', () => {
     const w = world();
     w.step(house, [40, 60], [44, 60]); w.step(registry(false, room('hall', 32)), [40, 60], [56, 60]); w.step(house, [40, 60], [56, 60], w.me, 0);
