@@ -1,15 +1,15 @@
 /**
  * Proves a draft before anybody looks at it: every place and crossing is reached on foot from one landing, nothing but the crossings leads from one zone into another,
- * nothing hangs in the air, and nobody gets stuck. All crossings are open to everybody; cliffs and rivers part the zones all the same.
+ * nothing hangs in the air, no river breaks off, and nobody gets stuck. All crossings are open to everybody; cliffs and rivers part the zones all the same.
  * Climbing down a cliff counts as walking for "nobody gets stuck" and not for "nothing else leads out": whoever climbs has earned it.
  */
 import { collisionMapForCompiledMapDocument, compileMapDocument, resolvedMapBiomeAt, terrainDocumentForMapV3, type CollisionMap } from '@orchard/sim';
 import { createTileWalker, groundWithoutWayOut } from '../../packages/sim/src/map-change.js';
 import { surveyMapDocument } from '../../packages/sim/src/terrain-survey.js';
 import type { LandDraft } from './draft.js';
-import type { LandPlan } from './plan.js';
+import { alongLine, type LandPlan } from './plan.js';
 
-export interface DraftFault { readonly kind: 'not_reached' | 'hole' | 'stuck' | 'floats' | 'drawing'; readonly what: string; readonly tileX: number; readonly tileY: number; readonly tiles: number }
+export interface DraftFault { readonly kind: 'not_reached' | 'hole' | 'stuck' | 'floats' | 'broken' | 'drawing'; readonly what: string; readonly tileX: number; readonly tileY: number; readonly tiles: number }
 const STEPS = [[0, -1], [1, 0], [0, 1], [-1, 0]] as const;
 
 export function checkDraft(plan: LandPlan, zoneIds: readonly string[], { document, box, zones, crossings }: LandDraft): { readonly faults: readonly DraftFault[]; readonly reached: Uint8Array; readonly walkable: number } {
@@ -48,6 +48,20 @@ export function checkDraft(plan: LandPlan, zoneIds: readonly string[], { documen
   // Boards end on land or on other boards, and steps begin and end on ground.
   for (let i = 0; i < all.length; i += 1) if (resolvedMapBiomeAt(document, i % width, Math.floor(i / width)) === 'paving' && all[i] !== 1) say('floats', 'boards nobody gets to', [i % width, Math.floor(i / width)]);
   for (const { lowerTileX, lowerTileY, upperTileX, upperTileY } of document.transitions) if (!walker.stand(lowerTileX, lowerTileY) || !walker.stand(upperTileX, upperTileY)) say('floats', 'a step without ground', [lowerTileX, lowerTileY]);
+  // A river is one water from end to end, also at the foot of a fall and under boards. Water that joins the sea has arrived.
+  const wet = (i: number): boolean => { const cell = document.cells[`${i % width},${Math.floor(i / width)}`]; return cell !== undefined && (cell.surface === 'water' || cell.parts?.some(({ slot }) => slot === 'water') === true); }, water = new Int32Array(width * height).fill(-1);
+  let waters = 0; for (let i = 0; i < water.length; i += 1) if (water[i] === -1 && wet(i)) {
+    const queue = [i]; water[i] = waters; for (const index of queue) for (const [dx, dy] of STEPS) { const x = index % width + dx, y = Math.floor(index / width) + dy, next = y * width + x; if (x >= 0 && x < width && y >= 0 && y < height && water[next] === -1 && wet(next)) { water[next] = waters; queue.push(next); } } waters += 1;
+  }
+  for (const { id, width: wide, line } of plan.rivers) {
+    const own = new Set<number>(), done = new Set<string>(); alongLine(line, wide / 2 + 1, box, (i) => { if (water[i]! >= 0) own.add(i); });
+    for (const i of own) for (let dy = -5; dy <= 5; dy += 1) for (let dx = -5; dx <= 5; dx += 1) {
+      const x = i % width + dx, y = Math.floor(i / width) + dy, other = x >= 0 && x < width && y >= 0 && y < height ? water[y * width + x]! : -1, pair = `${water[i]!},${other}`;
+      if (other <= water[i]! || done.has(pair) || !own.has(y * width + x)) continue; done.add(pair); say('broken', `${id} breaks off`, [i % width, Math.floor(i / width)]);
+    }
+  }
+  // Water comes down only where it falls towards us, and there it is a fall.
+  for (let i = 0; i < water.length - width; i += 1) if (water[i]! >= 0 && water[i + width]! >= 0) { const here = document.cells[`${i % width},${Math.floor(i / width)}`]!, below = document.cells[`${i % width},${Math.floor(i / width) + 1}`]!; if ((here.elevation ?? 0) > (below.elevation ?? 0) && here.biome !== 'waterfall') say('drawing', 'water comes down without a fall', [i % width, Math.floor(i / width)]); }
   // The old tile art could not join every ground with every other; a painted land can.
   const drawn = new Set(['ground_border_missing', 'ground_on_cliff_rim', 'ground_too_thin']);
   for (const { kind, detail, tileX, tileY, tiles } of surveyMapDocument(document)) if (!drawn.has(kind)) say('drawing', `${kind}: ${detail}`, [tileX, tileY], tiles.length);

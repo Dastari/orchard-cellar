@@ -82,7 +82,8 @@ export function groundTiles(terrain: GroundTerrain, cliffs: boolean): GroundTile
   const underPlanks = (x: number, y: number): string | null => {
     const i = at(x, y);
     if (i < 0 || biome(x, y) !== 'paving' || !terrain.cellParts?.get(i)?.some(({ slot }) => slot === 'water')) return null;
-    const wet = AROUND.map(([dx, dy]) => biome(x + dx, y + dy)).find(land => WET.has(land) || land === 'water');
+    // Under a wide bridge the middle rows see no open water beside them, only a tile or two further on.
+    const wet = [1, 2, 3].flatMap(far => AROUND.map(([dx, dy]) => biome(x + dx * far, y + dy * far))).find(land => WET.has(land) || land === 'water');
     return wet === undefined ? null : GROUND_OF_BIOME[wet] ?? null;
   };
   const flows = (x: number, y: number): boolean => WET.has(biome(x, y)) || biome(x, y) === 'waterfall';
