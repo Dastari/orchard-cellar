@@ -14,6 +14,13 @@ const LAW = 'window.__orchardOverworld.townStatus().law';
 async function people(who: Traveller): Promise<{ id: string; name: string; x: number; y: number; doing: string }[]> {
   return await who.page.evaluate(`[...window.__orchardOverworld.snapshot().npcs].map(row => row[1] ?? row).filter(n => n.displayName).map(n => ({ id: String(n.id), name: n.displayName, x: n.x / ${TILE}, y: n.y / ${TILE}, doing: n.wanderDirection }))`);
 }
+/** Goes over to the low walk, and says how often the key was needed. */
+async function low(who: Traveller): Promise<void> {
+  for (let presses = 1; presses < 6; presses += 1) {
+    await who.key('KeyT'); await who.settle(900); const row: any = await who.page.evaluate(`(() => { const o = window.__orchardOverworld.snapshot(), own = o.players.find(({ identity }) => identity.toHexString() === o.identityHex); return { low: own?.low, x: own?.x / ${TILE}, y: own?.y / ${TILE} }; })()`);
+    console.log(JSON.stringify({ presses, ...row })); if (row.low === true) return;
+  }
+}
 /** Looks at the goblet of the smith and takes it, from the low walk. Whether it was under the coat afterwards. */
 async function take(who: Traveller, picture: string): Promise<string> {
   await who.key('KeyE'); await who.settle(900); await who.shot(`${picture}-1-asked`); await who.key('KeyE');
@@ -28,9 +35,9 @@ export const TOWN_LAW_SCENES: Readonly<Record<string, (stage: Stage) => Promise<
   /** By day in the smithy: seen the first time, a guard the second, the question, the watch room and out again. */
   async townlaw(stage) {
     await hour(stage, 13); const who = await stage.join(`Tom${tag}`); await who.look(3); await who.lever('space', 'space:willow_smith', 15, 24); await who.settled(); await stage.sleep(1500);
-    console.log(JSON.stringify({ 'in the room': await people(who) })); await who.key('KeyT'); await stage.sleep(500);
+    console.log(JSON.stringify({ 'in the room': await people(who) })); await low(who);
     const tries: string[] = [];
-    for (let turn = 1; turn <= 4; turn += 1) { const came = await take(who, `townlaw-${turn}`); tries.push(came); if (came === 'called' || came === 'taken') break; await stage.sleep(4500); }
+    for (let turn = 1; turn <= 4; turn += 1) { const came = await take(who, `townlaw-${turn}`); tries.push(came); if (came === 'called' || came === 'taken') break; await who.key('Escape'); await stage.sleep(4500); }
     console.log(JSON.stringify({ tries }));
     const steps: Record<string, unknown>[] = [], begun = Date.now(); let last = '';
     while (Date.now() - begun < 90_000) {
