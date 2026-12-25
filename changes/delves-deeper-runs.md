@@ -1,5 +1,6 @@
 - The Delve is a new place on every visit: six grounds (cavern, caldera, crypt, root hollow, ice cave, flooded ruin), each with its own rock, floor, water, light and small life.
 - Rooms have a purpose now. Fight, cross a passage of floor spikes, darts and falling stone, solve a riddle with levers, weights, mirrors or water, dig a vein, rest by a spring, open a chest that somebody guards, or pay to get into a locked vault.
+- A guardian's hall fights beside it. When it gets up, a seal in the floor begins to glow, and stone teeth, thorn roots, ice, water or fire break out in a pattern you can read. It sleeps again when the guardian lies still.
 - At every stair you choose: go home with what you found, or go on. What you had when you passed a guardian is safe. If you fall, you lose only what you picked up after that.
 - Up to five friends go down together. If one falls, leaves or loses the connection, the others go on.
 - New finds: rime crystal, root amber and river pearl. Jewellers make a Rime Lamp, an Amber Lamp and the Pearl String from them. Charts lead the next run to the ground you want.
