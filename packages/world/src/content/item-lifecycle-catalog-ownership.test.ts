@@ -205,9 +205,9 @@ it('proves the additional action owners against the actual registry and resolved
   const styles: Readonly<Record<string, string>> = {'item:topaz_dust':'tower','item:emerald_dust':'grave','item:sapphire_dust':'frost','item:amethyst_dust':'country'};
   const setRecipes=[...built.registry.recipes.values()].filter(({id,unlockHint})=>/^recipe:furniture_(?:tower|old_house)_/u.test(id)||/^item:(?:garden|tent|farm_kitchen|shore_hut)_plans$/u.test(unlockHint?.book??'')).map(({id})=>id as string), learned: string[]=[];
   for(const id of actionOwners.dataGraph.itemIds) {
-    const item=built.registry.items.get(id)!, dish=item.tags.includes('food.dish');
+    const item=built.registry.items.get(id)!, dish=item.tags.includes('food.dish'), food=!dish&&item.tags.includes('item.food');
     expect(item.retired,id).not.toBe(true);
-    expect(item.tags,id).toContain(styles[id]!==undefined?'material.gem_dust':id.endsWith('_wine')?'drink.wine':dish?'food.dish':'item.document');
+    expect(item.tags,id).toContain(styles[id]!==undefined?'material.gem_dust':id.endsWith('_wine')?'drink.wine':dish?'food.dish':food?'item.food':'item.document');
     const selected={kind:id.slice(5),definitionId:id,tags:item.tags,count:1,containerId:'hotbar',slot:0};
     const tile={spaceId:'0',x:2,y:3,tags:[]};
     const result=raiseEvent(runtime,{type:'secondary',actor:{entityType:'player',id:'alice'},selectedItem:selected},createReadOnlySnapshot({
@@ -219,6 +219,8 @@ it('proves the additional action owners against the actual registry and resolved
     if(id.endsWith('_wine')){ const kind=id.slice(5); expect(result,id).toEqual({effects:[{applyEffect:{effectId:kind}},{consumeSelected:1},{statistic:{kind:'wine_drunk',subject:kind}}]}); continue; }
     // A good dish: its effect, one dish less, less hunger, one more in the count of eaten food.
     if(dish){ const kind=id.slice(5); expect(result,id).toEqual({effects:[{applyEffect:{effectId:kind}},{consumeSelected:1},{restoreHunger:item.food!.restoreCenti},{statistic:{kind:'food_eaten',subject:kind}}]}); continue; }
+    // Fruit and what an animal gives: eaten as it is, and some of it does good for a while.
+    if(food){ const kind=id.slice(5), good=item.onUse.flatMap(({effects})=>effects.filter((effect)=>'applyEffect' in effect)); expect(result,id).toEqual({effects:[{consumeSelected:1},{restoreHunger:item.food!.restoreCenti},{statistic:{kind:'food_eaten',subject:kind}},...good]}); continue; }
     const plans=/^item:(?:(?:tower|old_house)_\w+|garden|tent|farm_kitchen|shore_hut)_plans$/u.test(id)?item.onUse.flatMap(({effects})=>effects.flatMap(effect=>'learnRecipes' in effect?effect.learnRecipes:[])):[]; learned.push(...plans);
     expect(result,id).toEqual({effects:[styles[id]!==undefined?{setState:{style:styles[id]}}:{learnRecipes:plans.length>0?plans:[`recipe:${id.slice(5,-5)}`]},{consumeSelected:1}]});
   }

@@ -57,7 +57,7 @@ describe('where and how a vine stands', () => {
   });
 
   it('counts slope and knife for its stars, so flat land never gives five', () => {
-    const best = { fruitKind: 'grape', land: rules.loves.find(({ item }) => item === 'item:grape')!.land[0]!, calendarTick: AUTUMN, fed: true, pruned: true, farmingLevel: 25, slope: true };
+    const best = { fruitKind: 'grape', land: rules.loves.find(({ item }) => item === 'item:grape')!.lands[0]!, calendarTick: AUTUMN, fed: true, pruned: true, farmingLevel: 25, slope: true };
     const season = [SPRING, SUMMER, AUTUMN, WINTER].map((calendarTick) => treeStars(registry, { ...best, calendarTick }).stars);
     expect(Math.max(...season)).toBe(5);
     const at = [SPRING, SUMMER, AUTUMN, WINTER][season.indexOf(5)]!;
