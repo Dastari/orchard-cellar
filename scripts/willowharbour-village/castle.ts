@@ -64,6 +64,8 @@ export function castleGround(base: MapDocumentV3): MapDocumentV3 {
   stairs.push(...[GATE_RAMP.from, GATE_RAMP.to].map((x): TerrainTransition => ({ contourLevel: 1, kind: 'slope', direction: 'up', look: 'ramp', lowerTileX: x, lowerTileY: GATE_RAMP.lower, upperTileX: x, upperTileY: GATE_RAMP.lower - 1 })));
   // The fall below the lake stays the one of today: it stands on the map as a thing, so its water is not painted as a fall again.
   const cells = { ...map.cells }; for (const [x, y] of tiles()) { const before = at(base, x, y); if (before !== undefined && before.biome !== 'waterfall' && at(map, x, y)?.biome === 'waterfall') cells[key(x, y)] = before; }
+  // Under the arch and at the head of the ramp the painter shows the bare ground: trodden earth, as on the ramp itself.
+  for (let x = GATE_RAMP.from; x <= GATE_RAMP.to; x += 1) for (const y of [GATE_LANDING[1] - 1, GATE_LANDING[1]]) { const cell = cells[key(x, y)]!; cells[key(x, y)] = { ...cell, parts: [{ slot: 'ground', family: 'path' }, ...(cell.parts ?? []).filter(({ slot }) => slot !== 'ground')] } as typeof cell; }
   return { ...map, cells, transitions: [...map.transitions, ...stairs] };
 }
 

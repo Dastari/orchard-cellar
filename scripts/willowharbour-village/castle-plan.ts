@@ -56,7 +56,7 @@ export function castleWay(x: number, y: number): CastleWay | null {
   // From the gate over the lake to the court, and the ways to both sides.
   if (within(x, y, [146, 350, 149, 359]) || within(x, y, [95, 347, 122, 348]) || within(x, y, [159, 347, 184, 348])) return 'village_setts';
   // The road to the town, up to the brick street.
-  if (within(x, y, [147, 360, 149, 361]) || within(x, y, [148, 362, 150, 378])) return 'village_setts';
+  if (within(x, y, [147, 360, 149, 361]) || within(x, y, [147, 362, 150, 363]) || within(x, y, [148, 364, 150, 378])) return 'village_setts';
   // Garden: a cross of ways round the fountain, and a way along the small houses.
   if (within(x, y, [172, 349, 174, 354]) || within(x, y, [167, 352, 179, 353]) || oval(x, y, 173.5, 353, 3.6, 2.6) || within(x, y, [159, 349, 161, 350]) || within(x, y, [160, 351, 161, 361]) || within(x, y, [160, 359, 184, 361])) return 'village_setts';
   if (within(x, y, [167, 350, 179, 354])) return 'village_mown';
