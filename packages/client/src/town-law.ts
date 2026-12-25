@@ -40,6 +40,8 @@ export const TOWN_FAILURES: FailureWording = [
 const kindOf = (good: TownGood): string => good.item.slice('item:'.length);
 const spaceIdOf = (registry: ContentRegistry, good: Pick<TownGood, 'space'>): number | undefined => registry.spaces.get(good.space)?.spaceId;
 const ownerOf = (view: Pick<TownView, 'registry'>, npc: `npc:${string}`): string => view.registry.npcs.get(npc)?.displayName ?? 'somebody';
+const guardName = ({ registry }: Pick<TownView, 'registry'>, people: Iterable<TownPerson>, guard: bigint): string =>
+  [...people].find(({ id }) => id === guard)?.displayName ?? [...registry.npcs.values()].find(({ runtimeId }) => runtimeId === String(guard))?.displayName ?? 'The guard';
 const coins = (bronze: number): string => `${bronze} bronze`;
 const seconds = (due: bigint, tick: number): number => Math.max(0, Math.ceil((Number(due) - tick) / AUTHORITY_HZ));
 const today = (record: TownRecord | undefined, id: string, day: number): boolean => record !== undefined && (record.carriedGoods.includes(id) || record.takenGoods.some((good, at) => good === id && record.takenDays[at] === day));
@@ -146,7 +148,7 @@ export class TownLawClient {
   private showGuard(view: TownView, people: Iterable<TownPerson>): void {
     const law = townLawOf(view.registry), record = this.host.calls.own(); if (law === null || record === undefined) return;
     this.open = 'guard'; this.host.suspend();
-    this.host.window.open(guardModel(law, record, view, [...people].find(({ id }) => id === record.guard)?.displayName ?? 'Town Guard'), way => this.host.calls.settle(way));
+    this.host.window.open(guardModel(law, record, view, guardName(view, people, record.guard)), way => this.host.calls.settle(way));
   }
   /** Everything that follows from the own row of the town, once a picture. */
   update(view: TownView, people: Iterable<TownPerson>, player: Vec2Fixed | null): void {
@@ -166,7 +168,7 @@ export class TownLawClient {
     else if (this.open !== 'guard' && !this.shut) { this.closeWindow(); this.showGuard(view, people); }
     // Shut by hand: from now on the player opens it again by speaking with the guard.
     if (this.open !== null && !host.window.isOpen) { this.shut = this.open === 'guard'; this.open = null; }
-    if (this.open === 'guard' && record !== undefined) host.window.refresh(guardModel(law, record, view, [...people].find(({ id }) => id === record.guard)?.displayName ?? 'Town Guard'));
+    if (this.open === 'guard' && record !== undefined) host.window.refresh(guardModel(law, record, view, guardName(view, people, record.guard)));
     if (this.open === 'buyer') {
       const buys = this.with, buyer = buys === undefined ? undefined : this.personOf(view, buys, people);
       if (buys === undefined || buyer === undefined || player === null || !onWatch(view.hour, buys) || Math.hypot(buyer.x - player.x, buyer.y - player.y) > 3 * TILE_SIZE_FIXED) this.closeWindow(); else host.window.refresh(buyerModel(law, record, view, buyer.displayName, buys));
