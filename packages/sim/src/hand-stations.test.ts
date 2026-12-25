@@ -97,7 +97,11 @@ describe('stations worked by hand', () => {
   });
 
   it('never sells for more than its goods, so no shop turns a station into money', () => {
+    // Tanning is worth its time, in the barrel as in the vat. It makes no money out of a shop, for nobody sells hides.
+    const tanned = new Set(['leather_vat']);
+    for (const hide of ['raw_hide', 'clean_hide']) expect(worth(hide).buy ?? null, hide).toBeNull();
     for (const station of Object.keys(STATIONS)) for (const recipe of benchRecipes(registry, station)) {
+      if (tanned.has(recipe.id)) continue;
       const goods = recipeIngredientStacks(recipe).reduce((sum, { itemKind, quantity }) => {
         const { buy, sell } = worth(itemKind);
         return sum + (buy ?? sell ?? 0) * quantity;

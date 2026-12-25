@@ -21,7 +21,8 @@ const SHAPELESS_ALLOWED = new Set([
 ]);
 /** Deliberate value-adding products and tiny material conversions. Good dishes are meant to earn (Farm-D4): each needs
  * something no shop sells, and the shops get full of them after a few a day (balance:shop_appetite_dishes). */
-const RESALE_EXEMPT = new Set(['recipe:orchard_tea', 'recipe:planks', 'recipe:sticks', 'recipe:string', 'recipe:topaz_ore',
+// A hide in the vat becomes leather with time, as it always did in the barrel.
+const RESALE_EXEMPT = new Set(['recipe:leather_vat', 'recipe:orchard_tea', 'recipe:planks', 'recipe:sticks', 'recipe:string', 'recipe:topaz_ore',
   'recipe:hearty_stew', 'recipe:meat_pie', 'recipe:vegetable_pie', 'recipe:fruit_tart', 'recipe:fish_pie']);
 
 function trimmed(pattern: readonly (readonly (string | null)[])[]): string {

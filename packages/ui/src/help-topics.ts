@@ -155,6 +155,12 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Fine ones also need an Essence and glass, perfect ones a cut gem. Press E at the station to see everything you need and how much of it you have.',
     'Quartz hides in the walls of your cellar, far from the ladder. The mortar breaks one into 8 crystal shards.',
   ], illustrations: [{ itemKind: 'ore_mortar', caption: 'Ore Mortar: raw goods become refined ones.' }, { itemKind: 'cauldron', caption: 'Cauldron: refined, fine, perfect.' }] },
+  { title: 'Leather', entries: [
+    'Scrape a raw hide clean on a Fleshing Beam. Grind bark to tannin in a Quern and stir it into liquor in a Mixing Tub.',
+    'Lay up to four clean hides in a Tanning Vat. After 15 minutes a hide is soft leather, after 30 minutes leather, after an hour sole leather. You decide when to take it out, and liquor that was not used comes back.',
+    'At a Saddler\u2019s Bench you cut strips and sew purses and saddles. The bench works as long as you stand there. Walking away costs nothing.',
+    'Leather skills in the Journeyman tree make the vat and your hands quicker, save leather and buckles, and open the Fine Saddle and the Master\u2019s Saddle.',
+  ], illustrations: [{ itemKind: 'fleshing_beam', caption: 'Fleshing Beam: cleans hides.' }, { itemKind: 'tanning_vat', caption: 'Tanning Vat: turns hides into leather.' }] },
   { title: 'Saddler\u2019s Bench and Spell Pouch', entries: [
     'Build a Saddler\u2019s Bench at a workbench: a stick, a plank and a stick in the top row, three planks below, and a stone at the bottom.',
     'Press E at it to sew a Spell Pouch from two leather and a string.',

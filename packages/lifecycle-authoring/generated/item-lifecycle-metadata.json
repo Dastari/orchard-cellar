@@ -1,8 +1,8 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 34,
-  "bundleSha256": "8c6c5d1e36454483c009b9ac72aff2d23db6721fff4563e0140efb5b60d425cc",
+  "revision": 35,
+  "bundleSha256": "b32d0a14a19024cd3d8a4cbea9f690651941d1c251e051c44e72da59d0f5852b",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -703,6 +703,15 @@
       ]
     },
     {
+      "itemId": "item:fleshing_beam",
+      "event": "onUse",
+      "id": "item:fleshing_beam.place",
+      "prompt": "PLACE FLESHING BEAM",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:forge_hearth",
       "event": "onUse",
       "id": "item:forge_hearth.place",
@@ -1320,6 +1329,15 @@
       ]
     },
     {
+      "itemId": "item:mixing_tub",
+      "event": "onUse",
+      "id": "item:mixing_tub.place",
+      "prompt": "PLACE MIXING TUB",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:moonwort_seeds",
       "event": "onUse",
       "id": "item.moonwort-seeds.on-use",
@@ -1761,6 +1779,15 @@
       ]
     },
     {
+      "itemId": "item:quern",
+      "event": "onUse",
+      "id": "item:quern.place",
+      "prompt": "PLACE QUERN",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:rapier",
       "event": "onUse",
       "id": "item:rapier.on_use",
@@ -2174,6 +2201,15 @@
       "triggers": [
         "secondary",
         "useWith"
+      ]
+    },
+    {
+      "itemId": "item:tanning_vat",
+      "event": "onUse",
+      "id": "item:tanning_vat.place",
+      "prompt": "PLACE TANNING VAT",
+      "triggers": [
+        "place"
       ]
     },
     {

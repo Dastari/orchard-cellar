@@ -973,8 +973,8 @@
         "implemented": true,
         "benchEffects": [
           {
-            "trade": "leather",
             "kind": "faster",
+            "trade": "leather",
             "percentPerRank": 10,
             "goods": "leather.vat"
           }
@@ -1001,8 +1001,8 @@
         "implemented": true,
         "benchEffects": [
           {
-            "trade": "leather",
             "kind": "extra",
+            "trade": "leather",
             "percentPerRank": 4,
             "goods": "leather.vat"
           }
@@ -1030,8 +1030,8 @@
         "implemented": true,
         "benchEffects": [
           {
-            "trade": "leather",
             "kind": "spare",
+            "trade": "leather",
             "percentPerRank": 8,
             "goods": "leather.vat",
             "atLeast": 3
@@ -1060,8 +1060,8 @@
         "implemented": true,
         "benchEffects": [
           {
-            "trade": "leather",
             "kind": "faster",
+            "trade": "leather",
             "percentPerRank": 20
           }
         ]
@@ -1087,8 +1087,8 @@
         "implemented": true,
         "benchEffects": [
           {
-            "trade": "leather",
             "kind": "spare",
+            "trade": "leather",
             "percentPerRank": 10,
             "goods": "leather.buckle"
           }
@@ -1115,8 +1115,8 @@
         "implemented": true,
         "benchEffects": [
           {
-            "trade": "leather",
             "kind": "extra",
+            "trade": "leather",
             "percentPerRank": 5,
             "goods": "leather.small"
           }

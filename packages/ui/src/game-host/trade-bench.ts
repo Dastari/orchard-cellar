@@ -240,7 +240,7 @@ export class TradeBenchWindow {
   /** The window of work in hand stands low, so the bench and the hands stay in sight. */
   private mount(view: UiElement, justify: 'center' | 'end' = 'center'): void {
     this.root.mount(new UiElement({ id: 'game.trade-bench-host', style: { display: 'stack', width: 'grow', height: 'grow', zLayer: 'modal' }, props: { singlePointer: true, touchScroll: true },
-      pointerMode: 'capture', onPointer: () => true, children: [uiFlex({ direction: 'column', width: 'grow', height: 'grow', align: 'center', justify, ...(justify === 'end' ? { padding: 34 } : {}) }, [view])],
+      pointerMode: 'capture', onPointer: () => true, children: [uiFlex({ direction: 'column', width: 'grow', height: 'grow', align: 'center', justify, ...(justify === 'end' ? { padding: 32 } : {}) }, [view])],
       onKeyCapture: (event) => {
         if (event.repeat && (event.key === 'Enter' || event.key === ' ')) return true;
         const key = event.key.toLowerCase();

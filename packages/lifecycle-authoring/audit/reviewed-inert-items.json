@@ -1,17 +1,17 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 1016,
-    "lifecycleRevision": 34,
-    "lifecycleBundleSha256": "8c6c5d1e36454483c009b9ac72aff2d23db6721fff4563e0140efb5b60d425cc",
-    "authoredCallbackCount": 250,
-    "inertItemCount": 261,
+    "bootstrapItemCount": 1031,
+    "lifecycleRevision": 35,
+    "lifecycleBundleSha256": "b32d0a14a19024cd3d8a4cbea9f690651941d1c251e051c44e72da59d0f5852b",
+    "authoredCallbackCount": 254,
+    "inertItemCount": 272,
     "dataGraphItemCount": 181,
     "transactionItemCount": 249
   },
   "reattestation": {
-    "date": "2026-12-24",
-    "note": "The first pieces of Smithing: the Bronze Pickaxe uses the callback of its kind and the Crucible is placed as the furnace is; bolts, plates, pipes, rods and candles are goods to craft with. Hot work: the Forge Hearth and the Quench Trough are placed as the Crucible is, and Bellows are a part to craft with. The Bread Oven is placed as the Cauldron is; flour and dough are goods to bake with. The furniture of the old house: 59 pieces that are placed, four books of plans, and amethyst dust, which now gives furniture its pale colours. Garden pieces: walls, a hedge, benches, an urn, rose arches and a pavilion are placed as a sign is, hedge cuttings are a good to craft with, and one book of plans teaches them. The garden gate and two low walls are placed as the walls are."
+    "date": "2026-12-25",
+    "note": "The first pieces of Smithing: the Bronze Pickaxe uses the callback of its kind and the Crucible is placed as the furnace is; bolts, plates, pipes, rods and candles are goods to craft with. Hot work: the Forge Hearth and the Quench Trough are placed as the Crucible is, and Bellows are a part to craft with. The Bread Oven is placed as the Cauldron is; flour and dough are goods to bake with. The furniture of the old house: 59 pieces that are placed, four books of plans, and amethyst dust, which now gives furniture its pale colours. Garden pieces: walls, a hedge, benches, an urn, rose arches and a pavilion are placed as a sign is, hedge cuttings are a good to craft with, and one book of plans teaches them. The garden gate and two low walls are placed as the walls are. The leather trade: the Fleshing Beam, the Tanning Vat, the Quern and the Mixing Tub are placed as the Saddler's Bench is; hides, leathers, strips, buckles, tannin and liquor are goods to craft with, and purses and saddles are goods to sell."
   },
   "groups": [
     {
@@ -57,6 +57,7 @@
         "item:bottled_storm",
         "item:brick",
         "item:bronze_bar",
+        "item:buckle",
         "item:cactus",
         "item:candle",
         "item:chain_links",
@@ -64,6 +65,7 @@
         "item:cinder_heart",
         "item:cinder_ore",
         "item:clay",
+        "item:clean_hide",
         "item:coal",
         "item:copper_pipe",
         "item:copper_plate",
@@ -95,6 +97,7 @@
         "item:iron_plate",
         "item:iron_rod",
         "item:leather",
+        "item:leather_strip",
         "item:linen_cloth",
         "item:moon_oil",
         "item:moon_powder",
@@ -110,12 +113,16 @@
         "item:sand",
         "item:silk_thread",
         "item:silver_filigree",
+        "item:soft_leather",
+        "item:sole_leather",
         "item:steel_bar",
         "item:stick",
         "item:stone",
         "item:stone_foundation",
         "item:storm_glass",
         "item:string",
+        "item:tan_liquor",
+        "item:tannin",
         "item:timber_frame",
         "item:tin_bar",
         "item:tin_ore",
@@ -408,6 +415,7 @@
         "item:brass_candlestick",
         "item:crystal_decanter",
         "item:fat_purse",
+        "item:fine_saddle",
         "item:gold_goblet",
         "item:harbour_seal",
         "item:house_signet",
@@ -415,10 +423,12 @@
         "item:jewel_box",
         "item:mantel_clock",
         "item:marble_bust",
+        "item:masters_saddle",
         "item:oval_portrait",
         "item:pearl_string",
         "item:red_ledger",
         "item:ruby_ring",
+        "item:saddle",
         "item:sapphire_brooch",
         "item:ship_in_a_bottle",
         "item:silver_branch_light",
@@ -427,7 +437,8 @@
         "item:silver_mirror",
         "item:silver_teapot",
         "item:small_sea_painting",
-        "item:snuff_box"
+        "item:snuff_box",
+        "item:stitched_purse"
       ]
     }
   ]

@@ -38,8 +38,10 @@ describe('work at a bench', () => {
   it('is quicker with skill, and never quicker than the hands can be', () => {
     const saddle = recipe('saddle'), plain = benchWorkTerms(registry, saddle, {}).ticks;
     expect(plain).toBe(saddle.workSeconds! * AUTHORITY_HZ);
-    // A skill counts only with the skills before it.
-    expect(benchWorkTerms(registry, saddle, { leather_sure_stitch: 1 }).ticks).toBe(plain);
+    // Broken numbers and skills of another trade help nobody, and no rank counts beyond the last.
+    expect(benchWorkTerms(registry, saddle, { leather_sure_stitch: -1, tool_mining: 3 }).ticks).toBe(plain);
+    expect(benchWorkTerms(registry, saddle, { leather_sure_stitch: 1 }).ticks).toBe(plain * 80 / 100);
+    expect(benchWorkTerms(registry, saddle, { leather_sure_stitch: 9 }).ticks).toBe(plain * 80 / 100);
     const master = benchWorkTerms(registry, saddle, MASTER).ticks;
     expect(master).toBeLessThan(plain); expect(master).toBeGreaterThanOrEqual(plain * FASTEST_WORK_PERCENT / 100);
   });
@@ -72,14 +74,16 @@ describe('the coins of the trades', () => {
       const { brings, costs } = worth(made, ranks);
       return brings > costs ? [`${made.id}: ${brings} > ${costs}`] : [];
     }));
-    // A hide out of the vat is worth the clean hide; the liquor has no price, and the extra piece is the tanner's own work.
+    // A hide becomes leather with time, as it does in the barrel: see the next test.
     expect(loops.filter((line) => !/^(leather_vat|soft_leather|sole_leather):/u.test(line))).toEqual([]);
   });
 
-  it('gives a tanner a little for the work, and never more than a tenth of the hide', () => {
+  it('pays the same for a hide from the vat as for one from the barrel, and a tanner\'s skill adds less than a tenth', () => {
+    const barrel = registry.processes.get('process:tan_hide')!, out = barrel.outputs[0]!;
+    const perHide = sell(out.item.slice('item:'.length)) * out.count / barrel.input.count;
     for (const id of ['leather_vat', 'soft_leather', 'sole_leather']) {
-      expect(worth(recipe(id), {}).brings, id).toBe(parts(recipe(id)));
-      expect(worth(recipe(id), MASTER).brings, id).toBeLessThanOrEqual(parts(recipe(id)) * 1.1);
+      expect(worth(recipe(id), {}).brings, id).toBeLessThanOrEqual(perHide);
+      expect(worth(recipe(id), MASTER).brings, id).toBeLessThanOrEqual(perHide * 1.1);
     }
   });
 

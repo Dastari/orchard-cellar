@@ -51,7 +51,7 @@ export function uiBenchWork(registry: ContentRegistry, title: string, first: Ben
   const window = uiWindow({ id: 'bench-work', title, frame: 'workshop', onClose: parts.onClose, children: [
     uiFlex({ direction: 'row', gap: 6, align: 'center', width: uiFixed(212) }, [
       uiSlot({ stack: { ...output, quantity: output.quantity }, art, layout: { width: uiFixed(24), height: uiFixed(24) } }),
-      uiFlex({ direction: 'column', gap: 3, width: 'grow', minWidth: uiFixed(0) }, [
+      uiFlex({ direction: 'column', gap: 4, width: 'grow', minWidth: uiFixed(0) }, [
         uiText(nameOf(registry, output.itemKind), { role: 'header', overflow: 'ellipsis', layout: { width: 'grow' } }), timeBar(share), count]),
       uiButton({ id: 'bench-work.stop', label: 'Stop', size: 'sm', tone: 'warning', onPress: parts.onStop }),
     ]),
@@ -103,8 +103,8 @@ export function uiVat(registry: ContentRegistry, title: string, first: VatFacts,
       ...(view.stack === null ? [] : [uiButton({ id: `vat.take.${index}`, label: 'Take out', size: 'sm', ...(view.line === 'Ready' ? { tone: 'success' as const } : {}), onPress: () => parts.onTake(index) })]),
     ])));
     const free = facts.places.some(({ since }) => since === 0), least = Math.min(...soakGrades(registry, facts.station, facts.ranks).map(({ liquor }) => liquor));
-    foot.append(uiText(!free ? 'The vat is full' : facts.hides < 1 ? 'You need a Clean Hide' : facts.liquor < least ? 'You need Tanning Liquor' : 'More liquor lets a hide lie longer', { role: 'caption', wrap: true, layout: { width: 'grow' } }),
-      uiButton({ id: 'vat.lay', label: 'Lay a hide in', size: 'sm', tone: 'success', disabled: !free || facts.hides < 1 || facts.liquor < least, onPress: parts.onLay }));
+    foot.append(uiText(!free ? 'The vat is full' : facts.hides < 1 ? 'You need a Clean Hide' : facts.liquor < least ? 'You need Tanning Liquor' : 'More liquor lets a hide lie longer', { role: 'caption', wrap: true, layout: { width: 'grow' } }));
+    foot.append(uiButton({ id: 'vat.lay', label: 'Lay a hide in', size: 'sm', tone: 'success', disabled: !free || facts.hides < 1 || facts.liquor < least, onPress: parts.onLay }));
   };
   build();
   return Object.assign(window, { updateVat(next: VatFacts) { facts = next; build(); }, stepVat: build });

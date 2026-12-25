@@ -8206,40 +8206,6 @@
           "default": "idle"
         }
       },
-      "states": {
-        "open": {
-          "type": "bool",
-          "default": false
-        },
-        "work": {
-          "type": "enum",
-          "values": [
-            "idle",
-            "working",
-            "done",
-            "blocked"
-          ],
-          "default": "idle"
-        }
-      },
-      "overrides": [
-        {
-          "when": {
-            "work": "working"
-          },
-          "sprite": {
-            "animation": "run"
-          }
-        },
-        {
-          "when": {
-            "work": "done"
-          },
-          "sprite": {
-            "animation": "done"
-          }
-        }
-      ],
       "collision": {
         "footprint": [
           [
@@ -8264,6 +8230,22 @@
           ]
         ]
       },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "work": {
+          "type": "enum",
+          "default": "idle",
+          "values": [
+            "idle",
+            "working",
+            "done",
+            "blocked"
+          ]
+        }
+      },
       "interactions": [
         {
           "id": "open",
@@ -8281,6 +8263,24 @@
       "frame": {
         "ref": "frame:bench"
       },
+      "overrides": [
+        {
+          "when": {
+            "work": "working"
+          },
+          "sprite": {
+            "animation": "run"
+          }
+        },
+        {
+          "when": {
+            "work": "done"
+          },
+          "sprite": {
+            "animation": "done"
+          }
+        }
+      ],
       "carry": {
         "mode": "preserve_entity"
       }
@@ -31973,40 +31973,6 @@
           "default": "idle"
         }
       },
-      "states": {
-        "open": {
-          "type": "bool",
-          "default": false
-        },
-        "work": {
-          "type": "enum",
-          "values": [
-            "idle",
-            "working",
-            "done",
-            "blocked"
-          ],
-          "default": "idle"
-        }
-      },
-      "overrides": [
-        {
-          "when": {
-            "work": "working"
-          },
-          "sprite": {
-            "animation": "run"
-          }
-        },
-        {
-          "when": {
-            "work": "done"
-          },
-          "sprite": {
-            "animation": "done"
-          }
-        }
-      ],
       "collision": {
         "footprint": [
           [
@@ -32029,6 +31995,22 @@
           ]
         ]
       },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "work": {
+          "type": "enum",
+          "default": "idle",
+          "values": [
+            "idle",
+            "working",
+            "done",
+            "blocked"
+          ]
+        }
+      },
       "interactions": [
         {
           "id": "open",
@@ -32046,6 +32028,24 @@
       "frame": {
         "ref": "frame:bench"
       },
+      "overrides": [
+        {
+          "when": {
+            "work": "working"
+          },
+          "sprite": {
+            "animation": "run"
+          }
+        },
+        {
+          "when": {
+            "work": "done"
+          },
+          "sprite": {
+            "animation": "done"
+          }
+        }
+      ],
       "carry": {
         "mode": "preserve_entity"
       }
@@ -32814,40 +32814,6 @@
           "default": "idle"
         }
       },
-      "states": {
-        "open": {
-          "type": "bool",
-          "default": false
-        },
-        "work": {
-          "type": "enum",
-          "values": [
-            "idle",
-            "working",
-            "done",
-            "blocked"
-          ],
-          "default": "idle"
-        }
-      },
-      "overrides": [
-        {
-          "when": {
-            "work": "working"
-          },
-          "sprite": {
-            "animation": "run"
-          }
-        },
-        {
-          "when": {
-            "work": "done"
-          },
-          "sprite": {
-            "animation": "done"
-          }
-        }
-      ],
       "collision": {
         "footprint": [
           [
@@ -32870,6 +32836,22 @@
           ]
         ]
       },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "work": {
+          "type": "enum",
+          "default": "idle",
+          "values": [
+            "idle",
+            "working",
+            "done",
+            "blocked"
+          ]
+        }
+      },
       "interactions": [
         {
           "id": "open",
@@ -32887,6 +32869,24 @@
       "frame": {
         "ref": "frame:bench"
       },
+      "overrides": [
+        {
+          "when": {
+            "work": "working"
+          },
+          "sprite": {
+            "animation": "run"
+          }
+        },
+        {
+          "when": {
+            "work": "done"
+          },
+          "sprite": {
+            "animation": "done"
+          }
+        }
+      ],
       "carry": {
         "mode": "preserve_entity"
       }
@@ -32936,6 +32936,22 @@
           ]
         ]
       },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "work": {
+          "type": "enum",
+          "default": "idle",
+          "values": [
+            "idle",
+            "working",
+            "done",
+            "blocked"
+          ]
+        }
+      },
       "interactions": [
         {
           "id": "open",
@@ -32952,25 +32968,6 @@
       ],
       "frame": {
         "ref": "frame:bench"
-      },
-      "carry": {
-        "mode": "preserve_entity"
-      },
-      "states": {
-        "open": {
-          "type": "bool",
-          "default": false
-        },
-        "work": {
-          "type": "enum",
-          "values": [
-            "idle",
-            "working",
-            "done",
-            "blocked"
-          ],
-          "default": "idle"
-        }
       },
       "overrides": [
         {
@@ -32989,7 +32986,10 @@
             "animation": "done"
           }
         }
-      ]
+      ],
+      "carry": {
+        "mode": "preserve_entity"
+      }
     }
   },
   {
@@ -34197,6 +34197,30 @@
           "default": "idle"
         }
       },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:tanning_vat",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ]
+      },
       "states": {
         "open": {
           "type": "bool",
@@ -34204,13 +34228,13 @@
         },
         "work": {
           "type": "enum",
+          "default": "idle",
           "values": [
             "idle",
             "working",
             "done",
             "blocked"
-          ],
-          "default": "idle"
+          ]
         },
         "hide0": {
           "type": "counter",
@@ -34245,6 +34269,23 @@
           "default": 0
         }
       },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "reachTiles": 1.5,
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:bench"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:bench"
+      },
       "overrides": [
         {
           "when": {
@@ -34263,47 +34304,6 @@
           }
         }
       ],
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": true
-      },
-      "placement": {
-        "item": "item:tanning_vat",
-        "layer": "object",
-        "spaces": [
-          "homestead"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15
-          ]
-        ]
-      },
-      "interactions": [
-        {
-          "id": "open",
-          "verb": "use",
-          "reachTiles": 1.5,
-          "conditions": [],
-          "effects": [
-            {
-              "openFrame": "frame:bench"
-            }
-          ],
-          "priority": 70
-        }
-      ],
-      "frame": {
-        "ref": "frame:bench"
-      },
       "carry": {
         "mode": "preserve_entity"
       }
