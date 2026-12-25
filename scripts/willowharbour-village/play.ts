@@ -60,7 +60,7 @@ async function launch(me: Awaited<ReturnType<typeof player>>, way: 'ArrowRight' 
 /** Talks to the keeper over the counter as a player does, and buys the cheapest thing of the shop. */
 async function buyAtTheCounter(me: Awaited<ReturnType<typeof player>>, name: string) {
   const state = async () => await me.page.evaluate(`(() => { const s = window.__orchardOverworld.snapshot(), talk = s.activeDialogue; return { bronze: Number(s.wallet?.balanceBronze ?? 0), dialogue: talk?.dialogueId ?? '', node: talk?.nodeId ?? '', held: [...s.playerCells].reduce((all, c) => ({ ...all, [c.itemKind]: (all[c.itemKind] ?? 0) + c.quantity }), {}) }; })()`) as { bronze: number; dialogue: string; node: string; held: Record<string, number> };
-  await me.page.keyboard.press('KeyE'); const talk = await me.until('the keeper answers', async () => { const now = await state(); return now.dialogue ? now : null; }, 8000);
+  const talk = await me.until('the keeper answers', async () => { let now = await state(); if (!now.dialogue) { await me.page.keyboard.press('KeyE'); await sleep(1200); now = await state(); } return now.dialogue ? now : null; }, 15_000);
   const dialogue = [...registry.dialogues.values()].find(row => row.id === talk.dialogue || row.id === `dialogue:${talk.dialogue}`)!, shop = dialogue.nodes.find(node => node.mode === 'shop')!, choice = dialogue.nodes.find(node => node.id === talk.node)!.choices.find(option => option.nextNodeId === shop.id)!;
   await me.page.evaluate(`window.__orchardOverworld.chooseDialogueOption(${JSON.stringify(choice.id)})`); await me.until('the shop opens', async () => (await state()).node === shop.id, 8000);
   await sleep(1200); await me.page.screenshot({ path: join(shots, `${name}-shop.png`) });
