@@ -619,7 +619,8 @@ describe('index.ts collision dispatcher wiring (static world S3-final: chunks on
       expect(reconcile.indexOf('if (liveMapRuntime === null) return;')).toBeGreaterThan(reconcile.indexOf('liveIslandCollisionRuntime(ctx)'));
       expect(reconcile.indexOf('if (liveMapRuntime === null) return;')).toBeLessThan(reconcile.indexOf('ctx.db.world_resource.id.delete'));
       expect(functionText('seedTopsideResourcesOnce')).toContain('if (runtime === null || topsideResourcesSeededFor === runtime.key) return;');
-      const tick = text.slice(text.indexOf('export const stepWorld ='));
+      const tickFrom = text.indexOf('export const stepWorld ='), tick = text.slice(tickFrom, text.indexOf('\n);\n', tickFrom));
+      expect(tick.length).toBeGreaterThan(50_000);
       expect(tick.match(/liveIslandCollisionRuntime\(ctx\b/gu)).toHaveLength(1);
       expect(tick).toContain('const tickLiveMapRuntime = liveIslandCollisionRuntime(ctx, tickMapHead);');
       expect(tick).toContain('seedTopsideResourcesOnce(ctx, tickLiveMapRuntime);');

@@ -18,6 +18,6 @@ describe('the view leans towards a great foe', () => {
     for (let i = 0; i < 200; i++) lean.next({ x: 0, y: -40 }, now += 16);
     expect(lean.next({ x: 0, y: -40 }, now += 16).y).toBeCloseTo(-40, 1);
     for (let i = 0; i < 300; i++) lean.next({ x: 0, y: 0 }, now += 16);
-    expect(lean.next({ x: 0, y: 0 }, now += 16)).toEqual({ x: 0, y: 0 });
+    expect(lean.next({ x: 0, y: 0 }, now + 16)).toEqual({ x: 0, y: 0 });
   });
 });

@@ -5,7 +5,7 @@ import { bootstrapContentRegistry, itemDefinition } from '@orchard/sim';
 import type { ShopSaleState } from '@orchard/sim/shop-appetite';
 import { planShopSale } from '@orchard/sim/shop-appetite';
 import type { LoadedAsset } from './assets.js';
-import { courseNote } from './equipment-description.js';
+import { courseNote, goodsNote } from './equipment-description.js';
 import type { UiKitArt } from './kit/components/art.js';
 import { uiTestArt, uiTestAsset, useUiTestDetailArt } from './kit/lab/testing/art.js';
 import { NpcInteractionUi, type NpcInteractionModel } from './npc-interaction-ui.js';
@@ -118,6 +118,13 @@ describe('the Sell window when shops get full', () => {
     expect(ui.shopState.totalBronze).toBe(24n * 6_250n); ui.dispose();
   });
 
+  it('counts the stars, and the plainest goods first, as the world takes them', () => {
+    const { ui, pick } = sellWindow({ inventory: rows([['fruit_tart', 1], ['fruit_tart', 2]]).map((row, index) => index === 0 ? { ...row, label: '5' } : row) });
+    pick(1); expect(ui.shopState.totalBronze).toBe(2n * 900n);
+    pick(0); expect(ui.shopState.totalBronze).toBe(2n * 900n + 9_000n);
+    ui.dispose();
+  });
+
   it('shows what Mara pays extra for, and counts it in the total', () => {
     const { ui, pick } = sellWindow(mara);
     expect(says(ui, 'Wants 2 hearty stews')).toBe(true); expect(says(ui, 'Pays 25% more for 14 hours')).toBe(true);
@@ -133,10 +140,13 @@ describe('the Sell window when shops get full', () => {
   });
 
   it('tells what a glass of wine does', () => {
-    expect(courseNote(registry, 'fine_cherry_wine')).toBe('2 of 3 stars\n+5% melee power\n+5% ranged power\nLasts 120 minutes\nOne drink at a time');
+    expect(courseNote(registry, 'fine_cherry_wine')).toBe('2 of 5 stars\n+5% melee power\n+5% ranged power\nLasts 120 minutes\nOne drink at a time');
     expect(courseNote(registry, 'select_apple_wine')).toContain('running speed');
     expect(courseNote(registry, 'vegetable_pie')).toBe('-20% hunger from effort\nLasts 60 minutes\nOne meal at a time');
     expect(courseNote(registry, 'apple')).toBeNull();
+    // What stands on the bottle counts: good fruit, the year, and who filled it.
+    expect(goodsNote(registry, 'fine_cherry_wine', '4|3|Ada')).toBe('3 of 5 stars\n+8% melee power\n+8% ranged power\nLasts 150 minutes\nOne drink at a time\nMade by Ada, year 3');
+    expect(goodsNote(registry, 'apple', '2')).toBe('2 of 5 stars'); expect(goodsNote(registry, 'apple')).toBeNull();
   });
 
   // Pictures for review: DESIGN_RENDER=1 DESIGN_RENDER_OUT=<dir> npx vitest run packages/ui/src/shop-fullness.test.ts

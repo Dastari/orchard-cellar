@@ -1,0 +1,59 @@
+{
+  "name": "item_herb_essence",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".......20.......",
+        "......0220......",
+        "......0220......",
+        ".....022220.....",
+        ".....022220.....",
+        "....02222110....",
+        "...0222211110...",
+        "...0222111110...",
+        "...0244111130...",
+        "...0244111330...",
+        "...0111113330...",
+        "...0111133330...",
+        "....01133330....",
+        ".....000000.....",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#0a2430",
+    "1": "#1f8f48",
+    "2": "#3cb64a",
+    "3": "#13624b",
+    "4": "#86dc58"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_herb_essence.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_herb_essence.hd2.png"
+}

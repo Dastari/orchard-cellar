@@ -4,6 +4,7 @@ import {
   TILE_SIZE_FIXED as T, type AbilityCast, type AbilityStatus, type CombatAbilityContentDefinition, type CombatPoint, type ContentRegistry, type EnemyPhase, type HearthEnemyProfile,
 } from '@orchard/sim';
 import type { WorldReducerContext as Context } from './index.js';
+import { shotStopped } from './spell-guards.js';
 import { npcSubject, spellState } from './spell-state.js';
 
 /**
@@ -75,7 +76,7 @@ export interface FightGround {
   readonly reaches: (from: CombatPoint, to: CombatPoint) => boolean;
   readonly moveNpc: (npc: Npc) => void;
   /** Hurts a player as every enemy does: dodge, shield, armour, ward, knockout. Answers whether it touched them.
-   * `flies`: it came through the air, so whatever stops or sends back a shot stops it. */
+   * `flies`: it came through the air; domes and mirrors have been asked before (`shotStopped`). */
   readonly strike: (victim: Player, blow: { readonly from: CombatPoint; readonly damageCenti: number; readonly blockable: boolean; readonly flies: boolean }) => boolean;
   /** Moves a player towards (`tiles` below 0) or away from a point, as far as the ground allows. */
   readonly shove: (victim: Player, from: CombatPoint, tiles: number) => void;
@@ -282,7 +283,10 @@ function blowLands(ground: FightGround, npc: Npc, ability: Ability, row: Attack,
     if (row.hitIdentities.some(who => who.isEqual(player.identity)) || !shapeHolds(shape, player) || !ground.reaches(comes, player)) continue;
     if (!thrown && sheltersOf(ground).some(thing => shelteredBy(thing, comes, player))) continue;
     row = { ...row, hitIdentities: [...row.hitIdentities, player.identity] };
-    if (!ground.strike(player, { from, damageCenti: Math.round(row.damageCenti * (hit.damagePermille ?? 0) / 1000), blockable: hit.blockable !== false, flies })) continue;
+    const damageCenti = Math.round(row.damageCenti * (hit.damagePermille ?? 0) / 1000);
+    // A dome keeps it out, a mirror sends it back: then it leaves nothing behind either.
+    if (shotStopped(ctx.db, { npc, flies, from, damageCenti }, player, tick)) continue;
+    if (!ground.strike(player, { from, damageCenti, blockable: hit.blockable !== false, flies })) continue;
     // A knockout carried them away.
     const now = ctx.db.player_position.identity.find(player.identity);
     if (now === null || now.x !== player.x || now.y !== player.y) continue;

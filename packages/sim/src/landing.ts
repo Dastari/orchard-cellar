@@ -1,5 +1,5 @@
 import type { MapBiomeId } from './biomes.js';
-import { findBoatDismountPosition, SLOOP_BOARDING_TILES as SHIP_BOARDING_TILES } from './boats.js';
+import { boardingTiles, findBoatDismountPosition } from './boats.js';
 import type { MapDocumentV3 } from './map-document-v3.js';
 import { collisionCellIndex, positionCollides, positionCollidesObstacle, PLAYER_HITBOX_FOOT_OFFSET } from './movement.js';
 import { anchorRefusal, canTurnRound, facingHeading, sailingShip, startSailing, type NoAnchor, type Sailing, type Ship } from './sailing.js';
@@ -122,7 +122,7 @@ const PORT: Readonly<Record<Direction, readonly [number, number]>> = {
 /** Where whoever leaves this boat comes to stand, or why they cannot: beside a rowing boat the next tile, beside a ship as far as its boarding reach.
  * `feet` is the ground as this person meets it, where it differs. */
 export function boatLanding(boat: Boat, facing: Direction, shore: Shore, feet: CollisionMap = shore.ground): Landing | NoLanding {
-  const ship = shipOf(boat), reach = ship === null ? 1 : SHIP_BOARDING_TILES, least = ship === null ? 0 : ship.length * FIXED_UNITS_PER_PIXEL / 2;
+  const ship = shipOf(boat), reach = ship === null ? 1 : boardingTiles(ship), least = ship === null ? 0 : ship.length * FIXED_UNITS_PER_PIXEL / 2;
   const near: Shore = { ground: around(shore.ground, boat, reach + 2), water: around(shore.water, boat, reach + 2), docks: shore.docks, biomeAt: (x, y) => shore.biomeAt(x, y) }, stands = around(feet, boat, reach + 2);
   const [boatX, boatY] = tileOf(boat), from = footing(boat), level = height(shore, boatX, boatY), [aheadX, aheadY] = ship !== null ? PORT[facing] : VECTOR[facing];
   let best: Landing | null = null, score = Infinity, why: NoLanding = 'far';
@@ -231,16 +231,16 @@ export function launchesFrom(person: Vec2Fixed, boat: Boat, shore: Shore): boole
 }
 /** Whether somebody who stands here can walk to a landing for such a boat on the same water. If not, they may launch where they stand. */
 export function walksToLanding(person: Vec2Fixed, boat: Boat, shore: Shore): boolean {
-  const [tileX, tileY] = tileOf(person), ship = shipOf(boat), asked = new Set<number>(), { width } = shore.water, same = new Uint8Array(shore.water.blocked.length); let found = false;
+  const [tileX, tileY] = tileOf(person), ship = shipOf(boat), reach = ship === null ? 1 : boardingTiles(ship), asked = new Set<number>(), { width } = shore.water, same = new Uint8Array(shore.water.blocked.length); let found = false;
   const at = (x: number, y: number): number => { const index = collisionCellIndex(shore.water, x, y); return index >= 0 && same[index] === 1 ? index : -1; };
   overWater(boat, shore.water, Infinity, (x, y) => { same[(y - (shore.water.originY ?? 0)) * width + x - (shore.water.originX ?? 0)] = 1; return false; });
   // A dock counts for a ship when there is water beside it in which the whole ship can lie and turn.
   const berth = (x: number, y: number): boolean => {
-    for (let dy = -SHIP_BOARDING_TILES; dy <= SHIP_BOARDING_TILES; dy += 1) for (let dx = -SHIP_BOARDING_TILES; dx <= SHIP_BOARDING_TILES; dx += 1) {
+    for (let dy = -reach; dy <= reach; dy += 1) for (let dx = -reach; dx <= reach; dx += 1) {
       const index = at(x + dx, y + dy), place = { x: (x + dx + 0.5) * T, y: (y + dy + 0.5) * T, kind: boat.kind, ship: boat.ship };
       if (index < 0 || asked.has(index)) continue;
       asked.add(index);
-      if (canTurnRound(ship!, place, around(shore.water, place, SHIP_BOARDING_TILES)) && typeof boatLanding(place, 'down', shore) !== 'string') return true;
+      if (canTurnRound(ship!, place, around(shore.water, place, reach)) && typeof boatLanding(place, 'down', shore) !== 'string') return true;
     }
     return false;
   };
@@ -265,12 +265,12 @@ export function wayOff(boat: Boat, facing: Direction, helm: Sailing | null, shor
 }
 /** Where a ship lets down its boat: open water beside the hull, on the port side if it can, and near enough to climb aboard again. The water under the ship itself is always open. */
 export function besideShip(ship: Boat, facing: Direction, water: CollisionMap): Vec2Fixed {
-  const near = around(water, ship, SHIP_BOARDING_TILES + 1), [shipX, shipY] = tileOf(ship), [portX, portY] = PORT[facing], from = footing(ship), hull = (shipOf(ship)?.beam ?? 0) * FIXED_UNITS_PER_PIXEL / 2 + T / 2;
+  const own = shipOf(ship), reach = own === null ? 4 : boardingTiles(own), near = around(water, ship, reach + 1), [shipX, shipY] = tileOf(ship), [portX, portY] = PORT[facing], from = footing(ship), hull = (own?.beam ?? 0) * FIXED_UNITS_PER_PIXEL / 2 + T / 2;
   const afloat: Shore = { ground: { width: 0, height: 0, blocked: new Uint8Array(0) }, water: near, biomeAt: () => 'water' };
   let best: Vec2Fixed = { x: ship.x, y: ship.y }, score = Infinity;
-  for (let dy = 1 - SHIP_BOARDING_TILES; dy < SHIP_BOARDING_TILES; dy += 1) for (let dx = 1 - SHIP_BOARDING_TILES; dx < SHIP_BOARDING_TILES; dx += 1) {
+  for (let dy = 1 - reach; dy < reach; dy += 1) for (let dx = 1 - reach; dx < reach; dx += 1) {
     const at = { x: (shipX + dx + 0.5) * T, y: (shipY + dy + 0.5) * T }, distance = Math.hypot(at.x - ship.x, at.y - ship.y), side = Math.abs(dx * portX + dy * portY) * T;
-    if (distance > (SHIP_BOARDING_TILES - 0.5) * T || side < hull || positionCollides(at, near) || !freeLine(from, footing(at), afloat)) continue;
+    if (distance > (reach - 0.5) * T || side < hull || positionCollides(at, near) || !freeLine(from, footing(at), afloat)) continue;
     const value = distance - (dx * portX + dy * portY) * T / 4;
     if (value < score) { score = value; best = at; }
   }
