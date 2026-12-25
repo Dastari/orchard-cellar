@@ -1,6 +1,8 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { WILD_LANDS, WILD_MIX, WILD_PIECES, WILD_VIEW, wildChoice, wildPieces } from './north-wild.js';
+
+// This package does without the types of Node, so its file reader is named here.
+const node: string = 'node:fs', { readFileSync } = await import(node) as { readFileSync(file: URL, encoding: 'utf8'): string };
 
 const content = (path: string): unknown => JSON.parse(readFileSync(new URL(`../../assets/${path}`, import.meta.url), 'utf8'));
 const groups = (asset: string): Record<string, readonly unknown[]> => (content(`props/${asset}.sprite.json`) as { frames: Record<string, readonly unknown[]> }).frames;
@@ -8,13 +10,15 @@ const { objects: bounds } = content('content/object-bounds.json') as { objects: 
 
 describe('what stands about in the lands of the north', () => {
   it('knows exactly the drawings there are, and which stop people', () => {
-    for (const [asset, { count, solid, moves }] of Object.entries(WILD_PIECES)) {
-      const frames = groups(asset); expect(moves ? Object.keys(frames).length : frames['base']?.length, asset).toBe(count); expect(asset in bounds, asset).toBe(solid);
+    for (const [asset, { count, solid }] of Object.entries(WILD_PIECES)) {
+      const frames = groups(asset); expect(Object.keys(frames), asset).toEqual(['base']); expect(frames['base']?.length, asset).toBe(count); expect(asset in bounds, asset).toBe(solid);
     }
   });
   it('has every piece of every land, with large single pieces for each', () => {
     for (const land of WILD_LANDS) {
       const { trees, rocks, plants, large } = WILD_MIX[land]; for (const [asset] of [...trees, ...rocks, ...plants]) expect(WILD_PIECES, `${land}: ${asset}`).toHaveProperty([asset]);
+      // No land lives on one or two things.
+      expect(trees.length, land).toBeGreaterThanOrEqual(2); expect(plants.length, land).toBeGreaterThanOrEqual(2); expect([...trees, ...rocks, ...plants].reduce((sum, [asset]) => sum + WILD_PIECES[asset]!.count, 0), land).toBeGreaterThanOrEqual(30);
       expect(large.length).toBeGreaterThanOrEqual(3); for (const asset of large) { expect(groups(asset)['base']?.length, asset).toBe(1); expect(bounds).toHaveProperty([asset]); }
     }
   });
@@ -30,7 +34,7 @@ describe('what stands about in the lands of the north', () => {
     const count = WILD_PIECES['prop_north_tree_redwood']!.count, row = wildPieces(Array.from({ length: count }, (_, index) => ({ asset: 'prop_north_tree_redwood', tileX: WILD_VIEW - 4 + index, tileY: -1 })));
     expect(new Set(row.map(({ visual }) => JSON.stringify(visual))).size).toBe(count);
   });
-  it('names a moving plant by its group', () => { expect(wildPieces([{ asset: 'prop_north_dune', tileX: 2, tileY: 3 }])[0]!.visual).toMatchObject({ kind: 'animation', name: expect.stringMatching(/^k[0-4]$/u) }); });
+  it('keeps a meadow still: a plant is one picture out of a list, never a loop', () => { for (const asset of Object.keys(WILD_PIECES)) expect(wildPieces([{ asset, tileX: 2, tileY: 3 }])[0]!.visual, asset).toMatchObject({ kind: 'variant', name: 'base' }); });
   it('chooses by weight and always the same for the same tile', () => {
     const list = [['a', 3], ['b', 1]] as const, all = Array.from({ length: 4000 }, (_, index) => wildChoice(list, { tileX: index % 80, tileY: Math.floor(index / 80) }));
     expect(all.filter(asset => asset === 'a').length / 4000).toBeCloseTo(.75, 1); expect(wildChoice(list, { tileX: 5, tileY: 9 })).toBe(all[9 * 80 + 5]); expect(wildChoice([], { tileX: 1, tileY: 1 })).toBeNull();

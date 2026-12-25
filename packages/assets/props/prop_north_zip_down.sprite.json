@@ -148,7 +148,6 @@
   "frameKinds": {
     "base": "animation"
   },
-  "fps": 2.4,
   "tags": [
     "north"
   ],
@@ -172,5 +171,6 @@
   "sourcePaletteMode": "exact",
   "approved": true,
   "importedFrom": "prop_north_zip_down.hd2.png",
-  "sourcePath": "packages/assets/detail/north/prop_north_zip_down.hd2.png"
+  "sourcePath": "packages/assets/detail/north/prop_north_zip_down.hd2.png",
+  "fps": 2.4
 }

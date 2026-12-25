@@ -112,7 +112,6 @@
   "frameKinds": {
     "base": "animation"
   },
-  "fps": 8,
   "tags": [
     "north"
   ],
@@ -136,5 +135,6 @@
   "sourcePaletteMode": "exact",
   "approved": true,
   "importedFrom": "prop_north_zip_seat_ropes.hd2.png",
-  "sourcePath": "packages/assets/detail/north/prop_north_zip_seat_ropes.hd2.png"
+  "sourcePath": "packages/assets/detail/north/prop_north_zip_seat_ropes.hd2.png",
+  "fps": 8
 }

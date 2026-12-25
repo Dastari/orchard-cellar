@@ -915,7 +915,6 @@
     "base": "animation",
     "on": "animation"
   },
-  "fps": 6,
   "emissiveColors": [
     "#ffa214",
     "#ffc825",
@@ -960,5 +959,6 @@
   "sourcePaletteMode": "exact",
   "approved": true,
   "importedFrom": "prop_north_beacon.hd2.png",
-  "sourcePath": "packages/assets/detail/north/prop_north_beacon.hd2.png"
+  "sourcePath": "packages/assets/detail/north/prop_north_beacon.hd2.png",
+  "fps": 6
 }

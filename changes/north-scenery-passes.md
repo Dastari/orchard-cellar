@@ -2,3 +2,4 @@
 - New doors to walk through: a toll arch, a cave under the roots of a tree, and an old chimney that is still hot.
 - Something to remember in every part of the lands to come: the biggest tree there is, a tree on legs, a web as wide as a barn door, nests as wide as wagons, old mounds in the heather, a birch that leans over a lake, a sunk mill, pillars in the desert, bells of mushroom, swans of stone, chimneys that look out of the snow, and more.
 - Fallen trunks, great roots, thorns, heather, dry stone walls, ditches and more close the ways nobody can go through in the lands to come.
+- Twelve more kinds of trees and twenty-five more kinds of plants for the lands to come, each in several shapes: palms, a fig on its own roots, rowans full of berries, foxgloves, cactuses, frozen grass, and some that glow at night.

@@ -921,7 +921,6 @@
     "s": "animation",
     "n": "animation"
   },
-  "fps": 6,
   "tags": [
     "north"
   ],
@@ -954,5 +953,6 @@
   "sourcePaletteMode": "exact",
   "approved": true,
   "importedFrom": "prop_north_tub.hd2.png",
-  "sourcePath": "packages/assets/detail/north/prop_north_tub.hd2.png"
+  "sourcePath": "packages/assets/detail/north/prop_north_tub.hd2.png",
+  "fps": 6
 }

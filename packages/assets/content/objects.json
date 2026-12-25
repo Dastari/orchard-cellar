@@ -32343,7 +32343,7 @@
         "radiusTiles": 6,
         "intensityPerMille": 1900,
         "profile": "steady",
-        "offsetY": -50
+        "offsetY": -48
       },
       "lighting": {
         "receivesGlobal": true,
@@ -32400,7 +32400,7 @@
         "radiusTiles": 6,
         "intensityPerMille": 1900,
         "profile": "steady",
-        "offsetY": -50
+        "offsetY": -48
       },
       "lighting": {
         "receivesGlobal": true,
@@ -32525,7 +32525,7 @@
         "radiusTiles": 6,
         "intensityPerMille": 1900,
         "profile": "steady",
-        "offsetY": -50
+        "offsetY": -48
       },
       "lighting": {
         "receivesGlobal": true,
@@ -33399,7 +33399,7 @@
         "radiusTiles": 6,
         "intensityPerMille": 1900,
         "profile": "steady",
-        "offsetY": -50
+        "offsetY": -48
       },
       "lighting": {
         "receivesGlobal": true,
@@ -34476,10 +34476,10 @@
           196,
           110
         ],
-        "radiusTiles": 9,
+        "radiusTiles": 8,
         "intensityPerMille": 1900,
         "profile": "steady",
-        "offsetY": -158
+        "offsetY": -48
       },
       "lighting": {
         "receivesGlobal": true,
@@ -36000,7 +36000,7 @@
         "radiusTiles": 4,
         "intensityPerMille": 1900,
         "profile": "steady",
-        "offsetY": -50
+        "offsetY": -48
       },
       "lighting": {
         "receivesGlobal": true,
@@ -36057,7 +36057,7 @@
         "radiusTiles": 4,
         "intensityPerMille": 1900,
         "profile": "steady",
-        "offsetY": -50
+        "offsetY": -48
       },
       "lighting": {
         "receivesGlobal": true,

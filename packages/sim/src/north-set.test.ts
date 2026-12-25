@@ -1,8 +1,10 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { JOINED_ROW_LOOKS, ROW_LOOKS, basketLineDownPieces, rowPieceAt, CAUSEWAY_LOOKS, LIFT_LEAST, LIGHT_BRIDGE_WIDTH, basketLinePieces, causewayPieceAt, liftPieces, lightBridgePieces, steppingStonePieces, stalkBridgePieces, wetStepPieces, AQUEDUCT_ARCHES, BALLOON_COLOURS, BROKEN_ARCH, FLAG_LINES, ICE_EDGES, LANDING_LOOKS, NORTH_LOOKS, ZIP_FALLS, ZIP_HIGH, ZIP_LOW, aqueductPieces, balloonPlacePieces, brinkPieceAt, brokenArchPieces, ferryPieces, flagLinePieces, haltStagePieces, iceEdgePieceAt, ladderPieces, landingPieceAt, landingStepsPiece, landingSurfPiece, logBridgePieces, rapidsPieceAt, ropeBridgePieces, ropeShape, screePieceAt, snowWallPieces, trestlePieces, zipFalls, zipLinePieces, type NorthPiece } from './north-set.js';
 import { parseMapPrefabDocument } from './map-prefab.js';
 import { northObjects, northPrefab, northPrefabId } from './north-prefabs.js';
+
+// This package does without the types of Node, so its file reader is named here.
+const node: string = 'node:fs', { readFileSync } = await import(node) as { readFileSync(file: URL, encoding: 'utf8'): string };
 
 const props = new URL('../../assets/props/', import.meta.url);
 const drawn = new Map<string, { readonly kind: string; readonly count: number } | null>();
@@ -178,7 +180,7 @@ describe('further crossings', () => {
 });
 
 describe('what a map stores', () => {
-  const picture = (asset: string) => ({ assetId: `id-${asset}`, revision: 3 });
+  const picture = (asset: string) => ({ assetId: asset.length, revision: 'r3' });
   it('makes each prefab once and uses what the map knows', () => {
     const pieces = ropeBridgePieces({ along: false, tileX: 0, tileY: 0, span: 6 }), first = northObjects(pieces, 2, new Map(), picture, 'a');
     expect(first.objects).toHaveLength(pieces.length); expect(new Set(first.objects.map(({ id }) => id)).size).toBe(pieces.length); expect(new Set(first.prefabs.map(({ id }) => id)).size).toBe(first.prefabs.length);
