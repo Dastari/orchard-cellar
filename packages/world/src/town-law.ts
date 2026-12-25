@@ -298,8 +298,7 @@ export function tickTownLaw(ctx: Context, services: TownServices, env: TownTick)
   if (law === null) return owned;
   const guards = law.guards.flatMap(plan => { const id = npcIdOf(registry, plan.npc); return id === null ? [] : [{ plan, id }]; });
   for (const { id } of guards) owned.add(id);
-  const buyerId = npcIdOf(registry, law.buyer.npc);
-  if (buyerId !== null) owned.add(buyerId);
+  // Whoever buys at night has a day of their own (`rounds` of their row), so nobody here moves them.
   const { tick } = env, player = new Map(env.players.map(one => [one.identity.toHexString(), one])), rooms = new Set(law.goods.map(({ space }) => spaceOf(registry, space)));
   const roomId = spaceOf(registry, law.settle.room.space), about = env.players.filter(one => rooms.has(one.spaceId) || (one.spaceId === TOPSIDE_SPACE_ID && insideTown(law, one)));
 

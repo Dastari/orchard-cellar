@@ -88,6 +88,56 @@
     "leave": []
   },
   {
+    "id": "private_area:fishermans_hut",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the Fisherman's Hut",
+    "places": [
+      {
+        "space": "space:willow_river_hut"
+      }
+    ],
+    "open": [
+      {
+        "from": 7,
+        "to": 21
+      }
+    ],
+    "belongs": [
+      "npc:hut_net_mender",
+      "npc:hut_son"
+    ],
+    "minds": "own",
+    "leave": []
+  },
+  {
+    "id": "private_area:fishermans_hut_rooms",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the family's rooms",
+    "places": [
+      {
+        "space": "space:willow_river_hut",
+        "room": "bedroom"
+      },
+      {
+        "space": "space:willow_river_hut",
+        "room": "berths"
+      },
+      {
+        "space": "space:willow_river_hut",
+        "room": "son"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:hut_net_mender",
+      "npc:hut_son"
+    ],
+    "minds": "own",
+    "leave": []
+  },
+  {
     "id": "private_area:harbour_provisions",
     "kind": "private_area",
     "schemaVersion": 1,
@@ -148,6 +198,62 @@
       "tileX": 167,
       "tileY": 396
     },
+    "leave": []
+  },
+  {
+    "id": "private_area:reedbank_cottage",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "Reedbank Cottage",
+    "places": [
+      {
+        "space": "space:willow_river_cottage"
+      }
+    ],
+    "open": [
+      {
+        "from": 7,
+        "to": 21
+      }
+    ],
+    "belongs": [
+      "npc:cottage_seamstress",
+      "npc:cottage_weigher",
+      "npc:cottage_gardener"
+    ],
+    "minds": "own",
+    "leave": []
+  },
+  {
+    "id": "private_area:reedbank_cottage_rooms",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the family's rooms",
+    "places": [
+      {
+        "space": "space:willow_river_cottage",
+        "room": "bedroom"
+      },
+      {
+        "space": "space:willow_river_cottage",
+        "room": "boys"
+      },
+      {
+        "space": "space:willow_river_cottage",
+        "room": "garden_room"
+      },
+      {
+        "space": "space:willow_river_cottage",
+        "room": "wash"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:cottage_seamstress",
+      "npc:cottage_weigher",
+      "npc:cottage_gardener"
+    ],
+    "minds": "own",
     "leave": []
   },
   {
@@ -230,6 +336,103 @@
     "open": [],
     "belongs": [
       "npc:willow_archivist"
+    ],
+    "minds": "own",
+    "leave": []
+  },
+  {
+    "id": "private_area:willow_bakery",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the bakery",
+    "places": [
+      {
+        "space": "space:willow_bakery"
+      }
+    ],
+    "open": [
+      {
+        "from": 6,
+        "to": 21
+      }
+    ],
+    "belongs": [
+      "npc:bakery_seller",
+      "npc:bakery_baker",
+      "npc:bakery_old_baker",
+      "npc:bakery_old_cook"
+    ],
+    "minds": "own",
+    "leave": []
+  },
+  {
+    "id": "private_area:willow_bakery_bakehouse",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the bakehouse",
+    "places": [
+      {
+        "space": "space:willow_bakery",
+        "room": "bakehouse"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:bakery_seller",
+      "npc:bakery_baker",
+      "npc:bakery_old_baker",
+      "npc:bakery_old_cook"
+    ],
+    "minds": "own",
+    "leave": [
+      {
+        "allOf": [
+          {
+            "timeOfDay": {
+              "fromMinute": 360,
+              "toMinute": 1080
+            }
+          },
+          {
+            "statisticAtLeast": {
+              "kind": "items_crafted",
+              "subject": "bread",
+              "value": 10
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "private_area:willow_bakery_rooms",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the family's rooms",
+    "places": [
+      {
+        "space": "space:willow_bakery",
+        "room": "parlour"
+      },
+      {
+        "space": "space:willow_bakery",
+        "room": "children"
+      },
+      {
+        "space": "space:willow_bakery",
+        "room": "old_pair"
+      },
+      {
+        "space": "space:willow_bakery",
+        "room": "parents"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:bakery_seller",
+      "npc:bakery_baker",
+      "npc:bakery_old_baker",
+      "npc:bakery_old_cook"
     ],
     "minds": "own",
     "leave": []
@@ -321,6 +524,50 @@
     "open": [],
     "belongs": [
       "npc:willow_harbour_guide"
+    ],
+    "minds": "own",
+    "leave": []
+  },
+  {
+    "id": "private_area:willow_school",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the schoolhouse",
+    "places": [
+      {
+        "space": "space:willow_school"
+      }
+    ],
+    "open": [
+      {
+        "from": 8,
+        "to": 16
+      }
+    ],
+    "belongs": [
+      "npc:school_teacher"
+    ],
+    "minds": "own",
+    "leave": []
+  },
+  {
+    "id": "private_area:willow_school_rooms",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the teacher's rooms",
+    "places": [
+      {
+        "space": "space:willow_school",
+        "room": "master"
+      },
+      {
+        "space": "space:willow_school",
+        "room": "under_the_bell"
+      }
+    ],
+    "open": [],
+    "belongs": [
+      "npc:school_teacher"
     ],
     "minds": "own",
     "leave": []

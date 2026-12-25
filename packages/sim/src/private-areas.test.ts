@@ -23,6 +23,21 @@ describe('where one may be', () => {
   it('is always the taproom of the inn, and never the room of its keeper', () => {
     for (let hour = 0; hour < 24; hour += 1) { expect(closedAreasAt(registry, [], at(INN, 16, 22), hour, STRANGER)).toEqual([]); expect(names(closedAreasAt(registry, [], at(INN, 7, 13), hour, STRANGER))).toEqual(['willow_lantern_mara']); }
   });
+  it('is the shop, the schoolroom and the living room of the families by day, and never where they sleep', () => {
+    const closed = (space: string, tileX: number, tileY: number, hour: number, welcome = STRANGER) => names(closedAreasAt(registry, [], at(registry.spaces.get(`space:${space}`)!.spaceId, tileX, tileY), hour, welcome));
+    for (const [space, x, y, open, shut] of [['willow_bakery', 18, 23, 12, 21], ['willow_school', 18, 14, 12, 16], ['willow_river_cottage', 16, 24, 12, 21], ['willow_river_hut', 16, 24, 12, 21]] as const) {
+      expect(closed(space, x, y, open), space).toEqual([]); expect(closed(space, x, y, shut), space).toHaveLength(1);
+    }
+    for (const [space, x, y, id] of [['willow_bakery', 6, 14, 'willow_bakery_rooms'], ['willow_bakery', 30, 14, 'willow_bakery_rooms'], ['willow_bakery', 6, 22, 'willow_bakery_rooms'], ['willow_bakery', 30, 22, 'willow_bakery_rooms'], ['willow_school', 5, 16, 'willow_school_rooms'], ['willow_school', 32, 15, 'willow_school_rooms'],
+      ['willow_river_cottage', 6, 13, 'reedbank_cottage_rooms'], ['willow_river_cottage', 22, 13, 'reedbank_cottage_rooms'], ['willow_river_hut', 12, 13, 'fishermans_hut_rooms'], ['willow_river_hut', 21, 13, 'fishermans_hut_rooms'], ['willow_river_hut', 5, 23, 'fishermans_hut_rooms']] as const) expect(closed(space, x, y, 12), `${space} ${x},${y}`).toEqual([id]);
+  });
+  it('is the bakehouse by day, for whoever has baked ten loaves', () => {
+    const bakes = (loaves: bigint, hour: number) => { const facts = () => ({ statistic: (kind: string, subject: string) => kind === 'items_crafted' && subject === 'bread' ? loaves : 0n, itemCount: () => 0, minuteOfDay: hour * 60 }) as never;
+      return names(closedAreasAt(registry, [], at(registry.spaces.get('space:willow_bakery')!.spaceId, 18, 14), hour, welcomeTo(registry, { everywhere: false, business: new Set(), facts }))); };
+    expect(bakes(9n, 12)).toEqual(['willow_bakery_bakehouse']); expect(bakes(10n, 12)).toEqual([]); expect(bakes(10n, 19)).toEqual(['willow_bakery_bakehouse']); expect(bakes(10n, 23)).toEqual(['willow_bakery', 'willow_bakery_bakehouse']);
+    // What has to be counted is what the oven counts.
+    expect(registry.recipes.get('recipe:bread')).toMatchObject({ output: { item: 'item:bread' } });
+  });
   it('needs a real step over the line', () => {
     const line = 180 / 16, near = (pixels: number) => ({ spaceId: STORE, x: 20 * TILE_SIZE_FIXED, y: Math.round((line + pixels / 16) * TILE_SIZE_FIXED) });
     expect(privateAreasAt(registry, [], near(2)).length).toBe(1); expect(privateAreasAt(registry, [], near(6)).length).toBe(2);
