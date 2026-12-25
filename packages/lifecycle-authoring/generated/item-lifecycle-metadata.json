@@ -1,8 +1,8 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 34,
-  "bundleSha256": "8c6c5d1e36454483c009b9ac72aff2d23db6721fff4563e0140efb5b60d425cc",
+  "revision": 35,
+  "bundleSha256": "2821444862f32e44ebf4178e25363ea3a577f09858a0514a857ae0e64005b7d0",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -901,6 +901,15 @@
       ]
     },
     {
+      "itemId": "item:golden_vine_cutting",
+      "event": "onUse",
+      "id": "item.golden-vine-cutting.on-use",
+      "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:grape",
       "event": "onUse",
       "id": "item:grape.on_use",
@@ -1734,6 +1743,15 @@
       ]
     },
     {
+      "itemId": "item:pruning_shears",
+      "event": "onUse",
+      "id": "item:pruning_shears.on_use",
+      "prompt": "REPAIR PRUNING SHEARS",
+      "triggers": [
+        "useWith"
+      ]
+    },
+    {
       "itemId": "item:pumpkin",
       "event": "onUse",
       "id": "item:pumpkin.on_use",
@@ -1793,6 +1811,15 @@
       "itemId": "item:red_pepper_seeds",
       "event": "onUse",
       "id": "item.red-pepper-seeds.on-use",
+      "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:red_vine_cutting",
+      "event": "onUse",
+      "id": "item.red-vine-cutting.on-use",
       "prompt": "PLANT SEEDS",
       "triggers": [
         "place"
@@ -2225,6 +2252,15 @@
       ]
     },
     {
+      "itemId": "item:treading_tub",
+      "event": "onUse",
+      "id": "item:treading_tub.place",
+      "prompt": "PLACE TREADING TUB",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:trident",
       "event": "onUse",
       "id": "item:trident.on_use",
@@ -2330,6 +2366,15 @@
       "itemId": "item:wheat_seeds",
       "event": "onUse",
       "id": "item.wheat-seeds.on-use",
+      "prompt": "PLANT SEEDS",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
+      "itemId": "item:white_vine_cutting",
+      "event": "onUse",
+      "id": "item.white-vine-cutting.on-use",
       "prompt": "PLANT SEEDS",
       "triggers": [
         "place"

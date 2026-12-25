@@ -461,6 +461,13 @@ function validateResourceDefinition(
       invalid('fruitHarvest requires a regrowing harvestable fruit tree', 'fruitHarvest');
     }
   }
+  if (definition.vine !== undefined) {
+    if (definition.fruitHarvest === undefined || definition.seedItem === undefined) invalid('a vine needs grapes and a cutting', 'vine');
+    for (const [index, { item }] of definition.vine.posts.entries()) {
+      const post = byId.get(item);
+      if (post?.kind !== 'item' || post.retired === true) invalid('the posts must be made of live items', `vine.posts[${index}].item`);
+    }
+  }
   const loot = byId.get(definition.loot);
   if (loot?.kind !== 'loot') errors.push(issue(
     'error', 'unresolved_reference', `loot reference does not resolve: ${definition.loot}`, definition.id, 'loot',

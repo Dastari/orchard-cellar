@@ -110,7 +110,9 @@ describe('what is made from it', () => {
 
   it('writes year and maker on a bottle when it is filled, and keeps them while it ages', () => {
     const signed = () => ({ year: 3, maker: 'Ada' });
-    expect(stationLabel(registry, 'must', [{ itemKind: 'grape', quantity: 4, label: '5' }], signed)).toBe('5');
+    // A press crushes the stems as well: only feet make must with five stars (`vines.test.ts`).
+    expect(stationLabel(registry, 'must', [{ itemKind: 'grape', quantity: 4, label: '5' }], signed)).toBe('4');
+    expect(stationLabel(registry, 'must', [{ itemKind: 'grape', quantity: 4, label: '3' }], signed)).toBe('3');
     expect(stationLabel(registry, 'grape_wine', [{ itemKind: 'grape', quantity: 6, label: '5' }], signed)).toBe('5|3|Ada');
     expect(stationLabel(registry, 'fine_grape_wine', [{ itemKind: 'grape_wine', quantity: 1, label: '5|1|Bo' }], signed)).toBe('5|1|Bo');
     expect(stationLabel(registry, 'grape_wine', [{ itemKind: 'grape', quantity: 6 }], signed)).toBeUndefined();

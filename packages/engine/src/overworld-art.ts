@@ -11,7 +11,7 @@ import { lazyHearthResourceArt } from './hearth-resource-art.js';
 import {authoredNpcArt} from './authored-npc-art.js';
 import { groupFrame, hitFrame, quadrupedAnimation, workAnimation } from './actor-animation.js';
 import { saveSpriteTransform, restoreSpriteTransform } from './painter-context.js';
-import { lazyTreeArt, TREE_ART_NAMES, treeArtName } from './tree-art.js';
+import { lazyTreeArt, TREE_ART_NAMES, treeArtName, VINE_ART, VINE_GRAPES } from './tree-art.js';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
 import { receiverColor } from './receiver-frame-source.js';
 import type { RgbColor } from './lighting.js';
@@ -410,12 +410,13 @@ async function loadFruitTreeArt(): Promise<
   Readonly<Record<string, LoadedAsset>>
 > {
   return Object.fromEntries(
-    await Promise.all(
-      FRUIT_TREE_KINDS.map(async (kind) => [
+    await Promise.all([
+      ...FRUIT_TREE_KINDS.map(async (kind) => [
         `tree_${kind}`,
         await loadGeneratedAsset(`tree_cf_${kind}_fruiting`, "summer"),
-      ]),
-    ),
+      ] as const),
+      ...VINE_ART.map(async (name) => [name, await loadGeneratedAsset(name, "summer")] as const),
+    ]),
   );
 }
 
@@ -1091,8 +1092,8 @@ function withLazyWorldArt(eager: Omit<OverworldArt, LazyWorldArtKey>): Overworld
     poiDecorations: lazyAssetRecord({ ...LEGACY_LANDMARK_ASSET_NAMES, fisher_fixed_line: LEGACY_LANDMARK_ASSET_NAMES.camp_fishing_rod }),
     natureDecorations: lazyNatureDecorationArt(),
     oceanSurfaceDecorations: lazyAssetList(['nature_cf_ocean_surface_01', 'nature_cf_ocean_surface_02']),
-    fruitTrees: lazyAssetRecord(Object.fromEntries(FRUIT_TREE_KINDS.map(kind => [`tree_${kind}`, `tree_cf_${kind}_fruiting`]))),
-    fruits: lazyAssetRecord(Object.fromEntries(FRUIT_TREE_KINDS.map(kind => [kind, `fruit_cf_${kind}`]))),
+    fruitTrees: lazyAssetRecord(Object.fromEntries([...FRUIT_TREE_KINDS.map(kind => [`tree_${kind}`, `tree_cf_${kind}_fruiting`]), ...VINE_ART.map(name => [name, name])])),
+    fruits: lazyAssetRecord(Object.fromEntries([...FRUIT_TREE_KINDS, ...VINE_GRAPES].map(kind => [kind, `fruit_cf_${kind}`]))),
     trees: lazyTreeArt(),
     oreNodes: lazyAssetRecord(oreNodeAssetNames()),
   };

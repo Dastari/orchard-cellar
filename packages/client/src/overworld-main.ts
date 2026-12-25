@@ -58,13 +58,16 @@ import { WorldInteractionRegistry } from './world-interactions.js';
 import { goesAboard, shipLoading, shownHold } from './ship-loading.js';
 import { buildGuidance, buildModePrompt, withWallHint, worldActionPrompt } from './world-action-prompt.js';
 import { orchardHarvestPrompt, orchardHasFruit } from './orchard-presentation.js';
+import { FruitPicks } from './fruit-picking.js';
+import { plantCareInHand, plantCarePrompt, PLANT_CARE_DONE, treePlantingPrompt, type PlantCare } from './plant-care-prompt.js';
+import { isVine, vineOnSlope } from '@orchard/sim/vines';
 import { soilWhisper } from './content/soil-whisper.js';
 import { glancingSwingNodes, miningToolNeeded, miningWorkAdvanced, MINING_GLANCE_TICKS } from './mining-feedback.js';
 import { ammunitionFailures, ANVIL_FAILURES, BENCH_FAILURES, failureToastText, RECIPE_PLACE_FAILURES, SILENT_FAILURES, type FailureWording } from './failure-wording.js';
 import { ITEM_PICKUP_REACH_FIXED } from '@orchard/sim';
 import { SignInAgain } from './sign-in-card.js';
 import { WorldGate } from './world-gate.js';
-import { digGroundAt, fruitTreeForSeed, type DigGround } from '@orchard/sim';
+import { digGroundAt, type DigGround } from '@orchard/sim';
 import { farmingSkillEffects, trainedSkillCapabilities, farmingCropDefinition } from '@orchard/sim';
 import { hearthDangerNotice } from '@orchard/sim';
 import { runtimeQuestDefinition } from '@orchard/sim';
@@ -306,8 +309,8 @@ import { homesteadOfRoster, homesteadOfSpace, homesteadRoleOn } from './homestea
 import { drawFarmStairPreview, FARM_STAIR_ENTRIES, farmStairCounts, farmStairIcon, farmStairOfEntry, farmStairOver, farmStairPreview, farmStairsOf } from './farm-stairs-build.js';
 import { FARM_PICTURE_WAIT_MS, FarmArrival, farmPaintHands, FarmPictures, farmPaintWorker } from './farm-pictures.js';
 import { hasGrowersNotebook, withGrowersNote } from './growers-note.js';
-import { cropStars, farmStars, treeStars, type StarForecast } from '@orchard/sim/stars';
-import { farmKindAt } from '@orchard/sim/farm-land';
+import { cropStars, farmStars, prunedNow, treeStars, type StarForecast } from '@orchard/sim/stars';
+import { farmKindAt, farmLevelAt } from '@orchard/sim/farm-land';
 import { drawFarmBuildGrid, FarmSpaceKeeper, type FarmSpace } from './farm-land-space.js';
 import { drawFarmPlot, FarmDeedPreview, farmDeedWorld, type FarmDeedAim } from './farm-deed-preview.js';
 import { BRONZE_PER_GOLD } from '@orchard/sim/commerce';
@@ -1188,6 +1191,7 @@ const avatarAnimations = new Map<string, AvatarAnimationController>(), holding =
 const resourceHealth = new Map<bigint, number>();
 const resourceYieldProgress = new Map<bigint, number>();
 const treeShakeRemaining = new Map<bigint, number>();
+const fruitPicks = new FruitPicks();
 const boatShakeRemaining = new Map<bigint, number>();
 const boatHealth = new Map<bigint, { health: number; x: number; y: number; spaceId: number }>();
 // Veins a swing glanced off (wrong pickaxe): sparks, no shake.
@@ -2564,25 +2568,48 @@ function landKindHere(tileX: number, tileY: number): string | null {
   }
   return terrainBiomeAt(renderTerrainFor(latestSnapshot), tileX, tileY);
 }
-const readsStars = (snapshot: OverworldView): boolean => hasGrowersNotebook(snapshot.content.registry, reachableCarriedRows(snapshot.content.registry,
-  snapshot.playerCells.carried(), snapshot.survival?.debugBackpackSlots ?? 0, explorerSkills(snapshot).deepPockets));
+/** The height of the ground of a farm; null where nobody knows it. */
+function landLevelHere(tileX: number, tileY: number): number | null {
+  const space = onFarmLand() ? farmSpaceNow() : null;
+  if (space === null) return null;
+  const shift = farmShift(space.plot), x = tileX + shift.x, y = tileY + shift.y, { land } = space;
+  return x < land.x || y < land.y || x >= land.x + land.width || y >= land.y + land.height ? null : farmLevelAt(land, x, y);
+}
+const carriedNow = (snapshot: OverworldView) => reachableCarriedRows(snapshot.content.registry,
+  snapshot.playerCells.carried(), snapshot.survival?.debugBackpackSlots ?? 0, explorerSkills(snapshot).deepPockets);
+const carriedCount = (snapshot: OverworldView, itemKind: string): number => carriedNow(snapshot).reduce((sum, row) => sum + (row.itemKind === itemKind ? row.quantity : 0), 0);
+const readsStars = (snapshot: OverworldView): boolean => hasGrowersNotebook(snapshot.content.registry, carriedNow(snapshot));
+/** The hands of whoever stands close enough to have picked from this tree, in world pixels; null when nobody does. */
+function handsNear(snapshot: OverworldView, tree: { readonly tileX: number; readonly tileY: number; readonly spaceId: number }): { readonly x: number; readonly y: number } | null {
+  const foot = tileInteractionPoint(tree.tileX, tree.tileY), own = predicted === null || tree.spaceId !== activeSpaceDefinition.spaceId ? [] : [predicted.position];
+  const near = [...own, ...[...snapshot.players].filter(player => player.spaceId === tree.spaceId)]
+    .map(({ x, y }) => ({ x, y, away: Math.hypot(x - foot.x, y - foot.y) })).filter(({ away }) => away <= ITEM_PICKUP_REACH_FIXED * 1.2).sort((a, b) => a.away - b.away)[0];
+  return near === undefined ? null : { x: near.x / FIXED_UNITS_PER_PIXEL, y: near.y / FIXED_UNITS_PER_PIXEL - 9 };
+}
 const farmingLevelNow = (snapshot: OverworldView): number => skillLevelForExperience(
   [...snapshot.skillTracks].find(({ track }) => track === 'farming')?.experience ?? 0n, runtimeProgression(snapshot.content.registry));
 /** What the notebook says about the fruit of a tree now; null without one. */
 function treeForecast(snapshot: OverworldView, tree: WorldResource): StarForecast | null {
   const rules = farmStars(snapshot.content.registry), fruit = runtimeResourceDefinition(snapshot.content.registry, tree)?.fruitHarvest, tick = snapshot.clock?.authorityTick;
   if (rules === null || fruit === undefined || tick === undefined || !readsStars(snapshot)) return null;
-  const care = network.plantCare(tree.id);
+  const care = network.plantCare(tree.id), calendarTick = tick + cropCalendarOffsetForSnapshot(snapshot);
   return treeStars(snapshot.content.registry, { fruitKind: fruit.item.slice('item:'.length), land: landKindHere(tree.tileX, tree.tileY),
-    calendarTick: tick + cropCalendarOffsetForSnapshot(snapshot), fed: care !== undefined && care !== null && tick < care.fedAtTick + BigInt(rules.treeFoodTicks) && care.fedAtTick > 0n,
-    pruned: care !== undefined && care !== null && care.prunedYear > 0, farmingLevel: farmingLevelNow(snapshot) });
+    ...(isVine(snapshot.content.registry, tree) ? { slope: vineOnSlope(landLevelHere, tree.tileX, tree.tileY) } : {}), calendarTick, fed: care !== undefined && care !== null && tick < care.fedAtTick + BigInt(rules.treeFoodTicks) && care.fedAtTick > 0n,
+    pruned: care !== undefined && care !== null && prunedNow(snapshot.content.registry, care.prunedYear, calendarTick), farmingLevel: farmingLevelNow(snapshot) });
 }
-/** The fruit tree in reach that the compost in the hand is for. */
-function treeToFeed(snapshot: OverworldView): WorldResource | null {
-  if (activeSpaceDefinition.generator !== 'homestead' || targetCrop(snapshot) !== null
-    || liveItemDefinition(snapshot, selectedItem(snapshot))?.tags.includes('item.farming.compost') !== true) return null;
+/** The fruit tree or vine in reach that the compost or the shears in the hand are for. */
+function plantToTend(snapshot: OverworldView): { readonly tree: WorldResource; readonly care: PlantCare } | null {
+  const care = plantCareInHand(snapshot.content.registry, selectedItem(snapshot));
+  if (care === null || activeSpaceDefinition.generator !== 'homestead' || (care === 'feed' && targetCrop(snapshot) !== null)) return null;
   const target = targetInteraction(snapshot)?.payload;
-  return target?.kind === 'orchard' ? target.resource : null;
+  return target?.kind === 'orchard' ? { tree: target.resource, care } : null;
+}
+function tendPlant({ tree, care }: { readonly tree: WorldResource; readonly care: PlantCare }): void {
+  showResult(network.tendFruitTree(tree.id), PLANT_CARE_DONE[care], startPredictedAction('pickup'));
+}
+function plantToTendPrompt(snapshot: OverworldView): string | null {
+  const plant = plantToTend(snapshot), tick = snapshot.clock?.authorityTick ?? 0n;
+  return plant === null ? null : plantCarePrompt(snapshot.content.registry, plant.care, plant.tree, network.plantCare(plant.tree.id) ?? null, tick, tick + cropCalendarOffsetForSnapshot(snapshot));
 }
 
 let farmNextDoor = NO_FARM_NEIGHBOURS;
@@ -3332,12 +3359,17 @@ function update(): void {
         worldSounds.at({ action: 'fall', kind: resource.kind },
           { x: (resource.tileX + 0.5) * TILE_SIZE_FIXED, y: (resource.tileY + 1) * TILE_SIZE_FIXED }, resource.spaceId);
       }
+      const bears = runtimeResourceDefinition(snapshot.content.registry, resource)?.fruitHarvest;
+      if (bears !== undefined && fruitPicks.see(resource, bears, snapshot.clock?.authorityTick ?? 0n, cropCalendarOffsetForSnapshot(snapshot), visualTickClock.renderTick, tree => handsNear(snapshot, tree))) {
+        treeShakeRemaining.set(resource.id, 6);
+      }
       resourceHealth.set(resource.id, resource.health);
       resourceYieldProgress.set(resource.id, resource.yieldProgress);
     }
     for (const id of resourceHealth.keys()) {
       if (!visibleResourceIds.has(id)) { resourceHealth.delete(id); resourceYieldProgress.delete(id); }
     }
+    fruitPicks.settle(visualTickClock.renderTick, id => visibleResourceIds.has(id));
     for (const id of treeShakeRemaining.keys()) {
       if (!visibleResourceIds.has(id)) treeShakeRemaining.delete(id);
     }
@@ -5239,10 +5271,11 @@ worldInteractions.register('farm-life', snapshot => {
     registry: snapshot.content.registry, skillRanks: trainedSkillRanks(snapshot), authorityTick: snapshot.clock?.authorityTick ?? 0n,
     spaceId: activeSpaceDefinition.spaceId, player: { ...predicted.position, facing: predicted.facing }, npcs: snapshot.npcs,
     speciesOf: id => snapshot.wildlifeProfiles.get(id)?.species, placeables: snapshot.placeables, hives: snapshot.hives,
-    friends: network.animalFriends, produce: network.animalProduce,
+    friends: network.animalFriends, produce: network.animalProduce, held: selectedItemRow(snapshot),
   }, {
     gatherHoneycomb: (kept, id, success) => showResult(network.gatherHoneycomb(kept, id), success, startPredictedAction('pickup')),
     tendAnimal: (id, success) => showResult(network.tendAnimal(id), success, startPredictedAction('pickup')),
+    treadFruit: (id, success) => showResult(network.treadGrapes(id), success, startPredictedAction('jump')),
     notReady: message => setToast(message, 'info'),
   });
 });
@@ -5306,7 +5339,7 @@ function interactionPrompt(target: EInteractionTarget, snapshot: OverworldView):
       const step = boatStepNow(snapshot, target.npc).prompt, cargo = snapshot.shipHolds?.get(target.npc.id) ? touchControls.available ? 'Tap purse for cargo' : '[I] Cargo' : null;
       return `${helm}${[step, cargo].filter(part => part !== null).join('  ')}` || null;
     }
-    case 'orchard': return withGrowersNote(orchardHarvestPrompt(snapshot.content.registry, target.resource, snapshot.clock?.authorityTick ?? 0n, timeKnown), treeForecast(snapshot, target.resource));
+    case 'orchard': return withGrowersNote(orchardHarvestPrompt(snapshot.content.registry, target.resource, snapshot.clock?.authorityTick ?? 0n, timeKnown, cropCalendarOffsetForSnapshot(snapshot)), treeForecast(snapshot, target.resource));
     case 'gatherable': return resourceIsOpen(snapshot.content.registry, target.resource, calendarTickForSnapshot(snapshot))
       ? `[E] Pick up ${target.presentation.promptLabel}` : `${target.presentation.promptLabel} opens only at night`;
     case 'quest_item': return `[E] Pick up ${liveItemLabel(snapshot, target.item.itemKind)}`;
@@ -5383,7 +5416,7 @@ function activateInteraction(target: EInteractionTarget, snapshot: OverworldView
       return;
     }
     case 'orchard':
-      if (!orchardHasFruit(snapshot.content.registry, target.resource, snapshot.clock?.authorityTick ?? 0n)) return;
+      if (!orchardHasFruit(snapshot.content.registry, target.resource, snapshot.clock?.authorityTick ?? 0n, cropCalendarOffsetForSnapshot(snapshot))) return;
       showResult(network.gatherWorldResource(target.resource.id), 'Fruit picked', startPredictedAction('pickup'));
       return;
     case 'gatherable':
@@ -6335,7 +6368,7 @@ function renderFrame(alpha = 1): void {
     farmPlots, farmPlotPicture: ({ spaceId, house }: FarmPlotTarget) => farmMiniatures.plotOf(
       snapshot.homesteadLayouts.get(spaceId) ?? { spaceId, revision: -1, layout: '' }, snapshot.content.registry, worldDetailScale(context) > 1 ? 2 : 1, house),
     objectPresentations, homesteadSurroundingDecorations, seed, topsideDecorations, topsideMapRecords: ownPicture.records, roomsShown, visualTickClock,
-    frameLightingModel, worldResourcesIncludingPersonalQuest, homesteadSurroundingResources, liveMapSuppressesGeneratedResource, treeShakeRemaining, boatShakeRemaining, resourceGlanceRemaining,
+    frameLightingModel, worldResourcesIncludingPersonalQuest, homesteadSurroundingResources, liveMapSuppressesGeneratedResource, treeShakeRemaining, boatShakeRemaining, resourceGlanceRemaining, fruitPicks,
     effectPhase, miningClassFromWire, cropDefinitionForSnapshot, renderAuthorityTick, cropAutomaticallyWateredForSnapshot,
     cropCalendarOffsetForSnapshot, cropGreenhouseProtectedForSnapshot, liveItemContentDefinition, projectileDisplay, projectileFlightTicks,
     projectileHitProgress, renderTickClock, localProjectiles,
@@ -6883,7 +6916,7 @@ function renderFrame(alpha = 1): void {
     seedSelected: liveItemDefinition(snapshot, farmItem)?.tags.includes('item.seed') === true,
     compostSelected: liveItemDefinition(snapshot, farmItem)?.tags.includes('item.farming.compost') === true,
     cropComposted: farmCrop?.composted === true,
-    treeSeedSelected: fruitTreeForSeed(snapshot.content.registry, farmItem) !== null,
+    treePlanting: treePlantingPrompt(snapshot.content.registry, farmItem, kind => carriedCount(snapshot, kind)),
     seedRefusal: liveItemDefinition(snapshot, farmItem)?.tags.includes('item.seed') === true
       ? cropPlantingRefusal(runtimeCropDefinitionForSeed(snapshot.content.registry, farmItem), activeSpaceDefinition.generator === 'cellar') : null,
     underground: activeSpaceDefinition.generator === 'cellar',
@@ -6910,6 +6943,7 @@ function renderFrame(alpha = 1): void {
     && objectHasAuthoredTag(snapshot.content.registry, actionPlaceable, 'station.anvil')
     ? selectedItemLifecyclePrompt(selectedContentDefinition, 'useWith')
     : null;
+  const plantCareLine = plantToTendPrompt(snapshot);
   const basePrompt = debugEntitiesHidden || npcInteractionUi.active ? null
     : network.ownPosition()?.actionKind==='sitting' ? '[E] Stand / move to stand'
     : farmGate !== null ? `[F] ${farmGate.open ? 'Close' : 'Open'} ${onFarmLand() ? 'the farm to visitors' : 'farm gate'}`
@@ -6921,6 +6955,7 @@ function renderFrame(alpha = 1): void {
             : actionPlaceable !== null
               && objectHasAuthoredTag(snapshot.content.registry, actionPlaceable, 'station.anvil')
               ? selectedRepairPrompt ?? `[F] Carry ${liveItemLabel(snapshot, actionPlaceable.kind)}`
+              : plantCareLine !== null ? plantCareLine
               : (farmToolAction !== null || selectedDefinition?.tags.includes('item.farming.compost') === true) && farmPrompt !== null
                 ? farmPrompt
               : interaction === null ? farmPrompt : interaction.prompt;
@@ -7661,7 +7696,7 @@ function renderFrame(alpha = 1): void {
         const definition = target.kind === 'crop' ? cropDefinitionForSnapshot(snapshot, target.row.cropKind) : null;
         const soil = target.kind === 'crop' ? snapshot.soil.get(target.row.id) : undefined;
         const timing = target.kind === 'resource'
-          ? projectResourceTiming(snapshot.content.registry, target.row, authorityTick, rainForWeatherMode(worldWeatherMode(), calendarTick))
+          ? projectResourceTiming(snapshot.content.registry, target.row, authorityTick, rainForWeatherMode(worldWeatherMode(), calendarTick), cropCalendarOffsetForSnapshot(snapshot))
           : definition === null || soil === undefined ? null
             : projectTiming({ kind: 'crop', definition, storedGrowthTicks: target.row.growthTicks,
               growthUpdatedAtTick: target.row.growthUpdatedAtTick, wateredAtTick: soil.wateredAtTick,
@@ -8858,9 +8893,15 @@ window.addEventListener('keydown', (event) => {
     const cropTile = targetFarmTile();
     const selectedCropItem = selectedItem(snapshot);
     const cropAtTarget = targetCrop(snapshot);
+    if (plantCareInHand(snapshot.content.registry, selectedCropItem) === 'prune') {
+      const plant = plantToTend(snapshot);
+      if (plant !== null) tendPlant(plant); else setToast('Stand beside a vine or a fruit tree of a farm', 'failure', 90);
+      event.preventDefault();
+      return;
+    }
     if (liveItemDefinition(snapshot, selectedCropItem)?.tags.includes('item.farming.compost') === true) {
-      const tree = treeToFeed(snapshot);
-      if (tree !== null) showResult(network.tendFruitTree(tree.id), 'Tree fed', startPredictedAction('pickup'));
+      const plant = plantToTend(snapshot);
+      if (plant !== null) tendPlant(plant);
       else if (cropTile === null) setToast('Target a growing crop', 'failure', 90);
       else showResult(network.useSelected('place', { tileX: cropTile.tileX, tileY: cropTile.tileY }), 'Crop composted');
       event.preventDefault();
@@ -9494,10 +9535,16 @@ function performWorldPointerAction(
   }
   const farmTarget = targetFarmTile();
   const pointerCrop = targetCrop(latestSnapshot);
+  if (event.button === 0 && worldPointerAvailable && plantCareInHand(latestSnapshot.content.registry, selectedItem(latestSnapshot)) === 'prune') {
+    const plant = plantToTend(latestSnapshot);
+    if (plant !== null) tendPlant(plant); else setToast('Stand beside a vine or a fruit tree of a farm', 'failure', 90);
+    event.preventDefault();
+    return;
+  }
   if (event.button === 0 && worldPointerAvailable
     && farmItemDefinition?.tags.includes('item.farming.compost') === true) {
-    const tree = treeToFeed(latestSnapshot);
-    if (tree !== null) showResult(network.tendFruitTree(tree.id), 'Tree fed', startPredictedAction('pickup'));
+    const plant = plantToTend(latestSnapshot);
+    if (plant !== null) tendPlant(plant);
     else if (farmTarget === null) setToast('Target a growing crop', 'failure', 90);
     else showResult(network.useSelected('place', { tileX: farmTarget.tileX, tileY: farmTarget.tileY }), 'Crop composted');
     event.preventDefault();

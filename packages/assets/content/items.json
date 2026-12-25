@@ -4655,6 +4655,54 @@
     ]
   },
   {
+    "id": "item:fine_golden_grape_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fine Golden Grape Wine",
+    "icon": {
+      "asset": "icon_craft_golden_grape_wine"
+    },
+    "quality": "rare",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.2"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6250,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK FINE GOLDEN GRAPE WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "fine_golden_grape_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "fine_golden_grape_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:fine_grape_wine",
     "kind": "item",
     "schemaVersion": 1,
@@ -4792,6 +4840,54 @@
             "statistic": {
               "kind": "wine_drunk",
               "subject": "fine_pear_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:fine_white_grape_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fine White Grape Wine",
+    "icon": {
+      "asset": "icon_craft_white_grape_wine"
+    },
+    "quality": "rare",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.2"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 6250,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK FINE WHITE GRAPE WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "fine_white_grape_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "fine_white_grape_wine"
             }
           }
         ]
@@ -16077,6 +16173,142 @@
     }
   },
   {
+    "id": "item:golden_grape",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Golden Grapes",
+    "icon": {
+      "asset": "icon_craft_golden_grape"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.crop",
+      "item.food",
+      "crop.fruit"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 18
+    },
+    "food": {
+      "restoreCenti": 500
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT GOLDEN GRAPES",
+        "conditions": [],
+        "effects": [
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 500
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "golden_grape"
+            }
+          },
+          {
+            "applyEffect": {
+              "effectId": "fruitful_energy"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:golden_grape_must",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Golden Must",
+    "icon": {
+      "asset": "icon_craft_golden_grape_must"
+    },
+    "quality": "uncommon",
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.cellar",
+      "cellar.must"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 19
+    }
+  },
+  {
+    "id": "item:golden_grape_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Golden Grape Wine",
+    "icon": {
+      "asset": "icon_craft_golden_grape_wine"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.1"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5500,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK GOLDEN GRAPE WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "golden_grape_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "golden_grape_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:golden_vine_cutting",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Golden Vine Cutting",
+    "icon": {
+      "asset": "icon_craft_golden_vine_cutting"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.orchard",
+      "seed.vine"
+    ],
+    "economy": {
+      "buy": 240,
+      "sell": 10
+    }
+  },
+  {
     "id": "item:grape",
     "kind": "item",
     "schemaVersion": 1,
@@ -25073,6 +25305,36 @@
     ]
   },
   {
+    "id": "item:pruning_shears",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Pruning Shears",
+    "icon": {
+      "asset": "icon_craft_pruning_shears"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.tool",
+      "item.crafted",
+      "tool.farming.prune"
+    ],
+    "economy": {
+      "buy": 180,
+      "sell": 24
+    },
+    "durability": {
+      "max": 240,
+      "repairMaterial": "item:iron_bar",
+      "repairCost": 5
+    },
+    "tool": {
+      "specialization": "farming",
+      "tier": 0,
+      "reachTiles": 2,
+      "swingTicks": 6
+    }
+  },
+  {
     "id": "item:pumpkin",
     "kind": "item",
     "schemaVersion": 1,
@@ -25670,6 +25932,25 @@
     "economy": {
       "buy": 30,
       "sell": 7
+    }
+  },
+  {
+    "id": "item:red_vine_cutting",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Red Vine Cutting",
+    "icon": {
+      "asset": "icon_craft_red_vine_cutting"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.orchard",
+      "seed.vine"
+    ],
+    "economy": {
+      "buy": 120,
+      "sell": 10
     }
   },
   {
@@ -26342,6 +26623,54 @@
     ]
   },
   {
+    "id": "item:select_golden_grape_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Select Golden Grape Wine",
+    "icon": {
+      "asset": "icon_craft_golden_grape_wine"
+    },
+    "quality": "epic",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.3"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7500,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK SELECT GOLDEN GRAPE WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "select_golden_grape_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "select_golden_grape_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:select_grape_wine",
     "kind": "item",
     "schemaVersion": 1,
@@ -26479,6 +26808,54 @@
             "statistic": {
               "kind": "wine_drunk",
               "subject": "select_pear_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:select_white_grape_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Select White Grape Wine",
+    "icon": {
+      "asset": "icon_craft_white_grape_wine"
+    },
+    "quality": "epic",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.3"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7500,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK SELECT WHITE GRAPE WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "select_white_grape_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "select_white_grape_wine"
             }
           }
         ]
@@ -29640,6 +30017,25 @@
     }
   },
   {
+    "id": "item:treading_tub",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Treading Tub",
+    "icon": {
+      "asset": "prop_treading_tub"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.treading"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 30
+    }
+  },
+  {
     "id": "item:tricorn",
     "kind": "item",
     "schemaVersion": 1,
@@ -30436,6 +30832,142 @@
     "economy": {
       "buy": 18,
       "sell": 4
+    }
+  },
+  {
+    "id": "item:white_grape",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "White Grapes",
+    "icon": {
+      "asset": "icon_craft_white_grape"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.crop",
+      "item.food",
+      "crop.fruit"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 15
+    },
+    "food": {
+      "restoreCenti": 500
+    },
+    "onUse": [
+      {
+        "id": "eat",
+        "verb": "secondary",
+        "prompt": "EAT WHITE GRAPES",
+        "conditions": [],
+        "effects": [
+          {
+            "consumeSelected": 1
+          },
+          {
+            "restoreHunger": 500
+          },
+          {
+            "statistic": {
+              "kind": "food_eaten",
+              "subject": "white_grape"
+            }
+          },
+          {
+            "applyEffect": {
+              "effectId": "fruitful_energy"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:white_grape_must",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "White Must",
+    "icon": {
+      "asset": "icon_craft_white_grape_must"
+    },
+    "quality": "uncommon",
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.cellar",
+      "cellar.must"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 16
+    }
+  },
+  {
+    "id": "item:white_grape_wine",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "White Grape Wine",
+    "icon": {
+      "asset": "icon_craft_white_grape_wine"
+    },
+    "quality": "uncommon",
+    "maxStack": 24,
+    "tags": [
+      "item.product",
+      "item.cellar",
+      "item.consumable",
+      "cellar.bottles",
+      "drink.wine",
+      "drink.stars.1"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5500,
+      "salePremium": "estate_vintage"
+    },
+    "onUse": [
+      {
+        "id": "drink",
+        "verb": "secondary",
+        "prompt": "DRINK WHITE GRAPE WINE",
+        "conditions": [],
+        "effects": [
+          {
+            "applyEffect": {
+              "effectId": "white_grape_wine"
+            }
+          },
+          {
+            "consumeSelected": 1
+          },
+          {
+            "statistic": {
+              "kind": "wine_drunk",
+              "subject": "white_grape_wine"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "item:white_vine_cutting",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "White Vine Cutting",
+    "icon": {
+      "asset": "icon_craft_white_vine_cutting"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.seed",
+      "seed.orchard",
+      "seed.vine"
+    ],
+    "economy": {
+      "buy": 160,
+      "sell": 10
     }
   },
   {

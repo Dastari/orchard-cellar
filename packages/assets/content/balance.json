@@ -278,6 +278,16 @@
         "prune": 15,
         "skill": 15
       },
+      "vine": {
+        "soil": 20,
+        "slope": 10,
+        "season": 15,
+        "food": 20,
+        "prune": 20,
+        "skill": 15
+      },
+      "pruneYears": 3,
+      "pressMostStars": 4,
       "fullSkillLevel": 25,
       "dryGraceTicks": 6000,
       "ripeTicks": 1728000,
@@ -409,6 +419,19 @@
             "heath",
             "savanna",
             "sunny"
+          ]
+        },
+        {
+          "item": "item:golden_grape",
+          "season": "winter",
+          "lands": [
+            "savanna",
+            "dry",
+            "sunny",
+            "oasis",
+            "redearth",
+            "highland",
+            "dirt_terrace"
           ]
         },
         {
@@ -674,6 +697,22 @@
           ]
         },
         {
+          "item": "item:white_grape",
+          "season": "autumn",
+          "lands": [
+            "clay",
+            "dirt",
+            "plains",
+            "meadow",
+            "valley",
+            "grass",
+            "sunny",
+            "lawn",
+            "snow",
+            "thinsnow"
+          ]
+        },
+        {
           "item": "item:yellow_pepper",
           "season": "summer",
           "lands": [
@@ -903,6 +942,66 @@
             "effect:select_pear_wine",
             "effect:noble_pear_wine",
             "effect:grand_pear_wine"
+          ]
+        },
+        {
+          "item": "item:white_grape_wine",
+          "stars": [
+            "effect:white_grape_wine",
+            "effect:fine_white_grape_wine",
+            "effect:select_white_grape_wine",
+            "effect:noble_white_grape_wine",
+            "effect:grand_white_grape_wine"
+          ]
+        },
+        {
+          "item": "item:fine_white_grape_wine",
+          "stars": [
+            "effect:white_grape_wine",
+            "effect:fine_white_grape_wine",
+            "effect:select_white_grape_wine",
+            "effect:noble_white_grape_wine",
+            "effect:grand_white_grape_wine"
+          ]
+        },
+        {
+          "item": "item:select_white_grape_wine",
+          "stars": [
+            "effect:white_grape_wine",
+            "effect:fine_white_grape_wine",
+            "effect:select_white_grape_wine",
+            "effect:noble_white_grape_wine",
+            "effect:grand_white_grape_wine"
+          ]
+        },
+        {
+          "item": "item:golden_grape_wine",
+          "stars": [
+            "effect:golden_grape_wine",
+            "effect:fine_golden_grape_wine",
+            "effect:select_golden_grape_wine",
+            "effect:noble_golden_grape_wine",
+            "effect:grand_golden_grape_wine"
+          ]
+        },
+        {
+          "item": "item:fine_golden_grape_wine",
+          "stars": [
+            "effect:golden_grape_wine",
+            "effect:fine_golden_grape_wine",
+            "effect:select_golden_grape_wine",
+            "effect:noble_golden_grape_wine",
+            "effect:grand_golden_grape_wine"
+          ]
+        },
+        {
+          "item": "item:select_golden_grape_wine",
+          "stars": [
+            "effect:golden_grape_wine",
+            "effect:fine_golden_grape_wine",
+            "effect:select_golden_grape_wine",
+            "effect:noble_golden_grape_wine",
+            "effect:grand_golden_grape_wine"
           ]
         },
         {
@@ -1315,7 +1414,13 @@
             "item:select_apple_wine",
             "item:pear_wine",
             "item:fine_pear_wine",
-            "item:select_pear_wine"
+            "item:select_pear_wine",
+            "item:white_grape_wine",
+            "item:fine_white_grape_wine",
+            "item:select_white_grape_wine",
+            "item:golden_grape_wine",
+            "item:fine_golden_grape_wine",
+            "item:select_golden_grape_wine"
           ]
         }
       ],
@@ -1413,6 +1518,22 @@
             "item:pear_wine",
             "item:fine_pear_wine",
             "item:select_pear_wine"
+          ]
+        },
+        {
+          "name": "white grape wines for a ship",
+          "items": [
+            "item:white_grape_wine",
+            "item:fine_white_grape_wine",
+            "item:select_white_grape_wine"
+          ]
+        },
+        {
+          "name": "golden grape wines for a ship",
+          "items": [
+            "item:golden_grape_wine",
+            "item:fine_golden_grape_wine",
+            "item:select_golden_grape_wine"
           ]
         }
       ],

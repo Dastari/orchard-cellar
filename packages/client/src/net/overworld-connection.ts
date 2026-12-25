@@ -1644,6 +1644,7 @@ export class OverworldConnection {
   /** The local player's animals: those following now, and those already gathered from. Both views hold a few rows. */
   get animalFriends() { return this.connection?.db.ownAnimalFriends.iter() ?? []; }
   get animalProduce() { return this.connection?.db.ownAnimalProduce.iter() ?? []; }
+  treadGrapes(tubId: bigint): Promise<void> { return this.reducer((c) => c.reducers.treadGrapes({ tubId })); }
   gatherHoneycomb(kept: boolean, id: bigint): Promise<void> {
     return this.reducer((connection) => connection.reducers.gatherHoneycomb({ kept, id }));
   }

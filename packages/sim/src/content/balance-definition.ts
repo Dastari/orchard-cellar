@@ -229,6 +229,12 @@ export interface FarmStarsFields {
   readonly crop: { readonly soil: number; readonly season: number; readonly water: number; readonly ripe: number; readonly food: number; readonly skill: number };
   /** The most points the fruit of a tree or a vine gets for each thing. Together 100. */
   readonly tree: { readonly soil: number; readonly season: number; readonly food: number; readonly prune: number; readonly skill: number };
+  /** The most points the grapes of a vine get for each thing. Together 100. */
+  readonly vine: { readonly soil: number; readonly slope: number; readonly season: number; readonly food: number; readonly prune: number; readonly skill: number };
+  /** How many years, with the one it was done in, a cut keeps its worth. */
+  readonly pruneYears: number;
+  /** The most stars that goods from a press can have. Feet are gentler and lose none. */
+  readonly pressMostStars: number;
   /** The Farming level that gives all points for skill. */
   readonly fullSkillLevel: number;
   /** How long a crop may be dry without losing points. */

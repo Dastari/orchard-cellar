@@ -1,0 +1,59 @@
+{
+  "name": "fruit_cf_golden_grape",
+  "category": "props",
+  "size": [
+    8,
+    10
+  ],
+  "anchor": [
+    4,
+    1
+  ],
+  "frames": {
+    "ripe": [
+      [
+        "...44...",
+        "..1213..",
+        ".522063.",
+        ".722701.",
+        ".100005.",
+        ".100001.",
+        "..1001..",
+        "..1001..",
+        "...36...",
+        "........"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "ripe": "state"
+  },
+  "sourcePalette": {
+    "0": "#f4ac24",
+    "1": "#3a1610",
+    "2": "#ffd860",
+    "3": "#5a2410",
+    "4": "#241022",
+    "5": "#9a4a0c",
+    "6": "#d97d0a",
+    "7": "#fff6b4"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "fruit_cf_golden_grape.hd2.png",
+  "sourcePath": "packages/assets/detail/farm/fruit_cf_golden_grape.hd2.png",
+  "approved": true,
+  "tags": [
+    "item.fruit",
+    "item.fruit.golden_grape",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  }
+}

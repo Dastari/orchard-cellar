@@ -33847,6 +33847,74 @@
     }
   },
   {
+    "id": "object:treading_tub",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Treading Tub",
+    "components": {
+      "identity": {
+        "tags": [
+          "station.treading",
+          "item.placeable",
+          "item.crafted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_treading_tub",
+        "animationByState": {
+          "default": "base"
+        },
+        "parts": [
+          {
+            "asset": "prop_treading_tub_front"
+          }
+        ]
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:treading_tub",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ]
+      },
+      "states": {
+        "mash": {
+          "type": "enum",
+          "default": "empty",
+          "values": [
+            "empty",
+            "grape",
+            "white_grape",
+            "golden_grape",
+            "other"
+          ]
+        }
+      },
+      "farming": {
+        "treadingTub": {
+          "fruitPerTread": 3,
+          "restTicks": 20,
+          "vigourCenti": 300
+        }
+      }
+    }
+  },
+  {
     "id": "object:village_anchor",
     "kind": "object",
     "schemaVersion": 1,

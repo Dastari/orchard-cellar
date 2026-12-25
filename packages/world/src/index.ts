@@ -9,16 +9,17 @@ import {
 } from './workshop.js';
 import { farmLayout, farmMarkerMoved, stepFarmLayouts } from './farm-snapshot.js';
 import { farmChunks, farmGrowth, farmLandOf, farmPlotsOf, farmTakesFromIsland, farmUseRefusal, islandChunks, openFarmPlots, publishedFarmSource, type FarmLandHeld, type FarmUse, type FarmUseRefusal } from './farm-land.js';
-import { farmKindAt } from '@orchard/sim/farm-land';
+import { farmKindAt, farmLevelAt } from '@orchard/sim/farm-land';
 import { homesteadBiomeWith } from '../../sim/src/homestead-biome-rules.js';
 import { farmGroundFromChunks } from '@orchard/sim/farm-land-chunks';
 import { FARM_LAND_OPEN, FARM_PLOT, farmPlotOver, type FarmPlotPlace } from '@orchard/sim/farm-land-plots';
 import { writeFarmLand } from '@orchard/sim/farm-land-record';
 import { farmKeepsOff } from '@orchard/sim/farm-places';
 import { farmShutsIn, farmStairPrice, farmStairRefusal, farmStairSteps, farmStairTiles, isFarmStairClimb, isFarmStairKind, type FarmStair } from '@orchard/sim/farm-stairs';
-import { feedsPlants, plantFed } from './plant-care.js';
+import { cutsPlants, feedsPlants, plantFed, plantPruned } from './plant-care.js';
+import { missingPosts, standsInTub, treadFruit, treadingMash, vineOnSlope } from '@orchard/sim/vines';
 import { ripeSince } from '@orchard/sim/crops';
-import { cropStars, farmStars, labelStars, starredEffect, starredHunger, starredSale, takesStars, treeStars, writeLabel, yearAtCalendarTick } from '@orchard/sim/stars';
+import { cropStars, farmStars, labelStars, prunedNow, starredEffect, starredHunger, starredSale, takesStars, treeStars, writeLabel, yearAtCalendarTick } from '@orchard/sim/stars';
 import { farmArrival, farmCollision, farmDoor, farmEdgeWalls, farmFeetTile, farmOwnsTile, farmPlotOfMarker, farmReturn, farmShift, farmTilesBeyond, planFarm, type FarmDoor, type FarmPlan } from '@orchard/sim/farm-site';
 import { FARM_LAND_TIER, homesteadTentTile, isFarmLand } from '@orchard/sim/spaces';
 import { rememberWorkshop, visitorLayout, visitorMachines, workshopObstacles } from './workshop-visitors.js';
@@ -5593,7 +5594,7 @@ function currentFarmLayout(ctx: WorldReducerContext, spaceId: number, authorityT
     machines: works === null ? [] : rememberWorkshop(spaceId, works.stateJson, machineCatalogue(registry)).works.machines,
     stairs: land ? ctx.db.farm_stair.by_space.filter(spaceId) : [],
     rails: rails === null ? [] : Object.values((JSON.parse(rails.stateJson) as RailwayState).network),
-  }, authorityTick, land);
+  }, authorityTick, land, calendarOffset);
 }
 
 /** Rain is the world's own watering can. While a shower runs, every crop in an
@@ -13122,6 +13123,8 @@ function worldBehaviourEffectWriter(
       const refusal = cropPlantingRefusal(crop, activeSpaceDefinition(ctx, position.spaceId, instanceForSpace(ctx, position.spaceId))?.generator === 'cellar');
       if (refusal !== null) throw new SenderError(refusal);
       if (tree !== null) validateFruitSeedPlacement(ctx, position, tileX, tileY);
+      if (tree !== null && missingPosts(tree, (kind) => carriedCellsInSlotOrder(ctx, ctx.sender).reduce((sum, row) =>
+        sum + (row.itemKind === kind && !hasContents(row) ? row.quantity : 0), 0)).length > 0) throw new SenderError('vine_posts_missing');
       if (ctx.db.world_clock.id.find(0) === null) throw new SenderError('player_not_ready');
       plannedSeedPlant = {
         seedItemKind: selected.itemKind,
@@ -13802,6 +13805,7 @@ function worldBehaviourEffectWriter(
           spaceId: planned.spaceId, growthStage: 1, health: 1,
           regrowthProgress: TREE_REGROWTH_SMALL_PROGRESS,
         });
+        for (const { item, count } of tree.vine?.posts ?? []) removePlayerCarriedItem(ctx, item.slice('item:'.length), count);
         const soilId = worldSoilId(planned.spaceId, planned.tileX, planned.tileY);
         if (ctx.db.world_soil.id.find(soilId) !== null) ctx.db.world_soil.id.delete(soilId);
         grantSkillExperience(ctx, ctx.sender, 'farming', runtimeActivityExperience(contentRegistry(ctx), 'plant_fruit_seed'));
@@ -25166,13 +25170,26 @@ export const pickupEmbeddedArrow = spacetimedb.reducer(
 );
 
 
+/** The height of the ground of a farm; null where nobody knows it. */
+function landLevels(ctx: WorldReducerContext, spaceId: number): (tileX: number, tileY: number) => number | null {
+  const home = ctx.db.homestead.spaceId.find(spaceId);
+  if (home === null || !isFarmLand(home)) return () => null;
+  const { land, plot } = farmGround(ctx, spaceId), shift = farmShift(plot);
+  return (tileX, tileY) => {
+    const x = tileX + shift.x, y = tileY + shift.y;
+    return x < land.x || y < land.y || x >= land.x + land.width || y >= land.y + land.height ? null : farmLevelAt(land, x, y);
+  };
+}
+
 /** What stands on the fruit of a tree that somebody picks or shakes down now. */
 function fruitLabel(ctx: WorldReducerContext, tree: WorldResourceRow, fruitKind: string, picker: WorldReducerContext['sender'], tick: bigint): string | undefined {
   const registry = contentRegistry(ctx), rules = farmStars(registry), care = ctx.db.plant_care.resourceId.find(tree.id);
   if (rules === null || !takesStars(registry, fruitKind)) return undefined;
+  const calendarTick = tick + cropCalendarOffset(ctx);
   return writeLabel(treeStars(registry, {
-    fruitKind, land: landKindAt(ctx, tree.spaceId, tree.tileX, tree.tileY), calendarTick: tick + cropCalendarOffset(ctx),
-    fed: care !== null && tick < care.fedAtTick + BigInt(rules.treeFoodTicks), pruned: care !== null && care.prunedYear > 0,
+    fruitKind, land: landKindAt(ctx, tree.spaceId, tree.tileX, tree.tileY), calendarTick,
+    ...(runtimeResourceDefinition(registry, tree)?.vine === undefined ? {} : { slope: vineOnSlope(landLevels(ctx, tree.spaceId), tree.tileX, tree.tileY) }),
+    fed: care !== null && care.fedAtTick > 0n && tick < care.fedAtTick + BigInt(rules.treeFoodTicks), pruned: care !== null && prunedNow(registry, care.prunedYear, calendarTick),
     farmingLevel: magicServices.skillLevel(ctx, picker, 'farming'),
   }));
 }
@@ -25187,7 +25204,7 @@ function pickOrchardFruit(
   }
   const registry = contentRegistry(ctx);
   requireHearthResourceHarvestAccess(ctx, position, resource);
-  const result = orchardHarvestResult(registry, resource, position.x, position.y, authorityTick);
+  const result = orchardHarvestResult(registry, resource, position.x, position.y, authorityTick, cropCalendarOffset(ctx));
   if (result !== 'ok') throw new SenderError(result);
   const harvest = runtimeResourceDefinition(registry, resource)!.fruitHarvest!;
   const skills = farmingSkillEffects(registry, playerSkillRanks(ctx, ctx.sender));
@@ -25243,7 +25260,7 @@ function reachFarmTarget(ctx: WorldReducerContext, position: PlayerPositionRow, 
     actionStartedTick: nextActionStartedTick(position.actionStartedTick, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n) });
 }
 
-/** Care for a fruit tree on a farm with what is in the hand: compost feeds it for a year. */
+/** Care for a fruit tree or a vine on a farm with what is in the hand: compost feeds it for a year, shears cut it in its rest. */
 export const tendFruitTree = spacetimedb.reducer(
   { resourceId: t.u64() },
   (ctx, { resourceId }) => {
@@ -25256,6 +25273,17 @@ export const tendFruitTree = spacetimedb.reducer(
     if (!mutableFarmTileAuthorized(ctx, position, tree.tileX, tree.tileY, 'water')) throw new SenderError('homestead_owner_required');
     const survival = ctx.db.player_survival.identity.find(ctx.sender);
     const held = survival === null ? null : selectedInventorySlot(ctx, ctx.sender, survival.selectedSlot);
+    if (held !== null && held.quantity > 0 && cutsPlants(registry, held.itemKind)) {
+      const old = ctx.db.plant_care.resourceId.find(tree.id), calendarTick = cropCalendarTick(ctx);
+      const cut = plantPruned(registry, { ...tree, definition: runtimeResourceDefinition(registry, tree)! }, old, calendarTick);
+      if ('refusal' in cut) throw new SenderError(cut.refusal);
+      reachFarmTarget(ctx, position, tree.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2, tree.tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2);
+      if (old === null) ctx.db.plant_care.insert(cut.care); else ctx.db.plant_care.resourceId.update(cut.care);
+      wearInventoryTool(ctx, held);
+      giveFarmProduce(ctx, position, authorityTick, cut.gives, 1, null);
+      grantSkillExperience(ctx, ctx.sender, 'farming', runtimeActivityExperience(registry, 'orchard_harvest', 1));
+      return;
+    }
     if (held === null || held.quantity < 1 || !feedsPlants(registry, held.itemKind)) throw new SenderError('select_compost');
     const before = ctx.db.plant_care.resourceId.find(tree.id), after = plantFed(registry, tree, before, authorityTick);
     if (after === null) throw new SenderError('plant_already_fed');
@@ -25264,6 +25292,36 @@ export const tendFruitTree = spacetimedb.reducer(
     writeInventorySlot(ctx, { ...held, quantity: held.quantity - 1, itemKind: held.quantity === 1 ? 'empty' : held.itemKind });
     updateEquippedForIdentity(ctx, ctx.sender);
     recordPlayerStatistic(ctx, ctx.sender, 'compost_applied', 1n, authorityTick);
+  },
+);
+
+/** One tread in the tub one stands in: the fruit in the hand becomes must and pomace, with every star it had. */
+export const treadGrapes = spacetimedb.reducer(
+  { tubId: t.u64() },
+  (ctx, { tubId }) => {
+    const { position, authorityTick } = requireFarmHands(ctx), registry = contentRegistry(ctx);
+    const placed = ctx.db.world_placeable.id.find(tubId);
+    const tub = placed === null ? undefined : authoredPlaceableDefinition(ctx, placed)?.components.farming?.treadingTub;
+    if (placed === null || tub === undefined || placed.carriedBy !== undefined || placed.spaceId !== position.spaceId) throw new SenderError('target_not_ready');
+    requireWorldModificationAuthorized(ctx, position);
+    if (!standsInTub(placed, position)) throw new SenderError('step_into_the_tub');
+    if (authorityTick < (placed.processStartTick ?? 0n) + BigInt(tub.restTicks)) throw new SenderError('tread_too_fast');
+    requirePersistentInventoryAvailable(ctx, ctx.sender);
+    const survival = ctx.db.player_survival.identity.find(ctx.sender);
+    const held = survival === null ? null : selectedInventorySlot(ctx, ctx.sender, survival.selectedSlot);
+    const plan = held === null || held.quantity < 1 ? null : treadFruit(registry, tub, held);
+    if (survival === null || held === null || plan === null) throw new SenderError('select_fruit_to_tread');
+    const stats = advancePlayerStats(ctx, ctx.sender, authorityTick);
+    if (stats.vigourCenti < tub.vigourCenti) throw new SenderError('not_enough_vigour');
+    ctx.db.player_stats.identity.update({ ...stats, vigourCenti: stats.vigourCenti - tub.vigourCenti, vigourRemainder: 0 });
+    writeInventorySlot(ctx, { ...held, quantity: held.quantity - plan.fruit, itemKind: held.quantity === plan.fruit ? 'empty' : held.itemKind });
+    updateEquippedForIdentity(ctx, ctx.sender);
+    ctx.db.world_placeable.id.update({ ...placed, processStartTick: authorityTick, stateJson: JSON.stringify({ mash: treadingMash(held.itemKind) }) });
+    applyLootDropsBehaviour(ctx, plan.goods, { x: position.x, y: position.y, spaceId: position.spaceId, authorityTick, recipient: ctx.sender, inventoryFirst: true,
+      reservedUntilTick: authorityTick + MINING_DROP_RESERVATION_TICKS, recordItemsObtained: true }, lootAuthorityDependencies);
+    ctx.db.player_position.identity.update({ ...position, actionKind: 'jump', actionStartedTick: nextActionStartedTick(position.actionStartedTick, authorityTick) });
+    recordPlayerStatistic(ctx, ctx.sender, 'fruit_pressed', BigInt(plan.fruit), authorityTick, held.itemKind);
+    grantSkillExperience(ctx, ctx.sender, 'farming', runtimeActivityExperience(registry, 'orchard_harvest', plan.fruit));
   },
 );
 
@@ -27037,7 +27095,7 @@ function dropHangingFruit(
 /** Ripe fruit falls from the tree, for the caster first. */
 function shakeFruit(ctx: WorldReducerContext, player: PlayerPositionRow, tree: WorldResourceRow, tick: bigint): boolean {
   const registry = contentRegistry(ctx), harvest = runtimeResourceDefinition(registry, tree)?.fruitHarvest;
-  const hanging = harvest === undefined ? 0 : hangingFruit(tree, harvest, tick);
+  const hanging = harvest === undefined ? 0 : hangingFruit(tree, harvest, tick, cropCalendarOffset(ctx));
   if (harvest === undefined || hanging === 0) return false;
   if (homesteadForSpace(ctx, tree.spaceId) ? !mutableFarmTileAuthorized(ctx, player, tree.tileX, tree.tileY)
     : isAuthoredHearthResourceSiteId(registry, tree.id)) return false;
@@ -27652,7 +27710,7 @@ function applyHarvestResourceLifecycle(
     const masterForester = nextHealth === 0 && resourceDefinition.statistics.depletion === 'tree'
       ? farmingSkillEffects(contentRegistry(ctx), playerSkillRanks(ctx, ctx.sender)).masterForester : 0;
     const hangingBeforeFell = nextHealth === 0 && resourceDefinition.fruitHarvest !== undefined
-      ? hangingFruit(resource, resourceDefinition.fruitHarvest, clock.authorityTick) : 0;
+      ? hangingFruit(resource, resourceDefinition.fruitHarvest, clock.authorityTick, cropCalendarOffset(ctx)) : 0;
     ctx.db.world_resource.id.update({
       ...resource,
       health: nextHealth,

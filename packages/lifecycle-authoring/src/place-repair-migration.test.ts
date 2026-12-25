@@ -29,10 +29,10 @@ describe('authored placement and repair migration', () => {
       'item:orchard_sloop',
       'item:homestead_deed',
     ].sort());
-    expect(handlers).toHaveLength(47);
+    expect(handlers).toHaveLength(48);
     expect(handlers.every(({ triggers }) => triggers?.[0] === 'place')).toBe(true);
     expect(metadata.handlers.filter(({ id }) => id.endsWith('.place')))
-      .toHaveLength(47);
+      .toHaveLength(48);
   });
 
   it('gives every durability-bearing tool and weapon one exact anvil callback', () => {

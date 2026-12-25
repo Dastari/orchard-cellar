@@ -3821,6 +3821,93 @@
     ]
   },
   {
+    "id": "loot:resource_vine",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "primary",
+        "entries": [
+          {
+            "id": "big_wood",
+            "weight": 1,
+            "conditions": [
+              {
+                "context": {
+                  "key": "remainingHealth",
+                  "operator": "eq",
+                  "value": 0
+                }
+              },
+              {
+                "context": {
+                  "key": "treeGrowthStage",
+                  "operator": "eq",
+                  "value": 3
+                }
+              }
+            ],
+            "target": {
+              "item": "item:wood",
+              "min": 3,
+              "max": 3
+            }
+          },
+          {
+            "id": "medium_wood",
+            "weight": 1,
+            "conditions": [
+              {
+                "context": {
+                  "key": "remainingHealth",
+                  "operator": "eq",
+                  "value": 0
+                }
+              },
+              {
+                "context": {
+                  "key": "treeGrowthStage",
+                  "operator": "eq",
+                  "value": 2
+                }
+              }
+            ],
+            "target": {
+              "item": "item:wood",
+              "min": 2,
+              "max": 2
+            }
+          },
+          {
+            "id": "small_wood",
+            "weight": 1,
+            "conditions": [
+              {
+                "context": {
+                  "key": "remainingHealth",
+                  "operator": "eq",
+                  "value": 0
+                }
+              },
+              {
+                "context": {
+                  "key": "treeGrowthStage",
+                  "operator": "eq",
+                  "value": 1
+                }
+              }
+            ],
+            "target": {
+              "item": "item:wood",
+              "min": 2,
+              "max": 2
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "loot:resource_wild_fireleaf",
     "kind": "loot",
     "schemaVersion": 1,

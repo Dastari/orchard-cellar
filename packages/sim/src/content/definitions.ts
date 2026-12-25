@@ -1042,7 +1042,7 @@ function parseShopWishFields(value: unknown): ShopWishFields {
 
 function parseFarmStarsFields(value: unknown): FarmStarsFields {
   const at = '$.fields', source = record(value, at);
-  const known = ['tags', 'steps', 'crop', 'tree', 'fullSkillLevel', 'dryGraceTicks', 'ripeTicks', 'treeFoodTicks', 'loves', 'fruitStarsInBottle', 'prices', 'hungerPercents', 'effects'];
+  const known = ['tags', 'steps', 'crop', 'tree', 'vine', 'pruneYears', 'pressMostStars', 'fullSkillLevel', 'dryGraceTicks', 'ripeTicks', 'treeFoodTicks', 'loves', 'fruitStarsInBottle', 'prices', 'hungerPercents', 'effects'];
   if (Object.keys(source).some((key) => !known.includes(key))) fail('invalid_type', at, 'unknown balance field');
   const texts = (entry: unknown, path: string) => {
     const values = array(entry, path).map((text, index) => stringValue(text, `${path}[${index}]`));
@@ -1066,6 +1066,8 @@ function parseFarmStarsFields(value: unknown): FarmStarsFields {
   return Object.freeze({
     tags: texts(source.tags, `${at}.tags`), steps: ladder(source.steps, `${at}.steps`, 5, 1, 100),
     crop: points('crop', ['soil', 'season', 'water', 'ripe', 'food', 'skill']), tree: points('tree', ['soil', 'season', 'food', 'prune', 'skill']),
+    vine: points('vine', ['soil', 'slope', 'season', 'food', 'prune', 'skill']), pruneYears: integer(source.pruneYears, `${at}.pruneYears`, 1, 10),
+    pressMostStars: integer(source.pressMostStars, `${at}.pressMostStars`, 1, 5),
     fullSkillLevel: integer(source.fullSkillLevel, `${at}.fullSkillLevel`, 1, 1_000),
     dryGraceTicks: integer(source.dryGraceTicks, `${at}.dryGraceTicks`, 0, 10_000_000),
     ripeTicks: integer(source.ripeTicks, `${at}.ripeTicks`, 0, 100_000_000),

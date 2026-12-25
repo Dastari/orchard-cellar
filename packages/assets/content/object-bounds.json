@@ -764,6 +764,9 @@
     "tree_cf_spruce_mature": { "line": 0, "height": 83, "feet": [[-4, -10, 4, -4]] },
     "tree_cf_spruce_sapling": { "line": 0, "height": 22, "feet": [[-4, -10, 4, -4]] },
     "tree_cf_spruce_young": { "line": 0, "height": 52, "feet": [[-4, -10, 4, -4]] },
+    "vine_golden": { "line": 0, "height": 27, "feet": [[-8, -9, 8, -4]], "hang": {"base": [[-5, -15], [3, -14], [-1, -21], [7, -22], [-7, -22], [8, -13]], "full": [[-5, -15], [3, -14], [-1, -21], [7, -22], [-7, -22], [8, -13]], "red": [[-5, -15], [3, -14], [-1, -21], [7, -22], [-7, -22], [8, -13]]}, "differs": "Posts, stem and wire stop you, as the trunk of a tree does; the foot of the posts is walked on." },
+    "vine_red": { "line": 0, "height": 27, "feet": [[-8, -9, 8, -4]], "hang": {"base": [[-5, -15], [3, -14], [-1, -21], [7, -22], [-7, -22], [8, -13]], "full": [[-5, -15], [3, -14], [-1, -21], [7, -22], [-7, -22], [8, -13]], "red": [[-5, -15], [3, -14], [-1, -21], [7, -22], [-7, -22], [8, -13]]}, "differs": "Posts, stem and wire stop you, as the trunk of a tree does; the foot of the posts is walked on." },
+    "vine_white": { "line": 0, "height": 27, "feet": [[-8, -9, 8, -4]], "hang": {"base": [[-5, -15], [3, -14], [-1, -21], [7, -22], [-7, -22], [8, -13]], "full": [[-5, -15], [3, -14], [-1, -21], [7, -22], [-7, -22], [8, -13]], "red": [[-5, -15], [3, -14], [-1, -21], [7, -22], [-7, -22], [8, -13]]}, "differs": "Posts, stem and wire stop you, as the trunk of a tree does; the foot of the posts is walked on." },
     "vehicle_cf_boat": { "line": 0, "feet": [[-19, -7, 19, 6]] }
   },
   "joins": {
