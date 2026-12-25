@@ -47,7 +47,7 @@ export class GameLockWindow {
       paint: (element, { context, reducedMotion }) => this.paint(context, element.rect.x, element.rect.y, reducedMotion) });
     this.ease = uiButton({ id: 'lock.ease', label: 'Slowly', ariaLabel: `Work slowly. It takes ${options.model.easySeconds} seconds and nothing slips`, tone: 'neutral', size: 'sm', layout: { width: uiFixed(52), shrink: 0 }, onPress: () => this.options.onEase() });
     this.root = new UiRoot({ art: options.art, label: options.model.title });
-    this.root.mount(uiFlex({ width: 'grow', height: 'grow', align: 'center', justify: 'center' }, [uiWindow({ id: 'lock', title: options.model.title, onClose: options.onClose, layout: { gap: 8, width: uiFixed(236) },
+    this.root.mount(uiFlex({ width: 'grow', height: 'grow', align: 'center', justify: 'center' }, [uiWindow({ id: 'lock', title: options.model.title, onClose: options.onClose, layout: { gap: 8, width: uiFixed(236), maxWidth: { mode: 'percent', fraction: 1 } },
       children: [this.field, this.hint, uiFlex({ direction: 'row', align: 'center', gap: 8, alignSelf: 'stretch', shrink: 0 }, [uiFlex({ direction: 'column', width: 'grow' }, [this.picks]), this.ease])] })]));
     this.update(options.model); this.root.focus.set(this.field);
   }

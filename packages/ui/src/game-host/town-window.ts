@@ -30,7 +30,7 @@ export class GameTownWindow {
     const { model } = options, line = () => uiText('', { overflow: 'wrap', layout: { alignSelf: 'stretch' } });
     this.words = line(); this.notice = line(); this.list = uiFlex({ direction: 'column', gap: 6, alignSelf: 'stretch', shrink: 0 });
     this.root = new UiRoot({ art: options.art, label: model.title });
-    this.root.mount(uiFlex({ width: 'grow', height: 'grow', align: 'center', justify: 'center' }, [uiWindow({ id: 'town', title: model.title, onClose: options.onClose, layout: { gap: 8, width: uiFixed(248) }, children: [this.words, this.list, this.notice] })]));
+    this.root.mount(uiFlex({ width: 'grow', height: 'grow', align: 'center', justify: 'center' }, [uiWindow({ id: 'town', title: model.title, onClose: options.onClose, layout: { gap: 8, width: uiFixed(248), maxWidth: { mode: 'percent', fraction: 1 } }, children: [this.words, this.list, this.notice] })]));
     this.update(model);
   }
   private row(row: GameTownRow): UiElement {

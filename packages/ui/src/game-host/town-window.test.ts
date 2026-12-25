@@ -21,3 +21,9 @@ it.each([[844, 390], [390, 844], [1280, 720]])('fits on a screen of %i x %i', (w
   const zoom = window.root.zoom, frame = window.root.entries().find(({ element }) => element.id === 'town')!.element.rect;
   expect(frame.x).toBeGreaterThanOrEqual(0); expect(frame.y).toBeGreaterThanOrEqual(0); expect((frame.x + frame.width) * zoom).toBeLessThanOrEqual(width); expect((frame.y + frame.height) * zoom).toBeLessThanOrEqual(height); window.dispose();
 });
+it('keeps its buttons on the paper of a small window', () => {
+  const window = new GameTownWindow({ model: model(), picture: () => undefined, onAction: vi.fn(), onClose: vi.fn() }); window.resize(270, 230, 2, 1, false);
+  const all = window.root.entries().map(({ element }) => element), frame = all.find(({ id }) => id === 'town')!.rect, buttons = all.filter(({ id }) => id?.startsWith('town.choose.'));
+  expect(frame.width).toBeLessThan(296); expect(buttons).toHaveLength(2);
+  for (const { rect } of buttons) expect(rect.x + rect.width).toBeLessThanOrEqual(frame.x + frame.width - 16); window.dispose();
+});
