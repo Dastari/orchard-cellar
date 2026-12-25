@@ -29,6 +29,10 @@ describe('authored NPC authority plans', () => {
         profile: { npcId: 3n, dialogueId: 'farmer_bob', shopId: 'farmer_supplies' } },
       { id: 7n, kind: 'fisherman_fin', name: 'Fisherman Fin', x: 104832, y: 81280, activity: 'fish_rest',
         profile: { npcId: 7n, dialogueId: 'fisherman_fin', shopId: '' } },
+      // The people of the town law; it moves them hour by hour, and none of them has a dialogue or a shop.
+      { id: 4294966815n, kind: 'town_guard_east', name: 'Town Guard', x: 4224, y: 6528, activity: 'idle', profile: null },
+      { id: 4294966816n, kind: 'town_guard_west', name: 'Town Guard', x: 4480, y: 6528, activity: 'idle', profile: null },
+      { id: 4294966903n, kind: 'quay_night_buyer', name: 'Night Buyer', x: 54912, y: 102528, activity: 'idle', profile: null },
       { id: 4294966920n, kind: 'delve_quartermaster', name: 'Orrin', x: 1408, y: 2944, activity: 'idle',
         profile: { npcId: 4294966920n, dialogueId: 'delve_quartermaster', shopId: 'delve_supplies' } },
     ]);

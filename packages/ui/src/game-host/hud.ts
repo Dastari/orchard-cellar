@@ -613,18 +613,18 @@ export class GameHud {
     // Below the effects, over the head of the player; on a phone between the pages and the thumbs.
     const arrivalY = this.compactTouchLayout ? Math.round(height * .42) : Math.max(48, Math.round(height * .2), touch && model.effects.length > 0 ? 4 + UI_STATUS_EFFECTS_HEIGHT + 4 : 0);
     this.layoutCompact();
-    const signFoot = this.placePrivateSign();
-    place(this.arrival, { x: 0, y: Math.max(arrivalY, signFoot + 4), width, height: UI_ARRIVAL_WHOLE_HEIGHT });
+    place(this.arrival, { x: 0, y: arrivalY, width, height: UI_ARRIVAL_WHOLE_HEIGHT }); this.privateSign.setStyle({ visible: model.privateSign !== undefined });
     for (const root of Object.values(this.roots)) root.arrange();
+    // Only now it is known where everything else stands.
+    if (model.privateSign) { place(this.arrival, { x: 0, y: Math.max(arrivalY, this.placePrivateSign(model.privateSign) + 4), width, height: UI_ARRIVAL_WHOLE_HEIGHT }); this.roots.zoneMinimap.arrange(); }
     for (const root of bodyFocusedRoots) if (!root.focus.current) root.focus.set(root.entries().find(({ element }) =>
       element.focusable && element.visible && !element.disabled && element.isDescendantOf(this.compactViews[this.compactPage]))?.element ?? null, 'keyboard');
   }
   /** The sign stands at the top, in the middle, and moves aside or down for whatever stands there already; on the smallest screens it loses its words.
    * It returns where it ends. */
-  private placePrivateSign(): number {
-    const { model, width, height } = this, sign = model?.privateSign; this.privateSign.setStyle({ visible: sign !== undefined }); if (!model || !sign) return 0;
-    const { map, effects } = this.places, compact = this.compactTouchLayout, region = (model.trackedQuestCount ?? 0) > 0 ? model.questsAt ?? this.questTrackerRegion : undefined;
-    const taken = [map, ...(effects && model.effects.length > 0 ? [effects] : []), ...(region ? [region] : []), ...this.thumbs, ...(compact ? [this.compactCenter] : [])].map(({ x, y, width: w, height: h }) => ({ x: x - 4, y: y - 4, width: w + 8, height: h + 8 }));
+  private placePrivateSign(sign: UiPrivateSignModel): number {
+    const { model, width, height } = this, { map, effects } = this.places, compact = this.compactTouchLayout, region = (model?.trackedQuestCount ?? 0) > 0 ? model!.questsAt ?? this.questTrackerRegion : undefined;
+    const taken = [map, ...(effects ? [effects] : []), ...(region ? [region] : []), ...this.thumbs, ...(compact ? [this.compactCenter] : [])].map(({ x, y, width: w, height: h }) => ({ x: x - 4, y: y - 4, width: w + 8, height: h + 8 }));
     const over = (r: UiRect): boolean => taken.some(t => t.x < r.x + r.width && r.x < t.x + t.width && t.y < r.y + r.height && r.y < t.y + t.height);
     // Clear of the player's head as well.
     const lowest = Math.max(30, Math.floor(height / 2) - 44), tops = [4, ...taken.map(t => t.y + t.height)].filter(y => y >= 4).sort((a, b) => a - b);

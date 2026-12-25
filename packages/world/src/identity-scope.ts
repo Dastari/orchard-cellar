@@ -85,6 +85,7 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   player_input: { identity: 'character' },
   player_cover: { identity: 'character' },
   town_taken: { identity: 'character' },
+  town_sold: { identity: 'character' },
   town_hand: { identity: 'character' },
   town_name: { identity: 'character' },
   town_sought: { identity: 'character' },

@@ -125,6 +125,8 @@ export interface WorldDepthItem {
   readonly depthPhase?: 'surface' | 'boundary' | 'entity';
   /** Lies over everybody and opens round whoever is under it: crowns over a path, an arch, a gate. The sort does not read it. */
   readonly over?: boolean;
+  /** Lies flat on the floor, as a rug or water does, and belongs to it. The sort does not read it. */
+  readonly lies?: boolean;
   /** Legacy producers are normalized at the shared painter boundary. */
   readonly tie: string | number;
   readonly debugTie?: string;

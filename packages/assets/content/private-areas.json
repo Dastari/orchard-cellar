@@ -1,12 +1,12 @@
 [
   {
-    "id": "private_area:harbour_provisions",
+    "id": "private_area:alder_workshop",
     "kind": "private_area",
     "schemaVersion": 1,
-    "name": "Harbour Provisions",
+    "name": "Alder Workshop",
     "places": [
       {
-        "space": "space:willow_general_store"
+        "space": "space:willow_carpenter"
       }
     ],
     "open": [
@@ -16,29 +16,29 @@
       }
     ],
     "belongs": [
-      "npc:willow_storekeeper"
+      "npc:willow_carpenter"
     ],
     "minds": "own",
     "leave": []
   },
   {
-    "id": "private_area:harbour_provisions_rooms",
+    "id": "private_area:alder_workshop_rooms",
     "kind": "private_area",
     "schemaVersion": 1,
-    "name": "Tavi's rooms",
+    "name": "Rowan's rooms",
     "places": [
       {
-        "space": "space:willow_general_store",
-        "room": "keeper"
+        "space": "space:willow_carpenter",
+        "room": "bedroom"
       },
       {
-        "space": "space:willow_general_store",
-        "room": "stock"
+        "space": "space:willow_carpenter",
+        "room": "kitchen"
       }
     ],
     "open": [],
     "belongs": [
-      "npc:willow_storekeeper"
+      "npc:willow_carpenter"
     ],
     "minds": "own",
     "leave": []
@@ -88,13 +88,13 @@
     "leave": []
   },
   {
-    "id": "private_area:alder_workshop",
+    "id": "private_area:harbour_provisions",
     "kind": "private_area",
     "schemaVersion": 1,
-    "name": "Alder Workshop",
+    "name": "Harbour Provisions",
     "places": [
       {
-        "space": "space:willow_carpenter"
+        "space": "space:willow_general_store"
       }
     ],
     "open": [
@@ -104,31 +104,50 @@
       }
     ],
     "belongs": [
-      "npc:willow_carpenter"
+      "npc:willow_storekeeper"
     ],
     "minds": "own",
     "leave": []
   },
   {
-    "id": "private_area:alder_workshop_rooms",
+    "id": "private_area:harbour_provisions_rooms",
     "kind": "private_area",
     "schemaVersion": 1,
-    "name": "Rowan's rooms",
+    "name": "Tavi's rooms",
     "places": [
       {
-        "space": "space:willow_carpenter",
-        "room": "bedroom"
+        "space": "space:willow_general_store",
+        "room": "keeper"
       },
       {
-        "space": "space:willow_carpenter",
-        "room": "kitchen"
+        "space": "space:willow_general_store",
+        "room": "stock"
       }
     ],
     "open": [],
     "belongs": [
-      "npc:willow_carpenter"
+      "npc:willow_storekeeper"
     ],
     "minds": "own",
+    "leave": []
+  },
+  {
+    "id": "private_area:harbour_watch_room",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "the watch room",
+    "places": [
+      {
+        "space": "space:willow_watch_room"
+      }
+    ],
+    "open": [],
+    "belongs": [],
+    "minds": "guards",
+    "out": {
+      "tileX": 167,
+      "tileY": 396
+    },
     "leave": []
   },
   {
@@ -216,19 +235,19 @@
     "leave": []
   },
   {
-    "id": "private_area:willow_lantern_mara",
+    "id": "private_area:willow_lantern_ellis",
     "kind": "private_area",
     "schemaVersion": 1,
-    "name": "Mara's room",
+    "name": "Ellis's room",
     "places": [
       {
         "space": "space:willow_inn",
-        "room": "mara"
+        "room": "ellis"
       }
     ],
     "open": [],
     "belongs": [
-      "npc:willow_innkeeper"
+      "npc:willow_resident_reader"
     ],
     "minds": "own",
     "leave": []
@@ -247,6 +266,24 @@
     "open": [],
     "belongs": [
       "npc:willow_cook",
+      "npc:willow_innkeeper"
+    ],
+    "minds": "own",
+    "leave": []
+  },
+  {
+    "id": "private_area:willow_lantern_mara",
+    "kind": "private_area",
+    "schemaVersion": 1,
+    "name": "Mara's room",
+    "places": [
+      {
+        "space": "space:willow_inn",
+        "room": "mara"
+      }
+    ],
+    "open": [],
+    "belongs": [
       "npc:willow_innkeeper"
     ],
     "minds": "own",
@@ -287,42 +324,5 @@
     ],
     "minds": "own",
     "leave": []
-  },
-  {
-    "id": "private_area:willow_lantern_ellis",
-    "kind": "private_area",
-    "schemaVersion": 1,
-    "name": "Ellis's room",
-    "places": [
-      {
-        "space": "space:willow_inn",
-        "room": "ellis"
-      }
-    ],
-    "open": [],
-    "belongs": [
-      "npc:willow_resident_reader"
-    ],
-    "minds": "own",
-    "leave": []
-  },
-  {
-    "id": "private_area:harbour_watch_room",
-    "kind": "private_area",
-    "schemaVersion": 1,
-    "name": "the watch room",
-    "places": [
-      {
-        "space": "space:willow_watch_room"
-      }
-    ],
-    "open": [],
-    "belongs": [],
-    "minds": "guards",
-    "leave": [],
-    "out": {
-      "tileX": 167,
-      "tileY": 396
-    }
   }
 ]

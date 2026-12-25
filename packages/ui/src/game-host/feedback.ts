@@ -254,7 +254,7 @@ function feedbackLabel(kind: string) {
     glyph = look.glyph ? new UiElement({ kind: 'glyph', style: { width: uiFixed(16), height: uiFixed(16), shrink: 0 }, paint(element, { context, art }) { if (art) paintUiSkin(context, art.skin.icon, look.glyph!, element.rect); } }) : null;
     return new UiElement({ id: `game.feedback.${kind}.frame`, kind: 'notice', props: { itemInks: true },
       style: { display: 'flex', direction: 'row', gap: 4, align: 'center', padding: { left: glyph ? 4 : 8, right: 8, top: 4, bottom: 4 }, position: 'absolute', height: 'fit' },
-      children: [...(glyph ? [glyph] : []), kind === 'tooltip' ? uiFlex({ direction: 'column', gap: 2, grow: 1 }, [text, detail]) : note !== null ? uiFlex({ direction: 'column', gap: 1, grow: 1, align: 'center' }, [text, note]) : text],
+      children: [...(glyph ? [glyph] : []), kind === 'tooltip' ? uiFlex({ direction: 'column', gap: 2, grow: 1 }, [text, detail]) : note !== null ? uiFlex({ direction: 'column', gap: 2, grow: 1, align: 'center' }, [text, note]) : text],
       paint(element, { context, art }) { paintUiDarkFrame(element, context, art, look.frame); } });
   };
   // Very narrow screens drop the glyph so the words keep their room.
