@@ -1,0 +1,1 @@
+- Lifts, baskets on a rope, rope slides and the old mine railway can be ridden, like the ferry: they come and go by the clock, and you ride together with others. In the lands to come.

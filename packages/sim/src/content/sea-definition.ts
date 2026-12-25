@@ -49,15 +49,22 @@ export interface SeaBeaconData {
   /** World pixels from its foot up to the lamp. */ readonly up: number;
   /** Tiles the beam reaches, and seconds of one turn. */ readonly reach: number; readonly turn: number;
 }
-/** A ship or a balloon that goes to and fro between two places by the clock, for a price. It may pass from one space into the next. */
+/** What goes to and fro on a passage: a ship, a balloon, baskets on a level rope, the cage of a lift, a seat that slides down a rope, a train. */
+export const PASSAGE_CRAFTS = ['ship', 'balloon', 'basket', 'cage', 'slide', 'train'] as const;
+export type PassageCraftKind = typeof PASSAGE_CRAFTS[number];
+/** How many ride at once at the most. */
+const CRAFT_PLACES: Readonly<Record<PassageCraftKind, number>> = { ship: 8, balloon: 8, basket: 2, cage: 3, slide: 1, train: 2 };
+/** A craft that goes to and fro between two places by the clock, for a price. It may pass from one space into the next. */
 export interface SeaPassageData {
   readonly id: string; readonly name: string; readonly open: boolean;
-  readonly craft: 'ship' | 'balloon'; /** Which ship, or which colour of balloon. */ readonly look: string;
+  readonly craft: PassageCraftKind; /** Which ship, which colour of balloon; `low` for the cage on a wall of two storeys. */ readonly look: string;
+  /** One rides only from the first end to the second; the way back is empty. */ readonly oneWay?: true;
   /** Bronze for one way. */ readonly price: number;
   /** Seconds for one way, and seconds it lies at each end. */ readonly takes: number; readonly waits: number;
   /** How many ride at once. */ readonly places: number;
   /** Where one goes aboard and ashore. */ readonly ends: readonly [SeaPassageEnd, SeaPassageEnd];
-  readonly legs: readonly { readonly space: SpaceContentDefinitionId; readonly line: readonly SeaPoint[] }[];
+  /** `high`: at each corner the height of the ground it goes level with, or 0 everywhere. So a balloon crosses a gorge without falling into it. */
+  readonly legs: readonly { readonly space: SpaceContentDefinitionId; readonly line: readonly SeaPoint[]; readonly high?: readonly number[] }[];
 }
 export interface SeaPassageEnd { readonly name: string; readonly at: SeaPoint }
 export interface SeaContentDefinition {
@@ -97,10 +104,10 @@ function list<T extends { readonly id: string }>(value: unknown, path: string, r
   const entries = value.map((entry, at) => read(entry, `${path}[${at}]`)), twice = entries.findIndex(({ id }, at) => entries.findIndex(other => other.id === id) !== at);
   return twice < 0 ? entries : fail(`${path}[${twice}].id`, 'is there twice');
 }
-function line(value: unknown, path: string): readonly SeaPoint[] {
+function line(value: unknown, path: string, high?: readonly number[]): readonly SeaPoint[] {
   if (!Array.isArray(value) || value.length < 2 || value.length > CORNERS) return fail(path, `expected 2 to ${CORNERS} points`);
   const points = value.map((one: unknown, at) => point(one, `${path}[${at}]`));
-  const still = points.findIndex(([x, y], at) => at > 0 && x === points[at - 1]![0] && y === points[at - 1]![1]);
+  const still = points.findIndex(([x, y], at) => at > 0 && x === points[at - 1]![0] && y === points[at - 1]![1] && high?.[at] === high?.[at - 1]);
   return still < 0 ? points : fail(`${path}[${still}]`, 'is the same as the point before');
 }
 
@@ -137,13 +144,18 @@ export function parseSeaFields(source: Record<string, unknown>): Omit<SeaContent
       return { id: slug(row['id'], `${path}.id`), name: text(row['name'], `${path}.name`, 32), at: point(row['at'], `${path}.at`), up: whole(row['up'], `${path}.up`, 0, 256), reach: whole(row['reach'], `${path}.reach`, 4, 64), turn: whole(row['turn'], `${path}.turn`, 2, 60) };
     }),
     passages: source['passages'] === undefined ? [] : list(source['passages'], '$.passages', (value, path): SeaPassageData => {
-      const row = record(value, path, ['id', 'name', 'open', 'craft', 'look', 'price', 'takes', 'waits', 'places', 'ends', 'legs']), { craft, ends, legs } = row;
+      const row = record(value, path, ['id', 'name', 'open', 'craft', 'look', 'price', 'takes', 'waits', 'places', 'ends', 'legs', 'oneWay']), { ends, legs } = row, craft = PASSAGE_CRAFTS.find(kind => kind === row['craft']) ?? fail(`${path}.craft`, `expected one of ${PASSAGE_CRAFTS.join(', ')}`);
       const end = (at: 0 | 1): SeaPassageEnd => { const one = record((ends as readonly unknown[])[at], `${path}.ends[${at}]`, ['name', 'at']); return { name: text(one['name'], `${path}.ends[${at}].name`, 32), at: point(one['at'], `${path}.ends[${at}].at`) }; };
       if (!Array.isArray(ends) || ends.length !== 2) return fail(`${path}.ends`, 'expected two ends');
       if (!Array.isArray(legs) || legs.length < 1 || legs.length > 3) return fail(`${path}.legs`, 'expected 1 to 3 legs');
-      return { id: slug(row['id'], `${path}.id`), name: text(row['name'], `${path}.name`, 32), open: flag(row['open'], `${path}.open`), craft: craft === 'ship' || craft === 'balloon' ? craft : fail(`${path}.craft`, 'expected ship or balloon'),
-        look: slug(row['look'], `${path}.look`), price: whole(row['price'], `${path}.price`, 0, 1_000_000), takes: whole(row['takes'], `${path}.takes`, 5, 600), waits: whole(row['waits'], `${path}.waits`, 5, 600), places: whole(row['places'], `${path}.places`, 1, 8),
-        ends: [end(0), end(1)], legs: legs.map((leg: unknown, at) => { const one = record(leg, `${path}.legs[${at}]`, ['space', 'line']); return { space: spaceName(one['space'], `${path}.legs[${at}].space`), line: line(one['line'], `${path}.legs[${at}].line`) }; }) };
+      return { id: slug(row['id'], `${path}.id`), name: text(row['name'], `${path}.name`, 32), open: flag(row['open'], `${path}.open`), craft, ...(row['oneWay'] === undefined ? {} : { oneWay: flag(row['oneWay'], `${path}.oneWay`) || fail(`${path}.oneWay`, 'expected true, or nothing') }),
+        look: slug(row['look'], `${path}.look`), price: whole(row['price'], `${path}.price`, 0, 1_000_000), takes: whole(row['takes'], `${path}.takes`, 5, 600), waits: whole(row['waits'], `${path}.waits`, 5, 600), places: whole(row['places'], `${path}.places`, 1, CRAFT_PLACES[craft]),
+        ends: [end(0), end(1)], legs: legs.map((leg: unknown, at) => {
+          const here = `${path}.legs[${at}]`, one = record(leg, here, ['space', 'line', 'high']), { high } = one, corners = Array.isArray(one['line']) ? one['line'].length : 0;
+          if (high !== undefined && (!Array.isArray(high) || high.length !== corners)) return fail(`${here}.high`, 'expected a height for every corner');
+          const heights = high === undefined ? undefined : (high as readonly unknown[]).map((value, corner) => whole(value, `${here}.high[${corner}]`, 0, 64));
+          return { space: spaceName(one['space'], `${here}.space`), line: line(one['line'], `${here}.line`, heights), ...(heights === undefined ? {} : { high: heights }) };
+        }) };
     }),
     lairs: source['lairs'] === undefined ? [] : list(source['lairs'], '$.lairs', (value, path): SeaLairData => {
       const row = record(value, path, ['id', 'name', 'open', 'at', 'radius', 'from', 'until', 'health', 'hurt', 'rams', 'experience', 'spent', 'slain']), from = whole(row['from'], `${path}.from`, 0, 23), until = whole(row['until'], `${path}.until`, 0, 24);

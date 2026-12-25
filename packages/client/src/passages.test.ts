@@ -54,7 +54,7 @@ describe('a balloon', () => {
     for (let gone = .1; gone <= 60; gone += .1) expect(Math.abs(up(gone) - up(gone - .1))).toBeLessThan(2);
   });
   it('burns its fire while it rises and by night, and its shade shrinks on the ground', () => {
-    const passage = { ...packet, craft: 'balloon' as const, look: 'red', takes: 60 }, seen = (gone: number | null, hour: number) => { const now = { ...passageNow(packet, 0), waiting: gone === null, left: (60 - (gone ?? 0)) * AUTHORITY_HZ }; return balloonSights({ passage, now, x: 160, y: 160, up: passageHeight(passage, now) }, 0, hour); };
+    const passage = { ...packet, craft: 'balloon' as const, look: 'red', takes: 60 }, seen = (gone: number | null, hour: number) => { const now = { ...passageNow(packet, 0), waiting: gone === null, left: (60 - (gone ?? 0)) * AUTHORITY_HZ }; return balloonSights({ passage, now, x: 160, y: 160, up: passageHeight(passage, now), high: 0, lift: 0 }, 0, hour); };
     expect([seen(null, 12), seen(null, 23), seen(3, 12), seen(30, 12), seen(30, 23)].map(({ back }) => back.group)).toEqual(['base', 'on', 'fly_on', 'fly', 'fly_on']);
     expect(seen(null, 12).shade.frame).toBe(0); expect(seen(30, 12).shade.frame).toBe(4); expect(seen(30, 12).shade.up).toBe(0); expect(seen(30, 12).back.up).toBe(seen(30, 12).front.up);
   });
@@ -73,6 +73,6 @@ describe('what one is offered at the quay', () => {
   });
   it('offers nothing away from the quays, and a way ashore only until it sails', () => {
     expect(passageOffer(content, null, { x: 0, y: 0 }, 0, 0)).toBeNull(); expect(passageOffer(content, null, at(0), 4, 0)).toBeNull();
-    expect(passageOffer(content, rider(), at(0), 0, 0)?.kind).toBe('ashore'); expect(passageOffer(content, rider(), at(0), 0, rest + 20)?.kind).toBe('under_way');
+    expect(passageOffer(content, rider(), at(0), 0, 0)).toMatchObject({ kind: 'ashore', done: 'You step ashore and have your fare back' }); expect(passageOffer(content, rider(), at(0), 0, rest + 20)?.kind).toBe('under_way');
   });
 });
