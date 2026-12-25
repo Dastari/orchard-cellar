@@ -26,7 +26,7 @@ import { setWorldAssetPresentation } from '../packages/engine/src/world-asset-pr
 import { UnifiedRenderer } from '../packages/engine/src/renderer.js';
 import { GroundChunkCache } from '../packages/engine/src/ground-cache.js';
 import { groundPictureArrived, isGroundPicture, isSeaPicture, seaPaintedAt, setGroundPictures, setSeaPictures, terrainPictureKey } from '../packages/engine/src/ground-pictures.js';
-import { isWallPicture } from '../packages/engine/src/wall-pictures.js';
+import { isWallPicture, underPaintedFall, underPaintedLand } from '../packages/engine/src/wall-pictures.js';
 import { SeaWaves } from '../packages/engine/src/sea-waves.js';
 import { drawAnimatedTerrain } from '../packages/engine/src/animated-terrain.js';
 import { terrainArrayForMapDocument } from '../packages/engine/src/editor-terrain.js';
@@ -686,6 +686,8 @@ window.setupIsland = async function ({
       cameraY,
       scale,
       timeMs,
+      // As in the game: an old fall or a piece of the old lands gives way to the painted one.
+      replaced: (assetName, tileX, tileY, frame) => underPaintedFall(terrain, assetName, tileX, tileY) || underPaintedLand(terrain, assetName, tileX, tileY, frame),
       calendarTick,
       materializedStreetlamps: !mapLamps,
       contentRegistry: registry,
