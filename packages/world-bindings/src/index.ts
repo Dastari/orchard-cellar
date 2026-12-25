@@ -115,6 +115,7 @@ import BuyMerchantCartReducer from "./buy_merchant_cart_reducer";
 import BuyMerchantItemReducer from "./buy_merchant_item_reducer";
 import CancelBookbindingJobReducer from "./cancel_bookbinding_job_reducer";
 import CancelTradeReducer from "./cancel_trade_reducer";
+import CartActionReducer from "./cart_action_reducer";
 import CastSpellReducer from "./cast_spell_reducer";
 import CastSpellAtReducer from "./cast_spell_at_reducer";
 import ChooseDialogueOptionReducer from "./choose_dialogue_option_reducer";
@@ -151,6 +152,7 @@ import EnterFarmReducer from "./enter_farm_reducer";
 import EnterPortalReducer from "./enter_portal_reducer";
 import EnterpriseCommandReducer from "./enterprise_command_reducer";
 import FillCraftingRecipeReducer from "./fill_crafting_recipe_reducer";
+import FitShipPartReducer from "./fit_ship_part_reducer";
 import FulfillVillageOrderReducer from "./fulfill_village_order_reducer";
 import GatherHoneycombReducer from "./gather_honeycomb_reducer";
 import GatherWorldResourceReducer from "./gather_world_resource_reducer";
@@ -171,7 +173,9 @@ import InventoryCursorSwapHotbarReducer from "./inventory_cursor_swap_hotbar_red
 import InviteChatMemberReducer from "./invite_chat_member_reducer";
 import InviteToPartyReducer from "./invite_to_party_reducer";
 import JoinChatChannelReducer from "./join_chat_channel_reducer";
+import JoinShipReducer from "./join_ship_reducer";
 import JumpHorseReducer from "./jump_horse_reducer";
+import LayHideReducer from "./lay_hide_reducer";
 import LeaveChatChannelReducer from "./leave_chat_channel_reducer";
 import LeaveGuildReducer from "./leave_guild_reducer";
 import LeaveLodestoneReducer from "./leave_lodestone_reducer";
@@ -207,6 +211,7 @@ import PutDownForgingReducer from "./put_down_forging_reducer";
 import QuenchForgingReducer from "./quench_forging_reducer";
 import QuickMoveAllMenuItemsReducer from "./quick_move_all_menu_items_reducer";
 import QuickMoveMenuItemReducer from "./quick_move_menu_item_reducer";
+import QuitPassageReducer from "./quit_passage_reducer";
 import RailwayActionReducer from "./railway_action_reducer";
 import RemoveFarmStairReducer from "./remove_farm_stair_reducer";
 import RemoveHomesteadBuildableReducer from "./remove_homestead_buildable_reducer";
@@ -265,15 +270,20 @@ import StartChapterBindReducer from "./start_chapter_bind_reducer";
 import StartForgingReducer from "./start_forging_reducer";
 import StartPageMendReducer from "./start_page_mend_reducer";
 import StartRogueRunReducer from "./start_rogue_run_reducer";
+import StartWorkReducer from "./start_work_reducer";
 import SteerShipReducer from "./steer_ship_reducer";
+import StopWorkReducer from "./stop_work_reducer";
 import StowCarriedContainerReducer from "./stow_carried_container_reducer";
 import StrikeForgingReducer from "./strike_forging_reducer";
 import SubmitStudioScriptReducer from "./submit_studio_script_reducer";
 import TakeClimbingRopeReducer from "./take_climbing_rope_reducer";
+import TakeHideReducer from "./take_hide_reducer";
 import TakeParcelReducer from "./take_parcel_reducer";
+import TakePassageReducer from "./take_passage_reducer";
 import TakeStowedContainerReducer from "./take_stowed_container_reducer";
 import TakeTimeInSceneReducer from "./take_time_in_scene_reducer";
 import TendAnimalReducer from "./tend_animal_reducer";
+import TendFruitTreeReducer from "./tend_fruit_tree_reducer";
 import TendMemoryStoneReducer from "./tend_memory_stone_reducer";
 import TendTreeReducer from "./tend_tree_reducer";
 import ThrowMenuItemReducer from "./throw_menu_item_reducer";
@@ -281,6 +291,7 @@ import ToggleHomesteadGateReducer from "./toggle_homestead_gate_reducer";
 import TouchLodestoneReducer from "./touch_lodestone_reducer";
 import TravelHearthFerryReducer from "./travel_hearth_ferry_reducer";
 import TravelLandReadyReducer from "./travel_land_ready_reducer";
+import TreadGrapesReducer from "./tread_grapes_reducer";
 import TrySceneReducer from "./try_scene_reducer";
 import UnlockHearthLegendaryRecipeReducer from "./unlock_hearth_legendary_recipe_reducer";
 import UnsealSpellPageReducer from "./unseal_spell_page_reducer";
@@ -341,11 +352,15 @@ import ContentDefinitionRow from "./content_definition_table";
 import ContentHeadRow from "./content_head_table";
 import DelveWinsRow from "./delve_wins_table";
 import EnemyAttackRow from "./enemy_attack_table";
+import EnemyFightRow from "./enemy_fight_table";
+import EnemyPatchRow from "./enemy_patch_table";
 import FarmPlotRow from "./farm_plot_table";
 import FarmStairRow from "./farm_stair_table";
 import FishBestRow from "./fish_best_table";
 import HomesteadRow from "./homestead_table";
 import HomesteadLayoutRow from "./homestead_layout_table";
+import HorseCartRow from "./horse_cart_table";
+import HorseTeamRow from "./horse_team_table";
 import LiveMapHeadRow from "./live_map_head_table";
 import MagicCastRow from "./magic_cast_table";
 import OnlinePlayerAppearancesRow from "./online_player_appearances_table";
@@ -359,6 +374,7 @@ import OwnAdminMutationPreviewsRow from "./own_admin_mutation_previews_table";
 import OwnAdminWorldValidationReportsRow from "./own_admin_world_validation_reports_table";
 import OwnAnimalFriendsRow from "./own_animal_friends_table";
 import OwnAnimalProduceRow from "./own_animal_produce_table";
+import OwnBenchWorkRow from "./own_bench_work_table";
 import OwnBoardOrdersRow from "./own_board_orders_table";
 import OwnBookbindingJobsRow from "./own_bookbinding_jobs_table";
 import OwnCharacterAppearancesRow from "./own_character_appearances_table";
@@ -427,6 +443,7 @@ import OwnRogueRunRow from "./own_rogue_run_table";
 import OwnRogueRunUpgradesRow from "./own_rogue_run_upgrades_table";
 import OwnRoomsSeenRow from "./own_rooms_seen_table";
 import OwnSceneRow from "./own_scene_table";
+import OwnSeaKnownRow from "./own_sea_known_table";
 import OwnSessionChatNoticesRow from "./own_session_chat_notices_table";
 import OwnShipHoldsRow from "./own_ship_holds_table";
 import OwnShipmentRow from "./own_shipment_table";
@@ -447,6 +464,8 @@ import OwnVillageGiftRow from "./own_village_gift_table";
 import OwnVillageOrdersRow from "./own_village_orders_table";
 import OwnWalletRow from "./own_wallet_table";
 import OwnWorkshopRow from "./own_workshop_table";
+import PlantCareRow from "./plant_care_table";
+import PassageRiderRow from "./passage_rider_table";
 import PlayerAppearanceRow from "./player_appearance_table";
 import PlayerJumpStateRow from "./player_jump_state_table";
 import PlayerPartyRow from "./player_party_table";
@@ -455,7 +474,10 @@ import PlayerPositionRow from "./player_position_table";
 import PlayerPublicRow from "./player_public_table";
 import RogueEnemyProfileRow from "./rogue_enemy_profile_table";
 import RuntimeContentDefinitionsRow from "./runtime_content_definitions_table";
+import SeaDriftRow from "./sea_drift_table";
+import SeaHuntRow from "./sea_hunt_table";
 import ShipHelmRow from "./ship_helm_table";
+import ShipOutfitRow from "./ship_outfit_table";
 import SpaceAdminFlagRow from "./space_admin_flag_table";
 import SpacePortalRow from "./space_portal_table";
 import SpellStateRow from "./spell_state_table";
@@ -590,6 +612,41 @@ const tablesSchema = __schema({
       { name: 'enemy_attack_npc_id_key', constraint: 'unique', columns: ['npcId'] },
     ],
   }, EnemyAttackRow),
+  enemyFight: __table({
+    name: 'enemy_fight',
+    indexes: [
+      { accessor: 'npcId', name: 'enemy_fight_npc_id_idx_btree', algorithm: 'btree', columns: [
+        'npcId',
+      ] },
+      { accessor: 'by_chunk', name: 'enemy_fight_space_id_chunk_x_chunk_y_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+        'chunkX',
+        'chunkY',
+      ] },
+    ],
+    constraints: [
+      { name: 'enemy_fight_npc_id_key', constraint: 'unique', columns: ['npcId'] },
+    ],
+  }, EnemyFightRow),
+  enemyPatch: __table({
+    name: 'enemy_patch',
+    indexes: [
+      { accessor: 'by_encounter', name: 'enemy_patch_encounter_id_idx_btree', algorithm: 'btree', columns: [
+        'encounterId',
+      ] },
+      { accessor: 'id', name: 'enemy_patch_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+      { accessor: 'by_chunk', name: 'enemy_patch_space_id_chunk_x_chunk_y_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+        'chunkX',
+        'chunkY',
+      ] },
+    ],
+    constraints: [
+      { name: 'enemy_patch_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, EnemyPatchRow),
   farmPlot: __table({
     name: 'farm_plot',
     indexes: [
@@ -654,6 +711,48 @@ const tablesSchema = __schema({
       { name: 'homestead_layout_space_id_key', constraint: 'unique', columns: ['spaceId'] },
     ],
   }, HomesteadLayoutRow),
+  horseCart: __table({
+    name: 'horse_cart',
+    indexes: [
+      { accessor: 'id', name: 'horse_cart_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+      { accessor: 'by_lead', name: 'horse_cart_lead_idx_btree', algorithm: 'btree', columns: [
+        'lead',
+      ] },
+      { accessor: 'by_chunk', name: 'horse_cart_space_id_chunk_x_chunk_y_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+        'chunkX',
+        'chunkY',
+      ] },
+    ],
+    constraints: [
+      { name: 'horse_cart_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, HorseCartRow),
+  horseTeam: __table({
+    name: 'horse_team',
+    indexes: [
+      { accessor: 'horseId', name: 'horse_team_horse_id_idx_btree', algorithm: 'btree', columns: [
+        'horseId',
+      ] },
+      { accessor: 'lead', name: 'horse_team_lead_idx_btree', algorithm: 'btree', columns: [
+        'lead',
+      ] },
+      { accessor: 'by_person', name: 'horse_team_person_idx_btree', algorithm: 'btree', columns: [
+        'person',
+      ] },
+      { accessor: 'by_chunk', name: 'horse_team_space_id_chunk_x_chunk_y_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+        'chunkX',
+        'chunkY',
+      ] },
+    ],
+    constraints: [
+      { name: 'horse_team_horse_id_key', constraint: 'unique', columns: ['horseId'] },
+      { name: 'horse_team_lead_key', constraint: 'unique', columns: ['lead'] },
+    ],
+  }, HorseTeamRow),
   magicCast: __table({
     name: 'magic_cast',
     indexes: [
@@ -692,6 +791,33 @@ const tablesSchema = __schema({
       { name: 'outdoor_enemy_profile_npc_id_key', constraint: 'unique', columns: ['npcId'] },
     ],
   }, OutdoorEnemyProfileRow),
+  plantCare: __table({
+    name: 'plant_care',
+    indexes: [
+      { accessor: 'resourceId', name: 'plant_care_resource_id_idx_btree', algorithm: 'btree', columns: [
+        'resourceId',
+      ] },
+      { accessor: 'by_chunk', name: 'plant_care_space_id_chunk_x_chunk_y_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+        'chunkX',
+        'chunkY',
+      ] },
+    ],
+    constraints: [
+      { name: 'plant_care_resource_id_key', constraint: 'unique', columns: ['resourceId'] },
+    ],
+  }, PlantCareRow),
+  passageRider: __table({
+    name: 'passage_rider',
+    indexes: [
+      { accessor: 'identity', name: 'passage_rider_identity_idx_btree', algorithm: 'btree', columns: [
+        'identity',
+      ] },
+    ],
+    constraints: [
+      { name: 'passage_rider_identity_key', constraint: 'unique', columns: ['identity'] },
+    ],
+  }, PassageRiderRow),
   playerAppearance: __table({
     name: 'player_appearance',
     indexes: [
@@ -796,6 +922,35 @@ const tablesSchema = __schema({
       { name: 'rogue_enemy_profile_npc_id_key', constraint: 'unique', columns: ['npcId'] },
     ],
   }, RogueEnemyProfileRow),
+  seaDrift: __table({
+    name: 'sea_drift',
+    indexes: [
+      { accessor: 'id', name: 'sea_drift_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+      { accessor: 'by_space', name: 'sea_drift_space_id_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+      ] },
+    ],
+    constraints: [
+      { name: 'sea_drift_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, SeaDriftRow),
+  seaHunt: __table({
+    name: 'sea_hunt',
+    indexes: [
+      { accessor: 'boatId', name: 'sea_hunt_boat_id_idx_btree', algorithm: 'btree', columns: [
+        'boatId',
+      ] },
+      { accessor: 'npcId', name: 'sea_hunt_npc_id_idx_btree', algorithm: 'btree', columns: [
+        'npcId',
+      ] },
+    ],
+    constraints: [
+      { name: 'sea_hunt_boat_id_key', constraint: 'unique', columns: ['boatId'] },
+      { name: 'sea_hunt_npc_id_key', constraint: 'unique', columns: ['npcId'] },
+    ],
+  }, SeaHuntRow),
   shipHelm: __table({
     name: 'ship_helm',
     indexes: [
@@ -812,6 +967,17 @@ const tablesSchema = __schema({
       { name: 'ship_helm_boat_id_key', constraint: 'unique', columns: ['boatId'] },
     ],
   }, ShipHelmRow),
+  shipOutfit: __table({
+    name: 'ship_outfit',
+    indexes: [
+      { accessor: 'boatId', name: 'ship_outfit_boat_id_idx_btree', algorithm: 'btree', columns: [
+        'boatId',
+      ] },
+    ],
+    constraints: [
+      { name: 'ship_outfit_boat_id_key', constraint: 'unique', columns: ['boatId'] },
+    ],
+  }, ShipOutfitRow),
   spaceAdminFlag: __table({
     name: 'space_admin_flag',
     indexes: [
@@ -1429,6 +1595,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnAnimalProduceRow),
+  ownBenchWork: __table({
+    name: 'own_bench_work',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnBenchWorkRow),
   ownBoardOrders: __table({
     name: 'own_board_orders',
     indexes: [
@@ -1905,6 +2078,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnSceneRow),
+  ownSeaKnown: __table({
+    name: 'own_sea_known',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnSeaKnownRow),
   ownSessionChatNotices: __table({
     name: 'own_session_chat_notices',
     indexes: [
@@ -2179,6 +2359,7 @@ const reducersSchema = __reducers(
   __reducerSchema("buy_merchant_item", BuyMerchantItemReducer),
   __reducerSchema("cancel_bookbinding_job", CancelBookbindingJobReducer),
   __reducerSchema("cancel_trade", CancelTradeReducer),
+  __reducerSchema("cart_action", CartActionReducer),
   __reducerSchema("cast_spell", CastSpellReducer),
   __reducerSchema("cast_spell_at", CastSpellAtReducer),
   __reducerSchema("choose_dialogue_option", ChooseDialogueOptionReducer),
@@ -2215,6 +2396,7 @@ const reducersSchema = __reducers(
   __reducerSchema("enter_portal", EnterPortalReducer),
   __reducerSchema("enterprise_command", EnterpriseCommandReducer),
   __reducerSchema("fill_crafting_recipe", FillCraftingRecipeReducer),
+  __reducerSchema("fit_ship_part", FitShipPartReducer),
   __reducerSchema("fulfill_village_order", FulfillVillageOrderReducer),
   __reducerSchema("gather_honeycomb", GatherHoneycombReducer),
   __reducerSchema("gather_world_resource", GatherWorldResourceReducer),
@@ -2235,7 +2417,9 @@ const reducersSchema = __reducers(
   __reducerSchema("invite_chat_member", InviteChatMemberReducer),
   __reducerSchema("invite_to_party", InviteToPartyReducer),
   __reducerSchema("join_chat_channel", JoinChatChannelReducer),
+  __reducerSchema("join_ship", JoinShipReducer),
   __reducerSchema("jump_horse", JumpHorseReducer),
+  __reducerSchema("lay_hide", LayHideReducer),
   __reducerSchema("leave_chat_channel", LeaveChatChannelReducer),
   __reducerSchema("leave_guild", LeaveGuildReducer),
   __reducerSchema("leave_lodestone", LeaveLodestoneReducer),
@@ -2271,6 +2455,7 @@ const reducersSchema = __reducers(
   __reducerSchema("quench_forging", QuenchForgingReducer),
   __reducerSchema("quick_move_all_menu_items", QuickMoveAllMenuItemsReducer),
   __reducerSchema("quick_move_menu_item", QuickMoveMenuItemReducer),
+  __reducerSchema("quit_passage", QuitPassageReducer),
   __reducerSchema("railway_action", RailwayActionReducer),
   __reducerSchema("remove_farm_stair", RemoveFarmStairReducer),
   __reducerSchema("remove_homestead_buildable", RemoveHomesteadBuildableReducer),
@@ -2329,15 +2514,20 @@ const reducersSchema = __reducers(
   __reducerSchema("start_forging", StartForgingReducer),
   __reducerSchema("start_page_mend", StartPageMendReducer),
   __reducerSchema("start_rogue_run", StartRogueRunReducer),
+  __reducerSchema("start_work", StartWorkReducer),
   __reducerSchema("steer_ship", SteerShipReducer),
+  __reducerSchema("stop_work", StopWorkReducer),
   __reducerSchema("stow_carried_container", StowCarriedContainerReducer),
   __reducerSchema("strike_forging", StrikeForgingReducer),
   __reducerSchema("submit_studio_script", SubmitStudioScriptReducer),
   __reducerSchema("take_climbing_rope", TakeClimbingRopeReducer),
+  __reducerSchema("take_hide", TakeHideReducer),
   __reducerSchema("take_parcel", TakeParcelReducer),
+  __reducerSchema("take_passage", TakePassageReducer),
   __reducerSchema("take_stowed_container", TakeStowedContainerReducer),
   __reducerSchema("take_time_in_scene", TakeTimeInSceneReducer),
   __reducerSchema("tend_animal", TendAnimalReducer),
+  __reducerSchema("tend_fruit_tree", TendFruitTreeReducer),
   __reducerSchema("tend_memory_stone", TendMemoryStoneReducer),
   __reducerSchema("tend_tree", TendTreeReducer),
   __reducerSchema("throw_menu_item", ThrowMenuItemReducer),
@@ -2345,6 +2535,7 @@ const reducersSchema = __reducers(
   __reducerSchema("touch_lodestone", TouchLodestoneReducer),
   __reducerSchema("travel_hearth_ferry", TravelHearthFerryReducer),
   __reducerSchema("travel_land_ready", TravelLandReadyReducer),
+  __reducerSchema("tread_grapes", TreadGrapesReducer),
   __reducerSchema("try_scene", TrySceneReducer),
   __reducerSchema("unlock_hearth_legendary_recipe", UnlockHearthLegendaryRecipeReducer),
   __reducerSchema("unseal_spell_page", UnsealSpellPageReducer),
@@ -2411,16 +2602,28 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "delve_wins": Omit<typeof tablesSchema.schemaType.tables["delveWins"], "accessorName"> & { readonly accessorName: "delve_wins" };
     /** @deprecated Use `enemyAttack` instead. This alias will be removed in the next major version. */
     readonly "enemy_attack": Omit<typeof tablesSchema.schemaType.tables["enemyAttack"], "accessorName"> & { readonly accessorName: "enemy_attack" };
+    /** @deprecated Use `enemyFight` instead. This alias will be removed in the next major version. */
+    readonly "enemy_fight": Omit<typeof tablesSchema.schemaType.tables["enemyFight"], "accessorName"> & { readonly accessorName: "enemy_fight" };
+    /** @deprecated Use `enemyPatch` instead. This alias will be removed in the next major version. */
+    readonly "enemy_patch": Omit<typeof tablesSchema.schemaType.tables["enemyPatch"], "accessorName"> & { readonly accessorName: "enemy_patch" };
     /** @deprecated Use `farmPlot` instead. This alias will be removed in the next major version. */
     readonly "farm_plot": Omit<typeof tablesSchema.schemaType.tables["farmPlot"], "accessorName"> & { readonly accessorName: "farm_plot" };
     /** @deprecated Use `farmStair` instead. This alias will be removed in the next major version. */
     readonly "farm_stair": Omit<typeof tablesSchema.schemaType.tables["farmStair"], "accessorName"> & { readonly accessorName: "farm_stair" };
     /** @deprecated Use `homesteadLayout` instead. This alias will be removed in the next major version. */
     readonly "homestead_layout": Omit<typeof tablesSchema.schemaType.tables["homesteadLayout"], "accessorName"> & { readonly accessorName: "homestead_layout" };
+    /** @deprecated Use `horseCart` instead. This alias will be removed in the next major version. */
+    readonly "horse_cart": Omit<typeof tablesSchema.schemaType.tables["horseCart"], "accessorName"> & { readonly accessorName: "horse_cart" };
+    /** @deprecated Use `horseTeam` instead. This alias will be removed in the next major version. */
+    readonly "horse_team": Omit<typeof tablesSchema.schemaType.tables["horseTeam"], "accessorName"> & { readonly accessorName: "horse_team" };
     /** @deprecated Use `magicCast` instead. This alias will be removed in the next major version. */
     readonly "magic_cast": Omit<typeof tablesSchema.schemaType.tables["magicCast"], "accessorName"> & { readonly accessorName: "magic_cast" };
     /** @deprecated Use `outdoorEnemyProfile` instead. This alias will be removed in the next major version. */
     readonly "outdoor_enemy_profile": Omit<typeof tablesSchema.schemaType.tables["outdoorEnemyProfile"], "accessorName"> & { readonly accessorName: "outdoor_enemy_profile" };
+    /** @deprecated Use `plantCare` instead. This alias will be removed in the next major version. */
+    readonly "plant_care": Omit<typeof tablesSchema.schemaType.tables["plantCare"], "accessorName"> & { readonly accessorName: "plant_care" };
+    /** @deprecated Use `passageRider` instead. This alias will be removed in the next major version. */
+    readonly "passage_rider": Omit<typeof tablesSchema.schemaType.tables["passageRider"], "accessorName"> & { readonly accessorName: "passage_rider" };
     /** @deprecated Use `playerAppearance` instead. This alias will be removed in the next major version. */
     readonly "player_appearance": Omit<typeof tablesSchema.schemaType.tables["playerAppearance"], "accessorName"> & { readonly accessorName: "player_appearance" };
     /** @deprecated Use `playerJumpState` instead. This alias will be removed in the next major version. */
@@ -2435,8 +2638,14 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "player_public": Omit<typeof tablesSchema.schemaType.tables["playerPublic"], "accessorName"> & { readonly accessorName: "player_public" };
     /** @deprecated Use `rogueEnemyProfile` instead. This alias will be removed in the next major version. */
     readonly "rogue_enemy_profile": Omit<typeof tablesSchema.schemaType.tables["rogueEnemyProfile"], "accessorName"> & { readonly accessorName: "rogue_enemy_profile" };
+    /** @deprecated Use `seaDrift` instead. This alias will be removed in the next major version. */
+    readonly "sea_drift": Omit<typeof tablesSchema.schemaType.tables["seaDrift"], "accessorName"> & { readonly accessorName: "sea_drift" };
+    /** @deprecated Use `seaHunt` instead. This alias will be removed in the next major version. */
+    readonly "sea_hunt": Omit<typeof tablesSchema.schemaType.tables["seaHunt"], "accessorName"> & { readonly accessorName: "sea_hunt" };
     /** @deprecated Use `shipHelm` instead. This alias will be removed in the next major version. */
     readonly "ship_helm": Omit<typeof tablesSchema.schemaType.tables["shipHelm"], "accessorName"> & { readonly accessorName: "ship_helm" };
+    /** @deprecated Use `shipOutfit` instead. This alias will be removed in the next major version. */
+    readonly "ship_outfit": Omit<typeof tablesSchema.schemaType.tables["shipOutfit"], "accessorName"> & { readonly accessorName: "ship_outfit" };
     /** @deprecated Use `spaceAdminFlag` instead. This alias will be removed in the next major version. */
     readonly "space_admin_flag": Omit<typeof tablesSchema.schemaType.tables["spaceAdminFlag"], "accessorName"> & { readonly accessorName: "space_admin_flag" };
     /** @deprecated Use `spacePortal` instead. This alias will be removed in the next major version. */
@@ -2521,11 +2730,17 @@ const tableAccessorAliases = {
   "content_head": "contentHead",
   "delve_wins": "delveWins",
   "enemy_attack": "enemyAttack",
+  "enemy_fight": "enemyFight",
+  "enemy_patch": "enemyPatch",
   "farm_plot": "farmPlot",
   "farm_stair": "farmStair",
   "homestead_layout": "homesteadLayout",
+  "horse_cart": "horseCart",
+  "horse_team": "horseTeam",
   "magic_cast": "magicCast",
   "outdoor_enemy_profile": "outdoorEnemyProfile",
+  "plant_care": "plantCare",
+  "passage_rider": "passageRider",
   "player_appearance": "playerAppearance",
   "player_jump_state": "playerJumpState",
   "player_party": "playerParty",
@@ -2533,7 +2748,10 @@ const tableAccessorAliases = {
   "player_position": "playerPosition",
   "player_public": "playerPublic",
   "rogue_enemy_profile": "rogueEnemyProfile",
+  "sea_drift": "seaDrift",
+  "sea_hunt": "seaHunt",
   "ship_helm": "shipHelm",
+  "ship_outfit": "shipOutfit",
   "space_admin_flag": "spaceAdminFlag",
   "space_portal": "spacePortal",
   "spell_state": "spellState",
@@ -2598,16 +2816,28 @@ export type Tables = __TablesBase & {
   readonly "delve_wins": __TablesBase["delveWins"];
   /** @deprecated Use `enemyAttack` instead. This alias will be removed in the next major version. */
   readonly "enemy_attack": __TablesBase["enemyAttack"];
+  /** @deprecated Use `enemyFight` instead. This alias will be removed in the next major version. */
+  readonly "enemy_fight": __TablesBase["enemyFight"];
+  /** @deprecated Use `enemyPatch` instead. This alias will be removed in the next major version. */
+  readonly "enemy_patch": __TablesBase["enemyPatch"];
   /** @deprecated Use `farmPlot` instead. This alias will be removed in the next major version. */
   readonly "farm_plot": __TablesBase["farmPlot"];
   /** @deprecated Use `farmStair` instead. This alias will be removed in the next major version. */
   readonly "farm_stair": __TablesBase["farmStair"];
   /** @deprecated Use `homesteadLayout` instead. This alias will be removed in the next major version. */
   readonly "homestead_layout": __TablesBase["homesteadLayout"];
+  /** @deprecated Use `horseCart` instead. This alias will be removed in the next major version. */
+  readonly "horse_cart": __TablesBase["horseCart"];
+  /** @deprecated Use `horseTeam` instead. This alias will be removed in the next major version. */
+  readonly "horse_team": __TablesBase["horseTeam"];
   /** @deprecated Use `magicCast` instead. This alias will be removed in the next major version. */
   readonly "magic_cast": __TablesBase["magicCast"];
   /** @deprecated Use `outdoorEnemyProfile` instead. This alias will be removed in the next major version. */
   readonly "outdoor_enemy_profile": __TablesBase["outdoorEnemyProfile"];
+  /** @deprecated Use `plantCare` instead. This alias will be removed in the next major version. */
+  readonly "plant_care": __TablesBase["plantCare"];
+  /** @deprecated Use `passageRider` instead. This alias will be removed in the next major version. */
+  readonly "passage_rider": __TablesBase["passageRider"];
   /** @deprecated Use `playerAppearance` instead. This alias will be removed in the next major version. */
   readonly "player_appearance": __TablesBase["playerAppearance"];
   /** @deprecated Use `playerJumpState` instead. This alias will be removed in the next major version. */
@@ -2622,8 +2852,14 @@ export type Tables = __TablesBase & {
   readonly "player_public": __TablesBase["playerPublic"];
   /** @deprecated Use `rogueEnemyProfile` instead. This alias will be removed in the next major version. */
   readonly "rogue_enemy_profile": __TablesBase["rogueEnemyProfile"];
+  /** @deprecated Use `seaDrift` instead. This alias will be removed in the next major version. */
+  readonly "sea_drift": __TablesBase["seaDrift"];
+  /** @deprecated Use `seaHunt` instead. This alias will be removed in the next major version. */
+  readonly "sea_hunt": __TablesBase["seaHunt"];
   /** @deprecated Use `shipHelm` instead. This alias will be removed in the next major version. */
   readonly "ship_helm": __TablesBase["shipHelm"];
+  /** @deprecated Use `shipOutfit` instead. This alias will be removed in the next major version. */
+  readonly "ship_outfit": __TablesBase["shipOutfit"];
   /** @deprecated Use `spaceAdminFlag` instead. This alias will be removed in the next major version. */
   readonly "space_admin_flag": __TablesBase["spaceAdminFlag"];
   /** @deprecated Use `spacePortal` instead. This alias will be removed in the next major version. */

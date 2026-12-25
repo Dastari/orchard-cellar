@@ -111,6 +111,18 @@ it('leaves the old soundscape before arrival and keeps outdoor sounds out of cav
   expect(log).toEqual(['black_surf', 'leave', 'open', 'drip', 'leave', 'open', 'wood_cracking']);
 });
 
+it('lets a cart be heard while it rolls, with hooves before it or steps', () => {
+  const heard = (cart: 'horse' | 'person' | undefined, step: number) => {
+    const sounds: WorldSound[] = [], events = new GameAudioEvents(event => sounds.push(event), () => 0.5);
+    for (let i = 0; i < 12; i++) events.observe(250 * i, { x: Math.round(i * step * TILE_SIZE_FIXED), y: 0 }, { ...scene, ground: 'dirt', cart, mount: cart === 'horse' ? 'horse' : null });
+    return [sounds.filter(e => e.recording === 'cart').length, [...new Set(sounds.filter(e => e.action === 'step').map(e => e.kind))]];
+  };
+  expect(heard('horse', 0.9)).toEqual([2, ['horse']]);
+  expect(heard('person', 0.9)).toEqual([2, ['dirt']]);
+  expect(heard('horse', 0)).toEqual([0, []]);
+  expect(heard(undefined, 0.9)[0]).toBe(0);
+});
+
 it('ignores powered but idle equipment and keeps slow or overloaded machinery audible', () => {
   const sounds: WorldSound[] = [];
   const events = new GameAudioEvents(event => sounds.push(event), () => 0.5);
@@ -228,4 +240,12 @@ it('hears the item being held instead of a tool named in a plan or crop', () => 
     events.observe(100, origin, { ...scene, equipped, itemTags: () => [tag] });
   }
   expect(sounds.map(e => e.recording)).toEqual(['page', 'flower', 'blade', 'stone', 'keys', 'wood_hit']);
+});
+
+it('rustles when somebody goes into leaves or comes out, softer in the low walk', () => {
+  const sounds: WorldSound[] = [], events = new GameAudioEvents(event => sounds.push(event), () => 0.5);
+  const low = { ...scene, low: true };
+  [scene, { ...scene, plant: 'bush' as const }, { ...scene, plant: 'bush' as const }, scene, low, { ...low, plant: 'tall_grass' as const }, { ...low, space: scene.space + 1 }]
+    .forEach((state, i) => events.observe(i * 10, origin, state));
+  expect(sounds.filter(({ recording }) => recording === 'leaves').map(({ gain }) => gain)).toEqual([0.6, 0.6, 0.34]);
 });

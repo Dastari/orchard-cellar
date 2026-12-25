@@ -44,6 +44,28 @@
     "adapter": "fermentation"
   },
   {
+    "id": "process:age_fine_golden_grape_wine",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.cellar",
+    "input": {
+      "item": "item:golden_grape_wine",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:fine_golden_grape_wine",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 36000,
+    "experience": {
+      "skill": "farming",
+      "amount": 25
+    },
+    "adapter": "fermentation"
+  },
+  {
     "id": "process:age_fine_grape_wine",
     "kind": "process",
     "schemaVersion": 1,
@@ -110,6 +132,28 @@
     "adapter": "fermentation"
   },
   {
+    "id": "process:age_fine_white_grape_wine",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.cellar",
+    "input": {
+      "item": "item:white_grape_wine",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:fine_white_grape_wine",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 36000,
+    "experience": {
+      "skill": "farming",
+      "amount": 25
+    },
+    "adapter": "fermentation"
+  },
+  {
     "id": "process:age_select_apple_wine",
     "kind": "process",
     "schemaVersion": 1,
@@ -143,6 +187,28 @@
     "outputs": [
       {
         "item": "item:select_cherry_wine",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 72000,
+    "experience": {
+      "skill": "farming",
+      "amount": 25
+    },
+    "adapter": "fermentation"
+  },
+  {
+    "id": "process:age_select_golden_grape_wine",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.cellar",
+    "input": {
+      "item": "item:fine_golden_grape_wine",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:select_golden_grape_wine",
         "count": 1
       }
     ],
@@ -209,6 +275,28 @@
     "outputs": [
       {
         "item": "item:select_pear_wine",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 72000,
+    "experience": {
+      "skill": "farming",
+      "amount": 25
+    },
+    "adapter": "fermentation"
+  },
+  {
+    "id": "process:age_select_white_grape_wine",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.cellar",
+    "input": {
+      "item": "item:fine_white_grape_wine",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:select_white_grape_wine",
         "count": 1
       }
     ],
@@ -771,6 +859,28 @@
     "adapter": "fermentation"
   },
   {
+    "id": "process:ferment_golden_grape_wine",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.cellar",
+    "input": {
+      "item": "item:golden_grape_must",
+      "count": 6
+    },
+    "outputs": [
+      {
+        "item": "item:golden_grape_wine",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 36000,
+    "experience": {
+      "skill": "farming",
+      "amount": 25
+    },
+    "adapter": "fermentation"
+  },
+  {
     "id": "process:ferment_grape_wine",
     "kind": "process",
     "schemaVersion": 1,
@@ -859,6 +969,222 @@
     "adapter": "fermentation"
   },
   {
+    "id": "process:ferment_white_grape_wine",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.cellar",
+    "input": {
+      "item": "item:white_grape_must",
+      "count": 6
+    },
+    "outputs": [
+      {
+        "item": "item:white_grape_wine",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 36000,
+    "experience": {
+      "skill": "farming",
+      "amount": 25
+    },
+    "adapter": "fermentation"
+  },
+  {
+    "id": "process:fill_barrel_of_essence",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.barrel_filler",
+    "input": {
+      "item": "item:barrel",
+      "count": 1
+    },
+    "moreInputs": [
+      {
+        "item": "item:herb_essence",
+        "count": 10
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:barrel_of_essence",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:fill_barrel_of_juice",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.barrel_filler",
+    "input": {
+      "item": "item:barrel",
+      "count": 1
+    },
+    "moreInputs": [
+      {
+        "item": "item:fruit_juice",
+        "count": 10
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:barrel_of_juice",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:fill_barrel_of_oil",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.barrel_filler",
+    "input": {
+      "item": "item:barrel",
+      "count": 1
+    },
+    "moreInputs": [
+      {
+        "item": "item:sunflower_oil",
+        "count": 10
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:barrel_of_oil",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:fill_barrel_of_water",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.barrel_filler",
+    "input": {
+      "item": "item:barrel",
+      "count": 1
+    },
+    "moreInputs": [
+      {
+        "item": "item:water",
+        "count": 10
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:barrel_of_water",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:grind_flour",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.mill",
+    "input": {
+      "item": "item:wheat",
+      "count": 2
+    },
+    "outputs": [
+      {
+        "item": "item:flour",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 120
+  },
+  {
+    "id": "process:juice_apple",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.juice_press",
+    "input": {
+      "item": "item:apple",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:fruit_juice",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 60
+  },
+  {
+    "id": "process:juice_cherry",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.juice_press",
+    "input": {
+      "item": "item:cherry",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:fruit_juice",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 60
+  },
+  {
+    "id": "process:juice_grape",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.juice_press",
+    "input": {
+      "item": "item:grape",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:fruit_juice",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 60
+  },
+  {
+    "id": "process:juice_peach",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.juice_press",
+    "input": {
+      "item": "item:peach",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:fruit_juice",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 60
+  },
+  {
+    "id": "process:juice_pear",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.juice_press",
+    "input": {
+      "item": "item:pear",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:fruit_juice",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 60
+  },
+  {
     "id": "process:mill_planks",
     "kind": "process",
     "schemaVersion": 1,
@@ -875,6 +1201,98 @@
     ],
     "ticksPerUnit": 16,
     "machineExperience": 1
+  },
+  {
+    "id": "process:pack_apple_crate",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.packer",
+    "input": {
+      "item": "item:apple",
+      "count": 20
+    },
+    "moreInputs": [
+      {
+        "item": "item:plank",
+        "count": 4
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:apple_crate",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:pack_brick_crate",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.packer",
+    "input": {
+      "item": "item:brick",
+      "count": 24
+    },
+    "moreInputs": [
+      {
+        "item": "item:plank",
+        "count": 4
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:brick_crate",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:pack_flour_sack",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.packer",
+    "input": {
+      "item": "item:flour",
+      "count": 10
+    },
+    "moreInputs": [
+      {
+        "item": "item:linen_cloth",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:flour_sack",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:pack_plank_crate",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.packer",
+    "input": {
+      "item": "item:plank",
+      "count": 48
+    },
+    "moreInputs": [
+      {
+        "item": "item:rope",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:plank_crate",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 200
   },
   {
     "id": "process:pour_bronze",
@@ -1369,6 +1787,36 @@
     }
   },
   {
+    "id": "process:press_golden_grape",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.press",
+    "input": {
+      "item": "item:golden_grape",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:golden_grape_must",
+        "count": 1
+      },
+      {
+        "item": "item:pomace",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 6000,
+    "experience": {
+      "skill": "farming",
+      "amount": 4
+    },
+    "machineExperience": 8,
+    "adapter": "press",
+    "presentation": {
+      "contentsAnimation": "contents_peach"
+    }
+  },
+  {
     "id": "process:press_grape",
     "kind": "process",
     "schemaVersion": 1,
@@ -1466,6 +1914,53 @@
     "outputs": [
       {
         "item": "item:must",
+        "count": 1
+      },
+      {
+        "item": "item:pomace",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 6000,
+    "experience": {
+      "skill": "farming",
+      "amount": 4
+    },
+    "machineExperience": 8,
+    "adapter": "press",
+    "presentation": {
+      "contentsAnimation": "contents_pear"
+    }
+  },
+  {
+    "id": "process:press_sunflower_oil",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.juice_press",
+    "input": {
+      "item": "item:sunflower",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:sunflower_oil",
+        "count": 2
+      }
+    ],
+    "ticksPerUnit": 120
+  },
+  {
+    "id": "process:press_white_grape",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.press",
+    "input": {
+      "item": "item:white_grape",
+      "count": 1
+    },
+    "outputs": [
+      {
+        "item": "item:white_grape_must",
         "count": 1
       },
       {
@@ -1852,6 +2347,75 @@
     },
     "machineExperience": 20,
     "adapter": "smelting"
+  },
+  {
+    "id": "process:still_fireleaf",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.still",
+    "input": {
+      "item": "item:fireleaf",
+      "count": 2
+    },
+    "moreInputs": [
+      {
+        "item": "item:water",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:herb_essence",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 120
+  },
+  {
+    "id": "process:still_graveroot",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.still",
+    "input": {
+      "item": "item:graveroot",
+      "count": 2
+    },
+    "moreInputs": [
+      {
+        "item": "item:water",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:herb_essence",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 120
+  },
+  {
+    "id": "process:still_moonwort",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.still",
+    "input": {
+      "item": "item:moonwort",
+      "count": 2
+    },
+    "moreInputs": [
+      {
+        "item": "item:water",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:herb_essence",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 120
   },
   {
     "id": "process:tan_hide",

@@ -1,6 +1,9 @@
 import { parseGearDefinition, type GearContentDefinition, type GearDefinitionId } from './gear-definition.js';
 import { parsePlaceFields, type PlaceContentDefinition, type PlaceDefinitionId } from './place-definition.js';
+import { parseZoneFields, type ZoneContentDefinition, type ZoneDefinitionId } from './zone-definition.js';
 import { parseGuildFields, type GuildContentDefinition, type GuildDefinitionId } from './guild-definition.js';
+import { parseCombatAbilityFields, type CombatAbilityContentDefinition, type CombatAbilityDefinitionId } from './combat-ability-definition.js';
+import { parseSeaFields, type SeaContentDefinition } from './sea-definition.js';
 import { parseSpellFields, type SpellContentDefinition, type SpellDefinitionId } from './spell-definition.js';
 import { parseSpellTrailFields, type SpellTrailContentDefinition, type SpellTrailDefinitionId } from './spell-trail-definition.js';
 import { parseMachineFields, type MachineContentDefinition, type MachineDefinitionId } from './machine-definition.js';
@@ -48,6 +51,7 @@ import type {
   BalanceDefinitionId,
   BalanceUnit,
   ResidenceConstructionBalanceTuple,
+  FarmStarsFields,
   ShopAppetiteFields,
   ShopWishFields,
   BoardGiftFields,
@@ -116,7 +120,7 @@ export const SUPPORTED_CONTENT_KINDS = [
   'npc', 'dialogue', 'quest', 'balance', 'progression',
   'crop', 'creature', 'spawn', 'space', 'skill_tree', 'effect', 'statistic',
   'upgrade', 'balance_group', 'resource',
-  'loadout', 'enemy', 'encounter', 'world_rules', 'gear', 'machine', 'spell', 'spell_trail', 'place', 'land_rules', 'guild',
+  'loadout', 'enemy', 'encounter', 'world_rules', 'gear', 'machine', 'spell', 'spell_trail', 'place', 'land_rules', 'guild', 'combat_ability', 'zone', 'sea',
 ] as const;
 export type SupportedContentKind = typeof SUPPORTED_CONTENT_KINDS[number];
 
@@ -159,7 +163,9 @@ export type ContentDefinitionId =
   | SpellTrailDefinitionId
   | PlaceDefinitionId
   | LandRulesDefinitionId
-  | GuildDefinitionId;
+  | GuildDefinitionId
+  | CombatAbilityDefinitionId
+  | ZoneDefinitionId;
 
 export interface ContentDefinitionRow {
   readonly id: string;
@@ -312,6 +318,12 @@ interface RecipeContentDefinitionBase extends DefinitionBase<'recipe', RecipeDef
   readonly experience?: number;
   /** The blows the piece needs when it is forged hot. Without them it is only made cold. */
   readonly blows?: BlowCounts;
+  /** Seconds one piece takes by hand at its station, with somebody standing there. Without it making is instant. */
+  readonly workSeconds?: number;
+  /** Seconds the goods lie by themselves, for example a hide in the vat. The station says what it does with them. */
+  readonly waitSeconds?: number;
+  /** Fine work: ranks needed in all skills of this trade together. */
+  readonly tradeRanks?: number;
   /** Opt-in progression gate; ordinary manual recipes remain knowledge-free. */
   readonly requiresKnowledge?: boolean;
   readonly output: ItemQuantity;
@@ -486,7 +498,10 @@ export type SupportedContentDefinition =
   | SpellTrailContentDefinition
   | PlaceContentDefinition
   | LandRulesContentDefinition
-  | GuildContentDefinition;
+  | GuildContentDefinition
+  | CombatAbilityContentDefinition
+  | ZoneContentDefinition
+  | SeaContentDefinition;
 
 /** Canonical durable/wire shape. Parser defaults remain enumerable in the
  * runtime model; only redundant default-equal source bytes are omitted. */
@@ -865,11 +880,16 @@ export function parseRecipeDefinition(json: string | unknown): RecipeContentDefi
   const trade = source.trade === undefined ? undefined : stringValue(source.trade, '$.trade');
   if (trade !== undefined && !(TRADES as readonly string[]).includes(trade)) fail('invalid_type', '$.trade', `unknown trade ${trade}`);
   if (source.experience !== undefined && trade === undefined) fail('invalid_type', '$.experience', 'a recipe with experience needs a trade');
+  if ((source.workSeconds !== undefined || source.waitSeconds !== undefined) && station === undefined) fail('invalid_type', '$.workSeconds', 'a recipe that takes time needs a station');
+  if (source.tradeRanks !== undefined && trade === undefined) fail('invalid_type', '$.tradeRanks', 'fine work needs a trade');
   const shared = {
     ...base(source, 'recipe'),
     ...(trade === undefined ? {} : { trade: trade as TradeId }),
     ...(source.experience === undefined ? {} : { experience: integer(source.experience, '$.experience', 1) }),
     ...(source.blows === undefined ? {} : { blows: blowCounts(source.blows) }),
+    ...(source.workSeconds === undefined ? {} : { workSeconds: integer(source.workSeconds, '$.workSeconds', 1) }),
+    ...(source.waitSeconds === undefined ? {} : { waitSeconds: integer(source.waitSeconds, '$.waitSeconds', 1) }),
+    ...(source.tradeRanks === undefined ? {} : { tradeRanks: integer(source.tradeRanks, '$.tradeRanks', 1) }),
     ...(source.requiresKnowledge === undefined ? {} : { requiresKnowledge: booleanValue(source.requiresKnowledge, '$.requiresKnowledge') }),
     output: itemQuantity(source.output, '$.output'),
     ...(skillRequirement === undefined ? {} : { skillRequirement: {
@@ -989,9 +1009,24 @@ export function parsePlaceDefinition(json: string | unknown): PlaceContentDefini
   return Object.freeze({ ...base(source, 'place'), ...parsePlaceFields(source) }) as PlaceContentDefinition;
 }
 
+export function parseCombatAbilityDefinition(json: string | unknown): CombatAbilityContentDefinition {
+  const source = definitionRecord(json, 'combat_ability');
+  return Object.freeze({ ...base(source, 'combat_ability'), ...parseCombatAbilityFields(source) }) as CombatAbilityContentDefinition;
+}
+
 export function parseGuildDefinition(json: string | unknown): GuildContentDefinition {
   const source = definitionRecord(json, 'guild');
   return Object.freeze({ ...base(source, 'guild'), ...parseGuildFields(source) }) as GuildContentDefinition;
+}
+
+export function parseZoneDefinition(json: string | unknown): ZoneContentDefinition {
+  const source = definitionRecord(json, 'zone');
+  return Object.freeze({ ...base(source, 'zone'), ...parseZoneFields(source) }) as ZoneContentDefinition;
+}
+
+export function parseSeaDefinition(json: string | unknown): SeaContentDefinition {
+  const source = definitionRecord(json, 'sea');
+  return Object.freeze({ ...base(source, 'sea'), ...parseSeaFields(source) }) as SeaContentDefinition;
 }
 
 export function parseShopDefinition(json: string | unknown): ShopContentDefinition {
@@ -1029,6 +1064,57 @@ function parseShopWishFields(value: unknown): ShopWishFields {
   return Object.freeze({
     npc: npc as ShopWishFields['npc'], choices: Object.freeze(choices), days: integer(source.days, `${at}.days`, 1, 28),
     limit: integer(source.limit, `${at}.limit`, 1, 1_000), percent: integer(source.percent, `${at}.percent`, 101, 1_000),
+  });
+}
+
+function parseFarmStarsFields(value: unknown): FarmStarsFields {
+  const at = '$.fields', source = record(value, at);
+  const known = ['tags', 'steps', 'crop', 'tree', 'vine', 'pruneYears', 'pressMostStars', 'fullSkillLevel', 'dryGraceTicks', 'ripeTicks', 'treeFoodTicks', 'loves', 'fruitStarsInBottle', 'prices', 'hungerPercents', 'effects'];
+  if (Object.keys(source).some((key) => !known.includes(key))) fail('invalid_type', at, 'unknown balance field');
+  const texts = (entry: unknown, path: string) => {
+    const values = array(entry, path).map((text, index) => stringValue(text, `${path}[${index}]`));
+    if (values.length < 1) fail('invalid_type', path, 'expected at least one name');
+    return Object.freeze(values);
+  };
+  // One number for each star, never less for more stars.
+  const ladder = (entry: unknown, path: string, count: number, minimum: number, maximum: number) => {
+    const values = array(entry, path).map((number, index) => integer(number, `${path}[${index}]`, minimum, maximum));
+    if (values.length !== count || values.some((number, index) => index > 0 && number < values[index - 1]!)) fail('invalid_type', path, `expected ${count} rising numbers`);
+    return Object.freeze(values);
+  };
+  const points = <Key extends string>(name: string, keys: readonly Key[]) => {
+    const row = record(source[name], `${at}.${name}`);
+    if (Object.keys(row).some((key) => !(keys as readonly string[]).includes(key))) fail('invalid_type', `${at}.${name}`, 'unknown points');
+    const values = Object.fromEntries(keys.map((key) => [key, integer(row[key], `${at}.${name}.${key}`, 0, 100)])) as Record<Key, number>;
+    if ((Object.values(values) as number[]).reduce((sum, number) => sum + number, 0) !== 100) fail('invalid_type', `${at}.${name}`, 'the points must be 100 together');
+    return Object.freeze(values);
+  };
+  const seasons = ['spring', 'summer', 'autumn', 'winter'] as const;
+  return Object.freeze({
+    tags: texts(source.tags, `${at}.tags`), steps: ladder(source.steps, `${at}.steps`, 5, 1, 100),
+    crop: points('crop', ['soil', 'season', 'water', 'ripe', 'food', 'skill']), tree: points('tree', ['soil', 'season', 'food', 'prune', 'skill']),
+    vine: points('vine', ['soil', 'slope', 'season', 'food', 'prune', 'skill']), pruneYears: integer(source.pruneYears, `${at}.pruneYears`, 1, 10),
+    pressMostStars: integer(source.pressMostStars, `${at}.pressMostStars`, 1, 5),
+    fullSkillLevel: integer(source.fullSkillLevel, `${at}.fullSkillLevel`, 1, 1_000),
+    dryGraceTicks: integer(source.dryGraceTicks, `${at}.dryGraceTicks`, 0, 10_000_000),
+    ripeTicks: integer(source.ripeTicks, `${at}.ripeTicks`, 0, 100_000_000),
+    treeFoodTicks: integer(source.treeFoodTicks, `${at}.treeFoodTicks`, 1, 100_000_000),
+    loves: Object.freeze(array(source.loves, `${at}.loves`).map((entry, index) => {
+      const path = `${at}.loves[${index}]`, row = record(entry, path), season = seasons.find((name) => name === row.season);
+      if (season === undefined) return fail('invalid_type', `${path}.season`, 'expected a season');
+      return Object.freeze({ item: itemId(row.item, `${path}.item`), season, lands: texts(row.lands, `${path}.lands`) });
+    })),
+    fruitStarsInBottle: ladder(source.fruitStarsInBottle, `${at}.fruitStarsInBottle`, 6, 0, 5),
+    prices: Object.freeze(array(source.prices, `${at}.prices`).map((entry, index) => {
+      const path = `${at}.prices[${index}]`, row = record(entry, path);
+      return Object.freeze({ tags: texts(row.tags, `${path}.tags`), percents: ladder(row.percents, `${path}.percents`, 5, 100, 10_000) });
+    })),
+    hungerPercents: ladder(source.hungerPercents, `${at}.hungerPercents`, 5, 100, 1_000),
+    effects: Object.freeze(array(source.effects, `${at}.effects`).map((entry, index) => {
+      const path = `${at}.effects[${index}]`, row = record(entry, path), stars = texts(row.stars, `${path}.stars`);
+      if (stars.length !== 5 || stars.some((id) => !id.startsWith('effect:'))) fail('invalid_type', `${path}.stars`, 'expected five effects');
+      return Object.freeze({ item: itemId(row.item, `${path}.item`), stars: stars as readonly `effect:${string}`[] });
+    })),
   });
 }
 
@@ -1135,6 +1221,11 @@ export function parseBalanceDefinition(json: string | unknown): BalanceContentDe
     if (profile === 'shop_wish') {
       return Object.freeze({
         ...base(source, 'balance'), group, description, profile, fields: parseShopWishFields(source.fields),
+      });
+    }
+    if (profile === 'farm_stars') {
+      return Object.freeze({
+        ...base(source, 'balance'), group, description, profile, fields: parseFarmStarsFields(source.fields),
       });
     }
     if (profile === 'village_board') {
@@ -1502,6 +1593,9 @@ export function parseContentDefinition(kind: string, json: string | unknown): Su
     case 'place': return parsePlaceDefinition(json);
     case 'land_rules': return parseLandRulesDefinition(json);
     case 'guild': return parseGuildDefinition(json);
+    case 'combat_ability': return parseCombatAbilityDefinition(json);
+    case 'zone': return parseZoneDefinition(json);
+    case 'sea': return parseSeaDefinition(json);
     default: return fail('kind_mismatch', '$.kind', `unsupported definition kind ${kind}`);
   }
 }
@@ -1577,6 +1671,7 @@ export {
   type CharacterCombatBalanceContentDefinition,
   type CharacterCombatBalanceTuple,
   type ScalarBalanceContentDefinition,
+  type FarmStarsContentDefinition,
   type ShopAppetiteContentDefinition,
   type ShopWishContentDefinition,
   type SupportCapCapability,
@@ -1623,6 +1718,7 @@ export {
   type GuildReentryPriceKind,
   type GuildReentryRule,
 } from './guild-definition.js';
+export type { CombatAbilityContentDefinition, CombatAbilityDefinitionId } from './combat-ability-definition.js';
 
 // Authoring schemas derive from the types parsed by this module.
 export * from './field-schema.js';

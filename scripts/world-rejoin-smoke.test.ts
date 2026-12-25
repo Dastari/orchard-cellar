@@ -58,7 +58,7 @@ function fixture(modern = false, digestRows?: readonly unknown[]) {
 
 it('captures the legacy public map through SQL and all remaining continuity views through the SDK', async () => {
   const world = fixture();
-  expect(REQUIRED_REJOIN_TABLES).toHaveLength(69);
+  expect(REQUIRED_REJOIN_TABLES).toHaveLength(72);
   const cells = [{ index: 7, itemKind: 'wood', quantity: 3, durability: 0, lit: false }];
   world.connection.db['ownShipHolds'] = { iter: () => [{ id: 8n, boatId: 101n, owner: actor, capacity: 8, cells }] };
   const snapshot = await captureAll([{ label: 'owner', token: 'local-fixture' }]);
@@ -92,10 +92,10 @@ it('captures new public digest through SDK only and compares every old byte and 
   expect(current.queries[0]).toContain(tables.ownShipment);
   expect(current.fetcher).toHaveBeenCalledOnce();
   expect(compareWorldRejoinSnapshots(old, next)).toEqual([]);
-  // A snapshot taken from the 0.108 world (60 views, before ownGuilds/ownGrimoire/ownBookbindingJobs and ownNearbySpellPages)
-  // still verifies cleanly against the 0.109 world.
+  // A snapshot taken from the 0.108 world (60 views, before ownGuilds/ownGrimoire/ownBookbindingJobs, ownNearbySpellPages, ownBenchWork, ownSeaKnown
+  // and shipOutfit) still verifies cleanly against the world of today.
   const pre0109Tables = Object.fromEntries(Object.entries(old.identities[0]!.tables)
-    .filter(([accessor]) => accessor !== 'ownGuilds' && accessor !== 'ownGrimoire' && accessor !== 'ownBookbindingJobs' && accessor !== 'ownFriends' && accessor !== 'ownParty' && accessor !== 'ownVillageGift' && accessor !== 'ownParcels' && accessor !== 'ownFishRecords' && accessor !== 'ownTreasureSpot'));
+    .filter(([accessor]) => accessor !== 'ownGuilds' && accessor !== 'ownGrimoire' && accessor !== 'ownBookbindingJobs' && accessor !== 'ownBenchWork' && accessor !== 'ownFriends' && accessor !== 'ownParty' && accessor !== 'ownVillageGift' && accessor !== 'ownParcels' && accessor !== 'ownFishRecords' && accessor !== 'ownTreasureSpot' && accessor !== 'ownSeaKnown' && accessor !== 'shipOutfit'));
   expect(Object.keys(pre0109Tables)).toHaveLength(60);
   const from0108 = parseWorldRejoinSnapshot(JSON.parse(JSON.stringify({
     ...old,

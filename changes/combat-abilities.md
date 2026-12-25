@@ -1,0 +1,2 @@
+- Enemies can learn new ways to fight: sweeps, rings, volleys, falling stones, leaps, ground that stays dangerous, shields and calls for help. The ground shows each blow before it lands, and it hits only where it was shown.
+- Great enemies can change how they fight as the battle goes on.

@@ -2761,6 +2761,30 @@
             }
           }
         ]
+      },
+      {
+        "id": "webs",
+        "conditions": [
+          {
+            "rareRoll": {
+              "seedTag": "mining.spider_silk",
+              "comparison": "lt",
+              "threshold": 20,
+              "outOf": 100
+            }
+          }
+        ],
+        "entries": [
+          {
+            "id": "spider_silk",
+            "weight": 1,
+            "target": {
+              "item": "item:spider_silk",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
       }
     ]
   },
@@ -4264,6 +4288,93 @@
     ]
   },
   {
+    "id": "loot:resource_vine",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "primary",
+        "entries": [
+          {
+            "id": "big_wood",
+            "weight": 1,
+            "conditions": [
+              {
+                "context": {
+                  "key": "remainingHealth",
+                  "operator": "eq",
+                  "value": 0
+                }
+              },
+              {
+                "context": {
+                  "key": "treeGrowthStage",
+                  "operator": "eq",
+                  "value": 3
+                }
+              }
+            ],
+            "target": {
+              "item": "item:wood",
+              "min": 3,
+              "max": 3
+            }
+          },
+          {
+            "id": "medium_wood",
+            "weight": 1,
+            "conditions": [
+              {
+                "context": {
+                  "key": "remainingHealth",
+                  "operator": "eq",
+                  "value": 0
+                }
+              },
+              {
+                "context": {
+                  "key": "treeGrowthStage",
+                  "operator": "eq",
+                  "value": 2
+                }
+              }
+            ],
+            "target": {
+              "item": "item:wood",
+              "min": 2,
+              "max": 2
+            }
+          },
+          {
+            "id": "small_wood",
+            "weight": 1,
+            "conditions": [
+              {
+                "context": {
+                  "key": "remainingHealth",
+                  "operator": "eq",
+                  "value": 0
+                }
+              },
+              {
+                "context": {
+                  "key": "treeGrowthStage",
+                  "operator": "eq",
+                  "value": 1
+                }
+              }
+            ],
+            "target": {
+              "item": "item:wood",
+              "min": 2,
+              "max": 2
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "loot:resource_wild_fireleaf",
     "kind": "loot",
     "schemaVersion": 1,
@@ -4320,6 +4431,280 @@
               "item": "item:moonwort",
               "min": 3,
               "max": 3
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:sea_barrel",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "goods",
+        "entries": [
+          {
+            "id": "raw_fish",
+            "weight": 6,
+            "target": {
+              "item": "item:raw_fish",
+              "min": 2,
+              "max": 3
+            }
+          },
+          {
+            "id": "flour",
+            "weight": 4,
+            "target": {
+              "item": "item:flour",
+              "min": 2,
+              "max": 3
+            }
+          },
+          {
+            "id": "coal",
+            "weight": 4,
+            "target": {
+              "item": "item:coal",
+              "min": 3,
+              "max": 6
+            }
+          },
+          {
+            "id": "salt",
+            "weight": 3,
+            "target": {
+              "item": "item:salt",
+              "min": 4,
+              "max": 8
+            }
+          },
+          {
+            "id": "apple",
+            "weight": 3,
+            "target": {
+              "item": "item:apple",
+              "min": 4,
+              "max": 8
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:sea_chest",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "goods",
+        "entries": [
+          {
+            "id": "copper_bar",
+            "weight": 5,
+            "target": {
+              "item": "item:copper_bar",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "silver_goblet",
+            "weight": 3,
+            "target": {
+              "item": "item:silver_goblet",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "brass_candlestick",
+            "weight": 4,
+            "target": {
+              "item": "item:brass_candlestick",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "ship_in_a_bottle",
+            "weight": 1,
+            "target": {
+              "item": "item:ship_in_a_bottle",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "rope",
+            "weight": 3,
+            "target": {
+              "item": "item:rope",
+              "min": 3,
+              "max": 4
+            }
+          }
+        ]
+      },
+      {
+        "id": "shells",
+        "entries": [
+          {
+            "id": "shell",
+            "weight": 1,
+            "target": {
+              "item": "item:shell",
+              "min": 2,
+              "max": 5
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:sea_crate",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "goods",
+        "entries": [
+          {
+            "id": "plank",
+            "weight": 5,
+            "target": {
+              "item": "item:plank",
+              "min": 4,
+              "max": 10
+            }
+          },
+          {
+            "id": "rope",
+            "weight": 5,
+            "target": {
+              "item": "item:rope",
+              "min": 1,
+              "max": 2
+            }
+          },
+          {
+            "id": "linen_cloth",
+            "weight": 5,
+            "target": {
+              "item": "item:linen_cloth",
+              "min": 1,
+              "max": 2
+            }
+          },
+          {
+            "id": "nails",
+            "weight": 4,
+            "target": {
+              "item": "item:nails",
+              "min": 6,
+              "max": 12
+            }
+          },
+          {
+            "id": "lantern",
+            "weight": 1,
+            "target": {
+              "item": "item:lantern",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:sea_wreck",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "goods",
+        "entries": [
+          {
+            "id": "nails",
+            "weight": 5,
+            "target": {
+              "item": "item:nails",
+              "min": 6,
+              "max": 12
+            }
+          },
+          {
+            "id": "copper_ore",
+            "weight": 6,
+            "target": {
+              "item": "item:copper_ore",
+              "min": 1,
+              "max": 2
+            }
+          },
+          {
+            "id": "iron_ore",
+            "weight": 4,
+            "target": {
+              "item": "item:iron_ore",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "silver_goblet",
+            "weight": 3,
+            "target": {
+              "item": "item:silver_goblet",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "iron_fittings",
+            "weight": 2,
+            "target": {
+              "item": "item:iron_fittings",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "crystal_decanter",
+            "weight": 1,
+            "target": {
+              "item": "item:crystal_decanter",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "small_sea_painting",
+            "weight": 1,
+            "target": {
+              "item": "item:small_sea_painting",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "timber",
+        "entries": [
+          {
+            "id": "plank",
+            "weight": 1,
+            "target": {
+              "item": "item:plank",
+              "min": 2,
+              "max": 5
             }
           }
         ]

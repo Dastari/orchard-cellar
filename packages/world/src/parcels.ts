@@ -10,7 +10,7 @@ type Context = Pick<WorldReducerContext, 'db' | 'timestamp'>;
 type Refuse = (code: string) => never;
 type Place = { readonly spaceId: number; readonly tileX: number; readonly tileY: number };
 export type ParcelRow = NonNullable<ReturnType<WorldReducerContext['db']['parcel']['id']['find']>>;
-type Stack = Pick<ParcelRow, 'itemKind' | 'quantity' | 'durability' | 'lit'>;
+type Stack = Pick<ParcelRow, 'itemKind' | 'quantity' | 'durability' | 'lit' | 'label'>;
 
 /** The post of the board somebody stands beside; a board without post, or one out of reach, takes nothing. */
 function postBeside(registry: ContentRegistry, id: string, place: Place, refuse: Refuse): BoardPostFields {
@@ -31,7 +31,7 @@ export function sendParcel(ctx: Context, registry: ContentRegistry, input: {
   if (stack.quantity < 1 || !itemFitsParcel(registry, stack.itemKind)) return refuse('item_not_tradeable');
   const plan = planParcel({ post, friends: areFriends(ctx.db, sender, recipient), waiting: [...ctx.db.parcel.by_sender.filter(sender)].length, balanceBronze: input.balanceBronze, nowMicros });
   if (!plan.ok) return refuse(plan.code);
-  ctx.db.parcel.insert({ id: 0n, sender, recipient, itemKind: stack.itemKind, quantity: stack.quantity, durability: stack.durability, lit: stack.lit, sentMicros: nowMicros, arrivesMicros: plan.arrivesMicros });
+  ctx.db.parcel.insert({ id: 0n, sender, recipient, itemKind: stack.itemKind, quantity: stack.quantity, durability: stack.durability, lit: stack.lit, label: stack.label, sentMicros: nowMicros, arrivesMicros: plan.arrivesMicros });
   return plan.nextBalanceBronze;
 }
 
@@ -48,9 +48,9 @@ export function takeParcel(ctx: Context, registry: ContentRegistry, input: { rea
 /** What waits for an account and what it has sent itself, with the name of the other. */
 export function ownParcelRows(db: WorldReducerContext['db'], me: Identity) {
   const seen = (parcel: ParcelRow, incoming: boolean) => {
-    const { id, itemKind, quantity, durability, lit, arrivesMicros } = parcel;
+    const { id, itemKind, quantity, durability, lit, label, arrivesMicros } = parcel;
     const name = db.player_public.identity.find(playedCharacter(db, incoming ? parcel.sender : parcel.recipient))?.displayName ?? '';
-    return { id, incoming, name, itemKind, quantity, durability, lit, arrivesMicros };
+    return { id, incoming, name, itemKind, quantity, durability, lit, label, arrivesMicros };
   };
   return [...[...db.parcel.by_recipient.filter(me)].map((parcel) => seen(parcel, true)), ...[...db.parcel.by_sender.filter(me)].map((parcel) => seen(parcel, false))];
 }

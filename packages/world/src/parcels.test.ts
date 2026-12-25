@@ -4,7 +4,7 @@ import { ownParcelRows } from './parcels.js';
 import type { MemoryTable } from './memory-table.fixture.js';
 import { alice, bob, registry, storageWorld, type Who } from './storage-world.fixture.js';
 
-vi.mock('spacetimedb/server', () => ({ SenderError: Error }));
+vi.mock('spacetimedb/server', async () => ({ ...await import('spacetimedb'), SenderError: Error }));
 
 // The real reducers of index.ts, over tables in memory.
 const board = villageBoards(registry)[0]!, post = board.fields.post!, THERE = 1n + BigInt(post.travelMinutes) * 60_000_000n;
@@ -33,6 +33,15 @@ describe('the post at the notice board', () => {
     expect(() => take(bob)).toThrow('parcel_on_the_way'); arrive(); take(bob);
     expect([w.db.parcel.all(), w.goods()]).toEqual([[], before]);
     expect(w.db.player_container_cell.all().filter((cell) => cell['itemKind'] === 'leek').map((cell) => (cell['identity'] as Who).toHexString())).toEqual([bob.toHexString()]);
+  });
+  it('keeps the stars of the goods on the way there and on the way back', () => {
+    for (const taker of [bob, alice]) {
+      const { w, send, take, arrive } = village(), cells = w.db.player_container_cell;
+      cells.id.update({ ...cells.all().find((cell) => cell['itemKind'] === 'leek')!, label: '4' });
+      send(); expect(w.db.parcel.all()).toMatchObject([{ itemKind: 'leek', label: '4' }]); expect(ownParcelRows(w.db as never, bob as never)).toMatchObject([{ label: '4' }]);
+      arrive(); take(taker);
+      expect(w.db.player_container_cell.all().filter((cell) => cell['itemKind'] === 'leek')).toMatchObject([{ quantity: 24, label: '4' }]);
+    }
   });
   it('gives a parcel back to who sent it until the other has it, and to nobody else', () => {
     const { w, send, take, purse } = village(), before = w.goods(); send(); const id = w.db.parcel.all()[0]!['id'];

@@ -98,6 +98,9 @@ export const PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS = Object.freeze([
   { accessor: 'ownNearbySpellPages', reason: 'derived spatial view of unclaimed spell page glints within reach of the character position' },
 ] as const);
 
+/** The world before the crossing north knew the same list. */
+export const PRE_CROSSING_REJOIN_EXCLUSIONS = PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS;
+
 export const PRE_FRIENDS_REJOIN_EXCLUSIONS = Object.freeze([
   ...PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS,
   { accessor: 'ownBoardOrders', reason: 'orders of a village, which change with the day and with what others bring; wallet and inventory remain exact' },
@@ -112,6 +115,9 @@ export const PRE_FISH_REJOIN_EXCLUSIONS = Object.freeze([
   ...PRE_VILLAGE_GIFTS_REJOIN_EXCLUSIONS,
   { accessor: 'villageWork', reason: 'what everybody has given for a wish of a village; others can add to it at any time, and ownVillageGift remains exact' },
   { accessor: 'villageThanks', reason: 'names and titles of those who gave most; follows the gifts of others too' },
+  { accessor: 'seaDrift', reason: 'goods and wrecks afloat come and sink by the clock and belong to nobody' },
+  { accessor: 'seaHunt', reason: 'a hunt at sea lasts for minutes and ends without its helmsman; damage to the ship is in its own row' },
+  { accessor: 'passageRider', reason: 'a place aboard a ferry or a friend\'s ship; the timetable and the ship move it, playerPosition is covered exactly' },
 ] as const);
 
 export const PRE_RESTED_REJOIN_EXCLUSIONS = Object.freeze([
@@ -147,7 +153,7 @@ export interface RejoinTableCoverage {
   readonly identityField?: 'identity' | 'owner' | 'placedBy';
   readonly query: 'identity' | 'caller_view';
   /** Earlier saved snapshots may lack these views. Fresh captures always require them. */
-  readonly introducedWith?: 'container_cells' | 'ship_holds' | 'freight' | 'farm_life' | 'spell_bar' | 'delve_record' | 'travel' | 'trades' | 'hot_work' | 'quest_stages' | 'spell_ingredients' | 'filled_containers' | 'shop_hunger' | 'rooms_seen' | 'guilds' | 'grimoire' | 'friends' | 'village_gifts' | 'parcels' | 'fish_records' | 'treasure_maps';
+  readonly introducedWith?: 'container_cells' | 'ship_holds' | 'freight' | 'farm_life' | 'spell_bar' | 'delve_record' | 'travel' | 'trades' | 'hot_work' | 'bench_work' | 'quest_stages' | 'spell_ingredients' | 'filled_containers' | 'shop_hunger' | 'rooms_seen' | 'sea_known' | 'ship_outfit' | 'guilds' | 'grimoire' | 'friends' | 'village_gifts' | 'parcels' | 'fish_records' | 'treasure_maps';
 }
 
 /** Mirrors the durable portion of OverworldConnection.subscribeSelf plus its
@@ -184,6 +190,8 @@ export const REQUIRED_REJOIN_TABLES: readonly RejoinTableCoverage[] = Object.fre
   { accessor: 'ownInventoryOverflow', categories: ['inventory'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownShipment', categories: ['inventory', 'economy'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'freight' },
   { accessor: 'ownShipHolds', categories: ['inventory', 'containers'], cardinality: 'zero_or_more', identityScoped: true, identityField: 'owner', query: 'caller_view', introducedWith: 'ship_holds' },
+  // Parts of a ship are bought and used up; everybody sees them, so nobody's own view narrows the table.
+  { accessor: 'shipOutfit', categories: ['inventory', 'containers'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'ship_outfit' },
   { accessor: 'ownFilledContainerCells', categories: ['inventory', 'containers'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'filled_containers' },
   { accessor: 'ownHearthStashSlots', categories: ['containers', 'inventory'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownEquipmentPreferences', categories: ['equipment'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
@@ -194,10 +202,12 @@ export const REQUIRED_REJOIN_TABLES: readonly RejoinTableCoverage[] = Object.fre
   { accessor: 'ownAnimalProduce', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'farm_life' },
   { accessor: 'ownPlayerIndustry', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'trades' },
   { accessor: 'ownHotWork', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'hot_work' },
+  { accessor: 'ownBenchWork', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'bench_work' },
   { accessor: 'ownPlayerQuests', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownPlayerQuestBaselines', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownPlayerQuestRuns', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'quest_stages' },
   { accessor: 'ownRoomsSeen', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'rooms_seen' },
+  { accessor: 'ownSeaKnown', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'sea_known' },
   { accessor: 'ownGuilds', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view', introducedWith: 'guilds' },
   { accessor: 'ownPlayerStatistics', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
   { accessor: 'ownPlayerStatisticMilestones', categories: ['progression'], cardinality: 'zero_or_more', identityScoped: true, query: 'caller_view' },
@@ -511,8 +521,8 @@ export function compareWorldRejoinSnapshots(
   // they too compare only against themselves. So does the count of old bottles that shops still take at the full price.
   const cellViews = new Set(REQUIRED_REJOIN_TABLES.flatMap(({ accessor, introducedWith }) => (
     introducedWith === 'container_cells' || introducedWith === 'farm_life' || introducedWith === 'spell_bar'
-      || introducedWith === 'delve_record' || introducedWith === 'travel' || introducedWith === 'trades' || introducedWith === 'hot_work' || introducedWith === 'quest_stages'
-      || introducedWith === 'spell_ingredients' || introducedWith === 'filled_containers' || introducedWith === 'shop_hunger' || introducedWith === 'rooms_seen' || introducedWith === 'guilds' || introducedWith === 'grimoire' || introducedWith === 'friends' || introducedWith === 'village_gifts' || introducedWith === 'parcels' || introducedWith === 'fish_records' || introducedWith === 'treasure_maps' ? [accessor] : [])));
+      || introducedWith === 'delve_record' || introducedWith === 'travel' || introducedWith === 'trades' || introducedWith === 'hot_work' || introducedWith === 'bench_work' || introducedWith === 'quest_stages'
+      || introducedWith === 'spell_ingredients' || introducedWith === 'filled_containers' || introducedWith === 'shop_hunger' || introducedWith === 'rooms_seen' || introducedWith === 'sea_known' || introducedWith === 'ship_outfit' || introducedWith === 'guilds' || introducedWith === 'grimoire' || introducedWith === 'friends' || introducedWith === 'village_gifts' || introducedWith === 'parcels' || introducedWith === 'fish_records' || introducedWith === 'treasure_maps' ? [accessor] : [])));
   function comparable(table: string, label: string): boolean {
     if (table === 'ownShipment') return !emptyFreightUpgrades.has(label);
     if (table === 'ownShipHolds') return !emptyHoldUpgrades.has(label);

@@ -10,6 +10,7 @@
   "explicitSelectedKinds": [
     "empty",
     "field_map",
+    "sea_chart",
     "anglers_notebook",
     "treasure_map"
   ],
@@ -282,6 +283,16 @@
       "classification": "engine-control",
       "status": "keep",
       "reason": "Where the cross lies and who may dig is decided by the world's own action useTreasureMap; the item itself authors nothing."
+    },
+    {
+      "id": "open-sea-chart",
+      "anchor": "selectedUseKind === 'sea_chart'",
+      "selectedKinds": [
+        "sea_chart"
+      ],
+      "classification": "pure-presentation",
+      "status": "keep",
+      "reason": "Opens the chart of the water this player has sailed. Drawing a stream on it is a request of its own."
     }
   ],
   "specializedSurfaces": [

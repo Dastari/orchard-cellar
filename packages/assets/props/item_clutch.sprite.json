@@ -1,0 +1,78 @@
+{
+  "name": "item_clutch",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "...........33...",
+        "..........3aa3..",
+        ".........3aae3..",
+        ".........0ael3..",
+        "...555...02n3...",
+        "..57713.021775..",
+        "..57713.021745..",
+        "..577130221745..",
+        "0004419kk9144000",
+        "0h24419jj914c2h0",
+        "0044419gg914cc00",
+        "..56613ddd16b5..",
+        ".06661300m16bb0.",
+        "0i26612ff216b2i0",
+        "0882228888222880",
+        "0000000000000000"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#5a1a1c",
+    "2": "#17162a",
+    "3": "#260a18",
+    "4": "#ffcb3a",
+    "5": "#3a1018",
+    "6": "#d9690c",
+    "7": "#ffec86",
+    "8": "#2b2c46",
+    "9": "#360f1e",
+    "a": "#df7d4c",
+    "b": "#9c3812",
+    "c": "#f99c1c",
+    "d": "#15152b",
+    "e": "#bf5238",
+    "f": "#62677f",
+    "g": "#53679a",
+    "h": "#8b91a1",
+    "i": "#bfc4cb",
+    "j": "#b1c6de",
+    "k": "#ffffff",
+    "l": "#66202a",
+    "m": "#963530",
+    "n": "#fffbe0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_clutch.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_clutch.hd2.png"
+}

@@ -9,6 +9,7 @@ import {
   slotIsTakeOnly,
   type ContainerSnapshot,
 } from './item-containers.js';
+import { labelStars } from './stars.js';
 
 export const MAX_MERCHANT_CART_LINES = 32;
 
@@ -16,6 +17,9 @@ export interface MerchantCartLine {
   readonly itemKind: string;
   readonly quantity: number;
 }
+
+/** Goods that leave the bag, with what stands on them: their stars decide the price. */
+export interface SoldGoods extends MerchantCartLine { readonly label?: string }
 
 export interface MerchantContentResolver {
   readonly economyFor: (itemKind: string) => { readonly buyPriceBronze: number | null; readonly sellPriceBronze: number } | null;
@@ -57,6 +61,8 @@ export interface MerchantCartPlan {
   readonly ok: true;
   readonly totalBronze: bigint;
   readonly containers: Readonly<Record<string, ContainerSnapshot>>;
+  /** What a sale takes, stack by stack. */
+  readonly sold?: readonly SoldGoods[];
 }
 
 export type MerchantCartResult = MerchantCartPlan | MerchantCartFailure;
@@ -148,7 +154,7 @@ export function planMerchantSale(
 ): MerchantCartResult {
   const invalid = cartLinesAreValid(lines);
   if (invalid !== null) return invalid;
-  const next: Record<string, ContainerSnapshot> = { ...before };
+  const next: Record<string, ContainerSnapshot> = { ...before }, sold: SoldGoods[] = [];
   let totalBronze = 0n;
   for (const line of lines) {
     if (content.hasTag(line.itemKind, TRADE_UNSELLABLE_ITEM_TAG)
@@ -161,13 +167,16 @@ export function planMerchantSale(
       : commerceTotal(economy.sellPriceBronze, line.quantity);
     if (lineTotal === null) return failure('item_not_sellable');
     let remaining = line.quantity;
-    for (const containerId of ['hotbar', 'backpack'] as const) {
-      const container = next[containerId];
-      if (container === undefined) return failure('sale_quantity_missing');
+    // The plainest first, so nobody sells a fine one by accident.
+    const grades = [...new Set((['hotbar', 'backpack'] as const).flatMap((id) => (next[id]?.slots ?? [])
+      .flatMap((stack) => stack?.itemKind === line.itemKind ? [labelStars(stack.label)] : [])))].sort((left, right) => left - right);
+    if (next.hotbar === undefined || next.backpack === undefined) return failure('sale_quantity_missing');
+    for (const [grade, containerId] of grades.flatMap((stars) => [[stars, 'hotbar'], [stars, 'backpack']] as const)) {
+      const container = next[containerId]!;
       const slots = [...container.slots];
       for (let index = 0; index < Math.min(container.capacity, slots.length) && remaining > 0; index += 1) {
         const stack = slots[index];
-        if (stack?.itemKind !== line.itemKind) continue;
+        if (stack?.itemKind !== line.itemKind || labelStars(stack.label) !== grade) continue;
         // Nobody sells a chest together with what is in it.
         if (stack.contents !== undefined) continue;
         // Take-only cells are outputs, not stores: automatic sourcing skips
@@ -176,6 +185,7 @@ export function planMerchantSale(
         const removed = Math.min(remaining, stack.quantity);
         slots[index] = removed === stack.quantity ? null : { ...stack, quantity: stack.quantity - removed };
         remaining -= removed;
+        sold.push({ itemKind: line.itemKind, quantity: removed, ...(stack.label === undefined ? {} : { label: stack.label }) });
       }
       next[containerId] = { ...container, slots };
     }
@@ -196,5 +206,5 @@ export function planMerchantSale(
   if (occupiedExpansionSlot) {
     return failure('backpack_not_empty');
   }
-  return { ok: true, totalBronze, containers: next };
+  return { ok: true, totalBronze, containers: next, sold };
 }

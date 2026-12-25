@@ -162,6 +162,18 @@ export function movementPlanes(registry: ContentRegistry, ground: CollisionMap, 
   };
 }
 
+/** The same for many who walk on one ground in one tick, such as the enemies of a camp. Under the rules of today their ground is
+ * the plain one, so the water is only asked for when a rule reads it, and then once for all of them. */
+export function groundActors(registry: ContentRegistry, ground: CollisionMap, water: () => CollisionMap, tick: bigint): (actor: () => RuntimeTraversalActor) => CollisionMap {
+  const policy = runtimeTraversalPolicy(registry), channels = ground.traversalChannels;
+  let geometry: CollisionMap | undefined;
+  return actor => {
+    if (!needsProjection(policy, channels, ground, ground)) return ground;
+    geometry ??= traversalSolidGeometry(ground, water());
+    return projectTraversal(registry, policy, ground, channels, actor(), tick, geometry).collision;
+  };
+}
+
 const solidGeometryCache = new WeakMap<CollisionMap, WeakMap<CollisionMap, CollisionMap>>();
 /** Media never erase solid footprints previously projected on either legacy plane. */
 export function traversalSolidGeometry(ground: CollisionMap, water: CollisionMap): CollisionMap {

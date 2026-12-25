@@ -1,6 +1,7 @@
 import { burstArt, cloudArt, dropArt, flameArt, orbArt, puffArt, ringArt, scorchArt, spiritArt, starArt } from './spell-effect-art.js';
 import { SPELL_RAMPS } from './spell-effect-ramps.js';
 import type { SpellEffect } from './spell-effects.js';
+import { CHARM_STATES, CHARMS } from './spell-effects-charms.js';
 import { chainLightning, charge, daybreak, emberStorm, felled, flameBurst, flameWall, harvestMoon, held, icePath, rootSnare, thunderclap, thunderhead, ward, warded } from './spell-effects-late.js';
 import { frostShard, kindle, mend, mending, quicken, slowed, spark, wet } from './spell-effects-roads.js';
 import { MARK_SPELL, RECALL_SPELL } from './travel-memory.js';
@@ -105,6 +106,10 @@ export const wispLight: SpellEffect = {
 };
 
 export const SPELL_EFFECTS: ReadonlyMap<string, SpellEffect> = new Map(
-  [charge, icePath, harvestMoon, firebolt, kindle, flameBurst, flameWall, emberStorm, spark, thunderclap, chainLightning, thunderhead, summonRain, quicken, frostShard, rootSnare, wispLight, mend, ward, daybreak, BLINK_SPELL, HEARTH_SPELL, PORTAL_SPELL, MARK_SPELL, RECALL_SPELL].map(effect => [effect.id, effect]));
+  [charge, icePath, harvestMoon, firebolt, kindle, flameBurst, flameWall, emberStorm, spark, thunderclap, chainLightning, thunderhead, summonRain, quicken, frostShard, rootSnare, wispLight, mend, ward, daybreak, BLINK_SPELL, HEARTH_SPELL, PORTAL_SPELL, MARK_SPELL, RECALL_SPELL, ...CHARMS].map(effect => [effect.id, effect]));
 /** What a spell leaves on someone, by the `kind` of the state. A kind without an entry shows nothing. */
-export const SPELL_STATE_EFFECTS: ReadonlyMap<string, SpellEffect> = new Map([wet, slowed, mending, warded, held, felled].map(effect => [effect.id, effect]));
+export const SPELL_STATE_EFFECTS: ReadonlyMap<string, SpellEffect> = new Map([
+  ...[wet, slowed, mending, warded, held, felled, ...CHARM_STATES].map(effect => [effect.id, effect] as const),
+  // What a fight leaves looks like what a spell does.
+  ['chilled', slowed], ['rooted', held],
+]);

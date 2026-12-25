@@ -55,7 +55,7 @@ function fixture(ranks:Record<string,number>={}) {
   const stats=table({...sim.BASE_ATTRIBUTES,...sim.createFullVitalState(sim.resolveStats(sim.BASE_ATTRIBUTES),100n),lastSwingTick:0n});
   const position=table({identity:sender,x:sim.TILE_SIZE_FIXED*3,y:sim.TILE_SIZE_FIXED*3,facing:'down',spaceId:0,equippedKind:'hearth_rare_shield',equippedLit:true,actionKind:'none',actionStartedTick:0n});
   const protocol=table({identity:sender,version:CURRENT_PROTOCOL});
-  const state={run:false,mounted:false,stale:false,ward:0,projectiles:[] as Record<string,unknown>[],charges:[] as Record<string,unknown>[],drops:[] as Record<string,unknown>[]};
+  const state={run:false,mounted:false,rooted:false,stale:false,ward:0,projectiles:[] as Record<string,unknown>[],charges:[] as Record<string,unknown>[],drops:[] as Record<string,unknown>[]};
   const defenseInputs=new Map<string,{connectionId:{toHexString:()=>string};sequence:bigint}>();
   const defenseInputIndex={find:(id:{toHexString:()=>string})=>defenseInputs.get(id.toHexString())??null,
     update:(row:{connectionId:{toHexString:()=>string};sequence:bigint})=>{defenseInputs.set(row.connectionId.toHexString(),row);return row;}};
@@ -78,7 +78,7 @@ function fixture(ranks:Record<string,number>={}) {
     'clearBowCharge','updateEquippedForIdentity','writeInventorySlot','playerCanAffordSprintStep','spendToolVigour','validateToolVigourSpend',
     'authorityBowChargeMs','applyBowBeginLifecycle','applyBowCancelLifecycle','applyBowFireLifecycle','selectHotbar','dropSelected',
     'projectilePlayerTarget','combatElevationAt','attackCommitmentFromRow','stepCommittedRogueAttack',
-    'setInput','setMovement','acceptMovementIntent','brokenGuardTicks','requireCombatActionReady','climbsNow','combatRecovery','hasActiveShield','combatDefense','stepPlayerDefense','resolveDefendedPlayerHit','resolveUnwardedPlayerHit',
+    'setInput','setMovement','acceptMovementIntent','brokenGuardTicks','requireOffDeck','requireCombatActionReady','climbsNow','combatRecovery','hasActiveShield','combatDefense','stepPlayerDefense','resolveDefendedPlayerHit','resolveUnwardedPlayerHit',
     'requireInventoryProtocol','requirePersistentInventoryAvailable','loadOpenMenuInventory','inventoryCursorClick','inventoryCursorQuickCraft',
     'inventoryCursorPickupAll','inventoryCursorSwapHotbar','sortMenuContainer','closeCrafting',
     'inventoryContainerCapacity','accessibleInventoryContainerCapacity','equippedInventoryCapacity','deepPocketsRank','carriedInventoryFor',
@@ -96,7 +96,7 @@ function fixture(ranks:Record<string,number>={}) {
       hasTag:(kind:string,tag:string)=>sim.runtimeItemHasTag(sim.bootstrapContentRegistry(),kind,tag)}),
     playerInventoryCursor:()=>null,parseDirection:(value:string)=>value,isUniqueQuestItemKind:()=>false,
     dropWorldItemStack:(_ctx:unknown,drop:Record<string,unknown>)=>state.drops.push(drop),
-    throughWard:(_db:unknown,_identity:unknown,damage:number)=>Math.max(0,damage-state.ward),
+    isRooted:()=>state.rooted,/* Domes and mirrors have their own test: spell-charms.test.ts. */shotStopped:()=>false,throughWard:(_db:unknown,_identity:unknown,damage:number)=>Math.max(0,damage-state.ward),
     chunkAt:()=>0,wearInventoryTool:()=>{},DEFAULT_BACKPACK_CAPACITY:sim.BASE_BACKPACK_CAPACITY,heldInScene:()=>false,protectedInScene:()=>false,sceneTick:()=>0n,questServices:{},
     syncCarriedGrimoireState:()=>{},grimoireServices:{},
   });
@@ -262,6 +262,10 @@ describe('authoritative player defenses',()=>{
   function request(f:ReturnType<typeof fixture>, action:string,sequence=1n,aimX=1,aimY=0) {
     f.api.combatDefense(f.ctx,{action,sequence,aimX,aimY});
   }
+  it('lets nobody dodge whose feet are held, and still block',()=>{
+    const f=fixture();f.state.rooted=true;
+    expect(()=>request(f,'dodge')).toThrow('defense_unavailable');expect(()=>request(f,'block',2n)).not.toThrow();
+  });
   it('pays one committed dodge, moves exactly six steps, and retains its recovery',()=>{
     const f=fixture(),before=f.stats.identity.find()!.vigourCenti,origin=f.position.identity.find()!.x;
     request(f,'dodge'); request(f,'dodge');

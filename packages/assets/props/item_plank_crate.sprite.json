@@ -1,0 +1,64 @@
+{
+  "name": "item_plank_crate",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".....222...222..",
+        "....2942222442..",
+        ".2222942947442..",
+        ".2442942947442..",
+        ".2442942947442..",
+        "1177377377777611",
+        "1663300000000661",
+        "1330330000000861",
+        "1335533055555881",
+        "1330000300000881",
+        "1330000033000881",
+        "1335555553355881",
+        "1660000000030661",
+        "1660000000003661",
+        ".11111111111111."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#b06436",
+    "1": "#260f1c",
+    "2": "#2a1218",
+    "3": "#f3bb6b",
+    "4": "#eeb24c",
+    "5": "#5a2726",
+    "6": "#331522",
+    "7": "#3a1a1c",
+    "8": "#86412b",
+    "9": "#ffdc82"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_plank_crate.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_plank_crate.hd2.png"
+}

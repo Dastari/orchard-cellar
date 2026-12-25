@@ -19,4 +19,5 @@ export default __t.row({
   durability: __t.u16(),
   lit: __t.bool(),
   arrivesMicros: __t.i64().name("arrives_micros"),
+  label: __t.option(__t.string()),
 });

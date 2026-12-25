@@ -169,6 +169,17 @@ export const AnimalProduce = __t.object("AnimalProduce", {
 });
 export type AnimalProduce = __Infer<typeof AnimalProduce>;
 
+export const BenchWork = __t.object("BenchWork", {
+  identity: __t.identity(),
+  placeableId: __t.u64(),
+  recipeId: __t.string(),
+  left: __t.u16(),
+  made: __t.u16(),
+  startTick: __t.u64(),
+  endsTick: __t.u64(),
+});
+export type BenchWork = __Infer<typeof BenchWork>;
+
 export const BoardDone = __t.object("BoardDone", {
   id: __t.string(),
   account: __t.identity(),
@@ -531,8 +542,51 @@ export const EnemyAttack = __t.object("EnemyAttack", {
   spaceId: __t.u16(),
   chunkX: __t.i16(),
   chunkY: __t.i16(),
+  ability: __t.string(),
 });
 export type EnemyAttack = __Infer<typeof EnemyAttack>;
+
+export const EnemyFight = __t.object("EnemyFight", {
+  npcId: __t.u64(),
+  phase: __t.u8(),
+  phaseSince: __t.u64(),
+  cueUntil: __t.u64(),
+  resting: __t.array(__t.string()),
+  restUntil: __t.array(__t.u64()),
+  openUntil: __t.u64(),
+  openPermille: __t.u16(),
+  shieldCenti: __t.u32(),
+  shieldUntil: __t.u64(),
+  hiddenUntil: __t.u64(),
+  reflectUntil: __t.u64(),
+  hasteUntil: __t.u64(),
+  hastePermille: __t.u16(),
+  powerUntil: __t.u64(),
+  powerPermille: __t.u16(),
+  called: __t.bool(),
+  fleeUntil: __t.u64(),
+  spaceId: __t.u16(),
+  chunkX: __t.i16(),
+  chunkY: __t.i16(),
+});
+export type EnemyFight = __Infer<typeof EnemyFight>;
+
+export const EnemyPatch = __t.object("EnemyPatch", {
+  id: __t.string(),
+  encounterId: __t.string(),
+  ability: __t.string(),
+  x: __t.i32(),
+  y: __t.i32(),
+  radius: __t.u32(),
+  elevation: __t.i16(),
+  damageCenti: __t.u32(),
+  since: __t.u64(),
+  until: __t.u64(),
+  spaceId: __t.u16(),
+  chunkX: __t.i16(),
+  chunkY: __t.i16(),
+});
+export type EnemyPatch = __Infer<typeof EnemyPatch>;
 
 export const EnterpriseSnapshot = __t.object("EnterpriseSnapshot", {
   snapshotJson: __t.string(),
@@ -743,6 +797,44 @@ export const HomesteadUpgrade = __t.object("HomesteadUpgrade", {
 });
 export type HomesteadUpgrade = __Infer<typeof HomesteadUpgrade>;
 
+export const HorseCart = __t.object("HorseCart", {
+  id: __t.u64(),
+  kind: __t.string(),
+  step: __t.u8(),
+  brought: __t.array(__t.u16()),
+  spaceId: __t.u16(),
+  chunkX: __t.i16(),
+  chunkY: __t.i16(),
+  x: __t.i32(),
+  y: __t.i32(),
+  heading: __t.u16(),
+  rolled: __t.i32(),
+  lead: __t.u64(),
+  place: __t.u8(),
+  pulledBy: __t.string(),
+  horseId: __t.u64(),
+  driven: __t.bool(),
+  loadKind: __t.string(),
+  loadLevel: __t.u8(),
+  wear: __t.u32(),
+  authorityTick: __t.u64(),
+});
+export type HorseCart = __Infer<typeof HorseCart>;
+
+export const HorseTeam = __t.object("HorseTeam", {
+  lead: __t.u64(),
+  horseId: __t.u64(),
+  person: __t.option(__t.identity()),
+  spaceId: __t.u16(),
+  chunkX: __t.i16(),
+  chunkY: __t.i16(),
+  trail: __t.array(__t.i32()),
+  facing: __t.u8(),
+  since: __t.u16(),
+  behind: __t.array(__t.i32()),
+});
+export type HorseTeam = __Infer<typeof HorseTeam>;
+
 export const HotWork = __t.object("HotWork", {
   identity: __t.identity(),
   recipeId: __t.string(),
@@ -777,6 +869,7 @@ export const InventoryCursor = __t.object("InventoryCursor", {
   durability: __t.u16(),
   lit: __t.bool(),
   contents: __t.option(__t.u64()),
+  label: __t.option(__t.string()),
 });
 export type InventoryCursor = __Infer<typeof InventoryCursor>;
 
@@ -797,6 +890,7 @@ export const InventoryOverflow = __t.object("InventoryOverflow", {
   durability: __t.u16(),
   lit: __t.bool(),
   contents: __t.option(__t.u64()),
+  label: __t.option(__t.string()),
 });
 export type InventoryOverflow = __Infer<typeof InventoryOverflow>;
 
@@ -1029,6 +1123,7 @@ export const OutdoorEncounter = __t.object("OutdoorEncounter", {
   returnStartedTick: __t.u64(),
   activated: __t.bool(),
   conflict: __t.string(),
+  players: __t.u8(),
 });
 export type OutdoorEncounter = __Infer<typeof OutdoorEncounter>;
 
@@ -1072,6 +1167,8 @@ export const OutdoorEnemyProfile = __t.object("OutdoorEnemyProfile", {
   spaceId: __t.u16(),
   chunkX: __t.i16(),
   chunkY: __t.i16(),
+  level: __t.u8(),
+  elite: __t.string(),
 });
 export type OutdoorEnemyProfile = __Infer<typeof OutdoorEnemyProfile>;
 
@@ -1109,6 +1206,9 @@ export type OwnAnimalFriends = __Infer<typeof OwnAnimalFriends>;
 
 export const OwnAnimalProduce = __t.object("OwnAnimalProduce", {});
 export type OwnAnimalProduce = __Infer<typeof OwnAnimalProduce>;
+
+export const OwnBenchWork = __t.object("OwnBenchWork", {});
+export type OwnBenchWork = __Infer<typeof OwnBenchWork>;
 
 export const OwnBoardOrder = __t.object("OwnBoardOrder", {
   id: __t.string(),
@@ -1361,6 +1461,7 @@ export const OwnParcel = __t.object("OwnParcel", {
   durability: __t.u16(),
   lit: __t.bool(),
   arrivesMicros: __t.i64(),
+  label: __t.option(__t.string()),
 });
 export type OwnParcel = __Infer<typeof OwnParcel>;
 
@@ -1478,6 +1579,16 @@ export const OwnSceneRecord = __t.object("OwnSceneRecord", {
 });
 export type OwnSceneRecord = __Infer<typeof OwnSceneRecord>;
 
+export const OwnSeaKnown = __t.object("OwnSeaKnown", {});
+export type OwnSeaKnown = __Infer<typeof OwnSeaKnown>;
+
+export const OwnSeaKnownRecord = __t.object("OwnSeaKnownRecord", {
+  spaceId: __t.u16(),
+  mark: __t.string(),
+  bits: __t.u64(),
+});
+export type OwnSeaKnownRecord = __Infer<typeof OwnSeaKnownRecord>;
+
 export const OwnSessionChatNotices = __t.object("OwnSessionChatNotices", {});
 export type OwnSessionChatNotices = __Infer<typeof OwnSessionChatNotices>;
 
@@ -1557,8 +1668,18 @@ export const Parcel = __t.object("Parcel", {
   lit: __t.bool(),
   sentMicros: __t.i64(),
   arrivesMicros: __t.i64(),
+  label: __t.option(__t.string()),
 });
 export type Parcel = __Infer<typeof Parcel>;
+
+export const PassageRider = __t.object("PassageRider", {
+  identity: __t.identity(),
+  passage: __t.string(),
+  toEnd: __t.u8(),
+  place: __t.u8(),
+  paid: __t.u32(),
+});
+export type PassageRider = __Infer<typeof PassageRider>;
 
 export const PlaceableContainerCell = __t.object("PlaceableContainerCell", {
   id: __t.string(),
@@ -1569,6 +1690,7 @@ export const PlaceableContainerCell = __t.object("PlaceableContainerCell", {
   durability: __t.u16(),
   lit: __t.bool(),
   contents: __t.option(__t.u64()),
+  label: __t.option(__t.string()),
 });
 export type PlaceableContainerCell = __Infer<typeof PlaceableContainerCell>;
 
@@ -1581,6 +1703,16 @@ export const PlaceableContainerCopy = __t.object("PlaceableContainerCopy", {
   copiedAt: __t.timestamp(),
 });
 export type PlaceableContainerCopy = __Infer<typeof PlaceableContainerCopy>;
+
+export const PlantCare = __t.object("PlantCare", {
+  resourceId: __t.u64(),
+  spaceId: __t.u16(),
+  chunkX: __t.i16(),
+  chunkY: __t.i16(),
+  fedAtTick: __t.u64(),
+  prunedYear: __t.u32(),
+});
+export type PlantCare = __Infer<typeof PlantCare>;
 
 export const PlayerAppearance = __t.object("PlayerAppearance", {
   identity: __t.identity(),
@@ -1630,6 +1762,7 @@ export const PlayerContainerCell = __t.object("PlayerContainerCell", {
   durability: __t.u16(),
   lit: __t.bool(),
   contents: __t.option(__t.u64()),
+  label: __t.option(__t.string()),
 });
 export type PlayerContainerCell = __Infer<typeof PlayerContainerCell>;
 
@@ -1968,6 +2101,15 @@ export const PlayerSceneSeen = __t.object("PlayerSceneSeen", {
 });
 export type PlayerSceneSeen = __Infer<typeof PlayerSceneSeen>;
 
+export const PlayerSeaKnown = __t.object("PlayerSeaKnown", {
+  id: __t.string(),
+  identity: __t.identity(),
+  spaceId: __t.u16(),
+  mark: __t.string(),
+  bits: __t.u64(),
+});
+export type PlayerSeaKnown = __Infer<typeof PlayerSeaKnown>;
+
 export const PlayerSeat = __t.object("PlayerSeat", {
   identity: __t.identity(),
   placeableId: __t.u64(),
@@ -2082,6 +2224,7 @@ export const PlayerTradeOffer = __t.object("PlayerTradeOffer", {
   durability: __t.u16(),
   lit: __t.bool(),
   contents: __t.option(__t.u64()),
+  label: __t.option(__t.string()),
 });
 export type PlayerTradeOffer = __Infer<typeof PlayerTradeOffer>;
 
@@ -2395,6 +2538,38 @@ export const SceneTrial = __t.object("SceneTrial", {
 });
 export type SceneTrial = __Infer<typeof SceneTrial>;
 
+export const SeaDrift = __t.object("SeaDrift", {
+  id: __t.u64(),
+  spaceId: __t.u16(),
+  chunkX: __t.i16(),
+  chunkY: __t.i16(),
+  x: __t.i32(),
+  y: __t.i32(),
+  kind: __t.string(),
+  left: __t.u8(),
+  sinksAtTick: __t.u64(),
+  diveTick: __t.u64(),
+});
+export type SeaDrift = __Infer<typeof SeaDrift>;
+
+export const SeaHunt = __t.object("SeaHunt", {
+  npcId: __t.u64(),
+  boatId: __t.u64(),
+  spaceId: __t.u16(),
+  lair: __t.string(),
+  phase: __t.string(),
+  sinceTick: __t.u64(),
+  fromX: __t.i32(),
+  fromY: __t.i32(),
+  toX: __t.i32(),
+  toY: __t.i32(),
+  missed: __t.u8(),
+  struck: __t.bool(),
+  maximumHealth: __t.u32(),
+  seenTick: __t.u64(),
+});
+export type SeaHunt = __Infer<typeof SeaHunt>;
+
 export const SessionChatNotice = __t.object("SessionChatNotice", {
   id: __t.u64(),
   recipientIdentity: __t.identity(),
@@ -2460,6 +2635,13 @@ export const ShipHold = __t.object("ShipHold", {
   container: __t.option(__t.u64()),
 });
 export type ShipHold = __Infer<typeof ShipHold>;
+
+export const ShipOutfit = __t.object("ShipOutfit", {
+  boatId: __t.u64(),
+  load: __t.u8(),
+  parts: __t.array(__t.string()),
+});
+export type ShipOutfit = __Infer<typeof ShipOutfit>;
 
 export const ShipmentNotice = __t.object("ShipmentNotice", {
   lotId: __t.string(),
@@ -3065,6 +3247,7 @@ export const WorldItem = __t.object("WorldItem", {
   reservedFor: __t.option(__t.identity()),
   reservedUntilTick: __t.u64(),
   expiresTick: __t.u64(),
+  label: __t.option(__t.string()),
 });
 export type WorldItem = __Infer<typeof WorldItem>;
 

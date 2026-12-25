@@ -8,6 +8,7 @@ import {
   PRE_VILLAGE_GIFTS_REJOIN_EXCLUSIONS,
   PRE_FISH_REJOIN_EXCLUSIONS,
   PRE_CONTAINER_CELL_REJOIN_EXCLUSIONS,
+  PRE_CROSSING_REJOIN_EXCLUSIONS,
   PRE_LIVING_REJOIN_EXCLUSIONS,
   PRE_INDUSTRY_REJOIN_EXCLUSIONS,
   PRE_OWN_SCENE_REJOIN_EXCLUSIONS, PRE_OWN_SHOWN_REJOIN_EXCLUSIONS, PRE_QUEST_TALK_REJOIN_EXCLUSIONS, PRE_SHARED_WORKSHOP_REJOIN_EXCLUSIONS, PRE_STATION_FIRE_REJOIN_EXCLUSIONS,
@@ -289,6 +290,7 @@ describe('world rejoin snapshot normalization', () => {
       'villageWork', 'villageThanks',
       'fishBest',
       'ownRest',
+      'seaDrift', 'seaHunt', 'passageRider',
     ]);
     const tables = rawTables();
     tables['ownPlayerStatistics'] = [
@@ -385,7 +387,7 @@ describe('world rejoin snapshot normalization', () => {
     const current = snapshot();
     const previous = { ...current, exclusions: PRE_INDUSTRY_REJOIN_EXCLUSIONS };
     expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot(previous), current)).toEqual([]);
-    expect(() => parseWorldRejoinSnapshot({ ...current, exclusions: WORLD_REJOIN_EXCLUSIONS.slice(0, 28) }))
+    expect(() => parseWorldRejoinSnapshot({ ...current, exclusions: WORLD_REJOIN_EXCLUSIONS.slice(0, -1) }))
       .toThrow('invalid_world_rejoin_snapshot');
   });
 
@@ -435,6 +437,14 @@ describe('world rejoin snapshot normalization', () => {
   it('accepts the exact exclusion list from before the orders on a notice board', () => {
     expect(createHash('sha256').update(JSON.stringify(PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS)).digest('hex')).toBe('719ca6e79fc4de62dcbd605ac48270cf5070988c2ac3776a8a105dc0878c7ea6');
     const current = snapshot(), previous = { ...current, exclusions: PRE_BOARD_ORDERS_REJOIN_EXCLUSIONS };
+    expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot(previous), current)).toEqual([]);
+  });
+
+  it('accepts the exact exclusion list from before the crossing north', () => {
+    expect(createHash('sha256').update(JSON.stringify(PRE_CROSSING_REJOIN_EXCLUSIONS)).digest('hex'))
+      .toBe('719ca6e79fc4de62dcbd605ac48270cf5070988c2ac3776a8a105dc0878c7ea6');
+    const current = snapshot();
+    const previous = { ...current, exclusions: PRE_CROSSING_REJOIN_EXCLUSIONS };
     expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot(previous), current)).toEqual([]);
   });
 
