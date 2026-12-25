@@ -9,7 +9,7 @@ describe('Bramble donation availability', () => {
     const row = { motion: JSON.stringify(parked), item: 'apple', quantity: 0 };
     expect(freightView(row, 'touch')?.name).toBe('Bramble  Approach to donate');
     expect(freightView(row, 'touch-ready')?.name).toBe('Bramble  Donate 2 apples');
-    expect(freightView(row)?.name).toBe('Bramble  [Shift+J] Donate 2 apples');
+    expect(freightView(row)?.name).toBe('Bramble  Donate 2 apples');
   });
 
   it('uses the same two-tile pickup radius for the action and Shift+J', () => {
