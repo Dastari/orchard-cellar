@@ -27,9 +27,14 @@ describe('the draft of the ground of a zone', () => {
     expect(draft.document.transitions.length).toBeGreaterThan(0);
     expect(hard(PLAN)).toEqual([]);
   });
-  it('lets a river fall down the cliff in one piece, with a crest and two rows at its foot', () => {
-    const { document: { cells }, box } = draftLand({ ...PLAN, rivers: [{ id: 'r', width: 4, line: [[130, 40], [130, 70], [130, 86], [136, 100], [136, 156]] }] }, new Map([['zone:low', GROUND], ['zone:high', { bends: [], ramps: [], ways: [] }]]));
-    const wet = (y: number): string[] => Array.from({ length: 24 }, (_, n) => cells[`${122 + n - box.left},${y - box.top}`]).flatMap((cell) => cell?.surface === 'water' ? [cell.biome!] : []);
+  it('lets a river fall down the cliff in one piece, with a crest and two rows at its foot, and run on under the boards to the sea', () => {
+    const plan: LandPlan = { ...PLAN, rivers: [{ id: 'r', width: 4, line: [[130, 40], [130, 70], [130, 86], [136, 100], [136, 156]] }] }, zoneIds = ['zone:low', 'zone:high'];
+    const river = draftLand(plan, new Map([['zone:low', GROUND], ['zone:high', { bends: [], ramps: [], ways: [] }]])), { document: { cells }, box } = river;
+    const broken = (of: typeof river) => checkDraft(plan, zoneIds, of).faults.filter(({ kind, what }) => kind === 'broken' || what.startsWith('water comes down'));
+    expect(broken(river)).toEqual([]);
+    const dry = Object.fromEntries(Object.entries(cells).map(([key, cell]) => [key, Number(key.split(',')[1]) + box.top === 120 && cell.surface === 'water' ? { ...cell, surface: 'grass' as const, biome: 'meadow' as const } : cell]));
+    expect(broken({ ...river, document: { ...river.document, cells: dry } }).map(({ what }) => what)).toContain('r breaks off');
+    const wet = (y: number): string[] => Array.from({ length: 24 }, (_, n) => cells[`${122 + n - box.left},${y - box.top}`]).flatMap((cell) => cell?.surface === 'water' || cell?.parts?.some(({ slot }) => slot === 'water') === true ? [cell.biome!] : []);
     const rows = Array.from({ length: 80 }, (_, n) => 50 + n), falling = rows.filter((y) => wet(y).includes('waterfall'));
     expect(rows.filter((y) => wet(y).length < 2)).toEqual([]);
     expect(falling.map((y) => y - falling[0]!)).toEqual([0, 1, 2]);

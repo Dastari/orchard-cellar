@@ -135,8 +135,8 @@ it('pays ripe fruit and a seed roll when a fruit tree is felled, then wood only 
   } };
   const primary = [{ itemKind: 'wood', quantity: 3 }, { itemKind: 'apple', quantity: 2 }];
   const actions = compile(['applyHarvestResourceLifecycle', 'dropHangingFruit', 'selectedInventorySlot'], { ...sim, ...playerCellDependencies, SenderError: Error,
-    contentRegistry: () => registry, nextActionStartedTick, requireAuthorizedSender: noop, handsOccupiedFor: () => false,
-    mountedNpcFor: () => null, openGround: () => true, requireWorldModificationAuthorized: noop, requireHearthResourceHarvestAccess: noop,
+    openGround: (_ctx: unknown, spaceId: number) => spaceId === 0, contentRegistry: () => registry, nextActionStartedTick, requireAuthorizedSender: noop, handsOccupiedFor: () => false,
+    mountedNpcFor: () => null, requireWorldModificationAuthorized: noop, requireHearthResourceHarvestAccess: noop,
     liveMapGeneratedResourceSuppressed: () => false, requireUsableTool: noop, isVitalsToolKind: () => true,
     resourceHarvestResult: () => resource.depleted ? 'depleted' : 'ok',
     validateToolVigourSpend: noop, spendToolVigour: noop, wearInventoryTool: noop,

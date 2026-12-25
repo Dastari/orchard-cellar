@@ -44,8 +44,8 @@ function fixture(nodeClass: sim.MiningNodeClass, producedOre = true, depleted = 
     player_rest: { identity: { find: () => rest, update: (row: typeof rest) => { rest = row; } } },
   } };
   const noop = () => {};
-  const deps = { ...sim, ...playerCellDependencies, SenderError: Error, contentRegistry: () => registry,
-    requireAuthorizedSender: noop, handsOccupiedFor: () => false, mountedNpcFor: () => null, openGround: () => true,
+  const deps = { ...sim, ...playerCellDependencies, SenderError: Error, contentRegistry: () => registry, openGround: (_ctx: unknown, spaceId: number) => spaceId === sim.TOPSIDE_SPACE_ID,
+    requireAuthorizedSender: noop, handsOccupiedFor: () => false, mountedNpcFor: () => null,
     requireWorldModificationAuthorized: noop, requireHearthResourceHarvestAccess: noop,
     liveMapGeneratedResourceSuppressed: () => false, isVitalsToolKind: () => true,
     resourceHarvestResult: () => resource.depleted ? 'depleted' : 'ok',

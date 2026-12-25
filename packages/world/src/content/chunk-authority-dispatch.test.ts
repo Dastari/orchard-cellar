@@ -372,7 +372,7 @@ describe('chunk authority dispatcher: on', () => {
 
 function serverFunctions(dependencies: Record<string, unknown>) {
   const source = ts.createSourceFile('index.ts', readFileSync(new URL('../index.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
-  const names = ['liveIslandCollisionRuntime', 'publishedRuntime', 'chunkAuthoritySource', 'liveMapCollisionForSpace', 'liveIslandCombatPolicy',
+  const names = ['liveIslandCollisionRuntime', 'chunkAuthoritySource', 'liveMapCollisionForSpace', 'publishedRuntime', 'liveIslandCombatPolicy',
     'liveMapRuntimeGeneratedResourceSuppressed', 'liveMapRuntimeResourceSuppressed', 'liveMapGeneratedResourceSuppressed',
     'liveIslandGeneratedResources'];
   const text = names.map(name => {
@@ -637,6 +637,7 @@ describe('index.ts collision dispatcher wiring (static world S3-final: chunks on
       expect(stash.match(/liveIslandCollisionRuntime\(ctx\)/gu)).toHaveLength(1);
       const swing = functionText('applyToolSwingLifecycle');
       expect(swing.match(/publishedRuntime\(ctx, position\.spaceId\)/gu)).toHaveLength(1);
+      expect(swing).not.toContain('liveIslandCollisionRuntime');
     });
   });
 });
