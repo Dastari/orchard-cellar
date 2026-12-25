@@ -32690,7 +32690,7 @@
     ],
     "economy": {
       "buy": null,
-      "sell": 26
+      "sell": 16
     },
     "onUse": [
       {
