@@ -1,0 +1,73 @@
+{
+  "name": "icon_wardrobe_crystal_cuirass",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "00.10......10.00",
+        "210130....042012",
+        "310450....053013",
+        "0555678998a65550",
+        "0bbb677cc6a6bbd0",
+        "8bb7676126a6bdd8",
+        "8b7766c12c66ddd8",
+        "8eee6ec43cf6fff8",
+        "88g6b644336h6g88",
+        ".ijgb76436ahgki.",
+        ".ijg6eccccf6gki.",
+        ".ij776eeff6ddki.",
+        ".iie77eggfddfii.",
+        "..8e77eggfddf8..",
+        "..iieeiiiiffii..",
+        "....88....88...."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1c0b38",
+    "1": "#f0d6ff",
+    "2": "#a35bec",
+    "3": "#7436c4",
+    "4": "#cf96ff",
+    "5": "#2a1150",
+    "6": "#2a2a4c",
+    "7": "#d8e5f0",
+    "8": "#1c1b36",
+    "9": "#3a1018",
+    "a": "#7c8bb4",
+    "b": "#ffffff",
+    "c": "#5a1a1c",
+    "d": "#abbcd6",
+    "e": "#fff0a0",
+    "f": "#f99c1c",
+    "g": "#2a1448",
+    "h": "#4d5482",
+    "i": "#1c0c34",
+    "j": "#d0a0ec",
+    "k": "#a068cc"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_crystal_cuirass.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_crystal_cuirass.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

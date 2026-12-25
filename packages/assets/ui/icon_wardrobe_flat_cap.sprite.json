@@ -1,0 +1,67 @@
+{
+  "name": "icon_wardrobe_flat_cap",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "........0.......",
+        "....1111211.....",
+        "...1345678911...",
+        "..1a55558bbbc1..",
+        ".1454559bb9dcd1.",
+        "145555bbbbcccce1",
+        "1555bbbbbccceee1",
+        "14599b9666666661",
+        "15bbbb8aaaaaaaa1",
+        ".1bbbc8bbbbbbbbb",
+        "..111111bbbbbbbb",
+        "........11ccccc1",
+        "..........11111.",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3e200f",
+    "1": "#090814",
+    "2": "#fffbd2",
+    "3": "#e6b27c",
+    "4": "#cf8f5a",
+    "5": "#7b8094",
+    "6": "#30141c",
+    "7": "#f8c84a",
+    "8": "#0f0e1e",
+    "9": "#aa6640",
+    "a": "#b3b8c4",
+    "b": "#50536c",
+    "c": "#33344e",
+    "d": "#804330",
+    "e": "#1e1e34"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_flat_cap.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_flat_cap.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

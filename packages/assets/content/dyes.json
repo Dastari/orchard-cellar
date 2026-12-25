@@ -1,0 +1,173 @@
+[
+  {
+    "id": "dye:blue",
+    "kind": "dye",
+    "schemaVersion": 1,
+    "displayName": "Blue",
+    "cloth": "blue",
+    "cost": [
+      {
+        "item": "item:copper_piece",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "dye:brown",
+    "kind": "dye",
+    "schemaVersion": 1,
+    "displayName": "Brown",
+    "cloth": "brown",
+    "leather": "brown",
+    "cost": [
+      {
+        "item": "item:sunflower",
+        "count": 1
+      },
+      {
+        "item": "item:ink",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "dye:charcoal",
+    "kind": "dye",
+    "schemaVersion": 1,
+    "displayName": "Charcoal",
+    "cloth": "charcoal",
+    "leather": "black",
+    "cost": [
+      {
+        "item": "item:ink",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "dye:green",
+    "kind": "dye",
+    "schemaVersion": 1,
+    "displayName": "Green",
+    "cloth": "green",
+    "cost": [
+      {
+        "item": "item:copper_piece",
+        "count": 1
+      },
+      {
+        "item": "item:sunflower",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "dye:linen",
+    "kind": "dye",
+    "schemaVersion": 1,
+    "displayName": "White",
+    "cloth": "linen",
+    "leather": "pale",
+    "cost": [
+      {
+        "item": "item:salt",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "dye:mustard",
+    "kind": "dye",
+    "schemaVersion": 1,
+    "displayName": "Mustard",
+    "cloth": "mustard",
+    "leather": "tan",
+    "cost": [
+      {
+        "item": "item:sunflower",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "dye:purple",
+    "kind": "dye",
+    "schemaVersion": 1,
+    "displayName": "Purple",
+    "cloth": "purple",
+    "cost": [
+      {
+        "item": "item:beetroot",
+        "count": 1
+      },
+      {
+        "item": "item:copper_piece",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "dye:red",
+    "kind": "dye",
+    "schemaVersion": 1,
+    "displayName": "Red",
+    "cloth": "red",
+    "cost": [
+      {
+        "item": "item:beetroot",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "dye:rose",
+    "kind": "dye",
+    "schemaVersion": 1,
+    "displayName": "Rose",
+    "cloth": "rose",
+    "cost": [
+      {
+        "item": "item:beetroot",
+        "count": 1
+      },
+      {
+        "item": "item:salt",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "dye:straw",
+    "kind": "dye",
+    "schemaVersion": 1,
+    "displayName": "Straw",
+    "cloth": "straw",
+    "cost": [
+      {
+        "item": "item:sunflower",
+        "count": 1
+      },
+      {
+        "item": "item:salt",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "dye:teal",
+    "kind": "dye",
+    "schemaVersion": 1,
+    "displayName": "Teal",
+    "cloth": "teal",
+    "cost": [
+      {
+        "item": "item:copper_piece",
+        "count": 2
+      },
+      {
+        "item": "item:sunflower",
+        "count": 1
+      }
+    ]
+  }
+]

@@ -1,0 +1,62 @@
+{
+  "name": "icon_wardrobe_bulwark_legs",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".000000..000000.",
+        ".01122200111220.",
+        ".03445500334450.",
+        "0441644004461440",
+        "0174442001744820",
+        "0141248007412420",
+        "0171242001412820",
+        "0424222002212240",
+        "0744445007444450",
+        "0788855007888550",
+        "0997999009979990",
+        "0788855007888550",
+        "0788855007888550",
+        "0711825007118250",
+        "0011222001112200",
+        "..00000..00000.."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#0d0c1a",
+    "1": "#fff0a0",
+    "2": "#f99c1c",
+    "3": "#8493b0",
+    "4": "#15162b",
+    "5": "#3c4366",
+    "6": "#5a1a1c",
+    "7": "#c2cfde",
+    "8": "#5b6789",
+    "9": "#262a47"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_bulwark_legs.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_bulwark_legs.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

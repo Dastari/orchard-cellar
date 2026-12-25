@@ -102,7 +102,7 @@ export function uiLooks(options: UiLooksOptions): UiLooksElement {
   const choose = (part: LooksPart, kind: string): void => { draft.choose({ ...draft.shown, [part]: kind }); };
   const turn = (steps: number): void => { facing = (facing + steps + 4) % 4; show(); };
   const pickTab = (id: LooksTabId): void => { if (id === tab) return; tab = id; show(); };
-  const worn = () => gear ? Object.fromEntries(model.equipment.flatMap(item => { const look = wornItemLook(item.itemKind); return look ? [look] : []; })) : {};
+  const worn = () => gear ? Object.fromEntries(model.equipment.flatMap(item => { const look = wornItemLook(item.dyes ? `${item.itemKind}@${item.dyes}` : item.itemKind); return look ? [look] : []; })) : {};
 
   const shownParts = () => partsOf().filter((part): part is LooksFigurePart => !isLooksColour(part));
   const show = (): void => {
@@ -182,11 +182,11 @@ export function uiLooks(options: UiLooksOptions): UiLooksElement {
   show();
   return Object.assign(frame, {
     updateLooks(next: UiLooksOptions['model']): void {
-      const another = next.playerId !== model.playerId, before = JSON.stringify([model.displayName, model.equipment.map(item => item.itemKind)]);
+      const another = next.playerId !== model.playerId, before = JSON.stringify([model.displayName, model.equipment.map(item => [item.itemKind, item.dyes])]);
       if (next.appearanceCatalog !== catalogue) { catalogue = next.appearanceCatalog; choices = catalogueChoices(catalogue); first = true; }
       model = next;
       if (another) { facing = 0; gear = false; prefetched = ''; }
-      if (another || first || before !== JSON.stringify([next.displayName, next.equipment.map(item => item.itemKind)])) { first = false; show(); }
+      if (another || first || before !== JSON.stringify([next.displayName, next.equipment.map(item => [item.itemKind, item.dyes])])) { first = false; show(); }
     },
     refreshLooks: show, focusLooks: () => { frame.setStyle({ visible: true }); chosenTile()?.requestFocus(); },
     setPage(next: UiGameBookPage): void {

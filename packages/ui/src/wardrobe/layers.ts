@@ -1,3 +1,4 @@
+import { wayWithDyes } from './dyes.js';
 import { UNLIT } from './colours.js';
 import type { CarryClass, HairMode, Wardrobe, WornPiece, WornSlot } from './catalogue.js';
 import type { WardrobeLook } from './look.js';
@@ -48,7 +49,7 @@ export function figureLayers(look: WardrobeLook, group: string, index: number, w
     const choice = look.worn?.[slot], found = choice && wardrobe.pieces[choice.piece];
     if (!choice || !found || found.slot !== slot) return null;
     if (!has(found.sheet) || (found.front !== undefined && !has(found.front))) { if (found.people) whole = false; return null; }
-    const way = choice.way ?? found.way; return { ...found, tint: way === undefined ? '' : `way:${way}` };
+    const made = choice.way ?? found.way, way = made && wayWithDyes(made, choice.dyes); return { ...found, tint: way === undefined ? '' : `way:${way}` };
   };
   const [hat, body, cloak, legs, feet, gloves, shield] = (['head', 'body', 'cloak', 'legs', 'feet', 'hands', 'shield'] as const).map(piece) as [ReturnType<typeof piece>, ...ReturnType<typeof piece>[]];
   const style = look.hair && (wardrobe.hair.includes(look.hair.style) ? look.hair.style : wardrobe.hair[0]!);

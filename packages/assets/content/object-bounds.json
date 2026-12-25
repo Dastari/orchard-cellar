@@ -21,6 +21,7 @@
     "automation_press": { "line": 0, "feet": [[-7, -12, 7, 0]] },
     "automation_quench_trough": { "line": -2, "height": 24, "feet": [[-7, -14, 23, -2]], "use": [["south", -4, 20]] },
     "automation_saddlers_bench": { "line": -2, "height": 25, "feet": [[-6, -10, 22, -2]], "use": [["south", 0, 18]] },
+    "automation_dye_vats": { "line": -2, "height": 25, "feet": [[-6, -10, 22, -2]], "use": [["south", 0, 18]] },
     "automation_rope_drive": { "line": 0, "height": 24, "feet": [[-7, -12, 7, 0]] },
     "automation_sawbench": { "line": -2, "height": 24, "feet": [[-7, -14, 23, -2]], "use": [["south", -4, 20]] },
     "automation_sawmill": { "line": 0, "feet": [[-24, -28, 24, 0]] },

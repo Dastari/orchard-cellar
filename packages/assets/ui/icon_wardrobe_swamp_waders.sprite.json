@@ -1,0 +1,68 @@
+{
+  "name": "icon_wardrobe_swamp_waders",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....010020.....",
+        "....010..020....",
+        "....01033020....",
+        "....04555540....",
+        "...3464774643...",
+        "...3544774483...",
+        "...3444444443...",
+        "...31196a9bb3...",
+        "...34446a4443...",
+        "..3c7dd33c7dd3..",
+        "..3cefd33c7dd3..",
+        "..3cefd33c7dd3..",
+        "..3cedd33c7dd3..",
+        "..3c7dd33c7dd3..",
+        "..3c7dd33c7dd3..",
+        "...3333..3333..."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1e0b16",
+    "1": "#c97345",
+    "2": "#a04c36",
+    "3": "#0a2430",
+    "4": "#0c3b40",
+    "5": "#cbf28e",
+    "6": "#fffbcc",
+    "7": "#3cb64a",
+    "8": "#13624b",
+    "9": "#2a0f1a",
+    "a": "#d4ac40",
+    "b": "#73302a",
+    "c": "#86dc58",
+    "d": "#1f8f48",
+    "e": "#fffbd2",
+    "f": "#f8c84a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_swamp_waders.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_swamp_waders.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "name": "icon_wardrobe_crystal_mantle",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "00..10....00..00",
+        "0200320..0140020",
+        "0430340..0340340",
+        ".05565788756550.",
+        ".9aaaab66bcccc9.",
+        ".9aaaab12bcccc9.",
+        ".7d6666126666e7.",
+        ".7defe6346f6ge7.",
+        ".7defe6346f6ge7.",
+        "7ddefe6hh6f6gee7",
+        "7ddeeeehhffggee7",
+        "7aabbbb88ccccbb7",
+        "0555555005555550",
+        "0121532001512120",
+        ".0000020.001000.",
+        ".00..00....00..."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1c0b38",
+    "1": "#f0d6ff",
+    "2": "#a35bec",
+    "3": "#cf96ff",
+    "4": "#7436c4",
+    "5": "#2a1150",
+    "6": "#2a1448",
+    "7": "#1c0c34",
+    "8": "#090814",
+    "9": "#3a1018",
+    "a": "#fff0a0",
+    "b": "#ffcb3a",
+    "c": "#f99c1c",
+    "d": "#f2dcfd",
+    "e": "#a068cc",
+    "f": "#4a2678",
+    "g": "#7341a4",
+    "h": "#0f0e1e"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_crystal_mantle.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_crystal_mantle.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

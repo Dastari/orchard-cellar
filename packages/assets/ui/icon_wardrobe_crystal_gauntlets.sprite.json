@@ -1,0 +1,69 @@
+{
+  "name": "icon_wardrobe_crystal_gauntlets",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....00000......",
+        "....012340......",
+        "..0001234200....",
+        "..04312343420...",
+        "..0431234342000.",
+        "..0333333333050.",
+        "..0115554422320.",
+        "..0333333333320.",
+        "..067789a77330..",
+        "..033389a3830...",
+        "..038b89ab830...",
+        "..038b89a398c...",
+        "..039b89a3d90...",
+        "..09d33d3377e...",
+        ".e676f7d7gg7ge..",
+        ".eeeeee7eeeeee.."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1c1b36",
+    "1": "#ffffff",
+    "2": "#7c8bb4",
+    "3": "#2a2a4c",
+    "4": "#abbcd6",
+    "5": "#d8e5f0",
+    "6": "#fff0a0",
+    "7": "#5a1a1c",
+    "8": "#cf96ff",
+    "9": "#f0d6ff",
+    "a": "#7436c4",
+    "b": "#2a1150",
+    "c": "#1c0b38",
+    "d": "#a35bec",
+    "e": "#3a1018",
+    "f": "#ffcb3a",
+    "g": "#d9690c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_crystal_gauntlets.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_crystal_gauntlets.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -148,10 +148,8 @@ export function benchPieces(needs: readonly BenchNeed[], batchMaximum = BENCH_BA
 export type MakePieceResult =
   | { readonly ok: true; readonly containers: CarriedContainers }
   | { readonly ok: false; readonly code: ItemRuleErrorCode };
-/** Makes a recipe once, straight from what somebody carries, and puts the result there. All of it happens or nothing. */
-export function makePiece(
-  containers: CarriedContainers, recipe: RecipeDefinition, content: ItemContainerContentResolver,
-): MakePieceResult {
+/** Takes the goods of one piece from what somebody carries, or null when they are not all there. */
+export function takeGoods(containers: CarriedContainers, recipe: RecipeDefinition): CarriedContainers | null {
   const left = sourcesOf(containers).map((container) => ({ container, slots: [...container.slots] }));
   for (const { itemKind, quantity } of recipeIngredientStacks(recipe)) {
     let missing = quantity;
@@ -161,12 +159,22 @@ export function makePiece(
       slots[index] = taken === stack.quantity ? null : { ...stack, quantity: stack.quantity - taken };
       missing -= taken;
     }
-    if (missing > 0) return { ok: false, code: 'recipe_inputs_missing' };
+    if (missing > 0) return null;
   }
   const [backpack, hotbar, ...pouches] = left.map(({ container, slots }) => ({ ...container, slots }));
+  return { hotbar: hotbar!, backpack: backpack!, ...(containers.pouches === undefined ? {} : { pouches }) };
+}
+
+/** Makes a recipe once, straight from what somebody carries, and puts the result there. All of it happens or nothing. */
+export function makePiece(
+  containers: CarriedContainers, recipe: RecipeDefinition, content: ItemContainerContentResolver,
+): MakePieceResult {
+  const left = takeGoods(containers, recipe);
+  if (left === null) return { ok: false, code: 'recipe_inputs_missing' };
+  const { hotbar, backpack, pouches = [] } = left;
   const placed = quickMoveItemStack({
     output: { id: 'output', capacity: 1, slots: [{ ...recipe.output }] },
-    hotbar: hotbar!, backpack: backpack!,
+    hotbar, backpack,
   }, { fromContainer: 'output', fromIndex: 0, toContainers: ['backpack', 'hotbar'] }, content);
   if (!placed.ok) return { ok: false, code: placed.code === 'container_full' ? 'recipe_output_blocked' : placed.code };
   if (placed.movedQuantity !== recipe.output.quantity) return { ok: false, code: 'recipe_output_blocked' };

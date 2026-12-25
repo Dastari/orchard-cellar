@@ -1,0 +1,62 @@
+{
+  "name": "icon_wardrobe_oil_gloves",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....00000......",
+        "...00123420.....",
+        "..0401234200....",
+        "..04312343420...",
+        "..0431234342000.",
+        "..0333333333550.",
+        "..0115554422320.",
+        "..0115554422320.",
+        "..033333333330..",
+        "..051444222330..",
+        "..05144422220...",
+        "..05144422220...",
+        "..03333333330...",
+        ".6777777777776..",
+        ".6888899999996..",
+        ".666666666666..."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#0b0913",
+    "1": "#c0b6b8",
+    "2": "#3c3745",
+    "3": "#14111d",
+    "4": "#5b5464",
+    "5": "#877d8a",
+    "6": "#3e200f",
+    "7": "#fffbd2",
+    "8": "#fff08c",
+    "9": "#f8c84a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_oil_gloves.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_oil_gloves.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

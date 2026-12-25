@@ -161,6 +161,13 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Open a Spell Pouch in your inventory to show its twelve slots beside your bag. It holds only made spell ingredients, up to 99 in each slot; raw herbs stay in your bag.',
     'When you cast a spell, it opens an ingredient from a carried Spell Pouch first, then from your bag. The count on the spell bar includes what lies in your pouches.',
   ], illustrations: [{ itemKind: 'saddlers_bench', caption: 'Saddler\u2019s Bench: sews leather goods.' }, { itemKind: 'spell_pouch', caption: 'Spell Pouch: holds made spell ingredients.' }] },
+  { title: 'Dye Vats', entries: [
+    'Build Dye Vats at a workbench: a stick, a rope and a stick in the top row, and a barrel at both ends of the row below.',
+    'Put on what you want to dye and press E at the vats. Choose the piece, one of its parts and a colour. The picture shows how you would look before you pay.',
+    'Cloth takes every colour, leather only brown, mustard, linen and charcoal. Metal and gems stay as they are.',
+    'The colours come from beetroot, sunflowers, copper pieces, salt and ink. One bath colours one part.',
+    'All pieces of that kind keep the colour when you wear them. Washing it out is free.',
+  ], illustrations: [{ itemKind: 'dye_vats', caption: 'Dye Vats: colours for what you wear.' }] },
   { title: 'Cooking fires', entries: [
     'Campfires, cooking fires and the cooking range provide cooking slots. Press E nearby to open the station.',
     'Put suitable raw meat or fish in the input slot and planks, wood or coal in the fuel slot. Cooking starts automatically; take cooked food from the output when it is ready.',

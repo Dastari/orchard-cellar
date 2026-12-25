@@ -1,0 +1,68 @@
+{
+  "name": "icon_wardrobe_boater",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "......0000......",
+        "....00112200....",
+        "...0111222220...",
+        "...0112222220...",
+        "...0333333330...",
+        "...0122445560..7",
+        "...0899aa4bc0777",
+        ".003899aadc88c87",
+        "011389edddbcbaa0",
+        "0113899aabbf3330",
+        "0511399aabb34450",
+        "0051123333244500",
+        "..005555555500..",
+        "....00000000....",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3c1e14",
+    "1": "#fff8c4",
+    "2": "#ffe67e",
+    "3": "#5a3012",
+    "4": "#f0c446",
+    "5": "#cc9428",
+    "6": "#96601c",
+    "7": "#10163a",
+    "8": "#d6f3ff",
+    "9": "#8fd2fa",
+    "a": "#4a9fe2",
+    "b": "#2b70bf",
+    "c": "#16204e",
+    "d": "#ddd6c9",
+    "e": "#f3eee0",
+    "f": "#214488"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_boater.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_boater.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

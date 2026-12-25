@@ -1,0 +1,70 @@
+{
+  "name": "icon_wardrobe_crystal_sabatons",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......00000000.",
+        "...0000122223440",
+        "...015566332340.",
+        "....05566332340.",
+        "....05577337740.",
+        ".....89aa77bc8..",
+        ".....89aab7bc8..",
+        ".....89aab77c8..",
+        "....897d7b77cc8.",
+        "....87dd7bb7cc8.",
+        "eee877d97bb7cc8.",
+        "efff77d97bb7cc8.",
+        "ffff7dbb7bb77c8.",
+        "ghhh7dbb7bb7778.",
+        "ehe888888888888.",
+        ".e.............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3a1018",
+    "1": "#fff0a0",
+    "2": "#5a1a1c",
+    "3": "#d9690c",
+    "4": "#9c3812",
+    "5": "#ffcb3a",
+    "6": "#f99c1c",
+    "7": "#2a2a4c",
+    "8": "#1c1b36",
+    "9": "#d8e5f0",
+    "a": "#abbcd6",
+    "b": "#7c8bb4",
+    "c": "#4d5482",
+    "d": "#ffffff",
+    "e": "#1c0b38",
+    "f": "#cf96ff",
+    "g": "#a35bec",
+    "h": "#7436c4"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_crystal_sabatons.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_crystal_sabatons.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

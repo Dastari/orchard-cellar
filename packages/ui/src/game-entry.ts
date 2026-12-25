@@ -13,6 +13,7 @@ export { GameOnlinePlayers, type GameOnlinePlayersModel, type OnlinePlayerManage
 export { tradeBenchPieces, TradeBenchWindow, type TradeBenchFacts } from './game-host/trade-bench.js';
 export { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope } from './game-host/feedback.js';
 export { showMemoryStones, type MemoryStoneView } from './item-durability.js';
+export { GameDyeWindow, type GameDyeColour, type GameDyeModel, type GameDyePart, type GameDyePiece } from './game-host/dye-window.js';
 export { FAR_LANDS, GameLodestoneWindow, type GameMemoryStone, type FarLandLook, type GameLodestoneModel, type GameLodestoneRow } from './game-host/lodestone-window.js';
 export { gameHudFramesTop } from './game-host/hud.js';
 export type { UiRoundMapMark } from './kit/components/round-map.js';

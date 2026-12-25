@@ -1,0 +1,71 @@
+{
+  "name": "icon_wardrobe_reed_pack",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..010....020....",
+        "..010.33.020....",
+        "..012033.02000..",
+        ".4312333350310..",
+        "..333333343510..",
+        "..657788877990..",
+        ".887278aa727b6..",
+        ".68727777727b6c.",
+        "..6727dde727fcc.",
+        "..6727edd727fcgc",
+        "..6727dde727hhhc",
+        "..6727edd727ific",
+        "..6727dde727ific",
+        "..6727edd727ffgc",
+        "...627dde727cccc",
+        "...666666666...."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#200c16",
+    "1": "#e6b27c",
+    "2": "#aa6640",
+    "3": "#0a2430",
+    "4": "#86dc58",
+    "5": "#0c3b40",
+    "6": "#260d1a",
+    "7": "#3a1520",
+    "8": "#f9c680",
+    "9": "#30141c",
+    "a": "#cc7638",
+    "b": "#6b2c26",
+    "c": "#2c1a18",
+    "d": "#9c4a2e",
+    "e": "#e99d52",
+    "f": "#fffbcc",
+    "g": "#d4ac40",
+    "h": "#43241c",
+    "i": "#a87a2a"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_reed_pack.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_reed_pack.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
