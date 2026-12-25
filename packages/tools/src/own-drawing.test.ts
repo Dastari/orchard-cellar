@@ -9,8 +9,8 @@ const read = (path: string): AssetSource => JSON.parse(readFileSync(new URL(path
 const sheetOf = (asset: AssetSource) => decodePng(readFileSync(new URL(asset.sourcePath!, workspaceRoot)));
 
 describe('a sprite of our own drawing', () => {
-  // More colours than a sprite can name, a shadow, several frames, an effect without a shadow.
-  it.each(['buildings/building_cf_hearth_carpenter', 'props/prop_cf_hearth_fountain', 'effects/effect_foot_puff'])('is the exact copy of its sheet: %s', path => {
+  // More colours than a sprite can name, a shadow, several frames, a movement.
+  it.each(['buildings/building_cf_hearth_carpenter', 'props/prop_cf_hearth_fountain', 'props/prop_wild_hive'])('is the exact copy of its sheet: %s', path => {
     const asset = read(`packages/assets/${path}.sprite.json`);
     expect(isOwnDrawing(asset)).toBe(true);
     expect(new Set(ownDrawingFaults(asset, sheetOf(asset)))).toEqual(new Set([0]));
@@ -27,7 +27,7 @@ describe('a sprite of our own drawing', () => {
   });
 
   it('refuses a sheet of another size, and knows a purchased crop', () => {
-    const asset = read('packages/assets/effects/effect_foot_puff.sprite.json');
+    const asset = read('packages/assets/props/prop_wild_hive.sprite.json');
     expect(() => ownDrawingFaults({ ...asset, size: [16, 32] }, sheetOf(asset))).toThrow('frames need');
     expect(isOwnDrawing({ sourcePath: 'references/art/some-pack/sheet.png' })).toBe(false);
   });
