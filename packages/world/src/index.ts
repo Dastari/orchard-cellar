@@ -1810,13 +1810,22 @@ const fish_record = table(
 );
 
 /** Extra experience that waits for a character who was away (`rested.ts`). */
-const player_rest = table({ name: 'player_rest' }, { identity: t.identity().primaryKey(), extraLeft: t.u64(), /** Since when the character is out of the world; 0 while it is in it. */ awaySinceMicros: t.u64().default(0n) });
+const player_rest = table(
+  { name: 'player_rest' },
+  { identity: t.identity().primaryKey(), extraLeft: t.u64(), /** Since when the character is out of the world; 0 while it is in it. */ awaySinceMicros: t.u64().default(0n) },
+);
 
 /** Where the cross on the treasure map of a character is (`treasure-maps.ts`). `beside` is the kind of the tree. */
-const treasure_spot = table({ name: 'treasure_spot' }, { identity: t.identity().primaryKey(), spaceId: t.u16(), tileX: t.i32(), tileY: t.i32(), beside: t.string(), readMicros: t.i64() });
+const treasure_spot = table(
+  { name: 'treasure_spot' },
+  { identity: t.identity().primaryKey(), spaceId: t.u16(), tileX: t.i32(), tileY: t.i32(), beside: t.string(), readMicros: t.i64() },
+);
 
 /** The heaviest fish of each kind anybody has caught (`fish-records.ts`). */
-const heaviest_fish = table({ name: 'heaviest_fish' }, { itemKind: t.string().primaryKey(), identity: t.identity(), grams: t.u32() });
+const heaviest_fish = table(
+  { name: 'heaviest_fish' },
+  { itemKind: t.string().primaryKey(), identity: t.identity(), grams: t.u32() },
+);
 
 /** Two people who are friends, or a question that waits for its answer (`friends.ts`). They are accounts, not characters. */
 const player_friend = table(

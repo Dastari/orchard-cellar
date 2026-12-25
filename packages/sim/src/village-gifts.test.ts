@@ -47,7 +47,7 @@ describe('gifts to the village', () => {
 describe('the content of the wishes', () => {
   const parse = (change: object) => parseBalanceDefinition({ ...board, fields: { ...board.fields, ...change } });
   it('may be left out, as in worlds that have the board already', () => {
-    const { gifts: _gifts, thanks: _thanks, leastGiftBronze: _least, ...old } = board.fields, read = parseBalanceDefinition({ ...board, fields: old });
+    const old = Object.fromEntries(Object.entries(board.fields).filter(([key]) => !['gifts', 'thanks', 'leastGiftBronze'].includes(key))), read = parseBalanceDefinition({ ...board, fields: old });
     expect('profile' in read && read.profile === 'village_board' && [read.fields.gifts, read.fields.thanks]).toEqual([[], []]);
   });
   it('is refused when it cannot work', () => {
