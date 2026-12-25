@@ -138,7 +138,9 @@ describe('guards', () => {
     expect(Math.hypot((it.guard()['x'] as number) - tiles(15.5), (it.guard()['y'] as number) - tiles(24.6))).toBeLessThan(tiles(2));
   });
   it('let somebody go who carries nothing', () => {
-    const it = town(); it.person(SMITH, SMITHY, 15, 27, 'up'); it.person(EAST, SMITHY, 18, 27, 'up'); it.reach(); it.step(150); it.reach(); it.step(400);
+    const it = town(); it.person(SMITH, SMITHY, 15, 27, 'up'); it.person(EAST, SMITHY, 18, 27, 'up'); it.reach(); it.step(150); it.reach();
+    // By day the guard is off duty: they are woken first, and may have started for their room.
+    it.step(1_000);
     expect(it.sought()).toBeUndefined();
     expect(it.hears('moveOn')).toBe(true);
   });

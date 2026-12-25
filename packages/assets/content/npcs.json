@@ -367,7 +367,7 @@
     "traversalAbilities": [
       "walk"
     ],
-    "runtimeId": "4294966901",
+    "runtimeId": "4294966815",
     "actorAsset": "npc_cf_desert_person_01",
     "displayName": "Town Guard",
     "home": {
@@ -423,7 +423,7 @@
     "traversalAbilities": [
       "walk"
     ],
-    "runtimeId": "4294966902",
+    "runtimeId": "4294966816",
     "actorAsset": "npc_cf_desert_person_01",
     "displayName": "Town Guard",
     "home": {

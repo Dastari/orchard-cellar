@@ -3,6 +3,7 @@ import { bootstrapContentRegistry, honestWorth, TILE_SIZE_FIXED as TILE, townGoo
 import type { GameLockModel, GameTownModel } from '@orchard/ui/game';
 import { buyerModel, guardModel, TownLawClient, type TownLockRecord, type TownRecord, type TownView } from './town-law.js';
 import { lockKeys } from './town-window.js';
+import { WorldInteractionRegistry } from './world-interactions.js';
 
 const registry = bootstrapContentRegistry(), law = townLawOf(registry)!, good = townGood(law, 'smith_goblet')!, space = registry.spaces.get(good.space)!.spaceId, MICROS = 1_790_000_000_000_000n, DAY = Number(MICROS / 86_400_000_000n);
 const view = (more: Partial<TownView> = {}): TownView => ({ registry, spaceId: space, tick: 100, hour: 12, micros: MICROS, purse: 100_000n, carries: () => 0, itemName: kind => kind.replaceAll('_', ' '), ...more });
@@ -49,12 +50,18 @@ describe('taking', () => {
 });
 
 describe('a guard', () => {
-  const held = record({ soughtStage: 'held', guard: EAST, soughtDueTick: 1_300n, carriedGoods: ['smith_goblet'] }), guard = { id: EAST, spaceId: space, x: beside.position.x, y: beside.position.y, displayName: 'Town Guard' };
+  const held = record({ soughtStage: 'held', guard: EAST, soughtDueTick: 1_300n, carriedGoods: ['smith_goblet'] }), guard = { id: EAST, spaceId: space, x: beside.position.x, y: beside.position.y, displayName: 'Town Guard' }, guardAt = { x: beside.position.x + TILE, y: beside.position.y };
   it('asks by itself, and again only when spoken to', () => {
     const it = screen(held); it.client.update(view(), [guard], null); expect(it.window.isOpen).toBe(true); it.press('pay', 'choose'); expect(it.calls.settle).toHaveBeenCalledWith('pay');
     it.window.close(); it.client.update(view(), [guard], null); it.client.update(view(), [guard], null); expect(it.window.isOpen).toBe(false);
     it.offers(beside, view(), [guard])[0]!.activate(); expect(it.window.isOpen).toBe(true);
     it.set(record()); it.client.update(view(), [guard], null); expect(it.window.isOpen).toBe(false);
+  });
+  it('has their question answered first, before any talk with them or with somebody nearer', () => {
+    const interactions = new WorldInteractionRegistry<typeof held, never>(), { client } = screen(held), talk = vi.fn(), at = beside.position;
+    interactions.register('talk', () => [{ kind: 'merchant', stableId: 'merchant:guard', ...guardAt, prompt: 'talk', activate: talk }, { kind: 'merchant', stableId: 'merchant:near', x: at.x, y: at.y, prompt: 'talk', activate: talk }]);
+    interactions.register('town-law', () => client.interactions(view(), beside, [{ ...guard, ...guardAt }]));
+    expect(interactions.nearest(held, at.x, at.y)?.prompt).toBe('[E] Answer Town Guard');
   });
   it('says the price of each answer as the world will take it', () => {
     const worth = honestWorth(registry, good.item), notes = guardModel(law, held, view(), 'Town Guard').rows.map(({ note }) => note);

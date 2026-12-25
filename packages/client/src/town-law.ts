@@ -105,8 +105,9 @@ export class TownLawClient {
     const law = townLawOf(view.registry); if (law === null) return [];
     const { calls } = this.host, record = calls.own(), found: WorldInteraction<never>[] = [], day = realDay(view.micros);
     const near = (person: TownPerson | undefined): person is TownPerson => person !== undefined && person.spaceId === view.spaceId && Math.hypot(person.x - player.position.x, person.y - player.position.y) <= 3 * TILE_SIZE_FIXED;
-    const all = [...people], offer = (person: TownPerson, prompt: string, activate: () => void): void => { found.push({ kind: 'town_person', stableId: `town_person:${person.id}`, x: person.x, y: person.y, reachFixed: 3 * TILE_SIZE_FIXED, prompt, activate }); };
-    if (record?.soughtStage === 'held') { const guard = all.find(({ id }) => id === record.guard); if (near(guard)) offer(guard, `[E] Answer ${guard.displayName}`, () => { this.shut = false; this.showGuard(view, all); }); return found; }
+    const all = [...people], offer = (person: TownPerson, prompt: string, activate: () => void, exclusive = false): void => { found.push({ kind: 'town_person', stableId: `town_person:${person.id}`, x: person.x, y: person.y, reachFixed: 3 * TILE_SIZE_FIXED, priority: 0, exclusive, prompt, activate }); };
+    // Their question comes before everything else, also before what the guard would say to anybody.
+    if (record?.soughtStage === 'held') { const guard = all.find(({ id }) => id === record.guard); if (near(guard)) offer(guard, `[E] Answer ${guard.displayName}`, () => { this.shut = false; this.showGuard(view, all); }, true); return found; }
     const buyerId = view.registry.npcs.get(law.buyer.npc)?.runtimeId, buyer = all.find(({ id }) => String(id) === buyerId);
     if (near(buyer)) offer(buyer, `[E] Talk to ${buyer.displayName}`, () => {
       if (!onWatch(view.hour, law.buyer)) { this.host.tell(`Not now. I am here for business from ${law.buyer.fromHour} at night until ${law.buyer.untilHour}.`, 'info'); return; }
