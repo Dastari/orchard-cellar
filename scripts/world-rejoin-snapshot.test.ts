@@ -288,9 +288,9 @@ describe('world rejoin snapshot normalization', () => {
       'ownBoardOrders',
       'ownPartyInvites',
       'villageWork', 'villageThanks',
+      'seaDrift', 'seaHunt', 'passageRider',
       'fishBest',
       'ownRest',
-      'seaDrift', 'seaHunt', 'passageRider',
     ]);
     const tables = rawTables();
     tables['ownPlayerStatistics'] = [
