@@ -21,7 +21,7 @@ describe('the body of a great foe', () => {
   it('takes an arrow where it is seen', () => expect(foeTargetBox(giant, at)).toEqual({ left: 48 * T, right: 52 * T, top: 44 * T, bottom: 51 * T }));
   it('belongs to each boss in the content, and to nobody who is no larger than a person', () => {
     const registry = bootstrapContentRegistry();
-    for (const kind of ['river_giant', 'parasol_queen', 'rime_stag']) {
+    for (const kind of ['river_giant', 'parasol_queen', 'rime_stag', 'walking_ruin', 'storm_bird', 'crystal_wyrm']) {
       const body = runtimeHearthEnemyDefinition(registry, kind)!.body!;
       expect(body.wideTiles, kind).toBeGreaterThan(2); expect(body.wideTiles).toBeLessThanOrEqual(FOE_BODY_LIMITS.wideTiles);
     }

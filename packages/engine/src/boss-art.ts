@@ -1,6 +1,9 @@
 import giant from '../../assets/props/boss_river_giant.boss.json' with { type: 'json' };
 import queen from '../../assets/props/boss_parasol_queen.boss.json' with { type: 'json' };
 import stag from '../../assets/props/boss_rime_stag.boss.json' with { type: 'json' };
+import ruin from '../../assets/props/boss_walking_ruin.boss.json' with { type: 'json' };
+import bird from '../../assets/props/boss_storm_bird.boss.json' with { type: 'json' };
+import wyrm from '../../assets/props/boss_crystal_wyrm.boss.json' with { type: 'json' };
 import sporeling from '../../assets/props/boss_little_sporeling.boss.json' with { type: 'json' };
 import effects from '../../assets/props/boss_effects.boss.json' with { type: 'json' };
 import faces from '../../assets/props/boss_portraits.boss.json' with { type: 'json' };
@@ -29,7 +32,7 @@ export interface BossArt {
 }
 const bossArt = (data: unknown): BossArt => data as BossArt;
 /** By `npcKind` of the row in `enemies.json`. */
-export const BOSS_ART: Readonly<Record<string, BossArt>> = { rime_stag: bossArt(stag), parasol_queen: bossArt(queen), river_giant: bossArt(giant),
+export const BOSS_ART: Readonly<Record<string, BossArt>> = { rime_stag: bossArt(stag), parasol_queen: bossArt(queen), river_giant: bossArt(giant), walking_ruin: bossArt(ruin), storm_bird: bossArt(bird), crystal_wyrm: bossArt(wyrm),
   /** What the queen calls out of the stumps: small, but drawn in the same way. */
   sporeling: bossArt(sporeling) };
 /** What they throw and raise, what stays on the ground, and the marks of elites. */

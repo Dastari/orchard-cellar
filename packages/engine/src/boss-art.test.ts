@@ -45,7 +45,7 @@ describe('the drawings of the bosses', () => {
     expect(drawn.clips.defeat).toBeDefined();
     for (const [name, { frames }] of Object.entries(drawn.clips)) for (const frame of frames) expect(drawn.sheets[drawn.cells[frame]![0]], name).toBeDefined();
   });
-  it.each(['rime_stag', 'parasol_queen', 'river_giant'])('%s has an entrance and a change between its phases', kind => {
+  it.each(['rime_stag', 'parasol_queen', 'river_giant', 'walking_ruin', 'storm_bird', 'crystal_wyrm'])('%s has an entrance and a change between its phases', kind => {
     expect(BOSS_ART[kind]!.clips.entrance!.frames.length).toBeGreaterThanOrEqual(8);
     expect(BOSS_ART[kind]!.clips.phase!.frames.length).toBeGreaterThanOrEqual(6);
     expect(BOSS_FACES.clips[kind]).toBeDefined();

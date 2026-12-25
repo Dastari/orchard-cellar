@@ -3708,6 +3708,26 @@
     }
   },
   {
+    "id": "item:crown_shard",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Shard of the Singing Crown",
+    "icon": {
+      "asset": "icon_boss_crown_shard"
+    },
+    "quality": "legendary",
+    "maxStack": 99,
+    "tags": [
+      "item.material",
+      "item.resource",
+      "material.great_foe"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 560
+    }
+  },
+  {
     "id": "item:crucible",
     "kind": "item",
     "schemaVersion": 1,
@@ -15336,6 +15356,48 @@
     }
   },
   {
+    "id": "item:furniture_trophy_crystal_lamp",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "The Singing Crystal",
+    "icon": {
+      "asset": "prop_trophy_crystal_lamp"
+    },
+    "quality": "epic",
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.trophy"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 610
+    }
+  },
+  {
+    "id": "item:furniture_trophy_gate_bell",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "The Little Gate",
+    "icon": {
+      "asset": "prop_trophy_gate_bell"
+    },
+    "quality": "epic",
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.trophy"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 850
+    }
+  },
+  {
     "id": "item:furniture_trophy_parasol",
     "kind": "item",
     "schemaVersion": 1,
@@ -15375,6 +15437,27 @@
     "economy": {
       "buy": null,
       "sell": 270
+    }
+  },
+  {
+    "id": "item:furniture_trophy_storm_rod",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "The Storm Rod",
+    "icon": {
+      "asset": "prop_trophy_storm_rod"
+    },
+    "quality": "epic",
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.trophy"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 510
     }
   },
   {
@@ -15677,6 +15760,26 @@
     "economy": {
       "buy": 20,
       "sell": 5
+    }
+  },
+  {
+    "id": "item:gate_bronze",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bell Bronze of the Old Gate",
+    "icon": {
+      "asset": "icon_boss_gate_bronze"
+    },
+    "quality": "legendary",
+    "maxStack": 99,
+    "tags": [
+      "item.material",
+      "item.resource",
+      "material.great_foe"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 800
     }
   },
   {
@@ -28595,6 +28698,26 @@
     "economy": {
       "buy": null,
       "sell": 86
+    }
+  },
+  {
+    "id": "item:storm_plume",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Storm Plume",
+    "icon": {
+      "asset": "icon_boss_storm_plume"
+    },
+    "quality": "legendary",
+    "maxStack": 99,
+    "tags": [
+      "item.material",
+      "item.resource",
+      "material.great_foe"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 460
     }
   },
   {

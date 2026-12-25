@@ -13827,6 +13827,68 @@
     ]
   },
   {
+    "id": "recipe:furniture_trophy_crystal_lamp",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": false,
+    "output": {
+      "item": "item:furniture_trophy_crystal_lamp",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:crown_shard",
+        null
+      ],
+      [
+        "item:crystal_shard",
+        "item:crown_shard",
+        "item:crystal_shard"
+      ],
+      [
+        "item:cut_stone",
+        "item:cut_stone",
+        "item:cut_stone"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_trophy_gate_bell",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": false,
+    "output": {
+      "item": "item:furniture_trophy_gate_bell",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:cut_stone",
+        "item:gate_bronze",
+        "item:cut_stone"
+      ],
+      [
+        "item:cut_stone",
+        "item:rope",
+        "item:cut_stone"
+      ],
+      [
+        "item:cut_stone",
+        null,
+        "item:cut_stone"
+      ]
+    ]
+  },
+  {
     "id": "recipe:furniture_trophy_parasol",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -13880,6 +13942,37 @@
         "item:cut_stone",
         "item:cut_stone",
         "item:cut_stone"
+      ],
+      [
+        "item:cut_stone",
+        "item:cut_stone",
+        "item:cut_stone"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:furniture_trophy_storm_rod",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "requiresKnowledge": false,
+    "output": {
+      "item": "item:furniture_trophy_storm_rod",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:storm_plume",
+        "item:copper_bar",
+        "item:storm_plume"
+      ],
+      [
+        null,
+        "item:copper_bar",
+        null
       ],
       [
         "item:cut_stone",

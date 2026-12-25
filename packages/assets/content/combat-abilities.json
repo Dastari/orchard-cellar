@@ -89,6 +89,183 @@
     "clip": "attack"
   },
   {
+    "id": "combat_ability:bird_blades",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Falling Blades",
+    "form": "volley",
+    "aim": "target",
+    "reachTiles": 12,
+    "widthTiles": 0.9,
+    "degrees": 80,
+    "count": 5,
+    "windUpTicks": 22,
+    "activeTicks": 14,
+    "recoveryTicks": 14,
+    "cooldownTicks": 80,
+    "use": {
+      "minTiles": 2.5,
+      "weight": 120
+    },
+    "hit": {
+      "damagePermille": 800
+    },
+    "clip": "blades",
+    "projectile": "storm_feather"
+  },
+  {
+    "id": "combat_ability:bird_bolts",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Its Own Thunder",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 12,
+    "widthTiles": 1.2,
+    "count": 8,
+    "spreadTiles": 5.4,
+    "everyTicks": 4,
+    "windUpTicks": 28,
+    "activeTicks": 32,
+    "recoveryTicks": 12,
+    "cooldownTicks": 150,
+    "hit": {
+      "damagePermille": 900,
+      "status": {
+        "kind": "slowed",
+        "ticks": 20
+      },
+      "blockable": false
+    },
+    "clip": "bolts",
+    "projectile": "sky_bolt"
+  },
+  {
+    "id": "combat_ability:bird_clap",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Thunderclap",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 6.6,
+    "innerTiles": 2,
+    "windUpTicks": 26,
+    "activeTicks": 4,
+    "recoveryTicks": 10,
+    "cooldownTicks": 150,
+    "use": {
+      "maxTiles": 7
+    },
+    "hit": {
+      "damagePermille": 1200,
+      "pushTiles": 2
+    },
+    "opening": {
+      "when": "always",
+      "ticks": 44,
+      "damageTakenPermille": 1400
+    },
+    "clip": "clap",
+    "projectile": "sky_bolt"
+  },
+  {
+    "id": "combat_ability:bird_dive",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "The Dive",
+    "form": "charge",
+    "aim": "target",
+    "reachTiles": 14,
+    "widthTiles": 2.6,
+    "beyond": true,
+    "windUpTicks": 28,
+    "activeTicks": 14,
+    "recoveryTicks": 16,
+    "cooldownTicks": 130,
+    "use": {
+      "minTiles": 3,
+      "weight": 130
+    },
+    "hit": {
+      "damagePermille": 1400,
+      "pushTiles": 3
+    },
+    "opening": {
+      "when": "blocked",
+      "ticks": 90,
+      "damageTakenPermille": 1600
+    },
+    "clip": "dive",
+    "stoppable": false
+  },
+  {
+    "id": "combat_ability:bird_gust",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Wings of Wind",
+    "form": "cone",
+    "aim": "target",
+    "reachTiles": 8,
+    "degrees": 100,
+    "windUpTicks": 24,
+    "activeTicks": 8,
+    "recoveryTicks": 14,
+    "cooldownTicks": 120,
+    "hit": {
+      "damagePermille": 500,
+      "pushTiles": 4,
+      "blockable": false
+    },
+    "clip": "gust",
+    "projectile": "wind_gust"
+  },
+  {
+    "id": "combat_ability:bird_peck",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "The Beak",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 4.4,
+    "widthTiles": 1.6,
+    "windUpTicks": 16,
+    "activeTicks": 3,
+    "recoveryTicks": 16,
+    "cooldownTicks": 50,
+    "use": {
+      "maxTiles": 5,
+      "weight": 140
+    },
+    "hit": {
+      "damagePermille": 1300,
+      "pushTiles": 1
+    },
+    "clip": "peck",
+    "projectile": "ground_break"
+  },
+  {
+    "id": "combat_ability:bird_talons",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Talons",
+    "form": "arc",
+    "aim": "target",
+    "reachTiles": 4,
+    "degrees": 120,
+    "windUpTicks": 16,
+    "activeTicks": 3,
+    "recoveryTicks": 16,
+    "cooldownTicks": 70,
+    "use": {
+      "maxTiles": 4
+    },
+    "hit": {
+      "damagePermille": 1000,
+      "pushTiles": 1.5
+    },
+    "clip": "talons"
+  },
+  {
     "id": "combat_ability:crag_hurler_slam",
     "kind": "combat_ability",
     "schemaVersion": 1,
@@ -759,6 +936,199 @@
     "clip": "spin"
   },
   {
+    "id": "combat_ability:ruin_arrows",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Arrows from the Windows",
+    "form": "volley",
+    "aim": "target",
+    "reachTiles": 12,
+    "widthTiles": 0.8,
+    "degrees": 70,
+    "count": 5,
+    "windUpTicks": 22,
+    "activeTicks": 16,
+    "recoveryTicks": 14,
+    "cooldownTicks": 80,
+    "use": {
+      "minTiles": 3,
+      "weight": 120
+    },
+    "hit": {
+      "damagePermille": 700
+    },
+    "clip": "volley",
+    "projectile": "fire_arrow"
+  },
+  {
+    "id": "combat_ability:ruin_bell",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "The Bell",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 9,
+    "innerTiles": 2.8,
+    "windUpTicks": 34,
+    "activeTicks": 8,
+    "recoveryTicks": 18,
+    "cooldownTicks": 180,
+    "hit": {
+      "damagePermille": 1100,
+      "pushTiles": 2,
+      "status": {
+        "kind": "slowed",
+        "ticks": 50
+      },
+      "blockable": false
+    },
+    "clip": "bell",
+    "projectile": "bell_wave",
+    "stoppable": false
+  },
+  {
+    "id": "combat_ability:ruin_fall",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "The Tower Falls",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 5,
+    "widthTiles": 3.4,
+    "windUpTicks": 36,
+    "activeTicks": 5,
+    "recoveryTicks": 14,
+    "cooldownTicks": 220,
+    "use": {
+      "maxTiles": 7,
+      "weight": 140
+    },
+    "hit": {
+      "damagePermille": 1700,
+      "pushTiles": 3,
+      "blockable": false
+    },
+    "opening": {
+      "when": "always",
+      "ticks": 70,
+      "damageTakenPermille": 1600
+    },
+    "clip": "fall",
+    "projectile": "tower_break",
+    "stoppable": false
+  },
+  {
+    "id": "combat_ability:ruin_last_stones",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "The Rest of the Roof",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 12,
+    "widthTiles": 1.4,
+    "count": 8,
+    "spreadTiles": 5.4,
+    "everyTicks": 4,
+    "windUpTicks": 26,
+    "activeTicks": 32,
+    "recoveryTicks": 8,
+    "cooldownTicks": 150,
+    "hit": {
+      "damagePermille": 900,
+      "pushTiles": 0.5
+    },
+    "opening": {
+      "when": "always",
+      "ticks": 44,
+      "damageTakenPermille": 1500
+    },
+    "clip": "stones",
+    "projectile": "castle_stone"
+  },
+  {
+    "id": "combat_ability:ruin_stomp",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "The Leg Comes Down",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 4.6,
+    "widthTiles": 2.2,
+    "windUpTicks": 26,
+    "activeTicks": 3,
+    "recoveryTicks": 12,
+    "cooldownTicks": 110,
+    "use": {
+      "maxTiles": 5
+    },
+    "hit": {
+      "damagePermille": 1300,
+      "pushTiles": 2
+    },
+    "opening": {
+      "when": "always",
+      "ticks": 38,
+      "damageTakenPermille": 1400
+    },
+    "clip": "stomp",
+    "projectile": "tower_break"
+  },
+  {
+    "id": "combat_ability:ruin_stones",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Stones from the Roof",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 12,
+    "widthTiles": 1.4,
+    "count": 6,
+    "spreadTiles": 4.8,
+    "everyTicks": 5,
+    "windUpTicks": 28,
+    "activeTicks": 30,
+    "recoveryTicks": 14,
+    "cooldownTicks": 140,
+    "hit": {
+      "damagePermille": 900,
+      "pushTiles": 0.5
+    },
+    "patch": {
+      "ground": "rubble",
+      "ticks": 160,
+      "everyTicks": 20,
+      "damagePermille": 100,
+      "status": {
+        "kind": "slowed",
+        "ticks": 24
+      }
+    },
+    "clip": "stones",
+    "projectile": "castle_stone"
+  },
+  {
+    "id": "combat_ability:ruin_sweep",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "The Portcullis",
+    "form": "arc",
+    "aim": "target",
+    "reachTiles": 4.8,
+    "degrees": 160,
+    "windUpTicks": 20,
+    "activeTicks": 4,
+    "recoveryTicks": 18,
+    "cooldownTicks": 80,
+    "use": {
+      "maxTiles": 4.8
+    },
+    "hit": {
+      "damagePermille": 900,
+      "pushTiles": 3
+    },
+    "clip": "sweep"
+  },
+  {
     "id": "combat_ability:shore_crab_claw",
     "kind": "combat_ability",
     "schemaVersion": 1,
@@ -1063,5 +1433,190 @@
       }
     },
     "clip": "special"
+  },
+  {
+    "id": "combat_ability:wyrm_bite",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "The Bite",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 5,
+    "widthTiles": 1.8,
+    "windUpTicks": 18,
+    "activeTicks": 3,
+    "recoveryTicks": 16,
+    "cooldownTicks": 60,
+    "use": {
+      "maxTiles": 5
+    },
+    "hit": {
+      "damagePermille": 1200,
+      "pushTiles": 1
+    },
+    "clip": "bite",
+    "projectile": "crystal_shard_land"
+  },
+  {
+    "id": "combat_ability:wyrm_breath",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Breath of Splinters",
+    "form": "cone",
+    "aim": "target",
+    "reachTiles": 8,
+    "degrees": 54,
+    "windUpTicks": 26,
+    "activeTicks": 20,
+    "recoveryTicks": 14,
+    "cooldownTicks": 120,
+    "hit": {
+      "damagePermille": 950,
+      "status": {
+        "kind": "slowed",
+        "ticks": 40
+      },
+      "blockable": false
+    },
+    "clip": "breath",
+    "projectile": "crystal_spike"
+  },
+  {
+    "id": "combat_ability:wyrm_dive",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Through the Rock",
+    "form": "leap",
+    "aim": "target",
+    "reachTiles": 13,
+    "widthTiles": 2.4,
+    "hidden": true,
+    "windUpTicks": 22,
+    "activeTicks": 34,
+    "recoveryTicks": 8,
+    "cooldownTicks": 170,
+    "use": {
+      "minTiles": 1.5,
+      "weight": 130
+    },
+    "hit": {
+      "damagePermille": 1500,
+      "pushTiles": 2.5
+    },
+    "opening": {
+      "when": "always",
+      "ticks": 54,
+      "damageTakenPermille": 1500
+    },
+    "clip": "dive",
+    "projectile": "crystal_mound",
+    "stoppable": false
+  },
+  {
+    "id": "combat_ability:wyrm_hunt",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "It Hunts by Sound",
+    "form": "leap",
+    "aim": "target",
+    "reachTiles": 13,
+    "widthTiles": 2,
+    "hidden": true,
+    "windUpTicks": 14,
+    "activeTicks": 24,
+    "recoveryTicks": 8,
+    "cooldownTicks": 70,
+    "use": {
+      "minTiles": 1.5,
+      "weight": 150
+    },
+    "hit": {
+      "damagePermille": 1300,
+      "pushTiles": 2
+    },
+    "opening": {
+      "when": "always",
+      "ticks": 34,
+      "damageTakenPermille": 1700
+    },
+    "clip": "dive",
+    "projectile": "crystal_mound",
+    "stoppable": false
+  },
+  {
+    "id": "combat_ability:wyrm_shards",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "The Crown Bursts",
+    "form": "volley",
+    "aim": "target",
+    "reachTiles": 10,
+    "widthTiles": 0.8,
+    "degrees": 330,
+    "count": 12,
+    "windUpTicks": 30,
+    "activeTicks": 16,
+    "recoveryTicks": 14,
+    "cooldownTicks": 150,
+    "hit": {
+      "damagePermille": 900
+    },
+    "opening": {
+      "when": "always",
+      "ticks": 44,
+      "damageTakenPermille": 1500
+    },
+    "clip": "shards",
+    "projectile": "crystal_shard",
+    "stoppable": false
+  },
+  {
+    "id": "combat_ability:wyrm_spires",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "The Floor Hums",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 12,
+    "widthTiles": 1.3,
+    "count": 9,
+    "spreadTiles": 5.6,
+    "everyTicks": 4,
+    "windUpTicks": 26,
+    "activeTicks": 36,
+    "recoveryTicks": 12,
+    "cooldownTicks": 150,
+    "hit": {
+      "damagePermille": 900,
+      "pushTiles": 0.5
+    },
+    "patch": {
+      "ground": "rubble",
+      "ticks": 260,
+      "everyTicks": 200,
+      "shelter": true
+    },
+    "clip": "spires",
+    "projectile": "crystal_spike"
+  },
+  {
+    "id": "combat_ability:wyrm_tail",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "The Tail from Below",
+    "form": "line",
+    "aim": "target",
+    "reachTiles": 7,
+    "widthTiles": 2,
+    "windUpTicks": 22,
+    "activeTicks": 4,
+    "recoveryTicks": 16,
+    "cooldownTicks": 90,
+    "hit": {
+      "damagePermille": 1000,
+      "pushTiles": 2
+    },
+    "clip": "tail",
+    "projectile": "ground_break"
   }
 ]

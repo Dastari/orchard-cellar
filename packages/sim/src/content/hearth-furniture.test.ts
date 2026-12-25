@@ -18,10 +18,10 @@ describe('base furniture catalogue contracts', () => {
     expect(ids.filter(id => id.startsWith('furniture_tower_'))).toHaveLength(75);
     expect(ids.filter(id => id.startsWith('furniture_old_house_'))).toHaveLength(100);
     expect(ids.filter(id => SMALL_HOME.test(id))).toHaveLength(34);
-    expect(ids.filter(id => id.startsWith('furniture_trophy_'))).toHaveLength(3);
+    expect(ids.filter(id => id.startsWith('furniture_trophy_'))).toHaveLength(6);
     expect(ids.filter(id => id.startsWith('furniture_') && !OF_A_SET.test(id))).toHaveLength(101);
     expect(ids.filter(id => !id.startsWith('furniture_'))).toEqual(['delver_memorial_planter', 'weather_glass']);
-    expect(ids).toHaveLength(315);
+    expect(ids).toHaveLength(318);
     for (const suffix of ['rustic_chest', 'rustic_bookshelf', 'rustic_cupboard', 'townhouse_wardrobe', 'townhouse_bookcase', 'townhouse_cabinet']) {
       expect(registry.objects.get(`object:furniture_${suffix}`)?.components.container).toMatchObject({ slotCount: 16, access: 'private' });
     }

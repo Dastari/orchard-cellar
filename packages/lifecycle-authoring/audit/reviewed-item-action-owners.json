@@ -501,8 +501,11 @@
       "item:furniture_townhouse_wardrobe",
       "item:furniture_townhouse_washstand",
       "item:furniture_trophy_antlers",
+      "item:furniture_trophy_crystal_lamp",
+      "item:furniture_trophy_gate_bell",
       "item:furniture_trophy_parasol",
       "item:furniture_trophy_river_heart",
+      "item:furniture_trophy_storm_rod",
       "item:weather_glass"
     ],
     "reducers": [

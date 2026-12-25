@@ -43,7 +43,7 @@ describe('what a boss throws and raises', () => {
 });
 
 describe('the content of the bosses', () => {
-  const bosses = ['river_giant', 'parasol_queen', 'rime_stag', 'sporeling'].map(kind => [kind, registry.enemies.get(`enemy:${kind}`)!] as const);
+  const bosses = ['river_giant', 'parasol_queen', 'rime_stag', 'walking_ruin', 'storm_bird', 'crystal_wyrm', 'sporeling'].map(kind => [kind, registry.enemies.get(`enemy:${kind}`)!] as const);
   it.each(bosses)('%s has a picture and an effect for all it can do', (kind, enemy) => {
     const art = BOSS_ART[kind]!, ids = new Set([...enemy.abilities ?? [], ...(enemy.phases ?? []).flatMap(phase => [...phase.abilities, ...(phase.opens === undefined ? [] : [phase.opens])])]);
     expect(ids.size).toBeGreaterThan(0);

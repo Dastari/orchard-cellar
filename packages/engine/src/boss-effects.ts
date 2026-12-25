@@ -22,9 +22,12 @@ const TICKS_PER_SECOND = 20, TILE = TILE_SIZE_FIXED / FIXED_UNITS_PER_PIXEL;
 /** How long what is thrown is under way before it strikes, from how high it leaves, and how much higher it goes. */
 const FLIGHT: Readonly<Record<string, { readonly ticks: number; readonly from: number; readonly rise: number; readonly falls?: true }>> = {
   bridge_stone: { ticks: 12, from: 96, rise: 46 }, small_cap: { ticks: 14, from: 84, rise: 74 }, icicle: { ticks: 8, from: 170, rise: 0, falls: true },
+  castle_stone: { ticks: 14, from: 150, rise: 52 },
 };
-/** What is one thing that runs along its line. Everything else on a line breaks out of the ground behind the blow. */
-const RUNS = new Set(['wave', 'ice_shard']);
+/** What is one thing that runs along its line, and how it ends. Everything else on a line breaks out of the ground behind the blow. */
+const RUNS: Readonly<Record<string, string>> = { wave: 'wave_end', ice_shard: 'icicle_land', fire_arrow: 'fire_arrow_land', storm_feather: 'storm_feather_land', crystal_shard: 'crystal_shard_land' };
+/** What breaks out round something that comes up again from under the ground. */
+const SURFACES: Readonly<Record<string, string>> = { sink_mound: 'root_burst', crystal_mound: 'crystal_spike' };
 
 /** The part of the wind-up after which the body lets go, so that a throw is seen before the stone lands. */
 export const flightTicks = (ability: CombatAbilityFields): number =>
@@ -49,7 +52,9 @@ export function blowEffects(ability: CombatAbilityFields, cast: AbilityCast, ela
   const loops = (clip: string, x: number, y: number, lift = 0, flip = false): void => {
     pieces.push({ clip, frame: Math.floor(elapsed * (art.clips[clip]?.fps ?? 8) / TICKS_PER_SECOND), x, y, lift, flip });
   };
-  const land = art.clips[`${name}_land`] === undefined ? name : `${name}_land`;
+  /** Wind that blows to the side has a drawing of its own. */
+  const aside = name === 'wind_gust' && Math.abs(cast.targetX - cast.originX) >= Math.abs(cast.targetY - cast.originY);
+  const land = aside ? 'wind_side' : art.clips[`${name}_land`] === undefined ? name : `${name}_land`;
 
   if (ability.form === 'lob' || ability.form === 'patch') {
     const flight = FLIGHT[name], ticks = flightTicks(ability);
@@ -70,7 +75,7 @@ export function blowEffects(ability: CombatAbilityFields, cast: AbilityCast, ela
       const way = (elapsed - strikes) / Math.max(1, cast.activeTicks - 1);
       loops(name, fromX + (x - fromX) * way, fromY + (y - fromY) * way);
     }
-    const around = ability.hidden === true ? 'root_burst' : land;
+    const around = ability.hidden === true ? SURFACES[name] ?? land : land;
     for (let index = 0; index < 8; index += 1) { const turn = index / 8 * Math.PI * 2, far = (ability.widthTiles ?? 1) * TILE * 0.72; once(around, lands + index % 3, x + Math.cos(turn) * far, y + Math.sin(turn) * far, index % 2 === 1); }
     return pieces;
   }
@@ -81,7 +86,7 @@ export function blowEffects(ability: CombatAbilityFields, cast: AbilityCast, ela
       const count = Math.max(1, Math.round(half * 2 * far / (TILE * 1.7)));
       for (let index = 0; index < count; index += 1) {
         const turn = middle - half + (index + 0.5 + (share(row, index) - 0.5) * 0.5) / count * half * 2, away = far + (share(index, row) - 0.5) * TILE * 0.5;
-        once(land, strikes + (far - inner) / (reach - inner) * Math.min(6, cast.activeTicks), fromX + Math.cos(turn) * away, fromY + Math.sin(turn) * away, share(row, index + 9) > 0.5);
+        once(land, strikes + (far - inner) / (reach - inner) * Math.min(6, cast.activeTicks), fromX + Math.cos(turn) * away, fromY + Math.sin(turn) * away, aside ? cast.targetX < cast.originX : share(row, index + 9) > 0.5);
       }
     }
     return pieces.sort((a, b) => a.y - b.y);
@@ -91,14 +96,14 @@ export function blowEffects(ability: CombatAbilityFields, cast: AbilityCast, ela
   for (const line of abilityLines(ability, cast)) {
     const toX = line.to.x / FIXED_UNITS_PER_PIXEL, toY = line.to.y / FIXED_UNITS_PER_PIXEL, dx = toX - fromX, dy = toY - fromY, length = Math.hypot(dx, dy);
     const way = (elapsed - strikes) / Math.max(1, cast.activeTicks);
-    if (RUNS.has(name)) {
+    if (RUNS[name] !== undefined) {
       const sideways = Math.abs(dx) >= Math.abs(dy), at = [fromX + dx * way, fromY + dy * way] as const;
       if (way >= 0 && way < 1) {
         if (name === 'wave') loops(sideways ? 'wave_side' : 'wave_front', at[0], at[1], 0, sideways && dx < 0);
         // Eight headings are drawn, clockwise from the right.
         else pieces.push({ clip: name, frame: (Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8, x: at[0], y: at[1], lift: 12, flip: false });
       }
-      once(name === 'wave' ? 'wave_end' : 'icicle_land', strikes + cast.activeTicks, toX, toY);
+      once(RUNS[name], strikes + cast.activeTicks, toX, toY);
       continue;
     }
     const step = TILE * 1.05, count = Math.max(1, Math.floor(length / step));

@@ -375,6 +375,106 @@
     }
   },
   {
+    "id": "enemy:crystal_wyrm",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "crystal_wyrm",
+    "displayName": "The Crystal Wyrm",
+    "npcKind": "crystal_wyrm",
+    "health": 1250,
+    "damageCenti": 1700,
+    "pattern": "charge",
+    "rangeTiles": 4,
+    "aggroTiles": 0,
+    "body": {
+      "wideTiles": 4,
+      "highTiles": 7
+    },
+    "speedPermille": 900,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 10
+    },
+    "drops": [
+      {
+        "item": "item:crown_shard",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:crystal_shard",
+        "minimum": 8,
+        "maximum": 14,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:cut_amethyst",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 3500
+      }
+    ],
+    "phases": [
+      {
+        "name": "A Light in the Rock",
+        "abilities": [
+          "combat_ability:wyrm_bite",
+          "combat_ability:wyrm_breath",
+          "combat_ability:wyrm_tail",
+          "combat_ability:wyrm_dive"
+        ],
+        "enterClip": "entrance",
+        "cueTicks": 60
+      },
+      {
+        "name": "The Crown Rings",
+        "enter": {
+          "healthBelowPermille": 650
+        },
+        "abilities": [
+          "combat_ability:wyrm_shards",
+          "combat_ability:wyrm_spires",
+          "combat_ability:wyrm_dive",
+          "combat_ability:wyrm_bite",
+          "combat_ability:wyrm_breath"
+        ],
+        "opens": "combat_ability:wyrm_shards",
+        "enterClip": "phase",
+        "cueTicks": 36
+      },
+      {
+        "name": "Without Its Crown",
+        "enter": {
+          "healthBelowPermille": 300
+        },
+        "abilities": [
+          "combat_ability:wyrm_hunt",
+          "combat_ability:wyrm_spires",
+          "combat_ability:wyrm_bite",
+          "combat_ability:wyrm_tail"
+        ],
+        "opens": "combat_ability:wyrm_hunt",
+        "speedPermille": 1300,
+        "enterClip": "shed",
+        "cueTicks": 44
+      }
+    ],
+    "rank": "boss",
+    "level": 38,
+    "resist": {
+      "poisoned": 700,
+      "chilled": 600,
+      "slowed": 600,
+      "rooted": 1000,
+      "afraid": 1000
+    }
+  },
+  {
     "id": "enemy:ember_cowling",
     "kind": "enemy",
     "schemaVersion": 1,
@@ -1027,6 +1127,204 @@
       "combat_ability:sporeling_puff"
     ],
     "level": 30
+  },
+  {
+    "id": "enemy:storm_bird",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "storm_bird",
+    "displayName": "The Storm Bird",
+    "npcKind": "storm_bird",
+    "health": 1200,
+    "damageCenti": 1650,
+    "pattern": "charge",
+    "rangeTiles": 4,
+    "aggroTiles": 0,
+    "body": {
+      "wideTiles": 3,
+      "highTiles": 6
+    },
+    "speedPermille": 1700,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 10
+    },
+    "drops": [
+      {
+        "item": "item:storm_plume",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:feather",
+        "minimum": 6,
+        "maximum": 10,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:cut_topaz",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 2500
+      }
+    ],
+    "phases": [
+      {
+        "name": "High in the Wind",
+        "abilities": [
+          "combat_ability:bird_gust",
+          "combat_ability:bird_blades",
+          "combat_ability:bird_talons",
+          "combat_ability:bird_dive"
+        ],
+        "movement": "circle",
+        "enterClip": "entrance",
+        "cueTicks": 56
+      },
+      {
+        "name": "The Storm Breaks",
+        "enter": {
+          "healthBelowPermille": 650
+        },
+        "abilities": [
+          "combat_ability:bird_bolts",
+          "combat_ability:bird_dive",
+          "combat_ability:bird_clap",
+          "combat_ability:bird_blades",
+          "combat_ability:bird_gust"
+        ],
+        "opens": "combat_ability:bird_bolts",
+        "movement": "circle",
+        "enterClip": "phase",
+        "cueTicks": 36
+      },
+      {
+        "name": "On Its Feet",
+        "enter": {
+          "healthBelowPermille": 300
+        },
+        "abilities": [
+          "combat_ability:bird_peck",
+          "combat_ability:bird_clap",
+          "combat_ability:bird_bolts"
+        ],
+        "opens": "combat_ability:bird_clap",
+        "speedPermille": 1200,
+        "enterClip": "grounded",
+        "cueTicks": 44
+      }
+    ],
+    "rank": "boss",
+    "level": 35,
+    "resist": {
+      "chilled": 500,
+      "slowed": 500,
+      "rooted": 1000,
+      "afraid": 1000
+    }
+  },
+  {
+    "id": "enemy:walking_ruin",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "walking_ruin",
+    "displayName": "The Walking Ruin",
+    "npcKind": "walking_ruin",
+    "health": 1400,
+    "damageCenti": 1800,
+    "pattern": "charge",
+    "rangeTiles": 4,
+    "aggroTiles": 0,
+    "body": {
+      "wideTiles": 4,
+      "highTiles": 7
+    },
+    "speedPermille": 650,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 10
+    },
+    "drops": [
+      {
+        "item": "item:gate_bronze",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:cut_stone",
+        "minimum": 6,
+        "maximum": 10,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:cut_ruby",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 3500
+      }
+    ],
+    "phases": [
+      {
+        "name": "The Gate Is Shut",
+        "abilities": [
+          "combat_ability:ruin_stomp",
+          "combat_ability:ruin_sweep",
+          "combat_ability:ruin_arrows"
+        ],
+        "enterClip": "entrance",
+        "cueTicks": 60
+      },
+      {
+        "name": "The Bell Calls",
+        "enter": {
+          "healthBelowPermille": 700
+        },
+        "abilities": [
+          "combat_ability:ruin_bell",
+          "combat_ability:ruin_stones",
+          "combat_ability:ruin_fall",
+          "combat_ability:ruin_sweep",
+          "combat_ability:ruin_arrows"
+        ],
+        "opens": "combat_ability:ruin_bell",
+        "enterClip": "phase",
+        "cueTicks": 36
+      },
+      {
+        "name": "On Its Knees",
+        "enter": {
+          "healthBelowPermille": 320
+        },
+        "abilities": [
+          "combat_ability:ruin_last_stones",
+          "combat_ability:ruin_bell",
+          "combat_ability:ruin_sweep"
+        ],
+        "opens": "combat_ability:ruin_last_stones",
+        "speedPermille": 950,
+        "enterClip": "breaks",
+        "cueTicks": 44
+      }
+    ],
+    "rank": "boss",
+    "level": 50,
+    "resist": {
+      "poisoned": 1000,
+      "chilled": 700,
+      "slowed": 700,
+      "rooted": 1000,
+      "afraid": 1000
+    }
   },
   {
     "id": "enemy:web_spider",
