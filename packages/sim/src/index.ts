@@ -286,6 +286,8 @@ export * from './grimoire.js';
 export * from './content/place-definition.js';
 export * from './content/guild-definition.js';
 export * from './guilds.js';
+export * from './content/gear-set-definition.js';
+export * from './gear-sets.js';
 export * from './content/gear-catalogue.js';
 export * from './item-gear.js';
 export * from './content/runtime-traversal.js';

@@ -1,0 +1,2 @@
+- Clothes that belong together now form sets. Wear two, four or six pieces and they do more than each piece alone. The card of a piece shows how many you would wear and what the set gives.
+- Winterhide, the first new set: hood, parka, mitts, trousers, boots and a wolf pelt, made of hide and wool at the workbench. It keeps you warm.

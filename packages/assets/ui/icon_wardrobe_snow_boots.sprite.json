@@ -1,0 +1,73 @@
+{
+  "name": "icon_wardrobe_snow_boots",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....00.00000000.",
+        "...0100221123340",
+        "..03341331442440",
+        "...042334355667.",
+        "...8799777777a8.",
+        "...87b9bcccbdd8.",
+        "...e9bbcccbfdf8.",
+        "...egbbffffhfa8.",
+        "...eig9jjh7haa8.",
+        ".88ii77jjh7haa8.",
+        "8iiiikkjjhh7aa8.",
+        "8iiiikkjjhh7aaa8",
+        "8777777777777778",
+        "0111111111126660",
+        "044445555550000.",
+        ".0000000000....."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#332c3e",
+    "1": "#ffffff",
+    "2": "#574e60",
+    "3": "#f3eee0",
+    "4": "#ddd6c9",
+    "5": "#bbb1ae",
+    "6": "#8a8088",
+    "7": "#3a1520",
+    "8": "#260d1a",
+    "9": "#dc4a42",
+    "a": "#6b2c26",
+    "b": "#420c26",
+    "c": "#b52a36",
+    "d": "#7c1830",
+    "e": "#2c081c",
+    "f": "#f56c55",
+    "g": "#ffa184",
+    "h": "#9c4a2e",
+    "i": "#f9c680",
+    "j": "#cc7638",
+    "k": "#e99d52"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_snow_boots.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_snow_boots.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

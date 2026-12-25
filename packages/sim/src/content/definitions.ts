@@ -1,5 +1,6 @@
 import { parseGearDefinition, type GearContentDefinition, type GearDefinitionId } from './gear-definition.js';
 import { parsePlaceFields, type PlaceContentDefinition, type PlaceDefinitionId } from './place-definition.js';
+import { parseGearSetFields, type GearSetContentDefinition, type GearSetDefinitionId } from './gear-set-definition.js';
 import { parseGuildFields, type GuildContentDefinition, type GuildDefinitionId } from './guild-definition.js';
 import { parseCombatAbilityFields, type CombatAbilityContentDefinition, type CombatAbilityDefinitionId } from './combat-ability-definition.js';
 import { parseSpellFields, type SpellContentDefinition, type SpellDefinitionId } from './spell-definition.js';
@@ -112,7 +113,7 @@ export const SUPPORTED_CONTENT_KINDS = [
   'npc', 'dialogue', 'quest', 'balance', 'progression',
   'crop', 'creature', 'spawn', 'space', 'skill_tree', 'effect', 'statistic',
   'upgrade', 'balance_group', 'resource',
-  'loadout', 'enemy', 'encounter', 'world_rules', 'gear', 'machine', 'spell', 'spell_trail', 'place', 'land_rules', 'guild', 'combat_ability',
+  'loadout', 'enemy', 'encounter', 'world_rules', 'gear', 'machine', 'spell', 'spell_trail', 'place', 'land_rules', 'guild', 'combat_ability', 'gear_set',
 ] as const;
 export type SupportedContentKind = typeof SUPPORTED_CONTENT_KINDS[number];
 
@@ -156,7 +157,8 @@ export type ContentDefinitionId =
   | PlaceDefinitionId
   | LandRulesDefinitionId
   | GuildDefinitionId
-  | CombatAbilityDefinitionId;
+  | CombatAbilityDefinitionId
+  | GearSetDefinitionId;
 
 export interface ContentDefinitionRow {
   readonly id: string;
@@ -482,7 +484,8 @@ export type SupportedContentDefinition =
   | PlaceContentDefinition
   | LandRulesContentDefinition
   | GuildContentDefinition
-  | CombatAbilityContentDefinition;
+  | CombatAbilityContentDefinition
+  | GearSetContentDefinition;
 
 /** Canonical durable/wire shape. Parser defaults remain enumerable in the
  * runtime model; only redundant default-equal source bytes are omitted. */
@@ -988,6 +991,11 @@ export function parseCombatAbilityDefinition(json: string | unknown): CombatAbil
   return Object.freeze({ ...base(source, 'combat_ability'), ...parseCombatAbilityFields(source) }) as CombatAbilityContentDefinition;
 }
 
+export function parseGearSetDefinition(json: string | unknown): GearSetContentDefinition {
+  const source = definitionRecord(json, 'gear_set');
+  return Object.freeze({ ...base(source, 'gear_set'), ...parseGearSetFields(source) }) as GearSetContentDefinition;
+}
+
 export function parseGuildDefinition(json: string | unknown): GuildContentDefinition {
   const source = definitionRecord(json, 'guild');
   return Object.freeze({ ...base(source, 'guild'), ...parseGuildFields(source) }) as GuildContentDefinition;
@@ -1431,6 +1439,7 @@ export function parseContentDefinition(kind: string, json: string | unknown): Su
     case 'land_rules': return parseLandRulesDefinition(json);
     case 'guild': return parseGuildDefinition(json);
     case 'combat_ability': return parseCombatAbilityDefinition(json);
+    case 'gear_set': return parseGearSetDefinition(json);
     default: return fail('kind_mismatch', '$.kind', `unsupported definition kind ${kind}`);
   }
 }

@@ -1,0 +1,64 @@
+{
+  "name": "icon_wardrobe_wolf_pelt",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....00000000....",
+        "..000121123000..",
+        "0045225112221670",
+        "0445525118211660",
+        "0495555118111600",
+        ".005552aa211100.",
+        "...0558223110...",
+        "...0553b21110...",
+        "..05553bb11110..",
+        ".055555b2311310.",
+        ".055553bb311110.",
+        "0455500bb001110.",
+        ".0450.013200160.",
+        ".000...01330000.",
+        ".......081600...",
+        "........00060..."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#090814",
+    "1": "#7b8094",
+    "2": "#0f0e1e",
+    "3": "#33344e",
+    "4": "#ffffff",
+    "5": "#b3b8c4",
+    "6": "#ddd6c9",
+    "7": "#bbb1ae",
+    "8": "#50536c",
+    "9": "#f3eee0",
+    "a": "#1f0e1c",
+    "b": "#1e1e34"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_wolf_pelt.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_wolf_pelt.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
