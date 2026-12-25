@@ -1,6 +1,8 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { WILD_LANDS, WILD_MIX, WILD_PIECES, WILD_VIEW, wildChoice, wildPieces } from './north-wild.js';
+
+// This package does without the types of Node, so its file reader is named here.
+const node: string = 'node:fs', { readFileSync } = await import(node) as { readFileSync(file: URL, encoding: 'utf8'): string };
 
 const content = (path: string): unknown => JSON.parse(readFileSync(new URL(`../../assets/${path}`, import.meta.url), 'utf8'));
 const groups = (asset: string): Record<string, readonly unknown[]> => (content(`props/${asset}.sprite.json`) as { frames: Record<string, readonly unknown[]> }).frames;

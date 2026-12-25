@@ -1,6 +1,8 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SIGHT_NAMES, sightPieces } from './north-sights.js';
+
+// This package does without the types of Node, so its file reader is named here.
+const node: string = 'node:fs', { readFileSync } = await import(node) as { readFileSync(file: URL, encoding: 'utf8'): string };
 
 const assets = new URL('../../assets/', import.meta.url), bounds = (JSON.parse(readFileSync(new URL('content/object-bounds.json', assets), 'utf8')) as { objects: Record<string, { feet: readonly (readonly number[])[] }> }).objects;
 const groups = (asset: string): Record<string, readonly unknown[]> => (JSON.parse(readFileSync(new URL(`props/${asset}.sprite.json`, assets), 'utf8')) as { frames: Record<string, readonly unknown[]> }).frames;
