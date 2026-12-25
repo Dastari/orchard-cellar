@@ -39,7 +39,8 @@ export function attachAtlasDetail(image: HTMLImageElement, filename: string, ind
     const bands = (density: ArtDensity): readonly ArtDetailBand[] => (files[density] ?? []).map(([y, height, file, peers]) => ({ y, height,
       key: file, bytes: image.naturalWidth * height * density * density * 4, ...(peers === undefined ? {} : { peers }),
       load: async () => {
-        const detail = await loadArtImage(`/generated/${file}`, `detail atlas image ${file}`);
+        // The page has something to show without it, so art that is still missing goes first.
+        const detail = await loadArtImage(`/generated/${file}`, `detail atlas image ${file}`, true);
         if (detail.naturalWidth !== image.naturalWidth * density || detail.naturalHeight !== height * density) {
           throw new Error(`Detail band does not match its native page: ${file}`);
         }

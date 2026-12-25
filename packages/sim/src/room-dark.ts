@@ -8,7 +8,10 @@ const isDoor = (part: RoomPlanRoom | RoomPlanDoor): part is RoomPlanDoor => 'bou
 
 /** The room somebody has just set foot in for the first time, or null. A doorway is no room: one sees the next room from inside it. */
 export function newRoomAt(plan: RoomPlan, seen: { has(id: string): boolean }, x: number, y: number): string | null {
-  if (plan.dark !== true) return null;
+  return plan.dark === true ? unknownRoomAt(plan, seen, x, y) : null;
+}
+/** The same in a place that remembers its rooms for another reason, as one where somebody sees only what the eye reaches. */
+export function unknownRoomAt(plan: RoomPlan, seen: { has(id: string): boolean }, x: number, y: number): string | null {
   const part = roomAt(plan, x, y);
   return part === undefined || isDoor(part) || seen.has(part.id) ? null : part.id;
 }
