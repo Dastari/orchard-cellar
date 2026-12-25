@@ -160,3 +160,28 @@ it('preserves the old eighth as the new quarter in triple meter on the live cloc
   live.tick(song.lengthSeconds);
   expect(setIntensity.mock.calls.map(c => c[1])).toEqual([song.secondsAt(16), song.secondsAt(28)]);
 });
+
+it('preloads only the pinned recording and reuses its root and offset on resume', async () => {
+  const song = compileSong(source);
+  const zone = { ...sampleZone('upright', 60, 1), file: 'preview_take.mp3', root: 60, offset: 0.012 };
+  const bank = new SampleBank();
+  const fetcher = vi.fn().mockResolvedValue({ ok: true, arrayBuffer: async () => new ArrayBuffer(1) });
+  const param = { linearRampToValueAtTime: vi.fn(), setValueAtTime: vi.fn() };
+  const node = { gain: param, connect: vi.fn().mockReturnThis() };
+  const player = { ...node, detune: param, playbackRate: { value: 0 }, start: vi.fn(), stop: vi.fn() };
+  const context = {
+    decodeAudioData: vi.fn().mockResolvedValue({ length: 300, numberOfChannels: 1 }),
+    createGain: () => node, createBufferSource: () => player,
+  } as unknown as BaseAudioContext;
+  vi.stubGlobal('fetch', fetcher);
+  try {
+    await bank.prepare(context, song, '/test/', new Map(song.notes.map(note => [note, zone])));
+    expect(fetcher.mock.calls.map(([url]) => url)).toEqual(['/test/preview_take.mp3']);
+    bank.play(context, { note: song.notes[0]!, channel: song.channels[0]!, start: 2, duration: 0.5,
+      velocity: 0.9, resumed: true }, {} as AudioNode, new Set());
+    expect(player.playbackRate.value).toBe(1);
+    expect(player.start).toHaveBeenCalledWith(2, 0.012);
+    await bank.prepare(context, song);
+    expect(fetcher).toHaveBeenLastCalledWith('/generated/music/upright_60_soft.mp3', expect.anything());
+  } finally { vi.unstubAllGlobals(); }
+});

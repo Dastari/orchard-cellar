@@ -10,10 +10,11 @@ import { arrangeForDevice, compileSong, Sequencer } from '@orchard/engine/audio/
 import { planJoin, bridge, inKey, markers, type ExitKind } from '@orchard/engine/audio/transitions';
 import type { CompiledSong } from '@orchard/engine/audio/sequencer';
 import type { SongSource } from '@orchard/engine/audio/types';
+import { previewZones, type PreviewRecording } from './render-music-preview.js';
 
 declare global {
   interface Window {
-    renderSong(song: SongSource, sampleRate: number, passes: number, report: string, light: boolean): Promise<void>;
+    renderSong(song: SongSource, sampleRate: number, passes: number, report: string, light: boolean, preview: boolean): Promise<void>;
   }
 }
 
@@ -69,7 +70,10 @@ function levelStats(left: Float32Array, right: Float32Array, sampleRate: number)
   };
 }
 
-window.renderSong = async (song, sampleRate, passes, report, light) => {
+window.renderSong = async (song, sampleRate, passes, report, light, preview) => {
+  const recordings: PreviewRecording[] | undefined = preview
+    ? await (await fetch('/output/music-preview/samples.json')).json()
+    : undefined;
   // Listening walks use exactly the same tempo map, joins and decks as gameplay.
   const walk = (song as SongSource & { journey?: { song: string; step?: number; until?: number; kind?: ExitKind }[] }).journey;
   const parts: { cue: CompiledSong; at: number; step: number; stop: number; fade: boolean }[] = [];
@@ -118,7 +122,7 @@ window.renderSong = async (song, sampleRate, passes, report, light) => {
   let voices = 0;
   const timelines: { sequencer: Sequencer; stop: number }[] = [];
   for (const { cue, at, step, stop, fade } of parts) {
-    await mixer.samples.prepare(context, cue, '/packages/assets/music/');
+    await mixer.samples.prepare(context, cue, '/packages/assets/music/', recordings && previewZones(cue, recordings));
     const deck = mixer.createDeck(cue);
     deck.fadeTo(1, 0.001, at, 1);
     if (fade) deck.fadeTo(0, 0.12, stop, 1);
