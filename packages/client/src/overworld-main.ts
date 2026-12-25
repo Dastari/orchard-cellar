@@ -590,7 +590,7 @@ function readHomesteadMenus() {
   touchControls.setPreferences(controlPreferences());
 }
 function canDonateApples() {
-  return !touchControlsBlocked() && nearWillowCart(activeSpaceDefinition.spaceId, predicted?.position)
+  return !touchControlsBlocked() && nearWillowCart(activeSpaceDefinition.spaceId, predicted?.position, worldCollision)
     && freightView(network.willowCart)?.idle === true;
 }
 function donateToBramble() {
@@ -1943,7 +1943,7 @@ function companyAction(group: string, row: string | null, action: string): { rea
   return friend !== undefined && action === 'drop' ? { does: network.dropFriend(friend.id), says: group === 'asked' ? 'You said no' : 'Taken off your list' } : null;
 }
 function companyAvailable(): boolean {
-  return retainedUiAvailable() && overworldUi.openWindow === null && !characterNamePrompt.isActive && !npcInteractionUi.active && !tradeUi.active && !onlinePlayersVisible && !chatOverlay.isOpen && !villageBoard.open && !fishBook.open;
+  return retainedUiAvailable() && overworldUi.openWindow === null && !characterNamePrompt.isActive && !npcInteractionUi.active && !tradeUi.active && !onlinePlayersVisible && !chatOverlay.isOpen && !villageBoard.open && !fishBook.open && !workBoard.open;
 }
 let companyCall: string | null = null;
 function setCompanyOpen(open: boolean): void {

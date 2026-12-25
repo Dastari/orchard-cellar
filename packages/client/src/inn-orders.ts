@@ -1,6 +1,7 @@
 import { TILE_SIZE_FIXED } from '@orchard/sim';
 import type { UiWorkBoardModel, UiWorkTab } from '@orchard/ui/game';
 import { decodeInnServiceNotice, type InnServiceProjection } from '../../sim/src/living/inn-service.js';
+import { failureToastText, type FailureWording } from './failure-wording.js';
 import type { OverworldConnection } from './net/overworld-connection.js';
 import { boardAction, readWorkNotice } from './shortage-contracts.js';
 import { townStores, workCart, workJob, workPlaces, workSupper, type WorkOrder } from './work-board-model.js';
@@ -10,6 +11,11 @@ type Network = Pick<OverworldConnection, 'innBoard' | 'innOrder' | 'shipment' | 
  * places and checks who stands there. */
 const PLACES = { landing: [204, 400], farm: [128, 457], kitchen: [165, 390], stable: [109, 445] } as const;
 const INN = 65520;
+/** What the world answers in words of its own trade, said in those of the board. */
+const REFUSALS: FailureWording = [['visit the stable loading pad', 'Stand close to Bramble, on foot'], ['freight_unavailable', 'Bramble is on the road. Try again when the cart is back'],
+  ['finish the current shipment', 'Your last apples are not collected yet'],
+  ['quest_delivery_items_missing', 'You do not carry enough for this'],
+  ['visit the collection point', 'Go to the place where your apples wait'], ['shipment changed', 'This has changed. Look again'], ['shipment unavailable', 'This has changed. Look again'], ['no open shipment', 'This has changed. Look again'], ['order changed', 'The board has changed. Look again']];
 
 /** Reads the board of Willowharbour for the player who stands there, and carries what the player answers to the world. */
 export class WorkDesk {
@@ -67,7 +73,7 @@ export class WorkDesk {
     const { stores, news } = townStores(notice, registry);
     return { title: supper ? supper.innName : 'Willowharbour', standing: `Good name: ${reputation}`,
       jobs: [...live].sort((a, b) => Number(b.issuer === speaker) - Number(a.issuer === speaker)).map(offer => workJob(offer, registry, tick, offer.status === 'open' && this.aside.has(offer.shortageId))),
-      supper: supper && workSupper(supper, speaker), cart: workCart(this.network.shipment, this.near('stable')),
+      supper: supper && workSupper(supper, speaker), cart: position.spaceId === 0 ? workCart(this.network.shipment, this.near('stable')) : null,
       places: workPlaces(registry, place => this.near(place) || place === 'kitchen' && position.spaceId === INN), stores, news: [...news, ...(live.length < offers.length ? ['The time of a job has run out. Look again for new work.'] : [])], busy: this.busy, said: this.said };
   }
 
@@ -81,7 +87,7 @@ export class WorkDesk {
       if (order.kind === 'cart') await this.network.shipFreight(order.action, this.network.shipment?.lotId ?? '');
       else await this.network.innOrder(order.kind === 'town' ? order.action : boardAction(offers, { shortageId: order.job, revision, action: order.action }), revision);
       this.said = { good: true, text: id === 'check' ? 'The board is up to date.' : order.kind === 'job' && order.action === 'complete' ? 'Thank you. You are paid.' : 'Done.' };
-    } catch (error) { this.said = { good: false, text: error instanceof Error ? error.message : 'That does not work just now.' }; }
+    } catch (error) { this.said = { good: false, text: failureToastText(error, REFUSALS) }; }
     finally { this.busy = false; this.onChange(); }
   }
   /** The next time the board opens, old answers are gone. */

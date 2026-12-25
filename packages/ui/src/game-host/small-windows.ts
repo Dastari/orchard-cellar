@@ -36,7 +36,7 @@ export class GameSmallWindows {
     }
     this.root.setZoom(inventoryMenuZoom(screen.touch, screen.width, screen.height, true)); this.root.resize(screen.width, screen.height);
     const { width, height } = this.root.viewport;
-    this.ferry?.arrangeFerry(width, height, screen.touch); this.rewards?.arrangeRewards(width, height, screen.touch); this.root.arrange();
+    this.ferry?.arrangeFerry(width, height, screen.touch); this.rewards?.arrangeRewards(width, height, screen.touch, this.root.zoom); this.root.arrange();
     if (opened !== null) this.root.focus.set(opened);
   }
   private mount(view: UiElement): void {

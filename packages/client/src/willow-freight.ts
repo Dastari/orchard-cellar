@@ -3,19 +3,21 @@ import {
   occupiedFreight,
   type Freight,
 } from "@orchard/sim/living/freight";
-import { TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, tileTargetBounds, type CollisionMap } from "@orchard/sim";
+import { combatSegmentObstructed, TILE_SIZE_FIXED, TOPSIDE_SPACE_ID, tileTargetBounds, type CollisionMap } from "@orchard/sim";
 import { paintCart } from "@orchard/ui/willow-cart-render";
 import type { WorldInteraction } from "./world-interactions.js";
 import bramble from "../../assets/characters/horse_cf_bramble.sprite.json";
 
-export function nearWillowCart(spaceId: number, position?: { x: number; y: number }) {
-  return spaceId === TOPSIDE_SPACE_ID && !!position &&
-    Math.hypot(position.x / TILE_SIZE_FIXED - 109.5, position.y / TILE_SIZE_FIXED - 445.5) <= 2;
+const PAD = { x: 109.5 * TILE_SIZE_FIXED, y: 445.5 * TILE_SIZE_FIXED };
+/** The question the world asks before it takes the apples: at most two tiles off, and nothing in between. */
+export function nearWillowCart(spaceId: number, position?: { x: number; y: number }, collision?: CollisionMap) {
+  return spaceId === TOPSIDE_SPACE_ID && !!position && Math.hypot(position.x - PAD.x, position.y - PAD.y) <= 2 * TILE_SIZE_FIXED
+    && !(collision && combatSegmentObstructed(position, PAD, collision));
 }
 
 /** Giving apples to the cart is an action like any other: the key, or the button of the thumb. It never takes the key from a person or a door. */
 export function willowCartInteractions(free: boolean, donate: () => void): WorldInteraction<never>[] {
-  return free ? [{ kind: "willow-cart", stableId: "willow-cart", x: 109.5 * TILE_SIZE_FIXED, y: 445.5 * TILE_SIZE_FIXED, last: true, prompt: "[E] Donate 2 apples", activate: donate }] : [];
+  return free ? [{ kind: "willow-cart", stableId: "willow-cart", ...PAD, last: true, prompt: "[E] Donate 2 apples", activate: donate }] : [];
 }
 
 type Row = { motion: string; item: string; quantity: number };

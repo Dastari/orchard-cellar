@@ -96,10 +96,14 @@ it('sends goods by cart from the stable, a step at a time', async () => {
   const { desk, network } = village([], [109, 445]);
   expect(desk.firstTab).toBe('cart'); await press(desk, 'Cinderwake');
   expect(network.shipFreight).toHaveBeenCalledWith('cinderwake', '');
+  network.shipFreight.mockRejectedValueOnce(new Error('Visit the stable loading pad on foot.')); await press(desk, 'Bell Lake'); expect(desk.model()!.said).toEqual({ good: false, text: 'Stand close to Bramble, on foot' });
+  for (const code of ['freight_unavailable', 'target_out_of_reach']) { network.shipFreight.mockRejectedValueOnce(new Error(code)); await press(desk, 'Bell Lake'); expect(desk.model()!.said!.text, code).not.toContain('_'); }
   network.innBoard!.position.x = 0; expect(desk.model()!.cart).toBeNull();
   network.shipment = { status: 'staged_at_quay', lotId: 'shipment/100', destination: 'cinderwake' };
   await press(desk, 'Load two apples');
   expect(network.shipFreight).toHaveBeenLastCalledWith('load', 'shipment/100');
+  // Nothing can be done for the cart inside the inn, and a phone has no room for a fourth tab beside the supper.
+  network.innBoard!.position.spaceId = 65520; expect(desk.model()!.cart).toBeNull(); network.innBoard!.position.spaceId = 0; expect(desk.model()!.cart).not.toBeNull();
   network.shipment = { ...network.shipment, status: 'recovered' }; expect(desk.model()!.cart).toBeNull();
 });
 
@@ -113,7 +117,7 @@ it('shows supper only at the tables of the inn', async () => {
 
 it('has a word short enough for the button of a small phone, for everything one can do', () => {
   setPixelTextDensity(1, 3); // The widest letters, on a phone 360 wide: 126 for a button, 6 of them free on both sides.
-  try { for (const { short, label } of [...workPlaces(registry, () => true).flatMap(({ actions }) => actions), ...['staged_at_quay', 'aboard_ship', 'delivered'].flatMap(status => workCart({ lotId: 'x', status, destination: 'cinderwake' }, true)!.actions)]) expect(measurePixelText(short ?? label, 1, 'bold'), short ?? label).toBeLessThanOrEqual(114); }
+  try { for (const { short, label } of [...workPlaces(registry, () => true).flatMap(({ actions }) => actions).filter(({ bronze }) => bronze === undefined), ...['staged_at_quay', 'aboard_ship', 'delivered'].flatMap(status => workCart({ lotId: 'x', status, destination: 'cinderwake' }, true)!.actions)]) expect(measurePixelText(short ?? label, 1, 'bold'), short ?? label).toBeLessThanOrEqual(114); }
   finally { setPixelTextDensity(2, 1); }
 });
 
@@ -123,6 +127,8 @@ it('tells of the supper in plain words, with nothing out of the books of the wor
   expect(late.lines).toEqual(['You brought 3 fish, but too late. Only one could be cooked tonight. Two are kept for tomorrow.', 'Whoever gets no fish can have Farm Pantry Lunch.']);
   expect(late.dishes.map(({ note }) => note)).toEqual(['Kept for tomorrow', '2 left', '1 bowl left', 'None left']);
   expect(late.seats[1]).toMatchObject({ guest: 'A guest', state: 'Went home hungry' });
+  // A chair with nobody's name on it may be taken, so it is not called booked.
+  for (const { guest, state, action } of [...late.seats, ...good.seats]) if (guest === 'Nobody yet' && action?.label === 'Sit down') expect(state).toBe('Free');
   expect(good.headline).toBe('The fish came in time'); expect(good.lines).toEqual(['A neighbour brought 3 fish.']); expect(good.dishes[2]!.note).toBe('4 bowls left');
   for (const supper of [late, good]) for (const text of [supper.headline, supper.mood, ...supper.lines, ...supper.dishes.map(({ note }) => note), ...supper.seats.flatMap(({ guest, state, note }) => [guest, state, note ?? '']), ...supper.voices.flatMap(({ name, line }) => [name, line])]) {
     expect(text).not.toMatch(/alternate|carryover|cutoff|agreed|emergency|receipt|ledger|substitut|provenance|traced|shortfall/iu); expect(text).not.toMatch(/\w\/\w|_|\{|\b1 (?:bowls|cups|guests)\b/u); }

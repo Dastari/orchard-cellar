@@ -16,7 +16,7 @@ export interface UiFerryWindowOptions { readonly model: UiFerryModel; /** The id
 export interface UiFerryWindowElement extends UiWindowElement {
   updateFerry(model: UiFerryModel): void; arrangeFerry(width: number, height: number, touch: boolean): void;
 }
-const WIDE = 236, FRAME_WIDTH = 34, FRAME_HEIGHT = 52, SAIL = 66;
+const WIDE = 236, FRAME_WIDTH = 34, FRAME_HEIGHT = 52, SAIL = 66, SAIL_TOUCH = 44;
 
 /** The board at a ferry dock: every shore it sails to, with what waits there, and a button to sail. */
 export function uiFerryWindow(options: UiFerryWindowOptions): UiFerryWindowElement {
@@ -27,7 +27,7 @@ export function uiFerryWindow(options: UiFerryWindowOptions): UiFerryWindowEleme
   const buttons: UiElement[] = [];
   const shore = (entry: UiFerryModel['shores'][number], index: number): UiElement => {
     const button = uiButton({ id: `ferry.sail.${entry.id}`, label: room.touch ? 'Sail' : `[${index + 1}] Sail`, ariaLabel: `${index + 1}. ${entry.name}${entry.dangerous ? ', dangerous' : ''}`, tone: entry.dangerous ? 'danger' : 'success', disabled: model.pending,
-      layout: { width: uiFixed(SAIL), height: uiFixed(room.touch ? 28 : 22), padding: 0, shrink: 0 }, onPress: () => options.onSail(index) });
+      layout: { width: uiFixed(room.touch ? SAIL_TOUCH : SAIL), height: uiFixed(room.touch ? 28 : 22), padding: 0, shrink: 0 }, onPress: () => options.onSail(index) });
     buttons.push(button);
     return uiCard({ kind: 'paper', layout: { direction: 'row', align: 'center', gap: 6 }, children: [
       uiFlex({ direction: 'column', gap: 2, grow: 1, shrink: 1, minWidth: uiFixed(0) }, [uiText(entry.name, { role: 'header', wrap: true, layout: { alignSelf: 'stretch' } }),
