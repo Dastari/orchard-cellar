@@ -130,7 +130,8 @@ export function stepTrespass(rule: TrespassRule, before: Trespass | null, now: T
   if (stay?.stage === 'asked' && tick < stay.dueTick) return { row: stay };
   if (stay?.stage === 'called' && now.sought) return { row: stay };
   const unseen: Trespass = stay?.stage === 'unseen' ? stay : { area, stage: 'unseen', sinceTick: stay?.sinceTick ?? tick, dueTick: 0n, asked };
-  if (!now.seen) return { row: unseen };
+  // Whoever asked looks up in the next moment. Until then nobody is told that nobody sees them.
+  if (!now.seen) return { row: stay?.stage === 'asked' && tick < stay.dueTick + BigInt(now.rate) ? stay : unseen };
   // Asked as often as the rule says, with time to go each time. Only then somebody calls.
   if (asked >= rule.askSeconds.length) return { row: { ...unseen, stage: 'called', dueTick: 0n }, says: 'intruder' };
   return { row: { ...unseen, stage: 'asked', dueTick: after(rule.askSeconds[asked]!), asked: asked + 1 }, says: 'leave' };

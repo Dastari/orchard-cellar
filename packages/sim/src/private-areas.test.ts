@@ -69,8 +69,9 @@ describe('what happens there', () => {
   const asked = (more: Partial<Trespass> = {}): Trespass => ({ area: 'private_area:a', stage: 'asked', sinceTick: 0n, dueTick: 400n, asked: 1, ...more });
   it('says nothing twice while there is time to go', () => { expect(stepTrespass(rule, asked(), now(399, { seen: true }))).toEqual({ row: asked() }); expect(stepTrespass(rule, asked(), now(400, { seen: true }))).toMatchObject({ row: { asked: 2, dueTick: 600n }, says: 'leave' }); });
   it('gives the last seconds of a word whether or not somebody looks at the very moment they are over', () => {
-    const unseen = stepTrespass(rule, asked(), now(400)).row!; expect(unseen.stage).toBe('unseen');
-    expect(stepTrespass(rule, unseen, now(401, { seen: true }))).toMatchObject({ row: { stage: 'asked', asked: 2 }, says: 'leave' });
+    expect(stepTrespass(rule, asked(), now(419))).toEqual({ row: asked() });
+    const unseen = stepTrespass(rule, asked(), now(420)).row!; expect(unseen.stage).toBe('unseen');
+    expect(stepTrespass(rule, unseen, now(421, { seen: true }))).toMatchObject({ row: { stage: 'asked', asked: 2 }, says: 'leave' });
   });
   it('counts one time and not two for somebody who goes from one closed area into the next', () => expect(stepTrespass(rule, asked(), now(100, { area: 'private_area:b', seen: true })).row).toMatchObject({ area: 'private_area:b', asked: 1, stage: 'asked' }));
   it('starts again after it was forgotten', () => { const left = asked({ stage: 'left', dueTick: 500n, asked: 2 }); expect(stepTrespass(rule, left, now(499, { seen: true })).says).toBe('intruder'); expect(stepTrespass(rule, left, now(500, { seen: true }))).toMatchObject({ says: 'leave', row: { asked: 1 } }); });

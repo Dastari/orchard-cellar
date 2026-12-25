@@ -12,12 +12,12 @@ const record = (more: Partial<TownRecord> = {}): TownRecord => ({ takenGoods: []
 const beside = { position: { x: good.x * TILE / 16, y: good.y * TILE / 16 + TILE / 2 }, low: true };
 const EAST = BigInt(registry.npcs.get('npc:town_guard_east')!.runtimeId), BUYER = BigInt(registry.npcs.get(law.buyer.npc)!.runtimeId);
 
-function screen(first?: TownRecord) {
+function screen(first?: TownRecord, signed = false) {
   let work: TownLockRecord | undefined, lockOpen = false; const shownLocks: GameLockModel[] = [], lockWindow = { get isOpen() { return lockOpen; }, open: (next: GameLockModel) => { lockOpen = true; shownLocks.push(next); }, refresh: (next: GameLockModel) => { shownLocks.push(next); }, close: () => { lockOpen = false; } };
   let own = first, isOpen = false, model: GameTownModel | undefined, act: ((row: string, action: string) => void) | undefined;
   const calls = { own: () => own, ask: vi.fn(), take: vi.fn(), letGo: vi.fn(), putBack: vi.fn(), settle: vi.fn(), sell: vi.fn(), clear: vi.fn(), lock: () => work, begin: vi.fn(), pin: vi.fn(), ease: vi.fn() }, tell = vi.fn(), sound = vi.fn();
   const window = { get isOpen() { return isOpen; }, open: (next: GameTownModel, then: typeof act) => { isOpen = true; model = next; act = then; }, refresh: (next: GameTownModel) => { model = next; }, close: () => { isOpen = false; } };
-  const client = new TownLawClient({ calls, tell, sound, window, lockWindow, suspend: vi.fn() });
+  const client = new TownLawClient({ calls, tell, sound, window, lockWindow, suspend: vi.fn(), signed: () => signed });
   const offers = (who = beside, at = view(), people: Parameters<TownLawClient['interactions']>[2] = []) => client.interactions(at, who, people).filter(({ stableId }) => stableId === 'town_good:smith_goblet' || stableId.startsWith('town_person'));
   return { lockWindow, shownLocks, work: (next: TownLockRecord | undefined) => { work = next; }, client, calls, tell, sound, window, offers, set: (next: TownRecord | undefined) => { own = next; }, model: () => model, press: (row: string, action: string) => act!(row, action) };
 }
@@ -67,6 +67,9 @@ describe('a guard', () => {
     const worth = honestWorth(registry, good.item), notes = guardModel(law, held, view(), 'Town Guard').rows.map(({ note }) => note);
     expect(notes[0]).toContain(`${Math.ceil(worth / 10)} bronze`); expect(notes[1]).toContain(`${worth * 2} bronze`); expect(notes[2]).toContain('2 minutes');
     expect(guardModel(law, held, view({ purse: 0n }), 'Town Guard').rows.map(({ note }) => note.startsWith('Free'))).toEqual([true, true, true]);
+  });
+  it('says that a guard was called, unless the sign of the place says it already', () => {
+    for (const signed of [false, true]) { const it = screen(record(), signed); it.client.update(view(), [], null); it.set(record({ soughtStage: 'sought' })); it.client.update(view(), [], null); expect(it.sound).toHaveBeenCalledWith('seen'); expect(it.tell).toHaveBeenCalledTimes(signed ? 0 : 1); }
   });
   it('lets the player know how long they still sit', () => { expect(screen(record({ soughtStage: 'sitting', soughtDueTick: 700n })).client.sitting(view())).toBe('Watch room. 30 seconds left'); expect(screen().client.sitting(view())).toBeNull(); });
 });

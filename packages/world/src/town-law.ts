@@ -357,7 +357,8 @@ function watchRooms(ctx: Context, services: TownServices, law: TownLawDefinition
       else if (npc.wanderDirection === 'working') facing = calmLook(npc.id, tick, ahead(registry, npc)).facing;
       if (facing !== npc.facing && !npc.moving && !guard) env.write({ ...npc, facing, authorityTick: tick });
       const found = watch.look({ ...npc, facing }, guard ? law.senses.guards : law.senses.people, false, minded.length === 0 ? takers : [...new Set([...takers, ...minded.map(({ one }) => one)])]);
-      if (found.mood === 'doubt' && doubt === null) say(ctx, law, npc, 'wonder', tick);
+      // Nobody wonders who that is whom they have just spoken to.
+      if (found.mood === 'doubt' && doubt === null && !minded.some(({ one }) => ctx.db.trespass.identity.find(one.identity)?.seenBy === npc.id)) say(ctx, law, npc, 'wonder', tick);
       if (found.mood !== 'sure') continue;
       const key = found.towards.identity.toHexString(), hand = hands.get(key), name = nameOf(ctx, found.towards.identity), now = nowOf(ctx);
       if (hand === undefined || ctx.db.town_hand.identity.find(hand.identity)?.stage !== hand.stage) {

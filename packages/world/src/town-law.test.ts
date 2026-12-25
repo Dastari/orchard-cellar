@@ -73,7 +73,7 @@ function town({ calendarTick = NOON, purse = 100_000n } = {}) {
   const carry = () => { reach(); step(80); expect(taken()).toMatchObject({ carried: true }); };
   /** Held by a guard with the goblet under the coat. */
   const caught = () => { carry(); db.town_sought.held.set('me', { identity: me, stage: 'held', sinceTick: tick, dueTick: tick + 1_200n, spaceId: SMITHY, x: 0, y: 0, seenTick: tick, besideTick: tick, guard: EAST }); person(EAST, SMITHY, 16, 24, 'left'); db.town_guard.held.set(String(EAST), { npcId: EAST, leg: 0, via: -1, target: me, goal: '', path: [], retryTick: 0n, waitTick: 0n, misses: 0 }); };
-  return { ctx, services, db, writes, bag, found, stand, person, step, hears, ask, take, reach, carry, caught, name, sought, taken, hand, purseNow, guard, inside: () => db.trespass.held.get('me'), welcome: (more: Partial<AreaGuest>) => { guest = { ...guest, ...more }; }, clock: (at: bigint) => { hour = at; }, leaveGame: (gone: boolean) => { away = gone; }, mount: (on: boolean) => { mounted = on; }, trusted: (step: number) => { trust = step; }, minutes: (count: number) => { tick += BigInt(count * 1_200); } };
+  return { ctx, services, db, writes, bag, found, stand, person, step, hears, ask, take, reach, carry, caught, name, sought, taken, hand, purseNow, guard, said, inside: () => db.trespass.held.get('me'), welcome: (more: Partial<AreaGuest>) => { guest = { ...guest, ...more }; }, clock: (at: bigint) => { hour = at; }, leaveGame: (gone: boolean) => { away = gone; }, mount: (on: boolean) => { mounted = on; }, trusted: (step: number) => { trust = step; }, minutes: (count: number) => { tick += BigInt(count * 1_200); } };
 }
 
 describe('taking a thing of the town', () => {
@@ -397,7 +397,8 @@ describe('where one should not be', () => {
     it.step(140); expect(it.inside()).toMatchObject({ stage: 'asked', asked: 2, seenBy: EAST });
     for (let n = 0; n < 40 && it.db.player_position.held.get('me')!['spaceId'] === SMITHY; n += 1) it.step(20);
     expect(it.db.player_position.held.get('me')).toMatchObject({ spaceId: STREET }); expect(it.hears('leadOut')).toBe(true);
-    // A guard does not call for a guard.
+    // A guard does not call for a guard, and wonders at most once: before the first word.
+    expect(it.said().filter(line => law.words.wonder.includes(line)).length).toBeLessThanOrEqual(1);
     expect(it.hears('intruder')).toBe(false);
   });
   it('lets the guard go on with their round once the stranger has gone', () => {
