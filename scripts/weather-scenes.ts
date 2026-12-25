@@ -1,4 +1,5 @@
 import { writeFile } from 'node:fs/promises';
+import { loadavg } from 'node:os';
 import { join } from 'node:path';
 import { AUTHORITY_TICKS_PER_DAY, dayProgressAtClockTime } from '../packages/sim/src/index.js';
 import { RAIN_FORCES, rainForceName, rainLookAt, type RainForce } from '../packages/sim/src/rain-look.js';
@@ -100,14 +101,16 @@ export const WEATHER_SCENES: Readonly<Record<string, (stage: Stage) => Promise<v
     const seen = await wander(stage, who, ahead, 8000), { profile } = await tools.send('Profiler.stop');
     await writeFile(join(stage.out, 'rain.cpuprofile'), JSON.stringify({ ...profile, frames: seen.length }));
   },
-  /** RAIN_ROADS=x,y,KeyD;x,y,KeyA: the cost of walking and riding there, dry and in the rain. RAIN_WEBGL=1: the other way of drawing. */
+  /** RAIN_ROADS=x,y,KeyD;x,y,KeyA: the cost of walking and riding there, dry and in the rain, RAIN_TIMES times back to back, with the load of the computer
+   * beside it. RAIN_WEBGL=1: the other way of drawing. */
   async rainroads(stage) {
     const webgl = process.env['RAIN_WEBGL'] === '1', told: object[] = [], ms = Number(process.env['RAIN_MS'] ?? 6000);
     const who = await stage.join(`Ride${Date.now().toString(36).slice(-4)}`, 'desktop', undefined, webgl ? async page => { await page.addInitScript(`localStorage.setItem('orchard.video.experimental-webgl', 'true')`); } : undefined);
     await who.look(Number(process.env['WEATHER_ZOOM'] ?? 2)); if (process.env['RAIN_SETUP']) await who.page.evaluate(process.env['RAIN_SETUP']);
     const roads = (process.env['RAIN_ROADS'] ?? '122,449,KeyA').split(';').map(road => road.split(',') as [string, string, string]);
     for (const on of (process.env['RAIN_ON'] ?? 'foot,horse').split(',')) {
-      for (const force of (process.env['RAIN_FORCES'] ?? 'dry,downpour').split(',')) {
+      const forces = (process.env['RAIN_FORCES'] ?? 'dry,downpour').split(',');
+      for (const force of Array.from({ length: Number(process.env['RAIN_TIMES'] ?? 1) }, () => forces).flat()) {
         await rain(stage, force === 'dry' ? null : force as RainForce, NOON); const seen: number[][] = [];
         for (const [x, y, ahead] of roads) {
           await near(who, Number(x), Number(y)); if (on === 'horse') { await who.lever('ride' as never, 'horse', 0); await stage.sleep(600); }
@@ -115,7 +118,7 @@ export const WEATHER_SCENES: Readonly<Record<string, (stage: Stage) => Promise<v
         }
         const of = (at: number) => { const values = seen.map(one => one[at]!); return [part(values, .5), part(values, .95), part(values, 1)]; };
         const far = seen.slice(1).reduce((sum, one, n) => { const step = Math.hypot(one[5]! - seen[n]![5]!, one[6]! - seen[n]![6]!); return step < 2 ? sum + step : sum; }, 0);
-        told.push({ on, force, webgl, frames: seen.length, tiles: Math.round(far), ...Object.fromEntries(PARTS.map((id, at) => [id, of(at)])), frame: of(3), apart: of(4), long: seen.filter(one => one[3]! > 33).length });
+        told.push({ on, force, webgl, load: Math.round(loadavg()[0]!), frames: seen.length, tiles: Math.round(far), ...Object.fromEntries(PARTS.map((id, at) => [id, of(at)])), frame: of(3), apart: of(4), long: seen.filter(one => one[3]! > 33).length });
         console.log(JSON.stringify(told.at(-1))); await who.shot(`ride-${on}-${force}${webgl ? '-gl' : ''}`);
       }
     }
