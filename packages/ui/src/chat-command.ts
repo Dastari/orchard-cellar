@@ -7,6 +7,7 @@ export type ParsedChatSubmission =
   | { readonly kind: 'chat'; readonly body: string }
   | { readonly kind: 'whisper'; readonly playerName: string; readonly body: string }
   | { readonly kind: 'reply'; readonly body: string }
+  | { readonly kind: 'party'; readonly body: string }
   | { readonly kind: 'speech'; readonly speechKind: 'say' | 'shout'; readonly body: string }
   /** Only for people who test the game. */
   | { readonly kind: 'test-scene' }
@@ -54,6 +55,10 @@ export function parseChatSubmission(
   if (reply !== null) return reply.length > 0
     ? { kind: 'reply', body: reply }
     : { kind: 'error', message: 'Usage: /reply <message>' };
+  const party = commandBody(body, ['party', 'p']);
+  if (party !== null) return party.length > 0
+    ? { kind: 'party', body: party }
+    : { kind: 'error', message: 'Usage: /party <message>' };
   const say = commandBody(body, ['say']);
   if (say !== null) return say.length > 0
     ? { kind: 'speech', speechKind: 'say', body: say }
@@ -97,6 +102,8 @@ export function chatCommandSuggestions(
     { name: 'w', usage: '/w <player> <message>' },
     { name: 'reply', usage: '/reply <message>' },
     { name: 'r', usage: '/r <message>' },
+    { name: 'party', usage: '/party <message>' },
+    { name: 'p', usage: '/p <message>' },
     ...(canAdministerWorld ? [{ name: 'testscene', usage: '/testscene  Plays a scene only you see' }] : []),
   ];
   const lower = value.toLocaleLowerCase('en-US');

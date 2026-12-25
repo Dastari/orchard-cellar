@@ -9,7 +9,8 @@
   ],
   "explicitSelectedKinds": [
     "empty",
-    "field_map"
+    "field_map",
+    "sea_chart"
   ],
   "derivedCapabilityRules": [
     {
@@ -260,6 +261,16 @@
       "classification": "pure-presentation",
       "status": "keep",
       "reason": "Opens the local exploration view without sending a selected-item command."
+    },
+    {
+      "id": "open-sea-chart",
+      "anchor": "selectedUseKind === 'sea_chart'",
+      "selectedKinds": [
+        "sea_chart"
+      ],
+      "classification": "pure-presentation",
+      "status": "keep",
+      "reason": "Opens the chart of the water this player has sailed. Drawing a stream on it is a request of its own."
     }
   ],
   "specializedSurfaces": [

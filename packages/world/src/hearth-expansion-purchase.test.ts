@@ -39,9 +39,10 @@ function fixture() {
     player_wallet:{identity:{find:()=>wallet,update:(next:typeof wallet)=>{writes.push('wallet');wallet=next;}}},
     world_clock:{id:{find:()=>({authorityTick:10n})}},
     player_seat:{identity:{find:(identity:string)=>identity==='guest'?seatCustody:null}},
+    horse_cart:{by_chunk:{filter:()=>[]}},
     homestead:{spaceId:{find:()=>null,update:(next:typeof home)=>{writes.push('home');home=next;}}},
   }};
-  const collisionDependencies={...sim,createAuthoritySpaceCollisionMap,machineCatalogue,workshopObstacles,
+  const collisionDependencies={...sim,cartObstacles:()=>[],createAuthoritySpaceCollisionMap,machineCatalogue,workshopObstacles,
     chestMigrationReadsUsePlaceables:()=>true,
     instanceForSpace:()=>home,contentRegistry:()=>registry,
     publishedRuntime:()=>null,

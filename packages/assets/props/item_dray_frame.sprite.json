@@ -1,0 +1,65 @@
+{
+  "name": "item_dray_frame",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "...11........11.",
+        "...151.......151",
+        "...151.......151",
+        "...1511111111751",
+        ".11006222260001.",
+        "170222262220021.",
+        "17026222262001..",
+        "17000000000001..",
+        "10000099200001..",
+        "11840811844041..",
+        "18000031400001..",
+        "1000003100a0031.",
+        "17000001000001..",
+        ".1000031800031..",
+        ".113311.11341...",
+        "...11.....11...."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#331522",
+    "1": "#260f1c",
+    "2": "#d68d49",
+    "3": "#44475f",
+    "4": "#17162a",
+    "5": "#b06436",
+    "6": "#5a2726",
+    "7": "#f3bb6b",
+    "8": "#bfc4cb",
+    "9": "#86412b",
+    "a": "#62677f"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_dray_frame.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_dray_frame.hd2.png"
+}
