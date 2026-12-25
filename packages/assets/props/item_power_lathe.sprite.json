@@ -1,0 +1,78 @@
+{
+  "name": "item_power_lathe",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "...000..........",
+        "..099g0.........",
+        ".0900hf0........",
+        "09hc7c0a0.......",
+        "0g07bc0a0...00..",
+        "0g2728810770190.",
+        ".0fh228elele160.",
+        ".4aa61855555160.",
+        ".4k2228b5jj5160.",
+        ".4k3d28b7nm7160.",
+        ".02222000989110.",
+        ".01111111111110.",
+        "02223333333d2220",
+        "0ii23333333d2550",
+        "0f64444444444660",
+        ".00..........00."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#17162a",
+    "2": "#1e0d1c",
+    "3": "#763f38",
+    "4": "#160916",
+    "5": "#ffcb3a",
+    "6": "#44475f",
+    "7": "#3a1018",
+    "8": "#1d2140",
+    "9": "#eef0ee",
+    "a": "#62677f",
+    "b": "#d9690c",
+    "c": "#15152b",
+    "d": "#552a30",
+    "e": "#ffec86",
+    "f": "#8b91a1",
+    "g": "#bfc4cb",
+    "h": "#dfecf5",
+    "i": "#190e1c",
+    "j": "#5a1a1c",
+    "k": "#995a44",
+    "l": "#fffbe0",
+    "m": "#7f98c0",
+    "n": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_power_lathe.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_power_lathe.hd2.png"
+}

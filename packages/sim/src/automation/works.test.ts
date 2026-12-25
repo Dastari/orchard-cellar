@@ -207,11 +207,26 @@ describe('spinning and weaving', () => {
   });
   it('is no better than a hand at the wheel and the loom: the same goods, no faster', () => {
     const recipes = [...bootstrapContentRegistry().recipes.values()];
-    for (const [kind, tag] of [['spinning_frame', 'station.spin'], ['power_loom', 'station.loom']] as const) for (const { id, inputs, outputs, ticks } of machines.machines.get(kind)!.processes) {
+    for (const [kind, tag] of [['spinning_frame', 'station.spin'], ['power_loom', 'station.loom'], ['paper_mill', 'station.bookbinding'], ['power_lathe', 'station.lathe'], ['power_mixer', 'station.mixer']] as const) for (const { id, inputs, outputs, ticks } of machines.machines.get(kind)!.processes) {
       const hand = recipes.find((one) => one.stationRequirement?.objectTag === tag && one.output.item === `item:${outputs[0]!.kind}`)!;
       expect(hand, id).toMatchObject({ output: { count: outputs[0]!.count }, inputs: inputs.map((s) => ({ item: `item:${s.kind}`, count: s.count })) });
-      expect(ticks, id).toBeGreaterThanOrEqual(hand.workSeconds! * AUTHORITY_HZ);
+      expect(ticks, id).toBeGreaterThanOrEqual((hand.workSeconds ?? 0) * AUTHORITY_HZ);
     }
+  });
+});
+
+describe('a lathe, a mixer and a paper mill', () => {
+  it('grinds bark and stirs it into tanning liquor on one shaft', () => {
+    const s = shop('-2/-1', '-2/-2'); s.put('waterwheel', -1, -1); const stone = s.put('millstone', 0, 0); s.put('belt_straight', 2, 0); s.put('shaft', 2, -1);
+    const mixer = s.put('power_mixer', 3, 0), out = s.put('bin', 5, 0);
+    s.feed(stone, 'bark', 12); s.run(1200);
+    expect([held(s.at(out), 'tan_liquor'), held(s.at(stone), 'bark'), held(s.at(mixer), 'tannin')]).toEqual([16, 0, 0]);
+  });
+  it('mixes a dye only with its salt, and turns what somebody chose', () => {
+    const s = shop('-2/-1', '-2/-2'); s.put('waterwheel', -1, -1); const mixer = s.put('power_mixer', 0, 0), lathe = s.put('power_lathe', 2, 0), mill = s.put('paper_mill', 4, 0);
+    s.feed(mixer, 'beetroot', 4); s.feed(mixer, 'salt', 1); s.send({ op: 'choose', id: lathe, recipe: 'process:turn_bowls' }); s.feed(lathe, 'wood', 6); s.feed(mill, 'fiber', 6); s.run(1000);
+    expect([held(s.at(mixer), 'red_dye'), held(s.at(lathe), 'turned_bowl'), held(s.at(mill), 'paper')]).toEqual([4, 2, 4]);
+    expect(held(s.at(mixer), 'beetroot')).toBe(2);
   });
 });
 

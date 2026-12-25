@@ -2,3 +2,4 @@
 - The sails of a windmill turn faster the harder the wind blows.
 - A horse that is tied to a hitching rail stands there on its rope.
 - The spinning frame turns fibre and wool into string, thread and yarn, and the power loom weaves them into cloth. The cloth has no stars: for those you still sit at the loom yourself.
+- Three more machines for a shaft: the paper mill makes paper from fibre, the power lathe turns handles, poles and bowls, and the power mixer stirs dyes and tanning liquor. The millstone also grinds bark, and the power loom weaves canvas from thread.

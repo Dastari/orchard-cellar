@@ -860,6 +860,23 @@
     "ticksPerUnit": 120
   },
   {
+    "id": "process:grind_tannin",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.mill",
+    "input": {
+      "item": "item:bark",
+      "count": 3
+    },
+    "outputs": [
+      {
+        "item": "item:tannin",
+        "count": 2
+      }
+    ],
+    "ticksPerUnit": 180
+  },
+  {
     "id": "process:juice_apple",
     "kind": "process",
     "schemaVersion": 1,
@@ -961,6 +978,92 @@
     ],
     "ticksPerUnit": 16,
     "machineExperience": 1
+  },
+  {
+    "id": "process:mix_blue_dye",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.power_mixer",
+    "input": {
+      "item": "item:copper_piece",
+      "count": 2
+    },
+    "moreInputs": [
+      {
+        "item": "item:salt",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:blue_dye",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:mix_red_dye",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.power_mixer",
+    "input": {
+      "item": "item:beetroot",
+      "count": 2
+    },
+    "moreInputs": [
+      {
+        "item": "item:salt",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:red_dye",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:mix_tan_liquor",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.power_mixer",
+    "input": {
+      "item": "item:tannin",
+      "count": 4
+    },
+    "outputs": [
+      {
+        "item": "item:tan_liquor",
+        "count": 8
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
+    "id": "process:mix_yellow_dye",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.power_mixer",
+    "input": {
+      "item": "item:sunflower",
+      "count": 2
+    },
+    "moreInputs": [
+      {
+        "item": "item:salt",
+        "count": 1
+      }
+    ],
+    "outputs": [
+      {
+        "item": "item:yellow_dye",
+        "count": 4
+      }
+    ],
+    "ticksPerUnit": 200
   },
   {
     "id": "process:pack_apple_crate",
@@ -1633,6 +1736,23 @@
     }
   },
   {
+    "id": "process:press_paper",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.paper_mill",
+    "input": {
+      "item": "item:fiber",
+      "count": 3
+    },
+    "outputs": [
+      {
+        "item": "item:paper",
+        "count": 2
+      }
+    ],
+    "ticksPerUnit": 200
+  },
+  {
     "id": "process:press_peach",
     "kind": "process",
     "schemaVersion": 1,
@@ -2245,6 +2365,74 @@
     ],
     "ticksPerUnit": 36000,
     "adapter": "barrel"
+  },
+  {
+    "id": "process:turn_bowls",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.power_lathe",
+    "input": {
+      "item": "item:wood",
+      "count": 3
+    },
+    "outputs": [
+      {
+        "item": "item:turned_bowl",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 280
+  },
+  {
+    "id": "process:turn_handles",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.power_lathe",
+    "input": {
+      "item": "item:wood",
+      "count": 2
+    },
+    "outputs": [
+      {
+        "item": "item:turned_handle",
+        "count": 3
+      }
+    ],
+    "ticksPerUnit": 140
+  },
+  {
+    "id": "process:turn_poles",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.power_lathe",
+    "input": {
+      "item": "item:wood",
+      "count": 2
+    },
+    "outputs": [
+      {
+        "item": "item:pole_shaft",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 160
+  },
+  {
+    "id": "process:weave_canvas",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.power_loom",
+    "input": {
+      "item": "item:linen_thread",
+      "count": 4
+    },
+    "outputs": [
+      {
+        "item": "item:canvas",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 240
   },
   {
     "id": "process:weave_linen",
