@@ -62,7 +62,7 @@ describe('semantic atlas packs', () => {
     for (const sheet of ['roof_low_cut_edge', 'slates_low_5']) expect(pack(`prop_house_pale_${sheet}`), sheet).toBe('props-house-pale-roof-low');
     for (const sheet of ['wall', 'gable_steep', 'parapet']) expect(pack(`prop_house_later_${sheet}`), sheet).toBe('props-house-later-wall');
     for (const sheet of ['window', 'dormer_low', 'chimney']) expect(pack(`prop_house_old_${sheet}`), sheet).toBe('props-house-old-parts');
-    expect(pack('prop_house_plant')).toBe(pack('prop_bench'));
+    expect(pack('prop_house_plant')).toBe('props-house'); // a plant in a pot is no part of a painted house
   });
 
   it('keeps the walls of each stone apart from the other stone and from everything else', () => {
