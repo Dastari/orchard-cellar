@@ -1,0 +1,65 @@
+{
+  "name": "item_banner",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".33333333333333.",
+        ".35555555555553.",
+        ".33722444411733.",
+        "..022244441110..",
+        "..022266661110..",
+        "..0226aa776110..",
+        "..022278991110..",
+        "..022268861110..",
+        "..022246641110..",
+        "..022244441110..",
+        "..022247741110..",
+        "..022200001110..",
+        "..0700....0070..",
+        "..00........00..",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#10163a",
+    "1": "#2b70bf",
+    "2": "#8fd2fa",
+    "3": "#260f1c",
+    "4": "#4a9fe2",
+    "5": "#331522",
+    "6": "#16204e",
+    "7": "#ffec86",
+    "8": "#f99c1c",
+    "9": "#d9690c",
+    "a": "#fffbe0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_banner.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_banner.hd2.png"
+}

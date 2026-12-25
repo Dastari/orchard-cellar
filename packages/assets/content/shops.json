@@ -99,6 +99,18 @@
         "item": "item:grape_seeds"
       },
       {
+        "item": "item:red_vine_cutting"
+      },
+      {
+        "item": "item:white_vine_cutting"
+      },
+      {
+        "item": "item:golden_vine_cutting"
+      },
+      {
+        "item": "item:pruning_shears"
+      },
+      {
         "item": "item:fireleaf_seeds"
       },
       {
@@ -969,6 +981,9 @@
       },
       {
         "item": "item:arrow"
+      },
+      {
+        "item": "item:smoked_glass"
       },
       {
         "item": "item:sea_chart"

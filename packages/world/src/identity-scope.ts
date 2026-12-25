@@ -65,6 +65,9 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   // All characters of a person sell to the same shops.
   shop_hunger: { account: 'account' },
   shop_spared: { account: 'account' },
+  board_done: { account: 'account' },
+  village_gift: { account: 'account' },
+  parcel: { sender: 'account', recipient: 'account' },
 
   // The character.
   player_public: { identity: 'character' },
@@ -94,6 +97,8 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   player_industry: { identity: 'character' },
   workshop_stroke: { account: 'account' },
   hot_work: { identity: 'character' },
+  // Ends when the character leaves the world, so none is left when it is deleted.
+  bench_work: { identity: 'character' },
   animal_friend: { identity: 'character' },
   animal_produce: { identity: 'character' },
   player_known_recipe: { identity: 'character' },
@@ -147,6 +152,7 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   container: { owner: 'character' },
   ship_helm: { pilot: 'character' },
   ship_boat: { crew: 'character' },
+  horse_team: { person: 'character' },
   account_character: { identity: 'character', account: 'account' },
   account_active_character: { account: 'account', identity: 'character' },
   world_npc: { rider: 'character', panicSource: 'character' },
@@ -161,6 +167,8 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   player_party: { leader: 'character' },
   player_party_member: { identity: 'character' },
   player_party_invite: { inviter: 'character', invitee: 'character' },
+  // Friends are people: whichever character they play.
+  player_friend: { asker: 'account', asked: 'account' },
   rogue_run: { owner: 'character' },
   rogue_run_member: { identity: 'character' },
   delve_record: { identity: 'character' },

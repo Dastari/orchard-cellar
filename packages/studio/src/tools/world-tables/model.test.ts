@@ -23,6 +23,8 @@ describe('WorldAuthoringModel', () => {
     expect(WORLD_TABLE_KINDS).toContain('guild');
     expect(model.browser('world_rules').map(row => row.id)).toEqual(['world_rules:traversal']);
     expect(model.browser('guild')).toEqual([]);
+    expect(WORLD_TABLE_KINDS).toContain('zone');
+    expect(model.browser('zone')).toEqual([]);
     expect(WORLD_TABLE_KINDS).toContain('land_rules');
     expect(model.browser('land_rules').map(row => row.id)).toEqual(['land_rules:friends', 'land_rules:open']);
   });

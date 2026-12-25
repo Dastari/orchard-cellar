@@ -48,6 +48,7 @@ export interface SeaBeaconData {
   readonly id: string; readonly name: string; readonly at: SeaPoint;
   /** World pixels from its foot up to the lamp. */ readonly up: number;
   /** Tiles the beam reaches, and seconds of one turn. */ readonly reach: number; readonly turn: number;
+  /** Where the yard of the storm signal meets the tower: world pixels to the right of its foot and up, measured as `up` is. */ readonly signal?: SeaPoint;
 }
 /** What goes to and fro on a passage: a ship, a balloon, baskets on a level rope, the cage of a lift, a seat that slides down a rope, a train. */
 export const PASSAGE_CRAFTS = ['ship', 'balloon', 'basket', 'cage', 'slide', 'train'] as const;
@@ -140,8 +141,8 @@ export function parseSeaFields(source: Record<string, unknown>): Omit<SeaContent
       return { at: point(row['at'], `${path}.at`), side: side === 'port' || side === 'starboard' ? side : fail(`${path}.side`, 'expected port or starboard') };
     }),
     beacons: source['beacons'] === undefined ? [] : list(source['beacons'], '$.beacons', (value, path): SeaBeaconData => {
-      const row = record(value, path, ['id', 'name', 'at', 'up', 'reach', 'turn']);
-      return { id: slug(row['id'], `${path}.id`), name: text(row['name'], `${path}.name`, 32), at: point(row['at'], `${path}.at`), up: whole(row['up'], `${path}.up`, 0, 256), reach: whole(row['reach'], `${path}.reach`, 4, 64), turn: whole(row['turn'], `${path}.turn`, 2, 60) };
+      const row = record(value, path, ['id', 'name', 'at', 'up', 'reach', 'turn', 'signal']);
+      return { id: slug(row['id'], `${path}.id`), name: text(row['name'], `${path}.name`, 32), at: point(row['at'], `${path}.at`), up: whole(row['up'], `${path}.up`, 0, 256), reach: whole(row['reach'], `${path}.reach`, 4, 64), turn: whole(row['turn'], `${path}.turn`, 2, 60), ...(row['signal'] === undefined ? {} : { signal: point(row['signal'], `${path}.signal`) }) };
     }),
     passages: source['passages'] === undefined ? [] : list(source['passages'], '$.passages', (value, path): SeaPassageData => {
       const row = record(value, path, ['id', 'name', 'open', 'craft', 'look', 'price', 'takes', 'waits', 'places', 'ends', 'legs', 'oneWay']), { ends, legs } = row, craft = PASSAGE_CRAFTS.find(kind => kind === row['craft']) ?? fail(`${path}.craft`, `expected one of ${PASSAGE_CRAFTS.join(', ')}`);

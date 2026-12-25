@@ -12,10 +12,12 @@ export const ANVIL_FAILURES: FailureWording = [['wrong_tool', 'Select a damaged 
 /** A trade bench takes the goods from the bag itself, so there is no grid to speak of. */
 export const BENCH_FAILURES: FailureWording = [
   ['recipe_inputs_missing', 'You do not have everything it needs'], ['recipe_output_blocked', 'Make room in your bag first'],
-  ['station_required', 'Stand closer to the anvil'], ['forge_hearth_required', 'The hearth is too far away'], ['hearth_fuel_missing', 'The hearth needs coal, wood or planks'],
+  ['station_required', 'Stand closer to the bench'], ['forge_hearth_required', 'The hearth is too far away'], ['hearth_fuel_missing', 'The hearth needs coal, wood or planks'],
   ['metal_is_dark', 'The metal is too cold. Pump the bellows'], ['metal_is_bright', 'The metal is bright already'], ['hammer_is_busy', 'One blow at a time'],
   ['blow_not_needed', 'It has enough of that blow'], ['piece_not_shaped', 'It still needs a few blows'], ['metal_still_hot', 'Let it cool, or use a Quench Trough'],
   ['nothing_on_the_anvil', 'Nothing lies on the anvil'], ['not_hot_work', 'That is not forged hot'],
+  ['bench_busy', 'Somebody works here already'], ['dismount_first', 'Get off your horse first'], ['skill_required', 'You need more skill for this'],
+  ['vat_full', 'The vat is full'], ['vat_place_empty', 'Nothing lies there'],
 ];
 
 /** A bow runs out of arrows, a sling out of pebbles. */
@@ -132,6 +134,16 @@ export const KNOWN_FAILURES = [
   ['guild_standing_required', 'You need more standing for that rank'],
   ['guild_trial_required', 'Finish the rank trial first'],
   ['guild_invalid_standing', 'That standing change is not valid'],
+  ['plant_care_on_farms_only', 'Wild trees look after themselves. Tend the ones on a farm'],
+  ['plant_already_fed', 'Compost still feeds this tree'],
+  ['plant_not_grown', 'It is too young to prune'],
+  ['plant_not_resting', 'Prune it while it rests: fruit trees in winter, vines when they bear no grapes'],
+  ['plant_already_pruned', 'It is pruned for this year'],
+  ['vine_posts_missing', 'A vine needs wood and nails for its posts and wire'],
+  ['fruit_out_of_season', 'It bears in another season'],
+  ['step_into_the_tub', 'Step into the tub first'],
+  ['tread_too_fast', 'Slowly, or you slip'],
+  ['select_fruit_to_tread', 'Take grapes or other fruit for the press in your hand'],
   ['homestead_owner_required', landRuleReason(null, 'homestead_owner_required')],
   ['homestead_builder_required', landRuleReason(null, 'homestead_builder_required')],
   ['space_build_disabled', landRuleReason(null, 'space_build_disabled')],

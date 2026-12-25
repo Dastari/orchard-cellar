@@ -1,4 +1,4 @@
-import { wardrobeArt } from '@orchard/ui/wardrobe';
+import { BENCH_POSES, wardrobeArt } from '@orchard/ui/wardrobe';
 import { HoldingMemory, isUse } from './gameplay-holding.js';
 import { dressedAppearance } from './gameplay-wardrobe.js';
 import {seatedFurnitureForPlayer,outdoorSeatOfPlayer,hearthSeatedFrame} from './hearth-seating.js';
@@ -16,6 +16,7 @@ import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED } from '@orchard/sim/state';
 import { AvatarAnimationController } from './net/netcode.js';
 import { drawAuthoredOverworldObject, drawOverworldArcheryTarget, drawOverworldAvatar, drawOverworldChest, drawOverworldHorse, drawOverworldBoat, drawOverworldBoatMountedAction, drawOverworldMountedAction, actionVisualForDirection, avatarAnimationForDirection, heldLightAnimationForDirection } from '@orchard/engine/overworld-art';
 import { worldPointVisible } from '@orchard/engine/camera';
+import { drawHorseInShafts, drawShafts } from '@orchard/engine/horse-cart-view';
 import { drawFishingLine, fishingRodTipOffset } from '@orchard/engine/fishing-line';
 import { playerLightPosition } from '@orchard/engine/lighting';
 import { deterministicFlameFlicker } from '@orchard/engine/light-sources';
@@ -27,7 +28,7 @@ import { withFigureGuise, withPlayerArt } from '@orchard/engine/player-figure';
 import { shroudFinish, shroudSolid, shroudStepOf } from '@orchard/engine/shroud';
 import type { CastStance } from './spell-bar.js';
 import { drawShip, shipArtOf, shipLight } from './ship-view.js';
-import { BEFORE_CREW } from './passages.js';
+import { BEFORE_CREW, type AboardAt } from './passages.js';
 import type { createGameplayPainter } from './gameplay-painter.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 
@@ -61,6 +62,8 @@ type Inputs = Pick<GameplayPainterInputs,
   /** The painter's own, which also takes somebody who hangs on a wall. */
   enqueueWorldDepth: ReturnType<typeof createGameplayPainter>['enqueueWorldDepth'];
   passengerAt?: (local: boolean, x: number, y: number) => boolean;
+  /** Where a rider of a ferry, a balloon or a ship of a friend stands, or null for everybody else. */
+  aboard?: (id: string) => AboardAt | null;
   /** Drawn elsewhere now, as light: somebody who goes or comes by magic. */
   passing?: (playerId: string) => boolean;
   lanternWatchTiles?: number;
@@ -68,6 +71,8 @@ type Inputs = Pick<GameplayPainterInputs,
   castStance?: (playerId: string) => CastStance | null;
   /** Friends of this player, who see them whole and with their name however well they hide. Nobody yet: the game has no friends list. */
   knows?: (playerId: string) => boolean;
+  /** Whoever goes between the shafts of a cart, on foot or on this horse. */
+  inShafts?: (playerId: string, mountId: bigint | null) => boolean;
   /** Who has their thing in the hand. Without it everybody is as if they had just come into view. */
   holding?: HoldingMemory;
 };
@@ -290,10 +295,11 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
           // hand. Keep the body pose without inventing an unknown tool tier.
           : !local && equippedLight !== undefined ? null : undefined;
         const actionVisual = actionVisualForDirection(art, actionKind, facing, actionAsset);
-        const actionFrames = actionVisual === null
+        const benchPose = BENCH_POSES[actionKind];
+        const actionFrames = benchPose !== undefined ? benchPose.steps.length : actionVisual === null
           ? 4
           : actionVisual.asset.metadata.animations[actionVisual.toolAnimation]?.length ?? 4;
-        const actionFps = actionVisual === null
+        const actionFps = benchPose !== undefined ? benchPose.fps : actionVisual === null
           ? 10
           : actionVisual.asset.metadata.animationMeta?.[actionVisual.toolAnimation]?.fps ?? 10;
         const locomotionAsset = carriesInFront ? art.playerRig.base.action : art.playerRig.base.standing;
@@ -349,7 +355,9 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
               }
               return;
             }
-            if (actionKind === 'ranged_weapon' && actionFrame !== null && actionVisual !== null) {
+            if (input.inShafts?.(id, mount.id) === true) {
+              drawHorseInShafts(context, art, { x, y, facing: authoritativeFacing, moving, frame: horseAnimationFrame }, mountVariant, { cameraX, cameraY, zoom: scale }, { appearance, holding: held });
+            } else if (actionKind === 'ranged_weapon' && actionFrame !== null && actionVisual !== null) {
               drawOverworldMountedAction(
                 context, art, x, y, mountFacing, facing, moving, horseAnimationFrame,
                 cameraX, cameraY, scale, actionFrame, actionVisual, appearance, mountVariant, held,
@@ -387,13 +395,16 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
           }
           if (defenseKind === 'dodge' || defenseKind === 'block') drawPlayerDefenseCue(
             context, defenseKind, facing, x, y-playerProjection, cameraX, cameraY, scale);
+          const pulls = input.inShafts?.(id, null) === true, look = pulls ? authoritativeFacing : facing, place = { cameraX, cameraY, zoom: scale };
+          if (pulls) drawShafts(context, 'behind', { x, y, facing: look }, true, place);
           const anchors = drawOverworldAvatar(
-            context, art, x, y, facing, moving, animation.locomotionFrame,
+            context, art, x, y, look, moving, animation.locomotionFrame,
             cameraX, cameraY, scale, actionFrame, actionVisual, appearance, shown,
             reducedMotionPreference.matches && !heldLightEquipped ? 0 : horseAnimationFrame,
             shownLit,
             offline ? 'stone' : 'normal', stance, climb === undefined ? held : { ...held, climbing: true },
           );
+          if (pulls) drawShafts(context, 'before', { x, y, facing: look }, true, place);
           if (anchors !== undefined && !offline) {
             const project = (point: { x: number; y: number }) => ({ x: point.x, y: point.y - playerProjection });
             renderedPlayerAnchors.set(id, { x, y: y - playerProjection, lift: playerProjection, holding: anchors.holding,

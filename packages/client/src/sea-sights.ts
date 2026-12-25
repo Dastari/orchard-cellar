@@ -15,6 +15,7 @@ export interface SeaHere {
   /** Seconds of the world's clock, the same for everybody. */ readonly seconds: number;
   readonly season: string; readonly hour: number; readonly foul: boolean;
   readonly deep: SeaConditions['deep'];
+  /** Whether something solid stands on a tile: a beam without its tower would come out of nothing. */ readonly stands?: (tileX: number, tileY: number) => boolean;
   readonly drifting: Iterable<Drifting>;
   /** Somebody asked for less movement: animals stay away. */ readonly calm: boolean;
   /** Nets in the water, in map tiles. */ readonly nets: readonly { readonly x: number; readonly y: number }[];
@@ -53,7 +54,13 @@ export function seaScene(view: SeaLifeView, here: SeaHere): SeaScene {
     // Each blinks in its own time, so one can tell them apart from afar.
     if (lampsLit(hour) && (seconds / 3 + one * .37) % 1 < .62) lights.push({ worldX: x * PIXELS, worldY: y * PIXELS - 28, radiusTiles: 3.4, color: side === 'port' ? { r: 255, g: 84, b: 72 } : { r: 84, g: 240, b: 140 }, strengthPerMille: 900 });
   });
-  if (lampsLit(hour)) for (const beacon of sea.beacons) lights.push(...beaconLights(beacon, seconds, view));
+  for (const beacon of sea.beacons) {
+    const { at: [tileX, tileY], signal } = beacon;
+    if (here.stands?.(tileX, tileY) === false) continue;
+    if (lampsLit(hour)) lights.push(...beaconLights(beacon, seconds, view));
+    // Cones and a red pennant go up when the sea runs high, a pale one hangs there in fair weather. Drawn over the tower, whose foot ends with its tile.
+    if (signal !== undefined && swims({ x: tileX, y: tileY }, view, 12)) standing.push({ asset: 'sea_signal', group: here.foul ? 'foul' : 'fair', frame: Math.floor(seconds * (here.foul ? 9 : 5)), x: tileX + .5 + signal[0] / PIXELS, y: tileY + 1.02, up: signal[1] + PIXELS * .52, alpha: 1 });
+  }
   for (const { id, spaceId, x: fixedX, y: fixedY, kind } of here.drifting) {
     const x = fixedX / TILE_SIZE_FIXED, y = fixedY / TILE_SIZE_FIXED;
     if (spaceId === here.spaceId && swims({ x, y }, view)) standing.push({ asset: `sea_${kind}`, group: 'base', frame: Math.floor(seconds * (kind === 'wreck' ? 3 : SLOW) + Number(id % 9n)), x, y, up: 0, alpha: 1 });

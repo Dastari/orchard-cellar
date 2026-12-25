@@ -6,7 +6,7 @@ const registry = bootstrapContentRegistry();
 const graph = supplyGraph(registry);
 
 /** Legacy recipes whose raw material has no world source yet. This list may only shrink. */
-const LEGACY_UNREACHABLE_RECIPES: ReadonlySet<string> = new Set(['recipe:silk_thread']);
+const LEGACY_UNREACHABLE_RECIPES: ReadonlySet<string> = new Set<string>();
 
 /** Stations placed in the world (village/shared) even without crafting one for a farm. */
 const WORLD_STATIONS: ReadonlySet<string> = new Set([
@@ -36,6 +36,9 @@ function reachableItemsAndStations() {
       const item = object.components.placement?.item;
       if (item === undefined || reachable.has(item)) return true;
     }
+    // A machine of the workshop is paid with goods on the spot.
+    for (const machine of registry.machines.values())
+      if (!machine.retired && machine.engine.type === 'process' && machine.engine.stationTag === tag && (machine.cost ?? []).every(({ item }) => reachable.has(item)) && (machine.item === undefined || reachable.has(machine.item))) return true;
     return false;
   };
   let before: number;

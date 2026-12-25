@@ -191,28 +191,28 @@ describe('resource-only discovery subscriptions', () => {
 
       // handles[3]=static aux, handles[4]=static core, handles[5]=dynamic aux, handles[6]=dynamic core
       expect(handles).toHaveLength(7);
-      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(30);
+      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(34);
       handles[3]!.apply();
       handles[4]!.apply();
       handles[5]!.apply();
       handles[6]!.apply();
       await vi.advanceTimersByTimeAsync(5);
 
-      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(30);
+      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(34);
       expect(handles[4]!.sql.filter((sql) => sql.startsWith('SELECT * FROM "world_resource"'))).toHaveLength(1);
       expect(handles[6]!.sql.filter((sql) => sql.startsWith('SELECT * FROM "magic_cast"'))).toHaveLength(1);
       expect(handles[6]!.sql.filter((sql) => sql.startsWith('SELECT * FROM "world_resource"'))).toHaveLength(2);
 
-      // Removing ore_mapping drops ore discovery (29 -> 28) via atomic dynamic handover while
-      // keeping active + pending counted; then removing fishing_mapping drops the last discovery query (28 -> 27).
+      // Removing ore_mapping drops ore discovery (34 -> 33) via atomic dynamic handover while
+      // keeping active + pending counted; then removing fishing_mapping drops the last discovery query (33 -> 32).
       const skillTable = table('ownPlayerSkillNodes');
       const oreMappingRow = skillTable.rows.find((row) => row.nodeId === 'ore_mapping')!;
       skillTable.deleted[0]?.({ event: { id: 'del-ore-mapping' } }, oreMappingRow);
       await vi.advanceTimersByTimeAsync(5);
 
       expect(handles).toHaveLength(9);
-      // Both active (30) and pending dynamic replacement (19: 17 core + 1 fishing aux + 1 fish discovery) are counted.
-      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(30 + 19);
+      // Both active (34) and pending dynamic replacement (23: 21 core + 1 fishing aux + 1 fish discovery) are counted.
+      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(34 + 23);
       expect(handles[6]!.closed).toBe(false);
       handles[7]!.apply();
       handles[8]!.apply();
@@ -220,7 +220,7 @@ describe('resource-only discovery subscriptions', () => {
 
       expect(handles[6]!.closed).toBe(true);
       expect(handles[4]!.closed).toBe(false);
-      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(29);
+      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(33);
       expect(handles[8]!.sql.filter((sql) => sql.startsWith('SELECT * FROM "world_resource"'))).toHaveLength(1);
 
       const fishMappingRow = skillTable.rows.find((row) => row.nodeId === 'fishing_mapping')!;
@@ -228,14 +228,14 @@ describe('resource-only discovery subscriptions', () => {
       await vi.advanceTimersByTimeAsync(5);
 
       expect(handles).toHaveLength(11);
-      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(29 + 18);
+      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(33 + 22);
       expect(handles[8]!.closed).toBe(false);
       handles[9]!.apply();
       handles[10]!.apply();
       await vi.advanceTimersByTimeAsync(5);
 
       expect(handles[8]!.closed).toBe(true);
-      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(28);
+      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(32);
       expect(handles[10]!.sql.filter((sql) => sql.startsWith('SELECT * FROM "world_resource"'))).toHaveLength(0);
 
       // Two floors of one house: the numbers of the tiles are close, and still the rows of the new floor are asked for.

@@ -30,8 +30,8 @@ export const TOPSIDE_MAX_RETAINED_STATIC_LEASES = 3;
 export const TOPSIDE_TELEPORT_EVICT_DISTANCE_TILES = 64;
 
 /** Core topside dynamic tables: playerPosition, playerJumpState, worldNpc, worldWildlifeProfile,
- * shipHelm, outdoorEnemyProfile, enemyAttack, worldProjectile, magicCast, spellState, travelCast, travelPassage, travelPortal, climbingRope, spyglassLook, worldItem, worldCombatTarget. */
-export const TOPSIDE_DYNAMIC_CORE_BASE_QUERIES = 17;
+ * shipHelm, horseCart, horseTeam, outdoorEnemyProfile, enemyAttack, enemyFight, enemyPatch, worldProjectile, magicCast, spellState, travelCast, travelPassage, travelPortal, climbingRope, spyglassLook, worldItem, worldCombatTarget. */
+export const TOPSIDE_DYNAMIC_CORE_BASE_QUERIES = 21;
 /** Auxiliary topside dynamic tables: activeFishingCasts. */
 export const TOPSIDE_DYNAMIC_AUXILIARY_QUERIES = 1;
 /** Core topside static tables: worldResource, worldSoil, worldCrop, worldPlaceable, worldHive, worldSurface. */
@@ -303,6 +303,8 @@ export function topsideDynamicQueryCount(
 export function buildTopsideDynamicQueries(
   window: TopsideWindowBounds,
   discoveryQueries: readonly ReturnType<typeof tables.worldResource.where>[] = [],
+  /** A second window, far from the player: without the trails that only a driver steers by, and without the spell states, which the usual window has for the whole island. */
+  far = false,
 ) {
   const { chunkBounds: chunks, fixedBounds: fixed, tileBounds: tiles } = window;
   const positions = tables.playerPosition
@@ -333,6 +335,14 @@ export function buildTopsideDynamicQueries(
     .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY));
+  const enemyFights = tables.enemyFight
+    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
+    .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY));
+  const enemyPatches = tables.enemyPatch
+    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
+    .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY));
   const projectiles = tables.worldProjectile
     .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
@@ -346,6 +356,14 @@ export function buildTopsideDynamicQueries(
     .where((row) => row.x.gte(fixed.minX)).where((row) => row.x.lte(fixed.maxX))
     .where((row) => row.y.gte(fixed.minY)).where((row) => row.y.lte(fixed.maxY));
   const shipHelms = tables.shipHelm
+    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
+    .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY));
+  const horseCarts = tables.horseCart
+    .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
+    .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
+    .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY));
+  const horseTeams = tables.horseTeam
     .where((row) => row.spaceId.eq(TOPSIDE_SPACE_ID))
     .where((row) => row.chunkX.gte(chunks.minX)).where((row) => row.chunkX.lte(chunks.maxX))
     .where((row) => row.chunkY.gte(chunks.minY)).where((row) => row.chunkY.lte(chunks.maxY));
@@ -400,12 +418,16 @@ export function buildTopsideDynamicQueries(
     playerJumps,
     npcs,
     shipHelms,
+    horseCarts,
+    ...(far ? [] : [horseTeams]),
     wildlifeProfiles,
     outdoorEnemyProfiles,
     enemyAttacks,
+    enemyFights,
+    enemyPatches,
     projectiles,
     magicCasts,
-    spellStates,
+    ...(far ? [] : [spellStates]),
     travelCasts,
     travelPassages,
     travelPortals,

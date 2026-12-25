@@ -21,6 +21,17 @@ describe('what lies on the sea', () => {
     expect(at(0).length).toBe(15); expect(at(10).map(({ worldX }) => Math.round(worldX))).toEqual(at(0).map(({ worldX }) => Math.round(worldX))); expect(at(2.5)[7]!.worldY).not.toBeCloseTo(at(0)[7]!.worldY, 0);
     expect(Math.max(...at(0).map(({ worldX }) => worldX / 16 - 40.5))).toBeCloseTo(20, 1); expect(beaconLights(beacon!, 0, { left: 200, top: 0, right: 280, bottom: 60 })).toEqual([]);
   });
+  it('turns a beam only where its tower stands', () => {
+    const lit = (stands?: (x: number, y: number) => boolean) => seaScene(view, { ...here, sea: { ...sea, buoys: [] }, hour: 22, ...(stands === undefined ? {} : { stands }) }).lights.length;
+    expect(lit(() => false)).toBe(0); expect(lit((x, y) => x === sea.beacons[0]!.at[0] && y === sea.beacons[0]!.at[1])).toBe(lit()); expect(lit()).toBeGreaterThan(10);
+  });
+  it('hoists the storm signal at a tower that has a yard for it, by day too, and only where the tower stands', () => {
+    const [beacon] = sea.beacons, yard = { ...sea, buoys: [], beacons: [{ ...beacon!, signal: [15, 74] as const }] };
+    const shown = (some: Partial<SeaHere>) => seaScene(view, { ...here, sea: yard, ...some }).standing.map(({ asset, group, x, y, up }) => [asset, group, x, y * 16 - up]);
+    expect(shown({})).toEqual([['sea_signal', 'fair', 40.5 + 15 / 16, expect.closeTo(30.5 * 16 - 74, 5)]]); expect(shown({ foul: true })[0]![1]).toBe('foul');
+    expect(shown({ stands: () => false })).toEqual([]); expect(shown({ sea: { ...sea, buoys: [] } })).toEqual([]);
+    expect(seaOf(bootstrapContentRegistry(), 0)!.beacons.every(({ signal }) => signal !== undefined)).toBe(true);
+  });
   it('has every buoy of the game on water with its light', () => { expect(seaOf(bootstrapContentRegistry(), 0)!.buoys.length).toBeGreaterThan(8); });
 });
 describe('news from the crew', () => {

@@ -1,4 +1,4 @@
-import { bootstrapContentRegistry, runtimePlayerAppearanceCatalog } from '@orchard/sim';
+import { SKILL_NODE_DEFINITIONS, bootstrapContentRegistry, runtimePlayerAppearanceCatalog } from '@orchard/sim';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CharacterScreen, type CharacterScreenModel } from './character-screen.js';
 import type { UiKitArt } from './kit/components/art.js';
@@ -6,6 +6,7 @@ import { UI_GAME_BOOK_CHAPTERS, uiGameBookRect } from './kit/components/characte
 import { uiTestArt } from './kit/lab/testing/art.js';
 import type { UiRoot } from './kit/runtime/root.js';
 import { QuestLog } from './quest-log.js';
+import { SkillTreeUi } from './skill-tree-ui.js';
 import { StatisticsScreen } from './statistics-screen.js';
 
 let art: UiKitArt;
@@ -21,7 +22,8 @@ const player = (setAppearance = vi.fn<(_: CharacterScreenModel['appearance']) =>
 const PAGES: Readonly<Record<(typeof UI_GAME_BOOK_CHAPTERS)[number]['id'], () => { readonly root: UiRoot; setBounds(frame: { x: number; y: number; width: number; height: number }, width: number, height: number): void }>> = {
   character: () => { const screen = player(); screen.update(model); return screen; },
   look: () => { const screen = player(); screen.open('look'); screen.update(model); return screen; },
-  quests: () => { const screen = new QuestLog(art, { setPinned: () => {}, drop: () => {} }, () => {}, () => {}); screens.push(screen); return screen; },
+  skills: () => { const screen = new SkillTreeUi(art, { purchase: () => {}, reset: () => {} }, { points: () => 6, onClose: () => {} }); screens.push(screen); screen.update({ nodes: SKILL_NODE_DEFINITIONS, tracks: [], ranks: [], balanceBronze: 0n }); return screen; },
+  quests: () => { const screen = new QuestLog(art, { setPinned: () => {}, drop: () => {} }, { onClose: () => {} }); screens.push(screen); return screen; },
   statistics: () => { const screen = new StatisticsScreen(art, { onClose: () => {} }); screens.push(screen); screen.update({ statistics: [] }); return screen; },
 };
 

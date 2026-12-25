@@ -17,6 +17,10 @@ export function treeArtName(kind: string, stage: TreeGrowthStage, chopped = fals
   return `tree_cf_${tree}_${(chopped ? STUMP : STAGE)[stage]}`;
 }
 
+/** Vines on their posts, a sprite each with every look of the year (`vineLook`), and the bunches that hang on them. */
+export const VINE_ART: readonly string[] = ['vine_red', 'vine_white', 'vine_golden'];
+export const VINE_GRAPES: readonly string[] = ['grape', 'white_grape', 'golden_grape'];
+
 export const TREE_ART_NAMES: readonly string[] = TREE_KINDS.flatMap(kind => [false, true].flatMap(chopped =>
   (['small', 'medium', 'big'] as const).map(stage => treeArtName(kind, stage, chopped))));
 

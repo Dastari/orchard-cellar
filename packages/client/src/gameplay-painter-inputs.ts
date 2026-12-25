@@ -89,7 +89,7 @@ export interface GameplayPainterInputs {
   readonly visualTickClock: VisualTickClock;
   readonly frameLightingModel: "classic" | "unified";
   readonly drawSouthFacingReceiver: (footX: number, footY: number, draw: () => void, face?: UnifiedLightReceiver) => void;
-  readonly nameplates: { id?: string; x: number; y: number; name: string; offline?: boolean; own?: boolean; }[];
+  readonly nameplates: { id?: string; x: number; y: number; name: string; offline?: boolean; own?: boolean; level?: import('./enemy-levels.js').PlateLevel | undefined; }[];
   readonly worldResourcesIncludingPersonalQuest: (snapshot: OverworldView) => readonly WorldResource[];
   readonly homesteadSurroundingResources: (seed: number) => readonly RenderWorldResource[];
   readonly liveMapSuppressesGeneratedResource: (snapshot: OverworldView, id: bigint) => boolean;
@@ -98,6 +98,8 @@ export interface GameplayPainterInputs {
   readonly boatShakeRemaining: Map<bigint, number>;
   /** Veins a swing glanced off, ticks remaining; drawn as sparks without a shake. */
   readonly resourceGlanceRemaining: ReadonlyMap<bigint, number>;
+  /** Fruit on its way from a tree to whoever picked it. */
+  readonly fruitPicks?: import('./fruit-picking.js').FruitPicks;
   readonly effectPhase: number;
   readonly miningClassFromWire: (value: string, spaceId: number) => MiningNodeClass;
   readonly cropDefinitionForSnapshot: (snapshot: Pick<OverworldView, "homesteadUpgrades" | "content">, cropKind: string) => import("@orchard/sim").CropDefinition | null;

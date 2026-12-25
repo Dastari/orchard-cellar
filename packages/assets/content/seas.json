@@ -436,12 +436,31 @@
         "id": "willow_light",
         "name": "Willow Light",
         "at": [
-          213,
-          379
+          212,
+          378
         ],
-        "up": 92,
+        "up": 140,
         "reach": 24,
-        "turn": 14
+        "turn": 14,
+        "signal": [
+          19,
+          128
+        ]
+      },
+      {
+        "id": "quay_light",
+        "name": "Quay Light",
+        "at": [
+          436,
+          289
+        ],
+        "up": 85,
+        "reach": 18,
+        "turn": 9,
+        "signal": [
+          15,
+          74
+        ]
       }
     ],
     "passages": [
@@ -460,7 +479,7 @@
             "name": "Willowharbour",
             "at": [
               219,
-              400
+              401
             ]
           },
           {

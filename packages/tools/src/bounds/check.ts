@@ -45,13 +45,16 @@ export function boundsFitProblems(name: string, bounds: ObjectBounds, foot: Draw
 export function hangProblems(name: string, bounds: ObjectBounds, pictures: SpritePixels): readonly string[] {
   if (bounds.hang === undefined) return [];
   const source = pictures.source(name), drawings = source === null ? [] : Object.keys(framesForAsset(source)), listed = Object.keys(bounds.hang);
-  if (drawings.join() !== listed.join()) return [`${name}: fruit hangs on the drawings ${listed.join(', ')}, but there are ${drawings.join(', ')}`];
+  // The shapes a tree grows in all bear fruit. A vine also has drawings for the year, and names those it bears on.
+  if (listed.some(drawing => !drawings.includes(drawing)) || drawings.some(drawing => /^(?:base|kind_\d+)$/u.test(drawing) && !listed.includes(drawing))) return [`${name}: fruit hangs on the drawings ${listed.join(', ')}, but there are ${drawings.join(', ')}`];
   return listed.flatMap(drawing => {
     const points = bounds.hang![drawing]!, frame = pictures.frame({ asset: name, animation: drawing, frame: 0 })!, problems: string[] = [];
     if (points.length !== HANG_POINTS) problems.push(`${name} ${drawing}: ${points.length} points for fruit; ${HANG_POINTS} are needed`);
+    // Grapes hang out from under the leaves, at the height of a hand: their stalk must be in the leaves, not the whole bunch.
+    const vine = name.startsWith('vine_'), covered = vine ? [[0, 0]] : [[0, 0], [-3, 4], [3, 4], [0, 8]];
     for (const [x, y] of points) {
       const at = (px: number, py: number) => frame.rgba[(Math.round((py + frame.anchor[1]) * frame.density) * frame.width + Math.round((px + frame.anchor[0]) * frame.density)) * 4 + 3] ?? 0;
-      if (y > bounds.line - FOOT_SOLE - FOOT_HEAD || [[0, 0], [-3, 4], [3, 4], [0, 8]].some(([dx, dy]) => at(x + dx!, y + dy!) < 200)) problems.push(`${name} ${drawing}: fruit at ${x}, ${y} hangs in the air`);
+      if (!vine && y > bounds.line - FOOT_SOLE - FOOT_HEAD || covered.some(([dx, dy]) => at(x + dx!, y + dy!) < 200)) problems.push(`${name} ${drawing}: fruit at ${x}, ${y} hangs in the air`);
     }
     return problems;
   });
@@ -109,6 +112,8 @@ export function machineDrawingNames(registry: ContentRegistry): ReadonlyMap<stri
 /** Machines that stand up from their tile and state no foot area, so the game would draw them flat under everybody. */
 export function machinesWithoutBounds(registry: ContentRegistry, pictures: SpritePixels): readonly string[] {
   return [...machineDrawingNames(registry)].flatMap(([id, assets]) => (assets.length === 0 ? [`${id}: has no drawing`] : assets.flatMap(asset => {
+    // A belt bridge is stepped over like the belt under it, and is drawn over that belt in its own turn.
+    if (registry.machines.get(id as never)?.span?.kind === 'bridge') return [];
     const frame = pictures.frame({ asset, animation: 'base', frame: 0 }), foot = frame && drawnFoot(frame);
     if (foot === null) return [`${id}: there is no drawing ${asset}`];
     // Belts, shafts, splitters and mergers lie within one tile; people step over them.

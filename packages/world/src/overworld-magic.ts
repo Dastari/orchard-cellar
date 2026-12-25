@@ -7,7 +7,8 @@ import { bestFocus, distance, type Point } from '@orchard/sim/pixel-magic';
 import { ensureLearnedSpells, FIRST_PRIMER, keepCasts, learnSpells, spellRow, startCooldown } from './character-spells.js';
 import type { WorldReducerContext as Context, MagicServices } from './index.js';
 import { meltIce, SPELL_BEHAVIOURS, type SpellCast, type SpellMoment } from './spell-kinds.js';
-import { endSpellStates } from './spell-state.js';
+import { stepElements } from './spell-elements.js';
+import { endSpellStates, type SpellState } from './spell-state.js';
 import { checkTarget, chooseTarget, type Refusal, type SpellAim } from './spell-targets.js';
 
 /**
@@ -316,9 +317,18 @@ function stepCharge(moment: SpellMoment): void {
   casts.id.update({ ...aimed, release: tick, impact, expires: impact + BigInt(stayTicks), power, cells });
   s.spellWasCast(ctx, cast.owner, cast.spell, tick);
 }
+/** A state acts in the name of whoever cast it, by the rules of a spell of theirs. `row` and `numbers` are those of Firebolt
+ * and are not read. Null when they have left the place. */
+function stateMoment(ctx: Context, s: MagicServices, state: SpellState, tick: bigint): SpellMoment | null {
+  const player = ctx.db.player_position.identity.find(state.owner);
+  if (!player || player.spaceId !== state.spaceId) return null;
+  return momentOf(ctx, s, player, { id: 0n, owner: state.owner, spaceId: state.spaceId, chunkX: player.chunkX, chunkY: player.chunkY, spell: 'fire', focus: '',
+    x: player.x, y: player.y, aimX: player.x, aimY: player.y, start: tick, release: tick, impact: tick, expires: tick, target: 0n, power: 0, cells: 0, subject: '' }, tick);
+}
 export function stepMagic(ctx: Context, s: MagicServices, tick: bigint) {
   const casts = ctx.db.magic_cast;
   meltIce(ctx, s, tick);
+  stepElements(ctx, s, tick, row => stateMoment(ctx, s, row, tick));
   if (tick % 20n === 0n) endSpellStates(ctx.db, tick);
   for (const { id } of [...casts.iter()]) {
     // An earlier cast of this tick may have ended this one.

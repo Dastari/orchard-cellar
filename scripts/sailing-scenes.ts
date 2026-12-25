@@ -59,7 +59,7 @@ export class Captain {
     await who.lever('hotbar', this.kind, 1, 0); for (let tries = 0; ; tries += 1) try { await who.to(...from); break; } catch (error) { if (tries > 40 || !String(error).includes('blocked')) throw error; await stage.sleep(500); }
     await who.settled(); await who.lever('sink' as never); await who.key('Digit1'); await stage.sleep(400);
     const before = new Set([...stage.owner.db.worldNpc.iter()].map(({ id }) => id));
-    for (const [x, y] of [[3, 1], [3, 1], [3, 2], [3, 2], [2, 3], [3, -1], [3, -2]] as const) {
+    for (const [x, y] of [[2, 1], [2, 1], [2, 2], [1, 2], [0, 3], [3, 1], [2, -1]] as const) {
       await this.aim(x, y); await who.key('KeyF'); await stage.sleep(700);
       const made = [...stage.owner.db.worldNpc.iter()].filter(({ id }) => !before.has(id)).sort((one, two) => Math.hypot(one.x - tileCenterFixed(...to).x, one.y - tileCenterFixed(...to).y) - Math.hypot(two.x - tileCenterFixed(...to).x, two.y - tileCenterFixed(...to).y))[0]; if (made !== undefined) { this.boatId = made.id; break; }
     }

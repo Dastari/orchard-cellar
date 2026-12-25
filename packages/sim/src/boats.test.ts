@@ -6,11 +6,39 @@ import { tileTargetInReach } from './tile-targeting.js';
 import { movePlayerAtSpeed } from './movement.js';
 import { movePlayerMounted } from './sailing-skills.js';
 import { describe, expect, it } from 'vitest';
-import { boardingTiles, mountedSpeed, shipClearOf, vesselCollision, BOAT_MAX_HEALTH, boatFacingForDirection, boatProjectileBounds, findBoatDismountPosition, projectileTraversalCollision } from './boats.js';
+import { boardingTiles, boatPlacementClear, launchBerth, mountedSpeed, shipClearOf, vesselCollision, BOAT_MAX_HEALTH, boatFacingForDirection, boatProjectileBounds, findBoatDismountPosition, projectileTraversalCollision } from './boats.js';
 import { DIRECTIONS, TILE_SIZE_FIXED, type CollisionMap, type Direction, type PlayerState, type Vec2Fixed } from './state.js';
 import { cellFlags } from './cell-flags.js';
 
 const sloopClear = (position: { readonly x: number; readonly y: number }, water: CollisionMap): boolean => shipClearOf('orchard_sloop', position, water);
+
+/** Open water with a jetty that comes from the left, two tiles wide, as far as `head`. */
+const jetty = (head: number, more: readonly (readonly [number, number])[] = []): CollisionMap => {
+  const size = 40, blocked = Array.from({ length: size * size }, (_, at) => at % size <= head && [19, 20].includes(Math.floor(at / size))); for (const [x, y] of more) blocked[y * size + x] = true;
+  return { width: size, height: size, blocked: cellFlags(blocked) };
+};
+const middle = (tileX: number, tileY: number) => ({ x: (tileX + .5) * TILE_SIZE_FIXED, y: (tileY + .5) * TILE_SIZE_FIXED });
+describe('where a boat is launched', () => {
+  const head = middle(10, 20), pointed = { tileX: 13, tileY: 20 };
+  it('takes every ship from the head of a jetty, however much room it needs, near enough to step aboard', () => {
+    const water = jetty(10); expect(tileTargetInReach(head.x, head.y, pointed)).toBe(true); expect(boatPlacementClear(middle(13, 20), water, 'trading_ketch')).toBe(false);
+    for (const kind of ['orchard_sloop', 'fishing_smack', 'trading_ketch', 'mail_cutter']) {
+      const berth = launchBerth(head, pointed, water, kind)!; expect(berth, kind).not.toBeNull(); expect(boatPlacementClear(berth, water, kind)).toBe(true);
+      expect(isMountWithinReach(head, berth, bootstrapContentRegistry().npcs.get(`npc:${kind}`)!.mount!), kind).toBe(true);
+    }
+    expect(launchBerth(head, pointed, water, 'orchard_sloop')).toEqual(middle(13, 20));
+  });
+  it('goes round what lies moored at the head, and round other boats, but never past land', () => {
+    const moored = jetty(10, [[11, 20], [12, 20]]), taken = (tileX: number, tileY: number) => tileX === 13 && tileY === 20;
+    expect(launchBerth(head, pointed, moored, 'orchard_sloop')).not.toBeNull(); expect(launchBerth(head, pointed, jetty(10), 'orchard_sloop', taken)).not.toEqual(middle(13, 20));
+    // a basin too small to turn in, with open water behind its wall
+    const wall = Array.from({ length: 40 }, (_, at) => [[14, at], [at, 17], [at, 22]] as const).flat().filter(([x]) => x <= 14); expect(launchBerth(head, pointed, jetty(10, wall), 'orchard_sloop')).toBeNull();
+  });
+  it('leaves a rowing boat where one points, and nothing on land', () => {
+    const water = jetty(10); expect(launchBerth(head, { tileX: 11, tileY: 20 }, water, 'boat')).toEqual(middle(11, 20)); expect(launchBerth(head, { tileX: 9, tileY: 20 }, water, 'orchard_sloop')).toBeNull();
+    expect(launchBerth(head, { tileX: 11, tileY: 20 }, water, 'boat', () => true)).toBeNull();
+  });
+});
 
 describe('boats', () => {
   it('preserves eight-way steering for directional boat presentation', () => {

@@ -6,6 +6,7 @@ import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED } from './state.js';
 import { fruitSeedDrop } from './fruit-seeds.js';
 import type { SkillCheckSeedPart } from './checks.js';
 import type { ResourceContentDefinition } from './content/resource-definition.js';
+import { nextSeasonTick, seasonAtCalendarTick } from './season-ticks.js';
 
 export interface OrchardHarvestResource {
   readonly kind: string;
@@ -35,12 +36,16 @@ function emptyPlaces(resource: OrchardHarvestResource, harvest: FruitHarvest, au
   const empty = (wait + ripen - 1n) / ripen;
   return empty >= BigInt(HANGING_FRUIT_MAXIMUM) ? HANGING_FRUIT_MAXIMUM : Number(empty);
 }
-export function hangingFruit(resource: OrchardHarvestResource, harvest: FruitHarvest, authorityTick: bigint): number {
-  return resource.depleted || resource.health <= 0 || normalizeTreeGrowthStage(resource.growthStage) !== 3
+/** Whether ripe fruit can hang on it now. `calendarOffset` is what the calendar is ahead of the clock. */
+export const bearsNow = (harvest: FruitHarvest, authorityTick: bigint, calendarOffset: bigint): boolean =>
+  harvest.seasons === undefined || harvest.seasons.includes(seasonAtCalendarTick(authorityTick + calendarOffset));
+export function hangingFruit(resource: OrchardHarvestResource, harvest: FruitHarvest, authorityTick: bigint, calendarOffset = 0n): number {
+  return !bearsNow(harvest, authorityTick, calendarOffset) || resource.depleted || resource.health <= 0 || normalizeTreeGrowthStage(resource.growthStage) !== 3
     ? 0 : HANGING_FRUIT_MAXIMUM - emptyPlaces(resource, harvest, authorityTick);
 }
 /** When the next fruit is ripe, or null on a full tree. */
-export function nextFruitTick(resource: OrchardHarvestResource, harvest: FruitHarvest, authorityTick: bigint): bigint | null {
+export function nextFruitTick(resource: OrchardHarvestResource, harvest: FruitHarvest, authorityTick: bigint, calendarOffset = 0n): bigint | null {
+  if (!bearsNow(harvest, authorityTick, calendarOffset)) return nextSeasonTick(harvest.seasons!, authorityTick + calendarOffset) - calendarOffset;
   const empty = emptyPlaces(resource, harvest, authorityTick);
   return empty === 0 ? null : resource.fruitReadyAtTick! - BigInt(empty - 1) * fruitRipenTicks(harvest);
 }
@@ -88,20 +93,21 @@ export function fallenFruitIndex(tileX: number, tileY: number, x: number, y: num
 }
 
 /** 'ok' while at least one fruit hangs on the tree. */
-export function orchardFruitStatus(resource: OrchardHarvestResource, harvest: FruitHarvest, authorityTick: bigint):
-  'depleted' | 'tree_immature' | 'fruit_ripening' | 'ok' {
+export function orchardFruitStatus(resource: OrchardHarvestResource, harvest: FruitHarvest, authorityTick: bigint, calendarOffset = 0n):
+  'depleted' | 'tree_immature' | 'fruit_out_of_season' | 'fruit_ripening' | 'ok' {
   if (resource.depleted || resource.health <= 0) return 'depleted';
   if (normalizeTreeGrowthStage(resource.growthStage) !== 3) return 'tree_immature';
-  return hangingFruit(resource, harvest, authorityTick) > 0 ? 'ok' : 'fruit_ripening';
+  if (!bearsNow(harvest, authorityTick, calendarOffset)) return 'fruit_out_of_season';
+  return hangingFruit(resource, harvest, authorityTick, calendarOffset) > 0 ? 'ok' : 'fruit_ripening';
 }
 
 export function orchardHarvestResult(
   registry: ContentRegistry, resource: OrchardHarvestResource,
-  playerX: number, playerY: number, authorityTick: bigint,
+  playerX: number, playerY: number, authorityTick: bigint, calendarOffset = 0n,
 ): ReturnType<typeof orchardFruitStatus> | 'not_gatherable' | 'out_of_range' {
   const harvest = runtimeResourceDefinition(registry, resource)?.fruitHarvest;
   if (harvest === undefined) return 'not_gatherable';
-  const status = orchardFruitStatus(resource, harvest, authorityTick);
+  const status = orchardFruitStatus(resource, harvest, authorityTick, calendarOffset);
   if (status !== 'ok') return status;
   const dx = resource.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 - playerX;
   const dy = resource.tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 - playerY;

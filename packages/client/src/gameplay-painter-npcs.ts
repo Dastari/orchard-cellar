@@ -1,5 +1,6 @@
 import { drawTuckedResident, drawWorldResident, npcLook, residentActivity, residentPillow } from './gameplay-residents.js';
 import { interpolateFixedPosition } from './overworld-prediction.js';
+import { plateLevel } from './enemy-levels.js';
 import {authoredNpcArt} from '@orchard/engine/authored-npc-art';
 import { profilePainterProducer } from './painter-producer-profile.js';
 import { drawWildlifeHitFlash } from './gameplay-painter-effects.js';
@@ -7,6 +8,7 @@ import { authoredWildlifeShadowBody, humanoidShadowContactY, horseShadowBody, ro
 import { AUTHORITY_HZ, FIXED_UNITS_PER_PIXEL, runtimeCreaturePresentation, runtimeNpcDefinition, type Direction } from '@orchard/sim';
 import { terrainBiomeAt } from '@orchard/engine/terrain-sampling';
 import { drawAuthoredOverworldWildlife, drawOverworldHorse, drawOverworldBoat, drawOverworldMerchant, drawOverworldRogueEnemy, drawOverworldSleeper, authoredWildlifeWorldBounds, horseWorldBounds, merchantWorldBounds, rogueEnemyWorldBounds } from '@orchard/engine/overworld-art';
+import { drawHorseInShafts } from '@orchard/engine/horse-cart-view';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { readReducedFlashes } from '@orchard/ui';
 import { drawShip, shipArtOf, shipLight } from './ship-view.js';
@@ -22,7 +24,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'targetableFromVisualBounds' | 'nameplates' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'wildlifeProfile' |
   'NPC_HIT_FLASH_MS' | 'terrain' | 'shipPose' | 'shipOnWater' | 'boatShakeRemaining' | 'effectPhase'
   | 'collectLights' | 'lightVisible' | 'pointLights' | 'projectedLight' | 'crewed'
->;
+> & { /** This horse stands between the shafts of a cart. */ readonly inShafts?: (npcId: bigint) => boolean };
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
 function buildEnqueueGameplayNpcs(input: Inputs): void {
@@ -43,6 +45,8 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     const visibleMaxYFixed = (visible.bottom + 3) * FIXED_UNITS_PER_PIXEL;
     for (const npc of snapshot.npcs) {
     if (npc.rider !== undefined) continue;
+    // Below the ground or gone from sight in its fight.
+    if ((snapshot.enemyFights?.get(npc.id)?.hiddenUntil ?? 0n) > (snapshot.clock?.authorityTick ?? 0n)) continue;
     const display = npcDisplay.get(npc.id);
     if (unitAlpha) {
       if (display === undefined) {
@@ -166,7 +170,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
         ),
         x, y, { halfWidth: 10, height: 24 },
       ), x, y));
-      if (!defeated && npc.displayName.trim()) nameplates.push({ id: `npc:${npc.id}`, x, y: projectedWorldY(x, y), name: npc.displayName });
+      if (!defeated && npc.displayName.trim()) nameplates.push({ id: `npc:${npc.id}`, x, y: projectedWorldY(x, y), name: npc.displayName, level: plateLevel(snapshot, npc.id, renderStarted) });
       enqueueWorldDepth(x, y, {
         footY: y,
         tie: `rogue-enemy:${npc.id}`,
@@ -203,7 +207,8 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     ), x, y));
     const drawWildlifeActor = (): void => {
       drawWildlifeHitFlash(context, () => hitAge < NPC_HIT_FLASH_MS && !reducedMotionPreference.matches && !readReducedFlashes(), () => {
-      if (horseAdapter) drawOverworldHorse(
+      if (horseAdapter && input.inShafts?.(npc.id) === true) drawHorseInShafts(context, art, { x, y, facing, moving, frame: animationFrame }, profile?.variant ?? 0, { cameraX, cameraY, zoom: scale }, null);
+      else if (horseAdapter) drawOverworldHorse(
         context, art, x, y, facing, moving, animationFrame,
         cameraX, cameraY, scale, false, undefined, profile?.variant ?? 0, npc.wanderDirection,
       );
