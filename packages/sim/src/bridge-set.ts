@@ -9,16 +9,16 @@ import { BRIDGE_SIDE_ENDS, BRIDGE_SIDE_ROWS } from './bridge-rows.js';
 export const BRIDGE_KINDS = ['stone', 'oak'] as const;
 export type BridgeKind = typeof BRIDGE_KINDS[number];
 /** The stone of the place: that of the houses and walls that stand there. */
-export const BRIDGE_PLACES = ['village', 'quay', 'tower', 'old', 'farm', 'desert', 'cinder'] as const;
+export const BRIDGE_PLACES = ['village', 'quay', 'tower', 'old', 'farm', 'desert', 'cinder', 'fell'] as const;
 export type BridgePlace = typeof BRIDGE_PLACES[number];
 export const BRIDGE_PLACE_LABELS: Readonly<Record<BridgePlace, string>> = {
-  village: 'Village: house stone', quay: 'Quay: blue-grey blocks', tower: 'Tower hill: ash stone', old: 'Old wall: dark stone', farm: 'Farm: field stone', desert: 'Desert: mud brick', cinder: 'Volcanic: basalt',
+  village: 'Village: house stone', quay: 'Quay: blue-grey blocks', tower: 'Tower hill: ash stone', old: 'Old wall: dark stone', farm: 'Farm: field stone', desert: 'Desert: mud brick', cinder: 'Volcanic: basalt', fell: 'High lands: grey granite',
 };
 /** What one walks on. A stone bridge carries the paving of the road that arrives. */
-export const BRIDGE_DECKS = ['brick', 'setts', 'yard', 'worn', 'tower', 'old', 'desert', 'cinder', 'oak', 'palm', 'burnt'] as const;
+export const BRIDGE_DECKS = ['brick', 'setts', 'yard', 'worn', 'tower', 'old', 'desert', 'cinder', 'oak', 'palm', 'burnt', 'fell'] as const;
 export type BridgeDeck = typeof BRIDGE_DECKS[number];
-const STONE_DECK: Readonly<Record<BridgePlace, BridgeDeck>> = { village: 'brick', quay: 'setts', tower: 'tower', old: 'old', farm: 'yard', desert: 'desert', cinder: 'cinder' };
-const PLANKS: Readonly<Record<BridgePlace, BridgeDeck>> = { village: 'oak', quay: 'oak', tower: 'oak', old: 'oak', farm: 'oak', desert: 'palm', cinder: 'burnt' };
+const STONE_DECK: Readonly<Record<BridgePlace, BridgeDeck>> = { village: 'brick', quay: 'setts', tower: 'tower', old: 'old', farm: 'yard', desert: 'desert', cinder: 'cinder', fell: 'fell' };
+const PLANKS: Readonly<Record<BridgePlace, BridgeDeck>> = { village: 'oak', quay: 'oak', tower: 'oak', old: 'oak', farm: 'oak', desert: 'palm', cinder: 'burnt', fell: 'oak' };
 const ROAD_DECK: Readonly<Record<string, BridgeDeck>> = { village_brick: 'brick', village_setts: 'setts', village_yard: 'yard', village_worn: 'worn' };
 /** The way on a bridge: planks on oak, else the road that arrives (its paving family), else what the place lays. */
 export const bridgeDeck = (kind: BridgeKind, place: BridgePlace, road?: string | null): BridgeDeck => kind === 'oak' ? PLANKS[place]
