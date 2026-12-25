@@ -21,6 +21,9 @@ function areRows(words: unknown): boolean {
   return open.toString('latin1').split('"kind":"item"').length > 500;
 }
 
+/** The world counts as visible a moment before the camp has left the screen, and a key pressed there is lost. */
+const CAMP_LEAVES_MS = 1500;
+
 interface Line { readonly rows: { came: number; given: number; bytes: number }[]; reload(): Promise<void>; release(): void }
 /** From the next load of the page on, its line keeps the rows (and all that follows them) until `release` if `hold` is set, and is `askMs` slower towards the world. */
 async function slowLine(page: any, slow: { readonly hold?: boolean; readonly askMs?: number }): Promise<Line> {
@@ -48,20 +51,25 @@ export const CONTENT_ROWS_SCENES: Readonly<Record<string, (stage: Stage) => Prom
     const tag = Date.now().toString(36).slice(-4), opened = `(${look})?.parts.some(part => part.id === 'studio.game')`;
     const once = async (name: string, presses: number): Promise<Record<string, unknown>> => {
       let line!: Line; const who = await stage.join(`${name}${tag}`, 'desktop', undefined, async page => { line = await slowLine(page, { hold: true }); }), ed = new Editor(who);
-      await who.lever('admin'); await who.until('may edit', mayEdit); await who.page.waitForFunction(seen, undefined, { timeout: 60_000, polling: 'raf' });
+      await who.lever('admin'); await who.until('may edit', mayEdit); await who.page.waitForFunction(seen, undefined, { timeout: 60_000, polling: 'raf' }); await who.settle(CAMP_LEAVES_MS);
       const pressed = Date.now(); for (let press = 0; press < presses; press += 1) { await who.key('F4'); await who.settle(200); }
       await who.shot(`early-${name}-pressed`); const tooEarly = await who.page.evaluate(`${look} !== null`); await who.settle(2000 - (Date.now() - pressed));
       const asked = line.rows.length, given = Date.now(); line.release(); await who.until('opens by itself', opened, 20_000); const itself = Date.now() - given; await who.shot(`early-${name}-opened`);
       const back = await ed.back(); await stage.sleep(300); const again = await ed.open(false); await ed.back();
       return { name, presses, 'desk before the rows': tooEarly, 'rows held at the release': asked, 'opens by itself, ms after the release': itself, back, 'ms with the rows here': again.page };
     };
-    // The world keeps somebody whose line broke for half a minute, and lets nobody to the desk who is there twice. F4 says so.
+    // The world keeps somebody whose line broke for half a minute. That page is closed and may not stand in the way (BUG-240); a second open window may.
     const reloaded = async (): Promise<Record<string, unknown>> => {
       const who = await stage.join(`Again${tag}`), ed = new Editor(who); await who.lever('admin'); await who.until('may edit', mayEdit); await who.settle(3000);
       await who.page.reload({ waitUntil: 'domcontentloaded' }); await who.page.waitForFunction(`${seen} && ${mayEdit}`, undefined, { timeout: 60_000, polling: 'raf' });
-      const from = Date.now(); await who.key('F4'); await who.settle(500); await who.shot('early-Again-pressed'); let presses = 1;
+      await who.settle(CAMP_LEAVES_MS); const from = Date.now(); await who.key('F4'); await who.settle(500); await who.shot('early-Again-pressed'); let presses = 1;
       while (!await who.page.evaluate(opened)) { if (Date.now() - from > 40_000) throw new Error('F4 after a reload'); await who.settle(1500); if (await who.page.evaluate(`${look} === null`)) { await who.key('F4'); presses += 1; } }
-      const ms = Date.now() - from; await ed.back(); return { name: 'after a reload', presses, 'desk, ms after the first press': ms };
+      const ms = Date.now() - from; await ed.back(); if (presses !== 1) throw new Error(`F4 after a reload took ${presses} presses`);
+      const second = await who.page.context().newPage(); await second.goto(who.page.url(), { waitUntil: 'domcontentloaded' });
+      await second.waitForFunction(seen, undefined, { timeout: 60_000, polling: 'raf' }); await who.settle(1000); await who.key('F4'); await who.settle(3000);
+      if (await who.page.evaluate(`${look} !== null`)) throw new Error('F4 opened beside a second open window');
+      await second.close(); await who.settle(1500); const shut = Date.now(); await who.key('F4'); await who.until('opens once the second window is shut', opened, 20_000); const alone = Date.now() - shut; await ed.back();
+      return { name: 'after a reload', 'desk, ms after the first press': ms, 'desk, ms once a second window is shut': alone };
     };
     const told = await Promise.all([once('Once', 1), once('Thrice', 3), reloaded()]);
     for (const row of told) console.log(JSON.stringify(row)); await writeFile(join(stage.out, 'content-early.json'), JSON.stringify(told, null, 1));
