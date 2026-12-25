@@ -370,6 +370,7 @@ import { facingHeading, headingFacing, headingOf, keptOpen, sailingShip } from '
 import { crewPlaces, crewShip } from '@orchard/sim/sea-passage';
 import { BEFORE_CREW, PASSAGE_FAILURES, PassageClock, aboardAt, aloftDepth, crewAboard, balloonSights, ferryLight, ferryPose, passageCrafts, passageOffer, type PassageRider } from './passages.js';
 import { SeaHaul, drawGullShade, drawSeaSight, seaScene, type SeaScene } from './sea-sights.js';
+import { SeaVoices } from './sea-sounds.js';
 import type { SeaLifeView } from '@orchard/engine/sea-life';
 import { SHIP_PARTS, fittedShip, netOut, shipPartOf, sternLight } from '@orchard/sim/ship-parts';
 import { foulWeather, sailingWeather, seaOf } from '@orchard/sim/sea-streams';
@@ -1223,7 +1224,7 @@ function rideAt(snapshot: OverworldView, rider: PassageRider, tick: number, own:
   const under = shipUnderCrew(snapshot, crewed, own, alpha);
   return under === null ? null : crewAboard(under.boat.kind, under.at, under.heading, rider.place);
 }
-const seaHaul = new SeaHaul(), NO_SEA: SeaScene = { low: [], high: [], standing: [], lights: [] };
+const seaHaul = new SeaHaul(), seaVoices = new SeaVoices(), NO_SEA: SeaScene = { low: [], high: [], standing: [], lights: [] };
 /** The animals, buoys, lights and drifting goods of the sea in sight. */
 function seaSceneNow(snapshot: OverworldView, view: SeaLifeView, seconds: number, calendarTick: bigint, water: CollisionMap): SeaScene {
   const sea = seaHere(snapshot);
@@ -6269,6 +6270,8 @@ function renderFrame(alpha = 1): void {
   const craftTick = passageClock.frame(alpha), riders = new Map([...network.passageRiders()].map(rider => [rider.identity.toHexString(), rider])), crewed = new Set([...riders.values()].map(({ passage }) => crewShip(passage))), craftSeconds = weatherVisualTick * AUTHORITY_TICK_MS / 1_000, craftHour = calendarAtTick(Number(renderWeatherTick) * SIM_STEPS_PER_AUTHORITY_TICK).hour;
   const crafts = passageCrafts(snapshot.content.registry, activeSpaceDefinition.spaceId, craftTick, { left: cameraX / 16, top: cameraY / 16, right: (cameraX + frame.layout.width / scale) / 16, bottom: (cameraY + frame.layout.height / scale) / 16 })
     .map((craft, index) => craft.passage.craft === 'balloon' ? { craft, pose: null } : { craft, pose: ferryPose(craft, index, helmWeather(snapshot).wind, craftHour, reducedMotionPreference.matches ? 0 : craftSeconds) });
+  for (const { event, x, y } of seaVoices.hear(craftSeconds, seaScenery, crafts.flatMap(({ craft, pose }) => pose === null ? [] : [{ id: craft.passage.id, x: craft.now.x, y: craft.now.y, lying: craft.now.waiting }])))
+    worldSounds.at(event, { x: x * TILE_SIZE_FIXED, y: y * TILE_SIZE_FIXED }, activeSpaceDefinition.spaceId);
   for (const { craft, pose } of crafts) { const hull = pose === null ? null : shipHullOf(craft.passage.look); if (pose !== null && hull !== null) shipWater.note({ id: `passage:${craft.passage.id}`, x: craft.x, y: craft.y, heading: pose.heading, sails: pose.sails, hull }, renderStarted); }
   const drawGround = (): void => {
     const groundStartedAt = performance.now();
