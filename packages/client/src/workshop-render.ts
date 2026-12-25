@@ -23,7 +23,9 @@ import {
 } from '@orchard/sim/automation';
 import type { UiMachineWorldPicture } from '@orchard/ui/game';
 import mappingJson from '../../assets/props/automation_mapping.json' with { type: 'json' };
+import { bridgeGoods, bridgePlace } from './workshop-bridge.js';
 import { LEVEL_PIXELS, bucketOf, cliffAssets, cliffGoods, cliffOf, cliffPieces, runOf, seenTile } from './workshop-cliff.js';
+import { armPose, partAsset, partOf, pipeJoins, sorterFrame, sorterSide } from './workshop-parts.js';
 import { ROPE_FRAMES, ropePicture } from './workshop-rope.js';
 import { incomingSide, machineGrid, machinePorts, outputs, type WorkshopPreview } from './workshop.js';
 
@@ -55,6 +57,7 @@ export async function loadWorkshopArt(
   const names = new Set([
     ...Object.values(mapping).flatMap((rows) => Object.values(rows).flatMap((row) => [row.asset, row.icon])),
     ...[...machines.machines.values()].flatMap(({ definition: { look } }) => (look ? [look.asset, look.icon] : [])),
+    ...[...machines.machines.values()].flatMap((spec) => partAsset(spec) ?? []),
     ...[...machines.machines.values()].flatMap(({ definition: { look }, span }) => (
       look && span?.kind === 'trestle' ? [look.asset + SPAN, look.asset + PILE] : look && span?.kind === 'cliff' ? cliffAssets(look.asset, span.up) : [])),
   ]);
@@ -91,8 +94,10 @@ export function workshopFrame(p: Plan, grid: Grid, machines: MachineCatalogue, i
 
 export function cargo(m: Machine, grid: Grid, machines: MachineCatalogue) {
   const { item, progressFraction } = visual(m, machines);
-  if (!item) return null;
-  const out = outputs(m, machines);
+  const spec = machines.machines.get(m.kind);
+  // An arm holds its goods itself.
+  if (!item || !spec || spec.engine.type === 'belt' && spec.engine.grabs) return null;
+  const out = spec.engine.type === 'belt' && spec.engine.sorts ? [sorterSide(m, spec, machines, item)] : outputs(m, machines);
   const side = progressFraction < 0.5 ? incomingSide(m, grid, machines) : out[m.cursor % out.length]!;
   const end = offset(m, side);
   const distance = Math.abs(progressFraction - 0.5) * 16;
@@ -111,10 +116,11 @@ function sprite(
   x: number,
   y: number,
   scale: number,
+  held?: number,
 ) {
   if (!asset) return;
   const fps = asset.metadata.animationMeta?.[animation]?.fps ?? 8;
-  const frame = selectAtlasFrame(asset.metadata, animation, Math.floor((ms * fps) / 1000));
+  const frame = selectAtlasFrame(asset.metadata, animation, held ?? Math.floor((ms * fps) / 1000));
   if (frame)
     ctx.drawImage(
       asset.image,
@@ -139,6 +145,7 @@ const emptyJar = (catalogue: MachineCatalogue, m?: Machine): boolean => m !== un
 export function machinePose(p: Plan, asset: LoadedAsset, m?: Machine, empty = false): string {
   const made = m !== undefined && m.state !== 'off' && m.output.length > 0;
   const pose = empty ? 'unpowered' : (m && POSES[m.state]) ?? (made ? 'done' : 'idle');
+  if (m?.state === 'off' && selectAtlasFrame(asset.metadata, `open_${p.direction}`)) return `open_${p.direction}`;
   return [`${pose}_${p.direction}`, pose, `idle_${p.direction}`].find((name) => selectAtlasFrame(asset.metadata, name)) ?? 'idle';
 }
 
@@ -150,7 +157,7 @@ export function machineLook(works: Works, m: Machine, machines: MachineCatalogue
   const spec = machines.machines.get(m.kind), stands = spec && cliffPiecesOf(m, spec).at(spec.span?.up ? -1 : 0);
   if (stands) return art[stands.asset] ? { asset: art[stands.asset]!, animation: machinePose({ ...m, direction: stands.facing }, art[stands.asset]!, m) } : null;
   const asset = spec?.definition.look && art[spec.definition.look.asset];
-  if (asset) return { asset, animation: machinePose(m, asset, m, emptyJar(machines, m)) };
+  if (asset) return { asset, animation: spec.engine.type === 'pipe' ? `m${pipeJoins(m, machineGrid(works.machines, machines), machines)}` : machinePose(m, asset, m, emptyJar(machines, m)) };
   const frame = workshopFrame(m, machineGrid(works.machines, machines), machines), drawn = frame && art[frame.asset];
   if (!frame || !drawn) return null;
   const lies = m.kind === machines.belts.straight || (spec?.engine.type === 'shaft' && spec.at[m.direction].shaftOut.length === 1);
@@ -227,7 +234,13 @@ function workshopPainter({ camera, works, catalogue, art, items, ms, ghost, sele
     const spec = catalogue.machines.get(p.kind), look = spec?.definition.look && art[spec.definition.look.asset];
     if (look) {
       const { middle, bottom } = machineAnchor(p, catalogue);
-      stand(ctx, look, machinePose(p, look, m, emptyJar(catalogue, m)), middle, bottom);
+      const pose = spec.engine.type === 'pipe' ? `m${pipeJoins(p, grid, catalogue)}` : machinePose(p, look, m, emptyJar(catalogue, m)), part = partOf(p, m, spec, catalogue), over = part && art[part.asset];
+      stand(ctx, look, pose, middle, bottom, m && sorterFrame(m, spec, catalogue));
+      if (part && over) stand(ctx, over, part.animation, middle, bottom, part.frame);
+      if (m && spec.engine.type === 'belt' && spec.engine.grabs) {
+        const { holds, x: dx, y: dy } = armPose(m, catalogue);
+        if (holds) sprite(ctx, items[holds], 'base', 0, x(middle + dx - 4), y(bottom - 8 + dy - 3), scale / 2);
+      }
       return;
     }
     const row = workshopFrame(p, grid, catalogue, input);
@@ -242,8 +255,19 @@ function workshopPainter({ camera, works, catalogue, art, items, ms, ghost, sele
       scale,
     );
   };
-  const stand = (ctx: CanvasRenderingContext2D, asset: LoadedAsset, pose: string, middle: number, bottom: number) =>
-    sprite(ctx, asset, pose, ms, x(middle - asset.anchor[0]), y(bottom - 1 - asset.anchor[1]), scale);
+  const isBridge = (p: Plan) => catalogue.machines.get(p.kind)?.span?.kind === 'bridge';
+  /** A belt that goes over another one, with what lies on it. */
+  const bridge = (ctx: CanvasRenderingContext2D, p: Plan, m?: Machine) => {
+    const spec = catalogue.machines.get(p.kind)!, asset = art[spec.definition.look?.asset ?? ''], { middle, bottom } = bridgePlace(p);
+    if (asset) stand(ctx, asset, machinePose(p, asset, m), middle, bottom);
+    if (!m || spec.engine.type !== 'belt') return;
+    for (const [i, place] of (m.places ?? []).entries()) {
+      const at = bridgeGoods(m, place / (spec.engine.travelTicks * WORK_PER_TICK)), icon = items[m.input[i]?.kind ?? ''];
+      sprite(ctx, icon, 'base', 0, x(at.x - 4), y(at.y - 4), scale / 2);
+    }
+  };
+  const stand = (ctx: CanvasRenderingContext2D, asset: LoadedAsset, pose: string, middle: number, bottom: number, held?: number) =>
+    sprite(ctx, asset, pose, ms, x(middle - asset.anchor[0]), y(bottom - 1 - asset.anchor[1]), scale, held);
   const mark = (ctx: CanvasRenderingContext2D, t: Tile, color: string, columns = 1, rows = 1) => {
     ctx.strokeStyle = color;
     ctx.lineWidth = scale;
@@ -319,7 +343,7 @@ function workshopPainter({ camera, works, catalogue, art, items, ms, ghost, sele
   /** The shadow of what stands in two places, and of what hangs between. */
   const shade = (p: Plan): Part[] => {
     const { end } = p, spec = catalogue.machines.get(p.kind);
-    if (!end || !spec?.span) return [];
+    if (!end || !spec?.span || spec.span.kind === 'bridge') return [];
     const standing = feet(p).map((foot) => ({ foot, on: foot, level: levelAt(foot), line: foot.tileY * 16 + 16 })), front = standing.reduce((a, b) => (b.line > a.line ? b : a)).foot;
     if (spec.span.kind === 'rope') {
       const rope = ropeBetween(p, end), [first, second] = standing;
@@ -348,10 +372,10 @@ function workshopPainter({ camera, works, catalogue, art, items, ms, ghost, sele
   const outlineOf = (m: Machine) => (m.state === 'output_full' ? '#ff8f5e' : m.id === selectedId ? '#ffe98a' : null);
   /** The goods on a machine, and its outline when it is selected or full. */
   const goods = (ctx: CanvasRenderingContext2D, m: Machine) => {
-    const parcel = cargo(m, grid, catalogue), color = outlineOf(m);
+    const parcel = isBridge(m) ? null : cargo(m, grid, catalogue), color = outlineOf(m);
     if (parcel) sprite(ctx, items[parcel.item], 'base', 0, x(parcel.x - 4), y(parcel.y - 4), scale / 2);
     if (color) {
-      const { definition, span } = catalogue.machines.get(m.kind) ?? {}, tiles = definition?.look && !span ? footprint(m, catalogue) : [m];
+      const { definition, span } = catalogue.machines.get(m.kind) ?? {}, tiles = definition?.look && (!span || span.kind === 'bridge') ? footprint(m, catalogue) : [m];
       const xs = tiles.map(({ tileX }) => tileX), ys = tiles.map(({ tileY }) => tileY), left = Math.min(...xs), top = Math.min(...ys);
       mark(ctx, { spaceId, tileX: left, tileY: top }, color, Math.max(...xs) - left + 1, Math.max(...ys) - top + 1);
     }
@@ -366,7 +390,7 @@ function workshopPainter({ camera, works, catalogue, art, items, ms, ghost, sele
         if (kind) lifted(ctx, levelAt(piece), () => draw(ctx, { ...piece, kind, direction: piece.output }, undefined, piece.input));
       }
     } else {
-      const parts = cliff(plan);
+      const parts = isBridge(plan) ? [{ line: 0, level: levelAt(plan), draw: (over: CanvasRenderingContext2D) => bridge(over, plan) }] : cliff(plan);
       if (parts) for (const part of parts) paint(ctx, part);
       else {
         for (const foot of feet(plan)) lifted(ctx, levelAt(foot), () => draw(ctx, foot));
@@ -413,7 +437,9 @@ function workshopPainter({ camera, works, catalogue, art, items, ms, ghost, sele
   /** What lies on the ground, from below: shadows, belts and shafts, goods. */
   const lying = (): Part[] => {
     const flat = machines.filter((m) => machineFootLine(m, catalogue) === null), on = (m: Machine, line: number, draws: Part['draw']): Part => ({ on: m, level: levelAt(m), line: m.tileY * 16 + line, draw: draws });
-    return [...machines.flatMap(shade), ...flat.map((m) => on(m, 16.1, (ctx) => draw(ctx, m, m))), ...flat.map((m) => on(m, 32.2, (ctx) => goods(ctx, m)))];
+    return [...machines.flatMap(shade), ...flat.filter((m) => !isBridge(m)).map((m) => on(m, 16.1, (ctx) => draw(ctx, m, m))), ...flat.filter((m) => !isBridge(m)).map((m) => on(m, 32.2, (ctx) => goods(ctx, m))),
+      // A bridge lies over the belt that crosses it, and over the goods on that belt.
+      ...flat.filter(isBridge).map((m) => on(m, 48.3, (ctx) => { bridge(ctx, m, m); goods(ctx, m); }))];
   };
   return { machines, draw, paint, levelAt, cliff, between, lying, goods, outline, outlinePlace, within };
 }

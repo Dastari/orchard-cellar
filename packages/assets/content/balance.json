@@ -124,6 +124,33 @@
     "description": "Vigour for each step climbed up a wall with Dexterity and Constitution at 10. Twice as much of either halves it."
   },
   {
+    "id": "balance:element_freeze_ticks",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "magic",
+    "value": 30,
+    "unit": "count",
+    "description": "World ticks a wet enemy stands frozen when cold magic strikes it."
+  },
+  {
+    "id": "balance:element_jolt_ticks",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "magic",
+    "value": 14,
+    "unit": "count",
+    "description": "World ticks a wet enemy lies when lightning strikes it."
+  },
+  {
+    "id": "balance:element_rest_ticks",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "magic",
+    "value": 200,
+    "unit": "count",
+    "description": "World ticks until the same enemy can be frozen or felled like that again."
+  },
+  {
     "id": "balance:elite_chance",
     "kind": "balance",
     "schemaVersion": 1,
@@ -167,6 +194,896 @@
     "value": 2500,
     "unit": "count",
     "description": "The Health of an elite, in thousandths of an ordinary one."
+  },
+  {
+    "id": "balance:fair_wind_boat_percent",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "magic",
+    "value": 8,
+    "unit": "count",
+    "description": "How much faster a boat goes with Fair Wind, in percent. A sail gets twice this."
+  },
+  {
+    "id": "balance:farm_stars",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "economy.farm",
+    "description": "Stars for fruit, dishes and wine: what earns them, and what they are worth.",
+    "profile": "farm_stars",
+    "fields": {
+      "tags": [
+        "item.crop",
+        "cellar.must",
+        "cellar.bottles",
+        "food.dish",
+        "material.flour",
+        "material.dough",
+        "stars.trade"
+      ],
+      "steps": [
+        40,
+        55,
+        70,
+        85,
+        95
+      ],
+      "crop": {
+        "soil": 20,
+        "season": 15,
+        "water": 25,
+        "ripe": 10,
+        "food": 15,
+        "skill": 15
+      },
+      "tree": {
+        "soil": 25,
+        "season": 20,
+        "food": 25,
+        "prune": 15,
+        "skill": 15
+      },
+      "vine": {
+        "soil": 20,
+        "slope": 10,
+        "season": 15,
+        "food": 20,
+        "prune": 20,
+        "skill": 15
+      },
+      "pruneYears": 3,
+      "pressMostStars": 4,
+      "fullSkillLevel": 25,
+      "dryGraceTicks": 6000,
+      "ripeTicks": 1728000,
+      "treeFoodTicks": 662400,
+      "loves": [
+        {
+          "item": "item:apple",
+          "season": "autumn",
+          "lands": [
+            "plains",
+            "meadow",
+            "valley",
+            "grass",
+            "sunny",
+            "lawn",
+            "lush",
+            "highland",
+            "dirt_terrace",
+            "dry",
+            "heath"
+          ]
+        },
+        {
+          "item": "item:beetroot",
+          "season": "autumn",
+          "lands": [
+            "peat",
+            "mud",
+            "bogmoss",
+            "lush",
+            "oasis",
+            "clay",
+            "dirt"
+          ]
+        },
+        {
+          "item": "item:cabbage",
+          "season": "autumn",
+          "lands": [
+            "peat",
+            "mud",
+            "bogmoss",
+            "lush",
+            "oasis",
+            "plains",
+            "meadow",
+            "valley",
+            "grass",
+            "sunny",
+            "lawn"
+          ]
+        },
+        {
+          "item": "item:carrot",
+          "season": "spring",
+          "lands": [
+            "plains",
+            "meadow",
+            "valley",
+            "grass",
+            "sunny",
+            "lawn",
+            "lush",
+            "clay",
+            "dirt"
+          ]
+        },
+        {
+          "item": "item:cherry",
+          "season": "spring",
+          "lands": [
+            "highland",
+            "dirt_terrace",
+            "dry",
+            "heath",
+            "volcanic_ash",
+            "ash",
+            "cinder"
+          ]
+        },
+        {
+          "item": "item:corn",
+          "season": "summer",
+          "lands": [
+            "savanna",
+            "dry",
+            "sunny",
+            "plains",
+            "meadow",
+            "valley",
+            "grass",
+            "lawn",
+            "lush"
+          ]
+        },
+        {
+          "item": "item:cucumber",
+          "season": "summer",
+          "lands": [
+            "peat",
+            "mud",
+            "bogmoss",
+            "lush",
+            "oasis",
+            "redearth",
+            "leaffloor",
+            "jmoss"
+          ]
+        },
+        {
+          "item": "item:fireleaf",
+          "season": "summer",
+          "lands": [
+            "volcanic_ash",
+            "ash",
+            "cinder",
+            "savanna",
+            "dry",
+            "sunny"
+          ]
+        },
+        {
+          "item": "item:garlic",
+          "season": "spring",
+          "lands": [
+            "highland",
+            "dirt_terrace",
+            "dry",
+            "heath",
+            "savanna",
+            "sunny"
+          ]
+        },
+        {
+          "item": "item:golden_grape",
+          "season": "winter",
+          "lands": [
+            "savanna",
+            "dry",
+            "sunny",
+            "oasis",
+            "redearth",
+            "highland",
+            "dirt_terrace"
+          ]
+        },
+        {
+          "item": "item:grape",
+          "season": "autumn",
+          "lands": [
+            "highland",
+            "dirt_terrace",
+            "dry",
+            "heath",
+            "volcanic_ash",
+            "ash",
+            "cinder"
+          ]
+        },
+        {
+          "item": "item:graveroot",
+          "season": "winter",
+          "lands": [
+            "cellar",
+            "cave",
+            "shroom",
+            "threads",
+            "spore",
+            "forest",
+            "shade",
+            "lush"
+          ]
+        },
+        {
+          "item": "item:green_pepper",
+          "season": "summer",
+          "lands": [
+            "savanna",
+            "dry",
+            "sunny",
+            "redearth",
+            "leaffloor",
+            "jmoss"
+          ]
+        },
+        {
+          "item": "item:hot_pepper",
+          "season": "summer",
+          "lands": [
+            "volcanic_ash",
+            "ash",
+            "cinder",
+            "savanna",
+            "dry",
+            "sunny"
+          ]
+        },
+        {
+          "item": "item:leek",
+          "season": "winter",
+          "lands": [
+            "peat",
+            "mud",
+            "bogmoss",
+            "lush",
+            "oasis",
+            "plains",
+            "meadow",
+            "valley",
+            "grass",
+            "sunny",
+            "lawn"
+          ]
+        },
+        {
+          "item": "item:moonwort",
+          "season": "winter",
+          "lands": [
+            "forest",
+            "shade",
+            "lush",
+            "snow",
+            "thinsnow",
+            "frozen"
+          ]
+        },
+        {
+          "item": "item:onion",
+          "season": "spring",
+          "lands": [
+            "plains",
+            "meadow",
+            "valley",
+            "grass",
+            "sunny",
+            "lawn",
+            "lush",
+            "highland",
+            "dirt_terrace",
+            "dry",
+            "heath"
+          ]
+        },
+        {
+          "item": "item:parsley",
+          "season": "spring",
+          "lands": [
+            "forest",
+            "shade",
+            "lush",
+            "plains",
+            "meadow",
+            "valley",
+            "grass",
+            "sunny",
+            "lawn"
+          ]
+        },
+        {
+          "item": "item:peach",
+          "season": "summer",
+          "lands": [
+            "savanna",
+            "dry",
+            "sunny",
+            "redearth",
+            "leaffloor",
+            "jmoss"
+          ]
+        },
+        {
+          "item": "item:pear",
+          "season": "autumn",
+          "lands": [
+            "plains",
+            "meadow",
+            "valley",
+            "grass",
+            "sunny",
+            "lawn",
+            "lush",
+            "clay",
+            "dirt"
+          ]
+        },
+        {
+          "item": "item:potato",
+          "season": "autumn",
+          "lands": [
+            "highland",
+            "dirt_terrace",
+            "dry",
+            "heath",
+            "clay",
+            "dirt"
+          ]
+        },
+        {
+          "item": "item:pumpkin",
+          "season": "autumn",
+          "lands": [
+            "plains",
+            "meadow",
+            "valley",
+            "grass",
+            "sunny",
+            "lawn",
+            "lush",
+            "forest",
+            "shade"
+          ]
+        },
+        {
+          "item": "item:red_pepper",
+          "season": "summer",
+          "lands": [
+            "savanna",
+            "dry",
+            "sunny",
+            "volcanic_ash",
+            "ash",
+            "cinder"
+          ]
+        },
+        {
+          "item": "item:strawberry",
+          "season": "spring",
+          "lands": [
+            "forest",
+            "shade",
+            "lush",
+            "plains",
+            "meadow",
+            "valley",
+            "grass",
+            "sunny",
+            "lawn"
+          ]
+        },
+        {
+          "item": "item:sunflower",
+          "season": "summer",
+          "lands": [
+            "plains",
+            "meadow",
+            "valley",
+            "grass",
+            "sunny",
+            "lawn",
+            "lush",
+            "savanna",
+            "dry"
+          ]
+        },
+        {
+          "item": "item:tomato",
+          "season": "summer",
+          "lands": [
+            "savanna",
+            "dry",
+            "sunny",
+            "volcanic_ash",
+            "ash",
+            "cinder"
+          ]
+        },
+        {
+          "item": "item:turnip",
+          "season": "winter",
+          "lands": [
+            "highland",
+            "dirt_terrace",
+            "dry",
+            "heath",
+            "snow",
+            "thinsnow",
+            "frozen"
+          ]
+        },
+        {
+          "item": "item:watermelon",
+          "season": "summer",
+          "lands": [
+            "savanna",
+            "dry",
+            "sunny",
+            "peat",
+            "mud",
+            "bogmoss",
+            "lush",
+            "oasis"
+          ]
+        },
+        {
+          "item": "item:wheat",
+          "season": "summer",
+          "lands": [
+            "plains",
+            "meadow",
+            "valley",
+            "grass",
+            "sunny",
+            "lawn",
+            "lush",
+            "savanna",
+            "dry"
+          ]
+        },
+        {
+          "item": "item:white_grape",
+          "season": "autumn",
+          "lands": [
+            "clay",
+            "dirt",
+            "plains",
+            "meadow",
+            "valley",
+            "grass",
+            "sunny",
+            "lawn",
+            "snow",
+            "thinsnow"
+          ]
+        },
+        {
+          "item": "item:yellow_pepper",
+          "season": "summer",
+          "lands": [
+            "savanna",
+            "dry",
+            "sunny",
+            "redearth",
+            "leaffloor",
+            "jmoss"
+          ]
+        }
+      ],
+      "fruitStarsInBottle": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        2
+      ],
+      "prices": [
+        {
+          "tags": [
+            "drink.wine"
+          ],
+          "percents": [
+            1100,
+            1250,
+            1500,
+            2500,
+            5000
+          ]
+        },
+        {
+          "tags": [
+            "cellar.bottles"
+          ],
+          "percents": [
+            105,
+            110,
+            120,
+            130,
+            150
+          ]
+        },
+        {
+          "tags": [
+            "food.dish"
+          ],
+          "percents": [
+            150,
+            220,
+            350,
+            600,
+            1000
+          ]
+        },
+        {
+          "tags": [
+            "item.crop",
+            "cellar.must",
+            "material.flour",
+            "material.dough"
+          ],
+          "percents": [
+            125,
+            150,
+            200,
+            300,
+            400
+          ]
+        }
+      ],
+      "hungerPercents": [
+        110,
+        120,
+        130,
+        140,
+        150
+      ],
+      "effects": [
+        {
+          "item": "item:apple_wine",
+          "stars": [
+            "effect:apple_wine",
+            "effect:fine_apple_wine",
+            "effect:select_apple_wine",
+            "effect:noble_apple_wine",
+            "effect:grand_apple_wine"
+          ]
+        },
+        {
+          "item": "item:fine_apple_wine",
+          "stars": [
+            "effect:apple_wine",
+            "effect:fine_apple_wine",
+            "effect:select_apple_wine",
+            "effect:noble_apple_wine",
+            "effect:grand_apple_wine"
+          ]
+        },
+        {
+          "item": "item:select_apple_wine",
+          "stars": [
+            "effect:apple_wine",
+            "effect:fine_apple_wine",
+            "effect:select_apple_wine",
+            "effect:noble_apple_wine",
+            "effect:grand_apple_wine"
+          ]
+        },
+        {
+          "item": "item:cherry_wine",
+          "stars": [
+            "effect:cherry_wine",
+            "effect:fine_cherry_wine",
+            "effect:select_cherry_wine",
+            "effect:noble_cherry_wine",
+            "effect:grand_cherry_wine"
+          ]
+        },
+        {
+          "item": "item:fine_cherry_wine",
+          "stars": [
+            "effect:cherry_wine",
+            "effect:fine_cherry_wine",
+            "effect:select_cherry_wine",
+            "effect:noble_cherry_wine",
+            "effect:grand_cherry_wine"
+          ]
+        },
+        {
+          "item": "item:select_cherry_wine",
+          "stars": [
+            "effect:cherry_wine",
+            "effect:fine_cherry_wine",
+            "effect:select_cherry_wine",
+            "effect:noble_cherry_wine",
+            "effect:grand_cherry_wine"
+          ]
+        },
+        {
+          "item": "item:grape_wine",
+          "stars": [
+            "effect:grape_wine",
+            "effect:fine_grape_wine",
+            "effect:select_grape_wine",
+            "effect:noble_grape_wine",
+            "effect:grand_grape_wine"
+          ]
+        },
+        {
+          "item": "item:fine_grape_wine",
+          "stars": [
+            "effect:grape_wine",
+            "effect:fine_grape_wine",
+            "effect:select_grape_wine",
+            "effect:noble_grape_wine",
+            "effect:grand_grape_wine"
+          ]
+        },
+        {
+          "item": "item:select_grape_wine",
+          "stars": [
+            "effect:grape_wine",
+            "effect:fine_grape_wine",
+            "effect:select_grape_wine",
+            "effect:noble_grape_wine",
+            "effect:grand_grape_wine"
+          ]
+        },
+        {
+          "item": "item:peach_wine",
+          "stars": [
+            "effect:peach_wine",
+            "effect:fine_peach_wine",
+            "effect:select_peach_wine",
+            "effect:noble_peach_wine",
+            "effect:grand_peach_wine"
+          ]
+        },
+        {
+          "item": "item:fine_peach_wine",
+          "stars": [
+            "effect:peach_wine",
+            "effect:fine_peach_wine",
+            "effect:select_peach_wine",
+            "effect:noble_peach_wine",
+            "effect:grand_peach_wine"
+          ]
+        },
+        {
+          "item": "item:select_peach_wine",
+          "stars": [
+            "effect:peach_wine",
+            "effect:fine_peach_wine",
+            "effect:select_peach_wine",
+            "effect:noble_peach_wine",
+            "effect:grand_peach_wine"
+          ]
+        },
+        {
+          "item": "item:pear_wine",
+          "stars": [
+            "effect:pear_wine",
+            "effect:fine_pear_wine",
+            "effect:select_pear_wine",
+            "effect:noble_pear_wine",
+            "effect:grand_pear_wine"
+          ]
+        },
+        {
+          "item": "item:fine_pear_wine",
+          "stars": [
+            "effect:pear_wine",
+            "effect:fine_pear_wine",
+            "effect:select_pear_wine",
+            "effect:noble_pear_wine",
+            "effect:grand_pear_wine"
+          ]
+        },
+        {
+          "item": "item:select_pear_wine",
+          "stars": [
+            "effect:pear_wine",
+            "effect:fine_pear_wine",
+            "effect:select_pear_wine",
+            "effect:noble_pear_wine",
+            "effect:grand_pear_wine"
+          ]
+        },
+        {
+          "item": "item:white_grape_wine",
+          "stars": [
+            "effect:white_grape_wine",
+            "effect:fine_white_grape_wine",
+            "effect:select_white_grape_wine",
+            "effect:noble_white_grape_wine",
+            "effect:grand_white_grape_wine"
+          ]
+        },
+        {
+          "item": "item:fine_white_grape_wine",
+          "stars": [
+            "effect:white_grape_wine",
+            "effect:fine_white_grape_wine",
+            "effect:select_white_grape_wine",
+            "effect:noble_white_grape_wine",
+            "effect:grand_white_grape_wine"
+          ]
+        },
+        {
+          "item": "item:select_white_grape_wine",
+          "stars": [
+            "effect:white_grape_wine",
+            "effect:fine_white_grape_wine",
+            "effect:select_white_grape_wine",
+            "effect:noble_white_grape_wine",
+            "effect:grand_white_grape_wine"
+          ]
+        },
+        {
+          "item": "item:golden_grape_wine",
+          "stars": [
+            "effect:golden_grape_wine",
+            "effect:fine_golden_grape_wine",
+            "effect:select_golden_grape_wine",
+            "effect:noble_golden_grape_wine",
+            "effect:grand_golden_grape_wine"
+          ]
+        },
+        {
+          "item": "item:fine_golden_grape_wine",
+          "stars": [
+            "effect:golden_grape_wine",
+            "effect:fine_golden_grape_wine",
+            "effect:select_golden_grape_wine",
+            "effect:noble_golden_grape_wine",
+            "effect:grand_golden_grape_wine"
+          ]
+        },
+        {
+          "item": "item:select_golden_grape_wine",
+          "stars": [
+            "effect:golden_grape_wine",
+            "effect:fine_golden_grape_wine",
+            "effect:select_golden_grape_wine",
+            "effect:noble_golden_grape_wine",
+            "effect:grand_golden_grape_wine"
+          ]
+        },
+        {
+          "item": "item:fish_pie",
+          "stars": [
+            "effect:fish_pie_1_star",
+            "effect:fish_pie_2_star",
+            "effect:fish_pie_3_star",
+            "effect:fish_pie_4_star",
+            "effect:fish_pie_5_star"
+          ]
+        },
+        {
+          "item": "item:fruit_tart",
+          "stars": [
+            "effect:fruit_tart_1_star",
+            "effect:fruit_tart_2_star",
+            "effect:fruit_tart_3_star",
+            "effect:fruit_tart_4_star",
+            "effect:fruit_tart_5_star"
+          ]
+        },
+        {
+          "item": "item:hearty_stew",
+          "stars": [
+            "effect:hearty_stew_1_star",
+            "effect:hearty_stew_2_star",
+            "effect:hearty_stew_3_star",
+            "effect:hearty_stew_4_star",
+            "effect:hearty_stew_5_star"
+          ]
+        },
+        {
+          "item": "item:meat_pie",
+          "stars": [
+            "effect:meat_pie_1_star",
+            "effect:meat_pie_2_star",
+            "effect:meat_pie_3_star",
+            "effect:meat_pie_4_star",
+            "effect:meat_pie_5_star"
+          ]
+        },
+        {
+          "item": "item:vegetable_pie",
+          "stars": [
+            "effect:vegetable_pie_1_star",
+            "effect:vegetable_pie_2_star",
+            "effect:vegetable_pie_3_star",
+            "effect:vegetable_pie_4_star",
+            "effect:vegetable_pie_5_star"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "balance:friend_asks_open",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "company",
+    "value": 10,
+    "unit": "count",
+    "description": "Most questions to become friends one player can have waiting."
+  },
+  {
+    "id": "balance:friend_refused_hours",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "company",
+    "value": 24,
+    "unit": "count",
+    "description": "Hours before somebody who said no can be asked again."
+  },
+  {
+    "id": "balance:friends_most",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "company",
+    "value": 60,
+    "unit": "count",
+    "description": "Most friends one player can have."
+  },
+  {
+    "id": "balance:grass_fire_damage_centi",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "magic",
+    "value": 100,
+    "unit": "count",
+    "description": "Damage of one bite of fire in tall grass, in hundredths of Health."
+  },
+  {
+    "id": "balance:grass_fire_every_ticks",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "magic",
+    "value": 10,
+    "unit": "count",
+    "description": "World ticks between two bites of fire in tall grass."
+  },
+  {
+    "id": "balance:grass_fire_spread_tiles",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "magic",
+    "value": 1,
+    "unit": "count",
+    "description": "Tiles round the one that caught fire where tall grass burns too."
+  },
+  {
+    "id": "balance:grass_fire_ticks",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "magic",
+    "value": 80,
+    "unit": "count",
+    "description": "World ticks that tall grass burns. It stands unharmed after it."
   },
   {
     "id": "balance:grimoire_spell_pages_enabled",
@@ -338,6 +1255,15 @@
     "value": 2500,
     "unit": "count",
     "description": "The most the blows of an enemy far above do to a player, in thousandths."
+  },
+  {
+    "id": "balance:mist_reveal_ticks",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "magic",
+    "value": 60,
+    "unit": "count",
+    "description": "World ticks that whoever strikes out of a mist can be seen by everybody."
   },
   {
     "id": "balance:residence_construction_v1",
@@ -516,7 +1442,13 @@
             "item:select_apple_wine",
             "item:pear_wine",
             "item:fine_pear_wine",
-            "item:select_pear_wine"
+            "item:select_pear_wine",
+            "item:white_grape_wine",
+            "item:fine_white_grape_wine",
+            "item:select_white_grape_wine",
+            "item:golden_grape_wine",
+            "item:fine_golden_grape_wine",
+            "item:select_golden_grape_wine"
           ]
         }
       ],
@@ -615,6 +1547,22 @@
             "item:fine_pear_wine",
             "item:select_pear_wine"
           ]
+        },
+        {
+          "name": "white grape wines for a ship",
+          "items": [
+            "item:white_grape_wine",
+            "item:fine_white_grape_wine",
+            "item:select_white_grape_wine"
+          ]
+        },
+        {
+          "name": "golden grape wines for a ship",
+          "items": [
+            "item:golden_grape_wine",
+            "item:fine_golden_grape_wine",
+            "item:select_golden_grape_wine"
+          ]
         }
       ],
       "days": 7,
@@ -695,6 +1643,42 @@
     "description": "How many times the first crafted piece of a kind counts for Journeyman experience. Set to 1 to turn off the first-piece bonus."
   },
   {
+    "id": "balance:trade_star_material_percent",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "trades",
+    "value": 67,
+    "unit": "count",
+    "description": "How much of the average stars of its goods a finished piece of a trade gets on top of those for skill, in percent."
+  },
+  {
+    "id": "balance:trade_star_ranks_one",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "trades",
+    "value": 3,
+    "unit": "count",
+    "description": "Ranks in a trade that give its work the first star."
+  },
+  {
+    "id": "balance:trade_star_ranks_three",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "trades",
+    "value": 10,
+    "unit": "count",
+    "description": "Ranks in a trade that give its work the third star."
+  },
+  {
+    "id": "balance:trade_star_ranks_two",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "trades",
+    "value": 6,
+    "unit": "count",
+    "description": "Ranks in a trade that give its work the second star."
+  },
+  {
     "id": "balance:travel_bonus_limit_percent",
     "kind": "balance",
     "schemaVersion": 1,
@@ -738,6 +1722,514 @@
     "value": 875,
     "unit": "count",
     "description": "Speed of a walk, 1000 is 3.75 tiles a second. Running, the low walk, enemies, followers and warnings follow it. 500 to 3000."
+  },
+  {
+    "id": "balance:village_board",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "economy.shops",
+    "description": "The notice board in Willowharbour: what the village asks for each day and each week and what it pays, what it wishes for from everybody together, and how it thanks.",
+    "profile": "village_board",
+    "fields": {
+      "post": {
+        "postageBronze": 100,
+        "travelMinutes": 10,
+        "mostWaiting": 10
+      },
+      "gifts": [
+        {
+          "id": "roses",
+          "name": "Roses by the Steps",
+          "reason": "Four rose bushes for the way up to the tower.",
+          "costBronze": 150000,
+          "things": [
+            {
+              "object": "object:garden_rose_bush_red",
+              "tileX": 177,
+              "tileY": 390
+            },
+            {
+              "object": "object:garden_rose_bush_white",
+              "tileX": 177,
+              "tileY": 391
+            },
+            {
+              "object": "object:garden_rose_bush_white",
+              "tileX": 182,
+              "tileY": 390
+            },
+            {
+              "object": "object:garden_rose_bush_red",
+              "tileX": 182,
+              "tileY": 391
+            }
+          ]
+        },
+        {
+          "id": "birdbath",
+          "name": "A Birdbath",
+          "reason": "The small birds have nowhere to bathe.",
+          "costBronze": 400000,
+          "things": [
+            {
+              "object": "object:village_birdbath",
+              "tileX": 179,
+              "tileY": 403
+            }
+          ]
+        },
+        {
+          "id": "yews",
+          "name": "Clipped Yews",
+          "reason": "Green all winter, and somebody has to clip them.",
+          "costBronze": 900000,
+          "things": [
+            {
+              "object": "object:garden_yew_cone",
+              "tileX": 176,
+              "tileY": 388
+            },
+            {
+              "object": "object:garden_yew_cone",
+              "tileX": 182,
+              "tileY": 388
+            },
+            {
+              "object": "object:garden_yew_ball",
+              "tileX": 175,
+              "tileY": 391
+            },
+            {
+              "object": "object:garden_yew_ball",
+              "tileX": 184,
+              "tileY": 391
+            }
+          ]
+        },
+        {
+          "id": "flower_cart",
+          "name": "A Flower Cart",
+          "reason": "A cart full of flowers for the market.",
+          "costBronze": 1800000,
+          "things": [
+            {
+              "object": "object:village_flower_cart",
+              "tileX": 179,
+              "tileY": 398
+            }
+          ]
+        },
+        {
+          "id": "flag_mast",
+          "name": "A Flag Mast",
+          "reason": "So that ships see from far that somebody is at home.",
+          "costBronze": 3500000,
+          "things": [
+            {
+              "object": "object:willow_mast",
+              "tileX": 181,
+              "tileY": 407
+            }
+          ]
+        }
+      ],
+      "thanks": [
+        {
+          "title": "Friend of the Village",
+          "givenBronze": 50000
+        },
+        {
+          "title": "Good Neighbour",
+          "givenBronze": 250000
+        },
+        {
+          "title": "Patron of the Village",
+          "givenBronze": 1000000
+        },
+        {
+          "title": "Benefactor of the Village",
+          "givenBronze": 5000000
+        }
+      ],
+      "leastGiftBronze": 100,
+      "space": "space:island",
+      "tileX": 176,
+      "tileY": 394,
+      "reachTiles": 2,
+      "lists": [
+        {
+          "id": "field",
+          "npc": "npc:willow_storekeeper",
+          "reason": "The vegetable stalls are half empty.",
+          "days": 1,
+          "posted": 2,
+          "leastPercent": 100,
+          "mostPercent": 150,
+          "fullOrders": 6,
+          "usedOrders": 1,
+          "choices": [
+            {
+              "item": "item:beetroot",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:cabbage",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:corn",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:cucumber",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:garlic",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:green_pepper",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:hot_pepper",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:leek",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:onion",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:turnip",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:yellow_pepper",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:carrot",
+              "quantity": 24,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:sunflower",
+              "quantity": 16,
+              "bonusBronze": 800
+            },
+            {
+              "item": "item:pumpkin",
+              "quantity": 12,
+              "bonusBronze": 700
+            },
+            {
+              "item": "item:watermelon",
+              "quantity": 12,
+              "bonusBronze": 700
+            }
+          ]
+        },
+        {
+          "id": "pantry",
+          "npc": "npc:willow_cook",
+          "reason": "The kitchen wants jars on its shelves.",
+          "days": 1,
+          "posted": 1,
+          "leastPercent": 100,
+          "mostPercent": 150,
+          "fullOrders": 6,
+          "usedOrders": 1,
+          "choices": [
+            {
+              "item": "item:preserved_beetroot",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_cabbage",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_corn",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_cucumber",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_garlic",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_green_pepper",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_hot_pepper",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_leek",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_onion",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_tomato",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_turnip",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_yellow_pepper",
+              "quantity": 12,
+              "bonusBronze": 1200
+            },
+            {
+              "item": "item:preserved_strawberry",
+              "quantity": 12,
+              "bonusBronze": 1200
+            }
+          ]
+        },
+        {
+          "id": "spit",
+          "npc": "npc:willow_innkeeper",
+          "reason": "More guests than supper at the inn.",
+          "days": 1,
+          "posted": 1,
+          "leastPercent": 100,
+          "mostPercent": 150,
+          "fullOrders": 6,
+          "usedOrders": 1,
+          "choices": [
+            {
+              "item": "item:raw_fish",
+              "quantity": 10,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:raw_beef",
+              "quantity": 8,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:raw_chicken",
+              "quantity": 10,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:raw_mutton",
+              "quantity": 8,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:raw_pork",
+              "quantity": 8,
+              "bonusBronze": 900
+            }
+          ]
+        },
+        {
+          "id": "smithy",
+          "npc": "npc:willow_smith",
+          "reason": "The forge has more work than metal.",
+          "days": 1,
+          "posted": 1,
+          "leastPercent": 100,
+          "mostPercent": 150,
+          "fullOrders": 6,
+          "usedOrders": 1,
+          "choices": [
+            {
+              "item": "item:copper_bar",
+              "quantity": 6,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:bronze_bar",
+              "quantity": 6,
+              "bonusBronze": 1000
+            },
+            {
+              "item": "item:iron_bar",
+              "quantity": 4,
+              "bonusBronze": 1000
+            },
+            {
+              "item": "item:nails",
+              "quantity": 60,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:bolts",
+              "quantity": 30,
+              "bonusBronze": 900
+            }
+          ]
+        },
+        {
+          "id": "yard",
+          "npc": "npc:willow_carpenter",
+          "reason": "Roofs and fences wait for these.",
+          "days": 1,
+          "posted": 1,
+          "leastPercent": 100,
+          "mostPercent": 150,
+          "fullOrders": 6,
+          "usedOrders": 1,
+          "choices": [
+            {
+              "item": "item:beam",
+              "quantity": 24,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:rope",
+              "quantity": 8,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:brick",
+              "quantity": 48,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:cut_stone",
+              "quantity": 32,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:glass_pane",
+              "quantity": 24,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:leather",
+              "quantity": 10,
+              "bonusBronze": 900
+            },
+            {
+              "item": "item:linen_cloth",
+              "quantity": 8,
+              "bonusBronze": 900
+            }
+          ]
+        },
+        {
+          "id": "feast",
+          "npc": "npc:willow_innkeeper",
+          "reason": "A long table is laid at the end of the week.",
+          "days": 7,
+          "posted": 1,
+          "leastPercent": 100,
+          "mostPercent": 150,
+          "fullOrders": 4,
+          "usedOrders": 1,
+          "choices": [
+            {
+              "item": "item:pumpkin",
+              "quantity": 48,
+              "bonusBronze": 6000
+            },
+            {
+              "item": "item:cabbage",
+              "quantity": 80,
+              "bonusBronze": 6000
+            },
+            {
+              "item": "item:corn",
+              "quantity": 96,
+              "bonusBronze": 6000
+            },
+            {
+              "item": "item:watermelon",
+              "quantity": 48,
+              "bonusBronze": 6000
+            },
+            {
+              "item": "item:beetroot",
+              "quantity": 96,
+              "bonusBronze": 6000
+            },
+            {
+              "item": "item:preserved_tomato",
+              "quantity": 48,
+              "bonusBronze": 7000
+            }
+          ]
+        },
+        {
+          "id": "works",
+          "npc": "npc:willow_carpenter",
+          "reason": "The village mends its walls this week.",
+          "days": 7,
+          "posted": 1,
+          "leastPercent": 100,
+          "mostPercent": 150,
+          "fullOrders": 4,
+          "usedOrders": 1,
+          "choices": [
+            {
+              "item": "item:brick",
+              "quantity": 192,
+              "bonusBronze": 6500
+            },
+            {
+              "item": "item:cut_stone",
+              "quantity": 128,
+              "bonusBronze": 6500
+            },
+            {
+              "item": "item:beam",
+              "quantity": 96,
+              "bonusBronze": 6500
+            },
+            {
+              "item": "item:iron_plate",
+              "quantity": 12,
+              "bonusBronze": 6000
+            },
+            {
+              "item": "item:glass_pane",
+              "quantity": 96,
+              "bonusBronze": 6500
+            }
+          ]
+        }
+      ]
+    }
   },
   {
     "id": "balance:workshop_away_hours",

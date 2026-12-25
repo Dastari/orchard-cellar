@@ -25,6 +25,8 @@ export interface AdminObjectStack {
   readonly quantity: number;
   readonly durability?: number;
   readonly lit?: boolean;
+  /** The stars on farm goods. */
+  readonly label?: string;
 }
 
 export interface AdminManagedEntity {

@@ -7,6 +7,7 @@ import { selectAtlasFrame } from '@orchard/ui';
 import {seatedFurnitureForPlayer} from './hearth-seating.js';
 import {actionVisualForDirection} from '@orchard/engine/overworld-art';
 import { profilePainterProducer } from './painter-producer-profile.js';
+import { treadingTubLook } from '@orchard/sim/vines';
 import { placedPosts } from '@orchard/sim/object-bounds';
 import { isClockLampAsset } from '@orchard/sim/streetlamp';
 import { crystalBedPieces } from '@orchard/sim/farming-skills';
@@ -280,8 +281,11 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
           draw: () => { if (flat) draw(); else drawSouthFacingReceiver(x, footY, draw); },
         }, footY, flat ? 'flat' : 'south');
       }
-      enqueueWorldDepth(x, y, {
-        footY: y,
+      // Whoever treads stands inside: the tub lies behind their legs, and its front wall is a part of its own.
+      const tub = authoredDefinition?.components.farming?.treadingTub, footY = tub === undefined ? y : y - 14;
+      const tubLook = tub === undefined ? undefined : treadingTubLook(presentation.state['mash'], (snapshot.clock?.authorityTick ?? 0n) - (placeable.processStartTick ?? 0n));
+      enqueueWorldDepth(x, footY, {
+        footY,
         tie: `placeable:${placeable.id}`,
         // A fence reaches to the waist and hides nobody.
         ...(connectionFamily === undefined || connectionFamily === null ? { cover: () => (authoredDefinition !== null
@@ -297,8 +301,8 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
               if (authoredSprite?.asset === null || authoredSprite?.asset === undefined) return;
               const crystalBed = authoredDefinition.components.farming?.crystalBed;
               drawAuthoredOverworldObject(
-                context, authoredSprite.asset, crystalBed === undefined ? litHousePicture(authoredSprite.asset.name, hour, calendarTick) ?? authoredSprite.animation
-                  : crystalBedLook(crystalBed, placeable.processStartTick, snapshot.clock?.authorityTick ?? 0n),
+                context, authoredSprite.asset, tubLook ?? (crystalBed === undefined ? litHousePicture(authoredSprite.asset.name, hour, calendarTick) ?? authoredSprite.animation
+                  : crystalBedLook(crystalBed, placeable.processStartTick, snapshot.clock?.authorityTick ?? 0n)),
                 authoredDefinition.components.sprite?.fenceJoin === true
                   ? fenceMask : Math.floor(performance.now() / 125),
                 x, y, cameraX, cameraY,

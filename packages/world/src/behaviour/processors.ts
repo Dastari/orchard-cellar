@@ -1,5 +1,7 @@
 import {
   barrelCellarBatchCapacity,
+  contentsOf,
+  stationLabel,
   cleanPourPercent,
   cooperedBatch,
   COOPER_RANKS,
@@ -42,6 +44,7 @@ interface PlaceableCellRow {
   readonly quantity: number;
   readonly durability: number;
   readonly lit: boolean;
+  readonly label?: string | undefined;
 }
 
 export interface ProcessorBehaviourDependencies {
@@ -65,7 +68,11 @@ export interface ProcessorBehaviourDependencies {
     quantity: number,
     durability: number,
     lit: boolean,
+    more?: { readonly label?: string },
   ) => ItemStack | null;
+  /** The game year, for the label of a bottle. */
+  readonly calendarYear?: (ctx: WorldReducerContext) => number;
+  readonly nameOf?: (ctx: WorldReducerContext, identity: WorldIdentity) => string;
   readonly sameStoredStack: (left: ItemStack | null, right: ItemStack | null) => boolean;
   readonly storedDurability: (ctx: WorldReducerContext, itemKind: string, durability?: number) => number;
   readonly storedLit: (itemKind: string, lit?: boolean) => boolean;
@@ -188,7 +195,14 @@ function processorOptions(
     ? component.ticksPerUnit
     : processDefinitionForInput(definitions, adapter, inputKind)?.ticksPerUnit
       ?? component.ticksPerUnit;
-  const shared = { topology, catchUpCap: component.catchUpCap, maxStackForItem };
+  const shared = { topology, catchUpCap: component.catchUpCap, maxStackForItem,
+    labelFor: (outputKind: string, used: readonly ItemStack[]) => {
+      const maker = placeable.barrelSealedBy ?? placeable.processStartedBy ?? placeable.placedBy;
+      return stationLabel(dependencies.contentRegistry(ctx), outputKind, used, () => ({
+        ...(dependencies.calendarYear === undefined ? {} : { year: dependencies.calendarYear(ctx) }),
+        ...(maker === undefined || dependencies.nameOf === undefined ? {} : { maker: dependencies.nameOf(ctx, maker) }),
+      }));
+    } };
   if (adapter === 'barrel') {
     const rank = dependencies.homesteadUpgradeRank(ctx, placeable.spaceId, 'barrel');
     return {
@@ -261,7 +275,7 @@ export function stationFireStopTickBehaviour(
   const { adapter, topology, definitions } = runtime;
   const slots: (ItemStack | null)[] = Array.from({ length: topology.slotCount }, () => null);
   for (const row of dependencies.loadPlaceableCells(ctx, placeable)) {
-    if (row.index < slots.length) slots[row.index] = dependencies.storedStack(ctx, row.itemKind, row.quantity, row.durability, row.lit);
+    if (row.index < slots.length) slots[row.index] = dependencies.storedStack(ctx, row.itemKind, row.quantity, row.durability, row.lit, contentsOf(row));
   }
   const options = processorOptions(ctx, placeable, adapter, slots[topology.inputSlots[0]!]?.itemKind, topology,
     runtime.object.components.processor!, definitions, dependencies);
@@ -310,7 +324,7 @@ export function settleProcessorPlaceableBehaviour(
     const row = rowsBySlot.get(slot);
     return row === undefined
       ? null
-      : dependencies.storedStack(ctx, row.itemKind, row.quantity, row.durability, row.lit);
+      : dependencies.storedStack(ctx, row.itemKind, row.quantity, row.durability, row.lit, contentsOf(row));
   });
   const inputKind = (adapter === 'barrel'
     ? topology.inputSlots.map(slot => before[slot]).find(stack => stack != null)

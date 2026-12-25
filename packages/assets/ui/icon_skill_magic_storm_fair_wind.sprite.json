@@ -1,0 +1,74 @@
+{
+  "name": "icon_skill_magic_storm_fair_wind",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0011022000000000",
+        "3145126660333300",
+        "1415416776000000",
+        "1545816777700003",
+        "11885926aa7b33c3",
+        "8851c226777a6333",
+        "111cc11677aaa633",
+        "ccc11816777ab6cc",
+        "1188512677abb6cc",
+        "1111129777abd6cc",
+        "eeeec2677bbdd6cc",
+        "eeeee27ffff66eee",
+        "eeegg266666222cc",
+        "2hh2222222hiii2g",
+        "j2kkkkkkkkkkk2jj",
+        "jl22222222222jll"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#205a88",
+    "1": "#1a4a70",
+    "2": "#1c0c1c",
+    "3": "#3484b0",
+    "4": "#f4fff4",
+    "5": "#78ccc0",
+    "6": "#241028",
+    "7": "#ffffff",
+    "8": "#bceedc",
+    "9": "#aa5e34",
+    "a": "#fff6dc",
+    "b": "#f4dca8",
+    "c": "#62b4cc",
+    "d": "#dcb078",
+    "e": "#a8dce0",
+    "f": "#b0784c",
+    "g": "#0c2048",
+    "h": "#f4c07a",
+    "i": "#7a3a2a",
+    "j": "#17529a",
+    "k": "#4c2024",
+    "l": "#0e2c62"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_skill_magic_storm_fair_wind.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_skill_magic_storm_fair_wind.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

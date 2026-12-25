@@ -20,7 +20,7 @@ for (const [nth, { go, turn, heading: start, sails }] of shots.entries()) {
     context.fillRect(0, 0, WIDTH, HEIGHT);
     water.draw(context as unknown as CanvasRenderingContext2D, x - WIDTH / 4, y - HEIGHT / 4, 2, WIDTH / 2, HEIGHT / 2, now, () => true);
   }
-  const pose: ShipPose = { heading, sails, side: 'starboard', anchor: 'up', moving: go > 0, loaded: true, seconds: 0 };
+  const pose: ShipPose = { heading, sails, side: 'starboard', anchor: 'up', moving: go > 0, load: 1, seconds: 0 };
   const image = await loadImage(fileURLToPath(new URL(`../packages/assets/detail/village/${SLOOP_ART.headings[heading]!.asset}.hd2.png`, import.meta.url)));
   for (const layer of shipLayers(SLOOP_ART, pose, false)) {
     if (layer === 'helm') continue;

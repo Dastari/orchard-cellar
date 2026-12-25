@@ -1,3 +1,4 @@
+import { sailingShip } from './sailing.js';
 import { movePlayerAtSpeedPermille } from './movement.js';
 import type { CollisionMap, Direction, PlayerState } from './state.js';
 import { trainedSkillCapabilities } from './skill-effects.js';
@@ -25,22 +26,22 @@ export function sailingSkillEffects(registry: ContentRegistry, ranks: Readonly<R
   };
 }
 
-/** The boat that sails; the others are rowed. */
-export const SAILING_BOAT_KIND = 'orchard_sloop';
 export const SEA_LEGS_PERCENT = 5;
 export const SAIL_TRIM_PERCENT = 4;
+/** Fair Wind, a spell that was called on the quay; how much it gives is in `spell-world-numbers.ts`. */
+export const FAIR_WIND_EFFECT = 'fair_wind';
 
 /** Speed of a boat in thousandths. The world and the client's prediction both use it. Wind counts as coming from the side
- * when it blows more across the course than along it. */
+ * when it blows more across the course than along it. `fairWindPercent` goes to every boat, and twice to a sail. */
 export function boatSpeedPermille(
   skills: Pick<SailingSkillEffects, 'legs' | 'trim'>, boatKind: string,
-  [windX, windY]: readonly [number, number], direction: Direction | null,
+  [windX, windY]: readonly [number, number], direction: Direction | null, fairWindPercent = 0,
 ): number {
   if (direction === null) return 1000;
   const [courseX, courseY] = directionUnitVector(direction);
   const across = Math.abs(windX * courseY - windY * courseX) > Math.hypot(windX, windY) * Math.SQRT1_2 - 1e-9;
-  return 1000 + skills.legs * SEA_LEGS_PERCENT * 10
-    + (boatKind === SAILING_BOAT_KIND && across ? skills.trim * SAIL_TRIM_PERCENT * 10 : 0);
+  return 1000 + skills.legs * SEA_LEGS_PERCENT * 10 + fairWindPercent * (sailingShip(boatKind) !== null ? 20 : 10)
+    + (sailingShip(boatKind) !== null && across ? skills.trim * SAIL_TRIM_PERCENT * 10 : 0);
 }
 
 /** One step of somebody riding or sailing, `permille` with their skills. The world and the client's prediction both call it. */

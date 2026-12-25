@@ -18,13 +18,27 @@ type WildlifeSpecies = 'horse' | 'cow' | 'sheep' | 'pig' | 'chicken' | 'rooster'
   | 'capybara' | 'camel' | 'scarab' | 'vulture' | 'snail';
 type SkillTrack = 'combat' | 'explorer' | 'farming' | 'magic' | 'industry';
 type SkillSpecialization = 'farming' | 'mining' | 'fishing' | 'woodcutting'
-  | 'animal_husbandry' | 'exploration' | 'sailing' | 'works' | 'rail' | 'power' | 'fire' | 'liquids';
+  | 'animal_husbandry' | 'exploration' | 'sailing' | 'works' | 'rail' | 'power' | 'fire' | 'liquids'
+  | 'smithing' | 'leather' | 'tailoring' | 'woodwork' | 'jewels';
 
 export interface SkillNodePassives {
   readonly buriedOreDetectionRadiusTiles?: number;
   readonly identifyBuriedOre?: boolean;
   readonly minimapResources?: readonly ('ore' | 'fish_pool')[];
   readonly minimapRadiusTiles?: number;
+}
+
+/** What a trade skill does for work at a bench. `goods` is a tag of what comes out (`faster`, `extra`) or of what goes in
+ * (`spare`); without it every piece of the trade counts. */
+export interface SkillBenchEffect {
+  readonly kind: 'faster' | 'extra' | 'spare' | 'bright' | 'blows';
+  /** faster: less time. extra: chance of one more of what is made. spare: chance to keep one of what goes in.
+   * bright: metal stays bright longer. blows: a hot piece needs fewer blows. */
+  readonly percentPerRank: number;
+  readonly trade: 'smithing' | 'leather' | 'tailoring' | 'woodwork' | 'jewels';
+  readonly goods?: string;
+  /** Spare only: the piece has to use at least this many of it. */
+  readonly atLeast?: number;
 }
 
 export const SKILL_NODE_CAPABILITIES = [
@@ -107,6 +121,7 @@ interface SkillNodeDefinition extends SkillGearMetadata {
   /** Stable semantic effects consumed by engine algorithms. IDs remain freely
    * authorable and can be renamed without changing the capability decision. */
   readonly capabilities?: readonly SkillNodeCapability[];
+  readonly benchEffects?: readonly SkillBenchEffect[];
   readonly maxRank: number;
   readonly pointCost: number;
   readonly requiresLevel?: number;
@@ -1297,6 +1312,19 @@ function parseSkillPassives(value: unknown, path: string): SkillNodePassives {
   };
 }
 
+const BENCH_EFFECTS = ['faster', 'extra', 'spare', 'bright', 'blows'] as const, BENCH_TRADES = ['smithing', 'leather', 'tailoring', 'woodwork', 'jewels'] as const;
+function parseBenchEffects(value: unknown, path: string): readonly SkillBenchEffect[] {
+  return array(value, path).map((raw, index) => {
+    const at = `${path}[${index}]`, entry = object(raw, at), kind = BENCH_EFFECTS.find((name) => name === entry.kind), trade = BENCH_TRADES.find((name) => name === entry.trade);
+    if (kind === undefined || trade === undefined) throw new ContentParseError('invalid_type', at, 'a bench effect is faster, extra, spare, bright or blows, for one of the five trades');
+    return {
+      kind, trade, percentPerRank: integer(entry.percentPerRank, `${at}.percentPerRank`, 1),
+      ...(entry.goods === undefined ? {} : { goods: string(entry.goods, `${at}.goods`) }),
+      ...(entry.atLeast === undefined ? {} : { atLeast: integer(entry.atLeast, `${at}.atLeast`, 1) }),
+    };
+  });
+}
+
 export function parseSkillTreeDefinition(value: string | unknown): SkillTreeContentDefinition {
   const source = sourceFor(value, 'skill_tree');
   const track = string(source.track, '$.track') as SkillTrack;
@@ -1351,6 +1379,7 @@ export function parseSkillTreeDefinition(value: string | unknown): SkillTreeCont
       ...(entry.prerequisites === undefined ? {} : { prerequisites: array(entry.prerequisites, `${path}.prerequisites`).map((target, link) => string(target, `${path}.prerequisites[${link}]`)) }),
       ...(entry.passive === undefined ? {} : { passive: parseSkillPassives(entry.passive, `${path}.passive`) }),
       ...(capabilities === undefined ? {} : { capabilities }),
+      ...(entry.benchEffects === undefined ? {} : { benchEffects: parseBenchEffects(entry.benchEffects, `${path}.benchEffects`) }),
     };
   });
   return Object.freeze({ ...base(source, 'skill_tree'), track, levelCap: integer(source.levelCap, '$.levelCap', 1), nodes });
