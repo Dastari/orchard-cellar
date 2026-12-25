@@ -37151,56 +37151,6 @@
     }
   },
   {
-    "id": "item:school_plans",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Plans: A Schoolroom",
-    "icon": {
-      "asset": "icon_cf_marlow_book"
-    },
-    "maxStack": 1,
-    "tags": [
-      "item.document",
-      "furniture.plan"
-    ],
-    "economy": {
-      "buy": 450,
-      "sell": 0
-    },
-    "onUse": [
-      {
-        "id": "read",
-        "verb": "secondary",
-        "prompt": "LEARN PLANS",
-        "conditions": [],
-        "effects": [
-          {
-            "learnRecipes": [
-              "recipe:furniture_school_bell_rope",
-              "recipe:furniture_school_boots",
-              "recipe:furniture_school_bridge_table",
-              "recipe:furniture_school_counting_frame",
-              "recipe:furniture_school_finds_cabinet",
-              "recipe:furniture_school_height_marks",
-              "recipe:furniture_school_land_map",
-              "recipe:furniture_school_low_bookshelf",
-              "recipe:furniture_school_master_writing_table",
-              "recipe:furniture_school_mitten_stove",
-              "recipe:furniture_school_pegs",
-              "recipe:furniture_school_pupil_writing_table",
-              "recipe:furniture_school_pupil_writing_table_two",
-              "recipe:furniture_school_slate_wall",
-              "recipe:furniture_school_stool"
-            ]
-          },
-          {
-            "consumeSelected": 1
-          }
-        ]
-      }
-    ]
-  },
-  {
     "id": "item:scaled_axe",
     "kind": "item",
     "schemaVersion": 1,
@@ -37610,6 +37560,56 @@
       "itemLevel": 42,
       "avatarAction": "swing_sword"
     }
+  },
+  {
+    "id": "item:school_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: A Schoolroom",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 450,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_school_bell_rope",
+              "recipe:furniture_school_boots",
+              "recipe:furniture_school_bridge_table",
+              "recipe:furniture_school_counting_frame",
+              "recipe:furniture_school_finds_cabinet",
+              "recipe:furniture_school_height_marks",
+              "recipe:furniture_school_land_map",
+              "recipe:furniture_school_low_bookshelf",
+              "recipe:furniture_school_master_writing_table",
+              "recipe:furniture_school_mitten_stove",
+              "recipe:furniture_school_pegs",
+              "recipe:furniture_school_pupil_writing_table",
+              "recipe:furniture_school_pupil_writing_table_two",
+              "recipe:furniture_school_slate_wall",
+              "recipe:furniture_school_stool"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
   },
   {
     "id": "item:scythe",

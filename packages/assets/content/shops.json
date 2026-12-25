@@ -1,5 +1,21 @@
 [
   {
+    "id": "shop:bakery_seller",
+    "kind": "shop",
+    "schemaVersion": 1,
+    "offers": [
+      {
+        "item": "item:bread"
+      },
+      {
+        "item": "item:salt"
+      }
+    ],
+    "currency": {
+      "kind": "bronze"
+    }
+  },
+  {
     "id": "shop:camp_cook",
     "kind": "shop",
     "schemaVersion": 1,
@@ -68,22 +84,6 @@
       },
       {
         "item": "item:lantern"
-      }
-    ],
-    "currency": {
-      "kind": "bronze"
-    }
-  },
-  {
-    "id": "shop:bakery_seller",
-    "kind": "shop",
-    "schemaVersion": 1,
-    "offers": [
-      {
-        "item": "item:bread"
-      },
-      {
-        "item": "item:salt"
       }
     ],
     "currency": {

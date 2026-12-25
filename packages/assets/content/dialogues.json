@@ -1173,50 +1173,6 @@
     ]
   },
   {
-    "id": "dialogue:school_teacher",
-    "kind": "dialogue",
-    "schemaVersion": 1,
-    "initialNodeId": "greeting",
-    "nodes": [
-      {
-        "id": "greeting",
-        "speaker": "{name:npc:school_teacher}",
-        "body": "Come in, come in. Take a stool. They are low, but nobody has ever fallen far.",
-        "mode": "dialogue",
-        "choices": [
-          {
-            "id": "advice",
-            "label": "Tell me more.",
-            "nextNodeId": "advice"
-          },
-          {
-            "id": "leave",
-            "label": "Goodbye.",
-            "nextNodeId": null
-          }
-        ]
-      },
-      {
-        "id": "advice",
-        "speaker": "{name:npc:school_teacher}",
-        "body": "The slate shows the sums and the tides, the map shows where you have not been yet. If you must ring the bell, ring it properly.",
-        "mode": "dialogue",
-        "choices": [
-          {
-            "id": "back",
-            "label": "Back.",
-            "nextNodeId": "greeting"
-          },
-          {
-            "id": "leave",
-            "label": "Goodbye.",
-            "nextNodeId": null
-          }
-        ]
-      }
-    ]
-  },
-  {
     "id": "dialogue:guard_captain",
     "kind": "dialogue",
     "schemaVersion": 1,
@@ -1589,6 +1545,50 @@
         "id": "about",
         "speaker": "{name:npc:post_archer}",
         "body": "The bow does the work. I only stand where it can see.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:school_teacher",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:school_teacher}",
+        "body": "Come in, come in. Take a stool. They are low, but nobody has ever fallen far.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "advice",
+            "label": "Tell me more.",
+            "nextNodeId": "advice"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "advice",
+        "speaker": "{name:npc:school_teacher}",
+        "body": "The slate shows the sums and the tides, the map shows where you have not been yet. If you must ring the bell, ring it properly.",
         "mode": "dialogue",
         "choices": [
           {

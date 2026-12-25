@@ -3324,6 +3324,68 @@
     }
   },
   {
+    "id": "npc:school_teacher",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966864",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Milson",
+    "familyName": "Koens",
+    "home": {
+      "spaceId": 65495,
+      "tileX": 17,
+      "tileY": 12
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:school_teacher",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "school_teacher",
+    "day": {
+      "hours": {
+        "from": 8,
+        "to": 16
+      },
+      "bed": {
+        "spaceId": 65495,
+        "tileX": 7,
+        "tileY": 13
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "flicked_bob",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "grey",
+        "skin": "tan",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_long_robe"
+        },
+        "cloak": {
+          "piece": "cloak_short_cape"
+        },
+        "legs": {
+          "piece": "legs_long_skirt"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        }
+      }
+    }
+  },
+  {
     "id": "npc:shepherd",
     "kind": "npc",
     "schemaVersion": 1,
@@ -4065,68 +4127,6 @@
     "questGiver": [],
     "health": 14,
     "runtimeKind": "trading_ketch"
-  },
-  {
-    "id": "npc:school_teacher",
-    "kind": "npc",
-    "schemaVersion": 1,
-    "traversalAbilities": [
-      "walk"
-    ],
-    "runtimeId": "4294966864",
-    "actorAsset": "npc_cf_farmer_buba",
-    "displayName": "Milson",
-    "familyName": "Koens",
-    "home": {
-      "spaceId": 65495,
-      "tileX": 17,
-      "tileY": 12
-    },
-    "facing": "down",
-    "ai": {
-      "kind": "stationary"
-    },
-    "dialogue": "dialogue:school_teacher",
-    "questGiver": [],
-    "health": 100,
-    "runtimeKind": "school_teacher",
-    "day": {
-      "hours": {
-        "from": 8,
-        "to": 16
-      },
-      "bed": {
-        "spaceId": 65495,
-        "tileX": 7,
-        "tileY": 13
-      }
-    },
-    "outfit": {
-      "looks": {
-        "hairKind": "flicked_bob",
-        "shirtKind": "farmer_brown",
-        "pantsKind": "farmer_black",
-        "shoesKind": "black",
-        "hairColour": "grey",
-        "skin": "tan",
-        "eyes": "natural",
-        "beard": "none"
-      },
-      "wears": {
-        "body": {
-          "piece": "body_long_robe"
-        },
-        "cloak": {
-          "piece": "cloak_short_cape"
-        },
-        "legs": {
-          "piece": "legs_long_skirt"
-        },
-        "feet": {
-          "piece": "feet_soft_shoes"
-        }
-      }
-    }
   },
   {
     "id": "npc:trapper",
