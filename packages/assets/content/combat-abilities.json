@@ -97,10 +97,10 @@
     "aim": "target",
     "reachTiles": 8,
     "widthTiles": 1.2,
-    "windUpTicks": 16,
-    "activeTicks": 12,
-    "recoveryTicks": 14,
-    "cooldownTicks": 60,
+    "windUpTicks": 22,
+    "activeTicks": 2,
+    "recoveryTicks": 16,
+    "cooldownTicks": 70,
     "use": {
       "minTiles": 2.5,
       "maxTiles": 8

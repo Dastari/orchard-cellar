@@ -10,6 +10,7 @@ import { defineLazyAsset, lazyAssetList, lazyAssetRecord, lazyContentArt } from 
 import { lazyHearthResourceArt } from './hearth-resource-art.js';
 import {authoredNpcArt} from './authored-npc-art.js';
 import { groupFrame, hitFrame, quadrupedAnimation, workAnimation } from './actor-animation.js';
+import { FOE_EFFECTS, type FoeMissileSprite } from './foe-missiles.js';
 import { FOE_ACTORS, foePicture, type FoeMoment } from './foe-art.js';
 import { saveSpriteTransform, restoreSpriteTransform } from './painter-context.js';
 import { lazyTreeArt, TREE_ART_NAMES, treeArtName } from './tree-art.js';
@@ -99,6 +100,8 @@ export interface OverworldArt {
   readonly mountedHorse: LoadedAsset;
   readonly wildlife: Readonly<Record<string, readonly LoadedAsset[]>>;
   readonly rogueEnemies: Readonly<Record<string, LoadedAsset>>;
+  /** What our own monsters throw, and what it leaves where it lands (`foe-missiles.ts`). */
+  readonly foeEffects?: Readonly<Record<string, LoadedAsset>>;
   readonly mountedHorses: readonly LoadedAsset[];
   readonly beeHive: LoadedAsset;
   readonly beeNest: LoadedAsset;
@@ -1064,6 +1067,7 @@ function withLazyGameplayArt(eager: Omit<OverworldArt, LazyWorldArtKey | LazyGam
       if (entry === undefined) throw new Error(`Unknown Cute Fantasy actor: ${actorId}`);
       return [kind, entry.asset];
     }))),
+    foeEffects: lazyAssetRecord(Object.fromEntries(FOE_EFFECTS.map(name => [name, name]))),
     mountedHorses: lazyAssetList(Array.from({ length: 5 }, (_, variant) => `wildlife_cf_horse_mounted_${String(variant + 1).padStart(2, "0")}`)),
     heldLights: Object.freeze({ torch: lazyHeldLight('torch'), lantern: lazyHeldLight('lantern') }),
     actionAssets: lazyAssetRecord(ACTION_TOOL_ASSET_NAMES),
@@ -3512,6 +3516,19 @@ export function drawOverworldRogueEnemy(
   );
   if (hitFlash) context.filter = previousFilter;
   restoreSpriteTransform(context, savedTransform);
+}
+
+/** A stone, a web, a seed in flight, or what is left of it on the ground. Its shadow stays on the ground below. */
+export function drawFoeMissile(context: CanvasRenderingContext2D, art: OverworldArt, missile: FoeMissileSprite, cameraX: number, cameraY: number, zoom: number): void {
+  const asset = art.foeEffects?.[missile.name], frames = asset?.metadata.animations[missile.animation];
+  if (asset === undefined || frames === undefined) return;
+  const meta = asset.metadata.animationMeta?.[missile.animation], count = Math.floor(missile.seconds * (meta?.fps ?? 12));
+  if (missile.high > 0) {
+    context.fillStyle = 'rgba(0,0,0,0.3)'; context.beginPath();
+    context.ellipse((missile.x - cameraX) * zoom, (missile.y - cameraY) * zoom, 4 * zoom, 2 * zoom, 0, 0, Math.PI * 2); context.fill();
+  }
+  drawAnchored(context, asset, missile.animation, meta?.loop === false ? Math.min(count, frames.length - 1) : count % frames.length,
+    missile.x, missile.y - missile.high, cameraX, cameraY, zoom);
 }
 
 export function drawOverworldHive(
