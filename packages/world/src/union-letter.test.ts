@@ -51,9 +51,10 @@ describe('the bill of the union in the mailbox', () => {
     join(ANN); time.now += PERIOD - DAY; ask(); leavePlayerGuild(of(ANN), ANN, rules.guild, true); sweep(); expect(letters()).toEqual([]);
   });
 
-  it('does not come to a character that was deleted', () => {
+  it('does not come to a character that was deleted, and one that has come goes with it', () => {
     const { time, db, join, letters, sweep } = world();
-    join(ANN); db.account_character.insert({ identity: ANN, account: ANN, deletedAt: 1n }); time.now += PERIOD - DAY; sweep(); expect(letters()).toEqual([]);
+    join(ANN); join(BEN); db.account_character.insert({ identity: ANN, account: ANN, deletedAt: 1n }); time.now += PERIOD - DAY; sweep(); expect(letters()).toMatchObject([{ recipient: BEN }]);
+    db.account_character.insert({ identity: BEN, account: BEN, deletedAt: 1n }); sweep(); expect(letters()).toEqual([]);
   });
 
   it('is asked for in the world: when dues are paid at a shop, once a minute, and when a bill is paid', () => {
