@@ -1,0 +1,4 @@
+- Leather is a trade of its own now. Scrape hides on a Fleshing Beam, grind bark in a Quern, stir tanning liquor in a Mixing Tub, and lay up to four hides in a Tanning Vat. The longer a hide lies, the stronger the leather.
+- Work at the new benches and at the Saddler's Bench takes a moment. You see your hands move and the bench at work, and everybody near sees it too. You can stop at any time and lose nothing.
+- New goods: leather strips, buckles, a Stitched Purse, a Saddle, a Fine Saddle and a Master's Saddle. The last two need skill in the trade.
+- Six new Leather skills in the Journeyman tree.

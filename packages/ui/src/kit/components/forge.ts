@@ -28,6 +28,7 @@ export interface UiForgeModel {
 /** What moves between two changes of the model. Asked for on every picture. */
 export interface UiForgeMotion {
   /** Ticks until the metal is dark. */ readonly leftTicks: number;
+  /** Ticks that metal stays bright in these hands. */ readonly brightTicks?: number;
   /** Milliseconds since the last blow began, or null when the hammer rests. */ readonly swingMs: number | null;
 }
 export interface UiForgeOptions {
@@ -54,7 +55,6 @@ const GLOW: Readonly<Record<MetalHeat, { readonly face: string; readonly shine: 
 /** When each picture of a blow begins, in milliseconds. The hammer lands on the fourth. */
 const SWING = [0, 130, 270, 360, 460, 620] as const, SWING_END = 900;
 export const swingFrame = (ms: number): number | null => ms < 0 || ms >= SWING_END ? null : SWING.reduce<number>((frame, start, index) => ms >= start ? index : frame, 0);
-const COOLING = Number(BRIGHT_TICKS + RED_TICKS), BRIGHT_FROM = Number(RED_TICKS) / COOLING;
 const LEFT = 148, RIGHT = 166, GAP = 6, FRAME_WIDTH = 34, FRAME_HEIGHT = 48, BODY = 226, HEAT = 22;
 
 /** One line about what to do now. */
@@ -88,8 +88,9 @@ export function uiForge(options: UiForgeOptions): UiForgeElement {
   /** The metal itself as a bar: it shrinks as it cools, and the mark shows where bright ends. While it is dark it shows the pumps. */
   const heat = new UiElement({ kind: 'forge-heat', animated: true, style: { height: uiFixed(HEAT), alignSelf: 'stretch', shrink: 0 },
     paint(element, { context, art }) {
-      if (!art || art.missingArt) return; const r = element.rect, ground = uiElementGround(element) ?? smoked, { leftTicks } = options.motion();
-      const dark = model.heat === 'dark', share = dark ? model.pumps / BELLOWS_PUMPS : Math.max(0, Math.min(1, leftTicks / COOLING)), glow = GLOW[model.heat];
+      if (!art || art.missingArt) return; const r = element.rect, ground = uiElementGround(element) ?? smoked, { leftTicks, brightTicks = Number(BRIGHT_TICKS) } = options.motion();
+      const cooling = brightTicks + Number(RED_TICKS), brightFrom = Number(RED_TICKS) / cooling;
+      const dark = model.heat === 'dark', share = dark ? model.pumps / BELLOWS_PUMPS : Math.max(0, Math.min(1, leftTicks / cooling)), glow = GLOW[model.heat];
       const seconds = Math.max(1, Math.ceil((leftTicks - (model.heat === 'bright' ? Number(RED_TICKS) : 0)) / 20));
       drawPixelText(context, art.pixel, model.heat === 'bright' ? 'Bright' : model.heat === 'red' ? 'Red' : 'Dark', r.x, r.y, { font: 'bold', color: dark ? ground.muted : glow.shine });
       const note = dark ? model.pumps ? `${model.pumps} of ${BELLOWS_PUMPS} pumps` : '' : `${seconds} s`;
@@ -99,11 +100,11 @@ export function uiForge(options: UiForgeOptions): UiForgeElement {
       context.fillStyle = '#2b1b1c'; context.fillRect(r.x + 2, y + 2, inner, h - 4);
       const fill = (from: number, to: number, { face, shine }: typeof glow) => { if (to <= from) return; context.fillStyle = face; context.fillRect(r.x + 2 + from, y + 2, to - from, h - 4); context.fillStyle = shine; context.fillRect(r.x + 2 + from, y + 2, to - from, 2); };
       // Red comes after bright, so the lower part of the bar is red from the start.
-      const mark = Math.round(inner * BRIGHT_FROM);
+      const mark = Math.round(inner * brightFrom);
       if (dark) fill(0, length, glow); else { fill(0, Math.min(length, mark), GLOW.red); fill(mark, length, GLOW.bright); }
       context.fillStyle = '#0d080b';
       if (dark) for (let pump = 1; pump < BELLOWS_PUMPS; pump++) context.fillRect(r.x + 2 + Math.round(inner * pump / BELLOWS_PUMPS), y + 2, 1, h - 4);
-      else context.fillRect(r.x + 2 + Math.round(inner * BRIGHT_FROM), y + 2, 1, h - 4);
+      else context.fillRect(r.x + 2 + Math.round(inner * brightFrom), y + 2, 1, h - 4);
     } });
 
   const blowFace = (blow: Blow): UiButtonFace => (element, { context, art, hovered, focused, pressed, disabled }) => {

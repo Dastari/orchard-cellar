@@ -1,0 +1,68 @@
+{
+  "name": "icon_skill_magic_rain_spirit_friend",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0000111111120100",
+        "0013324444233100",
+        "0013332552333110",
+        "0023632552363200",
+        "0026222222226200",
+        "0722899aa9982270",
+        "07233399a9393270",
+        "72bb333889993b20",
+        "2bbcdc3399cdc3b0",
+        "28aacc3399ccaab0",
+        "0722aa3399aa2270",
+        "00552aa33aa2e570",
+        "00f5e2a33a2e5570",
+        "00155e8cc355f500",
+        "0015fff83ff51100",
+        "0100077227111100"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#070a1e",
+    "1": "#0e1738",
+    "2": "#082848",
+    "3": "#1a9ec0",
+    "4": "#182a54",
+    "5": "#20476a",
+    "6": "#0a3058",
+    "7": "#122c3c",
+    "8": "#f4fffa",
+    "9": "#4ce0dc",
+    "a": "#a8fbec",
+    "b": "#0f6090",
+    "c": "#06203c",
+    "d": "#fff6b0",
+    "e": "#2a6882",
+    "f": "#183752"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_skill_magic_rain_spirit_friend.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_skill_magic_rain_spirit_friend.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

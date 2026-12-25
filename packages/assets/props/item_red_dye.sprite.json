@@ -1,0 +1,67 @@
+{
+  "name": "item_red_dye",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....177661.....",
+        "...1771111661...",
+        "..1711....1161..",
+        ".171...00...161.",
+        ".17000099000061.",
+        ".19988888888991.",
+        ".19333c33c33391.",
+        ".02b33333333b20.",
+        "..022222222220..",
+        "..0b24a4425550..",
+        "..077aaaa66660..",
+        "..0b2424425550..",
+        "..0b2424425550..",
+        "...074a442550...",
+        "....00000000....",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#260f1c",
+    "1": "#120f1f",
+    "2": "#331522",
+    "3": "#dc4a42",
+    "4": "#b06436",
+    "5": "#86412b",
+    "6": "#62677f",
+    "7": "#eef0ee",
+    "8": "#b52a36",
+    "9": "#d68d49",
+    "a": "#8b91a1",
+    "b": "#f3bb6b",
+    "c": "#fb8662"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_red_dye.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_red_dye.hd2.png"
+}

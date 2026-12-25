@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { bootstrapContentRegistry } from '@orchard/sim';
 import { encodeFarmSnapshot } from '@orchard/sim/farm-snapshot';
-import { TREE_ART_NAMES } from '@orchard/engine/tree-art';
+import { TREE_ART_NAMES, VINE_ART } from '@orchard/engine/tree-art';
 import { describe, expect, it } from 'vitest';
 import { FARM_TENT, farmMiniaturePlan } from './farm-miniature-plan.js';
 
@@ -45,7 +46,7 @@ describe('which drawings stand in the small picture of a farm', () => {
     }
   });
   it('draws every kind of tree in every stage, standing and chopped', () => {
-    const trees = [...registry.resources.values()].filter(({ retired, visual }) => retired !== true && visual.kind === 'tree').map(({ id }) => id);
+    const trees = [...registry.resources.values()].filter(({ retired, visual }) => retired !== true && visual.kind === 'tree' && !VINE_ART.includes(visual.asset)).map(({ id }) => id);
     expect(trees.length).toBeGreaterThan(8);
     for (const tree of trees) {
       const drawn = ['mature', 'fruitless', 'medium', 'small', 'depleted', 'depleted_medium', 'depleted_small'].map(state =>
@@ -54,6 +55,17 @@ describe('which drawings stand in the small picture of a farm', () => {
       for (const asset of drawn.slice(1)) expect(TREE_ART_NAMES, tree).toContain(asset);
       expect(mature, tree).toMatch(/^(tree|resource)_cf_/u);
       expect(new Set([mature, ...others]).size, tree).toBe(6);
+    }
+  });
+  it('draws a vine as it looks on this day of the year', () => {
+    const vines = [...registry.resources.values()].filter(({ vine }) => vine !== undefined).map(({ id, visual }) => [id, visual.asset] as const);
+    expect(vines.map(([, asset]) => asset).sort()).toEqual([...VINE_ART].sort());
+    for (const [id, asset] of vines) {
+      const drawn = JSON.parse(readFileSync(new URL(`../../assets/props/${asset}.sprite.json`, import.meta.url), 'utf8')) as { frames: Record<string, unknown> };
+      for (const look of ['bare', 'bud', 'leaf', 'full', 'red', 'cut', 'small_bare', 'young_leaf']) {
+        const piece = plan([['soil', 1, 1], [`${id}/${look}`, 20, 20]])!.pieces.find(({ x, y }) => x === 20 && y === 20);
+        expect(piece, `${id}/${look}`).toMatchObject({ asset, animation: look, role: 'tree' }); expect(drawn.frames, look).toHaveProperty(look);
+      }
     }
   });
   it('lights the tent and the first lamps, never more than three', () => {
