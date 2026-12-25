@@ -344,6 +344,8 @@ import ContentDefinitionRow from "./content_definition_table";
 import ContentHeadRow from "./content_head_table";
 import DelveWinsRow from "./delve_wins_table";
 import EnemyAttackRow from "./enemy_attack_table";
+import EnemyFightRow from "./enemy_fight_table";
+import EnemyPatchRow from "./enemy_patch_table";
 import FarmAnimalRow from "./farm_animal_table";
 import FarmPlotRow from "./farm_plot_table";
 import FarmStairRow from "./farm_stair_table";
@@ -585,6 +587,41 @@ const tablesSchema = __schema({
       { name: 'enemy_attack_npc_id_key', constraint: 'unique', columns: ['npcId'] },
     ],
   }, EnemyAttackRow),
+  enemyFight: __table({
+    name: 'enemy_fight',
+    indexes: [
+      { accessor: 'npcId', name: 'enemy_fight_npc_id_idx_btree', algorithm: 'btree', columns: [
+        'npcId',
+      ] },
+      { accessor: 'by_chunk', name: 'enemy_fight_space_id_chunk_x_chunk_y_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+        'chunkX',
+        'chunkY',
+      ] },
+    ],
+    constraints: [
+      { name: 'enemy_fight_npc_id_key', constraint: 'unique', columns: ['npcId'] },
+    ],
+  }, EnemyFightRow),
+  enemyPatch: __table({
+    name: 'enemy_patch',
+    indexes: [
+      { accessor: 'by_encounter', name: 'enemy_patch_encounter_id_idx_btree', algorithm: 'btree', columns: [
+        'encounterId',
+      ] },
+      { accessor: 'id', name: 'enemy_patch_id_idx_btree', algorithm: 'btree', columns: [
+        'id',
+      ] },
+      { accessor: 'by_chunk', name: 'enemy_patch_space_id_chunk_x_chunk_y_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+        'chunkX',
+        'chunkY',
+      ] },
+    ],
+    constraints: [
+      { name: 'enemy_patch_id_key', constraint: 'unique', columns: ['id'] },
+    ],
+  }, EnemyPatchRow),
   farmAnimal: __table({
     name: 'farm_animal',
     indexes: [
@@ -2372,6 +2409,10 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "delve_wins": Omit<typeof tablesSchema.schemaType.tables["delveWins"], "accessorName"> & { readonly accessorName: "delve_wins" };
     /** @deprecated Use `enemyAttack` instead. This alias will be removed in the next major version. */
     readonly "enemy_attack": Omit<typeof tablesSchema.schemaType.tables["enemyAttack"], "accessorName"> & { readonly accessorName: "enemy_attack" };
+    /** @deprecated Use `enemyFight` instead. This alias will be removed in the next major version. */
+    readonly "enemy_fight": Omit<typeof tablesSchema.schemaType.tables["enemyFight"], "accessorName"> & { readonly accessorName: "enemy_fight" };
+    /** @deprecated Use `enemyPatch` instead. This alias will be removed in the next major version. */
+    readonly "enemy_patch": Omit<typeof tablesSchema.schemaType.tables["enemyPatch"], "accessorName"> & { readonly accessorName: "enemy_patch" };
     /** @deprecated Use `farmAnimal` instead. This alias will be removed in the next major version. */
     readonly "farm_animal": Omit<typeof tablesSchema.schemaType.tables["farmAnimal"], "accessorName"> & { readonly accessorName: "farm_animal" };
     /** @deprecated Use `farmPlot` instead. This alias will be removed in the next major version. */
@@ -2484,6 +2525,8 @@ const tableAccessorAliases = {
   "content_head": "contentHead",
   "delve_wins": "delveWins",
   "enemy_attack": "enemyAttack",
+  "enemy_fight": "enemyFight",
+  "enemy_patch": "enemyPatch",
   "farm_animal": "farmAnimal",
   "farm_plot": "farmPlot",
   "farm_stair": "farmStair",
@@ -2562,6 +2605,10 @@ export type Tables = __TablesBase & {
   readonly "delve_wins": __TablesBase["delveWins"];
   /** @deprecated Use `enemyAttack` instead. This alias will be removed in the next major version. */
   readonly "enemy_attack": __TablesBase["enemyAttack"];
+  /** @deprecated Use `enemyFight` instead. This alias will be removed in the next major version. */
+  readonly "enemy_fight": __TablesBase["enemyFight"];
+  /** @deprecated Use `enemyPatch` instead. This alias will be removed in the next major version. */
+  readonly "enemy_patch": __TablesBase["enemyPatch"];
   /** @deprecated Use `farmAnimal` instead. This alias will be removed in the next major version. */
   readonly "farm_animal": __TablesBase["farmAnimal"];
   /** @deprecated Use `farmPlot` instead. This alias will be removed in the next major version. */

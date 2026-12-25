@@ -10,6 +10,8 @@ import { uiText } from './text.js';
 import { uiViewport, type UiViewportOptions } from './viewport.js';
 import { paintUiHudPlaque, UI_HUD_INK } from './hud-game.js';
 import { forecastLabel, paintForecast, type UiForecast } from './forecast-line.js';
+import { paintUiSkull, UI_SKULL_SIZE } from './skull.js';
+import { UI_ITEM_INKS } from '../tokens.js';
 function hudButton(options: UiButtonOptions): UiElement {
   const button = uiButton(options);
   return new UiElement({ ...button.hooks, children: [...button.children], onKey(event, element) {
@@ -194,10 +196,12 @@ export function uiMinimap(options: UiMinimapOptions): UiMinimapElement {
 }
 
 /** The name of the land somebody has just walked into. `at` is the moment on the clock the HUD is painted with; without it the name stays. */
-export interface UiArrivalModel { readonly title: string; /** What it belongs to. */ readonly above?: string; readonly at?: number }
+export interface UiArrivalModel { readonly title: string; /** What it belongs to. */ readonly above?: string; /** What to know of it, such as its levels. */ readonly below?: string; /** Far too much for whoever has come: a small skull beside it. */ readonly danger?: boolean; readonly at?: number }
 const ARRIVAL = { rise: 700, stay: 3000, fall: 1100 } as const;
 export const UI_ARRIVAL_MS = ARRIVAL.rise + ARRIVAL.stay + ARRIVAL.fall;
 export const UI_ARRIVAL_HEIGHT = 34;
+/** With the line below it. */
+export const UI_ARRIVAL_WHOLE_HEIGHT = 46;
 /** How strongly the name shows, `age` milliseconds after one has arrived. */
 export function uiArrivalStrength(age: number): number {
   if (age < 0 || age >= UI_ARRIVAL_MS) return 0; const part = age < ARRIVAL.rise ? age / ARRIVAL.rise : Math.min(1, (UI_ARRIVAL_MS - age) / ARRIVAL.fall); return part * part * (3 - 2 * part);
@@ -213,6 +217,11 @@ export function uiArrival(options: { readonly id?: string; readonly arrival: () 
       drawOutlinedPixelText(context, art.pixel, title, Math.round(middle - width / 2), r.y + 13, { font: 'header', color: UI_HUD_INK.cream, outlineColor: UI_HUD_INK.outline });
       // A thin line that opens from the middle, with a small stone on it.
       const x = Math.round(middle); context.fillStyle = UI_HUD_INK.outline; context.fillRect(x - line - 1, foot - 1, line * 2 + 2, 3); context.fillRect(x - 3, foot - 2, 6, 5); context.fillStyle = UI_HUD_INK.gold; context.fillRect(x - line, foot, line * 2, 1); context.fillRect(x - 2, foot - 1, 4, 3);
+      if (arrival.below) {
+        const wide = measurePixelText(arrival.below), skull = arrival.danger === true ? UI_SKULL_SIZE + 3 : 0, left = Math.round(middle - (wide + skull) / 2);
+        if (skull > 0) paintUiSkull(context, left, foot + 6, UI_ITEM_INKS.unmet, UI_HUD_INK.outline);
+        drawOutlinedPixelText(context, art.pixel, arrival.below, left + skull, foot + 6, { color: arrival.danger === true ? UI_ITEM_INKS.unmet : UI_HUD_INK.tan, outlineColor: UI_HUD_INK.outline });
+      }
       context.restore();
     } });
 }
