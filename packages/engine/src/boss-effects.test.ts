@@ -45,11 +45,12 @@ describe('what a boss throws and raises', () => {
 describe('the content of the bosses', () => {
   const bosses = ['river_giant', 'parasol_queen', 'rime_stag', 'walking_ruin', 'storm_bird', 'crystal_wyrm', 'sporeling'].map(kind => [kind, registry.enemies.get(`enemy:${kind}`)!] as const);
   it.each(bosses)('%s has a picture and an effect for all it can do', (kind, enemy) => {
-    const art = BOSS_ART[kind]!, ids = new Set([...enemy.abilities ?? [], ...(enemy.phases ?? []).flatMap(phase => [...phase.abilities, ...(phase.opens === undefined ? [] : [phase.opens])])]);
-    expect(ids.size).toBeGreaterThan(0);
-    for (const id of ids) {
+    const art = BOSS_ART[kind]!, uses = [{ phase: 1, ids: enemy.abilities ?? [] }, ...(enemy.phases ?? []).map((phase, at) => ({ phase: at + 1, ids: [...phase.abilities, ...(phase.opens === undefined ? [] : [phase.opens])] }))];
+    expect(uses.flatMap(use => use.ids).length).toBeGreaterThan(0);
+    for (const { phase, ids } of uses) for (const id of ids) {
       const { clip, projectile } = registry.combatAbilities.get(id)!;
-      for (const part of ['tell', 'act', 'end']) expect([`${clip}_${part}`, `${clip}_${part}_down`].some(name => art.clips[name] !== undefined), `${id}: ${clip}_${part}`).toBe(true);
+      // As the engine looks: a picture of its own for this phase, or the one for every phase. A blow of the last phase alone may have only the first kind.
+      for (const part of ['tell', 'act', 'end']) expect([clip, ...(phase > 1 ? [`${clip}${phase}`] : [])].flatMap(name => [`${name}_${part}`, `${name}_${part}_down`]).some(name => art.clips[name] !== undefined), `${id} in phase ${phase}: ${clip}_${part}`).toBe(true);
       if (projectile !== undefined) expect(hasBlowEffect(registry.combatAbilities.get(id)!), `${id}: ${projectile}`).toBe(true);
     }
     for (const phase of enemy.phases ?? []) if (phase.enterClip !== undefined) expect(art.clips[phase.enterClip], phase.enterClip).toBeDefined();
