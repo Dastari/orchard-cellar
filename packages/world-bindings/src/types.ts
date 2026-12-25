@@ -538,6 +538,7 @@ export const EnemyFight = __t.object("EnemyFight", {
   spaceId: __t.u16(),
   chunkX: __t.i16(),
   chunkY: __t.i16(),
+  fleeUntil: __t.u64(),
 });
 export type EnemyFight = __Infer<typeof EnemyFight>;
 
@@ -1068,6 +1069,8 @@ export const OutdoorEnemyProfile = __t.object("OutdoorEnemyProfile", {
   spaceId: __t.u16(),
   chunkX: __t.i16(),
   chunkY: __t.i16(),
+  level: __t.u8(),
+  elite: __t.string(),
 });
 export type OutdoorEnemyProfile = __Infer<typeof OutdoorEnemyProfile>;
 

@@ -1,7 +1,7 @@
 import { parseTraversalAbilities } from './traversal-definition.js';
 import type { EnemyAttackPattern } from '../combat-actions.js';
 import type { CombatAbilityDefinitionId } from './combat-ability-definition.js';
-import { parseArena, parseEnemyFightFields, parseEliteId, type EncounterArena, type EnemyFightFields } from './enemy-fight-definition.js';
+import { parseArena, parseCampLevels, parseEnemyFightFields, parseEliteId, type EncounterArena, type EnemyFightFields } from './enemy-fight-definition.js';
 import { parseCreatureSenses, type CreatureSenses } from './senses-definition.js';
 import { CONTENT_SCHEMA_VERSION, ContentParseError } from './parse-contract.js';
 
@@ -103,11 +103,13 @@ export interface EncounterContentDefinition extends OutdoorDefinitionBase<'encou
     readonly enemy: EnemyDefinitionId;
     readonly tileX: number;
     readonly tileY: number;
-    /** Always an elite, with this ability more. Others become one by chance (`balance:enemy_elites`). */
+    /** Always an elite, with this ability more. Others become one by chance (`balance:elite_chance`). */
     readonly elite?: CombatAbilityDefinitionId;
   }[];
   /** For a boss: when it starts anew, and how it grows with the number of players. */
   readonly arena?: EncounterArena;
+  /** The lowest and the highest level of its enemies. Left out: those of its zone; without a zone they have none. */
+  readonly levels?: readonly [lowest: number, highest: number];
   readonly reward: EncounterRewardContentDefinition;
   /** Durable progression receipts emitted for every eligible participant in
    * the same completion transaction as their reward claim. */
@@ -345,7 +347,7 @@ export function parseEncounterDefinition(value: string | unknown): EncounterCont
         ...(member.elite === undefined ? {} : { elite: parseEliteId(member.elite, `${path}.elite`) }),
       };
     }),
-    ...(source.arena === undefined ? {} : { arena: parseArena(source.arena) }),
+    ...(source.arena === undefined ? {} : { arena: parseArena(source.arena) }), ...(source.levels === undefined ? {} : { levels: parseCampLevels(source.levels) }),
     reward: reward(source.reward),
     ...(source.completionStatistics === undefined ? {} : {
       completionStatistics: array(source.completionStatistics, '$.completionStatistics').map((value, index) => {

@@ -45,6 +45,7 @@ export interface HearthEncounterDefinition {
   readonly completionStatistics: NonNullable<EncounterContentDefinition['completionStatistics']>;
   readonly members:readonly {readonly definitionId:string;readonly kind:HearthEnemyKind;readonly tileX:number;readonly tileY:number;readonly elite?:string}[];
   readonly arena?:EncounterArena;
+  readonly levels?:readonly [lowest:number,highest:number];
   readonly reward:EncounterRewardProfile;
   readonly summons?:{
     readonly phase:number;
@@ -81,9 +82,9 @@ function activeEncountersByRuntimeId(registry:ContentRegistry):ReadonlyMap<strin
 }
 
 /** Only what is written, so that an enemy of the old kind stays as it was. */
-function fightFields({abilities,phases,rank,group,resist,onDeath}:EnemyContentDefinition):EnemyFightFields {
-  return {...(abilities===undefined?{}:{abilities}),...(phases===undefined?{}:{phases}),...(rank===undefined?{}:{rank}),
-    ...(group===undefined?{}:{group}),...(resist===undefined?{}:{resist}),...(onDeath===undefined?{}:{onDeath})};
+function fightFields({abilities,phases,rank,level,group,resist}:EnemyContentDefinition):EnemyFightFields {
+  return {...(abilities===undefined?{}:{abilities}),...(phases===undefined?{}:{phases}),...(rank===undefined?{}:{rank}),...(level===undefined?{}:{level}),
+    ...(group===undefined?{}:{group}),...(resist===undefined?{}:{resist})};
 }
 
 /** Explicit definition references never fall back to a same-slug bootstrap
@@ -167,7 +168,7 @@ function projectEncounter(registry:ContentRegistry,definition:EncounterContentDe
     tileX:definition.tileX,tileY:definition.tileY,radiusTiles:definition.radiusTiles,elevation:definition.elevation,
     activation:definition.activation,respawnDelayTicks:BigInt(definition.respawnDelayTicks),roles:definition.roles,
     completionStatistics:Object.freeze((definition.completionStatistics ?? []).map(statistic=>Object.freeze({...statistic}))),
-    members:Object.freeze(members),...(definition.arena===undefined?{}:{arena:definition.arena}),reward:runtimeReward(registry,definition),...(summons===undefined?{}:{summons})});
+    members:Object.freeze(members),...(definition.arena===undefined?{}:{arena:definition.arena}),...(definition.levels===undefined?{}:{levels:definition.levels}),reward:runtimeReward(registry,definition),...(summons===undefined?{}:{summons})});
 }
 
 export function runtimeHearthEncounterDefinition(registry:ContentRegistry,reference:string):HearthEncounterDefinition|null {
@@ -176,10 +177,14 @@ export function runtimeHearthEncounterDefinition(registry:ContentRegistry,refere
   return definition===undefined||definition.retired===true?null:projectEncounter(registry,definition);
 }
 
+const ACTIVE_ENCOUNTERS=new WeakMap<ContentRegistry,readonly HearthEncounterDefinition[]>();
+/** Asked in every tick of the world, so each content is read once. */
 export function activeHearthEncounterDefinitions(registry:ContentRegistry):readonly HearthEncounterDefinition[] {
-  return Object.freeze([...registry.encounters.values()].filter(definition=>definition.retired!==true)
+  const known=ACTIVE_ENCOUNTERS.get(registry);if(known!==undefined)return known;
+  const definitions=Object.freeze([...registry.encounters.values()].filter(definition=>definition.retired!==true)
     .sort((left,right)=>left.runtimeIndex-right.runtimeIndex)
     .flatMap(definition=>{const projected=projectEncounter(registry,definition);return projected===null?[]:[projected];}));
+  ACTIVE_ENCOUNTERS.set(registry,definitions);return definitions;
 }
 
 /** Bootstrap projections are explicit accessors so importing @orchard/sim is

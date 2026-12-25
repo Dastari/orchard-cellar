@@ -107,4 +107,8 @@ export const wispLight: SpellEffect = {
 export const SPELL_EFFECTS: ReadonlyMap<string, SpellEffect> = new Map(
   [charge, icePath, harvestMoon, firebolt, kindle, flameBurst, flameWall, emberStorm, spark, thunderclap, chainLightning, thunderhead, summonRain, quicken, frostShard, rootSnare, wispLight, mend, ward, daybreak, BLINK_SPELL, HEARTH_SPELL, PORTAL_SPELL, MARK_SPELL, RECALL_SPELL].map(effect => [effect.id, effect]));
 /** What a spell leaves on someone, by the `kind` of the state. A kind without an entry shows nothing. */
-export const SPELL_STATE_EFFECTS: ReadonlyMap<string, SpellEffect> = new Map([wet, slowed, mending, warded, held, felled].map(effect => [effect.id, effect]));
+export const SPELL_STATE_EFFECTS: ReadonlyMap<string, SpellEffect> = new Map([
+  ...[wet, slowed, mending, warded, held, felled].map(effect => [effect.id, effect] as const),
+  // What a fight leaves looks like what a spell does.
+  ['chilled', slowed], ['rooted', held],
+]);
