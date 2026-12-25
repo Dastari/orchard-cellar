@@ -1,5 +1,6 @@
 /**
- * Brings what the great foes leave into the game: a material each, for the bag, and a trophy each, for a home.
+ * Brings what belongs to the great foes into the game: a material each, for the bag, a trophy each, for a home, and what stands
+ * in their arenas.
  *
  *   npx tsx packages/tools/src/import-boss-gifts.ts /path/to/art/hd
  *
@@ -20,7 +21,8 @@ const source = join(resolve(folder), 'out/bosses/gifts'), characters = Object.ke
 const at = (path: string): string => fileURLToPath(new URL(path, assetsRoot));
 /** The lights of the trophies: they stay bright at night. */
 const LIGHTS: Readonly<Record<string, readonly string[]>> = { trophy_river_heart: ['#98dede', '#e8fbf6', '#ffffff'], trophy_parasol: ['#58d8a4', '#b4f5b8', '#f4ffd8'], trophy_antlers: [], trophy_gate_bell: [],
-  trophy_storm_rod: ['#ffd84a', '#ffffff'], trophy_crystal_lamp: ['#e29cf4', '#f8d6fc', '#ffffff'] };
+  trophy_storm_rod: ['#ffd84a', '#ffffff'], trophy_crystal_lamp: ['#e29cf4', '#f8d6fc', '#ffffff'],
+  arena_iron_rod: ['#ffd84a', '#ffffff'], arena_crystal_pillar: ['#e29cf4', '#f8d6fc', '#ffffff'], arena_puffball: ['#58d8a4', '#b4f5b8', '#f4ffd8'] };
 await mkdir(at('detail/bosses/'), { recursive: true });
 
 for (const file of (await readdir(source)).filter(name => /^icon_boss_[a-z_]+\.hd2\.png$/u.test(name)).sort()) {
@@ -36,8 +38,8 @@ for (const file of (await readdir(source)).filter(name => /^icon_boss_[a-z_]+\.h
   console.log(name);
 }
 
-interface Strip { readonly frames: number; readonly fps: number; readonly cell: readonly [number, number]; readonly anchor: readonly [number, number] }
-for (const [thing, { frames, fps, cell: [cellWidth, cellHeight], anchor }] of Object.entries(JSON.parse(await readFile(join(source, 'gifts.json'), 'utf8')) as Record<string, Strip>)) {
+interface Strip { readonly frames: number; readonly fps: number; readonly cell: readonly [number, number]; readonly anchor: readonly [number, number]; /** Tiles across that nobody walks through; for what stands in an arena. */ readonly blocks?: number }
+for (const [thing, { frames, fps, cell: [cellWidth, cellHeight], anchor, blocks }] of Object.entries(JSON.parse(await readFile(join(source, 'gifts.json'), 'utf8')) as Record<string, Strip>)) {
   const strip = decodePng(await readFile(join(source, `prop_${thing}.hd2.png`))), pixels = new Uint32Array(strip.rgba.slice().buffer), W = cellWidth * 2, H = cellHeight * 2;
   if (strip.width !== W * frames || strip.height !== H) throw new Error(`${thing} is not ${W * frames} by ${H}`);
   let left = W, right = 0, top = H, bottom = 0;
@@ -57,8 +59,8 @@ for (const [thing, { frames, fps, cell: [cellWidth, cellHeight], anchor }] of Ob
   await writeFile(at(`detail/bosses/${file}`), encodePng(width * frames, height, new Uint8Array(row.buffer)));
   await writeFile(at(`props/${name}.sprite.json`), `${JSON.stringify({
     name, category: 'props', size, anchor: [anchor[0] - l, anchor[1] - t], frames: { base: cells.map(each => pixelGrid(each, named)) }, frameKinds: { base: frames > 1 ? 'animation' : 'state' },
-    ...(frames > 1 ? { fps: 8, animationFps: { base: fps } } : {}), lintAllow: ['sparkle'], tags: ['furniture', 'trophy'], ...(emissiveColors.length > 0 ? { emissiveColors } : {}),
-    placement: { layer: 'object', footprint: [1, 1], blocksMovement: false, builderAvailable: false },
+    ...(frames > 1 ? { fps: 8, animationFps: { base: fps } } : {}), lintAllow: ['sparkle'], tags: blocks === undefined ? ['furniture', 'trophy'] : ['scenery', 'arena'], ...(emissiveColors.length > 0 ? { emissiveColors } : {}),
+    placement: { layer: 'object', footprint: [blocks ?? 1, 1], blocksMovement: blocks !== undefined, builderAvailable: false },
     sourcePalette, sourcePaletteMode: 'exact', approved: true, importedFrom: file, sourcePath: `packages/assets/detail/bosses/${file}`,
   }, null, 2)}\n`);
   console.log(`${name} ${size.join('x')}, ${frames} pictures, ${Object.keys(sourcePalette).length} colours, ${emissiveColors.length} of them light`);
