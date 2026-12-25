@@ -1,0 +1,2 @@
+- The Willow Lantern has new rooms: a taproom with a long table, a bar and a great hearth, a kitchen that is in use, and rooms for the four people who live there.
+- Ada sells five new books of plans, with 41 pieces of furniture from the inn and the workshops of Willowharbour.
