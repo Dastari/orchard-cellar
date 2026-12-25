@@ -5,6 +5,7 @@ import {
   type ContentRegistry,
 } from '@orchard/sim';
 import { machineCatalogue, staffable, type Works } from '@orchard/sim/automation';
+import { travelPace } from '@orchard/sim/travel-pace';
 import {
   parseEnterpriseCommand,
   type EnterpriseState,
@@ -231,7 +232,7 @@ function buildEnterpriseWorldReader(
       const portalTile = portals
         ? { tileX: portals.enter.fromTileX, tileY: portals.enter.fromTileY }
         : { tileX: 0, tileY: 0 };
-      return estimateEnterpriseCommuteTicks(homeEnter, portalTile, safety.crossIsland);
+      return estimateEnterpriseCommuteTicks(homeEnter, portalTile, safety.crossIsland, travelPace(registry));
     },
     occupiedResidentIds,
   };

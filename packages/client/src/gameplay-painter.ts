@@ -7,7 +7,8 @@ import type { ActorShadowBody } from '@orchard/engine/overworld-art';
 import type { DirectionalCaster } from '@orchard/engine/directional-shadows';
 import type { UnifiedLightReceiver } from '@orchard/engine/lighting';
 import { lightingOwner } from '@orchard/engine/world-lighting-renderer';
-import { terrainLyingMapY, terrainProjectedElevationAtFoot, terrainProjectedSortOffset, terrainStandingMapY,
+import { belowDeckMapY, deckLyingMapY, type DeckView } from '@orchard/engine/deck-view';
+import { terrainLyingMapY, terrainProjectedDepthAtFoot, terrainProjectedElevationAtFoot, terrainProjectedSortOffset, terrainStandingMapY,
   terrainShadowContactAtFoot, terrainVisualProjectionRowsPerLevel, type TerrainArray } from '@orchard/engine/terrain-sampling';
 
 interface GameplayPainterInput {
@@ -19,6 +20,9 @@ interface GameplayPainterInput {
   /** Optional elevation-to-projection mapper to avoid sampling terrain twice per item. */
   readonly projectionFromElevation?: (elevation: number) => number;
   readonly drawWorldReceiver: (footX: number, footY: number, draw: () => void, face?: UnifiedLightReceiver) => void;
+  /** The decks of this map (deck-view.ts), and the light on them. */
+  readonly decks?: DeckView | undefined;
+  readonly drawDeckReceiver?: GameplayPainterInput['drawWorldReceiver'];
 }
 interface PainterStorage {
   readonly items: WorldDepthItem[];
@@ -38,18 +42,18 @@ function isStaticItemTie(name: string): boolean {
 }
 /** Reuse the frame queue while retaining the established painter order. */
 export function createGameplayPainter(input: GameplayPainterInput) {
-  const { terrain, context, scale, seasonalDynamic, projectionAt, projectionFromElevation, drawWorldReceiver } = input;
-  protocolPainterWitness?.begin(terrain, context, scale);
+  const { context, scale, seasonalDynamic, projectionFromElevation, decks } = input, ground = input.terrain;
+  protocolPainterWitness?.begin(ground, context, scale);
   let retained = storage.get(context);
   if (retained === undefined) {
-    retained = { items: [], moving: [], identities: new WorldItemIdentities(), terrain };
+    retained = { items: [], moving: [], identities: new WorldItemIdentities(), terrain: ground };
     storage.set(context, retained); queueIdentities.set(retained.items, retained.identities);
   }
-  if (retained.terrain !== terrain) { retained.identities.clear(); retained.terrain = terrain; }
+  if (retained.terrain !== ground) { retained.identities.clear(); retained.terrain = ground; }
   const { items: worldDepthItems, moving: movingCelestialCasters, identities } = retained;
   identities.beginFrame();
   worldDepthItems.length = 0; movingCelestialCasters.length = 0;
-  const enqueueWorldDepth = (
+  const enqueueOn = (terrain: TerrainArray, onDeck: boolean, projectionAt: GameplayPainterInput['projectionAt'], drawWorldReceiver: GameplayPainterInput['drawWorldReceiver']) => (
     worldX: number,
     worldFootY: number,
     item: WorldDepthItem,
@@ -88,7 +92,9 @@ export function createGameplayPainter(input: GameplayPainterInput) {
       place: { x: worldX, projection },
       sortIdentity: identity,
       footY: item.footY - projection,
-      mapY: item.mapY ?? (item.depthPhase === 'surface' ? terrainLyingMapY(terrain, worldX, item.footY)
+      mapY: item.mapY ?? (decks === undefined ? undefined : onDeck ? item.depthPhase === 'surface' ? deckLyingMapY(decks, ground, worldX, item.footY) : undefined
+        : identity.kind === WorldItemKind.Static ? undefined : belowDeckMapY(decks, ground, worldX, item.footY, true))
+        ?? (item.depthPhase === 'surface' ? terrainLyingMapY(terrain, worldX, item.footY)
         : hanging === undefined && terrainSampleY < item.footY ? terrainStandingMapY(terrain, worldX, item.footY, terrainSampleY) : item.footY),
       depthOffset: terrainProjectedSortOffset(elevation),
       elevationLayer: Math.ceil(Math.max(0, elevation - 0.001)),
@@ -106,7 +112,11 @@ export function createGameplayPainter(input: GameplayPainterInput) {
     worldDepthItems.push(queued);
     protocolPainterWitness?.enqueue(worldX, queued.footY, item.debugTie ?? item.tie);
   };
-  return { worldDepthItems, movingCelestialCasters, enqueueWorldDepth };
+  const enqueueWorldDepth = enqueueOn(ground, false, input.projectionAt, input.drawWorldReceiver);
+  return { worldDepthItems, movingCelestialCasters, enqueueWorldDepth,
+    /** The same for whatever is on a deck. */
+    enqueueOnDeck: decks === undefined ? enqueueWorldDepth : enqueueOn(decks.terrain, true,
+      (x, y) => terrainProjectedDepthAtFoot(decks.terrain, x, y), input.drawDeckReceiver ?? input.drawWorldReceiver) };
 }
 
 export function sortGameplayWorldDepthItems(items: WorldDepthItem[]): WorldDepthItem[] {

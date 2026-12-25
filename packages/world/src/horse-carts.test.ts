@@ -1,4 +1,5 @@
-import { bootstrapContentRegistry, TILE_SIZE_FIXED, type CollisionMap, type Direction, type ItemStack, type PlayerState } from '@orchard/sim';
+import { bootstrapContentRegistry, deckLayer, TILE_SIZE_FIXED, type CollisionMap, type Direction, type ItemStack, type PlayerState } from '@orchard/sim';
+import { USUAL_TRAVEL_PACE } from '@orchard/sim/travel-pace';
 import { CART_REPAIR, CARTS_OWNED, cartRing, cartSpec } from '@orchard/sim/horse-cart';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -11,7 +12,7 @@ import { writeHold } from './filled-containers.js';
 import { workshopRow, type WorkshopStore } from './workshop.js';
 import { bootstrapMachineCatalogue, createWorks, type Machine } from '@orchard/sim/automation';
 
-vi.mock('spacetimedb/server', () => ({ SenderError: Error, table: () => ({}), t: new Proxy({}, { get: () => () => ({ primaryKey: () => ({ autoInc: () => ({}) }), unique: () => ({}), autoInc: () => ({}) }) }) }));
+vi.mock('spacetimedb/server', () => ({ SenderError: Error, table: () => ({}), t: new Proxy({}, { get: () => () => ({ primaryKey: () => ({ autoInc: () => ({}) }), unique: () => ({}), autoInc: () => ({}), default: () => ({}) }) }) }));
 type Db = Parameters<typeof takeCartApart>[0];
 const T = TILE_SIZE_FIXED, SIZE = 60, SPACE = 0;
 const who = (hex: string) => ({ toHexString: () => hex, isEqual: (other: { toHexString(): string }) => other.toHexString() === hex }) as unknown as CartHands['identity'];
@@ -42,7 +43,7 @@ function made(tileX: number, tileY: number, kind = 'farm', owner = ann): bigint 
 const before = (id: bigint) => { at = { ...at, x: cart(id).x + 1.6 * T, y: cart(id).y + 70, facing: 'right' }; };
 function ride(direction: Direction, steps: number, mount: bigint | null = HORSE, identity = ann, over: CollisionMap = map): void {
   for (let i = 0; i < steps; i += 1) {
-    const haul = haulOf(db, { identity, ...at }, mount, 1n);
+    const haul = haulOf(db, { identity, ...at }, mount, 1n, USUAL_TRAVEL_PACE);
     const player: PlayerState = { position: { x: at.x, y: at.y }, facing: at.facing, moving: false, location: 'estate' };
     const next = haul === null ? player : haul.step(player, direction, over, 'dirt_terrace');
     at = { ...at, x: next.position.x, y: next.position.y, facing: next.facing };
@@ -61,6 +62,21 @@ beforeEach(() => {
 });
 
 describe('horse carts in the world', () => {
+  it('goes over a deck behind its horse, and nobody reaches it from below', () => {
+    const decks = deckLayer([{ id: 'way', tileX: 24, tileY: 17, height: 3, rows: ['....................', '....................', '....................', '....................', '....................'],
+      ends: [17, 18, 19, 20, 21].map(tileY => ({ tileX: 24, tileY, side: 'w' as const, way: 'level' as const })) }])!;
+    const id = made(20, 19); before(id); hitchCart(db, hands(ann, HORSE), id); setDriven(db, HORSE, true);
+    const over = { ...map, decks }; let up = false;
+    for (let i = 0; i < 14 * 16; i += 1) {
+      const haul = haulOf(db, { identity: ann, ...at }, HORSE, 1n, USUAL_TRAVEL_PACE)!, next = haul.step({ position: { x: at.x, y: at.y }, facing: at.facing, moving: false, location: 'estate', ...(up ? { deck: true as const } : {}) }, 'right', over, 'dirt_terrace');
+      at = { ...at, x: next.position.x, y: next.position.y, facing: next.facing }; up = next.deck === true; haul.store();
+    }
+    expect([up, cart(id).deck, cart(id).x > 26 * T]).toEqual([true, true, true]);
+    expect(() => repairCart(db, { ...hands(), map: over }, id)).toThrow('cart_out_of_range');
+    // Left up there it bars nobody's way below.
+    setDriven(db, HORSE, false); expect(cartObstacles([cart(id)], false, 1n)).toEqual([]); expect(cartObstacles([{ ...cart(id), deck: false }], false, 1n)).toHaveLength(1);
+  });
+
   it('is built on its place, step by step, from what one brings', () => {
     stock('farm');
     const id = placeCart(db, hands(), 'farm_cart_frame', 21, 20), all = new Map(bag);

@@ -7,7 +7,7 @@ type Plan = Parameters<typeof residentStep>[0];
 type State = Parameters<typeof residentStep>[2];
 type Actor = Parameters<typeof residentStep>[1];
 type Step = ReturnType<typeof residentStep>;
-const key = (p: Site) => [p.spaceId, p.x, p.y].join('/');
+const key = (p: Site) => `${p.spaceId}/${p.x}/${p.y}`;
 
 function fixture(plan: Plan, state: State, position: Site) {
   const trip = state.autonomy?.trip;

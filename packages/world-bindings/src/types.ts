@@ -948,6 +948,7 @@ export const HorseCart = __t.object("HorseCart", {
   loadLevel: __t.u8(),
   wear: __t.u32(),
   authorityTick: __t.u64(),
+  deck: __t.bool(),
 });
 export type HorseCart = __Infer<typeof HorseCart>;
 
@@ -2134,6 +2135,7 @@ export const PlayerJumpState = __t.object("PlayerJumpState", {
   spaceId: __t.u16(),
   chunkX: __t.i16(),
   chunkY: __t.i16(),
+  fromDeck: __t.bool(),
 });
 export type PlayerJumpState = __Infer<typeof PlayerJumpState>;
 
@@ -2197,6 +2199,7 @@ export const PlayerPosition = __t.object("PlayerPosition", {
   equippedLit: __t.bool(),
   low: __t.bool(),
   shroud: __t.u8(),
+  deck: __t.bool(),
 });
 export type PlayerPosition = __Infer<typeof PlayerPosition>;
 
@@ -3668,6 +3671,7 @@ export const WorldItem = __t.object("WorldItem", {
   reservedUntilTick: __t.u64(),
   expiresTick: __t.u64(),
   label: __t.option(__t.string()),
+  deck: __t.bool(),
 });
 export type WorldItem = __Infer<typeof WorldItem>;
 
@@ -3711,6 +3715,7 @@ export const WorldNpc = __t.object("WorldNpc", {
   panicSourceY: __t.i32(),
   residentAction: __t.string(),
   residentMood: __t.string(),
+  deck: __t.bool(),
 });
 export type WorldNpc = __Infer<typeof WorldNpc>;
 
@@ -3784,6 +3789,7 @@ export const WorldProjectile = __t.object("WorldProjectile", {
   weaponItemKind: __t.string(),
   ammunitionItemKind: __t.string(),
   projectileKind: __t.string(),
+  deck: __t.bool(),
 });
 export type WorldProjectile = __Infer<typeof WorldProjectile>;
 

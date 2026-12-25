@@ -102,7 +102,7 @@ it('uses the production provider and E handler to resolve fresh state before act
   const dependencies = { closingEntityWindows,
     worldInteractions: registry, collectLegacyInteractions: () => targets,
     localMount: () => null, interactionPrompt: () => '[E] Pick apple', activateInteraction: activate,
-    predicted: { position: { x: 0, y: 0 } }, latestSnapshot: snapshot,
+    predicted: { position: { x: 0, y: 0 } }, latestSnapshot: snapshot, worldCollision: {},
     event: { code: 'KeyE', repeat: false, preventDefault: vi.fn() },
     network: { ownPosition: () => null },
   };
@@ -155,4 +155,14 @@ it('resolves the same doorstep, ferry, bench, chest, or NPC for both prompt and 
     pressed!.activate();
     expect(activated, scenario.kind).toEqual([scenario.stableId]);
   }
+});
+
+it('leaves out what lies on another level, but never what the player does at their own place', () => {
+  const registry = new WorldInteractionRegistry<object>(), target = (stableId: string, x: number, deck?: boolean) => ({ kind: 'item', stableId, x, y: 0, deck, prompt: stableId, activate: vi.fn() });
+  registry.register('things', () => [target('above', 5, true), target('below', 9)]);
+  const below = (candidate: { readonly deck?: boolean | undefined }) => candidate.deck !== true;
+  expect(registry.resolve({}, 0, 0)?.prompt).toBe('above');
+  expect(registry.resolve({}, 0, 0, below)?.prompt).toBe('below');
+  registry.register('own', () => [target('dismount', 0, true)]);
+  expect(registry.resolve({}, 0, 0, below)?.prompt).toBe('dismount');
 });

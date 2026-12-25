@@ -36,6 +36,8 @@ export interface BridgePlan {
   /** Tiles of water from bank to bank, and tiles of road from wall to wall. */
   readonly span: number; readonly width: number;
   readonly lanterns?: boolean;
+  /** It crosses a valley: its way lies so many steps over the land (`BRIDGE_HIGH`), and people pass through its arches. */
+  readonly high?: boolean;
 }
 export interface BridgePiece {
   readonly asset: string; readonly frame: number; readonly tileX: number; readonly tileY: number;
@@ -43,7 +45,13 @@ export interface BridgePiece {
   readonly layer: 'ground' | 'objects';
   /** Its foot stops people: the walls, but neither the way nor the lanterns on the walls. */
   readonly solid: boolean;
+  /** The foot of a pier on the land below. It stops people there: at the left border of its tile, at the right one, or at both. */
+  readonly pier?: 'left' | 'right' | 'both';
 }
+
+/** The pictures of a bridge hang two steps of the land from its way to the foot of its piers: so deep is the valley that it crosses. */
+export const BRIDGE_HIGH = 2;
+const PIERS = ['left', 'right', 'both'] as const;
 
 /** The arches from bank to bank, in tiles. */
 export function bridgeSpans(span: number): readonly number[] {
@@ -86,11 +94,21 @@ export function bridgePieces(plan: BridgePlan): readonly BridgePiece[] {
     const edge = width === 1 ? 3 : side === 0 ? 0 : side === width - 1 ? 2 : 1, tile = along ? drawing(tileX + side, tileY + at) : drawing(tileX + at, tileY + side);
     put(`prop_bridge_deck_${deck}`, (along ? 16 : 0) + edge * 4 + tile, at, side, 'ground');
   }
+  if (plan.high === true) {
+    if (along) throw new RangeError('a high bridge runs from west to east');
+    let at = 0;
+    for (const arch of bridgeSpans(span)) {
+      for (let tile = 0; tile < arch; tile += 1, at += 1) {
+        const left = tile === 0 && at > 0, right = tile === arch - 1 && at < span - 1, pier = left ? right ? 'both' : 'left' : right ? 'right' : null; if (pier === null) continue;
+        for (let side = -1; side <= width; side += 1) pieces.push({ asset: `${set}pier`, frame: PIERS.indexOf(pier) + (side === width ? PIERS.length : 0), tileX: tileX + at, tileY: tileY + side, layer: 'ground', solid: true, pier });
+      }
+    }
+  }
   const middle = plan.lanterns === false ? [] : bridgeMiddleLanterns(span), oak = kind === 'oak' ? 1 : 0;
   if (!along) {
     for (const [name, side] of [['back', -1], ['front', width]] as const) for (let at = -1; at <= span; at += 1) {
       const end = at === -1 ? 0 : at === span ? 1 : null;
-      if (end !== null) put(`${set}${name}_end`, end, at, side, 'objects', true); else put(`${set}${name}`, ACROSS.indexOf(bridgePieceAt(span, at)), at, side, 'objects', true);
+      if (end !== null) put(`${set}${name}_end`, end, at, side, 'objects', true); else put(`${set}${name}${plan.high === true && name === 'front' ? '_open' : ''}`, ACROSS.indexOf(bridgePieceAt(span, at)), at, side, 'objects', true);
     }
     if (plan.lanterns !== false) {
       put('prop_bridge_lantern_far', oak * 2, -1, -1); for (const at of middle) put('prop_bridge_lantern_far', oak * 2 + 1, at, -1);

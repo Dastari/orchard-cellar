@@ -10,9 +10,8 @@ export const LOOK_EVERY_TICKS = AUTHORITY_HZ / 4;
 export const looksAtTick = (watcherId: bigint, tick: bigint): boolean =>
   (watcherId + tick) % BigInt(LOOK_EVERY_TICKS) === 0n;
 
-/** The low walk: half the speed of whatever the way would allow. */
+/** The low walk: half the speed of whatever the way would allow (`footPermille` in travel-pace.ts). */
 export const LOW_WALK_PERMILLE = 500;
-export const lowWalkSpeedPermille = (speedPermille: number): number => Math.floor(speedPermille * LOW_WALK_PERMILLE / 1_000);
 
 export const MOST_COVER = 95;
 export const COVER = {

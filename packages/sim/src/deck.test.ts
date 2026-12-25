@@ -1,0 +1,147 @@
+import { describe, expect, it } from 'vitest';
+import { arrivesUp, biomeWalked, collisionOnLevel, deckLayer, flightMeets, fliesUp, sameLevel, standsUp } from './deck.js';
+import { deckError, parseMapDecks, type MapDeck } from './map-decks.js';
+import { findPlayerJumpLanding, movePlayerAtSpeedPermille, PLAYER_HITBOX_FOOT_OFFSET, terrainPlaneAtPosition } from './movement.js';
+import { firstProjectileBlock } from './ranged.js';
+import { TILE_SIZE_FIXED, type CollisionMap, type Direction, type PlayerState } from './state.js';
+
+const SIZE = 24, TILE = TILE_SIZE_FIXED;
+/** Banks of height 2 in the west and the east, low ground between them, and a deck of three rows from bank to bank. */
+const BRIDGE: MapDeck = { id: 'bridge', tileX: 8, tileY: 10, height: 2, rows: ['######', '......', '......', '######'],
+  ends: [11, 12].flatMap(tileY => [{ tileX: 8, tileY, side: 'w' as const, way: 'level' as const }, { tileX: 13, tileY, side: 'e' as const, way: 'level' as const }]) };
+function ground(decks: readonly MapDeck[] | undefined, height: (x: number, y: number) => number = (x) => x < 8 || x > 13 ? 2 : 0, blocked: (x: number, y: number) => boolean = () => false): CollisionMap {
+  const cells = Array.from({ length: SIZE * SIZE }, (_, at) => [at % SIZE, Math.floor(at / SIZE)] as const), layer = deckLayer(decks);
+  return { width: SIZE, height: SIZE, blocked: Uint8Array.from(cells, ([x, y]) => blocked(x, y) ? 1 : 0), elevations: Int16Array.from(cells, ([x, y]) => height(x, y)), terrainTransitions: [], ...(layer === undefined ? {} : { decks: layer }) };
+}
+const at = (x: number, y: number, deck?: true): PlayerState => ({ position: { x: (x + 0.5) * TILE, y: (y + 0.5) * TILE + PLAYER_HITBOX_FOOT_OFFSET + 48 }, facing: 'down', moving: false, location: 'estate', ...(deck ? { deck } : {}) });
+const tileOf = ({ position: { x, y } }: PlayerState) => [Math.floor(x / TILE), Math.floor((y - PLAYER_HITBOX_FOOT_OFFSET - 1) / TILE)];
+/** Walks so many tiles, at the pace given. */
+function walk(player: PlayerState, direction: Direction, tiles: number, map: CollisionMap, pace = 1_000): PlayerState {
+  for (let step = 0; step < tiles * 16 * 1_000 / pace; step += 1) player = movePlayerAtSpeedPermille(player, direction, map, pace);
+  return player;
+}
+
+describe('a deck above the ground', () => {
+  it.each([1_000, 1_730, 3_000])('leads over the low ground from bank to bank, up at one end and down at the other (pace %i)', (pace) => {
+    const map = ground([BRIDGE]), middle = walk(at(5, 11), 'right', 6, map, pace);
+    expect(tileOf(middle)).toEqual([11, 11]); expect(middle.deck).toBe(true);
+    expect(terrainPlaneAtPosition(middle.position, collisionOnLevel(map, true))).toBe(2); expect(terrainPlaneAtPosition(middle.position, map)).toBe(0);
+    const over = walk(middle, 'right', 6, map, pace);
+    expect(tileOf(over)[0]).toBeGreaterThan(14); expect(over).not.toHaveProperty('deck');
+  });
+
+  it('knows whoever is in a boat below a bridge from whoever walks over the river there', () => {
+    const map = ground([{ ...BRIDGE, height: 0 }], () => 0, x => x >= 8 && x < 14), walker = { ...at(10, 11).position }, boat = { ...at(10, 12).position, afloat: true };
+    // On foot nobody can be below, so also somebody without the mark stands on the bridge.
+    expect(sameLevel(walker, at(11, 11).position, map)).toBe(true); expect(sameLevel(walker, boat, map)).toBe(false); expect(sameLevel(boat, { ...boat }, map)).toBe(true);
+    expect(sameLevel(boat, at(6, 11).position, map)).toBe(true);
+  });
+
+  it('is a road to whoever walks on it, whatever lies below, and no road to whoever walks below', () => {
+    const river = ground([{ ...BRIDGE, height: 0 }], () => 0, x => x >= 8 && x < 14), dry = ground([BRIDGE]);
+    expect(biomeWalked('freshwater', at(10, 11), river)).toBe('paving'); expect(biomeWalked('freshwater', at(10, 11, true), river)).toBe('paving');
+    expect(biomeWalked('grass', at(10, 11, true), dry)).toBe('paving'); expect(biomeWalked('grass', at(10, 11), dry)).toBe('grass');
+    expect(biomeWalked('grass', at(5, 11), dry)).toBe('grass'); expect(biomeWalked(undefined, at(10, 11), ground(undefined))).toBeUndefined();
+  });
+
+  it('lets others pass below the same spot, in both directions, without ever coming up', () => {
+    const map = ground([BRIDGE]);
+    for (const [from, way] of [[18, 'up'], [4, 'down']] as const) {
+      let walker = at(11, from); const levels = new Set<unknown>();
+      for (let step = 0; step < 14 * 16; step += 1) { walker = movePlayerAtSpeedPermille(walker, way, map, 1_000); levels.add(walker.deck); }
+      expect(Math.abs(tileOf(walker)[1]! - from)).toBeGreaterThan(12); expect([...levels]).toEqual([undefined]);
+    }
+  });
+
+  it('is left only at its ends: neither over a wall, nor over a rail, nor with a jump', () => {
+    const open: MapDeck = { ...BRIDGE, rows: ['......', '......'], tileY: 11 };
+    for (const map of [ground([BRIDGE]), ground([open])]) for (const way of ['up', 'down'] as const) {
+      const stopped = walk(at(11, 11, true), way, 6, map, 3_000);
+      expect(tileOf(stopped)).toEqual([11, way === 'up' ? 11 : 12]); expect(stopped.deck).toBe(true);
+      expect(findPlayerJumpLanding(stopped.position, way, collisionOnLevel(map, true), 3, 3)).toBeNull();
+    }
+  });
+
+  it('keeps the banks closed for people below, and the deck closed beside its ends', () => {
+    const map = ground([BRIDGE]);
+    expect(tileOf(walk(at(11, 11), 'left', 6, map))).toEqual([8, 11]);
+    // The row of the parapet is no end: from the bank one meets the drop, as without a deck.
+    expect(tileOf(walk(at(5, 13), 'right', 6, map))).toEqual([7, 13]);
+  });
+
+  it('leads up a stair from flat ground, and below the same stair past it', () => {
+    const flat = ground([{ ...BRIDGE, ends: [{ tileX: 8, tileY: 11, side: 'w', way: 'stairs' }, { tileX: 13, tileY: 11, side: 'e', way: 'stairs' }] }], () => 0);
+    const up = walk(at(5, 11), 'right', 6, flat); expect(up.deck).toBe(true); expect(tileOf(up)).toEqual([11, 11]);
+    const down = walk(up, 'right', 6, flat); expect(down).not.toHaveProperty('deck'); expect(tileOf(down)).toEqual([17, 11]);
+    const below = walk(at(11, 18), 'up', 14, flat); expect(below).not.toHaveProperty('deck'); expect(tileOf(below)).toEqual([11, 4]);
+  });
+
+  it('carries people over water at the height of the banks, and nobody into it', () => {
+    const river = ground([BRIDGE], () => 0, x => x >= 8 && x <= 13), over = walk(at(5, 11), 'right', 12, river);
+    expect(tileOf(over)).toEqual([17, 11]); expect(tileOf(walk(at(5, 8), 'right', 12, river))).toEqual([7, 8]);
+    // Without the deck the same river stops them.
+    expect(tileOf(walk(at(5, 11), 'right', 12, ground(undefined, () => 0, x => x >= 8 && x <= 13)))).toEqual([7, 11]);
+  });
+
+  it('puts whoever is set down over closed ground on the deck, and leaves the boat below', () => {
+    const river = ground([BRIDGE], () => 0, x => x >= 8 && x <= 13), water = ground([BRIDGE], () => 0, x => x < 8 || x > 13);
+    // As a resident who stood on the bridge before it became a deck: no mark, and still up.
+    const walked = walk(at(11, 11), 'right', 1, river); expect(walked.deck).toBe(true); expect(tileOf(walked)).toEqual([12, 11]);
+    expect(standsUp(at(11, 11).position, undefined, water)).toBe(false); expect(tileOf(walk(at(11, 18), 'up', 14, water))).toEqual([11, 4]);
+    expect(standsUp(at(11, 11).position, undefined, ground([BRIDGE]))).toBe(false);
+  });
+
+  it('has doors that lead out onto it and that nobody steps over', () => {
+    const map = ground([{ ...BRIDGE, ends: [{ tileX: 8, tileY: 11, side: 'w', way: 'door' }] }], () => 2);
+    expect([arrivesUp(at(8, 11).position, map), arrivesUp(at(9, 11).position, map)]).toEqual([true, false]);
+    expect(tileOf(walk(at(10, 11, true), 'left', 6, map))).toEqual([8, 11]); expect(walk(at(5, 11), 'right', 5, map)).not.toHaveProperty('deck');
+  });
+
+  it('shows the ground alone on the ground, and the very same map where there is no deck', () => {
+    const none = ground(undefined), map = ground([BRIDGE]);
+    expect(collisionOnLevel(none, true)).toBe(none); expect(collisionOnLevel(map, false)).toBe(map); expect(collisionOnLevel(map, true)).toBe(collisionOnLevel(map, true));
+    expect(walk(at(3, 11), 'right', 4, none)).toStrictEqual(walk(at(3, 11), 'right', 4, map));
+  });
+
+  it('forgets a deck that is gone, and trusts no mark beside one', () => {
+    const map = ground([BRIDGE]), none = ground(undefined);
+    expect(walk(at(11, 11, true), 'right', 1, none)).not.toHaveProperty('deck'); expect(standsUp(at(11, 11).position, true, none)).toBe(false);
+    expect(standsUp(at(3, 3).position, true, map)).toBe(false); expect(walk(at(11, 6, true), 'down', 5, map)).not.toHaveProperty('deck');
+  });
+
+  it('parts two people only where one is right above the other', () => {
+    const map = ground([BRIDGE]), up = { ...at(11, 11).position, deck: true }, below = { ...at(10, 12).position, deck: false }, beside = { ...at(11, 15).position, deck: false };
+    expect([sameLevel(up, below, map), sameLevel(below, up, map), sameLevel(up, beside, map), sameLevel(up, { ...below, deck: true }, map), sameLevel(up, below, ground(undefined))]).toEqual([false, false, true, true, true]);
+  });
+
+  it('lets an arrow from below fly under it and one from it fly over its wall and on', () => {
+    const map = ground([BRIDGE]), from = { x: 11.5 * TILE, y: 15.5 * TILE }, to = { x: 11.5 * TILE, y: 5.5 * TILE };
+    expect(firstProjectileBlock(from, to, map)).toBeNull();
+    // Shot from the ground with the deck in view it would stop at the wall: which view counts is the whole point.
+    expect(firstProjectileBlock(from, to, collisionOnLevel(map, true))).not.toBeNull();
+  });
+
+  it('has an arrow from the bank fly over a low bridge and below a high one, and meet only those at its height', () => {
+    const point = { x: 10.5 * TILE, y: 11.5 * TILE }, low = ground([{ ...BRIDGE, height: 1 }], () => 0), high = ground([BRIDGE], () => 0), up = at(10, 11).position;
+    expect([fliesUp(point, false, low), fliesUp(point, false, high), fliesUp(point, true, high), fliesUp({ x: TILE, y: TILE }, true, high), fliesUp(point, true, ground(undefined))]).toEqual([true, false, true, true, false]);
+    for (const arrow of [true, false]) for (const deck of [true, false]) expect(flightMeets(arrow, { ...up, deck }, high)).toBe(arrow === deck);
+    expect(flightMeets(true, at(5, 5).position, high)).toBe(true); expect(flightMeets(true, up, ground(undefined))).toBe(true);
+  });
+});
+
+describe('the decks of a map', () => {
+  const wrong = (change: object) => deckError({ ...BRIDGE, ...change }, SIZE, SIZE);
+  it('takes one form only and names what is wrong', () => {
+    expect(deckError(BRIDGE, SIZE, SIZE)).toBeNull();
+    expect([wrong({ rows: ['...', '..'] }), wrong({ rows: ['   ', '...'] }), wrong({ rows: [' ..', ' ..'] }), wrong({ rows: ['x'] }), wrong({ tileX: 20 }), wrong({ ends: undefined }), wrong({ look: 1 }), wrong({ height: 1.5 }), wrong({ bears: 'ship' })])
+      .toEqual(['rows', 'rows', 'rows', 'rows', 'outside', 'end', 'id', 'height', 'bears']);
+    // An end lies on the floor and leads out, once.
+    for (const end of [{ tileX: 9, tileY: 11, side: 'w', way: 'level' }, { tileX: 8, tileY: 10, side: 'w', way: 'level' }, { tileX: 8, tileY: 11, side: 'w', way: 'jump' }]) expect(wrong({ ends: [end] })).toBe('end');
+    expect(wrong({ ends: [BRIDGE.ends[0], BRIDGE.ends[0]] })).toBe('end');
+  });
+  it('sorts decks and ends, and refuses two over one tile', () => {
+    const other = { ...BRIDGE, id: 'arch', tileY: 16, ends: BRIDGE.ends.map(end => ({ ...end, tileY: end.tileY + 6 })) };
+    expect(parseMapDecks([BRIDGE, { ...other, ends: [...other.ends].reverse() }], SIZE, SIZE)).toEqual(parseMapDecks([other, BRIDGE], SIZE, SIZE));
+    expect(() => parseMapDecks([BRIDGE, { ...BRIDGE, id: 'twin' }], SIZE, SIZE)).toThrow(/overlap/u); expect(() => parseMapDecks([BRIDGE, { ...other, id: 'bridge' }], SIZE, SIZE)).toThrow(/id/u);
+  });
+});

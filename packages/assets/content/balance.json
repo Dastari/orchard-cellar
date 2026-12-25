@@ -2300,6 +2300,51 @@
     "description": "Ranks in a trade that give its work the second star."
   },
   {
+    "id": "balance:travel_bonus_limit_percent",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "travel",
+    "value": 30,
+    "unit": "count",
+    "description": "Most that skills, food, drink and gear together add to anybody's speed, in hundredths. 0 to 100."
+  },
+  {
+    "id": "balance:travel_horse_permille",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "travel",
+    "value": 1700,
+    "unit": "count",
+    "description": "Speed of a horse. 1000 is one picture point in each step, 3.75 tiles a second. 500 to 3000."
+  },
+  {
+    "id": "balance:travel_rowing_permille",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "travel",
+    "value": 1400,
+    "unit": "count",
+    "description": "Speed of a rowing boat. 1000 is one picture point in each step, 3.75 tiles a second. 500 to 3000."
+  },
+  {
+    "id": "balance:travel_sailing_permille",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "travel",
+    "value": 750,
+    "unit": "count",
+    "description": "Share of its own speed that every sailing ship makes, in thousandths. 500 to 3000."
+  },
+  {
+    "id": "balance:travel_walk_permille",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "travel",
+    "value": 875,
+    "unit": "count",
+    "description": "Speed of a walk, 1000 is 3.75 tiles a second. Running, the low walk, enemies, followers and warnings follow it. 500 to 3000."
+  },
+  {
     "id": "balance:treasure_farthest_tiles",
     "kind": "balance",
     "schemaVersion": 1,

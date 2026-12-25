@@ -185,7 +185,7 @@ function report(w: ReturnType<typeof world>) {
 it('sustains autonomous purchases, needs and staffing across a cold restart', () => {
   const days = fixture ? 14 : 3;
   let w = world();
-  expect(plans).toHaveLength(26);
+  expect(plans).toHaveLength(29);
   const history: ReturnType<typeof report>[] = [];
   for (let d = 0; d < days; d++) {
     w.served.clear();

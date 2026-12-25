@@ -78,6 +78,8 @@ export interface WalkGround {
   readonly tileLift: (tileX: number, tileY: number) => number; readonly highest: number;
   /** How many drawings lie behind somebody who stands here. */
   readonly before: (x: number, footY: number) => number;
+  /** Which tiles are asked at all: those of a deck, when it is looked at alone. Left out: every tile. */
+  readonly counts?: (tileX: number, tileY: number) => boolean;
 }
 /** The areas of a part of the picture, one byte for each world pixel as it is drawn. A place where somebody can stand counts at the
  * pixel under their soles; what is blocked counts where it lies. `step`: every how many pixels somebody is tried. */
@@ -87,6 +89,7 @@ export function walkAreas(part: { readonly left: number; readonly top: number; r
   const mark = (x: number, y: number, area: number, over: boolean) => { if (x < left || y < top || x >= left + width || y >= top + height) return; const at = (y - top) * width + x - left; if (over || areas[at]! < area) areas[at] = area; };
   // What lies hidden behind higher ground counts too: somebody can stand there.
   for (let soles = Math.floor(top / step) * step; soles < last + step; soles += step) for (let x = Math.floor(left / step) * step; x < left + width; x += step) {
+    if (ground.counts?.(Math.floor(x / T), Math.floor((soles - 1) / T)) === false) continue;
     const footY = soles + WALK_SOLES, lift = ground.lift(x, footY), y = soles - lift, at = { x: x * U, y: footY * U };
     // Whoever may not even stay where they are hangs over the edge of a hill.
     if (y <= top - step || y >= top + height || positionCollides(at, near) || !movementPositionAllowed(at, at, near)) continue;
@@ -99,6 +102,7 @@ export function walkAreas(part: { readonly left: number; readonly top: number; r
     return false;
   };
   for (let tileY = Math.floor(top / T); tileY * T < last; tileY++) for (let tileX = Math.floor(left / T); tileX * T < left + width; tileX++) {
+    if (ground.counts?.(tileX, tileY) === false) continue;
     // The front of a wall (its first row still carries the soles of whoever stands at the edge): between the ground on it and the lower ground south of it nobody can stand. On stairs somebody does.
     const foot = (tileY + 1) * T, wall = foot - Math.round(ground.tileLift(tileX, tileY)), base = foot - Math.round(ground.tileLift(tileX, tileY + 1));
     // The ground on top ends a little before the wall, where the picture of the wall begins.
@@ -109,7 +113,17 @@ export function walkAreas(part: { readonly left: number; readonly top: number; r
     for (let y = y0; y < y0 + T; y++) for (let x = tileX * T; x < tileX * T + T; x++) mark(x, y, WALK_BLOCKED, true);
   }
   for (const box of near.obstacles) for (let y = Math.round(box.top / U); y < Math.round((box.bottom + 1) / U); y++) for (let x = Math.max(left, Math.round(box.left / U)); x < Math.min(left + width, Math.round((box.right + 1) / U)); x++) {
-    mark(x, y - Math.round(ground.tileLift(Math.floor(x / T), Math.floor(y / T))), WALK_BLOCKED, true);
+    if (ground.counts?.(Math.floor(x / T), Math.floor(y / T)) !== false) mark(x, y - Math.round(ground.tileLift(Math.floor(x / T), Math.floor(y / T))), WALK_BLOCKED, true);
+  }
+  return areas;
+}
+/** Puts the answers for a deck over those for the ground: where the floor of a deck is drawn one sees the deck, everywhere else the ground, also what
+ * shows of the ground below a deck. `lift`: how far up a tile of the deck is drawn. */
+export function layWalkAreas(part: { readonly left: number; readonly top: number; readonly width: number; readonly height: number }, ground: Uint8Array, up: Uint8Array, tiles: Iterable<{ readonly tileX: number; readonly tileY: number; readonly lift: number }>): Uint8Array {
+  const { left, top, width, height } = part, T = TILE_SIZE_PIXELS, areas = ground.slice();
+  for (const { tileX, tileY, lift } of tiles) {
+    const x0 = Math.max(0, tileX * T - left), x1 = Math.min(width, (tileX + 1) * T - left), y0 = tileY * T - Math.round(lift) - top;
+    if (x0 < x1) for (let y = Math.max(0, y0); y < Math.min(height, y0 + T); y++) areas.set(up.subarray(y * width + x0, y * width + x1), y * width + x0);
   }
   return areas;
 }

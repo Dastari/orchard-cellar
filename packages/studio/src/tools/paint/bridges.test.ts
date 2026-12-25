@@ -31,7 +31,7 @@ describe('the bridge tool', () => {
   it('shows a bridge while the pointer moves, lays it in one step, and gives it back with undo', async () => {
     const t = await table(); t.session.hover = at(4, 4); expect(t.hand.meant()).toBeNull(); t.session.hover = at(14, 8); expect(t.hand.meant()).toMatchObject({ ok: true });
     t.hand.press(at(11, 8)); t.session.hover = at(18, 8); const ghost = t.hand.ghost(); expect(ghost?.objects.length).toBeGreaterThan(20); expect(t.hand.ghost()).toBe(ghost); expect(t.map()).toBe(t.live); expect(t.hand.busy).toBe(true);
-    t.hand.release(); expect(t.hand.busy).toBe(false); expect(t.map().objects).toHaveLength(ghost!.objects.length); expect(t.map().objects.every(({ id }) => /^bridge-[0-9a-z]+-\d{3}$/u.test(id) && !id.startsWith('bridge-hand'))).toBe(true);
+    t.hand.release(); expect(t.hand.busy).toBe(false); expect(t.map().objects).toHaveLength(ghost!.objects.length); expect(t.map().decks).toMatchObject([{ tileX: 12, rows: ['######', '......', '......', '######'] }]); expect(t.map().decks![0]!.id).toBe(/^bridge-[0-9a-z]+/u.exec(t.map().objects[0]!.id)![0]); expect(t.map().objects.every(({ id }) => /^bridge-[0-9a-z]+-\d{3}$/u.test(id) && !id.startsWith('bridge-hand'))).toBe(true);
     expect(t.session.changes).toMatchObject([{ name: 'stone bridge', tiles: 16, at: { tileX: 15, tileY: 8 } }]); expect(t.session.news).toMatchObject({ state: 'ready', title: 'A bridge over 6 tiles of water' });
     t.session.undo(); expect(t.map()).toBe(t.live); t.session.redo(); expect(t.map().objects.length).toBeGreaterThan(20);
   });

@@ -3,11 +3,12 @@ vi.mock('spacetimedb/server', () => {
   return { table: () => ({}), t: new Proxy({}, { get: () => () => column }), SenderError: class SenderError extends Error {} };
 });
 import { describe, expect, it, vi } from 'vitest';
-import { authorityTickAtDayProgress, bootstrapContentRegistry, childrenOf, honestWorth, lockPin, onWatch, playerWalkMilliTiles, roomPlanCollisionForSpace, roomSightCollision, skyRadiance, TILE_SIZE_FIXED, townGood, townLawOf, townLock, type AreaGuest } from '@orchard/sim';
+import { authorityTickAtDayProgress, bootstrapContentRegistry, childrenOf, deckLayer, honestWorth, lockPin, onWatch, playerWalkMilliTiles, roomPlanCollisionForSpace, roomSightCollision, skyRadiance, TILE_SIZE_FIXED, townGood, townLawOf, townLock, type AreaGuest, type MapDeck } from '@orchard/sim';
 import { askForGood, clearGood, letGoOfGood, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, townDearer, type TownServices } from './town-law.js';
 import { comesBackInside, minds, ownPrivateAreasRows } from './private-areas.js';
 import { beginLock, easeLock, ownTownLockRows, setPin } from './town-locks.js';
 import { stepRounds, unwatchedPlace } from './people-rounds.js';
+import { residentStride } from './residents.js';
 import { present, site } from './resident-route.js';
 import { roomRadiance, watchTick, type WatchedPlace } from './watching.js';
 
@@ -20,7 +21,7 @@ const EAST = idOf('npc:town_guard_east'), WEST = idOf('npc:town_guard_west'), SM
 const GOBLET = 'smith_goblet', worth = honestWorth(registry, 'item:gold_goblet');
 
 /** A town without walls: the tables this file uses, one player and the people one puts there. */
-function town({ calendarTick = NOON, purse = 100_000n, furnished = false } = {}) {
+function town({ calendarTick = NOON, purse = 100_000n, furnished = false, decks = [] as readonly MapDeck[] } = {}) {
   const writes = vi.fn();
   type Row = Record<string, unknown>;
   const text = (value: unknown): string => typeof value === 'bigint' || typeof value === 'number' ? String(value) : (value as object).toString();
@@ -57,7 +58,7 @@ function town({ calendarTick = NOON, purse = 100_000n, furnished = false } = {})
     teleport: (_ctx, _position, spaceId, x, y) => stand({ spaceId, x, y }), give: (_ctx, item) => { bag.push(item); return true; }, has: (_ctx, item) => bag.includes(item), spend: (_ctx, item) => { bag.splice(bag.indexOf(item), 1); }, earned: () => undefined, trust: () => trust, find: (_ctx, _identity, loot) => { found.push(loot); },
     areas: { guest: () => guest, onDeck: () => false },
   };
-  const size = 640, open = { width: size, height: size, blocked: new Uint8Array(size * size) };
+  const size = 640, layer = deckLayer(decks), open = { width: size, height: size, blocked: new Uint8Array(size * size), ...(layer === undefined ? {} : { decks: layer }) };
   // Furnished: the real smithy, with its counter between the smith and whoever buys something.
   const place: WatchedPlace = { ...furnished ? { collision: roomPlanCollisionForSpace(registry, SMITHY)!, tall: () => roomSightCollision(registry, SMITHY) } : { collision: open }, radiance: furnished ? roomRadiance(registry.spaces.get('space:willow_smith')!.ambient as never) : DAY, raining: false, lampsLit: true, map: null, biomeAt: () => 'meadow' };
   let owned: ReadonlySet<bigint> = new Set();
@@ -174,6 +175,19 @@ describe('guards', () => {
     it.db.town_sought.held.set('me', { identity: it.db.player_position.held.get('me')!['identity'], stage: 'called', sinceTick: it.now(), dueTick: it.now(), spaceId: SMITHY, x: tiles(15.5), y: tiles(24.6), seenTick: it.now(), besideTick: 0n, guard: 0n });
     let seconds = 0; while (it.sought()?.['stage'] !== 'held' && seconds < 60) { it.step(20); seconds += 1; }
     expect(it.sought()).toMatchObject({ stage: 'held', guard: WEST }); expect(seconds).toBeLessThan(55);
+  });
+  it('hold nobody through a deck: from below they go round to its end, and up', () => {
+    const way = (ends: MapDeck['ends']): MapDeck => ({ id: 'way', tileX: 8, tileY: 23, height: 3, rows: ['#########', '.........', '#########'], ends });
+    const chased = (deck: MapDeck, up: boolean, from: readonly [number, number, string] = [15, 25, 'up']) => {
+      const it = town({ decks: [deck] }); it.caught(); it.stand({ deck: up }); it.person(EAST, SMITHY, ...from);
+      it.db.town_sought.held.set('me', { ...it.sought()!, stage: 'chase', x: tiles(15.5), y: tiles(24.6), besideTick: 0n });
+      it.step(120); return it;
+    };
+    expect(chased(way([]), false).sought()).toMatchObject({ stage: 'held' });
+    // No way up: right below, and still not beside them.
+    expect(chased(way([]), true).sought()).not.toMatchObject({ stage: 'held' });
+    const climbed = chased(way([{ tileX: 8, tileY: 24, side: 'w', way: 'stairs' }]), true, [5, 24, 'right']); climbed.step(200);
+    expect(climbed.sought()).toMatchObject({ stage: 'held' }); expect(climbed.guard()).toMatchObject({ deck: true });
   });
   it('let somebody go who carries nothing', () => {
     const it = town(); it.person(SMITH, SMITHY, 15, 27, 'up'); it.person(EAST, SMITHY, 18, 27, 'up'); it.reach(); it.step(150); it.reach();
@@ -292,7 +306,7 @@ describe('the one who buys at night', () => {
   it('is nowhere on the quay at noon: they walk to their bedroll and sleep there', () => {
     const who = registry.npcs.get(law.buyer.npc)!, post = site(STREET, quay.tileX, quay.tileY), open = { width: 640, height: 640, blocked: new Uint8Array(640 * 640), obstacles: [] };
     const day = (hour: number, from: { readonly x: number; readonly y: number }) => { let person = { id: BUYER, spaceId: STREET, ...from, facing: 'down', moving: false, wanderDirection: 'stand' }, steps = 0;
-      for (let tick = 0n; tick < 400n; tick += 1n) { const next = stepRounds(who, person, { tick, hour, map: open, watched: () => true }); if (next !== null) { person = { ...person, ...next }; steps += 1; } } return { person, steps }; };
+      for (let tick = 0n; tick < 400n; tick += 1n) { const next = stepRounds(who, person, { tick, hour, map: open, stride: residentStride(registry), watched: () => true }); if (next !== null) { person = { ...person, ...next }; steps += 1; } } return { person, steps }; };
     const noon = day(12, post); expect(noon.person).toMatchObject({ moving: false, wanderDirection: 'sleep' }); expect(noon.steps).toBeGreaterThan(10);
     expect(Math.hypot(noon.person.x - post.x, noon.person.y - post.y)).toBeGreaterThan(3 * TILE_SIZE_FIXED);
     expect(day(23, noon.person).person).toMatchObject({ x: post.x, y: post.y, moving: false, wanderDirection: 'stand' });

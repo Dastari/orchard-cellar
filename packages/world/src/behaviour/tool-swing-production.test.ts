@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import * as sim from '@orchard/sim';
 import { sailingShip } from '@orchard/sim/sailing';
 import { decodeDirection } from '../world-rules.js';
+import { reachesHull } from '../decks.js';
 import { executeToolSwing } from './tool-swing.js';
 import { playerCellDependencies } from '../player-cells.fixture.js';
 
@@ -268,19 +269,23 @@ describe('axe breaks an empty rowing boat', () => {
     readonly homesteadOwner?: string;
     readonly bagFull?: boolean;
     readonly includeTree?: boolean;
+    /** A bridge at this height over shore and water, and whether one stands on it or below. */
+    readonly bridge?: { readonly height: number; readonly on: boolean };
   } = {}) {
     const actor = identity('alice');
     const spaceId = options.spaceId ?? 0;
     // Tile (8, 8) is dry shore, tile (9, 8) is open water.
-    const ground = { width: 16, height: 16, blocked: new Uint8Array(256) };
+    const decks = options.bridge === undefined ? undefined : sim.deckLayer([{ id: 'bridge', tileX: 8, tileY: 7, height: options.bridge.height, rows: ['..', '..', '..'], ends: [{ tileX: 8, tileY: 8, side: 'w', way: 'stairs' }] }]);
+    const ground = { width: 16, height: 16, blocked: new Uint8Array(256), ...(decks === undefined ? {} : { decks }) };
     const water = { width: 16, height: 16, blocked: new Uint8Array(256).fill(1) };
-    ground.blocked[8 * 16 + 9] = 1;
+    ground.blocked[8 * 16 + 9] = 1; if (decks !== undefined) ground.blocked[7 * 16 + 9] = 1;
     water.blocked[8 * 16 + 9] = 0;
     let position = {
       x: 8 * sim.TILE_SIZE_FIXED + 180,
       y: 8 * sim.TILE_SIZE_FIXED + 128,
       facing: 'right',
       spaceId,
+      deck: options.bridge?.on === true,
       actionStartedTick: 1n,
     };
     const slot = { itemKind: options.tool ?? 'axe', durability: 10 };
@@ -341,7 +346,7 @@ describe('axe breaks an empty rowing boat', () => {
     };
     const homestead = options.homesteadOwner === undefined ? null : { spaceId, owner: identity(options.homesteadOwner) };
     const shared = { ENEMY_BODY_FIXED: 56,
-      ...sim,
+      ...sim, reachesHull,
       sailingShip,
       accountOf: (who: ReturnType<typeof identity>) => who,
       parseDirection: decodeDirection,
@@ -408,6 +413,12 @@ describe('axe breaks an empty rowing boat', () => {
     expect(h.deletedHelms).toEqual([100n]);
     expect(h.forgottenOutings).toEqual([100n]);
     expect(h.wear).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([[2, true], [0, true], [2, false]] as const)('does not reach a boat below a bridge (height %i) from its floor, but from the shore below it (on it: %s)', (height, on) => {
+    const h = boatHarness({ holdOwner: 'alice', bridge: { height, on } });
+    try { h.swing(h.ctx); } catch { /* Nothing was in reach. */ }
+    expect(h.boat()?.health).toBe(on ? sim.BOAT_MAX_HEALTH : 2);
   });
 
   it('stashes the boat item in overflow when the player bag is full', () => {
