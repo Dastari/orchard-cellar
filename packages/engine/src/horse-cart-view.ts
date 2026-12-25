@@ -1,4 +1,5 @@
 import type { Direction } from '@orchard/sim';
+import { selectAtlasFrame, type LoadedAsset } from '@orchard/ui';
 import { riderPose, wardrobeArt } from '@orchard/ui/wardrobe';
 
 import { CARTS, cartPoint, cartView, CART_BAR_COLOURS, CART_RING_HEIGHT, CART_STAND_BEFORE, HORSE_IN_SHAFTS, PEDLAR_LANTERN, SLANTED_RIDER, type CartKind } from './cart-art.js';
@@ -22,11 +23,13 @@ export interface ShownCart {
   readonly stands: boolean;
 }
 export interface Place { readonly cameraX: number; readonly cameraY: number; readonly zoom: number }
+/** Whether there is such a picture. The build of the art keeps a single one as a state and wheels as variants, so it is asked for by name alone. */
+const has = (asset: LoadedAsset, name: string): boolean => selectAtlasFrame(asset.metadata, name) !== null;
 const LEVELS = ['', 'little', 'half', 'full'] as const;
 
 export function drawCart(context: CanvasRenderingContext2D, cart: ShownCart, { cameraX, cameraY, zoom }: Place): void {
   const { view, toLeft } = cartView(cart.heading), body = artSlot(`vehicle_cart_${cart.kind}`).value, step = Math.floor(cart.rolled / CARTS[cart.kind].wheelStep);
-  const put = (asset: typeof body, name: string, frame = 0) => { if (asset.metadata.animations[name] !== undefined) drawAnchored(context, asset, name, frame, cart.x, cart.y, cameraX, cameraY, zoom, toLeft); };
+  const put = (asset: LoadedAsset, name: string, frame = 0) => { if (has(asset, name)) drawAnchored(context, asset, name, frame, cart.x, cart.y, cameraX, cameraY, zoom, toLeft); };
   if (cart.built === 'site') { drawAnchored(context, artSlot('vehicle_cart_site').value, 'base', 0, cart.x, cart.y, cameraX, cameraY, zoom); return; }
   const wheel = ((step % 4) + 4) % 4, before = CART_STAND_BEFORE.includes(view), level = LEVELS[cart.loadLevel] ?? '';
   put(body, `wheels_behind_${view}`, wheel);
@@ -40,7 +43,7 @@ export function drawCart(context: CanvasRenderingContext2D, cart: ShownCart, { c
 /** The flame of the pedlar's lantern at night, over everything else of the cart. */
 export function drawCartLantern(context: CanvasRenderingContext2D, cart: ShownCart, { cameraX, cameraY, zoom }: Place): void {
   const { view, toLeft } = cartView(cart.heading), body = artSlot(`vehicle_cart_${cart.kind}`).value;
-  if (cart.kind === 'pedlar' && cart.built === 'whole' && body.metadata.animations[`lamp_${view}`] !== undefined) drawAnchored(context, body, `lamp_${view}`, 0, cart.x, cart.y, cameraX, cameraY, zoom, toLeft);
+  if (cart.kind === 'pedlar' && cart.built === 'whole' && has(body, `lamp_${view}`)) drawAnchored(context, body, `lamp_${view}`, 0, cart.x, cart.y, cameraX, cameraY, zoom, toLeft);
 }
 export function cartLantern(cart: ShownCart): { readonly x: number; readonly y: number; readonly radiusTiles: number } | null {
   if (cart.kind !== 'pedlar' || cart.built !== 'whole') return null;
@@ -78,7 +81,7 @@ export interface Hauler { readonly x: number; readonly y: number; readonly facin
 /** The shafts on both sides of whoever goes between them: first what is `behind`, then the horse or the person, then what is `before`. */
 export function drawShafts(context: CanvasRenderingContext2D, name: 'behind' | 'before', { x, y, facing }: Pick<Hauler, 'x' | 'y' | 'facing'>, hand: boolean, { cameraX, cameraY, zoom }: Place): void {
   const asset = artSlot('vehicle_cart_shafts').value, { view, toLeft } = cartView(DEGREES[facing]), full = `${hand ? 'hand_' : ''}${name}_${view}`, [pinX, pinY] = shaftPin(x, y, facing, hand);
-  if (asset.metadata.animations[full] !== undefined) drawAnchored(context, asset, full, 0, pinX, pinY, cameraX, cameraY, zoom, toLeft);
+  if (has(asset, full)) drawAnchored(context, asset, full, 0, pinX, pinY, cameraX, cameraY, zoom, toLeft);
 }
 /** The horse in the shafts, alone or with its rider. */
 export function drawHorseInShafts(context: CanvasRenderingContext2D, art: OverworldArt, hauler: Hauler, variant: number, place: Place,
