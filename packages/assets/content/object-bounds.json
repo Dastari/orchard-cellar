@@ -546,6 +546,7 @@
     "prop_north_tree_bonewood": { "line": 0, "height": 83, "feet": [[-6, -10, 6, 0]], "differs": "Only the trunk stops you; the roots are walked on." },
     "prop_north_tree_snowoak": { "line": 0, "height": 85, "feet": [[-6, -10, 6, 0]], "differs": "Only the trunk stops you; the roots are walked on." },
     "prop_north_tree_palm": { "line": 0, "height": 76, "feet": [[-6, -10, 6, 0]] },
+    "prop_north_tree_pollard": { "line": 0, "height": 76, "feet": [[-7, -10, 7, 0]], "differs": "Only the trunk stops you; the roots are walked on." },
     "prop_north_tree_capstack": { "line": 0, "height": 85, "feet": [[-6, -10, 6, 0]] },
     "prop_cf_anvil": { "line": 0, "feet": [[-7, -11, 7, -1]], "use": [["south", -4, 4]] },
     "prop_cf_archery_target": { "line": 0, "feet": [[-10, -11, 10, -2]] },
