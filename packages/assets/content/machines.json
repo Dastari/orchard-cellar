@@ -138,6 +138,66 @@
     }
   },
   {
+    "id": "machine:belt_bridge",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Belt Bridge",
+    "description": "Takes goods over a belt, a shaft or a pipe that crosses",
+    "order": 105,
+    "cost": [
+      {
+        "item": "item:plank",
+        "count": 4
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 1
+      }
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 0,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 1
+      }
+    ],
+    "span": {
+      "kind": "bridge",
+      "reach": 1
+    },
+    "engine": {
+      "type": "belt",
+      "travelTicks": 8
+    },
+    "look": {
+      "asset": "automation_belt_bridge",
+      "icon": "item_belt_bridge"
+    }
+  },
+  {
     "id": "machine:belt_corner",
     "kind": "machine",
     "schemaVersion": 1,

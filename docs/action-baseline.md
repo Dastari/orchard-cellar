@@ -170,7 +170,7 @@ This records bootstrap content, not the published database head. Numeric paths i
 | item:emerald_dust | data graph | secondary | economy.sell=4; maxStack=99; onUse.0.effects.1.consumeSelected=1; schemaVersion=1 |
 | item:emerald_ore | inert: ore_and_refined_material | — | economy.buy=180; economy.sell=72; maxStack=99; schemaVersion=1 |
 | item:emerald_piece | inert: ore_and_refined_material | — | economy.sell=8; maxStack=99; schemaVersion=1 |
-| item:fair_wind_scroll | spell transaction | — | economy.sell=16; maxStack=20; schemaVersion=1 |
+| item:fair_wind_scroll | spell transaction | — | economy.sell=12; maxStack=20; schemaVersion=1 |
 | item:farm_cart_frame | inert: cart_frame | — | economy.sell=12; maxStack=1; schemaVersion=1 |
 | item:farm_kitchen_plans | data graph | secondary | economy.buy=450; economy.sell=0; maxStack=1; onUse.0.effects.1.consumeSelected=1; schemaVersion=1 |
 | item:fat_purse | inert: valuable | — | economy.sell=220; maxStack=10; schemaVersion=1 |
@@ -844,7 +844,7 @@ This records bootstrap content, not the published database head. Numeric paths i
 | item:mend_scroll | spell transaction | — | economy.sell=11; maxStack=20; schemaVersion=1 |
 | item:miners_helmet | inert: wardrobe_equipment_passives | — | economy.sell=333; equip.itemLevel=5; maxStack=1; modifiers.0.value=15; schemaVersion=1 |
 | item:mirror_charms | spell transaction | — | economy.sell=0; maxStack=1; schemaVersion=1 |
-| item:mist_scroll | spell transaction | — | economy.sell=16; maxStack=20; schemaVersion=1 |
+| item:mist_scroll | spell transaction | — | economy.sell=12; maxStack=20; schemaVersion=1 |
 | item:mixing_tub | callback | place | economy.sell=28; maxStack=1; schemaVersion=1 |
 | item:moon_oil | inert: crafting_material | — | economy.sell=77; maxStack=99; schemaVersion=1 |
 | item:moon_powder | inert: crafting_material | — | economy.sell=15; maxStack=99; schemaVersion=1 |
@@ -945,7 +945,7 @@ This records bootstrap content, not the published database head. Numeric paths i
 | item:riding_boots | inert: wardrobe_equipment_passives | — | economy.sell=216; equip.itemLevel=16; maxStack=1; modifiers.0.value=13; modifiers.1.value=-480; schemaVersion=1 |
 | item:river_charms | spell transaction | — | economy.sell=0; maxStack=1; schemaVersion=1 |
 | item:rod_reel | callback | useAt, useWith | durability.max=480; durability.repairCost=5; economy.sell=162; equip.itemLevel=14; maxStack=1; schemaVersion=1; tool.reachTiles=3; tool.swingTicks=6; tool.tier=0; vigour.costCenti=500; vigour.minimumSwingTicks=6 |
-| item:root_bridge_scroll | spell transaction | — | economy.sell=16; maxStack=20; schemaVersion=1 |
+| item:root_bridge_scroll | spell transaction | — | economy.sell=12; maxStack=20; schemaVersion=1 |
 | item:rope | inert: crafting_material | — | economy.sell=22; maxStack=99; schemaVersion=1 |
 | item:ruby_dust | inert: crafting_material | — | economy.sell=4; maxStack=99; schemaVersion=1 |
 | item:ruby_ore | inert: ore_and_refined_material | — | economy.buy=260; economy.sell=104; maxStack=99; schemaVersion=1 |

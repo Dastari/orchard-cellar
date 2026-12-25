@@ -170,7 +170,7 @@ import { runtimeActivityExperience, skillLevelForExperience, runtimeProgression 
 import {planLiveMapEntityStates} from './live-map-entity-state.js';
 import {validateLiveMapShape} from './live-map-shape.js';
 import {planLiveMapResourceMoves} from './live-map-resource-placement.js';
-import { placeableWorkedAt, placeableReach, runtimeObjectFootprintTiles } from '@orchard/sim';
+import { benchWorkTerms, placeableWorkedAt, placeableReach, runtimeObjectFootprintTiles } from '@orchard/sim';
 import { requireHomes, settlePeople } from './content/people-places.js';
 import {mapStreetlampPlans,streetlampState,STREETLAMP_DEFINITION} from '@orchard/sim';
 import { stepWithStatus, lowWalkSpeedPermille, runtimeWildlifeSleepingAtTick, skyRadiance } from '@orchard/sim';
@@ -30259,7 +30259,7 @@ export const stepWorld = spacetimedb.reducer(
           const pacePermille = intent.low && mayWalkLow ? lowWalkSpeedPermille(movementSpeedPermille) : movementSpeedPermille;
           const { direction: walks, permille: stepPermille } = stepWithStatus(statuses, intent.direction, pacePermille);
           player = haul !== null
-            ? haul.step(player, intent.direction, movementCollision, row.spaceId !== TOPSIDE_SPACE_ID ? null
+            ? haul.step(player, walks ?? 'idle', movementCollision, row.spaceId !== TOPSIDE_SPACE_ID ? null
               : tickLiveMapRuntime?.staticView.biomeAt(Math.floor(beforeX / TILE_SIZE_FIXED), Math.floor(beforeY / TILE_SIZE_FIXED)))
             : mounted
             ? movePlayerMounted(player, intent.direction, movementCollision, mount?.kind,

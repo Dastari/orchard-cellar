@@ -191,14 +191,14 @@ describe('resource-only discovery subscriptions', () => {
 
       // handles[3]=static aux, handles[4]=static core, handles[5]=dynamic aux, handles[6]=dynamic core
       expect(handles).toHaveLength(7);
-      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(32);
+      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(34);
       handles[3]!.apply();
       handles[4]!.apply();
       handles[5]!.apply();
       handles[6]!.apply();
       await vi.advanceTimersByTimeAsync(5);
 
-      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(32);
+      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(34);
       expect(handles[4]!.sql.filter((sql) => sql.startsWith('SELECT * FROM "world_resource"'))).toHaveLength(1);
       expect(handles[6]!.sql.filter((sql) => sql.startsWith('SELECT * FROM "magic_cast"'))).toHaveLength(1);
       expect(handles[6]!.sql.filter((sql) => sql.startsWith('SELECT * FROM "world_resource"'))).toHaveLength(2);
@@ -211,8 +211,8 @@ describe('resource-only discovery subscriptions', () => {
       await vi.advanceTimersByTimeAsync(5);
 
       expect(handles).toHaveLength(9);
-      // Both active (32) and pending dynamic replacement (21: 19 core + 1 fishing aux + 1 fish discovery) are counted.
-      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(32 + 21);
+      // Both active (34) and pending dynamic replacement (23: 21 core + 1 fishing aux + 1 fish discovery) are counted.
+      expect(network.metrics().perSpaceSubscriptionCounts['0']).toBe(34 + 23);
       expect(handles[6]!.closed).toBe(false);
       handles[7]!.apply();
       handles[8]!.apply();

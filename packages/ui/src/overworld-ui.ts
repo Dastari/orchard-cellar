@@ -109,10 +109,11 @@ import {
   type UiSkin,
 } from './skin.js';
 import { widget, type WidgetNode } from './widget.js';
+import { paintFittedArt } from './kit/components/book/paint.js';
 import { LooksFigures } from './kit/components/looks/figure.js';
-import { CharacterScreen, progressionWindowRect, type CharacterScreenModel } from './character-screen.js';
+import { CharacterScreen, characterUnspentSkillPoints, progressionWindowRect, type CharacterScreenModel } from './character-screen.js';
 import type { UiGameBookChapter } from './kit/components/character-book.js';
-import { SkillTreeUi, skillWindowRect, type SkillTreeModel } from './skill-tree-ui.js';
+import { SkillTreeUi, type SkillTreeModel } from './skill-tree-ui.js';
 import type { SkillPointNotice } from './skill-point-notice.js';
 import { StatisticsScreen, type StatisticsScreenModel } from './statistics-screen.js';
 import { type ProgressionTab } from './progression-tabs.js';
@@ -126,6 +127,7 @@ import {
   type FantasyButtonGlyph,
   type FantasyButtonTone,
 } from './design-system/fantasy-controls.js';
+import { SKILL_NODE_DEFINITIONS } from '@orchard/sim/skill-trees';
 import { type Direction, type PlayerAppearanceSelection, type SkillTrack } from '@orchard/sim';
 
 type LightingModel = 'classic' | 'unified';
@@ -1553,11 +1555,13 @@ export class OverworldUi {
   disposeRetainedBench(): void { this.tradeBench?.dispose(); this.tradeBench = null; }
 
   enableRetainedCharacter(art: UiKitArt): { readonly character: UiRoot; readonly statistics: UiRoot; readonly skills: UiRoot } {
-    const navigation = { onKey: (key: string, repeat: boolean) => { if (!['i', 'c', 'p', 'k', 'o', 'l'].includes(key.toLowerCase())) return false; if (!repeat) this.handleKeyDown(`Key${key.toUpperCase()}`, false); return true; }, onNavigate: (page: UiGameBookChapter) => { this.turnBook(page); }, face: this.ownFace, onOpenSkills: () => { this.openWindow = 'skills'; }, onClose: () => { this.openWindow = null; } };
+    const navigation = this.bookNavigation();
     if (!this.characterScreen || !this.statisticsScreen || !this.skillTree) {
       this.characterScreen = new CharacterScreen(art, { setAppearance: appearance => this.callbacks.setAppearance?.(appearance) },
         this.drawPlayerDoll, (context, rect, item) => this.drawItemIcon(context, rect, item.itemKind, item.lit), navigation,
-        () => this.model.contentRegistry);
+        () => this.model.contentRegistry, { skillIcons: () => this.skin.skillIcons, renderEffect: (context, bounds, effect) => {
+          drawUiSkinNatural(context, effectStatusAsset(this.skin, effect.kind, this.ensureRetainedArtwork()), bounds.x, bounds.y);
+        } });
       this.statisticsScreen = new StatisticsScreen(art, navigation);
       this.skillTree = new SkillTreeUi(art, {
         prioritize: nodeId => this.callbacks.prioritizeEquipmentSkill?.(nodeId),
@@ -1570,6 +1574,14 @@ export class OverworldUi {
 
     }
     this.syncRetainedCharacter(); return { character: this.characterScreen.root, statistics: this.statisticsScreen.root, skills: this.skillTree.root };
+  }
+  /** What every page of the player's book shares: its keys, its tabs and the marks on them. */
+  private bookNavigation() {
+    return {
+      onKey: (key: string, repeat: boolean) => { if (!['i', 'c', 'p', 'k', 'o', 'l'].includes(key.toLowerCase())) return false; if (!repeat) this.handleKeyDown(`Key${key.toUpperCase()}`, false); return true; },
+      onNavigate: (page: UiGameBookChapter) => { this.turnBook(page); }, onOpenSkills: (track: SkillTrack) => { this.openSkillTrack(track); }, onClose: () => { this.openWindow = null; },
+      face: this.ownFace, points: () => this.model.character ? characterUnspentSkillPoints(this.model.character) : 0,
+    };
   }
   /** Turns the player's book to a page. Character and Looks share one window. */
   private turnBook(page: UiGameBookChapter): void {
@@ -1592,7 +1604,7 @@ export class OverworldUi {
       ...(this.model.statistics ?? { statistics: [] }), contentRegistry: this.model.contentRegistry,
     } : null);
     this.skillTree?.update(this.openWindowValue === 'skills' && this.model.connected && this.model.skills ? { ...this.model.skills, spells: this.spellHand.known() } : null);
-    for (const view of [this.characterScreen, this.statisticsScreen, this.skillTree]) view?.setBounds(this.layout.progressionWindow, this.model.width, this.model.height, this.model.touchControls === true);
+    for (const view of [this.characterScreen, this.statisticsScreen, this.skillTree]) view?.setBounds(this.layout.progressionWindow, this.model.width, this.model.height);
   }
   disposeRetainedCharacter(): void { this.skillTree?.dispose(); this.skillTree = null; this.characterScreen?.dispose(); this.statisticsScreen?.dispose(); this.characterScreen = null; this.statisticsScreen = null; }
   private retainedMenus: InventoryMenus | null = null;
@@ -1744,26 +1756,29 @@ export class OverworldUi {
       this.questLog = new QuestLog(art, {
         setPinned: (id, pinned) => this.callbacks.setQuestPinned(id, pinned),
         drop: id => this.callbacks.abandonQuest(id),
-      }, () => { this.openWindow = null; }, page => { this.turnBook(page); }, this.ownFace);
+      }, this.bookNavigation(), (context, bounds, reward) => {
+        if (reward.itemKind) this.itemPicture(context, reward.itemKind, bounds.x, bounds.y, bounds.width);
+        else if (reward.track) paintFittedArt(context, this.skin.skillIcons?.[SKILL_NODE_DEFINITIONS.find(node => node.track === reward.track && node.root)?.id ?? ''], bounds);
+      });
       this.helpBook = new HelpBook(art, () => { this.openWindow = 'system'; }, undefined, uiSlotArt({ artwork: () => this.ensureRetainedArtwork(),
         contentRegistry: () => this.model.contentRegistry, iconAnimation: item => itemIconAnimation(item.itemKind, this.model.contentRegistry) }),
         () => this.model.contentRegistry?.definitions);
-      for (const root of [this.questLog.root, this.helpBook.root]) {
-        for (const { element } of root.entries()) if (element.id === 'game.quests' || element.id === 'game.help.frame') {
-          element.setProps({ touchScroll: true, singlePointer: true });
-          element.setStyle({ zLayer: 'modal' });
-        }
-        const children = [...root.tree.children];
-        root.mount(new UiElement({ id: 'reading-host', style: { display: 'stack', width: 'grow', height: 'grow' },
-          props: { touchScroll: true, singlePointer: true }, children,
-          onKeyCapture: event => {
-            const key = event.key.toLowerCase();
-            if (event.key !== 'Escape' && !['i', 'c', 'p', 'k', 'o', 'l'].includes(key)) return false;
-            if (event.repeat) return true;
-            return this.handleKeyDown(event.key === 'Escape' ? 'Escape' : `Key${key.toUpperCase()}`, false);
-          },
-        }));
+      // The quest page answers its own keys: Escape first takes back a question.
+      const root = this.helpBook.root;
+      for (const { element } of root.entries()) if (element.id === 'game.help.frame') {
+        element.setProps({ touchScroll: true, singlePointer: true });
+        element.setStyle({ zLayer: 'modal' });
       }
+      const children = [...root.tree.children];
+      root.mount(new UiElement({ id: 'reading-host', style: { display: 'stack', width: 'grow', height: 'grow' },
+        props: { touchScroll: true, singlePointer: true }, children,
+        onKeyCapture: event => {
+          const key = event.key.toLowerCase();
+          if (event.key !== 'Escape' && !['i', 'c', 'p', 'k', 'o', 'l'].includes(key)) return false;
+          if (event.repeat) return true;
+          return this.handleKeyDown(event.key === 'Escape' ? 'Escape' : `Key${key.toUpperCase()}`, false);
+        },
+      }));
       this.questLog.update(this.model.quests ?? []);
       this.syncRetainedReading();
     }
@@ -3646,8 +3661,7 @@ export class OverworldUi {
     if (this.openWindowValue === 'system') return this.layout.systemWindow;
     if (this.openWindowValue === 'settings') return this.layout.settingsWindow;
     if (this.openWindowValue === 'developer') return this.layout.developerWindow;
-    if (this.openWindowValue === 'skills') return skillWindowRect(this.model.width, this.model.height, this.model.touchControls === true);
-    if (this.openWindowValue === 'character'
+    if (this.openWindowValue === 'character' || this.openWindowValue === 'skills'
       || this.openWindowValue === 'statistics' || this.openWindowValue === 'quests'||this.openWindowValue==='outdoor-rewards'||this.openWindowValue==='ferry') return this.layout.progressionWindow;
     return this.layout.window;
   }

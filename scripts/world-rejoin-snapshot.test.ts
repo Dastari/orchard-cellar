@@ -384,7 +384,7 @@ describe('world rejoin snapshot normalization', () => {
     const current = snapshot();
     const previous = { ...current, exclusions: PRE_INDUSTRY_REJOIN_EXCLUSIONS };
     expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot(previous), current)).toEqual([]);
-    expect(() => parseWorldRejoinSnapshot({ ...current, exclusions: WORLD_REJOIN_EXCLUSIONS.slice(0, 31) }))
+    expect(() => parseWorldRejoinSnapshot({ ...current, exclusions: WORLD_REJOIN_EXCLUSIONS.slice(0, -1) }))
       .toThrow('invalid_world_rejoin_snapshot');
   });
 

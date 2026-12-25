@@ -9,7 +9,7 @@ describe('Living World supply evidence', () => {
   const graph = supplyGraph(registry);
   it('classifies the bootstrap catalogue without dropping residents or inventing sources', () => {
     expect(graph.items).toHaveLength(1124);
-    expect(graph.methods).toHaveLength(898);
+    expect(graph.methods).toHaveLength(899);
     expect(graph.residents).toHaveLength(16);
     expect(graph.residents.find(r => r.id === 'npc:fisherman_fin')?.routine).toBe('fishing_cycle');
     expect(graph.items.filter(i => i.disposition === 'pending-source')).toHaveLength(14);
@@ -31,6 +31,7 @@ describe('Living World supply evidence', () => {
       { id: 'process:saw_planks' },
       { id: 'process:pack_plank_crate' },
       { id: 'recipe:rope' },
+      { id: 'recipe:spin_string' },
       { id: 'recipe:string' },
     ]);
     expect(graph.items.find(({ id }) => id === 'item:water')?.sources).toEqual([{ kind: 'pump', id: 'machine:water_pump' }]);

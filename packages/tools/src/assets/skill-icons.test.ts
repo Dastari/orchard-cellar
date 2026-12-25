@@ -1,6 +1,6 @@
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
-import { SKILL_NODE_DEFINITIONS } from '@orchard/sim';
+import { bootstrapContentRegistry, SKILL_NODE_DEFINITIONS } from '@orchard/sim';
 import { describe, expect, it } from 'vitest';
 import { decodePng, hexToRgba } from './png.js';
 import type { AssetSource } from './types.js';
@@ -16,6 +16,9 @@ const magicIds = [
 const roadIds = SKILL_NODE_DEFINITIONS.filter(({ id, track }) => track === 'magic' && !magicIds.includes(id)).map(({ id }) => id);
 /** A spell that comes with another one's skill has its own picture too. */
 const spellIds = ['magic_ways_recall'];
+/** Spells out of books and scrolls belong to no skill. Their pictures were drawn finer, and the 16 pixels come from that drawing. */
+const drawnSpellIds = [...bootstrapContentRegistry().spells.values()].map(({ icon }) => icon)
+  .filter((icon) => !spellIds.includes(icon) && !SKILL_NODE_DEFINITIONS.some(({ iconAsset }) => iconAsset === `icon_skill_${icon}`));
 const workIds = SKILL_NODE_DEFINITIONS.filter(({ id }) => /^(?:industry_root|ind_|sail_)/u.test(id)).map(({ id }) => id);
 const tradeIds = SKILL_NODE_DEFINITIONS.filter(({ specialization }) => ['leather', 'tailoring', 'jewels', 'woodwork', 'smithing'].includes(specialization ?? '')).map(({ id }) => id);
 const originalIds = [...magicIds, ...roadIds, ...spellIds, ...workIds, ...tradeIds];
@@ -55,7 +58,7 @@ describe('skill icon coverage', () => {
   });
 
   it('provides one approved icon with explicit source provenance for every skill-tree node', async () => {
-    const expectedNames = new Set([...SKILL_NODE_DEFINITIONS.map((node) => node.iconAsset), ...spellIds.map((id) => `icon_skill_${id}`)]);
+    const expectedNames = new Set([...SKILL_NODE_DEFINITIONS.map((node) => node.iconAsset), ...[...spellIds, ...drawnSpellIds].map((id) => `icon_skill_${id}`)]);
     const iconFiles = (await readdir(skillIconRoot))
       .filter((name) => /^icon_skill_.+\.sprite\.json$/.test(name))
       .sort();
@@ -68,6 +71,13 @@ describe('skill icon coverage', () => {
       ) as AssetSource;
       const nodeId = source.name.replace(/^icon_skill_/, '');
       expect(source.size).toEqual([16, 16]);
+      if (drawnSpellIds.includes(nodeId)) {
+        expect(source.sourcePath).toBe(`packages/assets/detail/icons/${source.name}.hd2.png`);
+        await expect(readFile(path.join(workspace, source.sourcePath!))).resolves.toBeDefined();
+        expect(source.tags).toEqual(expect.arrayContaining(['ui.icon', 'ui.skill', 'source.orchard_original']));
+        expect(source.approved).toBe(true);
+        return;
+      }
       const derivedSource = derivedSources[nodeId];
       if (derivedSource === undefined) expect(source.sourceRegion?.slice(2)).toEqual([16, 16]);
       else {

@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "engineVersion": 1,
-  "contentHash": "b6d173fb",
-  "definitionCount": 3426,
+  "contentHash": "f14c9c30",
+  "definitionCount": 3427,
   "kindCounts": {
     "item": 1124,
     "recipe": 773,
@@ -31,7 +31,7 @@
     "enemy": 6,
     "encounter": 5,
     "world_rules": 1,
-    "machine": 38,
+    "machine": 39,
     "spell": 39,
     "place": 10,
     "land_rules": 2,
