@@ -6612,7 +6612,7 @@ function renderFrame(alpha = 1): void {
           weatherVisualTick * AUTHORITY_TICK_MS,
           renderWeather.wind,
           renderWeather.windDirectionX,
-          farmGround,
+          activeSpaceDefinition.generator === 'land' ? 'all' : farmGround,
         );
         renderItems += shipWater.draw(context, groundX, groundY, scale, groundWidth / scale, groundHeight / scale, renderStarted, (tileX, tileY) => {
           const at = collisionCellIndex(boatCollision, tileX, tileY);
