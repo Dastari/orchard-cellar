@@ -1357,7 +1357,7 @@
     "prop_tide_hatch_dining_table": { "line": 0, "height": 18, "feet": [[-24, -18, 24, 0]] },
     "prop_tide_thwart_bench": { "line": 0, "height": 8, "feet": [[-18, -10, 18, 0]] },
     "prop_tide_goose": { "line": 0, "height": 40, "feet": [[-7, -11, 7, 0]] },
-    "prop_tide_dinghy_bed": { "line": 0, "height": 21, "feet": [[-12, -25, 12, 0]] },
+    "prop_tide_dinghy_bed": { "line": 0, "height": 35, "feet": [[-12, -25, 12, 0]] },
     "prop_river_herbs": { "line": 0, "height": 7, "feet": [[-22, -8, 22, 2]] },
     "prop_river_tea": { "line": 0, "height": 17, "feet": [[-9, -9, 9, 1], [-21, -8, -13, 1], [13, -8, 21, -1]] },
     "prop_river_washing": { "line": 0, "height": 27, "feet": [[-31, -8, -27, 1], [27, -8, 31, 1]] },
