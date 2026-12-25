@@ -1,5 +1,5 @@
 import {
-  cropGrowthAt, CROP_STAGE_COUNT, CROP_WATERING_TICKS, firstProjectileBlock, FIXED_UNITS_PER_PIXEL as U, groundContact, TILE_SIZE_FIXED as T, TOPSIDE_SPACE_ID,
+  cropGrowthAt, ripeSince, CROP_STAGE_COUNT, CROP_WATERING_TICKS, firstProjectileBlock, FIXED_UNITS_PER_PIXEL as U, groundContact, TILE_SIZE_FIXED as T, TOPSIDE_SPACE_ID,
   TREE_GROWTH_STAGE_BIG, TREE_GROWTH_STAGE_SMALL, TREE_REGROWTH_MEDIUM_PROGRESS, TREE_REGROWTH_PROGRESS_MAX,
   type SpellContentDefinition, type SpellKind, type SpellNumbers,
 } from '@orchard/sim';
@@ -127,7 +127,8 @@ function water({ ctx, s, cast, player, tick, practise }: SpellMoment, radius: nu
     if (!apply) return mask;
     const grown = cropGrowthAt(definition, crop.growthTicks, crop.growthUpdatedAtTick, soil.wateredAtTick, tick, soil.watered,
       false, s.cropCalendarOffset(ctx), s.cropGreenhouseProtected(ctx, player.spaceId));
-    ctx.db.world_crop.id.update({ ...crop, growthTicks: grown.growthTicks, growthUpdatedAtTick: tick });
+    ctx.db.world_crop.id.update({ ...crop, growthTicks: grown.growthTicks,
+      growthUpdatedAtTick: ripeSince(crop, definition.growthTicks, tick) });
     ctx.db.world_soil.id.update({ ...soil, watered: true, wateredAtTick: tick });
     watered.push(id);
   }

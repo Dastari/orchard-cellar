@@ -391,6 +391,7 @@
           "title": "A casket for the best customer",
           "item": "item:fine_casket",
           "quantity": 1,
+          "stars": 2,
           "bonusBronze": 90,
           "sortOrder": 15
         },
@@ -505,6 +506,7 @@
           "title": "A fine cushion for a client",
           "item": "item:fine_cushion",
           "quantity": 1,
+          "stars": 2,
           "bonusBronze": 90,
           "sortOrder": 11
         }
@@ -593,6 +595,7 @@
           "title": "A bracket for the inn lantern",
           "item": "item:fine_lantern_bracket",
           "quantity": 1,
+          "stars": 2,
           "bonusBronze": 120,
           "sortOrder": 14
         }
@@ -736,6 +739,7 @@
           "title": "A brooch as a gift",
           "item": "item:fine_brooch",
           "quantity": 1,
+          "stars": 3,
           "bonusBronze": 150,
           "sortOrder": 18
         }

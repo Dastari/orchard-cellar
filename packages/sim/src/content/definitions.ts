@@ -48,6 +48,7 @@ import type {
   BalanceDefinitionId,
   BalanceUnit,
   ResidenceConstructionBalanceTuple,
+  FarmStarsFields,
   ShopAppetiteFields,
   ShopWishFields,
   SupportCapCapability,
@@ -1034,6 +1035,55 @@ function parseShopWishFields(value: unknown): ShopWishFields {
   });
 }
 
+function parseFarmStarsFields(value: unknown): FarmStarsFields {
+  const at = '$.fields', source = record(value, at);
+  const known = ['tags', 'steps', 'crop', 'tree', 'fullSkillLevel', 'dryGraceTicks', 'ripeTicks', 'treeFoodTicks', 'loves', 'fruitStarsInBottle', 'prices', 'hungerPercents', 'effects'];
+  if (Object.keys(source).some((key) => !known.includes(key))) fail('invalid_type', at, 'unknown balance field');
+  const texts = (entry: unknown, path: string) => {
+    const values = array(entry, path).map((text, index) => stringValue(text, `${path}[${index}]`));
+    if (values.length < 1) fail('invalid_type', path, 'expected at least one name');
+    return Object.freeze(values);
+  };
+  // One number for each star, never less for more stars.
+  const ladder = (entry: unknown, path: string, count: number, minimum: number, maximum: number) => {
+    const values = array(entry, path).map((number, index) => integer(number, `${path}[${index}]`, minimum, maximum));
+    if (values.length !== count || values.some((number, index) => index > 0 && number < values[index - 1]!)) fail('invalid_type', path, `expected ${count} rising numbers`);
+    return Object.freeze(values);
+  };
+  const points = <Key extends string>(name: string, keys: readonly Key[]) => {
+    const row = record(source[name], `${at}.${name}`);
+    if (Object.keys(row).some((key) => !(keys as readonly string[]).includes(key))) fail('invalid_type', `${at}.${name}`, 'unknown points');
+    const values = Object.fromEntries(keys.map((key) => [key, integer(row[key], `${at}.${name}.${key}`, 0, 100)])) as Record<Key, number>;
+    if ((Object.values(values) as number[]).reduce((sum, number) => sum + number, 0) !== 100) fail('invalid_type', `${at}.${name}`, 'the points must be 100 together');
+    return Object.freeze(values);
+  };
+  const seasons = ['spring', 'summer', 'autumn', 'winter'] as const;
+  return Object.freeze({
+    tags: texts(source.tags, `${at}.tags`), steps: ladder(source.steps, `${at}.steps`, 5, 1, 100),
+    crop: points('crop', ['soil', 'season', 'water', 'ripe', 'food', 'skill']), tree: points('tree', ['soil', 'season', 'food', 'prune', 'skill']),
+    fullSkillLevel: integer(source.fullSkillLevel, `${at}.fullSkillLevel`, 1, 1_000),
+    dryGraceTicks: integer(source.dryGraceTicks, `${at}.dryGraceTicks`, 0, 10_000_000),
+    ripeTicks: integer(source.ripeTicks, `${at}.ripeTicks`, 0, 100_000_000),
+    treeFoodTicks: integer(source.treeFoodTicks, `${at}.treeFoodTicks`, 1, 100_000_000),
+    loves: Object.freeze(array(source.loves, `${at}.loves`).map((entry, index) => {
+      const path = `${at}.loves[${index}]`, row = record(entry, path), season = seasons.find((name) => name === row.season);
+      if (season === undefined) return fail('invalid_type', `${path}.season`, 'expected a season');
+      return Object.freeze({ item: itemId(row.item, `${path}.item`), season, lands: texts(row.lands, `${path}.lands`) });
+    })),
+    fruitStarsInBottle: ladder(source.fruitStarsInBottle, `${at}.fruitStarsInBottle`, 6, 0, 5),
+    prices: Object.freeze(array(source.prices, `${at}.prices`).map((entry, index) => {
+      const path = `${at}.prices[${index}]`, row = record(entry, path);
+      return Object.freeze({ tags: texts(row.tags, `${path}.tags`), percents: ladder(row.percents, `${path}.percents`, 5, 100, 10_000) });
+    })),
+    hungerPercents: ladder(source.hungerPercents, `${at}.hungerPercents`, 5, 100, 1_000),
+    effects: Object.freeze(array(source.effects, `${at}.effects`).map((entry, index) => {
+      const path = `${at}.effects[${index}]`, row = record(entry, path), stars = texts(row.stars, `${path}.stars`);
+      if (stars.length !== 5 || stars.some((id) => !id.startsWith('effect:'))) fail('invalid_type', `${path}.stars`, 'expected five effects');
+      return Object.freeze({ item: itemId(row.item, `${path}.item`), stars: stars as readonly `effect:${string}`[] });
+    })),
+  });
+}
+
 function parseShopAppetiteFields(value: unknown): ShopAppetiteFields {
   const at = '$.fields', source = record(value, at);
   const known = ['tags', 'together', 'countBy', 'step', 'percents', 'restPercent', 'hours', 'sparedItem'];
@@ -1071,6 +1121,11 @@ export function parseBalanceDefinition(json: string | unknown): BalanceContentDe
     if (profile === 'shop_wish') {
       return Object.freeze({
         ...base(source, 'balance'), group, description, profile, fields: parseShopWishFields(source.fields),
+      });
+    }
+    if (profile === 'farm_stars') {
+      return Object.freeze({
+        ...base(source, 'balance'), group, description, profile, fields: parseFarmStarsFields(source.fields),
       });
     }
     if (profile === 'shop_appetite') {
@@ -1508,6 +1563,7 @@ export {
   type CharacterCombatBalanceContentDefinition,
   type CharacterCombatBalanceTuple,
   type ScalarBalanceContentDefinition,
+  type FarmStarsContentDefinition,
   type ShopAppetiteContentDefinition,
   type ShopWishContentDefinition,
   type SupportCapCapability,

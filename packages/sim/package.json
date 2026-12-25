@@ -122,6 +122,8 @@
     "./content/frame-runtime": "./src/content/frame-runtime.ts",
     "./commerce": "./src/commerce.ts",
     "./shop-appetite": "./src/shop-appetite.ts",
+    "./stars": "./src/stars.ts",
+    "./village-orders": "./src/village-orders.ts",
     "./equipment-loadout": "./src/equipment-loadout.ts",
     "./hearth-travel": "./src/hearth-travel.ts",
     "./travel": "./src/travel.ts",

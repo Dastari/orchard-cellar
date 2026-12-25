@@ -19,15 +19,16 @@ export interface TradeDependencies {
 export function makePieces(
   registry: ContentRegistry, containers: CarriedContainers, recipe: RecipeDefinition, count: number,
   /** How each piece comes out, with the dice of the skills. */ comesOut: () => RecipeDefinition = () => recipe,
+  /** What the maker has learned: it gives the piece its stars. */ ranks: Readonly<Record<string, number>> = {},
 ): { readonly containers: CarriedContainers; readonly pieces: number; readonly quantity: number } {
   if (count < 1 || count > tradeBalance(registry).benchBatchMaximum) throw new SenderError('invalid_quantity');
   const content = itemContainerContentResolver(registry);
   let pieces = 0, quantity = 0, carried = containers;
   while (pieces < count) {
     const lucky = comesOut();
-    let came = lucky, made = makePiece(carried, lucky, content);
+    let came = lucky, made = makePiece(carried, lucky, content, registry, ranks);
     // Without room for the extra one, the ordinary piece still goes in the bag.
-    if (!made.ok && lucky !== recipe) { came = recipe; made = makePiece(carried, recipe, content); }
+    if (!made.ok && lucky !== recipe) { came = recipe; made = makePiece(carried, recipe, content, registry, ranks); }
     if (!made.ok) {
       if (pieces === 0) throw new SenderError(made.code);
       break;

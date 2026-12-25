@@ -97,6 +97,20 @@ describe('the tanning vat on the server', () => {
     expect(() => takeFromVat(shop.deps, shop.ctx, 7n, 0)).toThrow('vat_place_empty');
   });
 
+  it('gives the work the stars of the skill, at the bench and out of the vat', () => {
+    const nodes = [...registry.skillTrees.values()].flatMap((tree) => tree.nodes).filter((node) => node.specialization === 'leather');
+    const skilled = Object.fromEntries(nodes.map((node) => [node.id, node.maxRank])), label = (shop: ReturnType<typeof workshop>, kind: string) => [...shop.world.carried.hotbar.slots, ...shop.world.carried.backpack.slots].find((stack) => stack?.itemKind === kind)?.label;
+    const vat = workshop('tanning_vat', bag(['clean_hide', 1], ['tan_liquor', 1])); vat.world.ranks = skilled;
+    layInVat(vat.deps, vat.ctx, 7n); vat.world.tick += 1_800n * 20n; takeFromVat(vat.deps, vat.ctx, 7n, 0);
+    expect(label(vat, 'soft_leather')).toBe('3');
+    const bench = workshop('saddlers_bench', bag(['leather_strip', 2], ['string', 1])); bench.world.ranks = skilled;
+    startBenchWork(bench.deps, bench.ctx, 7n, 'stitched_purse', 1); bench.wake();
+    expect(label(bench, 'stitched_purse')).toBe('3');
+    const beginner = workshop('saddlers_bench', bag(['leather_strip', 2], ['string', 1]));
+    startBenchWork(beginner.deps, beginner.ctx, 7n, 'stitched_purse', 1); beginner.wake();
+    expect([count(beginner.world.carried, 'stitched_purse'), label(beginner, 'stitched_purse')]).toEqual([1, undefined]);
+  });
+
   it('gives a raw hide back whole, with all of its liquor', () => {
     const shop = workshop('tanning_vat', bag(['clean_hide', 1], ['tan_liquor', 4]));
     layInVat(shop.deps, shop.ctx, 7n); shop.world.tick += 100n; takeFromVat(shop.deps, shop.ctx, 7n, 0);

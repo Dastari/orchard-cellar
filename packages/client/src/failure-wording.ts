@@ -133,6 +133,8 @@ export const KNOWN_FAILURES = [
   ['guild_standing_required', 'You need more standing for that rank'],
   ['guild_trial_required', 'Finish the rank trial first'],
   ['guild_invalid_standing', 'That standing change is not valid'],
+  ['plant_care_on_farms_only', 'Wild trees look after themselves. Tend the ones on a farm'],
+  ['plant_already_fed', 'Compost still feeds this tree'],
   ['homestead_owner_required', landRuleReason(null, 'homestead_owner_required')],
   ['homestead_builder_required', landRuleReason(null, 'homestead_builder_required')],
   ['space_build_disabled', landRuleReason(null, 'space_build_disabled')],

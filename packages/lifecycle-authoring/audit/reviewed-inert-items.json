@@ -1,17 +1,17 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 1067,
+    "bootstrapItemCount": 1068,
     "lifecycleRevision": 38,
     "lifecycleBundleSha256": "fc9ecc4cc0c70e0bdce2e5ef871abc3a9a17d8dbe6acd0908f5ce7762e537e53",
     "authoredCallbackCount": 262,
-    "inertItemCount": 288,
+    "inertItemCount": 289,
     "dataGraphItemCount": 181,
     "transactionItemCount": 249
   },
   "reattestation": {
     "date": "2026-12-25",
-    "note": "The first pieces of Smithing: the Bronze Pickaxe uses the callback of its kind and the Crucible is placed as the furnace is; bolts, plates, pipes, rods and candles are goods to craft with. Hot work: the Forge Hearth and the Quench Trough are placed as the Crucible is, and Bellows are a part to craft with. The Bread Oven is placed as the Cauldron is; flour and dough are goods to bake with. The furniture of the old house: 59 pieces that are placed, four books of plans, and amethyst dust, which now gives furniture its pale colours. Garden pieces: walls, a hedge, benches, an urn, rose arches and a pavilion are placed as a sign is, hedge cuttings are a good to craft with, and one book of plans teaches them. The garden gate and two low walls are placed as the walls are. The leather trade: the Fleshing Beam, the Tanning Vat, the Quern and the Mixing Tub are placed as the Saddler's Bench is; hides, leathers, strips, buckles, tannin and liquor are goods to craft with, and purses and saddles are goods to sell. Goods, dyes and benches of tailoring and jewels: 24 ingredients and trade goods without an action of their own, 5 benches that are placed. Goods and benches of woodwork and smithing: 9 ingredients and trade goods without an action of their own, 3 benches that are placed. The finished goods of the trades are furniture for a home; placing furniture is a transaction of its own."
+    "note": "The first pieces of Smithing: the Bronze Pickaxe uses the callback of its kind and the Crucible is placed as the furnace is; bolts, plates, pipes, rods and candles are goods to craft with. Hot work: the Forge Hearth and the Quench Trough are placed as the Crucible is, and Bellows are a part to craft with. The Bread Oven is placed as the Cauldron is; flour and dough are goods to bake with. The furniture of the old house: 59 pieces that are placed, four books of plans, and amethyst dust, which now gives furniture its pale colours. Garden pieces: walls, a hedge, benches, an urn, rose arches and a pavilion are placed as a sign is, hedge cuttings are a good to craft with, and one book of plans teaches them. The garden gate and two low walls are placed as the walls are. The leather trade: the Fleshing Beam, the Tanning Vat, the Quern and the Mixing Tub are placed as the Saddler's Bench is; hides, leathers, strips, buckles, tannin and liquor are goods to craft with, and purses and saddles are goods to sell. Goods, dyes and benches of tailoring and jewels: 24 ingredients and trade goods without an action of their own, 5 benches that are placed. Goods and benches of woodwork and smithing: 9 ingredients and trade goods without an action of their own, 3 benches that are placed. The finished goods of the trades are furniture for a home; placing furniture is a transaction of its own. The Grower's Notebook gives a bonus while it is carried."
   },
   "groups": [
     {
@@ -327,6 +327,15 @@
       "reason": "Looking is a request of its own that the world grants by place and item. The glass itself is never changed or used up.",
       "itemIds": [
         "item:spyglass"
+      ]
+    },
+    {
+      "classification": "carried_reference",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Carried to show how many stars a plant will give. The screen reads it from the bag; using it from the hand does nothing.",
+      "itemIds": [
+        "item:growers_notebook"
       ]
     },
     {

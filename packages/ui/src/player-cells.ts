@@ -13,6 +13,8 @@ export interface PlayerCellStack extends PlayerContainerCellRef {
   readonly quantity: number;
   readonly durability?: number;
   readonly lit?: boolean;
+  /** The stars on farm goods (`stars.ts` in the rules). */
+  readonly label?: string | undefined;
 }
 
 /** The containers the player carries: the stash stays at the hearth and is shown only while it is open. */

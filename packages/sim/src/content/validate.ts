@@ -259,7 +259,8 @@ function itemReferences(definition: SupportedContentDefinition): readonly ItemDe
       ? [definition.fields.wood, definition.fields.stone, definition.fields.copper] as readonly ItemDefinitionId[]
       : 'profile' in definition && definition.profile === 'shop_appetite' && definition.fields.sparedItem !== undefined
         ? [definition.fields.sparedItem]
-        : 'profile' in definition && definition.profile === 'shop_wish' ? definition.fields.choices.flatMap(({ items }) => items) : [];
+        : 'profile' in definition && definition.profile === 'shop_wish' ? definition.fields.choices.flatMap(({ items }) => items)
+          : 'profile' in definition && definition.profile === 'farm_stars' ? [...definition.fields.loves, ...definition.fields.effects].map(({ item }) => item) : [];
     case 'dialogue': case 'creature': case 'spawn':
     case 'space': case 'skill_tree': case 'effect': case 'statistic': case 'upgrade':
     case 'balance_group': case 'enemy': case 'progression': case 'place': case 'land_rules': return [];
@@ -1832,11 +1833,21 @@ export function validateContentDefinitions(
   let worldPolicyProfileOwner: string | undefined;
   const residenceConstructionProfileOwners = new Map<number, string>();
   const shopAppetiteOwners = new Map<string, string>();
+  let farmStarsOwner: string | undefined;
   for (const definition of definitions) {
     if (definition.kind !== 'balance' || definition.retired === true) continue;
     if ('profile' in definition && definition.profile === 'shop_wish' && !definitions.some((entry) => (
       entry.kind === 'npc' && entry.id === definition.fields.npc && entry.retired !== true))) {
       errors.push(issue('error', 'unresolved_reference', `${definition.fields.npc} is not in the world`, definition.id, 'fields.npc'));
+    }
+    if ('profile' in definition && definition.profile === 'farm_stars') {
+      if (farmStarsOwner !== undefined) errors.push(issue('error', 'ambiguous_interaction', `stars are already in ${farmStarsOwner}`, definition.id, 'profile'));
+      else farmStarsOwner = definition.id;
+      for (const effect of definition.fields.effects.flatMap(({ stars }) => stars)) {
+        if (!definitions.some((entry) => entry.id === effect && entry.kind === 'effect' && entry.retired !== true)) {
+          errors.push(issue('error', 'unresolved_reference', `${effect} is not an effect`, definition.id, 'fields.effects'));
+        }
+      }
     }
     if ('profile' in definition && definition.profile === 'shop_appetite') {
       // Each tag, and the goods without a row of their own, belong to exactly one row.

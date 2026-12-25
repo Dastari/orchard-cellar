@@ -40,6 +40,8 @@ export * from './smelting.js';
 export * from './commerce.js';
 export * from './merchant-cart.js';
 export * from './shop-appetite.js';
+export * from './stars.js';
+export * from './trade-stars.js';
 export * from './mining.js';
 export * from './fishing.js';
 export * from './dialogue.js';

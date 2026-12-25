@@ -1,6 +1,6 @@
 import {
   BENCH_SHOWS_END_TICKS, BENCH_STATE, BENCH_WORK_REACH, benchLuck, benchMotion, benchWorkTerms, craftingStationWithinReach, lastGrade, LIQUOR_TAG, luckyRecipe,
-  makePiece, itemContainerContentResolver, placeableObjectDefinition, quickMoveItemStack, recipeIngredientStacks, soakedGrade, SOAKED_TAG, soakGrades, soakPlaces, soakState, statelessRoll, takeGoods, TILE_SIZE_FIXED,
+  madeLabel, makePiece, itemContainerContentResolver, placeableObjectDefinition, quickMoveItemStack, recipeIngredientStacks, soakedGrade, SOAKED_TAG, soakGrades, soakPlaces, soakState, statelessRoll, takeGoods, TILE_SIZE_FIXED,
   type BenchLook, type CarriedContainers, type ContentRegistry, type RecipeDefinition, type SoakPlace,
 } from '@orchard/sim';
 import { SenderError, table, t } from 'spacetimedb/server';
@@ -92,7 +92,7 @@ export function startBenchWork(deps: BenchWorkDependencies, ctx: WorldReducerCon
   if ([...ctx.db.world_npc.by_rider.filter(ctx.sender)].length > 0) throw new SenderError('dismount_first');
   if ([...ctx.db.bench_work.by_bench.filter(placeableId)].some(({ identity }) => !identity.isEqual(ctx.sender))) throw new SenderError('bench_busy');
   deps.allowed(ctx, recipe);
-  const ready = makePiece(deps.carried(ctx).carried, recipe, itemContainerContentResolver(registry));
+  const ready = makePiece(deps.carried(ctx).carried, recipe, itemContainerContentResolver(registry), registry, deps.ranks(ctx, ctx.sender));
   if (!ready.ok) throw new SenderError(ready.code);
   stopBenchWork(deps, ctx, ctx.sender);
   const now = deps.now(ctx), endsTick = now + BigInt(benchWorkTerms(registry, recipe, deps.ranks(ctx, ctx.sender)).ticks);
@@ -117,18 +117,18 @@ function finishPiece(deps: BenchWorkDependencies, ctx: WorldReducerContext, row:
   const at = ctx.db.player_position.identity.find(row.identity);
   if (recipe === undefined || bench === null || at === null || !at.actionKind.startsWith('work_') || !inReach(ctx, row.identity, bench)) { stopBenchWork(deps, ctx, row.identity); return; }
   deps.as(ctx, row.identity);
-  const terms = benchWorkTerms(registry, recipe, deps.ranks(ctx, row.identity)), content = itemContainerContentResolver(registry), { carried, keep } = deps.carried(ctx);
+  const ranks = deps.ranks(ctx, row.identity), terms = benchWorkTerms(registry, recipe, ranks), content = itemContainerContentResolver(registry), { carried, keep } = deps.carried(ctx);
   let throws = 0;
   const lucky = luckyRecipe(recipe, benchLuck(terms, () => statelessRoll([row.identity.toHexString(), row.recipeId, now.toString(), throws++, 'bench.luck'], 100)));
-  let came = lucky, piece = makePiece(carried, lucky, content);
+  let came = lucky, piece = makePiece(carried, lucky, content, registry, ranks);
   // Without room for the extra one, the ordinary piece still goes in the bag.
-  if (!piece.ok && lucky !== recipe) { came = recipe; piece = makePiece(carried, recipe, content); }
+  if (!piece.ok && lucky !== recipe) { came = recipe; piece = makePiece(carried, recipe, content, registry, ranks); }
   if (!piece.ok) { stopBenchWork(deps, ctx, row.identity, 'blocked'); return; }
   keep(piece.containers);
   deps.credit(ctx, recipe, 1, came.output.quantity);
   const left = row.left - 1;
   if (left < 1) { stopBenchWork(deps, ctx, row.identity, 'done'); return; }
-  if (!makePiece(piece.containers, recipe, content).ok) { stopBenchWork(deps, ctx, row.identity, 'blocked'); return; }
+  if (!makePiece(piece.containers, recipe, content, registry, ranks).ok) { stopBenchWork(deps, ctx, row.identity, 'blocked'); return; }
   const endsTick = now + BigInt(terms.ticks);
   ctx.db.bench_work.identity.update({ ...row, left, made: row.made + 1, startTick: now, endsTick });
   deps.wake(ctx, row.placeableId, endsTick);
@@ -170,10 +170,10 @@ function settleVat(deps: BenchWorkDependencies, ctx: WorldReducerContext, bench:
 export function layInVat(deps: BenchWorkDependencies, ctx: WorldReducerContext, placeableId: bigint): void {
   const { bench, places, grades } = vat(deps, ctx, placeableId), free = places.findIndex(({ since }) => since === 0);
   if (free < 0) throw new SenderError('vat_full');
-  const { carried, keep } = deps.carried(ctx);
+  const { carried, keep } = deps.carried(ctx), registry = deps.registry(ctx);
   let laid: { readonly containers: CarriedContainers; readonly liquor: number } | null = null;
   for (const { recipe, liquor } of [...grades].reverse()) {
-    const containers = takeGoods(carried, recipe);
+    const containers = takeGoods(carried, recipe, registry);
     if (containers !== null) { laid = { containers, liquor }; break; }
   }
   if (laid === null) throw new SenderError('recipe_inputs_missing');
@@ -191,9 +191,10 @@ export function takeFromVat(deps: BenchWorkDependencies, ctx: WorldReducerContex
   // The dice were thrown when the hide went in, so taking it out twice changes nothing.
   const lucky = grade !== null && benchLuck({ ...benchWorkTerms(registry, grade.recipe, deps.ranks(ctx, ctx.sender)), spare: [] },
     () => statelessRoll([ctx.sender.toHexString(), placeableId.toString(), index, place.since, 'vat.luck'], 100)).extra > 0;
+  const label = grade === null ? undefined : madeLabel(registry, grade.recipe, [], deps.ranks(ctx, ctx.sender)), named = label === undefined ? {} : { label };
   const filled = (extra: number): CarriedContainers | null => {
     let after = carried;
-    for (const stack of [grade === null ? hide === undefined ? null : { itemKind: hide, quantity: 1 } : { ...grade.recipe.output, quantity: grade.recipe.output.quantity + extra }, back > 0 && jug !== undefined ? { itemKind: jug, quantity: back } : null]) {
+    for (const stack of [grade === null ? hide === undefined ? null : { itemKind: hide, quantity: 1 } : { ...grade.recipe.output, ...named, quantity: grade.recipe.output.quantity + extra }, back > 0 && jug !== undefined ? { itemKind: jug, quantity: back } : null]) {
       if (stack === null) continue;
       const put = quickMoveItemStack({ output: { id: 'output', capacity: 1, slots: [{ ...stack }] }, hotbar: after.hotbar, backpack: after.backpack },
         { fromContainer: 'output', fromIndex: 0, toContainers: ['backpack', 'hotbar'] }, content);

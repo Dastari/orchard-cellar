@@ -124,7 +124,7 @@ describe('overworld regional subscriptions', () => {
     expect(region.indexOf('.subscribe(auxiliaryQueries)'))
       .toBeLessThan(region.indexOf('.subscribe(coreQueries)'));
     expect(region).not.toContain('hydrateRegion');
-    expect(region.match(/row\.spaceId\.eq\(spaceId\)/g)).toHaveLength(24);
+    expect(region.match(/row\.spaceId\.eq\(spaceId\)/g)).toHaveLength(25);
     expect(region.indexOf('previous?.isActive()')).toBeGreaterThan(region.indexOf('.onApplied('));
     // Topside exploration fog isolates dynamic and static queries and removes rogue profiles from topside.
     expect(TOPSIDE_SIGHT_RADIUS_TILES).toBe(24);

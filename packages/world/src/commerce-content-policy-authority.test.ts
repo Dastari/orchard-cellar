@@ -27,10 +27,12 @@ describe('active-registry commerce and equipment policy authority', () => {
   it('selects premium lines and drop denial from authored policy while preserving reducer math', () => {
     const sale = between(world, 'function sellMerchantCartTransaction(', 'export const buyMerchantItem');
     const drop = between(world, 'export const dropSelected', 'export const pickupWorldItem');
-    expect(sale).toContain("runtimeItemSalePremium(registry, line.itemKind) !== 'estate_vintage'");
+    expect(sale).toContain("runtimeItemSalePremium(registry, itemKind) !== 'estate_vintage'");
     // Farm-D5: what is paid also depends on how full the shops are; one rule in the sim says so for world and window.
     expect(sale).toContain('const saleTotal = sale.totalBronze;');
-    expect(sale).not.toContain("line.itemKind === 'bottles'");
+    // Farm-D4: the plain price is asked per item, before the stars on it.
+    expect(sale).toContain('starredSale(registry, planned.sold ?? [], plainPrice)');
+    expect(sale).not.toContain("itemKind === 'bottles'");
     expect(drop).toContain('runtimeItemIsDroppable(contentRegistry(ctx), slot.itemKind)');
     expect(drop).not.toContain("slot.itemKind === 'homestead_deed'");
   });

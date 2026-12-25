@@ -606,7 +606,8 @@
       "item.placeable",
       "item.crafted",
       "trade_good.tailoring",
-      "furniture"
+      "furniture",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -1573,7 +1574,8 @@
       "item.resource",
       "item.crafted",
       "gem.ruby",
-      "jewel.brilliant"
+      "jewel.brilliant",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -2058,7 +2060,8 @@
       "item.resource",
       "item.crafted",
       "material.textile",
-      "material.cloth"
+      "material.cloth",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -2729,7 +2732,8 @@
       "item.placeable",
       "item.crafted",
       "trade_good.smithing",
-      "furniture"
+      "furniture",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -4065,7 +4069,8 @@
       "item.placeable",
       "item.crafted",
       "trade_good.tailoring",
-      "furniture"
+      "furniture",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -4085,7 +4090,8 @@
       "item.placeable",
       "item.crafted",
       "trade_good.tailoring",
-      "furniture"
+      "furniture",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -4106,7 +4112,8 @@
       "item.resource",
       "item.crafted",
       "material.gem",
-      "gem.amethyst"
+      "gem.amethyst",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -4127,7 +4134,8 @@
       "item.resource",
       "item.crafted",
       "material.gem",
-      "gem.emerald"
+      "gem.emerald",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -4148,7 +4156,8 @@
       "item.resource",
       "item.crafted",
       "material.gem",
-      "gem.ruby"
+      "gem.ruby",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -4169,7 +4178,8 @@
       "item.resource",
       "item.crafted",
       "material.gem",
-      "gem.sapphire"
+      "gem.sapphire",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -4209,7 +4219,8 @@
       "item.resource",
       "item.crafted",
       "material.gem",
-      "gem.topaz"
+      "gem.topaz",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -4845,7 +4856,8 @@
     "maxStack": 1,
     "tags": [
       "item.crafted",
-      "trade_good.jewels"
+      "trade_good.jewels",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -4866,7 +4878,8 @@
       "item.crafted",
       "trade_good.woodwork",
       "wood.fitted",
-      "furniture"
+      "furniture",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -4888,7 +4901,8 @@
       "item.crafted",
       "material.metalwork",
       "metal.silver",
-      "jewel.wire"
+      "jewel.wire",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -4956,7 +4970,8 @@
       "item.placeable",
       "item.crafted",
       "trade_good.tailoring",
-      "furniture"
+      "furniture",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -5024,7 +5039,8 @@
       "item.placeable",
       "item.crafted",
       "trade_good.smithing",
-      "furniture"
+      "furniture",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -5138,7 +5154,8 @@
     "maxStack": 1,
     "tags": [
       "item.crafted",
-      "trade_good.leather"
+      "trade_good.leather",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -16193,7 +16210,8 @@
       "item.crafted",
       "material.metalwork",
       "metal.gold",
-      "jewel.wire"
+      "jewel.wire",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -16789,6 +16807,24 @@
     "economy": {
       "buy": null,
       "sell": 394
+    }
+  },
+  {
+    "id": "item:growers_notebook",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Grower's Notebook",
+    "icon": {
+      "asset": "icon_craft_growers_notebook"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "utility.stars"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
     }
   },
   {
@@ -21607,7 +21643,8 @@
     "tags": [
       "item.resource",
       "material.leather",
-      "leather.vat"
+      "leather.vat",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -21868,7 +21905,8 @@
       "item.resource",
       "item.crafted",
       "material.textile",
-      "material.cloth"
+      "material.cloth",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -22236,7 +22274,8 @@
       "item.crafted",
       "trade_good.woodwork",
       "wood.fitted",
-      "furniture"
+      "furniture",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -22257,7 +22296,8 @@
       "item.placeable",
       "item.crafted",
       "trade_good.jewels",
-      "furniture"
+      "furniture",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -22277,7 +22317,8 @@
       "item.placeable",
       "item.crafted",
       "trade_good.smithing",
-      "furniture"
+      "furniture",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -22295,7 +22336,8 @@
     "maxStack": 1,
     "tags": [
       "item.crafted",
-      "trade_good.leather"
+      "trade_good.leather",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -22315,7 +22357,8 @@
       "item.placeable",
       "item.crafted",
       "trade_good.tailoring",
-      "furniture"
+      "furniture",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -24013,7 +24056,8 @@
     "maxStack": 20,
     "tags": [
       "item.crafted",
-      "trade_good.tailoring"
+      "trade_good.tailoring",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -26602,7 +26646,8 @@
     "maxStack": 1,
     "tags": [
       "item.crafted",
-      "trade_good.leather"
+      "trade_good.leather",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -27556,7 +27601,8 @@
       "item.crafted",
       "material.textile",
       "material.cloth",
-      "tailor.silk"
+      "tailor.silk",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -27766,7 +27812,8 @@
       "item.crafted",
       "material.metalwork",
       "metal.silver",
-      "jewel.wire"
+      "jewel.wire",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -28208,7 +28255,8 @@
       "item.resource",
       "item.crafted",
       "material.leather",
-      "leather.vat"
+      "leather.vat",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -28259,7 +28307,8 @@
       "item.resource",
       "item.crafted",
       "material.leather",
-      "leather.vat"
+      "leather.vat",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -29005,7 +29054,8 @@
     "tags": [
       "item.crafted",
       "trade_good.leather",
-      "leather.small"
+      "leather.small",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -30557,7 +30607,8 @@
       "item.placeable",
       "item.crafted",
       "trade_good.woodwork",
-      "furniture"
+      "furniture",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -31260,7 +31311,8 @@
     "tags": [
       "item.crafted",
       "trade_good.jewels",
-      "jewel.wire"
+      "jewel.wire",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
@@ -31421,7 +31473,8 @@
       "item.resource",
       "item.crafted",
       "material.textile",
-      "material.cloth"
+      "material.cloth",
+      "stars.trade"
     ],
     "economy": {
       "buy": null,
