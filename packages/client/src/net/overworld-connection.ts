@@ -1,3 +1,4 @@
+import { shownFarmhands } from '../farmhands.js';
 import { EDITOR_CAMP } from '../../../sim/src/developer-mode.js';
 import type { PlayerAppearanceSelection } from '@orchard/sim/appearance';
 import { atlasPackDeliveryEnabled, loadAtlasPacks } from '@orchard/ui';
@@ -1785,7 +1786,10 @@ export class OverworldConnection {
   tendFruitTree(resourceId: bigint): Promise<void> { return this.reducer((c) => c.reducers.tendFruitTree({ resourceId })); }
   /** What was done for a fruit tree on a farm, or undefined. */
   farmAnimal(npcId: bigint) { return this.gameplayReady ? this.connection?.db.farmAnimal.npcId.find(npcId) ?? undefined : undefined; }
-  get marketStalls() { return this.connection?.db.marketStall.iter() ?? []; }
+  get marketStalls() {
+    const till = [...this.connection?.db.ownMarketTill.iter() ?? []][0];
+    return [...this.connection?.db.marketStall.iter() ?? []].map((row) => ({ ...row, takenBronze: till?.owner.isEqual(row.owner) === true ? till.takenBronze : 0n }));
+  }
   get marketGoods() { return this.connection?.db.marketGood.iter() ?? []; }
   rentMarketStall(days: number): Promise<void> { return this.reducer((c) => c.reducers.rentMarketStall({ days })); }
   layOutMarketGood(good: { readonly inventoryContainer: string; readonly inventoryIndex: number; readonly itemKind: string; readonly quantity: number; readonly priceBronze: bigint }): Promise<void> { return this.reducer((c) => c.reducers.layOutMarketGood(good)); }
@@ -1795,7 +1799,10 @@ export class OverworldConnection {
   knockAtHomestead(spaceId: number): Promise<void> { return this.reducer((c) => c.reducers.knockAtHomestead({ spaceId })); }
   answerFarmVisitor(visitor: Identity, answer: string): Promise<void> { return this.reducer((c) => c.reducers.answerFarmVisitor({ visitor, answer })); }
   chooseFarmVisitors(way: string): Promise<void> { return this.reducer((c) => c.reducers.chooseFarmVisitors({ way })); }
-  farmhands(spaceId: number) { return this.gameplayReady ? [...this.connection?.db.farmhand.iter() ?? []].filter((row) => row.spaceId === spaceId) : []; }
+  farmhands(spaceId: number) {
+    const tables = this.gameplayReady ? this.connection?.db : undefined;
+    return tables === undefined ? [] : shownFarmhands([...tables.farmhand.iter()].filter((row) => row.spaceId === spaceId), tables.ownFarmhands.iter());
+  }
   farmAnimals(spaceId: number) { return this.gameplayReady ? [...this.connection?.db.farmAnimal.iter() ?? []].filter((row) => row.spaceId === spaceId) : []; }
   houseFarmAnimal(placeableId: bigint): Promise<void> { return this.reducer((c) => c.reducers.houseFarmAnimal({ placeableId })); }
   careForFarmAnimal(npcId: bigint): Promise<void> { return this.reducer((c) => c.reducers.careForFarmAnimal({ npcId })); }
@@ -2114,7 +2121,9 @@ export class OverworldConnection {
       tables.ownKnownRecipes,
       tables.ownAnimalFriends,
       tables.ownFarmVisits,
+      tables.ownFarmhands,
       tables.marketStall,
+      tables.ownMarketTill,
       tables.marketGood,
       tables.ownPlayerIndustry,
       tables.ownHotWork,

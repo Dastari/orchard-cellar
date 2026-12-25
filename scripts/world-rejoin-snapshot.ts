@@ -124,6 +124,7 @@ export const PRE_FISH_REJOIN_EXCLUSIONS = Object.freeze([
 export const WORLD_REJOIN_EXCLUSIONS = Object.freeze([
   ...PRE_FISH_REJOIN_EXCLUSIONS,
   { accessor: 'fishBest', reason: 'the heaviest fish of everybody; others can catch a heavier one at any time, and ownFishRecords remains exact' },
+  { accessor: 'ownFarmhands', reason: 'hired hands work on, spend their wage by the hour and fill their basket; the wallet and the chests remain exact' },
   { accessor: 'ownRest', reason: 'the extra experience that waits for somebody who was away; it grows with every hour out of the world' },
 ] as const);
 
@@ -231,6 +232,7 @@ export const REQUIRED_REJOIN_TABLES: readonly RejoinTableCoverage[] = Object.fre
   // A stall somebody has paid for and the goods laid out there: everybody sees them, the check compares one's own.
   { accessor: 'marketStall', categories: ['economy'], cardinality: 'zero_or_more', identityScoped: true, identityField: 'owner', query: 'identity', introducedWith: 'market_stalls' },
   { accessor: 'marketGood', categories: ['inventory', 'economy'], cardinality: 'zero_or_more', identityScoped: true, identityField: 'owner', query: 'identity', introducedWith: 'market_stalls' },
+  { accessor: 'ownMarketTill', categories: ['economy'], cardinality: 'zero_or_more', identityScoped: true, identityField: 'owner', query: 'caller_view', introducedWith: 'market_stalls' },
   { accessor: 'ownLetters', categories: ['social'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'mail' },
   { accessor: 'ownMailChoice', categories: ['social'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'mail' },
   { accessor: 'ownShutOut', categories: ['social'], cardinality: 'zero_or_more', identityScoped: false, query: 'caller_view', introducedWith: 'mail' },

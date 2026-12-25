@@ -291,6 +291,7 @@ describe('world rejoin snapshot normalization', () => {
       'seaDrift', 'seaHunt', 'passageRider',
       'ownFarmVisits',
       'fishBest',
+      'ownFarmhands',
       'ownRest',
     ]);
     const tables = rawTables();
@@ -441,7 +442,7 @@ describe('world rejoin snapshot normalization', () => {
     expect(compareWorldRejoinSnapshots(having([good]), having([good]))).toEqual([]);
     expect(compareWorldRejoinSnapshots(having([good]), having([{ ...good, quantity: 11 }])).map(({ table }) => table)).toEqual(['owner:marketGood']);
     expect(() => having([{ ...good, owner: 'identity-b' }])).toThrow('identity_scope_mismatch:marketGood');
-    const older = Object.fromEntries(Object.entries(before.identities[0]!.tables).filter(([name]) => name !== 'marketGood' && name !== 'marketStall'));
+    const older = Object.fromEntries(Object.entries(before.identities[0]!.tables).filter(([name]) => name !== 'marketGood' && name !== 'marketStall' && name !== 'ownMarketTill'));
     expect(compareWorldRejoinSnapshots(parseWorldRejoinSnapshot({ ...before, identities: [{ ...before.identities[0]!, tables: older }] }), having([]))).toEqual([]);
   });
 

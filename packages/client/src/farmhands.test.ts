@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry, TILE_SIZE_FIXED } from '@orchard/sim';
 import { farmhandDayWage, farmhandRules, INSIDE_HUT, newFarmhand } from '@orchard/sim/farmhands';
 import { barnDoor } from '@orchard/sim/livestock';
-import { FARMHAND_PEOPLE, farmhandInteractions, farmhandLook, farmhandMotion, farmhandWords, hutLook, type Farmhand, type FarmhandView } from './farmhands.js';
+import { FARMHAND_PEOPLE, farmhandInteractions, farmhandLook, farmhandMotion, farmhandWords, hutLook, shownFarmhands, type Farmhand, type FarmhandView } from './farmhands.js';
 
 const registry = bootstrapContentRegistry(), rules = farmhandRules(registry)!, wage = farmhandDayWage(rules);
 const hand = (change: Partial<Farmhand> = {}): Farmhand => ({ hutId: 1n, npcId: 9n, variant: 0, ...newFarmhand(), ...change });
@@ -39,6 +39,11 @@ describe('what E offers at the hut', () => {
   it('nothing from afar, and the truth about a hut nobody lives in', () => {
     expect(look({ player: { x: door.x + 9 * TILE_SIZE_FIXED, y: door.y } }).prompts).toEqual([]); expect(look({ spaceId: 11 }).prompts).toEqual([]);
     expect(look({ hands: [] }).use('hut:')).toContain(`${rules.mostHands} hands`);
+  });
+  it('visitors see the same hand at work, and hear nothing of its wage or its goods', () => {
+    const mine = hand({ job: 'feed', why: 'no_pay', purse: 40, carryKind: 'egg', carryCount: 4 }), seen = { hutId: mine.hutId, npcId: mine.npcId, variant: mine.variant, job: 'feed', load: 'goods' };
+    expect(shownFarmhands([seen], [mine])).toEqual([mine]); const [other] = shownFarmhands([seen], []); expect(other).toMatchObject({ job: 'feed', purse: 0, carryCount: 0, why: '' });
+    expect(farmhandLook(other!)).toBe(farmhandLook(mine)); expect(farmhandWords(registry, other!)).toBe('I feed the animals and gather eggs.');
   });
   it('a hand out on the farm says how it goes', () => {
     const at = { ...door, spaceId: 10, wanderDirection: 'stand' }, who = [hand({ job: 'pick', why: 'chest_full', carryKind: 'carrot', carryCount: 4 })];
