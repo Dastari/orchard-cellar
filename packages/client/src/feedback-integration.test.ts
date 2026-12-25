@@ -21,13 +21,14 @@ describe('actual feedback authority projections',()=>{
   const identity=(id:string)=>({toHexString:()=>id});
   const message=(id:number,speaker:string,kind:string,body:string)=>({id,speaker:identity(speaker),kind,body,x:0,y:0});
   const tell=(id:number,sender:string,sent:number,body:string)=>({id,sender:identity(sender),kind:'whisper',body,sentAt:{microsSinceUnixEpoch:BigInt(sent)*1000n}});
-  const snapshot={npcs:[],players:new Map(),worldSpeech:[message(1,'near','say','public'),message(2,'far','say','hidden say'),message(3,'far','shout','edge shout')],
+  const snapshot={content:{registry:'content'},npcs:[],players:new Map(),worldSpeech:[message(1,'near','say','public'),message(2,'far','say','hidden say'),message(3,'far','shout','edge shout')],
    chatMessages:[tell(4,'near',now-100,'old tell'),tell(5,'near',now-50,'latest private'),tell(6,'far',now-50,'offscreen private'),tell(7,'expired',0,'expired private'),{...tell(8,'near',now,'not private'),kind:'say'}],
    identityHex:'near',clock:{authorityTick:12n},thought:{body:'private thought',expiresTick:12n}};
   const deps={snapshot,renderedPlayerAnchors:new Map([['near',{x:80,y:100}],['far',{x:900,y:100}],['expired',{x:50,y:50}]]),
    FIXED_UNITS_PER_PIXEL:256,cameraX:0,cameraY:0,anchorOffsetX:(x:number)=>x,anchorOffsetY:(y:number)=>y,worldZoom:1,uiScale:1,canvasUiWidth:320,canvasUiHeight:180,
    edgeSpeechAnchor,speechBubbleHeadOffset,speechBubbleIsRecent,localMount:()=>null,
-   aside:undefined,speaker:undefined,spokenRemark:null,feedbackNow:0,residentRemark,residentRemarkVisible,sceneStage:{playing:false},network:{isGoneForMe:()=>false}};
+   aside:undefined,speaker:undefined,spokenRemark:null,feedbackNow:0,residentRemark,residentRemarkVisible,sceneStage:{playing:false},network:{isGoneForMe:()=>false},
+   seenAt:(_registry:unknown,_npcs:unknown,npc:unknown)=>npc};
   const body='const feedbackSpeech=[];'+between('    const mountedRiderIds = new Set<string>();','    gameFeedback.setBounds(')+'return feedbackSpeech;';
   try{
    const result=execute(body,deps) as {id:string;text:string;kind:string}[];
@@ -44,6 +45,10 @@ describe('actual feedback authority projections',()=>{
    expect(resident({speaker:{...bob,x:900*256}})).toEqual([]);
    const talking={...message(9,'bob','say','Morning!'),speakerNpcId:7n,expiresTick:99n};
    expect(resident({snapshot:{...snapshot,npcs:Object.assign([],{get:()=>bob}),worldSpeech:[talking]}})).toEqual([]);
+   // Who sits is drawn on the chair, and what they say hangs over it.
+   const chair={seenAt:(registry:unknown,_npcs:unknown,npc:{id:bigint})=>registry==='content'&&npc.id===7n?{x:131*256,y:84*256}:npc};
+   expect(resident(chair)).toEqual([expect.objectContaining({x:131})]);
+   expect((execute(body,{...deps,...chair,snapshot:{...snapshot,npcs:Object.assign([],{get:()=>bob}),worldSpeech:[talking]}}) as {text:string;x:number}[]).find(x=>x.text==='Morning!')?.x).toBe(131);
    // Somebody who is gone for this player says nothing to them.
    const heard=(gone:boolean)=>(execute(body,{...deps,network:{isGoneForMe:(id:bigint)=>gone&&id===7n},snapshot:{...snapshot,npcs:Object.assign([],{get:()=>gone?undefined:bob}),worldSpeech:[talking]}}) as {text:string}[]).some(x=>x.text==='Morning!');
    expect([heard(false),heard(true)]).toEqual([true,false]);
