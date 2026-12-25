@@ -116,6 +116,36 @@ describe('live client content registry', () => {
     expect(incompatible.registry).toBe(ready.registry);
   });
 
+  it('builds a registry once for content it has already checked', () => {
+    const storage = new MemoryStorage(), source = fixture();
+    const first = new LiveContentRegistry('test', storage), bundled = first.state.registry;
+    expect(first.update(source.head, source.rows).registry).toBe(bundled);
+    expect(new LiveContentRegistry('test', storage).state).toMatchObject({ source: 'cache', status: 'ready' });
+    // The same again: nothing is worked out or written, and the state stays the same object.
+    const ready = first.state;
+    storage.values.clear();
+    expect(first.update({ ...source.head }, source.rows.map((row) => ({ ...row })))).toBe(ready);
+    expect(storage.values.size).toBe(0);
+    // A new revision with other content is built and stored.
+    const rows = source.rows.map((row) => row.id !== 'item:wood' ? row : { ...row, json: JSON.stringify({ ...JSON.parse(String(row.json)), displayName: 'Oak' }) });
+    const next = first.update({ ...source.head, revision: 5n, contentHash: contentDefinitionRowsHash(rows) }, rows);
+    expect(next.status).toBe('ready');
+    expect(next.registry).not.toBe(bundled);
+    expect(next.registry.items.get('item:wood')?.displayName).toBe('Oak');
+    expect(storage.values.size).toBe(1);
+  });
+
+  it('checks changed rows under an unchanged head', () => {
+    const source = fixture(), content = new LiveContentRegistry('test', null);
+    content.update(source.head, source.rows);
+    const changed = source.rows.map((row) => row.id !== 'item:wood' ? row : { ...row, json: JSON.stringify({ ...JSON.parse(String(row.json)), displayName: 'Oak' }) });
+    expect(content.update(source.head, changed)).toMatchObject({ status: 'invalid', issues: ['content_hash_mismatch'] });
+    // A refused revision keeps its head; its fingerprint must not vouch for the registry that stayed.
+    const refused = { ...source.head, revision: 5n, contentHash: contentDefinitionRowsHash(changed), definitionCount: 1 };
+    expect(content.update(refused, changed).status).toBe('invalid');
+    expect(content.update({ ...refused, definitionCount: changed.length }, changed).registry.items.get('item:wood')?.displayName).toBe('Oak');
+  });
+
   it('builds an isolated draft overlay without mutating the live base', () => {
     const source = fixture();
     const content = new LiveContentRegistry('test', null);
