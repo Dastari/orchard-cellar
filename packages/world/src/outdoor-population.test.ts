@@ -267,29 +267,29 @@ describe('outdoor population authority',()=>{
     expect(f.api.stepCommittedRogueAttack(f.ctx,f.db.world_npc.id.find(npc.id),f.db.enemy_attack.npcId.find(npc.id),124n,f.collision,{players:[target],policy:f.policy(),definition})).toBe(false);
     expect(f.db.enemy_attack.npcId.find(npc.id)).toBeNull();
   });
-  it.each([41n,55n,65n])('defers a Warden threshold crossed at tick %s until the committed recovery ends',crossingTick=>{
+  it.each([41n,57n,67n])('defers a Warden threshold crossed at tick %s until the committed recovery ends',crossingTick=>{
     const f=fixture(true);f.spawn();const id=8_900_000_000_064n,encounterId='cinder-caldera-warden';
     const player={...f.player,x:721.5*f.unit,y:120.5*f.unit};
     f.db.player_position.identity.update(player);f.db.player_stats.identity.update({...f.db.player_stats.identity.find(player.identity),healthCenti:10000});
     f.api.activateOutdoorEncounter(f.ctx,{encounterId});f.tick(40n,[player]);
     const committed={...f.db.enemy_attack.npcId.find(id)};
-    expect(committed).toMatchObject({pattern:'charge',tellTicks:14,activeTicks:8,recoveryTicks:16,startedTick:40n});
-    for(let tick=41n;tick<78n;tick++){
+    expect(committed).toMatchObject({pattern:'charge',tellTicks:16,activeTicks:8,recoveryTicks:16,startedTick:40n});
+    for(let tick=41n;tick<80n;tick++){
       if(tick===crossingTick){
         f.db.world_npc.id.update({...f.db.world_npc.id.find(id),health:300});
         f.db.outdoor_encounter.id.update({...f.camp(encounterId),healthCenti:30000});
       }
       f.tick(tick,[player]);
       expect(f.db.outdoor_enemy_profile.npcId.find(id)?.wardenPhase).toBe(1);
-      expect(f.db.enemy_attack.npcId.find(id)).toMatchObject({pattern:'charge',startedTick:40n,tellTicks:14,activeTicks:8,recoveryTicks:16});
+      expect(f.db.enemy_attack.npcId.find(id)).toMatchObject({pattern:'charge',startedTick:40n,tellTicks:16,activeTicks:8,recoveryTicks:16});
     }
-    f.tick(78n,[player]);
-    expect(f.db.outdoor_enemy_profile.npcId.find(id)).toMatchObject({wardenPhase:2,attackCycle:0,phaseCueUntilTick:98n});
+    f.tick(80n,[player]);
+    expect(f.db.outdoor_enemy_profile.npcId.find(id)).toMatchObject({wardenPhase:2,attackCycle:0,phaseCueUntilTick:100n});
     expect(f.db.enemy_attack.npcId.find(id)).toBeNull();
-    for(let tick=79n;tick<98n;tick++)f.tick(tick,[player]);
+    for(let tick=81n;tick<100n;tick++)f.tick(tick,[player]);
     expect(f.db.world_npc.id.find(id)?.wanderDirection).toBe('phase_2');
-    f.tick(98n,[player]);
-    expect(f.db.enemy_attack.npcId.find(id)).toMatchObject({pattern:'burst',startedTick:98n,tellTicks:20,activeTicks:1,recoveryTicks:16});
+    f.tick(100n,[player]);
+    expect(f.db.enemy_attack.npcId.find(id)).toMatchObject({pattern:'burst',startedTick:100n,tellTicks:23,activeTicks:1,recoveryTicks:16});
   });
   it('applies a skipped phase directly and preserves the transition cue across a resumed controller',()=>{
     const f=fixture();f.spawn();const id=8_900_000_000_064n,encounterId='cinder-caldera-warden';
@@ -300,7 +300,7 @@ describe('outdoor population authority',()=>{
     f.tick(40n,[player]);
     expect(f.db.outdoor_enemy_profile.npcId.find(id)).toMatchObject({wardenPhase:3,phaseCueUntilTick:60n});
     f.tick(59n,[player]);expect(f.db.enemy_attack.npcId.find(id)).toBeNull();
-    f.tick(60n,[player]);expect(f.db.enemy_attack.npcId.find(id)).toMatchObject({pattern:'charge',tellTicks:14,recoveryTicks:16});
+    f.tick(60n,[player]);expect(f.db.enemy_attack.npcId.find(id)).toMatchObject({pattern:'charge',tellTicks:16,recoveryTicks:16});
   });
   it('telegraphs two stable add slots, respects spawn grace, and keeps the base health pool unchanged',()=>{
     const f=fixture();f.spawn();const bossId=8_900_000_000_064n,encounterId='cinder-caldera-warden';

@@ -8,6 +8,7 @@ import { huntHurt, huntPlace, stepHunt, type Hunt, type Hunted, type HuntPhase }
 import { waterPiece } from '@orchard/sim/sea-chart';
 import { lairAt, seaOf } from '@orchard/sim/sea-streams';
 import { TILE_SIZE_FIXED } from '@orchard/sim/state';
+import { travelPace } from '@orchard/sim/travel-pace';
 import type { WorldReducerContext } from './index.js';
 import { chunkAt } from './world-rules.js';
 
@@ -70,7 +71,7 @@ export function stepSeaHunt(db: Db, registry: ContentRegistry, boat: Under, ship
   const npc = db.world_npc.id.find(row.npcId), lair = sea.lairs.find(({ id }) => id === row.lair) ?? null;
   if (npc === null || npc.health === 0 || lair === null) { endHunt(db, row.npcId, tick); return; }
   const now: Hunt = { x: npc.x, y: npc.y, phase: row.phase as HuntPhase, sinceTick: row.sinceTick, fromX: row.fromX, fromY: row.fromY, toX: row.toX, toY: row.toY, missed: row.missed, struck: row.struck };
-  let { hunt, event } = stepHunt(now, target, tick, lair.rams);
+  let { hunt, event } = stepHunt(now, target, tick, lair.rams, travelPace(registry));
   // It keeps to its water: it follows a ship no farther than a screen beyond, and never into the shallows.
   const out = Math.hypot((lair.at[0] + .5) * TILE_SIZE_FIXED - state.x, (lair.at[1] + .5) * TILE_SIZE_FIXED - state.y) > (lair.radius + 24) * TILE_SIZE_FIXED;
   if (hunt.phase !== 'dive' && hunt.phase !== 'gone' && (out || !wet(hunt, water))) { hunt = { ...now, phase: 'dive', sinceTick: tick }; event = null; }

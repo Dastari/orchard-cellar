@@ -2,7 +2,8 @@
 import type { ContentRegistry } from './content/registry.js';
 import type { TownGood, TownLawDefinition, TownTrade } from './content/town-law-definition.js';
 import { AUTHORITY_HZ } from './net-timing.js';
-import { FIXED_UNITS_PER_PIXEL, SIM_TICKS_PER_SECOND, TILE_SIZE_FIXED, type Vec2Fixed } from './state.js';
+import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED, type Vec2Fixed } from './state.js';
+import { tilesPerSecond, travelPace } from './travel-pace.js';
 
 export const townLawOf = (registry: Pick<ContentRegistry, 'townLaws'>): TownLawDefinition | null => [...registry.townLaws.values()].find(({ retired }) => retired !== true) ?? null;
 export const townGood = (law: TownLawDefinition, id: string): TownGood | null => law.goods.find(good => good.id === id) ?? null;
@@ -100,12 +101,8 @@ export function buyerGives(terms: BuyerTerms, worth: number, soldToday: number):
 }
 export const clearingCosts = (law: TownLawDefinition, worth: number): number => Math.ceil(worth * law.buyer.clearPermille / 1_000);
 
-const PLAIN_WALK_MILLI_TILES = SIM_TICKS_PER_SECOND * FIXED_UNITS_PER_PIXEL * 1_000 / TILE_SIZE_FIXED;
-/** What a player walks in a second, in thousandths of a tile. It follows the row that sets the pace of everybody, if there is one. */
-export function playerWalkMilliTiles(registry: Pick<ContentRegistry, 'balances'>): number {
-  const row = registry.balances.get('balance:travel_walk_permille'), permille = row !== undefined && row.retired !== true && 'value' in row && typeof row.value === 'number' ? row.value : 1_000;
-  return Math.round(PLAIN_WALK_MILLI_TILES * permille / 1_000);
-}
+/** What a player walks in a second, in thousandths of a tile. */
+export const playerWalkMilliTiles = (registry: Pick<ContentRegistry, 'balances'>): number => Math.round(tilesPerSecond(travelPace(registry).walk) * 1_000);
 /** Whole pixels somebody walks in this tick who makes so many thousandths of a tile a second. */
 export const paceSteps = (milliTiles: number, tick: number): number => {
   const at = (when: number): number => Math.floor(when * milliTiles * 16 / 1_000 / AUTHORITY_HZ);

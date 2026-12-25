@@ -1,6 +1,7 @@
 import { statelessRoll } from './checks.js';
 import { along, type Ship } from './sailing.js';
 import { TILE_SIZE_FIXED, type Vec2Fixed } from './state.js';
+import type { TravelPace } from './travel-pace.js';
 
 /**
  * The Sea Serpent (wiki Roadmap/The Crossing North): it hunts ships in its own waters, by its own hours. It circles, stops with its head out of the water, and
@@ -13,6 +14,10 @@ export type HuntPhase = 'rise' | 'circle' | 'warn' | 'ram' | 'dazed' | 'dive' | 
 export const HUNT_TICKS = { rise: 36, circle: 84, warn: 32, dazed: 76, dive: 30 } as const;
 /** Fixed units in one tick: round the ship, and in a ram. */
 const SWIM = 160, RAM = 300;
+/** It was tried out against ships at a thousand. Against slower ones it warns for longer and rams more slowly, so that one gets as far out of its line. */
+export const huntWarning = ({ sailing }: Pick<TravelPace, 'sailing'>): number => Math.ceil(HUNT_TICKS.warn * 1_000 / sailing);
+/** So long a ram may take. */
+export const ramTicks = ({ sailing }: Pick<TravelPace, 'sailing'>): number => Math.ceil(40_000 / sailing);
 const tiles = (many: number): number => many * TILE_SIZE_FIXED;
 /** How wide it circles, how far beyond the ship a ram goes, and how far away a ship is out of its sight. */
 export const RING = tiles(8), BEYOND = tiles(7), LOST = tiles(60);
@@ -41,7 +46,8 @@ export function rammed(at: Vec2Fixed, { x, y, heading, ship }: Hunted): boolean 
 const toward = (from: Vec2Fixed, to: Vec2Fixed, most: number): Vec2Fixed => { const way = far(from, to); return way <= most ? to : { x: Math.round(from.x + (to.x - from.x) * most / way), y: Math.round(from.y + (to.y - from.y) * most / way) }; };
 
 /** One tick of a hunt. `rams`: so many misses and it gives up. */
-export function stepHunt(hunt: Hunt, target: Hunted, tick: bigint, rams: number): { readonly hunt: Hunt; readonly event: HuntEvent } {
+export function stepHunt(hunt: Hunt, target: Hunted, tick: bigint, rams: number, pace: Pick<TravelPace, 'sailing'>): { readonly hunt: Hunt; readonly event: HuntEvent } {
+  const warning = huntWarning(pace), ram = Math.max(1, Math.round(RAM * pace.sailing / 1_000));
   const age = Number(tick - hunt.sinceTick), next = (phase: HuntPhase, more: Partial<Hunt> = {}, event: HuntEvent = null) => ({ hunt: { ...hunt, ...more, phase, sinceTick: tick }, event }), stay = (more: Partial<Hunt> = {}, event: HuntEvent = null) => ({ hunt: { ...hunt, ...more }, event });
   if (hunt.phase === 'gone') return stay();
   if (hunt.phase === 'dive') return age >= HUNT_TICKS.dive ? next('gone') : stay();
@@ -59,13 +65,13 @@ export function stepHunt(hunt: Hunt, target: Hunted, tick: bigint, rams: number)
       if (age < HUNT_TICKS.circle || !before || far(at, target) > RING * 1.6) return stay(at);
       // It aims where a ship that holds its course and speed will be when it gets there.
       let aim: Vec2Fixed = target;
-      for (let guess = 0; guess < 8; guess += 1) { const lead = along(target.heading, Math.round(target.way * (HUNT_TICKS.warn + far(at, aim) / RAM))); aim = { x: target.x + lead.x, y: target.y + lead.y }; }
+      for (let guess = 0; guess < 8; guess += 1) { const lead = along(target.heading, Math.round(target.way * (warning + far(at, aim) / ram))); aim = { x: target.x + lead.x, y: target.y + lead.y }; }
       const long = Math.max(1, far(at, aim));
       return next('warn', { ...at, fromX: Math.round(at.x), fromY: Math.round(at.y), toX: Math.round(at.x + (aim.x - at.x) * (long + BEYOND) / long), toY: Math.round(at.y + (aim.y - at.y) * (long + BEYOND) / long), struck: false });
     }
-    case 'warn': return age >= HUNT_TICKS.warn ? next('ram') : stay();
+    case 'warn': return age >= warning ? next('ram') : stay();
     case 'ram': {
-      const end = { x: hunt.toX, y: hunt.toY }, at = toward(hunt, end, RAM), struck = !hunt.struck && rammed(at, target);
+      const end = { x: hunt.toX, y: hunt.toY }, at = toward(hunt, end, ram), struck = !hunt.struck && rammed(at, target);
       if (struck) return stay({ ...at, struck }, 'struck');
       if (far(at, end) > 0) return stay(at);
       if (hunt.struck) return next('circle', at);

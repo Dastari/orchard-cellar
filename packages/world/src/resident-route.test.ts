@@ -1,12 +1,14 @@
 import { expect, it } from 'vitest';
 import {
   FIXED_UNITS_PER_PIXEL as pixel,
+  bootstrapContentRegistry,
   playerHitboxBounds,
   TILE_SIZE_FIXED as tile,
   type CollisionMap,
   type CollisionObstacle,
 } from '@orchard/sim';
-import { advance, route, same, site, type Point } from './resident-route.js';
+import { advance, route, same, site, walk as step, type Point } from './resident-route.js';
+import { residentStride } from './residents.js';
 
 const centre = (x: number, y = 2) => site(0, x, y);
 function street(width = 12, height = 5) {
@@ -92,4 +94,17 @@ it('preserves escape from overlap and respects contour and terrain changes', () 
   map.blocked[4] = 0;
   const elevations = new Int16Array(8).fill(1, 4);
   expect(route({ ...map, elevations, terrainTransitions: [] }, start, goal)).toEqual([]);
+});
+
+it('walks at the pace of a player, a little less than three pixels in a tick, and still ends on the very spot', () => {
+  const map = street(), registry = bootstrapContentRegistry(), stride = residentStride(registry), goal = centre(9);
+  expect(stride).toBe(42);
+  let p: Point = centre(1), ticks = 0;
+  for (; !same(p, goal) && ticks < 1_000; ticks++) p = step(map, p, goal, stride)!;
+  expect(p).toMatchObject({ x: goal.x, y: goal.y });
+  expect(ticks).toBe(Math.ceil((8 * tile) / stride));
+  // Round a bend each leg ends on its corner.
+  const corner = { x: centre(5).x, y: centre(5, 3).y };
+  for (p = centre(2), ticks = 0; !same(p, corner) && ticks < 1_000; ticks++) p = step(map, p, corner, stride)!;
+  expect(p).toEqual(corner);
 });

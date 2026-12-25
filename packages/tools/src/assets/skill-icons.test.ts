@@ -22,8 +22,9 @@ const drawnSpellIds = [...bootstrapContentRegistry().spells.values()].map(({ ico
 /** Skills whose icon was drawn for the game like those of the new spells. */
 const drawnSkillIds = ['weapon_arts'];
 const workIds = SKILL_NODE_DEFINITIONS.filter(({ id }) => /^(?:industry_root|ind_|sail_)/u.test(id)).map(({ id }) => id);
+const paceIds = ['hunters_stride', 'soft_step', 'horsemanship'];
 const tradeIds = SKILL_NODE_DEFINITIONS.filter(({ specialization }) => ['leather', 'tailoring', 'jewels', 'woodwork', 'smithing'].includes(specialization ?? '')).map(({ id }) => id);
-const originalIds = [...magicIds, ...roadIds, ...spellIds, ...workIds, ...tradeIds];
+const originalIds = [...magicIds, ...roadIds, ...spellIds, ...workIds, ...paceIds, ...tradeIds];
 const derivedSources: Readonly<Record<string, string>> = {
   fishing_endurance: 'item_cf_fishing_rod',
 };
@@ -33,6 +34,7 @@ describe('skill icon coverage', () => {
     ['magic', 'art/custom/magic-skills.png', magicIds, 13],
     ['roads of magic', 'art/custom/magic-road-skills.png', [...roadIds, ...spellIds], roadIds.length + spellIds.length],
     ['Industry and Sailing', 'art/custom/industry-sailing-skills.png', workIds, 31],
+    ['speed', 'art/custom/travel-skills.png', paceIds, 3],
     ['trades', 'art/custom/trades-skills.png', tradeIds, tradeIds.length],
   ] as const)('keeps every icon distinct and its exact pixels from the original %s sheet', async (_name, sheet, ids, count) => {
     const image = decodePng(await readFile(path.join(workspace, sheet)));
