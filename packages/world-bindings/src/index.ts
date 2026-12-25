@@ -115,6 +115,7 @@ import BuyMerchantCartReducer from "./buy_merchant_cart_reducer";
 import BuyMerchantItemReducer from "./buy_merchant_item_reducer";
 import CancelBookbindingJobReducer from "./cancel_bookbinding_job_reducer";
 import CancelTradeReducer from "./cancel_trade_reducer";
+import CareForFarmAnimalReducer from "./care_for_farm_animal_reducer";
 import CartActionReducer from "./cart_action_reducer";
 import CastSpellReducer from "./cast_spell_reducer";
 import CastSpellAtReducer from "./cast_spell_at_reducer";
@@ -152,8 +153,10 @@ import EnterFarmReducer from "./enter_farm_reducer";
 import EnterPortalReducer from "./enter_portal_reducer";
 import EnterpriseCommandReducer from "./enterprise_command_reducer";
 import FillCraftingRecipeReducer from "./fill_crafting_recipe_reducer";
+import FillFeederReducer from "./fill_feeder_reducer";
 import FitShipPartReducer from "./fit_ship_part_reducer";
 import FulfillVillageOrderReducer from "./fulfill_village_order_reducer";
+import GatherEggsReducer from "./gather_eggs_reducer";
 import GatherHoneycombReducer from "./gather_honeycomb_reducer";
 import GatherWorldResourceReducer from "./gather_world_resource_reducer";
 import GiveToVillageReducer from "./give_to_village_reducer";
@@ -161,6 +164,7 @@ import GrantContentEditorReducer from "./grant_content_editor_reducer";
 import HangClimbingRopeReducer from "./hang_climbing_rope_reducer";
 import HarvestCropTileReducer from "./harvest_crop_tile_reducer";
 import HeartbeatReducer from "./heartbeat_reducer";
+import HouseFarmAnimalReducer from "./house_farm_animal_reducer";
 import InnOrderReducer from "./inn_order_reducer";
 import InstallHearthGatheringSitesReducer from "./install_hearth_gathering_sites_reducer";
 import InteractEntityReducer from "./interact_entity_reducer";
@@ -355,6 +359,7 @@ import DelveWinsRow from "./delve_wins_table";
 import EnemyAttackRow from "./enemy_attack_table";
 import EnemyFightRow from "./enemy_fight_table";
 import EnemyPatchRow from "./enemy_patch_table";
+import FarmAnimalRow from "./farm_animal_table";
 import FarmPlotRow from "./farm_plot_table";
 import FarmStairRow from "./farm_stair_table";
 import FishBestRow from "./fish_best_table";
@@ -648,6 +653,20 @@ const tablesSchema = __schema({
       { name: 'enemy_patch_id_key', constraint: 'unique', columns: ['id'] },
     ],
   }, EnemyPatchRow),
+  farmAnimal: __table({
+    name: 'farm_animal',
+    indexes: [
+      { accessor: 'npcId', name: 'farm_animal_npc_id_idx_btree', algorithm: 'btree', columns: [
+        'npcId',
+      ] },
+      { accessor: 'by_space', name: 'farm_animal_space_id_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+      ] },
+    ],
+    constraints: [
+      { name: 'farm_animal_npc_id_key', constraint: 'unique', columns: ['npcId'] },
+    ],
+  }, FarmAnimalRow),
   farmPlot: __table({
     name: 'farm_plot',
     indexes: [
@@ -2360,6 +2379,7 @@ const reducersSchema = __reducers(
   __reducerSchema("buy_merchant_item", BuyMerchantItemReducer),
   __reducerSchema("cancel_bookbinding_job", CancelBookbindingJobReducer),
   __reducerSchema("cancel_trade", CancelTradeReducer),
+  __reducerSchema("care_for_farm_animal", CareForFarmAnimalReducer),
   __reducerSchema("cart_action", CartActionReducer),
   __reducerSchema("cast_spell", CastSpellReducer),
   __reducerSchema("cast_spell_at", CastSpellAtReducer),
@@ -2397,8 +2417,10 @@ const reducersSchema = __reducers(
   __reducerSchema("enter_portal", EnterPortalReducer),
   __reducerSchema("enterprise_command", EnterpriseCommandReducer),
   __reducerSchema("fill_crafting_recipe", FillCraftingRecipeReducer),
+  __reducerSchema("fill_feeder", FillFeederReducer),
   __reducerSchema("fit_ship_part", FitShipPartReducer),
   __reducerSchema("fulfill_village_order", FulfillVillageOrderReducer),
+  __reducerSchema("gather_eggs", GatherEggsReducer),
   __reducerSchema("gather_honeycomb", GatherHoneycombReducer),
   __reducerSchema("gather_world_resource", GatherWorldResourceReducer),
   __reducerSchema("give_to_village", GiveToVillageReducer),
@@ -2406,6 +2428,7 @@ const reducersSchema = __reducers(
   __reducerSchema("hang_climbing_rope", HangClimbingRopeReducer),
   __reducerSchema("harvest_crop_tile", HarvestCropTileReducer),
   __reducerSchema("heartbeat", HeartbeatReducer),
+  __reducerSchema("house_farm_animal", HouseFarmAnimalReducer),
   __reducerSchema("inn_order", InnOrderReducer),
   __reducerSchema("install_hearth_gathering_sites", InstallHearthGatheringSitesReducer),
   __reducerSchema("interact_entity", InteractEntityReducer),
@@ -2608,6 +2631,8 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "enemy_fight": Omit<typeof tablesSchema.schemaType.tables["enemyFight"], "accessorName"> & { readonly accessorName: "enemy_fight" };
     /** @deprecated Use `enemyPatch` instead. This alias will be removed in the next major version. */
     readonly "enemy_patch": Omit<typeof tablesSchema.schemaType.tables["enemyPatch"], "accessorName"> & { readonly accessorName: "enemy_patch" };
+    /** @deprecated Use `farmAnimal` instead. This alias will be removed in the next major version. */
+    readonly "farm_animal": Omit<typeof tablesSchema.schemaType.tables["farmAnimal"], "accessorName"> & { readonly accessorName: "farm_animal" };
     /** @deprecated Use `farmPlot` instead. This alias will be removed in the next major version. */
     readonly "farm_plot": Omit<typeof tablesSchema.schemaType.tables["farmPlot"], "accessorName"> & { readonly accessorName: "farm_plot" };
     /** @deprecated Use `farmStair` instead. This alias will be removed in the next major version. */
@@ -2734,6 +2759,7 @@ const tableAccessorAliases = {
   "enemy_attack": "enemyAttack",
   "enemy_fight": "enemyFight",
   "enemy_patch": "enemyPatch",
+  "farm_animal": "farmAnimal",
   "farm_plot": "farmPlot",
   "farm_stair": "farmStair",
   "homestead_layout": "homesteadLayout",
@@ -2822,6 +2848,8 @@ export type Tables = __TablesBase & {
   readonly "enemy_fight": __TablesBase["enemyFight"];
   /** @deprecated Use `enemyPatch` instead. This alias will be removed in the next major version. */
   readonly "enemy_patch": __TablesBase["enemyPatch"];
+  /** @deprecated Use `farmAnimal` instead. This alias will be removed in the next major version. */
+  readonly "farm_animal": __TablesBase["farmAnimal"];
   /** @deprecated Use `farmPlot` instead. This alias will be removed in the next major version. */
   readonly "farm_plot": __TablesBase["farmPlot"];
   /** @deprecated Use `farmStair` instead. This alias will be removed in the next major version. */

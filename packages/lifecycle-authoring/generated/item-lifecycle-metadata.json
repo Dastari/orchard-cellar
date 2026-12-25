@@ -1,8 +1,8 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 41,
-  "bundleSha256": "9748e51a0da43c4de6d94d2d65c03d2cb1bc5c3cfa9ceab2827839f9acd8567b",
+  "revision": 42,
+  "bundleSha256": "1d289f2ef17ac05902130761a3f4714ca9cb93dc5e4efb8578318f35f89a6056",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -1020,6 +1020,15 @@
       ]
     },
     {
+      "itemId": "item:hay_rack",
+      "event": "onUse",
+      "id": "item:hay_rack.place",
+      "prompt": "PLACE HAY RACK",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:hearth_common_bow",
       "event": "onUse",
       "id": "item:hearth_common_bow.on_use",
@@ -1417,6 +1426,15 @@
       "triggers": [
         "secondary",
         "useWith"
+      ]
+    },
+    {
+      "itemId": "item:nest_box",
+      "event": "onUse",
+      "id": "item:nest_box.place",
+      "prompt": "PLACE NEST BOX",
+      "triggers": [
+        "place"
       ]
     },
     {
@@ -1961,6 +1979,15 @@
       "prompt": "PLACE ESTATE SHED",
       "triggers": [
         "place"
+      ]
+    },
+    {
+      "itemId": "item:sheep_shears",
+      "event": "onUse",
+      "id": "item:sheep_shears.on_use",
+      "prompt": "REPAIR SHEEP SHEARS",
+      "triggers": [
+        "useWith"
       ]
     },
     {

@@ -331,7 +331,37 @@ export interface FarmStarsContentDefinition extends BalanceDefinitionBase {
   readonly fields: FarmStarsFields;
 }
 
+/** How the animals of a farm live (`livestock.ts`). What each kind gives stands on its creature row. */
+export interface FarmLivestockFields {
+  /** Care is counted from 0 to 100. A new animal starts here, and it never falls below the least. */
+  readonly startCare: number; readonly leastCare: number;
+  /** How far food alone brings it, without a hand that strokes it. */
+  readonly contentCare: number;
+  /** From here on it gives more. */
+  readonly plentyCare: number;
+  /** What one day adds or takes: a full belly, an empty one, a hand, no hand. */
+  readonly careFed: number; readonly careHungry: number; readonly careStroked: number; readonly careForgotten: number;
+  /** How many of the hundred points for stars come from the farmer's level. */
+  readonly skillPoints: number;
+  /** How many days at most are made up for after an absence. */
+  readonly catchUpDays: number;
+  /** The most animals on one farm, however many barns stand there. */
+  readonly mostAnimals: number;
+  /** Hours of the day at which they come out and go in. */
+  readonly outAtHour: number; readonly inAtHour: number;
+  readonly roamTiles: number; readonly speedFixed: number;
+  /** How far bees fly, what each flower and each sort of flower adds to their pace, and the limit. */
+  readonly bees: { readonly reachTiles: number; readonly percentEach: number; readonly percentSort: number; readonly mostPercent: number };
+}
+
+/** The animals of a farm. One row at most. */
+export interface FarmLivestockContentDefinition extends BalanceDefinitionBase {
+  readonly profile: 'farm_livestock';
+  readonly fields: FarmLivestockFields;
+}
+
 export type BalanceContentDefinition = ScalarBalanceContentDefinition
+  | FarmLivestockContentDefinition
   | FarmStarsContentDefinition
   | ShopAppetiteContentDefinition
   | ShopWishContentDefinition

@@ -51,7 +51,7 @@ import type {
   BalanceDefinitionId,
   BalanceUnit,
   ResidenceConstructionBalanceTuple,
-  FarmStarsFields,
+  FarmStarsFields, FarmLivestockFields,
   ShopAppetiteFields,
   ShopWishFields,
   BoardGiftFields,
@@ -1118,6 +1118,24 @@ function parseFarmStarsFields(value: unknown): FarmStarsFields {
   });
 }
 
+function parseFarmLivestockFields(value: unknown): FarmLivestockFields {
+  const at = '$.fields', source = record(value, at), bees = record(source.bees, `${at}.bees`);
+  const whole = (key: string, least: number, most: number) => integer(source[key], `${at}.${key}`, least, most);
+  const fields = {
+    startCare: whole('startCare', 0, 100), leastCare: whole('leastCare', 0, 100), contentCare: whole('contentCare', 0, 100), plentyCare: whole('plentyCare', 0, 100),
+    careFed: whole('careFed', 0, 100), careHungry: whole('careHungry', 0, 100), careStroked: whole('careStroked', 0, 100), careForgotten: whole('careForgotten', 0, 100),
+    skillPoints: whole('skillPoints', 0, 100), catchUpDays: whole('catchUpDays', 1, 100), mostAnimals: whole('mostAnimals', 1, 100),
+    outAtHour: whole('outAtHour', 0, 23), inAtHour: whole('inAtHour', 1, 24), roamTiles: whole('roamTiles', 1, 32), speedFixed: whole('speedFixed', 1, 64),
+    bees: Object.freeze({
+      reachTiles: integer(bees.reachTiles, `${at}.bees.reachTiles`, 1, 32), percentEach: integer(bees.percentEach, `${at}.bees.percentEach`, 0, 100),
+      percentSort: integer(bees.percentSort, `${at}.bees.percentSort`, 0, 100), mostPercent: integer(bees.mostPercent, `${at}.bees.mostPercent`, 0, 500),
+    }),
+  };
+  if (Object.keys(source).some((key) => !(key in fields)) || Object.keys(bees).some((key) => !(key in fields.bees))) fail('invalid_type', at, 'unknown balance field');
+  if (fields.outAtHour >= fields.inAtHour) fail('invalid_type', `${at}.inAtHour`, 'the animals go out before they come in');
+  return Object.freeze(fields);
+}
+
 function onlyKeys(source: Readonly<Record<string, unknown>>, at: string, keys: readonly string[]): void {
   if (Object.keys(source).some((key) => !keys.includes(key))) fail('invalid_type', at, 'unknown balance field');
 }
@@ -1226,6 +1244,11 @@ export function parseBalanceDefinition(json: string | unknown): BalanceContentDe
     if (profile === 'farm_stars') {
       return Object.freeze({
         ...base(source, 'balance'), group, description, profile, fields: parseFarmStarsFields(source.fields),
+      });
+    }
+    if (profile === 'farm_livestock') {
+      return Object.freeze({
+        ...base(source, 'balance'), group, description, profile, fields: parseFarmLivestockFields(source.fields),
       });
     }
     if (profile === 'village_board') {

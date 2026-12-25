@@ -189,8 +189,10 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
       continue;
     }
     const profile = wildlifeProfile(snapshot, npc.id);
-    const presentation = profile === null
+    const usual = profile === null
       ? null : runtimeCreaturePresentation(snapshot.content.registry, profile.species);
+    const presentation = usual === null || profile?.family === undefined ? usual : { ...usual, assetFamily: profile.family };
+    if (npc.wanderDirection === 'inside_barn') continue;
     const horseAdapter = definition?.mount?.adapter === 'horse' || presentation?.renderer === 'horse';
     if (!horseAdapter && presentation === null) continue;
     if (presentation?.hiddenActivities.includes(npc.wanderDirection) === true) continue;

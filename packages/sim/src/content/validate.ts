@@ -592,6 +592,13 @@ function validateWorldDefinition(
   } else if (definition.kind === 'creature') {
     if (definition.loot !== undefined) unresolved(definition.loot, 'loot', 'loot');
     if (definition.husbandry?.produce !== undefined) unresolved(definition.husbandry.produce, 'item', 'husbandry.produce');
+    if (definition.livestock !== undefined) {
+      const { young, variants, gives } = definition.livestock;
+      unresolved(young, 'item', 'livestock.young');
+      unresolved(gives.item, 'item', 'livestock.gives.item');
+      if (gives.tool !== undefined) unresolved(gives.tool, 'item', 'livestock.gives.tool');
+      if (variants.some((variant) => variant >= definition.variants)) invalid('the grown animal has no such variant', 'livestock.variants');
+    }
     if (definition.behavior?.trailingPackMember !== undefined) {
       unresolved(definition.behavior.trailingPackMember, 'creature', 'behavior.trailingPackMember');
       if (definition.behavior.trailingPackMember === definition.id) {
@@ -1872,12 +1879,16 @@ export function validateContentDefinitions(
   let worldPolicyProfileOwner: string | undefined;
   const residenceConstructionProfileOwners = new Map<number, string>();
   const shopAppetiteOwners = new Map<string, string>();
-  let farmStarsOwner: string | undefined;
+  let farmStarsOwner: string | undefined, livestockOwner: string | undefined;
   for (const definition of definitions) {
     if (definition.kind !== 'balance' || definition.retired === true) continue;
     if ('profile' in definition && definition.profile === 'shop_wish' && !definitions.some((entry) => (
       entry.kind === 'npc' && entry.id === definition.fields.npc && entry.retired !== true))) {
       errors.push(issue('error', 'unresolved_reference', `${definition.fields.npc} is not in the world`, definition.id, 'fields.npc'));
+    }
+    if ('profile' in definition && definition.profile === 'farm_livestock') {
+      if (livestockOwner !== undefined) errors.push(issue('error', 'ambiguous_interaction', `the animals of a farm are already in ${livestockOwner}`, definition.id, 'profile'));
+      else livestockOwner = definition.id;
     }
     if ('profile' in definition && definition.profile === 'farm_stars') {
       if (farmStarsOwner !== undefined) errors.push(issue('error', 'ambiguous_interaction', `stars are already in ${farmStarsOwner}`, definition.id, 'profile'));

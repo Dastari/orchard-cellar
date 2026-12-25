@@ -2239,6 +2239,12 @@
             15
           ]
         ]
+      },
+      "farming": {
+        "stable": {
+          "kind": "barn",
+          "room": 6
+        }
       }
     }
   },
@@ -6400,6 +6406,12 @@
             15
           ]
         ]
+      },
+      "farming": {
+        "stable": {
+          "kind": "coop",
+          "room": 8
+        }
       }
     }
   },
@@ -35074,7 +35086,8 @@
         "tags": [
           "item.placeable",
           "item.crafted",
-          "garden"
+          "garden",
+          "garden.flower"
         ]
       },
       "sprite": {
@@ -35126,7 +35139,8 @@
         "tags": [
           "item.placeable",
           "item.crafted",
-          "garden"
+          "garden",
+          "garden.flower"
         ]
       },
       "sprite": {
@@ -35177,7 +35191,8 @@
       "identity": {
         "tags": [
           "decoration.village",
-          "scenery.only"
+          "scenery.only",
+          "garden.flower"
         ]
       },
       "sprite": {
@@ -35211,7 +35226,8 @@
       "identity": {
         "tags": [
           "decoration.village",
-          "scenery.only"
+          "scenery.only",
+          "garden.flower"
         ]
       },
       "sprite": {
@@ -35873,6 +35889,64 @@
       ],
       "carry": {
         "mode": "preserve_entity"
+      }
+    }
+  },
+  {
+    "id": "object:hay_rack",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Hay Rack",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_hay_rack",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:hay_rack",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ]
+      },
+      "states": {
+        "hay": {
+          "type": "counter",
+          "default": 0,
+          "min": 0,
+          "max": 24
+        }
+      },
+      "farming": {
+        "feeder": {
+          "item": "item:hay",
+          "capacity": 24
+        }
       }
     }
   },
@@ -38831,6 +38905,53 @@
       ],
       "carry": {
         "mode": "preserve_entity"
+      }
+    }
+  },
+  {
+    "id": "object:nest_box",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Nest Box",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_nest_box",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:nest_box",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ]
+      },
+      "farming": {
+        "nest": {
+          "hens": 2
+        }
       }
     }
   },

@@ -127,6 +127,7 @@
     "./stars": "./src/stars.ts",
     "./season-ticks": "./src/season-ticks.ts",
     "./vines": "./src/vines.ts",
+    "./livestock": "./src/livestock.ts",
     "./trade-stars": "./src/trade-stars.ts",
     "./village-orders": "./src/village-orders.ts",
     "./village-board": "./src/village-board.ts",

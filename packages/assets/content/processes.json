@@ -1757,6 +1757,29 @@
     }
   },
   {
+    "id": "process:press_cheese",
+    "kind": "process",
+    "schemaVersion": 1,
+    "stationTag": "station.press",
+    "input": {
+      "item": "item:milk",
+      "count": 4
+    },
+    "outputs": [
+      {
+        "item": "item:cheese",
+        "count": 1
+      }
+    ],
+    "ticksPerUnit": 12000,
+    "experience": {
+      "skill": "farming",
+      "amount": 4
+    },
+    "machineExperience": 8,
+    "adapter": "press"
+  },
+  {
     "id": "process:press_cherry",
     "kind": "process",
     "schemaVersion": 1,

@@ -63,8 +63,10 @@ import { goesAboard, shipLoading, shownHold } from './ship-loading.js';
 import { buildGuidance, buildModePrompt, withWallHint, worldActionPrompt } from './world-action-prompt.js';
 import { orchardHarvestPrompt, orchardHasFruit } from './orchard-presentation.js';
 import { FruitPicks } from './fruit-picking.js';
+import { eggsByNest, farmAnimalPicture, farmYardInteractions } from './farm-animals.js';
 import { plantCareInHand, plantCarePrompt, PLANT_CARE_DONE, treePlantingPrompt, type PlantCare } from './plant-care-prompt.js';
 import { isVine, vineOnSlope } from '@orchard/sim/vines';
+import { beePace, farmFlowers } from '@orchard/sim/livestock';
 import { soilWhisper } from './content/soil-whisper.js';
 import { glancingSwingNodes, miningToolNeeded, miningWorkAdvanced, MINING_GLANCE_TICKS } from './mining-feedback.js';
 import { ammunitionFailures, ANVIL_FAILURES, BENCH_FAILURES, failureToastText, RECIPE_PLACE_FAILURES, SILENT_FAILURES, type FailureWording } from './failure-wording.js';
@@ -4859,7 +4861,7 @@ function targetMeleeCombatTarget(
     const profile = wildlifeProfile(snapshot, npc.id);
     const rogueEnemy = snapshot.rogueEnemyProfiles.get(npc.id) ?? snapshot.outdoorEnemyProfiles?.get(npc.id);
     if (npc.health <= 0 || (rogueEnemy === undefined && npc.kind !== SERPENT
-      && (profile === null || !runtimeCreatureIsHuntable(
+      && (profile === null || profile.farm === true || !runtimeCreatureIsHuntable(
         snapshot.content.registry, profile.species,
       )))) continue;
     if (!forwardSwingTargetInReach(
@@ -4991,7 +4993,15 @@ function localMount(snapshot: OverworldView): WorldNpc | null {
   return snapshot.npcs.find((npc) => npc.rider?.toHexString() === snapshot.identityHex) ?? null;
 }
 
-function wildlifeProfile(snapshot: OverworldView, npcId: bigint): { readonly species: string; readonly variant: number } | null {
+const NO_EGGS: ReadonlyMap<bigint, number> = new Map();
+const calendarTickNow = (snapshot: OverworldView): bigint => (snapshot.clock?.authorityTick ?? 0n) + cropCalendarOffsetForSnapshot(snapshot);
+/** What an animal looks like. One of a farm has a `family` of pictures while it is young or shorn, and `farm` set: nobody hunts it. */
+function wildlifeProfile(snapshot: OverworldView, npcId: bigint): { readonly species: string; readonly variant: number; readonly family?: string; readonly farm?: true } | null {
+  const farmAnimal = network.farmAnimal(npcId);
+  if (farmAnimal !== undefined) {
+    const picture = farmAnimalPicture(snapshot.content.registry, farmAnimal, calendarTickNow(snapshot));
+    return picture === null ? null : { ...picture, farm: true };
+  }
   const profile = snapshot.wildlifeProfiles.get(npcId);
   if (profile === undefined || runtimeCreatureDefinition(snapshot.content.registry, profile.species) === null) return null;
   return { species: profile.species, variant: profile.variant };
@@ -5050,7 +5060,7 @@ function selectedTargetVitals(snapshot: OverworldView): OverworldUiTargetVitals 
     };
   }
   const npc = snapshot.npcs.get(target.id);
-  if (npc === undefined || npc.health === 0 || npc.rider !== undefined || npc.wanderDirection === 'inside_hive') return undefined;
+  if (npc === undefined || npc.health === 0 || npc.rider !== undefined || npc.wanderDirection === 'inside_hive' || npc.wanderDirection === 'inside_barn') return undefined;
   const profile = wildlifeProfile(snapshot, npc.id);
   const rogueProfile = snapshot.rogueEnemyProfiles.get(npc.id);
   const authored = runtimeNpcDefinition(snapshot.content.registry, npc), authoredHealth = authored?.health;
@@ -5607,11 +5617,26 @@ worldInteractions.register('farm-life', snapshot => {
     spaceId: activeSpaceDefinition.spaceId, player: { ...predicted.position, facing: predicted.facing }, npcs: snapshot.npcs,
     speciesOf: id => snapshot.wildlifeProfiles.get(id)?.species, placeables: snapshot.placeables, hives: snapshot.hives,
     friends: network.animalFriends, produce: network.animalProduce, held: selectedItemRow(snapshot),
+    beePace: hive => beePace(snapshot.content.registry, farmFlowers(snapshot.content.registry, calendarTickNow(snapshot), { trees: snapshot.resources, crops: snapshot.crops, placeables: snapshot.placeables }), hive),
   }, {
     gatherHoneycomb: (kept, id, success) => showResult(network.gatherHoneycomb(kept, id), success, startPredictedAction('pickup')),
     tendAnimal: (id, success) => showResult(network.tendAnimal(id), success, startPredictedAction('pickup')),
     treadFruit: (id, success) => showResult(network.treadGrapes(id), success, startPredictedAction('jump')),
     notReady: message => setToast(message, 'info'),
+  });
+});
+
+worldInteractions.register('farm-yard', snapshot => {
+  if (predicted === null || localMount(snapshot) !== null || activeSpaceDefinition.generator !== 'homestead') return [];
+  return farmYardInteractions({
+    registry: snapshot.content.registry, calendarTick: calendarTickNow(snapshot), spaceId: activeSpaceDefinition.spaceId, player: predicted.position,
+    animals: network.farmAnimals(activeSpaceDefinition.spaceId), walkerOf: id => snapshot.npcs.get(id), placeables: snapshot.placeables, held: selectedItemRow(snapshot),
+  }, {
+    house: (id, success) => showResult(network.houseFarmAnimal(id), success, startPredictedAction('pickup')),
+    care: (id, success) => showResult(network.careForFarmAnimal(id), success, startPredictedAction('pickup')),
+    eggs: (id, success) => showResult(network.gatherEggs(id), success, startPredictedAction('pickup')),
+    fill: (id, success) => showResult(network.fillFeeder(id), success, startPredictedAction('pickup')),
+    say: message => setToast(message, 'info'),
   });
 });
 
@@ -6729,7 +6754,7 @@ function renderFrame(alpha = 1): void {
     projectileCollision, animatedOpenChestId,
     closingChestId, chestAnimationStartedAtMs, clientProcessorRuntime, npcDisplay, previousNpcDisplay, renderStarted,
     npcHitFeedback, NPC_HIT_HOP_MS, reducedMotionPreference, questMarkerForNpc, targetableFromVisualBounds,
-    wildlifeProfile, NPC_HIT_FLASH_MS, remoteDisplay, previousRemoteDisplay,
+    wildlifeProfile, eggsInNests: activeSpaceDefinition.generator === 'homestead' ? eggsByNest(snapshot.content.registry, network.farmAnimals(activeSpaceDefinition.spaceId), snapshot.placeables, calendarTickNow(snapshot)) : NO_EGGS, NPC_HIT_FLASH_MS, remoteDisplay, previousRemoteDisplay,
     renderedLocal, equippedLightRow, selectedItem, lightPreviewKind, predicted,
     liveEquippedItemFacing, cursorFacing, previousPredicted, profileName, avatarAnimations, holding,
     bowChargeStartedAtMs, localActionPresentation, authoredActionArt, unknownActionKinds, currentBowChargeMs,

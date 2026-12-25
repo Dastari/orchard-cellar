@@ -17,9 +17,13 @@ import { writeFarmLand } from '@orchard/sim/farm-land-record';
 import { farmKeepsOff } from '@orchard/sim/farm-places';
 import { farmShutsIn, farmStairPrice, farmStairRefusal, farmStairSteps, farmStairTiles, isFarmStairClimb, isFarmStairKind, type FarmStair } from '@orchard/sim/farm-stairs';
 import { cutsPlants, feedsPlants, plantFed, plantPruned } from './plant-care.js';
+import {
+  animalHomes, eggsInNest, feeders, hayIn, hensOfNest, houseAnimal, livestockOf, movedOut, nextFarmAnimalId, rackPoint, settledFarm, walkFarmAnimal, withHay, type FarmAnimalRow,
+} from './farm-animals.js';
+import { animalGoods, beePace, calendarDay, farmAnimalHand, farmFlowers, farmLivestock, givenAnimal, livestockOfYoung, strokedAnimal } from '@orchard/sim/livestock';
 import { missingPosts, standsInTub, treadFruit, treadingMash, vineOnSlope } from '@orchard/sim/vines';
 import { ripeSince } from '@orchard/sim/crops';
-import { cropStars, farmStars, labelStars, prunedNow, starredEffect, starredHunger, starredSale, takesStars, treeStars, writeLabel, yearAtCalendarTick } from '@orchard/sim/stars';
+import { cropStars, farmStars, labelStars, prunedNow, starredEffect, starredHunger, starredSale, takesStars, treeStars, writeLabel, seasonAtCalendarTick, yearAtCalendarTick } from '@orchard/sim/stars';
 import { farmArrival, farmCollision, farmDoor, farmEdgeWalls, farmFeetTile, farmOwnsTile, farmPlotOfMarker, farmReturn, farmShift, farmTilesBeyond, planFarm, type FarmDoor, type FarmPlan } from '@orchard/sim/farm-site';
 import { FARM_LAND_TIER, homesteadTentTile, isFarmLand } from '@orchard/sim/spaces';
 import { rememberWorkshop, visitorLayout, visitorMachines, workshopObstacles } from './workshop-visitors.js';
@@ -3002,6 +3006,17 @@ const plant_care = table(
   },
 );
 
+/** The animals that live on the farms of players (`livestock.ts`). Where one walks now is its row in `world_npc`. */
+const farm_animal = table(
+  { name: 'farm_animal', public: true, indexes: [{ accessor: 'by_space', algorithm: 'btree', columns: ['spaceId'] }] },
+  {
+    npcId: t.u64().primaryKey(), spaceId: t.u16(), homeId: t.u64(), species: t.string(), variant: t.u8(),
+    /** Days of the calendar. */
+    bornDay: t.u32(), settledDay: t.u32(), strokedDay: t.i32(), givenDay: t.u32(),
+    care: t.u8(), hungry: t.bool().default(false),
+  },
+);
+
 const world_item = table(
   {
     name: 'world_item',
@@ -4008,6 +4023,7 @@ const spacetimedb = schema({
   world_soil,
   world_crop,
   plant_care,
+  farm_animal,
   world_item,
   magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, enemy_alarm, enemy_fight, enemy_patch,
   player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope, spyglass_look,
@@ -23250,6 +23266,16 @@ export const removeHomesteadBuildable = spacetimedb.reducer(
       || (placeable.processStartTick !== undefined && !fillsByItself(authoredPlaceableDefinition(ctx, placeable)))) {
       throw new SenderError('placeable_not_empty');
     }
+    if (hayIn(placeable) > 0) throw new SenderError('hay_rack_not_empty');
+    const housedHere = farmAnimalsIn(ctx, placeable.spaceId).some(({ homeId }) => homeId === placeable.id);
+    const homesHere = housedHere ? animalHomes(contentRegistry(ctx), farmPlaceables(ctx, placeable.spaceId)) : [];
+    const movedAnimals = housedHere ? movedOut(contentRegistry(ctx), homesHere, placeable.id, farmAnimalsIn(ctx, placeable.spaceId)) : [];
+    if (movedAnimals === null) throw new SenderError('animals_live_here');
+    for (const animal of movedAnimals) {
+      const door = homesHere.find(({ id }) => id === animal.homeId)!.door, npc = ctx.db.world_npc.id.find(animal.npcId);
+      ctx.db.farm_animal.npcId.update({ ...animal });
+      if (npc !== null) updateWorldNpc(ctx, { ...npc, homeX: door.x, homeY: door.y });
+    }
     const record = ctx.db.world_placeable_build.placeableId.find(placeable.id);
     const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
     const builtItem = runtimeHomesteadBuildDefinition(contentRegistry(ctx), placeable)!.itemKind;
@@ -25928,7 +25954,8 @@ export const gatherHoneycomb = spacetimedb.reducer(
         || placed.spaceId !== position.spaceId) throw new SenderError('target_not_ready');
       requireWorldModificationAuthorized(ctx, position);
       reachFarmTarget(ctx, position, centre(placed.tileX), centre(placed.tileY));
-      const filled = beehiveHoneycombs(beehive, placed.processStartTick ?? 0n, authorityTick, skills);
+      const flowers = farmFlowers(contentRegistry(ctx), cropCalendarTick(ctx), { trees: ctx.db.world_resource.by_chunk.filter(placed.spaceId), crops: ctx.db.world_crop.by_chunk.filter(placed.spaceId), placeables: ctx.db.world_placeable.by_chunk.filter(placed.spaceId) });
+      const filled = beehiveHoneycombs(beehive, placed.processStartTick ?? 0n, authorityTick, skills, beePace(contentRegistry(ctx), flowers, placed));
       combs = filled.combs; itemKind = beehive.produce.slice('item:'.length);
       if (combs > 0) ctx.db.world_placeable.id.update({ ...placed, processStartTick: filled.fillingSinceTick });
     } else {
@@ -25941,6 +25968,149 @@ export const gatherHoneycomb = spacetimedb.reducer(
     }
     if (combs === 0) throw new SenderError('honeycomb_not_ready');
     giveFarmProduce(ctx, position, authorityTick, itemKind, combs, 'gather_honeycomb');
+  },
+);
+
+const farmPlaceables = (ctx: WorldReducerContext, spaceId: number) => [...ctx.db.world_placeable.by_chunk.filter(spaceId)];
+const farmAnimalsIn = (ctx: WorldReducerContext, spaceId: number): readonly FarmAnimalRow[] => [...ctx.db.farm_animal.by_space.filter(spaceId)];
+/** The farm somebody stands on and works at, with what is in the hand. */
+function requireFarmYard(ctx: WorldReducerContext) {
+  const { position, authorityTick } = requireFarmHands(ctx);
+  if (homesteadForSpace(ctx, position.spaceId) === null) throw new SenderError('animals_live_on_farms');
+  requireWorldModificationAuthorized(ctx, position);
+  const survival = ctx.db.player_survival.identity.find(ctx.sender);
+  const held = survival === null ? null : selectedInventorySlot(ctx, ctx.sender, survival.selectedSlot);
+  settleFarmAnimalDays(ctx, position.spaceId);
+  return { position, authorityTick, registry: contentRegistry(ctx), calendarTick: cropCalendarTick(ctx), held: held === null || held.quantity < 1 ? null : held };
+}
+/** The days that went by on a farm since its animals were last seen to, and their places among the walkers of the world. */
+function settleFarmAnimalDays(ctx: WorldReducerContext, spaceId: number): void {
+  const onFarm = farmAnimalsIn(ctx, spaceId);
+  if (onFarm.length === 0) return;
+  const settled = settledFarm(contentRegistry(ctx), onFarm, farmPlaceables(ctx, spaceId), cropCalendarTick(ctx));
+  for (const row of settled.animals) ctx.db.farm_animal.npcId.update({ ...row });
+  for (const row of settled.racks) ctx.db.world_placeable.id.update(row);
+}
+function placeFarmAnimal(ctx: WorldReducerContext, animal: FarmAnimalRow, door: { readonly x: number; readonly y: number }): void {
+  const authorityTick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+  ctx.db.world_npc.insert({
+    id: animal.npcId, kind: animal.species, displayName: '', x: door.x, y: door.y, homeX: door.x, homeY: door.y, chunkX: chunkAt(door.x), chunkY: chunkAt(door.y),
+    facing: 'down', moving: false, rider: undefined, wanderDirection: 'rest', nextDecisionTick: authorityTick + 40n, authorityTick,
+    health: Math.max(1, Math.ceil((runtimeResolveCreatureStats(contentRegistry(ctx), animal.species)?.maxHealthCenti ?? 100) / 100)), spaceId: animal.spaceId,
+    lastHitCritical: false, panicUntilTick: undefined, panicSource: undefined, panicSourceX: 0, panicSourceY: 0, residentAction: '', residentMood: '',
+  });
+}
+/** Once a second for every farm somebody is on: the days, and an animal whose walker is gone stands at its door again. */
+function keepFarmAnimals(ctx: WorldReducerContext, spaceId: number): void {
+  const onFarm = farmAnimalsIn(ctx, spaceId);
+  if (onFarm.length === 0) return;
+  settleFarmAnimalDays(ctx, spaceId);
+  let homes: ReturnType<typeof animalHomes> | undefined;
+  for (const animal of onFarm) {
+    if (ctx.db.world_npc.id.find(animal.npcId) !== null) continue;
+    homes ??= animalHomes(contentRegistry(ctx), farmPlaceables(ctx, spaceId));
+    const door = homes.find(({ id }) => id === animal.homeId)?.door;
+    if (door !== undefined) placeFarmAnimal(ctx, animal, door);
+  }
+}
+
+/** A young animal from the shop comes to its barn or coop. */
+export const houseFarmAnimal = spacetimedb.reducer(
+  { placeableId: t.u64() },
+  (ctx, { placeableId }) => {
+    const { position, authorityTick, registry, calendarTick, held } = requireFarmYard(ctx);
+    const creature = held === null ? null : livestockOfYoung(registry, held.itemKind);
+    if (held === null || creature === null) throw new SenderError('select_young_animal');
+    const home = animalHomes(registry, farmPlaceables(ctx, position.spaceId)).find(({ id }) => id === placeableId);
+    if (home === undefined) throw new SenderError('target_not_ready');
+    const housed = houseAnimal(registry, creature.species, home, farmAnimalsIn(ctx, position.spaceId), position.spaceId,
+      nextFarmAnimalId(ctx.db.farm_animal.iter()), calendarTick, Number(authorityTick % 997n));
+    if ('refusal' in housed) throw new SenderError(housed.refusal);
+    reachFarmTarget(ctx, position, home.door.x, home.door.y);
+    writeInventorySlot(ctx, { ...held, quantity: held.quantity - 1, itemKind: held.quantity === 1 ? 'empty' : held.itemKind });
+    updateEquippedForIdentity(ctx, ctx.sender);
+    ctx.db.farm_animal.insert({ ...housed.animal });
+    placeFarmAnimal(ctx, housed.animal, housed.door);
+  },
+);
+
+function giveAnimalGoods(ctx: WorldReducerContext, position: PlayerPositionRow, authorityTick: bigint, goods: readonly { readonly itemKind: string; readonly quantity: number; readonly stars: number }[]): void {
+  const registry = contentRegistry(ctx);
+  requirePersistentInventoryAvailable(ctx, ctx.sender);
+  applyLootDropsBehaviour(ctx, goods.map(({ itemKind, quantity, stars }) => ({ itemKind, quantity, label: takesStars(registry, itemKind) ? writeLabel({ stars }) : undefined })), {
+    x: position.x, y: position.y, spaceId: position.spaceId, authorityTick, recipient: ctx.sender, inventoryFirst: true,
+    reservedUntilTick: authorityTick + MINING_DROP_RESERVATION_TICKS, recordItemsObtained: true,
+  }, lootAuthorityDependencies);
+  const count = goods.reduce((sum, { quantity }) => sum + quantity, 0);
+  recordPlayerStatistic(ctx, ctx.sender, 'resources_gathered', BigInt(count), authorityTick, goods[0]!.itemKind);
+  grantSkillExperience(ctx, ctx.sender, 'farming', runtimeActivityExperience(registry, 'animal_produce', count));
+}
+const farmerOf = (ctx: WorldReducerContext) => ({
+  farmingLevel: magicServices.skillLevel(ctx, ctx.sender, 'farming'), herdKeeper: farmingSkillEffects(contentRegistry(ctx), playerSkillRanks(ctx, ctx.sender)).herdKeeper,
+});
+
+/** A hand for an animal of the farm: shears or a bucket take what is ready, an empty hand strokes it once a day. */
+export const careForFarmAnimal = spacetimedb.reducer(
+  { npcId: t.u64() },
+  (ctx, { npcId }) => {
+    const { position, authorityTick, registry, calendarTick, held } = requireFarmYard(ctx), day = calendarDay(calendarTick);
+    const animal = ctx.db.farm_animal.npcId.find(npcId), npc = ctx.db.world_npc.id.find(npcId);
+    const livestock = animal === null ? null : livestockOf(registry, animal.species);
+    if (animal === null || npc === null || livestock === null || animal.spaceId !== position.spaceId || npc.wanderDirection === 'inside_barn') throw new SenderError('target_not_ready');
+    const hand = farmAnimalHand(livestock, animal, day, (itemKind) => held?.itemKind === itemKind);
+    if (hand === 'needs_tool') throw new SenderError('animal_tool_needed');
+    if (hand === 'content') throw new SenderError('animal_content');
+    reachFarmTarget(ctx, position, npc.x, npc.y);
+    // It stands still while somebody is with it.
+    updateWorldNpc(ctx, { ...npc, moving: false, wanderDirection: 'rest', nextDecisionTick: authorityTick + 80n, authorityTick,
+      facing: position.x < npc.x ? 'left' : 'right' });
+    if (hand === 'stroke') {
+      ctx.db.farm_animal.npcId.update({ ...strokedAnimal(animal, day) });
+      grantSkillExperience(ctx, ctx.sender, 'farming', runtimeActivityExperience(registry, 'animal_produce', 1));
+      return;
+    }
+    const goods = animalGoods(registry, livestock, animal, day, farmerOf(ctx));
+    if (goods === null) throw new SenderError('animal_not_ready');
+    if (livestock.gives.tool !== undefined) wearInventoryTool(ctx, held!);
+    ctx.db.farm_animal.npcId.update({ ...givenAnimal(animal, day) });
+    giveAnimalGoods(ctx, position, authorityTick, [goods]);
+  },
+);
+
+/** All eggs of a nest at once. */
+export const gatherEggs = spacetimedb.reducer(
+  { nestId: t.u64() },
+  (ctx, { nestId }) => {
+    const { position, authorityTick, registry, calendarTick } = requireFarmYard(ctx), nest = ctx.db.world_placeable.id.find(nestId);
+    if (nest === null || nest.spaceId !== position.spaceId || nest.carriedBy !== undefined) throw new SenderError('target_not_ready');
+    const hens = hensOfNest(registry, farmAnimalsIn(ctx, position.spaceId), farmPlaceables(ctx, position.spaceId), nestId), farmer = farmerOf(ctx), day = calendarDay(calendarTick);
+    if (eggsInNest(registry, hens, calendarTick) === 0) throw new SenderError('nest_empty');
+    reachFarmTarget(ctx, position, nest.tileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2, nest.tileY * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2);
+    const goods = hens.flatMap((hen) => {
+      const laid = animalGoods(registry, livestockOf(registry, hen.species)!, hen, day, farmer);
+      if (laid === null) return [];
+      ctx.db.farm_animal.npcId.update({ ...givenAnimal(hen, day) });
+      return [laid];
+    });
+    giveAnimalGoods(ctx, position, authorityTick, goods);
+  },
+);
+
+/** Hay from the hand into a rack, as much as fits. */
+export const fillFeeder = spacetimedb.reducer(
+  { placeableId: t.u64() },
+  (ctx, { placeableId }) => {
+    const { position, registry, held } = requireFarmYard(ctx), rack = ctx.db.world_placeable.id.find(placeableId);
+    const feeder = rack === null || rack.carriedBy !== undefined || rack.spaceId !== position.spaceId ? undefined : authoredPlaceableDefinition(ctx, rack)?.components.farming?.feeder;
+    if (rack === null || feeder === undefined) throw new SenderError('target_not_ready');
+    if (held === null || `item:${held.itemKind}` !== feeder.item) throw new SenderError('select_hay');
+    const hay = hayIn(rack), put = Math.min(held.quantity, feeder.capacity - hay);
+    if (put < 1) throw new SenderError('hay_rack_full');
+    const at = rackPoint(rack);
+    reachFarmTarget(ctx, position, at.x, at.y);
+    writeInventorySlot(ctx, { ...held, quantity: held.quantity - put, itemKind: held.quantity === put ? 'empty' : held.itemKind });
+    updateEquippedForIdentity(ctx, ctx.sender);
+    ctx.db.world_placeable.id.update(withHay(rack, hay + put));
   },
 );
 
@@ -31046,6 +31216,22 @@ export const stepWorld = spacetimedb.reducer(
     }
     const activeTraversal = runtimeTraversalPolicy(activeContentRegistry)?.mode === 'active';
     const animalFriends = followedAnimals(ctx, outdoorPlayers, authorityTick);
+    const farmAnimalIds = new Set<bigint>(), winterRacks = new Map<number, { readonly x: number; readonly y: number } | null>();
+    for (const spaceId of npcsBySpace.keys()) {
+      if (spaceId < FIRST_HOMESTEAD_SPACE_ID) continue;
+      if (authorityTick % BigInt(AUTHORITY_HZ) === 0n) keepFarmAnimals(ctx, spaceId);
+      for (const { npcId } of farmAnimalsIn(ctx, spaceId)) farmAnimalIds.add(npcId);
+    }
+    const winterRack = (spaceId: number) => {
+      if (seasonAtCalendarTick(calendarTick) !== 'winter') return null;
+      let rack = winterRacks.get(spaceId);
+      if (rack === undefined) {
+        const full = feeders(activeContentRegistry, farmPlaceables(ctx, spaceId)).find((row) => hayIn(row) > 0);
+        rack = full === undefined ? null : rackPoint(full);
+        winterRacks.set(spaceId, rack);
+      }
+      return rack;
+    };
     for (const snapshotNpc of occupiedNpcs) {
       if (residents.has(snapshotNpc.id) || additional.owned.has(snapshotNpc.id) || snapshotNpc.kind === SERPENT) continue;
       const currentNpc = ctx.db.world_npc.id.find(snapshotNpc.id);
@@ -31057,6 +31243,16 @@ export const stepWorld = spacetimedb.reducer(
       const movement = movementBySpace.get(npc.spaceId);
       if (movement === undefined) continue;
       const actor = () => npcTraversalActor(ctx, npc);
+      if (farmAnimalIds.has(npc.id)) {
+        const definitionId = `creature:${npc.kind}`;
+        const walked = walkFarmAnimal(activeContentRegistry, npc, { authorityTick, calendarTick,
+          collision: () => movement('ground', () => ({ kind: 'definition', definitionId })), rack: winterRack(npc.spaceId) });
+        if (walked !== null) {
+          updateWorldNpc(ctx, { ...walked, chunkX: chunkAt(walked.x), chunkY: chunkAt(walked.y), authorityTick });
+          recordTickRowTouch(updateCounters, 'npcUpdates');
+        }
+        continue;
+      }
       const npcMount = runtimeNpcMount(activeContentRegistry, npc);
       const wildlifeProfile = ctx.db.world_wildlife_profile.npcId.find(npc.id) ?? undefined;
       if (activeTraversal && npc.health === 0

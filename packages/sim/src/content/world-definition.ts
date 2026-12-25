@@ -250,6 +250,8 @@ export interface CreatureContentDefinition extends WorldDefinitionBase<'creature
   };
   /** Present on animals a farmer can look after. */
   readonly husbandry?: CreatureHusbandry;
+  /** Present on animals that can live on a player's farm. */
+  readonly livestock?: CreatureLivestock;
   /** Present on shy animals. They watch and listen for people, and flee as soon as they are sure of one. */
   readonly senses?: CreatureSenses;
 }
@@ -259,6 +261,30 @@ export interface CreatureHusbandry {
   readonly produce?: `item:${string}`;
   /** The animal walks after a player it has befriended. */
   readonly follows: boolean;
+}
+
+/** An animal that can live on a player's farm (`livestock.ts`). */
+export interface CreatureLivestock {
+  /** The young one as a shop sells it. */
+  readonly young: `item:${string}`;
+  /** Which kind of building is its home. */
+  readonly home: 'barn' | 'coop';
+  readonly growDays: number;
+  /** The variants of the grown animal that a young one can become. */
+  readonly variants: readonly number[];
+  /** Its coat is seen to grow back after it was given. */
+  readonly coat?: boolean;
+  readonly gives: {
+    readonly item: `item:${string}`; readonly count: number; readonly everyDays: number;
+    /** What a well kept one gives more each time. */
+    readonly extra: number;
+    /** How many times it waits for the farmer before it stops. */
+    readonly keeps: number;
+    /** Held in the hand to take it. */
+    readonly tool?: `item:${string}`;
+    /** Laid into a nest instead. */
+    readonly nest?: boolean;
+  };
 }
 
 export interface CreaturePresentationDefinition {
@@ -831,6 +857,23 @@ function parseCreatureHusbandry(value: unknown, path: string): CreatureHusbandry
   });
 }
 
+function parseCreatureLivestock(value: unknown, path: string): CreatureLivestock {
+  const source = object(value, path), gives = object(source.gives, `${path}.gives`), home = string(source.home, `${path}.home`);
+  if (home !== 'barn' && home !== 'coop') throw new ContentParseError('invalid_type', `${path}.home`, 'unknown home for animals');
+  const variants = array(source.variants, `${path}.variants`).map((entry, index) => integer(entry, `${path}.variants[${index}]`, 0));
+  if (variants.length === 0) throw new ContentParseError('invalid_type', `${path}.variants`, 'name at least one variant');
+  return Object.freeze({
+    young: reference(source.young, 'item', `${path}.young`), home, growDays: integer(source.growDays, `${path}.growDays`, 1), variants,
+    ...(source.coat === undefined ? {} : { coat: boolean(source.coat, `${path}.coat`) }),
+    gives: Object.freeze({
+      item: reference(gives.item, 'item', `${path}.gives.item`), count: integer(gives.count, `${path}.gives.count`, 1), everyDays: integer(gives.everyDays, `${path}.gives.everyDays`, 1),
+      extra: integer(gives.extra, `${path}.gives.extra`, 0), keeps: integer(gives.keeps, `${path}.gives.keeps`, 1),
+      ...(gives.tool === undefined ? {} : { tool: reference(gives.tool, 'item', `${path}.gives.tool`) }),
+      ...(gives.nest === undefined ? {} : { nest: boolean(gives.nest, `${path}.gives.nest`) }),
+    }),
+  });
+}
+
 export function parseCreatureDefinition(value: string | unknown): CreatureContentDefinition {
   const source = sourceFor(value, 'creature');
   const species = string(source.species, '$.species');
@@ -861,6 +904,7 @@ export function parseCreatureDefinition(value: string | unknown): CreatureConten
     panic: legacy?.panic??parseCreaturePanic(source.panic, '$.panic'),
     ...(hayFeeding === undefined ? {} : { hayFeeding }),
     ...(source.husbandry === undefined ? {} : { husbandry: parseCreatureHusbandry(source.husbandry, '$.husbandry') }),
+    ...(source.livestock === undefined ? {} : { livestock: parseCreatureLivestock(source.livestock, '$.livestock') }),
     ...(source.senses === undefined ? {} : { senses: parseCreatureSenses(source.senses, '$.senses') }),
   });
 }

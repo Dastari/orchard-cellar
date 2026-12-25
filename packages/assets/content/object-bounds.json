@@ -498,6 +498,8 @@
     "prop_isle_upturned": { "line": 0, "feet": [[-22, -14, 22, 0]] },
     "prop_isle_wagon": { "line": 0, "height": 43, "feet": [[-28, -26, 28, 0], [29, -18, 39, -6]], "differs": "grass grows around the wheels" },
     "prop_isle_washing": { "line": 0, "height": [24, 24], "feet": [[-32, -8, -28, 0], [28, -8, 32, 0]] },
+    "prop_hay_rack": { "line": 0, "height": 20, "feet": [[-6, -8, 22, 0]], "use": [["south", -4, 20]] },
+    "prop_nest_box": { "line": 0, "height": 10, "feet": [[-7, -9, 7, 0]], "use": [["south", -4, 4]] },
     "prop_oak_barrel": { "line": 0, "height": 9, "feet": [[-6, -12, 6, 0]], "use": [["south", -4, 4]] },
     "prop_home_camp_barrel": { "line": 0, "height": 34, "feet": [[-7, -8, 7, 0]] },
     "prop_home_camp_bed": { "line": 0, "height": 12, "feet": [[-10, -21, 10, 0]] },

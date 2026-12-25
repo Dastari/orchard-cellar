@@ -19129,6 +19129,61 @@
     ]
   },
   {
+    "id": "recipe:hay",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:hay",
+      "count": 4
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:wheat",
+        "item:wheat",
+        "item:wheat"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:hay_rack",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 8,
+    "output": {
+      "item": "item:hay_rack",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:janes_gardening_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:stick",
+        null,
+        "item:stick"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:stick",
+        "item:nails",
+        "item:stick"
+      ]
+    ]
+  },
+  {
     "id": "recipe:hearth_angler_pendant",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -22755,6 +22810,36 @@
     ]
   },
   {
+    "id": "recipe:nest_box",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 6,
+    "output": {
+      "item": "item:nest_box",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:janes_gardening_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:hay",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ]
+    ]
+  },
+  {
     "id": "recipe:old_stone_low_wall",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -22813,6 +22898,41 @@
         "item:cut_stone",
         "item:cut_stone"
       ]
+    ]
+  },
+  {
+    "id": "recipe:omelette",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:omelette",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.oven"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:egg",
+        "count": 3
+      },
+      {
+        "item": "item:milk",
+        "count": 1
+      },
+      {
+        "item": "item:onion",
+        "count": 1
+      },
+      {
+        "item": "item:parsley",
+        "count": 1
+      },
+      {
+        "item": "item:wood",
+        "count": 1
+      }
     ]
   },
   {
@@ -24357,6 +24477,39 @@
         "item:timber_frame",
         null,
         "item:timber_frame"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:sheep_shears",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:sheep_shears",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:janes_gardening_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:iron_bar",
+        null,
+        "item:iron_bar"
+      ],
+      [
+        null,
+        "item:iron_bar",
+        null
+      ],
+      [
+        "item:stick",
+        null,
+        "item:stick"
       ]
     ]
   },
@@ -27663,6 +27816,26 @@
       [
         "item:yarn",
         "item:yarn"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:wool_from_fleece",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "tailoring",
+    "experience": 4,
+    "output": {
+      "item": "item:wool",
+      "count": 6
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:fleece"
       ]
     ]
   },

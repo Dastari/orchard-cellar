@@ -989,11 +989,17 @@ const WILDLIFE_BANKS: readonly (readonly [string, number])[] = [
   ["swan", 3], ["frog", 6], ["mouse", 4], ["butterfly", 1], ["bee", 1], ["camel", 3], ["scarab", 4], ["vulture", 4], ["snail", 4],
 ];
 
+/** Young and shorn animals of the farms; each coat of the shop's animals has one sheet of a family. */
+const FARM_ANIMAL_BANKS: readonly (readonly [string, number])[] = [
+  ["farm_sheep_young", 2], ["farm_sheep_shorn", 2], ["farm_sheep_half", 2], ["farm_cow_young", 4], ["farm_chicken_young", 1],
+];
+
 function lazyWildlifeArt(): Readonly<Record<string, readonly LoadedAsset[]>> {
   const numbered = (prefix: string, count: number, suffix = ''): readonly LoadedAsset[] =>
     lazyAssetList(Array.from({ length: count }, (_, variant) => `${prefix}${String(variant + 1).padStart(2, "0")}${suffix}`));
   return Object.fromEntries([
     ...WILDLIFE_BANKS.map(([species, count]) => [species, numbered(`wildlife_cf_${species}_`, count)] as const),
+    ...FARM_ANIMAL_BANKS.map(([family, count]) => [family, numbered(`${family}_`, count)] as const),
     ...["idle", "look", "submerged", "dive", "emerge", "bubbles"].map(animation =>
       [`capybara_${animation}`, numbered('wildlife_cf_capybara_', 2, `_${animation}`)] as const),
   ]);

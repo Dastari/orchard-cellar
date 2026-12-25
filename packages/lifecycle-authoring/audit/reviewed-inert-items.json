@@ -159,6 +159,20 @@
       ]
     },
     {
+      "classification": "farm_animals_and_goods",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Young animals move into a barn or coop, hay goes into a rack and eggs and fleece into recipes; the building, the rack and the recipe own those actions.",
+      "itemIds": [
+        "item:calf",
+        "item:chick",
+        "item:egg",
+        "item:fleece",
+        "item:hay",
+        "item:lamb"
+      ]
+    },
+    {
       "classification": "raw_food_without_consumption_semantics",
       "interactionPolicy": "inert",
       "advertisedCapabilities": [

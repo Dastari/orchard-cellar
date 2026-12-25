@@ -610,6 +610,21 @@ export const FarmActivity = __t.object("FarmActivity", {
 });
 export type FarmActivity = __Infer<typeof FarmActivity>;
 
+export const FarmAnimal = __t.object("FarmAnimal", {
+  npcId: __t.u64(),
+  spaceId: __t.u16(),
+  homeId: __t.u64(),
+  species: __t.string(),
+  variant: __t.u8(),
+  bornDay: __t.u32(),
+  settledDay: __t.u32(),
+  strokedDay: __t.i32(),
+  givenDay: __t.u32(),
+  care: __t.u8(),
+  hungry: __t.bool(),
+});
+export type FarmAnimal = __Infer<typeof FarmAnimal>;
+
 export const FarmEntry = __t.object("FarmEntry", {
   identity: __t.identity(),
   spaceId: __t.u16(),

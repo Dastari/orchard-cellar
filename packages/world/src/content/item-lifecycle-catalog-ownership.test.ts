@@ -116,18 +116,18 @@ describe('bootstrap item lifecycle catalog ownership', () => {
     const callbackIds = [...callbackCounts.keys()].sort();
 
     expect(inertManifest.format).toBe('orchard-reviewed-inert-items-v1');
-    expect(lifecycleSource.revision).toBe(41);
-    expect(items).toHaveLength(1247);
-    expect(callbackIds).toHaveLength(271);
-    expect(inertIds).toHaveLength(322);
+    expect(lifecycleSource.revision).toBe(42);
+    expect(items).toHaveLength(1259);
+    expect(callbackIds).toHaveLength(274);
+    expect(inertIds).toHaveLength(328);
     expect(inertManifest.reviewedAgainst).toEqual({
-      bootstrapItemCount: 1247,
-      dataGraphItemCount: 198,
+      bootstrapItemCount: 1259,
+      dataGraphItemCount: 201,
       transactionItemCount: 299,
-      lifecycleRevision: 41,
+      lifecycleRevision: 42,
       lifecycleBundleSha256: AUTHORED_LIFECYCLE_BUNDLE_SHA256,
-      authoredCallbackCount: 271,
-      inertItemCount: 322,
+      authoredCallbackCount: 274,
+      inertItemCount: 328,
     });
     expect([...callbackCounts].filter(([, count]) => count !== 1)).toEqual([]);
     expect(callbackIds.filter((itemId) => !catalogIdSet.has(itemId))).toEqual([]);
@@ -199,7 +199,7 @@ it('proves the additional action owners against the actual registry and resolved
   const code = createHandlerRegistry(AUTHORED_ITEM_LIFECYCLE_REGISTRATIONS);
   const runtime = objectGraphRegistryForContent(code, {key:'four-owner-audit',revision:1n,contentHash:built.registry.contentHash,registry:built.registry},1);
   expect(actionOwners.format).toBe('orchard-reviewed-item-action-owners-v1');
-  expect(actionOwners.dataGraph.itemIds).toHaveLength(198);
+  expect(actionOwners.dataGraph.itemIds).toHaveLength(201);
   expect(actionOwners.furnitureTransactions.itemIds).toHaveLength(428);
   // Gem dust gives a piece of furniture another style; the plans for the mage tower, the old house, the three island homes, the sunken court, the wood lodge, the old drains and the houses of the village teach a whole room at once.
   const styles: Readonly<Record<string, string>> = {'item:topaz_dust':'tower','item:emerald_dust':'grave','item:sapphire_dust':'frost','item:amethyst_dust':'country'};

@@ -205,6 +205,37 @@
     "description": "How much faster a boat goes with Fair Wind, in percent. A sail gets twice this."
   },
   {
+    "id": "balance:farm_livestock",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "economy.farm",
+    "description": "Animals of a farm: how care rises and falls, their hours, and what flowers do for bees.",
+    "profile": "farm_livestock",
+    "fields": {
+      "startCare": 50,
+      "leastCare": 20,
+      "contentCare": 50,
+      "plentyCare": 75,
+      "careFed": 3,
+      "careHungry": 12,
+      "careStroked": 9,
+      "careForgotten": 3,
+      "skillPoints": 15,
+      "catchUpDays": 12,
+      "mostAnimals": 16,
+      "outAtHour": 6,
+      "inAtHour": 20,
+      "roamTiles": 7,
+      "speedFixed": 8,
+      "bees": {
+        "reachTiles": 6,
+        "percentEach": 5,
+        "percentSort": 10,
+        "mostPercent": 60
+      }
+    }
+  },
+  {
     "id": "balance:farm_stars",
     "kind": "balance",
     "schemaVersion": 1,
@@ -219,6 +250,7 @@
         "food.dish",
         "material.flour",
         "material.dough",
+        "animal.goods",
         "stars.trade"
       ],
       "steps": [
@@ -740,7 +772,8 @@
             "item.crop",
             "cellar.must",
             "material.flour",
-            "material.dough"
+            "material.dough",
+            "animal.goods"
           ],
           "percents": [
             125,
@@ -1017,6 +1050,16 @@
             "effect:vegetable_pie_3_star",
             "effect:vegetable_pie_4_star",
             "effect:vegetable_pie_5_star"
+          ]
+        },
+        {
+          "item": "item:omelette",
+          "stars": [
+            "effect:omelette_1_star",
+            "effect:omelette_2_star",
+            "effect:omelette_3_star",
+            "effect:omelette_4_star",
+            "effect:omelette_5_star"
           ]
         }
       ]
