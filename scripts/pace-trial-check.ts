@@ -172,6 +172,8 @@ async function main(): Promise<void> {
   assert(meadow, 'Expected a free meadow'); console.log('The meadow is at', meadow);
   await bring(...meadow);
   await leg('a walk', 'walk', footPermille(pace, { running: null, low: false }), land);
+  // The map does not know the loose stones and trees of the world. Near the meadow there are none.
+  await bring(...meadow);
   await leg('a run', 'run', footPermille(pace, { running: run, low: false }), land);
   await leg('a low walk', 'low', footPermille(pace, { running: null, low: true }), land);
   await learn('combat', ['archery_basics', 'critical_eye', 'hunters_stride']); await learn('combat', ['battle_conditioning', 'soft_step']);
