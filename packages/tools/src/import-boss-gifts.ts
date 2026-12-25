@@ -19,7 +19,8 @@ if (folder === undefined) throw new Error('usage: import-boss-gifts.ts <art/hd f
 const source = join(resolve(folder), 'out/bosses/gifts'), characters = Object.keys((await loadPalette()).colors);
 const at = (path: string): string => fileURLToPath(new URL(path, assetsRoot));
 /** The lights of the trophies: they stay bright at night. */
-const LIGHTS: Readonly<Record<string, readonly string[]>> = { trophy_river_heart: ['#98dede', '#e8fbf6', '#ffffff'], trophy_parasol: ['#58d8a4', '#b4f5b8', '#f4ffd8'], trophy_antlers: [], trophy_gate_bell: [] };
+const LIGHTS: Readonly<Record<string, readonly string[]>> = { trophy_river_heart: ['#98dede', '#e8fbf6', '#ffffff'], trophy_parasol: ['#58d8a4', '#b4f5b8', '#f4ffd8'], trophy_antlers: [], trophy_gate_bell: [],
+  trophy_storm_rod: ['#ffd84a', '#ffffff'], trophy_crystal_lamp: ['#e29cf4', '#f8d6fc', '#ffffff'] };
 await mkdir(at('detail/bosses/'), { recursive: true });
 
 for (const file of (await readdir(source)).filter(name => /^icon_boss_[a-z_]+\.hd2\.png$/u.test(name)).sort()) {

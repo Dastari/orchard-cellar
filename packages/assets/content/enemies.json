@@ -482,6 +482,32 @@
       "minimumAttackRangeTiles": 0,
       "repositionTicks": 10
     },
+    "drops": [
+      {
+        "item": "item:river_heart",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:stone",
+        "minimum": 8,
+        "maximum": 14,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:cut_sapphire",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 2500
+      },
+      {
+        "item": "item:iron_ore",
+        "minimum": 2,
+        "maximum": 4,
+        "chanceBasisPoints": 5000
+      }
+    ],
     "rank": "boss",
     "phases": [
       {
@@ -559,6 +585,26 @@
       "minimumAttackRangeTiles": 0,
       "repositionTicks": 10
     },
+    "drops": [
+      {
+        "item": "item:cap_silk",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:arcane_essence",
+        "minimum": 1,
+        "maximum": 2,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:cut_amethyst",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 2500
+      }
+    ],
     "rank": "boss",
     "phases": [
       {
@@ -639,6 +685,26 @@
       "minimumAttackRangeTiles": 0,
       "repositionTicks": 10
     },
+    "drops": [
+      {
+        "item": "item:rime_antler",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:raw_hide",
+        "minimum": 3,
+        "maximum": 5,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:cut_sapphire",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 3000
+      }
+    ],
     "rank": "boss",
     "phases": [
       {

@@ -27,4 +27,15 @@ describe('the body of a great foe', () => {
     }
     expect(runtimeHearthEnemyDefinition(registry, 'sporeling')!.body).toBeUndefined();
   });
+  it('always leaves a material nobody else has, and that makes a trophy without any knowledge', () => {
+    const registry = bootstrapContentRegistry(), great = [...registry.enemies.values()].filter(enemy => enemy.body !== undefined && enemy.rank === 'boss'), left = new Set<string>();
+    for (const enemy of great) {
+      const [own, ...others] = (enemy.drops ?? []).filter(drop => registry.items.get(drop.item)!.tags.includes('material.great_foe'));
+      expect(own, enemy.id).toMatchObject({ minimum: 1, chanceBasisPoints: 10_000 }); expect(others).toEqual([]);
+      left.add(own!.item);
+      const trophy = [...registry.recipes.values()].find(recipe => recipe.id.startsWith('recipe:furniture_trophy_') && JSON.stringify(recipe).includes(`"${own!.item}"`));
+      expect(trophy?.requiresKnowledge, own!.item).toBe(false);
+    }
+    expect(left.size).toBe(great.length); expect(great.length).toBeGreaterThanOrEqual(3);
+  });
 });

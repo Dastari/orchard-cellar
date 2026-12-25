@@ -124,6 +124,7 @@ import { roomWords } from './room-words.js';
 import { COAST_HAZARD_COLOR, coastHazards } from './sailing-presentation.js';
 import { DiscoveryWatch, drawEntranceMarker, drawWhisperArrow, minimapEntrancePoint, StandingStill, whisperArrowAlpha } from './explorer-presentation.js';
 import { drawAbilityWarning, drawEnemyPatch } from '@orchard/engine/ability-telegraph';
+import { BossSounds } from './boss-sounds.js';
 import { enqueueBossBlows, isBossKind } from './boss-view.js';
 import { BossHud, bossPlateOf } from './boss-hud.js';
 import { drawEnemyAttackTelegraph, drawOutdoorSummonMark, drawWardenCrest } from '@orchard/engine/combat-telegraph';
@@ -443,6 +444,7 @@ let worldGapStartedAt: number | null = null;
 let lastFramePresentation: 'playing' | WorldGapPresentation['kind'] | 'update-prompt' = 'initial-loading';
 const audio = titleMusic.claim();
 const worldSounds = new GameAudioEvents(event => audio.emit(event), Math.random, () => audio.leaveSpace());
+const bossSounds = new BossSounds((sound, place, space) => worldSounds.at(sound, place, space));
 void audio.unlock().catch(() => undefined);
 
 const keys = new Set<string>();
@@ -6412,6 +6414,7 @@ function renderFrame(alpha = 1): void {
       draw:()=>drawEnemyPatch(context,ground,patch,renderAuthorityTick,fightGroundView)});
   }
   enqueueBossBlows(snapshot,{context,cameraX,cameraY,scale,spaceId:activeSpaceDefinition.spaceId,tick:renderAuthorityTick,groundFootY:(terrain.worldHeight??terrain.height)*16+16,projectionAt,visible:inSight},worldDepthItems);
+  bossSounds.update(snapshot,renderAuthorityTick);
   for(const profile of snapshot.outdoorEnemyProfiles??[]) {
     if(profile.spaceId!==activeSpaceDefinition.spaceId)continue;
     const npc=snapshot.npcs.get(profile.npcId);
