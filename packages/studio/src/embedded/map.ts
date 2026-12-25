@@ -81,9 +81,11 @@ async function makeDesk(first: MapHost<LiveGame['connection']>): Promise<Desk<Ma
       key: event => (app.screen === 'map' ? app.map?.key(event) : app.content?.key(event)) || root.key(event),
       keyUp: event => app.map?.keyUp(event),
       pointer(type, event) {
+        if (type === 'down') app.hold(true);
         root.pointer({ type, point: point(event), pointerId: event.pointerId, pointerType: event.pointerType,
           button: event.button, isPrimary: event.isPrimary, shiftKey: event.shiftKey, altKey: event.altKey,
           ctrlKey: event.ctrlKey, metaKey: event.metaKey });
+        if (type === 'up' || type === 'cancel') app.hold(false);
         bridge.sync();
       },
       wheel(event) {

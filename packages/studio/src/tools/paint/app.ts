@@ -99,11 +99,13 @@ export class StudioFrameApp {
     if (this.game || !this.#awake || !this.art || this.#unbind) return; this.#bound = new AbortController(); const { signal } = this.#bound;
     window.addEventListener('keydown', this.#key, { capture: true, signal }); window.addEventListener('resize', () => this.refresh(), { signal });
     // News from the world may not take the button away between its press and its release.
-    const up = () => { setTimeout(() => { this.#pressing = false; if (this.#stale) this.refresh(); }, 0); };
-    this.canvas.addEventListener('pointerdown', () => { this.#pressing = true; }, { capture: true, signal });
+    const up = () => { setTimeout(() => this.hold(false), 0); };
+    this.canvas.addEventListener('pointerdown', () => this.hold(true), { capture: true, signal });
     for (const end of ['pointerup', 'pointercancel']) window.addEventListener(end, up, { capture: true, signal });
     this.#unbind = this.root.bindCanvas(this.canvas); this.canvas.style.outline = 'none'; this.refresh();
   }
+  /** A finger or a button is down: the page stays as it is until it goes up again. Inside the game whoever brings the presses says so. */
+  hold(down: boolean): void { this.#pressing = down; if (!down && this.#stale) this.refresh(); }
   dispose(): void { this.#disposed = true; this.#awake = false; this.#gone.abort(); this.#bound.abort(); if (this.#clock) clearTimeout(this.#clock); this.map?.dispose(); this.pictures.dispose(); this.#unbind?.(); this.root.dispose(); }
   /** The shell says that something of the connection changed. */
   render(): void {
@@ -149,7 +151,7 @@ export class StudioFrameApp {
     if (session.phase !== 'connected') this.#show(studioConnectionStatus(session, () => { void this.controller.connectExplicit().catch(() => undefined); }));
     // Once the map lies open it stays: after a publication Studio reads the new one, and meanwhile the work goes on.
     // In the game the pages of content and the way back do not wait for the island. The world of the game stands behind them meanwhile.
-    else if (this.map === null && readiness !== null && (!this.game || this.#needsMap)) this.#show(this.game ? ui.flex({ width: 'grow', height: 'grow' }, [studioTopBand(this), comingMap(this, readiness)]) : loadingScreen(this, readiness));
+    else if (this.map === null && readiness !== null && (!this.game || this.#needsMap)) this.#show(this.game ? ui.stack({ width: 'grow', height: 'grow' }, [ui.flex({ width: 'grow', height: 'grow' }, [studioTopBand(this), comingMap(this, readiness)]), ...this.#lately()]) : loadingScreen(this, readiness));
     else {
       if (this.map === null && readiness === null) this.#openMap();
       const page = this.screen === 'start' ? startScreen(this) : this.screen === 'map' ? this.map!.page() : this.content!.page();

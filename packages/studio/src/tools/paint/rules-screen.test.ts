@@ -20,7 +20,7 @@ function table(width = 960, height = 540, access: 'write' | 'read_only' = 'write
     items: { session: items, show: vi.fn() }, talk: { session: people }, people: { show: vi.fn() }, quests: { unready: () => [], show: vi.fn() } };
   const screen = new RulesScreen(app as unknown as StudioFrameApp); vi.spyOn(screen, 'rules', 'get').mockReturnValue(rules);
   let shown: UiElement | null = null; const show = () => { if (shown) { root.unmount(shown); shown.dispose(); } shown = screen.page(); root.mount(shown); root.arrange(); return root.entries().map(({ element }) => element); };
-  const press = (id: string) => { const found = show().find(element => element.id === id); if (!found) throw new Error(`no ${id}`); expect(found.disabled, id).not.toBe(true); (found.props['onPress'] as () => void)(); };
+  const press = (id: string) => { const found = show().find(element => element.id === id); if (!found) throw new Error(`no ${id}`); expect(found.disabled, id).not.toBe(true); root.focus.set(found); expect(root.key({ key: 'Enter' }), id).toBe(true); };
   return { screen, items, people, rules, publish, restore, show, press, back, tryContent };
 }
 afterEach(() => { vi.useRealTimers(); });
