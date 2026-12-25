@@ -22,7 +22,7 @@ export const giftButtonId = (bronze: bigint): string => `village-board:give:${br
 /** The second page of the notice board: what the village wishes for, a few sums to give, and who is thanked. */
 export function villageGiftRows(gifts: GameBoardGifts, state: { readonly asked: bigint | null; readonly waiting: boolean }, press: (bronze: bigint) => void): readonly UiElement[] {
   const line = (children: readonly UiElement[]) => uiFlex({ direction: 'row', gap: 6, width: 'grow', align: 'center', shrink: 0, padding: { left: 2, right: 2 } }, children);
-  const words = (text: string) => uiText(text, { wrap: true, layout: { width: 'grow', padding: { left: 2, right: 2 } } });
+  const words = (text: string) => uiFlex({ direction: 'column', width: 'grow', shrink: 0, padding: { left: 2, right: 2 } }, [uiText(text, { wrap: true, layout: { width: 'grow' } })]);
   const { wish, you } = gifts;
   return [
     ...(wish === null ? [line([uiText('Every wish is paid', { role: 'header', layout: { grow: 1 } })]), words('The village thanks you. What you give now goes into its purse.')] : [
