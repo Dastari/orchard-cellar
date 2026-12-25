@@ -172,7 +172,7 @@
         "iconAsset": "icon_skill_hunters_stride",
         "track": "combat",
         "name": "Hunter's Stride",
-        "description": "Walk and run 3% faster per rank, on any ground.",
+        "description": "Walk and run 5% faster per rank, on any ground.",
         "position": [
           -240,
           26

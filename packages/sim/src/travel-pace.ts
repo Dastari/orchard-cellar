@@ -33,8 +33,8 @@ export function travelPace(registry: Pick<ContentRegistry, 'balances'>): TravelP
 /** All bonuses of one kind of travel added up, in thousandths, and never more than the limit. */
 export const limitedBonus = ({ bonusLimitPercent }: TravelPace, permille: number): number => Math.min(bonusLimitPercent * 10, permille);
 
-/** Hunter's Stride: walking and running, on any ground. */
-export const HUNTERS_STRIDE_PERCENT = 3;
+/** Hunter's Stride: walking and running, on any ground. At its end a walk is as quick as every walk was before; with Pathfinder on a road it just reaches the limit. */
+export const HUNTERS_STRIDE_PERCENT = 5;
 /** Soft Step: the low walk. */
 export const SOFT_STEP_PERCENT = 10;
 /** Horsemanship: whoever sits on a horse. */

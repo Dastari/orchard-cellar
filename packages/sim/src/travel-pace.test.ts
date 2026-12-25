@@ -52,7 +52,7 @@ describe('the base speeds', () => {
 describe('even steps', () => {
   it('walks exactly 14 parts of a point in every step', () => { expect(new Set(strides(foot()).map(step => step.x))).toEqual(new Set([14])); });
   it.each([['run', foot({ running: run() })], ['low walk', foot({ low: true })], ['horse', mountedPermille(pace, 'horse')], ['rowing boat', mountedPermille(pace, 'boat')],
-    ['everything learnt', foot({ running: run(1_375), skillPermille: 240 })]] as const)('a %s never varies by more than one part, and is right over the whole way', (_, permille) => {
+    ['everything learnt', foot({ running: run(1_375), skillPermille: 300 })]] as const)('a %s never varies by more than one part, and is right over the whole way', (_, permille) => {
     const steps = strides(permille).map(step => step.x);
     expect(Math.max(...steps) - Math.min(...steps)).toBeLessThanOrEqual(1);
     expect(sum(steps) / steps.length / FIXED_UNITS_PER_PIXEL * 1_000).toBeCloseTo(permille, -1.4);
@@ -73,9 +73,10 @@ describe('even steps', () => {
 describe('speed that is earned', () => {
   const ranks = (id: string, rank: number) => new Map([[id, rank]]);
   const learnt = (id: string) => [0, 1, 2, 3].map(rank => ranks(id, rank));
-  it("Hunter's Stride: walking and running 3% faster per rank", () => {
+  it("Hunter's Stride: walking and running 5% faster per rank, at the end as quick as every walk was before", () => {
     const at = learnt('hunters_stride').map(map => foot({ skillPermille: combatSkillEffects(registry, map).huntersStride * HUNTERS_STRIDE_PERCENT * 10 }));
-    expect(at.map(permille => Math.round(permille / at[0]! * 100))).toEqual([100, 103, 106, 109]);
+    expect(at.map(permille => Math.round(permille / at[0]! * 100))).toEqual([100, 105, 110, 115]);
+    expect(at[3]).toBeGreaterThanOrEqual(1_000); expect(at[3]).toBeLessThan(1_010);
   });
   it('Soft Step: only the low walk, 10% faster per rank', () => {
     const at = learnt('soft_step').map(map => combatSkillEffects(registry, map).softStep);
