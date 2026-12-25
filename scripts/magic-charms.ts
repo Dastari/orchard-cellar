@@ -26,6 +26,9 @@ async function until<Found>(label: string, find: () => Found | undefined | null 
   throw Error(`${label} did not happen`);
 }
 
+// A world without a sign of life for thirty seconds goes to sleep, and then no spell moves on.
+const alive = setInterval(() => { for (const client of clients) client.connection.reducers.heartbeat({ active: true }).catch(() => undefined); }, 5_000);
+
 try {
   let caster = await join(0);
   const viewer = await join(1), db = viewer.connection.db;
@@ -100,5 +103,6 @@ try {
   const stars = await cast('starfall', other.x, other.y, other.id); await until('the stars', hurt); await until('seven stars', () => castOf('starfall')?.id !== stars.id || stars.expires <= clock());
   console.log('PASS Starfall strikes');
 } finally {
+  clearInterval(alive);
   for (const client of clients) client.connection.disconnect();
 }

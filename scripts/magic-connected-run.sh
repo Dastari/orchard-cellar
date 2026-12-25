@@ -72,7 +72,7 @@ charms_arrival() {
     teleportPlayer(ctx, ctx.db.player_position.identity.find(ctx.sender)!, TOPSIDE_SPACE_ID,
       (shore ? 675.5 : 410.5) * TILE_SIZE_FIXED, (shore ? 203.5 : 410.5) * TILE_SIZE_FIXED);
     const vitals = advancePlayerStats(ctx, ctx.sender, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
-    ctx.db.player_stats.identity.update({ ...vitals, manaCenti: 10_000, healthCenti: 5_000 });
+    ctx.db.player_stats.identity.update({ ...vitals, manaCenti: 10_000, healthCenti: shore ? 10_000 : 5_000 });
   }
 EOF
 }
