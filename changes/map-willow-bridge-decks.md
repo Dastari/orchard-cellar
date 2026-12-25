@@ -1,0 +1,1 @@
+- Boats pass below three bridges of Willowharbour: the brick bridge, the bridge of the cobbled road and the oak bridge to the greenhouse. Before, they stopped on top of the back wall (BUG-218). The bridges look as they did, and people, horses and carts go over them as before. Only the bridge to the field still stops a boat.

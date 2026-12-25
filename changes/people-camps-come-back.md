@@ -1,0 +1,2 @@
+- Robbers and other camps outdoors who have walked home after a fight can be fought again at once. They no longer stand there untouchable while somebody stays near; they are all back in full Health, as before.
+- A camp that a new version gives more or fewer people no longer stands still for good. It begins anew with its new number as soon as nobody is near; a beaten one still waits as long as before. The people of a camp that is no longer there go away.
