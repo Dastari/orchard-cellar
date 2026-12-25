@@ -39,7 +39,7 @@ describe('taking', () => {
   });
   it('is drawn on its table until this player has it, and never in another room', () => {
     const it = screen(record()), enqueue = vi.fn(), scene = { context: {} as never, cameraX: 0, cameraY: 0, scale: 1, picture: () => ({}) as never, enqueue, own: null }, ties = () => enqueue.mock.calls.map(([, , item]) => (item as { tie: string }).tie);
-    it.client.enqueue(view(), scene); expect(ties()).toHaveLength(law.goods.filter(one => one.space === good.space).length); expect(ties()).toContain('town_good:smith_goblet');
+    it.client.enqueue(view(), scene); expect(ties()).toHaveLength(law.goods.filter(one => one.space === good.space && one.inside === undefined).length); expect(ties()).toContain('town_good:smith_goblet');
     enqueue.mockClear(); it.set(record({ carriedGoods: ['smith_goblet'] })); it.client.enqueue(view(), scene); expect(ties()).not.toContain('town_good:smith_goblet');
     enqueue.mockClear(); it.client.enqueue(view({ spaceId: 0 }), scene); expect(ties()).toEqual([]);
   });
@@ -61,7 +61,7 @@ describe('a guard', () => {
     const interactions = new WorldInteractionRegistry<typeof held, never>(), { client } = screen(held), talk = vi.fn(), at = beside.position;
     interactions.register('talk', () => [{ kind: 'merchant', stableId: 'merchant:guard', ...guardAt, prompt: 'talk', activate: talk }, { kind: 'merchant', stableId: 'merchant:near', x: at.x, y: at.y, prompt: 'talk', activate: talk }]);
     interactions.register('town-law', () => client.interactions(view(), beside, [{ ...guard, ...guardAt }]));
-    expect(interactions.nearest(held, at.x, at.y)?.prompt).toBe('[E] Answer Town Guard');
+    expect(interactions.resolve(held, at.x, at.y)?.prompt).toBe('[E] Answer Town Guard');
   });
   it('says the price of each answer as the world will take it', () => {
     const worth = honestWorth(registry, good.item), notes = guardModel(law, held, view(), 'Town Guard').rows.map(({ note }) => note);
