@@ -1,1 +1,135 @@
-[]
+[
+  {
+    "id": "combat_ability:moor_wolf_bite",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Leaping Bite",
+    "form": "leap",
+    "aim": "target",
+    "reachTiles": 3,
+    "widthTiles": 0.9,
+    "windUpTicks": 12,
+    "activeTicks": 6,
+    "recoveryTicks": 14,
+    "cooldownTicks": 50,
+    "hit": {
+      "damagePermille": 1000
+    },
+    "clip": "attack"
+  },
+  {
+    "id": "combat_ability:moor_wolf_howl",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Howl",
+    "form": "self",
+    "aim": "self",
+    "reachTiles": 8,
+    "windUpTicks": 12,
+    "activeTicks": 20,
+    "recoveryTicks": 8,
+    "cooldownTicks": 400,
+    "use": {
+      "maxTiles": 8,
+      "weight": 60
+    },
+    "self": {
+      "hastePermille": 1300,
+      "hasteTicks": 160,
+      "friendsTiles": 8
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:moor_tusker_charge",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Tusk Charge",
+    "form": "charge",
+    "aim": "target",
+    "reachTiles": 7,
+    "widthTiles": 1.2,
+    "beyond": true,
+    "windUpTicks": 18,
+    "activeTicks": 16,
+    "recoveryTicks": 20,
+    "cooldownTicks": 90,
+    "use": {
+      "minTiles": 2,
+      "maxTiles": 7
+    },
+    "hit": {
+      "damagePermille": 1000,
+      "pushTiles": 1.5
+    },
+    "opening": {
+      "when": "blocked",
+      "ticks": 50,
+      "damageTakenPermille": 1500
+    },
+    "clip": "attack"
+  },
+  {
+    "id": "combat_ability:moor_tusker_gore",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Gore",
+    "form": "arc",
+    "aim": "target",
+    "reachTiles": 1.7,
+    "degrees": 140,
+    "windUpTicks": 11,
+    "activeTicks": 3,
+    "recoveryTicks": 14,
+    "cooldownTicks": 50,
+    "hit": {
+      "damagePermille": 700,
+      "pushTiles": 1
+    },
+    "clip": "special"
+  },
+  {
+    "id": "combat_ability:crag_hurler_throw",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Thrown Stone",
+    "form": "lob",
+    "aim": "target",
+    "reachTiles": 8,
+    "widthTiles": 1.2,
+    "windUpTicks": 16,
+    "activeTicks": 12,
+    "recoveryTicks": 14,
+    "cooldownTicks": 60,
+    "use": {
+      "minTiles": 2.5,
+      "maxTiles": 8
+    },
+    "hit": {
+      "damagePermille": 1000
+    },
+    "projectile": "foe_thrown_stone",
+    "clip": "attack"
+  },
+  {
+    "id": "combat_ability:crag_hurler_slam",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Ground Slam",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 2.2,
+    "windUpTicks": 16,
+    "activeTicks": 3,
+    "recoveryTicks": 20,
+    "cooldownTicks": 80,
+    "hit": {
+      "damagePermille": 900,
+      "status": {
+        "kind": "slowed",
+        "ticks": 40
+      }
+    },
+    "clip": "special"
+  }
+]

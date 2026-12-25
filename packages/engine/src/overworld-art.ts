@@ -10,6 +10,7 @@ import { defineLazyAsset, lazyAssetList, lazyAssetRecord, lazyContentArt } from 
 import { lazyHearthResourceArt } from './hearth-resource-art.js';
 import {authoredNpcArt} from './authored-npc-art.js';
 import { groupFrame, hitFrame, quadrupedAnimation, workAnimation } from './actor-animation.js';
+import { FOE_ACTORS, foePicture, type FoeMoment } from './foe-art.js';
 import { saveSpriteTransform, restoreSpriteTransform } from './painter-context.js';
 import { lazyTreeArt, TREE_ART_NAMES, treeArtName } from './tree-art.js';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
@@ -375,9 +376,10 @@ async function loadRogueEnemyArt(): Promise<Readonly<Record<string, LoadedAsset>
     ['cowling', 'enemy_cf_cowling_01'],
     ['cowling_mage', 'enemy_cf_cowling_mage_01'],
     ['flying_skull', 'enemy_cf_flying_skull'],
+    ...FOE_ACTORS,
   ] as const;
   return Object.fromEntries(await Promise.all(actors.map(async ([kind, actorId]) => [
-    kind, await loadCuteFantasyActor(actorId),
+    kind, await (actorId.startsWith('foe_') ? loadGeneratedAsset(actorId, 'summer') : loadCuteFantasyActor(actorId)),
   ] as const)));
 }
 
@@ -1023,7 +1025,7 @@ const ROGUE_ENEMY_ACTORS = [
   ['skeleton', 'enemy_cf_skeleton'], ['skeleton_bowman', 'enemy_cf_skeleton_bowman'], ['skeleton_mage', 'enemy_cf_skeleton_mage'],
   ['skeleton_swordman', 'enemy_cf_skeleton_swordman'], ['slime_small', 'enemy_cf_slime_small_blue'], ['slime_small_red', 'enemy_cf_slime_small_red'],
   ['slime_big', 'enemy_cf_slime_big_blue'], ['cowling', 'enemy_cf_cowling_01'], ['cowling_mage', 'enemy_cf_cowling_mage_01'],
-  ['flying_skull', 'enemy_cf_flying_skull'],
+  ['flying_skull', 'enemy_cf_flying_skull'], ...FOE_ACTORS,
 ] as const;
 
 /** Item icons and crop sprites by runtime kind, named by the content registry (static world S6:
@@ -1057,6 +1059,7 @@ function withLazyGameplayArt(eager: Omit<OverworldArt, LazyWorldArtKey | LazyGam
     ...eager,
     wildlife: lazyWildlifeArt(),
     rogueEnemies: lazyAssetRecord(Object.fromEntries(ROGUE_ENEMY_ACTORS.map(([kind, actorId]) => {
+      if (actorId.startsWith('foe_')) return [kind, actorId];
       const entry = cuteFantasyActor(actorId);
       if (entry === undefined) throw new Error(`Unknown Cute Fantasy actor: ${actorId}`);
       return [kind, entry.asset];
@@ -3438,10 +3441,13 @@ function rogueEnemyVisual(
   facing: Direction,
   moving: boolean,
   animationFrame: number,
+  moment?: FoeMoment,
 ): { readonly asset: LoadedAsset; readonly animation: string; readonly frameIndex: number; readonly flip: boolean } | null {
   const asset = art.rogueEnemies[kind];
   if (asset === undefined) return null;
   const cardinal = facing.includes('up') ? 'up' : facing.includes('down') ? 'down' : 'right';
+  const foe = moment === undefined ? null : foePicture(asset, activity, cardinal, moving, animationFrame, moment);
+  if (foe !== null) return { asset, ...foe, flip: facing.includes('left') };
   const directional = asset.metadata.animations[`idle_${cardinal}`] !== undefined;
   const defeated = activity === 'defeated';
   const attacking = activity === 'attack';
@@ -3471,8 +3477,9 @@ export function rogueEnemyWorldBounds(
   facing: Direction,
   moving: boolean,
   animationFrame: number,
+  moment?: FoeMoment,
 ): WorldVisualBounds | null {
-  const visual = rogueEnemyVisual(art, kind, activity, facing, moving, animationFrame);
+  const visual = rogueEnemyVisual(art, kind, activity, facing, moving, animationFrame, moment);
   return visual === null ? null : anchoredVisualBounds(
     visual.asset, visual.animation, visual.frameIndex, x, y, visual.flip,
   );
@@ -3492,8 +3499,9 @@ export function drawOverworldRogueEnemy(
   cameraY: number,
   zoom: number,
   hitFlash: boolean,
+  moment?: FoeMoment,
 ): void {
-  const visual = rogueEnemyVisual(art, kind, activity, facing, moving, animationFrame);
+  const visual = rogueEnemyVisual(art, kind, activity, facing, moving, animationFrame, moment);
   if (visual === null) return;
   const previousFilter = hitFlash ? context.filter : '';
   const savedTransform = saveSpriteTransform(context, false);

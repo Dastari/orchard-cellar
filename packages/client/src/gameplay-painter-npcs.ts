@@ -10,6 +10,7 @@ import { drawAuthoredOverworldWildlife, drawOverworldHorse, drawOverworldBoat, d
 import { worldPointVisible } from '@orchard/engine/camera';
 import { readReducedFlashes } from '@orchard/ui';
 import { drawShip, shipArtOf } from './ship-view.js';
+import { foeMomentOf } from './foe-moment.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
 
 type Inputs = Pick<GameplayPainterInputs,
@@ -146,10 +147,11 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
       const animationFrame = defeated
         ? Math.floor(Math.max(0, Number((snapshot.clock?.authorityTick ?? npc.authorityTick) - npc.authorityTick)) * 8 / AUTHORITY_HZ)
         : horseAnimationFrame + Number(npc.id % 19n);
+      const moment = foeMomentOf(snapshot, npc.id, hitAge);
       if (!defeated) targetableEntities.push(projectTargetable(targetableFromVisualBounds(
         { kind: 'npc', id: npc.id },
         rogueEnemyWorldBounds(
-          art, npc.kind, activity, x, y, facing, npc.moving, animationFrame,
+          art, npc.kind, activity, x, y, facing, npc.moving, animationFrame, moment,
         ),
         x, y, { halfWidth: 10, height: 24 },
       ), x, y));
@@ -159,7 +161,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
         tie: `rogue-enemy:${npc.id}`,
         draw: () => drawOverworldRogueEnemy(
           context, art, npc.kind, activity, x, y, facing, npc.moving,
-          animationFrame, cameraX, cameraY, scale, hitActive,
+          animationFrame, cameraX, cameraY, scale, hitActive, moment,
         ),
       }, baseY, 'south', baseY, rogueEnemyShadowBody(art, npc.kind, facing));
       continue;

@@ -93,7 +93,7 @@ export function soundFor(event: WorldSound): Recording {
       if (/wolf|wraith/.test(kind)) return 'howl';
       if (/bird|gull|crow|owl|bat/.test(kind)) return 'call';
       if (/rat|mouse|rabbit|chick|hen|slime|frog/.test(kind)) return 'small';
-      if (/bear|boar|guardian|warden|drake|ogre/.test(kind)) return 'roar';
+      if (/bear|boar|tusker|hurler|guardian|warden|drake|ogre/.test(kind)) return 'roar';
       if (/boat|sloop|fish/.test(kind)) return 'splash';
       return event.action === 'idle' ? 'cloth' : 'grunt';
     case 'machine': {

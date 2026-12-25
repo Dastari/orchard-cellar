@@ -274,5 +274,186 @@
       "minimumAttackRangeTiles": 0,
       "repositionTicks": 0
     }
+  },
+  {
+    "id": "enemy:moor_wolf",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "moor_wolf",
+    "displayName": "Moor Wolf",
+    "npcKind": "moor_wolf",
+    "health": 44,
+    "damageCenti": 700,
+    "pattern": "dive",
+    "rangeTiles": 3,
+    "aggroTiles": 6,
+    "senses": {
+      "sightTiles": 9,
+      "sightDegrees": 140,
+      "hearingPermille": 2600
+    },
+    "speedPermille": 800,
+    "behavior": {
+      "engine": "orbit",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 24,
+      "retreatBelowTiles": 1.2,
+      "orbitWithinTiles": 2.6
+    },
+    "drops": [
+      {
+        "item": "item:raw_hide",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 5000
+      },
+      {
+        "item": "item:bone",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 4000
+      }
+    ],
+    "abilities": [
+      "combat_ability:moor_wolf_bite",
+      "combat_ability:moor_wolf_howl"
+    ],
+    "group": {
+      "callTiles": 8,
+      "role": "flank"
+    },
+    "resist": {
+      "chilled": 300
+    }
+  },
+  {
+    "id": "enemy:moor_tusker",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "moor_tusker",
+    "displayName": "Tusker",
+    "npcKind": "moor_tusker",
+    "health": 78,
+    "damageCenti": 1100,
+    "pattern": "charge",
+    "rangeTiles": 6,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 6,
+      "sightDegrees": 110,
+      "hearingPermille": 1800
+    },
+    "strong": true,
+    "speedPermille": 600,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 16,
+      "alternateAttack": {
+        "cycleModulo": 3,
+        "cycle": 2,
+        "pattern": "burst",
+        "damageCenti": 800
+      }
+    },
+    "drops": [
+      {
+        "item": "item:raw_pork",
+        "minimum": 1,
+        "maximum": 2,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:raw_hide",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 5000
+      },
+      {
+        "item": "item:animal_fat",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 4000
+      }
+    ],
+    "abilities": [
+      "combat_ability:moor_tusker_charge",
+      "combat_ability:moor_tusker_gore"
+    ],
+    "group": {
+      "role": "front"
+    },
+    "resist": {
+      "slowed": 400,
+      "rooted": 300
+    }
+  },
+  {
+    "id": "enemy:crag_hurler",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "crag_hurler",
+    "displayName": "Crag Hurler",
+    "npcKind": "crag_hurler",
+    "health": 66,
+    "damageCenti": 900,
+    "pattern": "bolt",
+    "rangeTiles": 7,
+    "aggroTiles": 7,
+    "senses": {
+      "sightTiles": 11,
+      "sightDegrees": 70,
+      "hearingPermille": 800
+    },
+    "strong": true,
+    "speedPermille": 420,
+    "behavior": {
+      "engine": "kite",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 12,
+      "retreatBelowTiles": 2.5,
+      "holdWithinTiles": 6,
+      "alternateAttack": {
+        "cycleModulo": 3,
+        "cycle": 2,
+        "pattern": "burst",
+        "damageCenti": 800
+      }
+    },
+    "drops": [
+      {
+        "item": "item:stone",
+        "minimum": 2,
+        "maximum": 4,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:iron_ore",
+        "minimum": 1,
+        "maximum": 2,
+        "chanceBasisPoints": 3500
+      }
+    ],
+    "abilities": [
+      "combat_ability:crag_hurler_throw",
+      "combat_ability:crag_hurler_slam"
+    ],
+    "group": {
+      "role": "back",
+      "keepTiles": 5
+    },
+    "resist": {
+      "poisoned": 1000,
+      "burning": 400
+    }
   }
 ]
