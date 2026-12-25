@@ -20,6 +20,11 @@ describe('what monsters throw', () => {
     expect(Math.max(...heights)).toBeGreaterThan(heights[0]!);
     expect(heights.at(-1)!).toBeLessThan(heights[0]!);
   });
+  it('leaves a web on the ground as long as it holds somebody', () => {
+    const web = { ...lob, projectile: 'foe_web_shot' } as CombatAbilityFields;
+    expect(at(web, 22 + 25)[0]).toMatchObject({ name: 'foe_web_net', animation: 'burst' });
+    expect(at(web, 22 + 30)).toEqual([]);
+  });
   it('flies straight along the band of a shot, and one for each of a volley', () => {
     const shot = { ...lob, form: 'shot' } as CombatAbilityFields, long = { ...cast, activeTicks: 10 };
     expect(thrownTicks(shot, 22)).toBe(0);
