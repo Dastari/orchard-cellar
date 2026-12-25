@@ -2,6 +2,9 @@ import { worldAssetFrameSource } from './world-asset-presentation.js';
 import { AUTHORITY_HZ, type WeatherVisualState } from '@orchard/sim';
 import type { LoadedAsset } from '@orchard/ui';
 import { atlasFrames, selectAtlasFrame } from '@orchard/ui';
+import { weatherCellNoise } from './cell-noise.js';
+
+export { weatherCellNoise };
 
 const CLOUD_SPACING_X = 192;
 const CLOUD_SPACING_Y = 160;
@@ -16,19 +19,6 @@ export interface WindTreeSource {
   readonly kind: string;
   readonly leafProfile?: 'oak' | 'birch' | 'spruce';
   readonly canopyWidth?: number;
-}
-
-function mix32(value: number): number {
-  let mixed = value | 0;
-  mixed = Math.imul(mixed ^ (mixed >>> 16), 0x45d9f3b);
-  mixed = Math.imul(mixed ^ (mixed >>> 16), 0x45d9f3b);
-  return (mixed ^ (mixed >>> 16)) >>> 0;
-}
-
-/** Stable world-cell noise; exported so weather placement cannot silently become client-random. */
-export function weatherCellNoise(cellX: number, cellY: number, salt = 0): number {
-  return mix32(Math.imul(cellX | 0, 0x1f123bb5) ^ Math.imul(cellY | 0, 0x5f356495) ^ salt)
-    / 0x1_0000_0000;
 }
 
 export function weatherLoopPhase(seconds: number, period: number, offset: number): number {
@@ -103,6 +93,14 @@ export function windLeafEmission(windStrength: number): {
     probability: 0.06 + strength * 0.24,
     maximumAlpha: 0.42 + strength * 0.26,
   };
+}
+
+/** A leaf turns over and over as it flies, each from another side; a leaf with one picture stays as it is. */
+export function leafPicture(leaf: LoadedAsset, age: number, start: number): readonly [group: string, picture: number] {
+  const count = leaf.metadata.animations['tumble']?.length ?? 0;
+  if (count === 0) return ['base', 0];
+  const speed = leaf.metadata.animationMeta?.['tumble']?.fps ?? 10;
+  return ['tumble', Math.floor(age * speed + start * count) % count];
 }
 
 export function windDirectionLabel(directionX: number, directionY: number): string {
@@ -327,11 +325,13 @@ export class WeatherEffects {
           - Math.sin(progress * Math.PI) * (7 + weather.wind * 5)
           + progress * progress * 9;
         context.globalAlpha = baseAlpha * opacity;
+        const leaf = this.leafAsset(tree.leafProfile ?? 'oak');
+        const [group, picture] = leafPicture(leaf, age, timeNoise);
         if (drawFrame(
           context,
-          this.leafAsset(tree.leafProfile ?? 'oak'),
-          'base',
-          0,
+          leaf,
+          group,
+          picture,
           (worldX - cameraX) * scale,
           (worldY - cameraY) * scale,
           scale * 0.7,

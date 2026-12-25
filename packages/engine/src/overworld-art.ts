@@ -49,6 +49,7 @@ import {
   PLAYER_RIG_SHIRT_ASSETS,
   PLAYER_RIG_SHOE_ASSETS,
 } from './player-rig-assets.js';
+import { cropShape } from "./crop-shape.js";
 import { applyStonePalette } from "./stone-palette.js";
 import {
   drawPixelText,
@@ -1589,10 +1590,11 @@ export function drawOverworldCrop(
   cameraY: number,
   zoom: number,
 ): void {
+  const asset = art.crops[cropKind] ?? art.missingItem;
   drawAnchored(
     context,
-    art.crops[cropKind] ?? art.missingItem,
-    'base',
+    asset,
+    cropShape(asset, x, y),
     Math.max(0, Math.min(3, Math.floor(stage))),
     x,
     y,
