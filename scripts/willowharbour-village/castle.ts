@@ -31,7 +31,8 @@ const WILD = /^(?:tree_cf_|nature_|scenery_village_(?:pine|rock)|tile_village_sh
 const THROUGH = /_(?:arcade|walk_gate|stair_long|gate_water|wall_shutters|wall_shutters_high|scaffold|riding_jump_red|riding_jump_blue|rope_frame|weave_posts|climbing_wall|balance_beam)$/u;
 const COLLECTION = { id: 'willowharbour-castle', label: 'Willowharbour castle', color: '#8d8478' } as const;
 
-export const CASTLE_PIECES: readonly string[] = [...new Set([...CASTLE_THINGS.map(({ art }) => art), ...CASTLE_WALLS.map(({ art }) => art), ...CASTLE_TREES.map(({ art }) => art)])];
+/** The pieces the content must know. The well and the trees are older than the content's list of scenery and are on the map already. */
+export const CASTLE_PIECES: readonly string[] = [...new Set([...CASTLE_THINGS, ...CASTLE_WALLS].map(({ art }) => art))].filter(name => !name.startsWith('prop_cf_'));
 
 const tiles = function* (): Generator<Tile> { const { minX, minY, maxX, maxY } = CASTLE_FRAME; for (let y = minY; y <= maxY; y += 1) for (let x = minX; x <= maxX; x += 1) yield [x, y]; };
 const paint = (map: MapDocumentV3, how: TerrainPaint, where: (x: number, y: number) => boolean): MapDocumentV3 => {
