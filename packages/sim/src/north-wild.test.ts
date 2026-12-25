@@ -15,6 +15,8 @@ describe('what stands about in the lands of the north', () => {
   it('has every piece of every land, with large single pieces for each', () => {
     for (const land of WILD_LANDS) {
       const { trees, rocks, plants, large } = WILD_MIX[land]; for (const [asset] of [...trees, ...rocks, ...plants]) expect(WILD_PIECES, `${land}: ${asset}`).toHaveProperty([asset]);
+      // No land lives on one or two things.
+      expect(trees.length, land).toBeGreaterThanOrEqual(2); expect(plants.length, land).toBeGreaterThanOrEqual(2); expect([...trees, ...rocks, ...plants].reduce((sum, [asset]) => sum + WILD_PIECES[asset]!.count, 0), land).toBeGreaterThanOrEqual(30);
       expect(large.length).toBeGreaterThanOrEqual(3); for (const asset of large) { expect(groups(asset)['base']?.length, asset).toBe(1); expect(bounds).toHaveProperty([asset]); }
     }
   });
