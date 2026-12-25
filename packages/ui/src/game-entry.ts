@@ -10,6 +10,10 @@ export { uiFixed, uiOffset } from './kit/layout/box.js';
 
 export { GameOnlinePlayers, type GameOnlinePlayersModel, type OnlinePlayerManagementRequest } from './game-host/online-players.js';
 
+export { GameVillageBoard, type GameBoardGroup, type GameBoardModel, type GameBoardRow } from './game-host/village-board.js';
+export type { GameBoardGifts } from './game-host/village-gifts.js';
+export type { GameBoardParcels, GameParcel, GameParcelStack } from './game-host/village-parcels.js';
+export { GameCompany, type GameCompanyAction, type GameCompanyGroup, type GameCompanyRow } from './game-host/company.js';
 export { tradeBenchPieces, TradeBenchWindow, type TradeBenchFacts } from './game-host/trade-bench.js';
 export { GameWorkBoard, type UiWorkBoardModel, type UiWorkTab } from './game-host/work-board.js';
 export type { UiWorkAction, UiWorkCart, UiWorkJob, UiWorkPlace, UiWorkSupper } from './kit/components/work-board.js';

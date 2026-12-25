@@ -37,7 +37,7 @@ import {FerryMenu} from './ferry-menu.js';
 import type {HearthFerryDock} from '@orchard/sim';
 import { GameSmallWindows } from './game-host/small-windows.js';
 import {OutdoorRewards,type OutdoorRewardEntry} from './outdoor-rewards.js';
-import { courseNote, equipmentDescriptionLines } from './equipment-description.js';
+import { equipmentDescriptionLines, goodsNote } from './equipment-description.js';
 import { changeExperimentalWebGL, readExperimentalWebGL, worldBackendStatus } from './world-backend-setting.js';
 export { changeExperimentalWebGL, readExperimentalWebGL, worldBackendStatus, updateWorldBackendStatus, EXPERIMENTAL_WEBGL_EVENT } from './world-backend-setting.js';
 import { compactVideoRows, videoRowHeight as videoSettingsRowHeight } from './video-rows.js';
@@ -183,6 +183,8 @@ export interface OverworldUiContainerSlot {
   readonly lit?: boolean;
   /** The number of what lies in it, for a filled container. */
   readonly contents?: bigint | undefined;
+  /** The stars on farm goods. */
+  readonly label?: string | undefined;
 }
 
 /** A stack the player carries, by container and index (Uncapped Storage step 4c): never a global slot number. */
@@ -528,6 +530,7 @@ export interface OverworldUiCallbacks {
   readonly craftInventoryRecipe: (recipeId: string, craftAll: boolean) => void;
   readonly makeAtStation?: (recipeId: string, pieces: number) => void;
   /** Hot work at the anvil (wiki: Systems/Trades). */
+  readonly benchWork?: { readonly start: (recipeId: string, pieces: number) => void; readonly stop: () => void; readonly lay: () => void; readonly take: (place: number) => void };
   readonly forging?: { readonly start: (recipeId: string) => void; readonly pump: () => void; readonly strike: (blow: Blow) => void; readonly quench: () => void; readonly putDown: () => void };
   /** Mending and binding spell pages at the Bookbinder's Bench (wiki: Roadmap/Grimoire and Spell Pages). */
   readonly bookbinding?: {
@@ -1358,7 +1361,7 @@ export class OverworldUi {
         line.startsWith('Max durability ') ? `Durability ${item.durability} / ${line.slice(15)}` : line);
       // Furniture does nothing outside a home, so its label says where it goes (BUG-015).
       const known = item === null || text.startsWith('Requires ') ? null : this.itemDefinition(item.itemKind)?.tags.includes('furniture') === true ? 'Place it inside your home'
-        : memoryStoneNote(item.itemKind, item.durability) ?? (this.model.contentRegistry === undefined ? null : primerNote(spellBook(this.model.contentRegistry), item.itemKind) ?? courseNote(this.model.contentRegistry, item.itemKind));
+        : memoryStoneNote(item.itemKind, item.durability) ?? (this.model.contentRegistry === undefined ? null : primerNote(spellBook(this.model.contentRegistry), item.itemKind) ?? goodsNote(this.model.contentRegistry, item.itemKind, item.label));
       const pouch = item === null || text.startsWith('Requires ') || this.model.contentRegistry === undefined ? null : pouchLines(this.model.contentRegistry, item, this.model.filledCells,
         this.openWindowValue !== 'inventory' ? undefined : this.model.touchControls === true ? 'Choose Open, then tap it' : 'Right-click to open')?.join('\n') ?? null;
       const label = [text, known, pouch].filter(line => line !== null).join('\n');
@@ -1535,6 +1538,8 @@ export class OverworldUi {
     this.tradeBench ??= new TradeBenchWindow(art, {
       make: (recipeId, pieces) => this.callbacks.makeAtStation?.(recipeId, pieces),
       close: () => { this.openWindow = null; }, key: code => this.handleKeyDown(code, false),
+      work: (recipeId, pieces) => this.callbacks.benchWork?.start(recipeId, pieces), stopWork: () => this.callbacks.benchWork?.stop(),
+      layHide: () => this.callbacks.benchWork?.lay(), takeHide: place => this.callbacks.benchWork?.take(place),
       forge: recipeId => this.callbacks.forging?.start(recipeId), pump: () => this.callbacks.forging?.pump(), strike: blow => this.callbacks.forging?.strike(blow),
       quench: () => this.callbacks.forging?.quench(), putDown: () => this.callbacks.forging?.putDown(),
       mendPage: (placeableId, trailSlug, pageNumber) => this.callbacks.bookbinding?.mendPage(placeableId, trailSlug, pageNumber),

@@ -54,7 +54,7 @@ describe('authoritative ferry departure',()=>{
     const policy=new sim.CombatRegionPolicy(sim.HEARTH_COMBAT_REGIONS);
     const travel=reducer({...sim,SenderError:Error,requireAuthorizedSender:()=>{},advancePlayerStats:()=>stats,
       contentRegistry:()=>registry,liveIslandCombatPolicy:()=>policy,collisionForSpace:()=>collision,combatElevationAt:()=>0,
-      homesteadForSpace:()=>null,activeSpaceDefinition:()=>({generator:'island'}),mountedNpcFor:()=>null,
+      homesteadForSpace:()=>null,pullsCart:()=>null,horseAllowedInSpace:()=>true,cartsFollow:()=>true,activeSpaceDefinition:()=>({generator:'island'}),mountedNpcFor:()=>null,
       combatRecovery:(_ctx:unknown,_id:unknown,_tick:unknown,readyTick:bigint)=>{defense={readyTick};},
       spendPlayerHunger:()=>{hungerSpends++;},updateEquippedForIdentity:()=>{equipmentRefreshes++;},
       cancelFishingCastFor:()=>{},chunkAt:(value:number)=>Math.floor(value/(16*unit)),syncLegacyChestGenericMirror:()=>{},
@@ -126,7 +126,7 @@ describe('authoritative ferry departure',()=>{
     const policy=new sim.CombatRegionPolicy(sim.HEARTH_COMBAT_REGIONS);
     const travel=reducer({...sim,SenderError:Error,requireAuthorizedSender:()=>{},advancePlayerStats:()=>({healthCenti:10000}),
       contentRegistry:()=>registry,liveIslandCombatPolicy:()=>policy,collisionForSpace:()=>collision,
-      homesteadForSpace:()=>null,activeSpaceDefinition:()=>({generator:'island'}),mountedNpcFor:()=>null,
+      homesteadForSpace:()=>null,pullsCart:()=>null,horseAllowedInSpace:()=>true,cartsFollow:()=>true,activeSpaceDefinition:()=>({generator:'island'}),mountedNpcFor:()=>null,
       clearBowCharge:()=>{},updateEquippedForIdentity:()=>{},cancelFishingCastFor:()=>{},
       chunkAt:(value:number)=>Math.floor(value/(16*unit)),clearActivePlaceable:()=>{},questServices:{},visitQuestPlaces:()=>{},rememberRoom:()=>{},
     },['usePortalRow','teleportPlayer']);

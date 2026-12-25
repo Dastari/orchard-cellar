@@ -1,5 +1,5 @@
 import {
-  cropGrowthAt, CROP_STAGE_COUNT, CROP_WATERING_TICKS, firstProjectileBlock, FIXED_UNITS_PER_PIXEL as U, groundContact, TILE_SIZE_FIXED as T, TOPSIDE_SPACE_ID,
+  cropGrowthAt, ripeSince, CROP_STAGE_COUNT, CROP_WATERING_TICKS, firstProjectileBlock, FIXED_UNITS_PER_PIXEL as U, groundContact, TILE_SIZE_FIXED as T, TOPSIDE_SPACE_ID,
   TREE_GROWTH_STAGE_BIG, TREE_GROWTH_STAGE_SMALL, TREE_REGROWTH_MEDIUM_PROGRESS, TREE_REGROWTH_PROGRESS_MAX,
   type SpellContentDefinition, type SpellKind, type SpellNumbers,
 } from '@orchard/sim';
@@ -9,8 +9,11 @@ import { sameAccount } from './account-characters.js';
 import type { MagicServices, WorldReducerContext as Context } from './index.js';
 import { douseFires, FED_TICKS, feedsFire, kindleFire } from './spell-fires.js';
 import { burst, douseWalls, snare, storm, wall, ward } from './spell-fields.js';
+import { elementsMeet, fireFalls } from './spell-elements.js';
+import { boon, calm, dome, guard, lantern, lift, mirror, relay, veil } from './spell-help.js';
+import { servant } from './spell-servant.js';
 import { npcSubject, objectSubject, playerSubject, setSpellState, spellState } from './spell-state.js';
-import { enemiesNear, enemyAllowed, friendOf, hitCenti, isWet, strikeEnemy, WET, type Refusal, type SpellAim } from './spell-targets.js';
+import { enemiesNear, enemyAllowed, friendOf, hitCenti, isWet, resistedTicks, strikeEnemy, WET, type Refusal, type SpellAim } from './spell-targets.js';
 import { mark, recall } from './memory-stones.js';
 import { blink, home, portal } from './travel-spells.js';
 
@@ -75,9 +78,11 @@ const bolt: SpellBehaviour = {
     if (strikeEnemy(moment, npc, hit ? cast.power : numbers.burnCenti, cast) <= 0 || !hit) return;
     practise([String(npc.id)]);
     ctx.db.magic_cast.id.update({ ...cast, cells: 1 });
+    elementsMeet(moment, npc);
+    if (moment.row.road === 'fire') fireFalls(moment, npc);
     if (numbers.slowTicks) setSpellState(ctx.db, {
       subject: npcSubject(npc.id), kind: 'slowed', spaceId: cast.spaceId, owner: cast.owner,
-      amount: numbers.slowPercent + (isWet(moment, npc.id) ? WET.slowPercent : 0), since: tick, until: tick + BigInt(numbers.slowTicks),
+      amount: numbers.slowPercent + (isWet(moment, npc.id) ? WET.slowPercent : 0), since: tick, until: tick + BigInt(resistedTicks(moment, npc.id, 'slowed', numbers.slowTicks)),
     });
   },
 };
@@ -93,7 +98,7 @@ const arc: SpellBehaviour = {
     const struck: bigint[] = [];
     for (let at = first, from: Point = cast; struck.length < numbers.targets;) {
       if (strikeEnemy(moment, at, struck.length === 0 ? cast.power : numbers.jumpCenti, from) <= 0) break;
-      struck.push(at.id); from = { x: at.x, y: at.y };
+      struck.push(at.id); elementsMeet(moment, at); from = { x: at.x, y: at.y };
       const jump = numbers.radiusTiles * T, next = enemiesNear(moment, from, jump * WET.reach)
         .find(npc => !struck.includes(npc.id) && distance(npc, from) <= jump * (isWet(moment, npc.id) ? WET.reach : 1) && enemyAllowed(moment, npc, from));
       if (!next) break;
@@ -127,7 +132,8 @@ function water({ ctx, s, cast, player, tick, practise }: SpellMoment, radius: nu
     if (!apply) return mask;
     const grown = cropGrowthAt(definition, crop.growthTicks, crop.growthUpdatedAtTick, soil.wateredAtTick, tick, soil.watered,
       false, s.cropCalendarOffset(ctx), s.cropGreenhouseProtected(ctx, player.spaceId));
-    ctx.db.world_crop.id.update({ ...crop, growthTicks: grown.growthTicks, growthUpdatedAtTick: tick });
+    ctx.db.world_crop.id.update({ ...crop, growthTicks: grown.growthTicks,
+      growthUpdatedAtTick: ripeSince(crop, definition.growthTicks, tick) });
     ctx.db.world_soil.id.update({ ...soil, watered: true, wateredAtTick: tick });
     watered.push(id);
   }
@@ -343,4 +349,5 @@ export function meltIce(ctx: Context, s: MagicServices, tick: bigint): void {
 /** One behaviour for each kind in `SPELL_KINDS`. */
 export const SPELL_BEHAVIOURS: Readonly<Record<SpellKind, SpellBehaviour>> = {
   bolt, rain, light, kindle, mend, arc, growth, burst, snare, ward, wall, storm, charge, moon, ice, blink, home, portal, mark, recall,
+  lantern, lift, boon, calm, veil, guard, mirror, relay, dome, servant,
 };
