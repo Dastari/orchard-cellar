@@ -1,1 +1,1 @@
-- The ground of two of the lands to come stands: a wood of trees that touch the clouds, and a high moor of heather, wind and old stones. Nobody can sail there yet.
+- The ground of the lands to come stands and is planted, from a wood of trees that touch the clouds to a high moor of heather, wind and old stones. Nobody can sail there yet.
