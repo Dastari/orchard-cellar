@@ -7682,7 +7682,7 @@ function renderFrame(alpha = 1): void {
       if (speech.expiresTick <= speechAuthorityTick) continue;
       const speakerId = speech.speaker.toHexString();
       if (speech.speakerNpcId !== undefined && network.isGoneForMe(speech.speakerNpcId)) continue;
-      if (sceneStage.playing && speech.speakerNpcId === undefined && speakerId !== snapshot.identityHex) continue;
+      if (sceneStage.hushes(speech.speakerNpcId === undefined && speakerId === snapshot.identityHex)) continue;
       const npcSpeaker = speech.speakerNpcId === undefined
         ? undefined
         : snapshot.npcs.get(speech.speakerNpcId);
@@ -7714,7 +7714,7 @@ function renderFrame(alpha = 1): void {
     // What a resident says about their day stands over their own head. The action hint is for actions only.
     const remarkKey = aside && speaker ? `${speaker.id}:${aside}` : undefined;
     spokenRemark = residentRemark(spokenRemark, remarkKey, feedbackNow);
-    if (aside && speaker && residentRemarkVisible(spokenRemark, remarkKey, feedbackNow)
+    if (aside && speaker && !sceneStage.hushes(false) && residentRemarkVisible(spokenRemark, remarkKey, feedbackNow)
       && ![...snapshot.worldSpeech].some((speech) => speech.speakerNpcId === speaker.id && speech.expiresTick > speechAuthorityTick)) {
       const screenX = anchorOffsetX(speaker.x / FIXED_UNITS_PER_PIXEL) * worldZoom / uiScale;
       const screenY = anchorOffsetY(speaker.y / FIXED_UNITS_PER_PIXEL) * worldZoom / uiScale;
@@ -7736,7 +7736,7 @@ function renderFrame(alpha = 1): void {
       if (previous === undefined || message.id > previous.id) recentTellBySpeaker.set(speakerId, message);
     }
     for (const [speakerId, message] of recentTellBySpeaker) {
-      if (sceneStage.playing) break;
+      if (sceneStage.hushes(false)) break;
       const renderedPosition = renderedPlayerAnchors.get(speakerId);
       const livePosition = renderedPosition === undefined ? snapshot.players.get(speakerId) : undefined;
       if (renderedPosition === undefined && livePosition === undefined) continue;

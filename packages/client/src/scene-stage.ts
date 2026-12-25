@@ -70,6 +70,8 @@ export class SceneStage {
   constructor(private readonly host: SceneHost) {}
 
   get playing(): boolean { return this.step !== null; }
+  /** While a scene plays only it speaks, and the player. What others say in the shared world would read as a part of it; it stays in the chat. */
+  hushes(own: boolean): boolean { return this.playing && !own; }
   /** How bright the world is for this player, from 0 to 1. */
   get brightness(): number { return this.light / FULL; }
   /** Whether the scene currently holds the player still. Derived purely from the active step so nothing lingers when it ends. */

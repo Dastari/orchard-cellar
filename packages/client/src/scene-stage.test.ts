@@ -112,7 +112,7 @@ describe('a scene only this player sees', () => {
 
     // Normal motion: shake, flash, iris and near zoom all active; HUD hidden; cannot skip on 1st viewing.
     stage.update(row1, { tick: 2004, spaceId: 0, calm: false });
-    expect([stage.held, stage.hidesHud, stage.canSkip]).toEqual([true, true, false]);
+    expect([stage.held, stage.hidesHud, stage.canSkip]).toEqual([true, true, false]); expect([stage.hushes(false), stage.hushes(true)]).toEqual([true, false]);
     const normal = stage.screenState(800, 600, project)!;
     expect(normal.cover?.way).toBe('iris');
     expect(normal.bars).toBeGreaterThan(0);
@@ -136,7 +136,7 @@ describe('a scene only this player sees', () => {
 
     // Disconnect (`null`): leaves zero dark screen, hold, words, camera lock, or hidden HUD behind!
     stage.update(null, { tick: 2031, spaceId: 0, calm: false });
-    expect([stage.held, stage.hidesHud, stage.canSkip, stage.words(), stage.camera(100, 100, () => 0), stage.screenState(800, 600, project)]).toEqual([false, false, false, null, null, null]);
+    expect([stage.held, stage.hidesHud, stage.canSkip, stage.words(), stage.camera(100, 100, () => 0), stage.screenState(800, 600, project)]).toEqual([false, false, false, null, null, null]); expect(stage.hushes(false)).toBe(false);
   });
 
   it('keeps the interface away while words stand in the middle of the screen, without bars as well', () => {
