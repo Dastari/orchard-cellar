@@ -13,32 +13,49 @@
     "base": [
       [
         "................",
-        ".....000000.....",
-        "..000111111000..",
-        ".02301111110430.",
-        "..000111111000..",
-        "....01111110....",
-        "....01110510....",
-        "....01110510....",
-        "....01110510....",
-        "....01110510....",
-        "....01110510....",
-        "....01110550....",
-        "....0555000.....",
-        ".....000........"
+        ".22..........22.",
+        "2c92111111112a92",
+        "2a76333353367762",
+        ".22130005001222.",
+        "...130005001....",
+        "....10005001....",
+        "....b0005001....",
+        "...134004001....",
+        "...134004001....",
+        "...134004001....",
+        "...130008881....",
+        "....100d111.....",
+        "....1111........"
       ]
     ]
   },
   "sourcePalette": {
-    "0": "#3f2832",
-    "1": "#00cdf9",
-    "2": "#f6ca9f",
-    "3": "#e69c69",
-    "4": "#bf6f4a",
-    "5": "#0098dc"
+    "0": "#689fc0",
+    "1": "#081226",
+    "2": "#3a1018",
+    "3": "#a0c8d8",
+    "4": "#fbf3de",
+    "5": "#285480",
+    "6": "#5a1a1c",
+    "7": "#f99c1c",
+    "8": "#173358",
+    "9": "#ffcb3a",
+    "a": "#fffbe0",
+    "b": "#2f2230",
+    "c": "#ffec86",
+    "d": "#3f78a4"
   },
-  "sourcePath": "references/art/kenmi/cute-fantasy/core/Buildings/House_Decor/Bathroom_Furniture.png",
+  "sourcePath": "packages/assets/detail/structures/prop_cf_furniture_townhouse_towel_rail.hd2.png",
   "sourcePaletteMode": "exact",
   "approved": true,
-  "importedFrom": "Bathroom_Furniture.png"
+  "importedFrom": "prop_cf_furniture_townhouse_towel_rail.hd2.png",
+  "frameKinds": {
+    "base": "state"
+  },
+  "animationFps": {
+    "base": 1
+  },
+  "animationLoop": {
+    "base": true
+  }
 }

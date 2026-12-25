@@ -1,0 +1,3 @@
+- The coop, shed, silo and both greenhouses are drawn anew, with real boards, roofs and glass.
+- Beds, tables, chairs, clocks, stoves, plants and the other old furniture are drawn anew in the same detail as the newer rooms. Everything stands exactly where you put it.
+- The beehive, the wild hives, the cooking fire, the archery target and the red market stall are drawn anew. The cooking fire flickers and throws sparks.

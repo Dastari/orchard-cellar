@@ -12,39 +12,62 @@
   "frames": {
     "base": [
       [
-        ".....00.........",
-        "....0..0........",
-        "...111.0........",
-        "..123310.00.....",
-        "..1223100..0....",
-        "..121210..111...",
-        "...1.1.0.12331..",
-        "....00.0.12231..",
-        "....0404012121..",
-        "....5044601.1...",
-        "....5506055.....",
-        "....5755585.....",
-        "....5777885.....",
-        "....9578859.....",
-        "....9955599.....",
-        ".....99999......"
+        "................",
+        ".......11.......",
+        "...1111421.1....",
+        "...1265426151...",
+        "..142254265461..",
+        "..a526998j5421..",
+        "..a988k7779428a.",
+        "...07fgfgg978a..",
+        "...0eebbbbfi0...",
+        "...033el3edc0...",
+        "....03333dd0....",
+        ".....03hhc0S....",
+        "....S03dcc0SSS..",
+        "....SS0000SSSS..",
+        ".....SSSSSSSS...",
+        "................"
       ]
     ]
   },
   "sourcePalette": {
-    "0": "#265c42",
-    "1": "#8b361d",
-    "2": "#ffa214",
-    "3": "#d07d01",
-    "4": "#50af5d",
-    "5": "#5d2c28",
-    "6": "#3e8948",
-    "7": "#e69c69",
-    "8": "#bf6f4a",
-    "9": "#00000064"
+    "0": "#1a0a16",
+    "1": "#1e0f1a",
+    "2": "#b06f28",
+    "3": "#b8654b",
+    "4": "#edc463",
+    "5": "#fbe8a0",
+    "6": "#84471f",
+    "7": "#0a2230",
+    "8": "#ffec86",
+    "9": "#fffbe0",
+    "a": "#3a1018",
+    "b": "#58291f",
+    "c": "#6f2d2e",
+    "d": "#94453a",
+    "e": "#f2c496",
+    "f": "#1e5440",
+    "g": "#86b050",
+    "h": "#4a1c27",
+    "i": "#240e1c",
+    "j": "#ffcb3a",
+    "k": "#558f42",
+    "l": "#d9926a",
+    "S": "#00000064"
   },
-  "sourcePath": "references/art/kenmi/cute-fantasy/core/Outdoor decoration/Outdoor_Decor_Animations/Flower_Animations/Potted/Flowers_4_Potted_Anim.png",
+  "sourcePath": "packages/assets/detail/structures/prop_cf_furniture_rustic_flower_pot.hd2.png",
   "sourcePaletteMode": "exact",
   "approved": true,
-  "importedFrom": "Flowers_4_Potted_Anim.png"
+  "importedFrom": "prop_cf_furniture_rustic_flower_pot.hd2.png",
+  "frameKinds": {
+    "base": "state"
+  },
+  "animationLoop": {
+    "base": true
+  },
+  "animationFps": {
+    "base": 1
+  },
+  "bakedShadowColor": "#00000064"
 }
