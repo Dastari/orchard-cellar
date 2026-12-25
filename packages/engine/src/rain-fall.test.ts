@@ -43,7 +43,7 @@ describe('rain on the ground', () => {
     rain.drawDepthRange(behind.context, 1000, 800, 2, Number.NEGATIVE_INFINITY, 300); rain.drawDepthRange(before.context, 1000, 800, 2, 300);
     // A mark is drawn ten canvas pixels above the depth it stands at.
     expect(behind.at.length).toBeGreaterThan(10); expect(behind.at.every(({ y }) => y + 10 <= 301)).toBe(true); expect(before.at.every(({ y }) => y + 10 >= 299)).toBe(true);
-    rain.begin(view()); rain.drawDepthRange(whole.context, 1000, 800, 2); expect(whole.at.length).toBe(behind.at.length + before.at.length);
+    expect(rain.due(Number.POSITIVE_INFINITY)).toBe(false); rain.begin(view()); expect([rain.due(-100), rain.due(300)]).toEqual([false, true]); rain.drawDepthRange(whole.context, 1000, 800, 2); expect(whole.at.length).toBe(behind.at.length + before.at.length);
   });
   it('lies as high as the ground it lands on', () => {
     const top = (lift: number): number => { const rain = new RainFall(null, paper), { context, at } = screen(); rain.begin(view({ landingAt: () => ({ kind: Landing.Ground, lift }) })); rain.drawDepthRange(context, 1000, 800, 2); return Math.min(...at.map(({ y }) => y)); };

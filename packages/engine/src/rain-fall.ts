@@ -8,13 +8,14 @@ import { isLoadingArt } from './lazy-art.js';
 import type { RgbColor } from './lighting.js';
 import { ParticlePool } from './particles.js';
 import { weatherHash as hash } from './weather-paint.js';
+import { drawDense } from './world-detail.js';
 import { markCanvasRevision } from './webgl/hooks.js';
 
 /** For light rain, steady rain and a downpour, on 640 by 360 native pixels: drops in the air (in sheets of twelve), splashes at a time, and the length and width of a drop. */
 export const RAIN_LEVELS = [{ fall: 12, land: 64, long: 11, broad: 1 }, { fall: 27, land: 140, long: 15, broad: 2 }, { fall: 45, land: 230, long: 21, broad: 2 }] as const;
 const AREA = 640 * 360, DIM = '#74b4dc', MID = '#a8d8ec', TOP = '#e2f6fa';
 /** Art pixels: one sheet of drops, the picture of a splash, and how far a drop falls while it is seen. */
-const WIDE = 96, TALL = 192, SHEETS = 6, CELL = 24, CELL_HIGH = 14, FALL = 300;
+const ART = 2, WIDE = 96, TALL = 192, SHEETS = 6, CELL = 24, CELL_HIGH = 14, FALL = 300;
 const FALL_MS = 520, OPACITY = .92;
 
 export const enum Landing { None = 0, Ground = 1, Water = 2 }
@@ -63,7 +64,8 @@ export interface RainView {
   /** The light of the hour, where the drops are not lit later with the whole picture. */
   readonly light: RgbColor | null;
 }
-interface Slot { cycle: number; x: number; y: number; spot: LandingSpot }
+/** `phase`, `partX`, `partY`: worked out once and once a cycle, not in every frame. */
+interface Slot { readonly phase: number; cycle: number; partX: number; partY: number; x: number; y: number; spot: LandingSpot }
 interface Mark { depth: number; x: number; y: number; column: number }
 
 const between = (values: readonly number[], force: number): number => { const low = Math.min(1, Math.floor(force)); return values[low]! + (values[low + 1]! - values[low]!) * (force - low); };
@@ -110,10 +112,11 @@ export class RainFall {
     const count = Math.round(between(RAIN_LEVELS.map(({ land }) => land), look.force) * look.amount * wide * high / AREA);
     for (let n = 0; n < count * 2.7; n += 1) {
       // The first ones land on the ground, and the rest on water. A ring is seen longer, and it shows better.
-      const water = n >= count, time = nowMs / MARK_MS[water ? 'ring' : 'ground'] + hash(n, 0, 11), cycle = Math.floor(time);
-      const slot = this.slots[n] ??= { cycle: Number.NaN, x: Number.NaN, y: Number.NaN, spot: NOWHERE };
-      const atX = hash(n, cycle, 13) * wide, atY = hash(n, cycle, 14) * high, x = atX + Math.ceil((left - atX) / wide) * wide, y = atY + Math.ceil((top - atY) / high) * high;
-      if (slot.cycle !== cycle || Math.abs(slot.x - x) > 1 || Math.abs(slot.y - y) > 1) { slot.cycle = cycle; slot.x = x; slot.y = y; slot.spot = view.landingAt(x, y); }
+      const water = n >= count, slot = this.slots[n] ??= { phase: hash(n, 0, 11), cycle: Number.NaN, partX: 0, partY: 0, x: Number.NaN, y: Number.NaN, spot: NOWHERE };
+      const time = nowMs / MARK_MS[water ? 'ring' : 'ground'] + slot.phase, cycle = Math.floor(time), fresh = slot.cycle !== cycle;
+      if (fresh) { slot.cycle = cycle; slot.partX = hash(n, cycle, 13); slot.partY = hash(n, cycle, 14); }
+      const atX = slot.partX * wide, atY = slot.partY * high, x = atX + Math.ceil((left - atX) / wide) * wide, y = atY + Math.ceil((top - atY) / high) * high;
+      if (fresh || Math.abs(slot.x - x) > 1 || Math.abs(slot.y - y) > 1) { slot.x = x; slot.y = y; slot.spot = view.landingAt(x, y); }
       if (slot.spot.kind !== (water ? Landing.Water : Landing.Ground)) continue;
       this.mark(water ? 'ring' : 'ground', time - cycle, slot.x, slot.y - slot.spot.lift);
     }
@@ -130,6 +133,8 @@ export class RainFall {
     this.marks.push({ depth: (y - cameraY) * scale, x: Math.round((x - cameraX) * scale - 6 * scale), y: Math.round((y - cameraY) * scale - 5 * scale), column: MARKS[kind] * 4 + Math.min(3, Math.floor(part * 4)) });
   }
 
+  /** Whether anything of the rain lies before this depth. */
+  due(maximumDepth: number): boolean { return this.next < this.marks.length && this.marks[this.next]!.depth < maximumDepth || this.tools.activeCount > 0; }
   /** The painter calls this once for every thing it draws, from the back to the front, hundreds of times a frame. A call with no splash between two things costs
    * next to nothing. `lit` puts the light of the hour on the splash of a tool. */
   drawDepthRange(context: CanvasRenderingContext2D, cameraX: number, cameraY: number, scale: number, minimumDepth = Number.NEGATIVE_INFINITY, maximumDepth = Number.POSITIVE_INFINITY,
@@ -142,7 +147,7 @@ export class RainFall {
       const sheet = this.sheets().marks, wide = CELL / 2 * scale, high = CELL_HIGH / 2 * scale;
       for (; this.next < marks.length && marks[this.next]!.depth < maximumDepth; this.next += 1) {
         const { x, y, column } = marks[this.next]!;
-        context.drawImage(sheet, column * CELL, 0, CELL, CELL_HIGH, x, y, wide, high); draws += 1;
+        drawDense(context, sheet, ART, column * CELL / ART, 0, CELL / ART, CELL_HIGH / ART, x, y, wide, high); draws += 1;
       }
     }
     const splash = this.pictures?.rainSplash;
@@ -153,7 +158,7 @@ export class RainFall {
 
   /** One moment of a drop on a roof, drawn with the roof itself. `x`, `y`: where it lands, on the canvas as it is set now. */
   drawOnRoof(context: CanvasRenderingContext2D, part: number, x: number, y: number, scale: number): void {
-    context.drawImage(this.sheets().marks, (MARKS.roof * 4 + Math.min(3, Math.floor(part * 4))) * CELL, 0, CELL, CELL_HIGH, Math.round(x - 6 * scale), Math.round(y - 5 * scale), CELL / 2 * scale, CELL_HIGH / 2 * scale);
+    drawDense(context, this.sheets().marks, ART, (MARKS.roof * 4 + Math.min(3, Math.floor(part * 4))) * CELL / ART, 0, CELL / ART, CELL_HIGH / ART, Math.round(x - 6 * scale), Math.round(y - 5 * scale), CELL / ART * scale, CELL_HIGH / ART * scale);
   }
 
   /** The falling drops, after everything that stands on the ground. */
@@ -170,7 +175,7 @@ export class RainFall {
       const endX = ((hash(n, cycle, 19) * wide - cameraX * scale) % wide + wide) % wide, endY = ((hash(n, cycle, 20) * high - cameraY * scale) % high + high) % high;
       const x = Math.round(endX + drop * .5 * left - WIDE * k), y = Math.round(endY - drop * left);
       if (x >= width || y >= height || x <= -WIDE * k || y <= -TALL * k) continue;
-      context.drawImage(drops, (n % SHEETS) * WIDE, level * TALL, WIDE, TALL, x, y, WIDE * k, TALL * k); draws += 1;
+      drawDense(context, drops, ART, (n % SHEETS) * WIDE / ART, level * TALL / ART, WIDE / ART, TALL / ART, x, y, WIDE * k, TALL * k); draws += 1;
     }
     context.globalAlpha = before;
     return draws;

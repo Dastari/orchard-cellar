@@ -7,7 +7,7 @@ import { MARK_MS, RAIN_LEVELS, type RainFall } from './rain-fall.js';
 import { ROOF_FOR_LANDING, WET_HARD, WET_ROOF_COLOUR, WET_SOFT, weatherHash as hash } from './weather-paint.js';
 import { markCanvasRevision } from './webgl/hooks.js';
 import { wetStrength, type WeatherPainter } from './wet-land.js';
-import { canvasDensity, copyArt, denseCanvas, denseSource, worldDetailScale } from './world-detail.js';
+import { canvasDensity, copyArt, denseCanvas, denseSource, drawDense, worldDetailScale } from './world-detail.js';
 import type { RainLook } from '@orchard/sim/rain-look';
 
 /** `house`: a house in one picture; `roof`: a tile of a roof; `floor`: planks and stones that somebody can walk on. */
@@ -70,7 +70,7 @@ export class WetSkins {
     const strength = this.strength * Math.min(1, (this.nowMs - skin.since) / FADE_MS);
     if (strength > .004) {
       const before = context.globalAlpha; context.globalAlpha = before * strength;
-      context.drawImage(skin.image, 0, 0, frame.width * skin.density, frame.height * skin.density, x, y, frame.width * scale, frame.height * scale);
+      drawDense(context, skin.image, skin.density, 0, 0, frame.width, frame.height, x, y, frame.width * scale, frame.height * scale);
       context.globalAlpha = before;
     }
     if (kind === 'floor' || this.drops <= 0) return;

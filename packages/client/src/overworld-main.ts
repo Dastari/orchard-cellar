@@ -7479,6 +7479,7 @@ function renderFrame(alpha = 1): void {
     cameraY,
     scale,
     (minimumDepth, maximumDepth) => {
+      if (!rain.due(maximumDepth)) return 0;
       const weatherStartedAt = performance.now();
       const draws = rain.drawDepthRange(
         context,

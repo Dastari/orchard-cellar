@@ -7,6 +7,7 @@ import { terrainIndexAt } from './terrain-index.js';
 import { terrainBiomeAt, terrainElevationAt } from './terrain-sampling.js';
 import { PUDDLE_HEIGHT, PUDDLE_SHAPES, PUDDLE_SIZES, PUDDLE_WIDTH, WET_RING, WET_SQUARE, WetTile, puddleSize, type HouseRoofOrder, type Puddle } from './weather-paint.js';
 import { markCanvasRevision } from './webgl/hooks.js';
+import { drawDense } from './world-detail.js';
 
 export interface WetPicture { readonly image: CanvasImageSource; readonly close: () => void }
 /** What the worker does for the weather. Null: it cannot, and the weather goes without that part. */
@@ -138,7 +139,7 @@ export class WetLand {
     if (picture === null) return 0;
     const come = Math.min(1, (this.look.nowMs - since) / FADE_MS), strength = wetStrength(this.look) * come, size = Number((picture.image as ImageBitmap).width) / SIDE, before = context.globalAlpha;
     let draws = 0;
-    if (strength > .004) { context.globalAlpha = before * strength; context.drawImage(picture.image, x * size, y * size, width * size, height * size, left, top, wide, high); context.globalAlpha = before; draws += 1; }
+    if (strength > .004) { context.globalAlpha = before * strength; drawDense(context, picture.image, size, x, y, width, height, left, top, wide, high); context.globalAlpha = before; draws += 1; }
     if (sheet === undefined || this.look.pools <= 0 || puddles.length === 0 || come < 1) return draws;
     const scaleX = wide / width, scaleY = high / height;
     for (const puddle of puddles) {
@@ -148,7 +149,7 @@ export class WetLand {
       const l = Math.max(x, px), t = Math.max(y, py), r = Math.min(x + width, px + PUDDLE_WIDTH / 2), b = Math.min(y + height, py + PUDDLE_HEIGHT / 2);
       if (r <= l || b <= t) continue;
       const dx = Math.round(left + (l - x) * scaleX), dy = Math.round(top + (t - y) * scaleY);
-      context.drawImage(sheet, puddle.shape * PUDDLE_WIDTH + (l - px) * 2, grown * PUDDLE_HEIGHT + (t - py) * 2, (r - l) * 2, (b - t) * 2, dx, dy, Math.round(left + (r - x) * scaleX) - dx, Math.round(top + (b - y) * scaleY) - dy);
+      drawDense(context, sheet, 2, puddle.shape * PUDDLE_WIDTH / 2 + l - px, grown * PUDDLE_HEIGHT / 2 + t - py, r - l, b - t, dx, dy, Math.round(left + (r - x) * scaleX) - dx, Math.round(top + (b - y) * scaleY) - dy);
       draws += 1;
     }
     return draws;
