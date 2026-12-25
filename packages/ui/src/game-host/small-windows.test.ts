@@ -1,13 +1,14 @@
 import { createCanvas } from '@napi-rs/canvas';
-import { beforeAll, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import type { UiKitArt } from '../kit/components/art.js';
 import type { UiFerryModel } from '../kit/components/ferry-window.js';
 import type { UiReward, UiRewardsModel } from '../kit/components/rewards-window.js';
 import { uiTestArt } from '../kit/lab/testing/art.js';
+import { measurePixelText, setPixelTextDensity, withPixelTextZoom } from '../pixel-ui.js';
 import { GameSmallWindows } from './small-windows.js';
 
 let art: UiKitArt;
-beforeAll(async () => { art = await uiTestArt(); });
+beforeAll(async () => { art = await uiTestArt(); }); afterEach(() => setPixelTextDensity(2, 1));
 const ferry = (more: Partial<UiFerryModel> = {}): UiFerryModel => ({ from: 'Orchard', shores: [{ id: 'town', name: 'Willowharbour', dangerous: false }, { id: 'ash', name: 'Cinderwake', dangerous: true }], pending: false, error: '', ...more });
 const reward = (id: string, more: Partial<UiReward> = {}): UiReward => ({ id, title: 'ash shore', experience: 24, state: 'open', items: [{ itemKind: 'basalt', label: 'Basalt', quantity: 2 }, { itemKind: 'coal', label: 'Coal', quantity: 14 }, { itemKind: 'iron_ore', label: 'Iron ore', quantity: 3 }], ...more });
 const rewards = (list: readonly UiReward[] = [reward('a'), reward('b')], blocked = false): UiRewardsModel => ({ rewards: list, blocked });
@@ -27,6 +28,20 @@ it('stays inside every screen and cuts no button', () => {
     const buttons = window.root.entries().filter(({ element }) => /^(ferry\.sail|rewards\.collect)\./u.test(element.id)); expect(buttons, where).toHaveLength(2);
     for (const { element } of buttons) { expect(element.rect.x, where).toBeGreaterThanOrEqual(list.x); expect(element.rect.x + element.rect.width, where).toBeLessThanOrEqual(list.x + list.width); expect(element.rect.height, where).toBeGreaterThanOrEqual(touch ? 28 : 20); }
     const context = createCanvas(width, height).getContext('2d') as unknown as CanvasRenderingContext2D; expect(() => { window.draw(context); }).not.toThrow(); window.dispose();
+  }
+});
+
+// The letters of a phone with three device pixels to a point are a third larger than those of one with two.
+it('cuts no button and no heading, and breaks no word in two, on a phone, whatever its letters', () => {
+  const long = reward('a', { state: 'collected', items: ['Strawberry', 'Embersteel Ingot', 'Basalt', 'Leather'].map((label) => ({ itemKind: 'basalt', label, quantity: 2 })) });
+  for (const [scale, dpr] of [[1, 2], [1, 3], [1, 2.625]] as const) for (const [width, height] of [[390, 797], [360, 740], [320, 640], [844, 390]] as const) for (const model of [{ ferry: ferry({ from: 'Willowharbour' }) }, { rewards: rewards([long, reward('b')]) }]) {
+    setPixelTextDensity(scale, dpr); const { window } = windows(); window.update(model, { width, height, touch: true }); window.root.arrange(); const where = `${scale}x${dpr} ${width}x${height}`;
+    withPixelTextZoom(window.root.zoom, () => { for (const { element } of window.root.entries()) {
+      const { rect, kind, props } = element, label = String(props['label'] ?? '');
+      if (kind === 'button' && /^(ferry\.sail|rewards\.collect)\./u.test(element.id)) expect(measurePixelText(label, 1, 'bold') + 12, `${where} "${label}"`).toBeLessThanOrEqual(rect.width);
+      if (kind === 'heading') expect(measurePixelText(String(props['text']), 1, 'bold') + 11, `${where} ${element.label}`).toBeLessThanOrEqual(rect.width);
+      if (kind === 'text') for (const word of element.label.split(' ')) expect(measurePixelText(word), `${where} "${word}"`).toBeLessThanOrEqual(rect.width);
+    } }); window.dispose();
   }
 });
 

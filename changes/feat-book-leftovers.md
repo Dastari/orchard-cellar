@@ -1,1 +1,2 @@
 - On a phone, selling an apple or a pear to the merchant of Willowharbour shows its price in coins beside the button.
+- On a phone, the windows for rewards and for the ferry no longer break names in two.

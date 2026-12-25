@@ -1,3 +1,4 @@
+import { measurePixelText, pixelTextKey, withPixelTextZoom } from '../../pixel-ui.js';
 import type { ItemStack } from '@orchard/sim';
 import { sentenceCase } from '../../wording.js';
 import { uiFixed } from '../layout/box.js';
@@ -24,36 +25,39 @@ export interface UiRewardsWindowOptions {
   readonly onCollect: (id: string) => void; readonly onClose: () => void;
 }
 export interface UiRewardsWindowElement extends UiWindowElement {
-  updateRewards(model: UiRewardsModel): void; arrangeRewards(width: number, height: number, touch: boolean): void;
+  updateRewards(model: UiRewardsModel): void; /** `zoom`: how large the window is shown; the letters, and so the room they need, follow it. */ arrangeRewards(width: number, height: number, touch: boolean, zoom?: number): void;
 }
-const WIDE = 286, FRAME_WIDTH = 48, FRAME_HEIGHT = 56, TAKE = 70;
+const WIDE = 286, FRAME_WIDTH = 48, FRAME_HEIGHT = 56, TAKE = 70, SLOT = 34;
 
 /** What was won outdoors and waits to be taken: every reward is in sight with its goods, each with its own button. */
 export function uiRewardsWindow(options: UiRewardsWindowOptions): UiRewardsWindowElement {
-  let model = options.model, shown = '', room = { width: WIDE + FRAME_WIDTH, height: 270, touch: false };
+  let model = options.model, shown = '', room = { width: WIDE + FRAME_WIDTH, height: 270, touch: false, zoom: 1 };
   const inked = (words: string, tone: 'muted' | 'bad' | 'good', ground: 'paper' | 'sack' = 'paper'): UiElement => {
     const line = uiText(words, { wrap: true, layout: { alignSelf: 'stretch' } }); line.setProps({ ink: UI_GROUNDS[ground][tone] }); return line;
   };
   const inner = () => Math.min(WIDE, Math.max(120, room.width - FRAME_WIDTH));
-  const goods = ({ itemKind, label, quantity }: UiReward['items'][number]): UiElement => {
+  const half = () => Math.floor((inner() - 24) / 2);
+  /** Two goods to a row, or one where a word has no room beside its picture. */
+  const across = (items: UiReward['items']): number => items.every(({ label }) => label.split(' ').every(word => measurePixelText(word) + SLOT <= half())) ? half() : inner() - 20;
+  const goods = ({ itemKind, label, quantity }: UiReward['items'][number], width: number): UiElement => {
     const stack: ItemStack = { itemKind, quantity }, slot = uiSlot({ label: `${quantity} ${label}`, stack, ...(options.slotArt ? { art: options.slotArt } : {}) }); slot.focusable = false; slot.pointerMode = 'passthrough';
-    return uiFlex({ direction: 'row', gap: 4, align: 'center', width: uiFixed(Math.floor((inner() - 24) / 2)), shrink: 0 }, [slot, uiText(label, { wrap: true, layout: { width: 'grow', shrink: 1 } })]);
+    return uiFlex({ direction: 'row', gap: 4, align: 'center', width: uiFixed(width), shrink: 0 }, [slot, uiText(label, { wrap: true, layout: { width: 'grow', shrink: 1 } })]);
   };
   const card = (entry: UiReward): UiElement => uiCard({ kind: 'paper', layout: { gap: 4 }, children: [
     uiFlex({ direction: 'row', gap: 6, align: 'center', alignSelf: 'stretch', shrink: 0 }, [
-      uiFlex({ direction: 'column', gap: 2, grow: 1, shrink: 1, minWidth: uiFixed(0) }, [uiText(sentenceCase(entry.title), { role: 'header', wrap: true, layout: { alignSelf: 'stretch' } }),
-        inked(`${entry.experience} combat experience already earned`, 'muted')]),
+      uiText(sentenceCase(entry.title), { role: 'header', wrap: true, layout: { width: 'grow', shrink: 1 } }),
       uiButton({ id: `rewards.collect.${entry.id}`, label: entry.state === 'pending' ? 'Collecting' : entry.state === 'collected' ? 'Collected' : entry.items.length === 0 && entry.state !== 'broken' ? 'Dismiss' : 'Collect',
         ariaLabel: `Collect ${sentenceCase(entry.title)}`, tone: 'success', disabled: entry.state !== 'open', layout: { width: uiFixed(TAKE), height: uiFixed(room.touch ? 28 : 20), padding: 0, shrink: 0 }, onPress: () => options.onCollect(entry.id) })]),
+    inked(`${entry.experience} combat experience already earned`, 'muted'),
     entry.state === 'broken' ? inked('What lies here cannot be read. It is not lost.', 'bad') : entry.items.length === 0 ? inked('No goods this time.', 'muted')
-      : uiFlex({ direction: 'row', gap: 4, wrap: true, alignSelf: 'stretch', shrink: 0 }, entry.items.map(goods)),
+      : uiFlex({ direction: 'row', gap: 4, wrap: true, alignSelf: 'stretch', shrink: 0 }, entry.items.map(item => goods(item, across(entry.items)))),
     ...(entry.trouble ? [inked(entry.trouble, 'bad')] : [])] });
   const page = uiScrollArea({ id: 'rewards.page', label: 'Rewards', width: 'grow', height: 'fit', gap: 4, padding: { right: 8 }, shrink: 1 });
   const body = uiFlex({ direction: 'column', gap: 6, shrink: 0 }, [page]);
   const window = uiWindow({ id: 'rewards-window', title: 'Expedition rewards', frame: 'crate', onClose: options.onClose, children: [body] });
   const find = (from: UiElement, id: string): UiElement | undefined => { for (const child of from.children) { if (child.id === id && !child.disabled) return child; const found = find(child, id); if (found) return found; } return undefined; };
-  const show = (): void => {
-    const now = JSON.stringify([model, room]); if (now === shown) return; shown = now;
+  const show = (): void => withPixelTextZoom(room.zoom, fill), fill = (): void => {
+    const now = JSON.stringify([model, room, pixelTextKey()]); if (now === shown) return; shown = now;
     const held = options.focused?.();
     for (const child of [...page.children]) child.dispose();
     const { rewards } = model;
@@ -66,6 +70,6 @@ export function uiRewardsWindow(options: UiRewardsWindowOptions): UiRewardsWindo
   window.focusable = true; arrange();
   return Object.assign(window, {
     updateRewards(next: UiRewardsModel) { model = next; show(); },
-    arrangeRewards(width: number, height: number, touch: boolean) { if (width === room.width && height === room.height && touch === room.touch) return; room = { width, height, touch }; arrange(); },
+    arrangeRewards(width: number, height: number, touch: boolean, zoom = 1) { if (width === room.width && height === room.height && touch === room.touch && zoom === room.zoom) { show(); return; } room = { width, height, touch, zoom }; arrange(); },
   });
 }
