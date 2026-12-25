@@ -554,444 +554,6 @@
     ]
   },
   {
-    "id": "space:old_drains",
-    "kind": "space",
-    "schemaVersion": 1,
-    "spaceId": 65499,
-    "name": "Old Drains",
-    "sizeTiles": 32,
-    "generator": "room_plan",
-    "environment": "indoor",
-    "ambient": {
-      "r": 92,
-      "g": 102,
-      "b": 122
-    },
-    "weather": false,
-    "audioBed": "homestead",
-    "roomPlan": {
-      "arrival": [
-        4,
-        9
-      ],
-      "exit": [
-        4,
-        8
-      ],
-      "rooms": [
-        {
-          "id": "tunnel",
-          "shapes": [
-            [
-              32,
-              122,
-              480,
-              264
-            ]
-          ],
-          "height": 50,
-          "wall": "drain_brick",
-          "floor": "drain_paving"
-        }
-      ],
-      "doors": [],
-      "things": [
-        {
-          "object": "object:old_drains_water_west",
-          "at": [
-            87,
-            218
-          ]
-        },
-        {
-          "object": "object:old_drains_water_middle",
-          "at": [
-            294,
-            218
-          ]
-        },
-        {
-          "object": "object:old_drains_water_east",
-          "at": [
-            463,
-            218
-          ]
-        },
-        {
-          "object": "object:old_drains_water_side",
-          "at": [
-            355,
-            171
-          ]
-        },
-        {
-          "object": "object:old_drains_plank",
-          "at": [
-            150,
-            219
-          ]
-        },
-        {
-          "object": "object:old_drains_plank",
-          "at": [
-            438,
-            219
-          ]
-        },
-        {
-          "object": "object:old_drains_rungs",
-          "at": [
-            72,
-            123
-          ],
-          "up": 4
-        },
-        {
-          "object": "object:old_drains_rungs",
-          "at": [
-            440,
-            123
-          ],
-          "up": 4
-        },
-        {
-          "object": "object:old_drains_pipe",
-          "at": [
-            117,
-            123
-          ]
-        },
-        {
-          "object": "object:old_drains_pipe",
-          "at": [
-            405,
-            123
-          ]
-        },
-        {
-          "object": "object:old_drains_grate",
-          "at": [
-            355,
-            123
-          ]
-        },
-        {
-          "object": "object:old_drains_wheel",
-          "at": [
-            240,
-            123
-          ],
-          "up": 10
-        },
-        {
-          "object": "object:furniture_old_drains_niche",
-          "at": [
-            282,
-            123
-          ],
-          "up": 20
-        },
-        {
-          "object": "object:furniture_old_drains_niche",
-          "at": [
-            186,
-            123
-          ],
-          "up": 20
-        },
-        {
-          "object": "object:furniture_old_drains_lantern",
-          "at": [
-            100,
-            143
-          ]
-        },
-        {
-          "object": "object:furniture_old_drains_crate",
-          "at": [
-            162,
-            143
-          ]
-        },
-        {
-          "object": "object:furniture_old_drains_crate",
-          "at": [
-            181,
-            146
-          ]
-        },
-        {
-          "object": "object:furniture_old_drains_barrel",
-          "at": [
-            204,
-            142
-          ]
-        },
-        {
-          "object": "object:furniture_old_drains_rope",
-          "at": [
-            222,
-            146
-          ]
-        },
-        {
-          "object": "object:furniture_old_drains_bench",
-          "at": [
-            282,
-            143
-          ]
-        },
-        {
-          "object": "object:furniture_old_drains_barrel",
-          "at": [
-            414,
-            166
-          ]
-        },
-        {
-          "object": "object:furniture_old_drains_barrel",
-          "at": [
-            462,
-            146
-          ]
-        },
-        {
-          "object": "object:furniture_old_drains_crate",
-          "at": [
-            461,
-            161
-          ]
-        },
-        {
-          "object": "object:old_drains_driftwood",
-          "at": [
-            272,
-            203
-          ]
-        },
-        {
-          "object": "object:old_drains_driftwood_small",
-          "at": [
-            212,
-            244
-          ]
-        },
-        {
-          "object": "object:old_drains_driftwood_small",
-          "at": [
-            392,
-            206
-          ]
-        },
-        {
-          "object": "object:old_drains_drip",
-          "at": [
-            208,
-            168
-          ]
-        },
-        {
-          "object": "object:old_drains_drip",
-          "at": [
-            320,
-            166
-          ]
-        },
-        {
-          "object": "object:old_drains_drip",
-          "at": [
-            118,
-            254
-          ]
-        },
-        {
-          "object": "object:old_drains_drip",
-          "at": [
-            384,
-            250
-          ]
-        },
-        {
-          "object": "object:old_drains_rat",
-          "at": [
-            232,
-            248
-          ]
-        },
-        {
-          "object": "object:old_drains_rat",
-          "at": [
-            330,
-            142
-          ]
-        },
-        {
-          "object": "object:furniture_old_drains_barrel",
-          "at": [
-            466,
-            258
-          ]
-        },
-        {
-          "object": "object:furniture_old_drains_crate",
-          "at": [
-            448,
-            260
-          ]
-        },
-        {
-          "object": "object:furniture_old_drains_barrel",
-          "at": [
-            44,
-            240
-          ]
-        },
-        {
-          "object": "object:furniture_old_drains_lantern",
-          "at": [
-            300,
-            238
-          ]
-        },
-        {
-          "object": "object:furniture_old_drains_bench",
-          "at": [
-            330,
-            236
-          ]
-        },
-        {
-          "object": "object:furniture_old_drains_crate",
-          "at": [
-            356,
-            240
-          ]
-        },
-        {
-          "object": "object:furniture_old_drains_rope",
-          "at": [
-            180,
-            238
-          ]
-        },
-        {
-          "object": "object:furniture_old_drains_barrel",
-          "at": [
-            44,
-            256
-          ]
-        }
-      ],
-      "lamps": [
-        {
-          "at": [
-            72,
-            140
-          ],
-          "radius": 64,
-          "light": "day",
-          "strength": 900
-        },
-        {
-          "at": [
-            440,
-            140
-          ],
-          "radius": 60,
-          "light": "day",
-          "strength": 860
-        },
-        {
-          "at": [
-            107,
-            124
-          ],
-          "radius": 62,
-          "light": "warm",
-          "strength": 860
-        },
-        {
-          "at": [
-            186,
-            100
-          ],
-          "radius": 46,
-          "light": "warm",
-          "strength": 800
-        },
-        {
-          "at": [
-            282,
-            100
-          ],
-          "radius": 50,
-          "light": "warm",
-          "strength": 850
-        },
-        {
-          "at": [
-            307,
-            218
-          ],
-          "radius": 62,
-          "light": "warm",
-          "strength": 860
-        },
-        {
-          "at": [
-            118,
-            158
-          ],
-          "radius": 38,
-          "light": "day",
-          "strength": 300
-        }
-      ]
-    },
-    "portals": [
-      {
-        "runtimeId": "4294966612",
-        "portalKind": "old_drains_enter",
-        "fromSpace": "space:island",
-        "fromTileX": 203,
-        "fromTileY": 401,
-        "toSpace": "space:old_drains",
-        "toTileX": 4,
-        "toTileY": 9
-      },
-      {
-        "runtimeId": "4294966613",
-        "portalKind": "old_drains_exit",
-        "fromSpace": "space:old_drains",
-        "fromTileX": 4,
-        "fromTileY": 8,
-        "toSpace": "space:island",
-        "toTileX": 203,
-        "toTileY": 402
-      },
-      {
-        "runtimeId": "4294966614",
-        "portalKind": "old_drains_green_enter",
-        "fromSpace": "space:island",
-        "fromTileX": 162,
-        "fromTileY": 396,
-        "toSpace": "space:old_drains",
-        "toTileX": 27,
-        "toTileY": 9
-      },
-      {
-        "runtimeId": "4294966615",
-        "portalKind": "old_drains_green_exit",
-        "fromSpace": "space:old_drains",
-        "fromTileX": 27,
-        "fromTileY": 8,
-        "toSpace": "space:island",
-        "toTileX": 162,
-        "toTileY": 397
-      }
-    ]
-  },
-  {
     "id": "space:bob_farmhouse",
     "kind": "space",
     "schemaVersion": 1,
@@ -9367,6 +8929,488 @@
           1,
           0
         ]
+      }
+    ]
+  },
+  {
+    "id": "space:old_drains",
+    "kind": "space",
+    "schemaVersion": 1,
+    "spaceId": 65499,
+    "name": "Old Drains",
+    "sizeTiles": 32,
+    "generator": "room_plan",
+    "environment": "indoor",
+    "ambient": {
+      "r": 112,
+      "g": 120,
+      "b": 136
+    },
+    "weather": false,
+    "audioBed": "homestead",
+    "roomPlan": {
+      "night": [
+        80,
+        90,
+        116
+      ],
+      "arrival": [
+        4,
+        9
+      ],
+      "exit": [
+        4,
+        8
+      ],
+      "rooms": [
+        {
+          "id": "tunnel",
+          "shapes": [
+            [
+              32,
+              122,
+              480,
+              264
+            ]
+          ],
+          "height": 50,
+          "wall": "drain_brick",
+          "floor": "drain_paving"
+        }
+      ],
+      "doors": [],
+      "things": [
+        {
+          "object": "object:old_drains_water_west",
+          "at": [
+            87,
+            218
+          ]
+        },
+        {
+          "object": "object:old_drains_water_middle",
+          "at": [
+            294,
+            218
+          ]
+        },
+        {
+          "object": "object:old_drains_water_east",
+          "at": [
+            463,
+            218
+          ]
+        },
+        {
+          "object": "object:old_drains_water_side",
+          "at": [
+            355,
+            171
+          ]
+        },
+        {
+          "object": "object:old_drains_plank",
+          "at": [
+            150,
+            219
+          ]
+        },
+        {
+          "object": "object:old_drains_plank",
+          "at": [
+            438,
+            219
+          ]
+        },
+        {
+          "object": "object:old_drains_rungs",
+          "at": [
+            72,
+            123
+          ],
+          "up": 4
+        },
+        {
+          "object": "object:old_drains_rungs",
+          "at": [
+            440,
+            123
+          ],
+          "up": 4
+        },
+        {
+          "object": "object:old_drains_pipe",
+          "at": [
+            117,
+            123
+          ]
+        },
+        {
+          "object": "object:old_drains_pipe",
+          "at": [
+            405,
+            123
+          ]
+        },
+        {
+          "object": "object:old_drains_grate",
+          "at": [
+            355,
+            123
+          ]
+        },
+        {
+          "object": "object:old_drains_wheel",
+          "at": [
+            240,
+            123
+          ],
+          "up": 10
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            282,
+            123
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_niche",
+          "at": [
+            186,
+            123
+          ],
+          "up": 20
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            100,
+            143
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_crate",
+          "at": [
+            162,
+            143
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_crate",
+          "at": [
+            181,
+            146
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_barrel",
+          "at": [
+            204,
+            142
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_rope",
+          "at": [
+            222,
+            146
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_bench",
+          "at": [
+            282,
+            143
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_barrel",
+          "at": [
+            414,
+            166
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_barrel",
+          "at": [
+            462,
+            146
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_crate",
+          "at": [
+            461,
+            161
+          ]
+        },
+        {
+          "object": "object:old_drains_driftwood",
+          "at": [
+            272,
+            203
+          ]
+        },
+        {
+          "object": "object:old_drains_driftwood_small",
+          "at": [
+            212,
+            244
+          ]
+        },
+        {
+          "object": "object:old_drains_driftwood_small",
+          "at": [
+            392,
+            206
+          ]
+        },
+        {
+          "object": "object:old_drains_drip",
+          "at": [
+            208,
+            168
+          ]
+        },
+        {
+          "object": "object:old_drains_drip",
+          "at": [
+            320,
+            166
+          ]
+        },
+        {
+          "object": "object:old_drains_drip",
+          "at": [
+            118,
+            254
+          ]
+        },
+        {
+          "object": "object:old_drains_drip",
+          "at": [
+            384,
+            250
+          ]
+        },
+        {
+          "object": "object:old_drains_rat",
+          "at": [
+            232,
+            248
+          ]
+        },
+        {
+          "object": "object:old_drains_rat",
+          "at": [
+            330,
+            142
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_barrel",
+          "at": [
+            466,
+            258
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_crate",
+          "at": [
+            448,
+            260
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_barrel",
+          "at": [
+            44,
+            240
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            300,
+            238
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_bench",
+          "at": [
+            330,
+            236
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_crate",
+          "at": [
+            356,
+            240
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_rope",
+          "at": [
+            180,
+            238
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_barrel",
+          "at": [
+            44,
+            256
+          ]
+        },
+        {
+          "object": "object:furniture_old_drains_lantern",
+          "at": [
+            386,
+            146
+          ]
+        }
+      ],
+      "lamps": [
+        {
+          "at": [
+            72,
+            146
+          ],
+          "radius": 96,
+          "light": "day",
+          "strength": 1000,
+          "when": "day"
+        },
+        {
+          "at": [
+            72,
+            140
+          ],
+          "radius": 58,
+          "light": "day",
+          "strength": 620,
+          "when": "night"
+        },
+        {
+          "at": [
+            440,
+            146
+          ],
+          "radius": 96,
+          "light": "day",
+          "strength": 1000,
+          "when": "day"
+        },
+        {
+          "at": [
+            440,
+            140
+          ],
+          "radius": 58,
+          "light": "day",
+          "strength": 620,
+          "when": "night"
+        },
+        {
+          "at": [
+            107,
+            136
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 1000
+        },
+        {
+          "at": [
+            186,
+            100
+          ],
+          "radius": 46,
+          "light": "warm",
+          "strength": 800
+        },
+        {
+          "at": [
+            282,
+            100
+          ],
+          "radius": 50,
+          "light": "warm",
+          "strength": 850
+        },
+        {
+          "at": [
+            307,
+            224
+          ],
+          "radius": 84,
+          "light": "warm",
+          "strength": 1000
+        },
+        {
+          "at": [
+            393,
+            138
+          ],
+          "radius": 80,
+          "light": "warm",
+          "strength": 1000
+        },
+        {
+          "at": [
+            118,
+            158
+          ],
+          "radius": 38,
+          "light": "day",
+          "strength": 300,
+          "when": "day"
+        }
+      ]
+    },
+    "portals": [
+      {
+        "runtimeId": "4294966612",
+        "portalKind": "old_drains_enter",
+        "fromSpace": "space:island",
+        "fromTileX": 203,
+        "fromTileY": 401,
+        "toSpace": "space:old_drains",
+        "toTileX": 4,
+        "toTileY": 9
+      },
+      {
+        "runtimeId": "4294966613",
+        "portalKind": "old_drains_exit",
+        "fromSpace": "space:old_drains",
+        "fromTileX": 4,
+        "fromTileY": 8,
+        "toSpace": "space:island",
+        "toTileX": 203,
+        "toTileY": 402
+      },
+      {
+        "runtimeId": "4294966614",
+        "portalKind": "old_drains_green_enter",
+        "fromSpace": "space:island",
+        "fromTileX": 162,
+        "fromTileY": 396,
+        "toSpace": "space:old_drains",
+        "toTileX": 27,
+        "toTileY": 9
+      },
+      {
+        "runtimeId": "4294966615",
+        "portalKind": "old_drains_green_exit",
+        "fromSpace": "space:old_drains",
+        "fromTileX": 27,
+        "fromTileY": 8,
+        "toSpace": "space:island",
+        "toTileX": 162,
+        "toTileY": 397
       }
     ]
   },
