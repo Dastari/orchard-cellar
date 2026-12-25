@@ -503,7 +503,7 @@
     "prop_old_drains_barrel": { "line": 0, "height": 16, "feet": [[-7, -9, 7, 1]] },
     "prop_old_drains_bench": { "line": 0, "height": 9, "feet": [[-15, -7, 15, 0]] },
     "prop_old_drains_crate": { "line": 0, "height": 14, "feet": [[-9, -8, 9, 0]] },
-    "prop_old_drains_great_barrel": { "line": 0, "height": 34, "feet": [[-15, -20, 15, 0]], "solid": true },
+    "prop_old_drains_great_barrel": { "line": 0, "height": 28, "feet": [[-15, -20, 15, 0]], "solid": true },
     "prop_old_drains_lantern": { "line": 0, "height": 27, "feet": [[-5, -7, 5, 1]] },
     "prop_old_drains_rope": { "line": 0, "height": 8, "feet": [[-7, -7, 13, 0]] },
     "prop_old_drains_water_east": { "line": 0, "height": 0, "feet": [[-16.5, -47, 16.5, 0]], "flat": true },
