@@ -502,7 +502,7 @@
     "prop_home_shore_stove": { "line": 0, "height": 74, "feet": [[-10, -9, 18, 0]] },
     "prop_inn_hearth": { "line": 0, "height": 61, "feet": [[-32, -10, 32, 0]] },
     "prop_inn_bar": { "line": 0, "height": 33, "feet": [[-42, -9, 42, 0]] },
-    "prop_inn_bar_shelf": { "line": 0, "height": 58, "feet": [[-33, -9, 33, 0]] },
+    "prop_inn_bar_shelf": { "line": 0, "height": 63, "feet": [[-33, -9, 33, 0]] },
     "prop_inn_dining_table": { "line": 0, "height": 19, "feet": [[-37, -11, 37, 0]] },
     "prop_inn_stool": { "line": 0, "height": 11, "feet": [[-5, -7, 5, 0]] },
     "prop_inn_cat": { "line": 0, "height": 11, "feet": [[-12, -10, 12, 0]] },
