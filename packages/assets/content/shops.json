@@ -174,6 +174,18 @@
         "item": "item:grape_seeds"
       },
       {
+        "item": "item:red_vine_cutting"
+      },
+      {
+        "item": "item:white_vine_cutting"
+      },
+      {
+        "item": "item:golden_vine_cutting"
+      },
+      {
+        "item": "item:pruning_shears"
+      },
+      {
         "item": "item:fireleaf_seeds"
       },
       {
@@ -535,6 +547,27 @@
       },
       {
         "item": "item:clay"
+      },
+      {
+        "item": "item:fishing_smack"
+      },
+      {
+        "item": "item:mail_cutter"
+      },
+      {
+        "item": "item:trading_ketch"
+      },
+      {
+        "item": "item:storm_sail"
+      },
+      {
+        "item": "item:broad_rudder"
+      },
+      {
+        "item": "item:copper_sheathing"
+      },
+      {
+        "item": "item:stern_lantern"
       }
     ],
     "currency": {
@@ -1260,6 +1293,9 @@
       },
       {
         "item": "item:smoked_glass"
+      },
+      {
+        "item": "item:sea_chart"
       },
       {
         "item": "item:wool"

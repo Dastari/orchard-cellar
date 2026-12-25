@@ -16,7 +16,7 @@ export type WorkshopOp = Command['op'] | 'belts';
  */
 const LEAST: Readonly<Record<WorkshopOp, WorkshopRole>> = {
   crank: 'visitor', deposit: 'visitor',
-  withdraw: 'worker', start: 'worker', stop: 'worker', choose: 'worker',
+  withdraw: 'worker', start: 'worker', stop: 'worker', choose: 'worker', pick: 'worker',
   place: 'builder', belts: 'builder', remove: 'builder',
   boost: 'owner',
 };

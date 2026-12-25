@@ -1,0 +1,73 @@
+{
+  "name": "icon_skill_tailor_silkcraft",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "5555333333333555",
+        "5533339999900355",
+        "5533c888800060a5",
+        "5333888802206603",
+        "333c88022aa0bb03",
+        "33c8022aa2220660",
+        "330022a222441060",
+        "5366022244411083",
+        "536662244110d893",
+        "530bb04110000000",
+        "50066010dd114220",
+        "0741600001147274",
+        "7411422741172241",
+        "4114722411422741",
+        "1114227114727411",
+        "1147271114274111"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1a0818",
+    "1": "#5a2a7a",
+    "2": "#fbdcff",
+    "3": "#0b1530",
+    "4": "#9a58b8",
+    "5": "#060a1a",
+    "6": "#f4c07a",
+    "7": "#d898e0",
+    "8": "#333e67",
+    "9": "#2d2f51",
+    "a": "#ffffff",
+    "b": "#7a3a2a",
+    "c": "#12274a",
+    "d": "#3b537b"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "trades-skills.png",
+  "sourcePath": "art/custom/trades-skills.png",
+  "sourceRegion": [
+    64,
+    16,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.tailor_silkcraft",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

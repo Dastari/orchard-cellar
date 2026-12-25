@@ -87,11 +87,11 @@ describe('tracks and lanes', () => {
   });
   it('keeps the trades without skills in sight as later, and shows Sailing only with its skills', () => {
     const lanes = skillLanesOf('explorer', nodes), sailing = nodes.some(node => node.id.startsWith('sail_'));
-    expect(lanes.filter(lane => lane.later).map(lane => lane.name)).toEqual(['Smithing', 'Leather', 'Tailoring', 'Woodwork', 'Jewels']);
+    expect(lanes.filter(lane => lane.later).map(lane => lane.name)).toEqual([]);
     expect(lanes.some(lane => lane.id === 'sailing')).toBe(sailing);
     const legs: SkillNodeDefinition = { ...nodes.find(node => node.id === 'trailblazer')!, id: 'sail_legs', name: 'Sea Legs', connects: ['explorer_root'] };
     expect(skillLanesOf('explorer', [...nodes, legs]).map(lane => lane.id)).toContain('sailing');
-    expect(skillRoadIds('explorer', [...nodes, legs])).toEqual(['way', 'sailing']);
+    expect(skillRoadIds('explorer', [...nodes, legs])).toEqual(['way', 'sailing', 'smithing', 'leather', 'tailor', 'wood', 'jewel']);
   });
   it('knows no ichor road: its look is being drawn again', () => { expect(Object.keys(SKILL_ROAD_PLACES).filter((id): id is SkillRoadId => id.includes('ichor'))).toEqual([]); });
 });
