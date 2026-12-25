@@ -36,8 +36,9 @@ const round = (value: number) => Math.round(value * 10) / 10;
 let worldTick = (): bigint | undefined => undefined;
 /** Waits in the time of the world: on a busy computer it runs slower than the clock on the wall, and ships with it. A world that stands still fails after six times as long. */
 async function until(label: string, check: () => boolean, timeoutMs = 60_000): Promise<void> {
-  const from = Date.now(), first = worldTick();
+  const from = Date.now(), first = worldTick(); let told = 0;
   for (; !check(); await sleep(40)) {
+    if (Date.now() - from > (told + 1) * 20_000) { told += 1; console.log(`  still waiting for ${label}:`, { seconds: told * 20, ticks: [owner, guest].map(({ world }) => world?.connection.db.worldClock.id.find(0)?.authorityTick), from: first }); }
     const wall = Date.now() - from, now = worldTick(), gone = first === undefined || now === undefined ? wall : Number(now - first) * AUTHORITY_TICK_MS;
     if (gone > timeoutMs || wall > timeoutMs * 6) throw Error(`Timeout waiting for ${label}: ${wall} ms, ${gone} ms in the world`);
   }
@@ -236,6 +237,8 @@ async function run(): Promise<void> {
 
   // --- Both arrive -----------------------------------------------------------------------------------------------------------
   await until('both ships at the Orchard quay', () => guest.pilot!.arrived && owner.pilot!.arrived, 150_000);
+  // An arrived pilot has only given the order to stop. A slow world hears it later, so the ships are waited for and not the wall clock.
+  await until('both ships to lie still', () => [guest, owner].every(({ row, helm }) => row?.speed === 0 && helm.state?.speed === 0), 15_000);
   await sleep(600);
   for (const who of [guest, owner]) {
     const { x, y, heading, speed } = who.row!, there = who.helm.state!;
