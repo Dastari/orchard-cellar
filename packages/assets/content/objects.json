@@ -32120,6 +32120,106 @@
     }
   },
   {
+    "id": "object:joiners_bench",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Joiner's Bench",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "station.joiner",
+          "motion.saw"
+        ]
+      },
+      "sprite": {
+        "asset": "automation_joiners_bench",
+        "animationByState": {
+          "default": "idle"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:joiners_bench",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ]
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "work": {
+          "type": "enum",
+          "default": "idle",
+          "values": [
+            "idle",
+            "working",
+            "done",
+            "blocked"
+          ]
+        }
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "reachTiles": 1.5,
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:bench"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:bench"
+      },
+      "overrides": [
+        {
+          "when": {
+            "work": "working"
+          },
+          "sprite": {
+            "animation": "run"
+          }
+        },
+        {
+          "when": {
+            "work": "done"
+          },
+          "sprite": {
+            "animation": "done"
+          }
+        }
+      ],
+      "carry": {
+        "mode": "preserve_entity"
+      }
+    }
+  },
+  {
     "id": "object:lantern",
     "kind": "object",
     "schemaVersion": 1,
@@ -34578,6 +34678,106 @@
     }
   },
   {
+    "id": "object:steam_box",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Steam Box",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "station.steam_box",
+          "motion.stir"
+        ]
+      },
+      "sprite": {
+        "asset": "automation_steam_box",
+        "animationByState": {
+          "default": "idle"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:steam_box",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ]
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "work": {
+          "type": "enum",
+          "default": "idle",
+          "values": [
+            "idle",
+            "working",
+            "done",
+            "blocked"
+          ]
+        }
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "reachTiles": 1.5,
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:bench"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:bench"
+      },
+      "overrides": [
+        {
+          "when": {
+            "work": "working"
+          },
+          "sprite": {
+            "animation": "run"
+          }
+        },
+        {
+          "when": {
+            "work": "done"
+          },
+          "sprite": {
+            "animation": "done"
+          }
+        }
+      ],
+      "carry": {
+        "mode": "preserve_entity"
+      }
+    }
+  },
+  {
     "id": "object:tailors_table",
     "kind": "object",
     "schemaVersion": 1,
@@ -34767,6 +34967,106 @@
         "liquor3": {
           "type": "counter",
           "default": 0
+        }
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "reachTiles": 1.5,
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:bench"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:bench"
+      },
+      "overrides": [
+        {
+          "when": {
+            "work": "working"
+          },
+          "sprite": {
+            "animation": "run"
+          }
+        },
+        {
+          "when": {
+            "work": "done"
+          },
+          "sprite": {
+            "animation": "done"
+          }
+        }
+      ],
+      "carry": {
+        "mode": "preserve_entity"
+      }
+    }
+  },
+  {
+    "id": "object:treadle_lathe",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Treadle Lathe",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted",
+          "station.lathe",
+          "motion.turn"
+        ]
+      },
+      "sprite": {
+        "asset": "automation_treadle_lathe",
+        "animationByState": {
+          "default": "idle"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": true
+      },
+      "placement": {
+        "item": "item:treadle_lathe",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ]
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        },
+        "work": {
+          "type": "enum",
+          "default": "idle",
+          "values": [
+            "idle",
+            "working",
+            "done",
+            "blocked"
+          ]
         }
       },
       "interactions": [

@@ -1,0 +1,65 @@
+{
+  "name": "item_fine_casket",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "......1111......",
+        "...1113300111...",
+        "..133330000001..",
+        ".13333000000001.",
+        "1333300000000001",
+        "1222222222222221",
+        "944444a44a777779",
+        ".12222244222221.",
+        ".10000244200061.",
+        ".10000588500061.",
+        ".10000555500061.",
+        ".10000055000061.",
+        ".10000000000061.",
+        ".11111111111111.",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#bf5238",
+    "1": "#260a18",
+    "2": "#360f1e",
+    "3": "#f7b077",
+    "4": "#ffffff",
+    "5": "#ffdc82",
+    "6": "#66202a",
+    "7": "#abbcd6",
+    "8": "#3a1a1c",
+    "9": "#1c1b36",
+    "a": "#2a2a4c"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_fine_casket.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_fine_casket.hd2.png"
+}

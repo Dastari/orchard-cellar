@@ -759,6 +759,32 @@
     ]
   },
   {
+    "id": "recipe:bent_wood",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 3,
+    "workSeconds": 14,
+    "output": {
+      "item": "item:bent_wood",
+      "count": 2
+    },
+    "stationRequirement": {
+      "objectTag": "station.steam_box"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:beam",
+        "count": 1
+      },
+      {
+        "item": "item:stick",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "recipe:blue_dye",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -2022,6 +2048,37 @@
       [
         "item:wood"
       ]
+    ]
+  },
+  {
+    "id": "recipe:coat_hook",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 5,
+    "blows": {
+      "draw": 1,
+      "flatten": 1,
+      "bend": 2,
+      "punch": 1
+    },
+    "output": {
+      "item": "item:coat_hook",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:iron_piece",
+        "count": 2
+      },
+      {
+        "item": "item:nails",
+        "count": 2
+      }
     ]
   },
   {
@@ -3388,6 +3445,45 @@
     ]
   },
   {
+    "id": "recipe:fine_casket",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 24,
+    "workSeconds": 34,
+    "tradeRanks": 5,
+    "output": {
+      "item": "item:fine_casket",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.joiner"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:plank",
+        "count": 4
+      },
+      {
+        "item": "item:bent_wood",
+        "count": 2
+      },
+      {
+        "item": "item:turned_handle",
+        "count": 2
+      },
+      {
+        "item": "item:linen_cloth",
+        "count": 1
+      },
+      {
+        "item": "item:silver_filigree",
+        "count": 2
+      }
+    ]
+  },
+  {
     "id": "recipe:fine_chain",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -3441,6 +3537,46 @@
       {
         "item": "item:feather",
         "count": 4
+      }
+    ]
+  },
+  {
+    "id": "recipe:fine_lantern_bracket",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 30,
+    "blows": {
+      "draw": 4,
+      "flatten": 2,
+      "bend": 4,
+      "punch": 2
+    },
+    "tradeRanks": 5,
+    "output": {
+      "item": "item:fine_lantern_bracket",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:iron_plate",
+        "count": 1
+      },
+      {
+        "item": "item:iron_rod",
+        "count": 1
+      },
+      {
+        "item": "item:chain_links",
+        "count": 2
+      },
+      {
+        "item": "item:silver_filigree",
+        "count": 1
       }
     ]
   },
@@ -17456,6 +17592,79 @@
     ]
   },
   {
+    "id": "recipe:join_barrel",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 9,
+    "workSeconds": 34,
+    "output": {
+      "item": "item:barrel",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.joiner"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:plank",
+        "count": 6
+      },
+      {
+        "item": "item:nails",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "recipe:join_chest",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 9,
+    "workSeconds": 34,
+    "output": {
+      "item": "item:chest",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.joiner"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:plank",
+        "count": 8
+      }
+    ]
+  },
+  {
+    "id": "recipe:joiners_bench",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:joiners_bench",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:plank",
+        "item:plank"
+      ],
+      [
+        "item:beam",
+        "item:plank",
+        "item:beam"
+      ]
+    ]
+  },
+  {
     "id": "recipe:kettle_hat",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -18164,6 +18373,53 @@
     ]
   },
   {
+    "id": "recipe:masters_cabinet",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 60,
+    "workSeconds": 50,
+    "tradeRanks": 10,
+    "output": {
+      "item": "item:masters_cabinet",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.joiner"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:plank",
+        "count": 10
+      },
+      {
+        "item": "item:pole_shaft",
+        "count": 4
+      },
+      {
+        "item": "item:turned_handle",
+        "count": 6
+      },
+      {
+        "item": "item:bent_wood",
+        "count": 4
+      },
+      {
+        "item": "item:glass_pane",
+        "count": 2
+      },
+      {
+        "item": "item:silver_filigree",
+        "count": 2
+      },
+      {
+        "item": "item:gold_filigree",
+        "count": 1
+      }
+    ]
+  },
+  {
     "id": "recipe:masters_egg",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -18195,6 +18451,42 @@
       {
         "item": "item:cut_emerald",
         "count": 2
+      }
+    ]
+  },
+  {
+    "id": "recipe:masters_rose",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 80,
+    "blows": {
+      "draw": 5,
+      "flatten": 7,
+      "bend": 8,
+      "punch": 3
+    },
+    "tradeRanks": 14,
+    "output": {
+      "item": "item:masters_rose",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:steel_bar",
+        "count": 2
+      },
+      {
+        "item": "item:copper_plate",
+        "count": 1
+      },
+      {
+        "item": "item:gold_filigree",
+        "count": 1
       }
     ]
   },
@@ -19046,6 +19338,28 @@
       {
         "item": "item:wood",
         "count": 1
+      }
+    ]
+  },
+  {
+    "id": "recipe:pole_shaft",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 3,
+    "workSeconds": 8,
+    "output": {
+      "item": "item:pole_shaft",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.lathe"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:wood",
+        "count": 2
       }
     ]
   },
@@ -21363,6 +21677,36 @@
     ]
   },
   {
+    "id": "recipe:steam_box",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:steam_box",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:plank",
+        "item:copper_plate",
+        "item:plank"
+      ],
+      [
+        "item:plank",
+        "item:copper_plate",
+        "item:plank"
+      ],
+      [
+        "item:stone",
+        null,
+        "item:stone"
+      ]
+    ]
+  },
+  {
     "id": "recipe:steel_axe",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -22205,6 +22549,31 @@
     ]
   },
   {
+    "id": "recipe:treadle_lathe",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:treadle_lathe",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:beam",
+        "item:rope",
+        "item:beam"
+      ],
+      [
+        "item:plank",
+        "item:wood",
+        "item:plank"
+      ]
+    ]
+  },
+  {
     "id": "recipe:tricorn",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -22303,6 +22672,50 @@
         null,
         "item:linen_cloth"
       ]
+    ]
+  },
+  {
+    "id": "recipe:turned_bowl",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 5,
+    "workSeconds": 14,
+    "output": {
+      "item": "item:turned_bowl",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.lathe"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:wood",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": "recipe:turned_handle",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 2,
+    "workSeconds": 7,
+    "output": {
+      "item": "item:turned_handle",
+      "count": 3
+    },
+    "stationRequirement": {
+      "objectTag": "station.lathe"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:wood",
+        "count": 2
+      }
     ]
   },
   {

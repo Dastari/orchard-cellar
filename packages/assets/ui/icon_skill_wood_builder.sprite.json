@@ -1,0 +1,69 @@
+{
+  "name": "icon_skill_wood_builder",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "3333111002111333",
+        "3311222042211113",
+        "1112225054221113",
+        "1112254005422211",
+        "1122540000542211",
+        "1125408008054221",
+        "1254000000005421",
+        "1040000000000501",
+        "1100904005090021",
+        "3100040000500011",
+        "3105422002254013",
+        "3300122002110013",
+        "3300111000000000",
+        "0000000007770070",
+        "0000000000066666",
+        "6000000000006666"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1a0818",
+    "1": "#38397a",
+    "2": "#6c5290",
+    "3": "#1a2150",
+    "4": "#aa5e34",
+    "5": "#fbd08c",
+    "6": "#2c7a4c",
+    "7": "#5cb060",
+    "8": "#ea9a7a",
+    "9": "#b26f8c"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "trades-skills.png",
+  "sourcePath": "art/custom/trades-skills.png",
+  "sourceRegion": [
+    48,
+    48,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.wood_builder",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

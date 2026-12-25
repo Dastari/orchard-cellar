@@ -1,0 +1,72 @@
+{
+  "name": "icon_skill_wood_joinery",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "2222222333332222",
+        "2223333555333222",
+        "2233335555000000",
+        "0000005005000111",
+        "4114111100050161",
+        "1111441400a80616",
+        "1111100007080111",
+        "4444407bc0110111",
+        "4444107008000111",
+        "1111111400050616",
+        "4444411100a50111",
+        "1111144409050111",
+        "1141109000100666",
+        "0000022333000000",
+        "2222333333322222",
+        "2222222222222222"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1a0818",
+    "1": "#f4c07a",
+    "2": "#12264e",
+    "3": "#1e4876",
+    "4": "#aa5e34",
+    "5": "#34749a",
+    "6": "#c88848",
+    "7": "#5f695c",
+    "8": "#68a4ac",
+    "9": "#1f3d59",
+    "a": "#ffffff",
+    "b": "#b4cca0",
+    "c": "#f4e2a0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "trades-skills.png",
+  "sourcePath": "art/custom/trades-skills.png",
+  "sourceRegion": [
+    32,
+    48,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.wood_joinery",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

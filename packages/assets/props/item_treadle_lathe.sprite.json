@@ -1,0 +1,73 @@
+{
+  "name": "item_treadle_lathe",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".00..........00.",
+        "0320..4.....0820",
+        "0320.4c44.c.0820",
+        "03204cccc4c40820",
+        "035daaaaaaaad520",
+        "035d99999999d520",
+        "03204eee9dg40820",
+        "0320.4e4dig.0820",
+        "1551111111b11551",
+        "1666666666bbf661",
+        "1777777777fbbf71",
+        "110501111111bb11",
+        ".0380003380.0h0.",
+        ".035380000..050.",
+        ".08000......080."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#241022",
+    "1": "#260f1c",
+    "2": "#55272f",
+    "3": "#a65c3e",
+    "4": "#34191f",
+    "5": "#30162a",
+    "6": "#b06436",
+    "7": "#86412b",
+    "8": "#7d3e34",
+    "9": "#d9ac6d",
+    "a": "#f0d093",
+    "b": "#cb8430",
+    "c": "#fff0c4",
+    "d": "#15152a",
+    "e": "#82513a",
+    "f": "#331522",
+    "g": "#4d2a2a",
+    "h": "#9c5823",
+    "i": "#1f2138"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_treadle_lathe.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_treadle_lathe.hd2.png"
+}

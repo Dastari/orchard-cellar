@@ -115,6 +115,23 @@ export const SKILL_ROAD_PLACES = {
       'sail_headwind|sail_trim': 1, 'sail_deep|sail_lantern': 2, 'sail_headwind|sail_storm': 1, 'sail_deep|sail_paddle': 1,
       'sail_captain|sail_storm': 4, 'sail_captain|sail_deep': 2,
     } },
+  smithing: { track: 'explorer', lanes: ['smithing'], land: 'way', small: false, width: 1180, height: 410,
+    columns: [[1, 124, 290], [5, 290, 440], [10, 440, 610], [15, 610, 770], [20, 770, 940], [30, 940, 1180]],
+    at: {
+      explorer_root: [62, 205, 'b'], smith_forgehand: [207, 205, 'b'], smith_alloying: [365, 120, 't'], smith_nailsmith: [365, 300, 'b'],
+      smith_weaponsmith: [525, 92, 't'], smith_armoursmith: [525, 205, 'b'], smith_thrifty_forge: [690, 310, 'b'], smith_tempering: [855, 140, 't'],
+      smith_masterwork: [1060, 205, 'b'],
+    },
+    bend: {
+    } },
+  wood: { track: 'explorer', lanes: ['wood'], land: 'way', small: false, width: 1180, height: 410,
+    columns: [[1, 124, 300], [5, 300, 470], [10, 470, 640], [12, 640, 810], [15, 810, 985], [25, 985, 1180]],
+    at: {
+      explorer_root: [62, 205, 'b'], wood_carpenter: [212, 205, 'b'], wood_bowyer: [385, 110, 't'], wood_joinery: [555, 296, 'b'],
+      wood_builder: [725, 296, 'b'], wood_staffwright: [897, 118, 't'], wood_fine_grain: [1082, 205, 'b'],
+    },
+    bend: {
+    } },
   leather: { track: 'explorer', lanes: ['leather'], land: 'way', small: false, width: 1180, height: 410,
     columns: [[1, 124, 300], [5, 300, 470], [8, 470, 640], [12, 640, 810], [15, 810, 985], [25, 985, 1180]],
     at: {

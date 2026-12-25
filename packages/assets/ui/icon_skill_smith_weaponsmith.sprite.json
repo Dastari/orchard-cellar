@@ -1,0 +1,76 @@
+{
+  "name": "icon_skill_smith_weaponsmith",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "1111100000001111",
+        "1110000222000401",
+        "1100002222244900",
+        "10002223334a8400",
+        "1002233333a98g00",
+        "10022333ea982220",
+        "1002233e76842200",
+        "1002233765433200",
+        "1002237654332200",
+        "1042276543332200",
+        "04b4765433322200",
+        "11bb455222220001",
+        "1114c42222200011",
+        "11dd4c4000000111",
+        "4f44144011111111",
+        "4f11111111111111"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#0b1530",
+    "1": "#060a1a",
+    "2": "#12274a",
+    "3": "#1b4062",
+    "4": "#1a0818",
+    "5": "#b4cbe2",
+    "6": "#50669a",
+    "7": "#ffffff",
+    "8": "#f08a40",
+    "9": "#ffd070",
+    "a": "#fff2b0",
+    "b": "#fffce0",
+    "c": "#f59c1c",
+    "d": "#d27e42",
+    "e": "#2a6478",
+    "f": "#fff09a",
+    "g": "#ffe890"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "trades-skills.png",
+  "sourcePath": "art/custom/trades-skills.png",
+  "sourceRegion": [
+    48,
+    64,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.smith_weaponsmith",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

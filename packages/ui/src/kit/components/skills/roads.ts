@@ -67,7 +67,7 @@ export function skillLanesOf(track: string, nodes: readonly SkillNodeDefinition[
 /** `step`: a small step with ranks. `major`: a skill of its own. `cap`: the end of a branch. */
 export type SkillKind = 'root' | 'step' | 'major' | 'cap';
 const CAPS = new Set(['perfect_volley', 'blade_dancer', 'horizon_chaser', 'cartographer', 'harvest_festival', 'mother_lode', 'ore_mapping', 'master_angler', 'master_forester',
-  'herd_keeper', 'hive_keeper', 'leather_nothing_wasted', 'tailor_master_weaver', 'jewel_brilliant_cut', 'ind_foundry', 'ind_night', 'ind_still', 'ind_engineer', 'sail_captain', 'magic_fire_flame_wall', 'magic_storm_thunderhead', 'magic_wisp_daybreak', 'magic_rain_harvest_moon']);
+  'herd_keeper', 'hive_keeper', 'leather_nothing_wasted', 'tailor_master_weaver', 'jewel_brilliant_cut', 'wood_fine_grain', 'smith_masterwork', 'ind_foundry', 'ind_night', 'ind_still', 'ind_engineer', 'sail_captain', 'magic_fire_flame_wall', 'magic_storm_thunderhead', 'magic_wisp_daybreak', 'magic_rain_harvest_moon']);
 /** The skills that teach a spell stand on a square plate, however many ranks they have. */
 const SPELLS = new Set(['fire_mastery', 'fire_kindle', 'storm_spark', 'rain_mastery', 'rain_quicken', 'rain_frost_shard', 'wisp_mastery', 'wisp_mend',
   'fire_flame_burst', 'fire_ember_storm', 'storm_thunderclap', 'storm_chain_lightning', 'storm_charge', 'rain_ice_path', 'rain_root_snare', 'wisp_ward', 'ways_hearth', 'ways_mark', 'ways_blink', 'ways_portal'].map(id => `magic_${id}`));

@@ -23,7 +23,7 @@ import {
 } from './industry-experience.js';
 import { creditCrafted, makePieces, type TradeDependencies } from './trade-crafting.js';
 import {
-  BENCH_TIMER, bench_work, benchTimerFires, layInVat, startBenchWork, stopBenchWork, takeFromVat, type BenchWorkDependencies,
+  BENCH_TIMER, bench_work, benchTimerFires, layInVat, piecesOf, startBenchWork, stopBenchWork, takeFromVat, type BenchWorkDependencies,
 } from './bench-work.js';
 import { pumpHotWork, putDownHotWork, quenchHotWork, startHotWork, strikeHotWork, type HotWorkDependencies } from './smithing.js';
 import { withWorkshopCollision } from './enterprise.js';
@@ -21448,9 +21448,9 @@ function goodsForBench(ctx: WorldReducerContext): { readonly carried: CarriedCon
 
 /** Makes pieces from what the sender carries, with all that follows from it. */
 function makeFromBag(ctx: WorldReducerContext, registry: ContentRegistry, recipe: RecipeDefinition, count: number): void {
-  const { carried, keep } = goodsForBench(ctx), made = makePieces(registry, carried, recipe, count);
+  const { carried, keep } = goodsForBench(ctx), made = makePieces(registry, carried, recipe, count, piecesOf(registry, recipe, playerSkillRanks(ctx, ctx.sender), [ctx.sender.toHexString(), recipe.id, hotWork.now(ctx).toString()]));
   keep(made.containers);
-  recordCrafted(ctx, recipe, made.pieces, made.pieces * recipe.output.quantity);
+  recordCrafted(ctx, recipe, made.pieces, made.quantity);
   refreshSenderQuestsFromInventory(ctx);
 }
 
@@ -21477,6 +21477,7 @@ const hotWork: HotWorkDependencies = {
     requireRecipeAllowed(ctx, registry, recipe);
     return recipe;
   },
+  terms: (ctx, recipe) => benchWorkTerms(contentRegistry(ctx), recipe, playerSkillRanks(ctx, ctx.sender)),
   stationNear: (ctx, station) => craftingStationNear(ctx, contentRegistry(ctx), station, HOT_WORK_REACH),
   requireGoods: (ctx, recipe) => { makePieces(contentRegistry(ctx), goodsForBench(ctx).carried, recipe, 1); },
   carry: (ctx, change) => {

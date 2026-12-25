@@ -1,8 +1,8 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 37,
-  "bundleSha256": "8b200053a6c152398b3bba0885d9b5e1847a8231ff22de550e6a205957fb8104",
+  "revision": 38,
+  "bundleSha256": "fc9ecc4cc0c70e0bdce2e5ef871abc3a9a17d8dbe6acd0908f5ce7762e537e53",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -1260,6 +1260,15 @@
       ]
     },
     {
+      "itemId": "item:joiners_bench",
+      "event": "onUse",
+      "id": "item:joiners_bench.place",
+      "prompt": "PLACE JOINER'S BENCH",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:kris",
       "event": "onUse",
       "id": "item:kris.on_use",
@@ -2131,6 +2140,15 @@
       ]
     },
     {
+      "itemId": "item:steam_box",
+      "event": "onUse",
+      "id": "item:steam_box.place",
+      "prompt": "PLACE STEAM BOX",
+      "triggers": [
+        "place"
+      ]
+    },
+    {
       "itemId": "item:steel_axe",
       "event": "onUse",
       "id": "item:steel_axe.world_tool",
@@ -2303,6 +2321,15 @@
       "triggers": [
         "equipmentUse",
         "worldItemUse"
+      ]
+    },
+    {
+      "itemId": "item:treadle_lathe",
+      "event": "onUse",
+      "id": "item:treadle_lathe.place",
+      "prompt": "PLACE TREADLE LATHE",
+      "triggers": [
+        "place"
       ]
     },
     {

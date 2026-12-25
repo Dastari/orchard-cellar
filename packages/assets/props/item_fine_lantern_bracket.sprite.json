@@ -1,0 +1,64 @@
+{
+  "name": "item_fine_lantern_bracket",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        ".000............",
+        ".091000000000...",
+        ".0944444441110..",
+        ".0155555551110..",
+        ".0910000000400..",
+        ".02200940.0500..",
+        ".022090440117633",
+        ".022000014077663",
+        ".0220..050378863",
+        ".0220.010.378863",
+        ".02200950.378863",
+        ".0110450..377663",
+        ".011000....3333.",
+        ".0220...........",
+        ".0220...........",
+        ".000............"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#17162a",
+    "2": "#62677f",
+    "3": "#3a1018",
+    "4": "#8b91a1",
+    "5": "#44475f",
+    "6": "#f99c1c",
+    "7": "#ffec86",
+    "8": "#fffbd6",
+    "9": "#eef0ee"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_fine_lantern_bracket.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_fine_lantern_bracket.hd2.png"
+}

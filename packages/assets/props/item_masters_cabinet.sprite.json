@@ -1,0 +1,68 @@
+{
+  "name": "item_masters_cabinet",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......11.......",
+        ".....11b311.....",
+        "..111000000111..",
+        ".11333333333911.",
+        "..100000000001..",
+        "..10c220022501..",
+        "..102d2002a201..",
+        "..105220022501..",
+        "..105550055501..",
+        "..100000000001..",
+        "..104240042401..",
+        "..104820028401..",
+        "..104240042401..",
+        "..100003300001..",
+        "..677111111776..",
+        "..666......666.."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#360f1e",
+    "1": "#260a18",
+    "2": "#3a1a1c",
+    "3": "#bf5238",
+    "4": "#eeb24c",
+    "5": "#cb8430",
+    "6": "#241022",
+    "7": "#a65c3e",
+    "8": "#f99c1c",
+    "9": "#66202a",
+    "a": "#12895a",
+    "b": "#f7b077",
+    "c": "#ffdc82",
+    "d": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_masters_cabinet.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_masters_cabinet.hd2.png"
+}

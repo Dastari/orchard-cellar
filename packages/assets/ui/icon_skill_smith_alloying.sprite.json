@@ -1,0 +1,74 @@
+{
+  "name": "icon_skill_smith_alloying",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0008003333009000",
+        "0778883222999110",
+        "0771080220901110",
+        "0711100220071110",
+        "0111110440777110",
+        "300000d00c000000",
+        "3322440000b44233",
+        "3222440000b44223",
+        "33224400c0442223",
+        "3322000000002223",
+        "0000a55aa55a0000",
+        "00605555e5550100",
+        "0066000000001130",
+        "0006666111111000",
+        "0006666111111000",
+        "0000000000000000"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1a0818",
+    "1": "#4a3248",
+    "2": "#612e28",
+    "3": "#381a20",
+    "4": "#90492c",
+    "5": "#f8b850",
+    "6": "#6a4a60",
+    "7": "#8a6a78",
+    "8": "#ffb060",
+    "9": "#d8ecf4",
+    "a": "#fff0b0",
+    "b": "#c0753a",
+    "c": "#a8c8e0",
+    "d": "#e87838",
+    "e": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "trades-skills.png",
+  "sourcePath": "art/custom/trades-skills.png",
+  "sourceRegion": [
+    16,
+    64,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.smith_alloying",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -209,3 +209,10 @@ export function takeFromVat(deps: BenchWorkDependencies, ctx: WorldReducerContex
   settleVat(deps, ctx, bench, ctx.sender, places.map((old, at): SoakPlace => at === index ? { since: 0, liquor: 0 } : old));
   if (grade !== null) deps.credit(ctx, grade.recipe, 1, grade.recipe.output.quantity + (more === null ? 0 : 1));
 }
+
+/** How the pieces of one order come out, each with its own dice. */
+export function piecesOf(registry: ContentRegistry, recipe: RecipeDefinition, ranks: Readonly<Record<string, number>>, seed: readonly string[]): () => RecipeDefinition {
+  const terms = benchWorkTerms(registry, recipe, ranks);
+  let throws = 0;
+  return () => luckyRecipe(recipe, benchLuck(terms, () => statelessRoll([...seed, throws++, 'bench.luck'], 100)));
+}

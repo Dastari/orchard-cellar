@@ -1,0 +1,79 @@
+{
+  "name": "icon_skill_smith_tempering",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "4422000000004444",
+        "4222330ba0670244",
+        "4220330ba0670244",
+        "2200330ba0733604",
+        "2036660ba0733670",
+        "2033730fe0736780",
+        "2066730fe0867880",
+        "2088860fe0878802",
+        "2200000ig0090922",
+        "4229990000h99922",
+        "000000dccd000000",
+        "555500dccd005555",
+        "11155j0000111551",
+        "1111111111111111",
+        "1111111111111111",
+        "1111111111111111"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1a0818",
+    "1": "#1a4a7c",
+    "2": "#0b1530",
+    "3": "#f4fbff",
+    "4": "#060a1a",
+    "5": "#2c74a8",
+    "6": "#c4dcec",
+    "7": "#8fb0d0",
+    "8": "#5a78a0",
+    "9": "#12274a",
+    "a": "#5a3a50",
+    "b": "#8a5a68",
+    "c": "#fff0b0",
+    "d": "#c8f0ff",
+    "e": "#b03a38",
+    "f": "#f07038",
+    "g": "#f8a040",
+    "h": "#1b4062",
+    "i": "#ffe080",
+    "j": "#9ad8f0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "trades-skills.png",
+  "sourcePath": "art/custom/trades-skills.png",
+  "sourceRegion": [
+    96,
+    64,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.smith_tempering",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -34,12 +34,12 @@ export interface HotPiece {
 }
 export const newHotPiece = (recipeId: string, now: bigint): HotPiece => ({ recipeId, pumps: 0, brightTick: null, heats: 0, done: NO_BLOWS, freeTick: now });
 
-/** The heat of a piece, and how long it stays that hot. */
-export function metalHeat(piece: Pick<HotPiece, 'brightTick'>, now: bigint): { readonly heat: MetalHeat; readonly leftTicks: bigint } {
+/** The heat of a piece, and how long it stays that hot. A skilled smith keeps it bright longer. */
+export function metalHeat(piece: Pick<HotPiece, 'brightTick'>, now: bigint, brightTicks: bigint = BRIGHT_TICKS): { readonly heat: MetalHeat; readonly leftTicks: bigint } {
   if (piece.brightTick === null) return { heat: 'dark', leftTicks: 0n };
   const age = now > piece.brightTick ? now - piece.brightTick : 0n;
-  if (age < BRIGHT_TICKS) return { heat: 'bright', leftTicks: BRIGHT_TICKS - age };
-  if (age < BRIGHT_TICKS + RED_TICKS) return { heat: 'red', leftTicks: BRIGHT_TICKS + RED_TICKS - age };
+  if (age < brightTicks) return { heat: 'bright', leftTicks: brightTicks - age };
+  if (age < brightTicks + RED_TICKS) return { heat: 'red', leftTicks: brightTicks + RED_TICKS - age };
   return { heat: 'dark', leftTicks: 0n };
 }
 /** What one blow counts for on metal this hot. */
@@ -54,8 +54,8 @@ export type HotWorkRefusal = 'metal_is_bright' | 'metal_is_dark' | 'hammer_is_bu
 export type HotWorkResult = { readonly ok: true; readonly piece: HotPiece } | { readonly ok: false; readonly code: HotWorkRefusal };
 
 /** One pull at the bellows. Red metal needs only the last one; the heat counts, and costs its fuel, when it is bright. */
-export function pumpBellows(piece: HotPiece, now: bigint): HotWorkResult {
-  const { heat } = metalHeat(piece, now);
+export function pumpBellows(piece: HotPiece, now: bigint, brightTicks?: bigint): HotWorkResult {
+  const { heat } = metalHeat(piece, now, brightTicks);
   if (heat === 'bright') return { ok: false, code: 'metal_is_bright' };
   const pumps = Math.max(piece.pumps, heat === 'red' ? BELLOWS_PUMPS - 1 : 0) + 1;
   if (pumps < BELLOWS_PUMPS) return { ok: true, piece: { ...piece, pumps } };
@@ -63,8 +63,8 @@ export function pumpBellows(piece: HotPiece, now: bigint): HotWorkResult {
 }
 
 /** One blow of the hammer. A blow the design no longer needs is refused, so nothing can be spoiled. */
-export function strikeMetal(piece: HotPiece, needed: BlowCounts, blow: Blow, now: bigint): HotWorkResult {
-  const { heat } = metalHeat(piece, now);
+export function strikeMetal(piece: HotPiece, needed: BlowCounts, blow: Blow, now: bigint, brightTicks?: bigint): HotWorkResult {
+  const { heat } = metalHeat(piece, now, brightTicks);
   if (heat === 'dark') return { ok: false, code: 'metal_is_dark' };
   if (now + BLOW_SLACK < piece.freeTick) return { ok: false, code: 'hammer_is_busy' };
   const left = needed[blow] - piece.done[blow];

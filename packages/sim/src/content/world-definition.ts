@@ -31,8 +31,9 @@ export interface SkillNodePassives {
 /** What a trade skill does for work at a bench. `goods` is a tag of what comes out (`faster`, `extra`) or of what goes in
  * (`spare`); without it every piece of the trade counts. */
 export interface SkillBenchEffect {
-  readonly kind: 'faster' | 'extra' | 'spare';
-  /** faster: less time. extra: chance of one more of what is made. spare: chance to keep one of what goes in. */
+  readonly kind: 'faster' | 'extra' | 'spare' | 'bright' | 'blows';
+  /** faster: less time. extra: chance of one more of what is made. spare: chance to keep one of what goes in.
+   * bright: metal stays bright longer. blows: a hot piece needs fewer blows. */
   readonly percentPerRank: number;
   readonly trade: 'smithing' | 'leather' | 'tailoring' | 'woodwork' | 'jewels';
   readonly goods?: string;
@@ -1308,11 +1309,11 @@ function parseSkillPassives(value: unknown, path: string): SkillNodePassives {
   };
 }
 
-const BENCH_EFFECTS = ['faster', 'extra', 'spare'] as const, BENCH_TRADES = ['smithing', 'leather', 'tailoring', 'woodwork', 'jewels'] as const;
+const BENCH_EFFECTS = ['faster', 'extra', 'spare', 'bright', 'blows'] as const, BENCH_TRADES = ['smithing', 'leather', 'tailoring', 'woodwork', 'jewels'] as const;
 function parseBenchEffects(value: unknown, path: string): readonly SkillBenchEffect[] {
   return array(value, path).map((raw, index) => {
     const at = `${path}[${index}]`, entry = object(raw, at), kind = BENCH_EFFECTS.find((name) => name === entry.kind), trade = BENCH_TRADES.find((name) => name === entry.trade);
-    if (kind === undefined || trade === undefined) throw new ContentParseError('invalid_type', at, 'a bench effect is faster, extra or spare, for one of the five trades');
+    if (kind === undefined || trade === undefined) throw new ContentParseError('invalid_type', at, 'a bench effect is faster, extra, spare, bright or blows, for one of the five trades');
     return {
       kind, trade, percentPerRank: integer(entry.percentPerRank, `${at}.percentPerRank`, 1),
       ...(entry.goods === undefined ? {} : { goods: string(entry.goods, `${at}.goods`) }),

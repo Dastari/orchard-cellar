@@ -1,0 +1,60 @@
+{
+  "name": "item_coat_hook",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "......0000......",
+        ".....042210.....",
+        ".....042210.....",
+        ".....012250.....",
+        ".....024320.....",
+        ".....021320.....",
+        ".....021320.....",
+        "......0130..000.",
+        "......0130.0410.",
+        "......0130.0150.",
+        "......0410..020.",
+        ".......01100430.",
+        ".......0111110..",
+        "........033300..",
+        ".........000....",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#120f1f",
+    "1": "#8b91a1",
+    "2": "#17162a",
+    "3": "#44475f",
+    "4": "#eef0ee",
+    "5": "#62677f"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_coat_hook.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_coat_hook.hd2.png"
+}

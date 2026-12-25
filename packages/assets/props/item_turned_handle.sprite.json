@@ -1,0 +1,58 @@
+{
+  "name": "item_turned_handle",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "............10..",
+        "...........0111.",
+        "..........01230.",
+        "........001230..",
+        ".......011230...",
+        ".....0011230....",
+        "....01112330....",
+        "...01122230.....",
+        "...0122230......",
+        "..01122330......",
+        ".01122330.......",
+        ".0123300........",
+        ".02330..........",
+        "..000...........",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#34191f",
+    "1": "#fff0c4",
+    "2": "#d9ac6d",
+    "3": "#b3804f"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_turned_handle.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_turned_handle.hd2.png"
+}

@@ -161,6 +161,16 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'At a Saddler\u2019s Bench you cut strips and sew purses and saddles. The bench works as long as you stand there. Walking away costs nothing.',
     'Leather skills in the Journeyman tree make the vat and your hands quicker, save leather and buckles, and open the Fine Saddle and the Master\u2019s Saddle.',
   ], illustrations: [{ itemKind: 'fleshing_beam', caption: 'Fleshing Beam: cleans hides.' }, { itemKind: 'tanning_vat', caption: 'Tanning Vat: turns hides into leather.' }] },
+  { title: 'Woodwork', entries: [
+    'Turn handles, long shafts and bowls on a Treadle Lathe, and bend wood in a Steam Box.',
+    'Fit chests, barrels and fine pieces together at a Joiner\u2019s Bench. The Fine Casket and the Master\u2019s Cabinet are for those who have learnt the trade.',
+    'Woodwork skills in the Journeyman tree make every bench quicker, save planks, and turn one more handle now and then.',
+  ], illustrations: [{ itemKind: 'treadle_lathe', caption: 'Treadle Lathe: turns wood.' }, { itemKind: 'joiners_bench', caption: 'Joiner\u2019s Bench: fits the parts.' }] },
+  { title: 'Smithing skills', entries: [
+    'Smithing skills in the Journeyman tree keep metal bright longer and let a piece be finished with fewer blows. Weapons and tools have a skill of their own, and so has armour.',
+    'Others give one more nail, bolt, buckle or link, a second bronze bar, or one bar back from a large piece.',
+    'Begin with Coat Hooks at the anvil. The Fine Lantern Bracket and the Master\u2019s Iron Rose are for those who have learnt the trade.',
+  ], illustrations: [{ itemKind: 'forge_hearth', caption: 'Forge Hearth: keeps metal hot.' }, { itemKind: 'masters_rose', caption: 'Master\u2019s Iron Rose: the masterpiece of a smith.' }] },
   { title: 'Tailoring', entries: [
     'Spin wool, fiber and spider silk on a Spinning Wheel, and weave the thread into cloth on a Hand Loom. Spider silk hangs in old webs behind large rocks: break them and look. You can still do both at a workbench, but there no skill helps you.',
     'Stir red dye from beetroot, yellow dye from sunflowers and blue dye from copper pieces in a Mixing Tub. Each time you need a little salt.',

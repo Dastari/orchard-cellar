@@ -664,7 +664,8 @@
       "item.placeable",
       "item.crafted",
       "container.barrel",
-      "interface.barrel"
+      "interface.barrel",
+      "wood.fitted"
     ],
     "economy": {
       "buy": 180,
@@ -894,6 +895,26 @@
     }
   },
   {
+    "id": "item:bent_wood",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bent Wood",
+    "icon": {
+      "asset": "item_bent_wood"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.wood",
+      "wood.bent"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1
+    }
+  },
+  {
     "id": "item:black_candle",
     "kind": "item",
     "schemaVersion": 1,
@@ -1036,7 +1057,8 @@
     "tags": [
       "item.resource",
       "item.crafted",
-      "material.metalwork"
+      "material.metalwork",
+      "smith.small"
     ],
     "economy": {
       "buy": null,
@@ -1618,7 +1640,8 @@
       "material.metal",
       "material.bar",
       "metal.bronze",
-      "material.alloy"
+      "material.alloy",
+      "smith.metal"
     ],
     "economy": {
       "buy": null,
@@ -1811,7 +1834,8 @@
       "item.resource",
       "item.crafted",
       "material.metalwork",
-      "leather.buckle"
+      "leather.buckle",
+      "smith.small"
     ],
     "economy": {
       "buy": null,
@@ -2217,7 +2241,9 @@
     "tags": [
       "item.resource",
       "item.crafted",
-      "material.metalwork"
+      "material.metalwork",
+      "smith.small",
+      "smith.metal"
     ],
     "economy": {
       "buy": null,
@@ -2434,7 +2460,8 @@
     "tags": [
       "item.placeable",
       "item.crafted",
-      "container.chest"
+      "container.chest",
+      "wood.fitted"
     ],
     "economy": {
       "buy": 160,
@@ -2685,6 +2712,24 @@
     },
     "fuel": {
       "smelts": 1
+    }
+  },
+  {
+    "id": "item:coat_hook",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Coat Hook",
+    "icon": {
+      "asset": "item_coat_hook"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "trade_good.smithing"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 21
     }
   },
   {
@@ -3218,7 +3263,8 @@
       "item.resource",
       "material.metal",
       "material.bar",
-      "metal.copper"
+      "metal.copper",
+      "smith.metal"
     ],
     "economy": {
       "buy": null,
@@ -3442,7 +3488,8 @@
     "tags": [
       "item.resource",
       "item.crafted",
-      "material.metalwork"
+      "material.metalwork",
+      "smith.metal"
     ],
     "economy": {
       "buy": null,
@@ -4798,6 +4845,25 @@
     }
   },
   {
+    "id": "item:fine_casket",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fine Casket",
+    "icon": {
+      "asset": "item_fine_casket"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "trade_good.woodwork",
+      "wood.fitted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 112
+    }
+  },
+  {
     "id": "item:fine_chain",
     "kind": "item",
     "schemaVersion": 1,
@@ -4931,6 +4997,24 @@
         ]
       }
     ]
+  },
+  {
+    "id": "item:fine_lantern_bracket",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fine Lantern Bracket",
+    "icon": {
+      "asset": "item_fine_lantern_bracket"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "trade_good.smithing"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 310
+    }
   },
   {
     "id": "item:fine_peach_wine",
@@ -20763,7 +20847,8 @@
       "item.resource",
       "material.metal",
       "material.bar",
-      "metal.iron"
+      "metal.iron",
+      "smith.metal"
     ],
     "economy": {
       "buy": null,
@@ -21019,7 +21104,8 @@
     "tags": [
       "item.resource",
       "item.crafted",
-      "material.metalwork"
+      "material.metalwork",
+      "smith.metal"
     ],
     "economy": {
       "buy": null,
@@ -21038,7 +21124,8 @@
     "tags": [
       "item.resource",
       "item.crafted",
-      "material.metalwork"
+      "material.metalwork",
+      "smith.metal"
     ],
     "economy": {
       "buy": null,
@@ -21187,6 +21274,25 @@
     "economy": {
       "buy": null,
       "sell": 60
+    }
+  },
+  {
+    "id": "item:joiners_bench",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Joiner's Bench",
+    "icon": {
+      "asset": "item_joiners_bench"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.joiner"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 7
     }
   },
   {
@@ -22102,6 +22208,25 @@
     ]
   },
   {
+    "id": "item:masters_cabinet",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Master's Cabinet",
+    "icon": {
+      "asset": "item_masters_cabinet"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "trade_good.woodwork",
+      "wood.fitted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 255
+    }
+  },
+  {
     "id": "item:masters_egg",
     "kind": "item",
     "schemaVersion": 1,
@@ -22117,6 +22242,24 @@
     "economy": {
       "buy": null,
       "sell": 1270
+    }
+  },
+  {
+    "id": "item:masters_rose",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Master's Iron Rose",
+    "icon": {
+      "asset": "item_masters_rose"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.crafted",
+      "trade_good.smithing"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 575
     }
   },
   {
@@ -22587,7 +22730,8 @@
     "tags": [
       "item.resource",
       "item.crafted",
-      "material.metalwork"
+      "material.metalwork",
+      "smith.small"
     ],
     "economy": {
       "buy": null,
@@ -23910,7 +24054,8 @@
     "tags": [
       "item.resource",
       "material.wood",
-      "item.crafted"
+      "item.crafted",
+      "wood.plank"
     ],
     "economy": {
       "buy": 3,
@@ -23918,6 +24063,26 @@
     },
     "fuel": {
       "smelts": 1
+    }
+  },
+  {
+    "id": "item:pole_shaft",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Long Shaft",
+    "icon": {
+      "asset": "item_pole_shaft"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.wood",
+      "wood.turned"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 3
     }
   },
   {
@@ -28623,6 +28788,25 @@
     }
   },
   {
+    "id": "item:steam_box",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Steam Box",
+    "icon": {
+      "asset": "item_steam_box"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.steam_box"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 230
+    }
+  },
+  {
     "id": "item:steel_axe",
     "kind": "item",
     "schemaVersion": 1,
@@ -28681,7 +28865,8 @@
       "material.metal",
       "material.bar",
       "metal.steel",
-      "material.alloy"
+      "material.alloy",
+      "smith.metal"
     ],
     "economy": {
       "buy": null,
@@ -29493,7 +29678,8 @@
       "item.resource",
       "material.metal",
       "material.bar",
-      "metal.tin"
+      "metal.tin",
+      "smith.metal"
     ],
     "economy": {
       "buy": null,
@@ -30181,6 +30367,25 @@
     }
   },
   {
+    "id": "item:treadle_lathe",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Treadle Lathe",
+    "icon": {
+      "asset": "item_treadle_lathe"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.lathe"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 24
+    }
+  },
+  {
     "id": "item:tricorn",
     "kind": "item",
     "schemaVersion": 1,
@@ -30313,6 +30518,44 @@
     "economy": {
       "buy": 2400,
       "sell": 960
+    }
+  },
+  {
+    "id": "item:turned_bowl",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Turned Bowl",
+    "icon": {
+      "asset": "item_turned_bowl"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "trade_good.woodwork"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
+    "id": "item:turned_handle",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Turned Handle",
+    "icon": {
+      "asset": "item_turned_handle"
+    },
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "item.crafted",
+      "material.wood",
+      "wood.turned"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1
     }
   },
   {

@@ -1,0 +1,73 @@
+{
+  "name": "item_steam_box",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        "....00200000020.",
+        "..2221113399110.",
+        "..2g5f111111110.",
+        "..2i2f111dd1110.",
+        ".2gh51111111110.",
+        "2ac55e113333110.",
+        "2ac55e000000010.",
+        "2ac55200....090.",
+        "266662000000000.",
+        "8444401b3bb3330.",
+        "844440100000000.",
+        "84777000.....00.",
+        "................"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#260f1c",
+    "1": "#331522",
+    "2": "#2a0d1c",
+    "3": "#b06436",
+    "4": "#190e1c",
+    "5": "#dd7a42",
+    "6": "#75292c",
+    "7": "#120a16",
+    "8": "#15152a",
+    "9": "#86412b",
+    "a": "#f7ab6a",
+    "b": "#f3bb6b",
+    "c": "#ffdca6",
+    "d": "#3a1322",
+    "e": "#b04a30",
+    "f": "#d68d49",
+    "g": "#fff6e2",
+    "h": "#3d1426",
+    "i": "#e6a745"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_steam_box.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_steam_box.hd2.png"
+}

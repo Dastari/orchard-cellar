@@ -169,6 +169,8 @@ function reachValue(node: SkillNodeDefinition, nodes: readonly SkillNodeDefiniti
 function benchValue(node: SkillNodeDefinition): SkillValue | null {
   const effect = node.benchEffects?.[0]; if (!effect) return null;
   if (effect.kind === 'faster') return { what: 'time a piece takes', at: rank => percent(100 - effect.percentPerRank * rank) };
+  if (effect.kind === 'bright') return { what: 'time metal stays bright', at: rank => percent(100 + effect.percentPerRank * rank) };
+  if (effect.kind === 'blows') return { what: 'blows a piece needs', at: rank => percent(100 - effect.percentPerRank * rank) };
   return { what: effect.kind === 'extra' ? 'chance of one more' : 'chance to save material', at: rank => some(rank, () => percent(effect.percentPerRank * rank)) };
 }
 

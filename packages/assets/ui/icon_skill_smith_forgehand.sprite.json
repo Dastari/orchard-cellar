@@ -1,0 +1,77 @@
+{
+  "name": "icon_skill_smith_forgehand",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0001110111100500",
+        "01116004440f5010",
+        "1110c8800f504461",
+        "1110c888f0044461",
+        "11660c8805554441",
+        "11660c88ge554446",
+        "116550cggee55446",
+        "117755c077555446",
+        "1167h00790000000",
+        "11777999ddaaabbb",
+        "00077999ddaaabbb",
+        "3330000000000000",
+        "3333333222222200",
+        "0003333222222000",
+        "0003333222220000",
+        "0000333222220000"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1a0818",
+    "1": "#381a20",
+    "2": "#2f3a62",
+    "3": "#7f9ac4",
+    "4": "#814830",
+    "5": "#a65e33",
+    "6": "#612e28",
+    "7": "#fff0a0",
+    "8": "#b4cbe2",
+    "9": "#ffc050",
+    "a": "#c04a38",
+    "b": "#70304a",
+    "c": "#ffffff",
+    "d": "#f08038",
+    "e": "#cd813e",
+    "f": "#fbd08c",
+    "g": "#50669a",
+    "h": "#fffbe0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "trades-skills.png",
+  "sourcePath": "art/custom/trades-skills.png",
+  "sourceRegion": [
+    0,
+    64,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.smith_forgehand",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

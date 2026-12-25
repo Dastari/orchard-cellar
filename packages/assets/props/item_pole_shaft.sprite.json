@@ -1,0 +1,62 @@
+{
+  "name": "item_pole_shaft",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "..........1.....",
+        "..........51.00.",
+        ".........1450255",
+        "........15432670",
+        ".......15432670.",
+        "......15430260..",
+        "......1430260...",
+        ".....14312670...",
+        "....15432670....",
+        "...15432670.....",
+        "..15430260......",
+        "..1431260.......",
+        ".15312670.......",
+        "15432670........",
+        "1430270.........",
+        ".11.00.........."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#260f1c",
+    "1": "#34191f",
+    "2": "#f3bb6b",
+    "3": "#b3804f",
+    "4": "#d9ac6d",
+    "5": "#fff0c4",
+    "6": "#b06436",
+    "7": "#86412b"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_pole_shaft.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_pole_shaft.hd2.png"
+}

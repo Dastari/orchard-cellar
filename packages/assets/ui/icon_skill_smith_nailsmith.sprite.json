@@ -1,0 +1,80 @@
+{
+  "name": "icon_skill_smith_nailsmith",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "1111100000001111",
+        "11000a60aa600000",
+        "00a600000000fcc0",
+        "0a003040046e0001",
+        "22060040045i0907",
+        "22040800855e090b",
+        "23300806055d097b",
+        "23304004055d007b",
+        "233840j405f5007b",
+        "233806000hk50077",
+        "2233840040450071",
+        "1233300860609021",
+        "122333000g009011",
+        "1222233333312211",
+        "1122222222222111",
+        "1111222211111111"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1a0818",
+    "1": "#12264e",
+    "2": "#1e4876",
+    "3": "#34749a",
+    "4": "#7f9ac4",
+    "5": "#5f4937",
+    "6": "#ffffff",
+    "7": "#627679",
+    "8": "#68a4ac",
+    "9": "#ffce40",
+    "a": "#b4cbe2",
+    "b": "#595e5d",
+    "c": "#f59c1c",
+    "d": "#747f6b",
+    "e": "#719492",
+    "f": "#fffce0",
+    "g": "#1f3d59",
+    "h": "#395562",
+    "i": "#626e65",
+    "j": "#b4cca0",
+    "k": "#a5afb0"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "trades-skills.png",
+  "sourcePath": "art/custom/trades-skills.png",
+  "sourceRegion": [
+    32,
+    64,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.smith_nailsmith",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

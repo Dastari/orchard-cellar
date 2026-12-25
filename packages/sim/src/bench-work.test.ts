@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { benchLuck, benchMotion, BENCH_MOTIONS, benchWorkTerms, FASTEST_WORK_PERCENT, lastGrade, luckyRecipe, soakedGrade, soakGrades, soakPlaces, soakState } from './bench-work.js';
+import { fewerBlows, FEWEST_BLOWS, benchLuck, benchMotion, BENCH_MOTIONS, benchWorkTerms, FASTEST_WORK_PERCENT, lastGrade, luckyRecipe, soakedGrade, soakGrades, soakPlaces, soakState } from './bench-work.js';
 import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import { runtimeRecipeSkillSatisfied } from './content/farming-runtime.js';
+import { BLOWS, blowTotal, BRIGHT_TICKS } from './smithing.js';
 import { AUTHORITY_HZ } from './net-timing.js';
 import { recipeIngredientStacks, type RecipeDefinition } from './recipes.js';
 import { SKILL_NODE_DEFINITIONS } from './skill-trees.js';
@@ -59,9 +60,29 @@ describe('work at a bench', () => {
     expect(recipeIngredientStacks(spared).find(({ itemKind }) => itemKind === 'leather')!.quantity).toBe(3);
   });
 
+  it('makes a smith quicker at the anvil: metal stays bright longer and a piece needs fewer blows', () => {
+    const sword = recipe('arming_sword'), plain = benchWorkTerms(registry, sword, {}), master = benchWorkTerms(registry, sword, MASTER);
+    expect(plain).toMatchObject({ brightTicks: BRIGHT_TICKS, blows: sword.blows });
+    expect(master.brightTicks).toBe(BRIGHT_TICKS * 136n / 100n);
+    // Eleven blows, and forty in a hundred less.
+    expect([blowTotal(sword.blows!), blowTotal(master.blows!)]).toEqual([11, 7]);
+    // A weaponsmith knows nothing about armour, and what is not worked hot has no blows.
+    expect(benchWorkTerms(registry, recipe('sallet'), { smith_weaponsmith: 3 }).blows).toEqual(recipe('sallet').blows);
+    expect(benchWorkTerms(registry, recipe('nails'), MASTER).blows).toBeUndefined();
+  });
+
+  it('never takes a kind of blow out of a design, and leaves at least three blows', () => {
+    for (const { blows, id } of recipes) if (blows !== undefined) {
+      const few = fewerBlows(blows, 90);
+      expect(blowTotal(few), id).toBeGreaterThanOrEqual(Math.min(FEWEST_BLOWS, blowTotal(blows)));
+      for (const blow of BLOWS) { expect(few[blow], id).toBeLessThanOrEqual(blows[blow]); expect(few[blow] > 0, id).toBe(blows[blow] > 0); }
+    }
+  });
+
   it('keeps the finest goods for those who have learnt the trade', () => {
-    for (const [id, needed] of [['fine_saddle', 5], ['masters_saddle', 11]] as const) {
-      const ranks = (count: number) => { let left = count; return Object.fromEntries(SKILL_NODE_DEFINITIONS.filter(({ specialization }) => specialization === 'leather').map(({ id: node, maxRank }) => { const take = Math.min(left, maxRank); left -= take; return [node, take]; })); };
+    for (const [id, needed, trade] of [['fine_saddle', 5, 'leather'], ['masters_saddle', 11, 'leather'], ['fine_cushion', 5, 'tailoring'], ['masters_tapestry', 11, 'tailoring'], ['fine_brooch', 5, 'jewels'], ['masters_egg', 9, 'jewels'],
+      ['fine_casket', 5, 'woodwork'], ['masters_cabinet', 10, 'woodwork'], ['fine_lantern_bracket', 5, 'smithing'], ['masters_rose', 14, 'smithing']] as const) {
+      const ranks = (count: number) => { let left = count; return Object.fromEntries(SKILL_NODE_DEFINITIONS.filter(({ specialization }) => specialization === trade).map(({ id: node, maxRank }) => { const take = Math.min(left, maxRank); left -= take; return [node, take]; })); };
       expect(runtimeRecipeSkillSatisfied(registry, id, ranks(needed - 1))).toBe(false);
       expect(runtimeRecipeSkillSatisfied(registry, id, ranks(needed))).toBe(true);
     }
@@ -74,8 +95,18 @@ describe('the coins of the trades', () => {
       const { brings, costs } = worth(made, ranks);
       return brings > costs ? [`${made.id}: ${brings} > ${costs}`] : [];
     }));
-    // A hide becomes leather with time, as it does in the barrel: see the next test.
-    expect(loops.filter((line) => !/^(leather_vat|soft_leather|sole_leather):/u.test(line))).toEqual([]);
+    // A hide becomes leather with time, as it does in the barrel: see the next test. String is twisted fiber, which no
+    // shop sells, at the wheel as by hand.
+    expect(loops.filter((line) => !/^(leather_vat|soft_leather|sole_leather|spin_string):/u.test(line))).toEqual([]);
+    expect(worth(recipe('spin_string'), MASTER).brings).toBe(worth(recipe('string'), {}).brings);
+  });
+
+  it('makes no coins at the anvil or the workbench either: no skill turns an honest piece into a coin machine', () => {
+    const turned = recipes.filter(({ trade }) => trade !== undefined).filter((made) => {
+      const plain = worth(made, {}), master = worth(made, MASTER);
+      return plain.brings <= plain.costs && master.brings > master.costs;
+    });
+    expect(turned.map(({ id }) => id)).toEqual([]);
   });
 
   it('pays the same for a hide from the vat as for one from the barrel, and a tanner\'s skill adds less than a tenth', () => {

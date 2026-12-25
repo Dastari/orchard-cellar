@@ -1,0 +1,75 @@
+{
+  "name": "icon_skill_smith_thrifty_forge",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0000000000000000",
+        "0000088888800000",
+        "0000555555850000",
+        "0001500000051000",
+        "00150ccaaaa01000",
+        "0111000000001110",
+        "1113d0b00b0d3110",
+        "11322909909b2311",
+        "1322690000962211",
+        "1326600000062231",
+        "1226677f44462221",
+        "1322077444402221",
+        "1000000000000000",
+        "0774444007744440",
+        "0000000000000000",
+        "0033322223333e00"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1a0c18",
+    "1": "#381a20",
+    "2": "#84442d",
+    "3": "#643427",
+    "4": "#50669a",
+    "5": "#745542",
+    "6": "#a85930",
+    "7": "#b4cbe2",
+    "8": "#5f4c3c",
+    "9": "#ffe890",
+    "a": "#cc660e",
+    "b": "#a9734b",
+    "c": "#ffce40",
+    "d": "#906347",
+    "e": "#4c2921",
+    "f": "#ffffff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "trades-skills.png",
+  "sourcePath": "art/custom/trades-skills.png",
+  "sourceRegion": [
+    80,
+    64,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.smith_thrifty_forge",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

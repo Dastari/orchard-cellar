@@ -1,4 +1,4 @@
-import type { CarriedContainers, CharacterGrimoireRecord, ContentRegistry } from '@orchard/sim';
+import type { CarriedContainers, CharacterGrimoireRecord, ContentRegistry, RecipeDefinition } from '@orchard/sim';
 import { AUTHORITY_HZ } from '@orchard/sim/net-timing';
 import {
   EMPTY_GRIMOIRE_RECORD, grimoireCatalogue, grimoireSpellPagesEnabled,
@@ -7,8 +7,8 @@ import {
 import { itemDefinition } from '@orchard/sim/item-containers';
 import { runtimeRecipeSkillSatisfied } from '@orchard/sim/content/farming-runtime';
 import { recipeKnowledgeRequirementText } from '@orchard/sim/content/runtime';
-import { BLOW_TICKS, HEARTH_FUEL, hotWorkExperience, metalHeat, blowsLeft, RED_TICKS, type Blow, type HotPiece } from '@orchard/sim/smithing';
-import { LIQUOR_TAG, SOAKED_TAG, type SoakPlace } from '@orchard/sim/bench-work';
+import { BLOW_TICKS, BRIGHT_TICKS, HEARTH_FUEL, hotWorkExperience, metalHeat, blowsLeft, RED_TICKS, type Blow, type HotPiece } from '@orchard/sim/smithing';
+import { benchWorkTerms, LIQUOR_TAG, SOAKED_TAG, type BenchWorkTerms, type SoakPlace } from '@orchard/sim/bench-work';
 import { benchNeeds, benchPieces, benchRecipes, pieceResult, TRADE_NAMES, tradeBalance, tradeBookSummary, type TradeBookSummary } from '@orchard/sim/trades';
 import type { LoadedAsset } from '../assets.js';
 import { courseNote, equipmentModifierLabel } from '../equipment-description.js';
@@ -347,20 +347,30 @@ export class TradeBenchWindow {
     return { id: 'bookbinding', title: `${facts.title} · Binding`, trails, selected: chosen, job };
   }
 
+  /** What the skills of the smith change about this piece. */
+  private termsOf(recipe: RecipeDefinition): BenchWorkTerms {
+    const { registry, ranks } = this.facts!;
+    if (this.terms?.recipe !== recipe || this.terms.ranks !== ranks) this.terms = { recipe, ranks, are: benchWorkTerms(registry, recipe, ranks) };
+    return this.terms.are;
+  }
+  private terms: { readonly recipe: RecipeDefinition; readonly ranks: TradeBenchFacts['ranks']; readonly are: BenchWorkTerms } | null = null;
+
   /** The piece on the anvil as it is now, or null when none lies on this one. */
   private forgeModel(): UiForgeModel | null {
     const facts = this.facts, hot = facts?.hot; if (!facts || !hot) return null;
     const recipe = facts.registry.compiled.recipes[hot.piece.recipeId], piece = this.pieces.find(({ id }) => id === hot.piece.recipeId);
     if (recipe?.blows === undefined || recipe.station !== facts.station || piece === undefined) return null;
+    const terms = this.termsOf(recipe);
     const burns = [facts.carried.backpack, facts.carried.hotbar, ...(facts.carried.pouches ?? [])].some(({ slots }) => slots.some((stack) => HEARTH_FUEL.some(({ itemKind }) => itemKind === stack?.itemKind)));
     return { id: 'trade-bench', title: facts.title, name: piece.name, line: piece.line, output: piece.output,
-      heat: metalHeat(hot.piece, this.clock.at(this.now())).heat, pumps: hot.piece.pumps, heats: hot.piece.heats, needed: recipe.blows, done: hot.piece.done,
+      heat: metalHeat(hot.piece, this.clock.at(this.now()), terms.brightTicks).heat, pumps: hot.piece.pumps, heats: hot.piece.heats, needed: terms.blows ?? recipe.blows, done: hot.piece.done,
       noFuel: hot.fuelHeats === 0 && !burns, hearth: facts.hearth === true, trough: facts.trough === true, experience: piece.experience, cleanExperience: piece.forge?.experience ?? piece.experience };
   }
-  private motion(): { readonly leftTicks: number; readonly swingMs: number | null } {
-    const now = this.now(), piece = this.facts?.hot?.piece, state = piece ? metalHeat(piece, this.clock.at(now)) : null;
+  private motion(): { readonly leftTicks: number; readonly brightTicks: number; readonly swingMs: number | null } {
+    const now = this.now(), piece = this.facts?.hot?.piece, recipe = piece && this.facts!.registry.compiled.recipes[piece.recipeId];
+    const { brightTicks } = recipe ? this.termsOf(recipe) : { brightTicks: BRIGHT_TICKS }, state = piece ? metalHeat(piece, this.clock.at(now), brightTicks) : null;
     // The bar runs on from bright into red, so it asks for the time until the metal is dark.
-    return { leftTicks: state === null ? 0 : Number(state.leftTicks + (state.heat === 'bright' ? RED_TICKS : 0n)), swingMs: this.struck === null ? null : now - this.struck };
+    return { leftTicks: state === null ? 0 : Number(state.leftTicks + (state.heat === 'bright' ? RED_TICKS : 0n)), brightTicks: Number(brightTicks), swingMs: this.struck === null ? null : now - this.struck };
   }
   /** By the clock on the wall and by the world's own, which runs slower on a busy server. */
   private hammerFree(now: number): boolean {

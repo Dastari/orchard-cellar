@@ -3,12 +3,15 @@ import type { ContentRegistry } from './content/registry.js';
 import type { SkillBenchEffect } from './content/world-definition.js';
 import { AUTHORITY_HZ } from './net-timing.js';
 import { recipeIngredientStacks, type RecipeDefinition } from './recipes.js';
+import { BLOWS, blowTotal, BRIGHT_TICKS, type BlowCounts } from './smithing.js';
 import { ownedSkillNodesWithPrerequisites } from './skill-trees.js';
 
 /** Work at a trade bench takes its time (wiki: Systems/Trades). Somebody stands at the bench, the bench moves with them,
  * and the goods leave the bag piece by piece, each when it is finished. Walking away loses nothing. The numbers are
  * content: the seconds stand in the recipe, what a skill does stands in the skill. */
 
+/** No skill leaves a hot piece with fewer blows than this, or than it needs without skill. */
+export const FEWEST_BLOWS = 3;
 /** No skill makes work faster than this share of its time. */
 export const FASTEST_WORK_PERCENT = 40;
 /** How long a bench shows that it is finished, or that it had to stop. */
@@ -42,7 +45,20 @@ export interface BenchWorkTerms {
   /** Ticks at the bench for one piece, 0 when it is made at once. */ readonly ticks: number;
   /** Ticks the thing lies by itself, 0 when it does not. */ readonly waitTicks: number;
   /** Chance, in hundredths, of one more of what is made. */ readonly extraPercent: number;
+  /** Ticks that metal stays bright. */ readonly brightTicks: bigint;
+  /** The blows a hot piece needs, or undefined when it is not worked hot. */ readonly blows: BlowCounts | undefined;
   /** Chance, in hundredths, to keep one of an ingredient. */ readonly spare: readonly { readonly itemKind: string; readonly percent: number }[];
+}
+/** A design with this share of its blows less. The commonest blow goes first, so the design keeps its kinds. */
+export function fewerBlows(blows: BlowCounts, percent: number): BlowCounts {
+  const total = blowTotal(blows), left = { ...blows };
+  let less = Math.min(Math.floor(total * percent / 100), Math.max(0, total - FEWEST_BLOWS));
+  for (; less > 0; less -= 1) {
+    const most = BLOWS.reduce((best, blow) => left[blow] > left[best] ? blow : best);
+    if (left[most] <= 1) break;
+    left[most] -= 1;
+  }
+  return left;
 }
 /** What one piece asks from these hands. The bench shows it before the work begins, and the server uses the same. */
 export function benchWorkTerms(registry: Pick<ContentRegistry, 'skillTrees' | 'items'>, recipe: RecipeDefinition, ranks: Ranks): BenchWorkTerms {
@@ -56,6 +72,8 @@ export function benchWorkTerms(registry: Pick<ContentRegistry, 'skillTrees' | 'i
   return {
     ticks: Math.ceil((recipe.workSeconds ?? 0) * AUTHORITY_HZ * percent(made) / 100),
     waitTicks: Math.ceil((recipe.waitSeconds ?? 0) * AUTHORITY_HZ * percent((effect) => effect.goods !== undefined && made(effect)) / 100),
+    brightTicks: BRIGHT_TICKS * BigInt(100 + sum('bright', made)) / 100n,
+    blows: recipe.blows === undefined ? undefined : fewerBlows(recipe.blows, sum('blows', made)),
     extraPercent: Math.min(100, sum('extra', made)),
     spare: recipeIngredientStacks(recipe).flatMap(({ itemKind, quantity }) => {
       const chance = Math.min(100, sum('spare', (effect) => tagged(itemKind, effect.goods) && quantity >= (effect.atLeast ?? 1)));

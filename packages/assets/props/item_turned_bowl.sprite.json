@@ -1,0 +1,64 @@
+{
+  "name": "item_turned_bowl",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "................",
+        "................",
+        "...0000000000...",
+        ".00222555522200.",
+        "0225555555555220",
+        "0233333333333320",
+        "0112333333332110",
+        ".01111111111140.",
+        ".07222777444880.",
+        "..044444444480..",
+        "..022277744440..",
+        "...0211111140...",
+        "....69995556....",
+        ".....666666....."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#2a1218",
+    "1": "#3a1a1c",
+    "2": "#ffdc82",
+    "3": "#a65c3e",
+    "4": "#9c5823",
+    "5": "#7d3e34",
+    "6": "#241022",
+    "7": "#cb8430",
+    "8": "#6b3420",
+    "9": "#cf8450"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_turned_bowl.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_turned_bowl.hd2.png"
+}
