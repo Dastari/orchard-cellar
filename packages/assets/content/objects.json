@@ -2101,6 +2101,51 @@
     }
   },
   {
+    "id": "object:banner",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Banner",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trade_banner"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:banner",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        12
+      ]
+    }
+  },
+  {
     "id": "object:barn",
     "kind": "object",
     "schemaVersion": 1,
@@ -6066,6 +6111,51 @@
     }
   },
   {
+    "id": "object:coat_hook",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Coat Hook",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trade_coat_hook"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:coat_hook",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        6
+      ]
+    }
+  },
+  {
     "id": "object:cooking_fire",
     "kind": "object",
     "schemaVersion": 1,
@@ -6554,6 +6644,93 @@
           "ticksPerPiece": 1800,
           "capacity": 20
         }
+      }
+    }
+  },
+  {
+    "id": "object:curtains",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Curtains",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trade_curtains"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:curtains",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        8
+      ]
+    }
+  },
+  {
+    "id": "object:cushion",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Cushion",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trade_cushion"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:cushion",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
       }
     }
   },
@@ -8184,6 +8361,202 @@
       "carry": {
         "mode": "preserve_entity"
       }
+    }
+  },
+  {
+    "id": "object:fine_casket",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fine Casket",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "container",
+          "interface.chest"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trade_fine_casket"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:fine_casket",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "furniture": [
+        9,
+        8
+      ],
+      "container": {
+        "slotCount": 8,
+        "access": "private",
+        "sortAllowed": true
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:chest"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:chest"
+      }
+    }
+  },
+  {
+    "id": "object:fine_cushion",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fine Cushion",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trade_fine_cushion"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:fine_cushion",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      }
+    }
+  },
+  {
+    "id": "object:fine_lantern_bracket",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Fine Lantern Bracket",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "wall_mounted",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trade_fine_lantern_bracket",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:fine_lantern_bracket",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "furniture": [
+        "w",
+        14
+      ],
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          120
+        ],
+        "radiusTiles": 4,
+        "profile": "steady",
+        "offsetY": -20
+      },
+      "interactions": [
+        {
+          "id": "toggle",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "toggleState": "lit"
+            }
+          ],
+          "priority": 70
+        }
+      ]
     }
   },
   {
@@ -32254,6 +32627,220 @@
     }
   },
   {
+    "id": "object:masters_cabinet",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Master's Cabinet",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "container",
+          "interface.chest"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trade_masters_cabinet"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:masters_cabinet",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "open": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "furniture": [
+        16,
+        10
+      ],
+      "container": {
+        "slotCount": 16,
+        "access": "private",
+        "sortAllowed": true
+      },
+      "interactions": [
+        {
+          "id": "open",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "openFrame": "frame:chest"
+            }
+          ],
+          "priority": 70
+        }
+      ],
+      "frame": {
+        "ref": "frame:chest"
+      }
+    }
+  },
+  {
+    "id": "object:masters_egg",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Master's Jewelled Egg",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trade_masters_egg"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:masters_egg",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        6,
+        7,
+        "t"
+      ]
+    }
+  },
+  {
+    "id": "object:masters_rose",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Master's Iron Rose",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trade_masters_rose"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:masters_rose",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        7,
+        7,
+        "t"
+      ]
+    }
+  },
+  {
+    "id": "object:masters_tapestry",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Master's Tapestry",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trade_masters_tapestry"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:masters_tapestry",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        8
+      ]
+    }
+  },
+  {
     "id": "object:mixing_tub",
     "kind": "object",
     "schemaVersion": 1,
@@ -35107,6 +35694,49 @@
       "carry": {
         "mode": "preserve_entity"
       }
+    }
+  },
+  {
+    "id": "object:turned_bowl",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Turned Bowl",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trade_turned_bowl"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:turned_bowl",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "t"
+      ]
     }
   },
   {

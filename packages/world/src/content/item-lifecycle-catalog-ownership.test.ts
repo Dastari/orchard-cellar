@@ -119,7 +119,7 @@ describe('bootstrap item lifecycle catalog ownership', () => {
     expect(lifecycleSource.revision).toBe(38);
     expect(items).toHaveLength(1067);
     expect(callbackIds).toHaveLength(262);
-    expect(inertIds).toHaveLength(300);
+    expect(inertIds).toHaveLength(288);
     expect(inertManifest.reviewedAgainst).toEqual({
       bootstrapItemCount: 1067,
       dataGraphItemCount: 181,
@@ -127,7 +127,7 @@ describe('bootstrap item lifecycle catalog ownership', () => {
       lifecycleRevision: 38,
       lifecycleBundleSha256: AUTHORED_LIFECYCLE_BUNDLE_SHA256,
       authoredCallbackCount: 262,
-      inertItemCount: 300,
+      inertItemCount: 288,
     });
     expect([...callbackCounts].filter(([, count]) => count !== 1)).toEqual([]);
     expect(callbackIds.filter((itemId) => !catalogIdSet.has(itemId))).toEqual([]);
@@ -200,7 +200,7 @@ it('proves the additional action owners against the actual registry and resolved
   const runtime = objectGraphRegistryForContent(code, {key:'four-owner-audit',revision:1n,contentHash:built.registry.contentHash,registry:built.registry},1);
   expect(actionOwners.format).toBe('orchard-reviewed-item-action-owners-v1');
   expect(actionOwners.dataGraph.itemIds).toHaveLength(181);
-  expect(actionOwners.furnitureTransactions.itemIds).toHaveLength(312);
+  expect(actionOwners.furnitureTransactions.itemIds).toHaveLength(324);
   // Gem dust gives a piece of furniture another style; the plans for the mage tower, the old house and the three island homes teach a whole room at once.
   const styles: Readonly<Record<string, string>> = {'item:topaz_dust':'tower','item:emerald_dust':'grave','item:sapphire_dust':'frost','item:amethyst_dust':'country'};
   const setRecipes=[...built.registry.recipes.values()].filter(({id,unlockHint})=>/^recipe:furniture_(?:tower|old_house)_/u.test(id)||/^item:(?:garden|tent|farm_kitchen|shore_hut)_plans$/u.test(unlockHint?.book??'')).map(({id})=>id as string), learned: string[]=[];

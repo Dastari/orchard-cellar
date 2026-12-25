@@ -189,7 +189,14 @@
   },
   "furnitureTransactions": {
     "itemIds": [
+      "item:banner",
+      "item:coat_hook",
+      "item:curtains",
+      "item:cushion",
       "item:delver_memorial_planter",
+      "item:fine_casket",
+      "item:fine_cushion",
+      "item:fine_lantern_bracket",
       "item:furniture_camp_barrel",
       "item:furniture_camp_bed",
       "item:furniture_camp_bookshelf",
@@ -500,6 +507,11 @@
       "item:furniture_townhouse_wall_mirror",
       "item:furniture_townhouse_wardrobe",
       "item:furniture_townhouse_washstand",
+      "item:masters_cabinet",
+      "item:masters_egg",
+      "item:masters_rose",
+      "item:masters_tapestry",
+      "item:turned_bowl",
       "item:weather_glass"
     ],
     "reducers": [

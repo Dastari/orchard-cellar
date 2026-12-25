@@ -164,6 +164,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   { title: 'Woodwork', entries: [
     'Turn handles, long shafts and bowls on a Treadle Lathe, and bend wood in a Steam Box.',
     'Fit chests, barrels and fine pieces together at a Joiner\u2019s Bench. The Fine Casket and the Master\u2019s Cabinet are for those who have learnt the trade.',
+    'Finished goods look well at home: hang a Banner, Curtains, a Coat Hook or a Lantern Bracket on a wall, and set a Turned Bowl or a Jewelled Egg on a table. The Fine Casket and the Master\u2019s Cabinet hold your things.',
     'Woodwork skills in the Journeyman tree make every bench quicker, save planks, and turn one more handle now and then.',
   ], illustrations: [{ itemKind: 'treadle_lathe', caption: 'Treadle Lathe: turns wood.' }, { itemKind: 'joiners_bench', caption: 'Joiner\u2019s Bench: fits the parts.' }] },
   { title: 'Smithing skills', entries: [

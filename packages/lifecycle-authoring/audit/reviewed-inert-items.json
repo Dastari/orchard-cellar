@@ -5,13 +5,13 @@
     "lifecycleRevision": 38,
     "lifecycleBundleSha256": "fc9ecc4cc0c70e0bdce2e5ef871abc3a9a17d8dbe6acd0908f5ce7762e537e53",
     "authoredCallbackCount": 262,
-    "inertItemCount": 300,
+    "inertItemCount": 288,
     "dataGraphItemCount": 181,
     "transactionItemCount": 249
   },
   "reattestation": {
     "date": "2026-12-25",
-    "note": "The first pieces of Smithing: the Bronze Pickaxe uses the callback of its kind and the Crucible is placed as the furnace is; bolts, plates, pipes, rods and candles are goods to craft with. Hot work: the Forge Hearth and the Quench Trough are placed as the Crucible is, and Bellows are a part to craft with. The Bread Oven is placed as the Cauldron is; flour and dough are goods to bake with. The furniture of the old house: 59 pieces that are placed, four books of plans, and amethyst dust, which now gives furniture its pale colours. Garden pieces: walls, a hedge, benches, an urn, rose arches and a pavilion are placed as a sign is, hedge cuttings are a good to craft with, and one book of plans teaches them. The garden gate and two low walls are placed as the walls are. The leather trade: the Fleshing Beam, the Tanning Vat, the Quern and the Mixing Tub are placed as the Saddler's Bench is; hides, leathers, strips, buckles, tannin and liquor are goods to craft with, and purses and saddles are goods to sell. Goods, dyes and benches of tailoring and jewels: 24 ingredients and trade goods without an action of their own, 5 benches that are placed. Goods and benches of woodwork and smithing: 9 ingredients and trade goods without an action of their own, 3 benches that are placed."
+    "note": "The first pieces of Smithing: the Bronze Pickaxe uses the callback of its kind and the Crucible is placed as the furnace is; bolts, plates, pipes, rods and candles are goods to craft with. Hot work: the Forge Hearth and the Quench Trough are placed as the Crucible is, and Bellows are a part to craft with. The Bread Oven is placed as the Cauldron is; flour and dough are goods to bake with. The furniture of the old house: 59 pieces that are placed, four books of plans, and amethyst dust, which now gives furniture its pale colours. Garden pieces: walls, a hedge, benches, an urn, rose arches and a pavilion are placed as a sign is, hedge cuttings are a good to craft with, and one book of plans teaches them. The garden gate and two low walls are placed as the walls are. The leather trade: the Fleshing Beam, the Tanning Vat, the Quern and the Mixing Tub are placed as the Saddler's Bench is; hides, leathers, strips, buckles, tannin and liquor are goods to craft with, and purses and saddles are goods to sell. Goods, dyes and benches of tailoring and jewels: 24 ingredients and trade goods without an action of their own, 5 benches that are placed. Goods and benches of woodwork and smithing: 9 ingredients and trade goods without an action of their own, 3 benches that are placed. The finished goods of the trades are furniture for a home; placing furniture is a transaction of its own."
   },
   "groups": [
     {
@@ -424,18 +424,11 @@
       "advertisedCapabilities": [],
       "reason": "Fine things are carried, kept and sold. They have no direct item action.",
       "itemIds": [
-        "item:banner",
         "item:blue_vase",
         "item:brass_candlestick",
-        "item:coat_hook",
         "item:crystal_decanter",
-        "item:curtains",
-        "item:cushion",
         "item:fat_purse",
         "item:fine_brooch",
-        "item:fine_casket",
-        "item:fine_cushion",
-        "item:fine_lantern_bracket",
         "item:fine_saddle",
         "item:gold_goblet",
         "item:harbour_seal",
@@ -444,11 +437,7 @@
         "item:jewel_box",
         "item:mantel_clock",
         "item:marble_bust",
-        "item:masters_cabinet",
-        "item:masters_egg",
-        "item:masters_rose",
         "item:masters_saddle",
-        "item:masters_tapestry",
         "item:oval_portrait",
         "item:pearl_string",
         "item:pin_cushion",
@@ -465,7 +454,6 @@
         "item:small_sea_painting",
         "item:snuff_box",
         "item:stitched_purse",
-        "item:turned_bowl",
         "item:wire_ring"
       ]
     }

@@ -603,8 +603,10 @@
     },
     "maxStack": 20,
     "tags": [
+      "item.placeable",
       "item.crafted",
-      "trade_good.tailoring"
+      "trade_good.tailoring",
+      "furniture"
     ],
     "economy": {
       "buy": null,
@@ -2724,8 +2726,10 @@
     },
     "maxStack": 20,
     "tags": [
+      "item.placeable",
       "item.crafted",
-      "trade_good.smithing"
+      "trade_good.smithing",
+      "furniture"
     ],
     "economy": {
       "buy": null,
@@ -4058,8 +4062,10 @@
     },
     "maxStack": 20,
     "tags": [
+      "item.placeable",
       "item.crafted",
-      "trade_good.tailoring"
+      "trade_good.tailoring",
+      "furniture"
     ],
     "economy": {
       "buy": null,
@@ -4076,8 +4082,10 @@
     },
     "maxStack": 20,
     "tags": [
+      "item.placeable",
       "item.crafted",
-      "trade_good.tailoring"
+      "trade_good.tailoring",
+      "furniture"
     ],
     "economy": {
       "buy": null,
@@ -4854,14 +4862,17 @@
     },
     "maxStack": 1,
     "tags": [
+      "item.placeable",
       "item.crafted",
       "trade_good.woodwork",
-      "wood.fitted"
+      "wood.fitted",
+      "furniture"
     ],
     "economy": {
       "buy": null,
       "sell": 112
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:fine_chain",
@@ -4942,8 +4953,10 @@
     },
     "maxStack": 1,
     "tags": [
+      "item.placeable",
       "item.crafted",
-      "trade_good.tailoring"
+      "trade_good.tailoring",
+      "furniture"
     ],
     "economy": {
       "buy": null,
@@ -5008,8 +5021,10 @@
     },
     "maxStack": 1,
     "tags": [
+      "item.placeable",
       "item.crafted",
-      "trade_good.smithing"
+      "trade_good.smithing",
+      "furniture"
     ],
     "economy": {
       "buy": null,
@@ -22217,14 +22232,17 @@
     },
     "maxStack": 1,
     "tags": [
+      "item.placeable",
       "item.crafted",
       "trade_good.woodwork",
-      "wood.fitted"
+      "wood.fitted",
+      "furniture"
     ],
     "economy": {
       "buy": null,
       "sell": 255
-    }
+    },
+    "containerSize": "large"
   },
   {
     "id": "item:masters_egg",
@@ -22236,8 +22254,10 @@
     },
     "maxStack": 1,
     "tags": [
+      "item.placeable",
       "item.crafted",
-      "trade_good.jewels"
+      "trade_good.jewels",
+      "furniture"
     ],
     "economy": {
       "buy": null,
@@ -22254,8 +22274,10 @@
     },
     "maxStack": 1,
     "tags": [
+      "item.placeable",
       "item.crafted",
-      "trade_good.smithing"
+      "trade_good.smithing",
+      "furniture"
     ],
     "economy": {
       "buy": null,
@@ -22290,8 +22312,10 @@
     },
     "maxStack": 1,
     "tags": [
+      "item.placeable",
       "item.crafted",
-      "trade_good.tailoring"
+      "trade_good.tailoring",
+      "furniture"
     ],
     "economy": {
       "buy": null,
@@ -30530,8 +30554,10 @@
     },
     "maxStack": 20,
     "tags": [
+      "item.placeable",
       "item.crafted",
-      "trade_good.woodwork"
+      "trade_good.woodwork",
+      "furniture"
     ],
     "economy": {
       "buy": null,
