@@ -38,7 +38,7 @@ export interface PieceSpec {
   readonly hangs?: boolean;
   /** How many drawings one round of the flames has at night, and how many of them pass in a second. Only for a `lit` piece. */
   readonly flames?: { readonly count: number; readonly fps: number };
-  /** An indoor piece that never stands still, by day and by night: how many drawings one round has, and how many pass in a second. Not for a `lit` piece. */
+  /** A piece that never stands still, by day and by night: how many drawings one round has, and how many pass in a second. A `lit` piece also needs `flames` for the night. */
   readonly moves?: { readonly count: number; readonly fps: number };
   /** `turn` is how far the round of the flames has come, 0 to 1. */
   readonly draw: (lit: number, turn: number) => Piece;
@@ -79,7 +79,7 @@ export async function cutDrawnPieces({ pieces, only, folder, tag }: PieceBatch):
     if (spec === undefined) throw new Error(`unknown piece: ${asset}`);
     const round = (name: string, lit: number, count = 1) => Array.from({ length: count }, (_, frame) => [name, spec.draw(lit, frame / count)] as const);
     const states: readonly (readonly [string, Piece])[] = spec.lit === true
-      ? [...round('base', 0), ...round('on', 1, spec.flames?.count)]
+      ? [...round('base', 0, spec.moves?.count), ...round('on', 1, spec.flames?.count)]
       : spec.nightOff === true
         ? [...round('base', 1, spec.moves?.count), ...round('night', 0)]
         : spec.nightOn === true

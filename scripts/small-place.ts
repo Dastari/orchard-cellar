@@ -13,7 +13,7 @@ export type Tile = readonly [x: number, y: number];
 export interface ArtEntry { readonly assetId: number; readonly name: string }
 export interface PlacedThing {
   readonly art: string; readonly at: Tile;
-  /** Lies on the ground: people walk over it. */ readonly flat?: true;
+  /** Lies on the ground: people walk over it, except where it has feet in object-bounds.json. */ readonly flat?: true;
   /** Has more than one drawing of the same state. */ readonly moves?: true;
   readonly flipX?: true;
 }
@@ -31,9 +31,9 @@ const GROWS = /^prop_hide_|blossom|shrub|sedge|crystal|fern|mushroom|flower|tuft
 const FRUIT = /^tree_(?:apple|pear|peach|cherry)$/u;
 const key = (x: number, y: number): string => `${x},${y}`;
 
-/** A thing whose blocked tiles are those its feet touch. */
+/** A thing whose blocked tiles are those its feet touch. No foot may lie below the row of its tile. */
 export function thingPrefab({ art, flat = false, moves = false }: Pick<PlacedThing, 'art' | 'flat' | 'moves'>, assetId: number, place: Pick<SmallPlace, 'mark' | 'collection'>, assetRegistryRevision: string): MapPrefabDocumentV2 {
-  const feet = flat ? [] : objectBounds(art)?.feet ?? [];
+  const feet = objectBounds(art)?.feet ?? [];
   if (!flat && feet.length === 0) throw new Error(`${art} has no feet in object-bounds.json`);
   const left = Math.min(0, ...feet.map(([from]) => Math.floor((from + 8) / 16))), right = Math.max(0, ...feet.map(([, , to]) => Math.floor((to + 7) / 16))), up = Math.max(0, ...feet.map(([, top]) => Math.ceil(-top / 16) - 1));
   const pivot = { tileX: -left, tileY: up }, touched = new Set(feet.flatMap(([l, t, r, b]) => {
