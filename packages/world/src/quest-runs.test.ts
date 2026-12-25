@@ -136,7 +136,7 @@ describe('the quests of the Farmers\u2019 Union', () => {
     const road = ['union_first_basket', 'union_full_pantry', 'union_long_table', 'union_from_far_fields'], w = new QuestWorld(registry), keys = new QuestsNow(w), union = registry.guilds.get('guild:farmers')!;
     expect(ASKED.filter((quest) => quest.startsWith('union_')).sort()).toEqual([...road].sort());
     for (const quest of road) expect(w.attempt(() => keys.accept(quest)), quest).toBe('quest_not_available');
-    joinPlayerGuild(w.ctx, registry, w.identity, union.id); w.experience.set('farming', 100_000_000n);
+    joinPlayerGuild(w.ctx, registry, w.identity, union.id, true); w.experience.set('farming', 100_000_000n);
     road.forEach((quest, index) => {
       const need = graphOf(quest).stages[0]!.goals.flatMap((goal) => goal.kind === 'collect' ? goal.items : []), standing = [100, 400, 900, 1_600][index]!;
       expect(w.attempt(() => keys.accept(quest)), quest).toBe('quest_not_available');
