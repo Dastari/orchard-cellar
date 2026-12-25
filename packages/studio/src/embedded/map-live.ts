@@ -83,7 +83,7 @@ export function liveMap(
     terrainPicture: async hash => studioTerrainPictureReader(active(), gameFetch)(hash),
     previousMaps: async limit => JSON.parse(await active().procedures.previousLiveMaps({ limit })) as StudioPreviousMaps,
     previousMapDocument: async id => active().procedures.previousLiveMapDocument({ revisionId: BigInt(id) }),
-    bringBackMap: async (id, expectedRevision) => active().reducers.bringBackLiveMap({
+    bringBackMap: async (id, expectedRevision) => active().procedures.bringBackLiveMapInSteps({
       revisionId: BigInt(id), expectedRevision, clientMutationId: crypto.randomUUID(),
     }),
     nameMap: async (revision, words) => active().reducers.nameLiveMap({ revision, words }),

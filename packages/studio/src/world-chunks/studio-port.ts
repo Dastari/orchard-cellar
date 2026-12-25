@@ -104,6 +104,6 @@ export function studioChunkPublicationPort(connection: DbConnection, fetchImpl: 
     assetRevisionOf: source => worldChunkHash(new TextEncoder().encode(source)),
     materialize: materializeLiveMapPublicationInWorker,
     stageBlob: async bytes => { await connection.reducers.stageWorldChunkBlob({ bytes }); },
-    commit: async input => { await connection.reducers.publishLiveMapWithChunks(input); },
+    commit: async input => { await connection.procedures.publishLiveMapInSteps(input); },
   };
 }

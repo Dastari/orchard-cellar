@@ -455,21 +455,32 @@ export function terrainWalkingStepAllowed(
   ));
 }
 
+interface WalkingTransitionEndpoint { readonly transition: TerrainTransition; readonly endpoint: 'lower' | 'upper' }
+const walkingEndpointCaches = new WeakMap<readonly TerrainTransition[], ReadonlyMap<number, readonly WalkingTransitionEndpoint[]>>();
+const NO_ENDPOINTS: readonly WalkingTransitionEndpoint[] = [];
+
+/** The ends of slopes and stairs on a tile. Every pixel of every step asks, so they are found by tile. Kept per list of transitions; a changed map brings a new list. */
 function walkingTransitionEndpointsAt(
   transitions: readonly TerrainTransition[],
   tileX: number,
   tileY: number,
-): readonly { readonly transition: TerrainTransition; readonly endpoint: 'lower' | 'upper' }[] {
-  return transitions.flatMap<{ readonly transition: TerrainTransition; readonly endpoint: 'lower' | 'upper' }>((transition) => {
-    if (transition.kind !== 'slope' && transition.kind !== 'stairs') return [];
-    if (transition.lowerTileX === tileX && transition.lowerTileY === tileY) {
-      return [{ transition, endpoint: 'lower' as const }];
+): readonly WalkingTransitionEndpoint[] {
+  let byTile = walkingEndpointCaches.get(transitions);
+  if (byTile === undefined) {
+    const found = new Map<number, WalkingTransitionEndpoint[]>();
+    const add = (x: number, y: number, end: WalkingTransitionEndpoint) => {
+      const key = stairKey(x, y), ends = found.get(key);
+      if (ends === undefined) found.set(key, [end]); else ends.push(end);
+    };
+    for (const transition of transitions) {
+      if (transition.kind !== 'slope' && transition.kind !== 'stairs') continue;
+      const { lowerTileX, lowerTileY, upperTileX, upperTileY } = transition;
+      add(lowerTileX, lowerTileY, { transition, endpoint: 'lower' });
+      if (upperTileX !== lowerTileX || upperTileY !== lowerTileY) add(upperTileX, upperTileY, { transition, endpoint: 'upper' });
     }
-    if (transition.upperTileX === tileX && transition.upperTileY === tileY) {
-      return [{ transition, endpoint: 'upper' as const }];
-    }
-    return [];
-  });
+    walkingEndpointCaches.set(transitions, byTile = found);
+  }
+  return byTile.get(stairKey(tileX, tileY)) ?? NO_ENDPOINTS;
 }
 
 /** A slope/stair endpoint is a one-way lane through a contour, rather than a

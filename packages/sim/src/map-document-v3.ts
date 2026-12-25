@@ -13,6 +13,7 @@ import {
   validateMapDocumentValue,
   mapCellKey,
   normalizeMapDocument,
+  parseMapDocument,
   resolvedMapCellAt,
   serializeMapDocument,
   type MapCellOverride,
@@ -440,18 +441,10 @@ export function parseMapDocumentV3(
 ): MapDocumentV3 {
   let value: unknown;
   try { value = JSON.parse(source); } catch { throw new SyntaxError('Map document is not valid JSON'); }
-  return parseMapDocumentV3Value(value, authoredLandmarks);
-}
-
-/** Parse and normalize an already-decoded V2 or V3 map document value. */
-export function parseMapDocumentV3Value(
-  value: unknown,
-  authoredLandmarks?: readonly SpaceLandmarkDefinition[],
-): MapDocumentV3 {
   const candidate = record(value);
   if (candidate === null) throw new TypeError('Map document must be an object');
   if (candidate['schemaVersion'] === 2) {
-    return migrateMapDocumentV2(normalizeMapDocument(validateMapDocumentValue(value)), authoredLandmarks);
+    return migrateMapDocumentV2(parseMapDocument(source), authoredLandmarks);
   }
   if (candidate['schemaVersion'] !== MAP_DOCUMENT_V3_SCHEMA_VERSION
     || !MAP_BIOME_IDS.includes(candidate['baseBiome'] as MapBiomeId)
@@ -526,9 +519,7 @@ export function parseMapDocumentV3Value(
     throw new TypeError('Map V3 ids and prefab references must be unique and complete');
   }
   for(const object of objects)if(object?.state)parseObjectPropertyState(object.state,prefabById.get(object.prefabId)?.presentation?.properties??{});
-  const hydratedLandmarkSuppressionIds = new Set(
-    hydratedLandmarks.map((landmark) => `decoration-${landmark!.sourceDecorationId}`),
-  );
+  const hydratedDecorations = new Set(hydratedLandmarks.map((landmark) => `decoration-${landmark!.sourceDecorationId}`));
   return normalizeMapDocumentV3({
     ...terrain,
     schemaVersion: MAP_DOCUMENT_V3_SCHEMA_VERSION,
@@ -543,7 +534,7 @@ export function parseMapDocumentV3Value(
     objects: objects as MapObjectInstance[],
     landmarks: hydratedLandmarks as MapLandmarkInstance[],
     generatedSuppressions: (candidate['generatedSuppressions'] as string[]).filter((id) => (
-      !hydratedLandmarkSuppressionIds.has(id)
+      !hydratedDecorations.has(id)
     )),
   });
 }
@@ -552,35 +543,18 @@ export function mapDocumentV3Hash(document: MapDocumentV3): string {
   return hashMapText(serializeMapDocumentV3(document));
 }
 
-/** Same as `liveMapHeadSource`, also returning the pretty-printed wire text so
- * archive verification and repinning can hash it without stringifying twice.
- * Only pass `alreadyNormalized: true` for a document just returned by
- * `normalizeMapDocumentV3` / `parseMapDocumentV3` without mutation. */
-export function liveMapHeadDetails(document: MapDocumentV3, revision: number, alreadyNormalized = false): {
-  readonly document: MapDocumentV3; readonly documentJson: string; readonly contentHash: string; readonly prettyJson: string;
-} {
-  if (alreadyNormalized) {
-    const canonical: MapDocumentV3 = { ...document, revision };
-    const prettyJson = `${JSON.stringify(canonical, null, 2)}\n`;
-    return { document: canonical, documentJson: JSON.stringify(canonical), contentHash: hashMapText(prettyJson), prettyJson };
-  }
-  const canonical = normalizeMapDocumentV3({ ...document, revision });
-  // Both wire formats use the same normalized header and object lists. The
-  // first pass already owns the sorted, canonical cells. Reuse them without
-  // allocating and sorting another island's worth of terrain.
-  const wire = { ...normalizeMapDocumentV3({ ...canonical, cells: {} }), cells: canonical.cells };
-  const prettyJson = `${JSON.stringify(wire, null, 2)}\n`;
-  return { document: canonical, documentJson: JSON.stringify(wire), contentHash: hashMapText(prettyJson), prettyJson };
-}
-
 /** The live map head a publication at `revision` commits: its canonical document, transport JSON and
  * content hash. The world module's map commit and the Studio chunk materializer (which pins each chunk
  * manifest to this head, static world S7b) both derive it here, so they cannot disagree. */
 export function liveMapHeadSource(document: MapDocumentV3, revision: number): {
   readonly document: MapDocumentV3; readonly documentJson: string; readonly contentHash: string;
 } {
-  const { document: canonical, documentJson, contentHash } = liveMapHeadDetails(document, revision, false);
-  return { document: canonical, documentJson, contentHash };
+  const canonical = normalizeMapDocumentV3({ ...document, revision });
+  // Both wire formats use the same normalized header and object lists. The
+  // first pass already owns the sorted, canonical cells. Reuse them without
+  // allocating and sorting another island's worth of terrain.
+  const wire = { ...normalizeMapDocumentV3({ ...canonical, cells: {} }), cells: canonical.cells };
+  return { document: canonical, documentJson: JSON.stringify(wire), contentHash: hashMapText(`${JSON.stringify(wire, null, 2)}\n`) };
 }
 
 export type MapDocumentV3EditCommand =

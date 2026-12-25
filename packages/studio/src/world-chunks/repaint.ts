@@ -12,14 +12,13 @@ import { squarePng } from './repaint-png.js';
 // untouched plain tiles from newly edited squares on a partly painted island.
 let workerBase: WallTerrain | undefined;
 export function setRepaintBase(base: WallTerrain | undefined) { workerBase = base; }
-export function currentRepaintBase(): WallTerrain | undefined { return workerBase; }
+export const repaintBase = (): WallTerrain | undefined => workerBase;
+/** The trees come from sheets that no browser has here, so a forest is kept, never painted; a changed one is refused. Ask before anything slow. */
+export const keptWoods = (terrain: WallTerrain, previous: readonly TerrainPicture[], base: WallTerrain | undefined = workerBase) => keepWoodPictures(terrain, previous, base);
 
 /** Use the workshop's square readers, including their margins, projected heights and
  * exclusions. An optional wall square can contain a shadow even outside the changed tile. */
-export function repaint(terrain: WallTerrain, previous: readonly TerrainPicture[], base: WallTerrain | undefined = workerBase) {
-  // The trees come from sheets that no browser has here, so a forest is kept, never painted.
-  // Refuse a forest change before reading or painting any ground, cliff or sea squares.
-  const woods = keepWoodPictures(terrain, previous, base);
+export function repaint(terrain: WallTerrain, previous: readonly TerrainPicture[], base: WallTerrain | undefined = workerBase, woods = keptWoods(terrain, previous, base)) {
   // A partial roll-out can have plain tiles. Leave unchanged ones alone, including empty cliff margins, and changed ones that no painted
   // ground reaches (painted-parts.ts): an island of tiles does not get a painted patch.
   const place = placeName, live = paintedSquares(previous), grounds = groundSquares(terrain, true), cliffs = wallSquares(terrain), seasNow = hasSeaPictures(previous) ? seaSquares(terrain, true) : [];

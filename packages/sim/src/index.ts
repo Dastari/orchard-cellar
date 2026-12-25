@@ -89,7 +89,6 @@ export * from './bridge-brush.js';
 export * from './terrain-placement.js';
 export * from './map-document.js';
 export * from './map-document-v3.js';
-export { hashMapText } from './map-text-hash.js';
 export * from './object-bounds.js';
 export * from './object-bounds-rules.js';
 export * from './standing-room.js';

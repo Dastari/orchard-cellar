@@ -1,3 +1,4 @@
+import {WorkAhead} from '../work-ahead.js';
 import {publicationBlobReader} from '@orchard/sim/world-chunk';
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
@@ -30,7 +31,7 @@ function reducer(name:string,owner:()=>void,extra:Record<string,unknown>={},help
  const declaration=statement.declarationList.declarations[0]!;
  const code=ts.transpileModule(`${topLevelFunctions([...helpers,"historyBlobReader"])}\nreturn ${declaration.initializer!.getText(source)};`,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
  const t={array:()=>null,u8:()=>null,string:()=>null,u32:()=>null,u64:()=>null,i32:()=>null};
- const dependencies:Record<string,unknown>={spacetimedb:{reducer:(_schema:unknown,handler:unknown)=>handler,procedure:(_schema:unknown,_returns:unknown,handler:unknown)=>handler},t,publicationBlobReader,requireWorldOwner:owner,validateShadowBlob,validateShadowPublication,
+ const dependencies:Record<string,unknown>={accountOnly:(run:unknown)=>run,WorkAhead,mapPublicationInput:{},spacetimedb:{reducer:(_schema:unknown,handler:unknown)=>handler,procedure:(_schema:unknown,_returns:unknown,handler:unknown)=>handler},t,publicationBlobReader,requireWorldOwner:owner,validateShadowBlob,validateShadowPublication,
   contentRegistry:()=>({contentHash:'content-1'}),TOPSIDE_SPACE_ID:0,CHUNK_MANIFEST_MAX_LENGTH,LIVE_ISLAND_MAP_ID:'live-island',SenderError,withShadowPublicationRefusals:refusals(),
   requireCurrentEditor:()=>{},requireLiveMapPublisher:owner,planChunkStage,chunkHistoryBlobReferences,chunkBlobReadLimiter:new ChunkBlobReadLimiter(),
   publishedTerrainPictures:()=>({look:()=>undefined,commit:()=>undefined}),...extra};
@@ -108,7 +109,7 @@ describe('publishLiveMapWithChunks (static world S7b): map and chunks in one tra
    requireNobodyHarmed:(before:{revision:number},after:{revision:number},_db:unknown,_registry:unknown,refuse:(message:string)=>Error)=>{
     events.push(`harm ${before.revision}-${after.revision}`);if(options.harm!==undefined)throw refuse(options.harm);
    },
-  },['commitWorldChunkShadow','requireServableChunkPublication','requireSameChunkAssetRevision','islandBeforePublication','requireIslandHarmsNobody']);
+  },['publishMapAndChunks','blobsOfPublication','commitWorldChunkShadow','requireServableChunkPublication','requireSameChunkAssetRevision','islandBeforePublication','requireIslandHarmsNobody']);
   const args={mapId:'live-island',expectedRevision:2,documentJson:'{}',clientMutationId:'m-1',manifestJson:JSON.stringify(manifest),contentHash:'content-1',expectedChunkRevision:0};
   return {ctx,args,publish,events,inserted,shadow:()=>shadow,setShadow:(value:typeof shadow)=>{shadow=value;}};
  }

@@ -4,9 +4,7 @@ import {
   type MapDocumentV3,
 } from '@orchard/sim';
 import { validateRuntimeManifest, verifyRuntimeChunk } from '@orchard/sim/chunk-runtime';
-import {
-  AuthorityCollisionBuilder, chunkAuthorityMetadata, composeAuthorityCollision, type AuthorityCollisionBuilderSeed,
-} from '@orchard/sim/chunk-collision';
+import { AuthorityCollisionBuilder, chunkAuthorityMetadata, composeAuthorityCollision } from '@orchard/sim/chunk-collision';
 import {
   canonicalChunkJson, worldChunkHash, worldChunkHasAuthority, WORLD_CHUNK_SIZE,
   type WorldChunkAuthorityResource, type WorldChunkAuthorityResourcePlacement, type WorldChunkManifest,
@@ -243,27 +241,11 @@ export interface ChunkLiveIslandRuntime extends LiveIslandCollisionRuntime {
   readonly stats: { readonly expectedChunks: number; readonly decodedChunks: number; readonly decodedBytes: number };
 }
 
-/** Retained internal state of a verified complete chunk runtime for incremental
- * assembly of the next publication (only changed chunks are decoded). */
-export interface PreviousChunkRuntimeSnapshot {
-  readonly manifest: WorldChunkManifest;
-  readonly seed: AuthorityCollisionBuilderSeed;
-}
-
-const runtimeSnapshots = new WeakMap<ChunkLiveIslandRuntime, PreviousChunkRuntimeSnapshot>();
-
-/** Returns the verified incremental snapshot for a complete runtime, if any. */
-export function chunkRuntimeSnapshot(runtime: ChunkLiveIslandRuntime): PreviousChunkRuntimeSnapshot | undefined {
-  return runtime.complete ? runtimeSnapshots.get(runtime) : undefined;
-}
-
 export interface AssembleChunkRuntimeOptions {
   /** `world_chunk_shadow.revision` of the pinned heads; part of the cache key. */
   readonly shadowRevision?: number;
   /** `world_chunk_shadow.contentHash` (the registry hash at publication). */
   readonly shadowContentHash?: string;
-  /** Optional verified complete snapshot from the previously served runtime. */
-  readonly previous?: PreviousChunkRuntimeSnapshot;
 }
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -288,6 +270,13 @@ export function assembleChunkLiveIslandRuntime(
   if (meta === undefined) throw new Error('chunk_authority_metadata_missing');
   const { width, height } = manifest;
   const columns = Math.ceil(width / WORLD_CHUNK_SIZE), rows = Math.ceil(height / WORLD_CHUNK_SIZE);
+  // The shared generator-free composition (sim chunk-collision), over the whole island,
+  // plus the static view's biomes channel and records.
+  const builder = new AuthorityCollisionBuilder(manifest, { originX: 0, originY: 0, width, height }, {
+    extraChannels: { biomes: { type: 'u8', fill: NO_BIOME } },
+    extraRecordKinds: ['objects', 'landmarks', 'resourcePlacements', 'authority.resource', 'authority.resourcePlacement'],
+  });
+  const issues: ChunkRuntimeIssue[] = [];
   const headGrid = new Array<WorldChunkManifest['chunks'][number] | undefined>(rows * columns);
   for (let i = 0; i < manifest.chunks.length; i += 1) {
     const head = manifest.chunks[i]!;
@@ -295,85 +284,26 @@ export function assembleChunkLiveIslandRuntime(
       headGrid[head.cy * columns + head.cx] = head;
     }
   }
-  const extraChannels = { biomes: { type: 'u8' as const, fill: NO_BIOME } };
-  const extraRecordKinds = ['objects', 'landmarks', 'resourcePlacements', 'authority.resource', 'authority.resourcePlacement'];
-  // Try incremental assembly when a verified complete previous snapshot matches geometry and art.
-  // Any missing head, blob error or seed mismatch falls back to full scratch assembly so a broken
-  // chunk never keeps stale cells from the previous publication.
-  let builder: AuthorityCollisionBuilder | null = null;
-  let issues: ChunkRuntimeIssue[] = [];
   let decodedChunks = 0, decodedBytes = 0;
-  const previous = options.previous;
-  if (previous !== undefined
-    && previous.manifest.spaceId === manifest.spaceId
-    && previous.manifest.width === width
-    && previous.manifest.height === height
-    && previous.manifest.assetRevision === manifest.assetRevision) {
-    const prevHeads = new Map<string, WorldChunkManifest['chunks'][number]>(previous.manifest.chunks.map(h => [`${h.cx}:${h.cy}`, h]));
+  for (let cy = 0; cy < rows; cy++) for (let cx = 0; cx < columns; cx++) {
+    const head = headGrid[cy * columns + cx];
+    if (head === undefined) { issues.push({ kind: 'head_missing', cx, cy }); continue; }
+    const bytes = readBlob(head.contentHash);
+    if (bytes === undefined) { issues.push({ kind: 'blob_missing', cx, cy, detail: head.contentHash }); continue; }
+    let chunk;
     try {
-      const incremental = new AuthorityCollisionBuilder(manifest, { originX: 0, originY: 0, width, height }, {
-        extraChannels, extraRecordKinds, seed: previous.seed,
-      });
-      let canUseIncremental = true;
-      for (let cy = 0; cy < rows && canUseIncremental; cy++) for (let cx = 0; cx < columns; cx++) {
-        const head = headGrid[cy * columns + cx];
-        if (head === undefined) { canUseIncremental = false; break; }
-        const key = `${cx}:${cy}`;
-        const prevHead = prevHeads.get(key);
-        if (prevHead !== undefined && prevHead.contentHash === head.contentHash
-          && prevHead.byteLength === head.byteLength && previous.seed.chunkRecords.has(key)) {
-          decodedChunks += 1;
-          decodedBytes += head.byteLength;
-          continue;
-        }
-        const bytes = readBlob(head.contentHash);
-        if (bytes === undefined) { canUseIncremental = false; break; }
-        let chunk;
-        try {
-          chunk = verifyRuntimeChunk(bytes, manifest, cx, cy, readBlob, 'borrow');
-        } catch {
-          canUseIncremental = false; break;
-        }
-        if (!worldChunkHasAuthority(chunk)) { canUseIncremental = false; break; }
-        const bad = incremental.add(chunk, cx, cy);
-        if (bad !== undefined) { canUseIncremental = false; break; }
-        decodedChunks += 1;
-        decodedBytes += bytes.byteLength;
-      }
-      if (canUseIncremental) builder = incremental;
-    } catch {
-      builder = null;
+      // add() copies every retained channel before the next readBlob call.
+      chunk = verifyRuntimeChunk(bytes, manifest, cx, cy, readBlob, 'borrow');
+    } catch (error) {
+      issues.push({ kind: 'blob_invalid', cx, cy, detail: error instanceof Error ? error.message : String(error) });
+      continue;
     }
-  }
-  if (builder === null) {
-    issues = [];
-    decodedChunks = 0;
-    decodedBytes = 0;
-    // The shared generator-free composition (sim chunk-collision), over the whole island,
-    // plus the static view's biomes channel and records.
-    builder = new AuthorityCollisionBuilder(manifest, { originX: 0, originY: 0, width, height }, {
-      extraChannels, extraRecordKinds,
-    });
-    for (let cy = 0; cy < rows; cy++) for (let cx = 0; cx < columns; cx++) {
-      const head = headGrid[cy * columns + cx];
-      if (head === undefined) { issues.push({ kind: 'head_missing', cx, cy }); continue; }
-      const bytes = readBlob(head.contentHash);
-      if (bytes === undefined) { issues.push({ kind: 'blob_missing', cx, cy, detail: head.contentHash }); continue; }
-      let chunk;
-      try {
-        // add() copies every retained channel before the next readBlob call.
-        chunk = verifyRuntimeChunk(bytes, manifest, cx, cy, readBlob, 'borrow');
-      } catch (error) {
-        issues.push({ kind: 'blob_invalid', cx, cy, detail: error instanceof Error ? error.message : String(error) });
-        continue;
-      }
-      if (!worldChunkHasAuthority(chunk)) { issues.push({ kind: 'authority_missing', cx, cy }); continue; }
-      // Validates every channel shape before writing any cell of this chunk.
-      const bad = builder.add(chunk, cx, cy);
-      if (bad !== undefined) { issues.push({ kind: 'blob_invalid', cx, cy, detail: `channel ${bad}` }); continue; }
-      decodedChunks += 1;
-      decodedBytes += bytes.byteLength;
-    }
+    if (!worldChunkHasAuthority(chunk)) { issues.push({ kind: 'authority_missing', cx, cy }); continue; }
+    // Validates every channel shape before writing any cell of this chunk.
+    const bad = builder.add(chunk, cx, cy);
+    if (bad !== undefined) { issues.push({ kind: 'blob_invalid', cx, cy, detail: `channel ${bad}` }); continue; }
+    decodedChunks += 1;
+    decodedBytes += bytes.byteLength;
   }
   const complete = issues.length === 0;
   const composition = builder.compose(complete ? 'exact' : 'none', false);
@@ -408,7 +338,7 @@ export function assembleChunkLiveIslandRuntime(
   }
   let generatedResources: readonly GeneratedSurvivalResource[] | undefined;
   for (const detail of builder.orderIssues) issues.push({ kind: 'record_order', detail });
-  const runtime: ChunkLiveIslandRuntime = {
+  return {
     source: 'chunks',
     key: chunkLiveIslandRuntimeKey(manifest, registry.contentHash, options.shadowRevision),
     combatPolicy: new CombatRegionPolicy(meta.combatRegions),
@@ -431,8 +361,6 @@ export function assembleChunkLiveIslandRuntime(
     stale: options.shadowContentHash !== undefined && options.shadowContentHash !== registry.contentHash,
     stats: { expectedChunks: columns * rows, decodedChunks, decodedBytes },
   };
-  if (runtime.complete) runtimeSnapshots.set(runtime, { manifest, seed: builder.snapshot() });
-  return runtime;
 }
 
 /**

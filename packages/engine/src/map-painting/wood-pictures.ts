@@ -105,10 +105,10 @@ export function woodPicture({ squareX, squareY, key }: Pick<WoodSquare, 'squareX
  * nothing. So a square with trees keeps the picture it had until somebody paints it again, and is named among the stale ones even on a map that has
  * no painted forest yet.
  */
-export function fitWoodPictures(terrain: WoodTerrain, painted: Iterable<TerrainPicture>): PictureFit {
+export function fitWoodPictures(terrain: WoodTerrain, painted: Iterable<TerrainPicture>, squares = woodSquares(terrain)): PictureFit {
   const woods = [...painted].filter(({ painter }) => painter === WOOD_PAINTER), known = new Map(woods.map(picture => [picture.key, picture])), before = new Map(woods.map(picture => [`${picture.squareX},${picture.squareY}`, picture]));
   const pictures: TerrainPicture[] = [], older: SquarePlace[] = [], stale: SquarePlace[] = [];
-  for (const { squareX, squareY, key, input, certain } of woodSquares(terrain)) {
+  for (const { squareX, squareY, key, input, certain } of squares) {
     const now = known.get(key), old = now === undefined ? before.get(`${squareX},${squareY}`) : undefined, place = { squareX, squareY };
     if (now !== undefined) pictures.push(now);
     else if (old !== undefined && old.version !== WOOD_PAINTER_VERSION && woodSquareKey(input, old.version) === old.key) { pictures.push(old); older.push(place); }
@@ -122,11 +122,12 @@ export function fitWoodPictures(terrain: WoodTerrain, painted: Iterable<TerrainP
  * had no pictures on `base`, the map as it was, and did not change is left alone. Anything else is refused: the trees would stand where the map has none.
  */
 export function keepWoodPictures(terrain: WoodTerrain, painted: Iterable<TerrainPicture>, base?: WoodTerrain): readonly TerrainPicture[] {
-  const place = ({ squareX, squareY }: SquarePlace): string => `${squareX},${squareY}`, all = [...painted], { pictures, stale } = fitWoodPictures(terrain, all), old = new Set(stale.map(place));
+  const place = ({ squareX, squareY }: SquarePlace): string => `${squareX},${squareY}`, all = [...painted], squares = woodSquares(terrain), { pictures, stale } = fitWoodPictures(terrain, all, squares), old = new Set(stale.map(place));
   const had = new Set(all.filter(({ painter }) => painter === WOOD_PAINTER).map(place)), kept = new Map(pictures.filter(picture => !old.has(place(picture))).map(picture => [place(picture), picture]));
-  const before = new Map(base === undefined ? [] : woodSquares(base).map(square => [place(square), square.key]));
-  for (const square of woodSquares(terrain)) {
-    const at = place(square); if (kept.has(at) || (!had.has(at) && before.get(at) === square.key)) continue;
+  let before: ReadonlyMap<string, string> | undefined; // Asked only when a forest has no picture.
+  const was = (at: string): string | undefined => (before ??= new Map(base === undefined ? [] : woodSquares(base).map(square => [place(square), square.key]))).get(at);
+  for (const square of squares) {
+    const at = place(square); if (kept.has(at) || (!had.has(at) && was(at) === square.key)) continue;
     // A square beside a forest may show nothing of it. Without a map to compare with, only those that surely do count.
     if (square.certain || had.has(at) || base !== undefined) throw new Error(`terrain_picture_missing_wood:${square.squareX},${square.squareY}`);
   }

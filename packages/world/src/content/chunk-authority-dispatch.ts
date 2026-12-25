@@ -4,8 +4,8 @@ import {
 import { validateRuntimeManifest } from '@orchard/sim/chunk-runtime';
 import type { WorldChunkManifest } from '@orchard/sim/world-chunk';
 import {
-  assembleChunkLiveIslandRuntime, chunkResourceGeneratorMismatch, chunkRuntimeSnapshot,
-  type ChunkLiveIslandRuntime, type LiveIslandCollisionRuntime, type PreviousChunkRuntimeSnapshot,
+  assembleChunkLiveIslandRuntime, chunkResourceGeneratorMismatch,
+  type ChunkLiveIslandRuntime, type LiveIslandCollisionRuntime,
 } from './chunk-authority-runtime.js';
 
 /**
@@ -114,6 +114,8 @@ export interface ChunkAuthorityStatus {
 
 interface ManifestEntry {
   readonly key: string;
+  /** The text it came from. The numbers in the key alone would also fit a publication that was refused after it was assembled. */
+  readonly manifestJson: string;
   readonly result: { readonly ok: true; readonly manifest: WorldChunkManifest }
     | { readonly ok: false; readonly reason: ChunkAuthorityUnavailableReason; readonly detail?: string };
 }
@@ -134,7 +136,6 @@ export class ChunkAuthorityDispatcher {
   readonly #worldSize: { readonly width: number; readonly height: number };
   #manifestCache: ManifestEntry | null = null;
   #runtimeCache: RuntimeEntry | null = null;
-  #previousSnapshot: PreviousChunkRuntimeSnapshot | null = null;
   readonly #loggedOnce = new Set<string>();
   readonly #fallbacks: Record<string, number> = {};
   #lastResolution: ChunkAuthorityStatus['lastResolution'] = null;
@@ -191,7 +192,7 @@ export class ChunkAuthorityDispatcher {
     // A publication always pins an existing live map row; without one there is nothing to describe.
     const liveMap = source.liveMap();
     if (liveMap === null) return { ok: false, reason: 'map_row_missing', key: preKey };
-    const manifestEntry = this.#manifestCache?.key === preKey ? this.#manifestCache : this.#readManifest(shadow, preKey);
+    const manifestEntry = this.#manifestCache?.key === preKey && this.#manifestCache.manifestJson === shadow.manifestJson ? this.#manifestCache : this.#readManifest(shadow, preKey);
     const read = manifestEntry.result;
     if (!read.ok) return { ok: false, reason: read.reason, key: preKey, ...(read.detail === undefined ? {} : { detail: read.detail }) };
     const registryContentHash = source.registryContentHash();
@@ -202,7 +203,6 @@ export class ChunkAuthorityDispatcher {
     const generator = chunkResourceGeneratorMismatch(manifest);
     if (generator !== undefined) {
       this.#runtimeCache = null;
-      this.#previousSnapshot = null;
       return { ok: false, reason: 'stale_generator', detail: generator, key: preKey };
     }
     // SW-D2 (static world S6): a map or content publication since the chunk publication does NOT stop
@@ -252,7 +252,7 @@ export class ChunkAuthorityDispatcher {
     // A new publication: drop the previous runtime first, so only one is ever resident.
     this.#runtimeCache = null;
     const fail = (reason: ChunkAuthorityUnavailableReason, detail?: string): ManifestEntry =>
-      ({ key, result: { ok: false, reason, ...(detail === undefined ? {} : { detail }) } });
+      ({ key, manifestJson: shadow.manifestJson, result: { ok: false, reason, ...(detail === undefined ? {} : { detail }) } });
     let entry: ManifestEntry;
     try {
       let parsed: unknown;
@@ -280,31 +280,27 @@ export class ChunkAuthorityDispatcher {
           } catch (error) {
             entry = fail('manifest_invalid', message(error));
           }
-          if (manifest !== null) entry = { key, result: { ok: true, manifest } };
+          if (manifest !== null) entry = { key, manifestJson: shadow.manifestJson, result: { ok: true, manifest } };
         }
       }
     } catch (error) {
       entry = fail('manifest_invalid', `unexpected: ${message(error)}`);
     }
     this.#manifestCache = entry!;
-    if (!entry!.result.ok) this.#previousSnapshot = null;
     return entry!;
   }
 
   #assemble(source: ChunkAuthoritySource, shadow: ChunkShadowRowView, manifest: WorldChunkManifest, key: string,
     registryContentHash: string): RuntimeEntry {
-    const previous = this.#previousSnapshot;
     this.#runtimeCache = null;
-    this.#previousSnapshot = null;
     let entry: RuntimeEntry;
     try {
       this.#logger.time('chunk_authority.assemble');
       try {
         // chunk_authority_metadata_missing (and any blob-independent validation) throws here.
         const runtime = assembleChunkLiveIslandRuntime(manifest, source.readBlob,
-          { contentHash: registryContentHash }, { shadowRevision: shadow.revision, shadowContentHash: shadow.contentHash, ...(previous === null ? {} : { previous }) });
+          { contentHash: registryContentHash }, { shadowRevision: shadow.revision, shadowContentHash: shadow.contentHash });
         entry = { key, resolution: { ok: true, runtime } };
-        this.#previousSnapshot = chunkRuntimeSnapshot(runtime) ?? null;
         this.#logger.info({ event: 'chunk_authority_assembled', key: runtime.key, complete: runtime.complete, stale: runtime.stale,
           issues: runtime.issues.length, ...runtime.stats });
       } finally {
@@ -322,7 +318,6 @@ export class ChunkAuthorityDispatcher {
   release(): void {
     this.#manifestCache = null;
     this.#runtimeCache = null;
-    this.#previousSnapshot = null;
   }
 
   #warnOnce(key: string, event: Readonly<Record<string, unknown>>): void {

@@ -1,7 +1,8 @@
 import {
-  applyMapDocumentDelta, mapDocumentSemanticHash, mapDocumentSemanticHashNormalized, parseMapDocumentDelta,
-  terrainPlacementRefusal, type MapDocumentDelta, type MapDocumentV3,
+  applyMapDocumentDelta, mapDocumentSemanticHash, parseMapDocumentDelta,
+  terrainPlacementRefusal, type MapDocumentV3,
 } from '@orchard/sim';
+import type { WorkAhead } from './work-ahead.js';
 
 // Native authored island art brings the reviewed 832×832 map to ~5.5 MB.
 // Bound both the delta and reconstructed snapshot; CAS/full validation remain.
@@ -19,15 +20,17 @@ export function publicationHeadReader(parse: (json: string) => MapDocumentV3): (
   };
 }
 
+/** A map that says nothing about combat keeps the regions of the map before it. */
+export function keepUnspecifiedPolicy(document: MapDocumentV3, previous: () => MapDocumentV3, work: WorkAhead): MapDocumentV3 {
+  if (document.combatRegions !== undefined) return document;
+  const { combatRegions } = previous();
+  return combatRegions === undefined ? document : work.once('policy', [document, combatRegions], () => ({ ...document, combatRegions }));
+}
+
 interface LiveMapPublicationHead {
   readonly revision: number;
   readonly clientMutationId: string;
   readonly document: MapDocumentV3;
-}
-
-export interface FastLiveMapDeltaHooks {
-  readonly apply: (base: MapDocumentV3, delta: MapDocumentDelta) => { readonly document: MapDocumentV3; readonly changedCellKeys?: readonly string[] };
-  readonly validateDocument: (document: MapDocumentV3, changedCellKeys?: readonly string[]) => MapDocumentV3;
 }
 
 function checkPlacement(current: LiveMapPublicationHead | null, document: MapDocumentV3): MapDocumentV3 {
@@ -46,7 +49,6 @@ export function prepareLiveMapPublication(
   clientMutationId: string,
   head: () => LiveMapPublicationHead | null,
   validate: (documentJson: string) => MapDocumentV3,
-  fastDelta?: FastLiveMapDeltaHooks,
 ): MapDocumentV3 | null {
   if (payload.length < 2 || payload.length > LIVE_MAP_MAX_DOCUMENT_CHARACTERS) {
     throw new Error('invalid_live_map_size');
@@ -64,19 +66,10 @@ export function prepareLiveMapPublication(
   const current = head();
   if (current === null) throw new Error('live_map_delta_base_unavailable');
   if (current.clientMutationId === clientMutationId) {
-    const currentHash = fastDelta !== undefined
-      ? mapDocumentSemanticHashNormalized(current.document)
-      : mapDocumentSemanticHash(current.document);
-    if (currentHash === delta.targetHash) return null;
+    if (mapDocumentSemanticHash(current.document) === delta.targetHash) return null;
     throw new Error('live_map_mutation_id_reused');
   }
   if (current.revision !== expectedRevision) throw new Error('live_map_revision_conflict');
-  if (fastDelta !== undefined) {
-    const applied = fastDelta.apply(current.document, delta);
-    const document = fastDelta.validateDocument(applied.document, applied.changedCellKeys);
-    if (mapDocumentSemanticHashNormalized(document) !== delta.targetHash) throw new Error('live_map_delta_target_mismatch');
-    return checkPlacement(current, document);
-  }
   const documentJson = applyMapDocumentDelta(current.document, delta);
   if (documentJson.length > LIVE_MAP_MAX_DOCUMENT_CHARACTERS) throw new Error('invalid_live_map_size');
   const document = validate(documentJson);
