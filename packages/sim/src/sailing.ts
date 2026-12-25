@@ -250,9 +250,10 @@ export const raiseAnchor = (state: Sailing, ship: Ship): Sailing => ship.anchor 
 /** What a helmsman sends. Sail, rudder and pole are wishes that stay; the anchor is asked for once: 1 lets it go, -1 hauls it up. */
 export interface HelmOrder { readonly throttle: number; readonly steer: Helm; readonly pole: Helm; readonly anchor: Helm }
 /** The world and the prediction take an order in the same way. What is not possible here is left out. */
-export function takeOrder(state: Sailing, ship: Ship, order: HelmOrder, water: CollisionMap, keepOpen: readonly NoAnchor[]): Sailing {
+/** `water` is only asked for when the anchor is to go down: for the world that map is dear, and orders come often. */
+export function takeOrder(state: Sailing, ship: Ship, order: HelmOrder, water: () => CollisionMap, keepOpen: readonly NoAnchor[]): Sailing {
   const anchored = order.anchor === 0 ? state : order.anchor < 0 ? raiseAnchor(state, ship)
-    : anchorRefusal(state, ship, water, keepOpen) === null ? lowerAnchor(state, ship) : state;
+    : anchorRefusal(state, ship, water(), keepOpen) === null ? lowerAnchor(state, ship) : state;
   return orderPole(orderSteer(orderThrottle(anchored, ship, order.throttle), order.steer), ship, order.pole);
 }
 /** For a ship that nobody will move from now on: it lies still, and an anchor on its way down is down. */

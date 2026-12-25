@@ -30,7 +30,7 @@ function trip(line: Line, seconds: number, hand: (second: number, next: () => nu
   let leadSum = 0, leads = 0;
   for (let step = 0; step < seconds * 60; step += 1) {
     now = step * 1000 / 60;
-    while (up[0] !== undefined && up[0].at <= now) { const { sequence, order } = up.shift()!; orderHelm(table.db, boat, pilot, ship, place, sequence, order, water, [], tick, BigInt(Math.round(now * 1000))); report(); }
+    while (up[0] !== undefined && up[0].at <= now) { const { sequence, order } = up.shift()!; orderHelm(table.db, boat, pilot, ship, place, sequence, order, () => water, [], tick, BigInt(Math.round(now * 1000))); report(); }
     if (now >= nextTick) {
       nextTick += 1000 / (line.rate ?? 20); tick += 1n;
       const helm = mannedHelm(table.db, boat, pilot);
