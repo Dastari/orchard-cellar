@@ -150,6 +150,7 @@
     "./tree-regrowth": "./src/tree-regrowth.ts",
     "./content/payload-hash": "./src/content/payload-hash.ts",
     "./content/registry": "./src/content/registry.ts",
+    "./content/resource-definition": "./src/content/resource-definition.ts",
     "./content/names": "./src/content/names.ts",
     "./content/name-references": "./src/content/name-references.ts",
     "./content/world-definition": "./src/content/world-definition.ts",
