@@ -9,7 +9,7 @@ const camp = all.find(row => row.kind === 'encounter' && row.retired !== true &&
 if (camp?.kind !== 'encounter') throw new Error('a small camp without levels is needed here');
 const enemy = camp.members[0]!.enemy;
 const refused = (change: object, more: Parameters<typeof validateContentDefinitions>[0] = [], levels = false, authored: 'all' | ReadonlySet<string> = 'all', kind: 'errors' | 'warnings' = 'errors') => validateContentDefinitions([...all.map(row => row.id === camp.id ? { ...camp, ...change }
-  : row.kind === 'enemy' && row.id === enemy ? (({ level: _none, ...rest }) => levels ? { ...rest, level: 7 } : rest)(row) : row), ...more] as typeof all, { authoredIds: authored })[kind]
+  : row.kind === 'enemy' && row.id === enemy ? { ...row, level: levels ? 7 : undefined } : row), ...more] as typeof all, { authoredIds: authored })[kind]
   .filter(({ definitionId, path, message }) => definitionId === camp.id && path === 'radiusTiles' && message.includes('levels needs a radius')).map(({ message }) => message.split('come from ')[1]);
 const zone = parseZoneDefinition({ id: 'zone:test_land', kind: 'zone', schemaVersion: 1, name: 'Test land', space: 'space:island', levels: [4, 6], biome: 'moor',
   areas: [[[camp.tileX - 3, camp.tileY - 3], [camp.tileX + 3, camp.tileY - 3], [camp.tileX + 3, camp.tileY + 3], [camp.tileX - 3, camp.tileY + 3]]] });

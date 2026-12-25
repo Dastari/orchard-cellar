@@ -6785,9 +6785,9 @@ function renderFrame(alpha = 1): void {
     }
   }
   const fightGroundView={cameraX,cameraY,scale,projectY:(x:number,y:number)=>y-projectionAt(x,y)},fightSigns:(()=>void)[]=[];
-  const shelters=(snapshot.enemyPatches??[]).filter(patch=>patch.spaceId===activeSpaceDefinition.spaceId&&patch.until>renderAuthorityTick
+  const shelters=[...snapshot.enemyPatches??[]].filter(patch=>patch.spaceId===activeSpaceDefinition.spaceId&&patch.until>renderAuthorityTick
     &&snapshot.content.registry.combatAbilities.get(`combat_ability:${patch.ability}`)?.patch?.shelter===true);
-  warningCover.keep(new Set((snapshot.enemyAttacks??[]).map(({npcId})=>String(npcId))));
+  warningCover.keep(new Set([...snapshot.enemyAttacks??[]].map(({npcId})=>String(npcId))));
   for(const attack of snapshot.enemyAttacks??[]) {
     if(attack.spaceId!==activeSpaceDefinition.spaceId || (sight && !snapshot.npcs.get(attack.npcId)))continue;
     const ability=attack.ability?snapshot.content.registry.combatAbilities.get(`combat_ability:${attack.ability}`):undefined;
