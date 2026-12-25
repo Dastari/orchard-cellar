@@ -14,7 +14,7 @@ import { scrollUiElement } from '../layout/scroll.js';
 import { UiElement } from '../runtime/element.js';
 import { uiFlex } from './layout.js';
 import { uiText } from './text.js';
-import { uiPageScroll, uiSelectablePageRow, uiWrappedPageHeading } from './quest-log.js';
+import { uiPageScroll, uiSelectablePageRow, uiWrappedPageHeading } from './page-parts.js';
 
 /** A guide topic in reading case, with a stable anchor for `[text](#anchor)` page links. */
 export interface UiHelpTopic extends HelpTopic { readonly id: string }

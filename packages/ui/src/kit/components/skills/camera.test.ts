@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { SKILL_NODE_DEFINITIONS, skillExperienceForLevel } from '@orchard/sim';
-import { clampRoadPose, ensurePlaceVisible, initialRoadPose, SkillRoadCamera, skillRoadMinZoom, skillRoadZoomSteps, zoomRoadAt, type SkillRoadBounds } from './camera.js';
-import { placeSkillRoad } from './roads.js';
-import { readSkillTrack } from './state.js';
+import { SKILL_NODE_DEFINITIONS } from '@orchard/sim';
+import { clampRoadPose, ensurePlaceVisible, frameRoadBox, SkillRoadCamera, skillRoadMinZoom, skillRoadZoomSteps, zoomRoadAt, type SkillRoadBounds } from './camera.js';
+import { placeSkillRoad, skillPlateBox } from './roads.js';
 
 const bounds: SkillRoadBounds = { viewW: 1208, viewH: 412, bgW: 1196, bgH: 410 };
 
@@ -43,26 +42,15 @@ describe('SkillRoadCamera', () => {
     expect(after.y + pointerY / after.zoom).toBeCloseTo(roadYBefore, 3);
   });
 
-  it('frames learnable skills in view when a tree first opens', () => {
+  it('frames a skill in the middle of the view, also one at the far end of the tree', () => {
     const extra = { ...SKILL_NODE_DEFINITIONS.find(n => n.id === 'steady_draw')!, id: 'far_learnable', name: 'Far Skill', requiresLevel: 20, prerequisites: ['perfect_volley'], connects: ['perfect_volley'] };
-    const nodes = [...SKILL_NODE_DEFINITIONS, extra];
-    const road = placeSkillRoad('combat', nodes, nodes);
-    const wide: SkillRoadBounds = { viewW: 900, viewH: 340, bgW: Math.max(1196, road.width), bgH: road.height };
-    const model = {
-      nodes,
-      tracks: [{ track: 'combat' as const, experience: skillExperienceForLevel(20), spentPoints: 0, bonusPoints: 0, respecCount: 0 }],
-      ranks: [
-        'combat_root', 'archery_basics', 'steady_draw', 'critical_eye', 'piercing_shot', 'multishot', 'perfect_volley',
-        'blade_training', 'quick_recovery', 'power_swing', 'blade_dancer',
-        'battle_conditioning', 'shield_discipline', 'battle_hardened',
-      ].map(nodeId => ({ nodeId, rank: 5 })),
-      balanceBronze: 0n,
-    };
-    const state = readSkillTrack(model, 'combat', []);
-    const pose = initialRoadPose(road, state, state.skills.get('far_learnable') ?? null, wide);
-    const place = road.places.get('far_learnable')!;
-    expect(place.x).toBeGreaterThanOrEqual(pose.x);
-    expect(place.x).toBeLessThanOrEqual(pose.x + wide.viewW / pose.zoom);
+    const nodes = [...SKILL_NODE_DEFINITIONS, extra], road = placeSkillRoad('combat', nodes, nodes);
+    const wide: SkillRoadBounds = { viewW: 560, viewH: 340, bgW: Math.max(1196, road.width), bgH: road.height };
+    for (const id of ['blade_training', 'far_learnable']) {
+      const place = road.places.get(id)!, box = skillPlateBox(place.kind, road.small, place.x, place.y), pose = frameRoadBox(box, wide, 1);
+      expect(box.x).toBeGreaterThanOrEqual(pose.x); expect(box.x + box.w).toBeLessThanOrEqual(pose.x + wide.viewW / pose.zoom);
+      expect(box.y).toBeGreaterThanOrEqual(pose.y); expect(box.y + box.h).toBeLessThanOrEqual(pose.y + wide.viewH / pose.zoom);
+    }
   });
 
   it('glides smoothly when motion is enabled and jumps immediately under reduced motion', () => {
