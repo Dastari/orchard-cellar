@@ -185,7 +185,7 @@ async function content(): Promise<void> {
   // When the content of before is already that of the release, there is nothing to put in.
   const made = prepareContentHeadCandidate({ capture, captureSha256: artifactSha256(canonicalArtifactBytes(capture)), reviewer: 'trial', changeRequest: 'Throwaway world', reviewedAt: new Date().toISOString() });
   const { questWordsFrom, withQuestWords } = await import('./quest-letters.js');
-  if (made.upserts.length > 0) await act(OWNER).publishContentChangeSet({ packId: 'live', expectedRevision: head.revision, clientMutationId: made.clientMutationId, upserts: JSON.stringify(withQuestWords(made.upserts, await questWordsFrom(process.env['QUEST_LETTERS_DIR']))), deletes: '[]', note: made.note });
+  if (made.upserts.length + made.deletes.length > 0) await act(OWNER).publishContentChangeSet({ packId: 'live', expectedRevision: head.revision, clientMutationId: made.clientMutationId, upserts: JSON.stringify(withQuestWords(made.upserts, await questWordsFrom(process.env['QUEST_LETTERS_DIR']))), deletes: JSON.stringify(made.deletes), note: made.note });
   await until('the content of the release', () => db(OWNER).contentHead.packId.find('live')!.contentHash === made.resultingHead.contentHash); await until('its rows', () => db(OWNER).contentDefinition.id.find(BOOK)?.json.includes('"stages"') === true);
   console.log(`  content: ${made.upserts.length} definitions new, ${made.upserts.filter(({ kind }) => kind === 'quest').length} of them quests`);
   // Half done before the update, finished after it. The harbour was seen before; only Pip is left.
