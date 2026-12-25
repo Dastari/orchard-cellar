@@ -13,6 +13,8 @@ export default defineConfig({
     // --no-file-parallelism (test:exhaustive, test:nightly). A local coverage run shares its
     // computer with other work, so there the CPU-heavy files keep running one at a time.
     fileParallelism: process.env.CI === 'true' || !process.argv.includes('--coverage'),
+    // Vitest leaves one core free for itself, which hardly works while the tests run.
+    ...(process.env.CI === 'true' ? { maxWorkers: '100%' } : {}),
     // The limit only catches a hang: scripts/test-timings.json is where slow files show. A release
     // runs on the shared game host, where a test can take three times as long as in CI.
     testTimeout: process.argv.includes('--coverage') ? 120_000 : 60_000,
