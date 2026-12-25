@@ -7,6 +7,10 @@ import type { WorldReducerContext as Context } from './index.js';
  * one takes the place of the old. The painter of a kind is in the engine's `SPELL_STATE_EFFECTS`.
  */
 export const SPELL_STATE_KINDS = ['wet', 'slowed', 'mending', 'fed', 'held', 'felled', 'warded', 'moonlit', 'ice',
+  // Of a fight, on players and enemies (`combat-status.ts`); `steady`: held a moment ago, and not again so soon.
+  'burning', 'poisoned', 'chilled', 'rooted', 'afraid', 'steady',
+  // Just awake after a knockout: no enemy with a level notices them.
+  'unseen',
   // A hard blow: it reels for a moment (blow-state.ts).
   'staggered'] as const;
 export type SpellStateKind = typeof SPELL_STATE_KINDS[number];
@@ -79,7 +83,9 @@ export function icePaths(db: Db, spaceId: number, tick: bigint): string[] {
 
 /** How fast an enemy still moves, in percent. */
 export function enemyPace(db: Db, npcId: bigint, tick: bigint): number {
-  return 100 - Math.min(90, spellState(db, npcSubject(npcId), 'slowed', tick)?.amount ?? 0);
+  const subject = npcSubject(npcId);
+  if (spellState(db, subject, 'rooted', tick) !== null) return 0;
+  return 100 - Math.min(90, Math.max(...(['slowed', 'chilled'] as const).map(kind => spellState(db, subject, kind, tick)?.amount ?? 0)));
 }
 /** For steps of a fixed length: a slow enemy leaves out its share of the ticks, evenly spread. */
 export function enemySteps(db: Db, npcId: bigint, tick: bigint): boolean {

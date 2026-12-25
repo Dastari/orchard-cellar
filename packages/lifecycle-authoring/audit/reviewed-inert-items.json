@@ -300,6 +300,15 @@
       ]
     },
     {
+      "classification": "inventory-worn-view",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Carried in the backpack, it lets its owner see how well they are hidden. It has no direct item action.",
+      "itemIds": [
+        "item:smoked_glass"
+      ]
+    },
+    {
       "classification": "exploration_display",
       "interactionPolicy": "inert",
       "advertisedCapabilities": [],

@@ -90,9 +90,11 @@ export function turnAside(db: Db, registry: ContentRegistry, who: Who, facing: {
   if (blow.riposte !== undefined) put(db, { ...row, riposteUntilTick: tick + BigInt(blow.riposte.ticks), ripostePercent: blow.riposte.damage });
   return blow.stagger ?? 0;
 }
-/** What a blow leaves on an enemy, beside the hurt. Spells and blows share these states, so every viewer sees them alike. */
-export function markEnemy(db: Pick<Context['db'], 'spell_state'>, npc: { readonly id: bigint; readonly spaceId: number }, owner: Who, blow: Pick<WeaponBlow, 'stagger' | 'slow'>, tick: bigint): void {
-  const state = { subject: npcSubject(npc.id), spaceId: npc.spaceId, since: tick, owner };
-  if (blow.stagger !== undefined) setSpellState(db, { ...state, kind: 'staggered', amount: 0, until: tick + BigInt(blow.stagger) });
-  if (blow.slow !== undefined) setSpellState(db, { ...state, kind: 'slowed', amount: blow.slow.percent, until: tick + BigInt(blow.slow.ticks) });
+/** What a blow leaves on an enemy, beside the hurt. Spells and blows share these states, so every viewer sees them alike.
+ * `resist`, in thousandths, is that of the enemy: whoever cannot be rooted easily does not reel long either. */
+export function markEnemy(db: Pick<Context['db'], 'spell_state'>, npc: { readonly id: bigint; readonly spaceId: number }, owner: Who, blow: Pick<WeaponBlow, 'stagger' | 'slow'>, tick: bigint, resist: { readonly rooted?: number; readonly slowed?: number } = {}): void {
+  const state = { subject: npcSubject(npc.id), spaceId: npc.spaceId, since: tick, owner }, left = (ticks: number, shrugged = 0): number => Math.round(ticks * (1000 - shrugged) / 1000);
+  const reels = left(blow.stagger ?? 0, resist.rooted), slow = left(blow.slow?.ticks ?? 0, resist.slowed);
+  if (reels > 0) setSpellState(db, { ...state, kind: 'staggered', amount: 0, until: tick + BigInt(reels) });
+  if (blow.slow !== undefined && slow > 0) setSpellState(db, { ...state, kind: 'slowed', amount: blow.slow.percent, until: tick + BigInt(slow) });
 }

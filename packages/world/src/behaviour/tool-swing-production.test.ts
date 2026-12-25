@@ -218,7 +218,7 @@ describe('sword skills in the production swing', () => {
       const attack = { npcId: 1n, ...sim.commitEnemyAttack('charge', 1n, startedTick, { x: 0, y: 0 }, { x: 100, y: 0 }, 500) };
       const update = vi.fn();
       production('interruptEnemyAttack', { ...sim, contentRegistry: () => registry, attackCommitmentFromRow: (row: unknown) => row,
-        runtimeHearthEnemyDefinition: () => ({ behavior: { engine } }) })({ db: {
+        isWarden: () => engine !== null && sim.rankOf({ strong: false, behavior: { engine } } as never) === 'boss' })({ db: {
         enemy_attack: { npcId: { find: () => attack, update } },
         outdoor_enemy_profile: { npcId: { find: () => engine === null ? null : { enemyKind: 'x' } } },
       } }, 1n, 105n);

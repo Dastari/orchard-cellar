@@ -1,7 +1,7 @@
 vi.mock('spacetimedb/server', () => import('spacetimedb'));
 import { bootstrapContentRegistry, weaponBlows, WINDUP_TOLERANCE_TICKS, type WeaponBlow } from '@orchard/sim';
 import { describe, expect, it, vi } from 'vitest';
-import { beginBlow, dropBlow, noteStrike, readyBlow, ripostePercent, turnAside, type PlayerBlow } from './blow-state.js';
+import { beginBlow, dropBlow, markEnemy, noteStrike, readyBlow, ripostePercent, turnAside, type PlayerBlow } from './blow-state.js';
 
 const registry = bootstrapContentRegistry(), who = 'striker' as never, SLACK = BigInt(WINDUP_TOLERANCE_TICKS);
 function world() {
@@ -47,5 +47,13 @@ describe('a blow on the server', () => {
   it('costs nothing when it is given up, and goes with the weapon it was begun with', () => {
     const w = world(); begin(w, 'light', 100n); expect(let_go(w, 110n, 'dirk')).toBe('blow_not_begun'); expect(dropBlow(w.db, who)).toBe(true); expect(dropBlow(w.db, who)).toBe(false);
     expect(begin(w, 'light', 101n)).toMatchObject({ row: { move: 'light', startedTick: 101n } });
+  });
+  it('makes an enemy reel and walk slowly, but one that shrugs it off for a shorter time or not at all', () => {
+    const left = (resist?: { rooted?: number; slowed?: number }): Record<string, number> => {
+      const rows = new Map<string, { id: string; kind: string; until: bigint }>(), put = (row: { id: string; kind: string; until: bigint }) => { rows.set(row.id, row); return row; };
+      markEnemy({ spell_state: { id: { find: (id: string) => rows.get(id) ?? null, update: put }, insert: put } } as never, { id: 7n, spaceId: 0 }, who, { stagger: 20, slow: { percent: 30, ticks: 40 } }, 100n, resist);
+      return Object.fromEntries([...rows.values()].map(({ kind, until }) => [kind, Number(until - 100n)]));
+    };
+    expect(left()).toEqual({ staggered: 20, slowed: 40 }); expect(left({ rooted: 500, slowed: 250 })).toEqual({ staggered: 10, slowed: 30 }); expect(left({ rooted: 1000, slowed: 1000 })).toEqual({});
   });
 });
