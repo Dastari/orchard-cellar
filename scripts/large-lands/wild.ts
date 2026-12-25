@@ -12,8 +12,8 @@ import { distanceTo, noiseField } from './plan.js';
 interface Planting { readonly trees: readonly [grove: number, open: number]; readonly plants: readonly [patch: number, open: number]; readonly rocks: readonly [field: number, open: number]; /** One large piece in so many tiles each way. */ readonly large: number; /** Tiles between two trees. */ readonly apart: number }
 const PLANTING: Readonly<Partial<Record<WildLand, Planting>>> = {
   shore: { trees: [.03, .003], plants: [.07, .008], rocks: [.03, .003], large: 46, apart: 3 },
-  wood: { trees: [.13, .03], plants: [.42, .1], rocks: [.06, .01], large: 38, apart: 2.3 },
-  moor: { trees: [.022, .005], plants: [.6, .13], rocks: [.07, .012], large: 34, apart: 4 },
+  wood: { trees: [.17, .02], plants: [.55, .07], rocks: [.06, .01], large: 38, apart: 2.3 },
+  moor: { trees: [.03, .004], plants: [.82, .09], rocks: [.07, .012], large: 34, apart: 4 },
 };
 /** A place that stays free of everything that stops people, and of trees that hide it. */
 export interface WildKeep { readonly tileX: number; readonly tileY: number; readonly radius: number }
@@ -23,7 +23,7 @@ export interface WildThing { readonly piece: NorthPiece; readonly elevation: num
 
 /** What lies in the bends that are neither rock nor wood (`PIECES` of draft.ts): their tiles are closed already, and the things show it. Long trunks where a row is long enough, then what fits. */
 export function lyingInBends({ cells }: MapDocumentV3): readonly WildLaid[] {
-  const LONG = ['prop_north_trunk', 'prop_north_boulder_wood_mid', 'prop_north_trunk', 'prop_north_stump_giant'], SHORT: Readonly<Record<string, readonly string[]>> = {
+  const SHORT: Readonly<Record<string, readonly string[]>> = {
     log: ['prop_north_boulder_wood_low', 'prop_north_boulder_wood_tall', 'prop_north_stump_giant', 'prop_north_boulder_wood_mid'], root: ['prop_north_stump_giant', 'prop_north_boulder_wood_tall', 'prop_north_boulder_wood_low'],
     thorn: ['prop_north_thorn', 'prop_north_gorse', 'prop_north_boulder_moor_low', 'prop_north_gorse'], heather: ['prop_north_gorse', 'prop_north_boulder_moor_mid', 'prop_north_gorse', 'prop_north_boulder_moor_tall', 'prop_north_boulder_moor_low'] };
   const look = new Map<string, string>(), laid: WildLaid[] = [], done = new Set<string>(); for (const [key, cell] of Object.entries(cells)) if (cell.collisionReason !== undefined && cell.collisionReason in SHORT) look.set(key, cell.collisionReason);
@@ -36,7 +36,11 @@ export function lyingInBends({ cells }: MapDocumentV3): readonly WildLaid[] {
     const way = (from: number, to: number): boolean => { for (let dx = from; dx <= to; dx += 1) for (const dy of [-1, 0, 1]) if (cells[`${x + dx},${y + dy}`]?.parts?.some(({ slot }) => slot.startsWith('path:')) === true) return true; return false; };
     // By a way only a thin stem: a wide foot would reach onto it.
     if (way(-3, 2)) { laid.push({ asset: own === 'log' || own === 'root' ? 'prop_north_tree_redwood' : 'prop_north_thorn', tileX: x, tileY: y }); cover(x, y, 0); continue; }
-    const turn = laid.length; if (!way(-6, -4) && (own === 'log' || own === 'root') && room(2, x - 2) && turn % 3 !== 2) { const asset = LONG[turn % LONG.length]!; if (asset === 'prop_north_trunk') { laid.push({ asset, tileX: x - 2, tileY: y }); cover(x - 2, y, 2); continue; } }
+    const turn = laid.length; if (!way(-6, -4) && (own === 'log' || own === 'root') && turn % 5 < 3) {
+      // A trunk may reach over the end of its row, but not over an edge or water.
+      const level = cells[`${x},${y}`]!.elevation ?? 0, middle = [x - 2, x - 1, x].find((from) => { let own = 0; for (let dx = -2; dx <= 2; dx += 1) { const key = `${from + dx},${y}`, cell = cells[key]; if (done.has(key) || cell === undefined || cell.surface === 'water' || (cell.elevation ?? 0) !== level || (cells[`${from + dx},${y + 1}`]?.elevation ?? 0) !== level) return false; if (look.has(key)) own += 1; } return own >= 3; });
+      if (middle !== undefined) { laid.push({ asset: 'prop_north_trunk', tileX: middle, tileY: y }); cover(middle, y, 2); continue; }
+    }
     const list = SHORT[own]!, middle = room(1, x - 1) ? x - 1 : x; laid.push({ asset: list[turn % list.length]!, tileX: middle, tileY: y }); cover(middle, y, 1);
   }
   return laid;
@@ -48,7 +52,7 @@ export function wildOnLand(document: MapDocumentV3, landOf: (tileX: number, tile
   const kind = new Uint8Array(size), level = new Int16Array(size);
   for (const [key, cell] of Object.entries(cells)) {
     const [x, y] = key.split(',').map(Number) as [number, number], i = y * width + x, has = (slot: string): boolean => cell.parts?.some((part) => part.slot.startsWith(slot)) === true;
-    level[i] = cell.elevation ?? 0; kind[i] = has('path:') ? WAY : cell.surface === 'water' ? WATER : has('forest') || cell.collision === 'force_block' ? WOOD : LAND;
+    level[i] = cell.elevation ?? 0; kind[i] = has('path:') || cell.biome === 'paving' ? WAY : cell.surface === 'water' ? WATER : has('forest') || cell.collision === 'force_block' ? WOOD : LAND;
   }
   for (const { lowerTileX, lowerTileY, upperTileX, upperTileY } of document.transitions) { kind[lowerTileY * width + lowerTileX] = WAY; kind[upperTileY * width + upperTileX] = WAY; }
   const box = { width, height }, fromWay = distanceTo((i) => kind[i] === WAY, box), fromWater = distanceTo((i) => kind[i] === WATER || kind[i] === 0, box);
@@ -87,16 +91,17 @@ export function wildOnLand(document: MapDocumentV3, landOf: (tileX: number, tile
   for (const turn of ['trees', 'rocks', 'plants'] as const) for (let y = 2; y < height - 2; y += 1) for (let x = 2; x < width - 2; x += 1) {
     const i = y * width + x; if (kind[i] !== LAND) continue;
     const land = landOf(x, y), planting = land === null ? undefined : PLANTING[land]; if (land === null || planting === undefined) continue;
-    const list = WILD_MIX[land][turn], thick = turn === 'trees' ? noise(x, y, 26) * .6 + noise(x + 400, y, 9) * .4 > .08 : turn === 'rocks' ? rim[i]! < 2.5 || noise(x, y + 400, 19) * .7 + noise(x + 300, y + 300, 6) * .3 > .42 : noise(x + 800, y, 13) * .6 + noise(x, y + 800, 5) * .4 > .1;
-    if (dice(x, y, turn.length) >= planting[turn][thick ? 0 : 1]) continue;
+    const list = WILD_MIX[land][turn], thick = turn === 'trees' ? noise(x, y, 26) * .6 + noise(x + 400, y, 9) * .4 - .08 : turn === 'rocks' ? rim[i]! < 2.5 ? 1 : noise(x, y + 400, 19) * .7 + noise(x + 300, y + 300, 6) * .3 - .4 : noise(x + 800, y, 13) * .6 + noise(x, y + 800, 5) * .4 - .02;
+    // Thin at the edge of a grove or patch, thick in the middle of it.
+    const [most, least] = planting[turn], middle = Math.max(0, Math.min(1, thick / .22)); if (dice(x, y, turn.length) >= least + (most - least) * middle) continue;
     const asset = wildChoice(list, { tileX: x, tileY: y }, turn.length); if (asset === null) continue;
     if (turn === 'trees') {
       if (fromWay[i]! < 2.4 || fromWater[i]! < 1.6 || kept(x, y) || !free(x, y, 1) || !alone(x, y, planting.apart) || (hides(x, y, 6) && dice(x, y, 2) > .25)) continue; put(asset, x, y, planting.apart);
     } else if (turn === 'rocks') {
       if (fromWay[i]! < 2.6 || kept(x, y) || !free(x, y, 1) || !alone(x, y, 2)) continue; put(asset, x, y, 2);
     } else {
-      const { solid } = WILD_PIECES[asset]!, wide = asset === 'prop_north_trunk' ? 3 : asset === 'prop_north_stump_giant' ? 2 : 1, reach = wide > 1 ? 3 : solid ? 1.8 : 1.1;
-      if (fromWay[i]! < (wide > 1 ? wide + 1.4 : solid ? 2.4 : 1.3) || kept(x, y, solid ? 0 : -3) || !free(x, y, wide, 1) || !alone(x, y, reach)) continue; put(asset, x, y, reach);
+      const { solid } = WILD_PIECES[asset]!, wide = asset === 'prop_north_trunk' ? 3 : asset === 'prop_north_stump_giant' ? 2 : 1, reach = wide > 1 ? 3 : solid ? 1.8 : 1;
+      if (fromWay[i]! < (wide > 1 ? wide + 1.4 : solid ? 2.4 : 1.3) || kept(x, y, solid ? 0 : -1.4) || !free(x, y, wide, 1) || !alone(x, y, reach)) continue; put(asset, x, y, reach);
     }
   }
   const at = ({ tileX, tileY }: { readonly tileX: number; readonly tileY: number }): number => level[tileY * width + tileX]!;

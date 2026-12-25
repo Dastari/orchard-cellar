@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CAUSEWAY_LOOKS, LIFT_LEAST, LIGHT_BRIDGE_WIDTH, basketLinePieces, causewayPieceAt, liftPieces, lightBridgePieces, steppingStonePieces, stalkBridgePieces, wetStepPieces, AQUEDUCT_ARCHES, BALLOON_COLOURS, BROKEN_ARCH, FLAG_LINES, ICE_EDGES, LANDING_LOOKS, NORTH_LOOKS, ZIP_FALLS, ZIP_HIGH, ZIP_LOW, aqueductPieces, balloonPlacePieces, brinkPieceAt, brokenArchPieces, ferryPieces, flagLinePieces, haltStagePieces, iceEdgePieceAt, ladderPieces, landingPieceAt, landingStepsPiece, landingSurfPiece, logBridgePieces, rapidsPieceAt, ropeBridgePieces, ropeShape, screePieceAt, snowWallPieces, trestlePieces, zipFalls, zipLinePieces, type NorthPiece } from './north-set.js';
+import { parseMapPrefabDocument } from './map-prefab.js';
 import { northObjects, northPrefab, northPrefabId } from './north-prefabs.js';
 
 const props = new URL('../../assets/props/', import.meta.url);
@@ -164,6 +165,8 @@ describe('what a map stores', () => {
   });
   it('stops people only at what is solid, and lets moving pieces move', () => {
     const post = ropeBridgePieces({ along: false, tileX: 0, tileY: 0, span: 2 }).find(({ solid }) => solid)!;
+    // A map with it can be read again: a moving piece needs a first picture as well.
+    for (const piece of ropeBridgePieces({ along: false, tileX: 0, tileY: 0, span: 2 })) expect(() => parseMapPrefabDocument(JSON.stringify(northPrefab(piece, () => ({ assetId: 7, revision: 'r' })))), piece.asset).not.toThrow();
     expect(northPrefab(post, picture)).toMatchObject({ id: 'north-rope-post-far-w', cells: [{ collisionMask: 0xffff }], placements: [{ visual: { kind: 'animation', name: 'w' }, layer: 'object' }] });
     const plank = ropeBridgePieces({ along: false, tileX: 0, tileY: 0, span: 2 })[0]!; expect(northPrefab(plank, picture).cells).toEqual([]); expect(northPrefabId(plank)).toBe('north-rope-deck-3');
   });

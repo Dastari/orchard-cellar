@@ -15,7 +15,7 @@ export function northPrefab({ asset, visual, layer, solid }: Omit<NorthPiece, 't
   return {
     schemaVersion: 2, kind: 'map_prefab', id: northPrefabId({ asset, visual }), title: words(asset), width: 1, height: 1, tileSize: 16, pivot: { tileX: 0, tileY: 0 }, revision: 1, assetRegistryRevision: revision,
     tags: ['north', 'studio.north'], collection: COLLECTION, behaviors: [{ kind: 'static' }],
-    placements: [{ id: 'visual', assetId, assetName: asset, visual, tileX: 0, tileY: 0, elevation: 0, layer: layer === 'ground' ? 'ground' : 'object', quarterTurns: 0, flipX: false }],
+    placements: [{ id: 'visual', assetId, assetName: asset, visual: visual.kind === 'animation' ? { ...visual, frameIndex: 0 } : visual, tileX: 0, tileY: 0, elevation: 0, layer: layer === 'ground' ? 'ground' : 'object', quarterTurns: 0, flipX: false }],
     cells: solid ? [{ id: 'cell-0', tileX: 0, tileY: 0, elevation: 0, collisionMask: 0xffff }] : [],
   };
 }

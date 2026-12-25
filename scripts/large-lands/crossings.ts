@@ -44,7 +44,8 @@ export function workAtCrossings(document: MapDocumentV3, box: { readonly left: n
     c05: ({ west, east, north, south }) => { beside(moving('hoist', west - 4, north)); beside(still('trunk', west - 9, south + 5, 1)); beside(still('trunk', west - 13, south + 1, 0)); beside(still('stump_giant', west - 5, south + 6, 0)); beside(still('way_post', east + 2, south + 1)); beside(still('warning', west - 3, south + 5)); },
     // The mill weir: a stone bridge, white water below it.
     c06: (at) => {
-      const water = waterNear(at), high = water.elevation ?? 0; lift(at, water); let west = at.west, east = at.east;
+      // Boards of the draft may reach a tile past the way; there the walls stand.
+      const water = waterNear(at), high = water.elevation ?? 0; lift({ ...at, north: at.north - 1, south: at.south + 1 }, water); let west = at.west, east = at.east;
       // From the first to the last column where the wall in the north stands in the water.
       while (!wet(west, at.north - 1) && west < east) west += 1; while (!wet(east, at.north - 1) && east > west) east -= 1;
       const bank = { ...document.cells[`${at.west - 2 - box.left},${at.north - box.top}`]! };
