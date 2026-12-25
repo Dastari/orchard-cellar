@@ -1,6 +1,6 @@
 import { SenderError } from 'spacetimedb/server';
 import type { ContentRegistry, MerchantContentResolver } from '@orchard/sim';
-import { farmersUnion, isUnionVendor, memberBuyPrice, openShelves, paidRank, planDues, unionDuties, unionRecord } from '@orchard/sim/farmers-union';
+import { DUES_DAY_MICROS, farmersUnion, isUnionVendor, memberBuyPrice, openShelves, paidRank, planDues, unionDuties, unionRecord, unionState } from '@orchard/sim/farmers-union';
 import { changePlayerGuildStanding, effectiveGuildNowMicros, joinPlayerGuild, playerGuildRecords, setPlayerGuildPaidUntil } from './guilds.js';
 import type { WorldReducerContext as Context } from './index.js';
 
@@ -18,6 +18,22 @@ export const memberContent = (registry: ContentRegistry, content: MerchantConten
   const economy = content.economyFor(itemKind);
   return economy === null || economy.buyPriceBronze === null ? economy : { ...economy, buyPriceBronze: memberBuyPrice(registry, itemKind, npcId, rank, economy.buyPriceBronze) };
 } });
+
+/** What a letter asks of a member whose dues run out: one period, and the key by which it is asked only once. The key names the
+ * character, because each of an account pays for itself, and the day until which the dues are paid. Null when nothing is due. */
+export function duesBill(ctx: Pick<Context, 'db' | 'timestamp'>, registry: ContentRegistry, identity: Context['sender']): { readonly key: string; readonly bronze: bigint } | null {
+  const rules = farmersUnion(registry), record = rules === null ? undefined : unionRecord(rules, playerGuildRecords(ctx, identity)), now = effectiveGuildNowMicros(ctx);
+  if (rules === null || !['soon', 'late'].includes(unionState(rules, record, now))) return null;
+  const plan = planDues(rules, record, 1, now);
+  return plan.ok ? { key: `union_dues:${identity.toHexString()}:${record!.paidUntilMicros! / DUES_DAY_MICROS}`, bronze: plan.bronze } : null;
+}
+/** One more period for a member whose money was taken elsewhere, as by a bill in the mailbox. Never earlier than what is paid already. */
+export function duesPaidByLetter(ctx: Pick<Context, 'db' | 'timestamp'>, registry: ContentRegistry, identity: Context['sender']): void {
+  const rules = farmersUnion(registry), record = rules === null ? undefined : unionRecord(rules, playerGuildRecords(ctx, identity));
+  if (rules === null || record === undefined) return;
+  const plan = planDues(rules, record, 1, effectiveGuildNowMicros(ctx));
+  if (plan.ok) setPlayerGuildPaidUntil(ctx, identity, rules.guild, plan.paidUntilMicros);
+}
 
 /** Joins if need be and pays for so many periods, at somebody who belongs to the union. Everything or nothing: a refusal undoes the call. */
 export function payDues(ctx: Reads, registry: ContentRegistry, npcId: bigint, periods: number): { readonly bronze: bigint; readonly joined: boolean } {

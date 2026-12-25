@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry } from '@orchard/sim';
 import { DUES_DAY_MICROS as DAY, farmersUnion } from '@orchard/sim/farmers-union';
-import { buyerOf, countDelivery, memberContent, payDues } from './farmers-union.js';
+import { buyerOf, countDelivery, duesBill, duesPaidByLetter, memberContent, payDues } from './farmers-union.js';
 import { leavePlayerGuild, ownGuildRows, setGuildClockOffset } from './guilds.js';
 import { QuestWorld } from './quest-runs.fixture.js';
 
@@ -49,6 +49,19 @@ describe('dues of the farmers’ union in the world', () => {
     leavePlayerGuild(w.ctx, w.identity, rules.guild, true); expect(buyerOf(w.ctx, registry).rank).toBe(0);
     setGuildClockOffset(w.ctx, DAY); expect(pay(0)).toBeNull();
     expect(row()).toMatchObject({ state: 'member', paidUntilMicros: until }); expect(held()).toBe(5_000n - DUES);
+  });
+
+  it('can be asked for by a letter, once for each time they run out', () => {
+    const { w, held, row, pay } = farmer(5_000n), bill = () => duesBill(w.ctx, registry, w.identity);
+    expect(bill()).toBeNull(); pay(1); expect(bill()).toBeNull();
+    setGuildClockOffset(w.ctx, PERIOD - DAY); const asked = bill()!; expect(asked.bronze).toBe(DUES);
+    // Still the same letter when the dues are late.
+    setGuildClockOffset(w.ctx, PERIOD + DAY); expect(bill()).toEqual(asked);
+    const until = row()!.paidUntilMicros; duesPaidByLetter(w.ctx, registry, w.identity);
+    expect(row()!.paidUntilMicros).toBe(until + PERIOD); expect(held()).toBe(5_000n - DUES); expect(bill()).toBeNull();
+    setGuildClockOffset(w.ctx, PERIOD * 2n - DAY); expect(bill()!.key).not.toBe(asked.key);
+    // Nobody is asked for anything while the membership rests.
+    setGuildClockOffset(w.ctx, PERIOD * 9n); expect(bill()).toBeNull();
   });
 
   it('count deliveries to the union for at most ten a day', () => {
