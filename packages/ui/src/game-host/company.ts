@@ -7,6 +7,7 @@ import { uiWindow } from '../kit/components/window.js';
 import { uiFixed } from '../kit/layout/box.js';
 import { UiElement } from '../kit/runtime/element.js';
 import { UiRoot } from '../kit/runtime/root.js';
+import { WINDOW_SAID_HEIGHT, WindowSaid } from './window-said.js';
 
 export interface GameCompanyAction {
   readonly id: string; readonly label: string; readonly tone?: 'success' | 'neutral' | 'danger';
@@ -35,11 +36,12 @@ export class GameCompany {
   private waiting = false;
   private asked: string | null = null;
   private readonly list = uiScrollArea({ id: 'company:list', width: 'grow', height: 'fit', gap: 6, maxHeight: uiFixed(240) });
+  private readonly said = new WindowSaid('company:said');
   private readonly window;
   constructor(art: UiKitArt, private readonly options: GameCompanyOptions) {
     this.root = new UiRoot({ art, scale: 1, label: 'Friends and party' });
     this.window = uiWindow({ id: 'company', title: 'Friends and party', onClose: () => options.onClose(), layout: { direction: 'column' },
-      children: [uiFlex({ direction: 'column', width: uiFixed(WIDE), maxWidth: { mode: 'percent', fraction: 1 } }, [this.list])] });
+      children: [uiFlex({ direction: 'column', width: uiFixed(WIDE), maxWidth: { mode: 'percent', fraction: 1 } }, [this.list, this.said.element])] });
     this.window.focusable = true;
     this.window.setStyle({ visible: false, zLayer: 'modal' });
     this.root.mount(new UiElement({ id: 'company.stage', style: { display: 'flex', justify: 'center', align: 'center', width: 'grow', height: 'grow' }, children: [this.window],
@@ -50,8 +52,8 @@ export class GameCompany {
       } }));
   }
   get open(): boolean { return this.groups !== null; }
-  /** `null` closes the window. */
-  update(groups: readonly GameCompanyGroup[] | null, view: { readonly width: number; readonly height: number }): void {
+  /** `null` closes the window. `said` is what the game says now: the window lies over the place where it says it. */
+  update(groups: readonly GameCompanyGroup[] | null, view: { readonly width: number; readonly height: number }, said: string | null = null): void {
     const opened = this.groups === null && groups !== null;
     if (groups === null && this.groups !== null) { this.root.input.cancelPointers(); this.root.focus.set(null); this.shown = ''; this.asked = null; }
     this.groups = groups;
@@ -59,8 +61,9 @@ export class GameCompany {
     if (groups === null) return;
     this.root.resize(view.width, view.height);
     this.window.setStyle({ maxWidth: uiFixed(Math.max(0, view.width - 8)), maxHeight: uiFixed(Math.max(0, view.height - 8)) });
-    this.list.setStyle({ maxHeight: uiFixed(Math.max(48, Math.min(280, view.height - 64))) });
-    this.show();
+    this.list.setStyle({ maxHeight: uiFixed(Math.max(48, Math.min(280, view.height - 64 - WINDOW_SAID_HEIGHT))) });
+    const told = this.said.say(said);
+    this.show(); if (told) this.root.arrange();
     if (opened) this.root.focus.set(this.window);
   }
   draw(context: CanvasRenderingContext2D): void { if (this.groups !== null) this.root.drawInContext(context); }

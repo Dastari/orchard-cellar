@@ -1,7 +1,7 @@
 import { friendRowIsOver, friendStateFor, planFriendAsk, type ContentRegistry, type FriendRow } from '@orchard/sim';
 import type { Identity } from 'spacetimedb';
 import { accountOf, playedCharacter } from './account-characters.js';
-import { channelConversationKey, chatMembershipId } from './chat-policy.js';
+import { channelConversationKey, chatMembershipId, nextChatChannelId } from './chat-policy.js';
 import type { WorldReducerContext } from './index.js';
 
 /** Friends of an account, and the line a party talks on. The rules of friends are in `@orchard/sim` (`friends.ts`). */
@@ -81,7 +81,7 @@ export function openPartyChat(ctx: Context, partyId: bigint): void {
 }
 
 function joinPartyChat(ctx: Context, partyId: bigint, identity: Identity): void {
-  const channel = partyChannel(ctx.db, partyId) ?? ctx.db.chat_channel.insert({ id: 0n, slug: partySlug(partyId), displayName: 'Party', kind: PARTY_CHAT, owner: undefined, createdAt: ctx.timestamp });
+  const channel = partyChannel(ctx.db, partyId) ?? ctx.db.chat_channel.insert({ id: nextChatChannelId(ctx.db.chat_channel.iter()), slug: partySlug(partyId), displayName: 'Party', kind: PARTY_CHAT, owner: undefined, createdAt: ctx.timestamp });
   const id = chatMembershipId(channel.id, identity.toHexString());
   if (ctx.db.chat_channel_member.id.find(id) === null) ctx.db.chat_channel_member.insert({ id, channelId: channel.id, identity, role: 'member', joinedAt: ctx.timestamp });
 }

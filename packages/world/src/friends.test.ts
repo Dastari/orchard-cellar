@@ -1,6 +1,7 @@
 import { Identity } from 'spacetimedb';
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry, characterIdentity } from '@orchard/sim';
+import { GENERAL_CHAT_CHANNEL_ID } from './chat-policy.js';
 import type { WorldReducerContext } from './index.js';
 import { askFriend, dropFriend, leavePartyChat, openPartyChat, ownFriendRows, ownPartyInviteRows, ownPartyRows } from './friends.js';
 
@@ -10,11 +11,14 @@ const ann = person(1n), ben = person(2n), cid = person(3n), benTwo = new Identit
 type Row = Record<string, unknown>;
 const same = (left: unknown, right: unknown) => left instanceof Identity ? right instanceof Identity && left.isEqual(right) : left === right;
 
-/** The few table calls the module makes, over plain arrays. */
+/** The few table calls the module makes, over plain arrays. Like the real ones: a table that counts does so only for a row with number 0, from 1, and no number is taken twice. */
 function table(key: string, rows: Row[] = [], indexes: Record<string, string> = {}, counts = false) {
   let next = 1n;
   return {
-    rows, insert: (row: Row) => { const made = counts ? { ...row, [key]: next++ } : row; rows.push(made); return made; },
+    rows, insert: (row: Row) => { const made = counts && row[key] === 0n ? { ...row, [key]: next++ } : row;
+      if (rows.some((old) => same(old[key], made[key]))) throw new Error('Value with given unique identifier already exists');
+      rows.push(made); return made; },
+    iter: () => rows,
     [key]: { find: (id: unknown) => rows.find((row) => same(row[key], id)) ?? null,
       update: (row: Row) => { rows[rows.findIndex((old) => same(old[key], row[key]))] = row; return row; },
       delete: (id: unknown) => { const at = rows.findIndex((row) => same(row[key], id)); if (at >= 0) rows.splice(at, 1); return at >= 0; } },
@@ -29,7 +33,7 @@ function world() {
     player_party_invite: table('id', [{ id: 'x', partyId: 4n, inviter: cid, invitee: ann, expiresTick: 9n }, { id: 'y', partyId: 4n, inviter: cid, invitee: ben, expiresTick: 9n }], { by_invitee: 'invitee' }),
     player_party: table('id', [{ id: 4n, leader: cid, createdTick: 1n }]),
     player_party_member: table('identity', [{ identity: ben, partyId: 4n, joinedTick: 7n }, { identity: cid, partyId: 4n, joinedTick: 1n }, { identity: person(8n), partyId: 6n, joinedTick: 1n }], { by_party: 'partyId' }),
-    chat_channel: table('id', [], { by_slug: 'slug' }, true), chat_channel_member: table('id', [], { by_channel: 'channelId' }),
+    chat_channel: table('id', [{ id: GENERAL_CHAT_CHANNEL_ID, slug: 'general', kind: 'general', owner: undefined }], { by_slug: 'slug' }, true), chat_channel_member: table('id', [], { by_channel: 'channelId' }),
     chat_message: table('id', [], { by_conversation: 'conversationKey' }),
   };
   const db = tables as unknown as WorldReducerContext['db'], at = (micros: bigint) => ({ db, timestamp: { microsSinceUnixEpoch: micros } }) as unknown as WorldReducerContext;
@@ -95,13 +99,13 @@ describe('a party', () => {
     const { at, tables } = world(), ctx = at(DAY);
     // Both of party 4 were together before there was a line: opening it takes them all, once.
     openPartyChat(ctx, 4n); openPartyChat(ctx, 4n); openPartyChat(ctx, 6n);
-    expect(tables.chat_channel.rows.map((row) => [row['slug'], row['kind'], row['owner']])).toEqual([['party-4', 'party', undefined], ['party-6', 'party', undefined]]);
-    expect(tables.chat_channel_member.rows.map((row) => [row['channelId'], row['role']])).toEqual([[1n, 'member'], [1n, 'member'], [2n, 'member']]);
-    tables.chat_message.rows.push({ id: 1n, conversationKey: 'channel:1' }, { id: 2n, conversationKey: 'channel:2' });
+    expect(tables.chat_channel.rows.map((row) => [row['slug'], row['kind'], row['owner']])).toEqual([['general', 'general', undefined], ['party-4', 'party', undefined], ['party-6', 'party', undefined]]);
+    expect(tables.chat_channel_member.rows.map((row) => [row['channelId'], row['role']])).toEqual([[2n, 'member'], [2n, 'member'], [3n, 'member']]);
+    tables.chat_message.rows.push({ id: 1n, conversationKey: 'channel:2' }, { id: 2n, conversationKey: 'channel:3' });
     leavePartyChat(ctx, 4n, cid); expect(tables.chat_message.rows).toHaveLength(2);
     leavePartyChat(ctx, 4n, ben); leavePartyChat(ctx, 7n, ben);
     expect(tables.chat_message.rows.map((row) => row['id'])).toEqual([2n]);
-    expect(tables.chat_channel.rows.map((row) => row['slug'])).toEqual(['party-6']);
+    expect(tables.chat_channel.rows.map((row) => row['slug'])).toEqual(['general', 'party-6']);
     expect(tables.chat_channel_member.rows).toHaveLength(1);
   });
 });

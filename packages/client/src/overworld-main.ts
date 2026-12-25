@@ -1771,7 +1771,7 @@ function updateCompany(): void {
   // Another window that opens takes its place.
   if (companyOpen && !companyAvailable()) companyOpen = false;
   const [width, height] = touchControlViewport();
-  company.update(companyOpen ? companyGroups(companyFacts()) : null, { width, height });
+  company.update(companyOpen ? companyGroups(companyFacts()) : null, { width, height }, toastTicks > 0 ? toast : null);
 }
 /** Once a frame: a line on the screen when somebody new asks something. */
 function tellCompanyNews(): void {

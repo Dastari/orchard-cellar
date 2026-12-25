@@ -921,6 +921,7 @@ import {
   messageOfDayToday,
   GENERAL_CHAT_CHANNEL_ID,
   GENERAL_CHAT_CHANNEL_SLUG,
+  nextChatChannelId,
   SESSION_CHAT_NOTICE_LIMIT,
   canJoinChatChannel,
   channelConversationKey,
@@ -15915,7 +15916,7 @@ export const createChatChannel = spacetimedb.reducer(
       throw new SenderError('chat_channel_name_taken');
     }
     const channel = ctx.db.chat_channel.insert({
-      id: 0n,
+      id: nextChatChannelId(ctx.db.chat_channel.iter()),
       slug: normalized.slug,
       displayName: normalized.name,
       kind,
