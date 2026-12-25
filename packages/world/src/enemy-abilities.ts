@@ -4,6 +4,7 @@ import {
   TILE_SIZE_FIXED as T, type AbilityCast, type AbilityStatus, type CombatAbilityContentDefinition, type CombatPoint, type ContentRegistry, type EnemyPhase, type HearthEnemyProfile,
 } from '@orchard/sim';
 import type { WorldReducerContext as Context } from './index.js';
+import { shotStopped } from './spell-guards.js';
 import { npcSubject, spellState } from './spell-state.js';
 
 /**
@@ -282,6 +283,7 @@ function blowLands(ground: FightGround, npc: Npc, ability: Ability, row: Attack,
     if (row.hitIdentities.some(who => who.isEqual(player.identity)) || !shapeHolds(shape, player) || !ground.reaches(comes, player)) continue;
     if (!thrown && sheltersOf(ground).some(thing => shelteredBy(thing, comes, player))) continue;
     row = { ...row, hitIdentities: [...row.hitIdentities, player.identity] };
+    if (shotStopped(ctx.db, { npc, flies, from, damageCenti: row.damageCenti }, player, tick)) continue;
     if (!ground.strike(player, { from, damageCenti: Math.round(row.damageCenti * (hit.damagePermille ?? 0) / 1000), blockable: hit.blockable !== false, flies })) continue;
     // A knockout carried them away.
     const now = ctx.db.player_position.identity.find(player.identity);

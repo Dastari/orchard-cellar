@@ -9,6 +9,7 @@ function table(key: string) {
   const rows = new Map<string, Row>();
   const by = { find: (id: unknown) => rows.get(String(id)) ?? null, delete: (id: unknown) => rows.delete(String(id)), update: (row: Row) => { rows.set(String(row[key]), row); return row; } };
   return { rows, id: by, npcId: by, identity: by, insert: by.update,
+    by_space: { filter: (spaceId: number) => [...rows.values()].filter(row => row.spaceId === spaceId) },
     by_encounter: { filter: (id: string) => [...rows.values()].filter(row => row.encounterId === id) },
     by_target: { filter: (id: Identity) => [...rows.values()].filter(row => (row.targetIdentity as Identity).isEqual(id)) } };
 }
@@ -18,7 +19,7 @@ const base = { kind: 'combat_ability', schemaVersion: 1, name: 'Test', reachTile
 function fight(abilities: Record<string, object>, enemy: Partial<HearthEnemyProfile> = {}) {
   const rows = Object.entries(abilities).map(([slug, fields]) => parseContentDefinition('combat_ability', { ...base, id: `combat_ability:${slug}`, ...fields }));
   const played = new Map(rows.map(row => [row.id, row])), registry = { ...bootstrapContentRegistry(), combatAbilities: played } as unknown as ContentRegistry;
-  const db = { enemy_fight: table('npcId'), enemy_patch: table('id'), enemy_attack: table('npcId'), outdoor_enemy_profile: table('npcId'), world_npc: table('id'), player_position: table('identity'), outdoor_encounter: table('id') };
+  const db = { spell_state: table('id'), enemy_fight: table('npcId'), enemy_patch: table('id'), enemy_attack: table('npcId'), outdoor_enemy_profile: table('npcId'), world_npc: table('id'), player_position: table('identity'), outdoor_encounter: table('id') };
   const who = (letter: string) => Identity.fromString(letter.repeat(64)), player = { identity: who('a'), x: 2 * T, y: 0, spaceId: 0 };
   db.player_position.insert(player as Row);
   db.world_npc.insert({ id: 5n, health: 100, x: 0, y: 0, homeX: 0, homeY: 0, spaceId: 0, chunkX: 0, chunkY: 0, facing: 'down', moving: false, wanderDirection: 'alert' });
@@ -72,6 +73,15 @@ describe('an enemy plays its abilities', () => {
     const quick = fight({ sweep: { form: 'arc', degrees: 90, hit: { damagePermille: 1000, pushTiles: 2 } } });
     quick.dodges.now = true; quick.run(100, 130);
     expect(quick.shoved).toEqual([]);
+  });
+  it('a dome stops what flies, not the blow of a body', () => {
+    const under = (ability: object) => {
+      const f = fight({ blow: ability });
+      f.db.spell_state.insert({ id: 'dome', subject: 'dome:0:512:0', kind: 'shelled', spaceId: 0, amount: T, until: 999n });
+      f.run(100, 125); return f.struck.length;
+    };
+    expect(under({ form: 'shot', widthTiles: 1, hit: { damagePermille: 1000 } })).toBe(0);
+    expect(under({ form: 'arc', degrees: 90, hit: { damagePermille: 1000 } })).toBe(1);
   });
   it('strikes everybody who stands in it, not only whom it was aimed at', () => {
     const f = fight({ ring: { form: 'ring', hit: { damagePermille: 1000, blockable: false } } });
