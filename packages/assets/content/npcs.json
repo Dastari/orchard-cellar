@@ -1237,8 +1237,8 @@
     "displayName": "Amye",
     "familyName": "Swigg",
     "home": {
-      "spaceId": 65520,
-      "tileX": 27,
+      "spaceId": 65496,
+      "tileX": 29,
       "tileY": 14
     },
     "facing": "down",
@@ -1249,6 +1249,13 @@
     "health": 100,
     "runtimeKind": "child_amye",
     "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65496,
+        "tileX": 28,
+        "tileY": 12
+      }
+    },
     "rounds": [
       {
         "from": 15,
@@ -1326,7 +1333,7 @@
     "displayName": "Dewens",
     "familyName": "Eriksen",
     "home": {
-      "spaceId": 65520,
+      "spaceId": 65530,
       "tileX": 20,
       "tileY": 14
     },
@@ -1338,6 +1345,13 @@
     "health": 100,
     "runtimeKind": "child_dewens",
     "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65530,
+        "tileX": 20,
+        "tileY": 12
+      }
+    },
     "rounds": [
       {
         "from": 15,
@@ -1412,7 +1426,7 @@
     "displayName": "Fransois",
     "familyName": "Eriksen",
     "home": {
-      "spaceId": 65520,
+      "spaceId": 65530,
       "tileX": 18,
       "tileY": 14
     },
@@ -1424,6 +1438,13 @@
     "health": 100,
     "runtimeKind": "child_fransois",
     "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65530,
+        "tileX": 18,
+        "tileY": 12
+      }
+    },
     "rounds": [
       {
         "from": 15,
@@ -1498,8 +1519,8 @@
     "displayName": "Gerhardus",
     "familyName": "Swigg",
     "home": {
-      "spaceId": 65520,
-      "tileX": 25,
+      "spaceId": 65496,
+      "tileX": 31,
       "tileY": 14
     },
     "facing": "down",
@@ -1510,6 +1531,13 @@
     "health": 100,
     "runtimeKind": "child_gerhardus",
     "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65496,
+        "tileX": 31,
+        "tileY": 12
+      }
+    },
     "rounds": [
       {
         "from": 15,
@@ -1584,8 +1612,8 @@
     "displayName": "Hilbrand",
     "familyName": "Fleur",
     "home": {
-      "spaceId": 65520,
-      "tileX": 7,
+      "spaceId": 65531,
+      "tileX": 5,
       "tileY": 14
     },
     "facing": "down",
@@ -1596,6 +1624,13 @@
     "health": 100,
     "runtimeKind": "child_hilbrand",
     "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65531,
+        "tileX": 3,
+        "tileY": 12
+      }
+    },
     "rounds": [
       {
         "from": 15,
@@ -1671,8 +1706,8 @@
     "familyName": "Leman",
     "home": {
       "spaceId": 65524,
-      "tileX": 20,
-      "tileY": 13
+      "tileX": 33,
+      "tileY": 24
     },
     "facing": "down",
     "ai": {
@@ -1682,6 +1717,13 @@
     "health": 100,
     "runtimeKind": "child_pauwel",
     "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65524,
+        "tileX": 32,
+        "tileY": 22
+      }
+    },
     "rounds": [
       {
         "from": 15,
@@ -1764,6 +1806,13 @@
     "health": 100,
     "runtimeKind": "child_salome",
     "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65521,
+        "tileX": 24,
+        "tileY": 13
+      }
+    },
     "rounds": [
       {
         "from": 15,
@@ -1834,9 +1883,9 @@
     "displayName": "Shadrack",
     "familyName": "Koens",
     "home": {
-      "spaceId": 65525,
-      "tileX": 13,
-      "tileY": 13
+      "spaceId": 65495,
+      "tileX": 29,
+      "tileY": 16
     },
     "facing": "down",
     "ai": {
@@ -1846,6 +1895,13 @@
     "health": 100,
     "runtimeKind": "child_shadrack",
     "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65495,
+        "tileX": 30,
+        "tileY": 13
+      }
+    },
     "rounds": [
       {
         "from": 15,
@@ -1922,8 +1978,8 @@
     "displayName": "Thieleman",
     "familyName": "Eriksen",
     "home": {
-      "spaceId": 65520,
-      "tileX": 9,
+      "spaceId": 65530,
+      "tileX": 22,
       "tileY": 14
     },
     "facing": "down",
@@ -1934,6 +1990,13 @@
     "health": 100,
     "runtimeKind": "child_thieleman",
     "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65530,
+        "tileX": 22,
+        "tileY": 12
+      }
+    },
     "rounds": [
       {
         "from": 15,
@@ -2005,8 +2068,8 @@
     "familyName": "Helmers",
     "home": {
       "spaceId": 65525,
-      "tileX": 15,
-      "tileY": 13
+      "tileX": 25,
+      "tileY": 14
     },
     "facing": "down",
     "ai": {
@@ -2016,6 +2079,13 @@
     "health": 100,
     "runtimeKind": "child_tiberia",
     "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65525,
+        "tileX": 26,
+        "tileY": 13
+      }
+    },
     "rounds": [
       {
         "from": 15,
