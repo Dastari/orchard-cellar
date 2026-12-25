@@ -58,7 +58,7 @@ import { rememberInteraction } from './town-social.js';
 import { takingOrderInDialogue, townServiceAttending } from './town-authority.js';
 import { visibleGear } from './resident-projection.js';
 import { residentClimate, type ResidentLocation } from './resident-climate.js';
-import { isAwaited, residentAttending, residentStreetRows } from './residents.js';
+import { isAwaited, residentAttending, residentStreetRows, residentStride } from './residents.js';
 import { residentGround } from './resident-route.js';
 import { houseDoors, seenBy, stepRounds, SWEEP_TICKS, unwatchedPlace } from './people-rounds.js';
 import { campThingRow, campThingTiles, settleCampThings } from './camp-things.js';
@@ -198,7 +198,11 @@ import { benchWorkTerms, sluiceOfWheel, placeableWithinTiles, placeableWorkedAt,
 import { requireHomes, settlePeople } from './content/people-places.js';
 import {isCampThingId,mapStreetlampPlans,streetlampState,STREETLAMP_DEFINITION} from '@orchard/sim';
 import { worldTimers } from './world-timers.js';
-import { roomSightCollision, stepWithStatus, lowWalkSpeedPermille, runtimeWildlifeSleepingAtTick, skyRadiance } from '@orchard/sim';
+import { roomSightCollision,
+  HUNTERS_STRIDE_PERCENT, LEGACY_HORSE_MOUNT_TUNING, besideWalkers, footPermille, horsePermille, pacedShip, pathfinderPermille, runtimeWildlifeSleepingAtTick, skyRadiance, stepWithStatus,
+  travelPace,
+  warningTicks,
+} from '@orchard/sim';
 import { requireContentUnused } from './content/content-in-use.js';
 import { keepQuestLetters, quest_letters, questsWithLostNames, questWordsOf, shownQuestWords } from './content/quest-letters.js';
 import { requireNobodyHarmed, thingsOnTheIsland as readThingsOnTheIsland, walkChangedGround } from './map-change-check.js';
@@ -238,7 +242,7 @@ import {
   FULL_DRAW_MS, bowChargeFraction, specialVolley, weaponDraw, shieldGuard, strikesWithBothHands, blowAction, blowContains, blowTicks, type WeaponBlow, type SeenMove,
   directionUnitVector,
   combatSkillEffects, bowDrawTimeMs, bowDrawProgressMs, resolveBowVolley, rotatedShot, MULTISHOT_VIGOUR_PERCENT,
-  explorerSkillEffects, pathfinderSpeedPermille, pocketedBagCapacity, discoverRegion, discoveryRegionAt, discoveryExperience,
+  explorerSkillEffects, pocketedBagCapacity, discoverRegion, discoveryRegionAt, discoveryExperience,
   piercingVelocity, piercingTarget, PIERCING_FLIGHT_TICKS, guardRaise, guardBreakRecoveryTicks, enemyAttackInterruptible,
   powerSwingReady, powerSwingDamageCenti, BLADE_RHYTHM_EFFECT,
   REEL_TICKS, quietApplied, quietDamage, CombatRegionPolicy, policyWithCamps, campRecoveryAt, finishingBlow, GIVES_UP, DODGE, BLOCK, dodgeInvulnerable, frontalBlockApplies, resolveHeldBlock,
@@ -524,7 +528,6 @@ import {
   quickMoveItemStack,
   quickMoveAllMatchingStacks,
   sortAndStackContainer,
-  movePlayer,
   boatPlacementClear, vesselCollision,
   movePlayerAtSpeedPermille,
   mountedHorseFacing,
@@ -25872,11 +25875,11 @@ export const steerShip = spacetimedb.reducer(
   { boatId: t.u64(), sequence: t.u32(), throttle: t.u8(), steer: t.i8(), pole: t.i8(), anchor: t.i8() },
   (ctx, { boatId, sequence, throttle, steer, pole, anchor }) => {
     requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
-    const boat = mountedNpcFor(ctx, ctx.sender), ship = boat?.id === boatId ? shipOf(ctx.db, boat) : null;
+    const boat = mountedNpcFor(ctx, ctx.sender), plain = boat?.id === boatId ? shipOf(ctx.db, boat) : null;
     const position = ctx.db.player_position.identity.find(ctx.sender), clock = ctx.db.world_clock.id.find(0);
     // An order that was on its way while the pilot stepped off is no mistake.
-    if (boat === null || ship === null || position === null || clock === null) return;
-    const registry = contentRegistry(ctx);
+    if (boat === null || plain === null || position === null || clock === null) return;
+    const registry = contentRegistry(ctx), ship = pacedShip(plain, travelPace(registry));
     orderHelm(ctx.db, boat, ctx.sender, ship, { x: position.x, y: position.y, facing: parseDirection(boat.facing) ?? 'right', spaceId: position.spaceId }, sequence,
       steersBlind(ctx.db, ctx.sender) || heldInScene(ctx, questServices, ctx.sender, clock.authorityTick) ? keepCourse(ctx.db.ship_helm.boatId.find(boatId), ship)
         : { throttle, steer: Math.sign(steer) as Helm, pole: Math.sign(pole) as Helm, anchor: Math.sign(anchor) as Helm },
@@ -27577,7 +27580,7 @@ function moveOutdoorNpc(ctx:WorldReducerContext,npc:WorldNpcRow,target:{x:number
   policy:CombatRegionPolicy,collision:CollisionMap,tick:bigint,activity:string,speedPermille=1000):boolean {
   const stepped=stepNpcTowardPoint({id:npc.id,position:npc,home:{x:npc.homeX,y:npc.homeY},facing:parseNpcFacing(npc.facing),
     moving:npc.moving,wanderDirection:null,nextDecisionTick:Number(npc.nextDecisionTick)},target,Number(tick),collision,TILE_SIZE_FIXED*.1);
-  const distance=hearthEnemyStepDistance(tick,speedPermille);
+  const distance=hearthEnemyStepDistance(tick,besideWalkers(travelPace(contentRegistry(ctx)),speedPermille));
   const candidate=arrived(npc,stairPacedPosition(npc,{x:npc.x+Math.sign(stepped.position.x-npc.x)*distance,
     y:npc.y+Math.sign(stepped.position.y-npc.y)*distance},collision),collision);
   if(!outdoorMovementAllowed(policy,definition,npc,candidate,collision))return false;
@@ -27802,7 +27805,7 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
         &&outdoorHostileSegment(policy,npc!,target)&&!shotObstructed(npc!,target,actorCollision)) {
         const baseCommitment=commitEnemyAttack(attackProfile.pattern,tick,tick,npc!,target,range);
         const timing=authored.behavior.engine==='warden'?hearthWardenAttack(profile.wardenPhase as HearthWardenPhase,profile.attackCycle):baseCommitment;
-        const commitment={...baseCommitment,tellTicks:timing.tellTicks,activeTicks:timing.activeTicks,recoveryTicks:timing.recoveryTicks};
+        const commitment={...baseCommitment,tellTicks:warningTicks(travelPace(registry),timing.tellTicks),activeTicks:timing.activeTicks,recoveryTicks:timing.recoveryTicks};
         if(definition.roles.includes('coordinated_attacks')&&!hearthAttackImpactsSeparated(commitment,
           profiles.filter(other=>other.npcId!==profile!.npcId).flatMap(other=>{
             const row=ctx.db.enemy_attack.npcId.find(other.npcId);return row===null?[]:[attackCommitmentFromRow(row)];
@@ -28472,7 +28475,8 @@ function stepRogueEnemy(
     && !combatSegmentObstructed(npc,target,collision)) {
     const pattern=runtimeRogueEnemyAttackPattern(contentRegistry(ctx),npc.kind,profile.archetype);
     if(pattern!==null){
-      const commitment=commitEnemyAttack(pattern,authorityTick,authorityTick,npc,target,attackRange);
+      const plain=commitEnemyAttack(pattern,authorityTick,authorityTick,npc,target,attackRange);
+      const commitment={...plain,tellTicks:warningTicks(travelPace(contentRegistry(ctx)),plain.tellTicks)};
       ctx.db.enemy_attack.insert({...commitment,npcId:npc.id,targetIdentity:target.identity,
         lastProcessedTick:authorityTick,elevation:combatElevationAt(collision,npc.x,npc.y,npc.deck),
         damageCenti:profile.damage*100,hitIdentities:[],ability:'',spaceId:npc.spaceId,chunkX:npc.chunkX,chunkY:npc.chunkY});
@@ -28510,8 +28514,9 @@ function stepRogueEnemy(
   };
   if (!enemySteps(ctx.db, npc.id, authorityTick)) return;
   const steps = Math.max(1, Math.min(3, Math.round(delvePace(ctx, delveServices, run, profile) / 650)));
+  const stride = { ...LEGACY_HORSE_MOUNT_TUNING.wander, speedFixed: besideWalkers(travelPace(contentRegistry(ctx)), LEGACY_HORSE_MOUNT_TUNING.wander.speedFixed) };
   for (let step = 0; step < steps; step += 1) {
-    stepped = stepNpcTowardPoint(stepped, movementTarget, Number(authorityTick), collision, 0);
+    stepped = stepNpcTowardPoint(stepped, movementTarget, Number(authorityTick), collision, 0, stride);
   }
   updateWorldNpc(ctx, {
     ...npc,
@@ -30798,7 +30803,7 @@ export const stepWorld = spacetimedb.reducer(
     const maintenanceAuthorityTick = clock.authorityTick + 1n;
     const oneHertzMaintenanceTick = maintenanceAuthorityTick % BigInt(AUTHORITY_HZ) === 0n;
     runOneHertzTickMaintenance(ctx, maintenanceAuthorityTick, updateCounters);
-    const wildlifeRegistry = contentRegistry(ctx);
+    const wildlifeRegistry = contentRegistry(ctx), pace = travelPace(wildlifeRegistry);
     const wildlifeGeneration = ctx.db.world_wildlife_generation.id.find(0);
     if (wildlifeGeneration === null || wildlifeGeneration.version < WILDLIFE_GENERATION_VERSION) {
       // Only this deterministic layer is replaced. Player identities, farms,
@@ -31279,7 +31284,7 @@ export const stepWorld = spacetimedb.reducer(
       // Ice carries people, but no animals, carts or boats.
       const ice = mounted ? [] : icePaths(ctx.db, row.spaceId, authorityTick), movementCollision = iceCollision(bare, ice), walking = iceCollision(collision, ice);
       const defended = stepPlayerDefense(ctx, row, authorityTick, movementCollision);
-      const haul = haulOf(ctx.db, row, mount?.id ?? null, authorityTick);
+      const haul = haulOf(ctx.db, row, mount?.id ?? null, authorityTick, pace);
       const stale = input === null || inputIsStale(
         input.updatedAtMicros,
         ctx.timestamp.microsSinceUnixEpoch,
@@ -31318,7 +31323,7 @@ export const stepWorld = spacetimedb.reducer(
         && (input.low || input.settleDirection.includes('~')) && !handsOccupiedFor(ctx, row.identity);
       let helm = mannedHelm(ctx.db, mount, row.identity);
       if (helm !== null && mount !== null && steersTheOldWay(helm, stale ? undefined : input?.direction)) { layUpShip(ctx.db, mount.id, sailingShip(mount.kind), authorityTick); helm = null; }
-      const ship = helm === null || mount === null ? null : shipOf(ctx.db, mount);
+      const plainShip = helm === null || mount === null ? null : shipOf(ctx.db, mount), ship = plainShip === null ? null : pacedShip(plainShip, pace);
       if (helm !== null && ship !== null && mount !== null) {
         // The ship sails on by itself; what the pilot's hands or feet do has no part in it.
         const skills = sailingSkillEffects(wildlifeRegistry, playerSkillRanks(ctx, row.identity)), direction = ctx.db.world_wind.id.find(0)?.direction ?? 'auto';
@@ -31373,10 +31378,12 @@ export const stepWorld = spacetimedb.reducer(
           );
         let sprintStepsMoved = 0;
         let sprintCostCenti = 0;
-        const pathfinder = mounted || row.spaceId !== TOPSIDE_SPACE_ID || drained.intents.length === 0
-          ? 0 : explorerSkillEffects(wildlifeRegistry, playerSkillRanks(ctx, row.identity)).pathfinder;
-        const sailing = medium === 'water' && drained.intents.length > 0
-          ? sailingSkillEffects(wildlifeRegistry, playerSkillRanks(ctx, row.identity)) : null;
+        const ranks = drained.intents.length === 0 ? null : playerSkillRanks(ctx, row.identity);
+        const explorer = ranks === null ? null : explorerSkillEffects(wildlifeRegistry, ranks);
+        const pathfinder = mounted || row.spaceId !== TOPSIDE_SPACE_ID ? 0 : explorer?.pathfinder ?? 0;
+        const horsemanship = mounted && medium !== 'water' ? explorer?.horsemanship ?? 0 : 0;
+        const { huntersStride, softStep } = mounted || ranks === null ? { huntersStride: 0, softStep: 0 } : combatSkillEffects(wildlifeRegistry, ranks);
+        const sailing = medium === 'water' && ranks !== null ? sailingSkillEffects(wildlifeRegistry, ranks) : null;
         const windMode = sailing === null || sailing.trim === 0 ? 'auto' : ctx.db.world_wind.id.find(0)?.direction ?? 'auto';
         const wind = windVectorForMode(isWindDirectionMode(windMode) ? windMode : 'auto', calendarTick);
         const statuses = mounted ? [] : statusesOf(ctx.db, row, authorityTick);
@@ -31398,23 +31405,22 @@ export const stepWorld = spacetimedb.reducer(
           const rogueMoveSpeed = mounted ? 0 : rogueUpgradeMagnitude(
             ctx, row.identity, 'move_speed',
           );
-          const movementSpeedPermille = pathfinderSpeedPermille(canSprint && sprintAbility !== null
-            ? Math.min(4_000, sprintAbility.speedPermille + rogueMoveSpeed)
-            : Math.min(2_000, 1_000 + rogueMoveSpeed), pathfinder, pathfinder === 0 ? undefined
-            : tickLiveMapRuntime?.staticView.biomeAt(Math.floor(beforeX / TILE_SIZE_FIXED), Math.floor(beforeY / TILE_SIZE_FIXED)));
-          const pacePermille = intent.low && mayWalkLow ? lowWalkSpeedPermille(movementSpeedPermille) : movementSpeedPermille;
+          const worn = pathfinder === 0 ? undefined
+            : tickLiveMapRuntime?.staticView.biomeAt(Math.floor(beforeX / TILE_SIZE_FIXED), Math.floor(beforeY / TILE_SIZE_FIXED));
+          const pacePermille = footPermille(pace, {
+            running: canSprint && sprintAbility !== null && sprintDefinition !== null
+              ? { permille: sprintAbility.speedPermille, plain: sprintDefinition.speedPermille } : null,
+            low: intent.low && mayWalkLow, softStep, boonPermille: rogueMoveSpeed,
+            skillPermille: huntersStride * HUNTERS_STRIDE_PERCENT * 10 + pathfinderPermille(pathfinder, worn),
+          });
           const { direction: walks, permille: stepPermille } = stepWithStatus(statuses, intent.direction, pacePermille);
           player = haul !== null
             ? haul.step(player, walks ?? 'idle', movementCollision, row.spaceId !== TOPSIDE_SPACE_ID ? null
               : tickLiveMapRuntime?.staticView.biomeAt(Math.floor(beforeX / TILE_SIZE_FIXED), Math.floor(beforeY / TILE_SIZE_FIXED)))
             : mounted
             ? movePlayerMounted(player, intent.direction, movementCollision, mount?.kind,
-              sailing === null ? 1_000 : boatSpeedPermille(sailing, mount?.kind ?? '', wind, intent.direction, fairWind))
-            : stepPermille !== 1_000
-                ? movePlayerAtSpeedPermille(
-                  player, walks, walking, stepPermille,
-                )
-                : movePlayer(player, walks, walking);
+              sailing === null ? horsePermille(horsemanship) : boatSpeedPermille(sailing, mount?.kind ?? '', wind, intent.direction, fairWind), pace)
+            : movePlayerAtSpeedPermille(player, walks, walking, stepPermille);
           if (canSprint && (player.position.x !== beforeX || player.position.y !== beforeY)) {
             sprintStepsMoved += 1;
             sprintCostCenti = nextSprintCost;
@@ -32133,7 +32139,7 @@ export const stepWorld = spacetimedb.reducer(
       return rack;
     };
     const roundsHour = Math.floor(clockMinutesAtDayProgress(authorityDayProgress(calendarTick)) / 60);
-    const roundsWatched = seenBy(outdoorPlayers), breadDay = isBreadDay(calendarTick), roundsDoors = houseDoors(activeContentRegistry);
+    const roundsWatched = seenBy(outdoorPlayers), breadDay = isBreadDay(calendarTick), roundsDoors = houseDoors(activeContentRegistry), roundsStride = residentStride(activeContentRegistry);
     if (authorityTick % SWEEP_TICKS === 0n) {
       settleStandingCamps(ctx);
       const near = new Set(occupiedNpcs.map(({ id }) => id));
@@ -32269,7 +32275,7 @@ export const stepWorld = spacetimedb.reducer(
 
       const walker = authoredNpcsByRuntimeId.get(npc.id.toString());
       if (walker?.rounds !== undefined) {
-        const step = stepRounds(walker, npc, { tick: authorityTick, hour: roundsHour, map: movement('ground', actor), watched: roundsWatched, breadDay, doors: roundsDoors });
+        const step = stepRounds(walker, npc, { tick: authorityTick, hour: roundsHour, map: movement('ground', actor), stride: roundsStride, watched: roundsWatched, breadDay, doors: roundsDoors });
         if (step !== null) {
           updateWorldNpc(ctx, { ...npc, ...step, chunkX: chunkAt(step.x), chunkY: chunkAt(step.y), authorityTick });
           recordTickRowTouch(updateCounters, 'npcUpdates');
@@ -32356,7 +32362,7 @@ export const stepWorld = spacetimedb.reducer(
             moving: npc.moving,
             activity: npc.wanderDirection,
             nextDecisionTick: Number(npc.nextDecisionTick),
-          }, { authorityTick: Number(authorityTick), collision: movement('ground', actor), friend });
+          }, { authorityTick: Number(authorityTick), collision: movement('ground', actor), friend, pace });
           updateRowWhenChanged(npc, {
             ...npc,
             x: stepped.position.x,

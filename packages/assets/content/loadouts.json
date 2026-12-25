@@ -156,7 +156,7 @@
           "sprintVigourCost"
         ],
         "speedPermille": 1250,
-        "vigourDrainCentiPerSecond": 1000,
+        "vigourDrainCentiPerSecond": 875,
         "baselineAttribute": 10
       }
     ]

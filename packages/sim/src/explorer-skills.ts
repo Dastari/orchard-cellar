@@ -13,6 +13,7 @@ export interface ExplorerSkillEffects {
   readonly caveWhisperer: boolean;
   readonly fieldNotes: number;
   readonly deepPockets: number;
+  readonly horsemanship: number;
 }
 
 export function explorerSkillEffects(
@@ -24,15 +25,14 @@ export function explorerSkillEffects(
     keenSenses: rank('explorer_keen_senses'), pathfinder: rank('explorer_pathfinder'),
     nightEyes: rank('explorer_night_eyes'), caveWhisperer: rank('explorer_cave_whisperer') > 0,
     fieldNotes: rank('explorer_field_notes'), deepPockets: rank('explorer_deep_pockets'),
+    horsemanship: rank('explorer_horsemanship'),
   };
 }
 
-/** Pathfinder: walking or running speed on foot, raised on worn ground. The world and the client's prediction both use it. */
+/** Pathfinder: more speed on foot on worn ground, in thousandths. The world and the client's prediction both ask here. */
 export const PATHFINDER_PERCENT = 5;
-export function pathfinderSpeedPermille(speedPermille: number, rank: number, biome: string | null | undefined): number {
-  return rank > 0 && (biome === 'dirt_terrace' || biome === 'paving')
-    ? Math.floor(speedPermille * (100 + rank * PATHFINDER_PERCENT) / 100) : speedPermille;
-}
+export const pathfinderPermille = (rank: number, biome: string | null | undefined): number =>
+  biome === 'dirt_terrace' || biome === 'paving' ? rank * PATHFINDER_PERCENT * 10 : 0;
 
 /** Deep Pockets: extra backpack slots on top of whatever bag is worn. */
 export const DEEP_POCKETS_SLOTS = 2;

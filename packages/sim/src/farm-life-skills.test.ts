@@ -94,7 +94,7 @@ describe('a following animal', () => {
     facing: 'down', moving: false, activity: 'rest', nextDecisionTick: 0 });
   const follow = (state: sim.AmbientWildlifeState, friend: sim.Vec2Fixed, ticks: number, collision = open) => {
     let next = state;
-    for (let tick = 1; tick <= ticks; tick += 1) next = sim.stepFollowingWildlife(next, { authorityTick: tick, collision, friend });
+    for (let tick = 1; tick <= ticks; tick += 1) next = sim.stepFollowingWildlife(next, { authorityTick: tick, collision, friend, pace: sim.USUAL_TRAVEL_PACE });
     return next;
   };
   it('walks up to its friend, then rests without changing', () => {
@@ -111,7 +111,7 @@ describe('a following animal', () => {
     let friend = { x: 11 * tile, y: 20 * tile };
     for (let tick = 0; tick < 200; tick += 1) {
       friend = { x: friend.x + 48, y: friend.y };
-      state = sim.stepFollowingWildlife(state, { authorityTick: tick, collision: open, friend });
+      state = sim.stepFollowingWildlife(state, { authorityTick: tick, collision: open, friend, pace: sim.USUAL_TRAVEL_PACE });
     }
     expect((friend.x - state.position.x) / tile).toBeLessThan(5);
   });
