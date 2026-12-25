@@ -76,6 +76,12 @@ describe('what stands on a map', () => {
     expect(land.objects.map(({ tileX, tileY }) => [tileX, tileY])).toEqual([[3, 4], [103, 54]]); expect(new Set(land.objects.map(({ id }) => id)).size).toBe(2); expect(land.prefabs).toHaveLength(1);
     expect(parseMapDocumentV3(serializeMapDocumentV3(land)).objects).toHaveLength(2);
   });
+  it('is not hidden by crowns, and neither is a way', () => {
+    const open = (x: number, y: number): boolean => cells[`${x},${y}`] !== undefined && cells[`${x},${y}`]!.surface !== 'water', trees = thingsOnLand(map, 1, open, []).filter(({ kind }) => kind.startsWith('tree')); expect(trees.length).toBeGreaterThan(3);
+    for (const { tileX, tileY } of trees) for (let up = 2; up <= 6; up += 1) expect(isWay(tileX, tileY - up), `a tree at ${tileX},${tileY}`).toBe(false);
+    const shown = { tileX: 30, tileY: 10 }, grown = wildOnLand(map, () => 'wood', [], [shown]).filter(({ piece: { asset } }) => asset.includes('tree')); expect(grown.length).toBeGreaterThan(20);
+    expect(grown.filter(({ piece: { tileX, tileY } }) => Math.abs(tileX - shown.tileX) <= 5 && tileY > shown.tileY && tileY <= shown.tileY + 8)).toEqual([]);
+  });
   it('has no tree to fell in it or right beside it', () => {
     const open = (x: number, y: number): boolean => cells[`${x},${y}`] !== undefined && cells[`${x},${y}`]!.surface !== 'water', bare = thingsOnLand(map, 1, open, []), [tree] = bare; expect(tree).toBeDefined();
     expect(thingsOnLand(standing([rock(tree!.tileX, tree!.tileY)]), 1, open, []).some(({ tileX, tileY }) => tileX === tree!.tileX && tileY === tree!.tileY)).toBe(false);

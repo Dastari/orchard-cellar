@@ -13,12 +13,15 @@ const TREES: Readonly<Record<string, readonly string[]>> = {
 const BESIDE: Readonly<Partial<Record<WildLand, readonly [trees: readonly string[], share: number]>>> = { wood: [['tree_ashwood', 'tree_birch', 'tree_ashwood'], .5], moor: [['tree_ashwood'], .12] };
 /** Tiles between two trees whose tops would lie on each other, and how far things keep from ways, water, steps and hubs. */
 const APART = 3, ROOM = 2;
+/** Tiles a crown reaches north of its foot. */
+const CROWN = 6;
 
 /** `keep` are the hubs, with the tiles round them that stay free. Tiles are those of the land; ids are the land's own and go by place, so a later draft moves nothing that stayed. */
 export function thingsOnLand(document: MapDocumentV3, spaceId: number, open: (tileX: number, tileY: number) => boolean, keep: readonly { readonly tileX: number; readonly tileY: number; readonly radius: number }[], wildAt: (tileX: number, tileY: number) => WildLand | null = () => null, seed = 1225): readonly LandThing[] {
-  const { width, height, cells } = document, noise = noiseField(seed), taken = new Set<number>(), found: LandThing[] = [], grass = new Map<number, string>();
+  const { width, height, cells } = document, noise = noiseField(seed), taken = new Set<number>(), ways = new Set<number>(), shade = new Set<number>(), found: LandThing[] = [], grass = new Map<number, string>();
   const steps = new Set(document.transitions.flatMap(({ lowerTileX, lowerTileY, upperTileX, upperTileY }) => [lowerTileY * width + lowerTileX, upperTileY * width + upperTileX]));
   for (const [key, cell] of Object.entries(cells)) {
+    if (cell.parts?.some(({ slot }) => slot.startsWith('path:')) === true) { const [x, y] = key.split(',').map(Number) as [number, number]; ways.add(y * width + x); }
     if (cell.surface === 'water' || cell.parts?.some(({ slot }) => slot.startsWith('path:') || slot.startsWith('forest')) === true) continue;
     const [x, y] = key.split(',').map(Number) as [number, number], land = cell.parts?.find((part) => part.slot === 'land') as { readonly family?: string } | undefined;
     grass.set(y * width + x, cell.biome === 'beach' ? 'beach' : land?.family ?? 'green');
@@ -29,11 +32,14 @@ export function thingsOnLand(document: MapDocumentV3, spaceId: number, open: (ti
   const dice = (x: number, y: number, salt: number): number => { let h = Math.imul(x + salt * 7919, 374761393) ^ Math.imul(y - salt * 104729, 668265263) ^ seed; h = Math.imul(h ^ (h >>> 13), 1274126177); h = Math.imul(h ^ (h >>> 16), 1103515245); return ((h ^ (h >>> 15)) >>> 0) / 2 ** 32; };
   // Nothing grows on or right beside what stands on the map.
   for (const { tileX, tileY, layer } of document.objects) for (let dy = -1; dy <= 1; dy += 1) for (let dx = layer === 'ground' ? 0 : -1; dx <= (layer === 'ground' ? 0 : 1); dx += 1) taken.add((tileY + dy) * width + tileX + dx);
+  // No crown over a way, nor over what people come to see.
+  for (const at of ways) for (let down = 2; down <= CROWN; down += 1) for (let dx = -2; dx <= 2; dx += 1) shade.add(at + down * width + dx);
+  for (const { tileX, tileY, prefabId } of document.objects) if (/^north-(sight|toll)/u.test(prefabId)) for (let down = 1; down <= CROWN; down += 1) for (let dx = -4; dx <= 4; dx += 1) shade.add((tileY + down) * width + tileX + dx);
   for (let y = ROOM; y < height - ROOM; y += 1) for (let x = ROOM; x < width - ROOM; x += 1) {
     const look = grass.get(y * width + x); if (look === undefined || taken.has(y * width + x)) continue;
     if (keep.some(({ tileX, tileY, radius }) => Math.hypot(x - tileX, y - tileY) < radius)) continue;
     const grove = noise(x, y, 34) * .7 + noise(x, y, 11) * .3, chance = dice(x, y, 1), wild = wildAt(x, y), beside = wild === null ? undefined : BESIDE[wild], trees = beside?.[0] ?? TREES[look];
-    if (trees !== undefined && chance < (grove > .22 ? .085 : grove > -.1 ? .014 : .002) * (beside?.[1] ?? 1)) { if (free(x, y)) put(trees[Math.floor(dice(x, y, 2) * trees.length)]!, x, y, APART); }
+    if (trees !== undefined && chance < (grove > .22 ? .085 : grove > -.1 ? .014 : .002) * (beside?.[1] ?? 1)) { if (free(x, y) && !shade.has(y * width + x)) put(trees[Math.floor(dice(x, y, 2) * trees.length)]!, x, y, APART); }
     else if (look !== 'beach' && chance > .9984) { if (free(x, y)) put('rock_large', x, y, 2); }
     else if (chance > .9965 && chance < .9984) { if (free(x, y)) put(look === 'beach' || dice(x, y, 3) < .5 ? 'loose_stone' : 'fallen_branch', x, y, 1); }
   }
