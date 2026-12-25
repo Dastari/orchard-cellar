@@ -1,1 +1,0 @@
-- Publishing a map again after a try that failed an hour ago no longer loses chunks that were handed in the first time.

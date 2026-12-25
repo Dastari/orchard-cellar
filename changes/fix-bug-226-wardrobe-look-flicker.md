@@ -1,1 +1,0 @@
-- Changing hair, skin, colour or clothes in the character book no longer flicks the figure back to a default person while new drawings load; the old look stays in the book, in the world and in the small portrait until the new look is ready, then switches in one frame.

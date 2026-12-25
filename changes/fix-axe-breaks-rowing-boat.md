@@ -1,1 +1,0 @@
-- Allowed woodcutting axes to break empty own or unowned rowing boats in three blows with wood hit sound and shake, returning the boat item while refusing occupied or other players' boats with a short message.
