@@ -40,7 +40,7 @@ export async function sea(stage: Stage): Promise<CollisionMap> {
   await Promise.all(manifest.chunks.map(async ({ contentHash }) => { blobs.set(contentHash, new Uint8Array(await readFile(join(stage.chunkDir, String(manifest.spaceId), `${contentHash}.bin`)))); }));
   const { contentHash } = [...owner.db.worldChunkShadow.iter()].find(row => row.spaceId === 0n)!;
   water = composeChunkIslandCollision(assembleChunkLiveIslandRuntime(manifest, hash => blobs.get(hash), { ...bootstrapContentRegistry(), contentHash }), 'water');
-  await new Promise<void>((done, fail) => owner.world.connection.subscriptionBuilder().onApplied(() => done()).onError(() => fail(Error('no ships'))).subscribe([tables.shipHelm, ...SHIP_KINDS.map(kind => tables.worldNpc.where(row => row.kind.eq(kind))), tables.passageRider, tables.seaDrift, tables.worldClock]));
+  await new Promise<void>((done, fail) => owner.world.connection.subscriptionBuilder().onApplied(() => done()).onError(() => fail(Error('no ships'))).subscribe([tables.shipHelm, ...SHIP_KINDS.map(kind => tables.worldNpc.where(row => row.kind.eq(kind))), tables.passageRider, tables.seaDrift, tables.seaHunt, tables.worldNpc.where(row => row.kind.eq('sea_serpent')), tables.worldClock]));
   return water;
 }
 export const wind = async (stage: Stage, direction: string): Promise<void> => { await stage.owner.world.connection.reducers.setWorldWindDirection({ direction }); };
