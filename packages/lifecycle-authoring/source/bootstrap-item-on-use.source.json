@@ -1,7 +1,7 @@
 {
   "format": "orchard-lifecycle-source-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 34,
+  "revision": 35,
   "engineApiVersion": 1,
   "handlers": [
     {
