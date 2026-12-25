@@ -16641,12 +16641,12 @@
     }
   },
   {
-    "id": "item:turned_handle",
+    "id": "item:weapon_handle",
     "kind": "item",
     "schemaVersion": 1,
-    "displayName": "Turned Handle",
+    "displayName": "Weapon Handle",
     "icon": {
-      "asset": "icon_wardrobe_turned_handle"
+      "asset": "icon_wardrobe_weapon_handle"
     },
     "maxStack": 99,
     "tags": [
@@ -20597,6 +20597,13 @@
         "layer": "pctAdd",
         "value": 400,
         "source": "equipment"
+      },
+      {
+        "id": "silver_buckler.dex",
+        "target": "dex",
+        "layer": "flat",
+        "value": 4,
+        "source": "equipment"
       }
     ],
     "shield": {
@@ -20639,6 +20646,20 @@
         "layer": "pctAdd",
         "value": 500,
         "source": "equipment"
+      },
+      {
+        "id": "scaled_buckler.dex",
+        "target": "dex",
+        "layer": "flat",
+        "value": 6,
+        "source": "equipment"
+      },
+      {
+        "id": "scaled_buckler.health",
+        "target": "maxHealth",
+        "layer": "pctAdd",
+        "value": 200,
+        "source": "equipment"
       }
     ],
     "shield": {
@@ -20680,6 +20701,20 @@
         "target": "maxVigour",
         "layer": "pctAdd",
         "value": 600,
+        "source": "equipment"
+      },
+      {
+        "id": "mirror_buckler.dex",
+        "target": "dex",
+        "layer": "flat",
+        "value": 7,
+        "source": "equipment"
+      },
+      {
+        "id": "mirror_buckler.health",
+        "target": "maxHealth",
+        "layer": "pctAdd",
+        "value": 300,
         "source": "equipment"
       }
     ],
@@ -20791,6 +20826,13 @@
         "layer": "pctAdd",
         "value": 300,
         "source": "equipment"
+      },
+      {
+        "id": "painted_shield.con",
+        "target": "con",
+        "layer": "flat",
+        "value": 4,
+        "source": "equipment"
       }
     ],
     "shield": {
@@ -20833,6 +20875,20 @@
         "layer": "pctAdd",
         "value": 400,
         "source": "equipment"
+      },
+      {
+        "id": "cinder_shield.con",
+        "target": "con",
+        "layer": "flat",
+        "value": 6,
+        "source": "equipment"
+      },
+      {
+        "id": "cinder_shield.health",
+        "target": "maxHealth",
+        "layer": "pctAdd",
+        "value": 300,
+        "source": "equipment"
       }
     ],
     "shield": {
@@ -20874,6 +20930,20 @@
         "target": "maxVigour",
         "layer": "pctAdd",
         "value": 500,
+        "source": "equipment"
+      },
+      {
+        "id": "dawn_shield.con",
+        "target": "con",
+        "layer": "flat",
+        "value": 7,
+        "source": "equipment"
+      },
+      {
+        "id": "dawn_shield.health",
+        "target": "maxHealth",
+        "layer": "pctAdd",
+        "value": 400,
         "source": "equipment"
       }
     ],

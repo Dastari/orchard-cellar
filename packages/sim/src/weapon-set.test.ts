@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { bootstrapContentRegistry, rollLoot, weaponKindOf } from './index.js';
+import { MAX_ITEM_LEVEL } from './content/definitions.js';
+import { WEAPON_SET } from './weapon-set.fixture.js';
 
 /** The weapons of the game as a set (wiki: Systems/Weapon Kinds). */
 const registry = bootstrapContentRegistry(), items = [...registry.items.values()].filter(item => !item.retired), short = (id: string) => id.slice(id.indexOf(':') + 1);
 const armed = items.filter(item => item.combat?.kind !== undefined || item.shield?.kind !== undefined), kindOf = (id: string) => short(weaponKindOf(registry, short(id))!.id);
 const made = new Set([...registry.recipes.values()].filter(recipe => !recipe.retired).map(recipe => recipe.output.item)), found = registry.loots.get('loot:delve_weapon')!.groups.flatMap(group => group.entries);
-const byKind = Map.groupBy(armed, item => kindOf(item.id));
+const byKind = new Map<string, typeof armed>(); for (const item of armed) byKind.set(kindOf(item.id), [...byKind.get(kindOf(item.id)) ?? [], item]);
 
 describe('the weapons of the game', () => {
   it('has something plain to begin with, something fine and something legendary of every main kind', () => {
@@ -13,6 +15,13 @@ describe('the weapons of the game', () => {
     for (const kind of registry.weaponKinds.keys()) {
       if (short(kind) === 'sling') continue; const ranks = byKind.get(short(kind))!.map(item => item.quality ?? 'common');
       expect(ranks.some(rank => rank === 'common'), `${kind} plain`).toBe(true); expect(ranks.some(rank => /^(uncommon|rare|epic)$/.test(rank)), `${kind} fine`).toBe(true); expect(ranks, `${kind} legendary`).toContain('legendary');
+    }
+  });
+  it('has an item level, one stack and as many effects as the quality allows for each of the set', () => {
+    const effects = { poor: 0, common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 3 }, set = armed.filter(item => WEAPON_SET.has(short(item.id))); expect(set).toHaveLength(WEAPON_SET.size); expect(WEAPON_SET.size).toBe(70);
+    for (const item of set) {
+      expect(item.equip!.itemLevel, item.id).toBeGreaterThanOrEqual(1); expect(item.equip!.itemLevel, item.id).toBeLessThanOrEqual(MAX_ITEM_LEVEL); expect(item.maxStack, item.id).toBe(1);
+      expect((item.modifiers ?? []).filter(({ id }) => !/\.(armor|power|mana)$/.test(id)), item.id).toHaveLength(effects[item.quality ?? 'common']);
     }
   });
   it('lets everybody make every weapon that is not a legend, and hides the others in the Delves', () => {

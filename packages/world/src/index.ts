@@ -27171,7 +27171,7 @@ function applyWeaponBlow(ctx: WorldReducerContext, phase: string, asked: string)
   const ready = readyBlow(ctx.db, ctx.sender, registry, slot.itemKind, shield, tick);
   if (typeof ready === 'string') throw new SenderError(ready);
   // Who sat down or climbs since the arm went back strikes no longer.
-  if (first && ready.row.move !== 'push') requireCombatActionReady(ctx, ctx.sender, tick);
+  if (ready.first && ready.row.move !== 'push') requireCombatActionReady(ctx, ctx.sender, tick);
   const { row, blow, first } = ready, modifiers = activePlayerModifiers(ctx, ctx.sender, tick, slot.itemKind);
   const landing = blow.leap === undefined || !first ? position : leapLanding(ctx, position, blow.leap);
   if (landing !== position) startLeap(ctx, position, landing, tick);

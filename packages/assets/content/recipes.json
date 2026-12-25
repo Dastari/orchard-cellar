@@ -14791,13 +14791,13 @@
     ]
   },
   {
-    "id": "recipe:turned_handle",
+    "id": "recipe:weapon_handle",
     "kind": "recipe",
     "schemaVersion": 1,
     "trade": "woodwork",
     "experience": 2,
     "output": {
-      "item": "item:turned_handle",
+      "item": "item:weapon_handle",
       "count": 2
     },
     "stationRequirement": {
@@ -14878,7 +14878,7 @@
       ],
       [
         "item:bronze_bar",
-        "item:turned_handle",
+        "item:weapon_handle",
         "item:leather_grip"
       ]
     ]
@@ -14919,7 +14919,7 @@
       ],
       [
         "item:iron_bar",
-        "item:turned_handle",
+        "item:weapon_handle",
         "item:leather_grip"
       ]
     ]
@@ -15235,9 +15235,9 @@
         "item:bronze_blade"
       ],
       [
-        "item:turned_handle",
+        "item:weapon_handle",
         null,
-        "item:turned_handle"
+        "item:weapon_handle"
       ],
       [
         "item:leather_grip",
@@ -15281,9 +15281,9 @@
         "item:iron_rod"
       ],
       [
-        "item:turned_handle",
+        "item:weapon_handle",
         "item:leather_grip",
-        "item:turned_handle"
+        "item:weapon_handle"
       ]
     ]
   },
@@ -15463,7 +15463,7 @@
       ],
       [
         null,
-        "item:turned_handle",
+        "item:weapon_handle",
         "item:leather_grip"
       ]
     ]
@@ -15504,7 +15504,7 @@
       ],
       [
         null,
-        "item:turned_handle",
+        "item:weapon_handle",
         "item:leather_grip"
       ]
     ]
@@ -15539,7 +15539,7 @@
       ],
       [
         "item:spider_silk",
-        "item:turned_handle",
+        "item:weapon_handle",
         "item:leather_grip"
       ]
     ]
@@ -15657,7 +15657,7 @@
       ],
       [
         "item:iron_rod",
-        "item:turned_handle",
+        "item:weapon_handle",
         "item:iron_rod"
       ],
       [
@@ -15698,12 +15698,12 @@
       ],
       [
         "item:silver_bar",
-        "item:turned_handle",
+        "item:weapon_handle",
         "item:cut_sapphire"
       ],
       [
         null,
-        "item:turned_handle",
+        "item:weapon_handle",
         "item:leather_grip"
       ]
     ]
@@ -15744,7 +15744,7 @@
       ],
       [
         null,
-        "item:turned_handle",
+        "item:weapon_handle",
         "item:leather_grip"
       ]
     ]
@@ -16118,7 +16118,7 @@
       ],
       [
         "item:cut_topaz",
-        "item:turned_handle",
+        "item:weapon_handle",
         "item:leather_grip"
       ]
     ]
@@ -16158,7 +16158,7 @@
         "item:charged_dust"
       ],
       [
-        "item:turned_handle",
+        "item:weapon_handle",
         "item:iron_rod",
         "item:leather_grip"
       ]
@@ -16240,9 +16240,9 @@
         "item:steel_bar"
       ],
       [
-        "item:turned_handle",
+        "item:weapon_handle",
         "item:leather_grip",
-        "item:turned_handle"
+        "item:weapon_handle"
       ]
     ]
   },
@@ -16323,7 +16323,7 @@
       ],
       [
         "item:cut_topaz",
-        "item:turned_handle",
+        "item:weapon_handle",
         "item:leather_grip"
       ]
     ]
@@ -16364,7 +16364,7 @@
       ],
       [
         "item:bronze_bar",
-        "item:turned_handle",
+        "item:weapon_handle",
         "item:leather_grip"
       ]
     ]
@@ -16482,12 +16482,12 @@
       ],
       [
         "item:scale",
-        "item:turned_handle",
+        "item:weapon_handle",
         "item:bone"
       ],
       [
         "item:cut_emerald",
-        "item:turned_handle",
+        "item:weapon_handle",
         "item:leather_grip"
       ]
     ]
@@ -16604,7 +16604,7 @@
       ],
       [
         "item:gold_bar",
-        "item:turned_handle",
+        "item:weapon_handle",
         "item:leather_grip"
       ]
     ]
@@ -16680,7 +16680,7 @@
       ],
       [
         null,
-        "item:turned_handle",
+        "item:weapon_handle",
         "item:leather_grip"
       ]
     ]

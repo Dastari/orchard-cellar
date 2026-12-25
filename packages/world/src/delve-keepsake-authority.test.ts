@@ -134,7 +134,7 @@ describe('Delve completion return-home reward', () => {
   it('may leave a rare weapon at the entrance, whole and for the winner alone, and never after a defeat', () => {
     const f = fixture(); f.known.add('player:daybreak').add('partner:daybreak'); f.beLucky(); f.finish();
     const { itemKind } = f.dropped[0]! as { itemKind: string }, item = sim.bootstrapContentRegistry().items.get(`item:${itemKind}`)!;
-    expect(item.gear?.quality).toBe('legendary');
+    expect(item.quality).toBe('legendary');
     expect(f.dropped.map(({ reservedFor, durability, spaceId }) => [(reservedFor as { toHexString(): string }).toHexString(), durability, spaceId])).toEqual(['player', 'partner'].map(owner => [owner, item.durability!.max, 0]));
     const lost = fixture(); lost.beLucky(); Object.assign(lost.run, { phase: 'combat' }); lost.finish(); expect(lost.dropped).toEqual([]);
   });

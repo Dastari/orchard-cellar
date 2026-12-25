@@ -1,5 +1,5 @@
 {
-  "name": "icon_wardrobe_turned_handle",
+  "name": "icon_wardrobe_weapon_handle",
   "category": "ui",
   "size": [
     16,
@@ -40,8 +40,8 @@
     "5": "#54222a"
   },
   "sourcePaletteMode": "exact",
-  "importedFrom": "icon_wardrobe_turned_handle.hd2.png",
-  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_turned_handle.hd2.png",
+  "importedFrom": "icon_wardrobe_weapon_handle.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_weapon_handle.hd2.png",
   "approved": true,
   "frameKinds": {
     "base": "state"
