@@ -14,6 +14,12 @@ describe('chat commands', () => {
     }
   });
 
+  it('sends a line to the party and says how when it is empty', () => {
+    expect(parseChatSubmission('/party over here', false)).toEqual({ kind: 'party', body: 'over here' });
+    expect(parseChatSubmission('/p over here', false)).toEqual({ kind: 'party', body: 'over here' });
+    expect(parseChatSubmission('/p', false)).toEqual({ kind: 'error', message: 'Usage: /party <message>' });
+  });
+
   it('parses private and ranged speech aliases without sending them as channel chat', () => {
     expect(parseChatSubmission('/tell Nathan Lambert hello there', false, ['Nathan Lambert'])).toEqual({
       kind: 'whisper', playerName: 'Nathan Lambert', body: 'hello there',

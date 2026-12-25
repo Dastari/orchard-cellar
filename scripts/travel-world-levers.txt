@@ -64,7 +64,7 @@ export const lever = spacetimedb.reducer({ who: t.string(), what: t.string(), ki
     if (what === 'clear') ctx.db.world_placeable.id.delete(row.id); else ctx.db.world_placeable.id.update({ ...row, stateJson: JSON.stringify({ ...JSON.parse(row.stateJson) as object, style: kind }) });
   }
   // No sloops left lying at the head of the quay, where the scenes launch theirs.
-  else if (what === 'sink') { for (const boat of [...ctx.db.world_npc.iter()]) if (boat.kind === 'orchard_sloop' && Math.abs(boat.x / TILE_SIZE_FIXED - 222) < 6 && Math.abs(boat.y / TILE_SIZE_FIXED - 402) < 6) { ctx.db.ship_helm.boatId.delete(boat.id); ctx.db.world_npc.id.delete(boat.id); } }
+  else if (what === 'sink') { for (const boat of [...ctx.db.world_npc.iter()]) if (ctx.db.ship_helm.boatId.find(boat.id) !== null && Math.abs(boat.x / TILE_SIZE_FIXED - 222) < 6 && Math.abs(boat.y / TILE_SIZE_FIXED - 402) < 6) { ctx.db.ship_helm.boatId.delete(boat.id); ctx.db.world_npc.id.delete(boat.id); } }
   // The ship one is on, at a place and a heading (`x,y,heading`, fixed units), at rest and with the anchor up.
   else if (what === 'ship') {
     const [x = 0, y = 0, heading = 0] = kind.split(',').map(Number), boat = [...ctx.db.world_npc.by_rider.filter(identity)][0]!, row = ctx.db.ship_helm.boatId.find(boat.id)!, tick = ctx.db.world_clock.id.find(0)!.authorityTick;
@@ -72,7 +72,18 @@ export const lever = spacetimedb.reducer({ who: t.string(), what: t.string(), ki
     ctx.db.world_npc.id.update({ ...boat, rider: identity, x, y, chunkX: chunkAt(x), chunkY: chunkAt(y) });
     ctx.db.ship_helm.boatId.update({ ...row, pilot: identity, x, y, chunkX: chunkAt(x), chunkY: chunkAt(y), heading, partX: 0, partY: 0, speed: 0, rudder: 0, steer: 0, throttle: 0, pole: 0, anchor: 'up', anchorSteps: 0, touching: 0, authorityTick: tick });
   }
+  // Coins, and something adrift on a tile of the sea.
+  else if (what === 'coins') { const own = ctx.db.player_wallet.identity.find(identity)!; ctx.db.player_wallet.identity.update({ ...own, balanceBronze: BigInt(count) }); }
+  else if (what === 'adrift') { const x = (count + .5) * TILE_SIZE_FIXED, y = (slot + .5) * TILE_SIZE_FIXED; ctx.db.sea_drift.insert({ id: 0n, spaceId: 0, chunkX: chunkAt(x), chunkY: chunkAt(y), x, y, kind, left: kind === 'wreck' ? 4 : 1, sinksAtTick: ctx.db.world_clock.id.find(0)!.authorityTick + 20_000n, diveTick: 0n }); }
+  // A serpent comes up beside the ship one steers, at any hour.
+  else if (what === 'serpent') {
+    const boat = [...ctx.db.world_npc.by_rider.filter(identity)][0]!, helm = ctx.db.ship_helm.boatId.find(boat.id)!, lair = leverSea.seaOf(contentRegistry(ctx), 0)!.lairs[0]!, tick = ctx.db.world_clock.id.find(0)!.authorityTick;
+    ctx.db.sea_hunt.boatId.delete(boat.id);
+    if (!beginHunt(ctx.db, lair, boat, { ...helm, way: 0, ship: shipOf(ctx.db, boat)! }, 0, { width: 832, height: 832, blocked: new Uint8Array(832 * 832) }, ['lever', boat.id, tick], tick)) throw new SenderError('no room for it');
+  }
   else throw new SenderError('no_such_lever');
 });
 import * as leverSim from '@orchard/sim';
+import * as leverSea from '@orchard/sim/sea-streams';
+import { beginHunt } from './sea-serpent.js';
 import * as leverTravel from './travel.js';

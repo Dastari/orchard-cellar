@@ -1,0 +1,75 @@
+{
+  "name": "icon_skill_magic_storm_lift",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0001111221000110",
+        "0001344444410120",
+        "0113455556748120",
+        "2299444555648220",
+        "2a94bbb656743c20",
+        "29c4b7655477cc00",
+        "2ccdeb556f4748g0",
+        "2chh45567647igjg",
+        "2hkk655bbf44kkgl",
+        "gghc66444449ggjg",
+        "1jjmgggggggmjml1",
+        "0ggmmjmmmmjmlg10",
+        "00jgggggggggggg0",
+        "00gjmlggggmlmmg0",
+        "0000gglmjlgggg11",
+        "0000000000000000"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#0a0a24",
+    "1": "#171a44",
+    "2": "#282c6a",
+    "3": "#2b305c",
+    "4": "#140818",
+    "5": "#d68e4a",
+    "6": "#26101c",
+    "7": "#4c2024",
+    "8": "#202240",
+    "9": "#5159a4",
+    "a": "#444a98",
+    "b": "#aa5e34",
+    "c": "#393f7c",
+    "d": "#616ab1",
+    "e": "#f4c07a",
+    "f": "#7a3a2a",
+    "g": "#0c2438",
+    "h": "#081428",
+    "i": "#3a8088",
+    "j": "#f4fff4",
+    "k": "#5ab0a8",
+    "l": "#78ccc0",
+    "m": "#bceedc"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_skill_magic_storm_lift.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_skill_magic_storm_lift.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "name": "icon_craft_golden_grape_wine",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "............a...",
+        "...........44a..",
+        "..........44c3a.",
+        ".........34c33..",
+        "......0002333...",
+        ".....012211d....",
+        "....0122110.....",
+        "...07521110.....",
+        "..0e8751660.....",
+        ".078489560......",
+        "0157f8b90.......",
+        "02259bb0........",
+        ".011590.........",
+        "..0660..........",
+        "...00..........."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#3a1610",
+    "1": "#f4ac24",
+    "2": "#fff6b4",
+    "3": "#a81c38",
+    "4": "#fff0e4",
+    "5": "#5a2410",
+    "6": "#d97d0a",
+    "7": "#ffec86",
+    "8": "#6a3a2c",
+    "9": "#f99c1c",
+    "a": "#26071f",
+    "b": "#d2a26c",
+    "c": "#ff6a58",
+    "d": "#3a0b2e",
+    "e": "#fff4da",
+    "f": "#db3540"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_craft_golden_grape_wine.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_craft_golden_grape_wine.hd2.png",
+  "approved": true,
+  "tags": [
+    "ui.icon",
+    "item.crafted",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

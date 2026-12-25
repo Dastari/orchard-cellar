@@ -5,6 +5,7 @@ import {
 } from '../industry-skills.js';
 import { fuelBurnTicks } from '../station-fire.js';
 import { beltTiles, evenWay, isLong, movedOn, takeOff } from './long-belt.js';
+import { nextWind, windStrength } from './wind.js';
 import {
   type Direction,
   type Machine,
@@ -50,7 +51,7 @@ export function copyMachine(m: Machine): Machine {
   const stacks = (list: Stack[]) => list.map((s) => ({ ...s }));
   return {
     ...m, ...(m.places ? { places: [...m.places] } : {}), input: stacks(m.input), output: stacks(m.output), fuel: stacks(m.fuel),
-    burning: m.burning && { ...m.burning }, made: m.made && { part: m.made.part, counts: [...m.made.counts] },
+    ...(m.pick ? { pick: [...m.pick] } : {}), burning: m.burning && { ...m.burning }, made: m.made && { part: m.made.part, counts: [...m.made.counts] },
   };
 }
 
@@ -59,6 +60,8 @@ function satisfied(process: SpecProcess, input: readonly Stack[]) {
 }
 /** The process a machine works on, or would begin now. Undefined when something is missing for every one it may run. */
 export function jobOf(m: Machine, spec: MachineSpec): SpecProcess | undefined {
+  // A pump needs nothing but its water.
+  if (spec.engine.type === 'pump') return spec.processes[0];
   if (m.recipe !== null) {
     const chosen = spec.processes.find(({ id }) => id === m.recipe);
     if (chosen) return satisfied(chosen, m.input) ? chosen : undefined;
@@ -91,7 +94,15 @@ function begin(m: Machine, job: SpecProcess | undefined) {
   m.making = job?.id ?? null;
   if (!job) m.progress = 0;
 }
-const fits = (m: Machine, spec: MachineSpec, job: SpecProcess) => total(m.output) + job.made <= spec.room.output;
+/** What goes through pipes has a store of its own. */
+function fits(m: Machine, spec: MachineSpec, job: SpecProcess, catalogue: MachineCatalogue) {
+  if (spec.tank.output === 0) return total(m.output) + job.made <= spec.room.output;
+  const together = (goods: readonly Stack[], liquid: boolean) => total(goods.filter(({ kind }) => catalogue.liquid(kind) === liquid));
+  return [true, false].every((liquid) => {
+    const made = together(job.outputs, liquid);
+    return made === 0 || together(m.output, liquid) + made <= (liquid ? spec.tank : spec.room).output;
+  });
+}
 
 function count(m: Machine, pieces: number, tick: number) {
   const part = Math.floor(tick / MADE_PART_TICKS);
@@ -122,11 +133,18 @@ function work(m: Machine, job: SpecProcess, amount: number, tick: number, done: 
   return true;
 }
 /** One stroke of a machine that is worked by hand. `made` hears of a finished unit. */
-export function stroke(m: Machine, spec: MachineSpec, tick: number, ranks: WorkshopRanks = {}, made: (process: string) => void = () => {}) {
+export function stroke(m: Machine, spec: MachineSpec, tick: number, catalogue: MachineCatalogue, ranks: WorkshopRanks = {}, made: (process: string) => void = () => {}) {
+  if (spec.engine.type === 'hand_crank') {
+    const most = spec.engine.holdsTicks * WORK_PER_TICK, left = m.burning?.left ?? 0;
+    if (left >= most) return false;
+    m.burning = { kind: HAND_TURN, left: Math.min(most, left + strokeWork(spec.engine.strokeTicks * WORK_PER_TICK, ranks)) };
+    m.state = 'idle';
+    return true;
+  }
   if (spec.engine.type !== 'process' || spec.engine.strokeTicks === undefined) return false;
   const job = jobOf(m, spec);
   begin(m, job);
-  if (!job || !fits(m, spec, job)) {
+  if (!job || !fits(m, spec, job, catalogue)) {
     m.state = job ? 'output_full' : 'needs_input';
     return false;
   }
@@ -146,6 +164,10 @@ export function fullProgress(m: Machine, catalogue: MachineCatalogue) {
 }
 
 interface Foot { readonly place: Machine; readonly at: SpecFacing }
+/** Where goods can go: `port` counts the out-ports of the row, `line` is the line of pipes on the way. */
+interface Way { readonly to: Unit; readonly travel: Direction; readonly port: number; readonly line?: PipeLine }
+/** Pipes that touch each other. It carries one liquid at a time, and takes another one when nothing beside it holds the old one. */
+interface PipeLine { readonly pipes: readonly Unit[]; readonly beside: Set<Unit>; readonly tooLong: boolean; kind: string | undefined }
 /** A machine that takes part, with what it is connected to and what it does in this step. */
 export interface Unit {
   readonly m: Machine;
@@ -153,7 +175,9 @@ export interface Unit {
   readonly ranks: WorkshopRanks;
   /** The places it stands in: one, or both ends of a rope or a trestle. */
   readonly feet: readonly Foot[];
-  outs: readonly { readonly to: Unit; readonly travel: Direction }[];
+  outs: readonly Way[];
+  /** An arm: the machine it takes goods out of. */
+  takes: Unit | undefined;
   /** Work or way done with every step for as long as nothing happens. */
   rate: number;
   /** Fire burnt with every step. */
@@ -180,10 +204,12 @@ interface Limit {
 }
 /** A machine that uses turning power, at the speed of its shaft, with every limit on the way to it. */
 interface Load { readonly unit: Unit; readonly speed: number; readonly limits: readonly Limit[] }
-/** A water wheel, steam engine or storm jar with every machine its shaft reaches. */
+/** A water wheel, windmill, horse, steam engine, storm jar or crank with every machine its shaft reaches. */
 export interface Source {
   readonly unit: Unit;
-  readonly gives: number;
+  gives: number;
+  /** A windmill: what it gives at this strength of the wind. */
+  readonly wind?: (strength: number) => number;
   readonly loads: readonly Load[];
   readonly shafts: readonly Unit[];
   /** Every limit on its line, a nearer one before those behind it. */
@@ -251,6 +277,30 @@ interface Ground {
   error(m: Machine): string | null;
   water(boiler: Unit): readonly string[];
 }
+/** Every line of pipes, by each of its pipes. */
+function pipeLines(units: readonly Unit[], grid: Grid): ReadonlyMap<Unit, PipeLine> {
+  const lines = new Map<Unit, PipeLine>();
+  for (const first of units) {
+    if (first.spec.engine.type !== 'pipe' || lines.has(first)) continue;
+    const pipes = [first], seen = new Set(pipes), beside = new Set<Unit>();
+    for (const pipe of pipes) for (const side of directions) {
+      const next = grid.get(key(offset(pipe.m, side)));
+      if (next?.spec.engine.type === 'pipe' && next.m.enabled && !seen.has(next)) { seen.add(next); pipes.push(next); }
+    }
+    const { longest } = first.spec.engine, line: PipeLine = { pipes, beside, tooLong: pipes.length > longest, kind: pipes.find(({ m }) => m.liquid)?.m.liquid };
+    for (const pipe of pipes) lines.set(pipe, line);
+  }
+  return lines;
+}
+/** The machines a line of pipes leads into, the nearest to its first pipe first. */
+function ends({ pipes, beside }: PipeLine, grid: Grid): readonly Unit[] {
+  const found = new Set<Unit>();
+  for (const { m } of pipes) for (const side of directions) {
+    const tile = offset(m, side), next = grid.get(key(tile));
+    if (next?.m.enabled && next.spec.engine.type !== 'pipe' && meets(next.m, next.spec.at[next.m.direction].goodsIn.filter(({ liquid }) => liquid), tile, side)) { found.add(next); beside.add(next); }
+  }
+  return [...found];
+}
 function compile(machines: readonly Machine[], ground: Ground) {
   const units: Unit[] = [];
   const grid = new Map<string, Unit>();
@@ -263,23 +313,34 @@ function compile(machines: readonly Machine[], ground: Ground) {
       m.state = error === 'dry' ? 'no_water' : 'bad_site';
       continue;
     }
-    const unit: Unit = { m, spec, ranks: ground.ranks(m), feet: feet(m).map((place) => ({ place, at: spec.at[place.direction] })), outs: [], rate: 0, burn: 0, steam: 0, job: undefined, busy: false, need: 0, lack: 0, speed: 1 };
+    const unit: Unit = { m, spec, ranks: ground.ranks(m), feet: feet(m).map((place) => ({ place, at: spec.at[place.direction] })), outs: [], takes: undefined, rate: 0, burn: 0, steam: 0, job: undefined, busy: false, need: 0, lack: 0, speed: 1 };
     if (!m.enabled) m.state = 'off';
     // A machine that is turned off still lets the shaft through it turn for the ones behind it.
     if (m.enabled || spec.throughShaft) for (const foot of unit.feet) for (const cell of foot.at.cells) grid.set(key(at(foot.place, cell)), unit);
     if (m.enabled) units.push(unit);
   }
+  const lines = pipeLines(units, grid);
   for (const unit of units) {
     // Goods leave a long belt at its other end, straight on.
+    if (unit.spec.engine.type === 'pipe') continue;
     const { m } = unit, far = m.end ? { ...m, tileX: m.end[0], tileY: m.end[1] } : m;
-    unit.outs = unit.spec.at[m.direction].goodsOut.flatMap((port) => {
+    unit.outs = unit.spec.at[m.direction].goodsOut.flatMap((port, index): Way[] => {
       const tile = offset(at(far, port), port.side);
       const to = grid.get(key(tile));
-      return to?.m.enabled && meets(to.m, to.spec.at[to.m.direction].goodsIn, tile, port.side) ? [{ to, travel: port.side }] : [];
+      if (!to?.m.enabled || !meets(to.m, to.spec.at[to.m.direction].goodsIn.filter(({ liquid }) => liquid === port.liquid), tile, port.side)) return [];
+      const line = lines.get(to);
+      if (!line) return [{ to, travel: port.side, port: index }];
+      line.beside.add(unit);
+      return line.tooLong ? [] : ends(line, grid).flatMap((end) => (end === unit ? [] : [{ to: end, travel: port.side, port: index, line }]));
     });
+    if (unit.spec.engine.type === 'belt' && unit.spec.engine.grabs) {
+      const behind = grid.get(key(offset(m, rotate(m.direction, 2))));
+      // A belt brings its goods itself.
+      if (behind?.m.enabled && behind.spec.engine.type !== 'belt') unit.takes = behind;
+    }
   }
   const limits = limitsOf(grid.values(), grid);
-  const source = (unit: Unit, gives: number, boiler?: Unit): Source => {
+  const source = (unit: Unit, gives: number, boiler?: Unit, wind?: Source['wind']): Source => {
     const seen = new Set([unit]);
     const loads: Load[] = [];
     const shafts: Unit[] = [];
@@ -309,15 +370,21 @@ function compile(machines: readonly Machine[], ground: Ground) {
     }
     const { m, spec } = unit;
     return {
-      unit, gives, loads, shafts, limits: [...onLine], boiler,
+      unit, gives, ...(wind ? { wind } : {}), loads, shafts, limits: [...onLine], boiler,
       ready: true, reserve: false,
       water: boiler ? ground.water(boiler) : spec.at[m.direction].cells.filter(({ water }) => water).map((c) => key(at(m, c))),
     };
   };
-  const wheels: Source[] = [], engines: Source[] = [], jars: Source[] = [];
+  const wheels: Source[] = [], horses: Source[] = [], engines: Source[] = [], jars: Source[] = [], cranks: Source[] = [];
   for (const unit of units) {
     const { engine } = unit.spec;
     if (engine.type === 'wheel') wheels.push(source(unit, wheelPower(engine.gives * 1000, unit.ranks)));
+    if (engine.type === 'windmill') {
+      const { gives, least } = engine;
+      wheels.push(source(unit, wheelPower(least * 1000, unit.ranks), undefined, (strength) => wheelPower(least * 1000 + (gives - least) * strength, unit.ranks)));
+    }
+    if (engine.type === 'horse_walk') horses.push(source(unit, engine.gives * 1000));
+    if (engine.type === 'hand_crank') cranks.push(source(unit, engine.gives * 1000));
     if (engine.type === 'jar') jars.push(source(unit, engine.gives * 1000));
     if (engine.type === 'steam_engine') {
       const behind = grid.get(key(offset(unit.m, rotate(unit.m.direction, 2))));
@@ -325,7 +392,7 @@ function compile(machines: readonly Machine[], ground: Ground) {
       engines.push(source(unit, engine.gives * 1000, boiler));
     }
   }
-  return { units, sources: [...wheels, ...engines, ...jars], limits: [...new Set(limits.values())] };
+  return { units, sources: [...wheels, ...horses, ...engines, ...jars, ...cranks], limits: [...new Set(limits.values())], lines: [...new Set(lines.values())] };
 }
 
 /** Water tiles beside a boiler, on the same land. */
@@ -365,7 +432,9 @@ function burn(unit: Unit) {
 
 /** What a storm jar holds stands where other machines keep the piece that burns. */
 export const JAR_CHARGE = 'storm';
-/** A storm jar gives for one step. True when it is just empty. */
+/** The same for the swing of a hand crank. */
+const HAND_TURN = 'hand';
+/** A storm jar or a crank gives for one step. True when it is just empty. */
 function discharge(unit: Unit) {
   const { m } = unit;
   unit.burn = STEP_WORK;
@@ -401,14 +470,20 @@ function settleSteam(unit: Unit, reserve: boolean) {
   return true;
 }
 
-/** Shares out turning power: wheels first, then steam, then storm jars, and every source evenly by what the machines on it still need. */
-function drive({ sources, limits }: { readonly sources: readonly Source[]; readonly limits: readonly Limit[] }) {
+/** Shares out turning power: wheels and windmills first, then horses, steam, storm jars and hands, and every source evenly by what the machines on it still need. */
+function drive({ units, sources, limits }: { readonly units: readonly Unit[]; readonly sources: readonly Source[]; readonly limits: readonly Limit[] }, tick: number) {
   let changed = false;
+  const strength = windStrength(tick);
   for (const limit of limits) limit.left = limit.most;
   const drawn = new Set<string>(); // a water tile serves one source at a time
   for (const source of sources) {
+    if (source.wind) source.gives = Math.floor(source.wind(strength));
     const { unit, gives, loads, shafts, boiler, water } = source;
-    const { m } = unit, jar = unit.spec.engine.type === 'jar';
+    const { m } = unit, jar = unit.spec.engine.type === 'jar' || unit.spec.engine.type === 'hand_crank', horse = unit.spec.engine.type === 'horse_walk';
+    if (horse) {
+      source.ready = m.burning !== null || m.fuel.length > 0;
+      if (!source.ready) { m.state = 'no_fuel'; continue; }
+    }
     if (jar && !m.burning) {
       source.ready = false;
       m.state = 'no_charge';
@@ -451,6 +526,10 @@ function drive({ sources, limits }: { readonly sources: readonly Source[]; reado
       shaft.m.power = Math.max(shaft.m.power, given / 1000);
     }
     if (jar) changed = discharge(unit) || changed;
+    else if (horse) {
+      if (!m.burning) { light(unit); changed = true; }
+      changed = burn(unit) || changed;
+    }
     else if (boiler && source.reserve) {
       boiler.m.state = 'working';
       changed = settleSteam(boiler, true) || changed;
@@ -471,23 +550,33 @@ function drive({ sources, limits }: { readonly sources: readonly Source[]; reado
     // Shares are rounded down, so a full piece may have a last crumb left.
     if (left * 100 <= most && [...behind].some(({ lack }) => lack > 0)) m.state = 'overloaded';
   }
+  for (const { m, spec: { engine } } of units) if (engine.type === 'shaft' && engine.gauge) {
+    const line = sources.filter(({ ready, shafts }) => ready && shafts.some((shaft) => shaft.m === m)), most = line.reduce((sum, { gives }) => sum + gives, 0);
+    const wants = [...new Set(line.flatMap(({ loads }) => loads.map(({ unit }) => unit)))].reduce((sum, { need }) => sum + need, 0);
+    m.power = line.reduce((sum, { unit }) => sum + unit.m.power, 0);
+    m.cursor = wants === 0 ? 0 : wants > most ? GAUGE_OVER : Math.max(1, Math.round(wants * (GAUGE_OVER - 1) / most));
+    if (wants > most) m.state = 'overloaded';
+  }
   return changed;
 }
 
+/** Where the needle of a gauge stands when more is wanted than there is. Below that it goes from 0, nothing, to all of it. */
+export const GAUGE_OVER = 9;
+
 /** What every machine is about to do. */
-function prepare(units: readonly Unit[]) {
+function prepare(units: readonly Unit[], catalogue: MachineCatalogue) {
   for (const unit of units) {
     const { m, spec } = unit;
     unit.rate = unit.burn = unit.steam = unit.need = unit.lack = 0;
     unit.job = undefined;
-    unit.busy = lineGoes(m, spec);
+    unit.busy = lineGoes(m, spec) || armGoes(m, spec);
     m.power = 0;
     m.state = 'idle';
-    if (spec.engine.type !== 'process') continue;
+    if (spec.engine.type !== 'process' && spec.engine.type !== 'pump') continue;
     const job = jobOf(m, spec);
     begin(m, job);
     if (!job) m.state = 'needs_input';
-    else if (!fits(m, spec, job)) m.state = 'output_full';
+    else if (!fits(m, spec, job, catalogue)) m.state = 'output_full';
     else if (byHand(spec)) m.state = 'idle';
     else if (spec.burnPermille > 0 && !m.burning && !m.fuel.length) m.state = 'no_fuel';
     else {
@@ -498,19 +587,21 @@ function prepare(units: readonly Unit[]) {
 }
 /** Whether the goods on a long belt go on, with nothing in their way. */
 const lineGoes = (m: Machine, { engine }: MachineSpec) => engine.type === 'belt' && isLong(m) && evenWay(m.places, beltTiles(m), engine.travelTicks * WORK_PER_TICK) > 0;
+/** Whether an arm is on its way with something. */
+const armGoes = (m: Machine, { engine, power }: MachineSpec) => engine.type === 'belt' && power > 0 && !isLong(m) && m.input.length > 0 && m.progress < engine.travelTicks * WORK_PER_TICK;
 /** How far a belt goes with every step. One that lifts its goods goes as fast as it is turned. */
 export const paceOf = ({ spec, speed, need, lack }: Unit) => (spec.power === 0 ? STEP_WORK : need > 0 ? Math.floor(STEP_WORK * speed * (need - lack) / need) : 0);
 const boosted = (m: Machine, tick: number) => m.boostUntil !== undefined && tick <= m.boostUntil;
 function workRate({ m, spec, speed, need, lack }: Unit, tick: number) {
-  if (spec.engine.type !== 'process') return 0;
-  return Math.floor(STEP_TICKS * spec.engine.speedPermille * (boosted(m, tick) ? ENGINEER_BOOST_SPEED : 1) * (spec.power > 0 ? speed * (need - lack) / need : 1));
+  if (spec.engine.type !== 'process' && spec.engine.type !== 'pump') return 0;
+  return Math.floor(STEP_TICKS * (spec.engine.type === 'pump' ? 1000 : spec.engine.speedPermille) * (boosted(m, tick) ? ENGINEER_BOOST_SPEED : 1) * (spec.power > 0 ? speed * (need - lack) / need : 1));
 }
 function process(units: readonly Unit[], tick: number, tally: Tally) {
   let changed = false;
   for (const unit of units) {
     const { m, spec, job } = unit, got = unit.need - unit.lack;
     if (spec.power > 0) m.power = Math.round(got / 10) / 100;
-    if (!job || spec.engine.type !== 'process') continue;
+    if (!job) continue;
     if (spec.power > 0 && got <= 0) { m.state = 'no_power'; continue; }
     if (spec.burnPermille > 0) {
       if (!m.burning) { light(unit); changed = true; }
@@ -526,16 +617,51 @@ const stepNumber = (tick: number) => Math.floor(tick / STEP_TICKS);
 /** Whether a belt takes its extra step at this tick (Belt Layer). */
 const hurries = ({ spec, ranks }: Unit, tick: number) => spec.engine.type === 'belt' && ranks.belt !== undefined
   && extraBeltSteps(stepNumber(tick) - 1, stepNumber(tick), ranks) > 0;
+/** Arms with nothing in them take the first thing behind them that the machine in front has room for. */
+function grab(units: readonly Unit[], catalogue: MachineCatalogue) {
+  let changed = false;
+  for (const { m, takes, outs } of units) {
+    if (!takes || m.input.length > 0) continue;
+    const { engine } = takes.spec, from = engine.type === 'store' ? takes.m.input : engine.type === 'process' ? takes.m.output : [];
+    const item = from.find(({ kind }) => catalogue.carries(kind) && outs.some(({ to }) => (roomFor(to.m, kind, catalogue)?.count ?? 0) > 0));
+    if (!item) continue;
+    putIn(m, 'input', item);
+    take(from, item);
+    m.progress = 0;
+    changed = true;
+  }
+  return changed;
+}
+/** Whether a liquid may go along a line of pipes now. Two tanks only even out, or they would pass it back and forth. */
+const flows = (line: PipeLine, kind: string, from: Unit, to: Unit) => (line.kind === undefined || line.kind === kind)
+  && (from.spec.engine.type !== 'store' || to.spec.engine.type !== 'store' || total(from.m.input) > total(to.m.input) + 1);
+/** A tank keeps what is in it: that is no trouble before it is full. */
+const rests = ({ m, spec }: Unit) => spec.engine.type === 'store' && spec.tank.input > 0 && total(m.input) < spec.tank.input;
+/** A line whose liquid is gone from every machine beside it, and that none of them is making, is free for another one.
+ * True when one was just freed. */
+function settleLines(lines: readonly PipeLine[]) {
+  let freed = false;
+  for (const line of lines) {
+    const { kind, beside, pipes, tooLong } = line;
+    if (kind !== undefined && ![...beside].some(({ m, job }) => countOf(m.input, kind) + countOf(m.output, kind) > 0 || job?.outputs.some((made) => made.kind === kind))) { line.kind = undefined; freed = true; }
+    for (const { m } of pipes) {
+      if (line.kind === undefined) delete m.liquid; else m.liquid = line.kind;
+      m.state = tooLong ? 'overloaded' : line.kind === undefined ? 'idle' : 'working';
+    }
+  }
+  return freed;
+}
+
 /** Moves the goods. The extra step is for hurrying belts only, and for what is put on them. */
 function transport(units: readonly Unit[], catalogue: MachineCatalogue, tick: number, extra = false) {
-  let changed = false;
+  let changed = !extra && grab(units, catalogue);
   // Snapshot senders before any delivery. A new parcel cannot move twice.
   const ready: { unit: Unit; stacks: Stack[]; goods: Stack[] }[] = [];
   for (const unit of units) {
     const { m, spec: { engine } } = unit;
     if (extra && !hurries(unit, tick) && (engine.type === 'belt' || !unit.outs.some(({ to }) => hurries(to, tick)))) continue;
     const stacks = engine.type === 'belt' || (engine.type === 'store' && engine.passesOn) ? m.input
-      : engine.type === 'process' ? m.output : undefined;
+      : engine.type === 'process' || engine.type === 'pump' ? m.output : undefined;
     if (!stacks?.length) continue;
     if (engine.type === 'belt') {
       m.state = 'working';
@@ -552,8 +678,12 @@ function transport(units: readonly Unit[], catalogue: MachineCatalogue, tick: nu
         continue;
       }
       if (m.progress < full) {
-        m.progress = Math.min(full, m.progress + STEP_WORK);
-        if (m.progress < full) { unit.rate = STEP_WORK; continue; }
+        const pace = paceOf(unit);
+        m.progress = Math.min(full, m.progress + pace);
+        if (unit.spec.power > 0) m.state = pace <= 0 ? 'no_power' : unit.lack > 0 ? 'low_power' : 'working';
+        if (m.progress < full) { unit.rate = pace; continue; }
+        // An arm that has arrived takes no more turning power.
+        if (unit.spec.power > 0) changed = true;
       }
     }
     ready.push({ unit, stacks, goods: [...stacks] });
@@ -574,8 +704,10 @@ function transport(units: readonly Unit[], catalogue: MachineCatalogue, tick: nu
     const belt = spec.engine.type === 'belt';
     const moved = goods.some((item) => outs.some((_, i) => {
       const index = belt ? (m.cursor + i) % outs.length : i;
-      const { to, travel } = outs[index]!;
+      const { to, travel, port, line } = outs[index]!;
       if (item.medium !== undefined || (winners.has(to) && winners.get(to)!.sender !== unit)) return false;
+      if (spec.engine.type === 'belt' && spec.engine.sorts && (port === 0) !== catalogue.sorted(item.kind, m.pick ?? [])) return false;
+      if (line && !flows(line, item.kind, unit, to)) return false;
       if (extra && !belt && !hurries(to, tick)) return false;
       const room = roomFor(to.m, item.kind, catalogue);
       if (!room || room.count < 1) return false;
@@ -588,12 +720,13 @@ function transport(units: readonly Unit[], catalogue: MachineCatalogue, tick: nu
         m.progress = 0;
         count(m, 1, tick);
       }
+      if (line) line.kind = item.kind;
       return true;
     }));
     if (moved) changed = true;
     // On a long belt the others may still go on behind one that waits at the end.
     if (isLong(m) && unit.busy) continue;
-    if (spec.engine.type !== 'process' && (moved || !extra || belt)) m.state = moved ? 'working' : 'output_full';
+    if (spec.engine.type !== 'process' && spec.engine.type !== 'pump' && (moved || !extra || belt)) m.state = moved ? 'working' : rests(unit) ? 'idle' : 'output_full';
   }
   return changed;
 }
@@ -645,21 +778,24 @@ export function run(w: Works, site: Site, steps: number, budget = Infinity): Run
   const layout = compile(machines, {
     machines: site.machines, ranks: (m) => ranksFor(w, m), error: (m) => siteError(w.owner, m, site), water: (boiler) => waterBeside(boiler, site),
   });
-  const { units } = layout;
+  const { units } = layout, windy = layout.sources.some(({ wind }) => wind !== undefined);
   const tally = new Tally();
   let done = 0, looked = 0, tick = w.tick, asleep = false;
   while (done < steps && looked < budget) {
-    prepare(units);
+    prepare(units, site.machines);
     tick += STEP_TICKS;
     done++;
     looked += Math.max(1, machines.length);
-    const lit = drive(layout);
+    const lit = drive(layout, tick);
     const made = process(units, tick, tally);
     const moved = transport(units, site.machines, tick);
     const hurried = units.some((unit) => hurries(unit, tick)) && transport(units, site.machines, tick, true);
-    if (lit || made || moved || hurried) continue;
-    const ahead = quiet(units, site.machines, tick);
+    const freed = settleLines(layout.lines);
+    if (lit || made || moved || hurried || freed) continue;
+    let ahead = quiet(units, site.machines, tick);
     asleep = ahead === Infinity;
+    // The wind goes on turning until it changes.
+    if (!asleep && windy) ahead = Math.min(ahead, Math.max(0, Math.ceil((nextWind(tick) - tick) / STEP_TICKS) - 1));
     const skip = Math.min(steps - done, ahead);
     if (skip > 0) {
       if (!asleep) for (const unit of units) {
@@ -692,11 +828,12 @@ export function outlook(w: Works, catalogue: MachineCatalogue) {
   const layout = compile(machines, {
     machines: catalogue, ranks: (m) => ranksFor(w, m),
     error: ({ state, kind }) => (state === 'bad_site' ? 'invalid'
-      : state === 'no_water' && catalogue.machines.get(kind)?.engine.type === 'wheel' ? 'dry' : null),
+      : state === 'no_water' && ['wheel', 'pump'].includes(catalogue.machines.get(kind)?.engine.type ?? '') ? 'dry' : null),
     water: ({ m }) => (states.get(m) === 'no_water' ? [] : ['near']),
   });
-  prepare(layout.units);
-  drive(layout);
+  prepare(layout.units, catalogue);
+  drive(layout, w.tick + STEP_TICKS);
+  settleLines(layout.lines);
   for (const unit of layout.units) if (unit.job && (unit.spec.power === 0 || unit.need > unit.lack)) unit.rate = workRate(unit, w.tick + STEP_TICKS);
   return layout;
 }
