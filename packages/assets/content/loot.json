@@ -164,7 +164,7 @@
         "conditions": [
           {
             "rareRoll": {
-              "seedTag": "delve.clothes",
+              "seedTag": "delve.clothes.rare",
               "comparison": "lt",
               "threshold": 1,
               "outOf": 15
@@ -339,7 +339,7 @@
         "conditions": [
           {
             "rareRoll": {
-              "seedTag": "delve.clothes",
+              "seedTag": "delve.clothes.rare",
               "comparison": "lt",
               "threshold": 1,
               "outOf": 6
@@ -621,7 +621,7 @@
         "conditions": [
           {
             "rareRoll": {
-              "seedTag": "delve.clothes",
+              "seedTag": "delve.clothes.rare",
               "comparison": "lt",
               "threshold": 1,
               "outOf": 15
@@ -796,7 +796,7 @@
         "conditions": [
           {
             "rareRoll": {
-              "seedTag": "delve.clothes",
+              "seedTag": "delve.clothes.rare",
               "comparison": "lt",
               "threshold": 1,
               "outOf": 6
@@ -1028,7 +1028,7 @@
         "conditions": [
           {
             "rareRoll": {
-              "seedTag": "delve.clothes",
+              "seedTag": "delve.clothes.rare",
               "comparison": "lt",
               "threshold": 1,
               "outOf": 15
@@ -1203,7 +1203,7 @@
         "conditions": [
           {
             "rareRoll": {
-              "seedTag": "delve.clothes",
+              "seedTag": "delve.clothes.rare",
               "comparison": "lt",
               "threshold": 1,
               "outOf": 6
@@ -1435,7 +1435,7 @@
         "conditions": [
           {
             "rareRoll": {
-              "seedTag": "delve.clothes",
+              "seedTag": "delve.clothes.rare",
               "comparison": "lt",
               "threshold": 1,
               "outOf": 15
@@ -1610,7 +1610,7 @@
         "conditions": [
           {
             "rareRoll": {
-              "seedTag": "delve.clothes",
+              "seedTag": "delve.clothes.rare",
               "comparison": "lt",
               "threshold": 1,
               "outOf": 6
@@ -1833,7 +1833,7 @@
         "conditions": [
           {
             "rareRoll": {
-              "seedTag": "delve.clothes",
+              "seedTag": "delve.clothes.rare",
               "comparison": "lt",
               "threshold": 1,
               "outOf": 15
@@ -2008,7 +2008,7 @@
         "conditions": [
           {
             "rareRoll": {
-              "seedTag": "delve.clothes",
+              "seedTag": "delve.clothes.rare",
               "comparison": "lt",
               "threshold": 1,
               "outOf": 6
@@ -2261,7 +2261,7 @@
         "conditions": [
           {
             "rareRoll": {
-              "seedTag": "delve.clothes",
+              "seedTag": "delve.clothes.rare",
               "comparison": "lt",
               "threshold": 1,
               "outOf": 15
@@ -2436,7 +2436,7 @@
         "conditions": [
           {
             "rareRoll": {
-              "seedTag": "delve.clothes",
+              "seedTag": "delve.clothes.rare",
               "comparison": "lt",
               "threshold": 1,
               "outOf": 6
