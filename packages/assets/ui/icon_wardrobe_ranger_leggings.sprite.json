@@ -1,0 +1,71 @@
+{
+  "name": "icon_wardrobe_ranger_leggings",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......00.......",
+        "...1111221111...",
+        "...1334254661...",
+        "...1777777771...",
+        "..897abc7abcd...",
+        ".89e94bc7abcd...",
+        ".8e5e4bcfabcd...",
+        ".8geh43ddabcd...",
+        "..8877hddgghd...",
+        "...diiiddiiid...",
+        "...diiiddiiid...",
+        "....dghddggd....",
+        "....dacddabd....",
+        "....dacddabd....",
+        "....dacddabd....",
+        ".....dd..dd....."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2c1a18",
+    "1": "#160916",
+    "2": "#fffbcc",
+    "3": "#a26c50",
+    "4": "#1f0e1c",
+    "5": "#d4ac40",
+    "6": "#593030",
+    "7": "#0c3b40",
+    "8": "#1e0b16",
+    "9": "#e59f68",
+    "a": "#3cb64a",
+    "b": "#1f8f48",
+    "c": "#13624b",
+    "d": "#0a2430",
+    "e": "#2a0f1a",
+    "f": "#86dc58",
+    "g": "#a04c36",
+    "h": "#73302a",
+    "i": "#4c1d22"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_ranger_leggings.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_ranger_leggings.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

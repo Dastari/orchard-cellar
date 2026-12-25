@@ -23,6 +23,7 @@ export type { UiWorkAction, UiWorkCart, UiWorkJob, UiWorkPlace, UiWorkSupper } f
 export { GameFieldMap, type UiFieldMapModel, type UiFieldMapName } from './game-host/field-map.js';
 export { GameFeedback, type GameFeedbackModel, type GameSkillNoticeScope } from './game-host/feedback.js';
 export { showMemoryStones, type MemoryStoneView } from './item-durability.js';
+export { GameDyeWindow, type GameDyeColour, type GameDyeModel, type GameDyePart, type GameDyePiece } from './game-host/dye-window.js';
 export { FAR_LANDS, GameLodestoneWindow, type GameMemoryStone, type FarLandLook, type GameLodestoneModel, type GameLodestoneRow } from './game-host/lodestone-window.js';
 export { gameHudFramesTop, type GameHudMenu } from './game-host/hud.js';
 export type { UiRoundMapMark } from './kit/components/round-map.js';

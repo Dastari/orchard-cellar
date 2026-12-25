@@ -143,6 +143,8 @@
     "./village-orders": "./src/village-orders.ts",
     "./village-board": "./src/village-board.ts",
     "./equipment-loadout": "./src/equipment-loadout.ts",
+    "./gear-sets": "./src/gear-sets.ts",
+    "./dyeing": "./src/dyeing.ts",
     "./hearth-travel": "./src/hearth-travel.ts",
     "./travel": "./src/travel.ts",
     "./memory-stones": "./src/memory-stones.ts",

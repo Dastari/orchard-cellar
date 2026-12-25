@@ -1,0 +1,72 @@
+{
+  "name": "icon_wardrobe_dune_hauberk",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...0011111100...",
+        "..020334444050..",
+        ".02627344472820.",
+        "0555577777799990",
+        "0262755259872850",
+        "0555722229974990",
+        ".03a99682897a40.",
+        ".1aa77777777aa1.",
+        ".1baccdddefegh1.",
+        ".1baggggeedeeh1.",
+        "13ba77777ceeahi1",
+        "11e665527ddcde11",
+        "..0522227d7cdj..",
+        "..0060607cd73dj.",
+        "..0.0.0.jcdj3jj.",
+        "........jjjjj..."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#241016",
+    "1": "#332c3e",
+    "2": "#c57a2b",
+    "3": "#ffffff",
+    "4": "#ddd6c9",
+    "5": "#e6a745",
+    "6": "#fbe08c",
+    "7": "#33171c",
+    "8": "#63301f",
+    "9": "#965022",
+    "a": "#574e60",
+    "b": "#bbb1ae",
+    "c": "#f56c55",
+    "d": "#dc4a42",
+    "e": "#420c26",
+    "f": "#ffa184",
+    "g": "#b52a36",
+    "h": "#8a8088",
+    "i": "#f3eee0",
+    "j": "#2c081c"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_dune_hauberk.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_dune_hauberk.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

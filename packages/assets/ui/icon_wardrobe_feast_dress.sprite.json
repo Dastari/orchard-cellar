@@ -1,0 +1,72 @@
+{
+  "name": "icon_wardrobe_feast_dress",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "...0110000110...",
+        "..023445643420..",
+        "..072444443280..",
+        ".09770256208870.",
+        ".09770255208870.",
+        "09970aabbcd08770",
+        "0997022bb2208770",
+        "0330eeeff8800gg0",
+        ".009eeeff888h00.",
+        "..0eeeaffc8820..",
+        "..09eeifff88h0..",
+        ".0eeeaifffc8h20.",
+        ".09eeiffffc88h0.",
+        "0333aifffffc4jj0",
+        ".00000000000000."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#2c081c",
+    "1": "#332c3e",
+    "2": "#420c26",
+    "3": "#ffffff",
+    "4": "#ddd6c9",
+    "5": "#5e3412",
+    "6": "#5a1a1c",
+    "7": "#dc4a42",
+    "8": "#b52a36",
+    "9": "#ffa184",
+    "a": "#fff0a0",
+    "b": "#ffcb3a",
+    "c": "#f99c1c",
+    "d": "#d9690c",
+    "e": "#f56c55",
+    "f": "#f8c84a",
+    "g": "#f3eee0",
+    "h": "#7c1830",
+    "i": "#fff08c",
+    "j": "#bbb1ae"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_feast_dress.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_feast_dress.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

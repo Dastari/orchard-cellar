@@ -50,7 +50,7 @@ export async function addVillagers(art: string, target: string): Promise<number>
 }
 
 /** The bare body of the players in native pixels, for the poses the villagers share with them. */
-async function nativeBody(catalogue: Catalogue, target: string): Promise<Groups> {
+export async function nativeBody(catalogue: Pick<Catalogue, 'layouts' | 'maps' | 'sheets'>, target: string): Promise<Groups> {
   const { layout, map, size } = catalogue.sheets['base']!, cells = catalogue.maps[map]!.split(' ').map(Number), body: Groups = {}; let frame = 0;
   const png = await decodePng(await readFile(join(target, 'native', 'base.png'))), pixels = new Uint32Array(png.rgba.slice().buffer), columns = png.width / size;
   for (const entry of catalogue.layouts[layout]!) {

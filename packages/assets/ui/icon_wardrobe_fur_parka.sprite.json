@@ -1,0 +1,70 @@
+{
+  "name": "icon_wardrobe_fur_parka",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "..00000..00000..",
+        ".01122233114410.",
+        ".112244124441140",
+        "1242452225664460",
+        ".044772444774660",
+        ".377887997ab773.",
+        ".3c7777997777a3.",
+        "3dc7eef44fee7ac3",
+        "3dc7777454777ac3",
+        "077db87997abb770",
+        "249db7g99h7bb946",
+        "0097b87117ab7900",
+        ".01247719777110.",
+        ".04445114411460.",
+        "..0002040600000."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#332c3e",
+    "1": "#ffffff",
+    "2": "#f3eee0",
+    "3": "#260d1a",
+    "4": "#ddd6c9",
+    "5": "#8a8088",
+    "6": "#bbb1ae",
+    "7": "#3a1520",
+    "8": "#e99d52",
+    "9": "#574e60",
+    "a": "#9c4a2e",
+    "b": "#6b2c26",
+    "c": "#cc7638",
+    "d": "#f9c680",
+    "e": "#7a4a3c",
+    "f": "#1f0e1c",
+    "g": "#fff3d6",
+    "h": "#977059"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_fur_parka.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_fur_parka.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

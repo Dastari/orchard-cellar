@@ -1,0 +1,71 @@
+{
+  "name": "icon_wardrobe_scale_helm",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......00.......",
+        "......0110......",
+        ".....012310.....",
+        "....04511670....",
+        "...0877774440...",
+        "...0484867870...",
+        "..077774444660..",
+        "..041111111110..",
+        ".0119ab23bcd110.",
+        ".0999ab3ebdccdf.",
+        ".g999aabbccddchf",
+        ".g99bgg00ggbddh3",
+        "..gddg....gccbi3",
+        ".g9ddg....gccbi3",
+        ".g9ddg....gcccf3",
+        "..ggg......gggff"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#241016",
+    "1": "#33171c",
+    "2": "#ffa184",
+    "3": "#dc4a42",
+    "4": "#965022",
+    "5": "#fbe08c",
+    "6": "#63301f",
+    "7": "#c57a2b",
+    "8": "#e6a745",
+    "9": "#ffffff",
+    "a": "#f3eee0",
+    "b": "#574e60",
+    "c": "#bbb1ae",
+    "d": "#ddd6c9",
+    "e": "#b52a36",
+    "f": "#2c081c",
+    "g": "#332c3e",
+    "h": "#420c26",
+    "i": "#f56c55"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_scale_helm.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_scale_helm.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -33,7 +33,7 @@ runs:
           packages/assets/generated
           packages/client/public/ui/lucide
           packages/studio/public/ui/lucide
-        key: assets-v1-${{ hashFiles('.nvmrc', 'packages/assets/**', 'packages/tools/src/assets/**', 'packages/tools/src/wardrobe/**', 'packages/tools/src/build-atlas.ts', 'packages/tools/src/build-backdrop-pages.ts', 'packages/tools/src/copy-ui-public.ts', 'packages/ui/public/**', 'packages/client/public/ui/island-background.png') }}
+        key: assets-v1-${{ hashFiles('.nvmrc', 'packages/assets/**', 'packages/tools/src/assets/**', 'packages/tools/src/wardrobe/**', 'packages/ui/src/wardrobe/more.ts', 'packages/ui/src/wardrobe/repository.ts', 'packages/tools/src/build-atlas.ts', 'packages/tools/src/build-backdrop-pages.ts', 'packages/tools/src/copy-ui-public.ts', 'packages/ui/public/**', 'packages/client/public/ui/island-background.png') }}
     - if: inputs.assets == 'true' && steps.assets.outputs.cache-hit != 'true'
       shell: bash
       run: npm run assets:build
