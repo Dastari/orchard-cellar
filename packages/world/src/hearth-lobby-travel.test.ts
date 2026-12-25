@@ -12,7 +12,7 @@ function fixture(){
   const portal={fromSpace:0,fromTileX:10,fromTileY:10,toSpace:sim.HEARTH_LOBBY_SPACE_ID,
     toTileX:Number(sim.HEARTH_LOBBY_POINTS.arrival.tileX),toTileY:Number(sim.HEARTH_LOBBY_POINTS.arrival.tileY)};
   const registry=sim.bootstrapContentRegistry();
-  const dependencies={...sim,SenderError:Error,homesteadForSpace:()=>null,
+  const dependencies={...sim,SenderError:Error,homesteadForSpace:()=>null,pullsCart:()=>null,horseAllowedInSpace:()=>true,cartsFollow:()=>true,
     activeSpaceDefinition:(_ctx:unknown,id:number)=>({spaceId:id,
       generator:id===sim.HEARTH_LOBBY_SPACE_ID?'delve_lobby':'island'}),
     contentRegistry:()=>registry,runtimeNpcMount:()=>null,

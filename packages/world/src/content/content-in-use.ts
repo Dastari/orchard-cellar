@@ -18,7 +18,7 @@ import type { WorldReducerContext } from '../index.js';
 
 type Db = Pick<WorldReducerContext['db'], 'player_container_cell' | 'inventory_cursor' | 'inventory_overflow' | 'player_trade_offer' | 'player_cooking_job' | 'bookbinding_job' | 'outdoor_reward_claim'
   | 'inventory_migration' | 'player_survival' | 'inventory_slot' | 'hearth_stash_slot' | 'placeable_container_cell' | 'placeable_container_copy' | 'world_placeable_slot'
-  | 'world_chest' | 'world_chest_slot' | 'chest_migration_mapping' | 'world_item' | 'world_projectile' | 'ship_hold' | 'container' | 'freight_lot' | 'workshop' | 'rail_network'
+  | 'world_chest' | 'world_chest_slot' | 'chest_migration_mapping' | 'world_item' | 'world_projectile' | 'ship_hold' | 'parcel' | 'container' | 'freight_lot' | 'workshop' | 'rail_network'
   | 'world_placeable' | 'player_quest' | 'world_combat_target' | 'world_crop' | 'world_resource' | 'world_npc' | 'homestead_upgrade'> & {
   readonly player_guild?: Pick<WorldReducerContext['db']['player_guild'], 'iter'>;
 };
@@ -85,6 +85,8 @@ export function contentInUse(db: Db, before: ContentRegistry, after: ContentRegi
     // A hold with a number has its goods in the shared table; the list in its row is a copy of them.
     for (const { cells, container } of db.ship_hold.iter()) if (container === undefined) goods(cells, 'on ships');
     for (const { ledger } of db.freight_lot.iter()) goods(freightGoods(ledger), 'on the way or in a warehouse');
+    // A parcel is the sender's or the friend's until somebody takes it out of the post.
+    goods(db.parcel.iter(), 'on the way or in a warehouse');
     goods(db.player_trade_offer.iter(), 'offered in a trade');
     for (const { inputKind, outputKind, quantity } of db.player_cooking_job.iter()) goods([...new Set([inputKind, outputKind])].map(itemKind => ({ itemKind, quantity })), 'being made');
     for (const { outputItemKind, inputsJson } of db.bookbinding_job.iter()) {

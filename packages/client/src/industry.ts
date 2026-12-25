@@ -73,6 +73,7 @@ export function workshopWire(action: Command | BeltRun, revision: number) {
       ...(action.store ? { store: action.store } : {}),
     });
   if (action.op === 'choose') return JSON.stringify({ revision, op: action.op, id: action.id, recipe: action.recipe });
+  if (action.op === 'pick') return JSON.stringify({ revision, op: action.op, id: action.id, pick: action.pick });
   return JSON.stringify({ revision, op: action.op, id: action.id });
 }
 

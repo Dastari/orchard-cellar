@@ -8,6 +8,7 @@
 import type { ContentRegistry, ResourceContentDefinition } from '@orchard/sim';
 import { HEARTH_RESOURCE_ASSET_NAMES } from '@orchard/engine/hearth-resource-art';
 import { LEGACY_LANDMARK_ASSET_NAMES } from '@orchard/engine/legacy-landmark-assets';
+import { VINE_ART } from '@orchard/engine/tree-art';
 import { CHUNK_ASSET_INVENTORY_DATA } from './asset-inventory.js';
 
 /** What the materializer needs from the art loader source. */
@@ -57,6 +58,8 @@ export function chunkResourceAssetIds(visual: ResourceContentDefinition['visual'
     const hearth = (HEARTH_RESOURCE_ASSET_NAMES as Readonly<Record<string, string>>)[alias];
     if (hearth) return hearth;
     if (alias.startsWith('tree_cf_')) return alias;
+    // A vine names its one drawing itself; its fruit hang on it in the same drawing.
+    if (VINE_ART.includes(alias)) return alias;
     const mapped = aliases.get(alias);
     if (mapped) return mapped;
     if (nature.has(alias)) return chunkDecorationAssetIds(alias, 0, {} as ContentRegistry)[0]!;
