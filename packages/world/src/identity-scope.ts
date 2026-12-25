@@ -75,6 +75,7 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   // A character is in the union, so a character has the stall, the goods and the coins.
   market_stall: { owner: 'character' },
   market_good: { owner: 'character' },
+  market_till: { owner: 'character' },
 
   // The character.
   player_public: { identity: 'character' },

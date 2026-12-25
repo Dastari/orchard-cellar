@@ -86,11 +86,12 @@ describe('the Bread Oven', () => {
   const larder = [['dough', 3], ['cooked_beef', 1], ['potato', 6], ['carrot', 4], ['onion', 5], ['wood', 9], ['parsley', 2], ['cooked_fish', 4]].map(([itemKind, quantity]) => ({ itemKind: itemKind as string, quantity: quantity as number }));
   it('says what each dish does for you, how long, and that one meal counts at a time', () => {
     const dishes = tradeBenchPieces(facts(larder, { station: 'oven', title: 'Bread Oven' }));
+    const stew = dishes.find(({ id }) => id === 'hearty_stew')!;
     expect(dishes.map(({ name, group, pieces }) => [name, group, pieces])).toEqual([
-      ['Fish Pie', 'Dishes', 2], ['Fruit Tart', 'Dishes', 0], ['Hearty Stew', 'Dishes', 1], ['Meat Pie', 'Dishes', 0], ['Omelette', 'Dishes', 0], ['Vegetable Pie', 'Dishes', 0]]);
-    expect(dishes[2]!.line).toBe('+8% max health');
-    expect(dishes[0]!.line).toBe('+2 luck with the fishing rod');
-    expect(dishes[2]!.gives).toEqual(['+8% max health', 'Lasts 60 minutes', 'One meal at a time']);
+      ['Cranberry Rice', 'Dishes', 0], ['Date Cake', 'Dishes', 0], ['Fish Pie', 'Dishes', 2], ['Fruit Tart', 'Dishes', 0], ['Hearty Stew', 'Dishes', 1], ['Meat Pie', 'Dishes', 0], ['Omelette', 'Dishes', 0], ['Saffron Rice', 'Dishes', 0], ['Vegetable Pie', 'Dishes', 0]]);
+    expect(stew.line).toBe('+8% max health');
+    expect(dishes.find(({ id }) => id === 'fish_pie')!.line).toBe('+2 luck with the fishing rod');
+    expect(stew.gives).toEqual(['+8% max health', 'Lasts 60 minutes', 'One meal at a time']);
   });
 
   it('shows the stars that the finest goods in the bag give', () => {

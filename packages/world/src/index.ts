@@ -24886,7 +24886,7 @@ export const bringVillageOrder = spacetimedb.reducer({ orderId: t.string(), expe
   recordPlayerStatistic(ctx, ctx.sender, 'bronze_earned', order.totalBronze, tick);
   recordPlayerStatistic(ctx, ctx.sender, 'village_orders_brought', 1n, tick);
   // The big orders of the week are worth a line; one for each basket of carrots would only fill the mailbox.
-  if (days >= 7 && npc !== undefined) sendWorldLetter(ctx, contentRegistry(ctx), { recipient: accountOf(ctx.sender), letter: 'order_brought', from: npc.id, words: { goods: contentRegistry(ctx).items.get(`item:${order.itemKind}`)?.displayName ?? '' } });
+  if (days >= 7 && npc !== undefined) sendWorldLetter(ctx, contentRegistry(ctx), { recipient: accountOf(ctx.sender), letter: 'order_brought', from: npc.id, words: { goods: runtimeItemDefinition(contentRegistry(ctx), order.itemKind)?.displayName ?? '' } });
 });
 
 /** Whether a gift of the village can stand here now: no placed thing, chest, tree or stone, and nobody on it. */

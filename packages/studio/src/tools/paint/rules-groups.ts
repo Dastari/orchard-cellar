@@ -81,7 +81,7 @@ export function writeFact<T>(value: T, path: string, next: unknown): T {
 /** What the number is for a person, or null when this one has none. */
 export function shownFact(value: unknown, { path, scale = 1 }: RuleFact): number | null { const found = readFact(value, path), number = typeof found === 'string' && /^\d+$/u.test(found) ? Number(found) : found; return typeof number === 'number' ? number / scale : null; }
 export function withFact<T extends SupportedContentDefinition>(value: T, fact: RuleFact, shown: number): T {
-  const { path, scale = 1, least = 0, text } = fact, whole = !Number.isInteger(readFact(value, path)) && !text && scale === 1 ? shown : Math.round(shown * scale), next = Math.max(least * scale, whole); return writeFact(value, path, text ? String(next) : next);
+  const { path, scale = 1, least = 0, text } = fact, whole = (!Number.isInteger(readFact(value, path)) || !Number.isInteger(fact.step)) && !text && scale === 1 ? shown : Math.round(shown * scale), next = Math.max(least * scale, whole); return writeFact(value, path, text ? String(next) : next);
 }
 
 // ---------- shops ----------
