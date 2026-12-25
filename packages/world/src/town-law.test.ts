@@ -166,11 +166,17 @@ describe('guards', () => {
     expect(it.name()!['soughtUntil']).toBeGreaterThan(0n);
     expect(it.taken()).toMatchObject({ carried: true });
   });
-  it('walk their round in the street, and off duty they stand in their room', () => {
-    const it = town(); it.stand({ spaceId: STREET, x: tiles(170), y: tiles(400), low: false }); it.person(WEST, STREET, 165, 392, 'down'); it.person(EAST, registry.spaces.get('space:willow_inn')!.spaceId, 16, 25, 'down');
-    const from = { ...it.guard(WEST) }; it.step(60); const rests = { ...it.guard(EAST) }; it.step(140);
-    expect(it.guard(WEST)['x']).not.toBe(from['x']);
-    expect([it.guard(EAST)['x'], it.guard(EAST)['y']]).toEqual([rests['x'], rests['y']]);
+  it('walk their round in the street, and off duty they lie in their bed', () => {
+    const rest = law.guards.find(({ npc }) => npc === 'npc:town_guard_east')!.rest, room = registry.spaces.get('space:willow_watch_room')!;
+    const it = town(); it.stand({ spaceId: STREET, x: tiles(170), y: tiles(400), low: false }); it.person(WEST, STREET, 165, 392, 'down'); it.person(EAST, STREET, 169, 396, 'down');
+    const from = { ...it.guard(WEST) }; it.step(60); expect(it.guard(WEST)['x']).not.toBe(from['x']);
+    it.step(500); // through the place where players come out, and to the bed
+    expect(it.guard(EAST)).toMatchObject({ spaceId: WATCH_ROOM, wanderDirection: 'sleep', moving: false });
+    expect([it.guard(EAST)['x'], it.guard(EAST)['y']].map(at => Math.floor(at as number / TILE_SIZE_FIXED))).toEqual([rest.tileX, rest.tileY]);
+    // A bed and a chest for each of them.
+    const beds = room.roomPlan!.things!.filter(({ object }) => object.endsWith('_bed')).map(({ at: [x, y] }) => `${(x - 8) / 16},${y / 16}`);
+    expect(beds.sort()).toEqual(law.guards.map(({ rest }) => `${rest.tileX},${rest.tileY}`).sort());
+    expect(room.roomPlan!.things!.filter(({ object }) => /(?:chest|trunk)$/u.test(object))).toHaveLength(2);
   });
   it('cost nothing while nobody is in the town', () => {
     const it = town(); it.stand({ spaceId: STREET, x: tiles(20), y: tiles(20) }); it.person(WEST, STREET, 165, 392, 'down'); it.step(2); it.writes.mockClear(); it.step(40);

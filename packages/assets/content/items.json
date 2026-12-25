@@ -5163,6 +5163,52 @@
     }
   },
   {
+    "id": "item:cottage_plans",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plans: Cottages by the River",
+    "icon": {
+      "asset": "icon_cf_marlow_book"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "furniture.plan"
+    ],
+    "economy": {
+      "buy": 450,
+      "sell": 0
+    },
+    "onUse": [
+      {
+        "id": "read",
+        "verb": "secondary",
+        "prompt": "LEARN PLANS",
+        "conditions": [],
+        "effects": [
+          {
+            "learnRecipes": [
+              "recipe:furniture_cottage_berth_boat_bed",
+              "recipe:furniture_cottage_berth_seal_bed",
+              "recipe:furniture_cottage_berth_shells_bed",
+              "recipe:furniture_cottage_boats_board",
+              "recipe:furniture_cottage_coat_stand",
+              "recipe:furniture_cottage_graft_bench",
+              "recipe:furniture_cottage_kite",
+              "recipe:furniture_cottage_little_boat",
+              "recipe:furniture_cottage_net_frame",
+              "recipe:furniture_cottage_sewing_table",
+              "recipe:furniture_cottage_weigh_table"
+            ]
+          },
+          {
+            "consumeSelected": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "item:cranberry",
     "kind": "item",
     "schemaVersion": 1,
@@ -7261,8 +7307,15 @@
               "recipe:furniture_home_double_left_bed",
               "recipe:furniture_home_double_right_bed",
               "recipe:furniture_home_gull_bed",
+              "recipe:furniture_home_hay_bed",
+              "recipe:furniture_home_leaf_double_left_bed",
+              "recipe:furniture_home_leaf_double_right_bed",
+              "recipe:furniture_home_made_up_bed",
               "recipe:furniture_home_star_double_left_bed",
-              "recipe:furniture_home_star_double_right_bed"
+              "recipe:furniture_home_star_double_right_bed",
+              "recipe:furniture_home_truckle_bed",
+              "recipe:furniture_home_waves_double_left_bed",
+              "recipe:furniture_home_waves_double_right_bed"
             ]
           },
           {
@@ -9854,6 +9907,226 @@
     }
   },
   {
+    "id": "item:furniture_cottage_berth_boat_bed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Berth with a Toy Boat",
+    "icon": {
+      "asset": "prop_cottage_berth_boat_bed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 19
+    }
+  },
+  {
+    "id": "item:furniture_cottage_berth_seal_bed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Berth with a Knitted Seal",
+    "icon": {
+      "asset": "prop_cottage_berth_seal_bed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 12
+    }
+  },
+  {
+    "id": "item:furniture_cottage_berth_shells_bed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Berth with Shells",
+    "icon": {
+      "asset": "prop_cottage_berth_shells_bed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 10
+    }
+  },
+  {
+    "id": "item:furniture_cottage_boats_board",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Board of Boats",
+    "icon": {
+      "asset": "prop_cottage_boats_board"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 12
+    }
+  },
+  {
+    "id": "item:furniture_cottage_coat_stand",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Coat on a Stand",
+    "icon": {
+      "asset": "prop_cottage_coat_stand"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 18
+    }
+  },
+  {
+    "id": "item:furniture_cottage_graft_bench",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Grafting Bench",
+    "icon": {
+      "asset": "prop_cottage_graft_bench"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 16
+    }
+  },
+  {
+    "id": "item:furniture_cottage_kite",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sailcloth Kite",
+    "icon": {
+      "asset": "prop_cottage_kite"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 28
+    }
+  },
+  {
+    "id": "item:furniture_cottage_little_boat",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Small Boat on Trestles",
+    "icon": {
+      "asset": "prop_cottage_little_boat"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 23
+    }
+  },
+  {
+    "id": "item:furniture_cottage_net_frame",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Net on its Frame",
+    "icon": {
+      "asset": "prop_cottage_net_frame"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 32
+    }
+  },
+  {
+    "id": "item:furniture_cottage_sewing_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sewing Table",
+    "icon": {
+      "asset": "prop_cottage_sewing_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 33
+    }
+  },
+  {
+    "id": "item:furniture_cottage_weigh_table",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Weigher's Table",
+    "icon": {
+      "asset": "prop_cottage_weigh_table"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 30
+    }
+  },
+  {
     "id": "item:furniture_delve_amber_lamp",
     "kind": "item",
     "schemaVersion": 1,
@@ -10254,6 +10527,86 @@
     }
   },
   {
+    "id": "item:furniture_home_hay_bed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bed of Hay",
+    "icon": {
+      "asset": "prop_home_hay_bed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 21
+    }
+  },
+  {
+    "id": "item:furniture_home_leaf_double_left_bed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Double Bed with a Leaf Quilt, Left Side",
+    "icon": {
+      "asset": "prop_home_leaf_double_left_bed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 22
+    }
+  },
+  {
+    "id": "item:furniture_home_leaf_double_right_bed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Double Bed with a Leaf Quilt, Right Side",
+    "icon": {
+      "asset": "prop_home_leaf_double_right_bed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 22
+    }
+  },
+  {
+    "id": "item:furniture_home_made_up_bed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bed with White Linen",
+    "icon": {
+      "asset": "prop_home_made_up_bed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 40
+    }
+  },
+  {
     "id": "item:furniture_home_star_double_left_bed",
     "kind": "item",
     "schemaVersion": 1,
@@ -10291,6 +10644,66 @@
     "economy": {
       "buy": null,
       "sell": 22
+    }
+  },
+  {
+    "id": "item:furniture_home_truckle_bed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Truckle Bed",
+    "icon": {
+      "asset": "prop_home_truckle_bed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 33
+    }
+  },
+  {
+    "id": "item:furniture_home_waves_double_left_bed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Double Bed with a Wave Quilt, Left Side",
+    "icon": {
+      "asset": "prop_home_waves_double_left_bed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 16
+    }
+  },
+  {
+    "id": "item:furniture_home_waves_double_right_bed",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Double Bed with a Wave Quilt, Right Side",
+    "icon": {
+      "asset": "prop_home_waves_double_right_bed"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture",
+      "furniture.small_home"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 16
     }
   },
   {

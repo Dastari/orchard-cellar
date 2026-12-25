@@ -1229,6 +1229,190 @@
     ]
   },
   {
+    "id": "npc:cottage_gardener",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966865",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Mychaell",
+    "familyName": "Dieren",
+    "home": {
+      "spaceId": 0,
+      "tileX": 116,
+      "tileY": 418
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:cottage_gardener",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "cottage_gardener",
+    "day": {
+      "hours": {
+        "from": 7,
+        "to": 17
+      },
+      "bed": {
+        "spaceId": 65531,
+        "tileX": 3,
+        "tileY": 21
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "balding",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "white",
+        "skin": "tan",
+        "eyes": "natural",
+        "beard": "full"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_straw_hat"
+        },
+        "body": {
+          "piece": "body_sleeveless_vest"
+        },
+        "legs": {
+          "piece": "legs_trousers"
+        },
+        "feet": {
+          "piece": "feet_clogs"
+        }
+      }
+    }
+  },
+  {
+    "id": "npc:cottage_seamstress",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966866",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Sapience",
+    "familyName": "Fleur",
+    "home": {
+      "spaceId": 65531,
+      "tileX": 27,
+      "tileY": 22
+    },
+    "facing": "up",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:cottage_seamstress",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "cottage_seamstress",
+    "day": {
+      "hours": {
+        "from": 8,
+        "to": 18
+      },
+      "bed": {
+        "spaceId": 65531,
+        "tileX": 24,
+        "tileY": 12,
+        "cupboard": {
+          "tileX": 19,
+          "tileY": 12
+        }
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "pinned_bun",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "brown",
+        "skin": "tan",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_wrap_coat"
+        },
+        "legs": {
+          "piece": "legs_long_skirt"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        }
+      }
+    }
+  },
+  {
+    "id": "npc:cottage_weigher",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966867",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Ezekiel",
+    "familyName": "Fleur",
+    "home": {
+      "spaceId": 65531,
+      "tileX": 27,
+      "tileY": 24
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:cottage_weigher",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "cottage_weigher",
+    "day": {
+      "hours": {
+        "from": 8,
+        "to": 17
+      },
+      "bed": {
+        "spaceId": 65531,
+        "tileX": 25,
+        "tileY": 12
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "quiff",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "grey",
+        "skin": "light",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_linen_tunic"
+        },
+        "legs": {
+          "piece": "legs_breeches"
+        },
+        "feet": {
+          "piece": "feet_work_boots"
+        }
+      }
+    }
+  },
+  {
     "id": "npc:delve_quartermaster",
     "kind": "npc",
     "schemaVersion": 1,
@@ -1957,6 +2141,128 @@
     "questGiver": [],
     "health": 140,
     "runtimeKind": "horse"
+  },
+  {
+    "id": "npc:hut_net_mender",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966868",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Rebecka",
+    "familyName": "Eriksen",
+    "home": {
+      "spaceId": 65530,
+      "tileX": 21,
+      "tileY": 24
+    },
+    "facing": "up",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:hut_net_mender",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "hut_net_mender",
+    "day": {
+      "hours": {
+        "from": 7,
+        "to": 18
+      },
+      "bed": {
+        "spaceId": 65530,
+        "tileX": 13,
+        "tileY": 12,
+        "cupboard": {
+          "tileX": 9,
+          "tileY": 12
+        }
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "long",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "brown",
+        "skin": "light",
+        "eyes": "blue",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_overalls"
+        },
+        "legs": {
+          "piece": "legs_trousers"
+        },
+        "feet": {
+          "piece": "feet_gumboots"
+        }
+      }
+    }
+  },
+  {
+    "id": "npc:hut_son",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966869",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Lubertus",
+    "familyName": "Eriksen",
+    "home": {
+      "spaceId": 0,
+      "tileX": 153,
+      "tileY": 379
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:hut_son",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "hut_son",
+    "day": {
+      "hours": {
+        "from": 9,
+        "to": 19
+      },
+      "bed": {
+        "spaceId": 65530,
+        "tileX": 3,
+        "tileY": 21
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "quiff",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "brown",
+        "skin": "light",
+        "eyes": "blue",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_villager_blue"
+        },
+        "legs": {
+          "piece": "legs_trousers"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        }
+      }
+    }
   },
   {
     "id": "npc:mail_cutter",

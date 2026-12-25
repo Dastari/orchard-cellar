@@ -265,6 +265,9 @@ function doors(registry: ContentRegistry): Doors {
       const door = { from: site(from, portal.fromTileX, portal.fromTileY), to: site(to, portal.toTileX, portal.toTileY) };
       if (to === TOPSIDE_SPACE_ID) { if (!out.has(from)) out.set(from, door); } else if (!into.has(to)) into.set(to, door);
     }
+    // The room of the guards has no door of its own in the content: players are brought there and let out. The guards walk in and out where players come out.
+    const law = townLawOf(registry), room = law === null ? null : placeOf(registry, law.settle.room), street = law === null ? null : placeOf(registry, law.settle.out);
+    if (room !== null && street !== null) { if (!out.has(room.spaceId)) out.set(room.spaceId, { from: room, to: street }); if (!into.has(room.spaceId)) into.set(room.spaceId, { from: street, to: room }); }
     doorsOf.set(registry, known = { out, into });
   }
   return known;
@@ -509,7 +512,8 @@ function patrol(env: TownTick, law: TownLawDefinition, registry: ContentRegistry
   const stop = duty ? plan.round[state.leg % plan.round.length]! : plan.rest, goal = placeOf(registry, stop), standing = (facing = npc.facing): Npc => ({ ...npc, moving: false, facing, wanderDirection: 'watching' });
   if (goal === null) { state.leg = (state.leg + 1) % plan.round.length; return standing(); }
   if (present(npc, goal)) {
-    if (!duty) return standing('down');
+    // In the room of the guards the place to rest is beside their bed.
+    if (!duty) return { ...standing('down'), ...(plan.rest.space === law.settle.room.space ? { wanderDirection: 'sleep' } : {}) };
     if (stop.space !== undefined) {
       if (state.waitTick === 0n) state.waitTick = env.tick + second(LOOK_ROUND_SECONDS);
       if (env.tick < state.waitTick) return standing((['down', 'left', 'right'] as const)[Number((state.waitTick - env.tick) / second(1)) % 3]!);
