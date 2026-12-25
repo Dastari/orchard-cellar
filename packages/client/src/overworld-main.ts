@@ -18,6 +18,7 @@ import { joinArrivals, zoneIsDangerous, ZoneWalk } from './zone-walk.js';
 import { worldChunkMapRegions, type MapRegion } from '@orchard/sim';
 import type { WorldChunkManifest } from '@orchard/sim/world-chunk';
 import { RoomSight, type RoomsShown } from './room-sight.js';
+import { LineOfSight, ShutDoors, type InSight } from './line-of-sight.js';
 import { hasPreviewCamera, sightTileBounds } from './exploration-policy.js';
 import { UNSEEN_LAND, type Exploration, type Sight, SightProjection, terrainSight, visibleGround, within } from './exploration.js';
 import { ExplorationJournal } from './exploration-storage.js';
@@ -325,6 +326,7 @@ import {
 } from './selected-item-use.js';
 import { worldDetailScale } from '@orchard/engine/world-detail';
 import { drawChatAndDeed, FarmDeedGate } from './farm-deed-gate.js';
+import { DoorAhead } from './door-ahead.js';
 import { enqueueMarketSlates, MARKET_FAILURES, marketInteractions, marketModel, MarketNews, marketSlates, stallHere } from './market-stalls.js';
 import { MAIL_FAILURES, besideMailboxAt, Mailboxes, mailboxId, mailInteractions, mailModel, MailNews, mailWaits } from './mail.js';
 import { BOARD_FAILURES, besideBoardAt, boardGifts, boardInteractions, boardModel, boardsHere, coinWords, villageTitle } from './village-board.js';
@@ -878,6 +880,9 @@ let sight: Sight | undefined;
 /** Places where rooms stay dark until the player has been in them. */
 const roomSight = new RoomSight();
 let roomsShown: RoomsShown | undefined;
+const lineOfSight = new LineOfSight(), shutDoors = new ShutDoors();
+/** What the eye reaches, in a place that hides the rest. */
+let eyes: InSight | undefined;
 /** The same round the player's own feet, also while they look far away: the minimap stays where they stand. */
 let nearSight: Sight | undefined;
 function inSight(x: number, y: number) {
@@ -1046,6 +1051,7 @@ playerTile = () => predicted === null || activeSpaceDefinition.spaceId !== TOPSI
 let observedSpacePresentationKey = spacePresentationKey(activeSpaceDefinition);
 let observedSpaceId = TOPSIDE_SPACE_ID;
 let portalTransitionStartedAtMs = -1;
+const doorAhead = new DoorAhead();
 let lastNetworkStatus = '';
 let debugCollision = false;
 let debugEntitiesHidden = false;
@@ -1682,7 +1688,7 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
     version,
     centerTileX,
     centerTileY,
-    identityHex, explored?.revision, roomsShown?.key,
+    identityHex, explored?.revision, roomsShown?.key, eyes?.key,
     columns, rows, coastPilot, fieldMap,
     ...(minimap.key === '' ? [] : [minimap.key]),
   ].join(':');
@@ -1700,7 +1706,7 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
         for (let column = 0; column < columns; column += 1) {
           const x = firstTileX + column, y = firstTileY + row;
           // Sight ends where the glass does: the tile just past it fills the rim.
-          cacheContext.fillStyle = roomsShown?.mapped(x, y) === false ? (room !== null ? room.color(-1, -1) : UNSEEN_LAND) : room !== null ? room.color(x, y) : hazard?.(x, y) === true ? COAST_HAZARD_COLOR : explored && nearSight && !within(nearSight, x + 0.5 + Math.sign(centerTileX - x), y + 0.5 + Math.sign(centerTileY - y))
+          cacheContext.fillStyle = roomsShown?.mapped(x, y) === false || eyes?.mapped(x, y) === false ? (room !== null ? room.color(-1, -1) : UNSEEN_LAND) : room !== null ? room.color(x, y) : hazard?.(x, y) === true ? COAST_HAZARD_COLOR : explored && nearSight && !within(nearSight, x + 0.5 + Math.sign(centerTileX - x), y + 0.5 + Math.sign(centerTileY - y))
             ? fieldMap ? explored.color(x, y) : UNSEEN_LAND : terrainColorAt(terrain, x, y);
           cacheContext.fillRect(column, row, 1, 1);
         }
@@ -1744,7 +1750,7 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   }
   const entrances = keenSensesEntrances(
     spaceEntrances(snapshot.content.registry, activeSpaceDefinition.spaceId, snapshot.portals)
-      .filter(entrance => roomsShown === undefined || !roomsShown.hides(entrance.tileX * 16 + 8, entrance.tileY * 16 + 8)),
+      .filter(entrance => !(eyes?.still ?? roomsShown)?.hides(entrance.tileX * 16 + 8, entrance.tileY * 16 + 8)),
     explorerSkills(snapshot).keenSenses, centerTileX, centerTileY);
   for (const entrance of entrances) drawEntranceMarker(context, minimapEntrancePoint(rect, pixelsPerTile,
     entrance.tileX - centerTileX, entrance.tileY - centerTileY), entrance.leads);
@@ -3729,7 +3735,7 @@ function update(): void {
       npcs: snapshot.npcs, works: industry.audibleMachines, rail: industry.rideSound(), machines: snapshot.placeables, walls: worldCollision.obstacles ?? [],
       ...(roomsShown?.spaceId === activeSpaceDefinition.spaceId
         ? { hidden: (x: number, y: number) => roomsShown!.hides(x / FIXED_UNITS_PER_PIXEL, y / FIXED_UNITS_PER_PIXEL) }
-        : roomPlanForSpace(snapshot.content.registry, activeSpaceDefinition.spaceId)?.plan.dark === true
+        : eyes === undefined && roomPlanForSpace(snapshot.content.registry, activeSpaceDefinition.spaceId)?.plan.dark === true
           ? { hidden: () => true } : {}),
     });
   }
@@ -5386,8 +5392,13 @@ function targetCampfire(snapshot: OverworldView): TargetCampfire | null {
   return nearest;
 }
 
-function targetPortal(snapshot: OverworldView): SpacePortal | null {
-  const position = network.ownPosition();
+/** The door in reach on this screen. The world may see it a moment later; `doorAhead` keeps the key until then. */
+function portalAhead(snapshot: OverworldView): SpacePortal | null {
+  const settled = network.ownPosition();
+  return settled === null || predicted === null ? null
+    : targetPortal(snapshot, { ...settled, x: predicted.position.x, y: predicted.position.y, facing: predicted.facing });
+}
+function targetPortal(snapshot: OverworldView, position = network.ownPosition()): SpacePortal | null {
   if (position === null) return null;
   const tileX = Math.floor(position.x / TILE_SIZE_FIXED);
   const tileY = Math.floor(position.y / TILE_SIZE_FIXED);
@@ -5540,7 +5551,7 @@ function collectLegacyInteractions(snapshot: OverworldView): EInteractionTarget[
       });
     }
   }
-  const portal = targetPortal(snapshot);
+  const portal = targetPortal(snapshot) ?? portalAhead(snapshot);
   if (portal !== null) candidates.push({
     kind: 'portal', ...tileInteractionPoint(portal.fromTileX, portal.fromTileY),
     stableId: `portal:${portal.id}`, portal,
@@ -5924,8 +5935,10 @@ function activateInteraction(target: EInteractionTarget, snapshot: OverworldView
     case 'portal': {
       const offer = homesteadPortalName(target.portal.kind) === null ? null : farmOffer(snapshot, target.portal.toSpace);
       if (offer !== null) { acceptFarmOffer(offer, target.portal.toSpace, () => network.usePortal(target.portal.id)); return; }
-      portalTransitionStartedAtMs = performance.now();
-      showResult(network.usePortal(target.portal.id), null);
+      doorAhead.press(target.portal.id, targetPortal(snapshot)?.id, performance.now(), () => {
+        portalTransitionStartedAtMs = performance.now();
+        showResult(network.usePortal(target.portal.id), null);
+      });
       return;
     }
     case 'placeable':
@@ -6694,11 +6707,14 @@ function renderFrame(alpha = 1): void {
   const projectedLocalY = far === null ? projectedOwnY : terrainProjectedWorldYAtFoot(terrain, localX, localTerrainContactY) + (localY - localTerrainContactY);
   roomsShown = roomSight.update({ identity: snapshot.identityHex, registry: snapshot.content.registry, spaceId: activeSpaceDefinition.spaceId, x: ownX, y: ownContactY,
     remembered: snapshot.ownRoomsSeen, now: renderStarted, calm: reducedMotionPreference.matches || readReducedFlashes() });
-  nearSight = island ? terrainSight(terrain, ownX, ownY, projectedOwnY) : roomsShown && { x: 0, y: 0, rooms: roomsShown };
+  eyes = lineOfSight.update({ identity: snapshot.identityHex, registry: snapshot.content.registry, spaceId: activeSpaceDefinition.spaceId, x: ownX, y: ownContactY,
+    doors: shutDoors.of(snapshot, activeSpaceDefinition.spaceId), dark: roomsShown, remembered: snapshot.ownRoomsSeen, now: renderStarted, calm: reducedMotionPreference.matches || readReducedFlashes() });
+  const roomsInSight = eyes?.rooms ?? roomsShown;
+  nearSight = island ? terrainSight(terrain, ownX, ownY, projectedOwnY) : roomsInSight && { x: 0, y: 0, rooms: roomsInSight };
   // Two tiles more than the round, for what is wider than its feet.
   sight = far === null ? nearSight : { ...terrainSight(terrain, localX, localY, projectedLocalY), radius: SPYGLASS.radius + 2 };
   explored = undefined;
-  if (roomsShown && sight) snapshot = sightProjection.project(snapshot, sight);
+  if (roomsInSight && sight) snapshot = sightProjection.project(snapshot, sight, eyes ? { x: 0, y: 0, rooms: eyes.still } : sight);
   else if (sight) {
     const size = activeSpaceDefinition.sizeTiles;
     const terrainWindow = worldSource.servedWindow;
@@ -7201,8 +7217,11 @@ function renderFrame(alpha = 1): void {
   renderMetrics.recordStage('painterSort', performance.now() - painterSortStartedAt);
   const painterDrawStartedAt = performance.now();
   let painterWeatherMs = 0;
+  const seenItems = lineOfSight.part(sortedWorldDepthItems, context);
+  for (const item of seenItems.under) item.draw();
+  lineOfSight.draw(context, cameraX, cameraY, scale, frame.layout.width, frame.layout.height);
   renderItems += drawSortedWorldDepthQueue(
-    sortedWorldDepthItems,
+    seenItems.over,
     cameraY,
     scale,
     (minimumDepth, maximumDepth) => {
@@ -7412,7 +7431,7 @@ function renderFrame(alpha = 1): void {
     const tileX = Math.floor(predicted.position.x / TILE_SIZE_FIXED), tileY = Math.floor(predicted.position.y / TILE_SIZE_FIXED);
     const target = alpha <= 0 ? null : caveWhispererTarget([
       ...spaceEntrances(snapshot.content.registry, activeSpaceDefinition.spaceId, snapshot.portals)
-        .filter(entrance => roomsShown === undefined || !roomsShown.hides(entrance.tileX * 16 + 8, entrance.tileY * 16 + 8)),
+        .filter(entrance => !(eyes?.still ?? roomsShown)?.hides(entrance.tileX * 16 + 8, entrance.tileY * 16 + 8)),
       ...(snapshot.rogueRun?.phase === 'doors' ? [...snapshot.rogueRoomExits].map(exit => ({ tileX: exit.tileX, tileY: exit.tileY, leads: 'outside' as const })) : []),
     ], explorerSkills(snapshot).caveWhisperer, activeSpaceDefinition.environment === 'outdoor', tileX, tileY);
     if (target !== null && (target.tileX !== tileX || target.tileY !== tileY)) {
@@ -8101,6 +8120,7 @@ function renderFrame(alpha = 1): void {
   if (unionWords !== null) setToast(unionWords, 'info', 300);
   farmVisitor.update(uiWidth, uiHeight, new Set(knocksAt(farmDoorView(snapshot)).map(({ id }) => id)));
   if (boardRead !== null || villageBoard.open) updateVillageBoard();
+  doorAhead.follow(() => targetPortal(snapshot)?.id, () => portalAhead(snapshot)?.id, performance.now());
   if (marketRead !== null || marketStall.open) updateMarketStall();
   const sold = marketNews.read(snapshot.identityHex, network.marketStalls);
   if (sold !== null && !marketStall.open) setToast(sold, 'info', 200);
