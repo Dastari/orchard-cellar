@@ -9639,6 +9639,1239 @@
     }
   },
   {
+    "id": "object:furniture_inn_bar",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Oak Bar",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_inn_bar"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_inn_bar",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        42,
+        9
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_inn_bar_shelf",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Cask Shelf",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_inn_bar_shelf"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_inn_bar_shelf",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        33,
+        9
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_inn_bed",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Guest Bed",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_inn_bed"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_inn_bed",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        12,
+        21
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_inn_cask_dining_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Cask Table",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_inn_cask_dining_table"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_inn_cask_dining_table",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        8,
+        11
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_inn_cat",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Cat in a Basket",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_inn_cat"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_inn_cat",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        12,
+        10
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_inn_clock",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Pendulum Clock",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home",
+          "wall_mounted",
+          "utility.time"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_inn_clock"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_inn_clock",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        24
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_inn_coats",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Coat Pegs",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_inn_coats"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_inn_coats",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        24
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_inn_dining_table",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Long Inn Table",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_inn_dining_table"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_inn_dining_table",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        37,
+        11
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_inn_hearth",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tap Room Hearth",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home",
+          "utility.time"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_inn_hearth"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_inn_hearth",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        32,
+        10
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_inn_lantern",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Bracket Lantern",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_inn_lantern"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_inn_lantern",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        24
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_inn_stool",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Inn Stool",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_inn_stool"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_inn_stool",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        5,
+        7,
+        12
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_inn_willow_lantern",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Willow Lantern",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_inn_willow_lantern"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_inn_willow_lantern",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        24
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_inn_window",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Harbour Window",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_inn_window"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_inn_window",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        24
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_joiner_bench",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Joiner's Bench",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_joiner_bench"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_joiner_bench",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        35,
+        11
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_joiner_chair_making",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Chair in Clamps",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_joiner_chair_making"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_joiner_chair_making",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        9,
+        10
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_joiner_counter",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Joiner's Counter",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_joiner_counter"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_joiner_counter",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        34,
+        9
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_joiner_glue_stove",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Glue Stove",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_joiner_glue_stove"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_joiner_glue_stove",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        9,
+        9
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_joiner_timber_rack",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Timber Rack",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_joiner_timber_rack"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_joiner_timber_rack",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        26,
+        8
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_joiner_tool_board",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Joiner's Tool Board",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_joiner_tool_board"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_joiner_tool_board",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        24
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_loom_cloth_shelf",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Cloth Shelf",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_loom_cloth_shelf"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_loom_cloth_shelf",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        28,
+        9
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_loom_counter",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Cutting Counter",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_loom_counter"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_loom_counter",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        38,
+        9
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_loom_great",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Great Loom",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_loom_great"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_loom_great",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        27,
+        11
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_loom_samples",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Weaver's Samples",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_loom_samples"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_loom_samples",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        24
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_loom_upholstery",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Chair on the Mend",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_loom_upholstery"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_loom_upholstery",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        9,
+        9
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_loom_wheel",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Spinning Wheel",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_loom_wheel"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_loom_wheel",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        10,
+        9
+      ]
+    }
+  },
+  {
     "id": "object:furniture_old_house_apple_trays",
     "kind": "object",
     "schemaVersion": 1,
@@ -19743,741 +20976,6 @@
     }
   },
   {
-    "id": "object:furniture_inn_hearth",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Tap Room Hearth",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home",
-          "utility.time"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_inn_hearth"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_inn_hearth",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        32,
-        10
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_inn_bar",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Oak Bar",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_inn_bar"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_inn_bar",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        42,
-        9
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_inn_bar_shelf",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Cask Shelf",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_inn_bar_shelf"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_inn_bar_shelf",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        33,
-        9
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_inn_dining_table",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Long Inn Table",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_inn_dining_table"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_inn_dining_table",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        37,
-        11
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_inn_stool",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Inn Stool",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_inn_stool"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_inn_stool",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        5,
-        7,
-        12
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_inn_cat",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Cat in a Basket",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_inn_cat"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_inn_cat",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        12,
-        10
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_inn_window",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Harbour Window",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home",
-          "wall_mounted"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_inn_window"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": false,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_inn_window",
-        "layer": "overlay",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        "w",
-        24
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_inn_willow_lantern",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Willow Lantern",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home",
-          "wall_mounted"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_inn_willow_lantern"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "blocksMovement": false,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_inn_willow_lantern",
-        "layer": "overlay",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        "w",
-        24
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_inn_lantern",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Bracket Lantern",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home",
-          "wall_mounted"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_inn_lantern"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "blocksMovement": false,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_inn_lantern",
-        "layer": "overlay",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        "w",
-        24
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_inn_clock",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Pendulum Clock",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home",
-          "wall_mounted",
-          "utility.time"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_inn_clock"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "blocksMovement": false,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_inn_clock",
-        "layer": "overlay",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        "w",
-        24
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_inn_coats",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Coat Pegs",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home",
-          "wall_mounted"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_inn_coats"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": false,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_inn_coats",
-        "layer": "overlay",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        "w",
-        24
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_inn_bed",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Guest Bed",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_inn_bed"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_inn_bed",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        12,
-        21
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_inn_cask_dining_table",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Cask Table",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_inn_cask_dining_table"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_inn_cask_dining_table",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        8,
-        11
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_smithy_forge",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Hooded Forge",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_smithy_forge"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_smithy_forge",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        34,
-        14
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_smithy_bellows",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Great Bellows",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_smithy_bellows"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_smithy_bellows",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        15,
-        12
-      ]
-    }
-  },
-  {
     "id": "object:furniture_smithy_anvil",
     "kind": "object",
     "schemaVersion": 1,
@@ -20525,10 +21023,10 @@
     }
   },
   {
-    "id": "object:furniture_smithy_tub",
+    "id": "object:furniture_smithy_bellows",
     "kind": "object",
     "schemaVersion": 1,
-    "displayName": "Quenching Tub",
+    "displayName": "Great Bellows",
     "components": {
       "identity": {
         "tags": [
@@ -20538,7 +21036,7 @@
         ]
       },
       "sprite": {
-        "asset": "prop_smithy_tub"
+        "asset": "prop_smithy_bellows"
       },
       "collision": {
         "footprint": [
@@ -20551,7 +21049,7 @@
         "occludesLight": false
       },
       "placement": {
-        "item": "item:furniture_smithy_tub",
+        "item": "item:furniture_smithy_bellows",
         "layer": "object",
         "spaces": [
           "residence"
@@ -20566,60 +21064,8 @@
         "requiresRole": "builder"
       },
       "furniture": [
-        10,
-        13
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_smithy_tool_wall",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Smith's Tool Wall",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home",
-          "wall_mounted"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_smithy_tool_wall"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": false,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_smithy_tool_wall",
-        "layer": "overlay",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        "w",
-        24
+        15,
+        12
       ]
     }
   },
@@ -20677,6 +21123,106 @@
     }
   },
   {
+    "id": "object:furniture_smithy_forge",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Hooded Forge",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_smithy_forge"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_smithy_forge",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        34,
+        14
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_smithy_grindstone",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Running Grindstone",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_smithy_grindstone"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_smithy_grindstone",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        10,
+        11
+      ]
+    }
+  },
+  {
     "id": "object:furniture_smithy_ingots",
     "kind": "object",
     "schemaVersion": 1,
@@ -20724,6 +21270,105 @@
       "furniture": [
         26,
         9
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_smithy_tool_wall",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Smith's Tool Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_smithy_tool_wall"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_smithy_tool_wall",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        24
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_smithy_tub",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Quenching Tub",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_smithy_tub"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_smithy_tub",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        10,
+        13
       ]
     }
   },
@@ -20778,10 +21423,10 @@
     }
   },
   {
-    "id": "object:furniture_smithy_grindstone",
+    "id": "object:furniture_store_baskets",
     "kind": "object",
     "schemaVersion": 1,
-    "displayName": "Running Grindstone",
+    "displayName": "Baskets of the Day",
     "components": {
       "identity": {
         "tags": [
@@ -20791,7 +21436,7 @@
         ]
       },
       "sprite": {
-        "asset": "prop_smithy_grindstone"
+        "asset": "prop_store_baskets"
       },
       "collision": {
         "footprint": [
@@ -20804,7 +21449,7 @@
         "occludesLight": false
       },
       "placement": {
-        "item": "item:furniture_smithy_grindstone",
+        "item": "item:furniture_store_baskets",
         "layer": "object",
         "spaces": [
           "residence"
@@ -20819,7 +21464,202 @@
         "requiresRole": "builder"
       },
       "furniture": [
-        10,
+        17,
+        12
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_store_counter",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Counter with a Scale",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_store_counter"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_store_counter",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        40,
+        9
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_store_hanging",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Beam of Wares",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_store_hanging"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_store_hanging",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        24
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_store_long_goods",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Crate of Long Goods",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_store_long_goods"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_store_long_goods",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        9,
+        8
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_store_sacks",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Open Sacks",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_store_sacks"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_store_sacks",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        15,
         11
       ]
     }
@@ -20923,1291 +21763,6 @@
       "furniture": [
         30,
         9
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_store_counter",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Counter with a Scale",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_store_counter"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_store_counter",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        40,
-        9
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_store_baskets",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Baskets of the Day",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_store_baskets"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_store_baskets",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        17,
-        12
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_store_long_goods",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Crate of Long Goods",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_store_long_goods"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_store_long_goods",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        9,
-        8
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_store_hanging",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Beam of Wares",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home",
-          "wall_mounted"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_store_hanging"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": false,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_store_hanging",
-        "layer": "overlay",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        "w",
-        24
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_store_sacks",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Open Sacks",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_store_sacks"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_store_sacks",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        15,
-        11
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_joiner_bench",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Joiner's Bench",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_joiner_bench"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_joiner_bench",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        35,
-        11
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_joiner_timber_rack",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Timber Rack",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_joiner_timber_rack"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_joiner_timber_rack",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        26,
-        8
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_joiner_tool_board",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Joiner's Tool Board",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home",
-          "wall_mounted"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_joiner_tool_board"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": false,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_joiner_tool_board",
-        "layer": "overlay",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        "w",
-        24
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_joiner_chair_making",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Chair in Clamps",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_joiner_chair_making"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_joiner_chair_making",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        9,
-        10
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_joiner_glue_stove",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Glue Stove",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_joiner_glue_stove"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_joiner_glue_stove",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        9,
-        9
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_joiner_counter",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Joiner's Counter",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_joiner_counter"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_joiner_counter",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        34,
-        9
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_loom_great",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Great Loom",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_loom_great"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_loom_great",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        27,
-        11
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_loom_wheel",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Spinning Wheel",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_loom_wheel"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_loom_wheel",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        10,
-        9
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_loom_cloth_shelf",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Cloth Shelf",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_loom_cloth_shelf"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_loom_cloth_shelf",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        28,
-        9
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_loom_counter",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Cutting Counter",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_loom_counter"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_loom_counter",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        38,
-        9
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_loom_samples",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Weaver's Samples",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home",
-          "wall_mounted"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_loom_samples"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": false,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_loom_samples",
-        "layer": "overlay",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        "w",
-        24
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_loom_upholstery",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Chair on the Mend",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_loom_upholstery"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_loom_upholstery",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        9,
-        9
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_yard_hay",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Stacked Hay",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_yard_hay"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_yard_hay",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        23,
-        12
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_yard_feed",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Feed Bins",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_yard_feed"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_yard_feed",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        21,
-        11
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_yard_harness",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Harness on its Rail",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home",
-          "wall_mounted"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_yard_harness"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": false,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_yard_harness",
-        "layer": "overlay",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        "w",
-        24
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_yard_tomatoes",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Bed of Tomatoes",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_yard_tomatoes"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_yard_tomatoes",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        30,
-        14
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_yard_cabbages",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Bed of Cabbages",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_yard_cabbages"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_yard_cabbages",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        30,
-        14
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_yard_flowers",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Bed of Cut Flowers",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_yard_flowers"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_yard_flowers",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15,
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        30,
-        14
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_yard_potting_bench",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Potting Bench",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_yard_potting_bench"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_yard_potting_bench",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        24,
-        12
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_yard_lemon",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Lemon Tree in a Tub",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_yard_lemon"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "blocksMovement": true,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_yard_lemon",
-        "layer": "object",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        8,
-        14
-      ]
-    }
-  },
-  {
-    "id": "object:furniture_yard_garden_tools",
-    "kind": "object",
-    "schemaVersion": 1,
-    "displayName": "Garden Tools on their Rail",
-    "components": {
-      "identity": {
-        "tags": [
-          "furniture",
-          "item.placeable",
-          "small_home",
-          "wall_mounted"
-        ]
-      },
-      "sprite": {
-        "asset": "prop_yard_garden_tools"
-      },
-      "collision": {
-        "footprint": [
-          [
-            15,
-            15,
-            15
-          ]
-        ],
-        "blocksMovement": false,
-        "occludesLight": false
-      },
-      "placement": {
-        "item": "item:furniture_yard_garden_tools",
-        "layer": "overlay",
-        "spaces": [
-          "residence"
-        ],
-        "facing": false,
-        "footprint": [
-          [
-            15,
-            15,
-            15
-          ]
-        ],
-        "requiresRole": "builder"
-      },
-      "furniture": [
-        "w",
-        24
       ]
     }
   },
@@ -31026,6 +30581,451 @@
       "furniture": [
         15,
         12
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_yard_cabbages",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Bed of Cabbages",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_yard_cabbages"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_yard_cabbages",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        30,
+        14
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_yard_feed",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Feed Bins",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_yard_feed"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_yard_feed",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        21,
+        11
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_yard_flowers",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Bed of Cut Flowers",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_yard_flowers"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_yard_flowers",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        30,
+        14
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_yard_garden_tools",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Garden Tools on their Rail",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_yard_garden_tools"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_yard_garden_tools",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        24
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_yard_harness",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Harness on its Rail",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home",
+          "wall_mounted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_yard_harness"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": false,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_yard_harness",
+        "layer": "overlay",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        "w",
+        24
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_yard_hay",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stacked Hay",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_yard_hay"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_yard_hay",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        23,
+        12
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_yard_lemon",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Lemon Tree in a Tub",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_yard_lemon"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_yard_lemon",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        8,
+        14
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_yard_potting_bench",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Potting Bench",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_yard_potting_bench"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_yard_potting_bench",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        24,
+        12
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_yard_tomatoes",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Bed of Tomatoes",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "small_home"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_yard_tomatoes"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_yard_tomatoes",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        30,
+        14
       ]
     }
   },
