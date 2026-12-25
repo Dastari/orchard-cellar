@@ -32,11 +32,12 @@ export interface TownGood {
 }
 export const TOWN_LOCK_KINDS = ['iron', 'brass', 'steel'] as const;
 export type TownLockKind = (typeof TOWN_LOCK_KINDS)[number];
-/** A cupboard, desk or chest of the town that is locked. */
+/** A cupboard, desk or chest of the town that is locked, or a chest out in the wild that belongs to nobody. */
 export interface TownLock {
   readonly id: string; readonly name: string; readonly lock: TownLockKind; readonly space: `space:${string}`;
   /** Pixels of the room: the foot of the furniture. */ readonly x: number; readonly y: number;
-  readonly owner: `npc:${string}`;
+  /** Whose it is. Without somebody it stands in the wild, needs `loot`, and nobody minds. */ readonly owner?: `npc:${string}`;
+  /** What a chest in the wild holds, for each player once a day. It is honestly theirs. */ readonly loot?: `loot:${string}`;
 }
 /** A place somebody walks to. Without a room it is out in the open. */
 export interface TownPlace { readonly space?: `space:${string}`; readonly tileX: number; readonly tileY: number }
@@ -228,10 +229,11 @@ export function parseTownLawDefinition(value: string | unknown): TownLawDefiniti
   if (new Set(fences.map(({ id }) => id)).size !== fences.length) fail('fences', 'every buyer needs a name of their own');
   const picking = record(source['picking'], 'picking', ['kinds', 'slipsAPick', 'slipTenths', 'easyPermille']), kinds = record(picking['kinds'], 'picking.kinds', TOWN_LOCK_KINDS);
   const locked = list(source['locked'], 'locked', 0).map((entry, index): TownLock => {
-    const path = `locked[${index}]`, lock = record(entry, path, ['id', 'name', 'lock', 'space', 'x', 'y', 'owner']), id = text(lock['id'], `${path}.id`, 40);
+    const path = `locked[${index}]`, lock = record(entry, path, ['id', 'name', 'lock', 'space', 'x', 'y', 'owner', 'loot']), id = text(lock['id'], `${path}.id`, 40);
     if (!/^[a-z0-9]+(?:_[a-z0-9]+)*$/u.test(id)) fail(`${path}.id`, 'expected a plain name');
+    if (lock['owner'] !== undefined && lock['loot'] !== undefined) fail(`${path}.loot`, 'what belongs to somebody holds goods of the town, not loot');
     return { id, name: text(lock['name'], `${path}.name`, 40), lock: TOWN_LOCK_KINDS.find(kind => kind === lock['lock']) ?? fail(`${path}.lock`, `expected ${TOWN_LOCK_KINDS.join(', ')}`), space: reference(lock['space'], `${path}.space`, 'space'),
-      x: whole(lock, path, 'x', 0, 4_095), y: whole(lock, path, 'y', 0, 4_095), owner: reference(lock['owner'], `${path}.owner`, 'npc') };
+      x: whole(lock, path, 'x', 0, 16_383), y: whole(lock, path, 'y', 0, 16_383), ...(lock['owner'] === undefined ? { loot: reference(lock['loot'], `${path}.loot`, 'loot') } : { owner: reference(lock['owner'], `${path}.owner`, 'npc') }) };
   });
   // A lock and a thing are remembered in one list, so no name may stand for both.
   if (new Set([...goods, ...locked].map(({ id }) => id)).size !== goods.length + locked.length) fail('goods', 'every thing needs a name of its own');
@@ -279,7 +281,7 @@ export function townLawIssues(definitions: readonly { readonly id: string; reado
       if (id !== undefined && (there.get(id) === undefined || there.get(id)!.retired === true)) found.push({ id: law.id, path, message: `${id} is not there` });
     };
     law.goods.forEach((good, at) => { needs(`goods[${at}].item`, good.item); needs(`goods[${at}].space`, good.space); needs(`goods[${at}].owner`, good.owner); });
-    law.locked.forEach((lock, at) => { needs(`locked[${at}].space`, lock.space); needs(`locked[${at}].owner`, lock.owner); });
+    law.locked.forEach((lock, at) => { needs(`locked[${at}].space`, lock.space); needs(`locked[${at}].owner`, lock.owner); needs(`locked[${at}].loot`, lock.loot); });
     law.guards.forEach((guard, at) => { needs(`guards[${at}].npc`, guard.npc); [...guard.round, guard.rest].forEach(stop => needs(`guards[${at}].round`, stop.space)); });
     law.fences.forEach((fence, at) => needs(`fences[${at}].npc`, fence.npc));
     needs('buyer.npc', law.buyer.npc); needs('settle.room.space', law.settle.room.space); needs('settle.out.space', law.settle.out.space);

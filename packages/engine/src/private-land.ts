@@ -13,7 +13,16 @@ export function privateLandWithoutWayOut(document: MapDocumentV3, region: Pick<M
   const width = right - left + 1, height = bottom - top + 1, { walk, climb } = createIslandWalker(document), regions = document.regions ?? [];
   const at = (tile: number): MapPoint => ({ tileX: left + tile % width, tileY: top + Math.floor(tile / width) }), stands = (tile: number): boolean => { const { tileX, tileY } = at(tile); return walk(tileX, tileY, 0, 0); };
   const within = (tileX: number, tileY: number): boolean => mapPrivateRegionAt(regions, tileX, tileY, false)?.id === region.id;
-  return tilesWithoutWayOut({ width, height }, (from, to) => { const a = at(from), b = at(to); return walk(a.tileX, a.tileY, b.tileX - a.tileX, b.tileY - a.tileY); },
-    tile => { const { tileX, tileY } = at(tile); return within(tileX, tileY); }, stands,
-    tile => { const { tileX, tileY } = at(tile); return ([[0, 1], [0, -1], [1, 0], [-1, 0]] as const).some(([dx, dy]) => { const landing = climb(tileX, tileY, dx, dy); return landing !== null && !within(landing[0], landing[1]); }); }).map(at);
+  // Whoever can climb down to a tile with a way out has one too, so it looks again until nothing changes.
+  const ways = new Set<number>(); let caught: readonly number[];
+  for (let found = true; found;) {
+    caught = tilesWithoutWayOut({ width, height }, (from, to) => { const a = at(from), b = at(to); return walk(a.tileX, a.tileY, b.tileX - a.tileX, b.tileY - a.tileY); },
+      tile => { const { tileX, tileY } = at(tile); return within(tileX, tileY); }, stands, tile => ways.has(tile));
+    const shut = new Set(caught); found = false;
+    for (const tile of caught) for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as const) {
+      const { tileX, tileY } = at(tile), landing = climb(tileX, tileY, dx, dy); if (landing === null || shut.has((landing[1] - top) * width + landing[0] - left)) continue;
+      ways.add(tile); found = true; break;
+    }
+  }
+  return caught!.map(at);
 }

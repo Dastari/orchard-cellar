@@ -1,11 +1,11 @@
 import { SenderError, table, t } from 'spacetimedb/server';
-import { easingTicks, heldKey, heldLongEnough, HOOK_PICK, lockedGoods, lockPin, pinSets, realDay, TENSION_IRON, TILE_SIZE_FIXED, townLock, type TownLawDefinition } from '@orchard/sim';
+import { easingTicks, heldKey, heldLongEnough, HOOK_PICK, lockedGoods, lockPin, pinSets, realDay, TENSION_IRON, TILE_SIZE_FIXED, townLock, wildChest, type TownLawDefinition } from '@orchard/sim';
 import { carriedBy, forgetOldDays, handsBefore, hearNoise, keepHand, nowOf, putUnderCoat, second, takenId, tickOf, type TownServices } from './town-law.js';
 import type { WorldReducerContext as Context } from './index.js';
 
 /**
  * Locks of the town. Whoever works at one is seen like somebody who takes a thing. What lies behind a lock is a copy for each player, once a day.
- * Only furniture that the content names has such a lock: a chest or a house of a player is not in this list and can never be.
+ * Only what the content names has such a lock, in a house or in the wild: a chest or a house of a player is not in this list and can never be.
  */
 export const town_lock = table({ name: 'town_lock' }, {
   identity: t.identity().primaryKey(), /** Empty while nobody works at one. The slips of the pick in the hand stay. */ lock: t.string(),
@@ -23,7 +23,7 @@ export function beginLock(ctx: Context, services: TownServices, id: string): voi
   if (opened !== null && opened.day === realDay(nowOf(ctx))) throw new SenderError('town_lock_open_today');
   const key = heldKey(law, id, mine.map(({ good }) => good));
   // The key itself leaves the coat, so it makes room for one thing.
-  if (mine.length - (key === null ? 0 : 1) >= law.taking.mostCarried) throw new SenderError('town_coat_full');
+  if (!wildChest(lock) && mine.length - (key === null ? 0 : 1) >= law.taking.mostCarried) throw new SenderError('town_coat_full');
   if (key !== null) { ctx.db.town_taken.id.update({ ...mine.find(({ good }) => good === key.id)!, carried: false }); openLock(ctx, services, law, ctx.sender, id); return; }
   if (!services.has(ctx, TENSION_IRON) || !services.has(ctx, HOOK_PICK)) throw new SenderError('town_no_picks');
   if (position.moving) throw new SenderError('town_stand_still');
@@ -65,6 +65,8 @@ export function openLock(ctx: Context, services: TownServices, law: TownLawDefin
   ctx.db.town_hand.identity.delete(identity);
   forgetOldDays(ctx, identity);
   putUnderCoat(ctx, identity, id, '', false);
+  const loot = townLock(law, id)?.loot;
+  if (loot !== undefined) { services.find(ctx, identity, loot); return; }
   let room = law.taking.mostCarried - carriedBy(ctx, identity).length;
   // Somebody who still has yesterday's thing from here under the coat does not get a second one.
   for (const good of lockedGoods(law, id)) if (room > 0 && ctx.db.town_taken.id.find(takenId(identity, good.id)) === null) { putUnderCoat(ctx, identity, good.id, good.item); room -= 1; }

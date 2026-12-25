@@ -32652,6 +32652,13 @@ const townServices: TownServices = {
   give: (ctx, itemKind) => insertPlayerCarriedItem(ctx, itemKind, 1),
   has: (ctx, itemKind) => hotbarAndBackpackCells(ctx, ctx.sender).some(cell => cell.itemKind === itemKind && cell.quantity > 0),
   spend: (ctx, itemKind) => removePlayerCarriedItem(ctx, itemKind, 1),
+  find: (ctx, identity, lootId) => {
+    const position = ctx.db.player_position.identity.find(identity), tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+    if (position === null) return;
+    for (const { itemKind, quantity } of rollLoot(contentRegistry(ctx).loots, { lootId, seedParts: [lootId, identity.toHexString(), tick] }).drops) dropWorldItemStack(ctx, {
+      spaceId: position.spaceId, x: position.x, y: position.y, itemKind, quantity, durability: 0, droppedAtTick: tick, reservedFor: identity, reservedUntilTick: tick + MINING_DROP_RESERVATION_TICKS,
+    });
+  },
   earned: (ctx, bronze) => { recordPlayerStatistic(ctx, ctx.sender, 'bronze_earned', bronze, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n); },
   // Nobody is trusted yet. What raises it comes later, and is asked here.
   trust: () => 0,

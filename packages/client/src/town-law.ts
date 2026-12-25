@@ -1,6 +1,6 @@
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import { drawAuthoredOverworldObject } from '@orchard/engine/overworld-art';
-import { ANYBODYS_BUYER, AUTHORITY_HZ, buyerGives, buyersFor, buyerTerms, clearingCosts, dearerPermille, easingTicks, GOOD_NAME, goodPoint, heldKey, honestWorth, HOOK_PICK, lockedGoods, lockPin, nameToday, onWatch, reachesGood, realDay, settleBill, TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE, TENSION_IRON, townGood, townLawOf, townLock,
+import { ANYBODYS_BUYER, AUTHORITY_HZ, buyerGives, buyersFor, buyerTerms, clearingCosts, dearerPermille, easingTicks, GOOD_NAME, goodPoint, heldKey, honestWorth, HOOK_PICK, lockedGoods, lockPin, nameToday, onWatch, reachesGood, realDay, settleBill, TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE, TENSION_IRON, townGood, townLawOf, townLock, wildChest,
   type ContentRegistry, type TownBuyer, type TownGood, type TownLawDefinition, type TownTrade, type Vec2Fixed } from '@orchard/sim';
 import type { LoadedAsset } from '@orchard/ui';
 import type { GameLockModel, GameTownModel } from '@orchard/ui/game';
@@ -81,7 +81,7 @@ export function lockModel(law: TownLawDefinition, record: TownRecord, work: Town
   const lock = townLock(law, record.handGood); if (lock === null || (record.handStage !== 'picking' && record.handStage !== 'easing')) return null;
   const pins = law.picking.kinds[lock.lock].pins, now = lockPin(law, lock.lock, work.seed, work.pin, work.tries), span = Math.max(1, Number(record.handDueTick - record.handSinceTick)), picks = view.carries(HOOK_PICK), easy = Math.round(easingTicks(law, lock.lock) / AUTHORITY_HZ);
   const easing = record.handStage === 'easing' ? Math.max(0, Math.min(1, (view.tick - Number(record.handSinceTick)) / span)) : null;
-  return { title: `${lock.name} of ${ownerOf(view, lock.owner)}`, metal: lock.lock, pins, pin: work.pin, ...now, turn: `${work.pin}/${work.tries}`, easing, easySeconds: easy,
+  return { title: lock.owner === undefined ? lock.name : `${lock.name} of ${ownerOf(view, lock.owner)}`, metal: lock.lock, pins, pin: work.pin, ...now, turn: `${work.pin}/${work.tries}`, easing, easySeconds: easy,
     hint: easing === null ? 'Hold, and let go in the light band. A slip can be heard.' : 'Slowly now. Nothing slips.', picks: `${picks} ${picks === 1 ? 'pick' : 'picks'}, ${work.slips} of ${law.picking.slipsAPick} slips. Slowly takes ${easy} s` };
 }
 
@@ -123,15 +123,15 @@ export class TownLawClient {
         this.open = 'buyer'; this.with = buys; this.host.suspend(); this.host.window.open(buyerModel(law, record, view, buyer.displayName, buys), (good, action) => { if (action === 'sell') calls.sell(good); else calls.clear(good); });
       });
     }
-    // Only somebody who walks low is offered this at all: nobody takes a thing who only wanted to look or to talk.
-    if (!player.low) return found;
+    // Only somebody who walks low is offered this at all: nobody takes a thing who only wanted to look or to talk. A chest in the wild belongs to nobody.
     for (const lock of law.locked) {
-      if (spaceIdOf(view.registry, lock) !== view.spaceId || !reachesGood(player.position, lock) || today(record, lock.id, day)) continue;
+      if ((!player.low && !wildChest(lock)) || spaceIdOf(view.registry, lock) !== view.spaceId || !reachesGood(player.position, lock) || today(record, lock.id, day)) continue;
       const key = heldKey(law, lock.id, record?.carriedGoods ?? []), ready = view.carries(HOOK_PICK) > 0 && view.carries(TENSION_IRON) > 0;
       // Whoever has nothing to open it with only learns that it is locked.
-      found.push({ kind: 'town_lock', stableId: `town_lock:${lock.id}`, ...goodPoint(lock), prompt: `[E] ${key !== null ? `Open the ${lock.name.toLowerCase()} with the keys` : ready ? `Pick the lock. It belongs to ${ownerOf(view, lock.owner)}` : `Try the ${lock.name.toLowerCase()}`}`,
+      found.push({ kind: 'town_lock', stableId: `town_lock:${lock.id}`, ...goodPoint(lock), prompt: `[E] ${key !== null ? `Open the ${lock.name.toLowerCase()} with the keys` : ready ? lock.owner === undefined ? `Pick the lock of the ${lock.name.toLowerCase()}` : `Pick the lock. It belongs to ${ownerOf(view, lock.owner)}` : `Try the ${lock.name.toLowerCase()}`}`,
         activate: () => { if (key !== null || ready) calls.begin(lock.id); else this.host.tell(`It is locked, with ${lock.lock === 'iron' ? 'an iron' : `a ${lock.lock}`} lock.`, 'info'); } });
     }
+    if (!player.low) return found;
     for (const good of law.goods) {
       if (spaceIdOf(view.registry, good) !== view.spaceId || !reachesGood(player.position, good) || (good.inside !== undefined && record?.carriedGoods.includes(good.id) !== true)) continue;
       const name = view.itemName(kindOf(good)), at = { kind: 'town_good', stableId: `town_good:${good.id}`, ...goodPoint(good) }, does = (prompt: string, activate: () => void): void => { found.push({ ...at, prompt: `[E] ${prompt}`, activate }); };
@@ -156,6 +156,8 @@ export class TownLawClient {
     this.before = now;
     if (law === null) { if (this.open !== null) this.closeWindow(); return; }
     if (before !== undefined) {
+      const chest = townLock(law, before.good);
+      if (record !== undefined && wildChest(chest) && now.stage === '' && (before.stage === 'picking' || before.stage === 'easing') && today(record, before.good, realDay(view.micros))) { host.sound('open'); host.tell(`The ${chest!.name.toLowerCase()} is open. What was in it lies at your feet`, 'success'); }
       if (now.stage === 'warned' && before.stage !== 'warned') { host.sound('seen'); host.tell('You were seen. This time it is only a word. Next time they call a guard.', 'failure'); }
       if (now.carried > before.carried && record !== undefined && townLock(law, before.good) !== null) { host.sound('open'); const names = lockedGoods(law, before.good).filter(({ id }) => record.carriedGoods.includes(id)).map(good => view.itemName(kindOf(good))); host.tell(`Open. Under your coat: ${listed(names)}. ${now.carried} of ${law.taking.mostCarried}`, 'success'); }
       else if (now.carried > before.carried && record !== undefined) { const good = townGood(law, before.good); host.sound('taken'); host.tell(`${good === null ? 'It' : view.itemName(kindOf(good))} is under your coat. ${now.carried} of ${law.taking.mostCarried}`, 'success'); }
@@ -201,6 +203,12 @@ export class TownLawClient {
       // Right after the furniture it stands on.
       const { x, y, up } = good, foot = y + .5;
       scene.enqueue(x, foot, { footY: foot, tie: `town_good:${good.id}`, draw: () => drawAuthoredOverworldObject(scene.context, art, 'base', 0, x, y - up, scene.cameraX, scene.cameraY, scene.scale) });
+    }
+    // A chest in the wild is shut again for each player on the next day.
+    for (const lock of law.locked) {
+      if (!wildChest(lock) || spaceIdOf(view.registry, lock) !== view.spaceId) continue;
+      const art = scene.picture(`wild_chest_${lock.lock}_${today(record, lock.id, day) ? 'open' : 'shut'}`); if (art === undefined) continue;
+      scene.enqueue(lock.x, lock.y, { footY: lock.y, tie: `town_lock:${lock.id}`, draw: () => drawAuthoredOverworldObject(scene.context, art, 'base', 0, lock.x, lock.y, scene.cameraX, scene.cameraY, scene.scale) });
     }
     // How far the hands are, over the own head.
     const { own } = scene; if (own === null || record?.handStage !== 'taking') return;

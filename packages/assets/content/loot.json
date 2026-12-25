@@ -4854,6 +4854,270 @@
     ]
   },
   {
+    "id": "loot:wild_chest_brass",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "useful",
+        "rollTag": "wild_chest.useful",
+        "entries": [
+          {
+            "id": "hook_pick",
+            "weight": 3,
+            "target": {
+              "item": "item:hook_pick",
+              "min": 1,
+              "max": 3
+            }
+          },
+          {
+            "id": "rope",
+            "weight": 3,
+            "target": {
+              "item": "item:rope",
+              "min": 2,
+              "max": 4
+            }
+          },
+          {
+            "id": "iron_bar",
+            "weight": 2,
+            "target": {
+              "item": "item:iron_bar",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      },
+      {
+        "id": "fine",
+        "rollTag": "wild_chest.fine",
+        "entries": [
+          {
+            "id": "ruby_piece",
+            "weight": 4,
+            "target": {
+              "item": "item:ruby_piece",
+              "min": 2,
+              "max": 5
+            }
+          },
+          {
+            "id": "silver_goblet",
+            "weight": 3,
+            "target": {
+              "item": "item:silver_goblet",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "silver_cutlery",
+            "weight": 3,
+            "target": {
+              "item": "item:silver_cutlery",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "fat_purse",
+            "weight": 2,
+            "target": {
+              "item": "item:fat_purse",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "snuff_box",
+            "weight": 1,
+            "target": {
+              "item": "item:snuff_box",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:wild_chest_iron",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "useful",
+        "rollTag": "wild_chest.useful",
+        "entries": [
+          {
+            "id": "rope",
+            "weight": 3,
+            "target": {
+              "item": "item:rope",
+              "min": 1,
+              "max": 2
+            }
+          },
+          {
+            "id": "candle",
+            "weight": 3,
+            "target": {
+              "item": "item:candle",
+              "min": 2,
+              "max": 4
+            }
+          },
+          {
+            "id": "hook_pick",
+            "weight": 3,
+            "target": {
+              "item": "item:hook_pick",
+              "min": 1,
+              "max": 2
+            }
+          },
+          {
+            "id": "parchment",
+            "weight": 2,
+            "target": {
+              "item": "item:parchment",
+              "min": 1,
+              "max": 3
+            }
+          }
+        ]
+      },
+      {
+        "id": "fine",
+        "rollTag": "wild_chest.fine",
+        "entries": [
+          {
+            "id": "amethyst_piece",
+            "weight": 3,
+            "target": {
+              "item": "item:amethyst_piece",
+              "min": 1,
+              "max": 3
+            }
+          },
+          {
+            "id": "emerald_piece",
+            "weight": 3,
+            "target": {
+              "item": "item:emerald_piece",
+              "min": 1,
+              "max": 3
+            }
+          },
+          {
+            "id": "brass_candlestick",
+            "weight": 3,
+            "target": {
+              "item": "item:brass_candlestick",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "silver_goblet",
+            "weight": 1,
+            "target": {
+              "item": "item:silver_goblet",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot:wild_chest_steel",
+    "kind": "loot",
+    "schemaVersion": 1,
+    "groups": [
+      {
+        "id": "useful",
+        "rollTag": "wild_chest.useful",
+        "entries": [
+          {
+            "id": "hook_pick",
+            "weight": 2,
+            "target": {
+              "item": "item:hook_pick",
+              "min": 2,
+              "max": 4
+            }
+          },
+          {
+            "id": "silver_bar",
+            "weight": 3,
+            "target": {
+              "item": "item:silver_bar",
+              "min": 1,
+              "max": 2
+            }
+          },
+          {
+            "id": "steel_bar",
+            "weight": 2,
+            "target": {
+              "item": "item:steel_bar",
+              "min": 1,
+              "max": 2
+            }
+          }
+        ]
+      },
+      {
+        "id": "fine",
+        "rollTag": "wild_chest.fine",
+        "entries": [
+          {
+            "id": "silver_mirror",
+            "weight": 4,
+            "target": {
+              "item": "item:silver_mirror",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "crystal_decanter",
+            "weight": 3,
+            "target": {
+              "item": "item:crystal_decanter",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "house_signet",
+            "weight": 2,
+            "target": {
+              "item": "item:house_signet",
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "id": "jade_owl",
+            "weight": 1,
+            "target": {
+              "item": "item:jade_owl",
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "loot:wildlife_chicken",
     "kind": "loot",
     "schemaVersion": 1,

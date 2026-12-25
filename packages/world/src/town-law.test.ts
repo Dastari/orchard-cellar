@@ -40,7 +40,7 @@ function town({ calendarTick = NOON, purse = 100_000n } = {}) {
   };
   const me = { toString: () => 'me', toHexString: () => 'me', isEqual: (other: unknown) => String(other) === 'me' };
   let tick = 1_000n, mounted = false, trust = 0, guest: AreaGuest = { everywhere: false, business: new Set<bigint>(), facts: () => ({}) as never }, hour = calendarTick, away = false;
-  const start = 1_790_000_000_000_000n, bag: string[] = [];
+  const start = 1_790_000_000_000_000n, bag: string[] = [], found: string[] = [];
   const ctx = { db, sender: me, random: () => .37, get timestamp() { return { microsSinceUnixEpoch: start + tick * 50_000n }; } } as never;
   const stand = (more: Row) => { db.player_position.held.set('me', { identity: me, spaceId: SMITHY, x: tiles(15.5), y: tiles(24.6), chunkX: 0, chunkY: 1, moving: false, low: true, shroud: 0, actionKind: 'none', actionStartedTick: 0n,
     equippedKind: 'none', equippedLit: false, ...db.player_position.held.get('me'), ...more }); };
@@ -52,7 +52,7 @@ function town({ calendarTick = NOON, purse = 100_000n } = {}) {
   const services: TownServices = {
     registry: () => registry, calendarTick: () => calendarTick, busyHands: () => false,
     requireReady: () => { if (mounted) throw new Error('mounted_action_forbidden'); },
-    teleport: (_ctx, _position, spaceId, x, y) => stand({ spaceId, x, y }), give: (_ctx, item) => { bag.push(item); return true; }, has: (_ctx, item) => bag.includes(item), spend: (_ctx, item) => { bag.splice(bag.indexOf(item), 1); }, earned: () => undefined, trust: () => trust,
+    teleport: (_ctx, _position, spaceId, x, y) => stand({ spaceId, x, y }), give: (_ctx, item) => { bag.push(item); return true; }, has: (_ctx, item) => bag.includes(item), spend: (_ctx, item) => { bag.splice(bag.indexOf(item), 1); }, earned: () => undefined, trust: () => trust, find: (_ctx, _identity, loot) => { found.push(loot); },
     areas: { guest: () => guest, onDeck: () => false },
   };
   const size = 640, open = { width: size, height: size, blocked: new Uint8Array(size * size) };
@@ -73,7 +73,7 @@ function town({ calendarTick = NOON, purse = 100_000n } = {}) {
   const carry = () => { reach(); step(80); expect(taken()).toMatchObject({ carried: true }); };
   /** Held by a guard with the goblet under the coat. */
   const caught = () => { carry(); db.town_sought.held.set('me', { identity: me, stage: 'held', sinceTick: tick, dueTick: tick + 1_200n, spaceId: SMITHY, x: 0, y: 0, seenTick: tick, besideTick: tick, guard: EAST }); person(EAST, SMITHY, 16, 24, 'left'); db.town_guard.held.set(String(EAST), { npcId: EAST, leg: 0, via: -1, target: me, goal: '', path: [], retryTick: 0n, waitTick: 0n, misses: 0 }); };
-  return { ctx, services, db, writes, bag, stand, person, step, hears, ask, take, reach, carry, caught, name, sought, taken, hand, purseNow, guard, inside: () => db.trespass.held.get('me'), welcome: (more: Partial<AreaGuest>) => { guest = { ...guest, ...more }; }, clock: (at: bigint) => { hour = at; }, leaveGame: (gone: boolean) => { away = gone; }, mount: (on: boolean) => { mounted = on; }, trusted: (step: number) => { trust = step; }, minutes: (count: number) => { tick += BigInt(count * 1_200); } };
+  return { ctx, services, db, writes, bag, found, stand, person, step, hears, ask, take, reach, carry, caught, name, sought, taken, hand, purseNow, guard, inside: () => db.trespass.held.get('me'), welcome: (more: Partial<AreaGuest>) => { guest = { ...guest, ...more }; }, clock: (at: bigint) => { hour = at; }, leaveGame: (gone: boolean) => { away = gone; }, mount: (on: boolean) => { mounted = on; }, trusted: (step: number) => { trust = step; }, minutes: (count: number) => { tick += BigInt(count * 1_200); } };
 }
 
 describe('taking a thing of the town', () => {
@@ -295,6 +295,14 @@ describe('locks', () => {
     const quay = registry.npcs.get(law.buyer.npc)!.home, night = town({ calendarTick: MIDNIGHT }); night.person(BUYER, STREET, quay.tileX, quay.tileY, 'down'); night.stand({ spaceId: STREET, x: tiles(quay.tileX + 1.5), y: tiles(quay.tileY + .5) });
     night.db.town_taken.held.set(`me:${KEYS}`, { id: `me:${KEYS}`, identity: night.ctx['sender'], good: KEYS, item: 'item:found_keys', day: 0, carried: true });
     expect(() => sellGood(night.ctx, night.services, KEYS)).toThrow('town_no_keys'); expect(() => clearGood(night.ctx, night.services, KEYS)).toThrow('town_no_keys');
+  });
+  it('of a chest in the wild may be picked by whoever stands upright, once a day; nobody calls a guard, and nothing goes under the coat', () => {
+    const chest = law.locked.find(({ loot }) => loot !== undefined)!, it = town(); it.stand({ spaceId: STREET, x: chest.x * 16, y: chest.y * 16 + tiles(.6), low: false }); it.person(SMITH, STREET, Math.floor(chest.x / 16), Math.floor(chest.y / 16) + 2, 'up');
+    expect(() => beginLock(it.ctx, it.services, chest.id)).toThrow('town_no_picks'); it.bag.push('tension_iron', 'hook_pick'); beginLock(it.ctx, it.services, chest.id);
+    it.step(80); expect(it.hand()).toMatchObject({ stage: 'picking' }); easeLock(it.ctx, it.services); it.step(400);
+    expect(it.found).toEqual([chest.loot]); expect([...it.db.town_taken.held.values()].filter(row => row['carried'])).toEqual([]); expect(it.sought()).toBeUndefined(); expect(it.name()).toBeUndefined();
+    expect(() => beginLock(it.ctx, it.services, chest.id)).toThrow('town_lock_open_today');
+    it.minutes(24 * 60); beginLock(it.ctx, it.services, chest.id); it.stand({ moving: true }); it.step(1); expect(it.hand()).toBeUndefined();
   });
   it('are only those the town has: what lies behind one cannot be reached for, and nothing of a player is in the list', () => {
     const it = before(); expect(() => askForGood(it.ctx, it.services, 'smith_purse')).toThrow('town_no_such_thing'); expect(() => beginLock(it.ctx, it.services, 'chest:12')).toThrow('town_no_such_thing');

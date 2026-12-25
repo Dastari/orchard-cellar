@@ -128,7 +128,7 @@ describe('the row of the law', () => {
     expect(parseTownLawDefinition(JSON.stringify(law))).toEqual(law);
     expect(() => parseTownLawDefinition({ ...law, prison: true })).toThrow('unknown field');
     expect(() => parseTownLawDefinition({ ...law, goods: [law.goods[0], law.goods[0]] })).toThrow('name of its own');
-    const there = [law, ...registry.items.values(), ...registry.spaces.values(), ...registry.npcs.values()];
+    const there = [law, ...registry.items.values(), ...registry.spaces.values(), ...registry.npcs.values(), ...registry.loots.values()];
     expect(townLawIssues(there)).toEqual([]);
     expect(townLawIssues(there.filter(({ id }) => id !== 'item:jade_owl'))).toEqual([expect.objectContaining({ message: 'item:jade_owl is not there' })]);
     expect(townLawIssues([...there, { ...law, id: 'town_law:second' }]).some(({ message }) => message.startsWith('only one'))).toBe(true);

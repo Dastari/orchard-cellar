@@ -41,7 +41,7 @@ describe('taking', () => {
     const it = screen(record()), enqueue = vi.fn(), scene = { context: {} as never, cameraX: 0, cameraY: 0, scale: 1, picture: () => ({}) as never, enqueue, own: null }, ties = () => enqueue.mock.calls.map(([, , item]) => (item as { tie: string }).tie);
     it.client.enqueue(view(), scene); expect(ties()).toHaveLength(law.goods.filter(one => one.space === good.space && one.inside === undefined).length); expect(ties()).toContain('town_good:smith_goblet');
     enqueue.mockClear(); it.set(record({ carriedGoods: ['smith_goblet'] })); it.client.enqueue(view(), scene); expect(ties()).not.toContain('town_good:smith_goblet');
-    enqueue.mockClear(); it.client.enqueue(view({ spaceId: 0 }), scene); expect(ties()).toEqual([]);
+    enqueue.mockClear(); it.client.enqueue(view({ spaceId: 0 }), scene); expect(ties().filter(tie => tie.startsWith('town_good:'))).toEqual([]);
   });
   it('tells once what has happened, and nothing about what was so before', () => {
     const it = screen(record({ carriedGoods: ['smith_goblet'] })); it.client.update(view(), [], null); expect(it.tell).not.toHaveBeenCalled();
@@ -106,6 +106,13 @@ describe('a lock', () => {
     it.work(row({ pin: 1, slips: 0, tries: 3 })); it.client.update(tools, [], null); expect(it.sound).toHaveBeenLastCalledWith('broken');
     it.lockWindow.close(); it.client.update(tools, [], null); it.client.update(tools, [], null); expect(it.calls.letGo).toHaveBeenCalledOnce(); expect(it.lockWindow.isOpen).toBe(false);
     it.set(record()); it.client.update(tools, [], null); it.set(working()); it.work(row({ seed: 78 })); it.client.update(tools, [], null); expect(it.lockWindow.isOpen).toBe(true);
+  });
+  it('of a chest in the wild is offered to whoever stands upright, and the chest stands open for the rest of the day', () => {
+    const wild = law.locked.find(({ loot }) => loot !== undefined)!, there = view({ spaceId: 0, carries: () => 2 }), upright = { position: { x: wild.x * TILE / 16, y: wild.y * TILE / 16 }, low: false }, enqueue = vi.fn(), pictures: string[] = [];
+    const it = screen(record()), scene = { context: {} as never, cameraX: 0, cameraY: 0, scale: 1, picture: (kind: string) => { if (kind.startsWith('wild_chest_')) pictures.push(kind); return {} as never; }, enqueue, own: null };
+    expect(offers(it, there, upright)[0]!.prompt).toBe(`[E] Pick the lock of the ${wild.name.toLowerCase()}`); it.client.enqueue(there, scene); expect(pictures).toHaveLength(law.locked.filter(({ loot }) => loot !== undefined).length); expect(pictures.every(kind => kind.endsWith('_shut'))).toBe(true);
+    it.set(record({ handGood: wild.id, handStage: 'easing' })); it.client.update(there, [], null); it.set(record({ takenGoods: [wild.id], takenDays: [DAY] })); it.client.update(there, [], null); expect(it.tell.mock.lastCall![0]).toContain('is open'); expect(it.sound).toHaveBeenLastCalledWith('open');
+    expect(offers(it, there, upright)).toEqual([]); pictures.length = 0; it.client.enqueue(there, scene); expect(pictures).toContain(`wild_chest_${wild.lock}_open`);
   });
   it('says what was in it', () => { const it = screen(working()); it.work(row()); it.client.update(tools, [], null); it.set(record({ carriedGoods: ['smith_ring'], takenGoods: [chest.id, 'smith_ring'], takenDays: [DAY, DAY] })); it.work(row({ lock: '' })); it.client.update(tools, [], null); expect(it.tell.mock.lastCall![0]).toContain('ruby ring'); expect(it.lockWindow.isOpen).toBe(false); });
   it('is held with a key that is not a press on a button', () => {

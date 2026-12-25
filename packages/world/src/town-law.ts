@@ -2,7 +2,7 @@ import { SenderError, table, t } from 'spacetimedb/server';
 import {
   alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, buyersFor, buyerTerms, calmLook, clearingCosts, clockMinutesAtDayProgress, dearerPermille, fullPrice, GOOD_NAME, honestWorth, insideTown,
   isSettleWay, looksAtTick, nameToday, noiseReach, onWatch, paceSteps, playerWalkMilliTiles, reachesGood, realDay, roundLeg, settleBill, settledName, soughtName, takingTicks, TILE_SIZE_FIXED, townGood, townLawOf, townLock, TOPSIDE_SPACE_ID,
-  warnedName, type CollisionMap, type ContentRegistry, type MapRegion, type TownGood, type TownGuard, type TownLawDefinition, type TownName, type TownPlace, type TownWord,
+  warnedName, wildChest, type CollisionMap, type ContentRegistry, type MapRegion, type TownGood, type TownGuard, type TownLawDefinition, type TownLock, type TownName, type TownPlace, type TownWord,
 } from '@orchard/sim';
 import { chunkAt } from './world-rules.js';
 import { openLock } from './town-locks.js';
@@ -69,6 +69,7 @@ export interface TownServices {
   readonly give: (ctx: Context, itemKind: string) => boolean;
   readonly has: (ctx: Context, itemKind: string) => boolean;
   readonly spend: (ctx: Context, itemKind: string) => void;
+  /** Lays what a chest holds at the feet of the one who opened it, for them alone. */ readonly find: (ctx: Context, identity: Identity, lootId: `loot:${string}`) => void;
   readonly earned: (ctx: Context, bronze: bigint) => void;
   /** How far those who buy trust somebody: 0 for a stranger. */ readonly trust: (ctx: Context, identity: Identity) => number;
   readonly areas: AreaServices;
@@ -122,7 +123,7 @@ function say(ctx: Context, law: TownLawDefinition, npc: Npc, word: TownWord, tic
 
 // ---- What a player asks for ----
 
-type InRoom = Pick<TownGood, 'space' | 'x' | 'y'>;
+type InRoom = Pick<TownGood, 'space' | 'x' | 'y'> & Pick<TownLock, 'loot'>;
 /** Somebody low, with free hands, in reach of a thing or a lock. */
 export function handsBefore<T extends InRoom>(ctx: Context, services: TownServices, find: (law: TownLawDefinition) => T | null) {
   const { registry, law } = lawOf(ctx, services), good = find(law), position = ctx.db.player_position.identity.find(ctx.sender);
@@ -131,7 +132,8 @@ export function handsBefore<T extends InRoom>(ctx: Context, services: TownServic
   if (good === null) throw new SenderError('town_no_such_thing');
   if (services.busyHands(ctx, ctx.sender)) throw new SenderError('hands_occupied');
   if (spaceOf(registry, good.space) !== position.spaceId || !reachesGood(position, good)) throw new SenderError('out_of_range');
-  if (!position.low) throw new SenderError('town_stand_low');
+  // Only what belongs to somebody needs the low walk.
+  if (!position.low && !wildChest(good)) throw new SenderError('town_stand_low');
   const sought = ctx.db.town_sought.identity.find(ctx.sender);
   if (sought !== null && (sought.stage === 'held' || sought.stage === 'sitting')) throw new SenderError('town_held');
   return { registry, law, good, position };
@@ -301,13 +303,13 @@ export function tickTownLaw(ctx: Context, services: TownServices, env: TownTick)
   // The bars that fill.
   const taking = new Map<number, Position[]>(), hands = new Map<string, Hand>();
   for (const hand of [...ctx.db.town_hand.iter()]) {
-    const key = hand.identity.toHexString(), one = player.get(key), good = townGood(law, hand.good) ?? townLock(law, hand.good), drop = (): void => { ctx.db.town_hand.identity.delete(hand.identity); };
+    const key = hand.identity.toHexString(), one = player.get(key), lock = townLock(law, hand.good), good = townGood(law, hand.good) ?? lock, wild = wildChest(lock), drop = (): void => { ctx.db.town_hand.identity.delete(hand.identity); };
     if (one === undefined || good === null) { drop(); continue; }
     if (hand.stage === 'asked') { if (askedAnswer(hand.sinceTick, tick) === 'forgotten') drop(); continue; }
     if (hand.stage === 'warned') { if (tick >= hand.dueTick) drop(); continue; }
-    if (!one.low || one.moving || one.x !== hand.x || one.y !== hand.y || one.spaceId !== spaceOf(registry, good.space) || services.busyHands(ctx, hand.identity)) { drop(); continue; }
+    if ((!one.low && !wild) || one.moving || one.x !== hand.x || one.y !== hand.y || one.spaceId !== spaceOf(registry, good.space) || services.busyHands(ctx, hand.identity)) { drop(); continue; }
     hands.set(key, hand);
-    taking.set(one.spaceId, [...(taking.get(one.spaceId) ?? []), one]);
+    if (!wild) taking.set(one.spaceId, [...(taking.get(one.spaceId) ?? []), one]);
   }
   const inside = tickPrivateAreas(ctx, services, law, env,
     (one, area) => { const host = peopleIn(ctx, registry, one.spaceId).find(npc => belongs(registry, area, npc.id)); if (host !== undefined) say(ctx, law, host, 'closing', tick); },

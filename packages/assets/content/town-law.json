@@ -932,6 +932,69 @@
         "x": 84,
         "y": 404,
         "owner": "npc:willow_archivist"
+      },
+      {
+        "id": "wild_west_wood",
+        "name": "Old Camp Chest",
+        "lock": "iron",
+        "space": "space:island",
+        "x": 1880,
+        "y": 5726,
+        "loot": "loot:wild_chest_iron"
+      },
+      {
+        "id": "wild_quarry",
+        "name": "Chest in the Ruin",
+        "lock": "iron",
+        "space": "space:island",
+        "x": 5656,
+        "y": 5870,
+        "loot": "loot:wild_chest_iron"
+      },
+      {
+        "id": "wild_grey_moor",
+        "name": "Chest on the Moor",
+        "lock": "iron",
+        "space": "space:island",
+        "x": 7800,
+        "y": 5630,
+        "loot": "loot:wild_chest_iron"
+      },
+      {
+        "id": "wild_giants",
+        "name": "Chest under the Giants",
+        "lock": "brass",
+        "space": "space:island",
+        "x": 8072,
+        "y": 7918,
+        "loot": "loot:wild_chest_brass"
+      },
+      {
+        "id": "wild_headwater",
+        "name": "Chest on the Hill",
+        "lock": "brass",
+        "space": "space:island",
+        "x": 2200,
+        "y": 5710,
+        "loot": "loot:wild_chest_brass"
+      },
+      {
+        "id": "wild_lagoon",
+        "name": "Chest by the Lagoon",
+        "lock": "brass",
+        "space": "space:island",
+        "x": 6888,
+        "y": 8238,
+        "loot": "loot:wild_chest_brass"
+      },
+      {
+        "id": "wild_wreck",
+        "name": "Chest from the Wreck",
+        "lock": "steel",
+        "space": "space:island",
+        "x": 11768,
+        "y": 3342,
+        "loot": "loot:wild_chest_steel"
       }
     ]
   }
