@@ -46,6 +46,7 @@ export const reasons: Record<string, string> = {
   too_close: 'Too close to the other wheel.',
   crooked: 'A trestle goes straight across.',
   no_open_water: 'A trestle needs open water from bank to bank.',
+  under_bridge: 'Only belts, shafts and pipes fit under a belt bridge.',
   no_cliff: 'Point at the edge of a cliff, or at the ground right below it.',
   too_high: 'This cliff is too high for it.',
   dry: 'Place the back of the wheel in water.',
@@ -250,13 +251,13 @@ export class Workshop {
     const { works } = this.read();
     return works.owner === this.owner ? works.machines.find((m) => m.id === this.selection) : undefined;
   }
-  /** What the part has between its two feet, if it stands in two places. All but those on a cliff take two clicks. */
+  /** What the part has between its two feet, if it stands in two places. All but bridges and those on a cliff take two clicks. */
   get span() {
     return this.part === null ? undefined : this.read().site.machines.machines.get(this.part)?.span;
   }
   private get twoClicks() {
     const { span } = this;
-    return span !== undefined && span.kind !== 'cliff';
+    return span !== undefined && span.kind !== 'cliff' && span.kind !== 'bridge';
   }
   /** Whether the first foot is chosen and the second one is not. */
   get halfway() {
@@ -275,7 +276,7 @@ export class Workshop {
   rotate(turns = 1) {
     // Its two ends say how it lies.
     if (this.twoClicks) return;
-    if (this.part !== null && this.span) {
+    if (this.part !== null && this.span?.kind === 'cliff') {
       const ways = this.target ? cliffPlans(this.read(), this.part, this.target).map(({ direction }) => direction) : [];
       const at = ways.indexOf(this.ghost?.plan.direction ?? this.direction);
       this.direction = ways[(at + turns + ways.length) % ways.length] ?? this.direction;
@@ -350,7 +351,7 @@ export class Workshop {
   private plan(snapshot: WorkshopSnapshot): WorkshopPreview | null {
     if (this.part && this.span?.kind === 'cliff')
       return this.target ? onCliff(snapshot, this.part, this.target, this.manual ? this.direction : undefined) : null;
-    if (this.part && this.span) {
+    if (this.part && this.span && this.twoClicks) {
       const { first, target } = this;
       if (first && target && key(first) !== key(target)) return spanning(snapshot, this.part, first, target);
       return first || target ? firstFoot(snapshot, this.part, (first ?? target)!) : null;

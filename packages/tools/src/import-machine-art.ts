@@ -134,7 +134,8 @@ for (const name of names) {
     const footprint: typeof drawn = name === 'ore_mortar' ? [2, 1] : drawn;
     return {
       ...(placed ? { anchor: [x - ((footprint?.[0] ?? 1) - 1) * 8, y] } : {}),
-      placement: { ...placement, footprint, blocksMovement: true },
+      // One steps over a belt bridge as over any belt.
+      placement: { ...placement, footprint, blocksMovement: name !== 'belt_bridge' },
     };
   });
   if (found[1]) await add(`item_${name}`, icon, 'icons', () => ({
