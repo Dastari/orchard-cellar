@@ -160,6 +160,8 @@ export const CASTLE_THINGS: readonly PlacedThing[] = [
   ...[164, 166, 168, 172, 174, 176].flatMap(x => [at(`${F}wall_shutters`, x, 344), at(`${F}wall_shutters_high`, x, 344)]), at(`${F}scaffold`, 175, 345),
   // The gate, the gate over the water, and the stairs to the walls.
   at(`${F}walk_gate`, 148, 359), at(`${F}tower_cone`, 144, 360), at(`${F}tower_round`, 151, 360), at(`${F}gate_water`, 140, 358), at(`${F}stair_long`, 100, 340), at(`${F}stair_long`, 155, 340), at(`${F}stair_long`, 159, 357),
+  // Light at the two great doors, up on the terrace.
+  lamp(134, 344), lamp(142, 344), lamp(102, 346), lamp(108, 346),
   // The great court.
   lamp(125, 348), lamp(133, 346), lamp(143, 346), lamp(155, 348), lamp(145, 351), lamp(150, 351), at('prop_cf_hearth_well', 128, 348), at('prop_garden_bench', 131, 346), at('prop_garden_bench', 146, 346), at('prop_garden_urn', 135, 346), at('prop_garden_urn', 141, 346),
   // Training ground: a ring of low posts, open on four sides, targets, straw men, and what riders and climbers need.
@@ -171,7 +173,7 @@ export const CASTLE_THINGS: readonly PlacedThing[] = [
   // The garden by the small houses.
   at('prop_garden_fountain_jug', 173, 352), ...[[168, 350], [178, 350], [168, 354], [178, 354]].map(([x, y]) => at('prop_garden_yew_cone', x!, y!)), ...[[171, 350], [175, 350], [170, 354], [176, 354]].map(([x, y]) => at('prop_garden_yew_ball', x!, y!)),
   ...[[169, 351], [171, 351]].map(([x, y]) => at('prop_garden_rose_bush_red', x!, y!)), ...[[175, 351], [177, 351]].map(([x, y]) => at('prop_garden_rose_bush_white', x!, y!)), ...[[169, 354], [177, 354]].map(([x, y], i) => at(i === 0 ? 'prop_garden_rose_bush_white' : 'prop_garden_rose_bush_red', x!, y!)),
-  at('prop_garden_bench', 170, 349), at('prop_garden_bench', 176, 349), at('prop_cf_hearth_well', 163, 357), lamp(163, 349), lamp(180, 349), lamp(170, 358), lamp(175, 358),
+  at('prop_garden_bench', 170, 349), at('prop_garden_bench', 176, 349), at('prop_cf_hearth_well', 163, 357), lamp(166, 354), lamp(180, 354), lamp(170, 358), lamp(175, 358),
 ];
 /** Trees inside the walls. They are drawn by the map, and nobody fells them. */
 export const CASTLE_TREES: readonly { readonly art: string; readonly at: Tile }[] = [
