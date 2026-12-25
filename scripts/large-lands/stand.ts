@@ -50,7 +50,7 @@ if (process.argv[1]?.endsWith('stand.ts') === true) {
   const keep = [...hubZones.flatMap(({ hubs, areas }) => [...hubs.map(({ at: [x, y], radius }) => local(x, y, radius + 4)), ...areas.map(({ at: [x, y] }) => local(x, y, 6.5))]), ...plan.places.map(({ at: [x, y] }) => local(x, y, 5)), ...tiles.map(([x, y]) => local(x, y, 2.6)),
     ...work.pieces.filter(({ layer }) => layer === 'objects').map(({ tileX, tileY, asset }) => local(tileX, tileY, asset.endsWith('root_cave') || asset.endsWith('toll_arch') ? 6 : 3)),
     ...sights.pieces.map(({ piece: { tileX, tileY, asset } }): WildKeep => ({ tileX, tileY, radius: reachOf(asset) }))].filter(inside);
-  const rows = rowsInBends(ground), wild = wildOnLand(ground, (x, y) => land[y * width + x] ?? null, keep);
+  const rows = rowsInBends(ground), wild = wildOnLand(ground, (x, y) => land[y * width + x] ?? null, keep, [...work.pieces.filter(({ layer }) => layer === 'objects').map(({ tileX, tileY }) => ({ tileX: tileX - box.left, tileY: tileY - box.top })), ...sights.pieces.map(({ piece }) => piece)]);
 
   // Everything becomes an object; a piece takes the height of its tile.
   const known = new Map(ground.prefabs.map((prefab) => [prefab.id, prefab.revision])), prefabs = [...ground.prefabs], objects: MapObjectInstance[] = [...ground.objects], levels = new Map<number, { piece: (typeof wild)[number]['piece'] }[]>();

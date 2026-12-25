@@ -59,7 +59,7 @@ describe('the pieces of a crossing', () => {
       // Nothing of the boards is left, and each tile one walks on over the water shows something to walk on.
       for (let y = ROAD; y < ROAD + 3; y += 1) for (let x = WEST; x <= EAST; x += 1) expect(laid[`${x},${y}`]?.parts?.some(({ slot }) => slot === 'path:boards') ?? true, `${id} at ${x},${y}`).toBe(false);
       const floor = new Set([...pieces, ...bridges].filter(({ layer }) => layer === 'ground').map(({ tileX, tileY }) => `${tileX},${tileY}`));
-      for (const [x, y] of over) expect([-1, 0, 1].some((dx) => floor.has(`${x + dx},${y}`)) || (id === 'c19' && [-1, 0, 1].some((dx) => floor.has(`${x + dx},${y - 1}`))), `${id} at ${x},${y}`).toBe(true);
+      for (const [x, y] of over) expect([-1, 0, 1].some((dx) => floor.has(`${x + dx},${y}`)) || (id === 'c19' && [-1, 0, 1].some((dx) => [1, 2].some((up) => floor.has(`${x + dx},${y - up}`)))), `${id} at ${x},${y}`).toBe(true);
     }
   });
   it('says which crossing has none yet', () => { expect(workAtCrossings(map, box, { c99: boards }).left).toEqual(['crossing c99 has no pieces yet']); });

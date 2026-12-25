@@ -117,11 +117,9 @@ export function workAtCrossings(document: MapDocumentV3, box: { readonly left: n
     c18: ({ west, east, north, south }) => { beside(still('tor_snow', west - 6, north - 1)); beside(still('cavern_snow', east + 9, south + 5)); beside(moving('organ_ice', east + 8, north - 6)); beside(still('flag_pole_snow', west - 3, south + 4)); beside(still('flag_pole_snow', east + 3, south + 4)); beside(still('torn_tent_snow', west - 6, south + 6)); beside(still('warning_snow', east + 4, south + 7)); },
     // The long bridge; the arch in its middle has fallen, and one climbs over what is left.
     c19: (at) => {
-      const y = at.south - 1, { first, span } = clear(at, false, [y, at.south]); let from = 0; const threes: number[] = []; for (const arch of bridgeSpans(span)) { if (arch === 3) threes.push(from); from += arch; }
+      const y = at.north, { first, span } = clear(at, false, [y, y + 1, y + 2]); let from = 0; const threes: number[] = []; for (const arch of bridgeSpans(span)) { if (arch === 3) threes.push(from); from += arch; }
       if (threes.length === 0) throw new Error('the long bridge has no arch of three'); const gap = threes.sort((a, b) => Math.abs(a + 1.5 - span / 2) - Math.abs(b + 1.5 - span / 2))[0]!;
-      bridges.push(...bridgePieces({ kind: 'stone', place: 'fell', deck: 'fell', along: false, tileX: first, tileY: y, span, width: 2, lanterns: true }).filter(({ tileX }) => tileX < first + gap || tileX > first + gap + 2)); pieces.push(...brokenArchPieces({ tileX: first + gap, tileY: y, state: 'broken' }));
-      // The wall behind the bridge ends beside the way, not on it.
-      for (const x of [first - 1, first + span]) if (way(x, y - 1)) set(x, y - 1, { ...cell(x, at.north - 2)!, elevation: cell(x, y - 1)!.elevation });
+      bridges.push(...bridgePieces({ kind: 'stone', place: 'fell', deck: 'fell', along: false, tileX: first, tileY: y, span, width: 3, lanterns: true }).filter(({ tileX }) => tileX < first + gap || tileX > first + gap + 2)); pieces.push(...brokenArchPieces({ tileX: first + gap, tileY: y, state: 'broken', width: 3 }));
       beside(still('way_post_snow', first - 5, at.north - 2)); beside(still('mason_yard', first - 9, at.north - 3)); beside(still('fallen', first + span + 4, at.south + 3, 2));
     },
   };
