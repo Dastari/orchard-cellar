@@ -88,6 +88,10 @@ const GUARDIANS: Readonly<Record<DelveTheme, string>> = {
 };
 /** Whose creatures live where nobody has written a list yet. */
 const KIN: Readonly<Partial<Record<DelveTheme, 'cave' | 'volcanic' | 'dungeon'>>> = { roots: 'cave', ice: 'cave', drowned: 'dungeon' };
+/** Every ground can lie on every floor, so its creatures are as strong as the floor asks: on the first like those of the
+ * cavern, on the second like those of the caldera, from the third on like those of the crypt. */
+const FLOOR_MEASURE = ['cave', 'volcanic', 'dungeon'] as const;
+const middle = (pool: readonly RogueEnemySpec[], what: 'health' | 'damage'): number => pool.reduce((sum, spec) => sum + spec[what], 0) / pool.length;
 
 /** Strength of the enemies of a room in thousandths, before the size of the group. It keeps rising all the way down. */
 export function delveDifficulty(registry: DelveBalances, roomNumber: number, kind: DelveRoomKind): number {
@@ -107,6 +111,8 @@ export function generateDelveWave(
   const roll = roller(seed, Math.imul(roomNumber + 1, 0x94d049bb) ^ Math.imul(wave + 1, 0x45d9f3b));
   const extra = Math.floor((Math.max(1, members) - 1) / 2);
   const alone = kind === 'treasure' ? 1 : kind === 'boss' ? 1 + wave : kind === 'elite' ? 2 + wave : 3 + Math.floor(roomNumber / 3) + wave;
+  const measure = pools?.get(FLOOR_MEASURE[Math.min(FLOOR_MEASURE.length - 1, delveFloor(roomNumber))]!) ?? pool;
+  const body = middle(measure, 'health') / middle(pool, 'health'), blow = middle(measure, 'damage') / middle(pool, 'damage');
   const count = Math.min(8, alone + (kind === 'treasure' ? 0 : extra));
   const strength = delveDifficulty(registry, roomNumber, kind), health = delveGroupHealthPermille(registry, members), damage = delveGroupDamagePermille(registry, members);
   // The strongest of a pool leads: it is the body of the guardian and of whoever keeps a treasure.
@@ -117,8 +123,8 @@ export function generateDelveWave(
     return {
       ...base,
       displayName: leads ? kind === 'boss' ? GUARDIANS[theme] : 'Keeper of the Hoard' : base.displayName,
-      health: Math.max(1, Math.round(base.health * strength / 1_000 * health / 1_000 * (leads ? kind === 'boss' ? 5 : 3 : 1))),
-      damage: Math.max(1, Math.round(base.damage * strength / 1_000 * damage / 1_000)),
+      health: Math.max(1, Math.round(base.health * body * strength / 1_000 * health / 1_000 * (leads ? kind === 'boss' ? 5 : 3 : 1))),
+      damage: Math.max(1, Math.round(base.damage * blow * strength / 1_000 * damage / 1_000)),
     };
   });
 }

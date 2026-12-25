@@ -224,6 +224,16 @@ describe('a run', () => {
       expect(generateDelveWave(9, 3, kind, theme, wave, 6, registry).length).toBeLessThanOrEqual(8);
     }
   });
+  it('asks the same of everybody on a floor, whatever ground a chart chose', () => {
+    const registry = bootstrapContentRegistry();
+    const weight = (theme: (typeof DELVE_THEMES)[number], room: number): number => {
+      let sum = 0; for (let seed = 0; seed < 240; seed += 1) for (const enemy of generateDelveWave(seed, room, 'combat', theme, 0, 1, registry)) sum += enemy.health * enemy.damage;
+      return sum;
+    };
+    for (const room of [0, 9, 20]) {
+      const all = DELVE_THEMES.map((theme) => weight(theme, room)); expect(Math.max(...all) / Math.min(...all), `room ${room + 1}`).toBeLessThan(1.45);
+    }
+  });
   it('pays better the deeper one goes, and only the deep vaults hold relics', () => {
     const registry = bootstrapContentRegistry();
     expect([0, 8, 16].map((room) => delveFindRolls(registry, 'guardian', 'boss', room + 3))).toEqual([1, 2, 3]);

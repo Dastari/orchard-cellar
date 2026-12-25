@@ -115,6 +115,117 @@
             700
           ]
         ]
+      ],
+      [
+        "roots",
+        [
+          [
+            "skeleton",
+            "Rootbound Skeleton",
+            "m",
+            9,
+            9,
+            860
+          ],
+          [
+            "slime_small_green",
+            "Moss Slime",
+            "m",
+            6,
+            6,
+            760
+          ],
+          [
+            "slime_big_green",
+            "Hollow Slime",
+            "m",
+            13,
+            10,
+            640
+          ],
+          [
+            "skeleton_mage",
+            "Hollow Mage",
+            "g",
+            7,
+            8,
+            760
+          ]
+        ]
+      ],
+      [
+        "ice",
+        [
+          [
+            "skeleton_swordman",
+            "Frozen Blade",
+            "m",
+            10,
+            9,
+            860
+          ],
+          [
+            "skeleton_bowman",
+            "Frozen Bowman",
+            "r",
+            7,
+            8,
+            740
+          ],
+          [
+            "slime_small",
+            "Rime Slime",
+            "m",
+            6,
+            6,
+            720
+          ],
+          [
+            "slime_big",
+            "Great Rime Slime",
+            "m",
+            14,
+            10,
+            620
+          ]
+        ]
+      ],
+      [
+        "drowned",
+        [
+          [
+            "skeleton",
+            "Drowned Skeleton",
+            "m",
+            13,
+            11,
+            820
+          ],
+          [
+            "skeleton_swordman",
+            "Drowned Blade",
+            "m",
+            15,
+            12,
+            960
+          ],
+          [
+            "skeleton_mage",
+            "Drowned Mage",
+            "g",
+            11,
+            12,
+            760
+          ],
+          [
+            "slime_small",
+            "Water Slime",
+            "m",
+            9,
+            8,
+            780
+          ]
+        ]
       ]
     ]
   },
@@ -226,7 +337,9 @@
     "npcKind": "slime_small_red",
     "aliases": [
       "slime_small",
-      "slime_big"
+      "slime_big",
+      "slime_small_green",
+      "slime_big_green"
     ],
     "health": 36,
     "damageCenti": 600,
