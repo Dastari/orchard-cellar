@@ -2,6 +2,8 @@ import { Identity } from 'spacetimedb';
 import { describe, expect, it, vi } from 'vitest';
 import { bootstrapContentRegistry, parseContentDefinition, TILE_SIZE_FIXED as T, type ContentRegistry, type HearthEnemyProfile } from '@orchard/sim';
 vi.mock('spacetimedb/server', () => ({ table: () => ({}), t: new Proxy({}, { get: () => () => ({ primaryKey: () => ({}) }) }) }));
+import { placeSubject } from './spell-guards.js';
+import { playerSubject, setSpellState } from './spell-state.js';
 import { fightPace, fightTakes, movementProfile, stepAbility, stepPatches, takeTurn, type FightGround } from './enemy-abilities.js';
 
 type Row = Record<string, unknown>;
@@ -10,6 +12,7 @@ function table(key: string) {
   const by = { find: (id: unknown) => rows.get(String(id)) ?? null, delete: (id: unknown) => rows.delete(String(id)), update: (row: Row) => { rows.set(String(row[key]), row); return row; } };
   return { rows, id: by, npcId: by, identity: by, insert: by.update,
     by_encounter: { filter: (id: string) => [...rows.values()].filter(row => row.encounterId === id) },
+    by_space: { filter: (spaceId: number) => [...rows.values()].filter(row => row.spaceId === spaceId) },
     by_target: { filter: (id: Identity) => [...rows.values()].filter(row => (row.targetIdentity as Identity).isEqual(id)) } };
 }
 const base = { kind: 'combat_ability', schemaVersion: 1, name: 'Test', reachTiles: 4, windUpTicks: 12, activeTicks: 4, recoveryTicks: 10, cooldownTicks: 100 };
@@ -18,7 +21,7 @@ const base = { kind: 'combat_ability', schemaVersion: 1, name: 'Test', reachTile
 function fight(abilities: Record<string, object>, enemy: Partial<HearthEnemyProfile> = {}) {
   const rows = Object.entries(abilities).map(([slug, fields]) => parseContentDefinition('combat_ability', { ...base, id: `combat_ability:${slug}`, ...fields }));
   const registry = { ...bootstrapContentRegistry(), combatAbilities: new Map(rows.map(row => [row.id, row])) } as unknown as ContentRegistry;
-  const db = { enemy_fight: table('npcId'), enemy_patch: table('id'), enemy_attack: table('npcId'), outdoor_enemy_profile: table('npcId'), world_npc: table('id'), player_position: table('identity'), outdoor_encounter: table('id') };
+  const db = { enemy_fight: table('npcId'), enemy_patch: table('id'), enemy_attack: table('npcId'), outdoor_enemy_profile: table('npcId'), world_npc: table('id'), player_position: table('identity'), outdoor_encounter: table('id'), spell_state: table('id') };
   const who = (letter: string) => Identity.fromString(letter.repeat(64)), player = { identity: who('a'), x: 2 * T, y: 0, spaceId: 0 };
   db.player_position.insert(player as Row);
   db.world_npc.insert({ id: 5n, health: 100, x: 0, y: 0, homeX: 0, homeY: 0, spaceId: 0, chunkX: 0, chunkY: 0, facing: 'down', moving: false, wanderDirection: 'alert' });
@@ -167,5 +170,22 @@ describe('a boss goes through its phases', () => {
     const authored = { behavior: { engine: 'pursue', minimumAttackRangeTiles: 0, repositionTicks: 0 } } as HearthEnemyProfile;
     expect(movementProfile(authored, { name: 'Two', abilities: [], movement: 'keep_away' }).behavior).toMatchObject({ engine: 'kite', retreatBelowTiles: 3 });
     expect(movementProfile(authored, { name: 'Two', abilities: [] })).toBe(authored);
+  });
+});
+
+describe('spells of a player against abilities that fly', () => {
+  const arrow = { form: 'shot', widthTiles: 1, hit: { damagePermille: 1500, pushTiles: 1, status: { kind: 'chilled', ticks: 40 } } } as const;
+  const state = (f: ReturnType<typeof fight>, subject: string, kind: 'shelled' | 'mirrored', amount: number) => setSpellState(f.db as never, { subject, kind, spaceId: 0, owner: f.player.identity, amount, since: 0n, until: 10_000n });
+  it('stops them at a dome, and they leave nothing behind; a blow with the body goes through', () => {
+    const bare = fight({ arrow }); bare.run(100, 130); expect(bare.struck).toHaveLength(1); expect(bare.afflicted).toHaveLength(1);
+    const f = fight({ arrow }); state(f, placeSubject('dome', 0, { x: 2 * T, y: 0 }), 'shelled', T); f.run(100, 130);
+    expect([f.struck, f.shoved, f.afflicted]).toEqual([[], [], []]);
+    const near = fight({ sweep: { form: 'arc', degrees: 120, hit: { damagePermille: 1000 } } }); state(near, placeSubject('dome', 0, { x: 2 * T, y: 0 }), 'shelled', T); near.run(100, 130);
+    expect(near.struck).toHaveLength(1);
+  });
+  it('sends one back with a mirror, as strong as it came', () => {
+    const f = fight({ arrow }); state(f, playerSubject(f.player.identity), 'mirrored', 2); f.run(100, 130);
+    expect(f.struck).toEqual([]); expect(f.db.spell_state.id.find('npc:5|rebound')).toMatchObject({ amount: 1500, owner: f.player.identity });
+    expect(f.db.spell_state.id.find(`${playerSubject(f.player.identity)}|mirrored`)).toMatchObject({ amount: 1 });
   });
 });

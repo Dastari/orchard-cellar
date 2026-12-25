@@ -3,6 +3,10 @@ import { coinPurseFromBronze } from '@orchard/sim';
 
 export const GENERAL_CHAT_CHANNEL_ID = 1n;
 export const GENERAL_CHAT_CHANNEL_SLUG = 'general';
+/** The number of a new channel. The general one took number 1 by hand, and the count of the table begins at 1 too:
+    left to count for itself, the table refuses the first other channel of a world, every time. */
+export const nextChatChannelId = (channels: Iterable<{ readonly id: bigint }>): bigint => (
+  [...channels].reduce((most, { id }) => id > most ? id : most, GENERAL_CHAT_CHANNEL_ID) + 1n);
 export const CHAT_MESSAGE_MAX_CODE_POINTS = 240;
 export const CHAT_CHANNEL_NAME_MAX_CODE_POINTS = 24;
 export const CHAT_CHANNEL_HISTORY_LIMIT = 200;

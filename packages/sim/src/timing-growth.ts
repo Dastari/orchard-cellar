@@ -18,7 +18,7 @@ export interface TreeTimingSource {
   readonly health: number; readonly raining: boolean; readonly phaseSeed: number;
 }
 export interface FruitTimingSource {
-  readonly kind: 'fruit'; readonly resource: OrchardHarvestResource; readonly harvest: FruitHarvest;
+  readonly kind: 'fruit'; readonly resource: OrchardHarvestResource; readonly harvest: FruitHarvest; readonly calendarOffset?: bigint;
 }
 export interface StatefulTimingSource {
   readonly kind: 'stateful'; readonly components: StatefulComponentSet;
@@ -76,9 +76,9 @@ export function projectGrowthTiming(source: GrowthTimingSource, now: bigint): Ti
   }
   if (source.kind === 'fruit') {
     // Fruit ripens one by one: the timing is that of the next one, also while others hang there.
-    const status = orchardFruitStatus(source.resource, source.harvest, now);
+    const status = orchardFruitStatus(source.resource, source.harvest, now, source.calendarOffset);
     const grows = status === 'ok' || status === 'fruit_ripening';
-    const next = grows ? nextFruitTick(source.resource, source.harvest, now) : null;
+    const next = grows ? nextFruitTick(source.resource, source.harvest, now, source.calendarOffset) : null;
     const ready = grows && next === null;
     return { status: ready ? 'ready' : grows ? 'running' : 'blocked',
       reason: ready ? 'harvest' : grows ? 'ripening' : status,

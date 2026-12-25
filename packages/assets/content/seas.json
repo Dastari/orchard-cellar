@@ -1,0 +1,548 @@
+[
+  {
+    "id": "sea:home_waters",
+    "kind": "sea",
+    "schemaVersion": 1,
+    "name": "Home Waters",
+    "space": "space:island",
+    "streams": [
+      {
+        "id": "harbour_road",
+        "name": "Harbour Road",
+        "open": true,
+        "printed": true,
+        "halfWidth": 8,
+        "gain": 300,
+        "line": [
+          [
+            243,
+            512
+          ],
+          [
+            240,
+            470
+          ],
+          [
+            240,
+            420
+          ],
+          [
+            246,
+            360
+          ],
+          [
+            256,
+            318
+          ]
+        ]
+      },
+      {
+        "id": "north_road",
+        "name": "North Road",
+        "open": true,
+        "halfWidth": 8,
+        "gain": 300,
+        "line": [
+          [
+            254,
+            290
+          ],
+          [
+            282,
+            274
+          ],
+          [
+            330,
+            264
+          ],
+          [
+            390,
+            260
+          ],
+          [
+            428,
+            261
+          ]
+        ]
+      },
+      {
+        "id": "cinder_road",
+        "name": "Cinder Road",
+        "open": true,
+        "halfWidth": 8,
+        "gain": 300,
+        "line": [
+          [
+            462,
+            262
+          ],
+          [
+            510,
+            250
+          ],
+          [
+            560,
+            238
+          ],
+          [
+            612,
+            230
+          ]
+        ]
+      },
+      {
+        "id": "homeward_road",
+        "name": "Homeward Road",
+        "open": true,
+        "halfWidth": 9,
+        "gain": 300,
+        "line": [
+          [
+            596,
+            196
+          ],
+          [
+            540,
+            208
+          ],
+          [
+            480,
+            224
+          ],
+          [
+            420,
+            228
+          ],
+          [
+            340,
+            230
+          ],
+          [
+            276,
+            242
+          ],
+          [
+            236,
+            268
+          ],
+          [
+            224,
+            310
+          ],
+          [
+            226,
+            356
+          ]
+        ]
+      },
+      {
+        "id": "outbound_road",
+        "name": "Outbound Road",
+        "open": false,
+        "halfWidth": 9,
+        "gain": 300,
+        "line": [
+          [
+            440,
+            200
+          ],
+          [
+            430,
+            150
+          ],
+          [
+            410,
+            80
+          ],
+          [
+            398,
+            10
+          ],
+          [
+            396,
+            -60
+          ]
+        ]
+      },
+      {
+        "id": "inbound_road",
+        "name": "Inbound Road",
+        "open": false,
+        "halfWidth": 9,
+        "gain": 300,
+        "line": [
+          [
+            430,
+            -60
+          ],
+          [
+            440,
+            0
+          ],
+          [
+            462,
+            80
+          ],
+          [
+            478,
+            150
+          ],
+          [
+            480,
+            200
+          ]
+        ]
+      }
+    ],
+    "swells": [
+      {
+        "id": "northern_water",
+        "name": "Northern Water",
+        "open": true,
+        "halfWidth": 120,
+        "fade": 80,
+        "fair": 350,
+        "foul": 1000,
+        "line": [
+          [
+            -64,
+            20
+          ],
+          [
+            960,
+            20
+          ]
+        ]
+      }
+    ],
+    "grounds": [
+      {
+        "id": "harbour_bank",
+        "name": "Harbour Bank",
+        "at": [
+          196,
+          506
+        ],
+        "radius": 11,
+        "seasons": [
+          "spring",
+          "summer"
+        ],
+        "from": 5,
+        "until": 12
+      },
+      {
+        "id": "sound_bank",
+        "name": "Sound Bank",
+        "at": [
+          290,
+          212
+        ],
+        "radius": 10,
+        "seasons": [
+          "spring",
+          "autumn"
+        ],
+        "from": 15,
+        "until": 21
+      },
+      {
+        "id": "north_bank",
+        "name": "North Bank",
+        "at": [
+          360,
+          180
+        ],
+        "radius": 14,
+        "seasons": [
+          "summer",
+          "autumn"
+        ],
+        "from": 4,
+        "until": 10
+      },
+      {
+        "id": "quay_bank",
+        "name": "Quay Bank",
+        "at": [
+          548,
+          300
+        ],
+        "radius": 11,
+        "seasons": [
+          "summer",
+          "winter"
+        ],
+        "from": 16,
+        "until": 22
+      },
+      {
+        "id": "night_bank",
+        "name": "Night Bank",
+        "at": [
+          630,
+          310
+        ],
+        "radius": 12,
+        "seasons": [
+          "autumn",
+          "winter"
+        ],
+        "from": 20,
+        "until": 4
+      },
+      {
+        "id": "south_bank",
+        "name": "South Bank",
+        "at": [
+          440,
+          600
+        ],
+        "radius": 14,
+        "seasons": [
+          "winter",
+          "spring"
+        ],
+        "from": 8,
+        "until": 16
+      },
+      {
+        "id": "far_bank",
+        "name": "Far Bank",
+        "at": [
+          550,
+          110
+        ],
+        "radius": 14,
+        "seasons": [
+          "spring",
+          "summer",
+          "autumn",
+          "winter"
+        ],
+        "from": 7,
+        "until": 19
+      }
+    ],
+    "buoys": [
+      {
+        "at": [
+          228,
+          402
+        ],
+        "side": "port"
+      },
+      {
+        "at": [
+          228,
+          391
+        ],
+        "side": "starboard"
+      },
+      {
+        "at": [
+          236,
+          403
+        ],
+        "side": "port"
+      },
+      {
+        "at": [
+          236,
+          390
+        ],
+        "side": "starboard"
+      },
+      {
+        "at": [
+          449,
+          279
+        ],
+        "side": "port"
+      },
+      {
+        "at": [
+          436,
+          277
+        ],
+        "side": "starboard"
+      },
+      {
+        "at": [
+          450,
+          266
+        ],
+        "side": "port"
+      },
+      {
+        "at": [
+          434,
+          266
+        ],
+        "side": "starboard"
+      },
+      {
+        "at": [
+          638,
+          224
+        ],
+        "side": "port"
+      },
+      {
+        "at": [
+          652,
+          226
+        ],
+        "side": "starboard"
+      },
+      {
+        "at": [
+          246,
+          514
+        ],
+        "side": "port"
+      },
+      {
+        "at": [
+          234,
+          514
+        ],
+        "side": "starboard"
+      },
+      {
+        "at": [
+          222,
+          300
+        ],
+        "side": "starboard"
+      },
+      {
+        "at": [
+          270,
+          284
+        ],
+        "side": "port"
+      },
+      {
+        "at": [
+          612,
+          222
+        ],
+        "side": "starboard"
+      }
+    ],
+    "beacons": [
+      {
+        "id": "willow_light",
+        "name": "Willow Light",
+        "at": [
+          213,
+          379
+        ],
+        "up": 92,
+        "reach": 24,
+        "turn": 14
+      }
+    ],
+    "passages": [
+      {
+        "id": "harbour_packet",
+        "name": "Harbour Packet",
+        "open": true,
+        "craft": "ship",
+        "look": "trading_ketch",
+        "price": 15,
+        "takes": 42,
+        "waits": 25,
+        "places": 8,
+        "ends": [
+          {
+            "name": "Willowharbour",
+            "at": [
+              219,
+              400
+            ]
+          },
+          {
+            "name": "the North Quay",
+            "at": [
+              442,
+              291
+            ]
+          }
+        ],
+        "legs": [
+          {
+            "space": "space:island",
+            "line": [
+              [
+                223,
+                402
+              ],
+              [
+                223,
+                396
+              ],
+              [
+                231,
+                388
+              ],
+              [
+                232,
+                373
+              ],
+              [
+                318,
+                288
+              ],
+              [
+                328,
+                284
+              ],
+              [
+                338,
+                284
+              ],
+              [
+                353,
+                274
+              ],
+              [
+                440,
+                274
+              ],
+              [
+                446,
+                281
+              ],
+              [
+                446,
+                291
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "lairs": [
+      {
+        "id": "night_water",
+        "name": "Sea Serpent",
+        "open": true,
+        "at": [
+          505,
+          70
+        ],
+        "radius": 60,
+        "from": 20,
+        "until": 5,
+        "health": 260,
+        "hurt": 2,
+        "rams": 4,
+        "experience": 160,
+        "spent": 1,
+        "slain": 3
+      }
+    ]
+  }
+]
