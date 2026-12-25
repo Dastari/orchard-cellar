@@ -60,8 +60,8 @@ describe('work at a bench', () => {
   });
 
   it('keeps the finest goods for those who have learnt the trade', () => {
-    for (const [id, needed] of [['fine_saddle', 5], ['masters_saddle', 11]] as const) {
-      const ranks = (count: number) => { let left = count; return Object.fromEntries(SKILL_NODE_DEFINITIONS.filter(({ specialization }) => specialization === 'leather').map(({ id: node, maxRank }) => { const take = Math.min(left, maxRank); left -= take; return [node, take]; })); };
+    for (const [id, needed, trade] of [['fine_saddle', 5, 'leather'], ['masters_saddle', 11, 'leather'], ['fine_cushion', 5, 'tailoring'], ['masters_tapestry', 11, 'tailoring'], ['fine_brooch', 5, 'jewels'], ['masters_egg', 9, 'jewels']] as const) {
+      const ranks = (count: number) => { let left = count; return Object.fromEntries(SKILL_NODE_DEFINITIONS.filter(({ specialization }) => specialization === trade).map(({ id: node, maxRank }) => { const take = Math.min(left, maxRank); left -= take; return [node, take]; })); };
       expect(runtimeRecipeSkillSatisfied(registry, id, ranks(needed - 1))).toBe(false);
       expect(runtimeRecipeSkillSatisfied(registry, id, ranks(needed))).toBe(true);
     }
@@ -74,8 +74,18 @@ describe('the coins of the trades', () => {
       const { brings, costs } = worth(made, ranks);
       return brings > costs ? [`${made.id}: ${brings} > ${costs}`] : [];
     }));
-    // A hide becomes leather with time, as it does in the barrel: see the next test.
-    expect(loops.filter((line) => !/^(leather_vat|soft_leather|sole_leather):/u.test(line))).toEqual([]);
+    // A hide becomes leather with time, as it does in the barrel: see the next test. String is twisted fiber, which no
+    // shop sells, at the wheel as by hand.
+    expect(loops.filter((line) => !/^(leather_vat|soft_leather|sole_leather|spin_string):/u.test(line))).toEqual([]);
+    expect(worth(recipe('spin_string'), MASTER).brings).toBe(worth(recipe('string'), {}).brings);
+  });
+
+  it('makes no coins at the anvil or the workbench either: no skill turns an honest piece into a coin machine', () => {
+    const turned = recipes.filter(({ trade }) => trade !== undefined).filter((made) => {
+      const plain = worth(made, {}), master = worth(made, MASTER);
+      return plain.brings <= plain.costs && master.brings > master.costs;
+    });
+    expect(turned.map(({ id }) => id)).toEqual([]);
   });
 
   it('pays the same for a hide from the vat as for one from the barrel, and a tanner\'s skill adds less than a tenth', () => {
