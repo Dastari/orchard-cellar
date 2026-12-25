@@ -205,6 +205,15 @@
     "description": "Thousandths of full Health that forcing a gate costs."
   },
   {
+    "id": "balance:delve_hall_trap_permille",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "delve",
+    "value": 600,
+    "unit": "count",
+    "description": "How much of its usual blow a trap has in the hall of a guardian, where one fights beside it, in thousandths."
+  },
+  {
     "id": "balance:delve_keeper_permille",
     "kind": "balance",
     "schemaVersion": 1,
@@ -275,15 +284,6 @@
     "value": 110,
     "unit": "count",
     "description": "Thousandths of full Health floor spikes take."
-  },
-  {
-    "id": "balance:delve_hall_trap_permille",
-    "kind": "balance",
-    "schemaVersion": 1,
-    "group": "delve",
-    "value": 600,
-    "unit": "count",
-    "description": "How much of its usual blow a trap has in the hall of a guardian, where one fights beside it, in thousandths."
   },
   {
     "id": "balance:delve_stones_permille",

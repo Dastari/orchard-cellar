@@ -4007,6 +4007,24 @@
     }
   },
   {
+    "id": "item:delve_chart_caps",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Chart: Glowcap Hollow",
+    "icon": {
+      "asset": "icon_item_delve_chart_caps"
+    },
+    "quality": "uncommon",
+    "maxStack": 10,
+    "tags": [
+      "item.delve_chart"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 25
+    }
+  },
+  {
     "id": "item:delve_chart_cave",
     "kind": "item",
     "schemaVersion": 1,
@@ -4067,24 +4085,6 @@
     "displayName": "Chart: Ice Cave",
     "icon": {
       "asset": "icon_item_delve_chart_ice"
-    },
-    "quality": "uncommon",
-    "maxStack": 10,
-    "tags": [
-      "item.delve_chart"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 25
-    }
-  },
-  {
-    "id": "item:delve_chart_caps",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Chart: Glowcap Hollow",
-    "icon": {
-      "asset": "icon_item_delve_chart_caps"
     },
     "quality": "uncommon",
     "maxStack": 10,
@@ -5778,6 +5778,66 @@
     "economy": {
       "buy": null,
       "sell": 10
+    }
+  },
+  {
+    "id": "item:furniture_delve_amber_lamp",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Amber Lamp",
+    "icon": {
+      "asset": "prop_delve_amber_lamp"
+    },
+    "quality": "uncommon",
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 230
+    }
+  },
+  {
+    "id": "item:furniture_delve_rime_lamp",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Rime Lamp",
+    "icon": {
+      "asset": "prop_delve_rime_lamp"
+    },
+    "quality": "uncommon",
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 520
+    }
+  },
+  {
+    "id": "item:furniture_delve_spore_lamp",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Spore Lamp",
+    "icon": {
+      "asset": "prop_delve_spore_lamp"
+    },
+    "quality": "uncommon",
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "furniture"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 130
     }
   },
   {
@@ -12137,66 +12197,6 @@
     "economy": {
       "buy": null,
       "sell": 170
-    }
-  },
-  {
-    "id": "item:furniture_delve_rime_lamp",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Rime Lamp",
-    "icon": {
-      "asset": "prop_delve_rime_lamp"
-    },
-    "quality": "uncommon",
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 520
-    }
-  },
-  {
-    "id": "item:furniture_delve_spore_lamp",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Spore Lamp",
-    "icon": {
-      "asset": "prop_delve_spore_lamp"
-    },
-    "quality": "uncommon",
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 130
-    }
-  },
-  {
-    "id": "item:furniture_delve_amber_lamp",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Amber Lamp",
-    "icon": {
-      "asset": "prop_delve_amber_lamp"
-    },
-    "quality": "uncommon",
-    "maxStack": 16,
-    "tags": [
-      "item.placeable",
-      "item.crafted",
-      "furniture"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 230
     }
   },
   {
@@ -21308,6 +21308,26 @@
     }
   },
   {
+    "id": "item:lantern_spore",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Lantern Spore",
+    "icon": {
+      "asset": "icon_item_lantern_spore"
+    },
+    "quality": "uncommon",
+    "maxStack": 99,
+    "tags": [
+      "item.resource",
+      "material.raw",
+      "material.crystal"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 40
+    }
+  },
+  {
     "id": "item:leaf_blade",
     "kind": "item",
     "schemaVersion": 1,
@@ -25884,26 +25904,6 @@
     "displayName": "Rime Crystal",
     "icon": {
       "asset": "icon_item_rime_crystal"
-    },
-    "quality": "uncommon",
-    "maxStack": 99,
-    "tags": [
-      "item.resource",
-      "material.raw",
-      "material.crystal"
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 40
-    }
-  },
-  {
-    "id": "item:lantern_spore",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Lantern Spore",
-    "icon": {
-      "asset": "icon_item_lantern_spore"
     },
     "quality": "uncommon",
     "maxStack": 99,
