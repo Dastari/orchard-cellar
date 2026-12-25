@@ -12,7 +12,7 @@ import type { BoundedChunkTerrainStore } from '@orchard/engine/bounded-chunk-ter
 import { chunkWindowForView, chunkWindowPinBounds } from '@orchard/engine/chunk-terrain-window';
 import {
   CAMP_NOTICE, INPUT_REFRESH_STEPS, REMOTE_SNAPSHOT_CAPACITY, CONTAINER_CELL_INVENTORY_PROTOCOL_VERSION,
-  SURVIVAL_CHUNK_TILES, SURVIVAL_WORLD_SIZE, TILE_SIZE_FIXED, TILE_SIZE_PIXELS, TOPSIDE_SPACE_ID,
+  SURVIVAL_CHUNK_TILES, SURVIVAL_WORLD_SIZE, TILE_SIZE_FIXED, TILE_SIZE_PIXELS, hasPublishedGround, TOPSIDE_SPACE_ID,
   collisionCellIndex, instanceSpaceRowFor,
   runtimeResourcePerception,
   runtimeChestObjectDefinition,
@@ -74,7 +74,6 @@ import {
   topsideDynamicQueryCount,
   topsideDynamicWindowBounds,
   topsideStaticWindowBounds,
-  topsideWindowCoversWillowCart,
   type TileBounds,
   type TopsideStaticRetentionSnapshot,
   type TopsideWindowBounds,
@@ -508,6 +507,8 @@ export class OverworldConnection {
   }
   /** Topside tile bounds to pin, derived from the camera's chunk window (static world S4c). */
   private chunkPin: ChunkView | null = null;
+  /** The space the pin belongs to: the camera of one land says nothing about another. */
+  private chunkPinSpace = TOPSIDE_SPACE_ID;
   private connected = false;
   private error: string | null = null;
   private identity: Identity | null = null;
@@ -1235,7 +1236,7 @@ export class OverworldConnection {
    */
   setChunkPin(bounds: ChunkView | null): void {
     if (bounds === this.chunkPin || (bounds !== null && this.chunkPin !== null && bounds.every((value, index) => value === this.chunkPin![index]))) return;
-    this.chunkPin = bounds;
+    this.chunkPin = bounds; this.chunkPinSpace = this.ownSpaceId;
     const connection = this.connection, position = this.ownPosition();
     if (connection !== null && position !== null && this.currentConnection(connection)) this.updateChunkRuntime(connection, position);
   }
@@ -1256,13 +1257,15 @@ export class OverworldConnection {
   /** The camera window's pin on topside; before the first topside frame, and in other
    * spaces, the same 5 x 5 chunk window centred on the player. */
   private chunkPinFor(position: PlayerPosition): ChunkView {
-    if (this.chunkPin !== null && position.spaceId === TOPSIDE_SPACE_ID) return this.chunkPin;
+    const space = clientSpaceDefinition(this.content.state.registry, position.spaceId, undefined);
+    if (this.chunkPin !== null && position.spaceId === this.chunkPinSpace && (space === undefined ? position.spaceId === TOPSIDE_SPACE_ID : hasPublishedGround(space))) return this.chunkPin;
     const x = Math.floor(position.x / TILE_SIZE_FIXED), y = Math.floor(position.y / TILE_SIZE_FIXED);
-    return chunkWindowPinBounds(chunkWindowForView({ minX: x, minY: y, maxX: x, maxY: y }, SURVIVAL_WORLD_SIZE, SURVIVAL_WORLD_SIZE));
+    const size = space?.generator === 'land' ? space.sizeTiles : SURVIVAL_WORLD_SIZE;
+    return chunkWindowPinBounds(chunkWindowForView({ minX: x, minY: y, maxX: x, maxY: y }, size, size));
   }
 
   topsideFogState(): TopsideFogNetworkState {
-    const active = this.ownSpaceId === TOPSIDE_SPACE_ID
+    const active = this.publishedGround(this.ownSpaceId)
       && (this.topsideDynamicWindow !== null || this.topsideStaticRetention.active !== null);
     return {
       active,
@@ -1287,7 +1290,7 @@ export class OverworldConnection {
       const position = this.ownPosition();
       // Topside exploration fog is centered on the local player with a fixed 24-tile sight radius,
       // independent of camera zoom or viewport dimensions.
-      if (position !== null && position.spaceId !== TOPSIDE_SPACE_ID && this.connection !== null) {
+      if (position !== null && !this.publishedGround(position.spaceId) && this.connection !== null) {
         this.subscribeRegion(this.connection, position, true);
       }
     }, RADIUS_SETTLE_MS);
@@ -1865,6 +1868,8 @@ export class OverworldConnection {
   leaveLodestone(): Promise<void> { return this.reducer(connection => connection.reducers.leaveLodestone({})); }
   travelLandReady(cast: bigint): Promise<void> { return this.reducer(connection => connection.reducers.travelLandReady({ cast })); }
   prefetchLand(tileX: number, tileY: number): Promise<void> { return this.chunkRuntime?.prefetch(tileX, tileY) ?? Promise.resolve(); }
+  /** The sea beyond the line one sails towards; false until its publication is known. */
+  prefetchSea(spaceId: number, tileX: number, tileY: number): boolean { return this.connection !== null && this.chunkRuntime?.prefetchBeyond(this.connection, spaceId, tileX, tileY) === true; }
 
   // ---- spyglass ----
   /** Everybody near who looks through a glass, oneself among them. */
@@ -1875,9 +1880,9 @@ export class OverworldConnection {
   /** The window of the glass goes where the world's own row says that one looks. */
   private followSpyglass(connection: DbConnection): void {
     const position = this.ownPosition(), look = this.identity === null ? null : connection.db.spyglassLook.identity.find(this.identity) ?? null;
-    const size = clientSpaceDefinition(this.content.state.registry, TOPSIDE_SPACE_ID, undefined)?.sizeTiles ?? SURVIVAL_WORLD_SIZE;
-    this.spyglassWindow.follow(look === null || position === null || position.spaceId !== TOPSIDE_SPACE_ID ? null
-      : spyglassViewTile(Math.floor(position.x / TILE_SIZE_FIXED), Math.floor(position.y / TILE_SIZE_FIXED), look.way, size), size);
+    const size = clientSpaceDefinition(this.content.state.registry, position?.spaceId ?? TOPSIDE_SPACE_ID, undefined)?.sizeTiles ?? SURVIVAL_WORLD_SIZE;
+    this.spyglassWindow.follow(look === null || position === null || !this.publishedGround(position.spaceId) ? null
+      : spyglassViewTile(Math.floor(position.x / TILE_SIZE_FIXED), Math.floor(position.y / TILE_SIZE_FIXED), look.way, size), size, position?.spaceId);
   }
 
   private reducer(call: (connection: DbConnection) => Promise<unknown>): Promise<void> {
@@ -2101,6 +2106,11 @@ export class OverworldConnection {
     })).onError(() => { if (!this.currentConnection(connection)) return; this.recovery.fail(this.connectionGeneration, 'self_subscription_failed'); })
       .subscribe(queries);
   }
+  /** The island, or a land beside it: spaces whose ground comes in chunks and that are followed by sight. */
+  private publishedGround(spaceId: number): boolean {
+    const space = spaceId === TOPSIDE_SPACE_ID ? undefined : clientSpaceDefinition(this.content.state.registry, spaceId, undefined);
+    return spaceId === TOPSIDE_SPACE_ID || (space !== undefined && hasPublishedGround(space));
+  }
   private subscribeRegion(connection: DbConnection, position: PlayerPosition, force = false): void {
     if (!this.currentConnection(connection)) return;
     const chunkX = position.chunkX; const chunkY = position.chunkY;
@@ -2110,7 +2120,7 @@ export class OverworldConnection {
       Math.floor(position.y / TILE_SIZE_FIXED),
     ] as const;
     this.updateChunkRuntime(connection, position);
-    if (spaceId === TOPSIDE_SPACE_ID) {
+    if (this.publishedGround(spaceId)) {
       this.subscribeTopsideRegion(connection, position, centerTiles, force);
       return;
     }
@@ -2386,7 +2396,7 @@ export class OverworldConnection {
     this.clearNonTopsideRegionSubscriptions();
     const definition = clientSpaceDefinition(
       this.content.state.registry,
-      TOPSIDE_SPACE_ID,
+      position.spaceId,
       undefined,
     );
     const worldSizeTiles = definition?.sizeTiles ?? SURVIVAL_WORLD_SIZE;
@@ -2439,7 +2449,7 @@ export class OverworldConnection {
     );
     if (needsDynamic) {
       const discoveryQueries = resourceDiscoveryQueries(
-        TOPSIDE_SPACE_ID,
+        position.spaceId,
         position.chunkX,
         position.chunkY,
         worldSizeTiles,
@@ -2468,8 +2478,8 @@ export class OverworldConnection {
     teleport: boolean,
   ): void {
     const windowBounds = topsideStaticWindowBounds(centerTiles[0], centerTiles[1], worldSizeTiles);
-    const staticKey = `static:${TOPSIDE_SPACE_ID}:${windowBounds.centerX},${windowBounds.centerY}:${definitionKey}`;
-    const built = buildTopsideStaticQueries(windowBounds, worldSizeTiles);
+    const staticKey = `static:${position.spaceId}:${windowBounds.centerX},${windowBounds.centerY}:${definitionKey}`;
+    const built = buildTopsideStaticQueries(windowBounds, worldSizeTiles, position.spaceId);
     this.pendingTopsideStaticKey = staticKey;
     this.pendingTopsideStaticQueryCount = built.queryCount;
     this.syncTopsideQueryCounts();
@@ -2494,7 +2504,7 @@ export class OverworldConnection {
       this.pendingTopsideStaticQueryCount = 0;
 
       const current = this.ownPosition();
-      const playerTile = current !== null && current.spaceId === TOPSIDE_SPACE_ID
+      const playerTile = current !== null && current.spaceId === position.spaceId
         ? ([Math.floor(current.x / TILE_SIZE_FIXED), Math.floor(current.y / TILE_SIZE_FIXED)] as const)
         : centerTiles;
       const evicted = this.topsideStaticRetention.promoteActive(
@@ -2513,7 +2523,7 @@ export class OverworldConnection {
       this.scheduleTopsideStaticExpiry();
 
       this.region = [position.chunkX, position.chunkY];
-      this.subscribedSpaceId = TOPSIDE_SPACE_ID;
+      this.subscribedSpaceId = position.spaceId;
       this.subscribedSpaceDefinitionKey = definitionKey;
       this.subscribedCenterTiles = centerTiles;
       this.topsideStaticHydrated = true;
@@ -2554,8 +2564,8 @@ export class OverworldConnection {
     discoveryQueries: readonly ReturnType<typeof tables.worldResource.where>[],
   ): void {
     const windowBounds = topsideDynamicWindowBounds(centerTiles[0], centerTiles[1], worldSizeTiles);
-    const dynamicKey = `dynamic:${TOPSIDE_SPACE_ID}:${windowBounds.centerX},${windowBounds.centerY}:${definitionKey}`;
-    const built = buildTopsideDynamicQueries(windowBounds, discoveryQueries);
+    const dynamicKey = `dynamic:${position.spaceId}:${windowBounds.centerX},${windowBounds.centerY}:${definitionKey}`;
+    const built = buildTopsideDynamicQueries(windowBounds, discoveryQueries, position.spaceId);
     this.pendingTopsideDynamicKey = dynamicKey;
     this.pendingTopsideDynamicQueryCount = built.queryCount;
     this.syncTopsideQueryCounts();
@@ -2584,10 +2594,10 @@ export class OverworldConnection {
       this.topsideDynamicAuxiliarySubscription = nextAuxiliary;
       this.topsideDynamicWindow = windowBounds;
       this.topsideDynamicDefinitionKey = definitionKey;
-      this.topsideDynamicIncludesWillowCart = topsideWindowCoversWillowCart(windowBounds.tileBounds);
+      this.topsideDynamicIncludesWillowCart = built.includesWillowCart;
       this.activeTopsideDynamicQueryCount = built.queryCount;
       this.region = [position.chunkX, position.chunkY];
-      this.subscribedSpaceId = TOPSIDE_SPACE_ID;
+      this.subscribedSpaceId = position.spaceId;
       this.subscribedCenterTiles = centerTiles;
 
       if (previousCore?.isActive()) previousCore.unsubscribe();
@@ -3116,7 +3126,8 @@ export class OverworldConnection {
     if (ownRow && row.spaceId !== this.ownSpaceId) {
       this.ownSpaceId = row.spaceId;
       this.clearSpaceScopedCaches();
-      if (row.spaceId !== TOPSIDE_SPACE_ID) this.clearTopsideSubscriptions();
+      // A land and the island number their tiles alike: a window of the one is none of the other.
+      this.clearTopsideSubscriptions();
     }
     this.positions.set(id, row);
     this.positionCommits.push(id, row);

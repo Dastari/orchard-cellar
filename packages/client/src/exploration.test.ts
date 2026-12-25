@@ -16,7 +16,7 @@ import type { TopsideMapRecords } from './topside-map-records.js';
 const origin = { x: 32.5, y: 32.5 };
 const homes: OverworldView['homesteads'] = new KeyedStore();
 const land = (biome = 0, width = 96, originX = 0) =>
-  ({ width, height: 64, originX, biomes: new Uint8Array(width * 64).fill(biome) }) as unknown as TerrainArray;
+  ({ spaceId: TOPSIDE_SPACE_ID, width, height: 64, originX, biomes: new Uint8Array(width * 64).fill(biome) }) as unknown as TerrainArray;
 const map = (house = false) =>
   ({
     prefabs: [

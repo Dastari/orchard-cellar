@@ -237,12 +237,15 @@ export function terrainCollisionForSpace(
       definition.generator === 'debug_flat' ? 'flat' : definition.generator,
       definition.residenceExpansionRank,
     );
+  } else if (definition?.generator === 'land') {
+    // Solid until its publication lies over it, as on the island.
+    collision = { width: definition.sizeTiles, height: definition.sizeTiles, blocked: new Uint8Array(definition.sizeTiles * definition.sizeTiles).fill(1), obstacles: [] };
   } else {
     collision = flatSpaceCollision(1, medium);
   }
   if(definition?.generator==='residence'&&medium==='ground')collision=persistedHearthArchitectureCollision(
     definition.residenceExpansionRank??0,collision,definition.residenceArchitectureJson);
-  if (definition?.generator !== 'island' && runtimeTraversalPolicy(registry) !== null) {
+  if (definition?.generator !== 'island' && definition?.generator !== 'land' && runtimeTraversalPolicy(registry) !== null) {
     if (medium !== 'ground') {
       const ground = terrainCollisionForSpace(registry, spaceId, 'ground', instanceRow, homesteadIsland);
       collision = { ...collision, ...(ground.traversalChannels === undefined ? {} : { traversalChannels: ground.traversalChannels }) };

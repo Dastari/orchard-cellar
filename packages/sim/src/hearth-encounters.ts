@@ -39,6 +39,7 @@ export interface HearthEncounterDefinition {
   readonly id:string;
   readonly definitionId:string;
   readonly runtimeIndex:number;
+  readonly spaceId:number;
   readonly tileX:number;readonly tileY:number;readonly radiusTiles:number;readonly elevation:number;
   readonly activation:'proximity'|'interact';readonly respawnDelayTicks:bigint;
   readonly roles:readonly string[];
@@ -162,7 +163,7 @@ function projectEncounter(registry:ContentRegistry,definition:EncounterContentDe
     summons=Object.freeze({phase:definition.summons.phase,definitionId:enemy.definitionId,kind:enemy.runtimeKind,
       offsets:Object.freeze(definition.summons.offsets.map(offset=>Object.freeze({...offset})))});
   }
-  return Object.freeze({id:definition.runtimeId,definitionId:definition.id,runtimeIndex:definition.runtimeIndex,
+  return Object.freeze({id:definition.runtimeId,definitionId:definition.id,runtimeIndex:definition.runtimeIndex,spaceId:definition.spaceId??0,
     tileX:definition.tileX,tileY:definition.tileY,radiusTiles:definition.radiusTiles,elevation:definition.elevation,
     activation:definition.activation,respawnDelayTicks:BigInt(definition.respawnDelayTicks),roles:definition.roles,
     completionStatistics:Object.freeze((definition.completionStatistics ?? []).map(statistic=>Object.freeze({...statistic}))),

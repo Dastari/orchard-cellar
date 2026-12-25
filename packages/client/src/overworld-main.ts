@@ -183,7 +183,7 @@ import { benchWorkTerms } from '@orchard/sim/bench-work';
 import { HOT_WORK_REACH, metalHeat } from '@orchard/sim/smithing';
 import { TradeBenchFactsMemo } from './content/trade-bench-facts.js';
 import { ammunitionInReach, carriedItemCounts, clientBackpackSlotCapacity, equippedBackpackCapacity, pouchesInReach, reachableCarriedRows } from './backpack-capacity.js';
-import { levelBalance, stepWithStatus, zoneAt, lowWalkSpeedPermille, type TimingProjection, LANTERN_WATCH_TILES, boatSpeedPermille, industrySkillEffects, movePlayerMounted, sailingSkillEffects, windVectorForMode, caveWhispererTarget, discoveryExperience, explorerSkillEffects, keenSensesEntrances, pathfinderSpeedPermille, spaceEntrances, runtimeActivityExperience, cargoAddress, AUTHORITY_TICK_MS, AUTHORITY_HZ, MAIN_HAND_SELECTED_SLOT, selectedSlotCell, compileEquipmentLoadout, itemContainerContentResolver, ACTIVE_EQUIPMENT_SLOT_INDEXES, activeEquipmentSlotAccepts, HUNGER_MAX_CENTI, BASE_BACKPACK_CAPACITY, CHEST_STORAGE_CAPACITY, CROP_WATERING_TICKS, BOW_MAX_CHARGE_MS, BOW_MAX_PROJECTILE_FLIGHT_TICKS, BOW_MAX_TARGET_RANGE_PIXELS, BOW_MIN_TARGET_RANGE_PIXELS, CHEST_INTERACTION_REACH_FIXED, CAMPFIRE_INTERACTION_REACH_FIXED, FIXED_UNITS_PER_PIXEL, INPUT_REFRESH_STEPS, SIM_STEPS_PER_AUTHORITY_TICK, SIM_TICKS_PER_SECOND, SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_VERSION, TILE_SIZE_FIXED, TICKS_PER_DAY, SKILL_TRACKS, TOPSIDE_SPACE_ID, authorityDayProgress, authorityTickAtDayProgress, calendarAtTick, canAdministerWorld, craftingStationWithinReach, runtimeCropDefinition, runtimeCropDefinitionForSeed, cropPlantingRefusal, resourceIsOpen, runtimeResourcePerception, runtimeNpcMount, runtimeNpcDefinition, runtimeObjectIrrigatesTile, runtimeObjectProtectsCropSeasons, cropGrowthAt, bowChargedRangePixels, bowChargeTracerFraction, bowChargeVigourCostCenti, bowDrawProgressMs, bowDrawTimeMs, combatSkillEffects, bowProjectileArcPresentation, bowProjectileOrigin, bowProjectileRangePixels, firstProjectileBlock, bowProjectileTargetOrigin, bowShotForTarget, directionFromAim, directionUnitVector, encodedBowTargetAim, isWindDirectionMode, isWeatherMode, lunarIlluminationAtAuthorityTick, lunarPhaseAtAuthorityTick, homesteadPathTiles, homesteadPortalName, HOMESTEAD_GATE_TILE, HOMESTEAD_TENT_TILE, cellarOreKindAt, runtimeLandmarkCampfirePlans, hearthLobbyFurnitureObstacles, homesteadTentFootprint, homesteadMarkerPlacementTiles, homesteadBoundaryTiles, homesteadPlotBounds, homesteadPlayableTile, runtimeHomesteadBuildDefinition, homesteadBuildDefinitions, homesteadBuildFootprintTiles, instanceSpaceRowFor, isBreakableRockKind, isChoppableTreeKind, isMineableOreKind, miningHitsUntilYield, miningNodeRichnessLabel, mixedNodeStoneChancePercent, miningWorkPerHit, MINING_YIELD_WORK, fishingCastTicks, projectileTraversalCollision, forwardSwingTargetInReach, survivalResourceInitialHealth, survivalResourceObstacle, treeGrowthStageName, isMountWithinReach, runtimeEffectDefinition, runtimeItemContainerSize, runtimeItemDefinition, runtimeItemSalePremium, runtimeObjectContainerSize, runtimeRangedWeaponDefinition, runtimeToolDefinition, runtimeWeaponBaseDamageCenti, runtimeVigourDefinition, runtimeHomesteadUpgradeRank, coinPurseFromBronze, itemActionRejection, isPlayerAppearanceSelection, runtimePlayerAppearanceCatalog, isSkillTrack, runtimePlaceableDefinition, placeableObjectDefinition, questObjectiveProgress, richSoilGrowthTicks, estateVintageTier, runtimeCreatureDefinition, runtimeCreatureIsHuntable, runtimeResolveCreatureStats, nextWeatherMode, nextWindDirectionMode, weatherVisualState, collisionTileIsBlockedAtPlane, shiftAuthorityDay, simTickOfDayAtAuthorityTick, movePlayer, mountedSpeed, boatPlacementClear, tileTargetInReach, vesselCollision, movePlayerAtSpeedPermille, modifiersForEffects, guildAttributeModifiers, type GuildMembershipState, DELVE_COURSE_SHARE, nearestTileTarget, normalizedBowAim, playerHitboxBounds, tileTargetIsBlocked, tileTargetWithinFixedReach, tileToolInteractionOrigin, playerInteractionOrigin, resourceToolReachFixed, resourceToolForwardOffsetFixed, toolUsesForwardSwing, resolveStatsWithProfile, runtimeCharacterCombatBalance, resolveSprintAbility, runtimeSprintAbilityDefinition, resolveModifierTarget, sprintVigourCostForSteps, type CollisionMap, type CollisionObstacle, type CraftingStation, type Direction, type MerchantCartLine, type PlayerState, type PlayerAppearanceSelection, type SpaceDefinition, type WeatherMode, type WindDirectionMode, type HomesteadUpgradeMechanic, type MiningNodeClass, type ProcessAdapter, rogueUpgradeDefinition, rogueUpgradeModifiers, SURVIVAL_BIOMES, SURVIVAL_WORLD_SIZE, type GeneratedSurvivalDecoration, settledAppearance, fairWindPercent, type Vec2Fixed } from '@orchard/sim';
+import { levelBalance, stepWithStatus, zoneAt, lowWalkSpeedPermille, type TimingProjection, LANTERN_WATCH_TILES, boatSpeedPermille, industrySkillEffects, movePlayerMounted, sailingSkillEffects, windVectorForMode, caveWhispererTarget, discoveryExperience, explorerSkillEffects, keenSensesEntrances, pathfinderSpeedPermille, spaceEntrances, runtimeActivityExperience, cargoAddress, AUTHORITY_TICK_MS, AUTHORITY_HZ, MAIN_HAND_SELECTED_SLOT, selectedSlotCell, compileEquipmentLoadout, itemContainerContentResolver, ACTIVE_EQUIPMENT_SLOT_INDEXES, activeEquipmentSlotAccepts, HUNGER_MAX_CENTI, BASE_BACKPACK_CAPACITY, CHEST_STORAGE_CAPACITY, CROP_WATERING_TICKS, BOW_MAX_CHARGE_MS, BOW_MAX_PROJECTILE_FLIGHT_TICKS, BOW_MAX_TARGET_RANGE_PIXELS, BOW_MIN_TARGET_RANGE_PIXELS, CHEST_INTERACTION_REACH_FIXED, CAMPFIRE_INTERACTION_REACH_FIXED, FIXED_UNITS_PER_PIXEL, INPUT_REFRESH_STEPS, SIM_STEPS_PER_AUTHORITY_TICK, SIM_TICKS_PER_SECOND, SURVIVAL_WORLD_SEED, SURVIVAL_WORLD_VERSION, TILE_SIZE_FIXED, TICKS_PER_DAY, SKILL_TRACKS, TOPSIDE_SPACE_ID, authorityDayProgress, authorityTickAtDayProgress, calendarAtTick, canAdministerWorld, craftingStationWithinReach, runtimeCropDefinition, runtimeCropDefinitionForSeed, cropPlantingRefusal, resourceIsOpen, runtimeResourcePerception, runtimeNpcMount, runtimeNpcDefinition, runtimeObjectIrrigatesTile, runtimeObjectProtectsCropSeasons, cropGrowthAt, bowChargedRangePixels, bowChargeTracerFraction, bowChargeVigourCostCenti, bowDrawProgressMs, bowDrawTimeMs, combatSkillEffects, bowProjectileArcPresentation, bowProjectileOrigin, bowProjectileRangePixels, firstProjectileBlock, bowProjectileTargetOrigin, bowShotForTarget, directionFromAim, directionUnitVector, encodedBowTargetAim, isWindDirectionMode, isWeatherMode, lunarIlluminationAtAuthorityTick, lunarPhaseAtAuthorityTick, homesteadPathTiles, homesteadPortalName, HOMESTEAD_GATE_TILE, HOMESTEAD_TENT_TILE, cellarOreKindAt, runtimeLandmarkCampfirePlans, hearthLobbyFurnitureObstacles, homesteadTentFootprint, homesteadMarkerPlacementTiles, homesteadBoundaryTiles, homesteadPlotBounds, homesteadPlayableTile, runtimeHomesteadBuildDefinition, homesteadBuildDefinitions, homesteadBuildFootprintTiles, instanceSpaceRowFor, isBreakableRockKind, isChoppableTreeKind, isMineableOreKind, miningHitsUntilYield, miningNodeRichnessLabel, mixedNodeStoneChancePercent, miningWorkPerHit, MINING_YIELD_WORK, fishingCastTicks, projectileTraversalCollision, forwardSwingTargetInReach, survivalResourceInitialHealth, survivalResourceObstacle, treeGrowthStageName, isMountWithinReach, runtimeEffectDefinition, runtimeItemContainerSize, runtimeItemDefinition, runtimeItemSalePremium, runtimeObjectContainerSize, runtimeRangedWeaponDefinition, runtimeToolDefinition, runtimeWeaponBaseDamageCenti, runtimeVigourDefinition, runtimeHomesteadUpgradeRank, coinPurseFromBronze, itemActionRejection, isPlayerAppearanceSelection, runtimePlayerAppearanceCatalog, isSkillTrack, runtimePlaceableDefinition, placeableObjectDefinition, questObjectiveProgress, richSoilGrowthTicks, estateVintageTier, runtimeCreatureDefinition, runtimeCreatureIsHuntable, runtimeResolveCreatureStats, nextWeatherMode, nextWindDirectionMode, weatherVisualState, collisionTileIsBlockedAtPlane, shiftAuthorityDay, simTickOfDayAtAuthorityTick, movePlayer, mountedSpeed, boatPlacementClear, tileTargetInReach, vesselCollision, movePlayerAtSpeedPermille, modifiersForEffects, guildAttributeModifiers, type GuildMembershipState, DELVE_COURSE_SHARE, nearestTileTarget, normalizedBowAim, playerHitboxBounds, tileTargetIsBlocked, tileTargetWithinFixedReach, tileToolInteractionOrigin, playerInteractionOrigin, resourceToolReachFixed, resourceToolForwardOffsetFixed, toolUsesForwardSwing, resolveStatsWithProfile, runtimeCharacterCombatBalance, resolveSprintAbility, runtimeSprintAbilityDefinition, resolveModifierTarget, sprintVigourCostForSteps, type CollisionMap, type CollisionObstacle, type CraftingStation, type Direction, type MerchantCartLine, type PlayerState, type PlayerAppearanceSelection, type SpaceDefinition, type WeatherMode, type WindDirectionMode, type HomesteadUpgradeMechanic, type MiningNodeClass, type ProcessAdapter, rogueUpgradeDefinition, rogueUpgradeModifiers, SURVIVAL_BIOMES, SURVIVAL_WORLD_SIZE, type GeneratedSurvivalDecoration, settledAppearance, fairWindPercent, type Vec2Fixed, hasPublishedGround } from '@orchard/sim';
 import {
   clientSpaceDefinition,
   spacePresentationKey,
@@ -214,6 +214,7 @@ import { ResourcePerceptionCache, identifiedOreAtWorldPoint } from './resource-p
 import { WorldSource, type WorldSourceCollision } from './world-source.js';
 import { topsideDecorationLightCasters, topsideDecorationsFor, topsideMapRecords as topsideMapRecordsFrom, type TopsideMapRecords } from './topside-map-records.js';
 import { SpawnReadinessGate, type SpawnReadiness } from './spawn-readiness.js';
+import { SeaLine } from './sea-line.js';
 import type { ChunkTerrainWindow, TileBounds } from '@orchard/engine/chunk-terrain-window';
 import { terrainIndexAt, terrainTileBounds } from '@orchard/engine/terrain-index';
 import { WorldTouchInput, type WorldTouchPoint } from './world-touch-input.js';
@@ -686,6 +687,7 @@ function readMagicItem(itemKind: string): boolean {
 }
 /** Topside terrain source: the legacy whole map, or the chunk window in chunk mode `on` (S4c). */
 const worldSource = new WorldSource({ store: () => network.chunkTerrainStore, pin: (bounds) => network.setChunkPin(bounds),
+  space: () => hasPublishedGround(activeSpaceDefinition) ? activeSpaceDefinition : { spaceId: TOPSIDE_SPACE_ID, sizeTiles: SURVIVAL_WORLD_SIZE },
   authorityGate: () => network.chunkAuthorityGate(), failedChunks: () => network.chunkFailedKeys,
   // Static world S4f: a window prepared ahead of the view does its lighting and
   // traversal work over earlier frames; the frame that serves it hits these caches.
@@ -696,10 +698,11 @@ const worldSource = new WorldSource({ store: () => network.chunkTerrainStore, pi
         tick: latestSnapshot.clock?.authorityTick ?? 0n, projectile: (ground, water) => worldStaticProjection.projectile(ground, water) });
     },
     // Static world S4e: the elevated decoration casters of the window's records.
-    ({ records }, registry) => { if (records !== undefined) topsideDecorationLightCasters(records.decorations, records, registry, TOPSIDE_SPACE_ID); },
+    ({ records }, registry) => { if (records !== undefined) topsideDecorationLightCasters(records.decorations, records, registry, activeSpaceDefinition.spaceId); },
   ] });
 /** Static world S4f: in chunk mode `on`, movement waits for the terrain around the player. */
 const spawnReadiness = new SpawnReadinessGate();
+const seaLine = new SeaLine((spaceId, tileX, tileY) => network.prefetchSea(spaceId, tileX, tileY));
 const furnitureMoves = new FurnitureMoveController((...args) => network.moveHearthFurniture(...args));
 const objectPresentations = new LiveObjectPresentationCache(() => { networkDirty = true; });
 const farmMiniatures = new FarmMiniatures();
@@ -828,7 +831,7 @@ function readChart() {
     setToast('Craft a Field Map at a Workbench', 'info', 150);
     return;
   }
-  if (!explored || activeSpaceDefinition.spaceId !== TOPSIDE_SPACE_ID) {
+  if (!explored || !hasPublishedGround(activeSpaceDefinition)) {
     setToast('Read your chart outdoors', 'info', 120);
     return;
   }
@@ -1626,7 +1629,7 @@ const overworldUi = new OverworldUi(art.uiSkin, art.ui, itemArt, {
   const version = snapshot.worldSeed?.version ?? SURVIVAL_WORLD_VERSION;
   // Topside: the chunk window (the authored map, S4c; nothing while none serves, S6). Other spaces
   // draw their own terrain.
-  const minimap = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
+  const minimap = hasPublishedGround(activeSpaceDefinition)
     ? worldSource.minimapTerrain(emptyTopsideWindow, snapshot.content.registry)
     : { terrain: spaceTerrainForSnapshot(snapshot), key: homesteadIslandKey() };
   const terrain = minimap.terrain;
@@ -2549,7 +2552,7 @@ let musicBiome: string | null = null;
 function updateMusicContext(snapshot: OverworldView, raining: boolean): boolean {
   const player = predicted?.position ?? null;
   let biome: string | null = null;
-  if (player !== null && activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID) {
+  if (player !== null && hasPublishedGround(activeSpaceDefinition)) {
     const tileX = Math.floor(player.x / TILE_SIZE_FIXED), tileY = Math.floor(player.y / TILE_SIZE_FIXED);
     const key = `${tileX}:${tileY}`;
     if (key !== musicBiomeTile) {
@@ -2585,9 +2588,9 @@ function updateMusicContext(snapshot: OverworldView, raining: boolean): boolean 
   });
   musicStruckEnemy = false;
   if (live.defeated) musicCombat.reset();
-  const harbour = player && activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID && isProtectedPlace(
-    snapshot.content.registry, TOPSIDE_SPACE_ID, Math.floor(player.x / TILE_SIZE_FIXED), Math.floor(player.y / TILE_SIZE_FIXED));
-  const topside = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID;
+  const harbour = player && hasPublishedGround(activeSpaceDefinition) && isProtectedPlace(
+    snapshot.content.registry, activeSpaceDefinition.spaceId, Math.floor(player.x / TILE_SIZE_FIXED), Math.floor(player.y / TILE_SIZE_FIXED));
+  const topside = hasPublishedGround(activeSpaceDefinition);
   const mount = localMount(snapshot);
   const ship = mount !== null ? sailingShip(mount.kind) : null;
   const helmState = ship === null ? null : (shipHelm.state ?? (mount !== null ? network.watchHelm(mount.id) : null));
@@ -2622,13 +2625,17 @@ function updateMusicContext(snapshot: OverworldView, raining: boolean): boolean 
 let topsideMapResolution: { readonly snapshot: OverworldView; readonly spaceId: number; readonly records: TopsideMapRecords | null } | null = null;
 function resetTopsideMapResolution(): void { topsideMapResolution = null; }
 
+/** Farms lie on the island; a land beside it numbers its tiles alike, so none of them may show there. */
+const NO_FARMS = Object.assign([] as never[], { revision: 0, size: 0, get: () => undefined });
+const farmPlotsHere = (snapshot: OverworldView) => farmPlotsOf(activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? snapshot.homesteads : NO_FARMS);
+
 /** Topside's authored map content: the chunk window's records while its collision serves
  * (static world S4e, S6); null off topside or while no window serves (the world is updating). */
 function topsideMapRecords(snapshot: OverworldView): TopsideMapRecords | null {
   const resolved = topsideMapResolution;
   if (resolved !== null && resolved.snapshot === snapshot && resolved.spaceId === activeSpaceDefinition.spaceId) return resolved.records;
-  const records = activeSpaceDefinition.spaceId !== TOPSIDE_SPACE_ID ? null
-    : clearFarmPlots(topsideMapRecordsFrom(worldSource, snapshot.content.registry), farmPlotsOf(snapshot.homesteads));
+  const records = !hasPublishedGround(activeSpaceDefinition) ? null
+    : clearFarmPlots(topsideMapRecordsFrom(worldSource, snapshot.content.registry), farmPlotsHere(snapshot));
   topsideMapResolution = { snapshot, spaceId: activeSpaceDefinition.spaceId, records };
   return records;
 }
@@ -2676,7 +2683,7 @@ function elevatedLightOccluders(
       }),
     });
   };
-  if (activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID) {
+  if (hasPublishedGround(activeSpaceDefinition)) {
     for (const caster of topsideDecorationLightCasters(topsideDecorations(snapshot), topsideMapRecords(snapshot),
       snapshot.content.registry, activeSpaceDefinition.spaceId)) {
       add(art.poiDecorations[caster.decoration.kind], 'base', caster.worldX, caster.worldY, caster.obstacle, caster.tie, caster.painterFootY);
@@ -2752,7 +2759,7 @@ const MATURE_TREE_GROWTH_STAGE = 3;
 function miningClassFromWire(value: string, spaceId: number): MiningNodeClass {
   return value === 'pure' || value === 'pristine' || value === 'rock' || value === 'mixed'
     ? value
-    : spaceId === TOPSIDE_SPACE_ID ? 'mixed' : 'pure';
+    : spaceId === activeSpaceDefinition.spaceId && hasPublishedGround(activeSpaceDefinition) ? 'mixed' : 'pure';
 }
 let homesteadSurroundingsKey = '';
 let cachedHomesteadResources: readonly RenderWorldResource[] = [];
@@ -3043,7 +3050,7 @@ function estimatedCameraTiles(localX: number, localY: number): TileBounds {
  * empty water window stands in while none serves, behind the "world updating" overlay). Every
  * other space builds its own bounded terrain. */
 function renderTerrainFor(snapshot: OverworldView): TerrainArray {
-  if (activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID) {
+  if (hasPublishedGround(activeSpaceDefinition)) {
     return worldSource.window(snapshot.content.registry)?.terrain ?? emptyTopsideWindow();
   }
   return spaceTerrainForSnapshot(snapshot);
@@ -3052,9 +3059,9 @@ function renderTerrainFor(snapshot: OverworldView): TerrainArray {
 let emptyTopsideTerrain: TerrainArray | null = null;
 /** A one-cell water window (nothing walkable, nothing drawn): topside with no chunk window. */
 function emptyTopsideWindow(): TerrainArray {
-  emptyTopsideTerrain ??= Object.freeze({
-    spaceId: TOPSIDE_SPACE_ID, seed: 0, version: 0, width: 1, height: 1, originX: 0, originY: 0,
-    worldWidth: SURVIVAL_WORLD_SIZE, worldHeight: SURVIVAL_WORLD_SIZE,
+  if (emptyTopsideTerrain?.spaceId !== activeSpaceDefinition.spaceId) emptyTopsideTerrain = Object.freeze({
+    spaceId: activeSpaceDefinition.spaceId, seed: 0, version: 0, width: 1, height: 1, originX: 0, originY: 0,
+    worldWidth: activeSpaceDefinition.sizeTiles, worldHeight: activeSpaceDefinition.sizeTiles,
     biomes: new Uint8Array([SURVIVAL_BIOMES.indexOf('water')]), blocked: new Uint8Array([1]),
     horseJumpableTerrain: new Uint8Array(1), elevations: new Int16Array(1), dirtCliffRoles: new Uint8Array(1), dirtTerraces: new Uint8Array(1),
   });
@@ -3117,14 +3124,14 @@ function resourcePerceptionForSnapshot(snapshot: OverworldView) {
 }
 
 function liveMapSuppressesGeneratedResource(snapshot: OverworldView, id: bigint): boolean {
-  if (activeSpaceDefinition.spaceId !== TOPSIDE_SPACE_ID) return false;
+  if (!hasPublishedGround(activeSpaceDefinition)) return false;
   // The serving manifest's suppressions (the server's source, S4d). Hidden while no window serves.
   return worldSource.suppressesGeneratedResource(id, snapshot.content.registry) ?? true;
 }
 
 /** The chunk collision serving topside this tick (chunk mode `on`), else undefined. */
 function topsideChunkCollision(snapshot: OverworldView): WorldSourceCollision | undefined {
-  return activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? worldSource.collision(snapshot.content.registry) : undefined;
+  return hasPublishedGround(activeSpaceDefinition) ? worldSource.collision(snapshot.content.registry) : undefined;
 }
 
 function refreshCollision(snapshot: OverworldView): void {
@@ -3144,7 +3151,7 @@ function refreshCollision(snapshot: OverworldView): void {
     refreshChunkCollision(snapshot, chunkCollision);
     return;
   }
-  if (activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID) {
+  if (hasPublishedGround(activeSpaceDefinition)) {
     // Static world S6: topside only ever collides with chunks. While no window serves, nothing is
     // walkable and movement waits (spawn readiness shows "world updating" and retries).
     worldCollision = INITIAL_COLLISION; furnitureCollision = INITIAL_COLLISION; boatCollision = INITIAL_COLLISION;
@@ -3285,7 +3292,7 @@ function currentLightOcclusionInputs(snapshot: OverworldView): LightOcclusionInp
     const key = `${activeSpaceDefinition.spaceId}:${seed}:${version}:chunks:${chunkCollision.serial}:${network.resourceRevision}:${snapshot.content.registry.contentHash}`;
     return { key, terrain: chunkCollision.terrain, chunkWindow: chunkCollision.window, seed };
   }
-  if (activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID) return null;
+  if (hasPublishedGround(activeSpaceDefinition)) return null;
   const terrain = spaceTerrainForSnapshot(snapshot);
   const key = `${activeSpaceDefinition.spaceId}:${activeSpaceDefinition.sizeTiles}:${seed}:${version}:${rogueKey}:${terrain.version}:${network.resourceRevision}:${network.cellarExcavationRevision}:${snapshot.content.registry.contentHash}`;
   return { key, terrain, chunkWindow: undefined, seed };
@@ -3365,7 +3372,7 @@ function refreshChunkCollision(snapshot: OverworldView, chunks: WorldSourceColli
     dynamic: dynamicCollisionOverlays(snapshot),
     projectile: (ground, water) => worldStaticProjection.projectile(ground, water) });
   // A farm on the land stops nobody out there, as in the world's own map.
-  const plots = farmPlotsOf(snapshot.homesteads), open = (map: CollisionMap): CollisionMap => openFarmPlots(map, plots, TILE_SIZE_FIXED);
+  const plots = farmPlotsHere(snapshot), open = (map: CollisionMap): CollisionMap => openFarmPlots(map, plots, TILE_SIZE_FIXED);
   worldCollision = open(maps.world);
   furnitureCollision = open(maps.furniture);
   boatCollision = open(maps.boat);
@@ -3448,12 +3455,14 @@ function update(): void {
     && (predicted === null || authoritativePosition.spaceId !== observedSpaceId
       || nextSpacePresentationKey !== observedSpacePresentationKey)) {
     releaseDynamicLighting();
+    const carried = SeaLine.carried(snapshot.content.registry, observedSpaceId, authoritativePosition.spaceId, predicted?.position);
     observedSpaceId = authoritativePosition.spaceId;
     observedSpacePresentationKey = nextSpacePresentationKey;
     activeSpaceDefinition = nextSpaceDefinition
       ?? clientSpaceDefinition(snapshot.content.registry, TOPSIDE_SPACE_ID)
       ?? activeSpaceDefinition;
-    portalTransitionStartedAtMs = performance.now();
+    const sailed = carried !== null && SeaLine.near(carried, authoritativePosition);
+    if (!sailed) portalTransitionStartedAtMs = performance.now();
     collisionKey = '';
     groundCache.invalidateResource(0, 0);
     remoteBuffers.clear(); remoteDisplay.clear(); previousRemoteDisplay.clear();
@@ -3465,6 +3474,7 @@ function update(): void {
     previous = predicted;
     previousPredicted = predicted;
     presentationCorrection.clear();
+    if (sailed) presentationCorrection.begin(carried, predicted.position, 0.4);
     const minimum = renderer.minimumZoom(activeSpaceDefinition.sizeTiles * 16);
     worldZoomTarget = Math.max(minimum, Math.min(MAX_WORLD_ZOOM, worldZoomTarget));
     worldZoom = Math.max(minimum, Math.min(MAX_WORLD_ZOOM, worldZoom));
@@ -3529,6 +3539,7 @@ function update(): void {
   const climbing = ownPlace !== undefined && climbsStill(way, ownPlace.actionStartedTick, tick);
   if (predicted) {
     const ride = localMount(snapshot);
+    if (ride !== null) seaLine.approach(snapshot.content.registry, { spaceId: activeSpaceDefinition.spaceId, ...predicted.position });
     const terrain = renderTerrainFor(snapshot);
     const tileX = Math.floor(predicted.position.x / TILE_SIZE_FIXED), tileY = Math.floor(predicted.position.y / TILE_SIZE_FIXED);
     const biome = activeSpaceDefinition.rogueRoom?.theme ?? terrainBiomeAt(terrain, tileX, tileY);
@@ -4069,7 +4080,7 @@ function explorerSkills(snapshot: OverworldView) {
 }
 
 /** The land one climbs on; rooms and caves have no such walls. */
-const openLand = (): CollisionMap | null => activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? worldCollision : null;
+const openLand = (): CollisionMap | null => hasPublishedGround(activeSpaceDefinition) ? worldCollision : null;
 function climbStrength(snapshot: OverworldView): ClimbStrength | null {
   const { registry } = snapshot.content, vitals = resolvedPlayerVitals(snapshot), usual = runtimeCharacterCombatBalance(registry)?.baseAttribute;
   if (vitals === null || usual === undefined) return null;
@@ -4500,7 +4511,7 @@ function targetInteractionTile(): { readonly tileX: number; readonly tileY: numb
 }
 
 function targetFarmTile(): { readonly tileX: number; readonly tileY: number } | null {
-  if (activeSpaceDefinition.spaceId !== TOPSIDE_SPACE_ID) {
+  if (!hasPublishedGround(activeSpaceDefinition)) {
     // The garden, and the cellar for what grows without light.
     const home = activeSpaceDefinition.generator === 'cellar'
       ? [...latestSnapshot.homesteads].find(({ residenceSpaceId }) => residenceSpaceId !== undefined && residenceSpaceId + 1 === activeSpaceDefinition.spaceId)
@@ -4512,9 +4523,9 @@ function targetFarmTile(): { readonly tileX: number; readonly tileY: number } | 
   return targetInteractionTile();
 }
 
-/** Digging works on the published island only, like the server's rule. */
+/** Digging works on published ground only, the island's or a land's, like the server's rule. */
 function targetDigGround(tile: FarmToolTarget): DigGround | null {
-  if (activeSpaceDefinition.spaceId !== TOPSIDE_SPACE_ID) return null;
+  if (!hasPublishedGround(activeSpaceDefinition)) return null;
   const window = worldSource.window(latestSnapshot.content.registry);
   return window === undefined ? null
     : digGroundAt((tileX, tileY) => terrainBiomeAt(window.terrain, tileX, tileY), tile.tileX, tile.tileY);
@@ -4623,7 +4634,7 @@ function placementTileBlocked(
 
 /** Land and water as somebody in a boat meets them (`landing.ts` in sim). */
 function shoreNow(snapshot: OverworldView): Shore {
-  const terrain = renderTerrainFor(snapshot), records = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? topsideMapRecords(snapshot) : null;
+  const terrain = renderTerrainFor(snapshot), records = hasPublishedGround(activeSpaceDefinition) ? topsideMapRecords(snapshot) : null;
   return { ground: worldCollision, water: boatCollision, docks: records === null ? undefined : dockTiles(records), biomeAt: (x, y) => terrainBiomeAt(terrain, x, y) };
 }
 function boatMayLaunch(snapshot: OverworldView, tile: { readonly tileX: number; readonly tileY: number }): boolean {
@@ -6354,7 +6365,7 @@ function renderFrame(alpha = 1): void {
       : readinessNow.reason === 'world_updating' ? 'world-updating' : 'terrain';
     // Static world S6: no fallback, so a topside without a serving chunk runtime retries.
     if (terrainWait === 'world-updating') network.retryChunkRuntimeEvery(renderStarted, 5_000);
-    if (terrainWait && localAuthority !== undefined && localAuthority.spaceId === TOPSIDE_SPACE_ID) {
+    if (terrainWait && localAuthority !== undefined && localAuthority.spaceId === activeSpaceDefinition.spaceId && hasPublishedGround(activeSpaceDefinition)) {
       const tileX = Math.floor(localAuthority.x / TILE_SIZE_FIXED), tileY = Math.floor(localAuthority.y / TILE_SIZE_FIXED);
       worldSource.setView({ minX: tileX, minY: tileY, maxX: tileX, maxY: tileY });
       // The served window keeps catching up with arrived chunks while nothing is drawn.
@@ -6408,21 +6419,21 @@ function renderFrame(alpha = 1): void {
   const ownX = (cameraJump?.x ?? renderedLocal?.x ?? 96 * TILE_SIZE_FIXED) / FIXED_UNITS_PER_PIXEL;
   const ownY = (cameraJump?.footY ?? renderedLocal?.y ?? 96 * TILE_SIZE_FIXED) / FIXED_UNITS_PER_PIXEL;
   // Through a spyglass the whole picture is of a place far away: everything below that draws goes by this point.
-  const far = spyglass.frame({ x: ownX, y: ownY, outside: activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID,
+  const far = spyglass.frame({ x: ownX, y: ownY, outside: hasPublishedGround(activeSpaceDefinition),
     worldSizeTiles: activeSpaceDefinition.sizeTiles, now: performance.now(), calm: reducedMotionPreference.matches });
   const localX = far?.x ?? ownX, localY = far?.y ?? ownY;
   const seed = snapshot.worldSeed?.seed ?? SURVIVAL_WORLD_SEED;
   // The camera's tiles choose the chunk window (and what the chunk runtime pins)
   // before this frame's terrain is served (S4c), so a teleport, a return to
   // topside or a newly serving store never draws from the previous window.
-  if (activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID) {
+  if (hasPublishedGround(activeSpaceDefinition)) {
     // The window reaches 56 tiles from the player at least, so it holds all that a spyglass shows.
     worldSource.setView(estimatedCameraTiles(ownX, ownY));
     // One stage of the window prepared ahead of the view (S4f), before this frame's terrain.
     worldSource.advance(snapshot.content.registry);
     resetTopsideMapResolution();
   }
-  const island = activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID;
+  const island = hasPublishedGround(activeSpaceDefinition);
   const terrain = renderTerrainFor(snapshot);
   const localTerrainContactY = terrainContactWorldYForPlayer(localY);
   const ownContactY = terrainContactWorldYForPlayer(ownY);
@@ -6446,11 +6457,11 @@ function renderFrame(alpha = 1): void {
     if (identity && !hasPreviewCamera(lightingPreview)) {
       const world = snapshot.worldSeed;
       explored = journal.open(JSON.stringify([explorationWorld, identity, world?.seed ?? seed, world?.version ?? SURVIVAL_WORLD_VERSION,
-        TOPSIDE_SPACE_ID, size]), size, size);
-      if (!snapshot.ownScene?.tries && records && terrainWindow?.terrain === terrain && renderedLocal && localAuthority?.spaceId === TOPSIDE_SPACE_ID) {
+        activeSpaceDefinition.spaceId, size]), size, size);
+      if (!snapshot.ownScene?.tries && records && terrainWindow?.terrain === terrain && renderedLocal && localAuthority?.spaceId === activeSpaceDefinition.spaceId) {
         // What one sees through the glass is only drawn on a map that one carries.
         if (far === null || carriedInstruments(snapshot).fieldMap) explored.observe(far === null ? sight : { ...sight, radius: SPYGLASS.radius },
-          terrain, records, snapshot.homesteads, snapshot, terrainWindow.missing ? terrainWindow.present : undefined);
+          terrain, records, activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? snapshot.homesteads : NO_FARMS, snapshot, terrainWindow.missing ? terrainWindow.present : undefined);
       }
       journal.schedule();
     }
@@ -7490,7 +7501,7 @@ function renderFrame(alpha = 1): void {
   readHomesteadMenus();
   const instruments = carriedInstruments(snapshot);
   // Only the named land outdoors; a room keeps its own name, and coming out of one is no arrival.
-  const here = !snapshot.ownScene?.tries && localAuthority?.spaceId === TOPSIDE_SPACE_ID && island ? (() => {
+  const here = !snapshot.ownScene?.tries && localAuthority?.spaceId === activeSpaceDefinition.spaceId && island ? (() => {
     const tileX = Math.floor(localAuthority.x / TILE_SIZE_FIXED), tileY = Math.floor(localAuthority.y / TILE_SIZE_FIXED);
     const land = regionWalk.step(landRegions(), tileX, tileY, () => terrainBiomeAt(terrain, tileX, tileY) === 'water', renderStarted), { registry } = snapshot.content;
     const zone = zoneWalk.step((x, y) => zoneAt(registry, TOPSIDE_SPACE_ID, x, y), tileX, tileY, renderStarted, ({ levels }) => zoneIsDangerous(levelBalance(registry), levels, ownFighterLevel(snapshot, renderStarted)));
@@ -7518,7 +7529,7 @@ function renderFrame(alpha = 1): void {
     ...(here?.title === undefined ? {} : { landName: here.title }),
     arrival: here?.arrival ?? null,
     // Outdoors only the land has a name (`landName`); without one the flag stays away.
-    zoneName: activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID
+    zoneName: hasPublishedGround(activeSpaceDefinition)
       ? ''
       : activeSpaceDefinition.rogueRoom !== undefined ? delvePlace(activeSpaceDefinition.rogueRoom.theme).name
       : activeSpaceDefinition.name
@@ -8631,7 +8642,7 @@ function terrainReadiness(): SpawnReadiness {
   const status = network.chunkRuntimeStatus;
   return spawnReadiness.update({
     mode: status?.mode, state: status?.state, store: network.chunkTerrainStore, resolved: network.chunkFailedKeys,
-    window: worldSource.servedWindow, spaceId: position?.spaceId, awaitingSpaceTerrain: homesteadIslandKey() === 'awaiting',
+    window: worldSource.servedWindow, spaceId: position?.spaceId, publishedGround: position !== undefined && position.spaceId === activeSpaceDefinition.spaceId && hasPublishedGround(activeSpaceDefinition), awaitingSpaceTerrain: homesteadIslandKey() === 'awaiting',
     awaitingSpacePictures: farmPicturesAwaited(position),
     collisionBlocked: worldSource.collisionBlocked,
     atlasPacksPending: status?.atlasPacksPending === true,

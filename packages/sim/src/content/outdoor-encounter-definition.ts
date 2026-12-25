@@ -91,6 +91,8 @@ export interface EncounterContentDefinition extends OutdoorDefinitionBase<'encou
   readonly runtimeId: string;
   /** Stable deterministic NPC-id block. Never renumber after publication. */
   readonly runtimeIndex: number;
+  /** The land the camp stands on; absent = the main island. */
+  readonly spaceId?: number;
   readonly tileX: number;
   readonly tileY: number;
   readonly radiusTiles: number;
@@ -326,6 +328,7 @@ export function parseEncounterDefinition(value: string | unknown): EncounterCont
     ...base(source, 'encounter'),
     runtimeId: string(source.runtimeId, '$.runtimeId'),
     runtimeIndex: integer(source.runtimeIndex, '$.runtimeIndex'),
+    ...(source.spaceId === undefined ? {} : { spaceId: integer(source.spaceId, '$.spaceId') }),
     tileX: integer(source.tileX, '$.tileX', Number.MIN_SAFE_INTEGER),
     tileY: integer(source.tileY, '$.tileY', Number.MIN_SAFE_INTEGER),
     radiusTiles: integer(source.radiusTiles, '$.radiusTiles', 1),

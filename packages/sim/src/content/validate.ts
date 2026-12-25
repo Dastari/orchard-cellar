@@ -359,6 +359,10 @@ function validateOutdoorDefinition(
     return errors;
   }
   if (definition.members.length === 0) invalid('encounters require at least one member', 'members');
+  if (definition.spaceId !== undefined && definition.spaceId !== 0) {
+    const land = [...byId.values()].find((other) => other.kind === 'space' && other.spaceId === definition.spaceId && other.retired !== true);
+    if (land?.kind !== 'space' || land.generator !== 'land' || land.knockoutPlaces === undefined) invalid('a camp outside the island stands on a land with knockout places', 'spaceId');
+  }
   definition.members.forEach((member, index) => {
     unresolved(member.enemy, 'enemy', `members[${index}].enemy`);
     if (member.elite !== undefined) unresolved(member.elite, 'combat_ability', `members[${index}].elite`);
@@ -627,6 +631,17 @@ function validateWorldDefinition(
     if (typeof definition.ambient !== 'string'
       && [definition.ambient.r, definition.ambient.g, definition.ambient.b].some((channel) => channel > 255)) {
       invalid('ambient RGB channels must be between 0 and 255', 'ambient');
+    }
+    if (definition.generator === 'land' && (definition.spaceId === 0 || definition.spaceId >= 10_000 || definition.environment !== 'outdoor'
+      || definition.sizeTiles % 64 !== 0 || definition.sizeTiles > 2_048)) {
+      invalid('a land is an outdoor space below 10,000 of whole 64-tile chunks, at most 2,048 tiles wide', 'generator');
+    }
+    if (definition.seaJoin !== undefined && (definition.generator !== 'land' || definition.seaJoin[0] === definition.spaceId)) {
+      invalid('only a land joins its sea to that of another space', 'seaJoin');
+    }
+    if (definition.knockoutPlaces !== undefined && (definition.generator !== 'land' || definition.knockoutPlaces.length === 0
+      || definition.knockoutPlaces.some(([tileX, tileY, radius = 0]) => radius > 64 || [tileX, tileY].some((tile) => tile < 5 || tile >= definition.sizeTiles - 5)))) {
+      invalid('only a land has knockout places, at least one, and all of them inside it', 'knockoutPlaces');
     }
     definition.ferry?.forEach(([, , thresholdX, thresholdY, arrivalX, arrivalY, , flags], index) => {
       if ([thresholdX, thresholdY, arrivalX, arrivalY]

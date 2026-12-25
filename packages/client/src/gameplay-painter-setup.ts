@@ -10,7 +10,7 @@ import {hearthLobbyOutsideDoor} from '@orchard/engine/hearth-lobby-scene';
 import { profilePainterProducer } from './painter-producer-profile.js';
 import { createGameplayPainter } from './gameplay-painter.js';
 import { celestialLightingAtTick, celestialLightingAtCalendar } from '@orchard/engine/celestial-lighting';
-import { AUTHORITY_TICK_MS, TOPSIDE_SPACE_ID, nightEyesLight, roomPlanForSpace } from '@orchard/sim';
+import { AUTHORITY_TICK_MS, hasPublishedGround, nightEyesLight, roomPlanForSpace } from '@orchard/sim';
 import { visibleWorldBounds, worldPointVisible } from '@orchard/engine/camera';
 import { CAMPFIRE_LIGHT_RADIUS_TILES, type PointLight, type RgbColor, type UnifiedLightReceiver } from '@orchard/engine/lighting';
 import { terrainLevelsOver } from '@orchard/engine/terrain-cutaway';
@@ -135,7 +135,7 @@ function buildPrepareGameplayPainter(input: Inputs) {
       draw:()=>drawWorldReceiver((lobby.points.exit.tileX+.5)*16,
         (lobby.points.exit.tileY+.5)*16,door.draw)});
   }
-  if (!debugEntitiesHidden && activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID) {
+  if (!debugEntitiesHidden && hasPublishedGround(activeSpaceDefinition)) {
     renderItems += enqueueMapObjects(topsideMapRecords, {
       context,
       viewport: frame.layout,

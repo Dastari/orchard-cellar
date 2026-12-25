@@ -223,7 +223,8 @@ export function prepareClientTerrainCollision(
     ));
   let blocked = terrainBlocked;
   const window = terrainIsWindow(terrain);
-  if (medium === 'ground' && terrain.spaceId === TOPSIDE_SPACE_ID) {
+  // Docks somebody drew count wherever the drawn ground is; the island also has one of its own.
+  if (medium === 'ground' && (terrain.spaceId === TOPSIDE_SPACE_ID || authoredDockWalkableTiles !== undefined)) {
     let authoredDockCorrection: Uint8Array | null = null;
     const configuredDockTiles = authoredDockWalkableTiles === undefined ? null
       : new Set(authoredDockWalkableTiles.map((tile) => `${tile.tileX}:${tile.tileY}`));

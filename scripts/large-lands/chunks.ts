@@ -1,0 +1,44 @@
+/**
+ * Puts drafted zones into their land and writes the chunk publication of it, for a private world (`trial.ts … publish:<folder>`). Nothing goes live from here.
+ *   npx tsx scripts/large-lands/chunks.ts <zones.json> <out directory> <space id> <directory of a draft...> [--hubs hubs.json] [--pictures directory]
+ * Writes manifest.json, the .bin files it names, map.json (the whole land), land.json (its row for the content, places to stand) and says what fits.
+ */
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { bootstrapContentRegistry, parseMapDocumentV3, serializeMapDocumentV3, type CombatRegion } from '@orchard/sim';
+import { canonicalChunkJson } from '@orchard/sim/world-chunk';
+import type { TerrainPicture } from '@orchard/sim/terrain-pictures';
+import { assembleChunkLiveIslandRuntime } from '../../packages/world/src/content/chunk-authority-runtime.js';
+import { landPublication, landTerrain, placedInLand } from './land-chunks.js';
+import { readPlan, type Box } from './plan.js';
+import { thingsOnLand } from './things.js';
+
+const option = (name: string): string | undefined => { const at = process.argv.indexOf(`--${name}`); return at < 0 ? undefined : process.argv[at + 1]; };
+const [planFile, outArg, spaceText, ...drafts] = process.argv.slice(2, process.argv.findIndex((arg) => arg.startsWith('--')) < 0 ? undefined : process.argv.findIndex((arg) => arg.startsWith('--')));
+const plan = readPlan(planFile!), out = resolve(outArg!), spaceId = Number(spaceText), registry = bootstrapContentRegistry(); mkdirSync(out, { recursive: true });
+/** Whole chunks, and enough open sea past the line where the sea runs on in that of the island. */
+const whole = (tiles: number): number => Math.ceil(tiles / 64) * 64, width = whole(plan.width), height = whole(plan.height + 28);
+interface Hub { readonly id: string; readonly at: readonly [number, number]; readonly radius: number }
+const zones = drafts.map((folder) => { const { zones: own, box } = JSON.parse(readFileSync(join(folder, 'draft.json'), 'utf8')) as { zones: string[]; box: Box }; return { own, left: box.left, top: box.top, document: parseMapDocumentV3(readFileSync(join(folder, 'map.json'), 'utf8')) }; });
+const hubs = option('hubs') === undefined ? [] : (JSON.parse(readFileSync(option('hubs')!, 'utf8')) as { zones: readonly { zone: string; hubs: readonly Hub[] }[] }).zones.filter(({ zone }) => zones.some((part) => part.own.includes(zone))).flatMap((zone) => zone.hubs);
+const keep = hubs.map(({ at: [tileX, tileY], radius }) => ({ tileX: Math.round(tileX), tileY: Math.round(tileY), radius: radius + 4 }));
+// Enemies may be anywhere but at a hub.
+const regions: readonly CombatRegion[] = hubs.length === 0 ? [] : [{ id: 'wilds', spaceId, policy: 'hostile', minX: 0, minY: 0, maxX: width - 1, maxY: height - 1 },
+  ...keep.map(({ tileX, tileY, radius }, index): CombatRegion => ({ id: `hub-${index + 1}`, spaceId, policy: 'sanctuary', parentId: 'wilds', minX: tileX - radius, minY: tileY - radius, maxX: tileX + radius, maxY: tileY + radius }))];
+const document = { ...placedInLand(zones, { id: `land-${spaceId}`, title: 'Northern Lands', width, height }), combatRegions: regions };
+const { compiled } = landTerrain(document, spaceId, registry), open = (x: number, y: number) => x >= 0 && y >= 0 && x < width && y < height && !compiled.blocked[y * width + x];
+const things = thingsOnLand(document, spaceId, open, keep), picturesFolder = option('pictures');
+const pictures = picturesFolder === undefined ? [] : JSON.parse(readFileSync(join(picturesFolder, 'pictures.json'), 'utf8')) as TerrainPicture[];
+const { manifest, blobs, fit } = landPublication({ document, spaceId, registry, things, pictures });
+blobs.forEach((bytes, index) => writeFileSync(join(out, `${manifest.chunks[index]!.contentHash}.bin`), bytes));
+writeFileSync(join(out, 'manifest.json'), canonicalChunkJson(manifest as never)); writeFileSync(join(out, 'map.json'), serializeMapDocumentV3(document));
+/** The next open tile to a place. */
+const stand = (x: number, y: number): [number, number] => { for (let far = 0; far < 12; far += 1) for (let dy = -far; dy <= far; dy += 1) for (let dx = -far; dx <= far; dx += 1) if (Math.max(Math.abs(dx), Math.abs(dy)) === far && [-1, 0, 1].every((i) => open(x + dx + i, y + dy) && open(x + dx + i, y + dy - 1))) return [x + dx, y + dy]; throw new Error(`nowhere to stand at ${x},${y}`); };
+const places = keep.map(({ tileX, tileY, radius }) => [...stand(tileX, tileY), radius]);
+writeFileSync(join(out, 'land.json'), JSON.stringify({ width, height, knockoutPlaces: places, seaJoin: [0, 'south', 1092, -272, -1064] }));
+// The world itself must be able to put the ground together from exactly these files.
+const byHash = new Map(manifest.chunks.map((head, index) => [head.contentHash, blobs[index]!])), runtime = assembleChunkLiveIslandRuntime(manifest, (hash) => byHash.get(hash), registry), counts = new Map<string, number>();
+for (const { kind } of things) counts.set(kind, (counts.get(kind) ?? 0) + 1);
+let open_ = 0; for (const blocked of runtime.ground.blocked) if (!blocked) open_ += 1;
+console.log(JSON.stringify({ width, height, chunks: blobs.length, mb: Number((blobs.reduce((sum, { length }) => sum + length, 0) / 2 ** 20).toFixed(1)), whole: runtime.complete, issues: runtime.issues.slice(0, 3), open: open_, things: Object.fromEntries(counts), regions: regions.length, places, pictures: { fit: fit.pictures.length, older: fit.older.length, stale: fit.stale.length } }));
+process.exitCode = runtime.complete ? 0 : 3;

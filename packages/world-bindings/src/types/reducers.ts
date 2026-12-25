@@ -172,6 +172,7 @@ import PlaceHomesteadBuildableReducer from "../place_homestead_buildable_reducer
 import PlayTestSceneReducer from "../play_test_scene_reducer";
 import PrioritizeEquipmentSkillReducer from "../prioritize_equipment_skill_reducer";
 import PublishContentChangeSetReducer from "../publish_content_change_set_reducer";
+import PublishLandChunksReducer from "../publish_land_chunks_reducer";
 import PublishLiveMapDocumentReducer from "../publish_live_map_document_reducer";
 import PublishLiveMapWithChunksReducer from "../publish_live_map_with_chunks_reducer";
 import PublishWorldChunkShadowReducer from "../publish_world_chunk_shadow_reducer";
@@ -438,6 +439,7 @@ export type PlaceHomesteadBuildableParams = __Infer<typeof PlaceHomesteadBuildab
 export type PlayTestSceneParams = __Infer<typeof PlayTestSceneReducer>;
 export type PrioritizeEquipmentSkillParams = __Infer<typeof PrioritizeEquipmentSkillReducer>;
 export type PublishContentChangeSetParams = __Infer<typeof PublishContentChangeSetReducer>;
+export type PublishLandChunksParams = __Infer<typeof PublishLandChunksReducer>;
 export type PublishLiveMapDocumentParams = __Infer<typeof PublishLiveMapDocumentReducer>;
 export type PublishLiveMapWithChunksParams = __Infer<typeof PublishLiveMapWithChunksReducer>;
 export type PublishWorldChunkShadowParams = __Infer<typeof PublishWorldChunkShadowReducer>;
