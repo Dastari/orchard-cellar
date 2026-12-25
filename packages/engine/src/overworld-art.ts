@@ -5,6 +5,7 @@ export type { DrawnFigure } from './player-figure.js';
 export { hearthResourceVisualAsset } from './hearth-resource-art.js';
 import { loadHearthResourceArt, hearthResourceVisualAsset } from './hearth-resource-art.js';
 import {LEGACY_LANDMARK_ASSET_NAMES} from './legacy-landmark-assets.js';
+import { DELVE_GROUND_ASSET_NAMES } from './delve-ground.js';
 import { litHousePicture } from './window-lights.js';
 import { defineLazyAsset, lazyAssetList, lazyAssetRecord, lazyContentArt } from './lazy-art.js';
 import { lazyHearthResourceArt } from './hearth-resource-art.js';
@@ -932,6 +933,7 @@ function lazyTerrainAssets(): Readonly<Record<string, LoadedAsset>> {
     tile_cf_cave_floor_2: 'tile_cf_cave_floor_2',
     tile_cf_cave_floor_decoration: 'tile_cf_cave_floor_decoration',
     tile_cf_cave_floor_middle: 'tile_cf_cave_floor_middle',
+    ...Object.fromEntries(DELVE_GROUND_ASSET_NAMES.map(name => [name, name])),
   });
 }
 

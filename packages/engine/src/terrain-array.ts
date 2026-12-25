@@ -35,6 +35,8 @@ export interface TerrainArray {
   readonly rogueTheme?: string;
   readonly rogueHazards?: Uint8Array;
   readonly rogueRoomRevision?: string;
+  /** Rooms of the Delve with a ground of their own (delve-ground.ts). */
+  readonly delveGround?: import('./delve-ground.js').DelveGround;
   readonly hearthLobbyFloorThresholdY?: number;
   /** Authored interior materials: 0 rustic wood, 1 townhouse parquet, 2 stone, 3 planting soil. */
   readonly hearthInteriorFloorStyles?: Uint8Array;
