@@ -312,6 +312,7 @@ import {
   findSurvivalSpawnTile,
   leadsAway,
   newPlayerStart,
+  standingRoom,
   startTileIn,
   generateSurvivalWildlifeForRegistry,
   generateSurvivalWildlifeHivesForRegistry,
@@ -16111,11 +16112,8 @@ function enterWorld(ctx: WorldReducerContext, { connectionId, firstLiveConnectio
     }
     // Nobody begins inside a house or a wood that came to the map later. Before a map is published all ground counts as closed, so it cannot be asked.
     const hasMap = ctx.db.world_chunk_shadow.spaceId.find(BigInt(TOPSIDE_SPACE_ID)) !== null;
-    let ground: ReturnType<typeof collisionForSpace> | undefined;
-    const openGround = (tileX: number, tileY: number): boolean => {
-      ground ??= collisionForSpace(ctx, TOPSIDE_SPACE_ID);
-      return !positionCollides({ x: (tileX + 0.5) * TILE_SIZE_FIXED, y: (tileY + 0.5) * TILE_SIZE_FIXED }, ground);
-    };
+    let room: ReturnType<typeof standingRoom> | undefined;
+    const openGround = (tileX: number, tileY: number): boolean => (room ??= standingRoom(collisionForSpace(ctx, TOPSIDE_SPACE_ID)))(tileX, tileY);
     // By the first people, as the content says. Without such a place, or with none of it open, anywhere on the island.
     const start = hasMap ? newPlayerStart(contentRegistry(ctx)) : null;
     const spawnTile = (start?.spaceId === TOPSIDE_SPACE_ID ? startTileIn(start, (tileX, tileY) => leadsAway(openGround, tileX, tileY), Number(ctx.db.player_survival.count())) : null) ?? findSurvivalSpawnTile(
