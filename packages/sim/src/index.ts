@@ -284,6 +284,7 @@ export * from './content/spell-trail-definition.js';
 export * from './grimoire.js';
 export * from './content/place-definition.js';
 export * from './content/guild-definition.js';
+export * from './content/zone-definition.js';
 export * from './guilds.js';
 export * from './content/gear-catalogue.js';
 export * from './item-gear.js';
