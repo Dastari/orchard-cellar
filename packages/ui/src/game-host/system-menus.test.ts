@@ -1,7 +1,7 @@
 import { GameFeedback } from './feedback.js';
 import { createCanvas } from '@napi-rs/canvas';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
-import { OverworldUi, overworldUiLayout, type OverworldUiCallbacks, type OverworldUiModel } from '../overworld-ui.js';
+import { OverworldUi, type OverworldUiCallbacks, type OverworldUiModel } from '../overworld-ui.js';
 import type { UiSkin } from '../skin.js';
 import type { PixelUi } from '../pixel-ui.js';
 import { uiTestArt } from '../kit/lab/testing/art.js';
