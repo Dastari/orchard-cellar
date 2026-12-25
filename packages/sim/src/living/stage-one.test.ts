@@ -8,7 +8,7 @@ const registry = bootstrapContentRegistry();
 describe('Living World supply evidence', () => {
   const graph = supplyGraph(registry);
   it('classifies the bootstrap catalogue without dropping residents or inventing sources', () => {
-    expect(graph.items).toHaveLength(1516);
+    expect(graph.items).toHaveLength(1517);
     expect(graph.methods).toHaveLength(1254);
     expect(graph.residents).toHaveLength(54);
     expect(graph.residents.find(r => r.id === 'npc:fisherman_fin')?.routine).toBe('fishing_cycle');

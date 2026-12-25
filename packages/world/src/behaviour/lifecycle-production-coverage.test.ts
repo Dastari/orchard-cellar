@@ -119,7 +119,8 @@ describe('lifecycle registration versus production raise coverage', () => {
       spawn: { registrations: 56, production: 'raised' },
       despawn: { registrations: 0, production: 'raised' },
       tick: { registrations: 1, production: 'raised' },
-      dialogueChoice: { registrations: 43, production: 'raised' },
+      // The ten children of the village can be spoken to.
+      dialogueChoice: { registrations: 53, production: 'raised' },
       questState: { registrations: 0, production: 'raised' },
       statistic: { registrations: 0, production: 'raised' },
       stateEnter: { registrations: 0, production: 'raised' },
