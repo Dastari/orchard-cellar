@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {
   boatPlacementClear,
-  movePlayerAtSpeed,
-  mountedSpeed,
+  movePlayerMounted,
+  USUAL_TRAVEL_PACE,
   TILE_SIZE_FIXED,
   vesselCollision,
   type CollisionMap,
@@ -81,7 +81,7 @@ export function steeringDirectionToward(
   return null;
 }
 
-/** Verify whether the real 8-way sloop movement solver (`movePlayerAtSpeed`)
+/** Verify whether the real 8-way sloop movement solver (`movePlayerMounted`)
  * reaches `target` from `start` without colliding or stalling. */
 export function canSailStraightTo(
   start: Vec2Fixed,
@@ -89,9 +89,8 @@ export function canSailStraightTo(
   sloopWater: CollisionMap,
   arrivalToleranceFixed = Math.floor(TILE_SIZE_FIXED * 0.6),
 ): boolean {
-  const speed = mountedSpeed('orchard_sloop');
   const distanceTiles = Math.hypot(target.x - start.x, target.y - start.y) / TILE_SIZE_FIXED;
-  const maxSteps = Math.max(24, Math.ceil(distanceTiles * 12) + 24);
+  const maxSteps = Math.max(24, Math.ceil(distanceTiles * 16) + 24);
   let state: PlayerState = {
     position: { ...start },
     facing: 'right',
@@ -104,7 +103,7 @@ export function canSailStraightTo(
   for (let step = 0; step < maxSteps; step += 1) {
     const dir = steeringDirectionToward(state.position, target, arrivalToleranceFixed);
     if (dir === null) return true;
-    const next = movePlayerAtSpeed(state, dir, sloopWater, speed);
+    const next = movePlayerMounted(state, dir, sloopWater, 'orchard_sloop', 1_000, USUAL_TRAVEL_PACE);
     if (next.position.x === state.position.x && next.position.y === state.position.y) {
       return false;
     }

@@ -76,6 +76,8 @@ export interface ResidentFerryCrossing {
   readonly inbound: { readonly from: Site; readonly to: Site };
 }
 export interface ResidentHooks {
+  /** How far one walks in a tick, in fixed units; three pixels when nobody says. */
+  stride?: number;
   /** Roster-approved substitute for a post in the same space. Supply while assigned. */
   cover?: { worker: bigint; forNpc: bigint };
   raining?: boolean;

@@ -15,7 +15,7 @@ function helmsman(first: ShipHelmRow | null = row()) {
   return {
     helm, sent, get order() { return sent.at(-1)?.order; }, set world(next: ShipHelmRow | null) { world = next; },
     hold(direction: Direction | 'idle', steps = 1, mine = world !== null) {
-      for (let step = 0; step < steps; step += 1) helm.update({ boatId: 100n, ship: sailingShip('orchard_sloop'), row: world, mine, direction, water, keepOpen: [], weather });
+      for (let step = 0; step < steps; step += 1) helm.update({ boatId: 100n, ship, row: world, mine, direction, water, keepOpen: [], weather });
       return helm.state;
     },
   };

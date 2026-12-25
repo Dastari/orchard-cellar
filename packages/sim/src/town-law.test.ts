@@ -111,7 +111,8 @@ describe('guards', () => {
   });
   it('run faster than a player walks and slower than one runs, whatever the pace of players is', () => {
     const pace = (value: number) => playerWalkMilliTiles({ balances: new Map([['balance:travel_walk_permille', { id: 'balance:travel_walk_permille', value } as never]]) });
-    expect([playerWalkMilliTiles({ balances: new Map() }), pace(875)]).toEqual([3_750, 3_281]);
+    // Without the row, or with a number that cannot be meant, everybody has the usual pace, players and guards alike.
+    expect([playerWalkMilliTiles({ balances: new Map() }), pace(20), pace(875), pace(1_000)]).toEqual([3_281, 3_281, 3_281, 3_750]);
     const inASecond = Array.from({ length: 200 }, (_, tick) => paceSteps(pace(875) * law.chase.runPermille / 1_000, tick)).reduce((sum, steps) => sum + steps, 0) / 160;
     expect(inASecond).toBeCloseTo(3.7, 1);
   });

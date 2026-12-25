@@ -53,7 +53,7 @@ export type HorseMountAuthorityTuning = Pick<
 export type MountReachAuthorityTuning = Pick<NpcMountContentDefinition, 'reachFixed'>;
 
 /** Compatibility only for callers not yet connected to the active registry. */
-const LEGACY_HORSE_MOUNT_TUNING = Object.freeze({
+export const LEGACY_HORSE_MOUNT_TUNING = Object.freeze({
   reachFixed: HORSE_MOUNT_REACH_FIXED,
   dismountDistanceFixed: HORSE_DISMOUNT_DISTANCE_FIXED,
   jump: Object.freeze({

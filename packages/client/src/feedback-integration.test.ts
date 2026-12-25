@@ -49,6 +49,10 @@ describe('actual feedback authority projections',()=>{
    // Somebody who is gone for this player says nothing to them.
    const heard=(gone:boolean)=>(execute(body,{...deps,network:{isGoneForMe:(id:bigint)=>gone&&id===7n},snapshot:{...snapshot,npcs:Object.assign([],{get:()=>gone?undefined:bob}),worldSpeech:[talking]}}) as {text:string}[]).some(x=>x.text==='Morning!');
    expect([heard(false),heard(true)]).toEqual([true,false]);
+   // Who sits is drawn on the chair, and what they say hangs over it.
+   const chair={seenAt:(_registry:unknown,_npcs:unknown,npc:{id:bigint})=>npc.id===7n?{x:131*256,y:84*256}:npc};
+   expect(resident(chair)).toEqual([expect.objectContaining({x:131})]);
+   expect((execute(body,{...deps,...chair,snapshot:{...snapshot,npcs:Object.assign([],{get:()=>bob}),worldSpeech:[talking]}}) as {text:string;x:number}[]).find(x=>x.text==='Morning!')?.x).toBe(131);
    snapshot.clock.authorityTick=13n;expect((execute(body,deps) as {text:string}[]).map(x=>x.text)).not.toContain('private thought');
   }finally{vi.restoreAllMocks();}
  });

@@ -3,17 +3,17 @@ import { bootstrapContentRegistry, childrenOf, hearthInteriorCollision, position
 import { describe, expect, it } from 'vitest';
 import { houseDoors, stepRounds, stopAt, unwatchedPlace, type RoundsMoment, type WalkingPerson } from './people-rounds.js';
 import { route, same, site, type Site } from './resident-route.js';
-import { residentRoster } from './residents.js';
+import { residentRoster, residentStride } from './residents.js';
 import { villageHousing } from '../../sim/src/living/harbour.js';
 
 const registry = bootstrapContentRegistry(), children = [...childrenOf(registry).values()], doors = houseDoors(registry);
-const meadow = (): CollisionMap => ({ width: 620, height: 620, blocked: new Uint8Array(620 * 620), obstacles: [] }) as never, open = meadow();
+const meadow = (): CollisionMap => ({ width: 620, height: 620, blocked: new Uint8Array(620 * 620), obstacles: [] }) as never, open = meadow(), STRIDE = residentStride(registry);
 const map = (spaceId: number) => spaceId === 0 ? open : hearthInteriorCollision(registry, spaceId)!;
 const standing = (id: string, { spaceId, x, y }: Site): WalkingPerson => ({ id: BigInt(id), spaceId, x, y, facing: 'down', moving: false, wanderDirection: 'stand' });
 
 describe.each(children.map(child => [child.displayName, child] as const))('%s', (_, child) => {
   const home = site(child.home.spaceId, child.home.tileX, child.home.tileY), bed = child.day!.bed!, asleep = site(bed.spaceId, bed.tileX, bed.tileY + 1), pair = doors(child.home.spaceId)!;
-  const moment = (tick: bigint, hour: number, person: Site, more: Partial<RoundsMoment> = {}): RoundsMoment => ({ tick, hour, map: map(person.spaceId), watched: () => true, doors, ...more });
+  const moment = (tick: bigint, hour: number, person: Site, more: Partial<RoundsMoment> = {}): RoundsMoment => ({ tick, hour, map: map(person.spaceId), stride: STRIDE, watched: () => true, doors, ...more });
   it('has a place at home that is free, with a way to the door and back', () => {
     expect(positionCollides(home, map(home.spaceId))).toBe(false);
     expect(route(map(home.spaceId), home, pair.exit.from).length).toBeGreaterThan(0); expect(route(map(home.spaceId), pair.enter.to, home).length).toBeGreaterThan(0);

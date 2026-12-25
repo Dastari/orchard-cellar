@@ -1,5 +1,6 @@
 import type { SeaSight } from '@orchard/engine/sea-life';
-import { HUNT_TICKS } from '@orchard/sim/sea-serpent';
+import { HUNT_TICKS, huntWarning, ramTicks } from '@orchard/sim/sea-serpent';
+import type { TravelPace } from '@orchard/sim/travel-pace';
 
 export const SERPENT = 'sea_serpent';
 /** What the client knows of a hunt: the row of the world. */
@@ -52,10 +53,10 @@ export class SerpentView {
 }
 
 /** The line of a ram, in the form in which every enemy shows where it will strike; null while there is none. */
-export function ramLine({ phase, sinceTick, fromX, fromY, toX, toY }: HuntRow): { readonly sequence: bigint; readonly pattern: 'charge'; readonly originX: number; readonly originY: number; readonly targetX: number; readonly targetY: number; readonly startedTick: bigint; readonly tellTicks: number; readonly activeTicks: number; readonly recoveryTicks: number } | null {
+export function ramLine({ phase, sinceTick, fromX, fromY, toX, toY }: HuntRow, pace: Pick<TravelPace, 'sailing'>): { readonly sequence: bigint; readonly pattern: 'charge'; readonly originX: number; readonly originY: number; readonly targetX: number; readonly targetY: number; readonly startedTick: bigint; readonly tellTicks: number; readonly activeTicks: number; readonly recoveryTicks: number } | null {
   if (phase !== 'warn' && phase !== 'ram') return null;
-  const startedTick = phase === 'warn' ? sinceTick : sinceTick - BigInt(HUNT_TICKS.warn);
-  return { sequence: startedTick, pattern: 'charge', originX: fromX, originY: fromY, targetX: toX, targetY: toY, startedTick, tellTicks: HUNT_TICKS.warn, activeTicks: 40, recoveryTicks: 0 };
+  const tellTicks = huntWarning(pace), startedTick = phase === 'warn' ? sinceTick : sinceTick - BigInt(tellTicks);
+  return { sequence: startedTick, pattern: 'charge', originX: fromX, originY: fromY, targetX: toX, targetY: toY, startedTick, tellTicks, activeTicks: ramTicks(pace), recoveryTicks: 0 };
 }
 /** What the crew calls out as the hunt turns; `mine` is the ship under one's feet. */
 export class SerpentCalls {

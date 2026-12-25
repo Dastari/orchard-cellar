@@ -15,7 +15,7 @@ it('sails round a headland to its place in every wind, with a player\'s keys alo
     for (let step = 0; step < 3600 && !pilot.arrived; step += 1) {
       const { state } = helm;
       if (step % 3 === 0 && state !== null) { tick += 1n; world = { ...row, ...state, sequence: 1_000, authorityTick: tick, orderTick: tick }; }
-      helm.update({ boatId: 1n, ship: sailingShip('orchard_sloop'), row: world, mine: true, direction: state === null ? 'idle' : pilot.hold(helm, state, ship), water, keepOpen: [], weather: { wind: wind * HEADING_TURN / 8, legs: 0, trim: 0 } });
+      helm.update({ boatId: 1n, ship, row: world, mine: true, direction: state === null ? 'idle' : pilot.hold(helm, state, ship), water, keepOpen: [], weather: { wind: wind * HEADING_TURN / 8, legs: 0, trim: 0 } });
     }
     expect(pilot.arrived, `wind ${wind}`).toBe(true);
   }

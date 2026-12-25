@@ -296,6 +296,7 @@ export * from './tile-light.js';
 export * from './hiding-places.js';
 export * from './quiet-blow.js';
 export * from './watching.js';
+export * from './travel-pace.js';
 export * from './map-object-occupancy.js';
 export * from './object-presentation.js';
 export * from './smart-object-prefabs.js';

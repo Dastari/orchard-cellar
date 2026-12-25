@@ -9,8 +9,8 @@ const read = (path: string): AssetSource => JSON.parse(readFileSync(new URL(path
 const sheetOf = (asset: AssetSource) => decodePng(readFileSync(new URL(asset.sourcePath!, workspaceRoot)));
 
 describe('a sprite of our own drawing', () => {
-  // More colours than a sprite can name, a shadow, several frames, a movement.
-  it.each(['buildings/building_cf_hearth_carpenter', 'props/prop_cf_hearth_fountain', 'props/prop_wild_hive'])('is the exact copy of its sheet: %s', path => {
+  // More colours than a sprite can name, a shadow, several frames, a movement, an effect without a shadow.
+  it.each(['buildings/building_cf_hearth_carpenter', 'props/prop_cf_hearth_fountain', 'props/prop_wild_hive', 'effects/effect_foot_puff'])('is the exact copy of its sheet: %s', path => {
     const asset = read(`packages/assets/${path}.sprite.json`);
     expect(isOwnDrawing(asset)).toBe(true);
     expect(new Set(ownDrawingFaults(asset, sheetOf(asset)))).toEqual(new Set([0]));

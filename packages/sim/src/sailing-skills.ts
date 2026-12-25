@@ -1,11 +1,11 @@
-import { mountedSpeed } from './boats.js';
 import { sailingShip } from './sailing.js';
-import { movePlayerAtSpeed, movePlayerAtSpeedPermille } from './movement.js';
+import { movePlayerAtSpeedPermille } from './movement.js';
 import type { CollisionMap, Direction, PlayerState } from './state.js';
 import { trainedSkillCapabilities } from './skill-effects.js';
 import { DISCOVERY_REGION_TILES } from './explorer-skills.js';
 import { survivalBiomeBlocksMovement, type SurvivalBiome } from './survival-biomes.js';
 import { directionUnitVector } from './tile-targeting.js';
+import { mountedPermille, type TravelPace } from './travel-pace.js';
 import type { ContentRegistry } from './content/registry.js';
 
 /** Sailing is a branch of the Journeyman track (stored as `explorer`). These are the rules behind it. */
@@ -44,13 +44,11 @@ export function boatSpeedPermille(
     + (sailingShip(boatKind) !== null && across ? skills.trim * SAIL_TRIM_PERCENT * 10 : 0);
 }
 
-/** One step of somebody riding or sailing. The world and the client's prediction both call it. */
+/** One step of somebody riding or sailing, `permille` with their skills. The world and the client's prediction both call it. */
 export function movePlayerMounted(
-  player: PlayerState, direction: Direction | null, map: CollisionMap, mountKind: string | undefined, permille: number,
+  player: PlayerState, direction: Direction | null, map: CollisionMap, mountKind: string | undefined, permille: number, pace: TravelPace,
 ): PlayerState {
-  const speed = mountedSpeed(mountKind);
-  return permille <= 1000 && Number.isInteger(speed) ? movePlayerAtSpeed(player, direction, map, speed)
-    : movePlayerAtSpeedPermille(player, direction, map, Math.round(speed * permille));
+  return movePlayerAtSpeedPermille(player, direction, map, mountedPermille(pace, mountKind, permille));
 }
 
 /** Whether the discovery region of a tile has a coast: open sea and land to stand on. Sailing there for the first time is
