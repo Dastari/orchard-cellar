@@ -84,14 +84,21 @@ async function player(kind: 'desktop' | 'phone', slot: string) {
   const context = await browser.newContext(kind === 'phone' ? { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block' } : { viewport: { width: 1600, height: 900 }, serviceWorkers: 'block' });
   await context.addInitScript(`globalThis.__name = value => value; globalThis.__s4gChunkAuthority = 'on'; globalThis.__s4gGateFix = true; sessionStorage.setItem('orchard:camp:in-world', '1');`);
   const page = await context.newPage(), errors: string[] = []; page.on('pageerror', (error: Error) => errors.push(error.message)); page.on('console', (m: any) => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
-  await page.goto(`${target.client}/?slot=${slot}`, { waitUntil: 'domcontentloaded' });
+  // Letters only and new each time: typed into the game instead, a name would press its keys (H hides all art, Q drops things).
+  const name = `${slot.replace(/[^a-z]/gu, '').slice(0, 10)}${Array.from({ length: 6 }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join('')}`;
+  await page.goto(`${target.client}/?slot=${name}`, { waitUntil: 'domcontentloaded' });
   const look = async (): Promise<{ id: string; spaceId: number; x: number; y: number; missing: number; pending: unknown } | null> => page.evaluate(`(() => { const o = window.__orchardOverworld; if (!o) return null; const s = o.snapshot(), p = o.predictedPosition(), hex = v => v?.toHexString?.() ?? String(v);
     const me = s.players?.find(q => hex(q.identity) === s.identityHex); if (!me || !p) return null; const c = o.diagnostics().chunks ?? {}; return { id: s.identityHex, spaceId: Number(me.spaceId), x: Number(p.x) / 256, y: Number(p.y) / 256, missing: c.collision?.missingChunks ?? 0, pending: c.runtime?.pendingRevision ?? null }; })()`).catch(() => null);
   const until = async <T>(what: string, read: () => Promise<T | null | false>, ms = 30_000): Promise<T> => { const end = Date.now() + ms; for (;;) { const value = await read(); if (value) return value; if (Date.now() > end) { await page.screenshot({ path: join(shots, 'failed.png') }); throw new Error(`${what}: ${JSON.stringify(await look())} ${errors.slice(-3).join(' | ')}`); } await sleep(100); } };
   const first = await until('playing', look, Number(process.env.VILLAGE_JOIN_MS ?? 90_000));
-  // A new character names itself first. On a busy machine the question comes later: VILLAGE_NAME_MS.
-  await sleep(Number(process.env.VILLAGE_NAME_MS ?? 1500)); await page.keyboard.type(`Tester ${String.fromCharCode(65 + Date.now() % 26, 97 + Math.floor(Date.now() / 26) % 26, 97 + Math.floor(Date.now() / 676) % 26)}`, { delay: 30 }); await page.keyboard.press('Enter'); await sleep(1500); await page.keyboard.press('Escape'); await page.evaluate('window.__orchardOverworld.openWindow(null)');
-  const go = async (x: number, y: number) => { const refused = await owner.teleport(first.id, x, y); if (refused) throw new Error(`teleport ${x},${y}: ${refused}`); await until(`arrived ${x},${y}`, async () => { const at = await look(); return at && at.spaceId === 0 && Math.abs(at.x - x) < 1.5 && Math.abs(at.y - y) < 1.5 && at.missing === 0 ? at : null; }); };
+  // The game calls a new character as the slot in the address is called. Only a name it refuses opens the window for one, and then nothing here can play on.
+  await until(`a character called ${name}`, async () => page.evaluate('window.__orchardOverworld.snapshot().characterProfile?.nameChosen === true'));
+  await sleep(1500); await page.keyboard.press('Escape'); await page.evaluate('window.__orchardOverworld.openWindow(null)');
+  const go = async (x: number, y: number) => {
+    let refused = await owner.teleport(first.id, x, y);
+    // The player of the step before may still stand there: their world lets them go a while after the browser is closed. And a preview is out of date as soon as anything about them changes.
+    for (const end = Date.now() + 40_000; refused !== null && /admin_(?:position_blocked|preview_stale)/u.test(refused) && Date.now() < end; refused = await owner.teleport(first.id, x, y)) await sleep(1000);
+    if (refused) throw new Error(`teleport ${x},${y}: ${refused}`); await until(`arrived ${x},${y}`, async () => { const at = await look(); return at && at.spaceId === 0 && Math.abs(at.x - x) < 1.5 && Math.abs(at.y - y) < 1.5 && at.missing === 0 ? at : null; }); };
   const shot = async (name: string, settle = 1500) => { await page.evaluate(`window.__orchardOverworld.setInterfaceHidden(${process.env.VILLAGE_SHOW_UI ? 'false' : 'true'})`); await sleep(settle); await page.screenshot({ path: join(shots, `${name}.png`) }); say('shot', name); await page.evaluate('window.__orchardOverworld.setInterfaceHidden(false)'); };
   return { page, look, until, go, shot, errors, close: () => browser.close() };
 }
