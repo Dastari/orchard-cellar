@@ -513,8 +513,15 @@
     "itemIds": [
       "item:aether_primer",
       "item:flame_wall_book",
+      "item:wayfarer_charms",
       "item:thunderhead_book",
+      "item:lamp_charms",
+      "item:river_charms",
+      "item:shelter_charms",
+      "item:ground_charms",
       "item:daybreak_book",
+      "item:mirror_charms",
+      "item:starfall_book",
       "item:memory_stone",
       "item:memory_stone_ash",
       "item:memory_stone_desert",
@@ -522,7 +529,16 @@
       "item:memory_stone_forest",
       "item:memory_stone_home",
       "item:memory_stone_worn",
-      "item:wisp_scroll"
+      "item:warm_breeze_scroll",
+      "item:fair_wind_scroll",
+      "item:arrow_shell_scroll",
+      "item:root_bridge_scroll",
+      "item:mist_scroll",
+      "item:wisp_scroll",
+      "item:lantern_scroll",
+      "item:mend_scroll",
+      "item:ward_scroll",
+      "item:calm_scroll"
     ],
     "reducers": [
       "castSpell",

@@ -114,12 +114,15 @@ export const spiritFriend = effect('spirit_friend', SPIRIT, 1, [...gather('frien
   { kind: 'motes', phase: 'impact', at: 'ground', depth: 'front', dy: -9, count: 9, life: 20, from: 4, radius: [4, 12], squash: .5, rise: 9, sway: 2, tone: [4, 1], size: [1, .5], decorative: true },
   { kind: 'sprite', phase: 'end', at: 'ground', depth: 'front', dy: -9, art: puffArt('friend-end', 11, [1, 5], 8, 219), to: 9 },
   { kind: 'motes', phase: 'end', at: 'ground', depth: 'front', dy: -9, count: 18, life: 14, burst: true, radius: [3, 16], rise: 18, sway: 2, tone: [5, 1], size: [1.5, .5] },
-], [glow(SPIRIT_LIGHT, 3), { phase: 'impact', at: 'ground', dy: -9, colour: SPIRIT_LIGHT, tiles: 3.8, curve: [0, 1.3, 8, .85, NEVER, .85] }, { phase: 'end', at: 'ground', dy: -9, colour: SPIRIT_LIGHT, tiles: 3.8, curve: [0, .9, 12, 0] }], { after: Number.POSITIVE_INFINITY, path: 'lob', lobLift: 10, aimLift: 0, roams: true });
+], [glow(SPIRIT_LIGHT, 3), { phase: 'flight', at: 'head', colour: SPIRIT_LIGHT, tiles: 3, curve: [0, .7, 60, .7] }, { phase: 'impact', at: 'ground', dy: -9, colour: SPIRIT_LIGHT, tiles: 3.8, curve: [0, 1.3, 8, .85, NEVER, .85] }, { phase: 'end', at: 'ground', dy: -9, colour: SPIRIT_LIGHT, tiles: 3.8, curve: [0, .9, 12, 0] }], { after: Number.POSITIVE_INFINITY, path: 'lob', lobLift: 10, aimLift: 0, roams: true });
 
 /** One stamp of the staff, and the ground answers in three rings. */
 export const quake = effect('quake', SOIL, 120, [...gather('quake', [1, 4], 3.4),
   { kind: 'motes', phase: 'charge', at: 'caster', depth: 'front', count: 26, life: 9, from: 8, radius: [14, 58], squash: .5, hop: 6, tone: [4, 2], size: [1.5, 1], lit: true },
   { kind: 'sprite', phase: 'charge', at: 'caster', depth: 'ground', dy: 2, art: ringArt('quake-warn', 30, [2, 4], 8, 1.2), every: 1.6, from: 14 },
+  // The foot of the staff comes down.
+  { kind: 'sprite', phase: 'release', at: 'caster', dy: 2, depth: 'ground', art: ringArt('quake-stamp', 15, [2, 4], 5, 2), to: 5, lit: true },
+  { kind: 'motes', phase: 'release', at: 'caster', dy: 2, depth: 'front', count: 12, life: 9, burst: true, radius: [3, 18], squash: .5, hop: 7, tone: [4, 2], size: [2, 1], lit: true },
   { kind: 'sprite', phase: 'impact', at: 'ground', dy: SOLES, depth: 'ground', art: crackArt('quake-cracks', 72, 6, [0, 4], 'open', 8), lit: true, to: 7 },
   { kind: 'sprite', phase: 'impact', at: 'ground', dy: SOLES, depth: 'ground', art: crackArt('quake-cracks-close', 72, 6, [0, 4], 'close', 8), lit: true, from: 7, to: 120, fade: 50 },
   { kind: 'sprite', phase: 'impact', at: 'ground', dy: SOLES, depth: 'behind', art: heaveArt('quake-heave-back', 62, 'back', [0, 4]), lit: true, to: 40 },
@@ -136,7 +139,7 @@ export const calm = effect('calm', BLOOM, 70, [...gather('calm', [1, 5], 2.4, .3
   { kind: 'trail', phase: 'flight', at: 'head', depth: 'front', art: puffArt('calm-trail', 2, [2, 5], 6, 221), spacing: 6, life: 12, jitter: 6, rise: -2 },
   { kind: 'sprite', phase: 'impact', at: 'ground', depth: 'ground', art: bloomArt('calm-flower', 24, 6, [1, 5]), to: 64, alpha: .88 },
   { kind: 'motes', phase: 'impact', at: 'ground', depth: 'front', dy: -26, count: 14, life: 34, from: 2, to: 70, radius: [3, 17], squash: .6, swirl: .4, rise: -24, sway: 4, tone: [4, 2], size: [2, 1.5] },
-], [glow(BLOOM_LIGHT, 2.6), { phase: 'impact', at: 'ground', dy: -8, colour: BLOOM_LIGHT, tiles: 4.2, curve: [0, .3, 14, 1, 44, .6, 66, 0] }], { aimLift: 6, aim: 'point' });
+], [glow(BLOOM_LIGHT, 2.6), { phase: 'flight', at: 'head', colour: BLOOM_LIGHT, tiles: 2.8, curve: [0, .7, 60, .7] }, { phase: 'impact', at: 'ground', dy: -8, colour: BLOOM_LIGHT, tiles: 4.2, curve: [0, .3, 14, 1, 44, .6, 66, 0] }], { aimLift: 6, aim: 'point' });
 
 export const hangingLantern = effect('hanging_lantern', DAWN, 1, [...gather('lamp', [1, 5], 2.6),
   { kind: 'sprite', phase: 'release', at: 'origin', depth: 'front', art: starArt('lamp-release', 8, [1, 5], 5), to: 5 },
