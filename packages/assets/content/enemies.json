@@ -774,5 +774,789 @@
       "slowed": 300,
       "afraid": 500
     }
+  },
+  {
+    "id": "enemy:bog_crawler",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "bog_crawler",
+    "displayName": "Bog Crawler",
+    "npcKind": "bog_crawler",
+    "health": 86,
+    "damageCenti": 1000,
+    "pattern": "burst",
+    "rangeTiles": 2,
+    "aggroTiles": 4,
+    "senses": {
+      "sightTiles": 5,
+      "sightDegrees": 150,
+      "hearingPermille": 1800
+    },
+    "strong": true,
+    "speedPermille": 800,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 16
+    },
+    "drops": [
+      {
+        "item": "item:clay",
+        "minimum": 1,
+        "maximum": 3,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:pond_slime",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 5000
+      }
+    ],
+    "abilities": [
+      "combat_ability:bog_crawler_tongue",
+      "combat_ability:bog_crawler_dive"
+    ],
+    "group": {
+      "role": "front"
+    },
+    "resist": {
+      "poisoned": 600,
+      "slowed": 600,
+      "burning": 300
+    }
+  },
+  {
+    "id": "enemy:leech_swarm",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "leech_swarm",
+    "displayName": "Leech Swarm",
+    "npcKind": "leech_swarm",
+    "health": 46,
+    "damageCenti": 650,
+    "pattern": "burst",
+    "rangeTiles": 2,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 3,
+      "sightDegrees": 360,
+      "hearingPermille": 2800
+    },
+    "speedPermille": 1300,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 16
+    },
+    "drops": [
+      {
+        "item": "item:pond_slime",
+        "minimum": 1,
+        "maximum": 2,
+        "chanceBasisPoints": 8000
+      }
+    ],
+    "abilities": [
+      "combat_ability:leech_swarm_fall",
+      "combat_ability:leech_swarm_flow"
+    ],
+    "group": {
+      "callTiles": 5,
+      "role": "flank"
+    },
+    "resist": {
+      "rooted": 1000,
+      "poisoned": 800
+    }
+  },
+  {
+    "id": "enemy:marsh_light",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "marsh_light",
+    "displayName": "Marsh Light",
+    "npcKind": "marsh_light",
+    "health": 34,
+    "damageCenti": 850,
+    "pattern": "bolt",
+    "rangeTiles": 6,
+    "aggroTiles": 7,
+    "senses": {
+      "sightTiles": 9,
+      "sightDegrees": 360,
+      "hearingPermille": 700
+    },
+    "speedPermille": 1100,
+    "behavior": {
+      "engine": "kite",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 16,
+      "retreatBelowTiles": 2.5,
+      "holdWithinTiles": 5.5
+    },
+    "drops": [
+      {
+        "item": "item:arcane_essence",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 3500
+      },
+      {
+        "item": "item:charged_dust",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 3000
+      }
+    ],
+    "abilities": [
+      "combat_ability:marsh_light_flame",
+      "combat_ability:marsh_light_call"
+    ],
+    "group": {
+      "role": "back",
+      "keepTiles": 5
+    },
+    "resist": {
+      "poisoned": 1000,
+      "rooted": 1000,
+      "burning": 500,
+      "chilled": 700
+    }
+  },
+  {
+    "id": "enemy:sand_scorpion",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "sand_scorpion",
+    "displayName": "Sand Scorpion",
+    "npcKind": "sand_scorpion",
+    "health": 78,
+    "damageCenti": 950,
+    "pattern": "burst",
+    "rangeTiles": 2,
+    "aggroTiles": 4,
+    "senses": {
+      "sightTiles": 5,
+      "sightDegrees": 260,
+      "hearingPermille": 2800
+    },
+    "strong": true,
+    "speedPermille": 1500,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 16
+    },
+    "drops": [
+      {
+        "item": "item:sand",
+        "minimum": 1,
+        "maximum": 3,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:salt",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 4000
+      }
+    ],
+    "abilities": [
+      "combat_ability:sand_scorpion_sting",
+      "combat_ability:sand_scorpion_burrow"
+    ],
+    "group": {
+      "role": "flank"
+    },
+    "resist": {
+      "poisoned": 1000,
+      "burning": 500,
+      "slowed": 300
+    }
+  },
+  {
+    "id": "enemy:bandaged_dead",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "bandaged_dead",
+    "displayName": "Bandaged Dead",
+    "npcKind": "bandaged_dead",
+    "health": 92,
+    "damageCenti": 1050,
+    "pattern": "burst",
+    "rangeTiles": 2,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 6,
+      "sightDegrees": 160,
+      "hearingPermille": 900
+    },
+    "speedPermille": 650,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 20
+    },
+    "drops": [
+      {
+        "item": "item:bone",
+        "minimum": 1,
+        "maximum": 2,
+        "chanceBasisPoints": 8000
+      },
+      {
+        "item": "item:grave_dust",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 5000
+      }
+    ],
+    "abilities": [
+      "combat_ability:bandaged_dead_blow",
+      "combat_ability:bandaged_dead_dust"
+    ],
+    "group": {
+      "role": "front"
+    },
+    "resist": {
+      "poisoned": 1000,
+      "afraid": 1000,
+      "slowed": 400
+    }
+  },
+  {
+    "id": "enemy:coil_snake",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "coil_snake",
+    "displayName": "Coil Snake",
+    "npcKind": "coil_snake",
+    "health": 80,
+    "damageCenti": 1000,
+    "pattern": "burst",
+    "rangeTiles": 2,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 4,
+      "sightDegrees": 200,
+      "hearingPermille": 3000
+    },
+    "speedPermille": 1500,
+    "behavior": {
+      "engine": "orbit",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 20,
+      "retreatBelowTiles": 1.2,
+      "orbitWithinTiles": 2.6
+    },
+    "drops": [
+      {
+        "item": "item:leather",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 6000
+      },
+      {
+        "item": "item:raw_hide",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 5000
+      }
+    ],
+    "abilities": [
+      "combat_ability:coil_snake_strike",
+      "combat_ability:coil_snake_wind"
+    ],
+    "group": {
+      "role": "flank"
+    },
+    "resist": {
+      "poisoned": 1000,
+      "slowed": 300
+    }
+  },
+  {
+    "id": "enemy:clay_blower",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "clay_blower",
+    "displayName": "Clay Blower",
+    "npcKind": "clay_blower",
+    "health": 88,
+    "damageCenti": 1050,
+    "pattern": "bolt",
+    "rangeTiles": 7,
+    "aggroTiles": 7,
+    "senses": {
+      "sightTiles": 9,
+      "sightDegrees": 110,
+      "hearingPermille": 1000
+    },
+    "speedPermille": 800,
+    "behavior": {
+      "engine": "kite",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 16,
+      "retreatBelowTiles": 2.5,
+      "holdWithinTiles": 6
+    },
+    "drops": [
+      {
+        "item": "item:clay",
+        "minimum": 2,
+        "maximum": 4,
+        "chanceBasisPoints": 10000
+      },
+      {
+        "item": "item:charged_dust",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 2500
+      }
+    ],
+    "abilities": [
+      "combat_ability:clay_blower_dart",
+      "combat_ability:clay_blower_breath"
+    ],
+    "group": {
+      "role": "back",
+      "keepTiles": 5
+    },
+    "resist": {
+      "poisoned": 1000,
+      "burning": 1000,
+      "afraid": 1000
+    }
+  },
+  {
+    "id": "enemy:snap_plant",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "snap_plant",
+    "displayName": "Snap Plant",
+    "npcKind": "snap_plant",
+    "health": 120,
+    "damageCenti": 1250,
+    "pattern": "burst",
+    "rangeTiles": 3,
+    "aggroTiles": 3,
+    "senses": {
+      "sightTiles": 4,
+      "sightDegrees": 360,
+      "hearingPermille": 2400
+    },
+    "strong": true,
+    "speedPermille": 1,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 16
+    },
+    "drops": [
+      {
+        "item": "item:fiber",
+        "minimum": 1,
+        "maximum": 3,
+        "chanceBasisPoints": 10000
+      }
+    ],
+    "abilities": [
+      "combat_ability:snap_plant_bite",
+      "combat_ability:snap_plant_sap"
+    ],
+    "group": {
+      "role": "guard"
+    },
+    "resist": {
+      "rooted": 1000,
+      "slowed": 1000,
+      "afraid": 1000
+    }
+  },
+  {
+    "id": "enemy:spore_folk",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "spore_folk",
+    "displayName": "Spore Folk",
+    "npcKind": "spore_folk",
+    "health": 96,
+    "damageCenti": 1100,
+    "pattern": "burst",
+    "rangeTiles": 2,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 6,
+      "sightDegrees": 130,
+      "hearingPermille": 1500
+    },
+    "speedPermille": 1000,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 16
+    },
+    "drops": [
+      {
+        "item": "item:fiber",
+        "minimum": 1,
+        "maximum": 2,
+        "chanceBasisPoints": 8000
+      },
+      {
+        "item": "item:compost",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 5000
+      }
+    ],
+    "abilities": [
+      "combat_ability:spore_folk_club",
+      "combat_ability:spore_folk_shake"
+    ],
+    "group": {
+      "callTiles": 5,
+      "role": "front"
+    },
+    "resist": {
+      "poisoned": 1000
+    }
+  },
+  {
+    "id": "enemy:puffball",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "puffball",
+    "displayName": "Puffball",
+    "npcKind": "puffball",
+    "health": 52,
+    "damageCenti": 1200,
+    "pattern": "burst",
+    "rangeTiles": 2,
+    "aggroTiles": 4,
+    "senses": {
+      "sightTiles": 3,
+      "sightDegrees": 360,
+      "hearingPermille": 2600
+    },
+    "speedPermille": 1400,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 16
+    },
+    "drops": [
+      {
+        "item": "item:compost",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 8000
+      }
+    ],
+    "abilities": [
+      "combat_ability:puffball_burst",
+      "combat_ability:puffball_hop"
+    ],
+    "group": {
+      "role": "flank"
+    },
+    "resist": {
+      "poisoned": 1000,
+      "rooted": 500
+    }
+  },
+  {
+    "id": "enemy:ice_wolf",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "ice_wolf",
+    "displayName": "Ice Wolf",
+    "npcKind": "ice_wolf",
+    "health": 104,
+    "damageCenti": 1250,
+    "pattern": "dive",
+    "rangeTiles": 3,
+    "aggroTiles": 6,
+    "senses": {
+      "sightTiles": 9,
+      "sightDegrees": 140,
+      "hearingPermille": 2600
+    },
+    "strong": true,
+    "speedPermille": 2300,
+    "behavior": {
+      "engine": "orbit",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 24,
+      "retreatBelowTiles": 1.2,
+      "orbitWithinTiles": 2.6
+    },
+    "drops": [
+      {
+        "item": "item:raw_hide",
+        "minimum": 1,
+        "maximum": 2,
+        "chanceBasisPoints": 7000
+      },
+      {
+        "item": "item:bone",
+        "minimum": 1,
+        "maximum": 1,
+        "chanceBasisPoints": 5000
+      }
+    ],
+    "abilities": [
+      "combat_ability:ice_wolf_bite",
+      "combat_ability:ice_wolf_breath"
+    ],
+    "group": {
+      "callTiles": 8,
+      "role": "flank"
+    },
+    "resist": {
+      "chilled": 1000,
+      "slowed": 500
+    }
+  },
+  {
+    "id": "enemy:frost_shambler",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "frost_shambler",
+    "displayName": "Frost Shambler",
+    "npcKind": "frost_shambler",
+    "health": 150,
+    "damageCenti": 1400,
+    "pattern": "burst",
+    "rangeTiles": 2,
+    "aggroTiles": 4,
+    "senses": {
+      "sightTiles": 5,
+      "sightDegrees": 120,
+      "hearingPermille": 1600
+    },
+    "strong": true,
+    "speedPermille": 650,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 20
+    },
+    "drops": [
+      {
+        "item": "item:crystal_shard",
+        "minimum": 1,
+        "maximum": 2,
+        "chanceBasisPoints": 7000
+      },
+      {
+        "item": "item:stone",
+        "minimum": 1,
+        "maximum": 3,
+        "chanceBasisPoints": 7000
+      }
+    ],
+    "abilities": [
+      "combat_ability:frost_shambler_slam",
+      "combat_ability:frost_shambler_drift"
+    ],
+    "group": {
+      "role": "front"
+    },
+    "resist": {
+      "chilled": 1000,
+      "slowed": 1000,
+      "poisoned": 1000
+    }
+  },
+  {
+    "id": "enemy:frost_owl",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "frost_owl",
+    "displayName": "Frost Owl",
+    "npcKind": "frost_owl",
+    "health": 76,
+    "damageCenti": 1150,
+    "pattern": "dive",
+    "rangeTiles": 5,
+    "aggroTiles": 6,
+    "senses": {
+      "sightTiles": 12,
+      "sightDegrees": 220,
+      "hearingPermille": 3000
+    },
+    "speedPermille": 2000,
+    "behavior": {
+      "engine": "orbit",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 26,
+      "retreatBelowTiles": 2,
+      "orbitWithinTiles": 4
+    },
+    "drops": [
+      {
+        "item": "item:feather",
+        "minimum": 2,
+        "maximum": 4,
+        "chanceBasisPoints": 10000
+      }
+    ],
+    "abilities": [
+      "combat_ability:frost_owl_drop",
+      "combat_ability:frost_owl_scream"
+    ],
+    "group": {
+      "role": "back",
+      "keepTiles": 4
+    },
+    "resist": {
+      "chilled": 1000,
+      "rooted": 500
+    }
+  },
+  {
+    "id": "enemy:shard_crawler",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "shard_crawler",
+    "displayName": "Shard Crawler",
+    "npcKind": "shard_crawler",
+    "health": 160,
+    "damageCenti": 1500,
+    "pattern": "burst",
+    "rangeTiles": 2,
+    "aggroTiles": 4,
+    "senses": {
+      "sightTiles": 5,
+      "sightDegrees": 280,
+      "hearingPermille": 2000
+    },
+    "strong": true,
+    "speedPermille": 900,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 16
+    },
+    "drops": [
+      {
+        "item": "item:crystal_shard",
+        "minimum": 1,
+        "maximum": 3,
+        "chanceBasisPoints": 10000
+      }
+    ],
+    "abilities": [
+      "combat_ability:shard_crawler_claw",
+      "combat_ability:shard_crawler_burst"
+    ],
+    "group": {
+      "role": "front"
+    },
+    "resist": {
+      "poisoned": 1000,
+      "burning": 500,
+      "slowed": 400
+    }
+  },
+  {
+    "id": "enemy:shade",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "shade",
+    "displayName": "Shade",
+    "npcKind": "shade",
+    "health": 98,
+    "damageCenti": 1450,
+    "pattern": "burst",
+    "rangeTiles": 2,
+    "aggroTiles": 6,
+    "senses": {
+      "sightTiles": 10,
+      "sightDegrees": 360,
+      "hearingPermille": 700
+    },
+    "speedPermille": 1700,
+    "behavior": {
+      "engine": "orbit",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 20,
+      "retreatBelowTiles": 1.4,
+      "orbitWithinTiles": 3
+    },
+    "drops": [
+      {
+        "item": "item:arcane_essence",
+        "minimum": 1,
+        "maximum": 2,
+        "chanceBasisPoints": 8000
+      },
+      {
+        "item": "item:grave_dust",
+        "minimum": 1,
+        "maximum": 2,
+        "chanceBasisPoints": 5000
+      }
+    ],
+    "abilities": [
+      "combat_ability:shade_rake",
+      "combat_ability:shade_step"
+    ],
+    "group": {
+      "role": "flank"
+    },
+    "resist": {
+      "poisoned": 1000,
+      "rooted": 1000,
+      "afraid": 1000,
+      "slowed": 500
+    }
   }
 ]
