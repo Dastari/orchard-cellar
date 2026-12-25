@@ -1,4 +1,5 @@
-import { isCartHold, type FrameContentDefinition, type ShipCargo } from '@orchard/sim';
+import type { FrameContentDefinition, ShipCargo } from '@orchard/sim';
+import { isCartHold } from '@orchard/sim/ship-cargo';
 
 /** Keep the definition stable while stacks change so filtering, focus and drag gestures survive updates. */
 export function shipInventoryFrame() {
