@@ -235,14 +235,14 @@ export const mirrored = state('mirrored', GLASS, [...plates('panes', 'glass', 3,
 /** Fire in tall grass, on one tile. */
 export const ablaze = state('ablaze', FIRE, [
   { kind: 'sprite', phase: 'impact', at: 'caster', dy: 2, depth: 'ground', art: scorchArt('grass-scorch', 10, [0, 5], 8, 233), ramp: EMBER, lit: true, alpha: .7, to: NEVER },
-  { kind: 'sprite', phase: 'impact', at: 'caster', dx: 3, dy: -3, depth: 'behind', art: flameArt('grass-back', 13, 4.6, [0, 6], 8, 235, 2), every: 1.4 },
-  { kind: 'sprite', phase: 'impact', at: 'caster', dx: -3, dy: 4, depth: 'front', art: flameArt('grass-front', 6, 3.4, [1, 7], 8, 237, 2), every: 1.3 },
+  { kind: 'sprite', phase: 'impact', at: 'caster', dx: 3, dy: -3, depth: 'behind', art: flameArt('grass-back', 17, 5.8, [2, 7], 8, 235), every: 1.4 },
+  { kind: 'sprite', phase: 'impact', at: 'caster', dx: -3, dy: 4, depth: 'front', art: flameArt('grass-front', 9, 4.4, [2, 7], 8, 237), every: 1.3 },
   { kind: 'motes', phase: 'impact', at: 'caster', depth: 'front', count: 6, life: 20, radius: [2, 8], squash: .5, rise: 32, sway: 4, tone: [6, 1], size: [1.5, .5], decorative: true },
   { kind: 'motes', phase: 'impact', at: 'caster', depth: 'behind', count: 3, life: 26, radius: [1, 7], squash: .5, rise: 40, sway: 5, tone: [3, 1], size: [3, 1.5], ramp: SMOKE, lit: true, decorative: true },
   { kind: 'sprite', phase: 'end', at: 'caster', dy: 2, depth: 'ground', art: scorchArt('grass-ash', 10, [0, 2], 6, 233), ramp: EMBER, lit: true, alpha: .6, fade: 14, to: 16 },
   { kind: 'motes', phase: 'end', at: 'caster', depth: 'front', count: 5, life: 16, radius: [1, 8], squash: .5, rise: 20, sway: 5, tone: [3, 1], size: [2.5, 1], ramp: SMOKE, lit: true },
   { kind: 'motes', phase: 'end', at: 'caster', depth: 'front', count: 5, life: 14, radius: [1, 9], squash: .5, rise: 5, tone: [5, 1], size: [1, .5] },
-], [{ phase: 'impact', at: 'caster', dy: -8, colour: [255, 172, 88], tiles: 3, curve: [0, .5, 5, .7, NEVER, .7], flicker: .14 }, { phase: 'end', at: 'caster', dy: -8, colour: [255, 172, 88], tiles: 3, curve: [0, .6, 12, 0] }]);
+], [{ phase: 'impact', at: 'caster', dy: -8, colour: [255, 184, 104], tiles: 4, curve: [0, .7, 5, 1, NEVER, 1], flicker: .14 }, { phase: 'end', at: 'caster', dy: -8, colour: [255, 184, 104], tiles: 4, curve: [0, .9, 12, 0] }]);
 
 export const CHARMS: readonly SpellEffect[] = [warmBreeze, calm, hangingLantern, lift, rootBridge, fairWind, arrowShell, mistVeil, stoneSkin, chainOfLight, mirror, spiritFriend, quake, starfall];
 export const CHARM_STATES: readonly SpellEffect[] = [lifted, calmed, frozen, jolted, reflected, stoneskin, mirrored, ablaze];
