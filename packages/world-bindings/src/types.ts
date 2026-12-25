@@ -882,6 +882,7 @@ export const HorseCart = __t.object("HorseCart", {
   loadLevel: __t.u8(),
   wear: __t.u32(),
   authorityTick: __t.u64(),
+  deck: __t.bool(),
 });
 export type HorseCart = __Infer<typeof HorseCart>;
 
@@ -2105,6 +2106,7 @@ export const PlayerPosition = __t.object("PlayerPosition", {
   equippedLit: __t.bool(),
   low: __t.bool(),
   shroud: __t.u8(),
+  deck: __t.bool(),
 });
 export type PlayerPosition = __Infer<typeof PlayerPosition>;
 
@@ -2303,6 +2305,14 @@ export const PlayerSpawn = __t.object("PlayerSpawn", {
 });
 export type PlayerSpawn = __Infer<typeof PlayerSpawn>;
 
+export const PlayerStanding = __t.object("PlayerStanding", {
+  id: __t.string(),
+  identity: __t.identity(),
+  holder: __t.string(),
+  standing: __t.i32(),
+});
+export type PlayerStanding = __Infer<typeof PlayerStanding>;
+
 export const PlayerStatistic = __t.object("PlayerStatistic", {
   id: __t.string(),
   identity: __t.identity(),
@@ -2494,6 +2504,14 @@ export const QuestRunWatch = __t.object("QuestRunWatch", {
   value: __t.u64(),
 });
 export type QuestRunWatch = __Infer<typeof QuestRunWatch>;
+
+export const QuestStore = __t.object("QuestStore", {
+  id: __t.string(),
+  store: __t.string(),
+  itemKind: __t.string(),
+  amount: __t.u64(),
+});
+export type QuestStore = __Infer<typeof QuestStore>;
 
 export const QuestTalkAnswerShown = __t.object("QuestTalkAnswerShown", {
   id: __t.string(),
@@ -3421,6 +3439,7 @@ export const WorldItem = __t.object("WorldItem", {
   reservedUntilTick: __t.u64(),
   expiresTick: __t.u64(),
   label: __t.option(__t.string()),
+  deck: __t.bool(),
 });
 export type WorldItem = __Infer<typeof WorldItem>;
 
@@ -3464,6 +3483,7 @@ export const WorldNpc = __t.object("WorldNpc", {
   panicSourceY: __t.i32(),
   residentAction: __t.string(),
   residentMood: __t.string(),
+  deck: __t.bool(),
 });
 export type WorldNpc = __Infer<typeof WorldNpc>;
 
@@ -3537,6 +3557,7 @@ export const WorldProjectile = __t.object("WorldProjectile", {
   weaponItemKind: __t.string(),
   ammunitionItemKind: __t.string(),
   projectileKind: __t.string(),
+  deck: __t.bool(),
 });
 export type WorldProjectile = __Infer<typeof WorldProjectile>;
 

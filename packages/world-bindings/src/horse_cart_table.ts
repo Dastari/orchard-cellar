@@ -31,4 +31,5 @@ export default __t.row({
   loadLevel: __t.u8().name("load_level"),
   wear: __t.u32(),
   authorityTick: __t.u64().name("authority_tick"),
+  deck: __t.bool(),
 });
