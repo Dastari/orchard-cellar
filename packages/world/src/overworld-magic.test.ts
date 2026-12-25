@@ -185,6 +185,9 @@ function fixture(ranks: Record<string, number> = {}, more: readonly SpellContent
     settleProcessorPlaceable: (_ctx: unknown, row: object) => row,
     isAuthoredLandmarkPlaceable: () => false,
     rainFallsIn: () => sky.raining,
+    // The nursery world of these tests has no tall grass and no loose goods; spell-charms.test.ts has both.
+    tallGrassAt: () => false,
+    drawGoods: () => 0,
     moonIsUp: () => sky.moon,
     chargeJars, iceTiles, swimAshore,
     resourcesNear: () => trees,
