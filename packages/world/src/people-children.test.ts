@@ -38,7 +38,7 @@ describe.each(children.map(child => [child.displayName, child] as const))('%s', 
   });
   it('never stands or lies where somebody else has their place', () => {
     const places = new Set([...registry.npcs.values()].filter(npc => npc.child !== true).map(({ home }) => `${home.spaceId} ${home.tileX},${home.tileY}`));
-    for (const { spaceId = 0, tileX, tileY } of [child.home, ...child.rounds!.flatMap(({ stops }) => stops)]) expect(places.has(`${spaceId} ${tileX},${tileY}`), `${child.id} ${tileX},${tileY}`).toBe(false);
+    for (const { spaceId, tileX, tileY } of [child.home, ...child.rounds!.flatMap(({ stops }) => stops.map(({ tileX, tileY }) => ({ spaceId: 0, tileX, tileY })))]) expect(places.has(`${spaceId} ${tileX},${tileY}`), `${child.id} ${tileX},${tileY}`).toBe(false);
   });
   it('has no wages, meals or errands', () => { expect(residentRoster(registry).some(({ definition }) => definition === child.id)).toBe(false); });
 });
