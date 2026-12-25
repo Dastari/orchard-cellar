@@ -18,6 +18,7 @@ describe('combat abilities as content', () => {
     ['a misspelt field within a part', { hit: { damage: 3 } }, /unknown field/u],
     ['a band without a width', { form: 'line' }, /needs widthTiles/u],
     ['a push over five tiles', { hit: { pushTiles: 5 } }, /pushTiles/u],
+    ['a stone to hide behind that harms', { form: 'lob', patch: { ground: 'rubble', ticks: 200, everyTicks: 200, shelter: true, damagePermille: 100 } }, /shelter/u],
     ['a safe middle as large as the ring', { form: 'ring', innerTiles: 2 }, /innerTiles/u],
     ['places that strike after the blow', { form: 'lob', widthTiles: 1, count: 3, everyTicks: 5, activeTicks: 10 }, /too short/u],
     ['a self ability that does nothing', { form: 'self', hit: undefined }, /needs self or summon/u],

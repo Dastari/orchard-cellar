@@ -81,8 +81,9 @@ function chevrons(context: CanvasRenderingContext2D, band: Extract<AbilityShape,
   }
 }
 
-/** Ground that stays dangerous: always there to be seen, and fading in its last second. */
-export function drawEnemyPatch(context: CanvasRenderingContext2D, ground: PatchGround, patch: { readonly x: number; readonly y: number; readonly radius: number; readonly until: bigint }, tick: bigint, view: GroundView): void {
+/** Ground that stays dangerous: always there to be seen, and fading in its last second. What only lies there and shelters
+ * has a whole edge. */
+export function drawEnemyPatch(context: CanvasRenderingContext2D, ground: PatchGround, patch: { readonly x: number; readonly y: number; readonly radius: number; readonly until: bigint }, tick: bigint, view: GroundView, shelter = false): void {
   const left = Number(patch.until - tick);
   if (left <= 0) return;
   const [fill, edge] = PATCH_COLOURS[ground];
@@ -90,6 +91,6 @@ export function drawEnemyPatch(context: CanvasRenderingContext2D, ground: PatchG
   context.globalAlpha *= Math.min(1, 0.4 + left / 20 * 0.6);
   traceShape(context, { kind: 'slice', at: patch, radius: patch.radius, inner: 0, angle: 0, half: Math.PI }, view);
   context.fillStyle = fill; context.fill();
-  context.strokeStyle = edge; context.lineWidth = Math.max(1, view.scale); context.setLineDash([3 * view.scale, 3 * view.scale]); context.stroke();
+  context.strokeStyle = edge; context.lineWidth = Math.max(1, view.scale); if (!shelter) context.setLineDash([3 * view.scale, 3 * view.scale]); context.stroke();
   context.restore();
 }

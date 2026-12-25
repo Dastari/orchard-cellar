@@ -50,6 +50,11 @@ describe('the warning of an ability', () => {
     expect(drawn({ form: 'self' }, 100n)).toEqual([]);
   });
 });
+it('what shelters has a whole edge, what harms a broken one', () => {
+  const dashes = (shelter: boolean) => { let seen = 0; const page = paper(); (page.context as { setLineDash: unknown }).setLineDash = () => { seen++; };
+    drawEnemyPatch(page.context, 'rubble', { x: 0, y: 0, radius: T, until: 200n }, 100n, view, shelter); return seen; };
+  expect([dashes(true), dashes(false)]).toEqual([0, 1]);
+});
 it('ground that stays is drawn as wide as it harms, and fades before it goes', () => {
   const patch = { x: 0, y: 0, radius: 2 * T, until: 200n }, at = (tick: bigint) => { const page = paper(); drawEnemyPatch(page.context, 'frost', patch, tick, view); return page.fills; };
   expect(at(100n)[0]).toMatchObject({ alpha: 1, arcs: [{ radius: pixels(2) }] });
