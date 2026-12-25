@@ -57,6 +57,7 @@ export const KNOWN_FAILURES = [
   ['jump_no_safe_landing', 'No safe jump landing'],
   ['jump_cooldown', 'Still landing'],
   ['climb_too_tired', 'You are too tired to climb. Rest a little'],
+  ['rope_no_landing', 'There is no dry, open ground below this edge'],
   ['rope_no_wall', 'Stand at an edge to let the rope down, or before a wall you can throw it up'],
   ['rope_hangs_here', 'A rope hangs here already'],
   ['rope_outdoors_only', 'There is no wall for a rope in here'],

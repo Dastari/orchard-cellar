@@ -31,6 +31,7 @@ import { drawShip, shipArtOf, shipLight } from './ship-view.js';
 import { BEFORE_CREW, type AboardAt } from './passages.js';
 import type { createGameplayPainter } from './gameplay-painter.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
+import { levelOf } from './painter-level.js';
 
 function carriedObjectStateJson(
   definition: NonNullable<ReturnType<typeof runtimeObjectDefinition>>,
@@ -57,7 +58,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'nameplates' | 'profileName' | 'avatarAnimations' | 'bowChargeStartedAtMs' |
   'localActionPresentation' | 'authoredActionArt' | 'art' | 'unknownActionKinds' | 'currentBowChargeMs' |
   'context' | 'horseAnimationFrame' | 'cameraX' | 'cameraY' | 'scale' |
-  'reducedMotionPreference' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'objectPresentations' | 'shipPose' | 'shipOnWater' | 'crewed'
+  'reducedMotionPreference' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'objectPresentations' | 'shipPose' | 'shipOnWater' | 'crewed' | 'upper' | 'standsHigh' | 'decks'
 > & {
   /** The painter's own, which also takes somebody who hangs on a wall. */
   enqueueWorldDepth: ReturnType<typeof createGameplayPainter>['enqueueWorldDepth'];
@@ -83,14 +84,14 @@ const DRAWN_ALREADY_MS = 450;
 function buildEnqueueGameplayPlayers(input: Inputs): void {
   const {
     debugEntitiesHidden, snapshot, remoteDisplay, previousRemoteDisplay, alpha,
-    wildlifeProfile, renderTickClock, renderedLocal, projectionAt, renderedPlayerAnchors,
+    wildlifeProfile, renderTickClock, renderedLocal, renderedPlayerAnchors,
     equippedLightRow, selectedItem, liveItemContentDefinition, lightPreviewKind, collectLights,
-    lightVisible, visualTickClock, pointLights, projectedLight, visible,
+    lightVisible, visualTickClock, pointLights, visible,
     targetableEntities, predicted, liveEquippedItemFacing, cursorFacing, previousPredicted,
-    nameplates, profileName, enqueueWorldDepth, avatarAnimations, bowChargeStartedAtMs,
+    nameplates, profileName, avatarAnimations, bowChargeStartedAtMs,
     localActionPresentation, authoredActionArt, art, unknownActionKinds, currentBowChargeMs,
     context, horseAnimationFrame, cameraX, cameraY, scale,
-    reducedMotionPreference, frameLightingModel, drawSouthFacingReceiver, objectPresentations, shipPose, shipOnWater,
+    reducedMotionPreference, frameLightingModel, objectPresentations, shipPose, shipOnWater,
   } = input;
   const holding = input.holding ?? new HoldingMemory();
   if (!debugEntitiesHidden) {
@@ -108,6 +109,10 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
       }
       return mountsByRider.get(riderHex) ?? null;
     };
+    const afloat = (riderHex: string): boolean => {
+      const mount = mountForRider(riderHex);
+      return mount !== null && runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'boat';
+    };
     for (const player of snapshot.players) {
     const id = player.identity.toHexString();
     const local = id === snapshot.identityHex;
@@ -121,7 +126,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
       ? null
       : interpolateFixedPosition(previousDisplay, display, alpha);
     const jumpState = snapshot.playerJumps.get(id);
-    const jumpPresentation = playerJumpPose(input.terrain, jumpState, player, renderTickClock.renderTick), climb = jumpPresentation?.climb;
+    const jumpPresentation = playerJumpPose(input.terrain, jumpState, player, renderTickClock.renderTick, input.decks?.terrain), climb = jumpPresentation?.climb;
     const aboard = input.aboard?.(id) ?? null;
     const xFixed = aboard ? aboard.x : seated ? seated.anchor.x*FIXED_UNITS_PER_PIXEL : player.actionKind==='sitting' ? player.x : jumpPresentation?.x
       ?? (local ? renderedLocal?.x ?? player.x : renderedRemote?.x ?? player.x);
@@ -132,8 +137,11 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
     const y = yFixed / FIXED_UNITS_PER_PIXEL;
     const footY = footYFixed / FIXED_UNITS_PER_PIXEL;
     const terrainContactY = seated?.anchor.y ?? bench?.footY ?? terrainContactWorldYForPlayer(footY);
+    const high = input.upper !== undefined && input.standsHigh !== undefined && aboard === null && !afloat(id)
+      && input.standsHigh(xFixed, footYFixed, local ? predicted?.deck : display === null ? player.deck : display.deck);
+    const { projectionAt, projectedLight, enqueueWorldDepth, drawSouthFacingReceiver } = levelOf(input, high);
     const playerProjection = aboard?.up ?? climb?.lift ?? projectionAt(x, terrainContactY);
-    renderedPlayerAnchors.set(id, { x, y: y - playerProjection, lift: playerProjection });
+    renderedPlayerAnchors.set(id, { x, y: y - playerProjection, lift: playerProjection, ...(high && { deck: true }) });
     const inView = worldPointVisible(x, y, visible);
     const inLightView = collectLights && !offline && worldPointVisible(x, y, lightVisible);
     if (!inView && !inLightView) continue;
@@ -374,7 +382,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
             const tip = fishingRodTipOffset(facing, actionFrame ?? Number.MAX_SAFE_INTEGER);
             const targetX = fishingCast.targetTileX * 16 + 8;
             const targetY = fishingCast.targetTileY * 16 + 8;
-            const targetProjection = projectionAt(targetX, targetY);
+            const targetProjection = input.projectionAt(targetX, targetY);
             drawFishingLine(context, {
               start: {
                 x: (x + tip.x - cameraX) * scale,
@@ -407,7 +415,7 @@ function buildEnqueueGameplayPlayers(input: Inputs): void {
           if (pulls) drawShafts(context, 'before', { x, y, facing: look }, true, place);
           if (anchors !== undefined && !offline) {
             const project = (point: { x: number; y: number }) => ({ x: point.x, y: point.y - playerProjection });
-            renderedPlayerAnchors.set(id, { x, y: y - playerProjection, lift: playerProjection, holding: anchors.holding,
+            renderedPlayerAnchors.set(id, { x, y: y - playerProjection, lift: playerProjection, ...(high && { deck: true }), holding: anchors.holding,
               hand: project(anchors.hand), ...(anchors.tip ? { tip: project(anchors.tip) } : {}) });
           }
           // The figure has it in both arms; without the wardrobe it is drawn over the head, as before.

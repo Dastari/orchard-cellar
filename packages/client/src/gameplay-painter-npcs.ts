@@ -18,6 +18,8 @@ import { BEFORE_CREW } from './passages.js';
 import { SERPENT } from './sea-serpent-view.js';
 import { foeMomentOf } from './foe-moment.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
+import { levelOf } from './painter-level.js';
+import { runtimeNpcMount } from '@orchard/sim/content/npc-runtime';
 
 /** How much higher than the foot of the seat somebody who sits seems to stand, for their name and for the cursor. */
 const SEATED_LIFT = 4;
@@ -29,7 +31,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'art' | 'horseAnimationFrame' | 'cameraX' | 'cameraY' | 'scale' |
   'targetableFromVisualBounds' | 'nameplates' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'wildlifeProfile' |
   'NPC_HIT_FLASH_MS' | 'terrain' | 'shipPose' | 'shipOnWater' | 'boatShakeRemaining' | 'effectPhase' | 'farmhands'
-  | 'collectLights' | 'lightVisible' | 'pointLights' | 'projectedLight' | 'crewed'
+  | 'collectLights' | 'lightVisible' | 'pointLights' | 'projectedLight' | 'crewed' | 'upper' | 'standsHigh'
 > & { /** This horse stands between the shafts of a cart. */ readonly inShafts?: (npcId: bigint) => boolean };
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
@@ -37,9 +39,9 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
   const {
     debugEntitiesHidden, snapshot, npcDisplay, previousNpcDisplay, alpha, renderStarted, npcHitFeedback,
     NPC_HIT_HOP_MS, reducedMotionPreference, visible, questMarkerForNpc, questMarkerAnchors,
-    projectedWorldY, targetableEntities, projectTargetable, enqueueWorldDepth, context,
+    targetableEntities, context,
     art, horseAnimationFrame, cameraX, cameraY, scale,
-    targetableFromVisualBounds, nameplates, frameLightingModel, drawSouthFacingReceiver, wildlifeProfile,
+    targetableFromVisualBounds, nameplates, frameLightingModel, wildlifeProfile,
     NPC_HIT_FLASH_MS, terrain, shipPose, shipOnWater, boatShakeRemaining, effectPhase, farmhands,
     collectLights, lightVisible, pointLights, projectedLight,
   } = input;
@@ -86,6 +88,9 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
       : 0;
     const y = baseY - hitHop;
     if (!worldPointVisible(x, y, visible)) continue;
+    const high = input.upper !== undefined && input.standsHigh !== undefined && runtimeNpcMount(snapshot.content.registry, npc)?.adapter !== 'boat'
+      && input.standsHigh(rendered.x, rendered.y, display === undefined ? npc.deck : display.deck);
+    const { projectedWorldY, projectTargetable, enqueueWorldDepth, drawSouthFacingReceiver } = levelOf(input, high);
     const facing = (display?.facing ?? npc.facing) as Direction;
     const questMarker = questMarkerForNpc(snapshot, npc.id);
     if (questMarker !== null) {

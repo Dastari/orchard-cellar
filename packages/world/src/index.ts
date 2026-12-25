@@ -95,7 +95,7 @@ import { lookThroughGlass, lowerGlass, spyglass_look, steersBlind, stepSpyglasse
 import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, isResting, noteFight, ownTravelRow, ownTravelSnapshot, memory_mark, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
 import { tendMemoryStone as tendStone } from './memory-stones.js';
 import { clothes_dye, dyeClothes as dyeWorn, dyesOf, type DyeServices } from './dyeing.js';
-import { climbing_rope, hangRope, ropeSteps, takeRope, type RopeServices } from './climbing-rope.js';
+import { climbing_rope, deckRopeUp, deckRopeWay, hangRope, ropeSteps, takeRope, type RopeServices } from './climbing-rope.js';
 import { oreGroundOpen } from './content/ore-ground.js';
 import { stepWildPlants } from './wild-herbs.js';
 import { stepTreeRegrowthResource } from './tree-regrowth.js';
@@ -1355,6 +1355,8 @@ const player_jump_state = table(
     spaceId: t.u16(),
     chunkX: t.i16(),
     chunkY: t.i16(),
+    /** The way began up on a deck. */
+    fromDeck: t.bool().default(false),
   },
 );
 
@@ -8861,6 +8863,7 @@ function ensurePrivateStateMigration(ctx: WorldReducerContext): void {
       spaceId: position.spaceId,
       chunkX: position.chunkX,
       chunkY: position.chunkY,
+      fromDeck: false,
     });
   }
   for (const resource of ctx.db.world_resource.iter()) {
@@ -21491,7 +21494,7 @@ function requireCombatActionReady(ctx: WorldReducerContext, identity: WorldReduc
 
 /** The way begins: the row says from where, the place itself is already the one at its end. Whoever slides back ends where they began. */
 function startClimb(ctx: WorldReducerContext, from: PlayerPositionRow, to: { readonly x: number; readonly y: number }, tick: bigint, ticks: number): void {
-  const row = { identity: from.identity, fromX: from.x, fromY: from.y, untilTick: tick + BigInt(ticks),
+  const row = { identity: from.identity, fromX: from.x, fromY: from.y, fromDeck: from.deck, untilTick: tick + BigInt(ticks),
     spaceId: from.spaceId, chunkX: chunkAt(to.x), chunkY: chunkAt(to.y) };
   if (ctx.db.player_jump_state.identity.find(from.identity) === null) ctx.db.player_jump_state.insert(row);
   else ctx.db.player_jump_state.identity.update(row);
@@ -26029,6 +26032,7 @@ export const jumpHorse = spacetimedb.reducer((ctx) => {
     spaceId: position.spaceId,
     chunkX: chunkAt(landing.x),
     chunkY: chunkAt(landing.y),
+    fromDeck: position.deck,
   };
   if (activeJump === null) ctx.db.player_jump_state.insert(jumpState);
   else ctx.db.player_jump_state.identity.update(jumpState);
@@ -30961,15 +30965,16 @@ export const stepWorld = spacetimedb.reducer(
       // Down any wall, up only as far as the skill goes or a rope hangs.
       const landing = () => pushes === null ? null : findClimbDownLanding(row, pushes, walking)
         ?? findClimbUpLanding(row, pushes, walking, () => Math.max(ropeSteps(ctx.db, row.spaceId, row, pushes),
-          runtimeSkillCapabilities(wildlifeRegistry, playerSkillRanks(ctx, row.identity)).maximumFootCliffLevels));
+          runtimeSkillCapabilities(wildlifeRegistry, playerSkillRanks(ctx, row.identity)).maximumFootCliffLevels))
+        ?? deckRopeWay(ctx.db, row.spaceId, row, pushes, walking);
       const over = pushes !== null && climbPush(row, authorityTick) === 'go' ? landing() : null;
       const steps = over === null ? 0 : terrainPlaneAtPosition(over, walking) - terrainPlaneAtPosition(row, walking);
       // Down is free. Up it costs Vigour, and whoever runs out of it slides back to the foot.
       const strength = steps > 0 ? payForClimb(ctx, row.identity, steps, authorityTick) : null;
-      const climb = over === null || steps <= 0 ? over : strength === null ? null : strength.reaches ? over : { x: row.x, y: row.y };
+      const climb: Standing | null = over === null || steps <= 0 ? over : strength === null ? null : strength.reaches ? over : { x: row.x, y: row.y, deck: row.deck };
       if (climb !== null) startClimb(ctx, row, climb, authorityTick, strength === null ? climbTicks(steps, 0) : climbOutcomeTicks(strength));
       const jumpActive = jumping || climb !== null;
-      let player: PlayerState = climb !== null && pushes !== null ? { position: climb, facing: terrainPlaneAtPosition(climb, walking) < terrainPlaneAtPosition(row, walking) ? climbFacing(pushes) : pushes, moving: false, location: 'estate' } : {
+      let player: PlayerState = climb !== null && pushes !== null ? { position: climb, facing: terrainPlaneAtPosition(climb, walking) < terrainPlaneAtPosition(row, walking) ? climbFacing(pushes) : pushes, moving: false, location: 'estate', ...(climb.deck === true ? { deck: true as const } : {}) } : {
         position: { x: defended?.x ?? row.x, y: defended?.y ?? row.y },
         facing: parseDirection(defended?.facing ?? row.facing) ?? 'down',
         moving: row.moving,
@@ -32647,6 +32652,19 @@ export const takeClimbingRope = spacetimedb.reducer({ rope: t.u64() }, (ctx, { r
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
   requirePersistentInventoryAvailable(ctx, ctx.sender);
   takeRope(ctx, ropeServices, rope);
+});
+/** Up the rope at the edge of a deck, from its foot. Down it one goes by pushing over the edge, as everywhere. */
+export const climbClimbingRope = spacetimedb.reducer({ rope: t.u64() }, (ctx, { rope }) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  const { position, to, direction } = deckRopeUp(ctx, ropeServices, rope), tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+  if ((ctx.db.player_jump_state.identity.find(ctx.sender)?.untilTick ?? -1n) >= tick) throw new SenderError('action_in_progress');
+  const collision = collisionForSpace(ctx, position.spaceId), steps = terrainPlaneAtPosition(to, collision) - terrainPlaneAtPosition(position, collision);
+  const strength = payForClimb(ctx, ctx.sender, steps, tick);
+  if (strength === null) throw new SenderError('climb_too_tired');
+  const end: Standing = strength.reaches ? to : position;
+  startClimb(ctx, position, end, tick, climbOutcomeTicks(strength));
+  ctx.db.player_position.identity.update({ ...position, x: end.x, y: end.y, deck: end.deck === true, chunkX: chunkAt(end.x), chunkY: chunkAt(end.y),
+    facing: direction, moving: false, authorityTick: tick, actionKind: 'jump', actionStartedTick: tick });
 });
 /** Reads the treasure map in the hand: the first time it gets its cross, beside the cross it is dug up. */
 export const useTreasureMap = spacetimedb.reducer({}, (ctx) => {

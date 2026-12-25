@@ -88,10 +88,15 @@ export function sameLevel(a: Standing, b: Standing, map: CollisionMap): boolean 
   return over === undefined || over !== deckAt(map, ...footTile(b));
 }
 
+/** The one place that says whether a blow, a spell or a shot passes from one level of a deck to the other. It does not (wiki: Decisions/World-D8); what
+ * whoever stands higher may do one day (reach, damage, cover of the parapet) goes in here. */
+export const hitPasses = (fromUp: boolean, toUp: boolean): boolean => fromUp === toUp;
+
 /** The map between two people, or null when a deck lies between them. From a deck one looks and shoots over the ground beyond as from a hill. */
 export function mapBetween(a: Standing, b: Standing, map: CollisionMap): CollisionMap | null {
   if (map.decks === undefined) return map;
-  return !sameLevel(a, b, map) ? null : collisionOnLevel(map, standsUp(a, a.deck, map) || standsUp(b, b.deck, map));
+  const from = standsUp(a, a.deck, map), to = standsUp(b, b.deck, map);
+  return !sameLevel(a, b, map) && !hitPasses(from, to) ? null : collisionOnLevel(map, from || to);
 }
 /** Whether something in flight is at the height of a deck after this step. What was shot up there stays so, and nothing flies below a deck that is
  * no higher than a step: a bridge between its banks. */
@@ -102,7 +107,7 @@ export function fliesUp(to: Vec2Fixed, up: boolean, map: CollisionMap): boolean 
 }
 /** Whether something in flight at this height meets whoever stands there: below a deck, or on it. */
 export const flightMeets = (up: boolean, target: Standing, map: CollisionMap): boolean =>
-  map.decks === undefined || deckAt(map, ...footTile(target)) === undefined || standsUp(target, target.deck, map) === up;
+  map.decks === undefined || deckAt(map, ...footTile(target)) === undefined || hitPasses(up, standsUp(target, target.deck, map));
 
 /** Whether the deck on this tile is too weak for who comes. */
 export const deckTooWeak = ({ decks, weight }: Pick<CollisionMap, 'decks' | 'weight'>, at: Vec2Fixed): boolean => {

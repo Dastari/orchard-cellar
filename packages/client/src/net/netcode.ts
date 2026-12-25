@@ -175,6 +175,8 @@ export interface RemoteSnapshot {
   readonly actionStartedTick: bigint;
   readonly equippedKind: string;
   readonly equippedLit: boolean;
+  /** On a deck, where one hangs over open ground. */
+  readonly deck?: boolean;
 }
 
 export interface SampledRemote {
@@ -185,6 +187,7 @@ export interface SampledRemote {
   readonly actionStartedTick: bigint;
   readonly equippedKind: string;
   readonly equippedLit: boolean;
+  readonly deck?: boolean;
   readonly extrapolated: boolean;
 }
 
@@ -232,6 +235,8 @@ export class RemoteSnapshotBuffer {
         actionStartedTick: alpha < 0.5 ? before.actionStartedTick : after.actionStartedTick,
         equippedKind: alpha < 0.5 ? before.equippedKind : after.equippedKind,
         equippedLit: alpha < 0.5 ? before.equippedLit : after.equippedLit,
+        // One gets on and off only at the ends: whoever was or will be up is up wherever there is a deck between the two places.
+        ...(before.deck === true || after.deck === true ? { deck: true } : {}),
         extrapolated: false,
       };
     }
@@ -265,6 +270,7 @@ export class RemoteSnapshotBuffer {
               const sample = {
                 x: last.x + (candidate.x - last.x) * step / steps,
                 y: last.y + (candidate.y - last.y) * step / steps,
+                ...(last.deck === true ? { deck: true } : {}),
               };
               if (positionCollides(sample, collision)) break;
               x = sample.x;

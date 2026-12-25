@@ -3,10 +3,11 @@ import type { TerrainArray } from '@orchard/engine/terrain-array';
 import type { WorldDepthItem } from '@orchard/engine/renderer';
 import { drawAuthoredOverworldObject } from '@orchard/engine/overworld-art';
 import { climbTile, findClimbUpLanding, isClimbDirection, type ClimbDirection } from '@orchard/sim/climb';
-import { CLIMBING_ROPE_ITEM, findRopePlace, reachesRope, ROPE_STEPS_FROM_ABOVE, ropeAhead, ropeFoot, type RopePlace } from '@orchard/sim/climbing-rope';
+import { CLIMBING_ROPE_ITEM, deckRope, deckRopeRefusal, findRopePlace, reachesRope, ROPE_STEPS_FROM_ABOVE, ropeAhead, ropeFoot, type RopePlace } from '@orchard/sim/climbing-rope';
 import { climbOutcome } from '@orchard/sim/climbing-strength';
+import { deckAt, type Standing } from '@orchard/sim/deck';
 import { terrainPlaneAtPosition } from '@orchard/sim/movement';
-import { TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE, type CollisionMap, type Vec2Fixed } from '@orchard/sim/state';
+import { TILE_SIZE_FIXED, TILE_SIZE_PIXELS as TILE, type CollisionMap } from '@orchard/sim/state';
 import { loadGeneratedAsset, type LoadedAsset } from '@orchard/ui';
 import type { WorldInteraction } from './world-interactions.js';
 
@@ -49,14 +50,14 @@ export interface RopeScene {
 }
 /** What somebody can do at a wall now. */
 export interface ClimbStrength { readonly throwSteps: number; readonly stepCostCenti: number; readonly vigourCenti: number; /** Steps they climb without a rope. */ readonly skill: number }
-interface Climber { readonly position: Vec2Fixed; readonly facing: string }
+interface Climber { readonly position: Standing; readonly facing: string }
 const high = (steps: number): string => `${steps} ${steps === 1 ? 'step' : 'steps'} high`;
 /** Says beforehand whether the strength does for a wall. */
 function chance(steps: number, { vigourCenti, stepCostCenti }: ClimbStrength): string {
   const { climbed, reaches } = climbOutcome(steps, vigourCenti, stepCostCenti);
   return reaches ? '' : climbed === 0 ? '. You are too tired to climb it now' : `. You would tire after ${climbed}`;
 }
-interface Host { readonly rows: () => Iterable<RopeRow>; readonly hang: () => void; readonly take: (id: bigint) => void }
+interface Host { readonly rows: () => Iterable<RopeRow>; readonly hang: () => void; readonly take: (id: bigint) => void; /** Up the rope at the edge of a deck. */ readonly climb: (id: bigint) => void }
 
 export class ClimbingRopes {
   private art: LoadedAsset | undefined;
@@ -83,15 +84,26 @@ export class ClimbingRopes {
       }, part.footY, undefined, undefined, undefined, { level: part.level, lift: part.level * lift }));
     }
   }
-  /** One takes back what one hung. */
-  interactions(own: string | null, spaceId: number, player: Vec2Fixed): WorldInteraction<never>[] {
+  /** One takes back what one hung. Below the edge of a deck everybody may climb the rope; there the way ahead is open, so it takes the key. */
+  interactions(own: string | null, spaceId: number, player: Standing, map: () => CollisionMap | null = () => null, strength: () => ClimbStrength | null = () => null): WorldInteraction<never>[] {
     const found: WorldInteraction<never>[] = [];
+    let land: CollisionMap | null | undefined;
     for (const row of this.host.rows()) {
-      if (row.spaceId !== spaceId || row.owner.toHexString() !== own || !isClimbDirection(row.direction)) continue;
+      if (row.spaceId !== spaceId) continue;
+      const [ownX, ownY] = climbTile(player), foot = isClimbDirection(row.direction) ? ropeFoot({ ...row, direction: row.direction }) : null;
+      if (foot?.tileX === ownX && foot.tileY === ownY && (land ??= map())?.decks !== undefined) {
+        const edge = deckRope(player, row.direction, land!), able = edge === null || typeof edge === 'string' || edge.to.deck !== true || edge.place.steps > row.steps ? null : strength();
+        if (able !== null && typeof edge === 'object') {
+          found.push({ kind: 'climbing_rope', stableId: `climbing_rope:${row.id}:up`, x: player.x, y: player.y, prompt: `[E] Climb the rope, ${high(edge!.place.steps)}${chance(edge!.place.steps, able)}`, activate: () => this.host.climb(row.id) });
+          continue;
+        }
+      }
+      if (row.owner.toHexString() !== own || !isClimbDirection(row.direction)) continue;
       const place = { ...row, direction: row.direction as ClimbDirection };
       if (!reachesRope(player, place)) continue;
       const [tileX, tileY] = climbTile(player), near = [row, ropeFoot(place)].sort((a, b) => Math.hypot(a.tileX - tileX, a.tileY - tileY) - Math.hypot(b.tileX - tileX, b.tileY - tileY))[0]!;
-      found.push({ kind: 'climbing_rope', stableId: `climbing_rope:${row.id}`, x: (near.tileX + .5) * TILE_SIZE_FIXED, y: (near.tileY + 1) * TILE_SIZE_FIXED, reachFixed: 3 * TILE_SIZE_FIXED,
+      const over = (land ??= map())?.decks !== undefined && near.tileX === row.tileX && near.tileY === row.tileY && deckAt(land!, row.tileX, row.tileY) !== undefined;
+      found.push({ kind: 'climbing_rope', stableId: `climbing_rope:${row.id}`, ...(over && { deck: true }), x: (near.tileX + .5) * TILE_SIZE_FIXED, y: (near.tileY + 1) * TILE_SIZE_FIXED, reachFixed: 3 * TILE_SIZE_FIXED,
         prompt: '[E] Take the rope back', activate: () => this.host.take(row.id) });
     }
     return found;
@@ -108,6 +120,10 @@ export class ClimbingRopes {
     const land = map(), able = land === null ? null : strength();
     if (land === null || able === null) return null;
     const place = findRopePlace(player.position, player.facing, land, ROPE_STEPS_FROM_ABOVE);
+    if (place === null && player.position.deck === true) {
+      const no = deckRopeRefusal(player.position, player.facing, land);
+      if (no !== null) return no === 'high' ? `Too high: a rope reaches ${ROPE_STEPS_FROM_ABOVE} steps` : 'No dry, open ground below: no place for a rope';
+    }
     // Where one hangs already there is no second one to hang: the hint of the wall says how to go on.
     if (place === null || this.hangs(spaceId, place) > 0) return null;
     const [tileX, tileY] = climbTile(player.position);
@@ -119,6 +135,8 @@ export class ClimbingRopes {
     if (player === null || !isClimbDirection(player.facing)) return null;
     const land = map(), able = land === null ? null : strength();
     if (land === null || able === null) return null;
+    const edge = land.decks === undefined ? null : deckRope(player.position, player.facing, land);
+    if (edge !== null && typeof edge !== 'string' && edge.to.deck !== true) return this.hangs(spaceId, edge.place) >= edge.place.steps ? `Push on to climb down the rope, ${high(edge.place.steps)}` : null;
     const { tileX, tileY, direction } = ropeAhead(player.position, player.facing);
     const most = Math.max(able.skill, this.hangs(spaceId, { tileX, tileY, direction }));
     const top = most === 0 ? null : findClimbUpLanding(player.position, player.facing, land, () => most);

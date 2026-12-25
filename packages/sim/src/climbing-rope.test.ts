@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { climbTile, findClimbUpLanding, type ClimbDirection } from './climb.js';
 import { findRopePlace, reachesRope, ropeAhead, ropeFoot, ropesAtOnce, ROPE_STEPS_FROM_ABOVE } from './climbing-rope.js';
 import { PLAYER_HITBOX_FOOT_OFFSET as FOOT, terrainPlaneAtPosition } from './movement.js';
-import { TILE_SIZE_FIXED as TILE, type CollisionMap, type Vec2Fixed } from './state.js';
+import { TILE_SIZE_FIXED as TILE, type CollisionMap, type Direction, type Vec2Fixed } from './state.js';
 import { terrainPlaneCollisionBytesForElevationGrid } from './terrain-plane-collision.js';
+import { deckLayer, standsUp } from './deck.js';
+import { deckRope, deckRopeRefusal } from './climbing-rope.js';
 
 const SIZE = 40;
 function land(level: (x: number, y: number) => number, water: (x: number, y: number) => boolean = () => false): CollisionMap {
@@ -63,5 +65,40 @@ describe('a rope that hangs', () => {
   });
   it('is one for everybody and two for whoever has learned to climb', () => {
     expect([0, 1, 3].map(ropesAtOnce)).toEqual([1, 2, 2]);
+  });
+});
+
+describe('a rope over the edge of a deck', () => {
+  /** A deck of six by three tiles, reached from the west, with a parapet along the eastern half of its south side. */
+  const decked = (height = 3, wet: (x: number, y: number) => boolean = () => false): CollisionMap => ({ ...land(() => 0, wet), decks: deckLayer([{ id: 'wall', tileX: 10, tileY: 10, height, rows: ['......', '......', '...###'], ends: [{ tileX: 10, tileY: 11, side: 'w', way: 'ladder' }] }])! });
+  const up = (x: number, y: number) => ({ ...middle(x, y), deck: true });
+  it('hangs at every free edge, and leads to the tile before it and back', () => {
+    const map = decked();
+    type Tile = readonly [number, number];
+    const edges: readonly (readonly [Tile, Direction, Direction, Tile])[] = [[[11, 12], 'down', 'up', [11, 13]], [[12, 10], 'up', 'down', [12, 9]], [[15, 11], 'right', 'left', [16, 11]]];
+    for (const [from, out, back, foot] of edges) {
+      const place = { tileX: from[0], tileY: from[1], direction: back, steps: 3 };
+      expect(findRopePlace(up(...from), out, map, 0)).toEqual(place);
+      const down = deckRope(up(...from), out, map); if (down === null || typeof down === 'string') throw new Error('no rope');
+      expect([climbTile(down.to), standsUp(down.to, down.to.deck, map)]).toEqual([[...foot], false]);
+      const again = deckRope(middle(...foot), back, map); if (again === null || typeof again === 'string') throw new Error('no rope');
+      expect([again.place, climbTile(again.to), again.to.deck]).toEqual([place, [...from], true]);
+      // Thrown from below by whoever has the arm for it.
+      expect(findRopePlace(middle(...foot), back, map, 3)).toEqual(place); expect(findRopePlace(middle(...foot), back, map, 2)).toBeNull();
+    }
+  });
+  it('does not hang over a parapet, at an end, in the middle or below the deck', () => {
+    const map = decked();
+    expect([deckRope(up(13, 11), 'down', map), deckRope(up(10, 11), 'left', map), deckRope(up(11, 11), 'down', map), deckRope(middle(11, 11), 'down', map), deckRope(middle(12, 12), 'right', map)]).toEqual([null, null, null, null, null]);
+  });
+  it('says why not: nobody goes into water or a wall, or further than a rope is long', () => {
+    const wet = decked(3, (_, y) => y >= 13);
+    expect([findRopePlace(up(11, 12), 'down', wet, 9), deckRopeRefusal(up(11, 12), 'down', wet), deckRopeRefusal(up(12, 10), 'up', wet)]).toEqual([null, 'ground', null]);
+    expect([deckRopeRefusal(up(11, 12), 'down', decked(9)), deckRopeRefusal(up(11, 12), 'down', decked(8))]).toEqual(['high', null]);
+    const walled = { ...decked(), obstacles: [{ left: 10 * TILE, right: 13 * TILE, top: 13 * TILE, bottom: 15 * TILE }] };
+    expect(deckRopeRefusal(up(11, 12), 'down', walled)).toBe('ground');
+  });
+  it('lets nobody down without a rope, and changes nothing on a map without decks', () => {
+    expect([findClimbUpLanding(middle(11, 13), 'up', decked(), () => 8), deckRope(middle(20, 29), 'down', hill(3))]).toEqual([null, null]);
   });
 });

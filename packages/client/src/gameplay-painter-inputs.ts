@@ -120,6 +120,11 @@ export interface GameplayPainterInputs {
   readonly closingChestId: bigint | null;
   readonly chestAnimationStartedAtMs: number;
   readonly projectionAt: (worldX: number, worldFootY: number) => number;
+  /** The tools for whatever is on a deck; undefined on a map without one. */
+  readonly upper?: import('./painter-level.js').PainterLevel | undefined;
+  readonly decks?: import('@orchard/engine/deck-view').DeckView | undefined;
+  /** Whether somebody or something stands on a deck there. */
+  readonly standsHigh?: import('./painter-level.js').StandsHigh | undefined;
   readonly targetableEntities: TargetableWorldEntity[];
   readonly clientProcessorRuntime: (
     snapshot: OverworldView,

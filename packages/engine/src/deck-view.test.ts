@@ -1,0 +1,85 @@
+import { deckLayer } from '@orchard/sim/deck';
+import type { MapDeck } from '@orchard/sim/map-decks';
+import { describe, expect, it, vi } from 'vitest';
+import { belowDeckMapY, deckFloorItems, deckLyingMapY, deckView, pieceOnDeck } from './deck-view.js';
+import { compareWorldDepthItems, type WorldDepthItem } from './renderer.js';
+import type { TerrainArray } from './terrain-array.js';
+import { terrainElevationAt, terrainProjectedDepthAtFoot } from './terrain-sampling.js';
+
+const SIZE = 24;
+const ground = (height = 0): TerrainArray => ({ spaceId: 1, seed: 0, version: 0, width: SIZE, height: SIZE, biomes: new Uint8Array(SIZE * SIZE), blocked: new Uint8Array(SIZE * SIZE),
+  horseJumpableTerrain: new Uint8Array(SIZE * SIZE), elevations: new Int16Array(SIZE * SIZE).fill(height), dirtCliffRoles: new Uint8Array(SIZE * SIZE), dirtTerraces: new Uint8Array(SIZE * SIZE) });
+const deck = (height: number): MapDeck => ({ id: 'bridge', tileX: 4, tileY: 10, height, rows: ['......', '......', '......', '......'], ends: [{ tileX: 4, tileY: 11, side: 'w', way: 'level' }] });
+const at = { context: {} as CanvasRenderingContext2D, cameraX: 0, cameraY: 0, scale: 1 };
+const floor: WorldDepthItem = { footY: 14 * 16, depthPhase: 'surface', tie: 'floor', draw: () => undefined };
+/** The whole deck as one picture of six by four tiles. */
+const piece = (elevation: number) => ({ elevation, left: 4 * 16, right: 10 * 16, top: 10 * 16, bottom: 14 * 16 });
+const person = (tileY: number, name: string, lift = 0): WorldDepthItem => ({ footY: tileY * 16 + 12 - lift, mapY: tileY * 16 + 12, depthPhase: 'entity', tie: name, draw: () => undefined });
+const order = (items: WorldDepthItem[]): string[] => items.sort(compareWorldDepthItems).map(({ tie }) => String(tie));
+
+describe('the picture of a deck', () => {
+  it('is nothing at all on a map without one', () => { expect(deckView(ground(), undefined)).toBeUndefined(); });
+
+  it('lays the deck over the ground without touching the ground', () => {
+    const land = ground(), view = deckView(land, deckLayer([deck(3)]))!;
+    expect([terrainElevationAt(view.terrain, 5, 11), terrainElevationAt(land, 5, 11), terrainElevationAt(view.terrain, 3, 11)]).toEqual([3, 0, 0]);
+    expect(terrainProjectedDepthAtFoot(view.terrain, 5 * 16 + 8, 11 * 16 + 8)).toBe(48);
+    expect(view.lift).toBe(48);
+    expect(deckView(land, view.layer)).toBe(view);
+  });
+
+  it('knows its own pieces by their height, and leaves what stands below it on the ground', () => {
+    const view = deckView(ground(), deckLayer([deck(3)]))!;
+    expect(pieceOnDeck(view, 3, 5 * 16, 12 * 16)).toBe(true);
+    expect(pieceOnDeck(view, 0, 5 * 16, 12 * 16)).toBe(false);
+    expect(pieceOnDeck(view, 3, 2 * 16, 12 * 16)).toBe(false);
+  });
+
+  it('covers whoever is below and up to its height behind it, and nobody on it', () => {
+    const land = ground(), view = deckView(land, deckLayer([deck(3)]))!;
+    const rows = [...deckFloorItems(view, land, floor, piece(3), 5 * 16, 14 * 16, at)];
+    expect(rows).toHaveLength(4);
+    // What each row is drawn over: a person two tiles tall whose foot is at a row, against rows of floor lifted by three.
+    const hidden = (tileY: number): string[] => {
+      const lines = order([...rows, person(tileY, 'who')]), top = tileY * 16 + 12 - 22, bottom = tileY * 16 + 12;
+      return lines.slice(lines.indexOf('who') + 1).filter(name => { const cover = rows.find(({ tie }) => tie === name)!.cover!()!; return 'bottom' in cover && cover.top < bottom && cover.bottom > top; });
+    };
+    // Lifted by three rows, the floor lies on the picture where its back row and the two rows of ground before that are.
+    expect(hidden(10), 'below the back edge').not.toEqual([]);
+    expect(hidden(8), 'two rows north of it').not.toEqual([]);
+    expect(hidden(13), 'below the front edge only its front wall covers').toEqual([]);
+    expect(hidden(15), 'south of it').toEqual([]);
+    // On the deck: every row whose picture reaches under or behind the figure lies before it.
+    const lines = order([...rows, person(12, 'who', 48)]);
+    expect(lines.indexOf('who')).toBeGreaterThan(lines.indexOf('floor:row:2'));
+  });
+
+  it('draws only its own part of a picture that reaches over several rows', () => {
+    const land = ground(), view = deckView(land, deckLayer([deck(3)]))!, context = { save: vi.fn(), beginPath: vi.fn(), rect: vi.fn(), clip: vi.fn(), restore: vi.fn() }, draw = vi.fn();
+    const rows = [...deckFloorItems(view, land, { ...floor, draw }, piece(3), 5 * 16, 14 * 16, { ...at, context: context as unknown as CanvasRenderingContext2D })];
+    for (const row of rows) row.draw();
+    expect(context.rect.mock.calls.map(([, y, , height]) => [y, height])).toEqual([[160, 16], [176, 16], [192, 16], [208, 16]]);
+    expect(draw).toHaveBeenCalledTimes(4);
+  });
+
+  it('lays a low bridge over the boats below it and under everybody on it', () => {
+    const land = ground(), view = deckView(land, deckLayer([deck(0)]))!, rows = [...deckFloorItems(view, land, floor, piece(0), 5 * 16, 14 * 16, at)];
+    expect(rows).toHaveLength(1);
+    const boat = { ...person(12, 'boat'), mapY: belowDeckMapY(view, land, 5 * 16, 12 * 16 + 12, true)! };
+    expect(order([...rows, boat, person(10, 'walker')])).toEqual(['boat', 'floor', 'walker']);
+    // The hull still reaches under the bridge when its middle has come out on the south side.
+    expect(belowDeckMapY(view, land, 5 * 16, 14 * 16 + 10, true)).toBeDefined();
+    expect(belowDeckMapY(view, land, 5 * 16, 16 * 16, true)).toBeUndefined();
+    expect(belowDeckMapY(view, land, 5 * 16, 14 * 16 + 10, false), 'a swimmer has no hull').toBeUndefined();
+  });
+
+  it('keeps shadows and marks on a deck above its floor', () => {
+    for (const height of [0, 3]) {
+      const land = ground(), view = deckView(land, deckLayer([deck(height)]))!, rows = [...deckFloorItems(view, land, floor, piece(height), 5 * 16, 14 * 16, at)];
+      const mark: WorldDepthItem = { footY: 12 * 16 + 4, mapY: deckLyingMapY(view, land, 5 * 16, 12 * 16 + 4)!, depthPhase: 'surface', tie: 'mark', draw: () => undefined };
+      const lines = order([...rows, mark, person(12, 'who')]);
+      expect(lines.indexOf('mark')).toBeGreaterThan(lines.indexOf(height === 0 ? 'floor' : 'floor:row:2'));
+      expect(lines.indexOf('mark')).toBeLessThan(lines.indexOf('who'));
+    }
+  });
+});

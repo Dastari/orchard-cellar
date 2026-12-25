@@ -52,7 +52,7 @@ describe('a rope among everything else', () => {
     const map = terrain(steps), projectionAt = () => 0;
     const painter = createGameplayPainter({ terrain: map, context, scale: 1, seasonalDynamic: false, projectionAt, projectionFromElevation: level => level * 16, drawWorldReceiver: (_x, _y, draw) => draw() });
     enqueueRaisedTerrainDepth(painter.worldDepthItems, context, {} as OverworldArt, map, {} as GroundChunkCache, 0, -SIZE * 16, 1, SIZE * 16, SIZE * 32);
-    const ropes = new ClimbingRopes({ rows: () => [row(x, y, direction, steps)], hang: () => undefined, take: () => undefined }, async () => art);
+    const ropes = new ClimbingRopes({ rows: () => [row(x, y, direction, steps)], hang: () => undefined, take: () => undefined, climb: () => undefined }, async () => art);
     const scene = { context, terrain: map, spaceId: 0, cameraX: 0, cameraY: 0, scale: 1, visible: () => true, enqueue: painter.enqueueWorldDepth };
     ropes.enqueue(scene); await Promise.resolve(); ropes.enqueue(scene);
     for (const [name, tileX, tileY] of [['top', x, y], ['foot', footX, footY]] as const) painter.enqueueWorldDepth(tileX * 16 + 8, tileY * 16 + 6, { footY: tileY * 16 + 6, tie: `player:${name}`, draw: () => undefined });
@@ -66,7 +66,7 @@ describe('a rope among everything else', () => {
     expect(Math.max(...rock)).toBeLessThan(Math.max(...hangs));
   });
   it('asks for its picture once, and only when a rope is in sight', async () => {
-    const load = vi.fn(async () => art), rows: RopeRow[] = [], ropes = new ClimbingRopes({ rows: () => rows, hang: () => undefined, take: () => undefined }, load);
+    const load = vi.fn(async () => art), rows: RopeRow[] = [], ropes = new ClimbingRopes({ rows: () => rows, hang: () => undefined, take: () => undefined, climb: () => undefined }, load);
     const scene = { context, terrain: terrain(3), spaceId: 0, cameraX: 0, cameraY: 0, scale: 1, visible: () => true, enqueue: vi.fn() };
     ropes.enqueue(scene); expect(load).not.toHaveBeenCalled();
     rows.push(row(12, 19, 'up', 3)); ropes.enqueue({ ...scene, visible: () => false }); ropes.enqueue({ ...scene, spaceId: 5 }); expect(load).not.toHaveBeenCalled();
@@ -78,7 +78,7 @@ describe('a rope among everything else', () => {
 /** A new player, well rested. */
 const NEW: ClimbStrength = { throwSteps: 2, stepCostCenti: 3500, vigourCenti: 10_000, skill: 0 };
 describe('the keys', () => {
-  const make = (rows: readonly RopeRow[] = []) => { const host = { rows: () => rows, hang: vi.fn(), take: vi.fn() }; return { host, ropes: new ClimbingRopes(host, async () => ({}) as LoadedAsset) }; };
+  const make = (rows: readonly RopeRow[] = []) => { const host = { rows: () => rows, hang: vi.fn(), take: vi.fn(), climb: vi.fn() }; return { host, ropes: new ClimbingRopes(host, async () => ({}) as LoadedAsset) }; };
   it('E takes back what is one\'s own and in reach, at both ends', () => {
     const { host, ropes } = make([row(12, 19, 'up', 4)]);
     for (const y of [19, 20]) { const found = ropes.interactions('me', 0, at(12, y)); expect(found.map(({ prompt }) => prompt)).toEqual(['[E] Take the rope back']); found[0]!.activate(); }

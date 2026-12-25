@@ -3,10 +3,11 @@
  * goes as high as the arm is trained (`climbing-strength.ts`), let down from above it reaches eight steps. Everybody may climb it, and it hangs until its owner takes it back. Climbing itself is the same
  * push against the wall as with the skill (`climb.ts`): a rope only says how high the wall may be.
  */
-import type { Standing } from './deck.js';
+import { deckEndBetween, standsUp, type Standing } from './deck.js';
 import { climbAhead, climbFacing, climbTile, findClimbDownLanding, findClimbUpLanding, isClimbDirection, type ClimbDirection } from './climb.js';
-import { terrainPlaneAtPosition } from './movement.js';
-import type { CollisionMap, Vec2Fixed } from './state.js';
+import { deckTileKey } from './map-decks.js';
+import { collisionCellIndex, collisionTileIsBlocked, movementPositionAllowed, positionCollides, terrainPlaneAtPosition } from './movement.js';
+import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED, type CollisionMap, type Vec2Fixed } from './state.js';
 
 export const CLIMBING_ROPE_ITEM = 'climbing_rope';
 export const ROPE_STEPS_FROM_ABOVE = 8;
@@ -29,13 +30,40 @@ function looks(facing: string): readonly ClimbDirection[] {
   return parts === null ? [] : [parts[1] as ClimbDirection, parts[2]!.toLowerCase() as ClimbDirection];
 }
 
+/** Why no rope goes over the edge of a deck here: nobody can stand below it (water, a wall, a closed tile), or it is higher than a rope is long. */
+export type DeckRopeRefusal = 'ground' | 'high';
+/** The free edge of a deck right ahead (wiki: Decisions/World-D8), for whoever stands on it or on the ground before it: where a rope hangs there and
+ * where it leads to. Null where there is no such edge. Nobody jumps from a deck, and nobody climbs one without a rope. */
+export function deckRope(from: Standing, direction: string, map: CollisionMap): { readonly place: RopePlace; readonly to: Standing } | DeckRopeRefusal | null {
+  const { decks, elevations } = map;
+  if (decks === undefined || elevations === undefined || map.fixedTerrainPlane !== undefined || !isClimbDirection(direction)) return null;
+  const [dx, dy] = climbAhead(direction), [x, y] = climbTile(from), up = standsUp(from, from.deck, map);
+  const [topX, topY, footX, footY] = up ? [x, y, x + dx, y + dy] : [x + dx, y + dy, x, y];
+  const top = decks.tiles.get(deckTileKey(topX, topY));
+  if (top?.floor !== true || decks.tiles.has(deckTileKey(footX, footY)) || deckEndBetween(decks, topX, topY, footX, footY)) return null;
+  const index = collisionCellIndex(map, footX, footY), steps = top.deck.height - (elevations[index] ?? 0);
+  if (index < 0 || collisionTileIsBlocked(map, footX, footY)) return up ? 'ground' : null;
+  if (steps < 1) return null;
+  if (steps > ROPE_STEPS_FROM_ABOVE) return 'high';
+  // The rope hangs straight, so one lands on the tile at its other end.
+  for (const spotX of [from.x, x * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2]) for (let far = 2 * FIXED_UNITS_PER_PIXEL; far <= 2 * TILE_SIZE_FIXED; far += 2 * FIXED_UNITS_PER_PIXEL) {
+    const at: Standing = { x: (dx === 0 ? spotX : from.x) + dx * far, y: from.y + dy * far, ...(up ? {} : { deck: true }) }, [tileX, tileY] = climbTile(at);
+    if (tileX === x + dx && tileY === y + dy && !positionCollides(at, map) && movementPositionAllowed(at, at, map)) return { place: { tileX: topX, tileY: topY, direction: up ? climbFacing(direction) : direction, steps }, to: at };
+  }
+  return 'ground';
+}
+
 /** Where the rope comes to hang if somebody lets it down or throws it up here, so many steps at most, or null where neither works. */
 export function findRopePlace(from: Standing, facing: string, map: CollisionMap, thrownSteps: number): RopePlace | null {
   const [startX, startY] = climbTile(from), level = terrainPlaneAtPosition(from, map);
   for (const direction of looks(facing)) {
     const [dx, dy] = climbAhead(direction), down = findClimbDownLanding(from, direction, map);
     const to = down ?? findClimbUpLanding(from, direction, map, () => Math.min(thrownSteps, ROPE_STEPS_FROM_ABOVE));
-    if (to === null) continue;
+    if (to === null) {
+      const edge = deckRope(from, direction, map);
+      if (edge !== null && typeof edge !== 'string' && (standsUp(from, from.deck, map) || edge.place.steps <= thrownSteps)) return edge.place;
+      continue;
+    }
     // The rope hangs straight: its other end is the next tile.
     const [endX, endY] = climbTile(to), steps = Math.abs(terrainPlaneAtPosition(to, map) - level);
     if (endX !== startX + dx || endY !== startY + dy || steps > ROPE_STEPS_FROM_ABOVE) continue;
@@ -48,6 +76,12 @@ export function findRopePlace(from: Standing, facing: string, map: CollisionMap,
 export function ropeAhead(from: Vec2Fixed, direction: ClimbDirection): Omit<RopePlace, 'steps'> {
   const [x, y] = climbTile(from), [dx, dy] = climbAhead(direction);
   return { tileX: x + dx, tileY: y + dy, direction };
+}
+
+/** Why no rope can be let down from the edge of the deck somebody looks at, or null. */
+export function deckRopeRefusal(from: Standing, facing: string, map: CollisionMap): DeckRopeRefusal | null {
+  for (const direction of looks(facing)) { const edge = deckRope(from, direction, map); if (typeof edge === 'string') return edge; }
+  return null;
 }
 
 /** One reaches a rope from both ends: from its own tile there and from the tiles around it. */

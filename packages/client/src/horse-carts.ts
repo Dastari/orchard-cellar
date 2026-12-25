@@ -29,7 +29,7 @@ export function cartCollision(rows: readonly HorseCart[], map: CollisionMap, sha
 }
 let last: { readonly map: CollisionMap; readonly key: string; readonly result: CollisionMap } | undefined;
 
-interface Pose { readonly x: number; readonly y: number; readonly heading: number; readonly rolled: number }
+interface Pose { readonly x: number; readonly y: number; readonly heading: number; readonly rolled: number; readonly deck?: boolean | undefined }
 /** The carts behind this player, moved with every step they take, before the world has said so. */
 export class CartDriver implements MovementReplay {
   private team: CartTeam | null = null;
@@ -55,7 +55,7 @@ export class CartDriver implements MovementReplay {
     const row = this.row, ground = horseGround(at.position);
     this.team = row === null || row.behind.length !== this.chain.length || row.trail.at(-2) !== ground.x || row.trail.at(-1) !== ground.y ? null : {
       by: row.person === undefined ? 'horse' : 'person', trail: row.trail, facing: row.facing, since: row.since,
-      links: this.chain.map((cart, i): CartLink => ({ kind: kindOf(cart), x: cart.x, y: cart.y, heading: cart.heading, rolled: cart.rolled, behind: row.behind[i]! })),
+      links: this.chain.map((cart, i): CartLink => ({ kind: kindOf(cart), x: cart.x, y: cart.y, heading: cart.heading, rolled: cart.rolled, behind: row.behind[i]!, ...(cart.deck ? { deck: true } : {}) })),
     };
   }
   step(player: PlayerState, direction: Direction | null): PlayerState {
@@ -70,7 +70,7 @@ export class CartDriver implements MovementReplay {
     const now = this.team, then = this.before ?? now, found = new Map<bigint, Pose>();
     now?.links.forEach((link, i) => {
       const was = then?.links[i] ?? link;
-      found.set(this.chain[i]!.id, { ...interpolateFixedPosition(was, link, alpha), heading: link.heading, rolled: was.rolled + (link.rolled - was.rolled) * alpha });
+      found.set(this.chain[i]!.id, { ...interpolateFixedPosition(was, link, alpha), heading: link.heading, rolled: was.rolled + (link.rolled - was.rolled) * alpha, deck: was.deck === true || link.deck === true });
     });
     return found;
   }
@@ -86,19 +86,19 @@ export class CartViews {
       let seen = this.buffers.get(row.id);
       if (seen === undefined || seen.row.spaceId !== row.spaceId) { seen = { row, buffer: new RemoteSnapshotBuffer() }; this.buffers.set(row.id, seen); }
       if (seen.row !== row || seen.buffer.depth === 0) {
-        seen.buffer.push({ authorityTick: row.authorityTick, x: row.x, y: row.y, facing: `${row.heading}:${row.rolled}`, actionKind: 'none', actionStartedTick: 0n, equippedKind: 'empty', equippedLit: true });
+        seen.buffer.push({ authorityTick: row.authorityTick, x: row.x, y: row.y, facing: `${row.heading}:${row.rolled}`, actionKind: 'none', actionStartedTick: 0n, equippedKind: 'empty', equippedLit: true, deck: row.deck });
         seen.row = row;
       }
       const sample = seen.buffer.sample(renderTick);
       if (sample === null) continue;
-      const [heading = 0, rolled = 0] = sample.facing.split(':').map(Number), now = { x: sample.x, y: sample.y, heading, rolled };
+      const [heading = 0, rolled = 0] = sample.facing.split(':').map(Number), now = { x: sample.x, y: sample.y, heading, rolled, deck: sample.deck };
       seen.then = seen.now ?? now; seen.now = now;
     }
     for (const id of this.buffers.keys()) if (!here.has(id)) this.buffers.delete(id);
   }
   pose(row: HorseCart, alpha: number): Pose {
     const seen = this.buffers.get(row.id);
-    return seen?.now === undefined ? row : { ...interpolateFixedPosition(seen.then ?? seen.now, seen.now, alpha), heading: seen.now.heading, rolled: seen.now.rolled };
+    return seen?.now === undefined ? row : { ...interpolateFixedPosition(seen.then ?? seen.now, seen.now, alpha), heading: seen.now.heading, rolled: seen.now.rolled, deck: seen.now.deck };
   }
 }
 
@@ -106,8 +106,9 @@ export interface PullerView { readonly x: number; readonly y: number; readonly f
 export interface CartScene {
   readonly context: CanvasRenderingContext2D; readonly cameraX: number; readonly cameraY: number; readonly scale: number;
   readonly visible: (x: number, y: number) => boolean;
-  readonly enqueue: (x: number, footY: number, item: WorldDepthItem) => void;
-  readonly light: (light: PointLight, y: number) => void;
+  /** `deck`: it is up on a deck. */
+  readonly enqueue: (x: number, footY: number, item: WorldDepthItem, deck: boolean) => void;
+  readonly light: (light: PointLight, y: number, deck: boolean) => void;
   /** The lantern burns when the lamps of the streets do. */
   readonly dark: boolean;
   /** Where whoever pulls this chain is drawn, in pixels. */
@@ -120,14 +121,14 @@ export function enqueueCarts(rows: readonly HorseCart[], pose: (row: HorseCart) 
     const puller = lead.pulledBy === '' ? null : scene.puller(lead);
     let ring: readonly [number, number] | null = puller && shaftPin(puller.x, puller.y, puller.facing, puller.hand), ringFoot = puller?.y ?? 0;
     for (const row of chainOf(rows, lead.id)) {
-      const at = pose(row), cart: ShownCart = { id: String(row.id), kind: kindOf(row), x: at.x / PX, y: at.y / PX, heading: at.heading, rolled: at.rolled / PX, loadKind: row.loadKind, loadLevel: row.loadLevel, built: stage(row), stands: row.place === 0 && puller === null };
+      const at = pose(row), deck = at.deck === true, cart: ShownCart = { id: String(row.id), kind: kindOf(row), x: at.x / PX, y: at.y / PX, heading: at.heading, rolled: at.rolled / PX, loadKind: row.loadKind, loadLevel: row.loadLevel, built: stage(row), stands: row.place === 0 && puller === null };
       const seen = scene.visible(cart.x, cart.y), front = shownRing(cart, 'front'), from = ring;
-      if (seen) scene.enqueue(cart.x, cart.y, { footY: cart.y, tie: `horse-cart:${row.id}`, draw: () => { drawCart(scene.context, cart, place); if (scene.dark) drawCartLantern(scene.context, cart, place); } });
+      if (seen) scene.enqueue(cart.x, cart.y, { footY: cart.y, tie: `horse-cart:${row.id}`, draw: () => { drawCart(scene.context, cart, place); if (scene.dark) drawCartLantern(scene.context, cart, place); } }, deck);
       if (seen && from !== null && Math.hypot(from[0] - front[0], from[1] - front[1]) > 1) {
-        scene.enqueue(front[0], Math.min(ringFoot, cart.y) + 0.3, { footY: Math.min(ringFoot, cart.y) + 0.3, tie: `horse-cart-bar:${row.id}`, draw: () => drawCartBar(scene.context, from, front, place) });
+        scene.enqueue(front[0], Math.min(ringFoot, cart.y) + 0.3, { footY: Math.min(ringFoot, cart.y) + 0.3, tie: `horse-cart-bar:${row.id}`, draw: () => drawCartBar(scene.context, from, front, place) }, deck);
       }
       const lamp = scene.dark ? cartLantern(cart) : null;
-      if (lamp !== null) scene.light({ worldX: lamp.x, worldY: lamp.y, radiusTiles: lamp.radiusTiles, color: { r: 255, g: 190, b: 96 }, strengthPerMille: 760, profile: 'flame' }, cart.y);
+      if (lamp !== null) scene.light({ worldX: lamp.x, worldY: lamp.y, radiusTiles: lamp.radiusTiles, color: { r: 255, g: 190, b: 96 }, strengthPerMille: 760, profile: 'flame' }, cart.y, deck);
       ring = shownRing(cart, 'back'); ringFoot = cart.y;
     }
   }

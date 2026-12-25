@@ -52,6 +52,7 @@ import { mapShadowContacts } from './map-shadow-contacts.js';
 import { highFires } from './high-fires.js';
 import { receiverFrameSource } from './receiver-frame-source.js';
 import type { WorldDepthItem } from './renderer.js';
+import type { MapPiece } from './deck-view.js';
 import { TransformedLightSpriteCache } from './transformed-light-sprite.js';
 import { worldAssetFrameSource } from './world-asset-presentation.js';
 
@@ -202,7 +203,9 @@ export interface MapObjectRenderOptions {
   readonly replaced?: (assetName: string, tileX: number, tileY: number, frame: number) => boolean;
   /** The ground has a painted sea here: water that was laid out in stamps stays away. */
   readonly seaPainted?: (tileX: number, tileY: number) => boolean;
-  readonly enqueue: (worldX: number, worldFootY: number, item: WorldDepthItem) => void;
+  readonly enqueue: (worldX: number, worldFootY: number, item: WorldDepthItem, piece?: MapPiece) => void;
+  /** How far a thing of this height is lifted that stands on a deck there (deck-view.ts); undefined on the ground. */
+  readonly deckLift?: ((elevation: number, worldX: number, worldFootY: number) => number | undefined) | undefined;
 }
 
 const SPATIAL_CELL_PIXELS = 256;
@@ -580,7 +583,7 @@ export function enqueueMapObjects(
       const circle = options.visibleCircle;
       if (circle && (worldX + sprite.maxLocalX < circle.x - circle.radius
         || worldX + sprite.minLocalX > circle.x + circle.radius)) continue;
-      const projection = projectionAt(worldX, worldFootY);
+      const projection = options.deckLift?.(object.elevation, worldX, worldFootY) ?? projectionAt(worldX, worldFootY);
       const top = screenY + (sprite.minLocalY - projection) * scale;
       const bottom = screenY + (sprite.maxLocalY - projection) * scale;
       if (top >= viewport.height || bottom <= 0) continue;
@@ -673,13 +676,15 @@ export function enqueueMapObjects(
       asset: sprite.asset, frame: sprite.frame, left: worldX + sprite.minLocalX, top: worldFootY + sprite.minLocalY,
       scale: sprite.objectScale, flipX: object.flipX !== stamp.appearance.placement.flipX,
     });
+    const piece: MapPiece | undefined = options.deckLift === undefined ? undefined : { elevation: object.elevation,
+      left: worldX + sprite.minLocalX, right: worldX + sprite.maxLocalX, top: worldFootY + sprite.minLocalY, bottom: worldFootY + sprite.maxLocalY };
     const columns = connection && slantColumns(connection.mask);
     if (columns) {
       columns.forEach(([column, foot], index) => {
         options.enqueue(worldX, worldFootY, {
           footY: worldFootY, depthOffset: foot, depthPhase, tie: `${tie}:${index}`,
           ...(cover && { cover: () => (cover as (part?: PictureColumn) => ActorCover | undefined)(column) }), draw: () => { draw(column); },
-        });
+        }, piece);
       });
       count += 1;
       continue;
@@ -699,9 +704,9 @@ export function enqueueMapObjects(
             screenX + sprite.maxLocalX * scale > 0 && screenY + (sprite.maxLocalY - projection) * scale > 0;
         },
         draw: () => { draw(); },
-      });
+      }, piece);
     } else {
-      options.enqueue(worldX, worldFootY, { footY: worldFootY, ...front, depthPhase, tie, ...(cover && { cover }), draw: () => { draw(); } });
+      options.enqueue(worldX, worldFootY, { footY: worldFootY, ...front, depthPhase, tie, ...(cover && { cover }), draw: () => { draw(); } }, piece);
     }
     count += 1;
   }
