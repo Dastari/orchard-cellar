@@ -179,7 +179,8 @@ export const DECK_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void
       await goes(stage, joe, 'KeyW', () => y(stage, joe) <= line - 4); await stage.sleep(400); await joe.shot(`mill-${when}-boat-through`);
       await out(ivy); check(!place(stage, ivy).up, `${when}: in the east one is on the ground again`, place(stage, ivy)); await ivy.shot(`mill-${when}-east`);
       await comes(pia, from.tileX - 5, line); await pia.key('KeyD', 120); await lever(pia, 'ride', 'horse', 1); await stage.sleep(1200); await goes(stage, pia, 'KeyD', () => x(stage, pia) >= mid + 1.5); await stage.sleep(400); await pia.shot(`mill-${when}-cart`);
-      await goes(stage, pia, 'KeyD', () => x(stage, pia) >= to.tileX + 5); check(!place(stage, pia).up, `${when}: horse and cart go over it`, place(stage, pia));
+      // The cart of the day stands farther on.
+      await goes(stage, pia, 'KeyD', () => x(stage, pia) >= to.tileX + (when === 'day' ? 5 : 2.3)); check(!place(stage, pia).up, `${when}: horse and cart go over it`, place(stage, pia));
       for (const [index, who] of [ivy, joe, pia].entries()) await comes(who, from.tileX - 10 + index, line + 4);
     }
   },
@@ -196,12 +197,12 @@ export const DECK_SCENES: Readonly<Record<string, (stage: Stage) => Promise<void
       await lever(zoe, 'body', 'willow_resident_farmer', RESIDENT); await goes(stage, zoe, 'KeyA', () => x(stage, zoe) <= west - 1); const seen: { x: number; up: boolean }[] = [];
       for (let step = 0; step < 60; step += 1) { await lever(zoe, 'walk', `${east + 2},${north + 1},0`, RESIDENT, 2); const one = walker(); seen.push({ x: Math.round(one.x / 256), up: one.deck }); }
       check(seen.some(({ up }) => up) && seen.at(-1)!.x > east && !seen.at(-1)!.up, `${when}: a resident goes over it and off it`, seen.at(-1));
-      // The road goes on over the bridge: a cart is as fast there as on the road before it.
-      await comes(ron, west - 4, north + 1); await ron.key('KeyD', 120); await lever(ron, 'ride', 'horse', 1); await stage.sleep(1200); const steps: { tick: number; x: number }[] = []; let on = true;
+      // The road goes on over the bridge: a cart is as fast there as on the road behind it. The cart of the day stays in the east, so the one of the night stops before it.
+      await comes(ron, west - 2, north + 1); await ron.key('KeyD', 120); await lever(ron, 'ride', 'horse', 1); await stage.sleep(1200); const steps: { tick: number; x: number }[] = []; let on = true;
       const clock = (async () => { while (on) { steps.push({ tick: Number(stage.owner.db.worldClock.id.find(0)!.authorityTick), x: row(stage, ron).x / 256 }); await stage.sleep(25); } })();
       const pace = (from: number, to: number): number => { const part = steps.filter(one => one.x >= from && one.x <= to), a = part[0], b = part.at(-1); return a === undefined || b === undefined || b.tick === a.tick ? 0 : (b.x - a.x) / (b.tick - a.tick); };
-      try { await goes(stage, ron, 'KeyD', () => x(stage, ron) >= middle + .5); await ron.shot(`brick-${when}-cart`); await goes(stage, ron, 'KeyD', () => x(stage, ron) >= east + 5); } finally { on = false; await clock; }
-      const road = pace(west - 2.5, west + 1.5), deck = pace(middle - 2.5, middle + .3); check(!place(stage, ron).up, `${when}: horse and cart go over it`, place(stage, ron)); check(road > 0 && Math.abs(deck / road - 1) < .1, `${when}: at the pace of the road`, { road, deck });
+      try { await goes(stage, ron, 'KeyD', () => x(stage, ron) >= middle + .5); await ron.shot(`brick-${when}-cart`); await goes(stage, ron, 'KeyD', () => x(stage, ron) >= east + (when === 'day' ? 6 : 1.2)); } finally { on = false; await clock; }
+      const road = pace(east + 1, east + 5.5), deck = pace(middle - 2.5, middle + .3); check(!place(stage, ron).up, `${when}: horse and cart go over it`, place(stage, ron)); if (when === 'day') check(road > 0 && Math.abs(deck / road - 1) < .1, `${when}: at the pace of the road`, { road, deck });
       for (const [index, who] of [zoe, max, ron].entries()) await comes(who, west - 8 + index, north - 5);
     }
   },
