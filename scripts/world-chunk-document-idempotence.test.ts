@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { bootstrapContentRegistry, compileMapDocument, mapTraversalChannels, runtimeTilesetResolver, runtimeTraversalPolicy,
+import { bootstrapContentRegistry, compileMapDocument, mapTraversalChannels, resolvedMapCellAt, runtimeTilesetResolver, runtimeTraversalPolicy,
   terrainDocumentForMapV3, TOPSIDE_SPACE_ID, type ContentRegistry, type MapDocumentV3 } from '@orchard/sim';
 import { terrainArrayForMapDocument } from '@orchard/engine/editor-terrain';
 import { ChunkTerrainStore } from '@orchard/engine/chunk-terrain-store';
@@ -52,9 +52,18 @@ vi.mock('../packages/sim/src/survival-world.js', async (importOriginal) => {
   }));
 });
 
+/** The compile keeps the ground of the last seed it generated. Here one seed has several bases in turn, so each compile begins without it:
+ * a look at another seed drops it. */
+function forgetGeneratedGround(terrainDocument: ReturnType<typeof terrainDocumentForMapV3>): void {
+  const swapped = base.chunks;
+  base.chunks = null;
+  try { resolvedMapCellAt({ ...terrainDocument, provenance: { ...terrainDocument.provenance, generatorSeed: 1 } }, 0, 0); } finally { base.chunks = swapped; }
+}
+
 /** The live compile path of liveIslandTerrain (the one every authored island takes), forced. */
 function compilePathTerrain(document: MapDocumentV3, registry: ContentRegistry, version: number) {
   const terrainDocument = terrainDocumentForMapV3(document);
+  forgetGeneratedGround(terrainDocument);
   const compiled = compileMapDocument(terrainDocument, runtimeTilesetResolver(registry.tilesets));
   const terrain: TerrainArray = { ...terrainArrayForMapDocument(terrainDocument, compiled, document), spaceId: TOPSIDE_SPACE_ID, version,
     ...(runtimeTraversalPolicy(registry) !== null ? { traversalChannels: mapTraversalChannels(document, compiled) } : {}) };
