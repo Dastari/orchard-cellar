@@ -212,7 +212,12 @@ describe('overworld art topology', () => {
     expect(wildlifeAnimationName('cow', 'up', true, 'up')).toBe('walk_up');
     expect(wildlifeAnimationName('pig', 'left', false, 'sleep')).toBe('sleep_side');
     expect(wildlifeAnimationName('chicken', 'right', false, 'graze')).toBe('forage_side');
-    expect(wildlifeAnimationName('duck', 'left', true, 'left')).toBe('swim_side');
+    // Ducks and swans paddle while they swim, and sleep on the water: `swim_side` is the row of the sleeping bird.
+    for (const bird of ['duck', 'swan'] as const) {
+      expect(wildlifeAnimationName(bird, 'left', true, 'left')).toBe('paddle_swim');
+      expect(wildlifeAnimationName(bird, 'left', false, 'idle')).toBe('idle_swim');
+      expect(wildlifeAnimationName(bird, 'left', false, 'sleep')).toBe('swim_side');
+    }
     expect(wildlifeAnimationName('frog', 'down', true, 'down')).toBe('hop_side');
     expect(wildlifeAnimationName('bee', 'up', true, 'up')).toBe('fly_side');
     expect(wildlifeAnimationName('vulture', 'left', false, 'sleep')).toBe('sleep_side');

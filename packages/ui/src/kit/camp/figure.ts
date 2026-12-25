@@ -3,9 +3,8 @@ import { settledAppearance, type StoredPlayerAppearance } from '@orchard/sim/app
 import { artDetailVersion } from '../../art-density.js';
 import type { LoadedAsset } from '../../assets.js';
 import { paintUiCharacterPortrait } from '../components/character-portrait.js';
-import { drawFigurePreview, heldItemLook, personLook, wardrobeArt, wardrobeFigures, wornItemLook, type WardrobeLook } from '../../wardrobe/index.js';
+import { drawFigurePreview, heldItemLook, personLook, wardrobeFigures, wornItemLook, type WardrobeLook } from '../../wardrobe/index.js';
 import { campCanvas, campPixels, type CampCanvas } from './brush.js';
-import { mix } from './shapes.js';
 import { lightCampFigure, solidBounds, type CampLight } from './light.js';
 
 /** Every person of the camp's screens is drawn by `campFigure`, and nothing else here knows how a person is made: the
@@ -15,15 +14,6 @@ export interface CampLooks extends StoredPlayerAppearance {
   readonly worn?: readonly string[];
   /** Kinds this character has at hand, the first ones first. One that the wardrobe can draw is held. */
   readonly held?: readonly string[];
-}
-const UNKNOWN_COLOUR = ['#3c3a46', '#6f6c7c', '#a09cac'] as const;
-/** The dark, middle and light colour of a choice that is only a colour. Grey until the wardrobe's colours are here. */
-export function lookColours(part: 'hairColour' | 'eyes', kind: string, { skin }: { readonly skin?: string }): readonly [string, string, string] {
-  const colours = wardrobeArt.wardrobe?.colours;
-  if (part === 'hairColour') { const ramp = colours?.hair[kind]; return ramp ? [`#${ramp[2]!}`, `#${ramp[4]!}`, `#${ramp[5]!}`] : UNKNOWN_COLOUR; }
-  // `natural`: the eyes that belong to the skin
-  const eye = colours?.eyes.colours[kind] ?? colours?.eyes.colours[colours.skin.tones[skin ?? '']?.eyes ?? ''];
-  return eye ? [mix(`#${eye}`, '#000000', .45), `#${eye}`, mix(`#${eye}`, '#ffffff', .35)] : UNKNOWN_COLOUR;
 }
 /** What the figure wears and holds. */
 export function dressed(looks: CampLooks): WardrobeLook {

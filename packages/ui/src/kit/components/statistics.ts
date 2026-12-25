@@ -4,14 +4,17 @@ import { UiElement } from '../runtime/element.js';
 import { uiFixed, type UiStyle } from '../layout/box.js';
 import { uiFlex, uiScrollArea } from './layout.js';
 import { uiText } from './text.js';
-import { uiGameBook, uiLedgerRow, uiPageHeading, uiPageRow, type UiGameBookChapter } from './character-book.js';
+import type { UiBookMark, UiBookPage } from './book-window.js';
+import { uiGameBook, uiGameBookPage, uiLedgerRow, uiPageHeading, uiPageRow, type UiGameBookChapter } from './character-book.js';
 
-export interface UiStatisticsPage { readonly width: number; readonly height: number }
+export type UiStatisticsPage = UiBookPage;
 export interface UiStatisticsOptions {
   readonly onKey?: (key: string, repeat: boolean) => boolean; readonly model: StatisticsScreenModel; readonly onClose?: () => void;
   readonly onNavigate?: (chapter: UiGameBookChapter) => void; readonly layout?: UiStyle;
   /** Leaf size of the book spread; hosts derive it from the viewport with `uiGameBookPage`. */
   readonly page?: UiStatisticsPage;
+  /** The player's own face, on the tab of the Looks page. */
+  readonly face?: UiBookMark;
 }
 export interface UiStatisticsElement extends UiElement {
   updateStatistics(model: StatisticsScreenModel): void; focusStatistics(): void;
@@ -30,6 +33,8 @@ export const STATISTICS_BOOK_GROUPS: readonly { readonly id: string; readonly la
   { id: 'adventure', label: 'Adventure', categories: ['exploration', 'creatures', 'combat'] },
 ];
 const groupOf = (category: PlayerStatisticCategory): string => STATISTICS_BOOK_GROUPS.find(group => group.categories.includes(category))?.id ?? 'general';
+/** On a phone's single page: the heading and a line for every group, above the records. */
+const FIRST = 20 + 6 * 18 + 4;
 const ROW_HEIGHT = 11, LABEL_HEIGHT = 10, HEADING_HEIGHT = 20;
 const recordId = (row: StatisticsScreenRow): string => `statistics.record:${row.statisticKind}:${row.subjectKind}`;
 /** Book ink is mixed case: `1H 20M` reads as `1h 20m`, `3 TILES` as `3 tiles`. */
@@ -49,11 +54,11 @@ function recordRow(id: string, text: string, value: string): UiElement {
 }
 
 export function uiStatistics(options: UiStatisticsOptions): UiStatisticsElement {
-  let key = '', selected = '', rows: readonly StatisticsScreenRow[] = [], model = options.model, page = options.page ?? { width: 200, height: 248 };
+  let key = '', selected = '', rows: readonly StatisticsScreenRow[] = [], model = options.model, page = options.page ?? uiGameBookPage(640, 400);
   const records = new Map<string, UiElement>();
   const left = uiFlex({ direction: 'column', gap: 2, alignSelf: 'stretch' });
   const right = uiFlex({ direction: 'column', gap: 2, alignSelf: 'stretch', height: 'grow' });
-  const book = uiGameBook({ id: 'game.statistics', active: 'statistics', left, right, page,
+  const book = uiGameBook({ id: 'game.statistics', active: 'statistics', left, right, page, first: () => FIRST, face: options.face,
     onNavigate: chapter => options.onNavigate?.(chapter), onClose: options.onClose });
   const host = new UiElement({ id: 'game.statistics.host', kind: 'statistics-screen', children: [book],
     style: { display: 'flex', direction: 'column', justify: 'center', align: 'center', width: 'grow', height: 'grow', zLayer: 'modal', ...options.layout },
@@ -93,7 +98,7 @@ export function uiStatistics(options: UiStatisticsOptions): UiStatisticsElement 
   const fitGutter = (): void => {
     const area = right.children.find(node => node.id === 'statistics.rows'); if (!area) return;
     const content = area.children.reduce((sum, line) => sum + (line.kind === 'text' ? LABEL_HEIGHT : ROW_HEIGHT), 0) + 2 * Math.max(0, area.children.length - 1);
-    const gutter = content > page.height - HEADING_HEIGHT - 2 ? 24 : 0;
+    const gutter = content > (page.single ? page.height - FIRST - 12 : page.height) - HEADING_HEIGHT - 2 ? 24 : 0;
     if (area.props['gutter'] === gutter) return;
     area.setStyle({ padding: { right: gutter } }).setProps({ gutter, scrollbarWidth: 12 });
   };
@@ -122,7 +127,7 @@ export function uiStatistics(options: UiStatisticsOptions): UiStatisticsElement 
     updateStatistics,
     setCompactStatistics: (): void => {},
     setStatisticsPage: (next: UiStatisticsPage): void => {
-      if (next.width === page.width && next.height === page.height) return;
+      if (next.width === page.width && next.height === page.height && next.single === page.single) return;
       page = next; book.setBookPage(page); fitGutter();
     },
     focusStatistics: (): void => {

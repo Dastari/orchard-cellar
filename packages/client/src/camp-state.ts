@@ -1,10 +1,10 @@
 import {
-  CAMP_TABS, CanvasTextEditor, arrivalScreen, cardScreen, checkOf, chooseScreen, createScreen, deleteScreen, looksChoices, nameTyped, renameCheck, renameScreen, turned,
+  CAMP_TABS, CanvasTextEditor, anyLooks, arrivalScreen, cardScreen, catalogueChoices, checkOf, chooseScreen, createScreen, deleteScreen, nameTyped, renameCheck, renameScreen, turned,
   type Backdrop, type CampCharacter, type CampHero, type CampLooksModel, type CampLooksPart, type CampLooksTab, type CampOpen,
   type CampRenameModel, type CampScreen,
 } from '@orchard/ui/camp';
 import { ACCOUNT_CHARACTER_LIMIT, type Direction } from '@orchard/sim';
-import { APPEARANCE_CHOICES, APPEARANCE_FIELDS, settledAppearance, type PlayerAppearanceChoices } from '@orchard/sim/appearance';
+import { settledAppearance, type PlayerAppearanceChoices } from '@orchard/sim/appearance';
 import { CHARACTER_NAME_MAX_LENGTH, normalizeCharacterName } from '@orchard/sim/character-name';
 import { campPeople, heroOf, lastPlayed, nameIsTaken, PLAIN_LOOKS, refusalWords } from './camp-people.js';
 import type { CampConnection, CampLooks } from './net/camp-connection.js';
@@ -163,19 +163,14 @@ export class CampDesk {
   private does(change: () => void): () => void { return () => this.set(change); }
   private now(): number { return this.host.now?.() ?? Date.now(); }
   private anyLooks(): CampLooks {
-    const { catalogue, random = Math.random } = this.host;
-    const any = (kinds: readonly string[], otherwise: string): string => kinds[Math.min(kinds.length - 1, Math.floor(random() * kinds.length))] ?? otherwise;
-    const looks = Object.fromEntries(APPEARANCE_FIELDS.map(part => [part, any(catalogue[APPEARANCE_CHOICES[part]], PLAIN_LOOKS[part])])) as unknown as CampLooks;
-    // most people have no beard and the eyes that go with their skin
-    return { ...looks, eyes: PLAIN_LOOKS.eyes, beard: random() < .7 ? PLAIN_LOOKS.beard : looks.beard };
+    return anyLooks(this.host.catalogue, settledAppearance(PLAIN_LOOKS), this.host.random);
   }
   private renameModel(character: CampCharacter): CampRenameModel {
     return { character, name: this.written, away: this.host.world.state !== 'ready', busy: this.busy !== undefined, ...(this.taken && { taken: this.taken }), ...(this.problem && { problem: this.problem }) };
   }
   private looksModel(): CampLooksModel {
     const { catalogue, account, world } = this.host, { who } = this;
-    const choices = Object.fromEntries(APPEARANCE_FIELDS.map(part => [part, looksChoices(catalogue[APPEARANCE_CHOICES[part]])])) as unknown as CampLooksModel['choices'];
-    return { looks: this.looks, facing: this.facing, tab: this.tab, part: this.part, choices, name: this.written, settings: false,
+    return { looks: this.looks, facing: this.facing, tab: this.tab, part: this.part, choices: catalogueChoices(catalogue), name: this.written, settings: false,
       away: world.state !== 'ready', busy: this.busy !== undefined, ...(this.view === 'looks' && who && { change: who }), ...(account && { account }),
       ...(this.taken && { taken: this.taken }), ...(this.problem && { problem: this.problem }) };
   }

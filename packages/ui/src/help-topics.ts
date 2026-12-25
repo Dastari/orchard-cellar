@@ -363,11 +363,11 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Tap the gear, then Skills. Choose Combat, Magic, Farming, Journeyman or Industry.',
     'Tap a skill in the tree or tap List to browse by name.',
     'Swipe up in the details to check the cost and requirements. Tap Learn to spend points.',
-    'Tap your portrait to check gear and attributes.',
+    'Tap your portrait to check gear and attributes. The tab with your own face opens Looks, where you change hair, face and clothes.',
   ], entries: [
     'Combat, Magic, Farming, Journeyman and Industry each have their own levels and skill points.',
     'K opens Skills. Choose a track and read a node\'s effects, prerequisites and cost before learning a rank.',
-    'P opens Character for appearance, equipment, attributes, vitals and experience. Equip gear only in its matching slot.',
+    'P opens Character for equipment, attributes, vitals and experience. Equip gear only in its matching slot. The tab with your own face opens Looks, where you change hair, face and clothes.',
     'Skills and equipment can improve gathering, travel, combat and estate work. Read any preview labels rather than assuming an unavailable effect is active.',
     'Records and your quest progress show what you have achieved; progression comes from doing things rather than waiting.',
   ] },
