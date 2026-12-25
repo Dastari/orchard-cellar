@@ -1,4 +1,5 @@
 import { SPELL_EFFECTS, SPELL_STATE_EFFECTS } from '@orchard/engine/spell-effect-catalogue';
+import { FOCUS_SIGNS } from '@orchard/engine/spell-effects-focus';
 import { createSpellView, MAX_SPELL_CELLS, placeSpellHead, SPELL_CHARGE_TICKS, SPELL_END_TICKS, SPELL_MOTE_BUDGET, SpellPainter, spellPhaseTime,
   type SpellDepth, type SpellEffect, type SpellPoint, type SpellView } from '@orchard/engine/spell-effects';
 import { SpellLights } from '@orchard/engine/spell-lights';
@@ -282,7 +283,13 @@ export class SpellStage {
       else painter.paint(context, view, depth, true, camera, options);
     }
     painter.paint(context, view, depth, false, camera, options);
+    this.sign(context, slot, depth);
     context.restore();
+  }
+  /** A higher staff or wand shows its own sign at the tip, whatever the spell. */
+  private sign(context: CanvasRenderingContext2D, { view, focus, subject }: Slot, depth: SpellDepth): void {
+    const sign = subject === null ? FOCUS_SIGNS.get(focus) : undefined; if (sign === undefined || spellPhaseTime(view, 'release') > SIGN_TICKS) return;
+    const { effect } = view; view.effect = sign; this.painter.paint(context, view, depth, false, this.camera, this.options); view.effect = effect;
   }
   /** Corners round the ground that will be touched; they close in while the spell gathers. */
   private marker(context: CanvasRenderingContext2D, view: SpellView): void {
@@ -318,6 +325,8 @@ export class SpellStage {
 const isStaff = (focus: string): boolean => Object.hasOwn(focuses, focus) && focuses[focus]!.hands === 2;
 /** A player's anchor lies this far below the soles, see `terrainContactWorldYForPlayer`. */
 const SHOES = 8;
+/** For so long after the release the sign of a staff or wand is still seen. */
+const SIGN_TICKS = 14;
 /** What is hit stands inside the blast: a figure's anchor may lie a little in front of the point. */
 const BLAST = 10;
 const DEPTHS: readonly SpellDepth[] = ['ground', 'behind', 'front'];

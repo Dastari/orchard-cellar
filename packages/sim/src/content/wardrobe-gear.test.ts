@@ -13,7 +13,7 @@ const armour = (kind: string): number => item(kind).modifiers?.find(({ target })
 
 describe('wardrobe gear', () => {
   it('has an item level and one stack for every piece', () => {
-    expect(gear).toHaveLength(180);
+    expect(gear).toHaveLength(189);
     for (const piece of gear) {
       expect(piece.equip!.itemLevel, piece.id).toBeGreaterThanOrEqual(1);
       expect(piece.equip!.itemLevel, piece.id).toBeLessThanOrEqual(MAX_ITEM_LEVEL);
@@ -77,6 +77,6 @@ describe('wardrobe gear', () => {
       return hands === 0 ? [] : [[id.slice('item:'.length), { hands, tier: Math.floor((equip?.itemLevel ?? 0) / 10) }]];
     });
     expect(Object.fromEntries(tagged)).toEqual(focuses);
-    expect(tagged).toHaveLength(12);
+    expect(tagged).toHaveLength(17);
   });
 });

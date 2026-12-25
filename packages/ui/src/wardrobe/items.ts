@@ -37,6 +37,7 @@ const OWN_DESIGNS: Readonly<Record<string, string | readonly [design: string, wa
   sling: 'sling', bow_short: 'bow_short', bow_long: 'bow_long', recurve_bow: 'bow_recurve', bow_horn: 'bow_horn', bow_vine: 'bow_vine', crossbow_light: 'crossbow_light', crossbow_heavy: 'crossbow_heavy',
   staff_crook: 'staff_crook', staff_ringed: 'staff_ringed', staff_orb: 'staff_orb', staff_winged: 'staff_winged', staff_crystal: 'staff_crystal_claw',
   wand_bone: 'wand_bone', wand_spiral: 'wand_spiral', wand_crystal: 'wand_crystal', wand_star: 'wand_star', spell_book: 'spell_book',
+  staff_brazier: 'staff_brazier', staff_storm: 'staff_storm', staff_star: 'staff_star', wand_ember: 'wand_ember', wand_moon: 'wand_moon',
   broom: 'broom', ladle: 'ladle', frying_pan: 'frying_pan', pitchfork: ['pitchfork', 'metal.bronze/wood.ash/metal.iron/-'], sickle: ['sickle', 'metal.bronze/wood.red/metal.brass/-'],
   scythe: ['scythe', 'metal.iron/wood.ash/metal.steel/-'], leather_knife: ['knife', 'metal.bronze/metal.iron/cloth.red/wood.oak'],
   hatchet: ['hatchet', 'metal.copper/metal.copper/cloth.red/wood.oak'], steel_axe: 'axe_bearded', axe_moon: 'axe_moon',
@@ -72,6 +73,11 @@ for (const [slot, pieces] of Object.entries(OWN_PIECES) as [WornSlot, (typeof OW
   const [kind, design, way] = typeof value === 'string' ? [value, value, undefined] as const : value;
   WORN[kind] = [slot, { piece: `${slot}_${design}`, ...(way === undefined ? {} : { way }) }];
 }
+/** Orbs float beside the free hand, where a shield would be. */
+const ORBS: Readonly<Record<string, string | readonly [design: string, way: string]>> = {
+  orb_glass: 'orb', orb_ember: ['orb', 'gem.topaz/metal.iron/-/-'], orb_storm: 'orb_ringed', orb_moon: ['orb_ringed', 'gem.amethyst/metal.gold/-/-'],
+};
+for (const [kind, value] of Object.entries(ORBS)) { const [design, way] = entry(value); WORN[kind] = ['shield', { piece: `shield_${design}`, ...(way === undefined ? {} : { way }) }]; }
 const QUIVERS = new Set(['quiver_basket', 'quiver_hunter', 'quiver_bolts']);
 
 /** Items whose icon is the wardrobe's own drawing in the colours of the item: item kind, drawing and way. */
@@ -81,6 +87,7 @@ export function wardrobeIcons(): readonly { readonly kind: string; readonly draw
     ...['ash_staff', 'ash_wand'].map(kind => icon(kind, `held_${HELD[kind]!.design}`)),
     ...Object.keys(OWN_DESIGNS).map(kind => icon(kind, `held_${HELD[kind]!.design}`, HELD[kind]!.way)),
     ...Object.entries(OWN_PIECES).flatMap(([, pieces]) => pieces.map(value => { const kind = typeof value === 'string' ? value : value[0], choice = WORN[kind]![1]; return icon(kind, `worn_${choice.piece}`, choice.way); })),
+    ...Object.keys(ORBS).map(kind => { const choice = WORN[kind]![1]; return icon(kind, `worn_${choice.piece}`, choice.way); }),
     ...[...QUIVERS].map(kind => icon(kind, `held_${kind}`)),
   ];
 }

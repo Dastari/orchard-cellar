@@ -59,6 +59,7 @@
     "import:villagers": "tsx src/import-villagers.ts",
     "import:clothes": "tsx src/import-clothes.ts",
     "import:wardrobe-icons": "tsx src/import-wardrobe-icons.ts",
+    "import:spell-tools": "tsx src/import-spell-tools.ts",
     "extract:premium-icons": "tsx src/extract-premium-icons.ts",
     "ui:assets": "tsx src/copy-ui-public.ts",
     "actions:baseline": "tsx src/action-baseline.ts"
