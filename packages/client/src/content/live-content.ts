@@ -108,8 +108,9 @@ function verifiedState(
   return Object.freeze({ source, status: 'ready', head, registry: built.registry, issues: Object.freeze([]) });
 }
 
-function cacheHead(head: LiveContentHead): StoredContentCache['head'] {
-  return { ...head, revision: head.revision.toString() };
+/** Only what the head is checked by. The row of the world also holds a time and an identity, which JSON refuses. */
+function cacheHead({ packId, revision, contentHash, engineVersion, definitionCount }: LiveContentHead): StoredContentCache['head'] {
+  return { packId, revision: revision.toString(), contentHash, engineVersion, definitionCount };
 }
 
 function sameHead(left: LiveContentHead, right: LiveContentHead | null): boolean {
