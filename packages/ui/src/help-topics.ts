@@ -155,6 +155,12 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Fine ones also need an Essence and glass, perfect ones a cut gem. Press E at the station to see everything you need and how much of it you have.',
     'Quartz hides in the walls of your cellar, far from the ladder. The mortar breaks one into 8 crystal shards.',
   ], illustrations: [{ itemKind: 'ore_mortar', caption: 'Ore Mortar: raw goods become refined ones.' }, { itemKind: 'cauldron', caption: 'Cauldron: refined, fine, perfect.' }] },
+  { title: 'Stars on your work', entries: [
+    'Cloth, leather, filigree, cut stones and the finished goods of a trade can have up to five stars. Skill in the trade gives one star at 3 ranks, a second at 6 and a third at 10.',
+    'Good materials add up to two more, so a five star saddle takes a skilled hand, fine leather and fine cloth. The finest goods in your bag are used first.',
+    'The bench shows the stars before you start. Luck has no part in it.',
+    'Shops pay the same for every star. Some village orders ask for two or three stars, and good work keeps its stars in your home.',
+  ], illustrations: [{ itemKind: 'saddle', caption: 'Saddle: as good as the hand and the leather.' }, { itemKind: 'fine_brooch', caption: 'Fine Brooch: wanted with three stars.' }] },
   { title: 'Leather', entries: [
     'Scrape a raw hide clean on a Fleshing Beam. Grind bark to tannin in a Quern and stir it into liquor in a Mixing Tub.',
     'Lay up to four clean hides in a Tanning Vat. After 15 minutes a hide is soft leather, after 30 minutes leather, after an hour sole leather. You decide when to take it out, and liquor that was not used comes back.',
