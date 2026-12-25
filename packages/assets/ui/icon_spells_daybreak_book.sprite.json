@@ -1,0 +1,67 @@
+{
+  "name": "icon_spells_daybreak_book",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".0000000000001..",
+        ".02344444445650.",
+        ".05546447648850.",
+        ".16854555555850.",
+        ".05544555554850.",
+        ".02347559a55450.",
+        ".0234755aa55250.",
+        ".023445555a5850.",
+        ".15558545552850.",
+        ".15548887888850.",
+        ".02322222228850.",
+        ".0bcddddddddd50.",
+        ".00eeeeeeeeee50.",
+        "...000000000000.",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3a3450",
+    "1": "#3a1018",
+    "2": "#c8c2c6",
+    "3": "#958da0",
+    "4": "#ebe6de",
+    "5": "#5c5472",
+    "6": "#fffbe0",
+    "7": "#5a1a1c",
+    "8": "#f99c1c",
+    "9": "#fff6d8",
+    "a": "#ffb53c",
+    "b": "#fffcf2",
+    "c": "#fff4da",
+    "d": "#6a3a2c",
+    "e": "#ecc994"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_spells_daybreak_book.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_spells_daybreak_book.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.magic",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

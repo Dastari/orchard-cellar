@@ -1,0 +1,65 @@
+{
+  "name": "item_saddle",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "............00..",
+        "...50......0550.",
+        "..0450....05330.",
+        ".05445000053330.",
+        ".05444443333330.",
+        "..0144111133310.",
+        "...011111111310.",
+        "...02222222210..",
+        "....0666666210..",
+        ".....0266a2110..",
+        ".....01229210...",
+        "......028880....",
+        ".......78787....",
+        ".......7777....."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#260d1a",
+    "1": "#8a3a29",
+    "2": "#33121f",
+    "3": "#b85d35",
+    "4": "#df8b4b",
+    "5": "#f7bd78",
+    "6": "#dc4a42",
+    "7": "#15152b",
+    "8": "#dfecf5",
+    "9": "#2a1418",
+    "a": "#420c26"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_saddle.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_saddle.hd2.png"
+}

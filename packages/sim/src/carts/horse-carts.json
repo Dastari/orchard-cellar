@@ -1,0 +1,35 @@
+{
+  "kinds": {
+    "farm": {
+      "name": "Farm Cart", "item": "farm_cart_frame", "places": 12,
+      "steps": [
+        { "name": "Axle and wheels", "parts": [{ "item": "beam", "count": 2 }, { "item": "iron_bar", "count": 2 }] },
+        { "name": "Floor and sides", "parts": [{ "item": "plank", "count": 12 }, { "item": "nails", "count": 6 }] },
+        { "name": "Shafts and harness", "parts": [{ "item": "beam", "count": 1 }, { "item": "rope", "count": 2 }, { "item": "leather", "count": 2 }] }
+      ]
+    },
+    "pedlar": {
+      "name": "Pedlar's Cart", "item": "pedlar_cart_frame", "places": 16,
+      "steps": [
+        { "name": "Axle and wheels", "parts": [{ "item": "beam", "count": 2 }, { "item": "iron_bar", "count": 3 }] },
+        { "name": "Floor and hoops", "parts": [{ "item": "plank", "count": 14 }, { "item": "nails", "count": 8 }] },
+        { "name": "Canvas and lantern", "parts": [{ "item": "linen_cloth", "count": 4 }, { "item": "lantern", "count": 1 }] },
+        { "name": "Shafts and harness", "parts": [{ "item": "beam", "count": 1 }, { "item": "rope", "count": 2 }, { "item": "leather", "count": 2 }] }
+      ]
+    },
+    "dray": {
+      "name": "Dray", "item": "dray_frame", "places": 20,
+      "steps": [
+        { "name": "Two axles and four wheels", "parts": [{ "item": "beam", "count": 4 }, { "item": "iron_bar", "count": 4 }] },
+        { "name": "Deck and stakes", "parts": [{ "item": "plank", "count": 20 }, { "item": "nails", "count": 10 }] },
+        { "name": "Shafts and harness", "parts": [{ "item": "beam", "count": 2 }, { "item": "rope", "count": 3 }, { "item": "leather", "count": 3 }] }
+      ]
+    }
+  },
+  "chain": 3,
+  "mostOwned": 6,
+  "standsInTheWaySeconds": 120,
+  "hitchingRail": { "object": "hitching_rail", "wide": 2, "reachTiles": 2.5 },
+  "pace": { "horse": 1700, "person": 700, "eachCart": 90, "eachLevel": 60, "offRoad": 850, "worn": 700, "least": 450 },
+  "wear": { "wayTiles": 6000, "repair": [{ "item": "plank", "count": 2 }, { "item": "nails", "count": 2 }] }
+}
