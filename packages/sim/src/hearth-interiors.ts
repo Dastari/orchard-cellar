@@ -10,7 +10,7 @@ import {roomPlanCollisionForSpace} from './room-plan-space.js';
 import {fixtureObstacles} from './object-bounds.js';
 import {FIXED_UNITS_PER_PIXEL,type CollisionMap} from './state.js';
 
-export type HearthInteriorKind='inn'|'general-store'|'carpenter'|'furnisher'|'smith'|'guild'|'garden-cottage'|'orchard-cottage'|'barn'|'greenhouse'|'river-hut'|'river-cottage'|'farmhouse'|'room';
+export type HearthInteriorKind='inn'|'general-store'|'carpenter'|'furnisher'|'smith'|'guild'|'garden-cottage'|'orchard-cottage'|'barn'|'greenhouse'|'river-hut'|'river-cottage'|'farmhouse'|'bakery'|'school'|'square-house'|'river-house'|'rope-walk'|'room';
 export interface HearthInteriorFurniture {
   readonly id:string;readonly kind:string;readonly definitionId:`object:${string}`;
   readonly tileX:number;readonly tileY:number;readonly halfWidth:number;readonly depth:number;

@@ -1,3 +1,4 @@
+import { levelOf } from './painter-level.js';
 import { fallingFruit, FRUIT_FALL_TICKS, hangingFruitPoints, hangPlaces, type HangPoint } from './hanging-fruit.js';
 import { hangingFruit } from '@orchard/sim/orchard-harvest';
 import { spriteCover } from '@orchard/engine/player-cover';
@@ -133,7 +134,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'scale' | 'visualTickClock' | 'treeShakeRemaining' | 'resourceGlanceRemaining' | 'fruitPicks' | 'effectPhase' | 'drawSouthFacingReceiver' |
   'miningClassFromWire' | 'cropDefinitionForSnapshot' | 'renderAuthorityTick' | 'cropAutomaticallyWateredForSnapshot' | 'cropCalendarOffsetForSnapshot' |
   'cropGreenhouseProtectedForSnapshot' | 'collectLights' | 'lightVisible' | 'pointLights' |
-  'projectedLight' | 'objectPresentations'
+  'projectedLight' | 'objectPresentations' | 'upper'
 > & { readonly farmGround?: ReadonlySet<string> };
 
 /** The tallest tree stands this far above its foot, beyond the margin that `visible` has. */
@@ -164,7 +165,7 @@ function buildEnqueueGameplayResources(input: Inputs): void {
     scale, visualTickClock, treeShakeRemaining, resourceGlanceRemaining, effectPhase, drawSouthFacingReceiver,
     miningClassFromWire, cropDefinitionForSnapshot, renderAuthorityTick, cropAutomaticallyWateredForSnapshot, cropCalendarOffsetForSnapshot,
     cropGreenhouseProtectedForSnapshot, collectLights, lightVisible, pointLights,
-    projectedLight, objectPresentations, farmGround, fruitPicks,
+    objectPresentations, farmGround, fruitPicks,
   } = input;
   // Fruit that falls from one of these is drawn on its way down.
   const fruitTrees: { readonly tree: RenderWorldResource; readonly places: () => readonly HangPoint[] }[] = [];
@@ -376,7 +377,7 @@ function buildEnqueueGameplayResources(input: Inputs): void {
       const flicker = itemLight.profile === 'flicker'
         ? deterministicFlameFlicker(item.id, visualTickClock.renderTick)
         : { radiusOffset: 0, strengthPerMille: 1000 };
-      pointLights.push(projectedLight({
+      pointLights.push(levelOf(input, item.deck).projectedLight({
         worldX: x,
         worldY: y + (itemLight.offsetY ?? 0),
         receiverDirectionWorldY: y,
@@ -402,7 +403,7 @@ function buildEnqueueGameplayResources(input: Inputs): void {
     ) && runtimeItemHasTag(snapshot.content.registry, item.itemKind, 'ammo.arrow')
       ? recoverableArrowDirection(item.durability)
       : null;
-    enqueueWorldDepth(x, y, {
+    levelOf(input, item.deck).enqueueWorldDepth(x, y, {
       footY: y,
       tie: `item:${item.id}`,
       draw: () => {

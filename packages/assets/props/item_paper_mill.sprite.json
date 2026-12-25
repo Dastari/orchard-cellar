@@ -1,0 +1,80 @@
+{
+  "name": "item_paper_mill",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....50000......",
+        "..055i4144000...",
+        ".04p99h4111110..",
+        ".0i9ng911333310.",
+        ".0i9gj113441130.",
+        ".04h99131ne41380",
+        ".015cc111gj43380",
+        ".01027113444130.",
+        "044a27011131380.",
+        "0fdddda0883380..",
+        "affmmoa.08780...",
+        "abbbbb222272222.",
+        "57776666666l7775",
+        "5kk76666666l7ee5",
+        "5hc2222222222cc5",
+        ".55..........55."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#4e3848",
+    "1": "#ffffff",
+    "2": "#160916",
+    "3": "#b8959a",
+    "4": "#7c5a68",
+    "5": "#120f1f",
+    "6": "#763f38",
+    "7": "#1e0d1c",
+    "8": "#fffaf0",
+    "9": "#17162a",
+    "a": "#260f1c",
+    "b": "#331522",
+    "c": "#44475f",
+    "d": "#f3bb6b",
+    "e": "#ffcb3a",
+    "f": "#d68d49",
+    "g": "#ffec86",
+    "h": "#8b91a1",
+    "i": "#bfc4cb",
+    "j": "#d9690c",
+    "k": "#190e1c",
+    "l": "#552a30",
+    "m": "#b06436",
+    "n": "#fffbe0",
+    "o": "#86412b",
+    "p": "#eef0ee"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_paper_mill.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_paper_mill.hd2.png"
+}

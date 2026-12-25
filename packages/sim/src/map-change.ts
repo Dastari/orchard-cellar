@@ -3,6 +3,8 @@
  * published: nothing moves them. One rule says whether such a place is lost, and everybody asks it: the world before it takes a map,
  * Studio while somebody paints, and the release scripts. Each brings its own two pictures of the ground, before and after.
  */
+import { stepped, type Standing } from './deck.js';
+import { deckTileKey } from './map-decks.js';
 import { runtimeHearthFerryNetwork, type HearthFerryRegistry } from './hearth-travel.js';
 import { findClimbDownLanding } from './climb.js';
 import { movementPositionAllowed, PLAYER_HITBOX_FOOT_OFFSET } from './movement.js';
@@ -63,6 +65,8 @@ export interface MapChangeGround {
   kind(tileX: number, tileY: number): string;
   /** Can a boat be on this tile? */
   floats?(tileX: number, tileY: number): boolean;
+  /** Is there the floor of a deck above this tile? */
+  deck?(tileX: number, tileY: number): boolean;
   /** Every tile a player can walk to from `starts`, one byte a tile of the map. */
   reach(starts: readonly MapTile[]): Uint8Array;
   readonly width: number; readonly height: number;
@@ -90,6 +94,9 @@ export function createTileWalker(map: CollisionMap, obstacles: readonly Collisio
   for (const { lowerTileX, lowerTileY, upperTileX, upperTileY } of map.terrainTransitions ?? [])
     for (let y = Math.max(0, Math.min(lowerTileY, upperTileY)); y <= Math.min(height - 1, Math.max(lowerTileY, upperTileY)); y += 1)
       for (let x = Math.max(0, Math.min(lowerTileX, upperTileX)); x <= Math.min(width - 1, Math.max(lowerTileX, upperTileX)); x += 1) uneven[y * width + x] = 1;
+  // On a deck and before its ends a step can lead to another level: only there every pixel needs a look. Whoever starts on any other tile stays on the ground.
+  const byDeck = map.decks === undefined ? undefined : new Uint8Array(size);
+  if (byDeck !== undefined) for (const key of [...map.decks!.tiles.keys(), ...map.decks!.outer]) { const index = Math.floor(key / 65_536) * width + key % 65_536; byDeck[index] = 1; uneven[index] = 1; }
   const calm = new Uint8Array(size);
   for (let y = 1; y < height - 1; y += 1) for (let x = 1; x < width - 1; x += 1) {
     const index = y * width + x, level = elevations?.[index]; let plain = true;
@@ -106,7 +113,7 @@ export function createTileWalker(map: CollisionMap, obstacles: readonly Collisio
     }
     return known;
   };
-  type Point = ReturnType<typeof standing>;
+  type Point = Standing;
   const allowed = (from: Point, to: Point): boolean =>
     movementPositionAllowed(from, to, around(Math.floor(to.x / TILE_SIZE_FIXED), Math.floor((to.y - PLAYER_HITBOX_FOOT_OFFSET) / TILE_SIZE_FIXED)));
   const stands = new Uint8Array(size); // 0 not asked, 1 yes, 2 no
@@ -116,7 +123,16 @@ export function createTileWalker(map: CollisionMap, obstacles: readonly Collisio
     if (stands[index] === 0) { const point = standing(tileX, tileY); stands[index] = calm[index] !== 0 || allowed(point, point) ? 1 : 2; }
     return stands[index] === 1;
   };
+  /** From one level to the next tile, and to which level there: null where nobody gets. Only a deck over open ground makes two of a tile. */
+  const cross = (tileX: number, tileY: number, dx: number, dy: number, up: boolean): boolean | null => {
+    if (byDeck === undefined || !up && byDeck[tileY * width + tileX] === 0) return walk(tileX, tileY, dx, dy) ? false : null;
+    let from: Standing = { ...standing(tileX, tileY), deck: up };
+    if (!allowed(from, from)) return null;
+    for (let pixel = 0; pixel < TILE_SIZE_FIXED / FIXED_UNITS_PER_PIXEL; pixel += 1) { const to = { x: from.x + dx * FIXED_UNITS_PER_PIXEL, y: from.y + dy * FIXED_UNITS_PER_PIXEL }; if (!allowed(from, to)) return null; from = stepped(from, to, map); }
+    return from.deck === true && blocked[(tileY + dy) * width + tileX + dx] === 0;
+  };
   const walk = (tileX: number, tileY: number, dx: number, dy: number): boolean => {
+    if (byDeck !== undefined && byDeck[tileY * width + tileX] !== 0) return cross(tileX, tileY, dx, dy, false) !== null;
     if (!stand(tileX, tileY) || !stand(tileX + dx, tileY + dy)) return false;
     if (calm[tileY * width + tileX] !== 0 && calm[(tileY + dy) * width + tileX + dx] !== 0) return true;
     let from = standing(tileX, tileY);
@@ -133,7 +149,7 @@ export function createTileWalker(map: CollisionMap, obstacles: readonly Collisio
     const landing = findClimbDownLanding(standing(tileX, tileY), dy > 0 ? 'down' : dy < 0 ? 'up' : dx < 0 ? 'left' : 'right', { ...bare, obstacles: [...found] });
     return landing === null ? null : [Math.floor(landing.x / TILE_SIZE_FIXED), Math.floor((landing.y - PLAYER_HITBOX_FOOT_OFFSET - 1) / TILE_SIZE_FIXED)];
   };
-  return { allowed, stand, walk, climb, obstaclesOn: (tileX: number, tileY: number): readonly CollisionObstacle[] => buckets.get(tileY * width + tileX) ?? [] };
+  return { allowed, stand, walk, cross, climb, obstaclesOn: (tileX: number, tileY: number): readonly CollisionObstacle[] => buckets.get(tileY * width + tileX) ?? [] };
 }
 
 /** One stretch of ground on which everybody can walk everywhere, by its tiles. */
@@ -174,21 +190,27 @@ export function createMapChangeGround(map: CollisionMap, kind: (tileX: number, t
   // A tile counts as taken when its middle ten pixels are no longer free; a wall that only brushes its edge leaves room.
   const inset = 3 * FIXED_UNITS_PER_PIXEL;
   return {
-    width, height, kind, ...(floats === undefined ? {} : { floats }),
+    width, height, kind, ...(floats === undefined ? {} : { floats }), ...(map.decks === undefined ? {} : { deck: (x: number, y: number) => map.decks!.tiles.get(deckTileKey(x, y))?.floor === true }),
     blocked: (x, y) => x < 0 || y < 0 || x >= width || y >= height || map.blocked[y * width + x] !== 0 ? 'water, a cliff or a wall'
       : walker.obstaclesOn(x, y).some(o => o.left < (x + 1) * TILE_SIZE_FIXED - inset && o.right > x * TILE_SIZE_FIXED + inset && o.top < (y + 1) * TILE_SIZE_FIXED - inset && o.bottom > y * TILE_SIZE_FIXED + inset)
         ? 'something solid' : '',
     reach(starts) {
-      const seen = new Uint8Array(width * height), queue: number[] = [];
+      // Behind the tiles of the ground lie those of the decks that hang over open ground.
+      const size = width * height, seen = new Uint8Array(size), above = map.decks === undefined ? undefined : new Uint8Array(size), queue: number[] = [];
       for (const [x, y] of starts) { if (x < 0 || y < 0 || x >= width || y >= height || seen[y * width + x] !== 0) continue; seen[y * width + x] = 1; queue.push(y * width + x); }
       for (let at = 0; at < queue.length; at += 1) {
-        const index = queue[at]!, x = index % width, y = (index - x) / width;
+        const up = queue[at]! >= size, index = queue[at]! - (up ? size : 0), x = index % width, y = (index - x) / width;
         for (const [dx, dy] of STEPS) {
           const nextX = x + dx, nextY = y + dy, next = index + dy * width + dx;
-          if (nextX < minX || nextY < minY || nextX > maxX || nextY > maxY || seen[next] !== 0 || !walker.walk(x, y, dx, dy)) continue;
-          seen[next] = 1; queue.push(next);
+          if (nextX < minX || nextY < minY || nextX > maxX || nextY > maxY) continue;
+          if (above === undefined) { if (seen[next] !== 0 || !walker.walk(x, y, dx, dy)) continue; seen[next] = 1; queue.push(next); continue; }
+          if (seen[next] !== 0 && (above[next] !== 0 || !map.decks!.tiles.has(nextY * 65_536 + nextX))) continue;
+          const to = walker.cross(x, y, dx, dy, up);
+          if (to === null || (to ? above : seen)[next] !== 0) continue;
+          (to ? above : seen)[next] = 1; queue.push(to ? next + size : next);
         }
       }
+      above?.forEach((there, index) => { if (there !== 0) seen[index] = 1; });
       return seen;
     },
   };
@@ -241,6 +263,8 @@ function normalise(tables: MapChangeRowTables): ReadonlyMap<string, readonly Map
 
 /** Who moves about by itself: a boat needs its water, a wild animal finds its own way (`wild` on its row). */
 const MOBILE: ReadonlySet<MapChangeTable> = new Set(['player_position', 'world_npc']);
+/** Who and what may be on a deck: over closed ground they are held by it alone. */
+const HELD: ReadonlySet<MapChangeTable> = new Set(['player_position', 'world_npc', 'world_item']);
 
 /** Every row inside the box, with what the new map does to it. A row may bring `what` (its name), `wild` and `tiles` (all it covers). `starts`: tiles that everyone can get to on both maps. */
 export function rowsOnChangedGround({ before, after, tables, box, starts, lamps, moved, landings = [] }: {
@@ -267,6 +291,10 @@ export function rowsOnChangedGround({ before, after, tables, box, starts, lamps,
       if (lamp === undefined && (tileX < box.minX || tileX > box.maxX || tileY < box.minY || tileY > box.maxY)) continue;
       let verdict: MapChangeVerdict = lamp === undefined ? rule(tileX, tileY, place.field, table === 'world_resource' ? moved?.get(String(row.id)) : undefined)
         : { fate: 'number', because: `the new street lamp at ${lamp.tileX},${lamp.tileY} has the same number` };
+      if (HELD.has(table) && lamp === undefined) {
+        if (after.deck?.(tileX, tileY)) { if (verdict.fate === 'blocked') verdict = { fate: 'stays', because: '' }; }
+        else if (before.deck?.(tileX, tileY) && after.blocked(tileX, tileY) !== '') verdict = { fate: 'blocked', because: after.blocked(tileX, tileY) };
+      }
       if (MOBILE.has(table) && before.blocked(tileX, tileY) !== '' && before.floats?.(tileX, tileY) && !after.floats?.(tileX, tileY)) verdict = { fate: 'blocked', because: 'there is land now' };
       // An animal at the edge of a new wall walks out of it, and wherever it lives is where it lives. Only one with no free tile beside it is stuck.
       if (row.wild === true && verdict.fate !== 'stays' && (verdict.fate !== 'blocked' || STEPS.some(([dx, dy]) => after.blocked(tileX + dx, tileY + dy) === ''))) verdict = { fate: 'stays', because: '' };

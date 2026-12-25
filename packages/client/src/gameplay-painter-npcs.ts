@@ -16,6 +16,7 @@ import { AUTHORITY_HZ, FIXED_UNITS_PER_PIXEL, runtimeCreaturePresentation, runti
 import { terrainBiomeAt } from '@orchard/engine/terrain-sampling';
 import { drawAuthoredOverworldWildlife, drawOverworldHorse, drawOverworldBoat, drawOverworldMerchant, drawOverworldRogueEnemy, drawOverworldSleeper, authoredWildlifeWorldBounds, horseWorldBounds, merchantWorldBounds, rogueEnemyWorldBounds } from '@orchard/engine/overworld-art';
 import { drawHorseInShafts } from '@orchard/engine/horse-cart-view';
+import { drawTether, tetherFor } from './horse-tether.js';
 import { worldPointVisible } from '@orchard/engine/camera';
 import { readReducedFlashes } from '@orchard/ui';
 import { drawShip, shipArtOf, shipLight } from './ship-view.js';
@@ -25,6 +26,9 @@ import { foeMomentOf } from './foe-moment.js';
 import { drawElite, eliteLookOf } from './elite-view.js';
 import { bossPictureOf, bossWorldBounds, drawBossBody, isBossKind } from './boss-view.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
+import { levelOf } from './painter-level.js';
+import { floorHides } from '@orchard/engine/deck-view';
+import { runtimeNpcMount } from '@orchard/sim/content/npc-runtime';
 
 /** How much higher than the foot of the seat somebody who sits seems to stand, for their name and for the cursor. */
 const SEATED_LIFT = 4;
@@ -39,7 +43,7 @@ type Inputs = Pick<GameplayPainterInputs,
   'art' | 'horseAnimationFrame' | 'cameraX' | 'cameraY' | 'scale' |
   'targetableFromVisualBounds' | 'nameplates' | 'frameLightingModel' | 'drawSouthFacingReceiver' | 'wildlifeProfile' |
   'NPC_HIT_FLASH_MS' | 'terrain' | 'shipPose' | 'shipOnWater' | 'boatShakeRemaining' | 'effectPhase' | 'farmhands'
-  | 'collectLights' | 'lightVisible' | 'pointLights' | 'projectedLight' | 'crewed'
+  | 'collectLights' | 'lightVisible' | 'pointLights' | 'projectedLight' | 'crewed' | 'upper' | 'standsHigh' | 'decks' | 'localOnDeck'
 > & { /** This horse stands between the shafts of a cart. */ readonly inShafts?: (npcId: bigint) => boolean };
 
 /** Mechanically extracted painter producer; command order and draw bodies are unchanged. */
@@ -47,9 +51,9 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
   const {
     debugEntitiesHidden, snapshot, npcDisplay, previousNpcDisplay, alpha, renderStarted, npcHitFeedback,
     NPC_HIT_HOP_MS, reducedMotionPreference, visible, questMarkerForNpc, questMarkerAnchors,
-    projectedWorldY, targetableEntities, projectTargetable, enqueueWorldDepth, context,
+    targetableEntities, context,
     art, horseAnimationFrame, cameraX, cameraY, scale,
-    targetableFromVisualBounds, nameplates, frameLightingModel, drawSouthFacingReceiver, wildlifeProfile,
+    targetableFromVisualBounds, nameplates, frameLightingModel, wildlifeProfile,
     NPC_HIT_FLASH_MS, terrain, shipPose, shipOnWater, boatShakeRemaining, effectPhase, farmhands,
     collectLights, lightVisible, pointLights, projectedLight,
   } = input;
@@ -99,8 +103,14 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     // Whoever is hit shakes for a moment.
     const hitShake = hitAge < NPC_HIT_SHAKE_MS && !reducedMotionPreference.matches ? (Math.floor(hitAge / 35) % 2 === 0 ? 1 : -1) * (hitAge < 70 ? 1.5 : .5) : 0;
     if (!worldPointVisible(x, y, visible)) continue;
+    const high = input.upper !== undefined && input.standsHigh !== undefined && runtimeNpcMount(snapshot.content.registry, npc)?.adapter !== 'boat'
+      && input.standsHigh(rendered.x, rendered.y, display === undefined ? npc.deck : display.deck);
+    const { projectedWorldY, projectTargetable, enqueueWorldDepth, drawSouthFacingReceiver } = levelOf(input, high);
+    // Of somebody under the floor one stands on, one sees neither the name nor the mark.
+    const hidden = floorHides(input.decks, input.localOnDeck === true, high, x, y), named = !hidden && npc.displayName.trim() !== '';
     const facing = (display?.facing ?? npc.facing) as Direction;
-    const questMarker = questMarkerForNpc(snapshot, npc.id);
+    // Whoever sleeps wants nothing now. The sign is back when they get up.
+    const questMarker = hidden || sleeping ? null : questMarkerForNpc(snapshot, npc.id);
     if (questMarker !== null) {
       const over = seating.get(npc.id) ?? { x, foot: y };
       questMarkerAnchors.push({ x: over.x, y: projectedWorldY(x, over.foot), kind: questMarker });
@@ -160,7 +170,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
         ),
         middle, top, { halfWidth: 9, height: 24 },
       ), x, y));
-      if (npc.displayName.trim()) nameplates.push({ id: `npc:${npc.id}`, x: middle, y: projectedWorldY(x, top), name: npc.displayName });
+      if (named) nameplates.push({ id: `npc:${npc.id}`, x: middle, y: projectedWorldY(x, top), name: npc.displayName });
       const life = personLife(definition, { activity: npc.wanderDirection, facing, moving, clock: horseAnimationFrame + Number(npc.id % 19n) });
       const drawMerchant = () => {
         if (seat && drawSeatedResident(context, look, seat, fishermanActionFrame, cameraX, cameraY, scale)) return;
@@ -192,7 +202,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     if (npc.kind === 'farmhand') {
       const hand = farmhands.find(({ npcId }) => npcId === npc.id);
       if (hand === undefined || npc.wanderDirection === INSIDE_HUT) continue;
-      if (npc.displayName.trim()) nameplates.push({ id: `npc:${npc.id}`, x, y: projectedWorldY(x, y), name: npc.displayName });
+      if (named) nameplates.push({ id: `npc:${npc.id}`, x, y: projectedWorldY(x, y), name: npc.displayName });
       const drawHand = () => drawFarmhand(context, hand, npc.wanderDirection, x, y, facing, npc.moving, horseAnimationFrame + Number(npc.id % 19n), cameraX, cameraY, scale);
       enqueueWorldDepth(x, y, { footY: y, tie: `farmhand:${npc.id}`, draw: () => frameLightingModel === 'unified' ? drawSouthFacingReceiver(x, baseY, drawHand) : drawHand() },
         baseY, 'south', humanoidShadowContactY(baseY));
@@ -203,7 +213,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
       const target = { kind: 'npc', id: npc.id } as const, now = Number(snapshot.clock?.authorityTick ?? npc.authorityTick) + Math.max(0, Math.min(1, alpha));
       if (fightOver(npc, (now - Number(npc.authorityTick)) / AUTHORITY_HZ)) continue;
       if (npc.health > 0) targetableEntities.push(projectTargetable({ target, x, y, halfWidth: 9, height: 24 }, x, y));
-      if (npc.health > 0 && npc.displayName.trim()) nameplates.push({ id: `npc:${npc.id}`, x, y: projectedWorldY(x, y), name: npc.displayName });
+      if (npc.health > 0 && named) nameplates.push({ id: `npc:${npc.id}`, x, y: projectedWorldY(x, y), name: npc.displayName });
       const draw = () => drawFightingPerson(context, { definition: person, npc, facing, attack: snapshot.enemyAttacks?.get(npc.id), tick: now,
         clock: horseAnimationFrame + Number(npc.id % 19n), hitAge: hitAge / 1_000 }, snapshot.content.registry, x, baseY, cameraX, cameraY, scale, hitActive && !readReducedFlashes());
       enqueueWorldDepth(x, y, { footY: y, tie: `person-enemy:${npc.id}`, draw: () => { if (frameLightingModel === 'unified') drawSouthFacingReceiver(x, baseY, draw); else draw(); } },
@@ -229,7 +239,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
         { kind: 'npc', id: npc.id }, bounds, x, y, { halfWidth: 10, height: 24 },
       ), x, y));
       const elite = defeated ? null : eliteLookOf(snapshot, npc.id);
-      if (!defeated && npc.displayName.trim()) nameplates.push({ id: `npc:${npc.id}`, x, y: projectedWorldY(x, y), name: npc.displayName, level: plateLevel(snapshot, npc.id, renderStarted) });
+      if (!defeated && named) nameplates.push({ id: `npc:${npc.id}`, x, y: projectedWorldY(x, y), name: npc.displayName, level: plateLevel(snapshot, npc.id, renderStarted) });
       enqueueWorldDepth(x, y, {
         footY: y,
         tie: `rogue-enemy:${npc.id}`,
@@ -253,7 +263,7 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     const horseAdapter = definition?.mount?.adapter === 'horse' || presentation?.renderer === 'horse';
     if (!horseAdapter && presentation === null) continue;
     if (presentation?.hiddenActivities.includes(npc.wanderDirection) === true) continue;
-    if (npc.displayName.trim()) nameplates.push({ id: `npc:${npc.id}`, x, y: projectedWorldY(x, y), name: npc.displayName });
+    if (named) nameplates.push({ id: `npc:${npc.id}`, x, y: projectedWorldY(x, y), name: npc.displayName });
     const animationFrame = horseAnimationFrame + Number(npc.id % 19n);
     // The drawn terrain (static world S6: the chunk window on topside), never the generator.
     const biome = terrainBiomeAt(terrain, Math.floor(x / 16), Math.floor(y / 16));
@@ -285,6 +295,8 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
       });
       if (hitAge < SPARK_MS) drawHitSparks(context, Number(npc.id % 97n), hitAge, false, x, y - HIT_HEIGHT, cameraX, cameraY, scale);
     };
+    const tether = horseAdapter ? tetherFor(npc, { x, y }, facing, snapshot.placeables) : null;
+    if (tether !== null) enqueueWorldDepth(x, y, { footY: tether.footY, tie: `npc:${npc.id}:tether`, draw: () => drawTether(context, tether, { cameraX, cameraY, scale }) }, tether.footY, 'south', baseY);
     enqueueWorldDepth(x, y, {
       footY: y,
       tie: `npc:${npc.id}`,

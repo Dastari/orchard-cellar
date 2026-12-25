@@ -1,0 +1,78 @@
+{
+  "name": "item_power_mixer",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        ".1111111111.....",
+        "177777777771....",
+        ".14444444441....",
+        ".16611114441....",
+        ".1j4133bbbb33...",
+        ".16dd89aaeaed3..",
+        ".100888maea9803.",
+        ".12088n99998803.",
+        ".1k200000000023.",
+        ".3ii66666666443.",
+        ".32222222222223.",
+        "52220000000g2225",
+        "5ff20000000g2hh5",
+        "5lc5333333335cc5",
+        ".55..........55."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#b06436",
+    "1": "#2a0d1c",
+    "2": "#331522",
+    "3": "#260f1c",
+    "4": "#b04a30",
+    "5": "#120f1f",
+    "6": "#3d1426",
+    "7": "#f7ab6a",
+    "8": "#1c8cf0",
+    "9": "#1c1a52",
+    "a": "#82513a",
+    "b": "#4d2a2a",
+    "c": "#44475f",
+    "d": "#f3bb6b",
+    "e": "#d9ac6d",
+    "f": "#190e1c",
+    "g": "#86412b",
+    "h": "#ffcb3a",
+    "i": "#fff6e2",
+    "j": "#dd7a42",
+    "k": "#d68d49",
+    "l": "#8b91a1",
+    "m": "#fff0c4",
+    "n": "#f0fdff"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_power_mixer.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_power_mixer.hd2.png"
+}

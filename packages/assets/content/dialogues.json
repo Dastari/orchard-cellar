@@ -1,5 +1,206 @@
 [
   {
+    "id": "dialogue:bakery_baker",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:bakery_baker}",
+        "body": "Good day. If you count sacks, please count them aloud, or I must begin again.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "advice",
+            "label": "Why do you count the sacks out loud?",
+            "nextNodeId": "advice"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "advice",
+        "speaker": "{name:npc:bakery_baker}",
+        "body": "My father bakes by feeling. I write down what the feeling cost. Between us it comes out even, most weeks.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:bakery_old_baker",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:bakery_old_baker}",
+        "body": "Close the door, the dough feels the wind. Bread wants three things: heat, salt and to be left alone.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "advice",
+            "label": "May I bake here?",
+            "nextNodeId": "advice"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "advice",
+        "speaker": "{name:npc:bakery_old_baker}",
+        "body": "You may use the oven, it is hot anyway. Flour and salt make dough, dough and a piece of wood make bread. Wipe the table when you are done.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:bakery_old_cook",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:bakery_old_cook}",
+        "body": "Mind the pigeons. They were here first, and they say so.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "advice",
+            "label": "Tell me more.",
+            "nextNodeId": "advice"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "advice",
+        "speaker": "{name:npc:bakery_old_cook}",
+        "body": "I cooked for a great many people for a great many years. Now I cook for six, and I still make too much. Sit down with us if you are hungry.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:bakery_seller",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "shop": "shop:bakery_seller",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:bakery_seller}",
+        "body": "Fresh from the oven! And if you hear anything on the way home, you know where I stand.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "browse",
+            "label": "Show me your stock.",
+            "nextNodeId": "shop"
+          },
+          {
+            "id": "advice",
+            "label": "Tell me more.",
+            "nextNodeId": "advice"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "advice",
+        "speaker": "{name:npc:bakery_seller}",
+        "body": "The brick oven behind me is for everybody. Bring your own dough and you may bake a whole basket. Yesterday's bread hangs on the rack outside, for whoever needs it.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "shop",
+        "speaker": "{name:npc:bakery_seller}",
+        "body": "Long, round or rye? They all cost the same.",
+        "mode": "shop",
+        "frameId": "frame:shop",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back to our conversation.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "That is everything.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "dialogue:camp_cook",
     "kind": "dialogue",
     "schemaVersion": 1,
@@ -244,6 +445,578 @@
           {
             "id": "leave",
             "label": "That is everything.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:child_amye",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:child_amye}",
+        "body": "Ssh. I am not here.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "about",
+            "label": "What are you doing?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:child_amye}",
+        "body": "I am looking for a good place to be under.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:child_dewens",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:child_dewens}",
+        "body": "Hello down there.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "about",
+            "label": "What are you doing?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:child_dewens}",
+        "body": "I can see your house from up here. Nearly.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:child_fransois",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:child_fransois}",
+        "body": "Eleven. No, that was you. Twelve.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "about",
+            "label": "What are you doing?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:child_fransois}",
+        "body": "I count who goes on board. Somebody has to know.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:child_gerhardus",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:child_gerhardus}",
+        "body": "Psst. You are standing on his place.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "about",
+            "label": "What are you doing?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:child_gerhardus}",
+        "body": "I am waiting for a gull. He is late. He does not know that he is late.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:child_hilbrand",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:child_hilbrand}",
+        "body": "I am not following you. I just always go the same way.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "about",
+            "label": "What are you doing?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:child_hilbrand}",
+        "body": "I look at people's backs. Nobody else does.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:child_pauwel",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:child_pauwel}",
+        "body": "Mind your step.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "about",
+            "label": "What are you doing?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:child_pauwel}",
+        "body": "Nobody goes down into the drains without telling me. That is not a dare. That is the law.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:child_salome",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:child_salome}",
+        "body": "Good day. If it is about money, sit down.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "about",
+            "label": "What are you doing?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:child_salome}",
+        "body": "I am not playing. I am taking stock.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:child_shadrack",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:child_shadrack}",
+        "body": "Stand still a moment. Thank you. I had put you down too tall.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "about",
+            "label": "What are you doing?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:child_shadrack}",
+        "body": "I am measuring the town. It has not been done properly before.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:child_thieleman",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:child_thieleman}",
+        "body": "Hello. I am busy, but not very.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "about",
+            "label": "What are you doing?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:child_thieleman}",
+        "body": "I know a hole that can talk.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:child_tiberia",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:child_tiberia}",
+        "body": "Look up. No, further.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "about",
+            "label": "What are you doing?",
+            "nextNodeId": "about"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "about",
+        "speaker": "{name:npc:child_tiberia}",
+        "body": "Do not say anything. I am just working out where I would put my foot.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:cottage_gardener",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:cottage_gardener}",
+        "body": "Careful where you step. That one is only two years old, and it is trying.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "advice",
+            "label": "How do you make a new tree?",
+            "nextNodeId": "advice"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "advice",
+        "speaker": "{name:npc:cottage_gardener}",
+        "body": "You cut a twig from a good tree and tie it to the foot of a wild one. Then you wait. Most people can do the first part.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:cottage_seamstress",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:cottage_seamstress}",
+        "body": "Come in, and mind the pins. There is always one that nobody has found yet.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "advice",
+            "label": "Tell me more.",
+            "nextNodeId": "advice"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "advice",
+        "speaker": "{name:npc:cottage_seamstress}",
+        "body": "A coat wants to be cut twice and sewn once. If a seam of yours has come open, {first:npc:willow_furnisher} in the furniture shop has yarn. Tell her I sent you, she will pretend to be surprised.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:cottage_weigher",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:cottage_weigher}",
+        "body": "One moment. Seven ounces, and a hair. Good. Now I can hear you.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "advice",
+            "label": "What are you weighing?",
+            "nextNodeId": "advice"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "advice",
+        "speaker": "{name:npc:cottage_weigher}",
+        "body": "A pair of scales has no opinion. That is what I like about it. You may try them, but put the weights back from large to small.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
             "nextNodeId": null
           }
         ]
@@ -1041,6 +1814,94 @@
     ]
   },
   {
+    "id": "dialogue:hut_net_mender",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:hut_net_mender}",
+        "body": "Sit anywhere you like, there are enough stools. Only not on the net.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "advice",
+            "label": "How do you mend a net?",
+            "nextNodeId": "advice"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "advice",
+        "speaker": "{name:npc:hut_net_mender}",
+        "body": "A net is mostly holes. You only have to take care that they are all of the same size. Hold this end, please. Thank you. Now you can say that you have mended nets.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:hut_son",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:hut_son}",
+        "body": "Hello! Lovely day for it. Whatever it is you are doing.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "advice",
+            "label": "Tell me more.",
+            "nextNodeId": "advice"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "advice",
+        "speaker": "{name:npc:hut_son}",
+        "body": "The river comes past here all day, and it is never the same bit of it. My brothers are building a boat inside. I hold the glue.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "dialogue:marsh_herbalist",
     "kind": "dialogue",
     "schemaVersion": 1,
@@ -1344,6 +2205,50 @@
         "id": "about",
         "speaker": "{name:npc:post_archer}",
         "body": "The bow does the work. I only stand where it can see.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:school_teacher",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:school_teacher}",
+        "body": "Come in, come in. Take a stool. They are low, but nobody has ever fallen far.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "advice",
+            "label": "Tell me more.",
+            "nextNodeId": "advice"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "advice",
+        "speaker": "{name:npc:school_teacher}",
+        "body": "The slate shows the sums and the tides, the map shows where you have not been yet. If you must ring the bell, ring it properly.",
         "mode": "dialogue",
         "choices": [
           {
@@ -2739,6 +3644,75 @@
     ]
   },
   {
+    "id": "dialogue:willow_councillor",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "shop": "shop:willow_councillor",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:willow_councillor}",
+        "body": "Come in, come in. Wipe your boots, it is a council house in all but name. If you have a complaint, sit down. If you have two, have a pear first.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "browse",
+            "label": "Show me your stock.",
+            "nextNodeId": "shop"
+          },
+          {
+            "id": "advice",
+            "label": "What does the council do all day?",
+            "nextNodeId": "advice"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "advice",
+        "speaker": "{name:npc:willow_councillor}",
+        "body": "Lamps, bridges, the roof of the school. Everybody wants them and nobody wants to talk about nails. So I talk about nails. It is all in the book over there, and anybody may read it.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "shop",
+        "speaker": "{name:npc:willow_councillor}",
+        "body": "They are from the tree at my wall. The money goes into the tin for the bridge.",
+        "mode": "shop",
+        "frameId": "frame:shop",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back to our conversation.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "That is everything.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "dialogue:willow_furnisher",
     "kind": "dialogue",
     "schemaVersion": 1,
@@ -3199,6 +4173,75 @@
     ]
   },
   {
+    "id": "dialogue:willow_midwife",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "shop": "shop:willow_midwife",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:willow_midwife}",
+        "body": "There you are. The kettle has just boiled. It always has.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "browse",
+            "label": "Show me your stock.",
+            "nextNodeId": "shop"
+          },
+          {
+            "id": "advice",
+            "label": "Do you know everybody here?",
+            "nextNodeId": "advice"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "advice",
+        "speaker": "{name:npc:willow_midwife}",
+        "body": "Half of this town has shouted at me before it could walk. I do not hold it against anybody. If you see the lantern gone from its stool, somebody new is on the way, and the tea is on the stove.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "shop",
+        "speaker": "{name:npc:willow_midwife}",
+        "body": "From my own beds, dried under my own beam. It is good for the legs and better for the temper.",
+        "mode": "shop",
+        "frameId": "frame:shop",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back to our conversation.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "That is everything.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
     "id": "dialogue:willow_resident_farmer",
     "kind": "dialogue",
     "schemaVersion": 1,
@@ -3358,6 +4401,50 @@
         "id": "advice",
         "speaker": "{name:npc:willow_resident_reader}",
         "body": "The archive is north of the square. Ask about equipment before paying for a piece you do not understand.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "back",
+            "label": "Back.",
+            "nextNodeId": "greeting"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dialogue:willow_rope_maker",
+    "kind": "dialogue",
+    "schemaVersion": 1,
+    "initialNodeId": "greeting",
+    "nodes": [
+      {
+        "id": "greeting",
+        "speaker": "{name:npc:willow_rope_maker}",
+        "body": "Mind the strands, please. Go round, or duck.",
+        "mode": "dialogue",
+        "choices": [
+          {
+            "id": "advice",
+            "label": "May I use the wheel?",
+            "nextNodeId": "advice"
+          },
+          {
+            "id": "leave",
+            "label": "Goodbye.",
+            "nextNodeId": null
+          }
+        ]
+      },
+      {
+        "id": "advice",
+        "speaker": "{name:npc:willow_rope_maker}",
+        "body": "You bring string, eleven lengths of it. Hook it to the wheel, walk backwards, and do not stop to think. You get four good ropes. A workbench wants twelve strings for that. The wheel is free, I like the company.",
         "mode": "dialogue",
         "choices": [
           {

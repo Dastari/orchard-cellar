@@ -103,6 +103,7 @@ import ClaimOutdoorRewardReducer from "../claim_outdoor_reward_reducer";
 import ClaimSpellPageReducer from "../claim_spell_page_reducer";
 import ClearContentDraftReducer from "../clear_content_draft_reducer";
 import ClearTownGoodReducer from "../clear_town_good_reducer";
+import ClimbClimbingRopeReducer from "../climb_climbing_rope_reducer";
 import CloseChestReducer from "../close_chest_reducer";
 import CloseCraftingReducer from "../close_crafting_reducer";
 import CloseHearthStashReducer from "../close_hearth_stash_reducer";
@@ -404,6 +405,7 @@ export type ClaimOutdoorRewardParams = __Infer<typeof ClaimOutdoorRewardReducer>
 export type ClaimSpellPageParams = __Infer<typeof ClaimSpellPageReducer>;
 export type ClearContentDraftParams = __Infer<typeof ClearContentDraftReducer>;
 export type ClearTownGoodParams = __Infer<typeof ClearTownGoodReducer>;
+export type ClimbClimbingRopeParams = __Infer<typeof ClimbClimbingRopeReducer>;
 export type CloseChestParams = __Infer<typeof CloseChestReducer>;
 export type CloseCraftingParams = __Infer<typeof CloseCraftingReducer>;
 export type CloseHearthStashParams = __Infer<typeof CloseHearthStashReducer>;

@@ -58,7 +58,7 @@ describe('another name', () => {
   });
   it('gives a whole family another name, and nobody else', () => {
     expect([thing('npc:willow_cook').family, thing('npc:marlow').family]).toEqual(['Swigg', undefined]);
-    expect(withOtherFamilyName(definitions, 'npc:willow_furnisher', 'Quist').map(({ id }) => id).sort()).toEqual(['npc:willow_furnisher', 'npc:willow_storekeeper']); expect(withOtherFamilyName(definitions, 'npc:marlow', 'Quist')).toEqual([]);
+    expect(withOtherFamilyName(definitions, 'npc:willow_furnisher', 'Quist').map(({ id }) => id).sort()).toEqual(['npc:child_salome', 'npc:willow_furnisher', 'npc:willow_storekeeper']); expect(withOtherFamilyName(definitions, 'npc:marlow', 'Quist')).toEqual([]);
     const typed = { id: 'quest:y', kind: 'quest', title: 'Bread for the Swigg table' } as unknown as SupportedContentDefinition; expect(nameSpelledByHand(new Map([...definitions, [typed.id, typed]])).get('npc:willow_cook')).toBe(1);
     expect(things.flatMap((entry) => entry.family === undefined ? [] : nameWarnings(things, entry, entry.name).filter(({ words }) => words.startsWith(entry.family!)))).toEqual([]);
   });

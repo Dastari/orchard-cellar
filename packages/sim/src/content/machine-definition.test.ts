@@ -82,6 +82,8 @@ describe('machine rows', () => {
     ['machine:mill', 'cannot hold what process:mill_planks makes', (m) => { m.stores = [{ role: 'input', medium: 'item', room: 8 }, { role: 'output', medium: 'item', room: 3 }]; }],
     ['machine:hand_mill', 'neither turning power nor fuel', (m) => { m.power = { need: 1 }; }],
     ['machine:boiler', 'fuel store needs fuel', (m) => { delete m.fuel; }],
+    ['machine:boiler', 'what a boiler boils comes through a pipe', (m) => { m.engine = { type: 'boiler' }; }],
+    ['machine:boiler', 'listed twice', (m) => { m.ports = [...m.ports as Row[], (m.ports as Row[]).at(-1)!]; }],
     ['machine:waterwheel', 'needs a tile in water', (m) => { m.footprint = [{ x: 0, y: 0, ground: 'floor' }]; }],
     ['machine:belt_straight', 'even number', (m) => { m.engine = { ...m.engine as Row, travelTicks: 7 }; }],
     ['machine:splitter', 'already the straight belt', (m) => { m.engine = { ...m.engine as Row, run: 'straight' }; }],

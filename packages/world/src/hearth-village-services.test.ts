@@ -8,11 +8,11 @@ const villagers=[...registry.npcs.values()].filter(npc=>npc.id.startsWith('npc:w
 /** Lists of tiles, and houses drawn from a floor plan. */
 const HOUSES=[...HEARTH_INTERIORS,...roomPlanHomes(registry).filter(house=>house.kind!=='room')];
 describe('Willowharbour authored services',()=>{
-  it('provides eight service identities and four residents without replacing starter NPCs',()=>{
-    expect(villagers).toHaveLength(12);
+  it('provides eleven service identities and four residents without replacing starter NPCs',()=>{
+    expect(villagers).toHaveLength(15);
     expect(villagers.filter(npc=>npc.id.includes('resident_'))).toHaveLength(4);
-    expect(new Set(villagers.map(npc=>npc.runtimeId)).size).toBe(12);
-    expect(new Set(villagers.map(npc=>npc.runtimeKind)).size).toBe(12);
+    expect(new Set(villagers.map(npc=>npc.runtimeId)).size).toBe(15);
+    expect(new Set(villagers.map(npc=>npc.runtimeKind)).size).toBe(15);
     const ids=[...registry.npcs.values()].map(npc=>npc.runtimeId);
     expect(new Set(ids).size).toBe(ids.length);
     expect(registry.npcs.get('npc:marlow')?.runtimeId).toBe('2');

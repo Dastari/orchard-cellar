@@ -10,6 +10,7 @@ import {
 import { DEFAULT_FREIGHT_PORTS } from '@orchard/sim/living/freight';
 import { wayOff } from '@orchard/sim/landing';
 import { HEADING_TURN, anchorRefusal, headingFacing, keptOpen, sailingShip, shipClear, startSailing } from '@orchard/sim/sailing';
+import { pacedShip, travelPace } from '@orchard/sim/travel-pace';
 import { sailingWeather, seaOf } from '@orchard/sim/sea-streams';
 import { LatencyInjector } from '../packages/client/src/net/netcode.js';
 import { ShipHelm, helmRow } from '../packages/client/src/ship-helm.js';
@@ -26,7 +27,7 @@ import { TrialPilot } from './sailing-trial-pilot.js';
 const port = Number(process.argv[2]), mapPath = process.argv[3]!;
 assert(Number.isInteger(port) && port > 3000 && port <= 65535, 'Expected valid loopback port');
 const target = { host: `http://127.0.0.1:${port}`, database: `orchard-freight-voyage-${port}` };
-const registry = bootstrapContentRegistry(), ship = sailingShip('orchard_sloop')!, keepOpen = keptOpen(runtimeHearthFerryNetwork(registry), TOPSIDE_SPACE_ID);
+const registry = bootstrapContentRegistry(), ship = pacedShip(sailingShip('orchard_sloop')!, travelPace(registry)), keepOpen = keptOpen(runtimeHearthFerryNetwork(registry), TOPSIDE_SPACE_ID);
 interface Tile { readonly tileX: number; readonly tileY: number }
 const began = performance.now();
 const QUAY = DEFAULT_FREIGHT_PORTS['orchard:quay']!, START = [[222, 401], [223, 403], [221, 403]] as const;

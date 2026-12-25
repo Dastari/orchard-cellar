@@ -3,7 +3,8 @@ import { bootstrapContentRegistry } from './content/bootstrap-registry.js';
 import { parseSpaceContentDefinition } from './content/world-definition.js';
 import { positionCollides } from './movement.js';
 import { curveBoxes, roomPlanCollision, roomPlanProblems, roomPlanShapes, roomPlanWallBoxes, roomShapeDistance, roomWallHeight, type RoomPlan, type RoomPlanRoom } from './room-plan.js';
-import { roomGapBoxes, roomPlanCollisionForSpace, roomPlanForSpace, roomPlanRescueTile } from './room-plan-space.js';
+import { roomGapBoxes, roomPlanCollisionForSpace, roomPlanForSpace, roomPlanRescueTile, roomSightCollision } from './room-plan-space.js';
+import { sightLines } from './sight-lines.js';
 import { FIXED_UNITS_PER_PIXEL, type CollisionMap } from './state.js';
 
 const TOWER = 65_518;
@@ -264,15 +265,10 @@ describe('the old drains', () => {
       expect(near.filter(([a, b]) => result.reached(a, b)).length / near.length, entry.id).toBeGreaterThan(0.25);
     }
   });
-  it('is entered from the island and left onto the tile before its door', () => {
-    const portal = (kind: string) => space.portals?.find(({ portalKind }) => portalKind === kind);
-    expect(portal('old_drains_enter')).toMatchObject({ fromSpace: 'space:island', fromTileX: 203, fromTileY: 401, toTileX: plan.arrival[0], toTileY: plan.arrival[1] });
-    expect(portal('old_drains_exit')).toMatchObject({ fromTileX: plan.exit[0], fromTileY: plan.exit[1], toSpace: 'space:island', toTileX: 203, toTileY: 402 });
-    // The second hatch has a ladder of its own at the other end of the tunnel.
-    const walked = walk(map, ...middle(plan.arrival)), green = portal('old_drains_green_exit')!;
-    expect(portal('old_drains_green_enter')).toMatchObject({ fromSpace: 'space:island', fromTileX: 162, fromTileY: 396, toTileX: 27, toTileY: 9 });
-    expect(green).toMatchObject({ toSpace: 'space:island', toTileX: 162, toTileY: 397 });
-    expect(walked.reached(...middle([green.fromTileX, green.fromTileY]))).toBe(true);
+  it('is left by both ladders; the ways down now lead to the new tunnels', () => {
+    const walked = walk(map, ...middle(plan.arrival)), exits = space.portals!;
+    expect(exits.map(({ fromTileX, fromTileY, toSpace, toTileX, toTileY }) => [fromTileX, fromTileY, toSpace, toTileX, toTileY])).toEqual([[...plan.exit, 'space:island', 203, 402], [27, 8, 'space:island', 162, 397]]);
+    for (const { fromTileX, fromTileY } of exits) expect(walked.reached(...middle([fromTileX, fromTileY]))).toBe(true);
   });
 });
 
@@ -312,4 +308,20 @@ describe('solid parts and posts', () => {
     const boxes = roomPlanWallBoxes({ arrival: [3, 6], exit: [3, 6], rooms: [room], doors: [{ bounds: [80, 128, 112, 144], floor: 'slate', posts: 'front' }] });
     expect(inside(boxes, 96, 136)).toBe(false); expect(inside(boxes, 82, 136)).toBe(true); expect(inside(boxes, 110, 136)).toBe(true);
   });
+});
+
+describe('looking over the things in a room', () => {
+  const registry = bootstrapContentRegistry(), SMITHY = registry.spaces.get('space:willow_smith')!.spaceId, at = (x: number, y: number) => ({ x: x * 16 * FIXED_UNITS_PER_PIXEL, y: y * 16 * FIXED_UNITS_PER_PIXEL });
+  it('goes over a counter, which still stops feet and arrows', () => {
+    const behind = at(16.5, 22.875), before = at(16.5, 24.6);
+    expect(sightLines(roomPlanCollisionForSpace(registry, SMITHY)!).blocked(behind, before)).toBe(true);
+    expect(sightLines(roomSightCollision(registry, SMITHY)!).blocked(behind, before)).toBe(false);
+  });
+  it('ends at a tall shelf and at every wall', () => {
+    const { plan } = roomPlanForSpace(registry, registry.spaces.get('space:willow_general_store')!.spaceId)!, shelf = plan.things!.find(({ object }) => object === 'object:furniture_store_shelf')!;
+    const [x, y] = [shelf.at[0] / 16, shelf.at[1] / 16], map = roomSightCollision(registry, registry.spaces.get('space:willow_general_store')!.spaceId)!;
+    expect(sightLines(map).blocked(at(x, y - 2), at(x, y + 1))).toBe(true);
+    expect(roomSightCollision(registry, SMITHY)!.obstacles).toEqual(expect.arrayContaining([...roomPlanCollision(roomPlanForSpace(registry, SMITHY)!.plan, roomPlanForSpace(registry, SMITHY)!.sizeTiles).obstacles!]));
+  });
+  it('knows no height for a place without a plan', () => { expect(roomSightCollision(registry, 0)).toBeNull(); });
 });

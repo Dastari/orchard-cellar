@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { createCanvas } from '@napi-rs/canvas';
+import { describe, expect, it, vi } from 'vitest';
 import type { LoadedAsset } from '@orchard/ui';
 import { artStyleMap } from './art-styles.js';
-import { bendPixels, bentBox, dress, ownLight, placedPicture, shiningSpans, stylePixels, type Pixels } from './dressed-art.js';
+import { bendPixels, bentBox, dress, ownLight, placedPicture, shiningSpans, silhouette, stylePixels, type Pixels } from './dressed-art.js';
 
 const picture = (width: number, height: number, colour: (x: number, y: number) => number): Pixels => {
   const data = new Uint8ClampedArray(width * height * 4);
@@ -85,5 +86,16 @@ describe('dressed pictures', () => {
     lit.data[7] = 90;
     stylePixels(lit, artStyleMap('frost'));
     expect([...lit.data]).toEqual([0x3c, 0x92, 0xe6, 255, 0x80, 0x80, 0x80, 90]);
+  });
+  it('has an outline for reeds and washing that only sway, and none for a picture without any frame', () => {
+    vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) });
+    const image = createCanvas(8, 4), context = image.getContext('2d'); context.fillStyle = '#486018'; context.fillRect(5, 1, 2, 3);
+    const only = (animations: object) => ({ image, anchor: [2, 4], metadata: { animations } }) as unknown as LoadedAsset, frame = { x: 4, y: 0, width: 4, height: 4 };
+    for (const animation of ['base', 'sway', 'idle']) {
+      const outline = silhouette(only({ [animation]: [frame, { ...frame, x: 0 }] }))!;
+      expect([outline.width, outline.height, outline.solid.reduce((sum, on) => sum + on, 0)], animation).toEqual([4, 4, 6]);
+    }
+    expect(silhouette(only({}))).toBeNull();
+    vi.unstubAllGlobals();
   });
 });

@@ -49,8 +49,36 @@ describe('pooled weather particles', () => {
     pool.spawnValues('screen', 20, 4, 0, 1, 1, 'rain_streak', 30);
     const fillRect = vi.fn();
     const context = { fillStyle: '', fillRect } as unknown as CanvasRenderingContext2D;
-    expect(pool.draw(context, 0, 0, 1, '#fff', 1, 1, null, null, 0, 20)).toBe(1);
+    pool.queue(0, 1, 1, 0);
+    expect(pool.draw(context, 0, 0, 1, '#fff', 1, 1, null, null, 20)).toBe(1);
     expect(fillRect).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws every drop once a frame, each before the first thing that stands in front of it', () => {
+    const rain = new RainWeather();
+    for (let frame = 0; frame < 60; frame += 1) rain.update(true, 320, 180);
+    for (const things of [[], [-40, 30, 30.5, 90, 400]]) {
+      const drops: number[] = [], lit = vi.fn((draw: () => void) => { draw(); });
+      const context = { globalAlpha: 1, fillStyle: '', fillRect: (_x: number, y: number) => { drops.push(y); } } as unknown as CanvasRenderingContext2D;
+      let from = Number.NEGATIVE_INFINITY, draws = 0;
+      for (const to of [...things, Number.POSITIVE_INFINITY]) { draws += rain.drawDepthRange(context, 0, 0, 2, 2, from, to, lit); from = to; }
+      expect(rain.streaks.activeCount).toBeGreaterThan(100);
+      // One stroke for a drop, three for a splash without its picture.
+      expect(draws).toBe(rain.streaks.activeCount + 3 * rain.splashCount);
+      expect(drops).toHaveLength(draws);
+      expect(lit.mock.calls.length).toBeLessThanOrEqual(things.length + 1);
+    }
+  });
+
+  it('asks for nothing between two things that have no drop between them', () => {
+    const rain = new RainWeather(), touched = vi.fn();
+    rain.spawnWorldSplash(40, 56);
+    const context = { fillRect() {}, set fillStyle(_colour: string) { touched(); }, get globalAlpha() { return 1; }, set globalAlpha(_share: number) { touched(); } } as unknown as CanvasRenderingContext2D;
+    let from = Number.NEGATIVE_INFINITY, draws = 0;
+    for (const to of [0, 20, 40]) { draws += rain.drawDepthRange(context, 0, 0, 1, 2, from, to); from = to; }
+    expect([draws, touched.mock.calls.length]).toEqual([0, 0]);
+    expect(rain.drawDepthRange(context, 0, 0, 1, 2, 40, 80)).toBe(3);
+    expect(rain.drawDepthRange(context, 0, 0, 1, 2, 80, Number.POSITIVE_INFINITY)).toBe(0);
   });
 
   it('uses the full authored splash range without wrapping', () => {

@@ -3,6 +3,7 @@ import { EDITOR_CAMP } from '../../../sim/src/developer-mode.js';
 import type { PlayerAppearanceSelection } from '@orchard/sim/appearance';
 import { atlasPackDeliveryEnabled, loadAtlasPacks } from '@orchard/ui';
 import { parseChunkRuntimeMode } from '@orchard/sim/chunk-runtime';
+import { roomPlanForSpace } from '@orchard/sim/room-plan-space';
 import { FARM_SPACE_SIZE_TILES } from '@orchard/sim/spaces';
 import { ChunkRuntimeController, type ChunkAuthorityGate, type ChunkRuntimeSource, type ChunkView } from '../chunk-runtime-controller.js';
 import { spaceAdminFlagChunkAuthority } from '../chunk-authority-seam.js';
@@ -798,7 +799,7 @@ export class OverworldConnection {
   }
   resume(): void {
     if (!document.hidden) this.hiddenSince = null;
-    this.clearHeldInput();
+    // Held keys stay: this also comes when only the network changed. A pause and a new connection forget them on their own.
     this.recovery.resume();
     // Back from a hidden or frozen tab (BUG-062): renew the presence lease now rather than at the
     // next interval tick, and refresh the sign-in if it lapsed so a needed reconnect is quick.
@@ -1847,6 +1848,7 @@ export class OverworldConnection {
   clearTownGood(good: string): Promise<void> { return this.reducer((c) => c.reducers.clearTownGood({ good })); }
   hangClimbingRope(): Promise<void> { return this.reducer((c) => c.reducers.hangClimbingRope({})); }
   dyeClothes(slot: string, part: string, dye: string): Promise<void> { return this.reducer((c) => c.reducers.dyeClothes({ slot, part, dye })); }
+  climbClimbingRope(rope: bigint): Promise<void> { return this.reducer((c) => c.reducers.climbClimbingRope({ rope })); }
   takeClimbingRope(rope: bigint): Promise<void> { return this.reducer((c) => c.reducers.takeClimbingRope({ rope })); }
   sendChatMessage(channelId: bigint, body: string): Promise<void> {
     return this.reducer((connection) => connection.reducers.sendChatMessage({ channelId, body }));
@@ -2362,8 +2364,9 @@ export class OverworldConnection {
       .where((row) => row.spaceId.eq(spaceId))
       .where((row) => row.chunkX.gte(bounds.minX)).where((row) => row.chunkX.lte(bounds.maxX))
       .where((row) => row.chunkY.gte(bounds.minY)).where((row) => row.chunkY.lte(bounds.maxY));
-    const placeables = tables.worldPlaceable
-      .where((row) => row.spaceId.eq(spaceId))
+    // A wheel moves water far from where it stands, so a place that has one tells of all its things. They are few.
+    const placed = tables.worldPlaceable.where((row) => row.spaceId.eq(spaceId));
+    const placeables = roomPlanForSpace(this.content.state.registry, spaceId)?.plan.sluices !== undefined ? placed : placed
       .where((row) => row.chunkX.gte(bounds.minX))
       .where((row) => row.chunkX.lte(bounds.maxX))
       .where((row) => row.chunkY.gte(bounds.minY))
@@ -3150,9 +3153,9 @@ export class OverworldConnection {
     connection.db.ownPlayerQuests.onInsert((context, row) => incoming(context.event.id, () => this.quests.set(row.id, row)));
     connection.db.ownPlayerQuests.onUpdate((context, _old, row) => incoming(context.event.id, () => this.quests.set(row.id, row)));
     connection.db.ownPlayerQuests.onDelete((context, row) => incoming(context.event.id, () => this.quests.delete(row.id)));
-    connection.db.ownPlayerQuestBaselines.onInsert((context, row) => incoming(context.event.id, () => this.questBaselines.set(row.id, row)));
-    connection.db.ownPlayerQuestBaselines.onUpdate((context, _old, row) => incoming(context.event.id, () => this.questBaselines.set(row.id, row)));
-    connection.db.ownPlayerQuestBaselines.onDelete((context, row) => incoming(context.event.id, () => this.questBaselines.delete(row.id)));
+    // These rows have no key, so a changed one comes as a new row and then an old one that goes. The list is read anew.
+    const questBaselines = (id: string) => incoming(id, () => { this.questBaselines.clear(); for (const row of connection.db.ownPlayerQuestBaselines.iter()) this.questBaselines.set(row.id, row); });
+    connection.db.ownPlayerQuestBaselines.onInsert((context) => questBaselines(context.event.id)); connection.db.ownPlayerQuestBaselines.onDelete((context) => questBaselines(context.event.id));
     // One row without a name of its own: a new page comes as one row that goes and one that comes.
     const questTalk = (id: string) => incoming(id, () => { this.questTalk = [...connection.db.ownQuestTalk.iter()][0] ?? null; });
     connection.db.ownQuestTalk.onInsert((context) => questTalk(context.event.id)); connection.db.ownQuestTalk.onDelete((context) => questTalk(context.event.id));

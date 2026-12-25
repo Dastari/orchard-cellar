@@ -125,6 +125,8 @@ export type MachineEngine =
   | {
     /** Burns fuel beside water and drives the steam engine in front of it. */
     readonly type: 'boiler';
+    /** What it may also get through a pipe, when no water is beside it. One of it boils away with every piece of fuel. */
+    readonly boils?: ItemDefinitionId;
   }
   | {
     /** Turned by the boiler behind it. */
@@ -290,7 +292,7 @@ function parseEngine(value: unknown, path: string): MachineEngine {
       return { type, makes: reference<ItemDefinitionId>(source.makes, `${path}.makes`, 'item'), ticksPerUnit: integer(source.ticksPerUnit, `${path}.ticksPerUnit`, 2) };
     }
     case 'pipe': return { type, longest: integer(fields('longest').longest, `${path}.longest`, 1, 64) };
-    case 'boiler': fields(); return { type };
+    case 'boiler': return { type, ...optional(fields('boils'), 'boils', path, (v, p) => reference<ItemDefinitionId>(v, p, 'item')) };
     case 'steam_engine': return { type, gives: integer(fields('gives').gives, `${path}.gives`, 1) };
     case 'jar': {
       const source = fields('gives', 'holdsTicks');
@@ -419,7 +421,8 @@ export function machineDefinitionIssues(
       const [dx, dy] = STEP[port.side];
       if (!cells.has(`${port.x},${port.y}`)) add(`${path}[${index}]`, 'the port is not on a tile of the machine');
       else if (cells.has(`${port.x + dx},${port.y + dy}`)) add(`${path}[${index}]`, 'the port faces another tile of the machine');
-      if (ports.some((other, at) => at < index && other.side === port.side && other.x === port.x && other.y === port.y && other.flow === port.flow)) {
+      if (ports.some((other, at) => at < index && other.side === port.side && other.x === port.x && other.y === port.y && other.flow === port.flow
+        && (other as MachinePort).medium === (port as MachinePort).medium)) {
         add(`${path}[${index}]`, 'the port is listed twice');
       }
     });
@@ -499,7 +502,10 @@ export function machineDefinitionIssues(
         if (store('output', 'liquid') === undefined) add('stores', 'needs a store for what it lifts');
         break;
       case 'pipe': if (!pipes('in') || !pipes('out')) add('ports', 'a pipe takes and gives a liquid'); break;
-      case 'boiler': if (machine.fuel === undefined) add('fuel', 'a boiler burns fuel'); break;
+      case 'boiler':
+        if (machine.fuel === undefined) add('fuel', 'a boiler burns fuel');
+        if ((engine.boils !== undefined) !== pipes('in')) add('engine.boils', 'what a boiler boils comes through a pipe, and a pipe brings what it boils');
+        break;
       case 'steam_engine': case 'jar': if (!shaftOut) add('shaft', 'needs a port where power goes out'); break;
     }
   }

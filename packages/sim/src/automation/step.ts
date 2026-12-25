@@ -409,6 +409,9 @@ function waterBeside(boiler: Unit, site: Site) {
   return tiles;
 }
 
+/** The water a boiler got through a pipe. */
+const piped = ({ m, spec }: Unit) => m.input.find(({ kind }) => kind === spec.boils);
+
 /** Make sure something burns. False when there is nothing to light. */
 function light(unit: Unit) {
   const { m } = unit;
@@ -493,7 +496,7 @@ function drive({ units, sources, limits }: { readonly units: readonly Unit[]; re
       source.ready = source.reserve = false;
       if (!boiler) { m.state = 'no_power'; continue; }
       if (!boiler.m.burning) {
-        const state = !water.some((tile) => !drawn.has(tile)) ? 'no_water' : !boiler.m.fuel.length ? 'no_fuel' : null;
+        const state = !water.some((tile) => !drawn.has(tile)) && !piped(boiler) ? 'no_water' : !boiler.m.fuel.length ? 'no_fuel' : null;
         if (state && !boiler.m.steam) { boiler.m.state = m.state = state; continue; }
         source.reserve = state !== null;
       }
@@ -536,7 +539,9 @@ function drive({ units, sources, limits }: { readonly units: readonly Unit[]; re
     } else if (boiler) {
       changed = settleSteam(boiler, false) || changed;
       if (!boiler.m.burning) {
-        drawn.add(water.find((tile) => !drawn.has(tile))!);
+        const tile = water.find((free) => !drawn.has(free));
+        if (tile !== undefined) drawn.add(tile);
+        else take(boiler.m.input, piped(boiler)!);
         light(boiler);
         changed = true;
       }

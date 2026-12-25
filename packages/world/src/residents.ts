@@ -11,12 +11,15 @@ export type { ResidentHooks, ResidentPurchase } from './resident-autonomy.js';
 import {
   AUTHORITY_HZ,
   AUTHORITY_TICKS_PER_DAY as day,
+  besideWalkers,
   FIRST_HOMESTEAD_SPACE_ID,
   FIXED_UNITS_PER_PIXEL as pixel,
   dayProgressAtClockTime,
   runtimeLandmarkCampfirePlans,
   SURVIVAL_CHUNK_TILES,
   positionCollides,
+  SIM_STEPS_PER_AUTHORITY_TICK,
+  travelPace,
   TILE_SIZE_FIXED as tile,
   type CollisionMap,
   type ContentRegistry,
@@ -40,6 +43,7 @@ type Portal = {
   toTileY: number;
 };
 type Actor = Site & {
+  deck?: boolean;
   id: bigint;
   health: number;
   moving: boolean;
@@ -63,7 +67,8 @@ function buildRoster(registry: ContentRegistry) {
   const homes = [...housing.assignments, ...housing.others];
   return [...villageHomes.map(([id]) => id as string), ...housing.others.map((h) => h.actor.id)].flatMap((definition) => {
     const actor = registry.npcs.get(definition);
-    if (!actor || actor.retired || actor.mount) return [];
+    // A child only sleeps here: no wages, no meals to pay for, no errands. Their day is in `children.ts` of the sim.
+    if (!actor || actor.retired || actor.mount || actor.child) return [];
     // Keep movement ownership across a partial content edit. Handing Fin
     // back to the legacy fishing loop mid-journey would snap him to spawn.
     const assignment = homes.find((a) => a.actor.id === definition);
@@ -336,6 +341,9 @@ export function residentCue(state: State) {
     lastMemory: a?.memories.at(-1)?.cause,
   };
 }
+
+/** Townspeople walk as fast as a player who walks. */
+export const residentStride = (registry: ContentRegistry): number => besideWalkers(travelPace(registry), SIM_STEPS_PER_AUTHORITY_TICK * pixel);
 
 export function residentStep(
   plan: Plan,
@@ -615,7 +623,7 @@ export function residentStep(
     state.path = [];
     state.goal = '';
     delete state.trail;
-    return { ...stop('walking'), ...portal.to };
+    return { ...stop('walking'), ...portal.to, ...(npc.deck === true ? { deck: false } : {}) };
   }
   const leg =
     plan.role === 'delve_quartermaster' &&
@@ -646,7 +654,7 @@ export function residentStep(
     }
   }
   const waypoint = state.path[0];
-  const next = waypoint && walk(map, npc, waypoint);
+  const next = waypoint && walk(map, npc, waypoint, hooks.stride);
   if (!next || !waypoint) {
     state.path = [];
     state.retry = tick + 60;
@@ -727,6 +735,7 @@ export function tickResidents(
 ) {
   const owned = new Set<bigint>();
   let planned = false;
+  hooks = { stride: residentStride(registry), ...hooks };
   const roster = residentRoster(registry, hooks.cover);
   if (roster.length < villageHomes.length) {
     for (const role of villageHomes.map(([id]) => id.replace(/^npc:(willow_)?/, '')))

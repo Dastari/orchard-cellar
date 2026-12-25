@@ -111,15 +111,34 @@ describe('guards', () => {
   });
   it('run faster than a player walks and slower than one runs, whatever the pace of players is', () => {
     const pace = (value: number) => playerWalkMilliTiles({ balances: new Map([['balance:travel_walk_permille', { id: 'balance:travel_walk_permille', value } as never]]) });
-    expect([playerWalkMilliTiles({ balances: new Map() }), pace(875)]).toEqual([3_750, 3_281]);
+    // Without the row, or with a number that cannot be meant, everybody has the usual pace, players and guards alike.
+    expect([playerWalkMilliTiles({ balances: new Map() }), pace(20), pace(875), pace(1_000)]).toEqual([3_281, 3_281, 3_281, 3_750]);
     const inASecond = Array.from({ length: 200 }, (_, tick) => paceSteps(pace(875) * law.chase.runPermille / 1_000, tick)).reduce((sum, steps) => sum + steps, 0) / 160;
     expect(inASecond).toBeCloseTo(3.7, 1);
   });
   it('go the shorter way round, and straight when it is near', () => {
     const square = [[0, 0], [20, 0], [40, 0], [40, 20], [40, 40], [20, 40], [0, 40], [0, 20]].map(([tileX, tileY]) => ({ tileX: tileX!, tileY: tileY! }));
-    expect(roundLeg(square, square[0]!, { tileX: 5, tileY: 5 })).toBeNull();
-    expect(roundLeg(square, square[0]!, square[2]!)).toBe(1);
-    expect(roundLeg(square, square[0]!, square[6]!)).toBe(7);
+    expect(roundLeg([square], square[0]!, { tileX: 5, tileY: 5 })).toBeNull();
+    expect(roundLeg([square], square[0]!, square[2]!)).toBe(1);
+    expect(roundLeg([square], square[0]!, square[6]!)).toBe(7);
+  });
+  it('change over to the round of another guard for a place that is far from their own', () => {
+    const at = (list: readonly (readonly [number, number])[]) => list.map(([tileX, tileY]) => ({ tileX, tileY })), west = at([[0, 0], [20, 0], [20, 20], [0, 20]]), east = at([[30, 0], [60, 0], [60, 20], [30, 20]]), stops = [...west, ...east];
+    const way = (from: { tileX: number; tileY: number }, goal: { tileX: number; tileY: number }): number[] => { const legs: number[] = []; for (let here = from; legs.length < 9;) { const leg = roundLeg([west, east], here, goal); if (leg === null) return legs; legs.push(leg); here = stops[leg]!; } return legs; };
+    expect(way(west[0]!, { tileX: 62, tileY: 3 })).toEqual([1, 4, 5]);
+    // One round alone ends at the stop nearest to the goal, and from there it goes straight on instead of back.
+    expect(roundLeg([west], west[1]!, { tileX: 62, tileY: 3 })).toBeNull();
+    for (const x of [21, 22, 25, 40]) expect(roundLeg([west], { tileX: x, tileY: 0 }, { tileX: 62, tileY: 3 })).toBeNull();
+  });
+  it('get from everywhere on a round to every door of a house with a thing of the town', () => {
+    const rounds = law.guards.map(({ round }) => round.filter(({ space }) => space === undefined)), stops = rounds.flat();
+    const doors = [...registry.spaces.values()].flatMap(({ portals }) => portals ?? []).filter(({ toSpace, fromSpace }) => fromSpace === 'space:island' && law.goods.some(({ space }) => space === toSpace));
+    expect(doors.length).toBeGreaterThan(4);
+    for (const from of stops) for (const { fromTileX: tileX, fromTileY: tileY } of doors) {
+      let here = from, legs = 0;
+      for (let leg = roundLeg(rounds, here, { tileX, tileY }); leg !== null; leg = roundLeg(rounds, here, { tileX, tileY })) { here = stops[leg]!; legs += 1; expect(legs).toBeLessThan(stops.length); }
+      expect(Math.abs(here.tileX - tileX) + Math.abs(here.tileY - tileY), `${from.tileX},${from.tileY} to ${tileX},${tileY}`).toBeLessThanOrEqual(20);
+    }
   });
 });
 

@@ -93,11 +93,11 @@ it('retains movement ownership without claiming another room when a wing is abse
   spaces.delete(tenant.home!.enter.toSpace);
   const rows = residentRoster({ ...content, spaces });
   expect(rows.filter((p) => p.id === tenant.id)).toMatchObject([{ home: null, sites: null }]);
-  // Whoever has a house of their own takes the bed the village keeps for them while that house is gone.
+  // The same for whoever has a house of their own: the beds the village once kept for them belong to families now.
   const fin = residentRoster(content).find((p) => p.role === 'fisherman_fin')!, without = new Map(content.spaces);
   expect(fin.home!.ferry).toBeUndefined();
   without.delete(fin.home!.enter.toSpace);
-  expect(residentRoster({ ...content, spaces: without }).find((p) => p.id === fin.id)!.home!.ferry).toBeDefined();
+  expect(residentRoster({ ...content, spaces: without }).filter((p) => p.id === fin.id)).toMatchObject([{ home: null, sites: null }]);
 });
 
 it('resumes a paused ferry approach from its saved position without boarding early', () => {

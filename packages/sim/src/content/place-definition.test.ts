@@ -33,10 +33,10 @@ describe('named places', () => {
     expect(errors({ ...wood, at: { tileX: 15, tileY: 15 } })).toEqual([['invalid_place_definition', 'at']]);
   });
 
-  it('each stand on the island of today', () => {
+  it('each stand in the space they are written for', () => {
     const registry = bootstrapContentRegistry(), areas = placeAreas(registry);
     expect(registry.places.size).toBeGreaterThan(5);
-    for (const { id, at: { tileX, tileY } } of registry.places.values()) expect(placeContains(areas(id)!, at(tileX, tileY)), id).toBe(true);
+    for (const { id, space, at: { tileX, tileY } } of registry.places.values()) expect(placeContains(areas(id)!, at(tileX, tileY, registry.spaces.get(space)!.spaceId)), id).toBe(true);
     expect(areas('place:nowhere')).toBeUndefined();
   });
 });

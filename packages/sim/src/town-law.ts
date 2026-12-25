@@ -2,7 +2,8 @@
 import type { ContentRegistry } from './content/registry.js';
 import type { TownGood, TownLawDefinition, TownTrade } from './content/town-law-definition.js';
 import { AUTHORITY_HZ } from './net-timing.js';
-import { FIXED_UNITS_PER_PIXEL, SIM_TICKS_PER_SECOND, TILE_SIZE_FIXED, type Vec2Fixed } from './state.js';
+import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED, type Vec2Fixed } from './state.js';
+import { tilesPerSecond, travelPace } from './travel-pace.js';
 
 export const townLawOf = (registry: Pick<ContentRegistry, 'townLaws'>): TownLawDefinition | null => [...registry.townLaws.values()].find(({ retired }) => retired !== true) ?? null;
 export const townGood = (law: TownLawDefinition, id: string): TownGood | null => law.goods.find(good => good.id === id) ?? null;
@@ -100,25 +101,35 @@ export function buyerGives(terms: BuyerTerms, worth: number, soldToday: number):
 }
 export const clearingCosts = (law: TownLawDefinition, worth: number): number => Math.ceil(worth * law.buyer.clearPermille / 1_000);
 
-const PLAIN_WALK_MILLI_TILES = SIM_TICKS_PER_SECOND * FIXED_UNITS_PER_PIXEL * 1_000 / TILE_SIZE_FIXED;
-/** What a player walks in a second, in thousandths of a tile. It follows the row that sets the pace of everybody, if there is one. */
-export function playerWalkMilliTiles(registry: Pick<ContentRegistry, 'balances'>): number {
-  const row = registry.balances.get('balance:travel_walk_permille'), permille = row !== undefined && row.retired !== true && 'value' in row && typeof row.value === 'number' ? row.value : 1_000;
-  return Math.round(PLAIN_WALK_MILLI_TILES * permille / 1_000);
-}
+/** What a player walks in a second, in thousandths of a tile. */
+export const playerWalkMilliTiles = (registry: Pick<ContentRegistry, 'balances'>): number => Math.round(tilesPerSecond(travelPace(registry).walk) * 1_000);
 /** Whole pixels somebody walks in this tick who makes so many thousandths of a tile a second. */
 export const paceSteps = (milliTiles: number, tick: number): number => {
   const at = (when: number): number => Math.floor(when * milliTiles * 16 / 1_000 / AUTHORITY_HZ);
   return at(tick + 1) - at(tick);
 };
-/** The next stop on the way round to the one nearest to `goal`, or null when a straight walk will do. */
-export function roundLeg(round: readonly { readonly tileX: number; readonly tileY: number }[], from: { readonly tileX: number; readonly tileY: number }, goal: { readonly tileX: number; readonly tileY: number }, straight = 14): number | null {
-  const far = (a: { readonly tileX: number; readonly tileY: number }, b: { readonly tileX: number; readonly tileY: number }): number => Math.abs(a.tileX - b.tileX) + Math.abs(a.tileY - b.tileY);
-  if (round.length === 0 || far(from, goal) <= straight) return null;
-  const nearest = (to: { readonly tileX: number; readonly tileY: number }): number => round.reduce((best, stop, at) => far(stop, to) < far(round[best]!, to) ? at : best, 0);
+interface Stop { readonly tileX: number; readonly tileY: number }
+/** The next stop on the way to `goal`, as its place in all rounds one after the other, or null when the rest is walked straight. The rounds of all
+ * guards together are the streets of the town: each is a circle, and from one to another it goes where they come near. */
+export function roundLeg(rounds: readonly (readonly Stop[])[], from: Stop, goal: Stop, straight = 14): number | null {
+  const far = (a: Stop, b: Stop): number => Math.abs(a.tileX - b.tileX) + Math.abs(a.tileY - b.tileY), stops = rounds.flat();
+  if (stops.length === 0 || far(from, goal) <= straight) return null;
+  const nearest = (to: Stop): number => stops.reduce((best, stop, at) => far(stop, to) < far(stops[best]!, to) ? at : best, 0);
   const here = nearest(from), there = nearest(goal);
-  if (far(from, round[here]!) > 1) return far(from, goal) <= far(from, round[here]!) ? null : here;
-  if (here === there) return null;
-  const on = (there - here + round.length) % round.length;
-  return (on <= round.length - on ? here + 1 : here - 1 + round.length) % round.length;
+  // The last stretch may begin with a way round a house. It is not left again for the stop it began at.
+  if (here === there) return far(from, goal) <= far(stops[there]!, goal) + straight ? null : here;
+  if (far(from, stops[here]!) > 1) return far(from, goal) <= far(from, stops[here]!) ? null : here;
+  // From the goal back to here, so that the first step is known at the end.
+  const cost = stops.map((_, at) => at === there ? 0 : Infinity), next = stops.map(() => there), open = new Set(stops.keys()), circle = rounds.flatMap((round, number) => round.map((_, at) => ({ number, at, long: round.length })));
+  while (open.has(here)) {
+    const at = [...open].reduce((best, one) => cost[one]! < cost[best]! ? one : best);
+    if (cost[at] === Infinity) return null;
+    open.delete(at);
+    for (const one of open) {
+      const a = circle[at]!, b = circle[one]!, step = Math.abs(a.at - b.at), way = far(stops[at]!, stops[one]!);
+      if (a.number === b.number ? step !== 1 && step !== a.long - 1 : way > straight) continue;
+      if (cost[at]! + way < cost[one]!) { cost[one] = cost[at]! + way; next[one] = at; }
+    }
+  }
+  return next[here]!;
 }

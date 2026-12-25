@@ -1,4 +1,5 @@
 import { developerBuild } from './developer-build.js';
+import { shippedContent } from './shipped-content.js';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { CHUNK_RUNTIME_ACTIVATION_ENV, CHUNK_RUNTIME_PREVIEW_BUILD_MODE, chunkRuntimeBuildAudit, clientBuildOutDir } from './src/chunk-shadow-build-gate.js';
@@ -128,6 +129,7 @@ export default defineConfig(({ command, mode }) => {
     clientStudioBoundary(),
     preloadedChunks(),
     developerBuild(pwaBuildId),
+    shippedContent(),
     // /world/<space>/<hash>.bin from ORCHARD_WORLD_CHUNK_DIR (never dist): see ops/orchard-runtime/README.md.
     worldChunkServing(),
     hashedFileServing(),

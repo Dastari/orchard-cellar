@@ -26,4 +26,5 @@ export default __t.row({
   reservedUntilTick: __t.u64().name("reserved_until_tick"),
   expiresTick: __t.u64().name("expires_tick"),
   label: __t.option(__t.string()),
+  deck: __t.bool(),
 });

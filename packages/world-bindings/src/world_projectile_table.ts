@@ -28,4 +28,5 @@ export default __t.row({
   weaponItemKind: __t.string().name("weapon_item_kind"),
   ammunitionItemKind: __t.string().name("ammunition_item_kind"),
   projectileKind: __t.string().name("projectile_kind"),
+  deck: __t.bool(),
 });

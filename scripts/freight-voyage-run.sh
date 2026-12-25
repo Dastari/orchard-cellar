@@ -4,6 +4,7 @@
 # change inside the temporary workspace; client 1 is an unenrolled regular player.
 # Pass orchard or cinderwake as the second argument to choose the voyage.
 # WORLD_CHECK=sailing-trial runs the new helm of ships (Ship-D1) in the same kind of world instead.
+# WORLD_CHECK=pace-trial walks, rides and is chased, and compares every step of the world with the client's.
 set -euo pipefail
 umask 077
 
@@ -116,7 +117,7 @@ grep -E "Created new database|Updated database|Migrat|Updating database" publish
 check=${WORLD_CHECK:-freight-voyage}
 # A live map moves trees and rocks by the row numbers of its own world; a new world has other rows, and the voyages need none of them.
 jq -c 'del(.resourcePlacements)' "$map" >map.json
-cp "$root"/scripts/{freight-voyage,sailing-trial}-*.ts scripts/
+cp "$root"/scripts/{freight-voyage,sailing-trial,pace-trial}-*.ts scripts/
 git -C "$root" archive "$ref" packages/client/src/{ship-helm.ts,net/helm-prediction.ts,net/netcode.ts} | tar -x
 timeout 1800 node node_modules/tsx/dist/cli.mjs "scripts/$check-check.ts" "$port" "$work/map.json" "${2:-cinderwake}" || {
   code=$?

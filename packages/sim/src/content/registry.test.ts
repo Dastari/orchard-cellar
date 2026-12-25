@@ -15,12 +15,26 @@ import { TILE_SIZE_FIXED } from '../state.js';
 import { miningPickaxeTierForItem } from '../mining.js';
 import { resourceToolReachFixed } from '../tile-targeting.js';
 import {
+  bootstrapContentRegistry,
   bootstrapContentRows,
+  shippedContentRegistry,
 } from './bootstrap-registry.js';
 import { buildContentRegistry } from './registry.js';
 import { runtimeDurabilityDefinition, runtimeVigourDefinition } from './runtime.js';
 
 describe('Phase-0 content registry', () => {
+  it('is the same in a browser, which does not check the content of its own build again', () => {
+    const checked = bootstrapContentRegistry(), shipped = shippedContentRegistry(checked.contentHash);
+    expect(Object.keys(shipped)).toEqual(Object.keys(checked));
+    for (const [name, value] of Object.entries(shipped)) {
+      const other = checked[name as keyof typeof checked];
+      const text = (table: unknown): string => JSON.stringify(typeof (table as { entries?: unknown }).entries === 'function' ? [...(table as ReadonlyMap<string, unknown>).entries()] : table,
+        (_key, entry: unknown) => typeof entry === 'bigint' ? `${entry}n` : entry);
+      expect(text(value), name).toBe(text(other));
+    }
+    expect([...shipped.definitions.values(), ...shipped.items.values(), ...shipped.dialogues.values()].every(Object.isFrozen)).toBe(true);
+  });
+
   it('projects the bootstrap pack back to every migrated compiled table', () => {
     const { registry, report } = buildContentRegistry(bootstrapContentRows());
     expect(report.errors).toEqual([]);
@@ -131,7 +145,7 @@ describe('Phase-0 content registry', () => {
     const { registry } = buildContentRegistry(bootstrapContentRows());
     const edible = [...registry.items.values()].filter(({ food }) => food !== undefined);
 
-    expect(edible).toHaveLength(70);
+    expect(edible).toHaveLength(71);
     expect(edible.every(({ onUse }) => onUse.some(({ id }) => id === 'eat'))).toBe(true);
     expect(edible.every((definition) => definition.onUse.some(({ id, effects }) => id === 'eat'
       && effects.some((effect) => 'restoreHunger' in effect

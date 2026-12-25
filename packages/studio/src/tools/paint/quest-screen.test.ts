@@ -97,7 +97,7 @@ describe('named places', () => {
     expect(session.definitions.get('place:willowharbour_landing')).toMatchObject({ radius: 9 }); expect(quest()).toEqual(was); expect(session.changes.map(({ id }) => id)).toEqual(['place:willowharbour_landing']);
   });
   it('can be asked for at a way: only while the player is there', () => {
-    const { screen } = desk(), pick = vi.fn(); screen.show('quest:fisherman_first_catch'); screen.desk.pick(screen.desk.aCondition('What must be so?', '', pick)); screen.desk.picking!.pick('place'); expect(screen.desk.picking!.all).toHaveLength(registry.places.size); screen.desk.picking!.pick('0');
+    const { screen } = desk(), pick = vi.fn(); screen.show('quest:fisherman_first_catch'); screen.desk.pick(screen.desk.aCondition('What must be so?', '', pick)); screen.desk.picking!.pick('place'); expect(screen.desk.picking!.all).toHaveLength(registry.places.size); screen.desk.picking!.pick(screen.desk.picking!.all.find(({ name }) => name === "Farmer Bob's farm")!.id);
     expect(pick).toHaveBeenCalledWith({ inPlace: 'place:bob_farm' }); expect(screen.desk.words.condition({ inPlace: 'place:bob_farm' })).toBe("is at Farmer Bob's farm");
   });
 });

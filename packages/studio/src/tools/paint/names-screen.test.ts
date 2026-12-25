@@ -37,8 +37,8 @@ describe('the page of names', () => {
     screen.putBack(BOB); expect(people.changes).toHaveLength(0);
   });
   it('gives a whole family another name in one step, and puts it back', () => {
-    const { screen, people, said } = table(), ada = 'npc:willow_furnisher', tavi = 'npc:willow_storekeeper'; screen.show(ada); expect(screen.renameFamily(ada, 'Quist')).toBe(true); expect([people.person(ada)!.familyName, people.person(tavi)!.familyName]).toEqual(['Quist', 'Quist']);
-    expect(people.changes.map(({ id }) => id).sort()).toEqual([ada, tavi]); expect(changeWords(people.changes[0]!)).toBe('Family Quist'); expect(said()).toContain('Live now: Ada Morgen'); expect(screen.renameFamily(ada, '')).toBe(false); expect(screen.renameFamily('npc:marlow', 'Quist')).toBe(false);
+    const { screen, people, said } = table(), ada = 'npc:willow_furnisher', tavi = 'npc:willow_storekeeper', salome = 'npc:child_salome'; screen.show(ada); expect(screen.renameFamily(ada, 'Quist')).toBe(true); expect([people.person(ada)!.familyName, people.person(tavi)!.familyName, people.person(salome)!.familyName]).toEqual(['Quist', 'Quist', 'Quist']);
+    expect(people.changes.map(({ id }) => id).sort()).toEqual([salome, ada, tavi]); expect(changeWords(people.changes[0]!)).toBe('Family Quist'); expect(said()).toContain('Live now: Ada Morgen'); expect(screen.renameFamily(ada, '')).toBe(false); expect(screen.renameFamily('npc:marlow', 'Quist')).toBe(false);
     screen.putBack(ada); expect(people.changes).toHaveLength(0);
   });
   it('keeps a name that holds another name joined to it', () => { const { screen, people } = table(); screen.rename('place:bob_farm', "Farmer Bob's old farm"); expect(people.model.snapshot().definitions.find(({ id }) => id === 'place:bob_farm')).toMatchObject({ name: "{name:npc:farmer_bob}'s old farm" }); expect(screen.changedNames(screen.names()!).map(({ id }) => id)).toEqual(['place:bob_farm']); });

@@ -139,7 +139,7 @@ export class GameAudioEvents {
   /** Small events without a position share the same routing and voice budget. */
   interact(kind: string): void {
     if (/gate|door|chest/u.test(kind)) return; // Heard when the open state actually changes.
-    const recording = /bread_oven/u.test(kind) ? 'oven'
+    const recording = /bread_oven|great_oven/u.test(kind) ? 'oven'
       : /torch|fire|lantern|furnace|brazier/u.test(kind) ? 'coals'
       : /bell/u.test(kind) ? 'bell' : /book|sign|notice|map/u.test(kind) ? 'page'
       : /switch|lever|gear/u.test(kind) ? 'click' : /anvil|smith/u.test(kind) ? 'hammer'

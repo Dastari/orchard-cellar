@@ -99,7 +99,7 @@ function sinkFixture(rogue = false, role = 'guard') {
     outdoor_encounter: { id: { find: () => ({ phase: 'completed' }) } },
     enemy_attack: { npcId: { delete: () => events.push('cancel_attack') } },
   } };
-  const dependencies = { contentRegistry: () => ({}), runtimeTraversalPolicy: () => ({ mode: 'active' }),
+  const dependencies = { contentRegistry: () => ({}), isChild: () => false, runtimeTraversalPolicy: () => ({ mode: 'active' }),
     advancePlayerStats: () => stats, resolvedStatsForRow: () => ({ maxHealthCenti: 100 }),
     traversalHazardDamage: () => incoming, mountedNpcFor: () => null,
     landRuntime: () => null, liveIslandCombatPolicy: () => ({}), collisionForSpace: () => ({}),

@@ -1,5 +1,252 @@
 [
   {
+    "id": "npc:bakery_baker",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966862",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Hanniball",
+    "familyName": "Swigg",
+    "home": {
+      "spaceId": 65496,
+      "tileX": 15,
+      "tileY": 13
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:bakery_baker",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "bakery_baker",
+    "day": {
+      "hours": {
+        "from": 6,
+        "to": 18
+      },
+      "bed": {
+        "spaceId": 65496,
+        "tileX": 31,
+        "tileY": 20,
+        "cupboard": {
+          "tileX": 29,
+          "tileY": 20
+        }
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "quiff",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "brown",
+        "skin": "light",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_cook_apron"
+        },
+        "legs": {
+          "piece": "legs_trousers"
+        },
+        "feet": {
+          "piece": "feet_work_boots"
+        }
+      }
+    }
+  },
+  {
+    "id": "npc:bakery_old_baker",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966861",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Leonarde",
+    "familyName": "Swigg",
+    "home": {
+      "spaceId": 65496,
+      "tileX": 23,
+      "tileY": 16
+    },
+    "facing": "up",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:bakery_old_baker",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "bakery_old_baker",
+    "day": {
+      "hours": {
+        "from": 6,
+        "to": 15
+      },
+      "bed": {
+        "spaceId": 65496,
+        "tileX": 8,
+        "tileY": 20,
+        "cupboard": {
+          "tileX": 5,
+          "tileY": 20
+        }
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "balding",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "white",
+        "skin": "light",
+        "eyes": "natural",
+        "beard": "full"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_chefs_hat"
+        },
+        "body": {
+          "piece": "body_chef_jacket"
+        },
+        "legs": {
+          "piece": "legs_trousers"
+        },
+        "feet": {
+          "piece": "feet_clogs"
+        }
+      }
+    }
+  },
+  {
+    "id": "npc:bakery_old_cook",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966860",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Ury",
+    "familyName": "Swigg",
+    "home": {
+      "spaceId": 0,
+      "tileX": 151,
+      "tileY": 388
+    },
+    "facing": "left",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:bakery_old_cook",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "bakery_old_cook",
+    "day": {
+      "hours": {
+        "from": 8,
+        "to": 18
+      },
+      "bed": {
+        "spaceId": 65496,
+        "tileX": 7,
+        "tileY": 20
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "pinned_bun",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "white",
+        "skin": "light",
+        "eyes": "grey",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_wrap_coat"
+        },
+        "legs": {
+          "piece": "legs_long_skirt"
+        },
+        "feet": {
+          "piece": "feet_clogs"
+        }
+      }
+    }
+  },
+  {
+    "id": "npc:bakery_seller",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966863",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Joice",
+    "familyName": "Swigg",
+    "home": {
+      "spaceId": 65496,
+      "tileX": 15,
+      "tileY": 22
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:bakery_seller",
+    "shop": "shop:bakery_seller",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "bakery_seller",
+    "day": {
+      "bed": {
+        "spaceId": 65496,
+        "tileX": 32,
+        "tileY": 20
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "long",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "ginger",
+        "skin": "light",
+        "eyes": "green",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_cooks_headscarf"
+        },
+        "body": {
+          "piece": "body_linen_tunic"
+        },
+        "legs": {
+          "piece": "legs_long_skirt"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        }
+      }
+    }
+  },
+  {
     "id": "npc:boat",
     "kind": "npc",
     "schemaVersion": 1,
@@ -982,6 +1229,1119 @@
     ]
   },
   {
+    "id": "npc:child_amye",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "runtimeId": "4294966700",
+    "actorAsset": "npc_child_amye",
+    "displayName": "Amye",
+    "familyName": "Swigg",
+    "home": {
+      "spaceId": 65496,
+      "tileX": 29,
+      "tileY": 14
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:child_amye",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "child_amye",
+    "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65496,
+        "tileX": 28,
+        "tileY": 12
+      }
+    },
+    "rounds": [
+      {
+        "from": 15,
+        "to": 20,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 160,
+            "tileY": 394,
+            "facing": "up",
+            "act": "play"
+          },
+          {
+            "tileX": 169,
+            "tileY": 394,
+            "facing": "up",
+            "act": "sit"
+          },
+          {
+            "tileX": 173,
+            "tileY": 405,
+            "facing": "up",
+            "act": "play"
+          },
+          {
+            "tileX": 178,
+            "tileY": 404,
+            "facing": "left",
+            "act": "talk"
+          }
+        ],
+        "stayTicks": 900
+      }
+    ],
+    "remarks": [
+      {
+        "say": "I know the underside of every table in this town. Somebody has drawn a fish under one of them."
+      },
+      {
+        "say": "Do not sit on that bench. It is still wet. I painted a cat on it."
+      },
+      {
+        "say": "My little brother eats like a gull. He says a gull eats like him."
+      },
+      {
+        "say": "Rain is good. Then the mud is worth something.",
+        "weather": "rain"
+      },
+      {
+        "say": "Lessons are over. I am a horse now.",
+        "hours": {
+          "from": 15,
+          "to": 16
+        }
+      },
+      {
+        "say": "They will call us in soon. I always hear it last.",
+        "hours": {
+          "from": 19,
+          "to": 20
+        }
+      },
+      {
+        "say": "Watch this. No hands!",
+        "act": "play"
+      }
+    ]
+  },
+  {
+    "id": "npc:child_dewens",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "runtimeId": "4294966707",
+    "actorAsset": "npc_child_dewens",
+    "displayName": "Dewens",
+    "familyName": "Eriksen",
+    "home": {
+      "spaceId": 65530,
+      "tileX": 20,
+      "tileY": 14
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:child_dewens",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "child_dewens",
+    "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65530,
+        "tileX": 20,
+        "tileY": 12
+      }
+    },
+    "rounds": [
+      {
+        "from": 15,
+        "to": 20,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 186,
+            "tileY": 429,
+            "facing": "up",
+            "act": "play"
+          },
+          {
+            "tileX": 175,
+            "tileY": 390,
+            "facing": "left",
+            "act": "play"
+          },
+          {
+            "tileX": 209,
+            "tileY": 400,
+            "facing": "right",
+            "act": "play"
+          },
+          {
+            "tileX": 163,
+            "tileY": 405,
+            "facing": "down",
+            "act": "play"
+          }
+        ],
+        "stayTicks": 900
+      }
+    ],
+    "remarks": [
+      {
+        "say": "I never step on the lines. It is all right if you do."
+      },
+      {
+        "say": "One can go round half the town without touching the ground. I will not say which half."
+      },
+      {
+        "say": "My brothers are over there somewhere. One is counting and one is shouting."
+      },
+      {
+        "say": "Wet walls are for people who want to fall into the water.",
+        "weather": "rain"
+      },
+      {
+        "say": "In winter the walls grow. That is snow, but it still counts.",
+        "season": "winter"
+      },
+      {
+        "say": "They call us in at eight. From up here I hear it first.",
+        "hours": {
+          "from": 18,
+          "to": 20
+        }
+      },
+      {
+        "say": "Ha! Did you see that?",
+        "act": "play"
+      }
+    ]
+  },
+  {
+    "id": "npc:child_fransois",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "runtimeId": "4294966708",
+    "actorAsset": "npc_child_fransois",
+    "displayName": "Fransois",
+    "familyName": "Eriksen",
+    "home": {
+      "spaceId": 65530,
+      "tileX": 18,
+      "tileY": 14
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:child_fransois",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "child_fransois",
+    "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65530,
+        "tileX": 18,
+        "tileY": 12
+      }
+    },
+    "rounds": [
+      {
+        "from": 15,
+        "to": 20,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 214,
+            "tileY": 402,
+            "facing": "right",
+            "act": "sit"
+          },
+          {
+            "tileX": 214,
+            "tileY": 402,
+            "facing": "right",
+            "act": "stand"
+          },
+          {
+            "tileX": 212,
+            "tileY": 407,
+            "facing": "right",
+            "act": "stand"
+          },
+          {
+            "tileX": 212,
+            "tileY": 400,
+            "facing": "down",
+            "act": "sit"
+          }
+        ],
+        "stayTicks": 900
+      }
+    ],
+    "remarks": [
+      {
+        "say": "Shh. Nineteen. Twenty."
+      },
+      {
+        "say": "Guess how many ropes hold that boat. Wrong. Guess again."
+      },
+      {
+        "say": "I have counted all the posts here. Somebody took one last year."
+      },
+      {
+        "say": "I do not count raindrops. I tried it once.",
+        "weather": "rain"
+      },
+      {
+        "say": "In the wind the boats knock on the wood. Eleven times, then a pause.",
+        "weather": "windy"
+      },
+      {
+        "say": "One more boat before supper.",
+        "hours": {
+          "from": 18,
+          "to": 20
+        }
+      },
+      {
+        "say": "This post is mine. You can have the next one.",
+        "act": "sit"
+      }
+    ]
+  },
+  {
+    "id": "npc:child_gerhardus",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "runtimeId": "4294966701",
+    "actorAsset": "npc_child_gerhardus",
+    "displayName": "Gerhardus",
+    "familyName": "Swigg",
+    "home": {
+      "spaceId": 65496,
+      "tileX": 31,
+      "tileY": 14
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:child_gerhardus",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "child_gerhardus",
+    "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65496,
+        "tileX": 31,
+        "tileY": 12
+      }
+    },
+    "rounds": [
+      {
+        "from": 15,
+        "to": 20,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 207,
+            "tileY": 409,
+            "facing": "left",
+            "act": "play"
+          },
+          {
+            "tileX": 211,
+            "tileY": 395,
+            "facing": "right",
+            "act": "stand"
+          },
+          {
+            "tileX": 213,
+            "tileY": 408,
+            "facing": "down",
+            "act": "stand"
+          },
+          {
+            "tileX": 203,
+            "tileY": 400,
+            "facing": "down",
+            "act": "sit"
+          }
+        ],
+        "stayTicks": 900
+      }
+    ],
+    "remarks": [
+      {
+        "say": "That gull is my friend. The other one is not."
+      },
+      {
+        "say": "I had two rolls. Now I have one and a gull."
+      },
+      {
+        "say": "I am seven. Next year I am eight."
+      },
+      {
+        "say": "Gulls do not mind the rain. I asked them.",
+        "weather": "rain"
+      },
+      {
+        "say": "The wind takes the crumbs. That is cheating.",
+        "weather": "windy"
+      },
+      {
+        "say": "Is it eight yet? I am not tired.",
+        "hours": {
+          "from": 19,
+          "to": 20
+        }
+      },
+      {
+        "say": "I can jump higher than a gull. If it sits.",
+        "act": "play"
+      }
+    ]
+  },
+  {
+    "id": "npc:child_hilbrand",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "runtimeId": "4294966704",
+    "actorAsset": "npc_child_hilbrand",
+    "displayName": "Hilbrand",
+    "familyName": "Fleur",
+    "home": {
+      "spaceId": 65531,
+      "tileX": 5,
+      "tileY": 14
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:child_hilbrand",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "child_hilbrand",
+    "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65531,
+        "tileX": 3,
+        "tileY": 12
+      }
+    },
+    "rounds": [
+      {
+        "from": 15,
+        "to": 20,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 103,
+            "tileY": 425,
+            "facing": "up",
+            "act": "stand"
+          },
+          {
+            "tileX": 108,
+            "tileY": 422,
+            "facing": "up",
+            "act": "play"
+          },
+          {
+            "tileX": 113,
+            "tileY": 423,
+            "facing": "left",
+            "act": "sit"
+          },
+          {
+            "tileX": 109,
+            "tileY": 426,
+            "facing": "right",
+            "act": "stand"
+          }
+        ],
+        "stayTicks": 900
+      }
+    ],
+    "remarks": [
+      {
+        "say": "I am not following you. We only walk the same way."
+      },
+      {
+        "say": "The trees at the end are lazy. You have to talk to them."
+      },
+      {
+        "say": "Somebody has to stay ten steps behind. Otherwise nobody sees what is behind."
+      },
+      {
+        "say": "When it rains I pick the drops off the low branches.",
+        "weather": "rain"
+      },
+      {
+        "say": "In spring you must not shake them. They are busy.",
+        "season": "spring"
+      },
+      {
+        "say": "I have to go in at eight. The trees may stay out. That is not fair.",
+        "hours": {
+          "from": 18,
+          "to": 20
+        }
+      },
+      {
+        "say": "This one is good for climbing. I tried all of them.",
+        "act": "play"
+      }
+    ]
+  },
+  {
+    "id": "npc:child_pauwel",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "runtimeId": "4294966705",
+    "actorAsset": "npc_child_pauwel",
+    "displayName": "Pauwel",
+    "familyName": "Leman",
+    "home": {
+      "spaceId": 65524,
+      "tileX": 33,
+      "tileY": 24
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:child_pauwel",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "child_pauwel",
+    "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65524,
+        "tileX": 32,
+        "tileY": 22
+      }
+    },
+    "rounds": [
+      {
+        "from": 15,
+        "to": 20,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 207,
+            "tileY": 411,
+            "facing": "down",
+            "act": "stand"
+          },
+          {
+            "tileX": 185,
+            "tileY": 414,
+            "facing": "up",
+            "act": "stand"
+          },
+          {
+            "tileX": 202,
+            "tileY": 420,
+            "facing": "right",
+            "act": "sit"
+          },
+          {
+            "tileX": 193,
+            "tileY": 411,
+            "facing": "right",
+            "act": "stand"
+          }
+        ],
+        "stayTicks": 900
+      }
+    ],
+    "remarks": [
+      {
+        "say": "Mind the stones there. They are slippery, and I have seen you walk."
+      },
+      {
+        "say": "I am thirteen. The others are children."
+      },
+      {
+        "say": "A horseshoe takes me an hour. At the forge they need ten minutes, but they have bigger arms."
+      },
+      {
+        "say": "When it rains the water comes up to the top stone. Then nobody plays here.",
+        "weather": "rain"
+      },
+      {
+        "say": "I bring the little ones home at eight. All of them. I count.",
+        "hours": {
+          "from": 18,
+          "to": 20
+        }
+      },
+      {
+        "say": "Sit down. It is a good place, and it costs nothing.",
+        "act": "sit"
+      }
+    ]
+  },
+  {
+    "id": "npc:child_salome",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "runtimeId": "4294966706",
+    "actorAsset": "npc_child_salome",
+    "displayName": "Salome",
+    "familyName": "Morgen",
+    "home": {
+      "spaceId": 65521,
+      "tileX": 20,
+      "tileY": 13
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:child_salome",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "child_salome",
+    "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65521,
+        "tileX": 24,
+        "tileY": 13
+      }
+    },
+    "rounds": [
+      {
+        "from": 15,
+        "to": 20,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 198,
+            "tileY": 403,
+            "facing": "left",
+            "act": "sit"
+          },
+          {
+            "tileX": 184,
+            "tileY": 400,
+            "facing": "up",
+            "act": "talk"
+          },
+          {
+            "tileX": 198,
+            "tileY": 403,
+            "facing": "left",
+            "act": "sit"
+          },
+          {
+            "tileX": 193,
+            "tileY": 404,
+            "facing": "down",
+            "act": "stand"
+          }
+        ],
+        "stayTicks": 900
+      }
+    ],
+    "remarks": [
+      {
+        "say": "Good day. What do you want to sell? It does not have to be yours yet."
+      },
+      {
+        "say": "I write down everything. People owe me four apples and a pencil."
+      },
+      {
+        "say": "One marble is worth two shells. Three if it is blue."
+      },
+      {
+        "say": "Umbrellas are dearer today.",
+        "weather": "rain"
+      },
+      {
+        "say": "I close at eight. After that I only take orders.",
+        "hours": {
+          "from": 18,
+          "to": 20
+        }
+      },
+      {
+        "say": "This is my office. You may stand.",
+        "act": "sit"
+      }
+    ]
+  },
+  {
+    "id": "npc:child_shadrack",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "runtimeId": "4294966703",
+    "actorAsset": "npc_child_shadrack",
+    "displayName": "Shadrack",
+    "familyName": "Koens",
+    "home": {
+      "spaceId": 65495,
+      "tileX": 29,
+      "tileY": 16
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:child_shadrack",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "child_shadrack",
+    "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65495,
+        "tileX": 30,
+        "tileY": 13
+      }
+    },
+    "rounds": [
+      {
+        "from": 15,
+        "to": 20,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 176,
+            "tileY": 387,
+            "facing": "up",
+            "act": "stand"
+          },
+          {
+            "tileX": 145,
+            "tileY": 405,
+            "facing": "right",
+            "act": "stand"
+          },
+          {
+            "tileX": 198,
+            "tileY": 410,
+            "facing": "up",
+            "act": "stand"
+          },
+          {
+            "tileX": 211,
+            "tileY": 382,
+            "facing": "up",
+            "act": "stand"
+          },
+          {
+            "tileX": 172,
+            "tileY": 404,
+            "facing": "up",
+            "act": "talk"
+          }
+        ],
+        "stayTicks": 900
+      }
+    ],
+    "remarks": [
+      {
+        "say": "You are taller than the pump and shorter than the door. Do not move, I am writing."
+      },
+      {
+        "say": "This town is nine hundred and four of my steps long. I have to do it again when I grow."
+      },
+      {
+        "say": "Everybody says 'about'. About is not a number."
+      },
+      {
+        "say": "Rain makes wood longer. Not much. I can prove it.",
+        "weather": "rain"
+      },
+      {
+        "say": "Wind from the side makes everything measure wrong.",
+        "weather": "windy"
+      },
+      {
+        "say": "One more wall before supper. Hold this end, please.",
+        "hours": {
+          "from": 18,
+          "to": 20
+        }
+      }
+    ]
+  },
+  {
+    "id": "npc:child_thieleman",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "runtimeId": "4294966709",
+    "actorAsset": "npc_child_thieleman",
+    "displayName": "Thieleman",
+    "familyName": "Eriksen",
+    "home": {
+      "spaceId": 65530,
+      "tileX": 22,
+      "tileY": 14
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:child_thieleman",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "child_thieleman",
+    "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65530,
+        "tileX": 22,
+        "tileY": 12
+      }
+    },
+    "rounds": [
+      {
+        "from": 15,
+        "to": 20,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 127,
+            "tileY": 396,
+            "facing": "up",
+            "act": "talk"
+          },
+          {
+            "tileX": 127,
+            "tileY": 396,
+            "facing": "up",
+            "act": "play"
+          },
+          {
+            "tileX": 130,
+            "tileY": 396,
+            "facing": "right",
+            "act": "sit"
+          },
+          {
+            "tileX": 127,
+            "tileY": 396,
+            "facing": "up",
+            "act": "talk"
+          }
+        ],
+        "stayTicks": 900
+      }
+    ],
+    "remarks": [
+      {
+        "say": "There is a frog in there. I have heard it twice."
+      },
+      {
+        "say": "I have a hat for the rain. I also wear it when there is no rain. In case."
+      },
+      {
+        "say": "I am six. That is one hand and one more."
+      },
+      {
+        "say": "Rain! I told you. I told everybody.",
+        "weather": "rain"
+      },
+      {
+        "say": "It is not dark. It is only a bit less light.",
+        "hours": {
+          "from": 19,
+          "to": 20
+        }
+      },
+      {
+        "say": "Hop! Hop! You have to do it too.",
+        "act": "play"
+      }
+    ]
+  },
+  {
+    "id": "npc:child_tiberia",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "runtimeId": "4294966702",
+    "actorAsset": "npc_child_tiberia",
+    "displayName": "Tiberia",
+    "familyName": "Helmers",
+    "home": {
+      "spaceId": 65525,
+      "tileX": 25,
+      "tileY": 14
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:child_tiberia",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "child_tiberia",
+    "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65525,
+        "tileX": 26,
+        "tileY": 13
+      }
+    },
+    "rounds": [
+      {
+        "from": 15,
+        "to": 20,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 157,
+            "tileY": 390,
+            "facing": "up",
+            "act": "stand"
+          },
+          {
+            "tileX": 153,
+            "tileY": 399,
+            "facing": "right",
+            "act": "stand"
+          },
+          {
+            "tileX": 178,
+            "tileY": 437,
+            "facing": "up",
+            "act": "stand"
+          },
+          {
+            "tileX": 183,
+            "tileY": 404,
+            "facing": "down",
+            "act": "sit"
+          }
+        ],
+        "stayTicks": 900
+      }
+    ],
+    "remarks": [
+      {
+        "say": "If you look up long enough, the tree starts to move and you stand still."
+      },
+      {
+        "say": "This one was here before the town. It does not say so, but it stands like it."
+      },
+      {
+        "say": "Pine for a cough, willow for a sore head. Never the red berries."
+      },
+      {
+        "say": "Under a big tree the rain comes ten minutes late. I have counted.",
+        "weather": "rain"
+      },
+      {
+        "say": "In autumn I collect one leaf from each. They are all different, you know.",
+        "season": "autumn"
+      },
+      {
+        "say": "It is still light. I have time for one more tree.",
+        "hours": {
+          "from": 18,
+          "to": 20
+        }
+      }
+    ]
+  },
+  {
+    "id": "npc:cottage_gardener",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966865",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Mychaell",
+    "familyName": "Dieren",
+    "home": {
+      "spaceId": 0,
+      "tileX": 116,
+      "tileY": 418
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:cottage_gardener",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "cottage_gardener",
+    "day": {
+      "hours": {
+        "from": 7,
+        "to": 17
+      },
+      "bed": {
+        "spaceId": 65531,
+        "tileX": 3,
+        "tileY": 21
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "balding",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "white",
+        "skin": "tan",
+        "eyes": "natural",
+        "beard": "full"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_straw_hat"
+        },
+        "body": {
+          "piece": "body_sleeveless_vest"
+        },
+        "legs": {
+          "piece": "legs_trousers"
+        },
+        "feet": {
+          "piece": "feet_clogs"
+        }
+      }
+    }
+  },
+  {
+    "id": "npc:cottage_seamstress",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966866",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Sapience",
+    "familyName": "Fleur",
+    "home": {
+      "spaceId": 65531,
+      "tileX": 27,
+      "tileY": 22
+    },
+    "facing": "up",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:cottage_seamstress",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "cottage_seamstress",
+    "day": {
+      "hours": {
+        "from": 8,
+        "to": 18
+      },
+      "bed": {
+        "spaceId": 65531,
+        "tileX": 24,
+        "tileY": 12,
+        "cupboard": {
+          "tileX": 19,
+          "tileY": 12
+        }
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "pinned_bun",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "brown",
+        "skin": "tan",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_wrap_coat"
+        },
+        "legs": {
+          "piece": "legs_long_skirt"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        }
+      }
+    }
+  },
+  {
+    "id": "npc:cottage_weigher",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966867",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Ezekiel",
+    "familyName": "Fleur",
+    "home": {
+      "spaceId": 65531,
+      "tileX": 27,
+      "tileY": 24
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:cottage_weigher",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "cottage_weigher",
+    "day": {
+      "hours": {
+        "from": 8,
+        "to": 17
+      },
+      "bed": {
+        "spaceId": 65531,
+        "tileX": 25,
+        "tileY": 12
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "quiff",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "grey",
+        "skin": "light",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_linen_tunic"
+        },
+        "legs": {
+          "piece": "legs_breeches"
+        },
+        "feet": {
+          "piece": "feet_work_boots"
+        }
+      }
+    }
+  },
+  {
     "id": "npc:delve_quartermaster",
     "kind": "npc",
     "schemaVersion": 1,
@@ -1710,6 +3070,128 @@
     "questGiver": [],
     "health": 140,
     "runtimeKind": "horse"
+  },
+  {
+    "id": "npc:hut_net_mender",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966868",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Rebecka",
+    "familyName": "Eriksen",
+    "home": {
+      "spaceId": 65530,
+      "tileX": 21,
+      "tileY": 24
+    },
+    "facing": "up",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:hut_net_mender",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "hut_net_mender",
+    "day": {
+      "hours": {
+        "from": 7,
+        "to": 18
+      },
+      "bed": {
+        "spaceId": 65530,
+        "tileX": 13,
+        "tileY": 12,
+        "cupboard": {
+          "tileX": 9,
+          "tileY": 12
+        }
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "long",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "brown",
+        "skin": "light",
+        "eyes": "blue",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_overalls"
+        },
+        "legs": {
+          "piece": "legs_trousers"
+        },
+        "feet": {
+          "piece": "feet_gumboots"
+        }
+      }
+    }
+  },
+  {
+    "id": "npc:hut_son",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966869",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Lubertus",
+    "familyName": "Eriksen",
+    "home": {
+      "spaceId": 0,
+      "tileX": 153,
+      "tileY": 379
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:hut_son",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "hut_son",
+    "day": {
+      "hours": {
+        "from": 9,
+        "to": 19
+      },
+      "bed": {
+        "spaceId": 65530,
+        "tileX": 3,
+        "tileY": 21
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "quiff",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "brown",
+        "skin": "light",
+        "eyes": "blue",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_villager_blue"
+        },
+        "legs": {
+          "piece": "legs_trousers"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        }
+      }
+    }
   },
   {
     "id": "npc:mail_cutter",
@@ -3074,6 +4556,96 @@
           "piece": "hands_fingerless_gloves"
         }
       }
+    },
+    "rounds": [
+      {
+        "from": 22,
+        "to": 5,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 214,
+            "tileY": 400,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 5,
+        "to": 22,
+        "act": "sleep",
+        "stops": [
+          {
+            "tileX": 218,
+            "tileY": 400,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      }
+    ]
+  },
+  {
+    "id": "npc:school_teacher",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966864",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Milson",
+    "familyName": "Koens",
+    "home": {
+      "spaceId": 65495,
+      "tileX": 17,
+      "tileY": 12
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:school_teacher",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "school_teacher",
+    "day": {
+      "hours": {
+        "from": 8,
+        "to": 16
+      },
+      "bed": {
+        "spaceId": 65495,
+        "tileX": 7,
+        "tileY": 13
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "flicked_bob",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "grey",
+        "skin": "tan",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_long_robe"
+        },
+        "cloak": {
+          "piece": "cloak_short_cape"
+        },
+        "legs": {
+          "piece": "legs_long_skirt"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        }
+      }
     }
   },
   {
@@ -4216,6 +5788,76 @@
     }
   },
   {
+    "id": "npc:willow_councillor",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966870",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Lucia",
+    "familyName": "Roulier",
+    "home": {
+      "spaceId": 65494,
+      "tileX": 11,
+      "tileY": 26
+    },
+    "facing": "up",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:willow_councillor",
+    "shop": "shop:willow_councillor",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "willow_councillor",
+    "day": {
+      "hours": {
+        "from": 9,
+        "to": 17
+      },
+      "bed": {
+        "spaceId": 65494,
+        "tileX": 24,
+        "tileY": 12,
+        "cupboard": {
+          "tileX": 19,
+          "tileY": 12
+        }
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "pinned_bun",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "white",
+        "skin": "fair",
+        "eyes": "grey",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_wrap_coat",
+          "way": "cloth.red/cloth.linen/metal.gold/leather.dark"
+        },
+        "cloak": {
+          "piece": "cloak_short_cape",
+          "way": "cloth.charcoal/cloth.red/metal.gold/cloth.charcoal"
+        },
+        "legs": {
+          "piece": "legs_long_skirt",
+          "way": "cloth.charcoal/cloth.red/-/cloth.linen"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        }
+      }
+    }
+  },
+  {
     "id": "npc:willow_furnisher",
     "kind": "npc",
     "schemaVersion": 1,
@@ -4368,6 +6010,75 @@
     }
   },
   {
+    "id": "npc:willow_midwife",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966871",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Tabitha",
+    "familyName": "Koens",
+    "home": {
+      "spaceId": 65493,
+      "tileX": 17,
+      "tileY": 21
+    },
+    "facing": "up",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:willow_midwife",
+    "shop": "shop:willow_midwife",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "willow_midwife",
+    "day": {
+      "hours": {
+        "from": 8,
+        "to": 18
+      },
+      "bed": {
+        "spaceId": 65493,
+        "tileX": 24,
+        "tileY": 12,
+        "cupboard": {
+          "tileX": 19,
+          "tileY": 12
+        }
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "shoulder_braid",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "grey",
+        "skin": "tan",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_cooks_headscarf",
+          "way": "cloth.blue/cloth.linen/-/-"
+        },
+        "body": {
+          "piece": "body_cook_apron"
+        },
+        "legs": {
+          "piece": "legs_long_skirt",
+          "way": "cloth.teal/cloth.linen/-/cloth.linen"
+        },
+        "feet": {
+          "piece": "feet_clogs"
+        }
+      }
+    }
+  },
+  {
     "id": "npc:willow_resident_farmer",
     "kind": "npc",
     "schemaVersion": 1,
@@ -4464,6 +6175,74 @@
     "questGiver": [],
     "health": 100,
     "runtimeKind": "willow_resident_reader"
+  },
+  {
+    "id": "npc:willow_rope_maker",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966872",
+    "actorAsset": "npc_cf_farmer_buba",
+    "displayName": "Letitia",
+    "familyName": "Cassel",
+    "home": {
+      "spaceId": 65492,
+      "tileX": 31,
+      "tileY": 24
+    },
+    "facing": "left",
+    "ai": {
+      "kind": "stationary"
+    },
+    "dialogue": "dialogue:willow_rope_maker",
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "willow_rope_maker",
+    "day": {
+      "hours": {
+        "from": 7,
+        "to": 17
+      },
+      "bed": {
+        "spaceId": 65492,
+        "tileX": 15,
+        "tileY": 12,
+        "cupboard": {
+          "tileX": 10,
+          "tileY": 12
+        }
+      }
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "ponytail",
+        "shirtKind": "farmer_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "grey",
+        "skin": "light",
+        "eyes": "blue",
+        "beard": "none"
+      },
+      "wears": {
+        "body": {
+          "piece": "body_flannel_braces",
+          "way": "cloth.blue/cloth.brown/metal.brass/leather.brown"
+        },
+        "legs": {
+          "piece": "legs_trousers",
+          "way": "cloth.brown/leather.brown/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_work_boots"
+        },
+        "hands": {
+          "piece": "hands_fingerless_gloves"
+        }
+      }
+    }
   },
   {
     "id": "npc:willow_smith",

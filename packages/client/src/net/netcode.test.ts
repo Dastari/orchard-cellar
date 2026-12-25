@@ -16,6 +16,7 @@ import {
   LatencyInjector,
   LocalPredictionBuffer,
   PresentationCorrection,
+  npcSnapshot,
   RemoteSnapshotBuffer,
   ProjectileSnapshotBuffer,
   RenderTickClock,
@@ -163,6 +164,13 @@ describe('remote interpolation', () => {
     buffer.push({ authorityTick: 11n, x: 130, y: 200, ...base });
     expect(buffer.sample(10.5)?.x).toBe(115);
     expect(buffer.sample(20)?.x).toBe(190);
+  });
+
+  it('keeps an animal or a resident on the deck they walk on, between two places and at rest', () => {
+    const buffer = new RemoteSnapshotBuffer(), at = (authorityTick: bigint, x: number, deck: boolean) => npcSnapshot({ authorityTick, x, y: 200, facing: 'right', deck });
+    buffer.push(at(10n, 100, false)); buffer.push(at(11n, 130, true));
+    expect([buffer.sample(10.5)?.deck, buffer.sample(11)?.deck, buffer.sample(20)?.deck]).toEqual([true, true, true]);
+    buffer.push(at(12n, 160, false)); expect([buffer.sample(11.5)?.deck, buffer.sample(20)?.deck]).toEqual([true, undefined]);
   });
 
   it('collision-steps the whole extrapolated segment instead of tunnelling', () => {

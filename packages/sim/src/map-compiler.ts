@@ -54,6 +54,8 @@ import {
   terrainTransitionValid,
   type TerrainTransition,
 } from './terrain-elevation.js';
+import { deckLayer } from './deck.js';
+import { groundClosedByDecks, type MapDeck } from './map-decks.js';
 import type { CollisionMap } from './state.js';
 import {
   cellFamilyAt,
@@ -147,6 +149,8 @@ export function compileMapDocument(document: MapDocumentV2, tilesets?: RuntimeTi
     ...(document.stairRuns ?? []).flatMap((run) => stairRunValid(run) ? expandStairRun(run) : []),
   ];
   const cellParts = compiledCellParts(document);
+  const { decks } = document as MapDocumentV2 & { readonly decks?: readonly MapDeck[] }, closedByDecks = groundClosedByDecks(decks, elevations, document.width);
+  for (const index of closedByDecks) blocked[index] = 1;
   const compiled = {
     id: document.id,
     width: document.width,
@@ -166,6 +170,7 @@ export function compileMapDocument(document: MapDocumentV2, tilesets?: RuntimeTi
     features,
     blocked,
     transitions,
+    ...(decks === undefined ? {} : { decks, closedByDecks }),
   };
   // Prime the shared elevation-range cache (compiledElevationRange stores it).
   compiledElevationRange(compiled);
@@ -353,6 +358,7 @@ function implicitTerrainOverrideRole(
 export function collisionMapForCompiledMapDocument(
   compiled: CompiledMapDocument,
 ): CollisionMap {
+  const decks = deckLayer(compiled.decks);
   let minimum = compiled.baseElevation;
   for (const elevation of compiled.elevations) minimum = Math.min(minimum, elevation);
   return {
@@ -365,6 +371,7 @@ export function collisionMapForCompiledMapDocument(
     terrainMinimumElevation: minimum,
     horseJumpableTerrain: new Uint8Array(compiled.width * compiled.height),
     obstacles: [],
+    ...(decks === undefined ? {} : { decks }),
   };
 }
 

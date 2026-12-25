@@ -1,3 +1,5 @@
+import { stepped, type Standing } from './deck.js';
+import { besideWalkers, type TravelPace } from './travel-pace.js';
 import { WILDLIFE_SPECIES, type WildlifeSpecies } from './wildlife-species.js';
 import { BOOTSTRAP_COMPILED_CONTENT } from './content/bootstrap-projection.js';
 import { runtimeCreatureDefinition } from './content/runtime.js';
@@ -8,6 +10,7 @@ import {
   generateSurvivalDecorations,
   generateSurvivalResources,
   survivalBiomeAt,
+  survivalBiomeLookup,
   survivalBiomeBlocksMovement,
   survivalDecorationBlocksTraversal,
   survivalSpawnProtectedAt,
@@ -189,6 +192,8 @@ function wildlifeHash(seed: number, x: number, y: number, salt = 0): number {
   return (value ^ (value >>> 16)) >>> 0;
 }
 
+type BiomeAt = (tileX: number, tileY: number) => SurvivalBiome;
+
 function inlandWater(biome: SurvivalBiome): boolean {
   return biome === 'freshwater' || biome === 'oasis_water';
 }
@@ -196,21 +201,21 @@ function inlandWater(biome: SurvivalBiome): boolean {
 /** Aquatic cells are up to 32px wide, so a center water tile alone is not
  * enough. A two-tile ring admits only water bodies larger than 3x3 and keeps
  * the whole authored body away from the shore blend. */
-function inlandWaterClearance(seed: number, tileX: number, tileY: number): boolean {
+function inlandWaterClearance(biomeAt: BiomeAt, tileX: number, tileY: number): boolean {
   for (let offsetY = -2; offsetY <= 2; offsetY += 1) {
     for (let offsetX = -2; offsetX <= 2; offsetX += 1) {
-      if (!inlandWater(survivalBiomeAt(seed, tileX + offsetX, tileY + offsetY))) return false;
+      if (!inlandWater(biomeAt(tileX + offsetX, tileY + offsetY))) return false;
     }
   }
   return true;
 }
 
-function besideInlandWater(seed: number, tileX: number, tileY: number): boolean {
-  if (survivalBiomeBlocksMovement(survivalBiomeAt(seed, tileX, tileY))) return false;
+function besideInlandWater(biomeAt: BiomeAt, tileX: number, tileY: number): boolean {
+  if (survivalBiomeBlocksMovement(biomeAt(tileX, tileY))) return false;
   for (let offsetY = -1; offsetY <= 1; offsetY += 1) {
     for (let offsetX = -1; offsetX <= 1; offsetX += 1) {
       if (offsetX === 0 && offsetY === 0) continue;
-      if (inlandWater(survivalBiomeAt(seed, tileX + offsetX, tileY + offsetY))) return true;
+      if (inlandWater(biomeAt(tileX + offsetX, tileY + offsetY))) return true;
     }
   }
   return false;
@@ -222,14 +227,18 @@ export function wildlifeHabitatAllowsTile(
   tileX: number,
   tileY: number,
 ): boolean {
+  return habitatAllowsTile(habitat, (x, y) => survivalBiomeAt(seed, x, y), tileX, tileY);
+}
+
+function habitatAllowsTile(habitat: WildlifeHabitat, biomeAt: BiomeAt, tileX: number, tileY: number): boolean {
   if (tileX < 4 || tileY < 4 || tileX >= SURVIVAL_WORLD_SIZE - 4 || tileY >= SURVIVAL_WORLD_SIZE - 4) return false;
-  const biome = survivalBiomeAt(seed, tileX, tileY);
+  const biome = biomeAt(tileX, tileY);
   switch (habitat) {
     case 'pasture': return biome === 'plains' || biome === 'meadow' || biome === 'valley' || biome === 'savanna' || biome === 'highland';
     case 'farmyard': return biome === 'plains' || biome === 'meadow' || biome === 'valley' || biome === 'savanna';
-    case 'freshwater': return inlandWater(biome) && inlandWaterClearance(seed, tileX, tileY);
-    case 'lakeshore': return besideInlandWater(seed, tileX, tileY);
-    case 'wetland': return inlandWater(biome) || besideInlandWater(seed, tileX, tileY);
+    case 'freshwater': return inlandWater(biome) && inlandWaterClearance(biomeAt, tileX, tileY);
+    case 'lakeshore': return besideInlandWater(biomeAt, tileX, tileY);
+    case 'wetland': return inlandWater(biome) || besideInlandWater(biomeAt, tileX, tileY);
     case 'woodland': return biome === 'forest' || biome === 'meadow' || biome === 'valley';
     case 'meadow_air': return biome === 'meadow' || biome === 'valley' || biome === 'plains' || biome === 'forest';
     case 'hive_air': return biome === 'meadow' || biome === 'valley' || biome === 'forest';
@@ -249,14 +258,14 @@ function squaredTileDistance(left: readonly [number, number], right: readonly [n
 
 function candidateTiles(
   habitat: WildlifeHabitat,
-  seed: number,
+  biomeAt: BiomeAt,
   blockedTiles: ReadonlySet<number>,
 ): readonly (readonly [number, number])[] {
   const candidates: (readonly [number, number])[] = [];
   for (let tileY = 4; tileY < SURVIVAL_WORLD_SIZE - 4; tileY += 1) {
     for (let tileX = 4; tileX < SURVIVAL_WORLD_SIZE - 4; tileX += 1) {
       if (survivalSpawnProtectedAt(tileX, tileY) || blockedTiles.has(tileKey(tileX, tileY))) continue;
-      if (wildlifeHabitatAllowsTile(habitat, seed, tileX, tileY)) candidates.push([tileX, tileY]);
+      if (habitatAllowsTile(habitat, biomeAt, tileX, tileY)) candidates.push([tileX, tileY]);
     }
   }
   return candidates;
@@ -334,11 +343,12 @@ function buildWildlifeLayout(
       blockedTiles.add(tileKey(decoration.tileX, decoration.tileY));
     }
   }
+  const biomeAt = survivalBiomeLookup(seed);
   const candidatesByHabitat = new Map<WildlifeHabitat, readonly (readonly [number, number])[]>();
   const candidates = (habitat: WildlifeHabitat): readonly (readonly [number, number])[] => {
     const existing = candidatesByHabitat.get(habitat);
     if (existing !== undefined) return existing;
-    const generated = candidateTiles(habitat, seed, blockedTiles);
+    const generated = candidateTiles(habitat, biomeAt, blockedTiles);
     candidatesByHabitat.set(habitat, generated);
     return generated;
   };
@@ -533,7 +543,7 @@ export function wildlifeMovementMedium(species: WildlifeSpecies): MovementMedium
 
 export interface AmbientWildlifeState {
   readonly id: bigint;
-  readonly position: Vec2Fixed;
+  readonly position: Standing;
   readonly home: Vec2Fixed;
   readonly facing: NpcFacing;
   readonly moving: boolean;
@@ -604,7 +614,7 @@ function panicDirections(
 }
 
 /** The step of an animal on its own feet. Wings know no stairs. */
-function wildlifeWalkCandidate(position: Vec2Fixed, direction: WildlifeMovementDirection, speedFixed: number, definition: WildlifeSpeciesDefinition, collision: CollisionMap): Vec2Fixed {
+function wildlifeWalkCandidate(position: Standing, direction: WildlifeMovementDirection, speedFixed: number, definition: WildlifeSpeciesDefinition, collision: CollisionMap): Vec2Fixed {
   const candidate = wildlifeStepCandidate(position, direction, speedFixed);
   return definition.locomotion === 'flutter' || definition.ignoresObstacles ? candidate : stairPacedPosition(position, candidate, collision);
 }
@@ -647,7 +657,7 @@ function movementHabitatAllowsTile(
 }
 
 function wildlifeCandidateAllowed(
-  position: Vec2Fixed,
+  position: Standing,
   candidate: Vec2Fixed,
   definition: WildlifeSpeciesDefinition,
   collision: CollisionMap,
@@ -694,7 +704,7 @@ function stepPanickedWildlifeWithDefinition(
     if (!wildlifeCandidateAllowed(state.position, candidate, definition, options.collision, seed)) continue;
     return {
       ...state,
-      position: candidate,
+      position: stepped(state.position, candidate, options.collision),
       facing: facingForMovement(direction),
       moving: true,
       activity: 'panic',
@@ -869,7 +879,7 @@ function stepWildlifeToward(
     if (!wildlifeCandidateAllowed(state.position, candidate, definition, options.collision, seed)) continue;
     return {
       ...state,
-      position: candidate,
+      position: stepped(state.position, candidate, options.collision),
       facing: facingForMovement(direction),
       moving: true,
       activity,
@@ -882,7 +892,7 @@ const FOLLOW_REST_FIXED = 1.5 * TILE_SIZE_FIXED;
 const FOLLOW_START_FIXED = 2.5 * TILE_SIZE_FIXED;
 const FOLLOW_HURRY_FIXED = 4 * TILE_SIZE_FIXED;
 const FOLLOW_LOST_FIXED = 20 * TILE_SIZE_FIXED;
-/** A player walks 48 a tick: a friend keeps up at a stroll and trots to catch up. */
+/** Beside a player who walks 48 a tick: a friend keeps up at a stroll and trots to catch up. `pace` makes both fit the walk of today. */
 const FOLLOW_SPEED_FIXED = 40;
 const FOLLOW_HURRY_SPEED_FIXED = 60;
 
@@ -890,7 +900,7 @@ const FOLLOW_HURRY_SPEED_FIXED = 60;
  * its habitat freely but never passes walls, water or other obstacles. */
 export function stepFollowingWildlife(
   state: AmbientWildlifeState,
-  options: { readonly authorityTick: number; readonly collision: CollisionMap; readonly friend: Vec2Fixed },
+  options: { readonly authorityTick: number; readonly collision: CollisionMap; readonly friend: Vec2Fixed; readonly pace: TravelPace },
 ): AmbientWildlifeState {
   const distance = Math.hypot(options.friend.x - state.position.x, options.friend.y - state.position.y);
   // Unchanged while it waits, so a resting friend costs no row updates.
@@ -898,13 +908,13 @@ export function stepFollowingWildlife(
     : { ...state, moving: false, activity: 'rest', nextDecisionTick: options.authorityTick + 20 };
   if (distance > FOLLOW_LOST_FIXED
     || distance <= (state.moving ? FOLLOW_REST_FIXED : FOLLOW_START_FIXED)) return resting;
-  const speed = distance > FOLLOW_HURRY_FIXED ? FOLLOW_HURRY_SPEED_FIXED : FOLLOW_SPEED_FIXED;
+  const speed = besideWalkers(options.pace, distance > FOLLOW_HURRY_FIXED ? FOLLOW_HURRY_SPEED_FIXED : FOLLOW_SPEED_FIXED);
   // Only the three headings nearest the friend: it slides along a wall but
   // never paces back and forth behind one.
   for (const direction of directionsTowardTarget(state, options.friend, options.authorityTick).slice(0, 3)) {
     const candidate = stairPacedPosition(state.position, wildlifeStepCandidate(state.position, direction, speed), options.collision);
     if (!movementPositionAllowed(state.position, candidate, options.collision)) continue;
-    return { ...state, position: candidate, facing: facingForMovement(direction), moving: true, activity: direction };
+    return { ...state, position: stepped(state.position, candidate, options.collision), facing: facingForMovement(direction), moving: true, activity: direction };
   }
   return resting;
 }
@@ -1136,7 +1146,7 @@ function stepAmbientWildlifeWithDefinition(
   }
   return {
     ...state,
-    position: candidate,
+    position: stepped(state.position, candidate, options.collision),
     facing: facingForMovement(direction),
     moving: true,
     activity: direction,

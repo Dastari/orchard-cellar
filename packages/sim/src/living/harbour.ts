@@ -44,8 +44,8 @@ export function workHours(registry: ContentRegistry, actor: NpcContentDefinition
 }
 
 // Full definition IDs for tenants whose duty posts are outside Willowharbour.
-// Each can rent a cottage of their own, or a private wing behind a two-way business door. Whoever has a bed by their own
-// data sleeps there and not over the water; the rented rooms stay for guests.
+// Each can rent a private wing behind a two-way business door. Whoever has a bed by their own data sleeps there and not over
+// the water. The two cottages belong to families now: older content still has the beds that are named here for them.
 export const rentedHomes = [
   ['npc:farmer_bob', 'river-cottage', [22, 13, 19, 12]],
   ['npc:fisherman_fin', 'river-hut', [9, 13, 11, 12]],

@@ -1,5 +1,21 @@
 [
   {
+    "id": "shop:bakery_seller",
+    "kind": "shop",
+    "schemaVersion": 1,
+    "offers": [
+      {
+        "item": "item:bread"
+      },
+      {
+        "item": "item:salt"
+      }
+    ],
+    "currency": {
+      "kind": "bronze"
+    }
+  },
+  {
     "id": "shop:camp_cook",
     "kind": "shop",
     "schemaVersion": 1,
@@ -648,6 +664,19 @@
     }
   },
   {
+    "id": "shop:willow_councillor",
+    "kind": "shop",
+    "schemaVersion": 1,
+    "offers": [
+      {
+        "item": "item:pear"
+      }
+    ],
+    "currency": {
+      "kind": "bronze"
+    }
+  },
+  {
     "id": "shop:willow_furnisher",
     "kind": "shop",
     "schemaVersion": 1,
@@ -1157,6 +1186,27 @@
         "item": "item:inn_plans"
       },
       {
+        "item": "item:bakery_plans"
+      },
+      {
+        "item": "item:school_plans"
+      },
+      {
+        "item": "item:family_beds_plans"
+      },
+      {
+        "item": "item:cottage_plans"
+      },
+      {
+        "item": "item:square_house_plans"
+      },
+      {
+        "item": "item:river_house_plans"
+      },
+      {
+        "item": "item:rope_walk_plans"
+      },
+      {
         "item": "item:smithy_plans"
       },
       {
@@ -1192,6 +1242,19 @@
       },
       {
         "item": "item:peach"
+      }
+    ],
+    "currency": {
+      "kind": "bronze"
+    }
+  },
+  {
+    "id": "shop:willow_midwife",
+    "kind": "shop",
+    "schemaVersion": 1,
+    "offers": [
+      {
+        "item": "item:orchard_tea"
       }
     ],
     "currency": {

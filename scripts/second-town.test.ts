@@ -60,7 +60,7 @@ it('adds two distinct staffed homes without moving any legacy worker or quest', 
   const original = bootstrapContentRegistry();
   expect(() => secondTownCandidate(original)).toThrow(/Yarrow/);
   const legacy = residentRoster(original);
-  expect(legacy).toHaveLength(16);
+  expect(legacy).toHaveLength(29);
   expect(residentRoster(registry)).toEqual(legacy);
   expect(registry.quests).toEqual(original.quests);
   for (const [id, actor] of original.npcs) expect(registry.npcs.get(id)).toEqual(actor);
@@ -72,7 +72,7 @@ it('adds two distinct staffed homes without moving any legacy worker or quest', 
   expect(verified.notes).toContain('2 coverage intervals for 2 shifts');
   const staff = compiled!.roster(compiled!.jobs[1]!.job.start, () => true);
   expect(staff).toHaveLength(2);
-  expect(new Set([...legacy, ...staff.map((s) => s.plan)].map((p) => p.id)).size).toBe(18);
+  expect(new Set([...legacy, ...staff.map((s) => s.plan)].map((p) => p.id)).size).toBe(31);
   for (const { plan, job } of staff) {
     expect(job).toBeTruthy();
     const home = plan.home!;

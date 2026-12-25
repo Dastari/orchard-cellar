@@ -16,7 +16,7 @@ import type { SpellTrailContentDefinition } from './spell-trail-definition.js';
 import type { GearContentDefinition } from './gear-definition.js';
 import { fillNamesIn } from './name-references.js';
 import { naturalObjectProjections } from './natural-object.js';
-import { contentDefinitionsHash, contentDefinitionRowIdentityHash } from './payload-hash.js';
+import { canonicalText, contentDefinitionsHash, contentDefinitionRowIdentityHash } from './payload-hash.js';
 export { contentDefinitionsHash, contentDefinitionRowIdentityHash, contentDefinitionRowsHash } from './payload-hash.js';
 import { compiledProjection, type CompiledContentProjection } from './compiled-projection.js';
 export type { CompiledContentProjection, CompiledItemDefinition, CompiledRecipeDefinition, CompiledEffectDefinition } from './compiled-projection.js';
@@ -174,13 +174,38 @@ function invalidBuildReport(
   });
 }
 
+/** What an editor keeps from one build to the next, so that a change reads only what it changed. A row is known by its
+ * `json` object: hand in the same frozen object for the same content, and a new one for new content. */
+export class ContentBuildMemory {
+  readonly #parsed = new WeakMap<object, SupportedContentDefinition>();
+  readonly #written = new WeakMap<SupportedContentDefinition, string>();
+
+  parse(row: ContentDefinitionRow): SupportedContentDefinition {
+    const { kind, json } = row, key = typeof json === 'object' && json !== null && Object.isFrozen(json) ? json : null;
+    const known = key === null ? undefined : this.#parsed.get(key);
+    if (known?.kind === kind) return known;
+    const parsed = parseFrozen(row);
+    if (key !== null) this.#parsed.set(key, parsed);
+    return parsed;
+  }
+
+  readonly written = (definition: SupportedContentDefinition): string => {
+    let text = this.#written.get(definition);
+    if (text === undefined) this.#written.set(definition, text = canonicalText(definition));
+    return text;
+  };
+}
+
+const parseFrozen = (row: ContentDefinitionRow): SupportedContentDefinition => deepFreeze(parseContentDefinition(row.kind, row.json));
+
 /** `authoredIds` names the definitions being authored now (see
  * `ContentValidationOptions.authoredIds`). Loading a live head omits it, so a
  * newer authoring rule can never make existing content fail to load. */
 export function buildContentRegistry(
   rows: readonly ContentDefinitionRow[],
-  options: Pick<ContentValidationOptions, 'authoredIds'> = {},
+  options: Pick<ContentValidationOptions, 'authoredIds'> & { readonly memory?: ContentBuildMemory } = {},
 ): BuildContentRegistryResult {
+  const { memory } = options;
   const allowLegacyStageA=contentDefinitionRowIdentityHash(rows)==='0c7aa788';
   const parsed: SupportedContentDefinition[] = [];
   const parsingErrors: ContentValidationIssue[] = [];
@@ -195,7 +220,7 @@ export function buildContentRegistry(
       continue;
     }
     try {
-      const definition = deepFreeze(parseContentDefinition(row.kind, row.json));
+      const definition = memory === undefined ? parseFrozen(row) : memory.parse(row);
       const expectedSlug = definitionSlug(definition.id);
       if (definition.id !== row.id || (row.slug !== undefined && row.slug !== expectedSlug)) {
         parsingErrors.push({
@@ -217,6 +242,13 @@ export function buildContentRegistry(
   }
 
   const sorted = [...parsed].sort((left, right) => left.id.localeCompare(right.id));
+  const registry = registryOf(sorted, contentDefinitionsHash(sorted, memory?.written));
+  return Object.freeze({ registry, report: invalidBuildReport(sorted, parsingErrors,allowLegacyStageA,options.authoredIds) });
+}
+
+/** The registry of definitions that are parsed, frozen, sorted by id and checked already. `contentHash` is their
+ * `contentDefinitionsHash`. Anything that has not been checked goes through `buildContentRegistry`. */
+export function registryOf(sorted: readonly SupportedContentDefinition[], contentHash: string): ContentRegistry {
   const written = new Map(sorted.map((definition) => [definition.id, definition] as const));
   const shown = sorted.map((definition) => { const filled = fillNamesIn(definition, written); return filled === definition ? definition : deepFreeze(filled); });
   const items = shown.filter((definition): definition is ItemContentDefinition => definition.kind === 'item');
@@ -260,7 +292,7 @@ export function buildContentRegistry(
   const gearSets = shown.filter((definition): definition is GearSetContentDefinition => definition.kind === 'gear_set');
   const combatAbilities = shown.filter((definition): definition is CombatAbilityContentDefinition => definition.kind === 'combat_ability');
   const zones = shown.filter((definition): definition is ZoneContentDefinition => definition.kind === 'zone');
-  const registry: ContentRegistry = Object.freeze({
+  return Object.freeze({
     definitions: new ImmutableMap(sorted.map((definition) => [definition.id, definition] as const)),
     items: new ImmutableMap(items.map((definition) => [definition.id, definition] as const)),
     recipes: new ImmutableMap(recipes.map((definition) => [definition.id, definition] as const)),
@@ -303,9 +335,8 @@ export function buildContentRegistry(
     gearSets: new ImmutableMap(gearSets.map(definition => [definition.id, definition] as const)),
     combatAbilities: new ImmutableMap(combatAbilities.map(definition => [definition.id, definition] as const)),
     zones: new ImmutableMap(zones.map(definition => [definition.id, definition] as const)),
-    contentHash: contentDefinitionsHash(sorted),
+    contentHash,
     compiled: compiledProjection(items, recipes, processes, shops, crops, creatures, spawns, spaces,
       skillTrees, effects, statistics, upgrades),
   });
-  return Object.freeze({ registry, report: invalidBuildReport(sorted, parsingErrors,allowLegacyStageA,options.authoredIds) });
 }

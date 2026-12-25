@@ -1,5 +1,5 @@
 import {
-  applyMapDocumentV3Edit, clearWildGrowth, mapCellKey, resolvedMapCellAt, stairSupportTiles, terrainBrush, terrainPaintFaultMessage, terrainPaintFaultsOf, TerrainStroke, pavingFamilyOf, madeWayOf, resolvedMapBiomeAt, surveyMapDocument, terrainFaultMessage,
+  applyMapDocumentV3Edit, clearWildGrowth, deckFaults, mapCellKey, resolvedMapCellAt, stairSupportTiles, terrainBrush, terrainPaintFaultMessage, terrainPaintFaultsOf, TerrainStroke, pavingFamilyOf, madeWayOf, resolvedMapBiomeAt, surveyMapDocument, terrainFaultMessage,
   type MapDocumentV2, type MapDocumentV3, type MapObjectInstance, type MapPoint, type MapPrefabDocumentV2, type TerrainPaint, type TerrainPaintFault, type WildRow,
 } from '@orchard/sim';
 import type { UiPoint } from '@orchard/ui/studio';
@@ -214,7 +214,8 @@ export class MapPaintSession {
       if (id !== undefined) { const object = objects.get(id); return object !== undefined && object.tileX === at.tileX && object.tileY === at.tileY; }
       const then = (change as Partial<PaintStep>).to, key = mapCellKey(at.tileX, at.tileY); return then === undefined || then.cells[key] === document.cells[key];
     }));
-    return [...new Map(standing.map(place => [`${place.id ?? ''}:${place.at.tileX},${place.at.tileY}`, place])).values(), ...this.#placesOf(faults)];
+    const oldDecks = this.#deckPlaces(live, false);
+    return [...new Map(standing.map(place => [`${place.id ?? ''}:${place.at.tileX},${place.at.tileY}`, place])).values(), ...this.#placesOf(faults), ...this.#deckPlaces(document, true).filter(({ words, at }) => !oldDecks.some(old => old.words === words && old.at.tileX === at.tileX && old.at.tileY === at.tileY))];
   }
 
   #area(start: MapPoint): MapPoint[] | null {
@@ -301,8 +302,11 @@ export class MapPaintSession {
   runCheck(): void {
     const groups = surveyMapDocument(this.document);
     this.survey = groups.map(fault => { const tiles = fault.tiles.map(([tileX, tileY]) => ({ tileX, tileY })); return { kind: fault.kind, words: plainWords(terrainFaultMessage(fault)), fresh: false, tiles, at: middle(tiles), fault }; });
+    this.survey = [...this.survey, ...this.#deckPlaces(this.document, false)];
     this.invalidate();
   }
+  /** Decks nobody gets onto, or with land in them. */
+  #deckPlaces(document: MapDocumentV3, fresh: boolean): PaintFaultPlace[] { return deckFaults(document).map(({ words, tiles }) => ({ kind: 'deck', words, fresh, tiles, at: middle(tiles), fault: null })); }
 
   // ---------- stairs ----------
   /** The flight that fits nearest to the pointer, or what is in the way of one. */

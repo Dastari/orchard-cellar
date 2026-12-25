@@ -4,6 +4,7 @@
  * draws the way there and the map check looks for places nobody gets out of: all three from here. Up a wall it goes the same way, as many steps as
  * the skill allows.
  */
+import { standsUp, type Standing } from './deck.js';
 import { collisionTileIsBlocked, movementPositionAllowed, PLAYER_HITBOX_FOOT_OFFSET, positionCollides, terrainPlaneAtPosition } from './movement.js';
 import { FIXED_UNITS_PER_PIXEL, TILE_SIZE_FIXED, type CollisionMap, type Vec2Fixed } from './state.js';
 
@@ -36,8 +37,8 @@ export const climbTile = ({ x, y }: Vec2Fixed): readonly [number, number] => [Ma
 const hasHills = (map: CollisionMap): boolean => map.fixedTerrainPlane === undefined && map.elevations !== undefined && map.terrainTransitions !== undefined;
 
 /** Where somebody who pushes over an edge comes to stand below, or null where they stay. */
-export function findClimbDownLanding(from: Vec2Fixed, direction: string, map: CollisionMap): Vec2Fixed | null {
-  if (!isClimbDirection(direction) || !hasHills(map)) return null;
+export function findClimbDownLanding(from: Standing, direction: string, map: CollisionMap): Vec2Fixed | null {
+  if (!isClimbDirection(direction) || !hasHills(map) || standsUp(from, from.deck, map)) return null;
   const [dx, dy] = AHEAD[direction], level = terrainPlaneAtPosition(from, map), [startX, startY] = climbTile(from);
   let lowest = level;
   for (let far = LANDING_STEP; far <= LANDING_REACH; far += LANDING_STEP) {
@@ -53,8 +54,8 @@ export function findClimbDownLanding(from: Vec2Fixed, direction: string, map: Co
 }
 
 /** Where somebody who pushes against a wall comes to stand on top of it. `steps` is asked only before a wall: the most it may be high. */
-export function findClimbUpLanding(from: Vec2Fixed, direction: string, map: CollisionMap, steps: () => number): Vec2Fixed | null {
-  if (!isClimbDirection(direction) || !hasHills(map)) return null;
+export function findClimbUpLanding(from: Standing, direction: string, map: CollisionMap, steps: () => number): Vec2Fixed | null {
+  if (!isClimbDirection(direction) || !hasHills(map) || standsUp(from, from.deck, map)) return null;
   const [dx, dy] = AHEAD[direction], level = terrainPlaneAtPosition(from, map), [startX, startY] = climbTile(from);
   let top: number | null = null;
   for (let far = LANDING_STEP; far <= LANDING_REACH; far += LANDING_STEP) {

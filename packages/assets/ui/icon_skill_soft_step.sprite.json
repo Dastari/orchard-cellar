@@ -1,0 +1,83 @@
+{
+  "name": "icon_skill_soft_step",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0123456677788111",
+        "019A251677788811",
+        "009A341677B88811",
+        "0092341777B88811",
+        "0019A2177B888111",
+        "BBB2A34778888111",
+        "BBB1AC4188881111",
+        "BB7DCCCC18811111",
+        "8B7DDEEE18811111",
+        "8F1GHHHHE1111111",
+        "8F1GGGGHHE111111",
+        "III1JJJJGHE11III",
+        "8BBBB1K1LGHHEE1M",
+        "888B1KBN1GGHHHH8",
+        "18881KBN1111111N",
+        "188188KBN88888N1"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "sourcePalette": {
+    "0": "#1b4062",
+    "1": "#060a1a",
+    "2": "#3a2c4c",
+    "3": "#d8cdc0",
+    "4": "#a89aa0",
+    "5": "#6e5a74",
+    "6": "#325b78",
+    "7": "#2a4765",
+    "8": "#0b1530",
+    "9": "#ffffff",
+    "A": "#f6eeda",
+    "B": "#12274a",
+    "C": "#f45e48",
+    "D": "#d03038",
+    "E": "#f2b474",
+    "F": "#253950",
+    "G": "#a8522f",
+    "H": "#d27e42",
+    "I": "#4c9690",
+    "J": "#240e1c",
+    "K": "#405f75",
+    "L": "#7a322a",
+    "M": "#3b5262",
+    "N": "#5f7d7f"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "travel-skills.png",
+  "sourcePath": "art/custom/travel-skills.png",
+  "sourceRegion": [
+    16,
+    0,
+    16,
+    16
+  ],
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.soft_step",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

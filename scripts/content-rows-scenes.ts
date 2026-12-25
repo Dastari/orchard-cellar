@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { brotliDecompressSync, gunzipSync } from 'node:zlib';
 import { bootstrapContentDefinitions } from '../packages/sim/src/index.js';
 import { Editor } from './developer-mode-scenes.js';
-import { MAX_CONTENT_UPSERTS_PER_PUBLISH } from '../packages/world/src/content/contracts.js';
+import { MAX_CONTENT_DELETES_PER_PUBLISH, MAX_CONTENT_UPSERTS_PER_PUBLISH } from '../packages/world/src/content/contracts.js';
 import type { Stage, Traveller } from './travel-connected.js';
 
 /** The rows of the content are only asked for by need (`subscribeContentRows` in the client). These scenes look at the two moments
@@ -116,22 +116,31 @@ export const CONTENT_ROWS_SCENES: Readonly<Record<string, (stage: Stage) => Prom
     console.log(JSON.stringify({ published: told.published, 'slowest publish': worst, 'at the end': all })); await writeFile(join(stage.out, 'content-publishing.json'), JSON.stringify(told, null, 1));
   },
 
-  /** All of the content in one publication, which is what a world without any of it would get: how long the one step takes and what the host needs for it. `TRAVEL_HOST_PID`: the process of the host. */
+  /** All of the content in one publication, which is what a world without any of it would get: how long the one step takes, how long the world stands still for it, how fast the steps after it are, and what the host needs. `TRAVEL_HOST_PID`: the process of the host. */
   async whole(stage) {
     const { connection } = stage.owner.world, pid = process.env['TRAVEL_HOST_PID'], told: Record<string, unknown>[] = [];
     const memory = async (): Promise<Record<string, number>> => pid === undefined ? {} : Object.fromEntries([...(await readFile(`/proc/${pid}/status`, 'utf8')).matchAll(/^(VmRSS|VmHWM):\s+(\d+) kB/gmu)].map(([, name, kb]) => [name === 'VmRSS' ? 'MB now' : 'MB at most', Math.round(Number(kb) / 1024)]));
-    await new Promise<void>((done, fail) => { connection.subscriptionBuilder().onApplied(() => done()).onError(() => fail(new Error('content_head'))).subscribe(['SELECT * FROM content_head']); });
+    await new Promise<void>((done, fail) => { connection.subscriptionBuilder().onApplied(() => done()).onError(() => fail(new Error('content_head'))).subscribe(['SELECT * FROM content_head', 'SELECT * FROM world_clock']); });
     const head = (): any => [...(connection.db as any).contentHead.iter()].find((row: any) => row.packId === 'live');
+    // Somebody is in the world, so that its steps have something to do. Every tick is written down as it arrives.
+    await stage.join(`Load${Date.now().toString(36).slice(-4)}`); const ticks: number[] = []; (connection.db as any).worldClock.onUpdate(() => ticks.push(performance.now()));
+    const pace = (from: number, to: number) => { const own = ticks.filter(at => at >= from && at <= to), gaps = own.slice(1).map((at, index) => at - own[index]!).sort((a, b) => a - b); return { steps: own.length, 'per second': Math.round(own.length / (to - from) * 10_000) / 10, 'ms between two, half of them': Math.round(gaps[gaps.length >> 1] ?? 0), 'ms between two, at most': Math.round(gaps.at(-1) ?? 0) }; };
     // Quests are published with their words, which this file does not have. New things fill the place of what is missing up to the most the world takes, and go again.
     const rows: any[] = bootstrapContentDefinitions().filter(row => row.kind !== 'quest'), wood = rows.find(row => row.id === 'item:wood');
     const all = [...rows, ...Array.from({ length: MAX_CONTENT_UPSERTS_PER_PUBLISH - rows.length }, (_, index) => ({ ...wood, id: `item:load_fixture_${index}`, displayName: `Load Fixture ${index}` }))], extra = all.slice(rows.length).map(row => row.id);
     const publish = async (count: number, note: string, deletes: readonly string[] = []): Promise<void> => {
-      const upserts = JSON.stringify(all.slice(0, count).map(row => ({ id: row.id, kind: row.kind, json: JSON.stringify(row) }))), before = await memory(), begun = performance.now();
+      const upserts = JSON.stringify(all.slice(0, count).map(row => ({ id: row.id, kind: row.kind, json: JSON.stringify(row) }))), before = await memory(), last = ticks.at(-1) ?? performance.now(), begun = performance.now();
       await connection.reducers.publishContentChangeSet({ packId: 'live', expectedRevision: head().revision, clientMutationId: `content-whole-${head().revision}-${count}`, upserts, deletes: JSON.stringify(deletes), note });
-      const row = { note, definitions: count, 'MB sent': Math.round(upserts.length / 1e5) / 10, ms: Math.round(performance.now() - begun), before, after: await memory() }; told.push(row); console.log(JSON.stringify(row));
+      const done = performance.now(), after = await memory(); await stage.sleep(10_000);
+      const first = ticks.find(at => at > done) ?? NaN, still = [last, ...ticks.filter(at => at > last && at < done + 5000)], stands = Math.max(...still.slice(1).map((at, index) => at - still[index]!));
+      const row = { note, definitions: count, 'MB sent': Math.round(upserts.length / 1e5) / 10, ms: Math.round(done - begun), 'the world stood still, ms': Math.round(stands), 'first step after it, ms': Math.round(first - done), 'the ten seconds after it': pace(done, done + 10_000), before, after }; told.push(row); console.log(JSON.stringify(row));
     };
     // The world writes every row it is sent, also one that is as before: so the content stays what it is.
-    for (const round of [1, 2, 3]) { for (const count of [500, 2000, rows.length, all.length]) await publish(count, `round ${round}`); await publish(1, 'the extra things go', extra); }
+    await stage.sleep(10_000); console.log(JSON.stringify({ 'ten seconds before all of it': pace(performance.now() - 10_000, performance.now()) }));
+    for (const round of (process.env['CONTENT_ROUNDS'] ?? '1,2,3').split(',')) {
+      for (const count of [500, 2000, rows.length, all.length]) await publish(count, `round ${round}`);
+      for (let from = 0; from < extra.length; from += MAX_CONTENT_DELETES_PER_PUBLISH) await publish(1, 'the extra things go', extra.slice(from, from + MAX_CONTENT_DELETES_PER_PUBLISH));
+    }
     await writeFile(join(stage.out, 'content-whole.json'), JSON.stringify(told, null, 1));
   },
 };

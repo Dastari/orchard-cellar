@@ -19,7 +19,7 @@ export function drawGoods(ctx: Context, player: Player, at: Point, reach: number
     }
   }
   const near = found.sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y) || (a.id < b.id ? -1 : 1)).slice(0, most);
-  if (apply) for (const row of near) ctx.db.world_item.id.update({ ...row, x: player.x, y: player.y, chunkX: chunkAt(player.x), chunkY: chunkAt(player.y) });
+  if (apply) for (const row of near) ctx.db.world_item.id.update({ ...row, x: player.x, y: player.y, deck: player.deck, chunkX: chunkAt(player.x), chunkY: chunkAt(player.y) });
   return near.length;
 }
 /** Whether tall grass stands on a tile of the island. */

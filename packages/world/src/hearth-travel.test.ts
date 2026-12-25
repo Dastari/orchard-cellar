@@ -1,3 +1,4 @@
+import * as decks from './decks.js';
 import {readFileSync} from 'node:fs';
 import ts from 'typescript';
 import {describe,it,expect} from 'vitest';
@@ -23,7 +24,7 @@ function fixture(registry:sim.ContentRegistry=sim.bootstrapContentRegistry()){
   const transitions:Record<string,unknown>[]=[];
   const ctx={sender:'player',senderAuth:{jwt:{}},db:{membership:{identity:{find:()=>null}},player_position:{identity:{find:()=>position}},
     world_clock:{id:{find:()=>({authorityTick:20n})}},outdoor_encounter:{id:{find:()=>ready?{}:null}}}};
-  const travel=reducer({...sim,SenderError:Error,requireAuthorizedSender:()=>{},advancePlayerStats:()=>({healthCenti:health}),
+  const travel=reducer({...sim,...decks,publishedRuntime:()=>null,SenderError:Error,requireAuthorizedSender:()=>{},advancePlayerStats:()=>({healthCenti:health}),
     contentRegistry:()=>registry,
     clearBowCharge:()=>{},updateEquippedForIdentity:()=>{},
     liveIslandCombatPolicy:()=>policy,collisionForSpace:()=>collision,
@@ -52,7 +53,7 @@ describe('authoritative ferry departure',()=>{
       world_placeable:{by_carrier:{filter:()=>[placeable]},id:{update:(row:Row)=>{placeable=row;}}},
       farm_entry:{identity:{find:()=>null}},active_chest:{identity:{delete:deleted}},active_dialogue:{identity:{delete:deleted}}}};
     const policy=new sim.CombatRegionPolicy(sim.HEARTH_COMBAT_REGIONS);
-    const travel=reducer({...sim,SenderError:Error,requireAuthorizedSender:()=>{},advancePlayerStats:()=>stats,
+    const travel=reducer({...sim,...decks,publishedRuntime:()=>null,SenderError:Error,requireAuthorizedSender:()=>{},advancePlayerStats:()=>stats,
       contentRegistry:()=>registry,liveIslandCombatPolicy:()=>policy,collisionForSpace:()=>collision,combatElevationAt:()=>0,
       homesteadForSpace:()=>null,pullsCart:()=>null,horseAllowedInSpace:()=>true,cartsFollow:()=>true,activeSpaceDefinition:()=>({generator:'island'}),mountedNpcFor:()=>null,
       combatRecovery:(_ctx:unknown,_id:unknown,_tick:unknown,readyTick:bigint)=>{defense={readyTick};},
@@ -124,7 +125,7 @@ describe('authoritative ferry departure',()=>{
       world_chest:{by_carrier:{filter:()=>[]}},world_combat_target:{by_carrier:{filter:()=>[]}},world_placeable:{by_carrier:{filter:()=>[]}},
       farm_entry:{identity:{find:()=>null}},active_chest:{identity:{delete:deleted}},active_dialogue:{identity:{delete:deleted}}}};
     const policy=new sim.CombatRegionPolicy(sim.HEARTH_COMBAT_REGIONS);
-    const travel=reducer({...sim,SenderError:Error,requireAuthorizedSender:()=>{},advancePlayerStats:()=>({healthCenti:10000}),
+    const travel=reducer({...sim,...decks,publishedRuntime:()=>null,SenderError:Error,requireAuthorizedSender:()=>{},advancePlayerStats:()=>({healthCenti:10000}),
       contentRegistry:()=>registry,liveIslandCombatPolicy:()=>policy,collisionForSpace:()=>collision,
       homesteadForSpace:()=>null,pullsCart:()=>null,horseAllowedInSpace:()=>true,cartsFollow:()=>true,activeSpaceDefinition:()=>({generator:'island'}),mountedNpcFor:()=>null,
       clearBowCharge:()=>{},updateEquippedForIdentity:()=>{},cancelFishingCastFor:()=>{},
