@@ -114,16 +114,16 @@ function distribution(values: number[]) {
   };
 }
 
-it.each(evening ? [500] : bench ? [16, 50, 100, 250, 500] : [16, 50])(
+it.each(evening ? [500] : bench ? [21, 50, 100, 250, 500] : [21, 50])(
   'runs the shared town planner and inn for %i residents across restart',
   (size) => {
     const registry = { ...content };
     const base = roster(registry);
-    expect(base).toHaveLength(16);
+    expect(base).toHaveLength(21);
     // Preserve authored IDs and household assignments. Extras share physical sites,
     // not bank accounts. Expand every freight destination variant once.
     const expanded = new WeakMap<typeof base, typeof base>();
-    if (size > 16)
+    if (size > base.length)
       vi.spyOn(residents, 'residentRoster').mockImplementation((...args) => {
         const source = roster(...args);
         let plans = expanded.get(source);
@@ -298,7 +298,7 @@ it.each(evening ? [500] : bench ? [16, 50, 100, 250, 500] : [16, 50])(
       }
       if (evening) {
         expect(nonMovers).toEqual([]);
-        // Extra actors share just 16 beds. Bed queues are expected, whereas
+        // Extra actors share just 21 beds. Bed queues are expected, whereas
         // a remaining route or doorway wait at midnight signals a stall.
         for (const kind of ['door', 'route']) expect(queues.get(kind)?.stillWaiting ?? 0).toBe(0);
       }
