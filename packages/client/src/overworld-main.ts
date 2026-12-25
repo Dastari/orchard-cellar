@@ -21,7 +21,7 @@ import { innServiceDepthItems, loadInnServiceArt } from './inn-service.js';
 import { installInnOrders, underTheMap } from './inn-orders.js';
 import { nearWillowCart, drawFreight, freightCollision, freightView } from './willow-freight.js';
 import { drawResidentPortrait, drawWorldResident, npcLook, residentActivity, residentAside, residentRemark, residentRemarkVisible, type ResidentRemark } from './gameplay-residents.js';
-import { dressedAppearance, type WardrobeRole } from './gameplay-wardrobe.js';
+import { dressedAppearance, gearLook, ownDyes, type WardrobeRole } from './gameplay-wardrobe.js';
 import { warmWardrobe } from '@orchard/ui/wardrobe';
 import { HoldingMemory } from './gameplay-holding.js';
 import { barKeyStep, BarWheel } from './bar-input.js';
@@ -182,6 +182,7 @@ import { readPlayerNameplates, writePlayerNameplates } from './player-ui-prefere
 import { forecastForSnapshot } from './content/snapshot-forecast.js';
 import { calendarTickForSnapshot, cropCalendarOffsetForSnapshot, snapshotTimingClocks } from './content/timing-clock.js';
 import { activeObjectFrameId, activeObjectFrameState, processJobFrameState, processJobMatchesFrame } from './content/frame-presentation.js';
+import { DyeVats, isDyeVats } from './dye-vats.js';
 import { WorkbenchCraftingWindow } from './content/workbench-crafting-window.js';
 import {
   DEFAULT_WORLD_ZOOM,
@@ -1079,6 +1080,13 @@ const travel = new TravelClient({ network, root: document.body,
     const kind = player?.equippedKind ?? 'empty', look = dressedAppearance(latestSnapshot, id, latestSnapshot.appearances.get(id) ?? DEFAULT_PLAYER_APPEARANCE, kind, true);
     return art !== null && drawOverworldAvatar(context, art, solesX, solesY + SOLES, facing, false, 0, 0, 0, scale, null, null, look, kind) !== undefined;
   } });
+const dyeVats = new DyeVats({ root: document.body,
+  view: () => { const { content: { registry }, playerCells, identityHex, appearances } = latestSnapshot; return { registry, visibleGear: appearances.get(identityHex ?? '')?.visibleGear,
+    worn: playerCells.container('equipment').flatMap(({ index, itemKind, quantity }) => quantity > 0 ? [{ index, itemKind }] : []),
+    held: kind => playerCells.carried().reduce((sum, cell) => cell.itemKind === kind ? sum + cell.quantity : sum, 0) }; },
+  dye: (slot, part, dye) => showResult(network.dyeClothes(slot, part, dye), dye === '-' ? 'The dye is washed out' : 'Dyed'),
+  drawFigure: (context, gear, facing, rect) => { if (art !== null) drawPlayerPaperDoll(context, art, { ...DEFAULT_PLAYER_APPEARANCE, ...ownAppearanceSelection(latestSnapshot), wardrobe: gearLook(latestSnapshot.appearances.get(latestSnapshot.identityHex ?? '') ?? DEFAULT_PLAYER_APPEARANCE, gear) }, (['down', 'right', 'up', 'left'] as const)[facing] ?? 'down', rect); },
+  closed: () => { overworldUi.openWindow = null; canvas.focus(); } });
 const climbingRopes = new ClimbingRopes({ rows: () => network.climbingRopes(),
   hang: () => showPickup(network.hangClimbingRope(), 'The rope hangs. Push against the wall to climb', 'rope_cast'),
   take: id => showPickup(network.takeClimbingRope(id), 'Rope taken back', 'rope_pull') });
@@ -3207,6 +3215,8 @@ function update(): void {
   if (tradeBench.step(snapshot.content.registry, snapshot.activePlaceable, overworldUi.openWindow,
     () => network.closePlaceable())) overworldUi.openWindow = 'bench';
   if (snapshot.activePlaceable === null && overworldUi.openWindow === 'bench') overworldUi.openWindow = null;
+  // The vats have their session like any bench, but a window of their own.
+  dyeVats.step(snapshot.content.registry.dyes, overworldUi.openWindow === 'bench' && isDyeVats(snapshot.content.registry, snapshot.activePlaceable));
   // BUG-060: the entity whose window is now on screen, for the close callbacks to record.
   closingEntityWindows.showing(['chest', 'content', 'barrel', 'furnace', 'cooking', 'press', 'fermentation'].includes(overworldUi.openWindow ?? '')
     ? closingEntityKey : null);
@@ -7169,7 +7179,7 @@ function renderFrame(alpha = 1): void {
     nearbyCraftingStations: nearbyCraftingStations(snapshot),
     knownRecipeIds: [...snapshot.knownRecipes].map((row) => row.recipeId),
     madeKinds: madeItemKinds(network.madeRecord),
-    tradeBench: tradeBenchFacts.read(overworldUi.openWindow !== 'bench' || snapshot.activePlaceable === null ? null : {
+    tradeBench: tradeBenchFacts.read(overworldUi.openWindow !== 'bench' || dyeVats.modal || snapshot.activePlaceable === null ? null : {
       registry: snapshot.content.registry, placeable: snapshot.activePlaceable, cells: snapshot.playerCells, ...(snapshot.filledCells ? { filled: snapshot.filledCells } : {}),
       backpackSlots: backpackSlotCapacity, record: network.madeRecord, knownRecipes: snapshot.knownRecipes, ranks: trainedRanks,
       near: hotWorkStations(snapshot), hotWork: network.hotWork,
@@ -7236,7 +7246,7 @@ function renderFrame(alpha = 1): void {
       maxVigour: playerVitals.maxVigour,
       tracks: skillTracks.map(({ track, experience, spentPoints, bonusPoints }) => ({ track, experience, spentPoints, bonusPoints })),
       effects: visibleEffects.map((effect) => effect.name),
-      equipment: snapshot.playerCells.container('equipment')
+      equipment: (worn => snapshot.playerCells.container('equipment')
         .filter((row) => ACTIVE_EQUIPMENT_SLOT_INDEXES.includes(row.index)
           && activeEquipmentSlotAccepts(row.index, row.itemKind, itemContainerContentResolver(snapshot.content.registry))
           && row.itemKind !== 'empty' && row.quantity > 0)
@@ -7247,7 +7257,8 @@ function renderFrame(alpha = 1): void {
           quantity: row.quantity,
           durability: row.durability,
           lit: row.lit,
-        })),
+          dyes: worn.get(row.itemKind),
+        })))(ownDyes(snapshot.appearances.get(snapshot.identityHex ?? '')?.visibleGear)),
     } }),
   });
   delve.update(delveModel(snapshot, uiWidth, uiHeight, (x, y) => ({
@@ -8302,7 +8313,7 @@ window.addEventListener('keydown', (event) => {
 window.addEventListener('keydown', (event) => {
   // The game menu waits until every panel of the workshop and the railway is closed.
   if (event.code === 'Escape' && !event.repeat && !chart && industry.closeTopmost()) { event.preventDefault(); return; }
-  if (event.target === retainedText.input || industry.enterpriseOpen || travel.modal || chart) return;
+  if (event.target === retainedText.input || industry.enterpriseOpen || travel.modal || dyeVats.modal || chart) return;
   if (spyglass.looking && !touchControlsBlocked() && !event.ctrlKey && !event.metaKey && !event.altKey) {
     const use = spyglassKey(event.code);
     if (use === 'steer') keys.add(event.code);
@@ -8963,7 +8974,7 @@ function dispatchTouchControlAction(action: TouchControlAction): void {
 }
 
 function touchControlsBlocked(): boolean {
-  return chart !== undefined || travel.modal || industry.enterpriseOpen || anotherModalBlocksIndustry();
+  return chart !== undefined || travel.modal || dyeVats.modal || industry.enterpriseOpen || anotherModalBlocksIndustry();
 }
 function anotherModalBlocksIndustry(): boolean {
   return !retainedUiAvailable() || overworldUi.openWindow !== null || onlinePlayersVisible

@@ -1,0 +1,70 @@
+{
+  "name": "icon_wardrobe_ranger_boots",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "...0000000000000",
+        "...0111111123220",
+        "...0133445522620",
+        "...0133445526627",
+        "..01133445558628",
+        "...0199495586288",
+        "....9999ab86698c",
+        "...78dd9ab869e77",
+        "...fd999ab89eef.",
+        "..f9d999abb9eef.",
+        ".fgg9hh9abb9eef.",
+        "fgggghhaabb9eeef",
+        "fgggghhaabb9eeef",
+        "feeeeeeeeee999ff",
+        ".fffffffffffff..",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#260d1a",
+    "1": "#f9c680",
+    "2": "#3a1520",
+    "3": "#e99d52",
+    "4": "#cc7638",
+    "5": "#9c4a2e",
+    "6": "#3cb64a",
+    "7": "#0a2430",
+    "8": "#0c3b40",
+    "9": "#1f0e1c",
+    "a": "#7a4a3c",
+    "b": "#593030",
+    "c": "#1f8f48",
+    "d": "#86dc58",
+    "e": "#3b1b28",
+    "f": "#160916",
+    "g": "#d0a37c",
+    "h": "#a26c50"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_ranger_boots.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_ranger_boots.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

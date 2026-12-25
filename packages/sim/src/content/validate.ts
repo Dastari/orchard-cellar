@@ -264,6 +264,7 @@ function itemReferences(definition: SupportedContentDefinition): readonly ItemDe
     case 'space': case 'skill_tree': case 'effect': case 'statistic': case 'upgrade':
     case 'balance_group': case 'enemy': case 'progression': case 'place': case 'land_rules': return [];
     case 'gear_set': return definition.pieces;
+    case 'dye': return definition.cost.map(({ item }) => item);
     case 'quest': return [
       ...questContentGoals(definition).flatMap(({ goal }) => goal.kind === 'collect' ? goal.items.map(({ item }) => item) : goal.kind === 'give' ? [goal.item]
         : goal.kind === 'statistic' && goal.ownResource !== undefined ? [goal.ownResource.item] : []),

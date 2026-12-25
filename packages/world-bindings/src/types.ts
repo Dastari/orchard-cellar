@@ -330,6 +330,14 @@ export const ClimbingRope = __t.object("ClimbingRope", {
 });
 export type ClimbingRope = __Infer<typeof ClimbingRope>;
 
+export const ClothesDye = __t.object("ClothesDye", {
+  id: __t.string(),
+  owner: __t.identity(),
+  itemKind: __t.string(),
+  dyes: __t.string(),
+});
+export type ClothesDye = __Infer<typeof ClothesDye>;
+
 export const ConnectionAudit = __t.object("ConnectionAudit", {
   id: __t.u64(),
   connectionId: __t.connectionId(),

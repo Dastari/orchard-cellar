@@ -1,5 +1,6 @@
 import { parseGearDefinition, type GearContentDefinition, type GearDefinitionId } from './gear-definition.js';
 import { parsePlaceFields, type PlaceContentDefinition, type PlaceDefinitionId } from './place-definition.js';
+import { parseDyeFields, type DyeContentDefinition, type DyeDefinitionId } from './dye-definition.js';
 import { parseGearSetFields, type GearSetContentDefinition, type GearSetDefinitionId } from './gear-set-definition.js';
 import { parseGuildFields, type GuildContentDefinition, type GuildDefinitionId } from './guild-definition.js';
 import { parseSpellFields, type SpellContentDefinition, type SpellDefinitionId } from './spell-definition.js';
@@ -112,7 +113,7 @@ export const SUPPORTED_CONTENT_KINDS = [
   'npc', 'dialogue', 'quest', 'balance', 'progression',
   'crop', 'creature', 'spawn', 'space', 'skill_tree', 'effect', 'statistic',
   'upgrade', 'balance_group', 'resource',
-  'loadout', 'enemy', 'encounter', 'world_rules', 'gear', 'machine', 'spell', 'spell_trail', 'place', 'land_rules', 'guild', 'gear_set',
+  'loadout', 'enemy', 'encounter', 'world_rules', 'gear', 'machine', 'spell', 'spell_trail', 'place', 'land_rules', 'guild', 'gear_set', 'dye',
 ] as const;
 export type SupportedContentKind = typeof SUPPORTED_CONTENT_KINDS[number];
 
@@ -156,7 +157,8 @@ export type ContentDefinitionId =
   | PlaceDefinitionId
   | LandRulesDefinitionId
   | GuildDefinitionId
-  | GearSetDefinitionId;
+  | GearSetDefinitionId
+  | DyeDefinitionId;
 
 export interface ContentDefinitionRow {
   readonly id: string;
@@ -482,7 +484,8 @@ export type SupportedContentDefinition =
   | PlaceContentDefinition
   | LandRulesContentDefinition
   | GuildContentDefinition
-  | GearSetContentDefinition;
+  | GearSetContentDefinition
+  | DyeContentDefinition;
 
 /** Canonical durable/wire shape. Parser defaults remain enumerable in the
  * runtime model; only redundant default-equal source bytes are omitted. */
@@ -983,6 +986,11 @@ export function parsePlaceDefinition(json: string | unknown): PlaceContentDefini
   return Object.freeze({ ...base(source, 'place'), ...parsePlaceFields(source) }) as PlaceContentDefinition;
 }
 
+export function parseDyeDefinition(json: string | unknown): DyeContentDefinition {
+  const source = definitionRecord(json, 'dye');
+  return Object.freeze({ ...base(source, 'dye'), ...parseDyeFields(source) }) as DyeContentDefinition;
+}
+
 export function parseGearSetDefinition(json: string | unknown): GearSetContentDefinition {
   const source = definitionRecord(json, 'gear_set');
   return Object.freeze({ ...base(source, 'gear_set'), ...parseGearSetFields(source) }) as GearSetContentDefinition;
@@ -1431,6 +1439,7 @@ export function parseContentDefinition(kind: string, json: string | unknown): Su
     case 'land_rules': return parseLandRulesDefinition(json);
     case 'guild': return parseGuildDefinition(json);
     case 'gear_set': return parseGearSetDefinition(json);
+    case 'dye': return parseDyeDefinition(json);
     default: return fail('kind_mismatch', '$.kind', `unsupported definition kind ${kind}`);
   }
 }

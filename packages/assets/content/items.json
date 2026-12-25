@@ -288,6 +288,45 @@
     }
   },
   {
+    "id": "item:archer_gloves",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Archer's Gloves",
+    "icon": {
+      "asset": "icon_wardrobe_archer_gloves"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.hands"
+    ],
+    "modifiers": [
+      {
+        "id": "archer_gloves.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 9,
+        "source": "equipment"
+      },
+      {
+        "id": "archer_gloves.ranged",
+        "target": "rangedPower",
+        "layer": "pctAdd",
+        "value": 250,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 64
+    },
+    "equip": {
+      "slot": "hands",
+      "itemLevel": 15
+    }
+  },
+  {
     "id": "item:arming_sword",
     "kind": "item",
     "schemaVersion": 1,
@@ -937,6 +976,37 @@
     "containerSize": "vehicle"
   },
   {
+    "id": "item:boater",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Boater",
+    "icon": {
+      "asset": "icon_wardrobe_boater"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "boater.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 6,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 48
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 5
+    }
+  },
+  {
     "id": "item:bob_fast_strawberry_seeds",
     "kind": "item",
     "schemaVersion": 1,
@@ -967,7 +1037,8 @@
     "maxStack": 1,
     "tags": [
       "item.armor",
-      "gear.head"
+      "gear.head",
+      "gear.warm"
     ],
     "modifiers": [
       {
@@ -1719,6 +1790,243 @@
       "slot": "hand",
       "itemLevel": 1,
       "avatarAction": "water"
+    }
+  },
+  {
+    "id": "item:bulwark_boots",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bulwark Boots",
+    "icon": {
+      "asset": "icon_wardrobe_bulwark_boots"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.feet"
+    ],
+    "modifiers": [
+      {
+        "id": "bulwark_boots.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 26,
+        "source": "equipment"
+      },
+      {
+        "id": "bulwark_boots.str",
+        "target": "str",
+        "layer": "flat",
+        "value": 4,
+        "source": "equipment"
+      },
+      {
+        "id": "bulwark_boots.health",
+        "target": "maxHealth",
+        "layer": "flat",
+        "value": 1500,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 940
+    },
+    "equip": {
+      "slot": "feet",
+      "itemLevel": 46
+    }
+  },
+  {
+    "id": "item:bulwark_fists",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bulwark Fists",
+    "icon": {
+      "asset": "icon_wardrobe_bulwark_fists"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.hands"
+    ],
+    "modifiers": [
+      {
+        "id": "bulwark_fists.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 19,
+        "source": "equipment"
+      },
+      {
+        "id": "bulwark_fists.str",
+        "target": "str",
+        "layer": "flat",
+        "value": 5,
+        "source": "equipment"
+      },
+      {
+        "id": "bulwark_fists.attack",
+        "target": "attackPower",
+        "layer": "pctAdd",
+        "value": 400,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 753
+    },
+    "equip": {
+      "slot": "hands",
+      "itemLevel": 46
+    }
+  },
+  {
+    "id": "item:bulwark_helm",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bulwark Helm",
+    "icon": {
+      "asset": "icon_wardrobe_bulwark_helm"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "bulwark_helm.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 26,
+        "source": "equipment"
+      },
+      {
+        "id": "bulwark_helm.con",
+        "target": "con",
+        "layer": "flat",
+        "value": 5,
+        "source": "equipment"
+      },
+      {
+        "id": "bulwark_helm.health",
+        "target": "maxHealth",
+        "layer": "flat",
+        "value": 2000,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1190
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 47
+    }
+  },
+  {
+    "id": "item:bulwark_legs",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bulwark Legs",
+    "icon": {
+      "asset": "icon_wardrobe_bulwark_legs"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.legs"
+    ],
+    "modifiers": [
+      {
+        "id": "bulwark_legs.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 32,
+        "source": "equipment"
+      },
+      {
+        "id": "bulwark_legs.con",
+        "target": "con",
+        "layer": "flat",
+        "value": 5,
+        "source": "equipment"
+      },
+      {
+        "id": "bulwark_legs.health",
+        "target": "maxHealth",
+        "layer": "flat",
+        "value": 2500,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1054
+    },
+    "equip": {
+      "slot": "legs",
+      "itemLevel": 47
+    }
+  },
+  {
+    "id": "item:bulwark_plate",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Bulwark Plate",
+    "icon": {
+      "asset": "icon_wardrobe_bulwark_plate"
+    },
+    "quality": "epic",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "bulwark_plate.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 53,
+        "source": "equipment"
+      },
+      {
+        "id": "bulwark_plate.con",
+        "target": "con",
+        "layer": "flat",
+        "value": 6,
+        "source": "equipment"
+      },
+      {
+        "id": "bulwark_plate.health",
+        "target": "maxHealth",
+        "layer": "flat",
+        "value": 4000,
+        "source": "equipment"
+      },
+      {
+        "id": "bulwark_plate.armorPct",
+        "target": "armorPct",
+        "layer": "flat",
+        "value": 150,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1304
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 50
     }
   },
   {
@@ -3745,6 +4053,59 @@
     }
   },
   {
+    "id": "item:crystal_cuirass",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crystal Cuirass",
+    "icon": {
+      "asset": "icon_wardrobe_crystal_cuirass"
+    },
+    "quality": "epic",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "crystal_cuirass.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 49,
+        "source": "equipment"
+      },
+      {
+        "id": "crystal_cuirass.arcana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 1200,
+        "source": "equipment"
+      },
+      {
+        "id": "crystal_cuirass.int",
+        "target": "int",
+        "layer": "flat",
+        "value": 4,
+        "source": "equipment"
+      },
+      {
+        "id": "crystal_cuirass.manaRegen",
+        "target": "manaRegen",
+        "layer": "flat",
+        "value": 60,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 888
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 43
+    }
+  },
+  {
     "id": "item:crystal_decanter",
     "kind": "item",
     "schemaVersion": 1,
@@ -3761,6 +4122,236 @@
     "economy": {
       "buy": null,
       "sell": 560
+    }
+  },
+  {
+    "id": "item:crystal_gauntlets",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crystal Gauntlets",
+    "icon": {
+      "asset": "icon_wardrobe_crystal_gauntlets"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.hands"
+    ],
+    "modifiers": [
+      {
+        "id": "crystal_gauntlets.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 18,
+        "source": "equipment"
+      },
+      {
+        "id": "crystal_gauntlets.int",
+        "target": "int",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      },
+      {
+        "id": "crystal_gauntlets.criticalChance",
+        "target": "criticalChance",
+        "layer": "flat",
+        "value": 150,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 341
+    },
+    "equip": {
+      "slot": "hands",
+      "itemLevel": 39
+    }
+  },
+  {
+    "id": "item:crystal_greaves",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crystal Greaves",
+    "icon": {
+      "asset": "icon_wardrobe_crystal_greaves"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.legs"
+    ],
+    "modifiers": [
+      {
+        "id": "crystal_greaves.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 30,
+        "source": "equipment"
+      },
+      {
+        "id": "crystal_greaves.con",
+        "target": "con",
+        "layer": "flat",
+        "value": 4,
+        "source": "equipment"
+      },
+      {
+        "id": "crystal_greaves.manaRegen",
+        "target": "manaRegen",
+        "layer": "flat",
+        "value": 40,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 642
+    },
+    "equip": {
+      "slot": "legs",
+      "itemLevel": 40
+    }
+  },
+  {
+    "id": "item:crystal_helm",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crystal Helm",
+    "icon": {
+      "asset": "icon_wardrobe_crystal_helm"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "crystal_helm.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 24,
+        "source": "equipment"
+      },
+      {
+        "id": "crystal_helm.arcana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 900,
+        "source": "equipment"
+      },
+      {
+        "id": "crystal_helm.int",
+        "target": "int",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 762
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 40
+    }
+  },
+  {
+    "id": "item:crystal_mantle",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crystal Mantle",
+    "icon": {
+      "asset": "icon_wardrobe_crystal_mantle"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.cloak"
+    ],
+    "modifiers": [
+      {
+        "id": "crystal_mantle.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 7,
+        "source": "equipment"
+      },
+      {
+        "id": "crystal_mantle.arcana",
+        "target": "maxMana",
+        "layer": "pctAdd",
+        "value": 900,
+        "source": "equipment"
+      },
+      {
+        "id": "crystal_mantle.wis",
+        "target": "wis",
+        "layer": "flat",
+        "value": 4,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 220
+    },
+    "equip": {
+      "slot": "cloak",
+      "itemLevel": 42
+    }
+  },
+  {
+    "id": "item:crystal_sabatons",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Crystal Sabatons",
+    "icon": {
+      "asset": "icon_wardrobe_crystal_sabatons"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.feet"
+    ],
+    "modifiers": [
+      {
+        "id": "crystal_sabatons.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 24,
+        "source": "equipment"
+      },
+      {
+        "id": "crystal_sabatons.wis",
+        "target": "wis",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      },
+      {
+        "id": "crystal_sabatons.wanderer",
+        "target": "sprintVigourCost",
+        "layer": "pctAdd",
+        "value": -500,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 642
+    },
+    "equip": {
+      "slot": "feet",
+      "itemLevel": 39
     }
   },
   {
@@ -3862,6 +4453,45 @@
     "economy": {
       "buy": 24,
       "sell": 6
+    }
+  },
+  {
+    "id": "item:curled_boots",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Curled Boots",
+    "icon": {
+      "asset": "icon_wardrobe_curled_boots"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.feet"
+    ],
+    "modifiers": [
+      {
+        "id": "curled_boots.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 14,
+        "source": "equipment"
+      },
+      {
+        "id": "curled_boots.heatResist",
+        "target": "heatResist",
+        "layer": "flat",
+        "value": 700,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 194
+    },
+    "equip": {
+      "slot": "feet",
+      "itemLevel": 22
     }
   },
   {
@@ -3986,6 +4616,45 @@
     "economy": {
       "buy": null,
       "sell": 120
+    }
+  },
+  {
+    "id": "item:dance_shoes",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Dance Shoes",
+    "icon": {
+      "asset": "icon_wardrobe_dance_shoes"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.feet"
+    ],
+    "modifiers": [
+      {
+        "id": "dance_shoes.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 12,
+        "source": "equipment"
+      },
+      {
+        "id": "dance_shoes.wanderer",
+        "target": "sprintVigourCost",
+        "layer": "pctAdd",
+        "value": -300,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 93
+    },
+    "equip": {
+      "slot": "feet",
+      "itemLevel": 14
     }
   },
   {
@@ -4138,6 +4807,52 @@
     }
   },
   {
+    "id": "item:dune_hauberk",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Dune Hauberk",
+    "icon": {
+      "asset": "icon_wardrobe_dune_hauberk"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "dune_hauberk.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 40,
+        "source": "equipment"
+      },
+      {
+        "id": "dune_hauberk.heatResist",
+        "target": "heatResist",
+        "layer": "flat",
+        "value": 1300,
+        "source": "equipment"
+      },
+      {
+        "id": "dune_hauberk.str",
+        "target": "str",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 568
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 25
+    }
+  },
+  {
     "id": "item:dungarees",
     "kind": "item",
     "schemaVersion": 1,
@@ -4166,6 +4881,25 @@
     "equip": {
       "slot": "legs",
       "itemLevel": 7
+    }
+  },
+  {
+    "id": "item:dye_vats",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Dye Vats",
+    "icon": {
+      "asset": "item_dye_vats"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.placeable",
+      "item.crafted",
+      "station.dye_vats"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
     }
   },
   {
@@ -4373,6 +5107,137 @@
     }
   },
   {
+    "id": "item:feast_coat",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Feast Coat",
+    "icon": {
+      "asset": "icon_wardrobe_feast_coat"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "feast_coat.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 16,
+        "source": "equipment"
+      },
+      {
+        "id": "feast_coat.cha",
+        "target": "cha",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      },
+      {
+        "id": "feast_coat.vigour",
+        "target": "maxVigour",
+        "layer": "pctAdd",
+        "value": 500,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 144
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 22
+    }
+  },
+  {
+    "id": "item:feast_dress",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Feast Dress",
+    "icon": {
+      "asset": "icon_wardrobe_feast_dress"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "feast_dress.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 16,
+        "source": "equipment"
+      },
+      {
+        "id": "feast_dress.cha",
+        "target": "cha",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      },
+      {
+        "id": "feast_dress.vigourRegen",
+        "target": "vigourRegen",
+        "layer": "flat",
+        "value": 30,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 175
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 22
+    }
+  },
+  {
+    "id": "item:feast_shawl",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Feast Shawl",
+    "icon": {
+      "asset": "icon_wardrobe_feast_shawl"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.cloak"
+    ],
+    "modifiers": [
+      {
+        "id": "feast_shawl.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 6,
+        "source": "equipment"
+      },
+      {
+        "id": "feast_shawl.cha",
+        "target": "cha",
+        "layer": "flat",
+        "value": 2,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 69
+    },
+    "equip": {
+      "slot": "cloak",
+      "itemLevel": 18
+    }
+  },
+  {
     "id": "item:feather",
     "kind": "item",
     "schemaVersion": 1,
@@ -4420,6 +5285,45 @@
     "equip": {
       "slot": "head",
       "itemLevel": 8
+    }
+  },
+  {
+    "id": "item:felt_hat",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Felt Hat",
+    "icon": {
+      "asset": "icon_wardrobe_felt_hat"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "felt_hat.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 7,
+        "source": "equipment"
+      },
+      {
+        "id": "felt_hat.wis",
+        "target": "wis",
+        "layer": "flat",
+        "value": 1,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 44
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 10
     }
   },
   {
@@ -4499,6 +5403,45 @@
     "economy": {
       "buy": null,
       "sell": 2
+    }
+  },
+  {
+    "id": "item:field_basket",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Field Basket",
+    "icon": {
+      "asset": "icon_wardrobe_field_basket"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.cloak"
+    ],
+    "modifiers": [
+      {
+        "id": "field_basket.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 9,
+        "source": "equipment"
+      },
+      {
+        "id": "field_basket.workmanship",
+        "target": "toolVigourCost",
+        "layer": "pctAdd",
+        "value": -200,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 108
+    },
+    "equip": {
+      "slot": "cloak",
+      "itemLevel": 9
     }
   },
   {
@@ -5174,6 +6117,37 @@
     }
   },
   {
+    "id": "item:flat_cap",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Flat Cap",
+    "icon": {
+      "asset": "icon_wardrobe_flat_cap"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "flat_cap.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 6,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 64
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 6
+    }
+  },
+  {
     "id": "item:flour",
     "kind": "item",
     "schemaVersion": 1,
@@ -5392,7 +6366,8 @@
     "maxStack": 1,
     "tags": [
       "item.armor",
-      "gear.feet"
+      "gear.feet",
+      "gear.warm"
     ],
     "modifiers": [
       {
@@ -16379,6 +17354,46 @@
     }
   },
   {
+    "id": "item:greatcoat",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Greatcoat",
+    "icon": {
+      "asset": "icon_wardrobe_greatcoat"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body",
+      "gear.warm"
+    ],
+    "modifiers": [
+      {
+        "id": "greatcoat.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 15,
+        "source": "equipment"
+      },
+      {
+        "id": "greatcoat.coldResist",
+        "target": "coldResist",
+        "layer": "flat",
+        "value": 800,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 215
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 18
+    }
+  },
+  {
     "id": "item:greathelm",
     "kind": "item",
     "schemaVersion": 1,
@@ -21113,6 +22128,86 @@
     }
   },
   {
+    "id": "item:knit_jumper",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Knitted Jumper",
+    "icon": {
+      "asset": "icon_wardrobe_knit_jumper"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body",
+      "gear.warm"
+    ],
+    "modifiers": [
+      {
+        "id": "knit_jumper.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 13,
+        "source": "equipment"
+      },
+      {
+        "id": "knit_jumper.coldResist",
+        "target": "coldResist",
+        "layer": "flat",
+        "value": 500,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 27
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 9
+    }
+  },
+  {
+    "id": "item:knit_mittens",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Knitted Mittens",
+    "icon": {
+      "asset": "icon_wardrobe_knit_mittens"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.hands",
+      "gear.warm"
+    ],
+    "modifiers": [
+      {
+        "id": "knit_mittens.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 5,
+        "source": "equipment"
+      },
+      {
+        "id": "knit_mittens.coldResist",
+        "target": "coldResist",
+        "layer": "flat",
+        "value": 300,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 12
+    },
+    "equip": {
+      "slot": "hands",
+      "itemLevel": 7
+    }
+  },
+  {
     "id": "item:kris",
     "kind": "item",
     "schemaVersion": 1,
@@ -21166,6 +22261,84 @@
       "slot": "hand",
       "itemLevel": 26,
       "avatarAction": "swing_sword"
+    }
+  },
+  {
+    "id": "item:lace_boots",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Laced Boots",
+    "icon": {
+      "asset": "icon_wardrobe_lace_boots"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.feet"
+    ],
+    "modifiers": [
+      {
+        "id": "lace_boots.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 12,
+        "source": "equipment"
+      },
+      {
+        "id": "lace_boots.vigour",
+        "target": "maxVigour",
+        "layer": "pctAdd",
+        "value": 200,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 99
+    },
+    "equip": {
+      "slot": "feet",
+      "itemLevel": 10
+    }
+  },
+  {
+    "id": "item:lace_gloves",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Lace Gloves",
+    "icon": {
+      "asset": "icon_wardrobe_lace_gloves"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.hands"
+    ],
+    "modifiers": [
+      {
+        "id": "lace_gloves.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 5,
+        "source": "equipment"
+      },
+      {
+        "id": "lace_gloves.cha",
+        "target": "cha",
+        "layer": "flat",
+        "value": 1,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 80
+    },
+    "equip": {
+      "slot": "hands",
+      "itemLevel": 14
     }
   },
   {
@@ -21290,6 +22463,45 @@
     }
   },
   {
+    "id": "item:layered_skirt",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Layered Skirt",
+    "icon": {
+      "asset": "icon_wardrobe_layered_skirt"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.legs"
+    ],
+    "modifiers": [
+      {
+        "id": "layered_skirt.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 8,
+        "source": "equipment"
+      },
+      {
+        "id": "layered_skirt.cha",
+        "target": "cha",
+        "layer": "flat",
+        "value": 1,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 161
+    },
+    "equip": {
+      "slot": "legs",
+      "itemLevel": 12
+    }
+  },
+  {
     "id": "item:leaf_blade",
     "kind": "item",
     "schemaVersion": 1,
@@ -21333,6 +22545,52 @@
       "slot": "hand",
       "itemLevel": 14,
       "avatarAction": "swing_sword"
+    }
+  },
+  {
+    "id": "item:leaf_cloak",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Leaf Cloak",
+    "icon": {
+      "asset": "icon_wardrobe_leaf_cloak"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.cloak"
+    ],
+    "modifiers": [
+      {
+        "id": "leaf_cloak.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 10,
+        "source": "equipment"
+      },
+      {
+        "id": "leaf_cloak.wanderer",
+        "target": "sprintVigourCost",
+        "layer": "pctAdd",
+        "value": -600,
+        "source": "equipment"
+      },
+      {
+        "id": "leaf_cloak.vigourRegen",
+        "target": "vigourRegen",
+        "layer": "flat",
+        "value": 30,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 88
+    },
+    "equip": {
+      "slot": "cloak",
+      "itemLevel": 18
     }
   },
   {
@@ -21669,6 +22927,46 @@
     "equip": {
       "slot": "body",
       "itemLevel": 26
+    }
+  },
+  {
+    "id": "item:long_scarf",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Long Scarf",
+    "icon": {
+      "asset": "icon_wardrobe_long_scarf"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.cloak",
+      "gear.warm"
+    ],
+    "modifiers": [
+      {
+        "id": "long_scarf.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 5,
+        "source": "equipment"
+      },
+      {
+        "id": "long_scarf.coldResist",
+        "target": "coldResist",
+        "layer": "flat",
+        "value": 400,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 20
+    },
+    "equip": {
+      "slot": "cloak",
+      "itemLevel": 7
     }
   },
   {
@@ -22358,6 +23656,91 @@
     "economy": {
       "buy": 2000,
       "sell": 800
+    }
+  },
+  {
+    "id": "item:oil_gloves",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Oiled Gloves",
+    "icon": {
+      "asset": "icon_wardrobe_oil_gloves"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.hands"
+    ],
+    "modifiers": [
+      {
+        "id": "oil_gloves.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 10,
+        "source": "equipment"
+      },
+      {
+        "id": "oil_gloves.poisonResist",
+        "target": "poisonResist",
+        "layer": "flat",
+        "value": 600,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 31
+    },
+    "equip": {
+      "slot": "hands",
+      "itemLevel": 18
+    }
+  },
+  {
+    "id": "item:oilskin_coat",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Oilskin Coat",
+    "icon": {
+      "asset": "icon_wardrobe_oilskin_coat"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "oilskin_coat.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 27,
+        "source": "equipment"
+      },
+      {
+        "id": "oilskin_coat.poisonResist",
+        "target": "poisonResist",
+        "layer": "flat",
+        "value": 1300,
+        "source": "equipment"
+      },
+      {
+        "id": "oilskin_coat.con",
+        "target": "con",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 218
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 22
     }
   },
   {
@@ -23647,6 +25030,45 @@
     },
     "fuel": {
       "smelts": 1
+    }
+  },
+  {
+    "id": "item:plumed_beret",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Plumed Beret",
+    "icon": {
+      "asset": "icon_wardrobe_plumed_beret"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "plumed_beret.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 7,
+        "source": "equipment"
+      },
+      {
+        "id": "plumed_beret.cha",
+        "target": "cha",
+        "layer": "flat",
+        "value": 2,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 82
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 16
     }
   },
   {
@@ -25505,6 +26927,169 @@
     }
   },
   {
+    "id": "item:ranger_boots",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ranger's Boots",
+    "icon": {
+      "asset": "icon_wardrobe_ranger_boots"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.feet"
+    ],
+    "modifiers": [
+      {
+        "id": "ranger_boots.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 12,
+        "source": "equipment"
+      },
+      {
+        "id": "ranger_boots.wanderer",
+        "target": "sprintVigourCost",
+        "layer": "pctAdd",
+        "value": -500,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 104
+    },
+    "equip": {
+      "slot": "feet",
+      "itemLevel": 15
+    }
+  },
+  {
+    "id": "item:ranger_coat",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ranger's Leather Coat",
+    "icon": {
+      "asset": "icon_wardrobe_ranger_coat"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "ranger_coat.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 26,
+        "source": "equipment"
+      },
+      {
+        "id": "ranger_coat.ranged",
+        "target": "rangedPower",
+        "layer": "pctAdd",
+        "value": 400,
+        "source": "equipment"
+      },
+      {
+        "id": "ranger_coat.dex",
+        "target": "dex",
+        "layer": "flat",
+        "value": 3,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 200
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 18
+    }
+  },
+  {
+    "id": "item:ranger_hood",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ranger's Hood",
+    "icon": {
+      "asset": "icon_wardrobe_ranger_hood"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "ranger_hood.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 12,
+        "source": "equipment"
+      },
+      {
+        "id": "ranger_hood.criticalChance",
+        "target": "criticalChance",
+        "layer": "flat",
+        "value": 100,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 70
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 15
+    }
+  },
+  {
+    "id": "item:ranger_leggings",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ranger's Leggings",
+    "icon": {
+      "asset": "icon_wardrobe_ranger_leggings"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.legs"
+    ],
+    "modifiers": [
+      {
+        "id": "ranger_leggings.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 16,
+        "source": "equipment"
+      },
+      {
+        "id": "ranger_leggings.wanderer",
+        "target": "sprintVigourCost",
+        "layer": "pctAdd",
+        "value": -400,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 186
+    },
+    "equip": {
+      "slot": "legs",
+      "itemLevel": 16
+    }
+  },
+  {
     "id": "item:rapier",
     "kind": "item",
     "schemaVersion": 1,
@@ -25819,6 +27404,45 @@
     "economy": {
       "buy": 30,
       "sell": 7
+    }
+  },
+  {
+    "id": "item:reed_pack",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Reed Pack",
+    "icon": {
+      "asset": "icon_wardrobe_reed_pack"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.cloak"
+    ],
+    "modifiers": [
+      {
+        "id": "reed_pack.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 10,
+        "source": "equipment"
+      },
+      {
+        "id": "reed_pack.vigour",
+        "target": "maxVigour",
+        "layer": "pctAdd",
+        "value": 600,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 128
+    },
+    "equip": {
+      "slot": "cloak",
+      "itemLevel": 20
     }
   },
   {
@@ -26162,6 +27786,45 @@
     }
   },
   {
+    "id": "item:sand_cloak",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sand Cloak",
+    "icon": {
+      "asset": "icon_wardrobe_sand_cloak"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.cloak"
+    ],
+    "modifiers": [
+      {
+        "id": "sand_cloak.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 6,
+        "source": "equipment"
+      },
+      {
+        "id": "sand_cloak.heatResist",
+        "target": "heatResist",
+        "layer": "flat",
+        "value": 900,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 163
+    },
+    "equip": {
+      "slot": "cloak",
+      "itemLevel": 24
+    }
+  },
+  {
     "id": "item:sandals",
     "kind": "item",
     "schemaVersion": 1,
@@ -26290,6 +27953,45 @@
     }
   },
   {
+    "id": "item:satchel",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Satchel",
+    "icon": {
+      "asset": "icon_wardrobe_satchel"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.cloak"
+    ],
+    "modifiers": [
+      {
+        "id": "satchel.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 9,
+        "source": "equipment"
+      },
+      {
+        "id": "satchel.vigour",
+        "target": "maxVigour",
+        "layer": "pctAdd",
+        "value": 300,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 108
+    },
+    "equip": {
+      "slot": "cloak",
+      "itemLevel": 12
+    }
+  },
+  {
     "id": "item:sawbench",
     "kind": "item",
     "schemaVersion": 1,
@@ -26346,6 +28048,84 @@
     "economy": {
       "buy": null,
       "sell": 14
+    }
+  },
+  {
+    "id": "item:scale_gloves",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Scale Gloves",
+    "icon": {
+      "asset": "icon_wardrobe_scale_gloves"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.hands"
+    ],
+    "modifiers": [
+      {
+        "id": "scale_gloves.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 15,
+        "source": "equipment"
+      },
+      {
+        "id": "scale_gloves.heatResist",
+        "target": "heatResist",
+        "layer": "flat",
+        "value": 600,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 267
+    },
+    "equip": {
+      "slot": "hands",
+      "itemLevel": 22
+    }
+  },
+  {
+    "id": "item:scale_helm",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Scale Helm",
+    "icon": {
+      "asset": "icon_wardrobe_scale_helm"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "scale_helm.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 20,
+        "source": "equipment"
+      },
+      {
+        "id": "scale_helm.heatResist",
+        "target": "heatResist",
+        "layer": "flat",
+        "value": 700,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 367
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 23
     }
   },
   {
@@ -26633,6 +28413,45 @@
         ]
       }
     ]
+  },
+  {
+    "id": "item:shawl_blouse",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Blouse and Shawl",
+    "icon": {
+      "asset": "icon_wardrobe_shawl_blouse"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "shawl_blouse.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 13,
+        "source": "equipment"
+      },
+      {
+        "id": "shawl_blouse.wis",
+        "target": "wis",
+        "layer": "flat",
+        "value": 1,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 151
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 11
+    }
   },
   {
     "id": "item:shed",
@@ -27483,6 +29302,45 @@
     }
   },
   {
+    "id": "item:sirwal",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Wide Desert Trousers",
+    "icon": {
+      "asset": "icon_wardrobe_sirwal"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.legs"
+    ],
+    "modifiers": [
+      {
+        "id": "sirwal.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 17,
+        "source": "equipment"
+      },
+      {
+        "id": "sirwal.heatResist",
+        "target": "heatResist",
+        "layer": "flat",
+        "value": 900,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 240
+    },
+    "equip": {
+      "slot": "legs",
+      "itemLevel": 23
+    }
+  },
+  {
     "id": "item:slime_gel",
     "kind": "item",
     "schemaVersion": 1,
@@ -27686,6 +29544,45 @@
     "equip": {
       "slot": "feet",
       "itemLevel": 5
+    }
+  },
+  {
+    "id": "item:souwester",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Oilskin Hat",
+    "icon": {
+      "asset": "icon_wardrobe_souwester"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "souwester.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 13,
+        "source": "equipment"
+      },
+      {
+        "id": "souwester.poisonResist",
+        "target": "poisonResist",
+        "layer": "flat",
+        "value": 700,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 69
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 18
     }
   },
   {
@@ -28812,6 +30709,146 @@
     }
   },
   {
+    "id": "item:summer_dress",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Summer Dress",
+    "icon": {
+      "asset": "icon_wardrobe_summer_dress"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "summer_dress.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 13,
+        "source": "equipment"
+      },
+      {
+        "id": "summer_dress.heatResist",
+        "target": "heatResist",
+        "layer": "flat",
+        "value": 400,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 163
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 7
+    }
+  },
+  {
+    "id": "item:summer_shirt",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Striped Shirt",
+    "icon": {
+      "asset": "icon_wardrobe_summer_shirt"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.body"
+    ],
+    "modifiers": [
+      {
+        "id": "summer_shirt.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 12,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 97
+    },
+    "equip": {
+      "slot": "body",
+      "itemLevel": 5
+    }
+  },
+  {
+    "id": "item:summer_shorts",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Short Trousers",
+    "icon": {
+      "asset": "icon_wardrobe_summer_shorts"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.legs"
+    ],
+    "modifiers": [
+      {
+        "id": "summer_shorts.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 8,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 91
+    },
+    "equip": {
+      "slot": "legs",
+      "itemLevel": 5
+    }
+  },
+  {
+    "id": "item:sun_bonnet",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Sun Bonnet",
+    "icon": {
+      "asset": "icon_wardrobe_sun_bonnet"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.head"
+    ],
+    "modifiers": [
+      {
+        "id": "sun_bonnet.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 6,
+        "source": "equipment"
+      },
+      {
+        "id": "sun_bonnet.heatResist",
+        "target": "heatResist",
+        "layer": "flat",
+        "value": 300,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 147
+    },
+    "equip": {
+      "slot": "head",
+      "itemLevel": 8
+    }
+  },
+  {
     "id": "item:sunflower",
     "kind": "item",
     "schemaVersion": 1,
@@ -28846,6 +30883,45 @@
     "economy": {
       "buy": 24,
       "sell": 6
+    }
+  },
+  {
+    "id": "item:swamp_waders",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Swamp Waders",
+    "icon": {
+      "asset": "icon_wardrobe_swamp_waders"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.legs"
+    ],
+    "modifiers": [
+      {
+        "id": "swamp_waders.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 17,
+        "source": "equipment"
+      },
+      {
+        "id": "swamp_waders.poisonResist",
+        "target": "poisonResist",
+        "layer": "flat",
+        "value": 900,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 104
+    },
+    "equip": {
+      "slot": "legs",
+      "itemLevel": 20
     }
   },
   {
@@ -29275,6 +31351,45 @@
     "economy": {
       "buy": 28,
       "sell": 7
+    }
+  },
+  {
+    "id": "item:tool_belt",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tool Belt",
+    "icon": {
+      "asset": "icon_wardrobe_tool_belt"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.cloak"
+    ],
+    "modifiers": [
+      {
+        "id": "tool_belt.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 9,
+        "source": "equipment"
+      },
+      {
+        "id": "tool_belt.workmanship",
+        "target": "toolVigourCost",
+        "layer": "pctAdd",
+        "value": -300,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 159
+    },
+    "equip": {
+      "slot": "cloak",
+      "itemLevel": 14
     }
   },
   {
@@ -30109,6 +32224,45 @@
     }
   },
   {
+    "id": "item:wader_boots",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Tarred Boots",
+    "icon": {
+      "asset": "icon_wardrobe_wader_boots"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.feet"
+    ],
+    "modifiers": [
+      {
+        "id": "wader_boots.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 13,
+        "source": "equipment"
+      },
+      {
+        "id": "wader_boots.poisonResist",
+        "target": "poisonResist",
+        "layer": "flat",
+        "value": 700,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 60
+    },
+    "equip": {
+      "slot": "feet",
+      "itemLevel": 18
+    }
+  },
+  {
     "id": "item:wand_bone",
     "kind": "item",
     "schemaVersion": 1,
@@ -30797,6 +32951,60 @@
     "equip": {
       "slot": "off_hand",
       "itemLevel": 42
+    }
+  },
+  {
+    "id": "item:war_cape",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "War Cape",
+    "icon": {
+      "asset": "icon_wardrobe_war_cape"
+    },
+    "quality": "epic",
+    "maxStack": 1,
+    "tags": [
+      "item.armor",
+      "gear.cloak",
+      "gear.warm"
+    ],
+    "modifiers": [
+      {
+        "id": "war_cape.armor",
+        "target": "armor",
+        "layer": "flat",
+        "value": 8,
+        "source": "equipment"
+      },
+      {
+        "id": "war_cape.coldResist",
+        "target": "coldResist",
+        "layer": "flat",
+        "value": 900,
+        "source": "equipment"
+      },
+      {
+        "id": "war_cape.con",
+        "target": "con",
+        "layer": "flat",
+        "value": 5,
+        "source": "equipment"
+      },
+      {
+        "id": "war_cape.healthRegen",
+        "target": "healthRegen",
+        "layer": "flat",
+        "value": 50,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 1145
+    },
+    "equip": {
+      "slot": "cloak",
+      "itemLevel": 48
     }
   },
   {
@@ -31550,7 +33758,8 @@
     "maxStack": 1,
     "tags": [
       "item.armor",
-      "gear.body"
+      "gear.body",
+      "gear.warm"
     ],
     "modifiers": [
       {

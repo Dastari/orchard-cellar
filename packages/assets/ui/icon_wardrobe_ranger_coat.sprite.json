@@ -1,0 +1,71 @@
+{
+  "name": "icon_wardrobe_ranger_coat",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....000000.....",
+        "..111223333111..",
+        ".14456233377881.",
+        "14495a5337b79881",
+        "14447a5c77b78881",
+        "1494dd5ee7bb8981",
+        "144fdd7ee579f881",
+        ".1ffddd75a67ff1.",
+        ".03f77777a55fg0.",
+        ".0f7aa5ce5hh7f0.",
+        "0fd7ii5ee5ii7bf0",
+        ".1d9777ed7777b1.",
+        ".1d98797d7787b1.",
+        "..191d98d7b171..",
+        "...1.111111.1...",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#0a2430",
+    "1": "#1e0b16",
+    "2": "#86dc58",
+    "3": "#3cb64a",
+    "4": "#e59f68",
+    "5": "#1f0e1c",
+    "6": "#d0a37c",
+    "7": "#2a0f1a",
+    "8": "#a04c36",
+    "9": "#4c1d22",
+    "a": "#7a4a3c",
+    "b": "#73302a",
+    "c": "#fffbcc",
+    "d": "#c97345",
+    "e": "#d4ac40",
+    "f": "#0c3b40",
+    "g": "#1f8f48",
+    "h": "#593030",
+    "i": "#3b1b28"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_ranger_coat.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_ranger_coat.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

@@ -4,6 +4,7 @@ import type { LandRulesContentDefinition } from './land-rules-definition.js';
 import type { MachineContentDefinition } from './machine-definition.js';
 import type { PlaceContentDefinition } from './place-definition.js';
 import type { GuildContentDefinition } from './guild-definition.js';
+import type { DyeContentDefinition } from './dye-definition.js';
 import type { GearSetContentDefinition } from './gear-set-definition.js';
 import type { SpellContentDefinition } from './spell-definition.js';
 import type { SpellTrailContentDefinition } from './spell-trail-definition.js';
@@ -123,6 +124,8 @@ export interface ContentRegistry {
   readonly guilds: ReadonlyMap<string, GuildContentDefinition>;
   /** Clothes that belong together: `gear-sets.ts` reads them. */
   readonly gearSets: ReadonlyMap<string, GearSetContentDefinition>;
+  /** Colours for clothes: `dyeing.ts` reads them. */
+  readonly dyes: ReadonlyMap<string, DyeContentDefinition>;
   readonly contentHash: string;
   /** Temporary Phase-0 parity view. Runtime consumers can migrate one table at
    * a time without maintaining a second authored source. */
@@ -236,6 +239,7 @@ export function buildContentRegistry(
   const places = shown.filter((definition): definition is PlaceContentDefinition => definition.kind === 'place');
   const landRules = shown.filter((definition): definition is LandRulesContentDefinition => definition.kind === 'land_rules');
   const guilds = shown.filter((definition): definition is GuildContentDefinition => definition.kind === 'guild');
+  const dyes = shown.filter((definition): definition is DyeContentDefinition => definition.kind === 'dye');
   const gearSets = shown.filter((definition): definition is GearSetContentDefinition => definition.kind === 'gear_set');
   const registry: ContentRegistry = Object.freeze({
     definitions: new ImmutableMap(sorted.map((definition) => [definition.id, definition] as const)),
@@ -273,6 +277,7 @@ export function buildContentRegistry(
     places: new ImmutableMap(places.map(definition => [definition.id, definition] as const)),
     landRules: new ImmutableMap(landRules.map(definition => [definition.id, definition] as const)),
     guilds: new ImmutableMap(guilds.map(definition => [definition.id, definition] as const)),
+    dyes: new ImmutableMap(dyes.map(definition => [definition.id, definition] as const)),
     gearSets: new ImmutableMap(gearSets.map(definition => [definition.id, definition] as const)),
     contentHash: contentDefinitionsHash(sorted),
     compiled: compiledProjection(items, recipes, processes, shops, crops, creatures, spawns, spaces,

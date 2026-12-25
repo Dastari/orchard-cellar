@@ -1,0 +1,69 @@
+{
+  "name": "icon_wardrobe_summer_dress",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".....0....0.....",
+        "...1120..0311...",
+        "..14520..03561..",
+        "..145220033561..",
+        "..17528339a5b1..",
+        "...1128cc5c11...",
+        "....deeeeeed....",
+        "....dffffffd....",
+        "....0cccccc0....",
+        "...0238333aa0...",
+        "..043689999aa0..",
+        "..023889999aa0..",
+        ".0223889939aaa0.",
+        ".02388399399ag0.",
+        ".000666777bb000.",
+        "....00000000...."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#3e200f",
+    "1": "#332c3e",
+    "2": "#fffbd2",
+    "3": "#f8c84a",
+    "4": "#ffffff",
+    "5": "#574e60",
+    "6": "#f3eee0",
+    "7": "#ddd6c9",
+    "8": "#fff08c",
+    "9": "#d6962a",
+    "a": "#9c6216",
+    "b": "#bbb1ae",
+    "c": "#5e3412",
+    "d": "#2c081c",
+    "e": "#ffa184",
+    "f": "#dc4a42",
+    "g": "#8a8088"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_summer_dress.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_summer_dress.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
