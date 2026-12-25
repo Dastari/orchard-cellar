@@ -82,6 +82,9 @@ import { blowAtLevel, campReturnTiles, eliteInCamp, levelInCamp, levelMeeting, l
 import { abilityOf, clearPatches, enemy_fight, enemy_patch, fightPace, fightTakes, flight, forgetFight, hasPatches, movementProfile, phaseOf, stepAbility, stepPatches, takeTurn, withElite, type FightGround } from './enemy-abilities.js';
 import { clearStatuses, givePlayerStatus, isRooted, isUnseen, showThemself, statusesOf, stepStatuses, wakeUnseen } from './combat-status.js';
 import { enemyHeld, enemyPace, enemySteps, icePaths, moonlitCrop, spell_state, throughWard } from './spell-state.js';
+import { inMist, shotStopped, struckBy } from './spell-guards.js';
+import { isCalm } from './spell-help.js';
+import { drawGoods, tallGrassOn } from './spell-services.js';
 import { npc_doubt, player_cover, roomRadiance, watchTick, type Watch, type WatchedPlace } from './watching.js';
 import { alarmEnemy, atRest, campAhead, enemy_alarm, firstBlow, forgetEverybody, hearBlow, quietStep, watchCamp, type CampMoods, type EnemyMood, type Watcher } from './enemy-watch.js';
 import {
@@ -635,7 +638,7 @@ import {
   type AdminJsonObject,
 } from '@orchard/sim';
 import { runtimeResourceObstacle, runtimeSpaceSurfaceDefinition } from '@orchard/sim';
-import { boatSpeedPermille, characterNumber, closesWayOut, cooperedBatch, movePlayerMounted, regionHasCoast, sailingSkillEffects, visitorInsideGate, windVectorForMode, type CollisionObstacle, type SurvivalBiome } from '@orchard/sim';
+import { boatSpeedPermille, fairWindPercent, characterNumber, closesWayOut, cooperedBatch, movePlayerMounted, regionHasCoast, sailingSkillEffects, spellWorldNumbers, visitorInsideGate, windVectorForMode, type CollisionObstacle, type SurvivalBiome } from '@orchard/sim';
 import { farmingSkillEffects, farmingCropDefinition, farmingHarvestReward, firstHarvestOfDay, runtimeSkillCapabilities, runtimeSkillNodeRank } from '@orchard/sim';
 import { authoredHookApproved, authoredHookRegistrations, type AuthoredHookAuthority } from '@orchard/sim';
 import {
@@ -26094,7 +26097,7 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
       for(const {npc} of members)if(npc!.wanderDirection!=='dormant')updateWorldNpc(ctx,{...npc!,moving:false,wanderDirection:'dormant',authorityTick:tick});
       continue;
     }
-    const targets=players.filter(player=>outdoorInsideCamp(definition,player,2)
+    const targets=players.filter(player=>outdoorInsideCamp(definition,player,2)&&!inMist(ctx.db,player,tick)
       &&combatElevationAt(collision,player.x,player.y)===definition.elevation
       &&outdoorHostileSegment(policy,player,player));
     const reachable=targets.filter(player=>members.some(({npc})=>npc!.health>0&&!combatSegmentObstructed(npc!,player,collision)));
@@ -26339,6 +26342,7 @@ function damageOutdoorEnemy(ctx:WorldReducerContext,npc:WorldNpcRow,attacker:Wor
   if(!outdoorEnemyDamageAllowed(ctx,npc,attacker,attackOrigin))return 0;
   const profile=ctx.db.outdoor_enemy_profile.npcId.find(npc.id)!;
   if(damageCenti<=0)return 0;
+  struckBy(ctx.db,npc.id,ctx.db.player_position.identity.find(attacker),tick,spellWorldNumbers(contentRegistry(ctx)).revealTicks);
   const registry=contentRegistry(ctx),authored=runtimeHearthEnemyDefinition(registry,profile.enemyKind)!;
   const definition=runtimeHearthEncounterDefinition(registry,profile.encounterId)!,watchful=definition.activation==='proximity';
   const rank=rankOf(authored),dealt=levelMeeting(ctx,registry,profile.level,attacker,tick).dealt;
@@ -26481,6 +26485,7 @@ function damageRogueEnemy(
   const member = ctx.db.rogue_run_member.identity.find(attacker);
   if (run === null || member?.runId !== run.id || run.phase !== 'combat'
     || npc.spaceId !== run.spaceId || npc.health === 0) return 0;
+  struckBy(ctx.db, npc.id, ctx.db.player_position.identity.find(attacker), authorityTick, spellWorldNumbers(contentRegistry(ctx)).revealTicks);
   const damage = Math.max(1, Math.ceil(damageCenti / 100));
   const nextHealth = Math.max(0, npc.health - damage);
   const applied = npc.health - nextHealth;
@@ -26729,6 +26734,9 @@ function stepCommittedRogueAttack(
       if(shotObstructed(contact,victim,collision)
         ||(outdoor!==undefined&&(!outdoorHostileSegment(outdoor.policy,contact,victim)
           ||outdoorRecoveryPosition(ctx,outdoor.policy,collision)===null)))continue;
+      if(shotStopped(ctx.db,{npc,flies:attack.pattern==='bolt'||attack.pattern==='burst',from:{x:attack.originX,y:attack.originY},damageCenti:attack.damageCenti},victim,authorityTick)){
+        updated={...updated,hitIdentities:[...updated.hitIdentities,member.identity]};continue;
+      }
       const stats=advancePlayerStats(ctx,member.identity,authorityTick);
       const incoming=resolveDefendedPlayerHit(ctx,member.identity,authorityTick,
         attack.pattern==='pulse'||attack.pattern==='burst'?segment.to:{x:attack.originX,y:attack.originY},
@@ -26792,7 +26800,7 @@ function stepRogueEnemy(
   }
   const players = [...ctx.db.rogue_run_member.by_run.filter(run.id)]
     .map((member) => ctx.db.player_position.identity.find(member.identity))
-    .filter((position) => position !== null && position.spaceId === run.spaceId);
+    .filter((position) => position !== null && position.spaceId === run.spaceId && !inMist(ctx.db, position, authorityTick));
   if (players.length === 0) return;
   const target = players.sort((left, right) => (
     (left!.x - npc.x) ** 2 + (left!.y - npc.y) ** 2
@@ -29542,6 +29550,7 @@ export const stepWorld = spacetimedb.reducer(
         const windMode = sailing === null || sailing.trim === 0 ? 'auto' : ctx.db.world_wind.id.find(0)?.direction ?? 'auto';
         const wind = windVectorForMode(isWindDirectionMode(windMode) ? windMode : 'auto', authorityTick);
         const statuses = mounted ? [] : statusesOf(ctx.db, row, authorityTick);
+        const fairWind = sailing === null ? 0 : fairWindPercent(wildlifeRegistry, ctx.db.player_effect.by_identity.filter(row.identity), authorityTick);
         for (const intent of drained.intents) {
           const nextSprintCost = sprintAbility === null
             ? 0
@@ -29567,7 +29576,7 @@ export const stepWorld = spacetimedb.reducer(
           const { direction: walks, permille: stepPermille } = stepWithStatus(statuses, intent.direction, pacePermille);
           player = mounted
             ? movePlayerMounted(player, intent.direction, movementCollision, mount?.kind,
-              sailing === null ? 1_000 : boatSpeedPermille(sailing, mount?.kind ?? '', wind, intent.direction))
+              sailing === null ? 1_000 : boatSpeedPermille(sailing, mount?.kind ?? '', wind, intent.direction, fairWind))
             : stepPermille !== 1_000
                 ? movePlayerAtSpeedPermille(
                   player, walks, walking, stepPermille,
@@ -30429,6 +30438,7 @@ export const stepWorld = spacetimedb.reducer(
           continue;
         }
         if (!wildlifeActivityNearPlayers(npc.chunkX, npc.chunkY, wildlifePlayerChunks)) continue;
+        if (isCalm(ctx, npc.id, authorityTick)) continue;
         const senses = runtimeWildlifeDefinition(wildlifeRegistry, wildlifeProfile.species)?.senses;
         if (senses !== undefined) {
           const found = watch.look(npc, senses, runtimeWildlifeSleepingAtTick(wildlifeRegistry, wildlifeProfile.species, calendarTick) === true);
@@ -30861,6 +30871,18 @@ const magicServices = {
   questDone: (ctx: WorldReducerContext, identity: WorldReducerContext['sender'], quest: string) => [...ctx.db.player_quest.by_identity.filter(identity)]
     .some(row => (row.questId === quest || `quest:${row.questId}` === quest) && (row.completedTick !== undefined || row.turnedInTick !== undefined)),
   settleProcessorPlaceable, isAuthoredLandmarkPlaceable, haltEnemy, pushEnemy, shakeFruit,
+  /** Loose goods come to a player where nothing stands between; on a farm only to people who may work there. */
+  drawGoods: (ctx: WorldReducerContext, player: PlayerPositionRow, at: { readonly x: number; readonly y: number }, reach: number, most: number, apply: boolean): number => {
+    const farm = homesteadForSpace(ctx, player.spaceId) !== null; let collision: CollisionMap | undefined;
+    return drawGoods(ctx, player, at, reach, most, apply, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, goods =>
+      (!farm || mutableFarmTileAuthorized(ctx, player, Math.floor(goods.x / TILE_SIZE_FIXED), Math.floor(goods.y / TILE_SIZE_FIXED))) && !shotObstructed(goods, player, collision ??= collisionForSpace(ctx, player.spaceId)));
+  },
+  giveEffect: applyOrRefreshPlayerEffect,
+  /** Tall grass of the island, outside the plots of the farms. */
+  tallGrassAt(ctx: WorldReducerContext, spaceId: number, tileX: number, tileY: number): boolean {
+    const map = spaceId === TOPSIDE_SPACE_ID ? liveIslandCollisionRuntime(ctx)?.staticView : undefined;
+    return map !== undefined && tallGrassOn(map, tileX, tileY) && !farmPlotAt(ctx, tileX, tileY);
+  },
   /** Fills storm jars round a point, as far as a workshop stands there. Whoever may put coal in a boiler may do this. */
   chargeJars(ctx: WorldReducerContext, player: PlayerPositionRow, at: { readonly x: number; readonly y: number }, reach: number, { jars, jarTicks }: { readonly jars: number; readonly jarTicks: number }, apply: boolean) {
     const store = serverRailway(ctx, player.spaceId, ctx.db.rail_network.spaceId.find(player.spaceId)?.stateJson)?.workshopStore(player);

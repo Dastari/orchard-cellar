@@ -93,6 +93,7 @@
     "budget": "area",
     "effect": "chain_lightning",
     "sounds": {
+      "charge": "travel_channel",
       "release": "spell_chain_lightning"
     },
     "learn": {
@@ -148,6 +149,7 @@
     "budget": "help",
     "effect": "charge",
     "sounds": {
+      "charge": "travel_channel",
       "impact": "spell_charge"
     },
     "learn": {
@@ -197,6 +199,7 @@
     "budget": "area",
     "effect": "daybreak",
     "sounds": {
+      "charge": "travel_channel",
       "impact": "spell_daybreak"
     },
     "learn": {
@@ -260,6 +263,7 @@
     "budget": "area",
     "effect": "ember_storm",
     "sounds": {
+      "charge": "travel_channel",
       "release": "spell_fire_throw",
       "impact": "spell_ember_storm"
     },
@@ -398,6 +402,7 @@
     "budget": "area",
     "effect": "flame_burst",
     "sounds": {
+      "charge": "travel_channel",
       "release": "spell_fire_throw",
       "impact": "spell_flame_burst"
     },
@@ -459,6 +464,7 @@
     "budget": "area",
     "effect": "flame_wall",
     "sounds": {
+      "charge": "travel_channel",
       "release": "spell_fire_throw",
       "impact": "spell_flame_wall"
     },
@@ -567,6 +573,7 @@
     "budget": "help",
     "effect": "harvest_moon",
     "sounds": {
+      "charge": "travel_hearth_charge",
       "impact": "spell_harvest_moon"
     },
     "learn": {
@@ -644,6 +651,7 @@
     "budget": "help",
     "effect": "ice_path",
     "sounds": {
+      "charge": "travel_channel",
       "impact": "spell_ice_path"
     },
     "learn": {
@@ -780,11 +788,13 @@
     "budget": "heal",
     "effect": "mend",
     "sounds": {
+      "charge": "travel_channel",
       "release": "spell_mend"
     },
     "learn": {
       "skill": "magic_wisp_mend"
-    }
+    },
+    "scroll": "item:mend_scroll"
   },
   {
     "id": "spell:portal",
@@ -869,6 +879,7 @@
     "budget": "help",
     "effect": "quicken",
     "sounds": {
+      "charge": "travel_channel",
       "impact": "spell_grow"
     },
     "learn": {
@@ -949,7 +960,8 @@
     "budget": "help",
     "effect": "rain",
     "sounds": {
-      "release": "wind_gust"
+      "release": "wind_gust",
+      "impact": "spell_grow"
     },
     "learn": {
       "primer": "item:aether_primer"
@@ -1036,6 +1048,7 @@
     "budget": "hold",
     "effect": "root_snare",
     "sounds": {
+      "charge": "travel_channel",
       "impact": "spell_root_snare"
     },
     "learn": {
@@ -1213,6 +1226,7 @@
     "budget": "area",
     "effect": "thunderhead",
     "sounds": {
+      "charge": "travel_channel",
       "release": "spell_spark",
       "impact": "spell_thunderhead"
     },
@@ -1267,7 +1281,8 @@
     },
     "learn": {
       "skill": "magic_wisp_ward"
-    }
+    },
+    "scroll": "item:ward_scroll"
   },
   {
     "id": "spell:wisp",
@@ -1324,11 +1339,670 @@
     "budget": "help",
     "effect": "wisp",
     "sounds": {
-      "release": "ui_confirm"
+      "release": "spell_mend",
+      "impact": "spell_kindle"
     },
     "learn": {
       "primer": "item:aether_primer"
     },
     "scroll": "item:wisp_scroll"
+  },
+  {
+    "id": "spell:warm_breeze",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Warm Breeze",
+    "road": "fire",
+    "order": 150,
+    "icon": "magic_fire_warm_breeze",
+    "spellKind": "boon",
+    "target": {
+      "kind": "self"
+    },
+    "price": {
+      "manaCenti": 1200
+    },
+    "castTicks": 12,
+    "cooldownTicks": 600,
+    "recoveryTicks": 5,
+    "numbers": {
+      "targets": 6,
+      "radiusTiles": 3,
+      "dries": 1
+    },
+    "training": [
+      {
+        "capability": "magic_storm_focused_mind",
+        "ranks": 3,
+        "percent": {
+          "cooldownTicks": -5
+        }
+      }
+    ],
+    "practice": 20,
+    "budget": "help",
+    "effect": "warm_breeze",
+    "sounds": {
+      "charge": "travel_channel",
+      "release": "wind_gust"
+    },
+    "learn": {
+      "primer": "item:wayfarer_charms",
+      "level": 6
+    },
+    "scroll": "item:warm_breeze_scroll"
+  },
+  {
+    "id": "spell:calm",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Calm",
+    "road": "light",
+    "order": 440,
+    "icon": "magic_light_calm",
+    "spellKind": "calm",
+    "target": {
+      "kind": "tile",
+      "range": 128,
+      "prompt": "a creature"
+    },
+    "price": {
+      "manaCenti": 3000
+    },
+    "castTicks": 16,
+    "cooldownTicks": 600,
+    "recoveryTicks": 5,
+    "numbers": {
+      "holdTicks": 160,
+      "targets": 1,
+      "reachPixels": 24,
+      "speed": 14
+    },
+    "training": [],
+    "practice": 25,
+    "budget": "hold",
+    "effect": "calm",
+    "sounds": {
+      "release": "spell_mend",
+      "impact": "spell_ward"
+    },
+    "learn": {
+      "primer": "item:wayfarer_charms",
+      "level": 6
+    },
+    "scroll": "item:calm_scroll"
+  },
+  {
+    "id": "spell:hanging_lantern",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Hanging Lantern",
+    "road": "light",
+    "order": 405,
+    "icon": "magic_light_hanging_lantern",
+    "spellKind": "lantern",
+    "target": {
+      "kind": "tile",
+      "range": 96,
+      "prompt": "where the light should hang"
+    },
+    "price": {
+      "manaCenti": 1000
+    },
+    "castTicks": 8,
+    "cooldownTicks": 60,
+    "recoveryTicks": 5,
+    "numbers": {
+      "durationTicks": 6000,
+      "speed": 10
+    },
+    "training": [],
+    "practice": 20,
+    "budget": "help",
+    "effect": "hanging_lantern",
+    "sounds": {
+      "release": "spell_mend",
+      "impact": "spell_kindle"
+    },
+    "learn": {
+      "primer": "item:lamp_charms",
+      "level": 10
+    },
+    "scroll": "item:lantern_scroll"
+  },
+  {
+    "id": "spell:lift",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Lifting Hand",
+    "road": "storm",
+    "order": 240,
+    "icon": "magic_storm_lift",
+    "spellKind": "lift",
+    "target": {
+      "kind": "tile",
+      "range": 112,
+      "prompt": "loose goods or an enemy"
+    },
+    "price": {
+      "manaCenti": 2200
+    },
+    "castTicks": 16,
+    "cooldownTicks": 240,
+    "recoveryTicks": 5,
+    "numbers": {
+      "holdTicks": 40,
+      "targets": 1,
+      "radiusTiles": 1,
+      "goods": 8
+    },
+    "training": [
+      {
+        "capability": "magic_storm_focused_mind",
+        "ranks": 3,
+        "percent": {
+          "cooldownTicks": -5
+        }
+      }
+    ],
+    "practice": 20,
+    "budget": "hold",
+    "effect": "lift",
+    "sounds": {
+      "charge": "travel_channel",
+      "impact": "wind_gust"
+    },
+    "learn": {
+      "primer": "item:lamp_charms",
+      "level": 10
+    }
+  },
+  {
+    "id": "spell:root_bridge",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Root Bridge",
+    "road": "rain",
+    "order": 335,
+    "icon": "magic_rain_root_bridge",
+    "spellKind": "ice",
+    "target": {
+      "kind": "direction",
+      "range": 112,
+      "prompt": "across the water"
+    },
+    "price": {
+      "manaCenti": 3500,
+      "ingredient": {
+        "item": "item:moon_powder",
+        "casts": 5
+      }
+    },
+    "castTicks": 30,
+    "cooldownTicks": 600,
+    "recoveryTicks": 5,
+    "numbers": {
+      "targets": 7,
+      "durationTicks": 1200
+    },
+    "training": [
+      {
+        "capability": "magic_rain_green_hands",
+        "ranks": 2,
+        "percent": {
+          "manaCenti": -10
+        }
+      }
+    ],
+    "practice": 25,
+    "budget": "help",
+    "effect": "root_bridge",
+    "sounds": {
+      "charge": "travel_channel",
+      "impact": "spell_root_snare"
+    },
+    "learn": {
+      "primer": "item:river_charms",
+      "level": 16
+    },
+    "scroll": "item:root_bridge_scroll"
+  },
+  {
+    "id": "spell:fair_wind",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Fair Wind",
+    "road": "storm",
+    "order": 242,
+    "icon": "magic_storm_fair_wind",
+    "spellKind": "boon",
+    "target": {
+      "kind": "self"
+    },
+    "price": {
+      "manaCenti": 3000,
+      "ingredient": {
+        "item": "item:charged_dust",
+        "casts": 5
+      }
+    },
+    "castTicks": 30,
+    "cooldownTicks": 2400,
+    "recoveryTicks": 5,
+    "numbers": {
+      "targets": 8,
+      "radiusTiles": 4
+    },
+    "training": [
+      {
+        "capability": "magic_storm_focused_mind",
+        "ranks": 3,
+        "percent": {
+          "cooldownTicks": -5
+        }
+      }
+    ],
+    "practice": 25,
+    "budget": "help",
+    "effect": "fair_wind",
+    "sounds": {
+      "charge": "travel_channel",
+      "release": "wind_gust"
+    },
+    "learn": {
+      "primer": "item:river_charms",
+      "level": 16
+    },
+    "scroll": "item:fair_wind_scroll"
+  },
+  {
+    "id": "spell:arrow_shell",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Arrow Shell",
+    "road": "storm",
+    "order": 244,
+    "icon": "magic_storm_arrow_shell",
+    "spellKind": "dome",
+    "target": {
+      "kind": "tile",
+      "range": 96,
+      "prompt": "where the dome should stand"
+    },
+    "price": {
+      "manaCenti": 3000,
+      "ingredient": {
+        "item": "item:storm_glass",
+        "casts": 10
+      }
+    },
+    "castTicks": 14,
+    "cooldownTicks": 600,
+    "recoveryTicks": 5,
+    "numbers": {
+      "reachPixels": 40,
+      "durationTicks": 200,
+      "speed": 14
+    },
+    "training": [
+      {
+        "capability": "magic_storm_focused_mind",
+        "ranks": 3,
+        "percent": {
+          "cooldownTicks": -5
+        }
+      }
+    ],
+    "practice": 25,
+    "budget": "guard",
+    "effect": "arrow_shell",
+    "sounds": {
+      "release": "spell_spark",
+      "impact": "spell_ward"
+    },
+    "learn": {
+      "primer": "item:shelter_charms",
+      "level": 22
+    },
+    "scroll": "item:arrow_shell_scroll"
+  },
+  {
+    "id": "spell:mist_veil",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Mist Veil",
+    "road": "rain",
+    "order": 336,
+    "icon": "magic_rain_mist_veil",
+    "spellKind": "veil",
+    "target": {
+      "kind": "tile",
+      "range": 112,
+      "prompt": "where the mist should lie"
+    },
+    "price": {
+      "manaCenti": 3000,
+      "ingredient": {
+        "item": "item:moon_powder",
+        "casts": 5
+      }
+    },
+    "castTicks": 20,
+    "cooldownTicks": 900,
+    "recoveryTicks": 5,
+    "numbers": {
+      "reachPixels": 48,
+      "durationTicks": 300,
+      "speed": 10
+    },
+    "training": [
+      {
+        "capability": "magic_rain_green_hands",
+        "ranks": 2,
+        "percent": {
+          "manaCenti": -10
+        }
+      }
+    ],
+    "practice": 25,
+    "budget": "help",
+    "effect": "mist_veil",
+    "sounds": {
+      "charge": "travel_channel",
+      "release": "wind_gust"
+    },
+    "learn": {
+      "primer": "item:shelter_charms",
+      "level": 22
+    },
+    "scroll": "item:mist_scroll"
+  },
+  {
+    "id": "spell:stone_skin",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Stone Skin",
+    "road": "rain",
+    "order": 338,
+    "icon": "magic_rain_stone_skin",
+    "spellKind": "guard",
+    "target": {
+      "kind": "friend",
+      "range": 64,
+      "prompt": "a friend, or anywhere for yourself"
+    },
+    "price": {
+      "manaCenti": 2600,
+      "ingredient": {
+        "item": "item:moon_powder",
+        "casts": 10
+      }
+    },
+    "castTicks": 24,
+    "cooldownTicks": 500,
+    "recoveryTicks": 5,
+    "numbers": {
+      "guardPercent": 40,
+      "durationTicks": 200
+    },
+    "training": [
+      {
+        "capability": "magic_rain_green_hands",
+        "ranks": 2,
+        "percent": {
+          "manaCenti": -10
+        }
+      }
+    ],
+    "practice": 25,
+    "budget": "guard",
+    "effect": "stone_skin",
+    "sounds": {
+      "charge": "travel_mark_charge",
+      "release": "spell_root_snare"
+    },
+    "learn": {
+      "primer": "item:shelter_charms",
+      "level": 22
+    }
+  },
+  {
+    "id": "spell:chain_of_light",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Chain of Light",
+    "road": "light",
+    "order": 442,
+    "icon": "magic_light_chain_of_light",
+    "spellKind": "relay",
+    "target": {
+      "kind": "friend",
+      "range": 96,
+      "prompt": "a friend, or anywhere for yourself"
+    },
+    "price": {
+      "manaCenti": 3400,
+      "ingredient": {
+        "item": "item:moon_oil",
+        "casts": 20
+      }
+    },
+    "castTicks": 14,
+    "cooldownTicks": 240,
+    "recoveryTicks": 5,
+    "numbers": {
+      "healCenti": 1500,
+      "jumpCenti": 1000,
+      "targets": 3,
+      "radiusTiles": 4,
+      "lightsFires": 1
+    },
+    "training": [],
+    "practice": 30,
+    "budget": "heal",
+    "effect": "chain_of_light",
+    "sounds": {
+      "charge": "spell_ward",
+      "release": "spell_mend"
+    },
+    "learn": {
+      "primer": "item:mirror_charms",
+      "level": 28
+    }
+  },
+  {
+    "id": "spell:mirror",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Mirror",
+    "road": "light",
+    "order": 444,
+    "icon": "magic_light_mirror",
+    "spellKind": "mirror",
+    "target": {
+      "kind": "friend",
+      "range": 64,
+      "prompt": "a friend, or anywhere for yourself"
+    },
+    "price": {
+      "manaCenti": 3000,
+      "ingredient": {
+        "item": "item:moon_powder",
+        "casts": 10
+      }
+    },
+    "castTicks": 10,
+    "cooldownTicks": 500,
+    "recoveryTicks": 5,
+    "numbers": {
+      "targets": 2,
+      "durationTicks": 200
+    },
+    "training": [],
+    "practice": 30,
+    "budget": "guard",
+    "effect": "mirror",
+    "sounds": {
+      "release": "spell_ward"
+    },
+    "learn": {
+      "primer": "item:mirror_charms",
+      "level": 28
+    }
+  },
+  {
+    "id": "spell:spirit_friend",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Spirit Friend",
+    "road": "rain",
+    "order": 346,
+    "icon": "magic_rain_spirit_friend",
+    "spellKind": "servant",
+    "target": {
+      "kind": "self"
+    },
+    "price": {
+      "manaCenti": 4500,
+      "ingredient": {
+        "item": "item:moon_oil",
+        "casts": 5
+      }
+    },
+    "castTicks": 40,
+    "cooldownTicks": 1200,
+    "recoveryTicks": 5,
+    "numbers": {
+      "damageCenti": 200,
+      "damagePerIntCenti": 12,
+      "strikeEveryTicks": 30,
+      "durationTicks": 600,
+      "radiusTiles": 5
+    },
+    "training": [
+      {
+        "capability": "magic_rain_green_hands",
+        "ranks": 2,
+        "percent": {
+          "manaCenti": -10
+        }
+      }
+    ],
+    "harms": true,
+    "practice": 30,
+    "budget": "servant",
+    "effect": "spirit_friend",
+    "sounds": {
+      "charge": "spell_grow",
+      "release": "spell_mend",
+      "impact": "travel_arrive"
+    },
+    "learn": {
+      "primer": "item:ground_charms",
+      "level": 34
+    }
+  },
+  {
+    "id": "spell:quake",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Quake",
+    "road": "rain",
+    "order": 347,
+    "icon": "magic_rain_quake",
+    "spellKind": "burst",
+    "target": {
+      "kind": "self"
+    },
+    "price": {
+      "manaCenti": 5500,
+      "ingredient": {
+        "item": "item:cinder_heart",
+        "casts": 20
+      }
+    },
+    "castTicks": 44,
+    "cooldownTicks": 700,
+    "recoveryTicks": 12,
+    "numbers": {
+      "damageCenti": 1400,
+      "damagePerIntCenti": 70,
+      "targets": 6,
+      "reachPixels": 72,
+      "pushTiles": 0,
+      "fallTicks": 30,
+      "fells": 1,
+      "shakesFruit": 1
+    },
+    "training": [
+      {
+        "capability": "magic_rain_green_hands",
+        "ranks": 2,
+        "percent": {
+          "manaCenti": -10
+        }
+      }
+    ],
+    "harms": true,
+    "practice": 35,
+    "budget": "area",
+    "effect": "quake",
+    "sounds": {
+      "charge": "travel_hearth_charge",
+      "impact": "spell_thunderclap"
+    },
+    "learn": {
+      "primer": "item:ground_charms",
+      "level": 34
+    }
+  },
+  {
+    "id": "spell:starfall",
+    "kind": "spell",
+    "schemaVersion": 1,
+    "name": "Starfall",
+    "road": "light",
+    "order": 446,
+    "icon": "magic_light_starfall",
+    "spellKind": "storm",
+    "target": {
+      "kind": "tile",
+      "range": 176,
+      "prompt": "the middle of the ring"
+    },
+    "price": {
+      "manaCenti": 7000,
+      "ingredient": {
+        "item": "item:full_moon_draught",
+        "casts": 15
+      }
+    },
+    "castTicks": 50,
+    "cooldownTicks": 900,
+    "recoveryTicks": 12,
+    "numbers": {
+      "damageCenti": 1800,
+      "damagePerIntCenti": 90,
+      "targets": 7,
+      "strikesPerTarget": 3,
+      "strikeEveryTicks": 9,
+      "warnTicks": 14,
+      "reachPixels": 56,
+      "speed": 16
+    },
+    "training": [],
+    "harms": true,
+    "practice": 40,
+    "budget": "area",
+    "effect": "starfall",
+    "sounds": {
+      "charge": "travel_portal_charge",
+      "release": "spell_daybreak",
+      "impact": "spell_harvest_moon"
+    },
+    "learn": {
+      "primer": "item:starfall_book",
+      "level": 42
+    }
   }
 ]

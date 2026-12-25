@@ -390,8 +390,10 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'In the inventory, drag spells between hotbar slots like items. Drag one outside the window to take it off; it stays under Spells. Hover a spell and press 1-0 to place it, or Q to take it off.',
     'A blue slot means too little Mana. A crossed slot means no staff or wand. A grey slot means you have none of the ingredient it needs.',
     'Stronger spells use an ingredient as well as Mana, such as Charged Dust for Frost Shard. One is opened when the spell goes off and lasts for up to 20 casts; the number on the slot counts the casts you have left. A spell that is broken off uses nothing. Hover the slot to read what it needs.',
-    'Firebolt, Summon Rain, Wisp Light, Kindle, Mend, Quicken Growth and Spark need only Mana. In a delve no spell uses an ingredient.',
-    'Press F to read a Wisp Light Scroll. It works once and needs no staff, wand or training.',
+    'Firebolt, Summon Rain, Wisp Light, Kindle, Mend, Quicken Growth, Spark, Warm Breeze, Calm, Hanging Lantern and Lifting Hand need only Mana. In a delve no spell uses an ingredient.',
+    'Seven books of charms teach two or three spells each. Make them yourself and read them like the primer: Charms for the Road at Magic 6, Lamps and Light Hands at 10, and so on up to When Stars Fall at 42. They need no skill points.',
+    'Elements meet: cold freezes a wet enemy, lightning stops one for a moment, and fire runs through tall grass. The grass stands again afterwards, and nothing that belongs to anybody burns.',
+    'Press F to read a scroll. It works once and needs no staff, wand or training.',
     'Earn Magic experience by damaging enemies, watering dry crops and using Wisp Light with a staff or wand. Practice counts once every 15 minutes per target.',
   ], touchEntries: [
     'Select Spark of Aether · Primer on the hotbar and tap F to read it. Your spells take free hotbar slots.',
@@ -399,6 +401,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     'Carry an Ash Wand or Ash Staff anywhere on you. A staff also needs an empty off hand.',
     'Open the inventory and drag spells to and from the hotbar. Blue means too little Mana, a cross means no staff or wand, grey means its ingredient is missing. Magic only works outdoors.',
     'Stronger spells use an ingredient as well as Mana. The number on the slot counts the casts you have left. A spell that is broken off uses nothing.',
+    'Seven books of charms teach more spells, from Magic 6 on. Make them and read them like the primer. Cold freezes a wet enemy, lightning stops one, fire runs through tall grass.',
     'Earn Magic experience from hits, watering dry crops and casting Wisp Light with a staff or wand. Practice counts once every 15 minutes per target.',
   ] },
   { title: 'Delves', entries: [

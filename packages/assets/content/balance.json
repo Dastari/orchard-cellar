@@ -169,6 +169,78 @@
     "description": "The Health of an elite, in thousandths of an ordinary one."
   },
   {
+    "id": "balance:element_freeze_ticks",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "magic",
+    "value": 30,
+    "unit": "count",
+    "description": "World ticks a wet enemy stands frozen when cold magic strikes it."
+  },
+  {
+    "id": "balance:element_jolt_ticks",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "magic",
+    "value": 14,
+    "unit": "count",
+    "description": "World ticks a wet enemy lies when lightning strikes it."
+  },
+  {
+    "id": "balance:element_rest_ticks",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "magic",
+    "value": 200,
+    "unit": "count",
+    "description": "World ticks until the same enemy can be frozen or felled like that again."
+  },
+  {
+    "id": "balance:fair_wind_boat_percent",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "magic",
+    "value": 8,
+    "unit": "count",
+    "description": "How much faster a boat goes with Fair Wind, in percent. A sail gets twice this."
+  },
+  {
+    "id": "balance:grass_fire_damage_centi",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "magic",
+    "value": 100,
+    "unit": "count",
+    "description": "Damage of one bite of fire in tall grass, in hundredths of Health."
+  },
+  {
+    "id": "balance:grass_fire_every_ticks",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "magic",
+    "value": 10,
+    "unit": "count",
+    "description": "World ticks between two bites of fire in tall grass."
+  },
+  {
+    "id": "balance:grass_fire_spread_tiles",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "magic",
+    "value": 1,
+    "unit": "count",
+    "description": "Tiles round the one that caught fire where tall grass burns too."
+  },
+  {
+    "id": "balance:grass_fire_ticks",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "magic",
+    "value": 80,
+    "unit": "count",
+    "description": "World ticks that tall grass burns. It stands unharmed after it."
+  },
+  {
     "id": "balance:grimoire_spell_pages_enabled",
     "kind": "balance",
     "schemaVersion": 1,
@@ -338,6 +410,15 @@
     "value": 2500,
     "unit": "count",
     "description": "The most the blows of an enemy far above do to a player, in thousandths."
+  },
+  {
+    "id": "balance:mist_reveal_ticks",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "magic",
+    "value": 60,
+    "unit": "count",
+    "description": "World ticks that whoever strikes out of a mist can be seen by everybody."
   },
   {
     "id": "balance:residence_construction_v1",

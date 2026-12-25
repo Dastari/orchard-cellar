@@ -244,6 +244,7 @@ export * from './farming-skills.js';
 export * from './protected-places.js';
 export * from './spell-book.js';
 export * from './spell-budget.js';
+export * from './spell-world-numbers.js';
 export * from './fruit-seeds.js';
 export { changeLandTrees, LAND_TREES, type ChangedTrees, type LandTree, type LandTreePicture, type LandTreeStage } from './land-trees.js';
 

@@ -19957,6 +19957,239 @@
     ]
   },
   {
+    "id": "recipe:wayfarer_charms",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:wayfarer_charms",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:leather",
+        "count": 1
+      },
+      {
+        "item": "item:parchment",
+        "count": 2
+      },
+      {
+        "item": "item:ink",
+        "count": 2
+      },
+      {
+        "item": "item:arcane_essence",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "recipe:lamp_charms",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:lamp_charms",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:leather",
+        "count": 1
+      },
+      {
+        "item": "item:parchment",
+        "count": 3
+      },
+      {
+        "item": "item:ink",
+        "count": 2
+      },
+      {
+        "item": "item:arcane_essence",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "recipe:river_charms",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:river_charms",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:leather",
+        "count": 1
+      },
+      {
+        "item": "item:parchment",
+        "count": 4
+      },
+      {
+        "item": "item:ink",
+        "count": 2
+      },
+      {
+        "item": "item:arcane_essence",
+        "count": 4
+      }
+    ]
+  },
+  {
+    "id": "recipe:shelter_charms",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:shelter_charms",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:leather",
+        "count": 1
+      },
+      {
+        "item": "item:parchment",
+        "count": 6
+      },
+      {
+        "item": "item:ink",
+        "count": 2
+      },
+      {
+        "item": "item:arcane_essence",
+        "count": 8
+      },
+      {
+        "item": "item:silver_filigree",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "recipe:mirror_charms",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:mirror_charms",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:leather",
+        "count": 1
+      },
+      {
+        "item": "item:parchment",
+        "count": 8
+      },
+      {
+        "item": "item:ink",
+        "count": 2
+      },
+      {
+        "item": "item:arcane_essence",
+        "count": 12
+      },
+      {
+        "item": "item:cut_topaz",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "recipe:ground_charms",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:ground_charms",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:leather",
+        "count": 1
+      },
+      {
+        "item": "item:parchment",
+        "count": 8
+      },
+      {
+        "item": "item:ink",
+        "count": 2
+      },
+      {
+        "item": "item:arcane_essence",
+        "count": 18
+      },
+      {
+        "item": "item:cut_emerald",
+        "count": 3
+      }
+    ]
+  },
+  {
+    "id": "recipe:starfall_book",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:starfall_book",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:leather",
+        "count": 1
+      },
+      {
+        "item": "item:parchment",
+        "count": 10
+      },
+      {
+        "item": "item:ink",
+        "count": 2
+      },
+      {
+        "item": "item:arcane_essence",
+        "count": 24
+      },
+      {
+        "item": "item:cut_amethyst",
+        "count": 4
+      }
+    ]
+  },
+  {
     "id": "recipe:spell_pouch",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -21370,6 +21603,249 @@
       [
         "item:fiber"
       ]
+    ]
+  },
+  {
+    "id": "recipe:warm_breeze_scroll",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:warm_breeze_scroll",
+      "count": 3
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:paper",
+        "count": 3
+      },
+      {
+        "item": "item:ink",
+        "count": 1
+      },
+      {
+        "item": "item:ember_essence",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "recipe:calm_scroll",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:calm_scroll",
+      "count": 3
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:paper",
+        "count": 3
+      },
+      {
+        "item": "item:ink",
+        "count": 1
+      },
+      {
+        "item": "item:arcane_essence",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "recipe:lantern_scroll",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:lantern_scroll",
+      "count": 3
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:paper",
+        "count": 3
+      },
+      {
+        "item": "item:ink",
+        "count": 1
+      },
+      {
+        "item": "item:ember_essence",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "recipe:root_bridge_scroll",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:root_bridge_scroll",
+      "count": 3
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:paper",
+        "count": 3
+      },
+      {
+        "item": "item:ink",
+        "count": 1
+      },
+      {
+        "item": "item:moon_powder",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "recipe:fair_wind_scroll",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:fair_wind_scroll",
+      "count": 3
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:paper",
+        "count": 3
+      },
+      {
+        "item": "item:ink",
+        "count": 1
+      },
+      {
+        "item": "item:charged_dust",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "recipe:arrow_shell_scroll",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:arrow_shell_scroll",
+      "count": 3
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:paper",
+        "count": 3
+      },
+      {
+        "item": "item:ink",
+        "count": 1
+      },
+      {
+        "item": "item:storm_glass",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "recipe:mist_scroll",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:mist_scroll",
+      "count": 3
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:paper",
+        "count": 3
+      },
+      {
+        "item": "item:ink",
+        "count": 1
+      },
+      {
+        "item": "item:moon_powder",
+        "count": 2
+      }
+    ]
+  },
+  {
+    "id": "recipe:mend_scroll",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:mend_scroll",
+      "count": 3
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:paper",
+        "count": 3
+      },
+      {
+        "item": "item:ink",
+        "count": 1
+      },
+      {
+        "item": "item:arcane_essence",
+        "count": 1
+      }
+    ]
+  },
+  {
+    "id": "recipe:ward_scroll",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:ward_scroll",
+      "count": 3
+    },
+    "stationRequirement": {
+      "objectTag": "station.bookbinding"
+    },
+    "recipeKind": "shapeless",
+    "inputs": [
+      {
+        "item": "item:paper",
+        "count": 3
+      },
+      {
+        "item": "item:ink",
+        "count": 1
+      },
+      {
+        "item": "item:arcane_essence",
+        "count": 1
+      }
     ]
   },
   {

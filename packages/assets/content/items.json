@@ -5,7 +5,7 @@
     "schemaVersion": 1,
     "displayName": "Spark of Aether · Primer",
     "icon": {
-      "asset": "icon_craft_fiber"
+      "asset": "icon_spells_aether_primer"
     },
     "maxStack": 99,
     "tags": [
@@ -3994,7 +3994,7 @@
     "schemaVersion": 1,
     "displayName": "The First Light",
     "icon": {
-      "asset": "icon_cf_marlow_book"
+      "asset": "icon_spells_daybreak_book"
     },
     "quality": "rare",
     "maxStack": 1,
@@ -5084,7 +5084,7 @@
     "schemaVersion": 1,
     "displayName": "The Standing Flame",
     "icon": {
-      "asset": "icon_cf_marlow_book"
+      "asset": "icon_spells_flame_wall_book"
     },
     "quality": "rare",
     "maxStack": 1,
@@ -28757,12 +28757,143 @@
     "schemaVersion": 1,
     "displayName": "Of Black Clouds",
     "icon": {
-      "asset": "icon_cf_marlow_book"
+      "asset": "icon_spells_thunderhead_book"
     },
     "quality": "rare",
     "maxStack": 1,
     "tags": [
       "item.document"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    }
+  },
+  {
+    "id": "item:wayfarer_charms",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Charms for the Road",
+    "icon": {
+      "asset": "icon_spells_wayfarer_charms"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    }
+  },
+  {
+    "id": "item:lamp_charms",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Lamps and Light Hands",
+    "icon": {
+      "asset": "icon_spells_lamp_charms"
+    },
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    }
+  },
+  {
+    "id": "item:river_charms",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Roots and Sails",
+    "icon": {
+      "asset": "icon_spells_river_charms"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    }
+  },
+  {
+    "id": "item:shelter_charms",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Four Walls of Air",
+    "icon": {
+      "asset": "icon_spells_shelter_charms"
+    },
+    "quality": "uncommon",
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    }
+  },
+  {
+    "id": "item:mirror_charms",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Light Returned",
+    "icon": {
+      "asset": "icon_spells_mirror_charms"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    }
+  },
+  {
+    "id": "item:ground_charms",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "The Ground Awake",
+    "icon": {
+      "asset": "icon_spells_ground_charms"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 0
+    }
+  },
+  {
+    "id": "item:starfall_book",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "When Stars Fall",
+    "icon": {
+      "asset": "icon_spells_starfall_book"
+    },
+    "quality": "rare",
+    "maxStack": 1,
+    "tags": [
+      "item.document",
+      "item.crafted"
     ],
     "economy": {
       "buy": null,
@@ -30295,7 +30426,7 @@
     "schemaVersion": 1,
     "displayName": "Wisp Light Scroll",
     "icon": {
-      "asset": "item_cf_crop_sunflower"
+      "asset": "icon_spells_wisp_scroll"
     },
     "maxStack": 99,
     "tags": [
@@ -30304,6 +30435,168 @@
     "economy": {
       "buy": null,
       "sell": 1
+    }
+  },
+  {
+    "id": "item:warm_breeze_scroll",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Warm Breeze Scroll",
+    "icon": {
+      "asset": "icon_spells_warm_breeze_scroll"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "magic.scroll"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 11
+    }
+  },
+  {
+    "id": "item:calm_scroll",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Calm Scroll",
+    "icon": {
+      "asset": "icon_spells_calm_scroll"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "magic.scroll"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 11
+    }
+  },
+  {
+    "id": "item:lantern_scroll",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Hanging Lantern Scroll",
+    "icon": {
+      "asset": "icon_spells_lantern_scroll"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "magic.scroll"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 11
+    }
+  },
+  {
+    "id": "item:root_bridge_scroll",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Root Bridge Scroll",
+    "icon": {
+      "asset": "icon_spells_root_bridge_scroll"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "magic.scroll"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 16
+    }
+  },
+  {
+    "id": "item:fair_wind_scroll",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Fair Wind Scroll",
+    "icon": {
+      "asset": "icon_spells_fair_wind_scroll"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "magic.scroll"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 16
+    }
+  },
+  {
+    "id": "item:arrow_shell_scroll",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Arrow Shell Scroll",
+    "icon": {
+      "asset": "icon_spells_arrow_shell_scroll"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "magic.scroll"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 20
+    }
+  },
+  {
+    "id": "item:mist_scroll",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Mist Veil Scroll",
+    "icon": {
+      "asset": "icon_spells_mist_scroll"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "magic.scroll"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 16
+    }
+  },
+  {
+    "id": "item:mend_scroll",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Mend Scroll",
+    "icon": {
+      "asset": "icon_spells_mend_scroll"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "magic.scroll"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 11
+    }
+  },
+  {
+    "id": "item:ward_scroll",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Ward Scroll",
+    "icon": {
+      "asset": "icon_spells_ward_scroll"
+    },
+    "maxStack": 20,
+    "tags": [
+      "item.crafted",
+      "magic.scroll"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 11
     }
   },
   {
