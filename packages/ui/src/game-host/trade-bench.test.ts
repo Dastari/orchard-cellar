@@ -6,6 +6,7 @@ import { registryWithTestGrimoire, TEST_GRIMOIRE_CHAPTER_KIND, TEST_GRIMOIRE_TRA
 import { uiTestArt, uiTestAsset, useUiTestDetailArt } from '../kit/lab/testing/art.js';
 import { newHotPiece, type HotPiece } from '@orchard/sim/smithing';
 import type { UiKitArt } from '../kit/components/art.js';
+import { vatPlaceViews } from './bench-work.js';
 import { TradeBenchWindow, tradeBenchPieces, type TradeBenchFacts } from './trade-bench.js';
 
 const registry = bootstrapContentRegistry(), DESKTOP = { width: 640, height: 400, touch: false }, PHONE = { width: 390, height: 780, touch: true };
@@ -64,6 +65,22 @@ describe('what a trade bench offers', () => {
   });
 });
 
+describe('stars on the work of a trade', () => {
+  const master = Object.fromEntries([...registry.skillTrees.values()].flatMap((tree) => tree.nodes).filter((node) => node.specialization === 'leather').map((node) => [node.id, node.maxRank]));
+  const goods = [['leather', 4], ['buckle', 2], ['wool_cloth', 1], ['beam', 1]].map(([itemKind, quantity]) => ({ itemKind: itemKind as string, quantity: quantity as number, ...(itemKind === 'beam' || itemKind === 'buckle' ? {} : { label: '3' }) }));
+  const saddle = (ranks: Readonly<Record<string, number>>, carried = goods) => tradeBenchPieces(facts(carried, { station: 'saddler', title: 'Saddler\u2019s Bench', ranks })).find(({ id }) => id === 'saddle')!;
+  it('are shown before the work begins', () => {
+    expect(saddle(master).output.label).toBe('5'); expect(saddle(master).gives).toContain('5 of 5 stars');
+    expect(saddle({}).gives).toContain('2 of 5 stars');
+    const plain = saddle({}, goods.map(({ itemKind, quantity }) => ({ itemKind, quantity })));
+    expect(plain.output.label).toBeUndefined(); expect(plain.gives.some((line) => line.includes('stars'))).toBe(false);
+  });
+  it('are shown on a hide in the vat', () => {
+    const views = (ranks: Readonly<Record<string, number>>) => vatPlaceViews(registry, 'tanning_vat', ranks, [{ since: 1_000, liquor: 4 }, { since: 0, liquor: 0 }], 1_000n + 72_000n);
+    expect(views(master)[0]).toMatchObject({ name: 'Sole Leather', stack: { label: '3' } }); expect(views({})[0]!.stack!.label).toBeUndefined(); expect(views(master)[1]!.stack).toBeNull();
+  });
+});
+
 describe('the Bread Oven', () => {
   const larder = [['dough', 3], ['cooked_beef', 1], ['potato', 6], ['carrot', 4], ['onion', 5], ['wood', 9], ['parsley', 2], ['cooked_fish', 4]].map(([itemKind, quantity]) => ({ itemKind: itemKind as string, quantity: quantity as number }));
   it('says what each dish does for you, how long, and that one meal counts at a time', () => {
@@ -73,6 +90,11 @@ describe('the Bread Oven', () => {
     expect(dishes[2]!.line).toBe('+8% max health');
     expect(dishes[0]!.line).toBe('+2 luck with the fishing rod');
     expect(dishes[2]!.gives).toEqual(['+8% max health', 'Lasts 60 minutes', 'One meal at a time']);
+  });
+
+  it('shows the stars that the finest goods in the bag give', () => {
+    const fine = larder.map((stack) => ({ ...stack, label: '4' })), stew = tradeBenchPieces(facts(fine, { station: 'oven', title: 'Bread Oven' })).find(({ id }) => id === 'hearty_stew')!;
+    expect(stew.output.label).toBe('4'); expect(stew.line).toBe('4 of 5 stars'); expect(stew.gives).toContain('+17% max health');
   });
 
   // A picture for review: DESIGN_RENDER=1 DESIGN_RENDER_OUT=<dir> npx vitest run packages/ui/src/game-host/trade-bench.test.ts

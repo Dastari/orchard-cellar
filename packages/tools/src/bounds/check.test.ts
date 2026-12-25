@@ -58,6 +58,12 @@ describe('object ground areas', () => {
     expect(hangProblems('tree_cf_apple_mature', { ...apple, hang: { ...apple.hang, base: [...points.slice(0, 5), [27, -62]] } }, pictures)).toHaveLength(1);
     expect(hangProblems('tree_cf_apple_mature', { ...apple, hang: { ...apple.hang, base: points.slice(0, 5) } }, pictures)).toHaveLength(1);
   });
+  it('lets grapes hang out under the leaves of a vine, but not off it', () => {
+    const pictures = new SpritePixels(), vine = objectBounds('vine_red')!, points = vine.hang!['full']!;
+    expect(hangProblems('vine_red', vine, pictures)).toEqual([]);
+    expect(hangProblems('vine_red', { ...vine, hang: { ...vine.hang, full: [...points.slice(0, 5), [17, -2]] } }, pictures)).toHaveLength(1);
+    expect(hangProblems('vine_red', { ...vine, hang: { full: points } }, pictures)).toHaveLength(1);
+  });
   it('wants leaves in front of everybody who stands in a plant', () => {
     const plant = (left: number, top: number, right: number, bottom: number) => ({ plant: 'bush', area: [left, top, right, bottom] }) as const;
     const half: DrawnFoot = { left: -20, right: 20, bottom: 0, body: { left: -24, top: -20, right: 24, bottom: 0 } };

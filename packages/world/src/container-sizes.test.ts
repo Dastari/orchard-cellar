@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type * as sim from '@orchard/sim';
 import { alice, bob, CHEST, FURNACE, storageWorld, type Stack } from './storage-world.fixture.js';
-vi.mock('spacetimedb/server', () => ({ SenderError: Error }));
+vi.mock('spacetimedb/server', async () => ({ ...await import('spacetimedb'), SenderError: Error }));
 
 /** The sizes and tags of storage inside storage (Craft-D5) on the server: every way into a container asks the rule,
  * and whatever it refuses changes nothing. What is allowed is in `filled-containers.test.ts`. */

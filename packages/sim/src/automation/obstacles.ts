@@ -13,7 +13,7 @@ export function machineAnchor(p: Placed, catalogue: MachineCatalogue) {
     bottom: (p.tileY + Math.max(...cells.map((cell) => cell.y)) + 1) * 16,
   };
 }
-/** Where a machine stands on the ground. Null for what lies on it, such as belts and shafts. */
+/** Where a machine stands on the ground. Null for what lies on it, such as belts, shafts and pipes. */
 export function machineBounds(p: Placed, catalogue: MachineCatalogue): ObjectBounds | null {
   const drawing = standingDrawing(p, catalogue);
   return drawing === null ? null : objectBounds(drawing);
@@ -25,7 +25,7 @@ function standingDrawing(p: Placed, catalogue: MachineCatalogue): string | null 
 }
 /**
  * What the machines of a workshop block, for everybody: the server and the client's prediction both add these boxes to
- * their ground. Belts, shafts, splitters and mergers are stepped over. Any other machine without an entry in the
+ * their ground. Belts, shafts, pipes, splitters and mergers are stepped over. Any other machine without an entry in the
  * object bounds blocks its whole floor, so that new content never opens a passage through a machine.
  */
 export function machineObstacles(machines: readonly Pick<Machine, 'kind' | 'tileX' | 'tileY' | 'direction' | 'end'>[], catalogue: MachineCatalogue): CollisionObstacle[] {
@@ -37,7 +37,7 @@ export function machineObstacles(machines: readonly Pick<Machine, 'kind' | 'tile
       return footObstacles(objectBounds(drawing)!.feet, (middle - 8) / 16, bottom / 16 - 1, LOW_OBJECTS.has(drawing));
     }
     const spec = catalogue.machines.get(m.kind);
-    if ((spec?.engine.type === 'belt' || spec?.engine.type === 'shaft') && !spec.span) return [];
+    if (spec && ['belt', 'shaft', 'pipe'].includes(spec.engine.type) && (!spec.span || spec.span.kind === 'bridge')) return [];
     return (spec?.at[m.direction].cells ?? [{ x: 0, y: 0, water: false }]).filter(({ water }) => !water)
       .map(({ x, y }) => tileObstacle(m.tileX + x, m.tileY + y));
   });

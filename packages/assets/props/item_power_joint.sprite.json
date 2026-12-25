@@ -1,0 +1,73 @@
+{
+  "name": "item_power_joint",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "......a73a......",
+        "..000077330000..",
+        ".0d2221731222d0.",
+        ".02222111122250.",
+        ".02212161291250.",
+        ".02266666991c10.",
+        "a71116444911cc0.",
+        "33f6647g3484ccce",
+        "33f664g3i484bbbe",
+        "a31119444811bb0.",
+        ".02299988881b10.",
+        ".0221h181281250.",
+        ".02222111122250.",
+        ".0d555173155550.",
+        "..000077330000..",
+        "......a73a......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#160916",
+    "1": "#1e0d1c",
+    "2": "#763f38",
+    "3": "#62677f",
+    "4": "#3d1426",
+    "5": "#381a28",
+    "6": "#fff6e2",
+    "7": "#eef0ee",
+    "8": "#b04a30",
+    "9": "#f7ab6a",
+    "a": "#120f1f",
+    "b": "#ffcb3a",
+    "c": "#fffbe0",
+    "d": "#bd7d58",
+    "e": "#3a1018",
+    "f": "#17162a",
+    "g": "#8b91a1",
+    "h": "#552a30",
+    "i": "#44475f"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_power_joint.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_power_joint.hd2.png"
+}

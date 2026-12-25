@@ -1,5 +1,203 @@
 [
   {
+    "id": "machine:barrel_filler",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Barrel Filler",
+    "description": "Fills barrels with what comes through the pipe",
+    "order": 180,
+    "cost": [
+      {
+        "item": "item:beam",
+        "count": 2
+      },
+      {
+        "item": "item:copper_plate",
+        "count": 2
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 1
+      }
+    ],
+    "facings": [
+      "east"
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 0,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": -1,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 1,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      },
+      {
+        "side": "north",
+        "x": 0,
+        "y": -1,
+        "flow": "in",
+        "medium": "liquid"
+      },
+      {
+        "side": "south",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "liquid"
+      },
+      {
+        "side": "north",
+        "x": 1,
+        "y": -1,
+        "flow": "in",
+        "medium": "liquid"
+      },
+      {
+        "side": "south",
+        "x": 1,
+        "y": 0,
+        "flow": "in",
+        "medium": "liquid"
+      }
+    ],
+    "shaft": {
+      "ports": [
+        {
+          "side": "west",
+          "x": 0,
+          "y": -1,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 1,
+          "y": -1,
+          "flow": "out"
+        }
+      ],
+      "through": true
+    },
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 16
+      },
+      {
+        "role": "input",
+        "medium": "liquid",
+        "room": 20
+      },
+      {
+        "role": "output",
+        "medium": "item",
+        "room": 16
+      }
+    ],
+    "engine": {
+      "type": "process",
+      "stationTag": "station.barrel_filler",
+      "speedPermille": 1000,
+      "defaultProcess": "process:fill_barrel_of_water"
+    },
+    "power": {
+      "need": 2
+    },
+    "look": {
+      "asset": "automation_barrel_filler",
+      "icon": "item_barrel_filler"
+    }
+  },
+  {
+    "id": "machine:belt_bridge",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Belt Bridge",
+    "description": "Takes goods over a belt, a shaft or a pipe that crosses",
+    "order": 105,
+    "cost": [
+      {
+        "item": "item:plank",
+        "count": 4
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 1
+      }
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 0,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 1
+      }
+    ],
+    "span": {
+      "kind": "bridge",
+      "reach": 1
+    },
+    "engine": {
+      "type": "belt",
+      "travelTicks": 8
+    },
+    "look": {
+      "asset": "automation_belt_bridge",
+      "icon": "item_belt_bridge"
+    }
+  },
+  {
     "id": "machine:belt_corner",
     "kind": "machine",
     "schemaVersion": 1,
@@ -438,6 +636,137 @@
     }
   },
   {
+    "id": "machine:clutch",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Clutch",
+    "description": "A shaft that can be turned off",
+    "order": 64,
+    "cost": [
+      {
+        "item": "item:plank",
+        "count": 2
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 1
+      }
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      }
+    ],
+    "ports": [],
+    "shaft": {
+      "ports": [
+        {
+          "side": "west",
+          "x": 0,
+          "y": 0,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 0,
+          "y": 0,
+          "flow": "out"
+        }
+      ]
+    },
+    "stores": [],
+    "engine": {
+      "type": "shaft",
+      "speed": 1
+    },
+    "look": {
+      "asset": "automation_clutch",
+      "icon": "item_clutch"
+    }
+  },
+  {
+    "id": "machine:crane_arm",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Crane Arm",
+    "description": "Takes goods out of what is behind it and puts them into what is in front",
+    "order": 128,
+    "cost": [
+      {
+        "item": "item:iron_bar",
+        "count": 2
+      },
+      {
+        "item": "item:copper_plate",
+        "count": 1
+      },
+      {
+        "item": "item:rope",
+        "count": 1
+      }
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 0,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "shaft": {
+      "ports": [
+        {
+          "side": "north",
+          "x": 0,
+          "y": 0,
+          "flow": "in"
+        },
+        {
+          "side": "south",
+          "x": 0,
+          "y": 0,
+          "flow": "in"
+        }
+      ]
+    },
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 1
+      }
+    ],
+    "engine": {
+      "type": "belt",
+      "travelTicks": 24,
+      "grabs": true
+    },
+    "power": {
+      "need": 2
+    },
+    "look": {
+      "asset": "automation_crane_arm",
+      "icon": "item_crane_arm"
+    }
+  },
+  {
     "id": "machine:crusher",
     "kind": "machine",
     "schemaVersion": 1,
@@ -530,6 +859,146 @@
     }
   },
   {
+    "id": "machine:essence_still",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Essence Still",
+    "description": "Draws the essence out of herbs, with water",
+    "order": 178,
+    "cost": [
+      {
+        "item": "item:copper_plate",
+        "count": 4
+      },
+      {
+        "item": "item:glass_tube",
+        "count": 4
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 2
+      }
+    ],
+    "facings": [
+      "east"
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 2,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 0,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 2,
+        "y": -1,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "north",
+        "x": 0,
+        "y": -1,
+        "flow": "in",
+        "medium": "liquid"
+      },
+      {
+        "side": "south",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "liquid"
+      },
+      {
+        "side": "north",
+        "x": 2,
+        "y": -1,
+        "flow": "out",
+        "medium": "liquid"
+      },
+      {
+        "side": "south",
+        "x": 2,
+        "y": 0,
+        "flow": "out",
+        "medium": "liquid"
+      }
+    ],
+    "shaft": {
+      "ports": [
+        {
+          "side": "west",
+          "x": 0,
+          "y": -1,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 2,
+          "y": -1,
+          "flow": "out"
+        }
+      ],
+      "through": true
+    },
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 32
+      },
+      {
+        "role": "input",
+        "medium": "liquid",
+        "room": 20
+      },
+      {
+        "role": "output",
+        "medium": "liquid",
+        "room": 20
+      }
+    ],
+    "engine": {
+      "type": "process",
+      "stationTag": "station.still",
+      "speedPermille": 1000
+    },
+    "power": {
+      "need": 8
+    },
+    "look": {
+      "asset": "automation_essence_still",
+      "icon": "item_still"
+    }
+  },
+  {
     "id": "machine:gearbox",
     "kind": "machine",
     "schemaVersion": 1,
@@ -586,6 +1055,53 @@
     "engine": {
       "type": "shaft",
       "speed": 2
+    }
+  },
+  {
+    "id": "machine:hand_crank",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Hand Crank",
+    "description": "Turns a shaft for as long as somebody keeps it going",
+    "order": 15,
+    "cost": [
+      {
+        "item": "item:wood",
+        "count": 4
+      },
+      {
+        "item": "item:rope",
+        "count": 1
+      }
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      }
+    ],
+    "ports": [],
+    "shaft": {
+      "ports": [
+        {
+          "side": "east",
+          "x": 0,
+          "y": 0,
+          "flow": "out"
+        }
+      ]
+    },
+    "stores": [],
+    "engine": {
+      "type": "hand_crank",
+      "gives": 2,
+      "strokeTicks": 40,
+      "holdsTicks": 1200
+    },
+    "look": {
+      "asset": "automation_hand_crank",
+      "icon": "item_hand_crank"
     }
   },
   {
@@ -736,6 +1252,352 @@
     "look": {
       "asset": "automation_hopper",
       "icon": "automation_hopper_icon"
+    }
+  },
+  {
+    "id": "machine:horse_walk",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Horse Walk",
+    "description": "A horse walks in a round and turns a shaft. It wants its feed",
+    "order": 24,
+    "cost": [
+      {
+        "item": "item:beam",
+        "count": 6
+      },
+      {
+        "item": "item:cut_stone",
+        "count": 8
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 2
+      },
+      {
+        "item": "item:rope",
+        "count": 2
+      }
+    ],
+    "facings": [
+      "east"
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": -1,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": -1,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 0,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": -1,
+        "y": -2,
+        "ground": "floor"
+      },
+      {
+        "x": 0,
+        "y": -2,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": -2,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": -1,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 1,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "west",
+        "x": -1,
+        "y": -1,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 1,
+        "y": -1,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "north",
+        "x": 0,
+        "y": -2,
+        "flow": "in",
+        "medium": "item"
+      }
+    ],
+    "shaft": {
+      "ports": [
+        {
+          "side": "south",
+          "x": 0,
+          "y": 0,
+          "flow": "out"
+        }
+      ]
+    },
+    "stores": [
+      {
+        "role": "fuel",
+        "medium": "item",
+        "room": 32
+      }
+    ],
+    "engine": {
+      "type": "horse_walk",
+      "gives": 8
+    },
+    "fuel": {
+      "accepts": [
+        "item:apple",
+        "item:carrot",
+        "item:corn",
+        "item:wheat"
+      ],
+      "burnPermille": 250
+    },
+    "look": {
+      "asset": "automation_horse_walk",
+      "icon": "item_horse_walk"
+    }
+  },
+  {
+    "id": "machine:juice_press",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Juice Press",
+    "description": "Presses fruit into juice and sunflowers into oil",
+    "order": 176,
+    "cost": [
+      {
+        "item": "item:plank",
+        "count": 8
+      },
+      {
+        "item": "item:beam",
+        "count": 4
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 2
+      }
+    ],
+    "facings": [
+      "east"
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 0,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": -1,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "north",
+        "x": 1,
+        "y": -1,
+        "flow": "out",
+        "medium": "liquid"
+      },
+      {
+        "side": "south",
+        "x": 1,
+        "y": 0,
+        "flow": "out",
+        "medium": "liquid"
+      }
+    ],
+    "shaft": {
+      "ports": [
+        {
+          "side": "west",
+          "x": 0,
+          "y": -1,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 1,
+          "y": -1,
+          "flow": "out"
+        }
+      ],
+      "through": true
+    },
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 32
+      },
+      {
+        "role": "output",
+        "medium": "liquid",
+        "room": 20
+      }
+    ],
+    "engine": {
+      "type": "process",
+      "stationTag": "station.juice_press",
+      "speedPermille": 1000
+    },
+    "power": {
+      "need": 8
+    },
+    "look": {
+      "asset": "automation_juice_press",
+      "icon": "item_power_press"
+    }
+  },
+  {
+    "id": "machine:liquid_tank",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Tank",
+    "description": "Holds one liquid and lets it out on the right",
+    "order": 174,
+    "cost": [
+      {
+        "item": "item:plank",
+        "count": 8
+      },
+      {
+        "item": "item:copper_plate",
+        "count": 4
+      }
+    ],
+    "facings": [
+      "east"
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 0,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": -1,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "liquid"
+      },
+      {
+        "side": "north",
+        "x": 0,
+        "y": -1,
+        "flow": "in",
+        "medium": "liquid"
+      },
+      {
+        "side": "south",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "liquid"
+      },
+      {
+        "side": "east",
+        "x": 1,
+        "y": 0,
+        "flow": "out",
+        "medium": "liquid"
+      }
+    ],
+    "stores": [
+      {
+        "role": "input",
+        "medium": "liquid",
+        "room": 80
+      }
+    ],
+    "engine": {
+      "type": "store",
+      "passesOn": true
+    },
+    "look": {
+      "asset": "automation_liquid_tank",
+      "icon": "item_liquid_tank"
     }
   },
   {
@@ -971,6 +1833,426 @@
     },
     "power": {
       "need": 8
+    }
+  },
+  {
+    "id": "machine:millstone",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Millstone",
+    "description": "Grinds grain into flour",
+    "order": 72,
+    "cost": [
+      {
+        "item": "item:cut_stone",
+        "count": 8
+      },
+      {
+        "item": "item:beam",
+        "count": 4
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 2
+      }
+    ],
+    "facings": [
+      "east"
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 0,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": -1,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 1,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "shaft": {
+      "ports": [
+        {
+          "side": "west",
+          "x": 0,
+          "y": -1,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 1,
+          "y": -1,
+          "flow": "out"
+        }
+      ],
+      "through": true
+    },
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 32
+      },
+      {
+        "role": "output",
+        "medium": "item",
+        "room": 32
+      }
+    ],
+    "engine": {
+      "type": "process",
+      "stationTag": "station.mill",
+      "speedPermille": 1000,
+      "defaultProcess": "process:grind_flour"
+    },
+    "power": {
+      "need": 8
+    },
+    "look": {
+      "asset": "automation_millstone",
+      "icon": "item_millstone"
+    }
+  },
+  {
+    "id": "machine:packing_table",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Packing Table",
+    "description": "Packs goods into sacks and crates",
+    "order": 74,
+    "cost": [
+      {
+        "item": "item:plank",
+        "count": 12
+      },
+      {
+        "item": "item:beam",
+        "count": 2
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 2
+      }
+    ],
+    "facings": [
+      "east"
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 0,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": -1,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 1,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "shaft": {
+      "ports": [
+        {
+          "side": "west",
+          "x": 0,
+          "y": -1,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 1,
+          "y": -1,
+          "flow": "out"
+        }
+      ],
+      "through": true
+    },
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 96
+      },
+      {
+        "role": "output",
+        "medium": "item",
+        "room": 16
+      }
+    ],
+    "engine": {
+      "type": "process",
+      "stationTag": "station.packer",
+      "speedPermille": 1000,
+      "defaultProcess": "process:pack_flour_sack"
+    },
+    "power": {
+      "need": 4
+    },
+    "look": {
+      "asset": "automation_packing_table",
+      "icon": "item_packing_table"
+    }
+  },
+  {
+    "id": "machine:pipe",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Pipe",
+    "description": "Carries one liquid, for no more than twenty-four pipes",
+    "order": 172,
+    "cost": [
+      {
+        "item": "item:copper_bar",
+        "count": 1
+      }
+    ],
+    "facings": [
+      "east"
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "north",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "liquid"
+      },
+      {
+        "side": "north",
+        "x": 0,
+        "y": 0,
+        "flow": "out",
+        "medium": "liquid"
+      },
+      {
+        "side": "east",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "liquid"
+      },
+      {
+        "side": "east",
+        "x": 0,
+        "y": 0,
+        "flow": "out",
+        "medium": "liquid"
+      },
+      {
+        "side": "south",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "liquid"
+      },
+      {
+        "side": "south",
+        "x": 0,
+        "y": 0,
+        "flow": "out",
+        "medium": "liquid"
+      },
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "liquid"
+      },
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "out",
+        "medium": "liquid"
+      }
+    ],
+    "stores": [],
+    "engine": {
+      "type": "pipe",
+      "longest": 24
+    },
+    "look": {
+      "asset": "automation_pipe",
+      "icon": "item_pipe"
+    }
+  },
+  {
+    "id": "machine:power_gauge",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Power Gauge",
+    "description": "Shows how much of the power on its shaft is used",
+    "order": 66,
+    "cost": [
+      {
+        "item": "item:plank",
+        "count": 2
+      },
+      {
+        "item": "item:copper_plate",
+        "count": 1
+      },
+      {
+        "item": "item:glass_pane",
+        "count": 1
+      }
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      }
+    ],
+    "ports": [],
+    "shaft": {
+      "ports": [
+        {
+          "side": "west",
+          "x": 0,
+          "y": 0,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 0,
+          "y": 0,
+          "flow": "out"
+        }
+      ]
+    },
+    "stores": [],
+    "engine": {
+      "type": "shaft",
+      "speed": 1,
+      "gauge": true
+    },
+    "look": {
+      "asset": "automation_power_gauge",
+      "icon": "item_power_gauge"
+    }
+  },
+  {
+    "id": "machine:power_joint",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Joining Gear",
+    "description": "Joins the power of up to three shafts into one",
+    "order": 62,
+    "cost": [
+      {
+        "item": "item:plank",
+        "count": 4
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 1
+      }
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      }
+    ],
+    "ports": [],
+    "shaft": {
+      "ports": [
+        {
+          "side": "west",
+          "x": 0,
+          "y": 0,
+          "flow": "in"
+        },
+        {
+          "side": "north",
+          "x": 0,
+          "y": 0,
+          "flow": "in"
+        },
+        {
+          "side": "south",
+          "x": 0,
+          "y": 0,
+          "flow": "in"
+        },
+        {
+          "side": "east",
+          "x": 0,
+          "y": 0,
+          "flow": "out"
+        }
+      ]
+    },
+    "stores": [],
+    "engine": {
+      "type": "shaft",
+      "speed": 1
+    },
+    "look": {
+      "asset": "automation_power_joint",
+      "icon": "item_power_joint"
     }
   },
   {
@@ -1402,6 +2684,81 @@
     }
   },
   {
+    "id": "machine:sorter",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Sorter",
+    "description": "Sends what you choose straight on, and the rest to the sides",
+    "order": 122,
+    "cost": [
+      {
+        "item": "item:plank",
+        "count": 4
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 1
+      },
+      {
+        "item": "item:copper_plate",
+        "count": 1
+      }
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      }
+    ],
+    "ports": [
+      {
+        "side": "west",
+        "x": 0,
+        "y": 0,
+        "flow": "in",
+        "medium": "item"
+      },
+      {
+        "side": "east",
+        "x": 0,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      },
+      {
+        "side": "north",
+        "x": 0,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      },
+      {
+        "side": "south",
+        "x": 0,
+        "y": 0,
+        "flow": "out",
+        "medium": "item"
+      }
+    ],
+    "stores": [
+      {
+        "role": "input",
+        "medium": "item",
+        "room": 1
+      }
+    ],
+    "engine": {
+      "type": "belt",
+      "travelTicks": 8,
+      "sorts": true
+    },
+    "look": {
+      "asset": "automation_sorter",
+      "icon": "item_sorter"
+    }
+  },
+  {
     "id": "machine:splitter",
     "kind": "machine",
     "schemaVersion": 1,
@@ -1569,6 +2926,102 @@
     }
   },
   {
+    "id": "machine:water_pump",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Water Pump",
+    "description": "Lifts water out of a stream or a pond",
+    "order": 170,
+    "cost": [
+      {
+        "item": "item:plank",
+        "count": 4
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 2
+      },
+      {
+        "item": "item:copper_plate",
+        "count": 2
+      }
+    ],
+    "facings": [
+      "east",
+      "west"
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": -1,
+        "y": 0,
+        "ground": "water"
+      }
+    ],
+    "ports": [
+      {
+        "side": "east",
+        "x": 0,
+        "y": 0,
+        "flow": "out",
+        "medium": "liquid"
+      },
+      {
+        "side": "north",
+        "x": 0,
+        "y": 0,
+        "flow": "out",
+        "medium": "liquid"
+      },
+      {
+        "side": "south",
+        "x": 0,
+        "y": 0,
+        "flow": "out",
+        "medium": "liquid"
+      }
+    ],
+    "shaft": {
+      "ports": [
+        {
+          "side": "north",
+          "x": 0,
+          "y": 0,
+          "flow": "in"
+        },
+        {
+          "side": "south",
+          "x": 0,
+          "y": 0,
+          "flow": "in"
+        }
+      ]
+    },
+    "stores": [
+      {
+        "role": "output",
+        "medium": "liquid",
+        "room": 10
+      }
+    ],
+    "engine": {
+      "type": "pump",
+      "makes": "item:water",
+      "ticksPerUnit": 20
+    },
+    "power": {
+      "need": 4
+    },
+    "look": {
+      "asset": "automation_water_pump",
+      "icon": "item_water_pump"
+    }
+  },
+  {
     "id": "machine:waterwheel",
     "kind": "machine",
     "schemaVersion": 1,
@@ -1608,6 +3061,88 @@
     "engine": {
       "type": "wheel",
       "gives": 16
+    }
+  },
+  {
+    "id": "machine:windmill",
+    "kind": "machine",
+    "schemaVersion": 1,
+    "displayName": "Windmill",
+    "description": "Turned by the wind, sometimes more and sometimes less",
+    "order": 22,
+    "cost": [
+      {
+        "item": "item:beam",
+        "count": 8
+      },
+      {
+        "item": "item:plank",
+        "count": 24
+      },
+      {
+        "item": "item:cut_stone",
+        "count": 12
+      },
+      {
+        "item": "item:linen_cloth",
+        "count": 8
+      },
+      {
+        "item": "item:iron_bar",
+        "count": 4
+      }
+    ],
+    "facings": [
+      "east"
+    ],
+    "footprint": [
+      {
+        "x": 0,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": 0,
+        "ground": "floor"
+      },
+      {
+        "x": 0,
+        "y": -1,
+        "ground": "floor"
+      },
+      {
+        "x": 1,
+        "y": -1,
+        "ground": "floor"
+      }
+    ],
+    "ports": [],
+    "shaft": {
+      "ports": [
+        {
+          "side": "east",
+          "x": 1,
+          "y": 0,
+          "flow": "out"
+        },
+        {
+          "side": "west",
+          "x": 0,
+          "y": 0,
+          "flow": "out"
+        }
+      ]
+    },
+    "stores": [],
+    "engine": {
+      "type": "windmill",
+      "gives": 24,
+      "least": 4
+    },
+    "look": {
+      "asset": "automation_wind_mill",
+      "icon": "item_windmill"
     }
   }
 ]

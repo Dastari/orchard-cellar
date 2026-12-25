@@ -7,8 +7,8 @@
     "cloth": "blue",
     "cost": [
       {
-        "item": "item:copper_piece",
-        "count": 1
+        "item": "item:blue_dye",
+        "count": 2
       }
     ]
   },
@@ -21,7 +21,7 @@
     "leather": "brown",
     "cost": [
       {
-        "item": "item:sunflower",
+        "item": "item:yellow_dye",
         "count": 1
       },
       {
@@ -52,11 +52,11 @@
     "cloth": "green",
     "cost": [
       {
-        "item": "item:copper_piece",
+        "item": "item:blue_dye",
         "count": 1
       },
       {
-        "item": "item:sunflower",
+        "item": "item:yellow_dye",
         "count": 1
       }
     ]
@@ -84,7 +84,7 @@
     "leather": "tan",
     "cost": [
       {
-        "item": "item:sunflower",
+        "item": "item:yellow_dye",
         "count": 2
       }
     ]
@@ -97,11 +97,11 @@
     "cloth": "purple",
     "cost": [
       {
-        "item": "item:beetroot",
+        "item": "item:red_dye",
         "count": 1
       },
       {
-        "item": "item:copper_piece",
+        "item": "item:blue_dye",
         "count": 1
       }
     ]
@@ -114,7 +114,7 @@
     "cloth": "red",
     "cost": [
       {
-        "item": "item:beetroot",
+        "item": "item:red_dye",
         "count": 2
       }
     ]
@@ -127,7 +127,7 @@
     "cloth": "rose",
     "cost": [
       {
-        "item": "item:beetroot",
+        "item": "item:red_dye",
         "count": 1
       },
       {
@@ -144,7 +144,7 @@
     "cloth": "straw",
     "cost": [
       {
-        "item": "item:sunflower",
+        "item": "item:yellow_dye",
         "count": 1
       },
       {
@@ -161,11 +161,11 @@
     "cloth": "teal",
     "cost": [
       {
-        "item": "item:copper_piece",
+        "item": "item:blue_dye",
         "count": 2
       },
       {
-        "item": "item:sunflower",
+        "item": "item:yellow_dye",
         "count": 1
       }
     ]

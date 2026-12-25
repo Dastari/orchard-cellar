@@ -3,9 +3,11 @@ import type { ContentRegistry } from './content/registry.js';
 import { grimoireSpellPagesEnabled, isGrimoireRecipeOutput } from './grimoire.js';
 import {
   isSingleCopy, quickMoveItemStack, slotIsTakeOnly,
-  type ContainerSnapshot, type ItemContainerContentResolver, type ItemQuality, type ItemRuleErrorCode,
+  type ContainerSnapshot, type ItemContainerContentResolver, type ItemQuality, type ItemRuleErrorCode, type ItemStack,
 } from './item-containers.js';
 import { recipeIngredientStacks, type RecipeDefinition } from './recipes.js';
+import { labelStars, takesStars } from './stars.js';
+import { madeLabel } from './trade-stars.js';
 
 /** What the five trades share (wiki: Systems/Trades). A trade is content: its recipes name the trade and the station,
  * and a placed object with that station tag opens the bench. Nothing here knows a single trade by name. */
@@ -146,16 +148,23 @@ export function benchPieces(needs: readonly BenchNeed[], batchMaximum = BENCH_BA
 }
 
 export type MakePieceResult =
-  | { readonly ok: true; readonly containers: CarriedContainers }
+  | { readonly ok: true; readonly containers: CarriedContainers; readonly label?: string; readonly used: readonly ItemStack[] }
   | { readonly ok: false; readonly code: ItemRuleErrorCode };
-/** Takes the goods of one piece from what somebody carries, or null when they are not all there. */
-export function takeGoods(containers: CarriedContainers, recipe: RecipeDefinition): CarriedContainers | null {
+/** Takes the goods of one piece from what somebody carries, or null when they are not all there. With `registry` the
+ * finest goods go into something that takes stars, and the plainest into everything else. `used` gets what was taken. */
+export function takeGoods(
+  containers: CarriedContainers, recipe: RecipeDefinition, registry?: ContentRegistry, used: ItemStack[] = [],
+): CarriedContainers | null {
+  const fine = registry !== undefined && takesStars(registry, recipe.output.itemKind);
   const left = sourcesOf(containers).map((container) => ({ container, slots: [...container.slots] }));
   for (const { itemKind, quantity } of recipeIngredientStacks(recipe)) {
     let missing = quantity;
-    for (const { container, slots } of left) for (let index = 0; index < slots.length && missing > 0; index += 1) {
-      if (!usable(container, index, itemKind)) continue;
+    const cells = left.flatMap(({ container, slots }) => slots.flatMap((stack, index) => (
+      stack !== null && usable(container, index, itemKind) ? [{ slots, index, stars: labelStars(stack.label) }] : [])));
+    for (const { slots, index } of cells.sort((one, two) => fine ? two.stars - one.stars : one.stars - two.stars)) {
+      if (missing === 0) break;
       const stack = slots[index]!, taken = Math.min(missing, stack.quantity);
+      used.push({ ...stack, quantity: taken });
       slots[index] = taken === stack.quantity ? null : { ...stack, quantity: stack.quantity - taken };
       missing -= taken;
     }
@@ -165,19 +174,21 @@ export function takeGoods(containers: CarriedContainers, recipe: RecipeDefinitio
   return { hotbar: hotbar!, backpack: backpack!, ...(containers.pouches === undefined ? {} : { pouches }) };
 }
 
-/** Makes a recipe once, straight from what somebody carries, and puts the result there. All of it happens or nothing. */
+/** Makes a recipe once, straight from what somebody carries, and puts the result there. All of it happens or nothing.
+ * With `registry` it gets the stars it has earned: those of its goods, and for the work of a trade those of the `ranks`. */
 export function makePiece(
-  containers: CarriedContainers, recipe: RecipeDefinition, content: ItemContainerContentResolver,
+  containers: CarriedContainers, recipe: RecipeDefinition, content: ItemContainerContentResolver, registry?: ContentRegistry, ranks?: Readonly<Record<string, number>>,
 ): MakePieceResult {
-  const left = takeGoods(containers, recipe);
+  const used: ItemStack[] = [], left = takeGoods(containers, recipe, registry, used);
   if (left === null) return { ok: false, code: 'recipe_inputs_missing' };
   const { hotbar, backpack, pouches = [] } = left;
+  const label = registry === undefined ? undefined : madeLabel(registry, recipe, used, ranks), named = label === undefined ? {} : { label };
   const placed = quickMoveItemStack({
-    output: { id: 'output', capacity: 1, slots: [{ ...recipe.output }] },
+    output: { id: 'output', capacity: 1, slots: [{ ...recipe.output, ...named }] },
     hotbar, backpack,
   }, { fromContainer: 'output', fromIndex: 0, toContainers: ['backpack', 'hotbar'] }, content);
   if (!placed.ok) return { ok: false, code: placed.code === 'container_full' ? 'recipe_output_blocked' : placed.code };
   if (placed.movedQuantity !== recipe.output.quantity) return { ok: false, code: 'recipe_output_blocked' };
-  return { ok: true, containers: { hotbar: placed.containers.hotbar!, backpack: placed.containers.backpack!, ...(containers.pouches === undefined ? {} : { pouches }) } };
+  return { ok: true, used, ...named, containers: { hotbar: placed.containers.hotbar!, backpack: placed.containers.backpack!, ...(containers.pouches === undefined ? {} : { pouches }) } };
 }
 

@@ -1,0 +1,67 @@
+{
+  "name": "item_hitching_rail",
+  "category": "props",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    14
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        ".0000......0000.",
+        ".05210....05210.",
+        ".03330044003330.",
+        "0222222332222220",
+        "0111111331111110",
+        ".03330399303330.",
+        ".05214c44a45210.",
+        ".05210c44a05210.",
+        ".05214a46945210.",
+        ".08210447708210.",
+        ".08210..6768210.",
+        ".05210666765210.",
+        ".05210b77b05210.",
+        "..000.6666.000.."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "state"
+  },
+  "lintAllow": [
+    "sparkle"
+  ],
+  "tags": [
+    "automation"
+  ],
+  "placement": {
+    "layer": "object",
+    "builderAvailable": false,
+    "blocksMovement": false
+  },
+  "sourcePalette": {
+    "0": "#260f1c",
+    "1": "#86412b",
+    "2": "#b06436",
+    "3": "#331522",
+    "4": "#120f1f",
+    "5": "#f3bb6b",
+    "6": "#3c1e14",
+    "7": "#f0c446",
+    "8": "#8b91a1",
+    "9": "#17162a",
+    "a": "#62677f",
+    "b": "#cc9428",
+    "c": "#eef0ee"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "item_hitching_rail.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/item_hitching_rail.hd2.png"
+}
