@@ -9,7 +9,7 @@ import type { Corner, LandPlan, PlanZone, ZoneGround } from './large-lands/plan.
 import { thingsOnLand } from './large-lands/things.js';
 
 /** Two lands on a small island: meadows by the sea, and a high land behind them that one reaches by one stair. */
-const zone = (id: string, elevation: number, area: readonly Corner[]): PlanZone => ({ id, name: id, biome: 'green', elevation, levels: [1, 5], areas: [area], lakes: [], hills: [], closedWoods: [] });
+const zone = (id: string, elevation: number, area: readonly Corner[]): PlanZone => ({ id, name: id, biome: 'green', elevation, levels: [1, 5], areas: [area], lakes: [], closedWoods: [] });
 const PLAN: LandPlan = {
   width: 192, height: 192, rivers: [], ridges: [],
   zones: [zone('zone:low', 0, [[24, 84], [168, 84], [168, 150], [24, 150]]), zone('zone:high', 3, [[24, 24], [168, 24], [168, 84], [24, 84]])],

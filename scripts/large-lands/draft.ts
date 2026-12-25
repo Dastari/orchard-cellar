@@ -3,6 +3,7 @@
  * zone beside it. The same plan always gives the same map. What the plan does not say (where a wood stands in the open, how a coast bends) is noise.
  */
 import { MAP_BIOME_IDS, createEmptyMapDocument, migrateMapDocumentV2, normalizeMapDocumentV3, planRamp, type CellPart, type MapDocumentV3, type MapDocumentV3CellOverride, type TerrainTransition } from '@orchard/sim';
+import { hillGate, hillsOf, throughGates, type HillGate, type HillPlan } from './hills.js';
 import { alongLine, distanceTo, fillRing, keepWide, noiseField, type Box, type Corner, type LandPlan, type PlanCrossing, type ZoneGround } from './plan.js';
 
 type Biome = typeof MAP_BIOME_IDS[number];
@@ -17,6 +18,8 @@ const LOOK: Readonly<Record<string, { readonly land: string; readonly biome: Bio
 export const STRIP = 26, SHUT = 6;
 /** How far a crossing keeps woods and bends away, and how wide the cliff at a stair is made straight. */
 const CLEAR = 5, STRAIGHT = 8;
+/** Bends that stand for a hill with a flat top, not for a line. */
+const HILLS: ReadonlySet<string> = new Set(['low cliff', 'hill']);
 const SEA = 0, LAND = 1, RIVER = 2;
 
 export interface LandDraft {
@@ -49,18 +52,16 @@ export function draftZone(plan: LandPlan, ground: ZoneGround, zoneId: string, se
   }
   const kind = new Uint8Array(size), base = new Int16Array(size); for (let i = 0; i < size; i += 1) { kind[i] = zones[i]! < 0 ? SEA : LAND; base[i] = zones[i]! < 0 ? 0 : plan.zones[zones[i]!]!.elevation; }
 
-  // Heights: hills, long ridges and low scarps.
-  const rise = new Int16Array(size), scarp = new Uint8Array(size), hedge = new Uint8Array(size), hills: { x: number; rim: number; steps: number }[] = [];
-  for (const { at: [hx, hy], radius: [rx, ry], steps } of zone.hills) {
-    for (let y = Math.max(top, hy - ry - 4); y <= Math.min(top + height - 1, hy + ry + 4); y += 1) for (let x = Math.max(left, hx - rx - 4); x <= Math.min(left + width - 1, hx + rx + 4); x += 1) {
-      const far = Math.hypot((x - hx) / rx, (y - hy) / ry) + noise(x, y, 10) * .14; for (let up = 0; up < steps; up += 1) if (far < 1 - up * .34) rise[at(x, y)]! += 1;
-    }
-    hills.push({ x: hx, rim: Math.round(hy + ry * .8), steps });
-  }
+  // Heights: hills with their gates, long ridges and low scarps.
+  const rise = new Int16Array(size), scarp = new Uint8Array(size), hedge = new Uint8Array(size), wall = new Uint8Array(size);
+  const hills: HillPlan[] = ground.bends.filter(({ kind: bend }) => HILLS.has(bend)).map(({ id, line, gaps }) => ({ id, ring: line, gaps, steps: 2 })), hillOf = hillsOf(hills, box, (x, y) => [noise(x + 70, y, 9) * 2.4, noise(x, y + 70, 9) * 2.4]);
+  const hillAt = (x: number, y: number): number => { const i = at(Math.round(x), Math.round(y)); return i < 0 ? -1 : hillOf[i]!; }, gateOf = (hill: number, place: Corner): HillGate => hillGate(hill, place, (x, y) => hillAt(x, y) === hill);
+  const gates: HillGate[] = hills.flatMap((hill, n) => hill.gaps.map(([x, y]) => gateOf(n, [x, y])));
   for (const { zone: of, steps, half, line } of plan.ridges) if (of === zoneId) alongLine(line, half + 1.5, box, (i, far, x, y) => { if (far <= half + noise(x, y, 6)) { rise[i] = Math.max(rise[i]!, steps); scarp[i] = 1; } });
   for (const { kind: bend, line, gaps } of ground.bends) {
-    const wood = bend === 'hedge' || bend === 'thicket', open = (x: number, y: number) => gaps.some(([gx, gy, half]) => Math.hypot(x - gx, y - gy) <= half + 1.5);
-    alongLine(line, 3, box, (i, far, x, y) => { if (far > (wood ? 1.2 : 1.6) + noise(x, y, 5) * .5 || open(x, y)) return; if (wood) hedge[i] = 1; else { rise[i] = Math.max(rise[i]!, 1); scarp[i] = 1; } });
+    if (HILLS.has(bend)) continue;
+    const wood = bend === 'hedge' || bend === 'thicket' || bend === 'green', open = (x: number, y: number) => gaps.some(([gx, gy, half]) => Math.hypot(x - gx, y - gy) <= half + 1.5);
+    alongLine(line, 3, box, (i, far, x, y) => { if (far > (wood ? 1.2 : 1.6) + noise(x, y, 5) * .5 || open(x, y)) return; if (wood) hedge[i] = 1; else wall[i] = 1; });
   }
 
   // Ways first: they cut through whatever stands in them. A crossing has a stub on its far side.
@@ -79,7 +80,7 @@ export function draftZone(plan: LandPlan, ground: ZoneGround, zoneId: string, se
     }
     return points;
   };
-  for (const { kind: of, line } of ground.ways) lay(strayed(line), of === 'road', of === 'road' ? 2 : 1);
+  for (const { kind: of, line } of ground.ways) lay(throughGates(strayed(line), hillAt, gates, gateOf), of === 'road', of === 'road' ? 2 : 1);
   const mine = plan.crossings.filter(({ between }) => between.includes(zoneId)), climbs = mine.filter(({ kind: of }) => of === 'gate' || of === 'stair'), spans = mine.filter((crossing) => !climbs.includes(crossing));
 
   const water = new Int16Array(size).fill(-1), straight: { x: number; y: number; high: number; half: number }[] = [];
@@ -111,7 +112,7 @@ export function draftZone(plan: LandPlan, ground: ZoneGround, zoneId: string, se
 
   // One height for each tile, then nothing narrower than the pieces of a cliff.
   const level = new Int16Array(size), clearing = new Uint8Array(size);
-  for (let i = 0; i < size; i += 1) if (kind[i] === LAND) level[i] = water[i]! >= 0 ? water[i]! : base[i]! + (zones[i] === own && fromWay[i]! > (scarp[i] ? 2.6 : 2.2) ? rise[i]! : 0);
+  for (let i = 0; i < size; i += 1) if (kind[i] === LAND) level[i] = water[i]! >= 0 ? water[i]! : base[i]! + (zones[i] !== own ? 0 : Math.max(hillOf[i]! < 0 ? 0 : hills[hillOf[i]!]!.steps, fromWay[i]! > (scarp[i] ? 2.6 : 2.2) ? rise[i]! : 0) + (fromWay[i]! > 2.6 ? wall[i]! : 0));
   const cut = (x0: number, x1: number, y0: number, y1: number, value: (x: number, y: number) => number | null) => { for (let y = y0; y <= y1; y += 1) for (let x = x0; x <= x1; x += 1) { const i = at(x, y), next = value(x, y); if (i >= 0 && next !== null && kind[i] !== SEA) level[i] = next; } };
   const cliffs = () => { for (const { x: cx, y: cy, high, half } of straight) cut(cx - half, cx + half, cy - 7, cy + 6, (x, y) => y < cy ? high : zone.elevation); };
   /** The far bank of a river that lies higher: a landing at the height of the boards, with a ramp up from it. */
@@ -125,7 +126,7 @@ export function draftZone(plan: LandPlan, ground: ZoneGround, zoneId: string, se
     if (high > zone.elevation) banks.push({ x: bank + ahead * 5, y: cy - 4, high });
   }
   const landings = () => { for (const { x: bx, y: by, high } of banks) { cut(bx - 7, bx + 7, by, by + 9, (x, y) => water[at(x, y)]! >= 0 ? null : zone.elevation); cut(bx - 7, bx + 7, by - 5, by - 1, (x, y) => water[at(x, y)]! >= 0 ? null : high); } };
-  const fronts = () => { for (const { x: hx, rim, steps } of hills) cut(hx - 6, hx + 6, rim - 4, rim + 3, (x, y) => fromWay[at(x, y)]! <= 2.2 ? null : zone.elevation + (y < rim ? steps : 0)); };
+  const fronts = () => { for (const { hill, high, low } of gates) for (const [blocks, raised] of [[high, hills[hill]!.steps], [low, 0]] as const) for (const [x0, y0, x1, y1] of blocks) cut(x0, x1, y0, y1, (x, y) => water[at(x, y)]! >= 0 || zoneAt(x, y) !== own ? null : zone.elevation + raised); };
   /** Boards need shallow water below them, so a way may cross the tip of a bay but not the sea. */
   for (let i = 0; i < size; i += 1) if (water[i]! >= 0 && kind[i] === LAND) kind[i] = RIVER;
   /** Patches of tiles that belong together, up to a size. */
@@ -168,7 +169,7 @@ export function draftZone(plan: LandPlan, ground: ZoneGround, zoneId: string, se
     lay([[x, y + 4], [x, y - 14]], true, 2);
   }
   for (const { x, y } of banks) { ramp('bank', x, y, true); lay([[x, y + 4], [x, y - 12]], true, 2); }
-  for (const { x, rim } of hills) ramp('hill', x, rim, false);
+  for (const { hill, foot: [x, y] } of gates) ramp(hills[hill]!.id, x, y, true);
 
   // Woods: the border that is a dense wood, the closed woods of the plan, hedges, loose clumps, and the shut edge of the strip.
   const wood = new Uint8Array(size), fromSea = distanceTo((i) => kind[i] === SEA, box), fromWater = distanceTo((i) => kind[i] === RIVER, box), fromPlace = new Float32Array(size).fill(99);
@@ -184,7 +185,7 @@ export function draftZone(plan: LandPlan, ground: ZoneGround, zoneId: string, se
     const loose = noise(x, y, 17) * .68 + noise(x + 500, y, 6) * .32, wanted = zones[i] === own ? .4 : plan.zones[zones[i]!]!.biome === 'tall forest' ? -.15 : .3;
     if (hedge[i] === 1 || shut[i]! > 0 || (loose > wanted && fromPlace[i]! > 9)) wood[i] = 1;
     const rim = [[-1, 0], [1, 0], [0, 1], [0, -1], [0, 2]].some(([dx, dy]) => { const beside = at(x + dx!, y + dy!); return beside >= 0 && level[beside] !== level[i]; });
-    if (rise[i] === 1 || fromWay[i]! < 2.6 || clearing[i] === 1 || fromSea[i]! < 4 || fromWater[i]! < 2.5 || fromPlace[i]! < 7 || rim) wood[i] = 0;
+    if (wall[i] === 1 || fromWay[i]! < 2.6 || clearing[i] === 1 || fromSea[i]! < 4 || fromWater[i]! < 2.5 || fromPlace[i]! < 7 || rim) wood[i] = 0;
   }
   const dense = keepWide(wood, 2, box);
   // No thickets of three trees, and no clearing that nobody gets into.

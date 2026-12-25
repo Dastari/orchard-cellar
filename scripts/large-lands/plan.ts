@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 export type Corner = readonly [x: number, y: number];
 export interface PlanZone {
   readonly id: string; readonly name: string; readonly biome: string; readonly elevation: number; readonly levels: readonly [number, number]; readonly areas: readonly (readonly Corner[])[];
-  readonly lakes: readonly PlanSpot[]; readonly hills: readonly (PlanSpot & { readonly steps: number })[]; readonly closedWoods: readonly PlanSpot[];
+  readonly lakes: readonly PlanSpot[]; readonly closedWoods: readonly PlanSpot[];
 }
 export interface PlanSpot { readonly at: Corner; readonly radius: Corner }
 export interface PlanBorder { readonly id: string; readonly kind: string; readonly look: string; readonly between: readonly string[]; readonly half: number; readonly line: readonly Corner[] }
