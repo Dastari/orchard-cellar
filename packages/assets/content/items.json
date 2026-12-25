@@ -4450,6 +4450,24 @@
     ]
   },
   {
+    "id": "item:farm_sign",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Farm Sign",
+    "icon": {
+      "asset": "prop_farm_sign"
+    },
+    "maxStack": 16,
+    "tags": [
+      "item.placeable",
+      "item.crafted"
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 5
+    }
+  },
+  {
     "id": "item:farmhand_hut",
     "kind": "item",
     "schemaVersion": 1,

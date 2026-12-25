@@ -2775,6 +2775,39 @@
     ]
   },
   {
+    "id": "recipe:farm_sign",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "output": {
+      "item": "item:farm_sign",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:plank",
+        null
+      ],
+      [
+        "item:plank",
+        "item:sign",
+        "item:plank"
+      ],
+      [
+        "item:stick",
+        null,
+        "item:stick"
+      ]
+    ]
+  },
+  {
     "id": "recipe:farmhand_hut",
     "kind": "recipe",
     "schemaVersion": 1,

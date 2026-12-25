@@ -57,6 +57,8 @@ import { buildGuidance, buildModePrompt, withWallHint, worldActionPrompt } from 
 import { orchardHarvestPrompt, orchardHasFruit } from './orchard-presentation.js';
 import { FruitPicks } from './fruit-picking.js';
 import { eggsByNest, farmAnimalPicture, farmYardInteractions } from './farm-animals.js';
+import { FarmKnocks, farmGateOffer, farmSignLook, farmVisitInteractions, FARM_WAY_WORDS, knocksAt } from './farm-visits.js';
+import { farmWay, nextFarmWay, type FarmWay } from '@orchard/sim/farm-visits';
 import { farmhandInteractions, INSIDE_HUT } from './farmhands.js';
 import { plantCareInHand, plantCarePrompt, PLANT_CARE_DONE, treePlantingPrompt, type PlantCare } from './plant-care-prompt.js';
 import { isVine, vineOnSlope } from '@orchard/sim/vines';
@@ -338,7 +340,7 @@ import {
   speechBubbleIsRecent,
   type EdgeSpeechAnchor,
 } from '@orchard/ui';
-import { CharacterNamePrompt } from '@orchard/ui';
+import { CharacterNamePrompt, FarmVisitorCard } from '@orchard/ui';
 import { NpcInteractionUi } from '@orchard/ui';
 import { TradeUi } from '@orchard/ui';
 import { BACKPACK_EQUIPMENT_INDEX, OFF_HAND_EQUIPMENT_INDEX } from '@orchard/ui';
@@ -1837,6 +1839,18 @@ const delve: DelveGate = new DelveGate({
 });
 const farmDeed = new FarmDeedGate({ art: kitArt, still: () => reducedMotionPreference.matches || readReducedMotion(),
   open: () => FARM_LAND_OPEN && retainedUiAvailable() && overworldUi.openWindow === null && !npcInteractionUi.active && !tradeUi.active && !onlinePlayersVisible && !characterNamePrompt.isActive });
+const farmKnocks = new FarmKnocks();
+/** Opens when a farmer answers a knock. */
+const farmVisitor = new FarmVisitorCard(kitArt, (ask, answer) => {
+  const visit = [...network.farmVisits].find(({ id }) => id === ask.key);
+  if (visit !== undefined) showResult(network.answerFarmVisitor(visit.account, answer), answer === 'no' ? 'Not today' : answer === 'friend' ? `${ask.name} is a friend of the farm now` : `${ask.name} may come in`);
+});
+/** The farm one stands on, whether it is one's own, and who has asked to come in. */
+function farmDoorView(snapshot: OverworldView) {
+  const home = homesteadOfSpace(snapshot.homesteads, activeSpaceDefinition.spaceId);
+  return { registry: snapshot.content.registry, spaceId: activeSpaceDefinition.spaceId, player: predicted?.position ?? { x: 0, y: 0 }, tick: snapshot.clock?.authorityTick ?? 0n,
+    home, own: home !== undefined && snapshot.identityHex !== null && home.owner.toHexString() === accountHexOf(snapshot.identityHex), visits: network.farmVisits, placeables: snapshot.placeables };
+}
 /** A refusal as the screens of the Delve print it. */
 function inPlayerWords(promise: Promise<void>): Promise<void> {
   return promise.catch((error: unknown) => { throw new Error(failureToastText(error)); });
@@ -1894,6 +1908,7 @@ function enterRogueDoor(slot: number): void {
 retainedUi.register({ id: 'update-ready', priority: 1200, root: overlayRoots.update,
   active: () => !interfaceHidden && overworldUi.blockingUpdatePromptVisible, blocking: () => true });
 for (const host of [...delve.hosts(), ...farmDeed.hosts()]) retainedUi.register(host);
+retainedUi.register({ id: 'farm-visitor', priority: 780, root: farmVisitor.root, active: () => retainedUiAvailable() && farmVisitor.active && !tradeUi.active && !npcInteractionUi.active && !characterNamePrompt.isActive, blocking: () => true });
 const hudRoots = overworldUi.enableRetainedHud(kitArt, surface => { retainedUi.focus(`hud-${surface}`); });
 for (const surface of ['zoneMinimap', 'hotbarVitals', 'targetEffects'] as const) retainedUi.register({
   id: `hud-${surface}`, root: hudRoots[surface], priority: 50,
@@ -1987,7 +2002,7 @@ import.meta.hot?.dispose(() => {
   gameFeedback.dispose(); touchControls.dispose(); gameHelm.dispose(); onlineRoster.dispose(); overworldUi.disposeRetainedHud(); delve.dispose(); overworldUi.disposeRetainedOverlays();
   retainedText.input.removeEventListener('blur', handleRetainedTextBlur);
   retainedPointers.dispose(); retainedText.dispose(); retainedUi.dispose(); chatOverlay.dispose();
-  npcInteractionUi.dispose(); characterNamePrompt.dispose(); questTracker.dispose(); farmDeed.dispose(); tradeUi.dispose(); homesteadBuildPalette.dispose(); overworldUi.disposeRetainedInventory(); overworldUi.disposeRetainedReading(); overworldUi.disposeRetainedCharacter(); overworldUi.disposeRetainedSystem(); overworldUi.disposeRetainedBench();
+  npcInteractionUi.dispose(); characterNamePrompt.dispose(); questTracker.dispose(); farmDeed.dispose(); farmVisitor.dispose(); tradeUi.dispose(); homesteadBuildPalette.dispose(); overworldUi.disposeRetainedInventory(); overworldUi.disposeRetainedReading(); overworldUi.disposeRetainedCharacter(); overworldUi.disposeRetainedSystem(); overworldUi.disposeRetainedBench();
 });
 
 /** The stage a quest is in. Absent for one that was taken before there were stages: it is in its first. */
@@ -4949,7 +4964,7 @@ function targetPortal(snapshot: OverworldView): SpacePortal | null {
   })??null;
 }
 
-function targetOwnedHomesteadGate(snapshot: OverworldView): { readonly open: boolean } | null {
+function targetOwnedHomesteadGate(snapshot: OverworldView): { readonly way: FarmWay } | null {
   if (predicted === null || snapshot.identityHex === null) return null;
   const home = snapshot.homesteads.get(activeSpaceDefinition.spaceId);
   if (home === undefined || home.spaceId !== activeSpaceDefinition.spaceId
@@ -4958,14 +4973,17 @@ function targetOwnedHomesteadGate(snapshot: OverworldView): { readonly open: boo
   const gate = onFarmLand() ? activeSpaceDefinition.homesteadTent ?? HOMESTEAD_GATE_TILE : HOMESTEAD_GATE_TILE, point = tileInteractionPoint(gate.tileX, gate.tileY);
   const dx = point.x - predicted.position.x;
   const dy = point.y - predicted.position.y;
-  return dx * dx + dy * dy <= (2 * TILE_SIZE_FIXED) ** 2 ? { open: home.gateOpen } : null;
+  return dx * dx + dy * dy <= (2 * TILE_SIZE_FIXED) ** 2 ? { way: farmWay(home) } : null;
 }
 
 /** Opens or closes the farm. A farm on the land of the island has no gate, only visitors who may come or not. */
-function toggleFarmGate(gate: { readonly open: boolean }): void {
-  const physical = !onFarmLand();
-  showResult(network.toggleHomesteadGate().then(() => { if (physical) worldSounds.gate(!gate.open); }), !physical ? gate.open ? 'The farm is closed to visitors' : 'The farm is open to visitors'
-    : gate.open ? 'Farm gate closed' : 'Farm gate opened');
+function toggleFarmGate(gate: { readonly way: FarmWay }): void {
+  chooseFarmWay(nextFarmWay(gate.way), gate.way);
+}
+/** The gate of an old farm swings only when it opens for everybody or shuts again. */
+function chooseFarmWay(way: FarmWay, before: FarmWay): void {
+  const swings = !onFarmLand() && (way === 'everybody') !== (before === 'everybody');
+  showResult(network.chooseFarmVisitors(way).then(() => { if (swings) worldSounds.gate(way === 'everybody'); }), FARM_WAY_WORDS[way].now);
 }
 
 function canUseHomesteadBuildMode(snapshot: OverworldView): boolean {
@@ -5242,26 +5260,38 @@ worldInteractions.register('ship-loading', snapshot => predicted === null || loc
   registry: snapshot.content.registry, npcs: snapshot.npcs, holds: snapshot.shipHolds, player: predicted.position, load: loadInArms(snapshot),
   stow: boatId => showResult(network.stowCarriedContainer(boatId), 'Loaded onto the ship', undefined, [['container_full', 'The hold is full']]),
 }));
+/** What somebody who stands before a farm may do there: go in, knock, or wait. */
+function farmOffer(snapshot: OverworldView, spaceId: number) {
+  const home = snapshot.homesteads.get(spaceId);
+  if (home === undefined || snapshot.identityHex === null) return null;
+  const own = accountHexOf(snapshot.identityHex);
+  const role = home.owner.toHexString() === own ? 'owner' : homesteadRoleOn(snapshot.homesteadMembers, home.spaceId, snapshot.identityHex);
+  const belongs = checkSpaceLandAction(snapshot.content.registry, {
+    spaceId: home.spaceId, generator: 'homestead', home: { spaceId: home.spaceId, residenceSpaceId: home.residenceSpaceId }, role, action: 'enter_closed_farm',
+  }).allowed;
+  return farmGateOffer({ registry: snapshot.content.registry, home, role, belongs, tick: snapshot.clock?.authorityTick ?? 0n,
+    visit: [...network.farmVisits].find((row) => row.spaceId === home.spaceId && row.account.toHexString() === own) });
+}
+function acceptFarmOffer(offer: ReturnType<typeof farmGateOffer>, spaceId: number, enter: () => Promise<void>): void {
+  if (offer.does === 'wait') setToast(offer.prompt, 'info');
+  else if (offer.does === 'knock') showResult(network.knockAtHomestead(spaceId), 'You knock');
+  else { portalTransitionStartedAtMs = performance.now(); showResult(enter(), null); }
+}
 /** On a farm that lies on the land: everybody goes in from where they stand, and who may not is told why. */
 worldInteractions.register('farm-plot', snapshot => {
   const position = network.ownPosition();
   if (position === null || position.spaceId !== TOPSIDE_SPACE_ID || localMount(snapshot) !== null) return [];
-  const farm = farmUnder(snapshot.homesteads, position), home = farm === null ? undefined : snapshot.homesteads.get(farm.spaceId);
-  if (home === undefined || snapshot.identityHex === null) return [];
-  const own = accountHexOf(snapshot.identityHex);
-  const farmRole = home.owner.toHexString() === own ? 'owner' : homesteadRoleOn(snapshot.homesteadMembers, home.spaceId, snapshot.identityHex);
-  const belongs = checkSpaceLandAction(snapshot.content.registry, {
-    spaceId: home.spaceId,
-    generator: 'homestead',
-    home: { spaceId: home.spaceId, residenceSpaceId: home.residenceSpaceId },
-    role: farmRole,
-    action: 'enter_closed_farm',
-  }).allowed;
+  const spaceId = farmUnder(snapshot.homesteads, position)?.spaceId, offer = spaceId === undefined ? null : farmOffer(snapshot, spaceId);
+  if (spaceId === undefined || offer === null) return [];
   return [{
-    kind: 'farm-plot', stableId: `farm-plot:${home.spaceId}`, x: position.x, y: position.y, last: true, prompt: belongs ? '[E] Enter the farm' : '[E] Visit the farm',
-    activate: () => { portalTransitionStartedAtMs = performance.now(); showResult(network.enterFarm(home.spaceId), null); },
+    kind: 'farm-plot', stableId: `farm-plot:${spaceId}`, x: position.x, y: position.y, last: true, prompt: offer.does === 'wait' ? offer.prompt : `[E] ${offer.prompt}`,
+    activate: () => { acceptFarmOffer(offer, spaceId, () => network.enterFarm(spaceId)); },
   }];
 });
+worldInteractions.register('farm-visits', snapshot => predicted === null || localMount(snapshot) !== null ? [] : farmVisitInteractions(farmDoorView(snapshot), {
+  choose: way => { const home = farmDoorView(snapshot).home; if (home !== undefined) chooseFarmWay(way, farmWay(home)); },
+  answer: visit => { farmVisitor.open({ key: visit.id, name: visit.name }); }, say: message => setToast(message, 'info'),
+}));
 worldInteractions.register('farm-life', snapshot => {
   if (predicted === null || localMount(snapshot) !== null) return [];
   return farmLifeInteractions({
@@ -5320,7 +5350,7 @@ function interactionPrompt(target: EInteractionTarget, snapshot: OverworldView):
     case 'outdoor_encounter': return '[E] Awaken Caldera Warden';
     case 'portal': {
       const ownerName = homesteadPortalName(target.portal.kind);
-      if (ownerName !== null) return `[E] Enter ${ownerName}'s farm`;
+      if (ownerName !== null) return farmOffer(snapshot, target.portal.toSpace)?.does === 'knock' ? `[E] Knock at ${ownerName}'s farm` : `[E] Enter ${ownerName}'s farm`;
       if (target.portal.kind.startsWith('residence_enter:')) return '[E] Enter home';
       if (target.portal.kind.startsWith('residence_exit:')) return '[E] Leave home';
       if (target.portal.kind.startsWith('cellar_enter:')) return '[E] Climb down';
@@ -5399,10 +5429,13 @@ function activateInteraction(target: EInteractionTarget, snapshot: OverworldView
     case 'outdoor_encounter':
       showResult(network.activateOutdoorEncounter(target.encounterId), 'The Caldera Warden awakens');
       return;
-    case 'portal':
+    case 'portal': {
+      const offer = homesteadPortalName(target.portal.kind) === null ? null : farmOffer(snapshot, target.portal.toSpace);
+      if (offer !== null) { acceptFarmOffer(offer, target.portal.toSpace, () => network.usePortal(target.portal.id)); return; }
       portalTransitionStartedAtMs = performance.now();
       showResult(network.usePortal(target.portal.id), null);
       return;
+    }
     case 'placeable':
       if(isSeat(snapshot.content.registry,target.placeable)){showResult(network.sitHearthFurniture(target.placeable.id),null);return;}
       workbenchCrafting.interacted(snapshot.content.registry, target.placeable);
@@ -7478,6 +7511,8 @@ function renderFrame(alpha = 1): void {
     layoutRegion: overworldUi.questTrackerRegion,
     visible: overworldUi.questTrackerVisible,
   });
+  for (const { words, kind } of farmKnocks.observe(network.farmVisits, snapshot.identityHex === null ? null : accountHexOf(snapshot.identityHex), snapshot.clock?.authorityTick ?? 0n)) setToast(words, kind);
+  farmVisitor.update(uiWidth, uiHeight, new Set(knocksAt(farmDoorView(snapshot)).map(({ id }) => id)));
   if (FARM_LAND_OPEN) farmDeed.update(farmDeedAim?.deed ?? null, { width: uiWidth, height: uiHeight, scale: uiScale, dpr: renderer.dpr, touch: touchControls.available, ...hudObstacles(uiWidth, uiHeight) }, performance.now());
   const channelNames = new Map([...snapshot.chatChannels].map((channel) => [channel.id, channel.displayName]));
   const chatWasActive = chatOverlay.active;
@@ -7880,6 +7915,7 @@ function renderFrame(alpha = 1): void {
     if (!characterNamePrompt.isActive && !npcInteractionUi.active && !chatOverlay.isOpen
       && snapshot.tradeSession === null && !sceneHudHidden) overworldUi.drawBuildControl(uiContext);
     farmDeed.draw(uiContext, true);
+    farmVisitor.draw(uiContext);
     delve.drawOver(uiContext, { left: uiOriginX, top: uiOriginY, width: canvasUiWidth, height: canvasUiHeight });
     overworldUi.drawBlockingOverlay(uiContext);
     overworldUi.drawCursorOverlay(uiContext);
@@ -8448,6 +8484,7 @@ window.addEventListener('keydown', (event) => {
       syncRetainedText(); event.preventDefault(); return;
     }
     if (retainedUi.key(event, 'feedback-notice')) { event.preventDefault(); return; }
+    if (farmVisitor.active) { if (event.code === 'Escape') farmVisitor.close(); else retainedUi.key(event, 'farm-visitor'); event.preventDefault(); return; }
     if (farmDeed.reading) { if (event.code === 'Escape') farmDeed.close(); else retainedUi.key(event, 'farm-deed'); event.preventDefault(); return; }
     if (!chatOverlay.isOpen && retainedUi.key(event, 'quest-tracker')) {
       syncRetainedText(); event.preventDefault();
@@ -9093,7 +9130,7 @@ function touchControlsBlocked(): boolean {
 function anotherModalBlocksIndustry(): boolean {
   return !retainedUiAvailable() || overworldUi.openWindow !== null || onlinePlayersVisible
     || characterNamePrompt.isActive || npcInteractionUi.active || tradeUi.active || chatOverlay.isOpen
-    || delve.blocking || farmDeed.reading;
+    || delve.blocking || farmDeed.reading || farmVisitor.active;
 }
 function syncTouchControls(): void {
   const [width, height] = touchControlViewport();
@@ -9168,7 +9205,7 @@ canvas.addEventListener('pointermove', (event) => {
   if (retainedPointers.dispatch('move', event, 'character-name')) return;
   if (retainedPointers.dispatch('move', event, 'player-trade')) return;
   if (retainedPointers.dispatch('move', event, 'npc-interaction')) return;
-  if (retainedPointers.dispatch('move', event, 'online-players')) return;
+  if (retainedPointers.dispatch('move', event, 'farm-visitor') || retainedPointers.dispatch('move', event, 'online-players')) return;
   if (retainedPointers.dispatch('move', event, 'inventory-menus')) return;
   if (retainedPointers.dispatch('move', event, 'character-skills') || retainedPointers.dispatch('move', event, 'character-character') || retainedPointers.dispatch('move', event, 'character-statistics') || retainedPointers.dispatch('move', event, 'system-menus') || retainedPointers.dispatch('move', event, 'trade-bench') || retainedPointers.dispatch('move', event, 'reading-quests') || retainedPointers.dispatch('move', event, 'reading-help')) return;
   if (retainedPointers.dispatch('move', event, 'build-palette')) { chatOverlay.root.input.clearHover(); return; }
@@ -9220,7 +9257,7 @@ canvas.addEventListener('pointerdown', (event) => {
     event.preventDefault();
     return;
   }
-  if (!interfaceHidden && retainedPointers.dispatch('down', event, 'online-players')) { event.preventDefault(); return; }
+  if (!interfaceHidden && (retainedPointers.dispatch('down', event, 'farm-visitor') || retainedPointers.dispatch('down', event, 'online-players'))) { event.preventDefault(); return; }
   if (event.button === 0 && terrainInspectorPointerDown(x, y)) {
     canvas.setPointerCapture(event.pointerId);
     event.preventDefault();

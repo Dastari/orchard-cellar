@@ -48,7 +48,7 @@ import type {
   BalanceDefinitionId,
   BalanceUnit,
   ResidenceConstructionBalanceTuple,
-  FarmStarsFields, FarmLivestockFields, FarmhandsFields,
+  FarmStarsFields, FarmLivestockFields, FarmhandsFields, FarmVisitsFields,
   ShopAppetiteFields,
   ShopWishFields,
   SupportCapCapability,
@@ -1075,6 +1075,17 @@ function parseFarmStarsFields(value: unknown): FarmStarsFields {
   });
 }
 
+function parseFarmVisitsFields(value: unknown): FarmVisitsFields {
+  const at = '$.fields', source = record(value, at), whole = (key: string) => integer(source[key], `${at}.${key}`, 20, 1_000_000);
+  const { firstWay, knocking, heardEverywhere } = source;
+  if (firstWay !== 'mine' && firstWay !== 'friends' && firstWay !== 'everybody') return fail('invalid_type', `${at}.firstWay`, 'expected mine, friends or everybody');
+  if (typeof knocking !== 'boolean') return fail('invalid_type', `${at}.knocking`, 'expected true or false');
+  if (typeof heardEverywhere !== 'boolean') return fail('invalid_type', `${at}.heardEverywhere`, 'expected true or false');
+  const fields: FarmVisitsFields = { firstWay, knocking, heardEverywhere, heardTicks: whole('heardTicks'), visitTicks: whole('visitTicks'), refusedTicks: whole('refusedTicks') };
+  if (Object.keys(source).some((key) => !(key in fields))) fail('invalid_type', at, 'unknown balance field');
+  return Object.freeze(fields);
+}
+
 function parseFarmhandsFields(value: unknown): FarmhandsFields {
   const at = '$.fields', source = record(value, at), whole = (key: string, least: number, most: number) => integer(source[key], `${at}.${key}`, least, most);
   const fields = {
@@ -1153,6 +1164,11 @@ export function parseBalanceDefinition(json: string | unknown): BalanceContentDe
     if (profile === 'farm_livestock') {
       return Object.freeze({
         ...base(source, 'balance'), group, description, profile, fields: parseFarmLivestockFields(source.fields),
+      });
+    }
+    if (profile === 'farm_visits') {
+      return Object.freeze({
+        ...base(source, 'balance'), group, description, profile, fields: parseFarmVisitsFields(source.fields),
       });
     }
     if (profile === 'farmhands') {

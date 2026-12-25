@@ -101,6 +101,7 @@ import AdminUndoPlayerReducer from "./admin_undo_player_reducer";
 import AdminUnstickReducer from "./admin_unstick_reducer";
 import AdminVerifyLegacyChestsReducer from "./admin_verify_legacy_chests_reducer";
 import AdminVerifyLegacyFarmRetirementReducer from "./admin_verify_legacy_farm_retirement_reducer";
+import AnswerFarmVisitorReducer from "./answer_farm_visitor_reducer";
 import AnswerSceneReducer from "./answer_scene_reducer";
 import ApproveMemberReducer from "./approve_member_reducer";
 import ApproveStudioScriptReducer from "./approve_studio_script_reducer";
@@ -117,6 +118,7 @@ import CareForFarmAnimalReducer from "./care_for_farm_animal_reducer";
 import CastSpellReducer from "./cast_spell_reducer";
 import CastSpellAtReducer from "./cast_spell_at_reducer";
 import ChooseDialogueOptionReducer from "./choose_dialogue_option_reducer";
+import ChooseFarmVisitorsReducer from "./choose_farm_visitors_reducer";
 import ChooseRogueDoorReducer from "./choose_rogue_door_reducer";
 import ChooseRogueRewardReducer from "./choose_rogue_reward_reducer";
 import ClaimOutdoorRewardReducer from "./claim_outdoor_reward_reducer";
@@ -172,6 +174,7 @@ import InviteChatMemberReducer from "./invite_chat_member_reducer";
 import InviteToPartyReducer from "./invite_to_party_reducer";
 import JoinChatChannelReducer from "./join_chat_channel_reducer";
 import JumpHorseReducer from "./jump_horse_reducer";
+import KnockAtHomesteadReducer from "./knock_at_homestead_reducer";
 import LeaveChatChannelReducer from "./leave_chat_channel_reducer";
 import LeaveGuildReducer from "./leave_guild_reducer";
 import LeaveLodestoneReducer from "./leave_lodestone_reducer";
@@ -378,6 +381,7 @@ import OwnDelveRecordRow from "./own_delve_record_table";
 import OwnEffectsRow from "./own_effects_table";
 import OwnEnterpriseRow from "./own_enterprise_table";
 import OwnEquipmentPreferencesRow from "./own_equipment_preferences_table";
+import OwnFarmVisitsRow from "./own_farm_visits_table";
 import OwnFilledContainerCellsRow from "./own_filled_container_cells_table";
 import OwnFishingCastRow from "./own_fishing_cast_table";
 import OwnGrimoireRow from "./own_grimoire_table";
@@ -1572,6 +1576,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnEquipmentPreferencesRow),
+  ownFarmVisits: __table({
+    name: 'own_farm_visits',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnFarmVisitsRow),
   ownFilledContainerCells: __table({
     name: 'own_filled_container_cells',
     indexes: [
@@ -2112,6 +2123,7 @@ const reducersSchema = __reducers(
   __reducerSchema("admin_unstick", AdminUnstickReducer),
   __reducerSchema("admin_verify_legacy_chests", AdminVerifyLegacyChestsReducer),
   __reducerSchema("admin_verify_legacy_farm_retirement", AdminVerifyLegacyFarmRetirementReducer),
+  __reducerSchema("answer_farm_visitor", AnswerFarmVisitorReducer),
   __reducerSchema("answer_scene", AnswerSceneReducer),
   __reducerSchema("approve_member", ApproveMemberReducer),
   __reducerSchema("approve_studio_script", ApproveStudioScriptReducer),
@@ -2128,6 +2140,7 @@ const reducersSchema = __reducers(
   __reducerSchema("cast_spell", CastSpellReducer),
   __reducerSchema("cast_spell_at", CastSpellAtReducer),
   __reducerSchema("choose_dialogue_option", ChooseDialogueOptionReducer),
+  __reducerSchema("choose_farm_visitors", ChooseFarmVisitorsReducer),
   __reducerSchema("choose_rogue_door", ChooseRogueDoorReducer),
   __reducerSchema("choose_rogue_reward", ChooseRogueRewardReducer),
   __reducerSchema("claim_outdoor_reward", ClaimOutdoorRewardReducer),
@@ -2183,6 +2196,7 @@ const reducersSchema = __reducers(
   __reducerSchema("invite_to_party", InviteToPartyReducer),
   __reducerSchema("join_chat_channel", JoinChatChannelReducer),
   __reducerSchema("jump_horse", JumpHorseReducer),
+  __reducerSchema("knock_at_homestead", KnockAtHomesteadReducer),
   __reducerSchema("leave_chat_channel", LeaveChatChannelReducer),
   __reducerSchema("leave_guild", LeaveGuildReducer),
   __reducerSchema("leave_lodestone", LeaveLodestoneReducer),

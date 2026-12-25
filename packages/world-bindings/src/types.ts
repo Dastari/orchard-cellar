@@ -592,6 +592,16 @@ export const FarmStair = __t.object("FarmStair", {
 });
 export type FarmStair = __Infer<typeof FarmStair>;
 
+export const FarmVisit = __t.object("FarmVisit", {
+  id: __t.string(),
+  spaceId: __t.u16(),
+  account: __t.identity(),
+  name: __t.string(),
+  state: __t.string(),
+  untilTick: __t.u64(),
+});
+export type FarmVisit = __Infer<typeof FarmVisit>;
+
 export const Farmhand = __t.object("Farmhand", {
   hutId: __t.u64(),
   npcId: __t.u64(),
@@ -687,6 +697,7 @@ export const Homestead = __t.object("Homestead", {
   residenceArchitectureJson: __t.string(),
   homeTileX: __t.u16(),
   homeTileY: __t.u16(),
+  friendsWelcome: __t.bool(),
 });
 export type Homestead = __Infer<typeof Homestead>;
 
@@ -1209,6 +1220,9 @@ export type OwnEnterprise = __Infer<typeof OwnEnterprise>;
 
 export const OwnEquipmentPreferences = __t.object("OwnEquipmentPreferences", {});
 export type OwnEquipmentPreferences = __Infer<typeof OwnEquipmentPreferences>;
+
+export const OwnFarmVisits = __t.object("OwnFarmVisits", {});
+export type OwnFarmVisits = __Infer<typeof OwnFarmVisits>;
 
 export const OwnFilledContainerCells = __t.object("OwnFilledContainerCells", {});
 export type OwnFilledContainerCells = __Infer<typeof OwnFilledContainerCells>;

@@ -984,6 +984,22 @@
     }
   },
   {
+    "id": "balance:farm_visits",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "economy.farm",
+    "description": "Who may come onto a farm: the way of a new farm, whether strangers may knock, and how long a knock, a visit and a refusal last.",
+    "profile": "farm_visits",
+    "fields": {
+      "firstWay": "friends",
+      "knocking": true,
+      "heardEverywhere": false,
+      "heardTicks": 2400,
+      "visitTicks": 55200,
+      "refusedTicks": 6000
+    }
+  },
+  {
     "id": "balance:farmhands",
     "kind": "balance",
     "schemaVersion": 1,

@@ -8,6 +8,7 @@ import {seatedFurnitureForPlayer} from './hearth-seating.js';
 import {actionVisualForDirection} from '@orchard/engine/overworld-art';
 import { profilePainterProducer } from './painter-producer-profile.js';
 import { hayInRack, nestLook, rackLook } from './farm-animals.js';
+import { farmSignLook } from './farm-visits.js';
 import { hutLook, INSIDE_HUT } from './farmhands.js';
 import { treadingTubLook } from '@orchard/sim/vines';
 import { placedPosts } from '@orchard/sim/object-bounds';
@@ -289,6 +290,7 @@ function buildEnqueueGameplayPlaceables(input: Inputs) {
       const hutHand = authoredDefinition?.components.farming?.hut === true ? farmhands.find(({ hutId }) => hutId === placeable.id) : undefined;
       const yardLook = authoredDefinition?.components.farming?.hut === true
         ? hutLook(hutHand, hutHand !== undefined && snapshot.npcs.get(hutHand.npcId)?.wanderDirection === INSIDE_HUT, hour) : feeder !== undefined ? rackLook(hayInRack(placeable.stateJson), feeder.capacity)
+        : authoredDefinition?.components.farming?.visitSign === true ? farmSignLook(snapshot.homesteads.get(placeable.spaceId))
         : authoredDefinition?.components.farming?.nest !== undefined ? nestLook(eggsInNests.get(placeable.id) ?? 0) : tubLook;
       enqueueWorldDepth(x, footY, {
         footY,

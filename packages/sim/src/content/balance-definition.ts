@@ -284,7 +284,21 @@ export interface FarmLivestockFields {
   readonly bees: { readonly reachTiles: number; readonly percentEach: number; readonly percentSort: number; readonly mostPercent: number };
 }
 
-/** The animals of a farm. One row at most. */
+/** Who may come onto a farm (wiki Roadmap/Opening a Farm). One row at most. */
+export interface FarmVisitsFields {
+  /** The way of a new farm: only those who work there, their friends as well, or everybody. */
+  readonly firstWay: 'mine' | 'friends' | 'everybody';
+  /** Strangers may ask at a closed farm. */
+  readonly knocking: boolean;
+  /** An owner hears the knock wherever they are, and not only on the farm. */
+  readonly heardEverywhere: boolean;
+  /** How long a knock waits for its answer, how long one is let in for, and how long `not today` lasts. */
+  readonly heardTicks: number; readonly visitTicks: number; readonly refusedTicks: number;
+}
+export interface FarmVisitsContentDefinition extends BalanceDefinitionBase {
+  readonly profile: 'farm_visits';
+  readonly fields: FarmVisitsFields;
+}
 /** Hired hands of a farm (wiki Roadmap/Farm Helpers and Vineyards). */
 export interface FarmhandsFields {
   /** Bronze for each hour of the day in which a hand works, and the most days that can be paid ahead. */
@@ -313,6 +327,7 @@ export interface FarmLivestockContentDefinition extends BalanceDefinitionBase {
 export type BalanceContentDefinition = ScalarBalanceContentDefinition
   | FarmLivestockContentDefinition
   | FarmhandsContentDefinition
+  | FarmVisitsContentDefinition
   | FarmStarsContentDefinition
   | ShopAppetiteContentDefinition
   | ShopWishContentDefinition

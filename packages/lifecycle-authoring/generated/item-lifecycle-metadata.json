@@ -1,8 +1,8 @@
 {
   "format": "orchard-item-lifecycle-metadata-v1",
   "bundleId": "repository-baseline-item-on-use",
-  "revision": 37,
-  "bundleSha256": "eb6dea8cee0c0c680e941d689ac5fdafb1c02ff28ed8fc31453b1715f888276c",
+  "revision": 38,
+  "bundleSha256": "169910c0f0011542e762a0158f2c4704207084e64235e02833c19587b6d50750",
   "handlers": [
     {
       "itemId": "item:anvil",
@@ -625,6 +625,15 @@
       "triggers": [
         "secondary",
         "useWith"
+      ]
+    },
+    {
+      "itemId": "item:farm_sign",
+      "event": "onUse",
+      "id": "item:farm_sign.place",
+      "prompt": "PLACE FARM SIGN",
+      "triggers": [
+        "place"
       ]
     },
     {

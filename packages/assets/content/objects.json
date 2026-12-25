@@ -6614,6 +6614,51 @@
     }
   },
   {
+    "id": "object:farm_sign",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Farm Sign",
+    "components": {
+      "identity": {
+        "tags": [
+          "item.placeable",
+          "item.crafted"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_farm_sign",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:farm_sign",
+        "layer": "object",
+        "spaces": [
+          "homestead"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ]
+      },
+      "farming": {
+        "visitSign": true
+      }
+    }
+  },
+  {
     "id": "object:farmer_jane_memorial",
     "kind": "object",
     "schemaVersion": 1,

@@ -1537,9 +1537,6 @@ export class OverworldConnection {
   enterFarm(spaceId: number): Promise<void> {
     return this.reducer((connection) => connection.reducers.enterFarm({ spaceId }));
   }
-  toggleHomesteadGate(): Promise<void> {
-    return this.reducer((connection) => connection.reducers.toggleHomesteadGate({}));
-  }
   pickupQuestWorldItem(itemId: string): Promise<void> {
     return this.reducer((connection) => connection.reducers.pickupQuestWorldItem({ itemId }));
   }
@@ -1649,6 +1646,10 @@ export class OverworldConnection {
   tendFruitTree(resourceId: bigint): Promise<void> { return this.reducer((c) => c.reducers.tendFruitTree({ resourceId })); }
   /** What was done for a fruit tree on a farm, or undefined. */
   farmAnimal(npcId: bigint) { return this.gameplayReady ? this.connection?.db.farmAnimal.npcId.find(npcId) ?? undefined : undefined; }
+  get farmVisits() { return this.connection?.db.ownFarmVisits.iter() ?? []; }
+  knockAtHomestead(spaceId: number): Promise<void> { return this.reducer((c) => c.reducers.knockAtHomestead({ spaceId })); }
+  answerFarmVisitor(visitor: Identity, answer: string): Promise<void> { return this.reducer((c) => c.reducers.answerFarmVisitor({ visitor, answer })); }
+  chooseFarmVisitors(way: string): Promise<void> { return this.reducer((c) => c.reducers.chooseFarmVisitors({ way })); }
   farmhands(spaceId: number) { return this.gameplayReady ? [...this.connection?.db.farmhand.iter() ?? []].filter((row) => row.spaceId === spaceId) : []; }
   farmAnimals(spaceId: number) { return this.gameplayReady ? [...this.connection?.db.farmAnimal.iter() ?? []].filter((row) => row.spaceId === spaceId) : []; }
   houseFarmAnimal(placeableId: bigint): Promise<void> { return this.reducer((c) => c.reducers.houseFarmAnimal({ placeableId })); }
@@ -1964,6 +1965,7 @@ export class OverworldConnection {
       tables.ownPlayerContainerCells,
       tables.ownKnownRecipes,
       tables.ownAnimalFriends,
+      tables.ownFarmVisits,
       tables.ownPlayerIndustry,
       tables.ownHotWork,
       tables.ownAnimalProduce,

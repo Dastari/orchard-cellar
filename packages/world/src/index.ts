@@ -20,6 +20,8 @@ import { cutsPlants, feedsPlants, plantFed, plantPruned } from './plant-care.js'
 import {
   animalHomes, eggsInNest, feeders, hayIn, hensOfNest, houseAnimal, livestockOf, movedOut, nextFarmAnimalId, rackPoint, settledFarm, walkFarmAnimal, withHay, type FarmAnimalRow,
 } from './farm-animals.js';
+import { answerVisitor, chooseFarmWay, farm_visit, forgetVisit, knockAtFarm, mayEnterFarm, ownFarmVisitRows } from './farm-visits.js';
+import { farmDoorState, farmVisitRules, isFarmAnswer, isFarmWay } from '@orchard/sim/farm-visits';
 import { farmhand, keepFarmhands, workFarmhand, type FarmhandRow, type FarmhandServices } from './farmhands.js';
 import { farmhandDayWage, farmhandRules, isFarmhandJob, pursePaid } from '@orchard/sim/farmhands';
 import { animalGoods, beePace, calendarDay, farmAnimalHand, farmFlowers, farmLivestock, givenAnimal, livestockOfYoung, strokedAnimal } from '@orchard/sim/livestock';
@@ -2535,6 +2537,8 @@ const homestead = table(
     residenceArchitectureJson:t.string().default(EMPTY_HEARTH_ARCHITECTURE_JSON),
     /** The door of the house on a farm that lies on the land of the island (sizeTier FARM_LAND_TIER); zero on the farms of before. */
     homeTileX: t.u16().default(0), homeTileY: t.u16().default(0),
+    /** While the gate is closed: whether guests come in, as they always did, or only those who work here (`@orchard/sim/farm-visits`). */
+    friendsWelcome: t.bool().default(true),
   },
 );
 
@@ -3895,6 +3899,7 @@ const spacetimedb = schema({
   plant_care,
   farm_animal,
   farmhand,
+  farm_visit,
   world_item,
   magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, enemy_alarm,
   player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope, spyglass_look,
@@ -4731,17 +4736,7 @@ function usePortalRow(
   } else if (mounted && !allowMounted) {
     throw new SenderError('no_horses_underground');
   }
-  if (destinationHomestead !== null && portal.toSpace === destinationHomestead.spaceId
-    && !destinationHomestead.gateOpen
-    && !checkSpaceLandAction(registry, {
-      spaceId: destinationHomestead.spaceId,
-      generator: destination.generator,
-      home: destinationHomestead,
-      role: homesteadRoleFor(ctx, destinationHomestead, position.identity),
-      action: 'enter_closed_farm',
-    }).allowed) {
-    throw new SenderError('homestead_private');
-  }
+  if (destinationHomestead !== null && portal.toSpace === destinationHomestead.spaceId && !farmLetsIn(ctx, destinationHomestead, position.identity)) throw new SenderError('homestead_private');
   if (destinationHomestead !== null && portal.toSpace === destinationHomestead.spaceId && !isFarmLand(destinationHomestead)) {
     const exitPortal = ctx.db.space_portal.id.find(destinationHomestead.spaceId * 2 + 1);
     if (exitPortal !== null && (exitPortal.fromTileX !== HOMESTEAD_EXIT_TILE.tileX
@@ -4790,13 +4785,7 @@ export const enterFarm = spacetimedb.reducer({ spaceId: t.u16() }, (ctx, { space
   const feet = farmFeetTile(position);
   if (position.spaceId !== TOPSIDE_SPACE_ID || farmPlotOver([farmPlotOfMarker(home)], feet.tileX, feet.tileY) === null) throw new SenderError('farm_out_of_range');
   if (runtimeNpcMount(contentRegistry(ctx), mountedNpcFor(ctx, ctx.sender))?.adapter === 'boat') throw new SenderError('boat_cannot_use_portal');
-  if (!home.gateOpen && !checkSpaceLandAction(contentRegistry(ctx), {
-    spaceId: home.spaceId,
-    generator: 'homestead',
-    home,
-    role: homesteadRoleFor(ctx, home, ctx.sender),
-    action: 'enter_closed_farm',
-  }).allowed) throw new SenderError('homestead_private');
+  if (!farmLetsIn(ctx, home, ctx.sender)) throw new SenderError('homestead_private');
   const elevations = liveIslandCollisionRuntime(ctx)?.ground;
   const spot = farmArrival(collisionForSpace(ctx, spaceId), farmPlotOfMarker(home), position, elevations?.elevations?.[feet.tileY * elevations.width + feet.tileX] ?? null);
   if (spot === null) throw new SenderError('farm_no_room');
@@ -4812,6 +4801,60 @@ function leaveFarm(ctx: WorldReducerContext, position: PlayerPositionRow): void 
   const spot = (entry !== null && entry.spaceId === position.spaceId ? farmReturn(island, entry) : null) ?? (beside === null ? null : farmReturn(island, beside)) ?? beside;
   if (spot !== null) teleportPlayer(ctx, position, TOPSIDE_SPACE_ID, spot.x, spot.y);
 }
+const farmLetsIn = (ctx: WorldReducerContext, home: HomesteadRow, identity: WorldReducerContext['sender']): boolean => {
+  const role = homesteadRoleFor(ctx, home, identity);
+  return mayEnterFarm(ctx, home, identity, role, checkSpaceLandAction(contentRegistry(ctx), { spaceId: home.spaceId, generator: 'homestead', home, role, action: 'enter_closed_farm' }).allowed);
+};
+/** The land, the house and the cellar of one farm. */
+const onFarmOf = (home: HomesteadRow, spaceId: number): boolean =>
+  spaceId === home.spaceId || (home.residenceSpaceId !== undefined && (spaceId === home.residenceSpaceId || spaceId === home.residenceSpaceId + 1));
+/** Sets somebody down before the farm they are on. */
+function showOut(ctx: WorldReducerContext, home: HomesteadRow, identity: WorldReducerContext['sender']): void {
+  const target = ctx.db.player_position.identity.find(identity);
+  if (target === null || !onFarmOf(home, target.spaceId)) return;
+  teleportPlayer(ctx, target, TOPSIDE_SPACE_ID, home.overworldTileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
+    (home.overworldTileY + 2) * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 + PLAYER_HITBOX_FOOT_OFFSET);
+}
+/** Somebody stands before a farm that is closed to them and asks to come in. */
+export const knockAtHomestead = spacetimedb.reducer({ spaceId: t.u16() }, (ctx, { spaceId }) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  const position = ctx.db.player_position.identity.find(ctx.sender), home = ctx.db.homestead.spaceId.find(spaceId), registry = contentRegistry(ctx);
+  if (position === null || (ctx.db.player_stats.identity.find(ctx.sender)?.healthCenti ?? 0) <= 0) throw new SenderError('player_not_ready');
+  if (home === null) throw new SenderError('farm_not_found');
+  const feet = farmFeetTile(position), door = ctx.db.space_portal.id.find(home.spaceId * 2);
+  const there = position.spaceId === TOPSIDE_SPACE_ID && (isFarmLand(home) ? farmPlotOver([farmPlotOfMarker(home)], feet.tileX, feet.tileY) !== null
+    : door !== null && tileTargetWithinFixedReach(position.x, position.y, { tileX: door.fromTileX, tileY: door.fromTileY }, 2 * TILE_SIZE_FIXED));
+  if (!there) throw new SenderError('farm_out_of_range');
+  if (farmLetsIn(ctx, home, ctx.sender)) return;
+  const owner = playedCharacter(ctx.db, home.owner), at = ctx.db.player_position.identity.find(owner);
+  const hears = ctx.db.player_public.identity.find(owner)?.online === true && (farmVisitRules(registry)?.heardEverywhere === true || (at !== null && onFarmOf(home, at.spaceId)));
+  knockAtFarm(ctx, registry, home, ctx.db.player_public.identity.find(ctx.sender)?.displayName ?? 'Farmer', hears);
+});
+/** The owner lets somebody in for a while or as a friend, or says no. A no also ends a visit. */
+export const answerFarmVisitor = spacetimedb.reducer({ visitor: t.identity(), answer: t.string() }, (ctx, { visitor, answer }) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  const home = homesteadForOwner(ctx, ctx.sender), account = accountOf(visitor);
+  if (home === null) throw new SenderError('homestead_owner_required');
+  if (!isFarmAnswer(answer)) throw new SenderError('farm_visitor_gone');
+  answerVisitor(ctx, contentRegistry(ctx), home, account, answer);
+  const id = homesteadMemberId(home.spaceId, account.toHexString());
+  if (answer === 'friend' && ctx.db.homestead_guest.id.find(id) === null) ctx.db.homestead_guest.insert({ id, spaceId: home.spaceId, guest: account, invitedBy: ctx.sender, role: 'guest',
+    grantedTick: ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n });
+  if (answer === 'no') showOut(ctx, home, playedCharacter(ctx.db, account));
+});
+/** Who may come onto the farm: its own people, friends as well, or everybody. Chosen at the gate, at the door of the house or at a farm sign. */
+export const chooseFarmVisitors = spacetimedb.reducer({ way: t.string() }, (ctx, { way }) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  const position = ctx.db.player_position.identity.find(ctx.sender), registry = contentRegistry(ctx);
+  if (position === null) throw new SenderError('player_not_ready');
+  const home = homesteadForSpace(ctx, position.spaceId);
+  if (home === null || position.spaceId !== home.spaceId || !isFarmWay(way)) throw new SenderError('homestead_gate_unavailable');
+  if (!sameAccount(home.owner, ctx.sender)) throw new SenderError('homestead_gate_owner_only');
+  const near = (place: { readonly tileX: number; readonly tileY: number }) => tileTargetWithinFixedReach(position.x, position.y, place, 2 * TILE_SIZE_FIXED);
+  if (!near(isFarmLand(home) ? homesteadTentTile(home) : HOMESTEAD_GATE_TILE) && ![...ctx.db.world_placeable.by_chunk.filter(home.spaceId)].some((placed) =>
+    placed.carriedBy === undefined && near(placed) && placeableObjectDefinition(registry, placed)?.components.farming?.visitSign === true)) throw new SenderError('homestead_gate_out_of_range');
+  chooseFarmWay(ctx, home, way);
+});
 
 interface PrefetchedSpaceCollisionRows {
   readonly resources: readonly WorldResourceRow[];
@@ -9541,6 +9584,11 @@ export const activeFarmSkillNodes = spacetimedb.view(
     return [...ctx.db.player_skill_node.by_identity.filter(farmer)]
       .filter((row) => row.track === 'farming' || row.track === 'industry');
   },
+);
+
+export const ownFarmVisits = spacetimedb.view(
+  { name: 'own_farm_visits', public: true }, t.array(farm_visit.rowType),
+  (view) => ownFarmVisitRows(view as unknown as WorldReducerContext),
 );
 
 export const ownHomesteadMembers = spacetimedb.view(
@@ -20328,26 +20376,15 @@ export const removeHomesteadMember = spacetimedb.reducer(
       throw new SenderError('homestead_owner_required');
     }
     const id = homesteadMemberId(home.spaceId, accountOf(guest).toHexString());
-    if (ctx.db.homestead_guest.id.find(id) === null) throw new SenderError('homestead_member_not_found');
-    ctx.db.homestead_guest.id.delete(id);
+    // Whoever only visits has no role to lose, and can be shown out all the same.
+    if (ctx.db.homestead_guest.id.find(id) !== null) ctx.db.homestead_guest.id.delete(id);
+    else if (!kick) throw new SenderError('homestead_member_not_found');
+    forgetVisit(ctx, home, guest);
     const identity = playedCharacter(ctx.db, accountOf(guest));
     const seat = ctx.db.rail_rider.identity.find(identity);
     if (seat && homesteadForSpace(ctx, seat.spaceId)?.spaceId === home.spaceId) leaveRailSeat(ctx, identity);
     if (!kick) return;
-    const target = ctx.db.player_position.identity.find(identity);
-    if (target === null) return;
-    const residenceSpaceId = home.residenceSpaceId;
-    const inEstate = target.spaceId === home.spaceId
-      || (residenceSpaceId !== undefined
-        && (target.spaceId === residenceSpaceId || target.spaceId === residenceSpaceId + 1));
-    if (!inEstate) return;
-    teleportPlayer(
-      ctx,
-      target,
-      TOPSIDE_SPACE_ID,
-      home.overworldTileX * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2,
-      (home.overworldTileY + 2) * TILE_SIZE_FIXED + TILE_SIZE_FIXED / 2 + PLAYER_HITBOX_FOOT_OFFSET,
-    );
+    showOut(ctx, home, identity);
   },
 );
 
@@ -22162,7 +22199,7 @@ function foundFarmAt(ctx: WorldReducerContext, position: PlayerPositionRow, tile
   const spaceId = nextHomesteadSpaceId(ctx), residenceSpaceId = nextResidenceSpacePair(ctx), tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
   ctx.db.homestead.insert({
     spaceId, owner: accountOf(ctx.sender), ownerName, overworldTileX: tileX, overworldTileY: tileY, sizeTier: FARM_LAND_TIER, siteSeed: ((tileX * 73_856_093) ^ (tileY * 19_349_663) ^ spaceId) >>> 0,
-    accessMode: 'owner_gate', establishedTick: tick, residenceSpaceId, residenceExpansionRank: 0, residenceArchitectureJson: EMPTY_HEARTH_ARCHITECTURE_JSON, gateOpen: false, homeTileX: house.tileX, homeTileY: house.tileY,
+    accessMode: 'owner_gate', establishedTick: tick, residenceSpaceId, residenceExpansionRank: 0, residenceArchitectureJson: EMPTY_HEARTH_ARCHITECTURE_JSON, ...farmDoorState(farmVisitRules(contentRegistry(ctx))?.firstWay ?? 'friends'), homeTileX: house.tileX, homeTileY: house.tileY,
   });
   const price = runtimeItemEconomy(registry, 'homestead_deed')?.buyPriceBronze ?? 0;
   ctx.db.farm_plot.insert({ id: 0, spaceId, ...plot, pricePaid: BigInt(price), ground: [...writeFarmLand(land)] });
@@ -22250,7 +22287,7 @@ function establishHomesteadAt(
   ctx.db.homestead.insert({
     spaceId, owner: accountOf(ctx.sender), ownerName, overworldTileX: tileX, overworldTileY: tileY,
     sizeTier: 0, siteSeed: ((tileX * 73_856_093) ^ (tileY * 19_349_663) ^ spaceId) >>> 0,
-    accessMode: 'owner_gate', establishedTick: authorityTick, residenceSpaceId, residenceExpansionRank: 0, residenceArchitectureJson: EMPTY_HEARTH_ARCHITECTURE_JSON, gateOpen: false,
+    accessMode: 'owner_gate', establishedTick: authorityTick, residenceSpaceId, residenceExpansionRank: 0, residenceArchitectureJson: EMPTY_HEARTH_ARCHITECTURE_JSON, ...farmDoorState(farmVisitRules(contentRegistry(ctx))?.firstWay ?? 'friends'),
     homeTileX: 0, homeTileY: 0,
   });
   farmMarkerMoved(ctx.db, { spaceId, overworldTileX: tileX, overworldTileY: tileY }, authorityTick);

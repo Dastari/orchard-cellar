@@ -72,7 +72,7 @@ describe('bootstrap authored object behaviour parity', () => {
       'object:lantern', 'object:ore_mortar', 'object:quench_trough', 'object:saddlers_bench', 'object:sawbench', 'object:shed', 'object:sign', 'object:silo', 'object:sprinkler',
       'object:standing_torch', 'object:workbench',
       // For the farm.
-      'object:treading_tub', 'object:hay_rack', 'object:nest_box', 'object:farmhand_hut',
+      'object:treading_tub', 'object:hay_rack', 'object:nest_box', 'object:farmhand_hut', 'object:farm_sign',
       // What players build in a garden.
       'object:garden_wall', 'object:old_stone_wall', 'object:hedge', 'object:garden_bench', 'object:garden_bench_side', 'object:garden_urn',
       'object:garden_rose_arch_red', 'object:garden_rose_arch_white', 'object:garden_pavilion',
