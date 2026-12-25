@@ -399,6 +399,7 @@ import { AuthoredActionArt } from './content/action-art.js';
 import { collisionBootstrapReady } from './world-startup-readiness.js';
 import { WorldStaticProjectionCache } from './world-static-projection.js';
 import { ANCHOR_REFUSALS, SeaNews, ShipHelm, SteeringChoice, glideSeconds, helmHint, helmLine, helmModel, helmRow } from './ship-helm.js';
+import { SlantHold } from './slant-hold.js';
 import { facingHeading, headingFacing, headingOf, keptOpen, sailingShip } from '@orchard/sim/sailing';
 import { crewPlaces, crewShip } from '@orchard/sim/sea-passage';
 import { BEFORE_CREW, PASSAGE_FAILURES, PassageClock, aboardAt, aloftDepth, crewAboard, balloonSights, ferryLight, ferryPose, passageCrafts, passageOffer, type PassageRider } from './passages.js';
@@ -1244,6 +1245,7 @@ const visualTickClock = new VisualTickClock();
 const weatherTickClock = new FrameVisualTickClock();
 const presentationCorrection = new PresentationCorrection();
 const steeringChoice = new SteeringChoice();
+const slantHold = new SlantHold();
 const boatLandings = new BoatLandings();
 /** Horse carts: the ones behind this player, the ones of others, and the one whose load is open. */
 const cartDriver = new CartDriver(), cartViews = new CartViews();
@@ -3810,10 +3812,10 @@ function update(): void {
   const vessel = helmedShip(snapshot);
   if (steeringChoice.changed(readShipSteering())) setToast('The steering changes the next time you board a ship', 'info', 180);
   const wished = spyglass.looking || defending || climbing || industry.riding() || ownPassage(snapshot) !== null || snapshot.rogueRun?.phase === 'reward' || delve.talking || sceneStage.held ? 'idle' : directionFromKeys();
-  // A ship under sail has orders of its own; its pilot does not walk.
-  const direction = vessel === null ? wished : 'idle';
   const mount = localMount(snapshot);
   const mounted = mount !== null;
+  // A ship under sail has orders of its own; its pilot does not walk.
+  const direction = vessel === null ? slantHold.steer(wished, mounted, performance.now()) : 'idle';
   const land = cartLand(activeSpaceDefinition.spaceId === TOPSIDE_SPACE_ID ? freightCollision(network.willowCart, worldCollision) : worldCollision);
   const movement = movementPlanes(snapshot.content.registry, land, boatCollision, snapshot.clock?.authorityTick ?? 0n);
   const medium = runtimeNpcMount(snapshot.content.registry, mount)?.adapter === 'boat' ? 'water' : 'ground';

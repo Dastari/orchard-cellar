@@ -1,0 +1,1 @@
+- A rowing boat keeps its slanted direction when you stop rowing; it no longer swings to the side with the key you lift last.
