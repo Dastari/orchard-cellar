@@ -1,0 +1,85 @@
+{
+  "name": "prop_north_broken_sledge",
+  "category": "props",
+  "size": [
+    55,
+    22
+  ],
+  "anchor": [
+    22,
+    19
+  ],
+  "frames": {
+    "base": [
+      [
+        ".......bbbbbbbb........................................",
+        "......b66666666b.........................00............",
+        "......b66666666b........................0990...........",
+        "......b66666666b.......................0710............",
+        "......bg4e44e44b.......................0730............",
+        "......bg4e44e440000000000000000.......0710.............",
+        "......bg4e44e4422222222cccccccc0SSSS.0d3f0SSSSSS.......",
+        "......bg4e44e442ccc8888255555550SS00077f0SSSSSSSSSSSS..",
+        "....000g4e44e442222222200002200S00777130S00SSSSSSSSSSS.",
+        "...0888j4j44j44888888888888888807131900S0d90SSSSSSSSSSS",
+        "...0c55cc555555555555555555cc55299000SSS0190SSSSSSSSSSS",
+        ".007222192222222222222222227922000SSSSS0712aSSSSSSSSSSS",
+        "09131121323193f3000000000001f00SSSSSSSS013akaSSSSSSSSSS",
+        ".000000130000000SSSSSSSSSS0190SSSSSSSS0710ShaSSSSSSSSSS",
+        "......0130SSSSSSSSSSSSSSSS0130SSSSSS00130SSakaSSSSSSSSS",
+        "......0130SSSSSSSSSSSSSSSS0130SSS000773f0SSSiaSSSSSSSSS",
+        ".000000330000000000000000001300001713f00SSSSahaSSSSSSS.",
+        "0dd1d9d139797d1d7d9797d797d799d9d31000SSSSSSSaiiaaSSS..",
+        "01131311313131311111131313131311900.SSSSSSSSS.aallha...",
+        ".00000000000000000000000000000000...............aaahh..",
+        "...................................................aaa.",
+        "......................................................."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant"
+  },
+  "tags": [
+    "north"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#171019",
+    "1": "#a78a72",
+    "2": "#1f1620",
+    "3": "#5e4745",
+    "4": "#7a3f2c",
+    "5": "#6a4c3e",
+    "6": "#c98a5a",
+    "7": "#cbb092",
+    "8": "#ac8866",
+    "9": "#82675a",
+    "a": "#1a1218",
+    "b": "#150a14",
+    "c": "#8c6a50",
+    "d": "#ead6b6",
+    "e": "#38191f",
+    "f": "#3d2c33",
+    "g": "#58291f",
+    "h": "#e4cca0",
+    "i": "#c7a97e",
+    "j": "#e8d0a8",
+    "k": "#77594a",
+    "l": "#a38262",
+    "S": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_north_broken_sledge.hd2.png",
+  "sourcePath": "packages/assets/detail/north/prop_north_broken_sledge.hd2.png",
+  "bakedShadowColor": "#00000064"
+}

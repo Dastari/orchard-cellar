@@ -1,0 +1,115 @@
+{
+  "name": "prop_north_sight_saddles",
+  "category": "props",
+  "size": [
+    101,
+    28
+  ],
+  "anchor": [
+    50,
+    25
+  ],
+  "frames": {
+    "base": [
+      [
+        "..........11...............11................11...............11..............11.....................",
+        ".........1D51.............1D51..............1D51.............1D51............1D51....................",
+        ".........1y31.............1y31..............1y31.............1y31............1y31....................",
+        ".........1y31.............1y31..............1y31.............1y31............1y31....................",
+        "........15534hhhhhhhhh...15534iiiiiiiii....155341llllllll...155341ffffffff..15534eeeeeeeee...........",
+        "........15534Hg77777uph..15534Jj88888qqi...15534Fn66666mml..15534Itcbcccrrf.15534Gk99999ooe..........",
+        "........15534Hg77777pph..15534Jj88888qqi...15534Fn66666mml..15534Itbbccbrrf.15534Gk99999ooe..........",
+        "........15534g777777pph..15534j888888qqi...15534n666666mml..15534cbbbbbbrrf.15534k999999ooe..........",
+        ".........154477777u7pph...15448888888qqi....15446666666mml...1544bbbbbbbrrf..15449999999ooe..........",
+        ".....1111u3377777777pp7111v338888888vqq81111x3366666666mm6111r33bbbbbcbbrrc11w339999w999oo9111111....",
+        "...11535yapp77777777ppa334aqq88888888qqa3335amm66666666mma335arrbbbbbcbcrra33aoo99999999ooa3353351...",
+        "..1353333app77777777ppa334aqq88888888qqa3455amm66666666mma335azrcbbbcbccrra34aoo99999999ooa44533541..",
+        ".15355333app77777777upa44davv88888888qqa44d5amm66666666mma444azrccbbbbccrza44aoo99999999ooa4444431...",
+        "..1433444auug777g777uuaaaaavv88888888qqa4dd3axx66666666mmad4dazrcccccccczraddaww999k9999woaddd5a1....",
+        "...1a35a1uuuggggg777ppg111vvv8jjjjjjjvvj1111axx6nn66666xxl111fzzcccccccczzf11ewwkk9kkkkkwwe1444a1....",
+        "...1y43d1huugggggggguuh..SivvjjjjjjjjvviSSSSlxxnnnnnnnnxxlSSSfzzccctccccbbfSSewwkkkkkkkkwwe144da1....",
+        "...1y43d1hu7gggggggguuhSSSivvjjjjjjjj8viSSSSlxxnnnnnnnnx6lSSSfbbttttttttbbfSSewwkkkkkkAkwwe14ddd1S...",
+        "...1y44d1hhhEEgggggEhhhSSSiiijCCCjjCCiiiSSSSlllBBBBnnBBlllSSSfffttttttttfffSSeeeAkAAAAAAeee14ddd1SSS.",
+        "...1544d1...hhhhhhhhSSSSSSSSSiiiiiiiiSSSSSSSSSS1aaaa1llSSSSSSSSSffffffffSSSSSSSSeeeeeeeeSSS14ddd1SSS.",
+        "...1543d1.....SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS1ddaa1SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS14dd41SSS.",
+        "...1543d1.....SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS1ddaa1SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS14dd41SSS.",
+        "...1543d1.....SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS1334a1SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS133341SSS.",
+        "...1533d1......S00SSSSSSSSSSSSSSSSSSSSSSSSSSSSS1500a1SSSSSSSSSSSSSSSSSSS00SSSSSSSSSSSSSSSSS153341SSS.",
+        "....1031.....000ss00SS000000SSSSSSSSSSSSSSSSSS00sss00000SSSS00SSSSSSSS00ss000SSSSSSSSSSSSSSS1001SS...",
+        "..00sss00...0222222222222sss000S0000SSSSSS000022222222220000ss00SS00002222222000S0000SSSS022222220...",
+        "022222222000sss00000000222222222222220..0222222000000000222222222222220000000sss02222220.0000000000..",
+        ".00000000222222220.....00000000000000000000000000.......00000000000000000.02222222200000.............",
+        ".........000000000........................................................000000000.................."
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant"
+  },
+  "tags": [
+    "north"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": false,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#32161e",
+    "1": "#171019",
+    "2": "#dab684",
+    "3": "#82675a",
+    "4": "#5e4745",
+    "5": "#a78a72",
+    "6": "#c6943c",
+    "7": "#b6483e",
+    "8": "#4c7098",
+    "9": "#a83a3c",
+    "a": "#1f1620",
+    "b": "#74ae92",
+    "c": "#4a8670",
+    "d": "#3d2c33",
+    "e": "#180612",
+    "f": "#0c1a16",
+    "g": "#8c3034",
+    "h": "#1e0a14",
+    "i": "#0a1226",
+    "j": "#2f4c78",
+    "k": "#7a2030",
+    "l": "#26160e",
+    "m": "#f4e0a4",
+    "n": "#9a6a28",
+    "o": "#eab08a",
+    "p": "#eeae8c",
+    "q": "#b8ccd4",
+    "r": "#dcecd4",
+    "s": "#f0d8a8",
+    "t": "#2f5e50",
+    "u": "#d4735a",
+    "v": "#7c9cb8",
+    "w": "#cc6a54",
+    "x": "#e2bc64",
+    "y": "#cbb092",
+    "z": "#a8d0b4",
+    "A": "#4a1424",
+    "B": "#68421c",
+    "C": "#1c3054",
+    "D": "#ead6b6",
+    "E": "#5a1c28",
+    "F": "#3a2214",
+    "G": "#200a1a",
+    "H": "#2c0e1c",
+    "I": "#12241e",
+    "J": "#0e1a34",
+    "S": "#00000064"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_north_sight_saddles.hd2.png",
+  "sourcePath": "packages/assets/detail/north/prop_north_sight_saddles.hd2.png",
+  "bakedShadowColor": "#00000064"
+}
