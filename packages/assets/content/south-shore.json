@@ -3111,7 +3111,7 @@
       {
         "id": "why",
         "speaker": "{name:npc:shore_head_drover}",
-        "body": "My people look for somebody whose fault it is. You look for what it was. I can use one of those. I have thirty of the others.",
+        "body": "My people look for somebody whose fault it is. You look for what it was. I can use one of those. I have forty of the others.",
         "mode": "dialogue",
         "choices": [
           {
@@ -3882,7 +3882,7 @@
       {
         "id": "wish",
         "speaker": "{name:npc:shore_wreck_captain}",
-        "body": "So that somebody does. (He adjusts his one epaulette.) We ran aground because nobody was looking. Since then somebody has been looking. It is late, I admit. But it is thorough.",
+        "body": "So that somebody does. (He adjusts his one epaulette.) We ran aground because we were all looking the other way. There was a light in the north. Since then somebody has been looking. It is late, I admit. But it is thorough.",
         "mode": "dialogue",
         "choices": [
           {
@@ -4051,7 +4051,7 @@
       {
         "id": "why",
         "speaker": "{name:npc:shore_bosun}",
-        "body": "You can carry things, and you can keep your mouth shut. I have twelve men who can do one of the two.",
+        "body": "You can carry things, and you can keep your mouth shut. There are three others aboard, and each of them can do one of the two.",
         "mode": "dialogue",
         "choices": [
           {
@@ -8359,11 +8359,11 @@
       "pages": [
         {
           "id": "p1",
-          "body": "✉fffe92136177ffaf.0",
+          "body": "✉d386fb882cb36ed1.0",
           "answers": [
             {
               "id": "a1",
-              "label": "✉fffe92136177ffaf.1",
+              "label": "✉d386fb882cb36ed1.1",
               "to": "p3",
               "tone": "accept",
               "pulls": {
@@ -8372,12 +8372,12 @@
             },
             {
               "id": "a2",
-              "label": "✉fffe92136177ffaf.2",
+              "label": "✉d386fb882cb36ed1.2",
               "to": "p2"
             },
             {
               "id": "a3",
-              "label": "✉fffe92136177ffaf.3",
+              "label": "✉d386fb882cb36ed1.3",
               "to": "menu",
               "tone": "decline"
             }
@@ -8385,11 +8385,11 @@
         },
         {
           "id": "p2",
-          "body": "✉fffe92136177ffaf.4",
+          "body": "✉d386fb882cb36ed1.4",
           "answers": [
             {
               "id": "a1",
-              "label": "✉fffe92136177ffaf.5",
+              "label": "✉d386fb882cb36ed1.5",
               "to": "p3",
               "tone": "accept",
               "pulls": {
@@ -8398,7 +8398,7 @@
             },
             {
               "id": "a2",
-              "label": "✉fffe92136177ffaf.6",
+              "label": "✉d386fb882cb36ed1.6",
               "to": "menu",
               "tone": "decline"
             }
@@ -8406,7 +8406,7 @@
         },
         {
           "id": "p3",
-          "body": "✉fffe92136177ffaf.7"
+          "body": "✉d386fb882cb36ed1.7"
         }
       ]
     },
@@ -8414,7 +8414,7 @@
     "stages": [
       {
         "id": "s1",
-        "text": "✉fffe92136177ffaf.8",
+        "text": "✉d386fb882cb36ed1.8",
         "goals": [],
         "talks": [
           {
@@ -8423,22 +8423,22 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉fffe92136177ffaf.9",
+                "body": "✉d386fb882cb36ed1.9",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉fffe92136177ffaf.10",
+                    "label": "✉d386fb882cb36ed1.10",
                     "to": "p2"
                   }
                 ]
               },
               {
                 "id": "p2",
-                "body": "✉fffe92136177ffaf.11",
+                "body": "✉d386fb882cb36ed1.11",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉fffe92136177ffaf.12",
+                    "label": "✉d386fb882cb36ed1.12",
                     "to": "p3",
                     "pulls": {
                       "kind": "choice",
@@ -8447,7 +8447,7 @@
                   },
                   {
                     "id": "a2",
-                    "label": "✉fffe92136177ffaf.13",
+                    "label": "✉d386fb882cb36ed1.13",
                     "to": "p4",
                     "pulls": {
                       "kind": "choice",
@@ -8458,11 +8458,11 @@
               },
               {
                 "id": "p3",
-                "body": "✉fffe92136177ffaf.14"
+                "body": "✉d386fb882cb36ed1.14"
               },
               {
                 "id": "p4",
-                "body": "✉fffe92136177ffaf.15"
+                "body": "✉d386fb882cb36ed1.15"
               }
             ]
           },
@@ -8472,7 +8472,7 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉fffe92136177ffaf.16"
+                "body": "✉d386fb882cb36ed1.16"
               }
             ]
           }
@@ -8498,7 +8498,7 @@
       },
       {
         "id": "s2",
-        "text": "✉fffe92136177ffaf.17",
+        "text": "✉d386fb882cb36ed1.17",
         "goals": [],
         "talks": [
           {
@@ -8507,11 +8507,11 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉fffe92136177ffaf.18",
+                "body": "✉d386fb882cb36ed1.18",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉fffe92136177ffaf.19",
+                    "label": "✉d386fb882cb36ed1.19",
                     "to": "p2",
                     "pulls": {
                       "kind": "handIn"
@@ -8521,7 +8521,7 @@
               },
               {
                 "id": "p2",
-                "body": "✉fffe92136177ffaf.20"
+                "body": "✉d386fb882cb36ed1.20"
               }
             ]
           }
@@ -8538,7 +8538,7 @@
       },
       {
         "id": "s3",
-        "text": "✉fffe92136177ffaf.21",
+        "text": "✉d386fb882cb36ed1.21",
         "goals": [],
         "talks": [
           {
@@ -8547,11 +8547,11 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉fffe92136177ffaf.22",
+                "body": "✉d386fb882cb36ed1.22",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉fffe92136177ffaf.23",
+                    "label": "✉d386fb882cb36ed1.23",
                     "to": "p2",
                     "pulls": {
                       "kind": "handIn"
@@ -8561,7 +8561,7 @@
               },
               {
                 "id": "p2",
-                "body": "✉fffe92136177ffaf.24"
+                "body": "✉d386fb882cb36ed1.24"
               }
             ]
           }
@@ -8580,7 +8580,7 @@
     "endings": [
       {
         "id": "a",
-        "text": "✉fffe92136177ffaf.25",
+        "text": "✉d386fb882cb36ed1.25",
         "outcome": "success",
         "reward": {
           "bronze": 400,
@@ -8604,7 +8604,7 @@
       },
       {
         "id": "b",
-        "text": "✉fffe92136177ffaf.26",
+        "text": "✉d386fb882cb36ed1.26",
         "outcome": "success",
         "reward": {
           "bronze": 400,
@@ -13593,11 +13593,11 @@
       "pages": [
         {
           "id": "p1",
-          "body": "✉10349191cafcd7ba.0",
+          "body": "✉020e391ab0e97a1a.0",
           "answers": [
             {
               "id": "a1",
-              "label": "✉10349191cafcd7ba.1",
+              "label": "✉020e391ab0e97a1a.1",
               "to": "p3",
               "tone": "accept",
               "pulls": {
@@ -13606,12 +13606,12 @@
             },
             {
               "id": "a2",
-              "label": "✉10349191cafcd7ba.2",
+              "label": "✉020e391ab0e97a1a.2",
               "to": "p2"
             },
             {
               "id": "a3",
-              "label": "✉10349191cafcd7ba.3",
+              "label": "✉020e391ab0e97a1a.3",
               "to": "menu",
               "tone": "decline"
             }
@@ -13619,11 +13619,11 @@
         },
         {
           "id": "p2",
-          "body": "✉10349191cafcd7ba.4",
+          "body": "✉020e391ab0e97a1a.4",
           "answers": [
             {
               "id": "a1",
-              "label": "✉10349191cafcd7ba.5",
+              "label": "✉020e391ab0e97a1a.5",
               "to": "p3",
               "tone": "accept",
               "pulls": {
@@ -13632,7 +13632,7 @@
             },
             {
               "id": "a2",
-              "label": "✉10349191cafcd7ba.6",
+              "label": "✉020e391ab0e97a1a.6",
               "to": "menu",
               "tone": "decline"
             }
@@ -13640,7 +13640,7 @@
         },
         {
           "id": "p3",
-          "body": "✉10349191cafcd7ba.7"
+          "body": "✉020e391ab0e97a1a.7"
         }
       ]
     },
@@ -13648,7 +13648,7 @@
     "stages": [
       {
         "id": "s1",
-        "text": "✉10349191cafcd7ba.8",
+        "text": "✉020e391ab0e97a1a.8",
         "goals": [
           {
             "id": "g1",
@@ -13679,7 +13679,7 @@
       },
       {
         "id": "s2",
-        "text": "✉10349191cafcd7ba.9",
+        "text": "✉020e391ab0e97a1a.9",
         "goals": [],
         "talks": [
           {
@@ -13688,22 +13688,22 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉10349191cafcd7ba.10",
+                "body": "✉020e391ab0e97a1a.10",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉10349191cafcd7ba.11",
+                    "label": "✉020e391ab0e97a1a.11",
                     "to": "p2"
                   }
                 ]
               },
               {
                 "id": "p2",
-                "body": "✉10349191cafcd7ba.12",
+                "body": "✉020e391ab0e97a1a.12",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉10349191cafcd7ba.13",
+                    "label": "✉020e391ab0e97a1a.13",
                     "to": "p3",
                     "pulls": {
                       "kind": "choice",
@@ -13712,7 +13712,7 @@
                   },
                   {
                     "id": "a2",
-                    "label": "✉10349191cafcd7ba.14",
+                    "label": "✉020e391ab0e97a1a.14",
                     "to": "p3",
                     "pulls": {
                       "kind": "choice",
@@ -13723,12 +13723,12 @@
               },
               {
                 "id": "p3",
-                "body": "✉10349191cafcd7ba.15"
+                "body": "✉020e391ab0e97a1a.15"
               }
             ]
           }
         ],
-        "shows": "✉10349191cafcd7ba.16",
+        "shows": "✉020e391ab0e97a1a.16",
         "lines": [
           {
             "id": "l2",
@@ -13750,7 +13750,7 @@
       },
       {
         "id": "s3",
-        "text": "✉10349191cafcd7ba.17",
+        "text": "✉020e391ab0e97a1a.17",
         "goals": [],
         "talks": [
           {
@@ -13759,11 +13759,11 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉10349191cafcd7ba.18",
+                "body": "✉020e391ab0e97a1a.18",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉10349191cafcd7ba.19",
+                    "label": "✉020e391ab0e97a1a.19",
                     "to": "p2",
                     "pulls": {
                       "kind": "handIn"
@@ -13773,7 +13773,7 @@
               },
               {
                 "id": "p2",
-                "body": "✉10349191cafcd7ba.20"
+                "body": "✉020e391ab0e97a1a.20"
               }
             ]
           }
@@ -13790,7 +13790,7 @@
       },
       {
         "id": "s4",
-        "text": "✉10349191cafcd7ba.21",
+        "text": "✉020e391ab0e97a1a.21",
         "goals": [],
         "talks": [
           {
@@ -13799,11 +13799,11 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉10349191cafcd7ba.22",
+                "body": "✉020e391ab0e97a1a.22",
                 "answers": [
                   {
                     "id": "a1",
-                    "label": "✉10349191cafcd7ba.23",
+                    "label": "✉020e391ab0e97a1a.23",
                     "to": "p2",
                     "pulls": {
                       "kind": "handIn"
@@ -13813,7 +13813,7 @@
               },
               {
                 "id": "p2",
-                "body": "✉10349191cafcd7ba.24"
+                "body": "✉020e391ab0e97a1a.24"
               }
             ]
           },
@@ -13823,7 +13823,7 @@
             "pages": [
               {
                 "id": "p1",
-                "body": "✉10349191cafcd7ba.25"
+                "body": "✉020e391ab0e97a1a.25"
               }
             ]
           }
@@ -13842,7 +13842,7 @@
     "endings": [
       {
         "id": "a",
-        "text": "✉10349191cafcd7ba.26",
+        "text": "✉020e391ab0e97a1a.26",
         "outcome": "success",
         "reward": {
           "bronze": 450,
@@ -13866,7 +13866,7 @@
       },
       {
         "id": "b",
-        "text": "✉10349191cafcd7ba.27",
+        "text": "✉020e391ab0e97a1a.27",
         "outcome": "success",
         "reward": {
           "bronze": 450,
