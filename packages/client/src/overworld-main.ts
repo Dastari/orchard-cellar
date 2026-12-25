@@ -9043,8 +9043,8 @@ window.addEventListener('keydown', (event) => {
     if (selectedUseKind === 'field_map') {
       readChart(); event.preventDefault(); return;
     }
-    if (selectedUseKind === ANGLERS_NOTEBOOK) { readFishBook(); event.preventDefault(); return; }
-    if (selectedUseKind === TREASURE_MAP) { readTreasureMap(); event.preventDefault(); return; }
+    if (selectedUseKind === 'anglers_notebook') { readFishBook(); event.preventDefault(); return; }
+    if (selectedUseKind === 'treasure_map') { readTreasureMap(); event.preventDefault(); return; }
     if (climbingRopes.use(selectedUseKind)) { event.preventDefault(); return; }
     if (isSpyglass(selectedUseDefinition)) { raiseSpyglass(); event.preventDefault(); return; }
     if (readMagicItem(selectedUseKind)) { event.preventDefault(); return; }

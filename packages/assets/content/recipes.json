@@ -81,20 +81,16 @@
     "stationRequirement": {
       "objectTag": "station.workbench"
     },
-    "recipeKind": "shapeless",
-    "inputs": [
-      {
-        "item": "item:leather",
-        "count": 1
-      },
-      {
-        "item": "item:paper",
-        "count": 2
-      },
-      {
-        "item": "item:string",
-        "count": 1
-      }
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:leather",
+        "item:string"
+      ],
+      [
+        "item:paper",
+        "item:paper"
+      ]
     ]
   },
   {
