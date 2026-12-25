@@ -16389,6 +16389,29 @@
     ]
   },
   {
+    "id": "recipe:hook_pick",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 5,
+    "output": {
+      "item": "item:hook_pick",
+      "count": 3
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:iron_bar"
+      ],
+      [
+        "item:leather"
+      ]
+    ]
+  },
+  {
     "id": "recipe:house_signet",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -19789,54 +19812,6 @@
     ]
   },
   {
-    "id": "recipe:hook_pick",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "trade": "smithing",
-    "experience": 5,
-    "output": {
-      "item": "item:hook_pick",
-      "count": 3
-    },
-    "stationRequirement": {
-      "objectTag": "station.anvil"
-    },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        "item:iron_bar"
-      ],
-      [
-        "item:leather"
-      ]
-    ]
-  },
-  {
-    "id": "recipe:tension_iron",
-    "kind": "recipe",
-    "schemaVersion": 1,
-    "trade": "smithing",
-    "experience": 6,
-    "output": {
-      "item": "item:tension_iron",
-      "count": 1
-    },
-    "stationRequirement": {
-      "objectTag": "station.anvil"
-    },
-    "recipeKind": "shaped",
-    "pattern": [
-      [
-        "item:iron_rod",
-        null
-      ],
-      [
-        "item:iron_rod",
-        "item:iron_rod"
-      ]
-    ]
-  },
-  {
     "id": "recipe:smoked_glass",
     "kind": "recipe",
     "schemaVersion": 1,
@@ -20763,6 +20738,31 @@
       ],
       [
         "item:stick"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:tension_iron",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 6,
+    "output": {
+      "item": "item:tension_iron",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:iron_rod",
+        null
+      ],
+      [
+        "item:iron_rod",
+        "item:iron_rod"
       ]
     ]
   },

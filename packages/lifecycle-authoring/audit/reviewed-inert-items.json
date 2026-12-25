@@ -1,11 +1,11 @@
 {
   "format": "orchard-reviewed-inert-items-v1",
   "reviewedAgainst": {
-    "bootstrapItemCount": 1017,
+    "bootstrapItemCount": 1020,
     "lifecycleRevision": 34,
     "lifecycleBundleSha256": "8c6c5d1e36454483c009b9ac72aff2d23db6721fff4563e0140efb5b60d425cc",
     "authoredCallbackCount": 250,
-    "inertItemCount": 262,
+    "inertItemCount": 265,
     "dataGraphItemCount": 181,
     "transactionItemCount": 249
   },
@@ -298,6 +298,17 @@
       "reason": "Carried in the backpack, it lets its owner see how well they are hidden. It has no direct item action.",
       "itemIds": [
         "item:smoked_glass"
+      ]
+    },
+    {
+      "classification": "lock-tools-and-keys",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Carried in the backpack, a hook pick and a tension iron let their owner work at a lock. Found keys only lie under a coat. None of them has a direct item action.",
+      "itemIds": [
+        "item:found_keys",
+        "item:hook_pick",
+        "item:tension_iron"
       ]
     },
     {
