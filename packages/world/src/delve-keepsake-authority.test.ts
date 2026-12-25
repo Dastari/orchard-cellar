@@ -5,7 +5,7 @@ import * as sim from '@orchard/sim';
 
 const source = ts.createSourceFile('index.ts', readFileSync(new URL('./index.ts', import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true);
 function load(dependencies: Record<string, unknown>) {
-  const names = ['playerStatisticRowId', 'syncDelveCompletionKeepsake', 'recordDelveCompletion', 'dropDelveBook', 'dropDelveWeapon', 'finishRogueRun'];
+  const names = ['playerStatisticRowId', 'syncDelveCompletionKeepsake', 'recordDelveCompletion', 'dropDelveBook', 'dropDelveWeapon', 'bringRogueMemberHome', 'finishRogueRun'];
   const text = names.map(name => source.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === name)!.getText(source)).join('\n');
   const code = ts.transpileModule(text + `\nreturn {${names.join(',')}};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
   return new Function(...Object.keys(dependencies), code)(...Object.values(dependencies));
@@ -64,7 +64,7 @@ function fixture() {
   const api = load({ ...sim, rollLoot, contentRegistry: () => registry,
     spellRow: (_db: unknown, id: typeof identity, spell: string) => known.has(`${id.toHexString()}:${spell}`) ? { learned: true } : null,
     dropWorldItemStack: (_ctx: unknown, row: Row) => { dropped.push(row); },
-    clearRogueRoomRows: () => { cleaned++; }, takeDelveEssence: () => essence, stashOverflow: (_ctx: unknown, id: typeof identity, stack: { itemKind: string; quantity: number }) => { kept.push([id.toHexString(), stack.itemKind, stack.quantity]); },
+    clearRogueRoomRows: () => { cleaned++; }, delveState: () => null, takeDelveFinds: () => [], forgetDelveRun: () => undefined, takeDelveEssence: () => essence, stashOverflow: (_ctx: unknown, id: typeof identity, stack: { itemKind: string; quantity: number }) => { kept.push([id.toHexString(), stack.itemKind, stack.quantity]); },
     pauseScenesFor: () => {}, magicServices: {}, questServices: {},
     teleportPlayer: (_ctx: unknown, row: { identity: typeof identity; facing: string }, spaceId: number) => positions.set(row.identity.toHexString(), { ...row, spaceId }),
     recordPlayerStatistic: (_ctx: unknown, id: typeof identity, kind: string, delta: bigint) => {

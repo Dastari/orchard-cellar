@@ -288,6 +288,7 @@ import StageTownReducer from "./stage_town_reducer";
 import StageWorldChunkBlobReducer from "./stage_world_chunk_blob_reducer";
 import StandHearthFurnitureReducer from "./stand_hearth_furniture_reducer";
 import StartChapterBindReducer from "./start_chapter_bind_reducer";
+import StartDelveRunReducer from "./start_delve_run_reducer";
 import StartForgingReducer from "./start_forging_reducer";
 import StartPageMendReducer from "./start_page_mend_reducer";
 import StartRogueRunReducer from "./start_rogue_run_reducer";
@@ -318,6 +319,7 @@ import TrySceneReducer from "./try_scene_reducer";
 import UnlockHearthLegendaryRecipeReducer from "./unlock_hearth_legendary_recipe_reducer";
 import UnsealSpellPageReducer from "./unseal_spell_page_reducer";
 import UpsertSpellTrailSecretReducer from "./upsert_spell_trail_secret_reducer";
+import UseDelveFixtureReducer from "./use_delve_fixture_reducer";
 import UsePortalReducer from "./use_portal_reducer";
 import UseSelectedReducer from "./use_selected_reducer";
 import UseTreasureMapReducer from "./use_treasure_map_reducer";
@@ -420,6 +422,7 @@ import OwnContentRevisionsRow from "./own_content_revisions_table";
 import OwnCookingJobRow from "./own_cooking_job_table";
 import OwnCurrentHomesteadRow from "./own_current_homestead_table";
 import OwnDelveRecordRow from "./own_delve_record_table";
+import OwnDelveStateRow from "./own_delve_state_table";
 import OwnEffectsRow from "./own_effects_table";
 import OwnEnterpriseRow from "./own_enterprise_table";
 import OwnEquipmentPreferencesRow from "./own_equipment_preferences_table";
@@ -1805,6 +1808,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnDelveRecordRow),
+  ownDelveState: __table({
+    name: 'own_delve_state',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnDelveStateRow),
   ownEffects: __table({
     name: 'own_effects',
     indexes: [
@@ -2665,6 +2675,7 @@ const reducersSchema = __reducers(
   __reducerSchema("stage_world_chunk_blob", StageWorldChunkBlobReducer),
   __reducerSchema("stand_hearth_furniture", StandHearthFurnitureReducer),
   __reducerSchema("start_chapter_bind", StartChapterBindReducer),
+  __reducerSchema("start_delve_run", StartDelveRunReducer),
   __reducerSchema("start_forging", StartForgingReducer),
   __reducerSchema("start_page_mend", StartPageMendReducer),
   __reducerSchema("start_rogue_run", StartRogueRunReducer),
@@ -2695,6 +2706,7 @@ const reducersSchema = __reducers(
   __reducerSchema("unlock_hearth_legendary_recipe", UnlockHearthLegendaryRecipeReducer),
   __reducerSchema("unseal_spell_page", UnsealSpellPageReducer),
   __reducerSchema("upsert_spell_trail_secret", UpsertSpellTrailSecretReducer),
+  __reducerSchema("use_delve_fixture", UseDelveFixtureReducer),
   __reducerSchema("use_portal", UsePortalReducer),
   __reducerSchema("use_selected", UseSelectedReducer),
   __reducerSchema("use_treasure_map", UseTreasureMapReducer),

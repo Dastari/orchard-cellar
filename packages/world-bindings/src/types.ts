@@ -489,6 +489,37 @@ export const DelveEssence = __t.object("DelveEssence", {
 });
 export type DelveEssence = __Infer<typeof DelveEssence>;
 
+export const DelveFind = __t.object("DelveFind", {
+  id: __t.string(),
+  identity: __t.identity(),
+  itemKind: __t.string(),
+  secured: __t.u32(),
+  loose: __t.u32(),
+});
+export type DelveFind = __Infer<typeof DelveFind>;
+
+export const DelveFindRecord = __t.object("DelveFindRecord", {
+  itemKind: __t.string(),
+  secured: __t.u32(),
+  loose: __t.u32(),
+});
+export type DelveFindRecord = __Infer<typeof DelveFindRecord>;
+
+export const DelveMember = __t.object("DelveMember", {
+  identity: __t.identity(),
+  runId: __t.u64(),
+  hurtTick: __t.u64(),
+  awaySince: __t.u64(),
+  taught: __t.bool(),
+});
+export type DelveMember = __Infer<typeof DelveMember>;
+
+export const DelveMemberRecord = __t.object("DelveMemberRecord", {
+  identity: __t.identity(),
+  away: __t.bool(),
+});
+export type DelveMemberRecord = __Infer<typeof DelveMemberRecord>;
+
 export const DelveRecord = __t.object("DelveRecord", {
   identity: __t.identity(),
   runId: __t.u64(),
@@ -509,6 +540,34 @@ export const DelveRecord = __t.object("DelveRecord", {
   longestTicks: __t.u64(),
 });
 export type DelveRecord = __Infer<typeof DelveRecord>;
+
+export const DelveRunState = __t.object("DelveRunState", {
+  runId: __t.u64(),
+  charted: __t.string(),
+  marks: __t.string(),
+  keys: __t.u8(),
+  won: __t.bool(),
+  chooser: __t.option(__t.identity()),
+  roomTick: __t.u64(),
+});
+export type DelveRunState = __Infer<typeof DelveRunState>;
+
+export const DelveStateRecord = __t.object("DelveStateRecord", {
+  runId: __t.u64(),
+  charted: __t.string(),
+  marks: __t.string(),
+  keys: __t.u8(),
+  won: __t.bool(),
+  chooser: __t.option(__t.identity()),
+  roomTick: __t.u64(),
+  get members() {
+    return __t.array(DelveMemberRecord);
+  },
+  get finds() {
+    return __t.array(DelveFindRecord);
+  },
+});
+export type DelveStateRecord = __Infer<typeof DelveStateRecord>;
 
 export const DelveWins = __t.object("DelveWins", {
   identity: __t.identity(),
@@ -1445,6 +1504,9 @@ export type OwnCurrentHomestead = __Infer<typeof OwnCurrentHomestead>;
 
 export const OwnDelveRecord = __t.object("OwnDelveRecord", {});
 export type OwnDelveRecord = __Infer<typeof OwnDelveRecord>;
+
+export const OwnDelveState = __t.object("OwnDelveState", {});
+export type OwnDelveState = __Infer<typeof OwnDelveState>;
 
 export const OwnEffects = __t.object("OwnEffects", {});
 export type OwnEffects = __Infer<typeof OwnEffects>;

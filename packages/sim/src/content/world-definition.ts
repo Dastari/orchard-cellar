@@ -4,6 +4,7 @@ import { parseTraversalAbilities } from './traversal-definition.js';
 import { parseSkillGearMetadata, type SkillGearMetadata } from '../skill-gear-metadata.js';
 import type { SpaceRunEntrance } from '../spaces.js';
 import { ART_STYLES } from '../art-styles.js';
+import { isDelveTheme } from '../delve-themes.js';
 import { ROOM_FITTINGS, ROOM_FLOORS, ROOM_HOURS, ROOM_HOUSE_KINDS, ROOM_LIGHTS, ROOM_LONG_INLAYS, ROOM_ROUND_INLAYS, ROOM_WALLS, ROOM_POSTS, type RoomInlay, type RoomPlan, type RoomShape, type RoomWear } from '../room-plan.js';
 import type { Modifier } from '../modifiers.js';
 import type { BalanceDefinitionId } from './balance-definition.js';
@@ -1080,7 +1081,8 @@ function parseRunEntrances(value: unknown): readonly SpaceRunEntrance[] {
     if (source.kind !== 'roguelike') throw new ContentParseError('invalid_type', `${path}.kind`, 'unknown run kind');
     const reachTiles = number(source.reachTiles, `${path}.reachTiles`, 0.25);
     if (reachTiles > 4) throw new ContentParseError('invalid_type', `${path}.reachTiles`, 'reach must not exceed 4 tiles');
-    return { id, kind: 'roguelike', reachTiles,
+    if (source.theme !== undefined && !isDelveTheme(source.theme)) throw new ContentParseError('invalid_type', `${path}.theme`, 'unknown ground of the Delve');
+    return { id, kind: 'roguelike', reachTiles, ...(source.theme === undefined ? {} : { theme: source.theme }),
       tileX: integer(source.tileX, `${path}.tileX`, Number.MIN_SAFE_INTEGER),
       tileY: integer(source.tileY, `${path}.tileY`, Number.MIN_SAFE_INTEGER) };
   });

@@ -81,6 +81,7 @@
         "item:cut_sapphire",
         "item:cut_stone",
         "item:cut_topaz",
+        "item:desert_glass",
         "item:dough",
         "item:ember_phial",
         "item:emberglass",
@@ -102,6 +103,7 @@
         "item:iron_fittings",
         "item:iron_plate",
         "item:iron_rod",
+        "item:lantern_spore",
         "item:leather",
         "item:leather_strip",
         "item:linen_cloth",
@@ -118,6 +120,9 @@
         "item:quartz",
         "item:quilted_lining",
         "item:red_dye",
+        "item:rime_crystal",
+        "item:river_pearl",
+        "item:root_amber",
         "item:rope",
         "item:ruby_dust",
         "item:rice",
@@ -662,6 +667,22 @@
         "item:brick_crate",
         "item:flour_sack",
         "item:plank_crate"
+      ]
+    },
+    {
+      "classification": "delve_chart",
+      "interactionPolicy": "inert",
+      "advertisedCapabilities": [],
+      "reason": "Read and used up by the world when its owner goes down into the Delve. Using it from the hand does nothing.",
+      "itemIds": [
+        "item:delve_chart_caps",
+        "item:delve_chart_sands",
+        "item:delve_chart_cave",
+        "item:delve_chart_drowned",
+        "item:delve_chart_dungeon",
+        "item:delve_chart_ice",
+        "item:delve_chart_roots",
+        "item:delve_chart_volcanic"
       ]
     }
   ]
