@@ -29,6 +29,7 @@ import { nearWillowCart, drawFreight, freightCollision, freightView, willowCartI
 import { drawResidentPortrait, drawWorldResident, npcLook, residentActivity, residentAside, residentRemark, residentRemarkVisible, type PlayerAnchor, type ResidentRemark } from './gameplay-residents.js';
 import { seenAt } from './resident-seats.js';
 import { dressedAppearance, gearLook, ownDyes, type WardrobeRole } from './gameplay-wardrobe.js';
+import { Greetings, personRemark } from './gameplay-people-remarks.js';
 import { warmWardrobe } from '@orchard/ui/wardrobe';
 import { HoldingMemory } from './gameplay-holding.js';
 import { barKeyStep, BarWheel } from './bar-input.js';
@@ -79,7 +80,8 @@ import { SignInAgain } from './sign-in-card.js';
 import { WorldGate } from './world-gate.js';
 import { digGroundAt, type DigGround } from '@orchard/sim';
 import { farmingSkillEffects, trainedSkillCapabilities, farmingCropDefinition } from '@orchard/sim';
-import { hearthDangerNotice } from '@orchard/sim';
+import { activeHearthEncounterDefinitions } from '@orchard/sim/hearth-encounters';
+import { dangerPlaceAt, hearthDangerNotice, policyWithCamps } from '@orchard/sim';
 import { runtimeQuestDefinition, type QuestDefinition } from '@orchard/sim';
 import { questRunFromRow, questSignOver } from '@orchard/sim/quest-engine';
 import { runtimeWorldPolicyBalance } from '@orchard/sim';
@@ -97,6 +99,7 @@ import { CombatRegionPolicy, hearthGatheringContentReady, runtimeHearthSupplyCac
 import { hearthResourceTargetAllowed } from './hearth-resource-targeting.js';
 import {HearthConstructionRequest} from './hearth-construction-request.js';
 import { lightCasterPainterOrder } from './light-caster-painter-order.js';
+import { FightVoices, ownLineFirst, personEnemy } from './gameplay-people-fight.js';
 import { plantAt } from '@orchard/sim/hiding-places';
 import { hiddenEye, markedWatchers, WatchCalls, WatchMarks } from './watch-marks.js';
 import { LOW_WALK_KEY, LowWalkInput } from './low-walk.js';
@@ -1366,6 +1369,7 @@ let latestRenderedZoom = worldZoom;
 let selectedEntityTarget: SelectedEntityTarget | null = null;
 /** What a resident near the player said last, and when. */
 let spokenRemark: ResidentRemark | null = null;
+const greetings = new Greetings();
 let latestTargetableEntities: readonly TargetableWorldEntity[] = [];
 const resourcePerceptionCache = new ResourcePerceptionCache();
 let minimapTerrainCache: {
@@ -2711,6 +2715,7 @@ function plantUnderfoot(snapshot: OverworldView, foot: { readonly x: number; rea
   return records === null ? null : plantAt(records, foot);
 }
 const watchMarks = new WatchMarks(), watchCalls = new WatchCalls();
+const fightVoices = new FightVoices();
 const MUSIC_COMBAT_RADIUS_FIXED = 6 * TILE_SIZE_FIXED;
 let musicStruckEnemy = false;
 let musicBiomeTile = '';
@@ -3531,7 +3536,8 @@ function refreshLightOcclusion(snapshot: OverworldView): void {
 function refreshChunkCollision(snapshot: OverworldView, chunks: WorldSourceCollision): void {
   const registry = snapshot.content.registry;
   const tick = snapshot.clock?.authorityTick ?? 0n;
-  resourceTargetPolicy = new CombatRegionPolicy(chunks.collision.combatRegions);
+  // With the camps of the content, as in the world: one there takes the place of a line here.
+  resourceTargetPolicy = policyWithCamps(new CombatRegionPolicy(chunks.collision.combatRegions), registry, () => activeHearthEncounterDefinitions(registry));
   const live = clientLiveRowObstacles(snapshot.resources, snapshot.chests, snapshot.placeables,
     chunks.collision.generatedSuppressions, registry);
   resourceCollisionObstacles = live.resourceObstacles;
@@ -7704,10 +7710,13 @@ function renderFrame(alpha = 1): void {
   if (selectedEntityTarget !== null && targetVitals === undefined) selectedEntityTarget = null;
   // Keep the authored dialogue and the E/F action labels intact. Selection
   // also reaches residents who have no merchant interaction.
+  const remarkOf = (npc: Parameters<typeof runtimeNpcDefinition>[1] & { readonly id: bigint; readonly wanderDirection: string } | undefined) => npc && personRemark(runtimeNpcDefinition(snapshot.content.registry, npc), npc, {
+    authorityTick: snapshot.clock?.authorityTick ?? 0n, calendarTick, season: calendar.season, sky: weatherVisualState(weatherMode, calendarTick, worldWindDirection()), statistics: snapshot.playerStatistics, quests: snapshot.quests,
+  });
   const speaker = interaction?.payload?.kind === 'merchant' ? interaction.payload.npc
     : selectedEntityTarget?.kind === 'npc' ? snapshot.npcs.get(selectedEntityTarget.id) : undefined;
   const aside = speaker && !debugEntitiesHidden && !npcInteractionUi.active && !homesteadBuildMode
-    ? residentAside(runtimeNpcDefinition(snapshot.content.registry, speaker), speaker) : undefined;
+    ? remarkOf(speaker) ?? residentAside(runtimeNpcDefinition(snapshot.content.registry, speaker), speaker) : undefined;
   const effectAuthorityTick = snapshot.clock?.authorityTick ?? 0n;
   const visibleEffects = [...snapshot.effects]
     .filter((effect) => effect.expiresTick > effectAuthorityTick
@@ -7777,6 +7786,8 @@ function renderFrame(alpha = 1): void {
     const zone = zoneWalk.step((x, y) => zoneAt(registry, TOPSIDE_SPACE_ID, x, y), tileX, tileY, renderStarted, ({ levels }) => zoneIsDangerous(levelBalance(registry), levels, ownFighterLevel(snapshot, renderStarted)));
     return { ...land, arrival: joinArrivals(land.arrival, zone) };
   })() : null;
+  const dangerAt = snapshot.rogueRun !== null || localAuthority === undefined ? null
+    : { spaceId: localAuthority.spaceId, tileX: localAuthority.x / TILE_SIZE_FIXED, tileY: localAuthority.y / TILE_SIZE_FIXED };
   overworldUi.update({
     homesteadMenus,
     trackedQuestCount: trackedQuests.length,
@@ -7793,9 +7804,8 @@ function renderFrame(alpha = 1): void {
     onlinePlayersVisible,
     canManageHomestead: snapshot.identityHex !== null
       && snapshot.homesteads.get(activeSpaceDefinition.spaceId)?.owner.toHexString() === accountHexOf(snapshot.identityHex),
-    dangerNotice: snapshot.rogueRun !== null || localAuthority === undefined ? null : hearthDangerNotice(resourceTargetPolicy, {
-      spaceId: localAuthority.spaceId, tileX: localAuthority.x / TILE_SIZE_FIXED, tileY: localAuthority.y / TILE_SIZE_FIXED,
-    }),
+    dangerNotice: dangerAt === null ? null : hearthDangerNotice(resourceTargetPolicy, dangerAt),
+    dangerPlace: dangerAt === null ? undefined : dangerPlaceAt(resourceTargetPolicy, dangerAt),
     ...(here?.title === undefined ? {} : { landName: here.title }),
     arrival: here?.arrival ?? null,
     // Outdoors only the land has a name (`landName`); without one the flag stays away.
@@ -8049,6 +8059,7 @@ function renderFrame(alpha = 1): void {
   const npcWasActive = npcInteractionUi.active;
   const sceneQuestion = snapshot.activeDialogue === null ? sceneStage.question() : null;
   const dialogue = sceneQuestion === null ? snapshot.activeDialogue : { npcId: sceneQuestion.npcId, dialogueId: 'own', nodeId: sceneQuestion.talk.nodeId, socialGreeting: '' };
+  if (dialogue === null) greetings.close();
   npcInteractionUi.update(dialogue === null || !network.gameplayReady ? null : {
     interactionSessionKey: `${snapshot.identityHex}:${network.sessionGeneration}:${snapshot.connected}`,
     ...(network.gameplayReady ? { sealSessionKey: `${snapshot.identityHex}:${network.sessionGeneration}`,
@@ -8088,6 +8099,7 @@ function renderFrame(alpha = 1): void {
     quests: [...snapshot.quests],
     questTalk: sceneQuestion?.talk ?? snapshot.questTalk,
     hasWork: workDesk.asks(speakerId(snapshot)),
+    greeting: greetings.line(`${dialogue.npcId}:${dialogue.dialogueId}`, () => remarkOf(snapshot.npcs.get(dialogue.npcId))),
     touchControls: touchControls.available,
     contentRegistry: snapshot.content.registry,
   });
@@ -8443,6 +8455,14 @@ function renderFrame(alpha = 1): void {
         feedbackSpeech.push({ id: `aside:${remarkKey}`, text: aside, kind: 'say',
           x: screenX, y: screenY - speechBubbleHeadOffset(worldZoom, uiScale), direction: 'down' });
       }
+    }
+    // Robbers and their like speak when they come for somebody, and when they give up.
+    const fighters = watchers.flatMap((npc) => { const person = personEnemy(snapshot.content.registry, snapshot.outdoorEnemyProfiles?.get(npc.id)?.enemyKind); return person === null ? [] : [{ npc, voice: person.voice }]; });
+    for (const [id, text] of fightVoices.observe(fighters.map(({ npc, voice }) => ({ id: npc.id, health: npc.health, wanderDirection: npc.wanderDirection, voice })), feedbackNow)) {
+      const npc = snapshot.npcs.get(id); if (npc === undefined) continue;
+      const screenX = anchorOffsetX(npc.x / FIXED_UNITS_PER_PIXEL) * worldZoom / uiScale, screenY = anchorOffsetY(npc.y / FIXED_UNITS_PER_PIXEL) * worldZoom / uiScale;
+      ownLineFirst(feedbackSpeech, id);
+      if (screenX >= 0 && screenX <= canvasUiWidth && screenY >= 0 && screenY <= canvasUiHeight) feedbackSpeech.push({ id: `fight:${id}`, text, kind: 'say', x: screenX, y: screenY - speechBubbleHeadOffset(worldZoom, uiScale), direction: 'down' });
     }
     // Whispers never enter public world-speech storage. Render the latest
     // recent message per sender from the recipient-filtered chat view so the

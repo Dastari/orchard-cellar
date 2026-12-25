@@ -99,6 +99,10 @@ export interface OverworldArt {
   readonly avatarAxe: LoadedAsset;
   readonly horse: LoadedAsset;
   readonly mountedHorse: LoadedAsset;
+  /** What a pedlar's horse carries, over a loose horse of any coat. */
+  readonly horsePack: LoadedAsset;
+  /** The dog that walks behind a shepherd. */
+  readonly sheepdog: LoadedAsset;
   readonly wildlife: Readonly<Record<string, readonly LoadedAsset[]>>;
   readonly rogueEnemies: Readonly<Record<string, LoadedAsset>>;
   /** What our own monsters throw, and what it leaves where it lands (`foe-missiles.ts`). */
@@ -949,6 +953,8 @@ export const GAMEPLAY_ART_ASSET_NAMES = {
   avatarAxe: 'avatar_cf_farmer_axe',
   horse: 'horse_cf_bramble',
   mountedHorse: 'horse_cf_bramble_mounted',
+  horsePack: 'horse_pack',
+  sheepdog: 'sheepdog',
   merchantNpc: 'npc_cf_bartender_bruno',
   farmerBobNpc: 'npc_cf_farmer_bob',
   fishermanFinNpc: 'npc_cf_fisherman_fin',
@@ -1065,7 +1071,7 @@ type LazyGameplayArtKey = keyof typeof GAMEPLAY_ART_ASSET_NAMES | 'wildlife' | '
   | 'actionAssets' | 'hearthResources' | 'oreItems' | 'itemIcons' | 'crops' | 'groundItems';
 
 /** Adds the lazily loaded gameplay art (static world S6). */
-function withLazyGameplayArt(eager: Omit<OverworldArt, LazyWorldArtKey | LazyGameplayArtKey>,
+export function withLazyGameplayArt(eager: Omit<OverworldArt, LazyWorldArtKey | LazyGameplayArtKey>,
   registry: Pick<ContentRegistry, 'items' | 'crops'>): Omit<OverworldArt, LazyWorldArtKey> {
   const content = contentArtNames(registry);
   const art = {
@@ -1099,9 +1105,9 @@ type LazyWorldArtKey = keyof typeof WORLD_ART_ASSET_NAMES | 'terrainAssets' | 'p
   | 'oceanSurfaceDecorations' | 'fruitTrees' | 'fruits' | 'trees' | 'oreNodes';
 
 /** Adds the lazily loaded world art to the eagerly loaded rest. */
-function withLazyWorldArt(eager: Omit<OverworldArt, LazyWorldArtKey>): OverworldArt {
-  const art = {
-    ...eager,
+export function withLazyWorldArt(eager: Omit<OverworldArt, LazyWorldArtKey>): OverworldArt {
+  // Added to the same object: a copy (`...eager`) would read every lazy picture once, now, and keep its empty stand-in for ever.
+  const art = Object.assign(eager, {
     terrainAssets: lazyTerrainAssets(),
     poiDecorations: lazyAssetRecord({ ...LEGACY_LANDMARK_ASSET_NAMES, fisher_fixed_line: LEGACY_LANDMARK_ASSET_NAMES.camp_fishing_rod }),
     natureDecorations: lazyNatureDecorationArt(),
@@ -1110,7 +1116,7 @@ function withLazyWorldArt(eager: Omit<OverworldArt, LazyWorldArtKey>): Overworld
     fruits: lazyAssetRecord(Object.fromEntries([...FRUIT_TREE_KINDS, 'date', ...VINE_GRAPES].map(kind => [kind, `fruit_cf_${kind}`]))),
     trees: lazyTreeArt(),
     oreNodes: lazyAssetRecord(oreNodeAssetNames()),
-  };
+  });
   for (const [key, name] of Object.entries(WORLD_ART_ASSET_NAMES)) defineLazyAsset(art, key, name);
   return art as unknown as OverworldArt;
 }
@@ -3688,6 +3694,17 @@ export function drawOverworldHorse(
       flip,
     );
   }
+}
+
+/** The load on a horse that stands or walks beside its owner; drawn right after it, with the same clock. */
+export function drawHorsePack(context: CanvasRenderingContext2D, art: OverworldArt, x: number, y: number, facing: Direction, moving: boolean, animationFrame: number, cameraX: number, cameraY: number, zoom: number): void {
+  drawAnchored(context, art.horsePack, `${moving ? "walk" : "idle"}_${wildlifeDirection(facing)}`, moving ? animationFrame : 0, x, y, cameraX, cameraY, zoom, horseFlipsForDirection(facing, false));
+}
+
+/** A dog at somebody's heel. */
+export function drawSheepdog(context: CanvasRenderingContext2D, art: OverworldArt, x: number, y: number, facing: Direction, act: 'idle' | 'walk' | 'lie', clock: number, cameraX: number, cameraY: number, zoom: number): void {
+  const animation = `${act}_${facing.startsWith('up') ? 'up' : facing.startsWith('down') ? 'down' : 'right'}`;
+  drawAnchored(context, art.sheepdog, animation, groupFrame(art.sheepdog, animation, clock), x, y, cameraX, cameraY, zoom, facing.includes('eft'));
 }
 
 export function horseWorldBounds(

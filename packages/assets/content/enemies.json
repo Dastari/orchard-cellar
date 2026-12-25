@@ -665,6 +665,469 @@
     }
   },
   {
+    "id": "enemy:road_archer",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "road_archer",
+    "displayName": "Road Archer",
+    "npcKind": "road_archer",
+    "health": 48,
+    "damageCenti": 850,
+    "pattern": "bolt",
+    "rangeTiles": 9,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 7,
+      "sightDegrees": 120,
+      "hearingPermille": 1000
+    },
+    "calls": {
+      "wonders": [
+        "The leaves moved.",
+        "Hush. Listen."
+      ],
+      "sure": [
+        "I have them!",
+        "There, by the trees!"
+      ],
+      "calms": [
+        "Only a jay.",
+        "Eyes open, stomach empty."
+      ]
+    },
+    "speedPermille": 700,
+    "behavior": {
+      "engine": "kite",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 40,
+      "retreatBelowTiles": 3,
+      "holdWithinTiles": 6
+    },
+    "abilities": [
+      "combat_ability:road_arrow",
+      "combat_ability:road_two_arrows"
+    ],
+    "group": {
+      "callTiles": 8,
+      "role": "back",
+      "keepTiles": 6
+    },
+    "givesUpBelowPermille": 260,
+    "voice": {
+      "entrance": "I see you. Do you see me?",
+      "givesUp": "No more arrows! None!"
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "ponytail",
+        "shirtKind": "farmer_purple",
+        "pantsKind": "farmer_blue",
+        "shoesKind": "black",
+        "hairColour": "auburn",
+        "skin": "brown",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_cloth_hood",
+          "way": "cloth.brown/cloth.brown/metal.brass/cloth.brown"
+        },
+        "body": {
+          "piece": "body_road_coat",
+          "way": "cloth.green/cloth.mustard/metal.iron/leather.dark"
+        },
+        "legs": {
+          "piece": "legs_leather_leggings",
+          "way": "leather.dark/leather.dark/metal.bronze/leather.tan"
+        },
+        "feet": {
+          "piece": "feet_riding_boots"
+        },
+        "hands": {
+          "piece": "hands_leather_bracers"
+        }
+      },
+      "holds": {
+        "piece": "bow_short"
+      }
+    }
+  },
+  {
+    "id": "enemy:road_captain",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "road_captain",
+    "displayName": "The Tollkeeper",
+    "npcKind": "road_captain",
+    "health": 210,
+    "damageCenti": 1100,
+    "pattern": "burst",
+    "rangeTiles": 2.6,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 8,
+      "sightDegrees": 120,
+      "hearingPermille": 1000
+    },
+    "calls": {
+      "wonders": [
+        "Quiet. Somebody walks.",
+        "Coins or boots?"
+      ],
+      "sure": [
+        "To me, all of you!",
+        "A guest who did not pay!"
+      ],
+      "calms": [
+        "Count the purse again.",
+        "Nobody walks for free."
+      ]
+    },
+    "speedPermille": 640,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 0
+    },
+    "rank": "elite",
+    "abilities": [
+      "combat_ability:road_signpost_smash",
+      "combat_ability:road_signpost_round",
+      "combat_ability:road_whistle"
+    ],
+    "group": {
+      "callTiles": 12,
+      "role": "front"
+    },
+    "givesUpBelowPermille": 200,
+    "voice": {
+      "entrance": "This road has a toll. It is everything.",
+      "givesUp": "Fine! The road is free! Run!"
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "long_wavy",
+        "shirtKind": "farmer_orange",
+        "pantsKind": "farmer_black",
+        "shoesKind": "brown",
+        "hairColour": "black",
+        "skin": "tan",
+        "eyes": "natural",
+        "beard": "full"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_wide_hat",
+          "way": "cloth.charcoal/leather.brown/cloth.red/cloth.linen"
+        },
+        "body": {
+          "piece": "body_road_coat",
+          "way": "cloth.purple/cloth.charcoal/metal.silver/leather.black"
+        },
+        "cloak": {
+          "piece": "cloak_fur_collar",
+          "way": "leather.dark/cloth.charcoal/metal.silver/leather.black"
+        },
+        "legs": {
+          "piece": "legs_leather_leggings",
+          "way": "leather.dark/leather.dark/metal.bronze/leather.tan"
+        },
+        "feet": {
+          "piece": "feet_riding_boots",
+          "way": "leather.black/leather.tan/metal.silver/-"
+        },
+        "hands": {
+          "piece": "hands_gauntlets",
+          "way": "metal.iron/metal.brass/metal.gold/-"
+        }
+      },
+      "holds": {
+        "piece": "signpost"
+      }
+    }
+  },
+  {
+    "id": "enemy:road_smoker",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "road_smoker",
+    "displayName": "Road Smoker",
+    "npcKind": "road_smoker",
+    "health": 52,
+    "damageCenti": 600,
+    "pattern": "bolt",
+    "rangeTiles": 7,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 7,
+      "sightDegrees": 120,
+      "hearingPermille": 1000
+    },
+    "calls": {
+      "wonders": [
+        "Did you cough? I did not cough.",
+        "Who is it?"
+      ],
+      "sure": [
+        "Company! Company!",
+        "Oh, there you are."
+      ],
+      "calms": [
+        "My own smoke again.",
+        "Must be the wind."
+      ]
+    },
+    "speedPermille": 700,
+    "behavior": {
+      "engine": "kite",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 40,
+      "retreatBelowTiles": 3,
+      "holdWithinTiles": 6
+    },
+    "abilities": [
+      "combat_ability:road_smoke",
+      "combat_ability:road_stone"
+    ],
+    "group": {
+      "callTiles": 8,
+      "role": "back",
+      "keepTiles": 5
+    },
+    "givesUpBelowPermille": 260,
+    "voice": {
+      "entrance": "Bit of fog today, is there not?",
+      "givesUp": "You saw nothing! Goodbye!"
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "bun",
+        "shirtKind": "farmer_orange",
+        "pantsKind": "farmer_black",
+        "shoesKind": "brown",
+        "hairColour": "black",
+        "skin": "fair",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_face_scarf",
+          "way": "cloth.teal/cloth.charcoal/-/-"
+        },
+        "body": {
+          "piece": "body_sleeveless_vest",
+          "way": "cloth.brown/cloth.mustard/-/-"
+        },
+        "cloak": {
+          "piece": "cloak_ragged_mantle",
+          "way": "cloth.charcoal/cloth.mustard/metal.iron/cloth.charcoal"
+        },
+        "legs": {
+          "piece": "legs_breeches",
+          "way": "cloth.charcoal/cloth.red/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes",
+          "way": "cloth.charcoal/cloth.mustard/-/-"
+        },
+        "hands": {
+          "piece": "hands_fingerless_gloves"
+        }
+      },
+      "holds": {
+        "piece": "sling"
+      }
+    }
+  },
+  {
+    "id": "enemy:road_spearhand",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "road_spearhand",
+    "displayName": "Road Spearhand",
+    "npcKind": "road_spearhand",
+    "health": 76,
+    "damageCenti": 900,
+    "pattern": "burst",
+    "rangeTiles": 3,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 7,
+      "sightDegrees": 120,
+      "hearingPermille": 1000
+    },
+    "calls": {
+      "wonders": [
+        "Hm? Who goes?",
+        "I heard that."
+      ],
+      "sure": [
+        "Over here! Over here!",
+        "Stop right there!"
+      ],
+      "calms": [
+        "Nothing. Cold feet, that is all.",
+        "Back to standing, then."
+      ]
+    },
+    "speedPermille": 660,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 0
+    },
+    "abilities": [
+      "combat_ability:road_thrust",
+      "combat_ability:road_sweep"
+    ],
+    "group": {
+      "callTiles": 8,
+      "role": "flank"
+    },
+    "givesUpBelowPermille": 220,
+    "voice": {
+      "entrance": "That is close enough.",
+      "givesUp": "I am going! I am going!"
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "undercut",
+        "shirtKind": "farmer_white_brown",
+        "pantsKind": "farmer_white_brown",
+        "shoesKind": "brown",
+        "hairColour": "blonde",
+        "skin": "tan",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_face_scarf",
+          "way": "cloth.brown/cloth.mustard/-/-"
+        },
+        "body": {
+          "piece": "body_leather_jerkin",
+          "way": "leather.dark/leather.brown/metal.iron/-"
+        },
+        "legs": {
+          "piece": "legs_trousers",
+          "way": "cloth.charcoal/leather.brown/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_work_boots"
+        },
+        "hands": {
+          "piece": "hands_wrist_wraps"
+        }
+      },
+      "holds": {
+        "piece": "hunting_spear"
+      }
+    }
+  },
+  {
+    "id": "enemy:road_swordhand",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "road_swordhand",
+    "displayName": "Road Swordhand",
+    "npcKind": "road_swordhand",
+    "health": 70,
+    "damageCenti": 900,
+    "pattern": "burst",
+    "rangeTiles": 1.8,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 7,
+      "sightDegrees": 120,
+      "hearingPermille": 1000
+    },
+    "calls": {
+      "wonders": [
+        "Somebody there?",
+        "That was a boot.",
+        "Come out of the bushes."
+      ],
+      "sure": [
+        "There! After them!",
+        "Got you!"
+      ],
+      "calms": [
+        "Badger. Always a badger.",
+        "Nobody. Pity."
+      ]
+    },
+    "speedPermille": 720,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 0
+    },
+    "abilities": [
+      "combat_ability:road_slash",
+      "combat_ability:road_rush"
+    ],
+    "group": {
+      "callTiles": 8,
+      "role": "front"
+    },
+    "givesUpBelowPermille": 220,
+    "voice": {
+      "entrance": "Purse on the ground, and then you!",
+      "givesUp": "All right, all right! Keep it!"
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "mop",
+        "shirtKind": "farmer_blue",
+        "pantsKind": "farmer_blue",
+        "shoesKind": "brown",
+        "hairColour": "umber",
+        "skin": "light",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_face_scarf"
+        },
+        "body": {
+          "piece": "body_road_coat"
+        },
+        "legs": {
+          "piece": "legs_trousers",
+          "way": "cloth.brown/leather.brown/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_riding_boots"
+        },
+        "hands": {
+          "piece": "hands_fingerless_gloves"
+        }
+      },
+      "holds": {
+        "piece": "sabre"
+      }
+    }
+  },
+  {
     "id": "enemy:frost_owl",
     "kind": "enemy",
     "schemaVersion": 1,
@@ -1174,6 +1637,468 @@
       "engine": "pursue",
       "minimumAttackRangeTiles": 0,
       "repositionTicks": 0
+    }
+  },
+  {
+    "id": "enemy:wreck_crossbow",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "wreck_crossbow",
+    "displayName": "Wreck Lookout",
+    "npcKind": "wreck_crossbow",
+    "health": 46,
+    "damageCenti": 950,
+    "pattern": "bolt",
+    "rangeTiles": 9,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 7,
+      "sightDegrees": 120,
+      "hearingPermille": 1000
+    },
+    "calls": {
+      "wonders": [
+        "Something in the grass.",
+        "Hold the lamp up."
+      ],
+      "sure": [
+        "There! By the dunes!",
+        "I see you!"
+      ],
+      "calms": [
+        "Crab. Just a crab.",
+        "Dark as a barrel tonight."
+      ]
+    },
+    "speedPermille": 680,
+    "behavior": {
+      "engine": "kite",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 40,
+      "retreatBelowTiles": 3,
+      "holdWithinTiles": 6
+    },
+    "abilities": [
+      "combat_ability:wreck_bolt"
+    ],
+    "group": {
+      "callTiles": 12,
+      "role": "back",
+      "keepTiles": 6
+    },
+    "givesUpBelowPermille": 260,
+    "voice": {
+      "entrance": "Somebody on the beach!",
+      "givesUp": "I only hold the lamp!"
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "twin_braids",
+        "shirtKind": "farmer_red",
+        "pantsKind": "farmer_white_brown",
+        "shoesKind": "black",
+        "hairColour": "blonde",
+        "skin": "fair",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_wool_hat",
+          "way": "cloth.teal/cloth.linen/cloth.linen/-"
+        },
+        "body": {
+          "piece": "body_flannel_braces",
+          "way": "cloth.linen/cloth.brown/metal.brass/leather.pale"
+        },
+        "legs": {
+          "piece": "legs_breeches",
+          "way": "cloth.blue/cloth.red/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_gumboots",
+          "way": "cloth.teal/cloth.mustard/-/-"
+        },
+        "hands": {
+          "piece": "hands_fingerless_gloves"
+        }
+      },
+      "holds": {
+        "piece": "crossbow_light"
+      }
+    }
+  },
+  {
+    "id": "enemy:wreck_cutlass",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "wreck_cutlass",
+    "displayName": "Wrecker",
+    "npcKind": "wreck_cutlass",
+    "health": 68,
+    "damageCenti": 850,
+    "pattern": "burst",
+    "rangeTiles": 1.8,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 7,
+      "sightDegrees": 120,
+      "hearingPermille": 1000
+    },
+    "calls": {
+      "wonders": [
+        "What was that splash?",
+        "Who is there?"
+      ],
+      "sure": [
+        "On the sand! There!",
+        "Mine!"
+      ],
+      "calms": [
+        "A gull. Fat one.",
+        "Tide playing tricks."
+      ]
+    },
+    "speedPermille": 740,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 0
+    },
+    "abilities": [
+      "combat_ability:wreck_cut",
+      "combat_ability:wreck_leap"
+    ],
+    "group": {
+      "callTiles": 8,
+      "role": "flank"
+    },
+    "givesUpBelowPermille": 220,
+    "voice": {
+      "entrance": "Finders keepers, and I found you!",
+      "givesUp": "Keep your boots, then!"
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "mohawk",
+        "shirtKind": "farmer_orange",
+        "pantsKind": "farmer_black",
+        "shoesKind": "brown",
+        "hairColour": "ginger",
+        "skin": "light",
+        "eyes": "natural",
+        "beard": "stubble"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_bandana",
+          "way": "cloth.red/cloth.linen/-/-"
+        },
+        "body": {
+          "piece": "body_sleeveless_vest",
+          "way": "cloth.blue/cloth.linen/-/-"
+        },
+        "legs": {
+          "piece": "legs_trousers",
+          "way": "cloth.linen/leather.brown/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes",
+          "way": "cloth.brown/cloth.mustard/-/-"
+        },
+        "hands": {
+          "piece": "hands_wrist_wraps"
+        }
+      },
+      "holds": {
+        "piece": "sabre"
+      }
+    }
+  },
+  {
+    "id": "enemy:wreck_hookhand",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "wreck_hookhand",
+    "displayName": "Hookhand",
+    "npcKind": "wreck_hookhand",
+    "health": 84,
+    "damageCenti": 900,
+    "pattern": "burst",
+    "rangeTiles": 2.6,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 7,
+      "sightDegrees": 120,
+      "hearingPermille": 1000
+    },
+    "calls": {
+      "wonders": [
+        "Eh? Who is that?",
+        "I smell soap."
+      ],
+      "sure": [
+        "Grab them!",
+        "Oi! You!"
+      ],
+      "calms": [
+        "Bah. Seaweed.",
+        "Back to the chest."
+      ]
+    },
+    "speedPermille": 620,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 0
+    },
+    "abilities": [
+      "combat_ability:wreck_prongs",
+      "combat_ability:wreck_hook"
+    ],
+    "group": {
+      "callTiles": 8,
+      "role": "front"
+    },
+    "givesUpBelowPermille": 220,
+    "voice": {
+      "entrance": "Come here. No, closer.",
+      "givesUp": "Enough! My back!"
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "balding",
+        "shirtKind": "farmer_white_brown",
+        "pantsKind": "farmer_white_brown",
+        "shoesKind": "brown",
+        "hairColour": "brown",
+        "skin": "deep",
+        "eyes": "natural",
+        "beard": "full"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_storm_hat",
+          "way": "cloth.charcoal/cloth.red/metal.iron/-"
+        },
+        "body": {
+          "piece": "body_storm_coat",
+          "way": "cloth.charcoal/cloth.red/metal.iron/cloth.linen"
+        },
+        "legs": {
+          "piece": "legs_trousers",
+          "way": "cloth.brown/leather.brown/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_gumboots",
+          "way": "cloth.charcoal/cloth.red/-/-"
+        },
+        "hands": {
+          "piece": "hands_work_gloves"
+        }
+      },
+      "holds": {
+        "piece": "trident"
+      }
+    }
+  },
+  {
+    "id": "enemy:wreck_mender",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "wreck_mender",
+    "displayName": "Wreck Mender",
+    "npcKind": "wreck_mender",
+    "health": 58,
+    "damageCenti": 600,
+    "pattern": "bolt",
+    "rangeTiles": 3,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 7,
+      "sightDegrees": 120,
+      "hearingPermille": 1000
+    },
+    "calls": {
+      "wonders": [
+        "Please be a gull.",
+        "Hello? Anybody hurt?"
+      ],
+      "sure": [
+        "Somebody, please hit that one!",
+        "They are here!"
+      ],
+      "calms": [
+        "A gull. Thank the sea.",
+        "Where was I? Bandages."
+      ]
+    },
+    "speedPermille": 640,
+    "behavior": {
+      "engine": "kite",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 40,
+      "retreatBelowTiles": 3,
+      "holdWithinTiles": 6
+    },
+    "abilities": [
+      "combat_ability:wreck_mend",
+      "combat_ability:wreck_slops"
+    ],
+    "group": {
+      "callTiles": 8,
+      "role": "back",
+      "keepTiles": 4
+    },
+    "givesUpBelowPermille": 280,
+    "voice": {
+      "entrance": "Oh, wonderful. More washing.",
+      "givesUp": "I just do the bandages!"
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "pinned_bun",
+        "shirtKind": "farmer_orange",
+        "pantsKind": "farmer_black",
+        "shoesKind": "brown",
+        "hairColour": "grey",
+        "skin": "brown",
+        "eyes": "natural",
+        "beard": "none"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_cooks_headscarf",
+          "way": "cloth.blue/cloth.linen/-/-"
+        },
+        "body": {
+          "piece": "body_cook_apron",
+          "way": "cloth.linen/cloth.red/metal.brass/leather.pale"
+        },
+        "cloak": {
+          "piece": "cloak_short_cape",
+          "way": "cloth.teal/cloth.mustard/metal.gold/cloth.charcoal"
+        },
+        "legs": {
+          "piece": "legs_long_skirt",
+          "way": "cloth.blue/cloth.purple/-/cloth.linen"
+        },
+        "feet": {
+          "piece": "feet_gumboots",
+          "way": "cloth.green/cloth.linen/-/-"
+        }
+      },
+      "holds": {
+        "piece": "pail_wood"
+      }
+    }
+  },
+  {
+    "id": "enemy:wreck_mistress",
+    "kind": "enemy",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeKind": "wreck_mistress",
+    "displayName": "The Tidewarden",
+    "npcKind": "wreck_mistress",
+    "health": 240,
+    "damageCenti": 1150,
+    "pattern": "burst",
+    "rangeTiles": 4.5,
+    "aggroTiles": 5,
+    "senses": {
+      "sightTiles": 8,
+      "sightDegrees": 120,
+      "hearingPermille": 1000
+    },
+    "calls": {
+      "wonders": [
+        "The sand has a new voice.",
+        "Hush, all of you."
+      ],
+      "sure": [
+        "The sea has sent one more!",
+        "Up! Up! A guest!"
+      ],
+      "calms": [
+        "Only foam.",
+        "Let the tide mutter."
+      ]
+    },
+    "speedPermille": 600,
+    "behavior": {
+      "engine": "pursue",
+      "minimumAttackRangeTiles": 0,
+      "repositionTicks": 0
+    },
+    "rank": "elite",
+    "abilities": [
+      "combat_ability:wreck_anchor_drop",
+      "combat_ability:wreck_anchor_drag",
+      "combat_ability:wreck_high_tide"
+    ],
+    "group": {
+      "callTiles": 12,
+      "role": "front"
+    },
+    "givesUpBelowPermille": 200,
+    "voice": {
+      "entrance": "The sea sends me gifts. You are late.",
+      "givesUp": "The tide turns! Leave it, leave it all!"
+    },
+    "outfit": {
+      "looks": {
+        "hairKind": "dreadlocks",
+        "shirtKind": "farmer_blue",
+        "pantsKind": "farmer_blue",
+        "shoesKind": "brown",
+        "hairColour": "grey",
+        "skin": "ebony",
+        "eyes": "natural",
+        "beard": "long_braided"
+      },
+      "wears": {
+        "head": {
+          "piece": "head_tricorn",
+          "way": "leather.black/metal.gold/cloth.red/-"
+        },
+        "body": {
+          "piece": "body_storm_coat",
+          "way": "cloth.teal/cloth.charcoal/metal.brass/cloth.linen"
+        },
+        "cloak": {
+          "piece": "cloak_fur_collar",
+          "way": "leather.dark/cloth.linen/metal.brass/leather.black"
+        },
+        "legs": {
+          "piece": "legs_breeches",
+          "way": "cloth.charcoal/cloth.red/metal.brass/-"
+        },
+        "feet": {
+          "piece": "feet_riding_boots",
+          "way": "leather.black/leather.tan/metal.silver/-"
+        },
+        "hands": {
+          "piece": "hands_leather_bracers"
+        }
+      },
+      "holds": {
+        "piece": "wreck_anchor"
+      }
     }
   },
   {

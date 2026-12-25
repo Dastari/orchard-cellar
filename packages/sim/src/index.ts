@@ -172,6 +172,13 @@ export {
   type NpcContentReference,
 } from './content/npc-runtime.js';
 export * from './combat-regions.js';
+export * from './camp-ground.js';
+export * from './people-yield.js';
+export type * from './content/people-enemy-definition.js';
+export * from './people-days.js';
+export * from './camp-things.js';
+export * from './content/people-life-definition.js';
+export type * from './content/camp-things-definition.js';
 export * from './map-regions.js';
 export * from './hearth-archipelago.js';
 export * from './landmark-ground-walkable.js';

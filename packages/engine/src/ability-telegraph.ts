@@ -14,7 +14,7 @@ export interface GroundView {
 const EDGE = '#ffe098', EDGE_NOW = '#fff2d0', AMBER = 'rgba(239,148,57,0.2)', FILL = 'rgba(239,148,57,0.34)', RED = 'rgba(249,67,42,0.42)', FAINT = 'rgba(249,67,42,0.2)';
 const PATCH_COLOURS: Readonly<Record<PatchGround, readonly [fill: string, edge: string]>> = {
   fire: ['rgba(240,104,40,0.38)', '#ffb45c'], frost: ['rgba(140,200,232,0.36)', '#dff4ff'], rubble: ['rgba(98,72,48,0.46)', '#b08d62'],
-  water: ['rgba(70,130,170,0.38)', '#a9d8ea'], spores: ['rgba(168,120,176,0.36)', '#e6c3ea'],
+  water: ['rgba(70,130,170,0.38)', '#a9d8ea'], spores: ['rgba(168,120,176,0.36)', '#e6c3ea'], smoke: ['rgba(120,124,132,0.42)', '#d4d6da'],
 };
 
 const onScreen = (view: GroundView, x: number, y: number): { readonly x: number; readonly y: number } => {
@@ -87,6 +87,19 @@ function chevrons(context: CanvasRenderingContext2D, band: Extract<AbilityShape,
   }
 }
 
+/** Puffs that rise and thin out over the whole patch, each on a round of its own; whoever stands in it stays visible. */
+function drawSmoke(context: CanvasRenderingContext2D, patch: { readonly x: number; readonly y: number; readonly radius: number }, tick: bigint, view: GroundView): void {
+  const solid = context.globalAlpha;
+  for (let puff = 0; puff < 14; puff += 1) {
+    const round = (Number(tick % 4_800n) + puff * 23) % 60 / 60, angle = puff * 2.399, far = Math.sqrt((puff + 0.5) / 14) * patch.radius * 0.86;
+    const at = onScreen(view, patch.x + Math.cos(angle) * far, patch.y + Math.sin(angle) * far), size = (3 + round * 5) * view.scale;
+    context.globalAlpha = solid * 0.5 * Math.sin(round * Math.PI);
+    context.fillStyle = puff % 3 === 0 ? '#e6e7ea' : puff % 3 === 1 ? '#b3b7bf' : '#8b909b';
+    context.beginPath(); context.arc(at.x, at.y - round * 12 * view.scale, size, 0, Math.PI * 2); context.fill();
+  }
+  context.globalAlpha = solid;
+}
+
 /** How strongly the warnings are drawn once more over the darkness: not at all by day, a little under a full moon, by half
  * where it is darkest. Everything else stays as dark as it is. */
 export const warningOverDark = (ambient: RgbColor): number => Math.max(0, 0.55 * (1 - brightnessOf(radiance(ambient)) / 0.5));
@@ -102,5 +115,6 @@ export function drawEnemyPatch(context: CanvasRenderingContext2D, ground: PatchG
   traceShape(context, { kind: 'slice', at: patch, radius: patch.radius, inner: 0, angle: 0, half: Math.PI }, view);
   context.fillStyle = fill; context.fill();
   context.strokeStyle = edge; context.lineWidth = Math.max(1, view.scale); if (!shelter) context.setLineDash([3 * view.scale, 3 * view.scale]); context.stroke();
+  if (ground === 'smoke') drawSmoke(context, patch, tick, view);
   context.restore();
 }

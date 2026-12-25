@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { WORLD_ART_ASSET_NAMES } from './overworld-art.js';
+import { bootstrapContentRegistry } from '@orchard/sim';
+import type { LoadedAsset } from '@orchard/ui';
+import { isLoadingArt, setLazyArtLoaderForTests } from './lazy-art.js';
+import { GAMEPLAY_ART_ASSET_NAMES, WORLD_ART_ASSET_NAMES, withLazyGameplayArt, withLazyWorldArt } from './overworld-art.js';
 
 /** Static world S6: world art loads by need from the packs the chunks name, and other art the first
  * time it is needed; only the UI and the player's body load at startup. These pin the factory to that. */
@@ -19,6 +22,17 @@ describe('overworld art startup (static world S6)', () => {
       expect(factory, bank).not.toContain(bank);
     }
     expect(factory).toContain('return withLazyWorldArt(withLazyGameplayArt(art, registry));');
+  });
+
+  it('shows every picture once it has loaded, and not its empty stand-in for ever', async () => {
+    setLazyArtLoaderForTests(async name => ({ name } as unknown as LoadedAsset));
+    try {
+      const art = withLazyWorldArt(withLazyGameplayArt({} as never, bootstrapContentRegistry())) as unknown as Record<string, LoadedAsset>;
+      const names = { ...GAMEPLAY_ART_ASSET_NAMES, ...WORLD_ART_ASSET_NAMES }, keys = Object.keys(names);
+      expect(keys.filter(key => !isLoadingArt(art[key]))).toEqual([]);
+      await new Promise(done => { setTimeout(done, 0); });
+      expect(Object.fromEntries(keys.map(key => [key, art[key]!.name]))).toEqual(names);
+    } finally { setLazyArtLoaderForTests(null); }
   });
 
   it('names world assets only', () => {

@@ -8,14 +8,16 @@ import {spellBook} from './spell-book.js';
 
 describe('reviewed Cinderwake encounter sites',()=>{
   it('resolves every completion drop to a stackable authored material, or to a book that teaches a spell',()=>{
-    const definitions=loadBootstrapPackDefinitions();
+    const definitions=loadBootstrapPackDefinitions(),primers=spellBook(buildContentRegistry(bootstrapContentRows()).registry).primers;
     for(const camp of HEARTH_ENCOUNTERS)for(const drop of camp.reward.drops){
       const item=definitions.find(row=>row.id===`item:${drop.itemKind}`);
       expect(item,`${camp.id}: missing ${drop.itemKind}`).toBeDefined();
       if(item?.kind!=='item')throw new Error(`Reward is not an item: ${drop.itemKind}`);
-      if(spellBook(buildContentRegistry(bootstrapContentRows()).registry).primers.has(drop.itemKind))continue;
-      expect(item.maxStack).toBeGreaterThan(1);
+      if(primers.has(drop.itemKind))continue;
       expect(item.icon.asset).toBeTruthy();
+      // The camps of people on the main island leave what they took from travellers, not the ores of Cinderwake.
+      if(!camp.id.startsWith('cinder')){expect(item.tags.some(tag=>['item.resource','item.valuable','equipment.plan','item.weapon'].includes(tag)),`${camp.id}: ${drop.itemKind} ${item.tags}`).toBe(true);continue;}
+      expect(item.maxStack).toBeGreaterThan(1);
       // Beasts leave hide, bone and meat; a stone hurler leaves stone and ore.
       expect(item.tags.some(tag=>['item.material','item.resource','item.food'].includes(tag)),drop.itemKind).toBe(true);
     }

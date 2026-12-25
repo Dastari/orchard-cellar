@@ -253,5 +253,250 @@
         }
       ]
     }
+  },
+  {
+    "id": "encounter:road_camp",
+    "kind": "encounter",
+    "schemaVersion": 1,
+    "runtimeId": "road-camp",
+    "runtimeIndex": 40,
+    "tileX": 505,
+    "tileY": 468,
+    "radiusTiles": 12,
+    "elevation": 0,
+    "activation": "proximity",
+    "levels": [
+      5,
+      7
+    ],
+    "respawnDelayTicks": 12000,
+    "roles": [
+      "road_camp",
+      "people_band"
+    ],
+    "members": [
+      {
+        "enemy": "enemy:road_captain",
+        "tileX": 505,
+        "tileY": 468
+      },
+      {
+        "enemy": "enemy:road_swordhand",
+        "tileX": 502,
+        "tileY": 469
+      },
+      {
+        "enemy": "enemy:road_spearhand",
+        "tileX": 508,
+        "tileY": 469
+      },
+      {
+        "enemy": "enemy:road_archer",
+        "tileX": 503,
+        "tileY": 462
+      },
+      {
+        "enemy": "enemy:road_smoker",
+        "tileX": 507,
+        "tileY": 465
+      }
+    ],
+    "ground": {
+      "marginTiles": 4,
+      "recovery": {
+        "tileX": 499,
+        "tileY": 446
+      }
+    },
+    "reward": {
+      "revision": "people-bands-v1",
+      "combatExperience": 70,
+      "drops": [
+        {
+          "item": "item:fat_purse",
+          "minimum": 1,
+          "maximum": 1,
+          "chanceBasisPoints": 2500
+        },
+        {
+          "item": "item:leather",
+          "minimum": 2,
+          "maximum": 3,
+          "chanceBasisPoints": 10000
+        },
+        {
+          "item": "item:linen_cloth",
+          "minimum": 1,
+          "maximum": 2,
+          "chanceBasisPoints": 6000
+        },
+        {
+          "item": "item:hearth_uncommon_hands_plan",
+          "minimum": 1,
+          "maximum": 1,
+          "chanceBasisPoints": 1000
+        },
+        {
+          "item": "item:sabre",
+          "minimum": 1,
+          "maximum": 1,
+          "chanceBasisPoints": 400
+        }
+      ]
+    },
+    "completionStatistics": [
+      {
+        "kind": "quest_actions",
+        "subject": "road_camp_cleared",
+        "delta": 1
+      }
+    ],
+    "things": [
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 507,
+        "tileY": 466
+      },
+      {
+        "object": "object:camp_tent",
+        "tileX": 504,
+        "tileY": 460
+      },
+      {
+        "object": "object:cinder_shore_crates",
+        "tileX": 506,
+        "tileY": 469
+      }
+    ]
+  },
+  {
+    "id": "encounter:wreck_camp",
+    "kind": "encounter",
+    "schemaVersion": 1,
+    "runtimeId": "wreck-camp",
+    "runtimeIndex": 41,
+    "tileX": 557,
+    "tileY": 455,
+    "radiusTiles": 12,
+    "elevation": 0,
+    "activation": "proximity",
+    "levels": [
+      7,
+      9
+    ],
+    "respawnDelayTicks": 12000,
+    "roles": [
+      "wreck_camp",
+      "people_band"
+    ],
+    "members": [
+      {
+        "enemy": "enemy:wreck_mistress",
+        "tileX": 557,
+        "tileY": 455
+      },
+      {
+        "enemy": "enemy:wreck_cutlass",
+        "tileX": 555,
+        "tileY": 458
+      },
+      {
+        "enemy": "enemy:wreck_hookhand",
+        "tileX": 558,
+        "tileY": 458
+      },
+      {
+        "enemy": "enemy:wreck_crossbow",
+        "tileX": 556,
+        "tileY": 451
+      },
+      {
+        "enemy": "enemy:wreck_mender",
+        "tileX": 559,
+        "tileY": 452
+      }
+    ],
+    "ground": {
+      "marginTiles": 4,
+      "recovery": {
+        "tileX": 545,
+        "tileY": 434
+      }
+    },
+    "reward": {
+      "revision": "people-bands-v1",
+      "combatExperience": 80,
+      "drops": [
+        {
+          "item": "item:rope",
+          "minimum": 2,
+          "maximum": 3,
+          "chanceBasisPoints": 10000
+        },
+        {
+          "item": "item:iron_fittings",
+          "minimum": 1,
+          "maximum": 1,
+          "chanceBasisPoints": 3500
+        },
+        {
+          "item": "item:fat_purse",
+          "minimum": 1,
+          "maximum": 1,
+          "chanceBasisPoints": 2500
+        },
+        {
+          "item": "item:hearth_uncommon_feet_plan",
+          "minimum": 1,
+          "maximum": 1,
+          "chanceBasisPoints": 1000
+        },
+        {
+          "item": "item:silver_goblet",
+          "minimum": 1,
+          "maximum": 1,
+          "chanceBasisPoints": 700
+        }
+      ]
+    },
+    "completionStatistics": [
+      {
+        "kind": "quest_actions",
+        "subject": "wreck_camp_cleared",
+        "delta": 1
+      }
+    ],
+    "things": [
+      {
+        "object": "object:camp_cooking_fire",
+        "tileX": 557,
+        "tileY": 453
+      },
+      {
+        "object": "object:camp_tent",
+        "tileX": 559,
+        "tileY": 450
+      },
+      {
+        "object": "object:cinder_beach_boat",
+        "tileX": 552,
+        "tileY": 456
+      },
+      {
+        "object": "object:cinder_shore_crates",
+        "tileX": 560,
+        "tileY": 456
+      },
+      {
+        "object": "object:willow_fish_rack",
+        "tileX": 554,
+        "tileY": 453
+      },
+      {
+        "object": "object:farmers_union_sacks_3",
+        "tileX": 562,
+        "tileY": 459
+      }
+    ]
   }
 ]

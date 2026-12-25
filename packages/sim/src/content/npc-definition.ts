@@ -1,3 +1,4 @@
+import { parsePersonLifeFields, type PersonLifeFields } from './people-life-definition.js';
 import { parseTraversalAbilities } from './traversal-definition.js';
 import type { QuestDefinitionId } from './quest-definition.js';
 export * from './quest-definition.js';
@@ -143,7 +144,7 @@ interface AuthoredBase<K extends 'npc' | 'dialogue', I extends string> {
   readonly replacement?: I;
 }
 
-export interface NpcContentDefinition extends AuthoredBase<'npc', NpcDefinitionId> {
+export interface NpcContentDefinition extends AuthoredBase<'npc', NpcDefinitionId>, PersonLifeFields {
   readonly traversalAbilities?: readonly string[];
   readonly legacyCompatibility?: true;
   readonly runtimeId: string;
@@ -499,6 +500,7 @@ export function parseNpcDefinition(value: string | unknown): NpcContentDefinitio
     } }),
     ...(source.day === undefined ? {} : { day: personDay(source.day) }),
     ...(source.outfit === undefined ? {} : { outfit: parseNpcOutfit(source.outfit) }),
+    ...parsePersonLifeFields(source),
   };
 }
 

@@ -413,6 +413,446 @@
     }
   },
   {
+    "id": "combat_ability:road_arrow",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Aimed Arrow",
+    "form": "shot",
+    "reachTiles": 9,
+    "windUpTicks": 16,
+    "activeTicks": 16,
+    "recoveryTicks": 12,
+    "cooldownTicks": 60,
+    "widthTiles": 0.5,
+    "use": {
+      "minTiles": 2
+    },
+    "hit": {
+      "damagePermille": 1000
+    },
+    "clip": "shoot",
+    "projectile": "arrow"
+  },
+  {
+    "id": "combat_ability:road_rush",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Rush",
+    "form": "charge",
+    "reachTiles": 5,
+    "windUpTicks": 16,
+    "activeTicks": 10,
+    "recoveryTicks": 20,
+    "cooldownTicks": 160,
+    "widthTiles": 1.2,
+    "use": {
+      "minTiles": 2.5,
+      "maxTiles": 5
+    },
+    "hit": {
+      "damagePermille": 1100,
+      "pushTiles": 1
+    },
+    "clip": "rush",
+    "opening": {
+      "when": "always",
+      "ticks": 20,
+      "damageTakenPermille": 1300
+    }
+  },
+  {
+    "id": "combat_ability:road_signpost_round",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Round the Compass",
+    "form": "ring",
+    "reachTiles": 3,
+    "windUpTicks": 22,
+    "activeTicks": 5,
+    "recoveryTicks": 26,
+    "cooldownTicks": 240,
+    "use": {
+      "maxTiles": 3
+    },
+    "hit": {
+      "damagePermille": 900,
+      "pushTiles": 3
+    },
+    "clip": "blow"
+  },
+  {
+    "id": "combat_ability:road_signpost_smash",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Signpost Smash",
+    "form": "arc",
+    "reachTiles": 2.6,
+    "windUpTicks": 18,
+    "activeTicks": 4,
+    "recoveryTicks": 22,
+    "cooldownTicks": 70,
+    "degrees": 80,
+    "hit": {
+      "damagePermille": 1200,
+      "pushTiles": 1
+    },
+    "clip": "blow",
+    "opening": {
+      "when": "always",
+      "ticks": 22,
+      "damageTakenPermille": 1300
+    }
+  },
+  {
+    "id": "combat_ability:road_slash",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Slash",
+    "form": "arc",
+    "reachTiles": 1.8,
+    "windUpTicks": 12,
+    "activeTicks": 3,
+    "recoveryTicks": 14,
+    "cooldownTicks": 40,
+    "degrees": 100,
+    "hit": {
+      "damagePermille": 1000
+    },
+    "clip": "blow"
+  },
+  {
+    "id": "combat_ability:road_smoke",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Smoke Pot",
+    "form": "patch",
+    "reachTiles": 6,
+    "windUpTicks": 18,
+    "activeTicks": 4,
+    "recoveryTicks": 16,
+    "cooldownTicks": 260,
+    "widthTiles": 1.9,
+    "use": {
+      "maxTiles": 6
+    },
+    "patch": {
+      "ground": "smoke",
+      "ticks": 140,
+      "everyTicks": 20,
+      "status": {
+        "kind": "slowed",
+        "ticks": 30
+      }
+    },
+    "clip": "throw"
+  },
+  {
+    "id": "combat_ability:road_stone",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Sling Stone",
+    "form": "shot",
+    "reachTiles": 7,
+    "windUpTicks": 16,
+    "activeTicks": 14,
+    "recoveryTicks": 12,
+    "cooldownTicks": 60,
+    "widthTiles": 0.5,
+    "hit": {
+      "damagePermille": 700
+    },
+    "clip": "throw",
+    "projectile": "stone"
+  },
+  {
+    "id": "combat_ability:road_sweep",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Shaft Sweep",
+    "form": "arc",
+    "reachTiles": 2.4,
+    "windUpTicks": 16,
+    "activeTicks": 4,
+    "recoveryTicks": 18,
+    "cooldownTicks": 140,
+    "degrees": 180,
+    "use": {
+      "playersWithin": 1,
+      "maxTiles": 1.6
+    },
+    "hit": {
+      "damagePermille": 700,
+      "pushTiles": 2
+    },
+    "clip": "blow"
+  },
+  {
+    "id": "combat_ability:road_thrust",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Long Thrust",
+    "form": "line",
+    "reachTiles": 3,
+    "windUpTicks": 14,
+    "activeTicks": 3,
+    "recoveryTicks": 16,
+    "cooldownTicks": 50,
+    "widthTiles": 0.9,
+    "hit": {
+      "damagePermille": 1100
+    },
+    "clip": "blow"
+  },
+  {
+    "id": "combat_ability:road_two_arrows",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Two Arrows",
+    "form": "volley",
+    "reachTiles": 7,
+    "windUpTicks": 20,
+    "activeTicks": 14,
+    "recoveryTicks": 20,
+    "cooldownTicks": 220,
+    "widthTiles": 0.5,
+    "degrees": 24,
+    "count": 2,
+    "use": {
+      "minTiles": 2,
+      "healthBelowPermille": 700
+    },
+    "hit": {
+      "damagePermille": 800
+    },
+    "clip": "shoot",
+    "projectile": "arrow"
+  },
+  {
+    "id": "combat_ability:road_whistle",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Whistle",
+    "form": "self",
+    "reachTiles": 8,
+    "windUpTicks": 14,
+    "activeTicks": 2,
+    "recoveryTicks": 14,
+    "cooldownTicks": 400,
+    "use": {
+      "healthBelowPermille": 750
+    },
+    "self": {
+      "hastePermille": 1300,
+      "hasteTicks": 120,
+      "friendsTiles": 8
+    },
+    "clip": "call"
+  },
+  {
+    "id": "combat_ability:wreck_anchor_drag",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Chain Drag",
+    "form": "line",
+    "reachTiles": 5.5,
+    "windUpTicks": 20,
+    "activeTicks": 5,
+    "recoveryTicks": 22,
+    "cooldownTicks": 200,
+    "widthTiles": 1,
+    "use": {
+      "minTiles": 2
+    },
+    "hit": {
+      "damagePermille": 500,
+      "pullTiles": 3
+    },
+    "clip": "rush"
+  },
+  {
+    "id": "combat_ability:wreck_anchor_drop",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Anchor Drop",
+    "form": "lob",
+    "reachTiles": 4.5,
+    "windUpTicks": 22,
+    "activeTicks": 4,
+    "recoveryTicks": 28,
+    "cooldownTicks": 90,
+    "widthTiles": 1.6,
+    "hit": {
+      "damagePermille": 1300
+    },
+    "clip": "blow",
+    "opening": {
+      "when": "always",
+      "ticks": 26,
+      "damageTakenPermille": 1400
+    }
+  },
+  {
+    "id": "combat_ability:wreck_bolt",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Heavy Bolt",
+    "form": "shot",
+    "reachTiles": 9,
+    "windUpTicks": 20,
+    "activeTicks": 14,
+    "recoveryTicks": 18,
+    "cooldownTicks": 80,
+    "widthTiles": 0.6,
+    "use": {
+      "minTiles": 2
+    },
+    "hit": {
+      "damagePermille": 1300,
+      "pushTiles": 1
+    },
+    "clip": "shoot",
+    "projectile": "arrow"
+  },
+  {
+    "id": "combat_ability:wreck_cut",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Cutlass Cut",
+    "form": "arc",
+    "reachTiles": 1.8,
+    "windUpTicks": 11,
+    "activeTicks": 3,
+    "recoveryTicks": 13,
+    "cooldownTicks": 36,
+    "degrees": 110,
+    "hit": {
+      "damagePermille": 900
+    },
+    "clip": "blow"
+  },
+  {
+    "id": "combat_ability:wreck_high_tide",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "High Tide",
+    "form": "ring",
+    "reachTiles": 4,
+    "windUpTicks": 26,
+    "activeTicks": 6,
+    "recoveryTicks": 28,
+    "cooldownTicks": 300,
+    "innerTiles": 1.4,
+    "use": {
+      "healthBelowPermille": 600
+    },
+    "hit": {
+      "damagePermille": 1000,
+      "pushTiles": 2
+    },
+    "clip": "call"
+  },
+  {
+    "id": "combat_ability:wreck_hook",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Boat Hook",
+    "form": "line",
+    "reachTiles": 4,
+    "windUpTicks": 16,
+    "activeTicks": 4,
+    "recoveryTicks": 18,
+    "cooldownTicks": 150,
+    "widthTiles": 0.8,
+    "use": {
+      "minTiles": 1.8,
+      "maxTiles": 4
+    },
+    "hit": {
+      "damagePermille": 600,
+      "pullTiles": 2
+    },
+    "clip": "blow"
+  },
+  {
+    "id": "combat_ability:wreck_leap",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Over the Rail",
+    "form": "leap",
+    "reachTiles": 4.5,
+    "windUpTicks": 18,
+    "activeTicks": 10,
+    "recoveryTicks": 20,
+    "cooldownTicks": 200,
+    "widthTiles": 1.3,
+    "use": {
+      "minTiles": 2.5,
+      "maxTiles": 4.5
+    },
+    "hit": {
+      "damagePermille": 1100
+    },
+    "clip": "rush"
+  },
+  {
+    "id": "combat_ability:wreck_mend",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Rum and Bandages",
+    "form": "self",
+    "reachTiles": 6,
+    "windUpTicks": 20,
+    "activeTicks": 4,
+    "recoveryTicks": 14,
+    "cooldownTicks": 220,
+    "use": {
+      "friendHurtBelowPermille": 700
+    },
+    "self": {
+      "healPermille": 220,
+      "friendsTiles": 6
+    },
+    "clip": "call"
+  },
+  {
+    "id": "combat_ability:wreck_prongs",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Prongs",
+    "form": "line",
+    "reachTiles": 2.6,
+    "windUpTicks": 13,
+    "activeTicks": 3,
+    "recoveryTicks": 14,
+    "cooldownTicks": 44,
+    "widthTiles": 0.9,
+    "hit": {
+      "damagePermille": 1000
+    },
+    "clip": "blow"
+  },
+  {
+    "id": "combat_ability:wreck_slops",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Bucket of Slops",
+    "form": "cone",
+    "reachTiles": 3,
+    "windUpTicks": 14,
+    "activeTicks": 4,
+    "recoveryTicks": 16,
+    "cooldownTicks": 90,
+    "degrees": 60,
+    "hit": {
+      "damagePermille": 400,
+      "status": {
+        "kind": "slowed",
+        "ticks": 50
+      }
+    },
+    "clip": "throw"
+  },
+  {
     "id": "combat_ability:frost_owl_drop",
     "kind": "combat_ability",
     "schemaVersion": 1,

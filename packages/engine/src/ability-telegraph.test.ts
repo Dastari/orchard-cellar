@@ -70,3 +70,10 @@ it('ground that stays is drawn as wide as it harms, and fades before it goes', (
   expect(at(100n)[0]).toMatchObject({ alpha: 1, arcs: [{ radius: pixels(2) }] });
   expect(at(195n)[0]!.alpha).toBeLessThan(0.7); expect(at(200n)).toEqual([]);
 });
+it('smoke rises in puffs that stay near the patch, move with time and never cover it whole', () => {
+  const at = (ground: 'smoke' | 'frost', tick: bigint) => { const page = paper(); drawEnemyPatch(page.context, ground, { x: 0, y: 0, radius: 2 * T, until: 900n }, tick, view); return page.fills; };
+  const puffs = at('smoke', 100n).slice(at('frost', 100n).length);
+  expect(puffs).toHaveLength(14);
+  for (const { alpha, arcs: [arc] } of puffs) { expect(alpha).toBeLessThanOrEqual(0.5); expect(Math.hypot(arc!.x, arc!.y + 8)).toBeLessThan(pixels(2) + 12); }
+  expect(at('smoke', 110n).at(-1)!.arcs[0]!.y).not.toBe(puffs.at(-1)!.arcs[0]!.y);
+});

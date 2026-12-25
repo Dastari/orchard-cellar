@@ -37,7 +37,7 @@ describe('bootstrap content export', () => {
     expect(registry.resources.size).toBeGreaterThan(20);
     expect(registry.loadouts.size).toBe(1);
     expect(registry.enemies.size).toBe(definitions.filter(({ kind }) => kind === 'enemy').length);
-    expect(registry.enemies.size).toBeGreaterThan(8);
-    expect(registry.encounters.size).toBe(5);
+    expect(registry.enemies.size).toBeGreaterThan(18);
+    expect(registry.encounters.size).toBe(7);
   });
 });

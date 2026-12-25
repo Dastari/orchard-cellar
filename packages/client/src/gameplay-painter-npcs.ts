@@ -1,6 +1,9 @@
+import { BEAST_BEHIND, DOG_BEHIND, drawBeast, peopleBeasts } from './gameplay-people-beast.js';
+import { drawLivingPerson, personLife } from './gameplay-people-life.js';
 import { drawSeatedResident, drawTuckedResident, drawWorldResident, npcLook, residentActivity, residentPillow } from './gameplay-residents.js';
 import { onTheirFeet, residentSeating } from './resident-seats.js';
 import { drawFarmhand, INSIDE_HUT } from './farmhands.js';
+import { drawFightingPerson, fightOver, personEnemy } from './gameplay-people-fight.js';
 import { interpolateFixedPosition } from './overworld-prediction.js';
 import { plateLevel } from './enemy-levels.js';
 import {authoredNpcArt} from '@orchard/engine/authored-npc-art';
@@ -148,11 +151,13 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
         middle, top, { halfWidth: 9, height: 24 },
       ), x, y));
       if (npc.displayName.trim()) nameplates.push({ id: `npc:${npc.id}`, x: middle, y: projectedWorldY(x, top), name: npc.displayName });
+      const life = personLife(definition, { activity: npc.wanderDirection, facing, moving, clock: horseAnimationFrame + Number(npc.id % 19n) });
       const drawMerchant = () => {
         if (seat && drawSeatedResident(context, look, seat, fishermanActionFrame, cameraX, cameraY, scale)) return;
         const fishing = fishingCycle && /^(fish|fish_wait|fish_cast|fish_reel)$/.test(npc.wanderDirection);
         if (pillow && drawTuckedResident(context, look, pillow, cameraX, cameraY, scale)) return;
         if (pillow && drawOverworldSleeper(context, art, authoredKind, pillow.x, pillow.y, fishermanActionFrame, cameraX, cameraY, scale)) return;
+        if (life !== null && drawLivingPerson(context, life, x, baseY, cameraX, cameraY, scale)) return;
         if (!fishing && drawWorldResident(context, look, x, y, facing, moving,
           fishermanActionFrame, cameraX, cameraY, scale)) return;
         drawOverworldMerchant(context, art, x, y, facing, moving,
@@ -166,6 +171,12 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
           ? drawSouthFacingReceiver(middle, ground, drawMerchant)
           : drawMerchant(),
       }, ground, 'south', humanoidShadowContactY(ground));
+      if (definition.beast) {
+        const { beast } = definition, spot = peopleBeasts.follow(String(npc.id), { x, y: baseY, facing }, renderStarted, beast.kind === 'dog' ? DOG_BEHIND : BEAST_BEHIND);
+        const drawIt = () => drawBeast(context, art, beast, spot, horseAnimationFrame + Number(npc.id % 19n), cameraX, cameraY, scale);
+        enqueueWorldDepth(spot.x, spot.y, { footY: spot.y, tie: `beast:${npc.id}`, draw: () => frameLightingModel === 'unified' ? drawSouthFacingReceiver(spot.x, spot.y, drawIt) : drawIt() },
+          spot.y, 'south', spot.y, beast.kind === 'dog' ? undefined : horseShadowBody(art, beast.coat, spot.facing));
+      }
       continue;
     }
     if (npc.kind === 'farmhand') {
@@ -174,6 +185,18 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
       if (npc.displayName.trim()) nameplates.push({ id: `npc:${npc.id}`, x, y: projectedWorldY(x, y), name: npc.displayName });
       const drawHand = () => drawFarmhand(context, hand, npc.wanderDirection, x, y, facing, npc.moving, horseAnimationFrame + Number(npc.id % 19n), cameraX, cameraY, scale);
       enqueueWorldDepth(x, y, { footY: y, tie: `farmhand:${npc.id}`, draw: () => frameLightingModel === 'unified' ? drawSouthFacingReceiver(x, baseY, drawHand) : drawHand() },
+        baseY, 'south', humanoidShadowContactY(baseY));
+      continue;
+    }
+    const person = personEnemy(snapshot.content.registry, snapshot.outdoorEnemyProfiles?.get(npc.id)?.enemyKind);
+    if (person !== null) {
+      const target = { kind: 'npc', id: npc.id } as const, now = Number(snapshot.clock?.authorityTick ?? npc.authorityTick) + Math.max(0, Math.min(1, alpha));
+      if (fightOver(npc, (now - Number(npc.authorityTick)) / AUTHORITY_HZ)) continue;
+      if (npc.health > 0) targetableEntities.push(projectTargetable({ target, x, y, halfWidth: 9, height: 24 }, x, y));
+      if (npc.health > 0 && npc.displayName.trim()) nameplates.push({ id: `npc:${npc.id}`, x, y: projectedWorldY(x, y), name: npc.displayName });
+      const draw = () => drawFightingPerson(context, { definition: person, npc, facing, attack: snapshot.enemyAttacks?.get(npc.id), tick: now,
+        clock: horseAnimationFrame + Number(npc.id % 19n), hitAge: hitAge / 1_000 }, snapshot.content.registry, x, baseY, cameraX, cameraY, scale, hitActive && !readReducedFlashes());
+      enqueueWorldDepth(x, y, { footY: y, tie: `person-enemy:${npc.id}`, draw: () => { if (frameLightingModel === 'unified') drawSouthFacingReceiver(x, baseY, draw); else draw(); } },
         baseY, 'south', humanoidShadowContactY(baseY));
       continue;
     }

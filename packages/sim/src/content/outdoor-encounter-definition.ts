@@ -1,7 +1,10 @@
+import { parseCampThings, type CampThing } from './camp-things-definition.js';
 import { parseTraversalAbilities } from './traversal-definition.js';
 import type { EnemyAttackPattern } from '../combat-actions.js';
 import type { CombatAbilityDefinitionId } from './combat-ability-definition.js';
 import { parseArena, parseCampLevels, parseEnemyFightFields, parseEliteId, type EncounterArena, type EnemyFightFields } from './enemy-fight-definition.js';
+import { parseCampGround, type CampGround } from '../camp-ground.js';
+import { parsePersonEnemyFields, type PersonEnemyFields } from './people-enemy-definition.js';
 import { parseCreatureSenses, parseWatcherCalls, type CreatureSenses, type WatcherCalls } from './senses-definition.js';
 import { CONTENT_SCHEMA_VERSION, ContentParseError } from './parse-contract.js';
 
@@ -35,7 +38,7 @@ export type EnemyDelvePool = readonly [
 /** Authored parameters for the trusted outdoor-combat engine. `runtimeKind`
  * remains stable across authoring-id renames because existing profile rows
  * persist it. */
-export interface EnemyContentDefinition extends OutdoorDefinitionBase<'enemy', EnemyDefinitionId>, EnemyFightFields {
+export interface EnemyContentDefinition extends OutdoorDefinitionBase<'enemy', EnemyDefinitionId>, EnemyFightFields, PersonEnemyFields {
   /** What it leaves, wherever it lives: a camp gives this for each of its members, besides its own reward. */
   readonly drops?: readonly EncounterRewardDrop[];
   readonly traversalAbilities?: readonly string[];
@@ -112,6 +115,8 @@ export interface EncounterContentDefinition extends OutdoorDefinitionBase<'encou
   }[];
   /** For a boss: when it starts anew, and how it grows with the number of players. */
   readonly arena?: EncounterArena;
+  /** Fighting ground of its own, for a camp on peaceful land. */
+  readonly ground?: CampGround;
   /** The lowest and the highest level of its enemies. Left out: those of its zone; without a zone they have none. */
   readonly levels?: readonly [lowest: number, highest: number];
   readonly reward: EncounterRewardContentDefinition;
@@ -122,6 +127,8 @@ export interface EncounterContentDefinition extends OutdoorDefinitionBase<'encou
     readonly subject?: string;
     readonly delta: number;
   }[];
+  /** What stands in the camp. */
+  readonly things?: readonly CampThing[];
   readonly summons?: {
     readonly phase: number;
     readonly enemy: EnemyDefinitionId;
@@ -286,6 +293,7 @@ export function parseEnemyDefinition(value: string | unknown): EnemyContentDefin
     ...(delvePools === undefined ? {} : { delvePools }),
     ...(source.drops === undefined ? {} : { drops: rewardDrops(source.drops, '$.drops') }),
     ...parseEnemyFightFields(source),
+    ...parsePersonEnemyFields(source),
   });
 }
 
@@ -354,6 +362,8 @@ export function parseEncounterDefinition(value: string | unknown): EncounterCont
       };
     }),
     ...(source.arena === undefined ? {} : { arena: parseArena(source.arena) }), ...(source.levels === undefined ? {} : { levels: parseCampLevels(source.levels) }),
+    ...(source.ground === undefined ? {} : { ground: parseCampGround(source.ground) }),
+    ...(source.things === undefined ? {} : { things: parseCampThings(source.things) }),
     reward: reward(source.reward),
     ...(source.completionStatistics === undefined ? {} : {
       completionStatistics: array(source.completionStatistics, '$.completionStatistics').map((value, index) => {
