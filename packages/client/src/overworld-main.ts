@@ -1939,6 +1939,9 @@ const tradeBenchRoot = overworldUi.enableRetainedBench(kitArt);
 retainedUi.register({ id: 'trade-bench', priority: 500, root: tradeBenchRoot,
   active: () => retainedUiAvailable() && overworldUi.retainedBenchActive
     && !tradeUi.active && !npcInteractionUi.active && !onlinePlayersVisible, blocking: () => true });
+retainedUi.register({ id: 'small-windows', priority: 500, root: overworldUi.enableRetainedSmall(kitArt),
+  active: () => retainedUiAvailable() && overworldUi.retainedSmallActive
+    && !tradeUi.active && !npcInteractionUi.active && !onlinePlayersVisible, blocking: () => true });
 retainedUi.register({ id: 'inventory-menus', priority: 500, root: inventoryMenuRoot,
   active: () => retainedUiAvailable() && overworldUi.retainedInventoryActive
     && !tradeUi.active && !npcInteractionUi.active && !onlinePlayersVisible,
