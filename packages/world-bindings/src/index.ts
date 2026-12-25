@@ -108,6 +108,7 @@ import BackfillLiveMapChunkHistoryReducer from "./backfill_live_map_chunk_histor
 import BeginDeveloperMapReducer from "./begin_developer_map_reducer";
 import BeginDeveloperModeReducer from "./begin_developer_mode_reducer";
 import BringBackLiveMapReducer from "./bring_back_live_map_reducer";
+import BringVillageOrderReducer from "./bring_village_order_reducer";
 import BuildFarmStairReducer from "./build_farm_stair_reducer";
 import BuyMerchantCartReducer from "./buy_merchant_cart_reducer";
 import BuyMerchantItemReducer from "./buy_merchant_item_reducer";
@@ -350,6 +351,7 @@ import OwnAdminMutationPreviewsRow from "./own_admin_mutation_previews_table";
 import OwnAdminWorldValidationReportsRow from "./own_admin_world_validation_reports_table";
 import OwnAnimalFriendsRow from "./own_animal_friends_table";
 import OwnAnimalProduceRow from "./own_animal_produce_table";
+import OwnBoardOrdersRow from "./own_board_orders_table";
 import OwnBookbindingJobsRow from "./own_bookbinding_jobs_table";
 import OwnCharacterAppearancesRow from "./own_character_appearances_table";
 import OwnCharacterProfileRow from "./own_character_profile_table";
@@ -1391,6 +1393,13 @@ const tablesSchema = __schema({
     constraints: [
     ],
   }, OwnAnimalProduceRow),
+  ownBoardOrders: __table({
+    name: 'own_board_orders',
+    indexes: [
+    ],
+    constraints: [
+    ],
+  }, OwnBoardOrdersRow),
   ownBookbindingJobs: __table({
     name: 'own_bookbinding_jobs',
     indexes: [
@@ -2064,6 +2073,7 @@ const reducersSchema = __reducers(
   __reducerSchema("begin_developer_map", BeginDeveloperMapReducer),
   __reducerSchema("begin_developer_mode", BeginDeveloperModeReducer),
   __reducerSchema("bring_back_live_map", BringBackLiveMapReducer),
+  __reducerSchema("bring_village_order", BringVillageOrderReducer),
   __reducerSchema("build_farm_stair", BuildFarmStairReducer),
   __reducerSchema("buy_merchant_cart", BuyMerchantCartReducer),
   __reducerSchema("buy_merchant_item", BuyMerchantItemReducer),

@@ -689,6 +689,7 @@ import {
   type HomesteadIslandBiomeSource,
 } from './world-rules.js';
 import { countSparedGoods, shopSaleState, storeShopSale } from './shop-appetite.js';
+import { bringBoardOrder, keepVillageBoards, ownBoardOrderRows } from './village-board.js';
 import {
   collisionWithinChunkScope,
   tickCollisionChunkScope,
@@ -1674,6 +1675,27 @@ const shop_hunger = table(
 const shop_spared = table(
   { name: 'shop_spared', indexes: [{ accessor: 'by_account', algorithm: 'btree', columns: ['account'] }] },
   { id: t.string().primaryKey(), account: t.identity(), itemKind: t.string(), quantity: t.u32() },
+);
+
+/** The orders that hang on the notice boards now, the same for everybody (`village-board.ts`). */
+const board_order = table(
+  { name: 'board_order' },
+  {
+    id: t.string().primaryKey(), list: t.string(), itemKind: t.string(), quantity: t.u32(), totalBronze: t.u64(),
+    sinceMicros: t.i64(), untilMicros: t.i64(),
+  },
+);
+
+/** What the village has in store of the goods its boards ask for: filled by everybody's orders, used up as time goes by. */
+const village_store = table(
+  { name: 'village_store', indexes: [{ accessor: 'by_list', algorithm: 'btree', columns: ['list'] }] },
+  { id: t.string().primaryKey(), list: t.string(), itemKind: t.string(), quantity: t.u32(), sinceMicros: t.i64(), askedMicros: t.i64() },
+);
+
+/** Orders of the boards an account has brought, while they hang. */
+const board_done = table(
+  { name: 'board_done', indexes: [{ accessor: 'by_account', algorithm: 'btree', columns: ['account'] }] },
+  { id: t.string().primaryKey(), account: t.identity(), orderId: t.string() },
 );
 
 /** Parties are intentionally small, durable authority records. Mining is the
@@ -3748,6 +3770,9 @@ const spacetimedb = schema({
   player_effect,
   shop_hunger,
   shop_spared,
+  board_order,
+  village_store,
+  board_done,
   stats_migration,
   player_statistic,
   player_statistic_milestone,
@@ -9025,6 +9050,15 @@ export const ownShopSpared = spacetimedb.view(
   { name: 'own_shop_spared', public: true },
   t.array(shop_spared.rowType),
   (ctx) => [...ctx.db.shop_spared.by_account.filter(accountOf(ctx.sender))],
+);
+
+export const ownBoardOrders = spacetimedb.view(
+  { name: 'own_board_orders', public: true },
+  t.array(t.row('OwnBoardOrder', {
+    id: t.string(), list: t.string(), itemKind: t.string(), quantity: t.u32(), totalBronze: t.u64(),
+    sinceMicros: t.i64(), untilMicros: t.i64(), done: t.bool(),
+  })),
+  (ctx) => ownBoardOrderRows(ctx.db as unknown as WorldReducerContext['db'], accountOf(ctx.sender)),
 );
 
 export const ownTradeSession = spacetimedb.view(
@@ -24261,6 +24295,33 @@ export const fulfillVillageOrder=spacetimedb.reducer({orderId:t.string(),expecte
     recordPlayerStatistic(ctx,ctx.sender,'bronze_earned',plan.quote.totalBronze,tick);
   });
 
+/** An order of the notice board, handed over at the board itself. */
+export const bringVillageOrder = spacetimedb.reducer({ orderId: t.string(), expectedTotalBronze: t.u64() }, (ctx, { orderId, expectedTotalBronze }) => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  requirePersistentInventoryAvailable(ctx, ctx.sender);
+  const tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n, position = ctx.db.player_position.identity.find(ctx.sender);
+  if (position === null) throw new SenderError('player_not_ready');
+  if (advancePlayerStats(ctx, ctx.sender, tick).healthCenti <= 0) throw new SenderError('player_not_alive');
+  if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
+  if (handsOccupiedFor(ctx, ctx.sender)) throw new SenderError('hands_occupied');
+  const wallet = ctx.db.player_wallet.identity.find(ctx.sender);
+  if (wallet === null) throw new SenderError('wallet_not_ready');
+  const inventory = loadPlayerInventory(ctx, ctx.sender);
+  const { order, npc, containers, nextBalanceBronze } = bringBoardOrder(ctx, contentRegistry(ctx), {
+    account: accountOf(ctx.sender), orderId, expectedTotalBronze, balanceBronze: wallet.balanceBronze, containers: inventory.containers,
+    place: { spaceId: position.spaceId, tileX: Math.floor(position.x / TILE_SIZE_FIXED), tileY: Math.floor(position.y / TILE_SIZE_FIXED) },
+  }, (code) => { throw new SenderError(code); });
+  writePlayerInventory(ctx, inventory, inventory.containers, containers);
+  ctx.db.player_wallet.identity.update({ ...wallet, balanceBronze: nextBalanceBronze });
+  if (npc !== undefined && npc.retired !== true) rememberInteraction(ctx, cropCalendarTick(ctx), { kind: 'player_favour', npcId: BigInt(npc.runtimeId), favour: 'delivery' });
+  updateEquippedFromInventory(ctx, containers);
+  refreshSenderQuestsFromInventory(ctx);
+  recordPlayerStatistic(ctx, ctx.sender, 'merchant_transactions', 1n, tick, 'sell');
+  recordPlayerStatistic(ctx, ctx.sender, 'items_sold', BigInt(order.quantity), tick, order.itemKind);
+  recordPlayerStatistic(ctx, ctx.sender, 'bronze_earned', order.totalBronze, tick);
+  recordPlayerStatistic(ctx, ctx.sender, 'village_orders_brought', 1n, tick);
+});
+
 /** Knowledge and seal consumption commit in the same reducer transaction. */
 export const unlockHearthLegendaryRecipe = spacetimedb.reducer(
   { recipeId: t.string(), expectedContentHash: t.string(), expectedSeals: t.u16() },
@@ -28907,6 +28968,7 @@ export const stepWorld = spacetimedb.reducer(
       recordObjectEnvironment(ctx);
       recordTickRowTouch(updateCounters);
     }
+    if (authorityTick % 100n === 0n) keepVillageBoards(ctx, contentRegistry(ctx));
     if(authorityTick%20n===0n)settleTownStreetlamps(ctx,calendarTick,tickLiveMapRuntime);
     if (authorityTick % 20n === 0n) keepQuestTalksOnTime(ctx, contentRegistry(ctx), authorityTick, calendarOffset);
     recordTickRowTouch(updateCounters);

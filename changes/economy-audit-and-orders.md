@@ -1,0 +1,3 @@
+- The notice board on the square in Willowharbour can be read. Every day the village asks there for six things it is short of, and every week for two big ones: vegetables, preserves, meat and fish, metal, and goods from the workshop. Hand them over at the board and you are paid at once.
+- What the village has little of pays more. When many people bring the same, its store fills up and it asks for something else, or pays less. The price of an order never changes while it hangs.
+- Each player can bring every order once, whichever character does it. Nothing you could do before has changed.

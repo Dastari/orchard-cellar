@@ -169,6 +169,24 @@ export const AnimalProduce = __t.object("AnimalProduce", {
 });
 export type AnimalProduce = __Infer<typeof AnimalProduce>;
 
+export const BoardDone = __t.object("BoardDone", {
+  id: __t.string(),
+  account: __t.identity(),
+  orderId: __t.string(),
+});
+export type BoardDone = __Infer<typeof BoardDone>;
+
+export const BoardOrder = __t.object("BoardOrder", {
+  id: __t.string(),
+  list: __t.string(),
+  itemKind: __t.string(),
+  quantity: __t.u32(),
+  totalBronze: __t.u64(),
+  sinceMicros: __t.i64(),
+  untilMicros: __t.i64(),
+});
+export type BoardOrder = __Infer<typeof BoardOrder>;
+
 export const BookbindingJob = __t.object("BookbindingJob", {
   placeableId: __t.u64(),
   owner: __t.identity(),
@@ -1063,6 +1081,21 @@ export type OwnAnimalFriends = __Infer<typeof OwnAnimalFriends>;
 
 export const OwnAnimalProduce = __t.object("OwnAnimalProduce", {});
 export type OwnAnimalProduce = __Infer<typeof OwnAnimalProduce>;
+
+export const OwnBoardOrder = __t.object("OwnBoardOrder", {
+  id: __t.string(),
+  list: __t.string(),
+  itemKind: __t.string(),
+  quantity: __t.u32(),
+  totalBronze: __t.u64(),
+  sinceMicros: __t.i64(),
+  untilMicros: __t.i64(),
+  done: __t.bool(),
+});
+export type OwnBoardOrder = __Infer<typeof OwnBoardOrder>;
+
+export const OwnBoardOrders = __t.object("OwnBoardOrders", {});
+export type OwnBoardOrders = __Infer<typeof OwnBoardOrders>;
 
 export const OwnBookbindingJobRecord = __t.object("OwnBookbindingJobRecord", {
   placeableId: __t.u64(),
@@ -2622,6 +2655,16 @@ export const VillageOrderQuote = __t.object("VillageOrderQuote", {
   learnedMeals: __t.array(__t.string()),
 });
 export type VillageOrderQuote = __Infer<typeof VillageOrderQuote>;
+
+export const VillageStore = __t.object("VillageStore", {
+  id: __t.string(),
+  list: __t.string(),
+  itemKind: __t.string(),
+  quantity: __t.u32(),
+  sinceMicros: __t.i64(),
+  askedMicros: __t.i64(),
+});
+export type VillageStore = __Infer<typeof VillageStore>;
 
 export const VisibleChatMessages = __t.object("VisibleChatMessages", {});
 export type VisibleChatMessages = __Infer<typeof VisibleChatMessages>;

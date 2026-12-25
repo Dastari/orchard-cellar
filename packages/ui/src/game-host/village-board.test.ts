@@ -1,0 +1,83 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { createCanvas } from '@napi-rs/canvas';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { bootstrapContentRegistry } from '@orchard/sim';
+import { uiTestArt, uiTestAsset, useUiTestDetailArt } from '../kit/lab/testing/art.js';
+import type { UiKitArt } from '../kit/components/art.js';
+import { GameVillageBoard, type GameBoardModel, type GameBoardRow } from './village-board.js';
+
+const registry = bootstrapContentRegistry();
+const row = (id: string, itemKind: string, quantity: number, carried: number, from: string, reason: string, totalBronze: number, done = false): GameBoardRow => ({
+  id, itemKind, itemName: registry.items.get(`item:${itemKind}`)!.displayName, quantity, carried, from, reason, totalBronze: BigInt(totalBronze), done });
+const model: GameBoardModel = { title: 'Notice board', groups: [
+  { title: 'Today', left: '7 hours left', rows: [
+    row('a', 'beetroot', 24, 30, 'Tavi', 'The vegetable stalls are half empty.', 1_524), row('b', 'corn', 24, 5, 'Tavi', 'The vegetable stalls are half empty.', 1_250),
+    row('c', 'preserved_cabbage', 12, 0, 'Nell', 'The kitchen wants jars on its shelves.', 2_394), row('d', 'raw_fish', 10, 10, 'Mara', 'More guests than supper at the inn.', 1_590, true),
+    row('e', 'copper_bar', 6, 2, 'Bram', 'The forge has more work than metal.', 2_520), row('f', 'rope', 8, 0, 'Rowan', 'Roofs and fences wait for these.', 1_350)] },
+  { title: 'This week', left: '3 days left', rows: [
+    row('g', 'pumpkin', 48, 12, 'Mara', 'A long table is laid at the end of the week.', 11_736), row('h', 'brick', 192, 0, 'Rowan', 'The village mends its walls this week.', 10_614)] },
+] };
+let art: UiKitArt;
+const open: GameVillageBoard[] = [];
+beforeAll(async () => { art = await uiTestArt(); vi.stubGlobal('document', { createElement: () => createCanvas(1, 1) }); });
+afterEach(() => open.splice(0).forEach((board) => board.dispose()));
+afterAll(() => vi.unstubAllGlobals());
+
+function board(bring = vi.fn(() => Promise.resolve()), screen = { width: 640, height: 360 }) {
+  const close = vi.fn(), kinds = model.groups.flatMap(({ rows }) => rows.map(({ itemKind }) => itemKind));
+  const artwork = Object.fromEntries(kinds.map((kind) => {
+    const { asset } = registry.items.get(`item:${kind}`)!.icon;
+    return [kind, uiTestAsset(asset, asset.startsWith('icon_') ? 'ui' : 'props')];
+  }));
+  const made = new GameVillageBoard(art, { artwork, contentRegistry: () => registry, onBring: bring, onClose: close });
+  open.push(made); made.update(model, screen);
+  const node = (id: string) => made.root.entries().find((entry) => entry.element.id === `village-board:bring:${id}`)?.element;
+  const press = (id: string) => { made.root.focus.set(node(id)!, 'keyboard'); made.root.key({ key: 'Enter' }); };
+  return { made, bring, close, node, press, screen };
+}
+
+describe('the window of the notice board', () => {
+  it('offers the button only for goods somebody carries, and none for an order that was brought', () => {
+    const { node, press, bring } = board();
+    expect([node('a')?.disabled, node('b')?.disabled, node('d')]).toEqual([false, true, undefined]);
+    expect(node('b')?.props['label']).toBe('5 of 24');
+    press('a'); expect(bring).toHaveBeenCalledWith(model.groups[0]!.rows[0]);
+  });
+
+  it('hands over once and waits for the answer, also when it is no', async () => {
+    let answer!: (error: Error) => void;
+    const { node, press, bring } = board(vi.fn(() => new Promise<void>((_resolve, reject) => { answer = reject; })));
+    press('a'); expect(node('a')!.disabled).toBe(true);
+    press('a'); expect(bring).toHaveBeenCalledTimes(1);
+    answer(new Error('no')); await Promise.resolve(); await Promise.resolve();
+    expect(node('a')!.disabled).toBe(false);
+  });
+
+  it('keeps the keyboard in the window when the button of a row is gone', () => {
+    const { made, press, screen } = board(); press('a');
+    made.update({ ...model, groups: [{ ...model.groups[0]!, rows: [{ ...model.groups[0]!.rows[0]!, done: true }] }] }, screen);
+    expect(made.root.focus.current?.id).toBe('village-board');
+  });
+
+  it('closes with Escape and with its cross, and fits a phone', () => {
+    const { made, close } = board(undefined, { width: 320, height: 240 });
+    const window = made.root.entries().find(({ element }) => element.id === 'village-board')!.element.rect;
+    expect(window.x).toBeGreaterThanOrEqual(0); expect(window.y).toBeGreaterThanOrEqual(0);
+    expect([window.x + window.width <= 320, window.y + window.height <= 240]).toEqual([true, true]);
+    made.root.key({ key: 'Escape' }); expect(close).toHaveBeenCalledTimes(1);
+    made.update(null, { width: 320, height: 240 }); expect(made.open).toBe(false);
+  });
+
+  it.runIf(process.env['BOARD_PICTURE'])('draws a picture for people', async () => {
+    useUiTestDetailArt();
+    const folder = process.env['BOARD_PICTURE']!; mkdirSync(folder, { recursive: true });
+    for (const [name, screen, scale] of [['notice-board', { width: 640, height: 360 }, 2], ['notice-board-phone', { width: 390, height: 420 }, 2]] as const) {
+      const { made } = board(undefined, screen), canvas = createCanvas(screen.width * scale, screen.height * scale), context = canvas.getContext('2d');
+      for (let turn = 0; turn < 3; turn += 1) {
+        context.setTransform(scale, 0, 0, scale, 0, 0); context.imageSmoothingEnabled = false; context.fillStyle = '#3f7550'; context.fillRect(0, 0, screen.width, screen.height);
+        made.draw(context as unknown as CanvasRenderingContext2D); await new Promise((resolve) => setTimeout(resolve, 150));
+      }
+      writeFileSync(`${folder}/${name}.png`, canvas.toBuffer('image/png'));
+    }
+  });
+});

@@ -65,6 +65,7 @@ export const IDENTITY_SCOPE: Readonly<Record<string, Readonly<Record<string, Ide
   // All characters of a person sell to the same shops.
   shop_hunger: { account: 'account' },
   shop_spared: { account: 'account' },
+  board_done: { account: 'account' },
 
   // The character.
   player_public: { identity: 'character' },

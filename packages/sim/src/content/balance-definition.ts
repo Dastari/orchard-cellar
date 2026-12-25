@@ -215,6 +215,50 @@ export interface ShopWishContentDefinition extends BalanceDefinitionBase {
   readonly fields: ShopWishFields;
 }
 
+export interface BoardOrderChoice {
+  readonly item: `item:${string}`;
+  /** What one player brings for one order. */
+  readonly quantity: number;
+  /** Paid on top of the goods. */
+  readonly bonusBronze: number;
+}
+
+export interface BoardListFields {
+  /** Names the list in stored rows; never change it. */
+  readonly id: string;
+  /** Who takes the goods. */
+  readonly npc: `npc:${string}`;
+  /** Why the village asks, one line for the board. */
+  readonly reason: string;
+  /** How many real days one order hangs: 1 changes at midnight UTC, 7 on Monday. */
+  readonly days: number;
+  /** How many orders of this list hang at the same time. */
+  readonly posted: number;
+  /** What the goods pay in percent of their price in the shops, with a full store and with an empty one. */
+  readonly leastPercent: number;
+  readonly mostPercent: number;
+  /** So many orders fill the store of the village. */
+  readonly fullOrders: number;
+  /** So many orders the village uses up until the board changes. */
+  readonly usedOrders: number;
+  readonly choices: readonly BoardOrderChoice[];
+}
+
+export interface VillageBoardFields {
+  /** Where the board stands and from how far it can be read. */
+  readonly space: `space:${string}`;
+  readonly tileX: number;
+  readonly tileY: number;
+  readonly reachTiles: number;
+  readonly lists: readonly BoardListFields[];
+}
+
+/** The notice board of a village: orders of the day and of the week for what its store is short of. */
+export interface VillageBoardContentDefinition extends BalanceDefinitionBase {
+  readonly profile: 'village_board';
+  readonly fields: VillageBoardFields;
+}
+
 export interface ShopAppetiteContentDefinition extends BalanceDefinitionBase {
   readonly profile: 'shop_appetite';
   readonly fields: ShopAppetiteFields;
@@ -223,6 +267,7 @@ export interface ShopAppetiteContentDefinition extends BalanceDefinitionBase {
 export type BalanceContentDefinition = ScalarBalanceContentDefinition
   | ShopAppetiteContentDefinition
   | ShopWishContentDefinition
+  | VillageBoardContentDefinition
   | CharacterCombatBalanceContentDefinition
   | WorldPolicyBalanceContentDefinition
   | ResidenceConstructionBalanceContentDefinition;

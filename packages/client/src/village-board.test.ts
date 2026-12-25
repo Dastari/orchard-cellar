@@ -1,0 +1,33 @@
+import { bootstrapContentRegistry, TILE_SIZE_FIXED, villageBoards } from '@orchard/sim';
+import { describe, expect, it, vi } from 'vitest';
+import { boardInteractions, boardModel, boardTimeLeft, besideBoardAt, type BoardOrderRow } from './village-board.js';
+
+const registry = bootstrapContentRegistry(), board = villageBoards(registry)[0]!, HOUR = 3_600_000_000n, NOW = 1_000_000n * HOUR;
+const order = (list: string, itemKind: string, hours: bigint, done = false): BoardOrderRow => ({ id: `${list}/${itemKind}`, list: `village_board/${list}`, itemKind,
+  quantity: 24, totalBronze: 1_500n, untilMicros: NOW + hours * HOUR, done });
+const cell = (container: string, itemKind: string, quantity: number) => ({ container, itemKind, quantity });
+const at = (tileX: number, tileY: number) => ({ x: (tileX + 0.5) * TILE_SIZE_FIXED, y: (tileY + 0.5) * TILE_SIZE_FIXED });
+
+describe('the notice board in the game', () => {
+  it('lists the day before the week, in the order of the content, with names of the live content', () => {
+    const model = boardModel(registry, board, [order('works', 'brick', 80n), order('smithy', 'copper_bar', 7n, true), order('field', 'beetroot', 7n), order('gone', 'corn', 7n)], [], NOW);
+    expect(model.groups.map(({ title, left, rows }) => [title, left, rows.map(({ itemName, from, done }) => `${itemName} for ${from}${done ? ', brought' : ''}`)])).toEqual([
+      ['Today', '7 hours left', ['Beetroot for Tavi', 'Copper Bar for Bram, brought']], ['This week', '3 days left', ['Brick for Rowan']]]);
+  });
+  it('counts what lies in the bags, not what is worn or stored, and hides an order whose time is over', () => {
+    const cells = [cell('hotbar', 'beetroot', 3), cell('backpack', 'beetroot', 20), cell('hearth_stash', 'beetroot', 99)];
+    expect(boardModel(registry, board, [order('field', 'beetroot', 1n)], cells, NOW).groups[0]!.rows[0]!.carried).toBe(23);
+    expect(boardModel(registry, board, [order('field', 'beetroot', 0n)], cells, NOW).groups).toEqual([]);
+  });
+  it('says the time that is left in words', () => {
+    expect([80n * HOUR, 47n * HOUR, HOUR, HOUR / 2n, 0n].map((left) => boardTimeLeft(NOW + left, NOW))).toEqual(['3 days left', '47 hours left', '1 hour left', '31 minutes left', '1 minute left']);
+  });
+  it('is read from beside it, on the island only', () => {
+    const { tileX, tileY, reachTiles } = board.fields, read = vi.fn();
+    expect(boardInteractions(registry, 0, at(tileX, tileY + reachTiles + 1), read)).toEqual([]);
+    expect(boardInteractions(registry, 5, at(tileX, tileY + 1), read)).toEqual([]);
+    const [found] = boardInteractions(registry, 0, at(tileX, tileY + 1), read);
+    found!.activate(); expect(read).toHaveBeenCalledWith(board);
+    expect(besideBoardAt(board, at(tileX, tileY + 1))).toBe(true);
+  });
+});

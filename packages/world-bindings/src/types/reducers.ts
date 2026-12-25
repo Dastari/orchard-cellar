@@ -80,6 +80,7 @@ import BackfillLiveMapChunkHistoryReducer from "../backfill_live_map_chunk_histo
 import BeginDeveloperMapReducer from "../begin_developer_map_reducer";
 import BeginDeveloperModeReducer from "../begin_developer_mode_reducer";
 import BringBackLiveMapReducer from "../bring_back_live_map_reducer";
+import BringVillageOrderReducer from "../bring_village_order_reducer";
 import BuildFarmStairReducer from "../build_farm_stair_reducer";
 import BuyMerchantCartReducer from "../buy_merchant_cart_reducer";
 import BuyMerchantItemReducer from "../buy_merchant_item_reducer";
@@ -328,6 +329,7 @@ export type BackfillLiveMapChunkHistoryParams = __Infer<typeof BackfillLiveMapCh
 export type BeginDeveloperMapParams = __Infer<typeof BeginDeveloperMapReducer>;
 export type BeginDeveloperModeParams = __Infer<typeof BeginDeveloperModeReducer>;
 export type BringBackLiveMapParams = __Infer<typeof BringBackLiveMapReducer>;
+export type BringVillageOrderParams = __Infer<typeof BringVillageOrderReducer>;
 export type BuildFarmStairParams = __Infer<typeof BuildFarmStairReducer>;
 export type BuyMerchantCartParams = __Infer<typeof BuyMerchantCartReducer>;
 export type BuyMerchantItemParams = __Infer<typeof BuyMerchantItemReducer>;
