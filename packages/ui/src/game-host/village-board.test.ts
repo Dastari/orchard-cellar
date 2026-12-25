@@ -46,11 +46,13 @@ describe('the window of the notice board', () => {
 
   it('hands over once and waits for the answer, also when it is no', async () => {
     let answer!: (error: Error) => void;
-    const { node, press, bring } = board(vi.fn(() => new Promise<void>((_resolve, reject) => { answer = reject; })));
+    const { made, node, press, bring } = board(vi.fn(() => new Promise<void>((_resolve, reject) => { answer = reject; })));
     press('a'); expect(node('a')!.disabled).toBe(true);
     press('a'); expect(bring).toHaveBeenCalledTimes(1);
     answer(new Error('no')); await Promise.resolve(); await Promise.resolve();
     expect(node('a')!.disabled).toBe(false);
+    // The keys are on the button again that was pressed.
+    expect(made.root.focus.current?.id).toBe('village-board:bring:a');
   });
 
   it('keeps the keyboard in the window when the button of a row is gone', () => {
