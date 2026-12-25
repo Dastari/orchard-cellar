@@ -1,5 +1,7 @@
 import { createRng, nextRng } from './rng.js';
 import { DELVE_THEMES, generateDelveRoom, type DelveRoomKind, type DelveTheme } from './delve-rooms.js';
+import { delveNumber } from './delve-traps.js';
+import type { ContentRegistry } from './content/registry.js';
 import { activeRogueEnemyPools, type RogueDirection, type RogueEnemyRegistry, type RogueEnemySpec, type RogueRoomExit } from './roguelike.js';
 
 /** Rooms to a floor; the last one holds its guardian and the stair. */
@@ -65,8 +67,13 @@ export function generateDelveExits(seed: number, roomNumber: number, kind: Delve
   return kinds.map((destination, slot) => exit(slot, directions.splice(roll(directions.length), 1)[0]!, destination));
 }
 
+type DelveBalances = Pick<ContentRegistry, 'balances'>;
 /** What the locked vault asks: a key, or embers from whoever has none. */
-export const delveVaultEmbers = (roomNumber: number): number => 10 + roomNumber * 2;
+export const delveVaultEmbers = (registry: DelveBalances, roomNumber: number): number => delveNumber(registry, 'delve_vault_embers', 10) + roomNumber * delveNumber(registry, 'delve_vault_embers_per_room', 2);
+/** Embers for a way through traps, or for a solved riddle. */
+export const delveEmberReward = (registry: DelveBalances, what: 'trap' | 'riddle', roomNumber: number): number => what === 'trap'
+  ? delveNumber(registry, 'delve_trap_embers', 6) + delveFloor(roomNumber) * delveNumber(registry, 'delve_trap_embers_per_floor', 2)
+  : delveNumber(registry, 'delve_riddle_embers', 10) + delveFloor(roomNumber) * delveNumber(registry, 'delve_riddle_embers_per_floor', 3);
 
 export function delveWaveCount(roomNumber: number, kind: DelveRoomKind): number {
   if (kind === 'boss') return 3;
@@ -83,15 +90,17 @@ const GUARDIANS: Readonly<Record<DelveTheme, string>> = {
 const KIN: Readonly<Partial<Record<DelveTheme, 'cave' | 'volcanic' | 'dungeon'>>> = { roots: 'cave', ice: 'cave', drowned: 'dungeon' };
 
 /** Strength of the enemies of a room in thousandths, before the size of the group. It keeps rising all the way down. */
-export function delveDifficulty(roomNumber: number, kind: DelveRoomKind): number {
-  return 1_000 + roomNumber * 65 + delveFloor(roomNumber) * 40 + (kind === 'elite' ? 260 : kind === 'boss' ? 520 : kind === 'treasure' ? 400 : 0);
+export function delveDifficulty(registry: DelveBalances, roomNumber: number, kind: DelveRoomKind): number {
+  const harder = kind === 'elite' ? delveNumber(registry, 'delve_elite_permille', 260) : kind === 'boss' ? delveNumber(registry, 'delve_boss_permille', 520) : kind === 'treasure' ? delveNumber(registry, 'delve_keeper_permille', 400) : 0;
+  return 1_000 + roomNumber * delveNumber(registry, 'delve_room_permille', 65) + delveFloor(roomNumber) * delveNumber(registry, 'delve_floor_permille', 40) + harder;
 }
 /** More people meet stronger and a few more enemies: as much for each of them as for one alone, or a little less. */
-export const delveGroupHealthPermille = (members: number): number => 1_000 + (Math.max(1, Math.min(DELVE_MEMBERS_MAXIMUM, members)) - 1) * 550;
-export const delveGroupDamagePermille = (members: number): number => 1_000 + (Math.max(1, Math.min(DELVE_MEMBERS_MAXIMUM, members)) - 1) * 60;
+const companions = (members: number): number => Math.max(1, Math.min(DELVE_MEMBERS_MAXIMUM, members)) - 1;
+export const delveGroupHealthPermille = (registry: DelveBalances, members: number): number => 1_000 + companions(members) * delveNumber(registry, 'delve_member_health_permille', 550);
+export const delveGroupDamagePermille = (registry: DelveBalances, members: number): number => 1_000 + companions(members) * delveNumber(registry, 'delve_member_damage_permille', 60);
 
 export function generateDelveWave(
-  seed: number, roomNumber: number, kind: DelveRoomKind, theme: DelveTheme, wave: number, members: number, registry: RogueEnemyRegistry,
+  seed: number, roomNumber: number, kind: DelveRoomKind, theme: DelveTheme, wave: number, members: number, registry: RogueEnemyRegistry & DelveBalances,
 ): readonly RogueEnemySpec[] {
   const pools = activeRogueEnemyPools(registry), pool = pools?.get(theme) ?? pools?.get(KIN[theme] ?? 'cave');
   if (pool === undefined || pool.length === 0) throw new Error('rogue_enemy_pool_unavailable');
@@ -99,7 +108,7 @@ export function generateDelveWave(
   const extra = Math.floor((Math.max(1, members) - 1) / 2);
   const alone = kind === 'treasure' ? 1 : kind === 'boss' ? 1 + wave : kind === 'elite' ? 2 + wave : 3 + Math.floor(roomNumber / 3) + wave;
   const count = Math.min(8, alone + (kind === 'treasure' ? 0 : extra));
-  const strength = delveDifficulty(roomNumber, kind), health = delveGroupHealthPermille(members), damage = delveGroupDamagePermille(members);
+  const strength = delveDifficulty(registry, roomNumber, kind), health = delveGroupHealthPermille(registry, members), damage = delveGroupDamagePermille(registry, members);
   // The strongest of a pool leads: it is the body of the guardian and of whoever keeps a treasure.
   const strongest = pool.reduce((best, spec) => spec.health > best.health ? spec : best);
   return Array.from({ length: count }, (_, index) => {

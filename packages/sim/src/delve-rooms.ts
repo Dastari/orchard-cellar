@@ -318,7 +318,7 @@ function digPuzzle(dig: Dig, puzzle: DelvePuzzle): void {
   if (puzzle === 'levers') {
     // Each lever turns its own lamp and the next one. The room starts from the answer and is then turned about.
     const count = dice.between(3, 5);
-    const lamps = Array.from({ length: count }, () => 1);
+    const lamps = Array.from({ length: count }, (): number => 1);
     const pulls = dice.shuffled(Array.from({ length: count }, (_, index) => index)).slice(0, dice.between(1, count - 1));
     for (const pull of pulls) for (const lamp of [pull, (pull + 1) % count]) lamps[lamp] = 1 - lamps[lamp]!;
     if (lamps.every((lamp) => lamp === 1)) { lamps[0] = 0; lamps[1] = 0; }

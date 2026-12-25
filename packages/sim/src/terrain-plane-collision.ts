@@ -16,6 +16,7 @@ import {
   type RaisedTerrainRampRole,
 } from './raised-terrain-autotile.js';
 import { terrainCliffTileSet, type CliffFamilyId } from './terrain-tilesets.js';
+import type { DelveCliffFamilyId } from './delve-cliffs.js';
 import type { RuntimeTilesetResolver } from './terrain/tileset-registry.js';
 import { terrainTransitionLaneAt, type TerrainTransition } from './terrain-elevation.js';
 
@@ -170,7 +171,7 @@ export function terrainPlaneCollisionBytesForElevationGrid(
   height: number,
   elevations: Int16Array,
   transitions: readonly TerrainTransition[],
-  defaultCliffFamily: CliffFamilyId,
+  defaultCliffFamily: CliffFamilyId | DelveCliffFamilyId,
 ): Uint8Array {
   if (elevations.length !== width * height) {
     throw new Error(`Terrain elevation field has ${elevations.length} cells; expected ${width * height}`);

@@ -15,33 +15,33 @@ function* rooms(kind: DelveRoomKind): Generator<DelveRoomLayout> {
 const DOORS = ['north', 'east', 'west'] as const;
 const around = [[0, -1], [1, 0], [0, 1], [-1, 0]] as const;
 
-/** Plays a riddle like somebody who tries everything: every tile that can be reached, every thing that can be used. */
+/** Plays a riddle like somebody who tries everything, what looks nearest to the answer first. */
 function finish(layout: DelveRoomLayout): DelveMarks | null {
   const start = readDelveMarks(layout, ''), seen = new Set([writeDelveMarks(layout, start) + '|0']);
-  let edge: { marks: DelveMarks; from: RogueTilePoint }[] = [{ marks: start, from: layout.playerSpawn }];
-  const regionOf = (marks: DelveMarks, from: RogueTilePoint): Uint8Array => delveReach(delveBlocked(layout, marks), from);
-  for (let depth = 0; depth < 40 && edge.length > 0; depth += 1) {
-    const next: typeof edge = [];
-    for (const { marks, from } of edge) {
-      const reached = regionOf(marks, from);
-      if (DOORS.every((side) => reached[at(layout.doorTiles[side])] === 1)) return marks;
-      for (const fixture of layout.fixtures) {
-        if (fixture.kind === 'gate' || fixture.kind === 'reset' || !fixture.solid) continue;
-        const tile = delveFixtureTile(fixture, marks);
-        for (const [dx, dy] of around) {
-          const stand = { tileX: tile.tileX + dx, tileY: tile.tileY + dy };
-          if (reached[at(stand)] !== 1) continue;
-          const used = useDelveFixture(layout, marks, fixture.id, stand, [stand]);
-          if (used.refusal !== null) continue;
-          // Where one stands matters only as the region one is in.
-          const region = regionOf(used.marks, stand).indexOf(1), key = `${writeDelveMarks(layout, used.marks)}|${region}`;
-          if (seen.has(key)) continue;
-          seen.add(key);
-          next.push({ marks: used.marks, from: stand });
-        }
+  const plates = layout.fixtures.filter((fixture) => fixture.kind === 'plate'), stones = layout.fixtures.filter((fixture) => fixture.kind === 'block');
+  const lacking = (marks: DelveMarks): number => plates.reduce((sum, plate) => sum + Math.min(...stones.map((stone) => {
+    const tile = delveFixtureTile(stone, marks); return Math.abs(tile.tileX - plate.tileX) + Math.abs(tile.tileY - plate.tileY);
+  })), 0);
+  const open: { marks: DelveMarks; from: RogueTilePoint; lacks: number; steps: number }[] = [{ marks: start, from: layout.playerSpawn, lacks: lacking(start), steps: 0 }];
+  while (open.length > 0) {
+    const best = open.reduce((least, one, index) => one.lacks * 4 + one.steps < open[least]!.lacks * 4 + open[least]!.steps ? index : least, 0);
+    const { marks, from, steps } = open.splice(best, 1)[0]!, reached = delveReach(delveBlocked(layout, marks), from);
+    if (DOORS.every((side) => reached[at(layout.doorTiles[side])] === 1)) return marks;
+    for (const fixture of layout.fixtures) {
+      if (fixture.kind === 'gate' || fixture.kind === 'reset' || !fixture.solid) continue;
+      const tile = delveFixtureTile(fixture, marks);
+      for (const [dx, dy] of around) {
+        const stand = { tileX: tile.tileX + dx, tileY: tile.tileY + dy };
+        if (reached[at(stand)] !== 1) continue;
+        const used = useDelveFixture(layout, marks, fixture.id, stand, [stand]);
+        if (used.refusal !== null) continue;
+        // Where one stands matters only as the region one is in.
+        const region = delveReach(delveBlocked(layout, used.marks), stand).indexOf(1), key = `${writeDelveMarks(layout, used.marks)}|${region}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        open.push({ marks: used.marks, from: stand, lacks: lacking(used.marks), steps: steps + 1 });
       }
     }
-    edge = next;
   }
   return null;
 }
@@ -73,6 +73,7 @@ describe('the rooms of a Delve', () => {
   });
 
   it('never leaves rock thinner than its wall, nor hides anything behind it', () => {
+    const thin: string[] = [];
     for (const kind of DELVE_ROOM_KINDS) for (const layout of rooms(kind)) {
       for (let y = 0; y < SIZE; y += 1) for (let x = 0; x < SIZE; x += 1) {
         if (layout.elevations[y * SIZE + x] !== 1) continue;
@@ -83,11 +84,12 @@ describe('the rooms of a Delve', () => {
             return px < 0 || py < 0 || px >= SIZE || py >= SIZE || layout.elevations[py * SIZE + px] === 1;
           }));
         }
-        expect(whole, `${layout.id} rock at ${x},${y}`).toBe(true);
+        if (!whole) thin.push(`${kind} ${layout.id} rock at ${x},${y}`);
       }
       for (const fixture of layout.fixtures) if (!isDelveTrap(fixture)) expect(layout.hidden[at(fixture)], `${layout.id} ${fixture.kind}`).toBe(0);
       for (const side of DOORS) expect(layout.hidden[at(layout.doorTiles[side])]).toBe(0);
     }
+    expect(thin).toEqual([]);
   });
 
   it('finishes every riddle by its own means', () => {
@@ -149,13 +151,16 @@ describe('the rooms of a Delve', () => {
   });
 
   it('warns before every trap strikes', () => {
+    const met = new Set<string>(), sudden: string[] = [];
     for (const layout of rooms('trap')) for (const fixture of layout.fixtures) {
-      if (!isDelveTrap(fixture)) continue;
+      if (!isDelveTrap(fixture) || met.has(`${fixture.kind}:${fixture.beat}`)) continue;
+      met.add(`${fixture.kind}:${fixture.beat}`);
       const { beat, warn } = DELVE_TRAP_BEATS[fixture.kind];
       for (let tick = 0; tick < beat; tick += 1) if (delveTrapState(fixture, tick).phase !== 'strike' && delveTrapState(fixture, tick + 1).phase === 'strike') {
-        for (let before = 0; before < warn; before += 1) expect(delveTrapState(fixture, tick - before + beat).phase).toBe('warn');
+        for (let before = 0; before < warn; before += 1) if (delveTrapState(fixture, tick - before + beat).phase !== 'warn') sudden.push(`${fixture.kind} ${fixture.beat}`);
       }
     }
+    expect(met.size).toBeGreaterThan(5); expect(sudden).toEqual([]);
   });
 
   it('is put together anew for every run and the same for everybody in it', () => {
@@ -211,7 +216,7 @@ describe('a run', () => {
   });
   it('grows harder with every room and with the size of the group', () => {
     const registry = bootstrapContentRegistry();
-    for (let room = 1; room < DELVE_ROOMS; room += 1) expect(delveDifficulty(room, 'combat')).toBeGreaterThan(delveDifficulty(room - 1, 'combat'));
+    for (let room = 1; room < DELVE_ROOMS; room += 1) expect(delveDifficulty(registry, room, 'combat')).toBeGreaterThan(delveDifficulty(registry, room - 1, 'combat'));
     for (const theme of DELVE_THEMES) for (const kind of ['combat', 'elite', 'boss', 'treasure'] as const) for (let wave = 0; wave < delveWaveCount(3, kind); wave += 1) {
       const total = (members: number): number => generateDelveWave(9, 3, kind, theme, wave, members, registry).reduce((sum, enemy) => sum + enemy.health, 0);
       expect(total(3)).toBeGreaterThan(total(1));
