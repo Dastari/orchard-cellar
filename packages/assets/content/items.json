@@ -36711,77 +36711,6 @@
     }
   },
   {
-    "id": "item:raven_crossbow",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Raven Crossbow",
-    "icon": {
-      "asset": "icon_wardrobe_raven_crossbow"
-    },
-    "quality": "legendary",
-    "maxStack": 1,
-    "tags": [
-      "item.weapon",
-      "item.ranged_weapon",
-      "gear.hand"
-    ],
-    "combat": {
-      "attackKind": "ranged",
-      "baseDamageCenti": 2690,
-      "kind": "weapon_kind:crossbow"
-    },
-    "modifiers": [
-      {
-        "id": "raven_crossbow.deadeye",
-        "target": "rangedPower",
-        "layer": "pctAdd",
-        "value": 1000,
-        "source": "equipment"
-      },
-      {
-        "id": "raven_crossbow.dex",
-        "target": "dex",
-        "layer": "flat",
-        "value": 7,
-        "source": "equipment"
-      },
-      {
-        "id": "raven_crossbow.crit",
-        "target": "criticalChance",
-        "layer": "flat",
-        "value": 400,
-        "source": "equipment"
-      }
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 2400
-    },
-    "durability": {
-      "max": 836,
-      "repairMaterial": "item:steel_bar",
-      "repairCost": 5
-    },
-    "vigour": {
-      "costCenti": 3000,
-      "minimumSwingTicks": 10
-    },
-    "tool": {
-      "tier": 0,
-      "reachTiles": 1,
-      "swingTicks": 10
-    },
-    "ranged": {
-      "ammunition": "item:arrow",
-      "projectile": "arrow"
-    },
-    "equip": {
-      "slot": "hand",
-      "itemLevel": 58,
-      "avatarAction": "ranged_weapon"
-    }
-  },
-  {
     "id": "item:raven_boots",
     "kind": "item",
     "schemaVersion": 1,
@@ -36871,6 +36800,77 @@
     "equip": {
       "slot": "cloak",
       "itemLevel": 39
+    }
+  },
+  {
+    "id": "item:raven_crossbow",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Raven Crossbow",
+    "icon": {
+      "asset": "icon_wardrobe_raven_crossbow"
+    },
+    "quality": "legendary",
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.ranged_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "ranged",
+      "baseDamageCenti": 2690,
+      "kind": "weapon_kind:crossbow"
+    },
+    "modifiers": [
+      {
+        "id": "raven_crossbow.deadeye",
+        "target": "rangedPower",
+        "layer": "pctAdd",
+        "value": 1000,
+        "source": "equipment"
+      },
+      {
+        "id": "raven_crossbow.dex",
+        "target": "dex",
+        "layer": "flat",
+        "value": 7,
+        "source": "equipment"
+      },
+      {
+        "id": "raven_crossbow.crit",
+        "target": "criticalChance",
+        "layer": "flat",
+        "value": 400,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 2400
+    },
+    "durability": {
+      "max": 836,
+      "repairMaterial": "item:steel_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 3000,
+      "minimumSwingTicks": 10
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 10
+    },
+    "ranged": {
+      "ammunition": "item:arrow",
+      "projectile": "arrow"
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 58,
+      "avatarAction": "ranged_weapon"
     }
   },
   {
@@ -41885,77 +41885,6 @@
     }
   },
   {
-    "id": "item:star_knife_belt",
-    "kind": "item",
-    "schemaVersion": 1,
-    "displayName": "Star Throwing Knives",
-    "icon": {
-      "asset": "icon_wardrobe_star_knife_belt"
-    },
-    "quality": "legendary",
-    "maxStack": 1,
-    "tags": [
-      "item.weapon",
-      "item.ranged_weapon",
-      "gear.hand"
-    ],
-    "combat": {
-      "attackKind": "ranged",
-      "baseDamageCenti": 1500,
-      "kind": "weapon_kind:throwing_knives"
-    },
-    "modifiers": [
-      {
-        "id": "star_knife_belt.deadeye",
-        "target": "rangedPower",
-        "layer": "pctAdd",
-        "value": 1000,
-        "source": "equipment"
-      },
-      {
-        "id": "star_knife_belt.dex",
-        "target": "dex",
-        "layer": "flat",
-        "value": 7,
-        "source": "equipment"
-      },
-      {
-        "id": "star_knife_belt.crit",
-        "target": "criticalChance",
-        "layer": "flat",
-        "value": 400,
-        "source": "equipment"
-      }
-    ],
-    "economy": {
-      "buy": null,
-      "sell": 2400
-    },
-    "durability": {
-      "max": 800,
-      "repairMaterial": "item:silver_bar",
-      "repairCost": 5
-    },
-    "vigour": {
-      "costCenti": 1800,
-      "minimumSwingTicks": 5
-    },
-    "tool": {
-      "tier": 0,
-      "reachTiles": 1,
-      "swingTicks": 5
-    },
-    "ranged": {
-      "ammunition": "item:throwing_knife",
-      "projectile": "arrow"
-    },
-    "equip": {
-      "slot": "hand",
-      "itemLevel": 55,
-      "avatarAction": "ranged_weapon"
-    }
-  },
-  {
     "id": "item:star_gloves",
     "kind": "item",
     "schemaVersion": 1,
@@ -42045,6 +41974,77 @@
     "equip": {
       "slot": "head",
       "itemLevel": 42
+    }
+  },
+  {
+    "id": "item:star_knife_belt",
+    "kind": "item",
+    "schemaVersion": 1,
+    "displayName": "Star Throwing Knives",
+    "icon": {
+      "asset": "icon_wardrobe_star_knife_belt"
+    },
+    "quality": "legendary",
+    "maxStack": 1,
+    "tags": [
+      "item.weapon",
+      "item.ranged_weapon",
+      "gear.hand"
+    ],
+    "combat": {
+      "attackKind": "ranged",
+      "baseDamageCenti": 1500,
+      "kind": "weapon_kind:throwing_knives"
+    },
+    "modifiers": [
+      {
+        "id": "star_knife_belt.deadeye",
+        "target": "rangedPower",
+        "layer": "pctAdd",
+        "value": 1000,
+        "source": "equipment"
+      },
+      {
+        "id": "star_knife_belt.dex",
+        "target": "dex",
+        "layer": "flat",
+        "value": 7,
+        "source": "equipment"
+      },
+      {
+        "id": "star_knife_belt.crit",
+        "target": "criticalChance",
+        "layer": "flat",
+        "value": 400,
+        "source": "equipment"
+      }
+    ],
+    "economy": {
+      "buy": null,
+      "sell": 2400
+    },
+    "durability": {
+      "max": 800,
+      "repairMaterial": "item:silver_bar",
+      "repairCost": 5
+    },
+    "vigour": {
+      "costCenti": 1800,
+      "minimumSwingTicks": 5
+    },
+    "tool": {
+      "tier": 0,
+      "reachTiles": 1,
+      "swingTicks": 5
+    },
+    "ranged": {
+      "ammunition": "item:throwing_knife",
+      "projectile": "arrow"
+    },
+    "equip": {
+      "slot": "hand",
+      "itemLevel": 55,
+      "avatarAction": "ranged_weapon"
     }
   },
   {
