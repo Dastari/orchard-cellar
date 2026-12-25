@@ -37,7 +37,7 @@ export function machineObstacles(machines: readonly Pick<Machine, 'kind' | 'tile
       return footObstacles(objectBounds(drawing)!.feet, (middle - 8) / 16, bottom / 16 - 1, LOW_OBJECTS.has(drawing));
     }
     const spec = catalogue.machines.get(m.kind);
-    if (spec && ['belt', 'shaft', 'pipe'].includes(spec.engine.type) && !spec.span) return [];
+    if (spec && ['belt', 'shaft', 'pipe'].includes(spec.engine.type) && (!spec.span || spec.span.kind === 'bridge')) return [];
     return (spec?.at[m.direction].cells ?? [{ x: 0, y: 0, water: false }]).filter(({ water }) => !water)
       .map(({ x, y }) => tileObstacle(m.tileX + x, m.tileY + y));
   });

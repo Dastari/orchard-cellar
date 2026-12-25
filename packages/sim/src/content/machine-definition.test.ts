@@ -23,7 +23,7 @@ describe('machine rows', () => {
       { ...mill, colour: 'red' }, { ...mill, footprint: [{ x: 0, y: 0, ground: 'lava' }] }, { ...mill, engine: { type: 'magic' } },
       { ...mill, engine: { ...mill.engine as Row, speedPermille: 0 } }, { ...mill, power: { need: -1 } },
       { ...mill, stores: [{ role: 'input', medium: 'gas', room: 4 }] }, { ...mill, cost: [{ item: 'wood', count: 1 }] },
-      { ...row('machine:shaft'), engine: { type: 'shaft', speed: 1, carries: 0 } }, { ...row('machine:shaft'), span: { kind: 'bridge', reach: 4 } },
+      { ...row('machine:shaft'), engine: { type: 'shaft', speed: 1, carries: 0 } }, { ...row('machine:shaft'), span: { kind: 'ramp', reach: 4 } },
       { ...row('machine:shaft'), span: { kind: 'rope', reach: 0 } }, { ...row('machine:shaft'), span: { kind: 'rope', reach: 4, cost: { tiles: 0, items: [] } } },
     ]) expect(() => parseContentDefinition('machine', broken)).toThrow();
   });
@@ -61,6 +61,9 @@ describe('machine rows', () => {
     ['machine:mill', 'only a shaft or a belt can stand in two places', (m) => { m.span = { kind: 'cliff', reach: 4 }; }],
     ['machine:shaft', 'one way, up or down', (m) => { m.span = { kind: 'cliff', up: true, reach: 4 }; }],
     ['machine:belt_straight', 'one way, up or down', (m) => { m.span = { kind: 'trestle', up: false, reach: 4 }; }],
+    ['machine:shaft', 'a bridge is a belt over one tile', (m) => { m.span = { kind: 'bridge', reach: 1 }; }],
+    ['machine:belt_bridge', 'a bridge is a belt over one tile', (m) => { m.span = { kind: 'bridge', reach: 2 }; }],
+    ['machine:belt_bridge', 'goods going straight on', (m) => { m.ports = [...m.ports, { side: 'north', x: 0, y: 0, flow: 'in', medium: 'item' }]; }],
     ['machine:belt_straight', 'only go up a cliff with turning power', (m) => { m.span = { kind: 'cliff', up: true, reach: 4 }; }],
     ['machine:belt_straight', 'or lifts goods', (m) => { m.span = { kind: 'cliff', reach: 4 }; m.power = { need: 2 }; }],
     ['machine:belt_straight', 'no turning power', (m) => { m.span = { kind: 'cliff', reach: 4 }; m.shaft = { ports: [{ side: 'west', x: 0, y: 0, flow: 'in' }] }; }],

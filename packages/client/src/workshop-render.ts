@@ -23,6 +23,7 @@ import {
 } from '@orchard/sim/automation';
 import type { UiMachineWorldPicture } from '@orchard/ui/game';
 import mappingJson from '../../assets/props/automation_mapping.json' with { type: 'json' };
+import { bridgeGoods, bridgePlace } from './workshop-bridge.js';
 import { LEVEL_PIXELS, bucketOf, cliffAssets, cliffGoods, cliffOf, cliffPieces, runOf, seenTile } from './workshop-cliff.js';
 import { armPose, partAsset, partOf, pipeJoins, sorterFrame, sorterSide } from './workshop-parts.js';
 import { ROPE_FRAMES, ropePicture } from './workshop-rope.js';
@@ -254,6 +255,17 @@ function workshopPainter({ camera, works, catalogue, art, items, ms, ghost, sele
       scale,
     );
   };
+  const isBridge = (p: Plan) => catalogue.machines.get(p.kind)?.span?.kind === 'bridge';
+  /** A belt that goes over another one, with what lies on it. */
+  const bridge = (ctx: CanvasRenderingContext2D, p: Plan, m?: Machine) => {
+    const spec = catalogue.machines.get(p.kind)!, asset = art[spec.definition.look?.asset ?? ''], { middle, bottom } = bridgePlace(p);
+    if (asset) stand(ctx, asset, machinePose(p, asset, m), middle, bottom);
+    if (!m || spec.engine.type !== 'belt') return;
+    for (const [i, place] of (m.places ?? []).entries()) {
+      const at = bridgeGoods(m, place / (spec.engine.travelTicks * WORK_PER_TICK)), icon = items[m.input[i]?.kind ?? ''];
+      sprite(ctx, icon, 'base', 0, x(at.x - 4), y(at.y - 4), scale / 2);
+    }
+  };
   const stand = (ctx: CanvasRenderingContext2D, asset: LoadedAsset, pose: string, middle: number, bottom: number, held?: number) =>
     sprite(ctx, asset, pose, ms, x(middle - asset.anchor[0]), y(bottom - 1 - asset.anchor[1]), scale, held);
   const mark = (ctx: CanvasRenderingContext2D, t: Tile, color: string, columns = 1, rows = 1) => {
@@ -331,7 +343,7 @@ function workshopPainter({ camera, works, catalogue, art, items, ms, ghost, sele
   /** The shadow of what stands in two places, and of what hangs between. */
   const shade = (p: Plan): Part[] => {
     const { end } = p, spec = catalogue.machines.get(p.kind);
-    if (!end || !spec?.span) return [];
+    if (!end || !spec?.span || spec.span.kind === 'bridge') return [];
     const standing = feet(p).map((foot) => ({ foot, on: foot, level: levelAt(foot), line: foot.tileY * 16 + 16 })), front = standing.reduce((a, b) => (b.line > a.line ? b : a)).foot;
     if (spec.span.kind === 'rope') {
       const rope = ropeBetween(p, end), [first, second] = standing;
@@ -360,10 +372,10 @@ function workshopPainter({ camera, works, catalogue, art, items, ms, ghost, sele
   const outlineOf = (m: Machine) => (m.state === 'output_full' ? '#ff8f5e' : m.id === selectedId ? '#ffe98a' : null);
   /** The goods on a machine, and its outline when it is selected or full. */
   const goods = (ctx: CanvasRenderingContext2D, m: Machine) => {
-    const parcel = cargo(m, grid, catalogue), color = outlineOf(m);
+    const parcel = isBridge(m) ? null : cargo(m, grid, catalogue), color = outlineOf(m);
     if (parcel) sprite(ctx, items[parcel.item], 'base', 0, x(parcel.x - 4), y(parcel.y - 4), scale / 2);
     if (color) {
-      const { definition, span } = catalogue.machines.get(m.kind) ?? {}, tiles = definition?.look && !span ? footprint(m, catalogue) : [m];
+      const { definition, span } = catalogue.machines.get(m.kind) ?? {}, tiles = definition?.look && (!span || span.kind === 'bridge') ? footprint(m, catalogue) : [m];
       const xs = tiles.map(({ tileX }) => tileX), ys = tiles.map(({ tileY }) => tileY), left = Math.min(...xs), top = Math.min(...ys);
       mark(ctx, { spaceId, tileX: left, tileY: top }, color, Math.max(...xs) - left + 1, Math.max(...ys) - top + 1);
     }
@@ -378,7 +390,7 @@ function workshopPainter({ camera, works, catalogue, art, items, ms, ghost, sele
         if (kind) lifted(ctx, levelAt(piece), () => draw(ctx, { ...piece, kind, direction: piece.output }, undefined, piece.input));
       }
     } else {
-      const parts = cliff(plan);
+      const parts = isBridge(plan) ? [{ line: 0, level: levelAt(plan), draw: (over: CanvasRenderingContext2D) => bridge(over, plan) }] : cliff(plan);
       if (parts) for (const part of parts) paint(ctx, part);
       else {
         for (const foot of feet(plan)) lifted(ctx, levelAt(foot), () => draw(ctx, foot));
@@ -425,7 +437,9 @@ function workshopPainter({ camera, works, catalogue, art, items, ms, ghost, sele
   /** What lies on the ground, from below: shadows, belts and shafts, goods. */
   const lying = (): Part[] => {
     const flat = machines.filter((m) => machineFootLine(m, catalogue) === null), on = (m: Machine, line: number, draws: Part['draw']): Part => ({ on: m, level: levelAt(m), line: m.tileY * 16 + line, draw: draws });
-    return [...machines.flatMap(shade), ...flat.map((m) => on(m, 16.1, (ctx) => draw(ctx, m, m))), ...flat.map((m) => on(m, 32.2, (ctx) => goods(ctx, m)))];
+    return [...machines.flatMap(shade), ...flat.filter((m) => !isBridge(m)).map((m) => on(m, 16.1, (ctx) => draw(ctx, m, m))), ...flat.filter((m) => !isBridge(m)).map((m) => on(m, 32.2, (ctx) => goods(ctx, m))),
+      // A bridge lies over the belt that crosses it, and over the goods on that belt.
+      ...flat.filter(isBridge).map((m) => on(m, 48.3, (ctx) => { bridge(ctx, m, m); goods(ctx, m); }))];
   };
   return { machines, draw, paint, levelAt, cliff, between, lying, goods, outline, outlinePlace, within };
 }

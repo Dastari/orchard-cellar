@@ -145,8 +145,9 @@ export interface MachineSpan {
    * - `rope`: at any angle, over everything. Several ropes between the same two shaft lines carry together.
    * - `trestle`: straight ahead over water, from bank to bank. Nothing else can be built on that water.
    * - `cliff`: from the edge of a cliff to the ground right below it. It faces the side where the ground falls.
+   * - `bridge`: straight over one tile, on which a belt, a shaft or a pipe can lie. It is placed in one go and stepped over.
    */
-  readonly kind: 'rope' | 'trestle' | 'cliff';
+  readonly kind: 'rope' | 'trestle' | 'cliff' | 'bridge';
   /** Cliff, for a belt: its first foot stands below and faces the rock, and it lifts its goods. That takes turning power. */
   readonly up?: boolean;
   /** The furthest it goes, in tiles: for a rope from foot to foot, for a trestle the water between its feet. For a cliff its levels. */
@@ -352,7 +353,7 @@ export function parseMachineFields(source: Record<string, unknown>): Omit<Machin
     ...optional(source, 'span', '$', (value, path): MachineSpan => {
       const span = record(value, path, ['kind', 'up', 'reach', 'cost']);
       return {
-        kind: choice(span.kind, `${path}.kind`, ['rope', 'trestle', 'cliff'] as const), ...optional(span, 'up', path, flag), reach: integer(span.reach, `${path}.reach`, 1, 64),
+        kind: choice(span.kind, `${path}.kind`, ['rope', 'trestle', 'cliff', 'bridge'] as const), ...optional(span, 'up', path, flag), reach: integer(span.reach, `${path}.reach`, 1, 64),
         ...optional(span, 'cost', path, (entry, at) => {
           const cost = record(entry, at, ['tiles', 'items']);
           return { tiles: integer(cost.tiles, `${at}.tiles`, 1, 64), items: list(cost.items, `${at}.items`, quantity) };
@@ -450,6 +451,7 @@ export function machineDefinitionIssues(
         if (engine.run !== undefined) add('engine.run', 'a dragged run of belts is laid with single ones');
         if (machine.span.reach > LONG_BELT_REACH) add('span.reach', `a belt reaches ${LONG_BELT_REACH} tiles at most`);
       } else add('span', 'only a shaft or a belt can stand in two places');
+      if (machine.span.kind === 'bridge' && (engine.type !== 'belt' || machine.span.reach !== 1 || machine.ports.some(({ side }) => side === 'north' || side === 'south'))) add('span', 'a bridge is a belt over one tile, with its goods going straight on');
       if (machine.item !== undefined && machine.span.cost !== undefined) add('span.cost', 'a machine placed from an item costs nothing for its length');
       if (machine.span.up !== undefined && (engine.type !== 'belt' || machine.span.kind !== 'cliff')) add('span.up', 'only a belt on a cliff goes one way, up or down');
       if (machine.span.kind !== 'rope' && machine.shaft?.ports.some((port) => port.side === 'east') === true) add('shaft.ports', 'it goes on to the east, where no shaft can meet it');

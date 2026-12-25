@@ -1,4 +1,5 @@
 import type { MachineCatalogue, MachineSpec } from './catalogue.js';
+import { machineBounds } from './obstacles.js';
 import type { MachineSpan } from '../content/machine-definition.js';
 import type { WorkshopRanks } from '../industry-skills.js';
 import { AUTHORITY_TICK_MS } from '../net-timing.js';
@@ -179,6 +180,7 @@ function spanError(p: Plan, { span }: MachineSpec) {
   }
   // Two wheels side by side would lie over each other.
   if (span.kind === 'rope' && Math.max(Math.abs(dx), Math.abs(dy)) < 2) return 'too_close';
+  if (span.kind === 'bridge') return dx === (ahead.tileX - p.tileX) * 2 && dy === (ahead.tileY - p.tileY) * 2 ? null : 'crooked';
   if (span.kind === 'trestle') {
     if (Math.sign(dx) !== ahead.tileX - p.tileX || Math.sign(dy) !== ahead.tileY - p.tileY) return 'crooked';
     if (Math.abs(dx) + Math.abs(dy) < 2) return 'too_close';
@@ -190,6 +192,29 @@ function dropOf(p: Plan, spec: MachineSpec | undefined, site: Site) {
   if (spec?.span?.kind !== 'cliff' || !p.end) return undefined;
   const [first, second] = feet(p), edge = spec.span.up ? second! : first!;
   return Math.max(0, site.fall?.({ spaceId: edge.spaceId, tileX: edge.tileX, tileY: edge.tileY }, edge.direction) ?? 0);
+}
+/** The tile a bridge leaves free for something that lies on the ground. */
+const underBridge = (p: Plan, catalogue: MachineCatalogue): Tile | null =>
+  (p.end && catalogue.machines.get(p.kind)?.span?.kind === 'bridge' ? { spaceId: p.spaceId, tileX: (p.tileX + p.end[0]) / 2, tileY: (p.tileY + p.end[1]) / 2 } : null);
+/** What one steps over lies low enough for a bridge: belts, shafts, pipes, splitters and mergers. */
+const liesLow = (p: Plan, catalogue: MachineCatalogue) => {
+  const spec = catalogue.machines.get(p.kind);
+  return spec !== undefined && ['belt', 'shaft', 'pipe'].includes(spec.engine.type) && !spec.span && machineBounds(p, catalogue) === null;
+};
+/** A bridge goes over what lies low, and never over another bridge. */
+function bridgeError(w: Works, p: Plan, tiles: readonly Tile[], site: Site) {
+  const { machines } = site, under = underBridge(p, machines);
+  if (under) {
+    const low = key(under);
+    if (site.terrain(under) === 'blocked') return 'under_bridge';
+    if (w.machines.some((m) => {
+      const other = underBridge(m, machines);
+      return other && key(other) === low || !liesLow(m, machines) && footprint(m, machines).some((tile) => key(tile) === low);
+    })) return 'under_bridge';
+  }
+  if (liesLow(p, machines)) return null;
+  const taken = new Set(tiles.map(key));
+  return w.machines.some((m) => { const free = underBridge(m, machines); return free !== null && taken.has(key(free)); }) ? 'under_bridge' : null;
 }
 /** What only matters while it is built: open water below a trestle, and no two rope wheels over each other. */
 function crossingError(w: Works, p: Plan, site: Site) {
@@ -246,6 +271,8 @@ export function facingFor(spec: MachineSpec | undefined, direction: Direction, t
   }
   return direction;
 }
+/** Where a bridge comes down: its direction says it. */
+const bridgeEnd = (p: Plan) => { const { tileX, tileY } = offset(offset(p, p.direction), p.direction); return [tileX, tileY] as const; };
 /** With `foot`, `p` is the first foot of something that stands in two places. It may be out of reach if the second one is not. */
 export function preview(w: Works, site: Site, p: Plan, turns = 0, foot = false) {
   const spec = site.machines.machines.get(p.kind);
@@ -257,6 +284,7 @@ export function preview(w: Works, site: Site, p: Plan, turns = 0, foot = false) 
     direction: turns ? facingFor(spec, p.direction, turns) : p.direction,
     ...(p.end ? { end: [Math.floor(p.end[0]), Math.floor(p.end[1])] as const } : {}),
   };
+  if (spec?.span?.kind === 'bridge') placed.end = bridgeEnd(placed);
   const drop = dropOf(placed, spec, site), plan = drop === undefined ? placed : { ...placed, drop };
   const tiles = footprint(plan, site.machines);
   const occupied = new Set(w.machines.flatMap((m) => footprint(m, site.machines).map(key)));
@@ -273,7 +301,7 @@ export function preview(w: Works, site: Site, p: Plan, turns = 0, foot = false) 
         ? 'locked'
         : tiles.some((t) => occupied.has(key(t)))
           ? 'occupied'
-          : crossingError(w, plan, site));
+          : crossingError(w, plan, site) ?? bridgeError(w, plan, tiles, site));
   return { plan, tiles, error, cost: priceOf(plan, site.machines), outlet: offset(plan, plan.direction) };
 }
 export function cost(kind: string, catalogue: MachineCatalogue): Stack[] {
