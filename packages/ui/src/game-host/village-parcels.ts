@@ -32,7 +32,7 @@ const LAST = 84;
 /** The page of the notice board with the post: what came, what is on its way, and something to send. */
 export function villageParcelRows(parcels: GameBoardParcels, choice: GameParcelChoice, hands: GameParcelHands): readonly UiElement[] {
   const line = (children: readonly UiElement[]) => uiFlex({ direction: 'row', gap: 6, width: 'grow', align: 'center', shrink: 0, padding: { left: 2, right: 2 } }, children);
-  const many = (gap: number, children: readonly UiElement[]) => uiFlex({ direction: 'row', wrap: true, gap, width: 'grow', shrink: 0, padding: { left: 2, right: 2 } }, children);
+  const many = (gap: 2 | 4, children: readonly UiElement[]) => uiFlex({ direction: 'row', wrap: true, gap, width: 'grow', shrink: 0, padding: { left: 2, right: 2 } }, children);
   const header = (text: string) => line([uiText(text, { role: 'header' })]);
   const words = (text: string) => uiFlex({ direction: 'column', width: 'grow', shrink: 0, padding: { left: 2, right: 2 } }, [uiText(text, { wrap: true, layout: { width: 'grow' } })]);
   const slot = (stack: GameParcelStack, press?: () => void) => uiSlot({ ...(press === undefined ? {} : { id: `village-board:stack:${stack.id}`, onPress: press, selected: choice.stack === stack.id }), label: `${stack.quantity} ${stack.itemName}`,
@@ -50,7 +50,7 @@ export function villageParcelRows(parcels: GameBoardParcels, choice: GameParcelC
     ...(parcels.friends.length === 0 ? [words('Parcels go to friends. Ask somebody to be your friend first.')]
       : parcels.full ? [words('No more of your parcels fit into the post. Wait until one is taken.')]
       : parcels.bag.length === 0 ? [words('You carry nothing that can be sent.')] : [
-        many(4, parcels.friends.map(({ id, name }) => uiButton({ id: `village-board:friend:${id}`, size: 'sm', tone: choice.friend === id ? 'primary' : 'neutral', label: name, ariaLabel: `To ${name}`, layout: { shrink: 0 }, onPress: () => hands.choose({ friend: id }) }))),
+        many(4, parcels.friends.map(({ id, name }) => uiButton({ id: `village-board:friend:${id}`, size: 'sm', tone: choice.friend === id ? 'success' : 'neutral', label: name, ariaLabel: `To ${name}`, layout: { shrink: 0 }, onPress: () => hands.choose({ friend: id }) }))),
         many(2, parcels.bag.map((row) => slot(row, () => hands.choose({ stack: row.id })))),
         line([
           uiText(friend === undefined ? 'Choose who gets it' : stack === undefined ? `Choose something for ${friend.name}` : `${stack.quantity} ${stack.itemName} to ${friend.name}`, { overflow: 'ellipsis', layout: { grow: 1, shrink: 1, minWidth: uiFixed(0) } }),

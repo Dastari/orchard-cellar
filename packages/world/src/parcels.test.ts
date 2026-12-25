@@ -1,23 +1,25 @@
 import { describe, expect, it, vi } from 'vitest';
 import { TILE_SIZE_FIXED, villageBoards } from '@orchard/sim';
 import { ownParcelRows } from './parcels.js';
+import type { MemoryTable } from './memory-table.fixture.js';
 import { alice, bob, registry, storageWorld, type Who } from './storage-world.fixture.js';
 
 vi.mock('spacetimedb/server', () => ({ SenderError: Error }));
 
 // The real reducers of index.ts, over tables in memory.
 const board = villageBoards(registry)[0]!, post = board.fields.post!, THERE = 1n + BigInt(post.travelMinutes) * 60_000_000n;
+const byIdentity = (table: unknown) => (table as { readonly identity: MemoryTable['id'] }).identity;
 function village() {
   const w = storageWorld(), stand = (who: Who, tileX = board.fields.tileX, tileY = board.fields.tileY + 1) => (
-    w.db.player_position.identity.update({ ...w.db.player_position.identity.find(who)!, x: tileX * TILE_SIZE_FIXED + 5, y: tileY * TILE_SIZE_FIXED + 5 }));
+    byIdentity(w.db.player_position).update({ ...byIdentity(w.db.player_position).find(who)!, x: tileX * TILE_SIZE_FIXED + 5, y: tileY * TILE_SIZE_FIXED + 5 }));
   for (const [who, displayName] of [[alice, 'Alice'], [bob, 'Bob']] as const) {
-    stand(who); w.db.player_wallet.insert({ identity: who, balanceBronze: 1_000n }); w.db.player_public.identity.update({ ...w.db.player_public.identity.find(who)!, displayName });
+    stand(who); w.db.player_wallet.insert({ identity: who, balanceBronze: 1_000n }); byIdentity(w.db.player_public).update({ ...byIdentity(w.db.player_public).find(who)!, displayName });
   }
   w.db.player_friend.insert({ id: 1n, asker: bob, asked: alice, sinceMicros: 1n });
   w.give(alice, 'hotbar', 2, { itemKind: 'leek', quantity: 24 });
   const send = (change: object = {}) => w.call(alice, 'sendParcel', { board: board.id, friend: bob, inventoryContainer: 'hotbar', inventoryIndex: 2, itemKind: 'leek', quantity: 24, ...change });
   const take = (who: Who, id: unknown = w.db.parcel.all()[0]!['id'], change: object = {}) => w.call(who, 'takeParcel', { board: board.id, id, ...change });
-  const purse = (who: Who) => w.db.player_wallet.identity.find(who)!['balanceBronze'];
+  const purse = (who: Who) => byIdentity(w.db.player_wallet).find(who)!['balanceBronze'];
   /** The clock of the fixture stands still at 1: a parcel arrives by being sent long ago. */
   const arrive = () => { for (const row of w.db.parcel.all()) w.db.parcel.id.update({ ...row, arrivesMicros: 1n }); };
   return { w, stand, send, take, purse, arrive };

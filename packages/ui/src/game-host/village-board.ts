@@ -115,7 +115,7 @@ export class GameVillageBoard {
     const pages = pagesOf(model);
     this.pages.setStyle({ visible: pages.length > 1 });
     this.pages.replaceChildren(pages.length === 1 ? [] : pages.map(([page, label]) => (
-      uiButton({ id: `village-board:page:${page}`, size: 'sm', tone: this.page === page ? 'primary' : 'neutral', label, layout: { width: 'grow' },
+      uiButton({ id: `village-board:page:${page}`, size: 'sm', tone: this.page === page ? 'success' : 'neutral', label, layout: { width: 'grow' },
         onPress: () => { this.page = page; this.asked = null; this.list.scroll.y = 0; this.show(); } }))));
   }
   private send(): void {
