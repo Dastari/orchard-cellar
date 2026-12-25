@@ -1,9 +1,8 @@
 import { createRng, nextRng, type RngState } from './rng.js';
+import type { DelveTheme } from './delve-themes.js';
 import { ROGUE_ROOM_SIZE_TILES as SIZE, type RogueDirection, type RogueRoomLayout, type RogueTilePoint } from './roguelike.js';
 
-/** Every kind of ground a Delve can lie in. The first three are the oldest ones. */
-export const DELVE_THEMES = ['cave', 'volcanic', 'dungeon', 'roots', 'ice', 'drowned'] as const;
-export type DelveTheme = typeof DELVE_THEMES[number];
+export { DELVE_THEMES, isDelveTheme, type DelveTheme } from './delve-themes.js';
 
 export const DELVE_ROOM_KINDS = ['landing', 'combat', 'elite', 'trap', 'puzzle', 'shop', 'recovery', 'treasure', 'vein', 'vault', 'boss'] as const;
 export type DelveRoomKind = typeof DELVE_ROOM_KINDS[number];
@@ -32,7 +31,6 @@ export interface DelveFixture extends RogueTilePoint {
   /** What its mark says when the room is new. */
   readonly initial: number;
 }
-export const isDelveTheme = (value: unknown): value is DelveTheme => (DELVE_THEMES as readonly unknown[]).includes(value);
 export const isDelveRoomKind = (value: unknown): value is DelveRoomKind => (DELVE_ROOM_KINDS as readonly unknown[]).includes(value);
 export interface DelveDecor extends RogueTilePoint { readonly kind: DelveDecorKind; readonly variant: number }
 

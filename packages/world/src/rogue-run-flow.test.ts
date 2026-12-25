@@ -16,7 +16,7 @@ function load(dependencies: Record<string, unknown>) {
   return new Function(...Object.keys(dependencies), code)(...Object.values(dependencies));
 }
 /** A run of the older kind has no row of its own in delve-run.ts. */
-const OLDER_RUN = { delveState: () => null, delveExitRows: () => null, requireDelveTurn: () => undefined, delveServices: {}, delveRoomWon: () => { throw new Error('older run'); }, spawnDelveWave: () => { throw new Error('older run'); } };
+const OLDER_RUN = { delveState: () => null, delveExitRows: () => null, requireDelveTurn: () => undefined, shareDelveHealing: () => undefined, delveServices: {}, delveRoomWon: () => { throw new Error('older run'); }, spawnDelveWave: () => { throw new Error('older run'); } };
 interface Offer { id: string; runId: bigint; slot: number; upgradeId: string; rarity: string; magnitudePermille: number; cost: number }
 function fixture(patch: Partial<{ roomNumber: number; roomKind: string; phase: string; wave: number; maximumWaves: number; currency: number }> = {}) {
   let run = { id: 1n, seed: 9456, roomNumber: 6, roomKind: 'shop', phase: 'reward', wave: 0, maximumWaves: 0, currency: 60, updatedTick: 5n, theme: 'volcanic', ...patch };

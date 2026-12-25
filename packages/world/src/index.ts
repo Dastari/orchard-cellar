@@ -10384,7 +10384,7 @@ export const startRogueRun = spacetimedb.reducer({}, (ctx) => {
 });
 
 /** Somebody at the entrance is ready to go down: what they come back to is written down, and the run made, unless they join one. */
-function beginDescent(ctx: WorldReducerContext, joining: RogueRunRow | null, roomKind: string): { readonly run: RogueRunRow; readonly position: PlayerPositionRow; readonly tick: bigint } {
+function beginDescent(ctx: WorldReducerContext, joining: RogueRunRow | null, roomKind: string): { readonly run: RogueRunRow; readonly position: PlayerPositionRow; readonly tick: bigint; readonly ground: string } {
   if (rogueRunForIdentity(ctx, ctx.sender) !== null) throw new SenderError('descent_already_active');
   const position = ctx.db.player_position.identity.find(ctx.sender);
   const survival = ctx.db.player_survival.identity.find(ctx.sender);
@@ -10392,7 +10392,7 @@ function beginDescent(ctx: WorldReducerContext, joining: RogueRunRow | null, roo
   if (position === null || survival === null || clock === null) throw new SenderError('player_not_ready');
   const entrances = activeSpaceDefinition(ctx, position.spaceId)?.runEntrances ?? [];
   const collision = collisionForSpace(ctx, position.spaceId);
-  if (!entrances.some((entrance) => {
+  const entrance = entrances.find((entrance) => {
     if (entrance.kind !== 'roguelike' || !tileTargetWithinFixedReach(
       position.x, position.y, entrance, entrance.reachTiles * TILE_SIZE_FIXED,
     )) return false;
@@ -10403,7 +10403,8 @@ function beginDescent(ctx: WorldReducerContext, joining: RogueRunRow | null, roo
     return !positionCollides(position, collision) && !positionCollides(threshold, collision)
       && combatElevationAt(collision, position.x, position.y) === combatElevationAt(collision, threshold.x, threshold.y)
       && !combatSegmentObstructed(playerInteractionOrigin(position), playerInteractionOrigin(threshold), collision);
-  })) throw new SenderError('descent_entrance_unavailable');
+  });
+  if (entrance === undefined) throw new SenderError('descent_entrance_unavailable');
   if (handsOccupiedFor(ctx, ctx.sender)) throw new SenderError('hands_occupied');
   if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
 
@@ -10456,7 +10457,7 @@ function beginDescent(ctx: WorldReducerContext, joining: RogueRunRow | null, roo
   ctx.db.player_survival.identity.update({
     ...settledSurvival, hungerCenti: HUNGER_MAX_CENTI, hungerUpdatedTick: clock.authorityTick,
   });
-  return { run, position, tick: clock.authorityTick };
+  return { run, position, tick: clock.authorityTick, ground: entrance.theme ?? '' };
 }
 
 export const chooseRogueReward = spacetimedb.reducer(

@@ -76,11 +76,12 @@ export function startDelve(ctx: Context, s: DelveServices, chart: string): void 
   const waiting = party === undefined ? undefined : [...ctx.db.delve_run_state.iter()].map(({ runId }) => ctx.db.rogue_run.id.find(runId))
     .find((run) => run !== null && run.partyId === party && run.roomNumber === 0 && membersOf(ctx, run.id).length < DELVE_MEMBERS_MAXIMUM);
   if (chart !== '' && !delveThemeKnown(chart)) throw new SenderError('delve_chart_unknown');
-  const { run, position, tick } = s.beginDescent(ctx, waiting ?? null, 'landing');
+  const { run, position, tick, ground } = s.beginDescent(ctx, waiting ?? null, 'landing');
   if (waiting == null) {
-    // One who joins needs no chart: the way is chosen already.
-    if (chart !== '') s.removePlayerCarriedItem(ctx, `delve_chart_${chart}`, 1);
-    ctx.db.delve_run_state.insert({ runId: run.id, charted: chart, marks: '', keys: 0, won: false, chooser: ctx.sender, roomTick: tick });
+    // One who joins needs no chart: the way is chosen already. So it is at a door that leads to a ground of its own.
+    const chosen = delveThemeKnown(ground) ? ground : chart;
+    if (chart !== '' && ground === '') s.removePlayerCarriedItem(ctx, `delve_chart_${chart}`, 1);
+    ctx.db.delve_run_state.insert({ runId: run.id, charted: chosen, marks: '', keys: 0, won: false, chooser: ctx.sender, roomTick: tick });
   }
   ctx.db.delve_member.insert({ identity: ctx.sender, runId: run.id, hurtTick: 0n, awaySince: 0n, taught: false });
   if (waiting == null) { enterRoom(ctx, s, run, 'landing', tick); return; }

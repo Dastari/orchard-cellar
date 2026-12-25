@@ -3,6 +3,7 @@ import { TILE_SIZE_FIXED } from './state.js';
 import { PLAYER_HITBOX_FOOT_OFFSET } from './movement.js';
 import { SURVIVAL_CHUNK_TILES } from './survival-dimensions.js';
 import type { TerrainTransition } from './terrain-elevation.js';
+import type { DelveTheme } from './delve-themes.js';
 
 export interface RgbColor {
   readonly r: number;
@@ -19,6 +20,8 @@ export interface SpaceRunEntrance {
   readonly tileX: number;
   readonly tileY: number;
   readonly reachTiles: number;
+  /** The ground its first floor lies in, for a door that stands in a land of its own. Without it the run draws one, or a chart chooses. */
+  readonly theme?: DelveTheme;
 }
 
 export interface SpaceDefinition {

@@ -24,7 +24,7 @@ function homeward(dependencies: Record<string, unknown>) {
   return new Function(...Object.keys(dependencies), ts.transpileModule(`${text}\nreturn {${names.join(',')}};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText)(...Object.values(dependencies));
 }
 const TILE = sim.TILE_SIZE_FIXED, registry = sim.bootstrapContentRegistry();
-function delve(names: readonly string[], chart = '') {
+function delve(names: readonly string[], chart = '', ground = '') {
   const people = names.map(name => new Person(name)), stash: [string, string, number][] = [], books: string[] = [], enemies: string[] = [], removed: string[] = [];
   let tick = 1_000n;
   const db = {
@@ -47,7 +47,7 @@ function delve(names: readonly string[], chart = '') {
     beginDescent: (ctx: { readonly sender: Person }, joining: Row | null, roomKind: string) => {
       const run = joining ?? db.rogue_run.insert({ id: 1n, owner: ctx.sender, partyId: 'friends', spaceId: 50_000, seed: 77, roomNumber: 0, roomKind, theme: 'cave', phase: 'combat', wave: 0, maximumWaves: 0, currency: 0, createdTick: tick, updatedTick: tick });
       db.rogue_run_member.insert({ identity: ctx.sender, runId: run['id'], joinedTick: tick, returnSpaceId: 7, returnX: 5 * TILE, returnY: 6 * TILE, returnFacing: 'up', savedHealthCenti: 9_000, savedManaCenti: 100, savedVigourCenti: 100, savedHealthRemainder: 0, savedManaRemainder: 0, savedVigourRemainder: 0, savedHungerCenti: 5_000 });
-      tick += 1n; return { run, position: db.player_position.rows.get(ctx.sender.name)!, tick };
+      tick += 1n; return { run, position: db.player_position.rows.get(ctx.sender.name)!, tick, ground };
     },
     teleportPlayer: (_ctx: unknown, row: Row, spaceId: number, x: number, y: number) => { db.player_position.rows.set((row['identity'] as Person).name, { ...row, spaceId, x, y }); },
     clearRogueRoomRows: () => { db.rogue_room_exit.rows.clear(); }, placeRogueEnemies: (_ctx: unknown, _run: unknown, wave: readonly { readonly displayName: string }[]) => { enemies.push(...wave.map(enemy => enemy.displayName)); },
@@ -71,6 +71,11 @@ describe('a run of several through the Delve', () => {
     const f = delve(['ada', 'ben', 'cas'], 'ice');
     expect(f.db.rogue_run.rows.size).toBe(1); expect(f.db.delve_member.rows.size).toBe(3); expect(f.removed).toEqual(['delve_chart_ice']);
     expect(f.run()).toMatchObject({ roomKind: 'landing', theme: 'ice', phase: 'reward' }); expect(f.people.map(f.at)).toEqual([50_000, 50_000, 50_000]);
+  });
+
+  it('begins on the ground of the land its door stands in, and leaves the chart in the bag', () => {
+    const f = delve(['ada'], 'ice', 'roots');
+    expect(f.run()).toMatchObject({ theme: 'roots' }); expect(f.removed).toEqual([]);
   });
 
   it('three go down: one falls, one goes home after the third guardian, one goes on', () => {

@@ -1,6 +1,6 @@
 import { CAVE_RAISED_CLIFF_TILE_SET } from './cave-autotile.js';
 import type { RaisedTerrainTileSet } from './raised-terrain-autotile.js';
-import type { DelveTheme } from './delve-rooms.js';
+import type { DelveTheme } from './delve-themes.js';
 
 /** The rock of every kind of Delve: one sheet for each, all laid out like the walls of the cave. */
 export type DelveCliffFamilyId = `delve_${DelveTheme}`;
