@@ -340,6 +340,51 @@
     "description": "Seconds a door of the Delve waits for the others of a group."
   },
   {
+    "id": "balance:elite_chance",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.elites",
+    "value": 300,
+    "unit": "count",
+    "description": "How often an ordinary enemy of a zone is an elite when its camp appears, in ten-thousandths."
+  },
+  {
+    "id": "balance:elite_damage",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.elites",
+    "value": 1300,
+    "unit": "count",
+    "description": "How hard an elite hits, in thousandths of an ordinary one."
+  },
+  {
+    "id": "balance:elite_experience",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.elites",
+    "value": 3000,
+    "unit": "count",
+    "description": "What an elite pays in experience, in thousandths of an ordinary one."
+  },
+  {
+    "id": "balance:elite_extra_draws",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.elites",
+    "value": 1,
+    "unit": "count",
+    "description": "How many times more the drops of a camp are drawn for each elite in it."
+  },
+  {
+    "id": "balance:elite_health",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.elites",
+    "value": 2500,
+    "unit": "count",
+    "description": "The Health of an elite, in thousandths of an ordinary one."
+  },
+  {
     "id": "balance:grimoire_spell_pages_enabled",
     "kind": "balance",
     "schemaVersion": 1,
@@ -347,6 +392,168 @@
     "value": 0,
     "unit": "count",
     "description": "Switches spell page trails, finding, mending, binding, and grimoire casting on (1) or off (0) for players."
+  },
+  {
+    "id": "balance:level_damage_growth",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 200,
+    "unit": "count",
+    "description": "How much harder an enemy hits with each level, in hundredths of a percent of the level before."
+  },
+  {
+    "id": "balance:level_dealt_least",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 100,
+    "unit": "count",
+    "description": "What at least comes through of the blows of a player against an enemy far above them, in thousandths."
+  },
+  {
+    "id": "balance:level_dealt_less",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 60,
+    "unit": "count",
+    "description": "How much less the blows of a player do for each level an enemy is above an even fight, in thousandths."
+  },
+  {
+    "id": "balance:level_even_above",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 2,
+    "unit": "count",
+    "description": "A fight counts as even with an enemy up to this many levels above."
+  },
+  {
+    "id": "balance:level_even_below",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 3,
+    "unit": "count",
+    "description": "A fight counts as even with an enemy down to this many levels below."
+  },
+  {
+    "id": "balance:level_experience_more",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 50,
+    "unit": "count",
+    "description": "How much more experience each level above an even fight pays, in thousandths."
+  },
+  {
+    "id": "balance:level_experience_most",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 1300,
+    "unit": "count",
+    "description": "The most an enemy above pays in experience, in thousandths of its own."
+  },
+  {
+    "id": "balance:level_far",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 10,
+    "unit": "count",
+    "description": "So many levels above, an enemy shows a skull. So many below, it is grey, leaves the player alone and pays no experience."
+  },
+  {
+    "id": "balance:level_gear_reach",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 5,
+    "unit": "count",
+    "description": "So many levels at most gear lifts somebody above their skill in a fight, or holds them below it."
+  },
+  {
+    "id": "balance:level_grey_drops",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 100,
+    "unit": "count",
+    "description": "What is left of the chance of drops of a grey enemy, in thousandths."
+  },
+  {
+    "id": "balance:level_health_growth",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 400,
+    "unit": "count",
+    "description": "How much more Health an enemy has with each level, in hundredths of a percent of the level before."
+  },
+  {
+    "id": "balance:level_notice_more",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 60,
+    "unit": "count",
+    "description": "How much further an enemy notices somebody for each level it is above an even fight, in thousandths."
+  },
+  {
+    "id": "balance:level_notice_most",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 1600,
+    "unit": "count",
+    "description": "The furthest an enemy above notices somebody, in thousandths of its own senses."
+  },
+  {
+    "id": "balance:level_return_tiles",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 48,
+    "unit": "tiles",
+    "description": "A beaten camp in a zone comes back when nobody is this near its edge, in tiles."
+  },
+  {
+    "id": "balance:level_taken_least",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 300,
+    "unit": "count",
+    "description": "What at least the blows of an enemy far below do to a player, in thousandths."
+  },
+  {
+    "id": "balance:level_taken_less",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 50,
+    "unit": "count",
+    "description": "How much less the blows of an enemy do for each level it is below an even fight, in thousandths."
+  },
+  {
+    "id": "balance:level_taken_more",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 60,
+    "unit": "count",
+    "description": "How much more the blows of an enemy do for each level it is above an even fight, in thousandths."
+  },
+  {
+    "id": "balance:level_taken_most",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.levels",
+    "value": 2500,
+    "unit": "count",
+    "description": "The most the blows of an enemy far above do to a player, in thousandths."
   },
   {
     "id": "balance:residence_construction_v1",
@@ -630,6 +837,60 @@
       "limit": 6,
       "percent": 110
     }
+  },
+  {
+    "id": "balance:status_burning_damage",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.statuses",
+    "value": 150,
+    "unit": "count",
+    "description": "What burning hurts each second, in thousandths of the blow that brought it."
+  },
+  {
+    "id": "balance:status_chilled_slow",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.statuses",
+    "value": 25,
+    "unit": "count",
+    "description": "How much slower somebody chilled walks, in percent."
+  },
+  {
+    "id": "balance:status_poisoned_damage",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.statuses",
+    "value": 100,
+    "unit": "count",
+    "description": "What poison hurts each second, in thousandths of the blow that brought it. No Health comes back by itself meanwhile."
+  },
+  {
+    "id": "balance:status_slowed_slow",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.statuses",
+    "value": 40,
+    "unit": "count",
+    "description": "How much slower somebody slowed walks, in percent."
+  },
+  {
+    "id": "balance:status_steady_ticks",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.statuses",
+    "value": 200,
+    "unit": "count",
+    "description": "After roots or fear nobody is held again for so many ticks."
+  },
+  {
+    "id": "balance:status_unseen_ticks",
+    "kind": "balance",
+    "schemaVersion": 1,
+    "group": "combat.statuses",
+    "value": 400,
+    "unit": "count",
+    "description": "For so many ticks no enemy with a level notices somebody who has just woken after a knockout, unless they strike."
   },
   {
     "id": "balance:trade_bench_batch_maximum",

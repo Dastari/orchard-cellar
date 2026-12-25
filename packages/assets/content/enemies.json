@@ -319,6 +319,21 @@
       "sightDegrees": 60,
       "hearingPermille": 1000
     },
+    "calls": {
+      "wonders": [
+        "Hm. A step.",
+        "Show yourself.",
+        "The fire heard it too."
+      ],
+      "sure": [
+        "Burn, then!",
+        "To me! We are not alone!"
+      ],
+      "calms": [
+        "The wind, no more.",
+        "Back to the fire."
+      ]
+    },
     "strong": true,
     "speedPermille": 500,
     "behavior": {
@@ -354,6 +369,21 @@
       "sightTiles": 8,
       "sightDegrees": 100,
       "hearingPermille": 1000
+    },
+    "calls": {
+      "wonders": [
+        "What was that?",
+        "Who is there?",
+        "Something moved."
+      ],
+      "sure": [
+        "There! Over there!",
+        "I see you!"
+      ],
+      "calms": [
+        "Only the ash.",
+        "Nothing. Again."
+      ]
     },
     "speedPermille": 650,
     "behavior": {

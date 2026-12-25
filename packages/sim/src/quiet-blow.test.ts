@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { quietBlowPermille, quietDamage, standsBehind, type QuietBlow } from './quiet-blow.js';
+import { quietApplied, quietBlowPermille, quietDamage, standsBehind, type QuietBlow } from './quiet-blow.js';
 
 const blow: QuietBlow = { target: 'common', by: 'melee', behind: true, low: true, shroud: 2, alarmed: false, first: true };
 const worth = (change: Partial<QuietBlow> = {}) => quietBlowPermille({ ...blow, ...change });
@@ -32,5 +32,10 @@ describe('the blow from behind', () => {
     expect(quietDamage(1_000, false, 3_000)).toBe(3_000);
     expect(quietDamage(1_500, true, 3_000)).toBe(3_000);
     expect(quietDamage(1_500, true, 1_000)).toBe(1_500);
+  });
+  it('fells whoever is common, while the strong and the great only stagger', () => {
+    expect(quietApplied('common', 20, 20)).toBe(20); expect(quietApplied('animal', 5, 5)).toBe(5);
+    expect(quietApplied('strong', 20, 20)).toBe(19); expect(quietApplied('boss', 200, 50)).toBe(50);
+    expect(quietApplied('strong', 1, 1)).toBe(0);
   });
 });
