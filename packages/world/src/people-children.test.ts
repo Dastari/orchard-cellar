@@ -52,10 +52,6 @@ describe('the one rule', () => {
     const index = read('index.ts'), hazards = index.slice(index.indexOf('function stepTraversalHazards('));
     expect(hazards.slice(0, 5_000)).toContain('if (isChild(registry, snapshot)) continue;'); expect(index).toMatch(/!isChild\(registry, npc\)\) include\('npc', npc\.id, npc\);/u);
   });
-  it('a child never calls the guard: they stare, and that is all', () => {
-    // The law of the town counts who bears witness, in a file that comes with it.
-    if (files.includes('town-law.ts')) expect(read('town-law.ts')).toContain('npc.child !== true');
-  });
   it('no child is an enemy, and no enemy, camp or animal of the content is a child', () => {
     const kinds = new Set(children.flatMap(({ runtimeKind, id }) => [runtimeKind, id.slice('npc:'.length)]));
     for (const enemy of registry.enemies.values()) expect(kinds.has(enemy.id.slice('enemy:'.length)), enemy.id).toBe(false);

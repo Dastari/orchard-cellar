@@ -537,7 +537,8 @@ async function loadItemIconArt(
   const questIcons = await Promise.all(
     [
       ['quest_offer', 'icon_cf_quest_offer'],
-      ['quest_complete', 'icon_cf_quest_complete'], ['watch_ask', 'icon_watch_ask'], ['watch_alarm', 'icon_watch_alarm'],
+      ['quest_complete', 'icon_cf_quest_complete'], ['watch_ask', 'icon_watch_ask'], ['watch_alarm', 'icon_watch_alarm'], ['stolen_mark', 'icon_stolen_mark'],
+      ...['iron', 'brass', 'steel'].flatMap(kind => ['shut', 'open'].map(state => [`wild_chest_${kind}_${state}`, `prop_wild_chest_${kind}_${state}`])),
       ...[0, 1, 2, 3].map(step => [`watch_eye_${step}`, `icon_watch_eye_${step}`]),
     ].map(async ([kind, asset]) => [kind!, await loadGeneratedAsset(asset!, 'summer')] as const),
   );
@@ -1062,7 +1063,8 @@ export function contentArtNames(registry: Pick<ContentRegistry, 'items' | 'crops
     ["fence_horizontal", "prop_cf_fence_horizontal"], ["fence_connected", "prop_cf_willow_boundary_wood_large_connected"],
     ["fence_vertical", "prop_cf_fence_vertical"], ["fence_corner", "prop_cf_fence_corner"], ["fence_left_end", "prop_cf_fence_left_end"],
     ['quest_offer', 'icon_cf_quest_offer'], ['quest_complete', 'icon_cf_quest_complete'],
-    ['watch_ask', 'icon_watch_ask'], ['watch_alarm', 'icon_watch_alarm'],
+    ['watch_ask', 'icon_watch_ask'], ['watch_alarm', 'icon_watch_alarm'], ['stolen_mark', 'icon_stolen_mark'],
+    ['wild_chest_iron_shut', 'prop_wild_chest_iron_shut'], ['wild_chest_iron_open', 'prop_wild_chest_iron_open'], ['wild_chest_brass_shut', 'prop_wild_chest_brass_shut'], ['wild_chest_brass_open', 'prop_wild_chest_brass_open'], ['wild_chest_steel_shut', 'prop_wild_chest_steel_shut'], ['wild_chest_steel_open', 'prop_wild_chest_steel_open'],
     ['watch_eye_0', 'icon_watch_eye_0'], ['watch_eye_1', 'icon_watch_eye_1'], ['watch_eye_2', 'icon_watch_eye_2'], ['watch_eye_3', 'icon_watch_eye_3'],
   ] as const) items[kind] = asset;
   const crops: Record<string, string> = {};

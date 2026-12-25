@@ -3876,6 +3876,56 @@
     ]
   },
   {
+    "id": "npc:quay_night_buyer",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "traversalAbilities": [
+      "walk"
+    ],
+    "runtimeId": "4294966903",
+    "actorAsset": "npc_cf_desert_person_01",
+    "displayName": "Night Buyer",
+    "home": {
+      "spaceId": 0,
+      "tileX": 214,
+      "tileY": 400
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "quay_night_buyer",
+    "outfit": {
+      "looks": {
+        "hairKind": "side_swept",
+        "shirtKind": "farmer_white_brown",
+        "pantsKind": "farmer_black",
+        "shoesKind": "black",
+        "hairColour": "grey",
+        "skin": "tan",
+        "eyes": "grey",
+        "beard": "goatee"
+      },
+      "wears": {
+        "cloak": {
+          "piece": "cloak_hooded_cloak",
+          "way": "cloth.charcoal/cloth.brown/metal.iron/cloth.charcoal"
+        },
+        "legs": {
+          "piece": "legs_breeches"
+        },
+        "feet": {
+          "piece": "feet_soft_shoes"
+        },
+        "hands": {
+          "piece": "hands_fingerless_gloves"
+        }
+      }
+    }
+  },
+  {
     "id": "npc:shepherd",
     "kind": "npc",
     "schemaVersion": 1,
@@ -4396,9 +4446,9 @@
     "actorAsset": "npc_cf_desert_person_01",
     "displayName": "Lantern Guard",
     "home": {
-      "spaceId": 0,
-      "tileX": 157,
-      "tileY": 408
+      "spaceId": 65520,
+      "tileX": 16,
+      "tileY": 25
     },
     "facing": "down",
     "ai": {
@@ -4494,9 +4544,9 @@
     "actorAsset": "npc_cf_desert_person_01",
     "displayName": "Night Guard",
     "home": {
-      "spaceId": 0,
-      "tileX": 143,
-      "tileY": 420
+      "spaceId": 65525,
+      "tileX": 17,
+      "tileY": 25
     },
     "facing": "down",
     "ai": {

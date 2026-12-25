@@ -69,7 +69,7 @@ describe('a person\'s day and outfit', () => {
     expect(parseNpcDefinition(JSON.stringify(written))).toEqual(written);
     expect(parseNpcDefinition(smith)).toEqual(smith);
     const authored = [...registry.npcs.values()];
-    // Whoever has clothes written down has them, and nobody else does: the villagers are drawings of their own.
+    // Whoever has clothes written down has them, and nobody else does: the villagers are drawings of their own, the guards, the buyer and the travellers wear clothes.
     expect(authored.filter((person) => 'outfit' in person).map((person) => person.id as string).sort()).toEqual(npcRows.filter((row) => 'outfit' in row).map((row) => row.id).sort());
     for (const id of ['npc:farmer_bob', 'npc:fisherman_fin', 'npc:marlow', 'npc:willow_smith']) expect(registry.npcs.get(id)).not.toHaveProperty('outfit');
     // Three people of the main island have a bed of their own, and with two more they wait for somebody new; nobody else's day is written down.

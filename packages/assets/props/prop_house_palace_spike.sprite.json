@@ -1,0 +1,74 @@
+{
+  "name": "prop_house_palace_spike",
+  "category": "props",
+  "size": [
+    6,
+    22
+  ],
+  "anchor": [
+    3,
+    20
+  ],
+  "frames": {
+    "base": [
+      [
+        "......",
+        "..a0..",
+        ".0920.",
+        ".0320.",
+        ".0320.",
+        ".0320.",
+        ".0320.",
+        ".0320.",
+        ".0320.",
+        ".0320.",
+        ".0320.",
+        ".0320.",
+        ".1321.",
+        "166651",
+        "164451",
+        "144451",
+        "144581",
+        ".1581.",
+        ".0770.",
+        ".0320.",
+        "..90..",
+        "......"
+      ]
+    ]
+  },
+  "frameKinds": {
+    "base": "variant"
+  },
+  "tags": [
+    "structure",
+    "build.house",
+    "review.approved"
+  ],
+  "placement": {
+    "layer": "object",
+    "footprint": [
+      1,
+      1
+    ],
+    "blocksMovement": true,
+    "builderAvailable": false
+  },
+  "sourcePalette": {
+    "0": "#0c0c18",
+    "1": "#28120f",
+    "2": "#363a48",
+    "3": "#7a8290",
+    "4": "#ffe89a",
+    "5": "#f2cb5e",
+    "6": "#fffbe0",
+    "7": "#10111e",
+    "8": "#d49c36",
+    "9": "#a9b0b6",
+    "a": "#dfe2de"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "prop_house_palace_spike.hd2.png",
+  "sourcePath": "packages/assets/detail/structures/prop_house_palace_spike.hd2.png"
+}

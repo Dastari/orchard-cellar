@@ -1204,6 +1204,12 @@
     "schemaVersion": 1,
     "offers": [
       {
+        "item": "item:hook_pick"
+      },
+      {
+        "item": "item:tension_iron"
+      },
+      {
         "item": "item:hearth_common_sword"
       },
       {

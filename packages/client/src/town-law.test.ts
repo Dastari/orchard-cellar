@@ -1,0 +1,128 @@
+import { describe, expect, it, vi } from 'vitest';
+import { bootstrapContentRegistry, honestWorth, TILE_SIZE_FIXED as TILE, townGood, townLawOf } from '@orchard/sim';
+import type { GameLockModel, GameTownModel } from '@orchard/ui/game';
+import { buyerModel, guardModel, TownLawClient, type TownLockRecord, type TownRecord, type TownView } from './town-law.js';
+import { lockKeys } from './town-window.js';
+import { WorldInteractionRegistry } from './world-interactions.js';
+
+const registry = bootstrapContentRegistry(), law = townLawOf(registry)!, good = townGood(law, 'smith_goblet')!, space = registry.spaces.get(good.space)!.spaceId, MICROS = 1_790_000_000_000_000n, DAY = Number(MICROS / 86_400_000_000n);
+const view = (more: Partial<TownView> = {}): TownView => ({ registry, spaceId: space, tick: 100, hour: 12, micros: MICROS, purse: 100_000n, carries: () => 0, itemName: kind => kind.replaceAll('_', ' '), ...more });
+const record = (more: Partial<TownRecord> = {}): TownRecord => ({ takenGoods: [], takenDays: [], carriedGoods: [], handGood: '', handStage: '', handSinceTick: 0n, handDueTick: 0n, soughtStage: '', soughtDueTick: 0n, guard: 0n,
+  warnedUntil: 0n, settledUntil: 0n, soughtUntil: 0n, dearerUntil: 0n, keeper: '', day: DAY, clearedToday: 0, soldTo: [], soldDays: [], soldBronze: [], trust: 0, ...more });
+const beside = { position: { x: good.x * TILE / 16, y: good.y * TILE / 16 + TILE / 2 }, low: true };
+const EAST = BigInt(registry.npcs.get('npc:town_guard_east')!.runtimeId), BUYER = BigInt(registry.npcs.get(law.buyer.npc)!.runtimeId);
+
+function screen(first?: TownRecord) {
+  let work: TownLockRecord | undefined, lockOpen = false; const shownLocks: GameLockModel[] = [], lockWindow = { get isOpen() { return lockOpen; }, open: (next: GameLockModel) => { lockOpen = true; shownLocks.push(next); }, refresh: (next: GameLockModel) => { shownLocks.push(next); }, close: () => { lockOpen = false; } };
+  let own = first, isOpen = false, model: GameTownModel | undefined, act: ((row: string, action: string) => void) | undefined;
+  const calls = { own: () => own, ask: vi.fn(), take: vi.fn(), letGo: vi.fn(), putBack: vi.fn(), settle: vi.fn(), sell: vi.fn(), clear: vi.fn(), lock: () => work, begin: vi.fn(), pin: vi.fn(), ease: vi.fn() }, tell = vi.fn(), sound = vi.fn();
+  const window = { get isOpen() { return isOpen; }, open: (next: GameTownModel, then: typeof act) => { isOpen = true; model = next; act = then; }, refresh: (next: GameTownModel) => { model = next; }, close: () => { isOpen = false; } };
+  const client = new TownLawClient({ calls, tell, sound, window, lockWindow, suspend: vi.fn() });
+  const offers = (who = beside, at = view(), people: Parameters<TownLawClient['interactions']>[2] = []) => client.interactions(at, who, people).filter(({ stableId }) => stableId === 'town_good:smith_goblet' || stableId.startsWith('town_person'));
+  return { lockWindow, shownLocks, work: (next: TownLockRecord | undefined) => { work = next; }, client, calls, tell, sound, window, offers, set: (next: TownRecord | undefined) => { own = next; }, model: () => model, press: (row: string, action: string) => act!(row, action) };
+}
+
+describe('taking', () => {
+  it('is offered only to somebody who walks low, so that nobody takes a thing by a wrong key', () => {
+    const { offers } = screen();
+    expect(offers({ ...beside, low: false })).toEqual([]);
+    expect(offers()).toHaveLength(1);
+  });
+  it('looks first, then says whose it is, and only then takes it', () => {
+    const it = screen(); expect(it.offers()[0]!.prompt).toBe('[E] Look at the gold goblet'); it.offers()[0]!.activate();
+    expect(it.calls.ask).toHaveBeenCalledWith('smith_goblet'); expect(it.calls.take).not.toHaveBeenCalled();
+    it.set(record({ handGood: 'smith_goblet', handStage: 'asked' })); expect(it.offers()[0]!.prompt).toContain('It belongs to Bram'); it.offers()[0]!.activate(); expect(it.calls.take).toHaveBeenCalledWith('smith_goblet');
+    it.set(record({ handGood: 'smith_goblet', handStage: 'taking' })); it.offers()[0]!.activate(); expect(it.calls.letGo).toHaveBeenCalled();
+    it.set(record({ carriedGoods: ['smith_goblet'], takenGoods: ['smith_goblet'], takenDays: [DAY] })); it.offers()[0]!.activate(); expect(it.calls.putBack).toHaveBeenCalledWith('smith_goblet');
+    it.set(record({ takenGoods: ['smith_goblet'], takenDays: [DAY] })); expect(it.offers()).toEqual([]);
+    it.set(record({ takenGoods: ['smith_goblet'], takenDays: [DAY - 1] })); expect(it.offers()).toHaveLength(1);
+  });
+  it('is drawn on its table until this player has it, and never in another room', () => {
+    const it = screen(record()), enqueue = vi.fn(), scene = { context: {} as never, cameraX: 0, cameraY: 0, scale: 1, picture: () => ({}) as never, enqueue, own: null }, ties = () => enqueue.mock.calls.map(([, , item]) => (item as { tie: string }).tie);
+    it.client.enqueue(view(), scene); expect(ties()).toHaveLength(law.goods.filter(one => one.space === good.space && one.inside === undefined).length); expect(ties()).toContain('town_good:smith_goblet');
+    enqueue.mockClear(); it.set(record({ carriedGoods: ['smith_goblet'] })); it.client.enqueue(view(), scene); expect(ties()).not.toContain('town_good:smith_goblet');
+    enqueue.mockClear(); it.client.enqueue(view({ spaceId: 0 }), scene); expect(ties().filter(tie => tie.startsWith('town_good:'))).toEqual([]);
+  });
+  it('tells once what has happened, and nothing about what was so before', () => {
+    const it = screen(record({ carriedGoods: ['smith_goblet'] })); it.client.update(view(), [], null); expect(it.tell).not.toHaveBeenCalled();
+    it.set(record({ handStage: 'warned' })); it.client.update(view(), [], null); it.client.update(view(), [], null); expect(it.tell).toHaveBeenCalledOnce(); expect(it.sound).toHaveBeenCalledExactlyOnceWith('seen');
+  });
+});
+
+describe('a guard', () => {
+  const held = record({ soughtStage: 'held', guard: EAST, soughtDueTick: 1_300n, carriedGoods: ['smith_goblet'] }), guard = { id: EAST, spaceId: space, x: beside.position.x, y: beside.position.y, displayName: 'Town Guard' }, guardAt = { x: beside.position.x + TILE, y: beside.position.y };
+  it('asks by itself, and again only when spoken to', () => {
+    const it = screen(held); it.client.update(view(), [guard], null); expect(it.window.isOpen).toBe(true); it.press('pay', 'choose'); expect(it.calls.settle).toHaveBeenCalledWith('pay');
+    it.window.close(); it.client.update(view(), [guard], null); it.client.update(view(), [guard], null); expect(it.window.isOpen).toBe(false);
+    it.offers(beside, view(), [guard])[0]!.activate(); expect(it.window.isOpen).toBe(true);
+    it.set(record()); it.client.update(view(), [guard], null); expect(it.window.isOpen).toBe(false);
+  });
+  it('has their question answered first, before any talk with them or with somebody nearer', () => {
+    const interactions = new WorldInteractionRegistry<typeof held, never>(), { client } = screen(held), talk = vi.fn(), at = beside.position;
+    interactions.register('talk', () => [{ kind: 'merchant', stableId: 'merchant:guard', ...guardAt, prompt: 'talk', activate: talk }, { kind: 'merchant', stableId: 'merchant:near', x: at.x, y: at.y, prompt: 'talk', activate: talk }]);
+    interactions.register('town-law', () => client.interactions(view(), beside, [{ ...guard, ...guardAt }]));
+    expect(interactions.resolve(held, at.x, at.y)?.prompt).toBe('[E] Answer Town Guard');
+  });
+  it('says the price of each answer as the world will take it', () => {
+    const worth = honestWorth(registry, good.item), notes = guardModel(law, held, view(), 'Town Guard').rows.map(({ note }) => note);
+    expect(notes[0]).toContain(`${Math.ceil(worth / 10)} bronze`); expect(notes[1]).toContain(`${worth * 2} bronze`); expect(notes[2]).toContain('2 minutes');
+    expect(guardModel(law, held, view({ purse: 0n }), 'Town Guard').rows.map(({ note }) => note.startsWith('Free'))).toEqual([true, true, true]);
+  });
+  it('lets the player know how long they still sit', () => { expect(screen(record({ soughtStage: 'sitting', soughtDueTick: 700n })).client.sitting(view())).toBe('Watch room. 30 seconds left'); expect(screen().client.sitting(view())).toBeNull(); });
+});
+
+describe('the one who buys at night', () => {
+  const buyer = { id: BUYER, spaceId: 0, x: 0, y: 0, displayName: 'Night Buyer' }, there = { position: { x: 0, y: 0 }, low: false }, night = view({ spaceId: 0, hour: 23 });
+  it('has no window by day', () => { const it = screen(record({ carriedGoods: ['smith_goblet'] })); it.offers(there, view({ spaceId: 0 }), [buyer])[0]!.activate(); expect(it.window.isOpen).toBe(false); expect(it.tell).toHaveBeenCalledOnce(); });
+  it('sells and keeps what is under the coat, and closes when one walks away', () => {
+    const it = screen(record({ carriedGoods: ['smith_goblet'] })); it.offers(there, night, [buyer])[0]!.activate(); expect(it.window.isOpen).toBe(true);
+    it.press('smith_goblet', 'sell'); expect(it.calls.sell).toHaveBeenCalledWith('smith_goblet'); it.press('smith_goblet', 'clear'); expect(it.calls.clear).toHaveBeenCalledWith('smith_goblet');
+    it.client.update(night, [buyer], there.position); expect(it.window.isOpen).toBe(true); it.client.update(night, [buyer], { x: 9 * TILE, y: 0 }); expect(it.window.isOpen).toBe(false);
+  });
+  it('knows about one kind only for whoever is trusted, and only in their hours', () => {
+    const fences = law.fences.map(fence => fence.trade === 'jewellery' ? { ...fence, npc: 'npc:willow_smith' as const } : fence), met = { ...registry, townLaws: new Map([[law.id, { ...law, fences }]]) }, late = { ...night, registry: met };
+    const smith = { id: BigInt(registry.npcs.get('npc:willow_smith')!.runtimeId), spaceId: 0, x: 0, y: 0, displayName: 'Bram' }, mine = { carriedGoods: ['smith_goblet', 'furnisher_clock'], trust: 1 };
+    expect(screen(record({ ...mine, trust: 0 })).offers(there, late, [smith])).toEqual([]); expect(screen(record(mine)).offers(there, { ...late, hour: 12 }, [smith])).toEqual([]);
+    const it = screen(record(mine)); it.offers(there, late, [smith])[0]!.activate(); expect(it.window.isOpen).toBe(true); it.client.update(late, [smith], there.position); expect(it.window.isOpen).toBe(true);
+    const { words, rows } = buyerModel(law, record(mine), night, 'Bram', { id: 'fence:jewellery', trade: 'jewellery' }), worthOf = (good: string) => honestWorth(registry, townGood(law, good)!.item);
+    expect(words).toContain('jewellery'); expect(rows.map(({ note }) => Number(/for (\d+)/u.exec(note)![1]))).toEqual([Math.floor(worthOf('smith_goblet') * .7), Math.floor(worthOf('furnisher_clock') * .35)]);
+  });
+  it('lets nobody keep a second thing on one day, or one they cannot pay', () => {
+    const shut = (more: Partial<TownRecord>, at = night) => buyerModel(law, record({ carriedGoods: ['smith_goblet'], ...more }), at, 'Night Buyer').rows[0]!.actions[1]!.shut;
+    expect([shut({}), shut({ clearedToday: 1 }), shut({ clearedToday: 1, day: DAY - 1 }), shut({}, { ...night, purse: 3n })]).toEqual([false, true, false, true]);
+  });
+});
+
+describe('a lock', () => {
+  const chest = law.locked.find(({ id }) => id === 'smith_chest')!, before = { position: { x: chest.x * TILE / 16, y: chest.y * TILE / 16 }, low: true }, offers = (it: ReturnType<typeof screen>, at: TownView, who = before) => it.client.interactions(at, who, []).filter(({ kind }) => kind === 'town_lock');
+  const working = (more: Partial<TownRecord> = {}): TownRecord => record({ handGood: chest.id, handStage: 'picking', handDueTick: 900n, ...more }), row = (more: Partial<TownLockRecord> = {}): TownLockRecord => ({ lock: chest.id, pin: 0, slips: 0, tries: 0, seed: 77, sinceTick: 0n, ...more }), tools = view({ carries: () => 2 });
+  it('is only tried without tools, and worked at with them, and only from the low walk', () => {
+    const it = screen(record()); expect(offers(it, tools, { ...before, low: false })).toEqual([]); offers(it, view())[0]!.activate(); expect(it.calls.begin).not.toHaveBeenCalled(); expect(it.tell).toHaveBeenCalledOnce();
+    offers(it, tools)[0]!.activate(); expect(it.calls.begin).toHaveBeenCalledWith(chest.id); it.set(record({ takenGoods: [chest.id], takenDays: [DAY] })); expect(offers(it, tools)).toEqual([]);
+  });
+  it('shows its window while one works at it, sounds for each pin, and lets go when the window is shut', () => {
+    const it = screen(working()); it.work(row()); it.client.update(tools, [], null); expect(it.lockWindow.isOpen).toBe(true); expect(it.shownLocks[0]).toMatchObject({ metal: 'brass', pins: 4, pin: 0 });
+    it.work(row({ pin: 1 })); it.client.update(tools, [], null); expect(it.sound).toHaveBeenLastCalledWith('set'); it.work(row({ pin: 1, slips: 1, tries: 1 })); it.client.update(tools, [], null); expect(it.sound).toHaveBeenLastCalledWith('slip');
+    it.work(row({ pin: 1, slips: 0, tries: 3 })); it.client.update(tools, [], null); expect(it.sound).toHaveBeenLastCalledWith('broken');
+    it.lockWindow.close(); it.client.update(tools, [], null); it.client.update(tools, [], null); expect(it.calls.letGo).toHaveBeenCalledOnce(); expect(it.lockWindow.isOpen).toBe(false);
+    it.set(record()); it.client.update(tools, [], null); it.set(working()); it.work(row({ seed: 78 })); it.client.update(tools, [], null); expect(it.lockWindow.isOpen).toBe(true);
+  });
+  it('of a chest in the wild is offered to whoever stands upright, and the chest stands open for the rest of the day', () => {
+    const wild = law.locked.find(({ loot }) => loot !== undefined)!, there = view({ spaceId: 0, carries: () => 2 }), upright = { position: { x: wild.x * TILE / 16, y: wild.y * TILE / 16 }, low: false }, enqueue = vi.fn(), pictures: string[] = [];
+    const it = screen(record()), scene = { context: {} as never, cameraX: 0, cameraY: 0, scale: 1, picture: (kind: string) => { if (kind.startsWith('wild_chest_')) pictures.push(kind); return {} as never; }, enqueue, own: null };
+    expect(offers(it, there, upright)[0]!.prompt).toBe(`[E] Pick the lock of the ${wild.name.toLowerCase()}`); it.client.enqueue(there, scene); expect(pictures).toHaveLength(law.locked.filter(({ loot }) => loot !== undefined).length); expect(pictures.every(kind => kind.endsWith('_shut'))).toBe(true);
+    it.set(record({ handGood: wild.id, handStage: 'easing' })); it.client.update(there, [], null); it.set(record({ takenGoods: [wild.id], takenDays: [DAY] })); it.client.update(there, [], null); expect(it.tell.mock.lastCall![0]).toContain('is open'); expect(it.sound).toHaveBeenLastCalledWith('open');
+    expect(offers(it, there, upright)).toEqual([]); pictures.length = 0; it.client.enqueue(there, scene); expect(pictures).toContain(`wild_chest_${wild.lock}_open`);
+  });
+  it('says what was in it', () => { const it = screen(working()); it.work(row()); it.client.update(tools, [], null); it.set(record({ carriedGoods: ['smith_ring'], takenGoods: [chest.id, 'smith_ring'], takenDays: [DAY, DAY] })); it.work(row({ lock: '' })); it.client.update(tools, [], null); expect(it.tell.mock.lastCall![0]).toContain('ruby ring'); expect(it.lockWindow.isOpen).toBe(false); });
+  it('is held with a key that is not a press on a button', () => {
+    const window = { press: vi.fn(), release: vi.fn(), root: { focus: { current: { id: 'lock.field' } } } };
+    expect(lockKeys(window, { type: 'keydown', code: 'Space', repeat: false })).toBe(true); expect(lockKeys(window, { type: 'keydown', code: 'Space', repeat: true })).toBe(true); expect(lockKeys(window, { type: 'keyup', code: 'Space', repeat: false })).toBe(true); expect([window.press.mock.calls.length, window.release.mock.calls.length]).toEqual([1, 1]);
+    window.root.focus.current.id = 'lock.ease'; expect(lockKeys(window, { type: 'keydown', code: 'Space', repeat: false })).toBe(false); expect(lockKeys(window, { type: 'keydown', code: 'KeyW', repeat: false })).toBe(false);
+  });
+});
+
+it('knows which shop asks more now', () => {
+  const it = screen(record({ keeper: 'npc:willow_smith', settledUntil: MICROS + 1n })), of = (npc: string) => it.client.dearer(view(), BigInt(registry.npcs.get(npc as never)!.runtimeId));
+  expect([of('npc:willow_smith'), of('npc:willow_storekeeper')]).toEqual([law.memory.dearerPermille, 0]);
+});

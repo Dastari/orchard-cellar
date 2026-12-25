@@ -86,7 +86,7 @@ describe('NPC/dialogue/quest content definitions', () => {
     expect(bootstrapNpcDefinitions().filter((npc) => npc.outfit !== undefined).map(({ id, runtimeId }) => `${id.slice(4)} ${runtimeId}`).sort()).toEqual([
       'camp_cook 4294966811', 'camp_guard 4294966812', 'camp_smith 4294966803', 'cartographer 4294966808',
       'ferryman 4294966800', 'guard_captain 4294966814', 'marsh_herbalist 4294966805', 'mountain_guide 4294966801',
-      'pass_keeper 4294966806', 'pedlar 4294966804', 'post_archer 4294966813', 'shepherd 4294966807',
+      'pass_keeper 4294966806', 'pedlar 4294966804', 'post_archer 4294966813', 'quay_night_buyer 4294966903', 'shepherd 4294966807',
       'stable_keeper 4294966809', 'town_guard_east 4294966815', 'town_guard_west 4294966816', 'trapper 4294966802',
       'wreck_salvager 4294966810',
     ]);

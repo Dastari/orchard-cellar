@@ -108,6 +108,7 @@
     "./station-fire": "./src/station-fire.ts",
     "./climb": "./src/climb.ts",
     "./climbing-rope": "./src/climbing-rope.ts",
+    "./town-law": "./src/town-law.ts",
     "./climbing-strength": "./src/climbing-strength.ts",
     "./movement": "./src/movement.ts",
     "./boats": "./src/boats.ts",

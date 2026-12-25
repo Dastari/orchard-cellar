@@ -98,6 +98,8 @@ import { delve_find, delve_member, delve_run_state, delveAway, delveExitRows, de
 import { delvePace, delveStands, delveTakes, endDelveFight, stepDelveMoves } from './delve-guardian.js';
 import { delve_essence, enterPortal as enterDoor, findDelveEssence, interruptTravel, isResting, noteFight, ownTravelRow, ownTravelSnapshot, memory_mark, player_lodestone, player_travel, stepTravel, takeDelveEssence, touchLodestone as touchStone, travel_cast, travel_passage, travel_portal, travelReady } from './travel.js';
 import { tendMemoryStone as tendStone } from './memory-stones.js';
+import { askForGood, clearGood, letGoOfGood, ownTownLawRow, ownTownLawRows, putGoodBack, sellGood, settleWithGuard, takeGood, tickTownLaw, town_guard, town_hand, town_name, town_sold, town_sought, town_taken, townDearer, type TownServices } from './town-law.js';
+import { beginLock, easeLock, ownTownLockRow, ownTownLockRows, setPin, town_lock } from './town-locks.js';
 import { clothes_dye, dyeClothes as dyeWorn, dyesOf, type DyeServices } from './dyeing.js';
 import { climbing_rope, hangRope, ropeSteps, takeRope, type RopeServices } from './climbing-rope.js';
 import { oreGroundOpen } from './content/ore-ground.js';
@@ -470,6 +472,7 @@ import {
   climbTicks,
   climbHungerCenti,
   climbingBalance,
+  townPrices,
   climbOutcome,
   climbOutcomeTicks,
   climbStepCostCenti,
@@ -4105,6 +4108,7 @@ const spacetimedb = schema({
   world_item,
   magic_cast, spell_book, magic_practice, character_spell, player_grimoire, bookbinding_job, spell_trail_secret, spell_page_spot, spell_state, player_cover, npc_doubt, enemy_alarm, enemy_fight, enemy_patch,
   player_lodestone, player_travel, memory_mark, travel_cast, travel_passage, travel_portal, delve_essence, climbing_rope, spyglass_look, clothes_dye,
+  town_taken, town_hand, town_name, town_sought, town_guard, town_lock, town_sold,
   world_projectile,
   projectile_charge,
   world_combat_target,
@@ -9836,6 +9840,18 @@ export const ownRoomsSeen = spacetimedb.view(
 export const ownSeaKnown = spacetimedb.view(
   { name: 'own_sea_known', public: true }, t.array(ownSeaKnownRow),
   (view) => ownSeaKnownRows(view as unknown as WorldReducerContext),
+);
+
+/** What the caller carries under the coat, and what the town thinks of them. */
+export const ownTownLaw = spacetimedb.view(
+  { name: 'own_town_law', public: true }, t.array(ownTownLawRow),
+  (view) => ownTownLawRows(view as unknown as WorldReducerContext),
+);
+
+/** The lock the caller works at. */
+export const ownTownLock = spacetimedb.view(
+  { name: 'own_town_lock', public: true }, t.array(ownTownLockRow),
+  (view) => ownTownLockRows(view as unknown as WorldReducerContext),
 );
 
 /** In which stage each quest is, and the road there. */
@@ -24899,10 +24915,10 @@ function merchantCartLines(itemKinds: readonly string[], quantities: readonly nu
   return itemKinds.map((itemKind, index) => ({ itemKind, quantity: quantities[index] ?? 0 }));
 }
 
-function merchantContent(ctx: WorldReducerContext): MerchantContentResolver {
+function merchantContent(ctx: WorldReducerContext, dearer = 0): MerchantContentResolver {
   const registry = contentRegistry(ctx);
   return {
-    economyFor: (itemKind) => runtimeItemEconomy(registry, itemKind),
+    economyFor: (itemKind) => townPrices(runtimeItemEconomy(registry, itemKind), dearer),
     maxStackFor: (itemKind) => runtimeMaxStack(registry, itemKind),
     initialDurabilityFor: (itemKind) => runtimeDurabilityDefinition(registry, itemKind)?.maximum ?? null,
     hasTag: (itemKind, tag) => runtimeItemHasTag(registry, itemKind, tag),
@@ -24982,7 +24998,7 @@ function purchaseMerchantCart(ctx: WorldReducerContext, lines: readonly Merchant
     }
   }
   const inventory = loadPlayerInventory(ctx, ctx.sender);
-  const planned = planMerchantPurchase(inventory.containers, lines, [...stockedItems], memberContent(registry, merchantContent(ctx), active.npcId, buyer.rank));
+  const planned = planMerchantPurchase(inventory.containers, lines, [...stockedItems], memberContent(registry, merchantContent(ctx, townDearer(ctx, registry, active.npcId)), active.npcId, buyer.rank));
   if (!planned.ok) throw new SenderError(planned.code);
   const homesteadGrantLines = lines.filter((line) => (
     runtimeItemPurchaseGrant(registry, line.itemKind) === 'homestead_claim'
@@ -25034,13 +25050,13 @@ function sellMerchantCartTransaction(ctx: WorldReducerContext, lines: readonly M
   const wallet = ctx.db.player_wallet.identity.find(ctx.sender);
   if (wallet === null) throw new SenderError('wallet_not_ready');
   const home = homesteadForOwner(ctx, ctx.sender);
-  const registry = contentRegistry(ctx);
+  const registry = contentRegistry(ctx), dearer = townDearer(ctx, registry, active.npcId);
   const estateVintageRank = home === null ? 0 : homesteadUpgradeRank(ctx, home.spaceId, 'vintage');
   // The cart checked that every line can be sold. What it pays depends on the player's cellar and on how full the shops are.
   const account = accountOf(ctx.sender);
   countSparedGoods(ctx, registry, account);
   const plainPrice = (itemKind: string): number => {
-    const basePrice = runtimeItemEconomy(registry, itemKind)?.sellPriceBronze;
+    const basePrice = townPrices(runtimeItemEconomy(registry, itemKind), dearer)?.sellPriceBronze;
     if (basePrice === undefined) throw new SenderError('item_not_sellable');
     if (runtimeItemSalePremium(registry, itemKind) !== 'estate_vintage') return basePrice;
     const fermentationTicks = [...registry.processes.values()].find((process) => (
@@ -31867,7 +31883,7 @@ export const stepWorld = spacetimedb.reducer(
       },
     );
     const climates = new Map<number, ResidentLocation>();
-    const residents = tickResidentEconomy(ctx, activeContentRegistry, authorityTick, calendarTick, (space, definitionId) => {
+    const groundOfPeople = (space: number, definitionId: string): CollisionMap | null => {
       if (space === TOPSIDE_SPACE_ID && !tickLiveMapRuntime) return null;
       let map = residentMaps.get(space);
       if (!map) {
@@ -31898,7 +31914,8 @@ export const stepWorld = spacetimedb.reducer(
         residentMaps.set(space, map);
       }
       return runtimeActorCollision(activeContentRegistry, map, { kind: 'definition', definitionId }, authorityTick);
-    }, row => {
+    };
+    const residents = tickResidentEconomy(ctx, activeContentRegistry, authorityTick, calendarTick, groundOfPeople, row => {
       updateWorldNpc(ctx, { ...row, chunkX: chunkAt(row.x), chunkY: chunkAt(row.y) });
       recordTickRowTouch(updateCounters, 'npcUpdates');
       updateCounters.nonWildlifeNpcUpdates += 1;
@@ -31936,6 +31953,10 @@ export const stepWorld = spacetimedb.reducer(
       },
     );
     tickSupper(ctx, activeContentRegistry, authorityTick, calendarTick);
+    const townPeople = tickTownLaw(ctx, townServices, { tick: authorityTick, calendarTick, players: outdoorPlayers, watch, ground: groundOfPeople, write: npc => {
+      updateWorldNpc(ctx, npc);
+      recordTickRowTouch(updateCounters, 'npcUpdates');
+    } });
     if (tickLiveMapRuntime !== null && rescuedTopsideAnimalsKey !== tickLiveMapRuntime.key) {
       const rescueExcluded = new Set<bigint>(residents);
       for (const id of additional.owned) rescueExcluded.add(id);
@@ -32064,7 +32085,7 @@ export const stepWorld = spacetimedb.reducer(
       }
     }
     for (const snapshotNpc of occupiedNpcs) {
-      if (residents.has(snapshotNpc.id) || additional.owned.has(snapshotNpc.id) || snapshotNpc.kind === SERPENT) continue;
+      if (residents.has(snapshotNpc.id) || additional.owned.has(snapshotNpc.id) || townPeople.has(snapshotNpc.id) || snapshotNpc.kind === SERPENT) continue;
       const currentNpc = ctx.db.world_npc.id.find(snapshotNpc.id);
       if (currentNpc === null) continue;
       const npc = currentNpc.residentAction || currentNpc.residentMood
@@ -32942,6 +32963,46 @@ export const takeClimbingRope = spacetimedb.reducer({ rope: t.u64() }, (ctx, { r
   requirePersistentInventoryAvailable(ctx, ctx.sender);
   takeRope(ctx, ropeServices, rope);
 });
+const townServices: TownServices = {
+  registry: contentRegistry,
+  calendarTick: ctx => cropCalendarTick(ctx),
+  requireReady: (ctx, position) => {
+    requireCombatActionReady(ctx, position.identity, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n);
+    if (mountedNpcFor(ctx, ctx.sender) !== null) throw new SenderError('mounted_action_forbidden');
+    if (protectedInScene(ctx, questServices, ctx.sender, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n)) throw new SenderError('player_unavailable');
+  },
+  busyHands: (ctx, identity) => handsOccupiedFor(ctx, identity),
+  teleport: teleportPlayer,
+  give: (ctx, itemKind) => insertPlayerCarriedItem(ctx, itemKind, 1),
+  has: (ctx, itemKind) => hotbarAndBackpackCells(ctx, ctx.sender).some(cell => cell.itemKind === itemKind && cell.quantity > 0),
+  spend: (ctx, itemKind) => removePlayerCarriedItem(ctx, itemKind, 1),
+  find: (ctx, identity, lootId) => {
+    const position = ctx.db.player_position.identity.find(identity), tick = ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n;
+    if (position === null) return;
+    for (const { itemKind, quantity } of rollLoot(contentRegistry(ctx).loots, { lootId, seedParts: [lootId, identity.toHexString(), tick] }).drops) dropWorldItemStack(ctx, {
+      spaceId: position.spaceId, x: position.x, y: position.y, itemKind, quantity, durability: 0, droppedAtTick: tick, reservedFor: identity, reservedUntilTick: tick + MINING_DROP_RESERVATION_TICKS,
+    });
+  },
+  earned: (ctx, bronze) => { recordPlayerStatistic(ctx, ctx.sender, 'bronze_earned', bronze, ctx.db.world_clock.id.find(0)?.authorityTick ?? 0n); },
+  // Nobody is trusted yet. What raises it comes later, and is asked here.
+  trust: () => 0,
+};
+/** Everything a player does with the things of a town goes through these. */
+const inTown = (ctx: WorldReducerContext): void => {
+  requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));
+  requirePersistentInventoryAvailable(ctx, ctx.sender);
+};
+export const askForTownGood = spacetimedb.reducer({ good: t.string() }, (ctx, { good }) => { inTown(ctx); askForGood(ctx, townServices, good); });
+export const takeTownGood = spacetimedb.reducer({ good: t.string() }, (ctx, { good }) => { inTown(ctx); takeGood(ctx, townServices, good); });
+export const letGoOfTownGood = spacetimedb.reducer({}, ctx => { inTown(ctx); letGoOfGood(ctx); });
+export const putTownGoodBack = spacetimedb.reducer({ good: t.string() }, (ctx, { good }) => { inTown(ctx); putGoodBack(ctx, townServices, good); });
+export const settleWithTownGuard = spacetimedb.reducer({ way: t.string() }, (ctx, { way }) => { inTown(ctx); settleWithGuard(ctx, townServices, way); });
+export const sellTownGood = spacetimedb.reducer({ good: t.string() }, (ctx, { good }) => { inTown(ctx); sellGood(ctx, townServices, good); });
+export const beginTownLock = spacetimedb.reducer({ lock: t.string() }, (ctx, { lock }) => { inTown(ctx); beginLock(ctx, townServices, lock); });
+/** `heldMs` says how long the pin was held. The world works out from it whether the pin stays. */
+export const setTownPin = spacetimedb.reducer({ heldMs: t.u32() }, (ctx, { heldMs }) => { inTown(ctx); setPin(ctx, townServices, heldMs); });
+export const easeTownLock = spacetimedb.reducer({}, ctx => { inTown(ctx); easeLock(ctx, townServices); });
+export const clearTownGood = spacetimedb.reducer({ good: t.string() }, (ctx, { good }) => { inTown(ctx); clearGood(ctx, townServices, good); });
 /** Reads the treasure map in the hand: the first time it gets its cross, beside the cross it is dug up. */
 export const useTreasureMap = spacetimedb.reducer({}, (ctx) => {
   requireAuthorizedSender(ctx.senderAuth.jwt, ctx.db.membership.identity.find(accountOf(ctx.sender)));

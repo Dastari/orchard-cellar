@@ -16295,6 +16295,145 @@
     ]
   },
   {
+    "id": "space:willow_watch_room",
+    "kind": "space",
+    "schemaVersion": 1,
+    "spaceId": 65490,
+    "name": "Watch Room",
+    "sizeTiles": 16,
+    "generator": "room_plan",
+    "environment": "indoor",
+    "ambient": {
+      "r": 150,
+      "g": 150,
+      "b": 160
+    },
+    "weather": false,
+    "audioBed": "homestead",
+    "roomPlan": {
+      "night": [
+        60,
+        62,
+        92
+      ],
+      "arrival": [
+        7,
+        9
+      ],
+      "exit": [
+        7,
+        10
+      ],
+      "rooms": [
+        {
+          "id": "watch",
+          "shapes": [
+            [
+              72,
+              80,
+              184,
+              160
+            ]
+          ],
+          "height": 46,
+          "wall": "hut_boards",
+          "floor": "hut_planks",
+          "inlays": [
+            {
+              "look": "rope_mat",
+              "shape": [
+                104,
+                138,
+                136,
+                156
+              ]
+            }
+          ]
+        }
+      ],
+      "doors": [
+        {
+          "bounds": [
+            108,
+            160,
+            132,
+            176
+          ],
+          "floor": "hut_planks"
+        }
+      ],
+      "things": [
+        {
+          "object": "object:furniture_shore_bed",
+          "at": [
+            88,
+            112
+          ]
+        },
+        {
+          "object": "object:furniture_shore_window",
+          "at": [
+            128,
+            81
+          ],
+          "up": 18
+        },
+        {
+          "object": "object:furniture_shore_stool",
+          "at": [
+            152,
+            112
+          ]
+        },
+        {
+          "object": "object:furniture_shore_stove",
+          "at": [
+            170,
+            92
+          ]
+        },
+        {
+          "object": "object:furniture_shore_pots",
+          "at": [
+            166,
+            150
+          ]
+        }
+      ],
+      "lamps": [
+        {
+          "at": [
+            170,
+            88
+          ],
+          "radius": 72,
+          "light": "fire",
+          "strength": 1000
+        },
+        {
+          "at": [
+            128,
+            64
+          ],
+          "radius": 72,
+          "light": "day",
+          "strength": 900,
+          "when": "day"
+        },
+        {
+          "at": [
+            128,
+            120
+          ],
+          "radius": 80,
+          "light": "day",
+          "strength": 520,
+          "when": "day"
+        }
+      ]
+    }
+  },
+  {
     "id": "space:wood_lodge",
     "kind": "space",
     "schemaVersion": 1,

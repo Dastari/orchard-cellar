@@ -18,6 +18,11 @@ const SCENERY_LAMP_ASSETS:ReadonlySet<string>=new Set(['prop_village_lamp_quay',
  'building_ashguard_hall','prop_ashguard_notices','prop_ashguard_brazier','prop_ashguard_lantern','prop_ashguard_ring_1','prop_ashguard_ring_8',
  'building_sunken_court','prop_sunken_court_lamp','prop_sunken_court_candles',
  'building_wood_lodge','building_wood_lodge_lookout',
+ 'prop_fortress_wall_pier_lamp','prop_fortress_tower_round','prop_fortress_tower_cone','prop_fortress_tower_slim','prop_fortress_tower_wide','prop_fortress_tower_square',
+ 'prop_fortress_tower_square_cap','prop_fortress_gatehouse','prop_fortress_gate','prop_fortress_gate_shut','prop_fortress_gate_side','prop_fortress_walk_gate',
+ 'prop_fortress_wall_window','prop_fortress_wall_light','prop_palace_wall_pier_lamp','prop_palace_tower_round','prop_palace_tower_cone','prop_palace_tower_slim',
+ 'prop_palace_tower_wide','prop_palace_tower_square','prop_palace_tower_square_cap','prop_palace_gatehouse','prop_palace_gate','prop_palace_gate_shut',
+ 'prop_palace_gate_side','prop_palace_walk_gate','prop_palace_wall_window','prop_palace_wall_light',
  'prop_bridge_lantern_far','prop_bridge_lantern_near','prop_bridge_lantern_side']);
 /** True for map art with a `base` and an `on` drawing that the time of day chooses between. */
 export const isClockLampAsset=(assetName:string):boolean=>assetName===STREETLAMP_ASSET||SCENERY_LAMP_ASSETS.has(assetName);
