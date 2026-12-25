@@ -1,6 +1,7 @@
 import type { WeaponBlow } from './blows.js';
 import type { ContentRegistry } from './content/registry.js';
-import type { SpecialBlow, WeaponKindContentDefinition, WeaponBlows, WeaponDraw, ShieldGuard } from './content/weapon-kind-definition.js';
+import type { BowVolley } from './combat-skills.js';
+import type { DrawSpecial, SpecialBlow, WeaponKindContentDefinition, WeaponBlows, WeaponDraw, ShieldGuard } from './content/weapon-kind-definition.js';
 
 /** What the game asks about a weapon in the hand or a shield on the arm. Item kinds are written without `item:`, as everywhere. */
 export function weaponKindOf(registry: ContentRegistry, itemKind: string): WeaponKindContentDefinition | null {
@@ -23,4 +24,11 @@ export function parseBlowAction(actionKind: string): { readonly move: SeenMove; 
 /** The blow behind an action. `shieldKind`: what is on the other arm. */
 export function seenBlow(registry: ContentRegistry, move: SeenMove, weaponKind: string, shieldKind: string): WeaponBlow | SpecialBlow | null {
   return move === 'push' ? shieldGuard(registry, shieldKind)?.push ?? null : weaponBlows(registry, weaponKind)?.[move] ?? null;
+}
+
+/** The arrows of a special shot, the middle one first. Without enough of them it is a plain one. */
+export function specialVolley(special: DrawSpecial, ammunition: number): BowVolley {
+  const { count, degrees, outerDamage } = special.volley ?? { count: 1, degrees: 0, outerDamage: 100 }, shots = ammunition >= count ? count : 1;
+  return { kind: shots > 1 ? 'multishot' : 'single', ammunition: shots, vigourPercent: special.cost,
+    arrows: Array.from({ length: shots }, (_, index) => ({ angleDegrees: Math.ceil(index / 2) * (index % 2 === 1 ? -degrees : degrees) + 0, damagePercent: index === 0 ? 100 : outerDamage, conjured: false })) };
 }

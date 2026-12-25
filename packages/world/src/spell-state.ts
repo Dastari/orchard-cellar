@@ -6,7 +6,9 @@ import type { WorldReducerContext as Context } from './index.js';
  * One row per subject and kind, public, so that every viewer sees it without following the cast that made it. A new
  * one takes the place of the old. The painter of a kind is in the engine's `SPELL_STATE_EFFECTS`.
  */
-export const SPELL_STATE_KINDS = ['wet', 'slowed', 'mending', 'fed', 'held', 'felled', 'warded', 'moonlit', 'ice'] as const;
+export const SPELL_STATE_KINDS = ['wet', 'slowed', 'mending', 'fed', 'held', 'felled', 'warded', 'moonlit', 'ice',
+  // A hard blow: it reels for a moment (blow-state.ts).
+  'staggered'] as const;
 export type SpellStateKind = typeof SPELL_STATE_KINDS[number];
 export const spell_state = table(
   {
@@ -49,8 +51,8 @@ export function endSpellStates(db: Db, tick: bigint): void {
   for (const row of [...db.spell_state.iter()]) if (row.until <= tick) db.spell_state.id.delete(row.id);
 }
 
-/** Roots (`held`) or a fall (`felled`) keep an enemy where it is: it neither walks nor begins an attack. */
-export const enemyHeld = (db: Db, npcId: bigint, tick: bigint): boolean => (['held', 'felled'] as const).some(kind => spellState(db, npcSubject(npcId), kind, tick) !== null);
+/** Roots (`held`), a fall (`felled`) or a hard blow (`staggered`) keep an enemy where it is: it neither walks nor begins an attack. */
+export const enemyHeld = (db: Db, npcId: bigint, tick: bigint): boolean => (['held', 'felled', 'staggered'] as const).some(kind => spellState(db, npcSubject(npcId), kind, tick) !== null);
 /** Takes from a blow what the ward of this player still holds; the answer is what comes through. */
 export function throughWard(db: Db, identity: Context['sender'], damageCenti: number, tick: bigint): number {
   const ward = damageCenti > 0 ? spellState(db, playerSubject(identity), 'warded', tick) : null;

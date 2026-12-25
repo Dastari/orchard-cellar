@@ -69,20 +69,21 @@ export function closestCombatPointOnSegment(point:CombatPoint,from:CombatPoint,t
 export function dodgeInvulnerable(startedTick:bigint,tick:bigint):boolean {
   return tick>=startedTick&&tick<startedTick+BigInt(DODGE.invulnerableTicks);
 }
-/** Frontal120° cone, using the source of the incoming hit, never screen projection. */
-export function frontalBlockApplies(defender:CombatPoint,facing:CombatPoint,source:CombatPoint):boolean {
+/** The covered side is 120° wide unless the shield says otherwise. Uses the source of the incoming hit, never screen projection. */
+export function frontalBlockApplies(defender:CombatPoint,facing:CombatPoint,source:CombatPoint,degrees=120):boolean {
   const dx=source.x-defender.x,dy=source.y-defender.y;
   const denominator=Math.hypot(dx,dy)*Math.hypot(facing.x,facing.y);
-  return denominator>0&&(dx*facing.x+dy*facing.y)/denominator>=0.5;
+  return denominator>0&&(dx*facing.x+dy*facing.y)/denominator>=Math.cos(degrees*Math.PI/360)-1e-9;
 }
-export function resolveHeldBlock(vigourCenti:number,rawDamageCenti:number,mitigatedDamageCenti:number):{
+/** `through`: what still comes through, in percent of the usual share. */
+export function resolveHeldBlock(vigourCenti:number,rawDamageCenti:number,mitigatedDamageCenti:number,through=100):{
   readonly vigourCenti:number;readonly damageCenti:number;readonly guardBroken:boolean;
 } {
   if(![vigourCenti,rawDamageCenti,mitigatedDamageCenti].every(value=>Number.isSafeInteger(value)&&value>=0))throw new Error('invalid_block_vitals');
   const cost=BLOCK.hitBaseCostCenti+Math.floor(rawDamageCenti*BLOCK.hitCostBasisPoints/10000);
   const guardBroken=vigourCenti<cost;
   return {vigourCenti:Math.max(0,vigourCenti-cost),guardBroken,
-    damageCenti:guardBroken?mitigatedDamageCenti:Math.min(mitigatedDamageCenti,Math.max(100,Math.floor(mitigatedDamageCenti*BLOCK.damageBasisPoints/10000)))};
+    damageCenti:guardBroken?mitigatedDamageCenti:Math.min(mitigatedDamageCenti,Math.max(100,Math.floor(mitigatedDamageCenti*BLOCK.damageBasisPoints*through/1000000)))};
 }
 
 

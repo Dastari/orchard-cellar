@@ -13,7 +13,7 @@ const TAKE_TICKS = .1 * AUTHORITY_HZ, PUT_TICKS = .16 * AUTHORITY_HZ;
 const LONGEST_DRAW_TICKS = 30 * AUTHORITY_HZ;
 /** Somebody comes into view: an older draw than this is over. */
 const FRESH_TICKS = AUTHORITY_HZ;
-const USE = /^(swing_|water$|fish_|ranged_weapon$)/;
+const USE = /^(swing_|blow_|water$|fish_|ranged_weapon$)/;
 export function isUse(actionKind: string): boolean { return USE.test(actionKind); }
 
 export interface HoldingInput {

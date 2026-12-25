@@ -1,3 +1,5 @@
+import { SPARK_MS } from '@orchard/engine/blow-trail';
+import { drawHitSparks } from './blow-trails.js';
 import { drawTuckedResident, drawWorldResident, npcLook, residentActivity, residentPillow } from './gameplay-residents.js';
 import { interpolateFixedPosition } from './overworld-prediction.js';
 import {authoredNpcArt} from '@orchard/engine/authored-npc-art';
@@ -11,6 +13,9 @@ import { worldPointVisible } from '@orchard/engine/camera';
 import { readReducedFlashes } from '@orchard/ui';
 import { drawShip, shipArtOf } from './ship-view.js';
 import type { GameplayPainterInputs } from './gameplay-painter-inputs.js';
+
+/** Whoever is hit shakes so long, and the sparks fly at this height above the feet. */
+const NPC_HIT_SHAKE_MS = 160, HIT_HEIGHT = 9;
 
 type Inputs = Pick<GameplayPainterInputs,
   'debugEntitiesHidden' | 'snapshot' | 'npcDisplay' | 'previousNpcDisplay' | 'alpha' | 'renderStarted' | 'npcHitFeedback' |
@@ -70,6 +75,8 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
       ? Math.sin(hitProgress * Math.PI) * 3
       : 0;
     const y = baseY - hitHop;
+    // Whoever is hit shakes for a moment.
+    const hitShake = hitAge < NPC_HIT_SHAKE_MS && !reducedMotionPreference.matches ? (Math.floor(hitAge / 35) % 2 === 0 ? 1 : -1) * (hitAge < 70 ? 1.5 : .5) : 0;
     if (!worldPointVisible(x, y, visible)) continue;
     const facing = (display?.facing ?? npc.facing) as Direction;
     const questMarker = questMarkerForNpc(snapshot, npc.id);
@@ -157,10 +164,13 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
       enqueueWorldDepth(x, y, {
         footY: y,
         tie: `rogue-enemy:${npc.id}`,
-        draw: () => drawOverworldRogueEnemy(
-          context, art, npc.kind, activity, x, y, facing, npc.moving,
-          animationFrame, cameraX, cameraY, scale, hitActive,
-        ),
+        draw: () => {
+          drawOverworldRogueEnemy(
+            context, art, npc.kind, activity, x + hitShake, y, facing, npc.moving,
+            animationFrame, cameraX, cameraY, scale, hitActive,
+          );
+          if (hitAge < SPARK_MS) drawHitSparks(context, Number(npc.id % 97n), hitAge, false, x, y - HIT_HEIGHT, cameraX, cameraY, scale);
+        },
       }, baseY, 'south', baseY, rogueEnemyShadowBody(art, npc.kind, facing));
       continue;
     }
@@ -191,14 +201,15 @@ function buildEnqueueGameplayNpcs(input: Inputs): void {
     const drawWildlifeActor = (): void => {
       drawWildlifeHitFlash(context, () => hitAge < NPC_HIT_FLASH_MS && !reducedMotionPreference.matches && !readReducedFlashes(), () => {
       if (horseAdapter) drawOverworldHorse(
-        context, art, x, y, facing, moving, animationFrame,
+        context, art, x + hitShake, y, facing, moving, animationFrame,
         cameraX, cameraY, scale, false, undefined, profile?.variant ?? 0, npc.wanderDirection,
       );
       else drawAuthoredOverworldWildlife(
         context, art, presentation!, profile?.variant ?? 0, npc.wanderDirection,
-        x, y, facing, moving, animationFrame, cameraX, cameraY, scale, inWater, hitAge,
+        x + hitShake, y, facing, moving, animationFrame, cameraX, cameraY, scale, inWater, hitAge,
       );
       });
+      if (hitAge < SPARK_MS) drawHitSparks(context, Number(npc.id % 97n), hitAge, false, x, y - HIT_HEIGHT, cameraX, cameraY, scale);
     };
     enqueueWorldDepth(x, y, {
       footY: y,

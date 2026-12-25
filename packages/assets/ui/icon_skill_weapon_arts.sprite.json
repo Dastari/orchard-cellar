@@ -1,0 +1,80 @@
+{
+  "name": "icon_skill_weapon_arts",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "0000000010000000",
+        "0000022202213000",
+        "0031200000044400",
+        "0014543333467400",
+        "032345433387930a",
+        "0000456408b8400a",
+        "0333045c488833da",
+        "02330ecf64g8333a",
+        "003303e7564033da",
+        "hh0000ij756444da",
+        "h0000ij0075kkldh",
+        "0000ij3004mn4dhh",
+        "000ijl333mm4o4hh",
+        "00pjpdlll4dd4n40",
+        "3pjp3qqdddq3040h",
+        "3pp3333333333000"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#94583a",
+    "1": "#fff0c8",
+    "2": "#e0b07a",
+    "3": "#c0844c",
+    "4": "#0a0a18",
+    "5": "#b4cbe2",
+    "6": "#ffffff",
+    "7": "#50669a",
+    "8": "#2a0a18",
+    "9": "#7f9ac4",
+    "a": "#3c2028",
+    "b": "#981c36",
+    "c": "#ffdc5a",
+    "d": "#c98f5e",
+    "e": "#e6b972",
+    "f": "#fffbe6",
+    "g": "#d03038",
+    "h": "#673a30",
+    "i": "#f2b474",
+    "j": "#a8522f",
+    "k": "#ffce40",
+    "l": "#6b4a3c",
+    "m": "#cc660e",
+    "n": "#fff09a",
+    "o": "#d27e42",
+    "p": "#1a0818",
+    "q": "#ffe0a4"
+  },
+  "sourcePaletteMode": "exact",
+  "approved": true,
+  "importedFrom": "icon_skill_weapon_arts.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_skill_weapon_arts.hd2.png",
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "ui.skill",
+    "skill.weapon_arts",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

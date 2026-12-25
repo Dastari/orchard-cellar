@@ -22,6 +22,8 @@ export interface CombatSkillEffects {
   readonly multishot: boolean;
   readonly perfectVolley: boolean;
   readonly bladeRhythm: boolean;
+  /** Weapon Arts: the special blow of every weapon kind, the special shot of every bow and the push with a shield. */
+  readonly weaponArts: boolean;
 }
 
 /** Skill effects follow authored capabilities, so a renamed node keeps its rule. */
@@ -34,7 +36,7 @@ export function combatSkillEffects(
     powerSwing: rank('combat_power_swing') > 0, shieldDiscipline: rank('combat_shield_discipline') > 0,
     guardRecovery: rank('combat_guard_recovery'), piercingShot: rank('combat_piercing_shot') > 0,
     multishot: rank('combat_multishot') > 0, perfectVolley: rank('combat_perfect_volley') > 0,
-    bladeRhythm: rank('combat_blade_rhythm') > 0,
+    bladeRhythm: rank('combat_blade_rhythm') > 0, weaponArts: rank('combat_weapon_arts') > 0,
   };
 }
 

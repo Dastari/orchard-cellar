@@ -954,7 +954,12 @@
         "shot": "triple",
         "name": "Triple Shot",
         "description": "Three arrows at once in a fan. The outer ones hit more softly, and each one is used up.",
-        "cost": 150
+        "cost": 150,
+        "volley": {
+          "count": 3,
+          "degrees": 8,
+          "outerDamage": 50
+        }
       }
     }
   },
@@ -972,7 +977,12 @@
         "shot": "triple",
         "name": "Triple Shot",
         "description": "Three arrows at once in a fan. The outer ones hit more softly, and each one is used up.",
-        "cost": 150
+        "cost": 150,
+        "volley": {
+          "count": 3,
+          "degrees": 8,
+          "outerDamage": 50
+        }
       }
     }
   },
@@ -1008,7 +1018,8 @@
         "shot": "push",
         "name": "Heavy Bolt",
         "description": "The bolt throws the enemy far back.",
-        "cost": 150
+        "cost": 150,
+        "push": 22
       }
     }
   },
@@ -1017,7 +1028,7 @@
     "kind": "weapon_kind",
     "schemaVersion": 1,
     "name": "Throwing Knives",
-    "hands": 2,
+    "hands": 1,
     "note": "Out of the hand in a moment. Short of range and light of weight.",
     "draw": {
       "drawMs": 320,
@@ -1027,7 +1038,12 @@
         "shot": "fan",
         "name": "Fan of Knives",
         "description": "Three knives at once, side by side.",
-        "cost": 170
+        "cost": 170,
+        "volley": {
+          "count": 3,
+          "degrees": 11,
+          "outerDamage": 75
+        }
       }
     }
   },
@@ -1036,7 +1052,7 @@
     "kind": "weapon_kind",
     "schemaVersion": 1,
     "name": "Sling",
-    "hands": 2,
+    "hands": 1,
     "note": "Costs little and hits softly.",
     "draw": {
       "drawMs": 600,
@@ -1046,7 +1062,8 @@
         "shot": "push",
         "name": "Heavy Stone",
         "description": "A stone that pushes the enemy back.",
-        "cost": 150
+        "cost": 150,
+        "push": 22
       }
     }
   },

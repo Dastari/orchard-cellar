@@ -3,6 +3,7 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import * as sim from '@orchard/sim';
 import { visibleGear } from './resident-projection.js';
+import * as blowState from './blow-state.js';
 import {CURRENT_PROTOCOL,PLAYER_CELL_HELPER_NAMES,currentContainerLayout,legacySlotCellTable,playerCellDependencies} from './player-cells.fixture.js';
 import {toolSpendResult,sprintIntentSuppressesVigourRegen,nextActionStartedTick,itemDropPosition,settleMovementRun,queueMovementAcknowledgement} from './world-rules.js';
 
@@ -55,13 +56,13 @@ function fixture(ranks:Record<string,number>={}) {
   const stats=table({...sim.BASE_ATTRIBUTES,...sim.createFullVitalState(sim.resolveStats(sim.BASE_ATTRIBUTES),100n),lastSwingTick:0n});
   const position=table({identity:sender,x:sim.TILE_SIZE_FIXED*3,y:sim.TILE_SIZE_FIXED*3,facing:'down',spaceId:0,equippedKind:'hearth_rare_shield',equippedLit:true,actionKind:'none',actionStartedTick:0n});
   const protocol=table({identity:sender,version:CURRENT_PROTOCOL});
-  const state={run:false,mounted:false,stale:false,ward:0,projectiles:[] as Record<string,unknown>[],charges:[] as Record<string,unknown>[],drops:[] as Record<string,unknown>[]};
+  const state={special:new WeakSet<object>(),run:false,mounted:false,stale:false,ward:0,projectiles:[] as Record<string,unknown>[],charges:[] as Record<string,unknown>[],drops:[] as Record<string,unknown>[]};
   const defenseInputs=new Map<string,{connectionId:{toHexString:()=>string};sequence:bigint}>();
   const defenseInputIndex={find:(id:{toHexString:()=>string})=>defenseInputs.get(id.toHexString())??null,
     update:(row:{connectionId:{toHexString:()=>string};sequence:bigint})=>{defenseInputs.set(row.connectionId.toHexString(),row);return row;}};
   const charges=table();
   const ctx={sender,connectionId:{toHexString:()=> 'connection'},senderAuth:{jwt:{}},timestamp:{microsSinceUnixEpoch:0n},db:{
-    membership:table({}),player_seat:table(),player_defense_input:{connectionId:defenseInputIndex,insert:defenseInputIndex.update},player_combat_state:table(),player_jump_state:table(),inventory_protocol:protocol,player_survival:survival,player_position:position,
+    membership:table({}),player_seat:table(),player_defense_input:{connectionId:defenseInputIndex,insert:defenseInputIndex.update},player_combat_state:table(),player_blow:table(),player_jump_state:table(),inventory_protocol:protocol,player_survival:survival,player_position:position,
     player_appearance:table({identity:sender,visibleGear:''}),
     player_stats:stats,player_input:input,bow_charge:bow,world_clock:table(clock),world_seed:table({seed:123}),
     player_container_cell:legacySlotCellTable(inventory,sender),inventory_migration:currentContainerLayout(sender),
@@ -78,13 +79,13 @@ function fixture(ranks:Record<string,number>={}) {
     'clearBowCharge','updateEquippedForIdentity','writeInventorySlot','playerCanAffordSprintStep','spendToolVigour','validateToolVigourSpend',
     'authorityBowChargeMs','applyBowBeginLifecycle','applyBowCancelLifecycle','applyBowFireLifecycle','selectHotbar','dropSelected',
     'projectilePlayerTarget','combatElevationAt','attackCommitmentFromRow','stepCommittedRogueAttack',
-    'setInput','setMovement','acceptMovementIntent','brokenGuardTicks','requireCombatActionReady','climbsNow','combatRecovery','hasActiveShield','combatDefense','stepPlayerDefense','resolveDefendedPlayerHit','resolveUnwardedPlayerHit',
+    'setInput','setMovement','acceptMovementIntent','brokenGuardTicks','requireCombatActionReady','climbsNow','combatRecovery','hasActiveShield','combatDefense','stepPlayerDefense','resolveDefendedPlayerHit','resolveUnwardedPlayerHit','shieldInHand','parries','pushingShield',
     'requireInventoryProtocol','requirePersistentInventoryAvailable','loadOpenMenuInventory','inventoryCursorClick','inventoryCursorQuickCraft',
     'inventoryCursorPickupAll','inventoryCursorSwapHotbar','sortMenuContainer','closeCrafting',
     'inventoryContainerCapacity','accessibleInventoryContainerCapacity','equippedInventoryCapacity','deepPocketsRank','carriedInventoryFor',
     'carriedAmmunitionRows','cellsInReach','goodsInPouches','takeFromPouches','spendAmmunition','expeditionPreparationFor',...PLAYER_CELL_HELPER_NAMES];
   const api=authority(names,{
-    ...sim,...playerCellDependencies,visibleGear,settleMovementRun,steersBlind:()=>false,queueMovementAcknowledgement,toolSpendResult,sprintIntentSuppressesVigourRegen,nextActionStartedTick,itemDropPosition,SenderError:Error,requireAuthorizedSender:()=>{},ensurePlayerStats:()=>stats.identity.find(),
+    ...sim,...playerCellDependencies,...blowState,SPECIAL_SHOTS:state.special,STRIKER_REACH:3*sim.TILE_SIZE_FIXED,LEAP_TICKS:4,isEnemy:()=>true,haltEnemy:()=>{},visibleGear,settleMovementRun,steersBlind:()=>false,queueMovementAcknowledgement,toolSpendResult,sprintIntentSuppressesVigourRegen,nextActionStartedTick,itemDropPosition,SenderError:Error,requireAuthorizedSender:()=>{},ensurePlayerStats:()=>stats.identity.find(),
     activePlayerModifiers:modifiers,contentRegistry:sim.bootstrapContentRegistry,
     activeCharacterCombatBalance:()=>sim.runtimeCharacterCombatBalance(sim.bootstrapContentRegistry()),playerSkillRanks:()=>ranks,
     collisionForSpace:()=>({width:32,height:32,blocked:new Uint8Array(1024),elevations:Array(1024).fill(0)}),
@@ -345,6 +346,22 @@ describe('authoritative player defenses',()=>{
     expect(f.stats.identity.find()!.vigourCenti).toBe(after);
     f.state.mounted=true;f.api.stepPlayerDefense(f.ctx,f.position.identity.find(),102n,collision);
     expect(f.ctx.db.player_combat_state.identity.find()!.kind).toBe('recovery');
+  });
+  it('turns a hit from the front aside with a held blade, and only while it is held',()=>{
+    const f=fixture(),p=f.position.identity.find()!,special=sim.weaponBlows(sim.bootstrapContentRegistry(),'sword')!.special,front={x:p.x,y:p.y+200},rear={x:p.x,y:p.y-200};
+    const struck=(tick:bigint,parryUntilTick:bigint)=>f.ctx.db.player_blow.identity.update({identity:f.ctx.sender,itemKind:'sword',move:'special',startedTick:tick-4n,struckTick:tick,strikes:1,readyTick:tick+9n,parryUntilTick,riposteUntilTick:0n,ripostePercent:100});
+    Object.assign(f.ctx.db,{world_npc:{by_chunk:{filter:()=>[]}}});
+    struck(100n,100n+BigInt(special.parry!));
+    expect(f.api.resolveDefendedPlayerHit(f.ctx,f.ctx.sender,101n,rear,1000).damageCenti).toBeGreaterThan(0);
+    expect(f.api.resolveDefendedPlayerHit(f.ctx,f.ctx.sender,101n,front,1000).damageCenti).toBe(0);
+    expect(f.ctx.db.player_blow.identity.find()).toMatchObject({ripostePercent:special.riposte!.damage,riposteUntilTick:101n+BigInt(special.riposte!.ticks)});
+    struck(100n,103n);expect(f.api.resolveDefendedPlayerHit(f.ctx,f.ctx.sender,104n,front,1000).damageCenti).toBeGreaterThan(0);
+  });
+  it('lets a small shield stop part of a hit in a narrow front, and a tall one all of it in a wide one',()=>{
+    const guards=(kind:string)=>sim.bootstrapContentRegistry().weaponKinds.get(`weapon_kind:${kind}`)!.guard!;
+    const small=guards('buckler'),round=guards('round_shield'),tall=guards('tall_shield');
+    expect(small.degrees).toBeLessThan(round.degrees);expect(round.degrees).toBeLessThan(tall.degrees);
+    expect(small.through).toBeGreaterThan(tall.through);expect(small.drain).toBeLessThan(tall.drain);
   });
   it('only blocks the front and only dodges the first four committed ticks',()=>{
     const f=fixture();request(f,'block');const p=f.position.identity.find()!;

@@ -18,11 +18,20 @@ export interface WeaponBlows {
   /** On its own key, after the skill is learned. */
   readonly special: SpecialBlow;
 }
+export interface DrawSpecial {
+  readonly shot: ShotSpecial; readonly name: string; readonly description: string;
+  /** Of the Vigour of a plain shot. */
+  readonly cost: number;
+  /** More than one at once: how many, how far apart, and what the outer ones still do. */
+  readonly volley?: { readonly count: number; readonly degrees: number; readonly outerDamage: number };
+  /** Tenths of a tile that the hit throws back. */
+  readonly push?: number;
+}
 export interface WeaponDraw {
   /** Milliseconds to a full draw. */
   readonly drawMs: number;
   readonly rangePixels: number;
-  readonly special: { readonly shot: ShotSpecial; readonly name: string; readonly description: string; readonly cost: number };
+  readonly special: DrawSpecial;
   /** Thrown by hand: there is no string, and the thing itself flies. */
   readonly thrown?: true;
 }
@@ -86,12 +95,14 @@ export function parseWeaponKindFields(source: Source): Omit<WeaponKindContentDef
   const blows = source.blows === undefined ? undefined : record(source.blows, '$.blows'), draw = source.draw === undefined ? undefined : record(source.draw, '$.draw'), guard = source.guard === undefined ? undefined : record(source.guard, '$.guard');
   if ([blows, draw, guard].filter(part => part !== undefined).length !== 1) fail('$', 'a weapon kind has blows, a draw or a guard');
   const shot = draw === undefined ? undefined : record(draw.special, '$.draw.special'), push = guard === undefined ? undefined : record(guard.push, '$.guard.push');
+  const volley = shot?.volley === undefined ? undefined : record(shot.volley, '$.draw.special.volley');
   if (shot !== undefined && !(SHOT_SPECIALS as readonly unknown[]).includes(shot.shot)) fail('$.draw.special.shot', `expected one of ${SHOT_SPECIALS.join(', ')}`);
   return {
     name: stringValue(source.name, '$.name'), note: stringValue(source.note, '$.note'), hands: integer(source.hands, '$.hands', 1, 2) as 1 | 2,
     ...(blows === undefined ? {} : { blows: { follow: integer(blows.follow, '$.blows.follow', 0, 40), light: parseBlow(blows.light, '$.blows.light'), second: parseBlow(blows.second, '$.blows.second'), heavy: parseBlow(blows.heavy, '$.blows.heavy'), special: special(blows.special, '$.blows.special') } }),
     ...(draw === undefined || shot === undefined ? {} : { draw: { drawMs: integer(draw.drawMs, '$.draw.drawMs', 150, 4000), rangePixels: integer(draw.rangePixels, '$.draw.rangePixels', 48, 400), ...(draw.thrown === true ? { thrown: true as const } : {}),
-      special: { shot: shot.shot as ShotSpecial, name: stringValue(shot.name, '$.draw.special.name'), description: stringValue(shot.description, '$.draw.special.description'), cost: integer(shot.cost, '$.draw.special.cost', 50, 400) } } }),
+      special: { shot: shot.shot as ShotSpecial, name: stringValue(shot.name, '$.draw.special.name'), description: stringValue(shot.description, '$.draw.special.description'), cost: integer(shot.cost, '$.draw.special.cost', 50, 400),
+        ...(volley === undefined ? {} : { volley: { count: integer(volley.count, '$.draw.special.volley.count', 2, 5), degrees: integer(volley.degrees, '$.draw.special.volley.degrees', 1, 45), outerDamage: integer(volley.outerDamage, '$.draw.special.volley.outerDamage', 1, 100) } }), ...optional(shot, 'push', '$.draw.special', 1, 60) } } }),
     ...(guard === undefined || push === undefined ? {} : { guard: { drain: integer(guard.drain, '$.guard.drain', 10, 300), through: integer(guard.through, '$.guard.through', 0, 200), degrees: integer(guard.degrees, '$.guard.degrees', 30, 360),
       push: { ...special(push, '$.guard.push'), baseDamageCenti: integer(push.baseDamageCenti, '$.guard.push.baseDamageCenti', 1, 100_000) } } }),
   };
