@@ -185,7 +185,7 @@ import {
   explorerSkillEffects, pathfinderSpeedPermille, pocketedBagCapacity, discoverRegion, discoveryRegionAt, discoveryExperience,
   piercingVelocity, piercingTarget, PIERCING_FLIGHT_TICKS, guardRaise, guardBreakRecoveryTicks, enemyAttackInterruptible,
   powerSwingReady, powerSwingDamageCenti, BLADE_RHYTHM_EFFECT,
-  REEL_TICKS, quietDamage, CombatRegionPolicy, DODGE, BLOCK, dodgeInvulnerable, frontalBlockApplies, resolveHeldBlock,
+  REEL_TICKS, quietDamage, CombatRegionPolicy, policyWithCamps, campRecoveryAt, finishingBlow, GIVES_UP, DODGE, BLOCK, dodgeInvulnerable, frontalBlockApplies, resolveHeldBlock,
   commitEnemyAttack, enemyAttackPhaseAt, enemyAttackSegmentAt, combatPointWithinSegment,
   MAX_COMMITTED_ATTACKERS, closestCombatPointOnSegment, combatSegmentObstructed, type EnemyAttackPattern,
   AUTHORITY_TICK_MICROS,
@@ -14658,7 +14658,9 @@ function liveIslandCollisionRuntime(ctx: WorldReducerContext, tickHead?: TickMap
  * Built once per runtime and cached with it; never read from the document or generator.
  * stepWorld passes the runtime its collision stage already resolved instead. */
 function liveIslandCombatPolicy(ctx: WorldReducerContext): CombatRegionPolicy | undefined {
-  return liveIslandCollisionRuntime(ctx)?.combatPolicy;
+  const policy = liveIslandCollisionRuntime(ctx)?.combatPolicy, registry = contentRegistry(ctx);
+  // Camps on peaceful land bring a fighting ground of their own.
+  return policy && policyWithCamps(policy, registry, () => activeHearthEncounterDefinitions(registry));
 }
 
 /** Everything the dispatcher (and the S2c audit) reads, as lazy accessors. The
@@ -25813,6 +25815,7 @@ function outdoorCollisionMap(ctx:WorldReducerContext, excludedResourceId?: bigin
   const chunks=new Map<string,readonly [number,number]>();
   const arrival=HEARTH_ISLANDS.cinderwake.arrival;
   const regions=[...activeHearthEncounterDefinitions(contentRegistry(ctx)).map(camp=>({x:camp.tileX,y:camp.tileY,radius:camp.radiusTiles+4})),
+    ...activeHearthEncounterDefinitions(contentRegistry(ctx)).flatMap(camp=>camp.ground?[{x:camp.ground.recovery.tileX,y:camp.ground.recovery.tileY,radius:6}]:[]),
     {x:arrival.tileX,y:arrival.tileY,radius:6}];
   for(const region of regions) {
     const minimumX=Math.floor((region.x-region.radius)/SURVIVAL_CHUNK_TILES)-1;
@@ -25829,18 +25832,21 @@ function outdoorCollisionMap(ctx:WorldReducerContext, excludedResourceId?: bigin
   }
   return collisionForSpace(ctx,TOPSIDE_SPACE_ID,undefined,{resources: resources.filter(resource => resource.id !== excludedResourceId),chests,combatTargets,chunkScope:new Set(chunks.keys())},liveMapRuntime);
 }
-function outdoorRecoveryPosition(ctx:WorldReducerContext,policy:CombatRegionPolicy,prefetchedCollision?:CollisionMap):{x:number;y:number}|null {
-  const arrival=HEARTH_ISLANDS.cinderwake.arrival,collision=prefetchedCollision??outdoorCollisionMap(ctx);
+/** `camp` = the place of a camp with a ground of its own: who is knocked out there does not wake at the dock of the island. */
+function outdoorRecoveryPosition(ctx:WorldReducerContext,policy:CombatRegionPolicy,prefetchedCollision?:CollisionMap,camp?:{readonly tileX:number;readonly tileY:number}):{x:number;y:number}|null {
+  const arrival=camp??HEARTH_ISLANDS.cinderwake.arrival,collision=prefetchedCollision??outdoorCollisionMap(ctx);
   for(let radius=0;radius<=4;radius++)for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++) {
     if(Math.max(Math.abs(dx),Math.abs(dy))!==radius)continue;
     const point={x:(arrival.tileX+dx+.5)*TILE_SIZE_FIXED,y:(arrival.tileY+dy+.5)*TILE_SIZE_FIXED+PLAYER_HITBOX_FOOT_OFFSET};
-    if(policy.regionAt({spaceId:TOPSIDE_SPACE_ID,tileX:arrival.tileX+dx+.5,tileY:arrival.tileY+dy+.5})?.policy==='sanctuary'
+    const region=policy.regionAt({spaceId:TOPSIDE_SPACE_ID,tileX:arrival.tileX+dx+.5,tileY:arrival.tileY+dy+.5});
+    if((camp===undefined?region?.policy==='sanctuary':region?.policy!=='hostile')
       &&!positionCollides(point,collision))return point;
   }
   return null;
 }
 function recoverOutdoorKnockout(ctx:WorldReducerContext,player:PlayerPositionRow,tick:bigint,policy:CombatRegionPolicy,collision:CollisionMap):void {
-  const landing=outdoorRecoveryPosition(ctx,policy,collision);
+  const landing=outdoorRecoveryPosition(ctx,policy,collision,campRecoveryAt(activeHearthEncounterDefinitions(contentRegistry(ctx)),
+    {spaceId:player.spaceId,tileX:player.x/TILE_SIZE_FIXED,tileY:player.y/TILE_SIZE_FIXED}));
   if(landing===null)return; // Damage preflight refuses impacts while recovery is blocked.
   pauseScenesFor(ctx,magicServices,questServices,player.identity,tick);
   clearBowCharge(ctx,player.identity);
@@ -25871,7 +25877,7 @@ function disableOutdoorEncounter(ctx:WorldReducerContext,id:string,reason:string
 function spawnOutdoorEncounter(ctx:WorldReducerContext,definition:HearthEncounterDefinition,tick:bigint,
   policy:CombatRegionPolicy,collision:CollisionMap):boolean {
   const old=ctx.db.outdoor_encounter.id.find(definition.id),registry=contentRegistry(ctx);
-  if(outdoorRecoveryPosition(ctx,policy,collision)===null)return false;
+  if(outdoorRecoveryPosition(ctx,policy,collision,definition.ground?.recovery)===null)return false;
   if(definition.reward.drops.some(drop=>runtimeItemDefinition(registry,drop.itemKind)===null))return false;
   const members=definition.members.map((member,slot)=>({member,
     authored:runtimeHearthEnemyDefinition(registry,{enemyKind:member.kind,definitionId:member.definitionId}),
@@ -26000,7 +26006,7 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
     if(camp.conflict) {
       if(tick%20n!==0n)continue;
       const collision=getCollision();
-      if(outdoorRecoveryPosition(ctx,policy,collision)===null||definition.members.some(member=>{
+      if(outdoorRecoveryPosition(ctx,policy,collision,definition.ground?.recovery)===null||definition.members.some(member=>{
         const home={x:(member.tileX+.5)*TILE_SIZE_FIXED,y:(member.tileY+.5)*TILE_SIZE_FIXED};
         return !outdoorMovementAllowed(policy,definition,home,home,collision);
       }))continue;
@@ -26047,7 +26053,7 @@ function stepOutdoorEncounters(ctx:WorldReducerContext,tick:bigint,onlinePlayers
     if(members.some(({npc})=>!outdoorMovementAllowed(policy,definition,{x:npc!.homeX,y:npc!.homeY},{x:npc!.homeX,y:npc!.homeY},collision))) {
       disableOutdoorEncounter(ctx,definition.id,'home_blocked',tick);continue;
     }
-    if(outdoorRecoveryPosition(ctx,policy,collision)===null){disableOutdoorEncounter(ctx,definition.id,'recovery_blocked',tick);continue;}
+    if(outdoorRecoveryPosition(ctx,policy,collision,definition.ground?.recovery)===null){disableOutdoorEncounter(ctx,definition.id,'recovery_blocked',tick);continue;}
     if(camp.phase==='dormant'){
       for(const {npc} of members)if(npc!.wanderDirection!=='dormant')updateWorldNpc(ctx,{...npc!,moving:false,wanderDirection:'dormant',authorityTick:tick});
       continue;
@@ -26198,7 +26204,7 @@ function outdoorEnemyDamageAllowed(ctx:WorldReducerContext,npc:WorldNpcRow,attac
   const policy=liveIslandCombatPolicy(ctx);
   if(policy===undefined)return false;
   const collision=outdoorCollisionMap(ctx);
-  if(outdoorRecoveryPosition(ctx,policy,collision)===null||!policy.allowsHostileSegment(
+  if(outdoorRecoveryPosition(ctx,policy,collision,definition.ground?.recovery)===null||!policy.allowsHostileSegment(
     {spaceId:npc.spaceId,tileX:origin.x/TILE_SIZE_FIXED,tileY:origin.y/TILE_SIZE_FIXED},
     {spaceId:npc.spaceId,tileX:npc.x/TILE_SIZE_FIXED,tileY:npc.y/TILE_SIZE_FIXED}))return false;
   return combatElevationAt(collision,npc.x,npc.y)===definition.elevation
@@ -26218,13 +26224,13 @@ function damageOutdoorEnemy(ctx:WorldReducerContext,npc:WorldNpcRow,attacker:Wor
   const permille=xpTrack==='magic'?1000:firstBlow(ctx,npc,attacker,{by:attackOrigin===undefined?'melee':'bow',
     target:authored.behavior.engine==='warden'?'boss':authored.strong?'strong':'common',
     alarmed:!watchful||ctx.db.enemy_alarm.npcId.find(npc.id)!==null,first:npc.health===profile.maximumHealth}),quiet=permille>1000;
-  const applied=Math.min(npc.health,Math.max(1,Math.ceil(quietDamage(damageCenti,critical,permille)/100)));
+  const {applied,gaveUp}=finishingBlow(npc.health,profile.maximumHealth,Math.max(1,Math.ceil(quietDamage(damageCenti,critical,permille)/100)),authored.givesUpBelowPermille);
   if(profile.role!=='add'){
     const credited=persistOutdoorEncounterDamage(ctx,profile.encounterId,attacker,applied*100,tick,xpTrack);
     if(credited!==applied*100)throw new SenderError('encounter_health_conflict');
   }
   const health=npc.health-applied;
-  updateWorldNpc(ctx,{...npc,health,moving:false,wanderDirection:health===0?'defeated':npc.wanderDirection,
+  updateWorldNpc(ctx,{...npc,health,moving:false,wanderDirection:gaveUp?GIVES_UP:health===0?'defeated':npc.wanderDirection,
     authorityTick:tick,lastHitCritical:critical||quiet});
   if(watchful)hearBlow(ctx,{...npc,health},campWatchers(ctx,definition,profile.generation),
     ctx.db.player_position.identity.find(attacker)??npc,quiet,tick);
@@ -26461,7 +26467,8 @@ function stepTraversalHazards(ctx: WorldReducerContext, tick: bigint,
     const recoveryCollision = collisionForSpace(ctx, TOPSIDE_SPACE_ID);
     // Same recovery preflight as combat: never strand a zero-health character
     // when authored arrival content has no safe recovery point.
-    if (nextHealth === 0 && run === null && (combat === undefined || outdoorRecoveryPosition(ctx, combat, recoveryCollision) === null)) continue;
+    if (nextHealth === 0 && run === null && (combat === undefined || outdoorRecoveryPosition(ctx, combat, recoveryCollision,
+      campRecoveryAt(activeHearthEncounterDefinitions(registry), { spaceId: player.spaceId, tileX: player.x / TILE_SIZE_FIXED, tileY: player.y / TILE_SIZE_FIXED })) === null)) continue;
     cancelFishingCastFor(ctx, player.identity, tick);
     noteFight(ctx, player.identity, tick);
     ctx.db.player_stats.identity.update({ ...stats, healthCenti: nextHealth, healthRemainder: 0, regenTick: tick });
@@ -26594,7 +26601,7 @@ function stepCommittedRogueAttack(
       const contact=closestCombatPointOnSegment(victim,segment.from,segment.to);
       if(shotObstructed(contact,victim,collision)
         ||(outdoor!==undefined&&(!outdoorHostileSegment(outdoor.policy,contact,victim)
-          ||outdoorRecoveryPosition(ctx,outdoor.policy,collision)===null)))continue;
+          ||outdoorRecoveryPosition(ctx,outdoor.policy,collision,outdoor.definition.ground?.recovery)===null)))continue;
       const stats=advancePlayerStats(ctx,member.identity,authorityTick);
       const incoming=resolveDefendedPlayerHit(ctx,member.identity,authorityTick,
         attack.pattern==='pulse'||attack.pattern==='burst'?segment.to:{x:attack.originX,y:attack.originY},attack.damageCenti);

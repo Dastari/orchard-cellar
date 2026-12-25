@@ -2,6 +2,8 @@ import { parseTraversalAbilities } from './traversal-definition.js';
 import type { EnemyAttackPattern } from '../combat-actions.js';
 import type { CombatAbilityDefinitionId } from './combat-ability-definition.js';
 import { parseArena, parseEnemyFightFields, parseEliteId, type EncounterArena, type EnemyFightFields } from './enemy-fight-definition.js';
+import { parseCampGround, type CampGround } from '../camp-ground.js';
+import { parsePersonEnemyFields, type PersonEnemyFields } from './people-enemy-definition.js';
 import { parseCreatureSenses, type CreatureSenses } from './senses-definition.js';
 import { CONTENT_SCHEMA_VERSION, ContentParseError } from './parse-contract.js';
 
@@ -35,7 +37,7 @@ export type EnemyDelvePool = readonly [
 /** Authored parameters for the trusted outdoor-combat engine. `runtimeKind`
  * remains stable across authoring-id renames because existing profile rows
  * persist it. */
-export interface EnemyContentDefinition extends OutdoorDefinitionBase<'enemy', EnemyDefinitionId>, EnemyFightFields {
+export interface EnemyContentDefinition extends OutdoorDefinitionBase<'enemy', EnemyDefinitionId>, EnemyFightFields, PersonEnemyFields {
   readonly traversalAbilities?: readonly string[];
   readonly runtimeKind: string;
   readonly displayName: string;
@@ -105,6 +107,8 @@ export interface EncounterContentDefinition extends OutdoorDefinitionBase<'encou
   }[];
   /** For a boss: when it starts anew, and how it grows with the number of players. */
   readonly arena?: EncounterArena;
+  /** Fighting ground of its own, for a camp on peaceful land. */
+  readonly ground?: CampGround;
   readonly reward: EncounterRewardContentDefinition;
   /** Durable progression receipts emitted for every eligible participant in
    * the same completion transaction as their reward claim. */
@@ -275,6 +279,7 @@ export function parseEnemyDefinition(value: string | unknown): EnemyContentDefin
     },
     ...(delvePools === undefined ? {} : { delvePools }),
     ...parseEnemyFightFields(source),
+    ...parsePersonEnemyFields(source),
   });
 }
 
@@ -338,6 +343,7 @@ export function parseEncounterDefinition(value: string | unknown): EncounterCont
       };
     }),
     ...(source.arena === undefined ? {} : { arena: parseArena(source.arena) }),
+    ...(source.ground === undefined ? {} : { ground: parseCampGround(source.ground) }),
     reward: reward(source.reward),
     ...(source.completionStatistics === undefined ? {} : {
       completionStatistics: array(source.completionStatistics, '$.completionStatistics').map((value, index) => {

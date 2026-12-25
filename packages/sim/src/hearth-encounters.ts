@@ -4,6 +4,8 @@ import type {
   EncounterContentDefinition,
   EnemyContentDefinition,
 } from './content/outdoor-encounter-definition.js';
+import type { CampGround } from './camp-ground.js';
+import type { PersonEnemyFields } from './content/people-enemy-definition.js';
 import type { CreatureSenses } from './content/senses-definition.js';
 import type { ContentRegistry } from './content/registry.js';
 import type { EncounterRewardProfile } from './outdoor-encounters.js';
@@ -17,7 +19,7 @@ export const OUTDOOR_SIGHT_PADDING_TILES=176;
  * open string so a newly authored enemy does not require a server union edit. */
 export type HearthEnemyKind=string;
 
-export interface HearthEnemyProfile {
+export interface HearthEnemyProfile extends PersonEnemyFields {
   readonly definitionId: string;
   readonly runtimeKind: string;
   readonly displayName: string;
@@ -44,6 +46,7 @@ export interface HearthEncounterDefinition {
   readonly completionStatistics: NonNullable<EncounterContentDefinition['completionStatistics']>;
   readonly members:readonly {readonly definitionId:string;readonly kind:HearthEnemyKind;readonly tileX:number;readonly tileY:number}[];
   readonly reward:EncounterRewardProfile;
+  readonly ground?:CampGround;
   readonly summons?:{
     readonly phase:number;
     readonly definitionId:string;
@@ -91,7 +94,9 @@ export function runtimeHearthEnemyDefinition(
     npcKind:definition.npcKind,health:definition.health,damageCenti:definition.damageCenti,pattern:definition.pattern,
     rangeTiles:definition.rangeTiles,aggroTiles:definition.aggroTiles,
     senses:definition.senses??{sightTiles:definition.aggroTiles,sightDegrees:360,hearingPermille:1000},strong:definition.strong===true,speedPermille:definition.speedPermille,
-    behavior:definition.behavior});
+    behavior:definition.behavior,
+    ...(definition.outfit===undefined?{}:{outfit:definition.outfit}),...(definition.voice===undefined?{}:{voice:definition.voice}),
+    ...(definition.givesUpBelowPermille===undefined?{}:{givesUpBelowPermille:definition.givesUpBelowPermille})});
 }
 
 /** Resolves rogue NPC presentation kinds strictly through active enemy
@@ -151,7 +156,7 @@ function projectEncounter(registry:ContentRegistry,definition:EncounterContentDe
     tileX:definition.tileX,tileY:definition.tileY,radiusTiles:definition.radiusTiles,elevation:definition.elevation,
     activation:definition.activation,respawnDelayTicks:BigInt(definition.respawnDelayTicks),roles:definition.roles,
     completionStatistics:Object.freeze((definition.completionStatistics ?? []).map(statistic=>Object.freeze({...statistic}))),
-    members:Object.freeze(members),reward:runtimeReward(definition),...(summons===undefined?{}:{summons})});
+    members:Object.freeze(members),reward:runtimeReward(definition),...(definition.ground===undefined?{}:{ground:definition.ground}),...(summons===undefined?{}:{summons})});
 }
 
 export function runtimeHearthEncounterDefinition(registry:ContentRegistry,reference:string):HearthEncounterDefinition|null {
