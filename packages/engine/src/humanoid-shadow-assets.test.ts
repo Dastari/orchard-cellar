@@ -8,7 +8,7 @@ const load = (name: string) => JSON.parse(readFileSync(new URL(`../../assets/cha
 };
 describe('authored humanoid shadow contract', () => {
   it('selects only the exact black shadow, retaining Fin’s translucent fishing effects', () => {
-    for (const name of ['player_cf_base', 'action_cf_base', 'npc_cf_bartender_bruno', 'npc_cf_farmer_bob', 'npc_cf_fisherman_fin', 'avatar_cf_farmer', 'avatar_cf_farmer_axe']) {
+    for (const name of ['player_cf_base', 'action_cf_base', 'npc_cf_bartender_bruno', 'npc_cf_farmer_bob', 'npc_cf_fisherman_fin', 'avatar_cf_farmer', 'avatar_cf_farmer_axe', 'npc_child_with_lamp']) {
       const asset = load(name);
       expect(asset.bakedShadowColor).toBe('#00000064');
       expect(Object.values(asset.sourcePalette)).toContain(asset.bakedShadowColor);

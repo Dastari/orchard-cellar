@@ -40,7 +40,7 @@ export class Beasts {
     }
     const dx = at.x - trail.spot.x, dy = at.y - trail.spot.y, walked = Math.hypot(dx, dy) > 0.05;
     if (walked) trail.movedAt = now;
-    trail.spot = { x: at.x, y: at.y, facing: walked ? towards(dx, dy, trail.spot.facing) : trail.spot.facing, moving: now - trail.movedAt < SETTLE_MS };
+    trail.spot = { ...(walked ? { x: at.x, y: at.y, facing: towards(dx, dy, trail.spot.facing) } : trail.spot), moving: now - trail.movedAt < SETTLE_MS };
     return trail.spot;
   }
   /** Forget whoever is no longer about. */

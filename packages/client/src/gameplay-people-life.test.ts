@@ -16,7 +16,7 @@ describe('what people with an outfit do all day', () => {
     for (const act of PERSON_WORK) for (const facing of ['up', 'down', 'left', 'right'] as const) for (let clock = 0; clock < 160; clock++) {
       const { look, frame } = personLife(person(act), { ...moment, facing, clock }, wardrobe)!, pose = actorPose(look, frame.motion, wardrobe);
       expect(wardrobe.sheets.get('base')!.groups.has(pose.group), `${act} ${pose.group}`).toBe(true);
-      if (look.held) expect(wardrobe.sheets.get(wardrobe.held[look.held.design]!.sheet)!.groups.has(pose.group), `${act}: ${look.held.design} has no ${pose.group}`).toBe(true);
+      if (look.held) expect(wardrobe.sheets.get(wardrobe.held[look.held.design!]!.sheet)!.groups.has(pose.group), `${act}: ${look.held.design} has no ${pose.group}`).toBe(true);
     }
   });
   it('works in a loop and stands still for no activity but standing', () => {
@@ -27,9 +27,9 @@ describe('what people with an outfit do all day', () => {
   });
   it('sleeps in a bedroll, sits lower, and keeps the pack on while walking', () => {
     const at = (activity: string, moving = false) => personLife(person('carry'), { ...moment, activity, moving }, wardrobe)!;
-    expect(at('sleep').look.worn!.cloak!.design).toBe('bedroll'); expect(at('sleep').look.worn!.head).toBeUndefined(); expect(at('sleep').frame.motion.task).toBe('lie');
+    expect(at('sleep').look.worn!.cloak!.piece).toBe('bedroll'); expect(at('sleep').look.worn!.head).toBeUndefined(); expect(at('sleep').frame.motion.task).toBe('lie');
     expect(at('sit').frame).toMatchObject({ lower: 8, motion: { task: 'sit' } }); expect(at('sit').look.held).toBeUndefined();
-    expect(at('walking', true).look.worn!.cloak!.design).toBe('pedlar_pack');
+    expect(at('walking', true).look.worn!.cloak!.piece).toBe('pedlar_pack');
     for (const act of PERSON_ACTS) expect(at(act)).not.toBeNull();
   });
   it('leaves the villagers their own drawings', () => { expect(personLife({ id: 'npc:bob' } as never, moment, wardrobe)).toBeNull(); });

@@ -51,7 +51,7 @@ function page(columns: number, rows: number, zoom: number, cell = CELL): { canva
   return { canvas, context };
 }
 const dusk = (context: Context, width: number, height: number) => { if (!night) return; context.save(); context.globalCompositeOperation = 'multiply'; context.fillStyle = '#4a5590'; context.fillRect(0, 0, width, height); context.restore(); };
-const label = (context: Context, text: string, x: number, y: number) => { context.font = 'bold 11px sans-serif'; context.fillStyle = '#10180c'; context.fillText(text, x, y); };
+const label = (context: Context, text: string, x: number, y: number) => { context.font = 'bold 11px sans-serif'; context.fillStyle = '#10180c'; for (const [row, line] of text.split('\n').entries()) context.fillText(line, x, y + row * 13); };
 const save = (name: string, canvas: Canvas) => { const file = join(folder, name); writeFileSync(file, canvas.toBuffer('image/png')); console.log(file); };
 const sides: readonly Direction[] = ['down', 'right', 'up'];
 
@@ -91,7 +91,7 @@ async function film(name: string, cells: readonly { readonly label: string; read
   }
   const file = join(folder, name); writeFileSync(file, encoder.finish()); console.log(file);
 }
-if (what === 'work') await film('work.gif', people.filter(({ npc }) => npc?.work !== undefined).map(({ name, npc }, index) => ({ label: `${name.replaceAll('_', ' ')}: ${npc!.work!.act}`, draw: async (context, second, x, y, zoom) => {
+if (what === 'work') await film('work.gif', people.filter(({ npc }) => npc?.work !== undefined).map(({ name, npc }, index) => ({ label: `${name.replaceAll('_', ' ')}\n${npc!.work!.act}`, draw: async (context, second, x, y, zoom) => {
   const shown = personLife(npc!, { activity: 'work', facing: (['right', 'down', 'left'] as const)[index % 3]!, moving: false, clock: Math.floor(second * 8) }, wardrobe)!; await figure(context, shown.look, shown.frame.motion, x + shown.frame.right, y + shown.frame.lower, zoom);
 } })), 7.5, 5);
 if (what === 'fights') {
