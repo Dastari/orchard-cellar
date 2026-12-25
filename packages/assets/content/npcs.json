@@ -1561,9 +1561,9 @@
             "act": "stand"
           },
           {
-            "tileX": 214,
+            "tileX": 213,
             "tileY": 408,
-            "facing": "right",
+            "facing": "down",
             "act": "stand"
           },
           {
