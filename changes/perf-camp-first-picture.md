@@ -1,0 +1,1 @@
+- The camp stands before you much sooner: it no longer waits until the whole game has arrived.

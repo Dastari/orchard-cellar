@@ -1,4 +1,4 @@
-import { APPEARANCE_CHOICES, APPEARANCE_FIELDS, PLAIN_TRAITS, type PlayerAppearanceChoices, type PlayerAppearanceSelection } from '@orchard/sim/appearance';
+import { APPEARANCE_CHOICES, APPEARANCE_FIELDS, PLAIN_TRAITS, type PlayerAppearanceChoices, type PlayerAppearanceSelection } from '@orchard/sim/stored-appearance';
 
 /** What can be chosen about a character's looks, for the camp (a new character) and the player's book (Looks). */
 export type LooksPart = keyof PlayerAppearanceSelection;

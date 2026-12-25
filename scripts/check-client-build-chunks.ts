@@ -112,7 +112,19 @@ if (startBytes > START_LIMIT) throw new Error(`The page loads ${startBytes} byte
 for (const file of bigChunks.slice(0, 5)) {
   if (!new RegExp(`<link rel="modulepreload"[^>]*href="/assets/${file.replaceAll('.', '\\.')}"`).test(page)) throw new Error(`The page does not preload ${file}`);
 }
-console.log(`The page starts with ${startBytes} bytes of code.`);
+
+// The camp is the first picture anybody sees. It draws without the game's content: one import of a sim barrel would make it wait for megabytes.
+visited.clear();
+visitStatic(entry);
+const campChunks = chunksNamed('camp').filter((file) => !file.startsWith('camp-main-'));
+if (campChunks.length === 0) throw new Error('Missing the camp chunk');
+campChunks.forEach(visitStatic);
+const cameToo = bigChunks.filter((file) => visited.has(file));
+if (cameToo.length > 0) throw new Error(`The camp's first picture waits for ${cameToo.join(', ')}: import from a small module, not from a barrel`);
+const CAMP_LIMIT = 500_000;
+const campBytes = [...visited].reduce((sum, file) => sum + statSync(resolve(assetsDirectory, file)).size, 0);
+if (campBytes > CAMP_LIMIT) throw new Error(`The camp's first picture needs ${campBytes} bytes of code; the limit is ${CAMP_LIMIT}`);
+console.log(`The page starts with ${startBytes} bytes of code, and the camp stands after ${campBytes}.`);
 
 console.log(`Client chunk boundaries verified: ${stableChunks.join(', ')}; diagnostics and experimental WebGL remain lazy.`);
 

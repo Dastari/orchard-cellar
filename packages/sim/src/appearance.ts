@@ -1,10 +1,10 @@
 import type { ContentRegistry } from './content/registry.js';
-import type { PlayerAppearanceCatalogDefinition } from './content/loadout-definition.js';
 import { activeNewPlayerLoadout } from './new-player-loadout.js';
-import { APPEARANCE_FIELDS, OLD_HAIR_KINDS, PLAIN_TRAITS, type PlayerAppearanceSelection } from './stored-appearance.js';
+import { APPEARANCE_CHOICES, APPEARANCE_FIELDS, OLD_HAIR_KINDS, PLAIN_TRAITS, type PlayerAppearanceChoices, type PlayerAppearanceSelection } from './stored-appearance.js';
 
 export {
-  APPEARANCE_FIELDS, PLAIN_TRAITS, sameAppearance, settledAppearance, type PlayerAppearanceSelection, type StoredPlayerAppearance,
+  APPEARANCE_CHOICES, APPEARANCE_FIELDS, PLAIN_TRAITS, sameAppearance, settledAppearance,
+  type PlayerAppearanceChoices, type PlayerAppearanceSelection, type StoredPlayerAppearance,
 } from './stored-appearance.js';
 
 /**
@@ -28,12 +28,6 @@ export function runtimePlayerAppearanceCatalog(
     beards: authored.beards ?? [PLAIN_TRAITS.beard],
   };
 }
-export type PlayerAppearanceChoices = Required<PlayerAppearanceCatalogDefinition>;
-/** Which list of the catalogue a name comes from. */
-export const APPEARANCE_CHOICES = Object.freeze({
-  hairKind: 'hairKinds', shirtKind: 'shirtKinds', pantsKind: 'pantsKinds', shoesKind: 'shoesKinds',
-  hairColour: 'hairColours', skin: 'skins', eyes: 'eyes', beard: 'beards',
-} as const satisfies Readonly<Record<keyof PlayerAppearanceSelection, keyof PlayerAppearanceChoices>>);
 
 /** Whether every name of a settled appearance is one the catalogue offers. */
 export function isPlayerAppearanceSelection(catalog: PlayerAppearanceChoices, value: PlayerAppearanceSelection): boolean {

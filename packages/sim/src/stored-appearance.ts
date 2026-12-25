@@ -1,4 +1,5 @@
-/** The look of a character as it is stored. This file imports nothing: the page needs it before the game is there. */
+/** The look of a character as it is stored. This file imports no code: the page needs it before the game is there. */
+import type { PlayerAppearanceCatalogDefinition } from './content/loadout-definition.js';
 
 /**
  * How a character looks: eight names. This is the only definition; the world's table and reducers, the character
@@ -24,6 +25,13 @@ export const PLAIN_TRAITS = Object.freeze({ hairColour: 'brown', skin: 'light', 
 /** A stored appearance. Rows and clients from before the wardrobe have only the first four names. */
 export type StoredPlayerAppearance = Pick<PlayerAppearanceSelection, 'hairKind' | 'shirtKind' | 'pantsKind' | 'shoesKind'>
   & { readonly [Trait in keyof typeof PLAIN_TRAITS]?: string | undefined };
+
+export type PlayerAppearanceChoices = Required<PlayerAppearanceCatalogDefinition>;
+/** Which list of the catalogue a name comes from. */
+export const APPEARANCE_CHOICES = Object.freeze({
+  hairKind: 'hairKinds', shirtKind: 'shirtKinds', pantsKind: 'pantsKinds', shoesKind: 'shoesKinds',
+  hairColour: 'hairColours', skin: 'skins', eyes: 'eyes', beard: 'beards',
+} as const satisfies Readonly<Record<keyof PlayerAppearanceSelection, keyof PlayerAppearanceChoices>>);
 
 /** The six hair kinds from before the wardrobe were a style and a colour in one name. */
 export const OLD_HAIR_KINDS: ReadonlyMap<string, readonly [style: string, colour: string]> = new Map([
