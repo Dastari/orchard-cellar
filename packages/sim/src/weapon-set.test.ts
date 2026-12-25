@@ -25,6 +25,14 @@ describe('the weapons of the game', () => {
     expect(hits.length / rolls.length).toBeGreaterThan(.08); expect(hits.length / rolls.length).toBeLessThan(.12); expect(Math.max(...hits.map(drops => drops.length))).toBe(1);
     expect(new Set(hits.map(([drop]) => drop!.itemKind)).size).toBe(found.length);
   });
+  it('asks for nothing that nobody can find, and has a set for the last lands before the legends', () => {
+    for (const item of armed) {
+      const recipe = [...registry.recipes.values()].find(entry => entry.output.item === item.id && entry.recipeKind === 'shaped'); if (recipe?.recipeKind !== 'shaped') continue;
+      for (const id of recipe.pattern.flat()) if (id !== null) expect(registry.items.get(id)!.tags, `${item.id} needs ${id}`).not.toContain('material.pending_source');
+    }
+    const epic = new Set(armed.filter(item => item.quality === 'epic' && (item.equip?.itemLevel ?? 0) >= 42 && made.has(item.id)).map(item => kindOf(item.id)));
+    for (const kind of registry.weaponKinds.keys()) if (!['sling', 'bow', 'round_shield'].includes(short(kind))) expect(epic, kind).toContain(short(kind));
+  });
   it('can be mended with something one can get, and never sells for more than its parts', () => {
     for (const item of armed) {
       const mend = item.durability?.repairMaterial; if (item.combat !== undefined) expect(mend === undefined ? undefined : registry.items.has(mend), item.id).toBe(true);

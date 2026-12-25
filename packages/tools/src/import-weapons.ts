@@ -7,14 +7,14 @@
  * gloves and shields, and every weapon in the poses of its own kind. Each of these sheets is called `<sheet>_blow` and
  * stands in a file of its own below `packages/assets/wardrobe/more/`. The work is cut into parts (`blows_arms_1` to `_3`,
  * `blows_held_1` to `_4`), which can run side by side. `weapons_held_1` to `_4`, `weapons_shields` and `weapons_icons` bring the weapons that
- * are new: at rest, in the hand, in their blows, and as an icon.
+ * are new: at rest, in the hand, in their blows, and as an icon. The four sets of the far north are `northern_held_1`, `northern_held_2` and `northern_shields`.
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { heldItemLook } from '@orchard/ui/wardrobe/items';
 import type { WardrobePart } from '@orchard/ui/wardrobe/more';
-import { SHIELD_DESIGNS, WEAPON_DESIGNS } from '@orchard/ui/wardrobe/weapon-looks';
+import { NORTHERN_SHIELDS, NORTHERN_WEAPONS, SHIELD_DESIGNS, WEAPON_DESIGNS } from '@orchard/ui/wardrobe/weapon-looks';
 import { readWardrobeCatalogue } from '@orchard/ui/wardrobe/repository';
 import { workspaceRoot } from './assets/load.js';
 import type { WardrobeColours } from '@orchard/ui/wardrobe/catalogue';
@@ -29,7 +29,7 @@ const FACES = ['down', 'right', 'up'] as const, FRAMES = 6;
 const BACK = [4, 4, 3, 2, 0, 5] as const;
 /** What moves with the arms. Hair, hats, cloaks, trousers and boots stay as they are on somebody who stands. */
 const WITH_ARMS = /^(base|hands|start_shirt_.*|worn_(body|hands|shield)_(?!villager_).*)$/;
-const PARTS = { blows_arms: 3, blows_held: 4, weapons_held: 4, weapons_shields: 1, weapons_icons: 1 } as const;
+const PARTS = { blows_arms: 3, blows_held: 4, weapons_held: 4, weapons_shields: 1, northern_held: 2, northern_shields: 1, weapons_icons: 1 } as const;
 
 const [folder = '', ...wanted] = process.argv.slice(2), art = resolve(folder), root = new URL('packages/assets/wardrobe/', workspaceRoot), target = fileURLToPath(new URL('more/', root));
 if (wanted.length === 0) throw new Error('Usage: import:weapons -- <art/hd folder> <part> ...');
@@ -64,6 +64,7 @@ for (const item of await rows('items')) {
 }
 const { catalogue } = await readWardrobeCatalogue<WardrobePart>(root), newShields = new Set(Object.values(SHIELD_DESIGNS).map(name => `worn_shield_${name}`)), newHeld = new Set(Object.values(WEAPON_DESIGNS));
 const worn = Object.keys(catalogue.sheets).filter(name => WITH_ARMS.test(name) && !name.endsWith('_blow') && !newShields.has(name));
+const northern = new Set([...Object.values(NORTHERN_WEAPONS), ...Object.values(NORTHERN_SHIELDS)]), ofPart = (part: string, designs: Iterable<string>): string[] => [...designs].filter(design => northern.has(design) === part.startsWith('northern_'));
 const blank = (size: number): Cell => ({ width: size, height: size, rgba: new Uint32Array(size * size) });
 
 /** The bare body in native pixels: the small pictures of clothes are cut to it. */
@@ -73,7 +74,7 @@ async function body(): Promise<Groups> {
 }
 const blowsOf = (design: string, poses: readonly Seen[]): Groups => frames(poses, (pose, face, index, back) => cell(armedFrame(design, `swing_${pose}_${face}`, index, { R: 2, back }), design));
 for (const part of wanted) {
-  const [, name = '', number = '1'] = /^(blows_arms|blows_held|weapons_held|weapons_shields|weapons_icons)(?:_(\d+))?$/.exec(part) ?? [], tables: SheetTables = { frameLists: [], maps: [], sheets: {} }; let written = 0;
+  const [, name = '', number = '1'] = /^(blows_arms|blows_held|weapons_held|weapons_shields|northern_held|northern_shields|weapons_icons)(?:_(\d+))?$/.exec(part) ?? [], tables: SheetTables = { frameLists: [], maps: [], sheets: {} }; let written = 0;
   const pieces: Record<string, object> = {}, held: Record<string, object> = {};
   if (name === '') throw new Error(`No such part: ${part}`);
   const share = <T>(list: readonly T[]): T[] => list.filter((_, index) => index % PARTS[name as keyof typeof PARTS] === Number(number) - 1);
@@ -90,15 +91,15 @@ for (const part of wanted) {
       await writeWardrobeIcon(kind, cell(ALL.itemIcon(design, 2), design), cell(ALL.itemIcon(design, 4), design), '-/-/-/-', colours); written += 1;
     }
     console.log(`${part}: ${written} icons.`); continue;
-  } else if (name === 'weapons_shields') {
+  } else if (name === 'weapons_shields' || name === 'northern_shields') {
     const bare = await body(), like = catalogue.layouts[catalogue.sheets['worn_shield_hearth_common']!.layout]!.map(entry => entry.split(':') as [string, string]);
-    for (const design of Object.values(SHIELD_DESIGNS)) {
+    for (const design of ofPart(name, Object.values(SHIELD_DESIGNS))) {
       const sheet = `worn_shield_${design}`, draw = (group: string, index: number): Cell => cell(shieldFrame(design, group, index), sheet);
       written += await storeSheet(target, tables, sheet, padWorn(Object.fromEntries(like.map(([group, count]) => [group, Array.from({ length: Number(count) }, (_, index) => draw(group, index))]))), 'nothing', {});
       written += await storeSheet(target, tables, `${sheet}_blow`, padWorn(frames(every, (pose, face, index) => draw(`swing_${pose}_${face}`, index))), 'clothes', bare);
       pieces[`shield_${design}`] = { slot: 'shield', sheet };
     }
-  } else if (name === 'weapons_held') for (const design of share([...newHeld])) {
+  } else if (name === 'weapons_held' || name === 'northern_held') for (const design of share(ofPart(name, newHeld))) {
     const sheet = `held_${design}`;
     written += await storeSheet(target, tables, sheet, Object.fromEntries(Object.entries(ALL.groupsOf(design)).map(([group, count]) => [group, Array.from({ length: count }, (_, index) => cell(ALL.carryFrame(design, group, index), design))])), 'nothing', {});
     const poses = byDesign.get(design); if (poses !== undefined) written += await storeSheet(target, tables, `${sheet}_blow`, blowsOf(design, poses), 'nothing', {});

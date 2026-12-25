@@ -16075,6 +16075,761 @@
     ]
   },
   {
+    "id": "recipe:storm_glass_sword",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 116,
+    "blows": {
+      "draw": 4,
+      "flatten": 2,
+      "bend": 2,
+      "punch": 3
+    },
+    "output": {
+      "item": "item:storm_glass_sword",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:storm_glass",
+        "item:charged_dust"
+      ],
+      [
+        "item:steel_bar",
+        "item:storm_glass",
+        "item:steel_bar"
+      ],
+      [
+        "item:cut_topaz",
+        "item:turned_handle",
+        "item:leather_grip"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:storm_glass_rapier",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 118,
+    "blows": {
+      "draw": 6,
+      "flatten": 1,
+      "bend": 3,
+      "punch": 2
+    },
+    "output": {
+      "item": "item:storm_glass_rapier",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:charged_dust",
+        "item:storm_glass"
+      ],
+      [
+        "item:iron_rod",
+        "item:storm_glass",
+        "item:charged_dust"
+      ],
+      [
+        "item:turned_handle",
+        "item:iron_rod",
+        "item:leather_grip"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:storm_glass_spear",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 113,
+    "blows": {
+      "draw": 4,
+      "flatten": 2,
+      "bend": 4,
+      "punch": 2
+    },
+    "output": {
+      "item": "item:storm_glass_spear",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:charged_dust",
+        "item:storm_glass",
+        "item:charged_dust"
+      ],
+      [
+        "item:steel_bar",
+        "item:storm_glass",
+        "item:steel_bar"
+      ],
+      [
+        "item:cut_topaz",
+        "item:long_shaft",
+        "item:leather_grip"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:storm_glass_daggers",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 118,
+    "blows": {
+      "draw": 3,
+      "flatten": 2,
+      "bend": 2,
+      "punch": 4
+    },
+    "output": {
+      "item": "item:storm_glass_daggers",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:storm_glass",
+        "item:charged_dust",
+        "item:storm_glass"
+      ],
+      [
+        "item:steel_bar",
+        null,
+        "item:steel_bar"
+      ],
+      [
+        "item:turned_handle",
+        "item:leather_grip",
+        "item:turned_handle"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:storm_glass_knife_belt",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 111,
+    "blows": {
+      "draw": 3,
+      "flatten": 1,
+      "bend": 1,
+      "punch": 5
+    },
+    "output": {
+      "item": "item:storm_glass_knife_belt",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:storm_glass",
+        "item:charged_dust",
+        "item:storm_glass"
+      ],
+      [
+        "item:iron_rod",
+        "item:iron_rod",
+        "item:iron_rod"
+      ],
+      [
+        "item:leather",
+        "item:leather_grip",
+        "item:leather"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:cinder_great_sword",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 123,
+    "blows": {
+      "draw": 6,
+      "flatten": 8,
+      "bend": 1,
+      "punch": 4
+    },
+    "output": {
+      "item": "item:cinder_great_sword",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:fire_salt",
+        "item:steel_blade",
+        "item:fire_salt"
+      ],
+      [
+        "item:steel_bar",
+        "item:cinder_heart",
+        "item:steel_bar"
+      ],
+      [
+        "item:cut_topaz",
+        "item:turned_handle",
+        "item:leather_grip"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:cinder_mace",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 121,
+    "blows": {
+      "draw": 2,
+      "flatten": 5,
+      "bend": 6,
+      "punch": 3
+    },
+    "output": {
+      "item": "item:cinder_mace",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:steel_bar",
+        "item:fire_salt",
+        "item:steel_bar"
+      ],
+      [
+        "item:steel_bar",
+        "item:cinder_heart",
+        "item:steel_bar"
+      ],
+      [
+        "item:bronze_bar",
+        "item:turned_handle",
+        "item:leather_grip"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:cinder_hammer",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 123,
+    "blows": {
+      "draw": 2,
+      "flatten": 10,
+      "bend": 3,
+      "punch": 6
+    },
+    "output": {
+      "item": "item:cinder_hammer",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:steel_bar",
+        "item:steel_bar",
+        "item:steel_bar"
+      ],
+      [
+        "item:fire_salt",
+        "item:cinder_heart",
+        "item:fire_salt"
+      ],
+      [
+        "item:bronze_bar",
+        "item:long_shaft",
+        "item:leather_grip"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:cinder_crossbow",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 121,
+    "blows": {
+      "draw": 4,
+      "flatten": 4,
+      "bend": 6,
+      "punch": 3
+    },
+    "output": {
+      "item": "item:cinder_crossbow",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:steel_bar",
+        "item:steel_bar",
+        "item:steel_bar"
+      ],
+      [
+        "item:spider_silk",
+        "item:cinder_heart",
+        "item:spider_silk"
+      ],
+      [
+        "item:iron_fittings",
+        "item:ashwood",
+        "item:leather_grip"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:scaled_axe",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 111,
+    "blows": {
+      "draw": 3,
+      "flatten": 7,
+      "bend": 2,
+      "punch": 3
+    },
+    "output": {
+      "item": "item:scaled_axe",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:scale",
+        "item:steel_bar",
+        "item:scale"
+      ],
+      [
+        "item:scale",
+        "item:turned_handle",
+        "item:bone"
+      ],
+      [
+        "item:cut_emerald",
+        "item:turned_handle",
+        "item:leather_grip"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:scaled_great_axe",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 113,
+    "blows": {
+      "draw": 3,
+      "flatten": 9,
+      "bend": 2,
+      "punch": 4
+    },
+    "output": {
+      "item": "item:scaled_great_axe",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:scale",
+        "item:steel_bar",
+        "item:scale"
+      ],
+      [
+        "item:steel_bar",
+        "item:long_shaft",
+        "item:steel_bar"
+      ],
+      [
+        "item:bone",
+        "item:long_shaft",
+        "item:leather_grip"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:scaled_halberd",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 116,
+    "blows": {
+      "draw": 5,
+      "flatten": 7,
+      "bend": 3,
+      "punch": 3
+    },
+    "output": {
+      "item": "item:scaled_halberd",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:bone",
+        "item:steel_blade",
+        "item:scale"
+      ],
+      [
+        "item:scale",
+        "item:long_shaft",
+        "item:scale"
+      ],
+      [
+        "item:cut_emerald",
+        "item:long_shaft",
+        "item:leather_grip"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:scaled_whip",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "leather",
+    "experience": 111,
+    "output": {
+      "item": "item:scaled_whip",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:scale",
+        "item:spider_silk",
+        "item:scale"
+      ],
+      [
+        "item:scale",
+        "item:cut_emerald",
+        "item:bone"
+      ],
+      [
+        "item:gold_bar",
+        "item:turned_handle",
+        "item:leather_grip"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:scaled_bow",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 113,
+    "output": {
+      "item": "item:scaled_bow",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:bone",
+        "item:scale",
+        "item:spider_silk"
+      ],
+      [
+        "item:ashwood",
+        "item:cut_emerald",
+        "item:spider_silk"
+      ],
+      [
+        "item:bone",
+        "item:scale",
+        "item:spider_silk"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:moon_silver_dagger",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 118,
+    "blows": {
+      "draw": 4,
+      "flatten": 5,
+      "bend": 1,
+      "punch": 2
+    },
+    "output": {
+      "item": "item:moon_silver_dagger",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        null,
+        "item:silver_blade",
+        "item:moon_oil"
+      ],
+      [
+        "item:gold_filigree",
+        "item:cut_amethyst",
+        "item:gold_filigree"
+      ],
+      [
+        null,
+        "item:turned_handle",
+        "item:leather_grip"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:moon_silver_staff",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 121,
+    "output": {
+      "item": "item:moon_silver_staff",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:gold_filigree",
+        "item:silver_bar",
+        "item:moon_oil"
+      ],
+      [
+        "item:ashwood",
+        "item:cut_amethyst",
+        "item:silver_bar"
+      ],
+      [
+        "item:long_shaft",
+        "item:leather_grip",
+        "item:ashwood"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:moon_silver_bow",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "woodwork",
+    "experience": 123,
+    "output": {
+      "item": "item:moon_silver_bow",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.workbench"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:silver_filigree",
+        "item:ashwood",
+        "item:spider_silk"
+      ],
+      [
+        "item:moon_oil",
+        "item:cut_amethyst",
+        "item:spider_silk"
+      ],
+      [
+        "item:silver_filigree",
+        "item:ashwood",
+        "item:spider_silk"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:scaled_buckler",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 116,
+    "blows": {
+      "draw": 2,
+      "flatten": 8,
+      "bend": 4,
+      "punch": 4
+    },
+    "output": {
+      "item": "item:scaled_buckler",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:bone",
+        "item:scale",
+        "item:bone"
+      ],
+      [
+        "item:scale",
+        "item:cut_topaz",
+        "item:scale"
+      ],
+      [
+        "item:bone",
+        "item:steel_bar",
+        "item:leather_grip"
+      ]
+    ]
+  },
+  {
+    "id": "recipe:cinder_shield",
+    "kind": "recipe",
+    "schemaVersion": 1,
+    "trade": "smithing",
+    "experience": 123,
+    "blows": {
+      "draw": 2,
+      "flatten": 12,
+      "bend": 3,
+      "punch": 7
+    },
+    "output": {
+      "item": "item:cinder_shield",
+      "count": 1
+    },
+    "stationRequirement": {
+      "objectTag": "station.anvil"
+    },
+    "unlockHint": {
+      "book": "item:marlow_book"
+    },
+    "recipeKind": "shaped",
+    "pattern": [
+      [
+        "item:bronze_bar",
+        "item:fire_salt",
+        "item:bronze_bar"
+      ],
+      [
+        "item:iron_plate",
+        "item:cinder_heart",
+        "item:iron_plate"
+      ],
+      [
+        "item:bolts",
+        "item:iron_plate",
+        "item:leather_grip"
+      ]
+    ]
+  },
+  {
     "id": "recipe:throwing_knife",
     "kind": "recipe",
     "schemaVersion": 1,
