@@ -456,7 +456,14 @@ if (inventoryFilterInputElement === null) throw new Error('Missing inventory fil
 setLoadingScreenStage({
   title: 'Packing your wagon', detail: 'Loading art, land and windows', progress: 38,
 });
-const [art, kitArt] = await Promise.all([loadOverworldArt(), loadUiKitArt()]);
+// The pictures of the windows and the way to the world do not wait for each other.
+const interfacePictures = Promise.all([loadOverworldArt(), loadUiKitArt()]);
+const accountSlot = new URLSearchParams(location.search).get('slot') ?? readOidcSession()?.subject ?? 'Farmer';
+let networkDirty = true;
+const network = new OverworldConnection(accountSlot, () => { networkDirty = true; });
+network.onSentToCamp = () => returnToCamp('elsewhere');
+// Without its pictures the game does not open, and nobody may stand in the world behind an error.
+const [art, kitArt] = await interfacePictures.catch((error: unknown) => { network.dispose(); throw error; });
 // Contained UI failures (a screen that throws in production, BUG-066) reach the audited, rate-limited error telemetry.
 setUiFailureReporter((_scope, error) => { clientErrorReporter.capture('error', error); });
 const retainedUi = new GameUiRuntime();
@@ -549,10 +556,7 @@ const worldTouchInput = new WorldTouchInput({
     else if (bowChargeStartedAtMs !== null) releaseBowShot();
   },
 });
-const accountSlot = new URLSearchParams(location.search).get('slot') ?? readOidcSession()?.subject ?? 'Farmer';
-let networkDirty = true;
 let connectionInputCleared = false;
-const network = new OverworldConnection(accountSlot, () => { networkDirty = true; });
 const spyglass = new Spyglass(network), spyglassRing = new SpyglassRing();
 startSeaPictures(seaPicturesWanted(import.meta.env.VITE_SEA_PICTURES, localStorage));
 const picturesWanted = groundPicturesWanted(import.meta.env.VITE_GROUND_PICTURES, localStorage);
@@ -566,7 +570,6 @@ function returnToCamp(arrival: CampArrival): void {
   saveGatewayHandoff(canvas);
   location.assign(campUrl(arrival));
 }
-network.onSentToCamp = () => returnToCamp('elsewhere');
 const developerGame: DeveloperGame = {
     canvas, art: kitArt, worldZoom: () => latestRenderedZoom, connection: network.editorConnection, contentArrival: network.contentRowsArrival, view: () => network.view(),
     ready: () => worldClientReady() && !characterNamePrompt.isActive && !chatOverlay.isOpen
