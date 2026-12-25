@@ -850,33 +850,6 @@ const tablesSchema = __schema({
       { name: 'outdoor_enemy_profile_npc_id_key', constraint: 'unique', columns: ['npcId'] },
     ],
   }, OutdoorEnemyProfileRow),
-  passageRider: __table({
-    name: 'passage_rider',
-    indexes: [
-      { accessor: 'identity', name: 'passage_rider_identity_idx_btree', algorithm: 'btree', columns: [
-        'identity',
-      ] },
-    ],
-    constraints: [
-      { name: 'passage_rider_identity_key', constraint: 'unique', columns: ['identity'] },
-    ],
-  }, PassageRiderRow),
-  plantCare: __table({
-    name: 'plant_care',
-    indexes: [
-      { accessor: 'resourceId', name: 'plant_care_resource_id_idx_btree', algorithm: 'btree', columns: [
-        'resourceId',
-      ] },
-      { accessor: 'by_chunk', name: 'plant_care_space_id_chunk_x_chunk_y_idx_btree', algorithm: 'btree', columns: [
-        'spaceId',
-        'chunkX',
-        'chunkY',
-      ] },
-    ],
-    constraints: [
-      { name: 'plant_care_resource_id_key', constraint: 'unique', columns: ['resourceId'] },
-    ],
-  }, PlantCareRow),
   marketGood: __table({
     name: 'market_good',
     indexes: [
@@ -916,6 +889,22 @@ const tablesSchema = __schema({
       { name: 'passage_rider_identity_key', constraint: 'unique', columns: ['identity'] },
     ],
   }, PassageRiderRow),
+  plantCare: __table({
+    name: 'plant_care',
+    indexes: [
+      { accessor: 'resourceId', name: 'plant_care_resource_id_idx_btree', algorithm: 'btree', columns: [
+        'resourceId',
+      ] },
+      { accessor: 'by_chunk', name: 'plant_care_space_id_chunk_x_chunk_y_idx_btree', algorithm: 'btree', columns: [
+        'spaceId',
+        'chunkX',
+        'chunkY',
+      ] },
+    ],
+    constraints: [
+      { name: 'plant_care_resource_id_key', constraint: 'unique', columns: ['resourceId'] },
+    ],
+  }, PlantCareRow),
   playerAppearance: __table({
     name: 'player_appearance',
     indexes: [
@@ -2775,8 +2764,6 @@ type __SchemaWithTableAccessorAliases = Omit<typeof tablesSchema.schemaType, "ta
     readonly "market_good": Omit<typeof tablesSchema.schemaType.tables["marketGood"], "accessorName"> & { readonly accessorName: "market_good" };
     /** @deprecated Use `marketStall` instead. This alias will be removed in the next major version. */
     readonly "market_stall": Omit<typeof tablesSchema.schemaType.tables["marketStall"], "accessorName"> & { readonly accessorName: "market_stall" };
-    /** @deprecated Use `plantCare` instead. This alias will be removed in the next major version. */
-    readonly "plant_care": Omit<typeof tablesSchema.schemaType.tables["plantCare"], "accessorName"> & { readonly accessorName: "plant_care" };
     /** @deprecated Use `passageRider` instead. This alias will be removed in the next major version. */
     readonly "passage_rider": Omit<typeof tablesSchema.schemaType.tables["passageRider"], "accessorName"> & { readonly accessorName: "passage_rider" };
     /** @deprecated Use `plantCare` instead. This alias will be removed in the next major version. */
@@ -2899,7 +2886,6 @@ const tableAccessorAliases = {
   "outdoor_enemy_profile": "outdoorEnemyProfile",
   "market_good": "marketGood",
   "market_stall": "marketStall",
-  "plant_care": "plantCare",
   "passage_rider": "passageRider",
   "plant_care": "plantCare",
   "player_appearance": "playerAppearance",
@@ -3001,8 +2987,6 @@ export type Tables = __TablesBase & {
   readonly "market_good": __TablesBase["marketGood"];
   /** @deprecated Use `marketStall` instead. This alias will be removed in the next major version. */
   readonly "market_stall": __TablesBase["marketStall"];
-  /** @deprecated Use `plantCare` instead. This alias will be removed in the next major version. */
-  readonly "plant_care": __TablesBase["plantCare"];
   /** @deprecated Use `passageRider` instead. This alias will be removed in the next major version. */
   readonly "passage_rider": __TablesBase["passageRider"];
   /** @deprecated Use `plantCare` instead. This alias will be removed in the next major version. */
