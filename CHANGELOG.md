@@ -34,6 +34,7 @@ New entries go into a file of their own in [`changes/`](changes/README.md), not 
 - A window with a single thing in a row, such as a reward with one good, has no big empty hole in it any more.
 - "Donate 2 apples" shows only where Bramble can take them, not with a lamp post in between. The cart page says where to stand, and says it in plain words when Bramble is on the road.
 - At the supper, a chair that nobody has taken is called free, not booked.
+- Talks are easier to read: what you came back for stands first, long goals are shown whole, and a refusal is no longer hidden behind the window.
 
 ### Drawn anew
 
@@ -96,6 +97,7 @@ New entries go into a file of their own in [`changes/`](changes/README.md), not 
 - Paid-up members of the Farmers' Union can rent a stall on the square of Willowharbour, 200 bronze for a real day, up to fourteen days ahead. A slate on the front shows which stall is free and where somebody sells.
 - Lay out up to eight stacks, each at your own price. Everybody can buy, one piece or all, also while you are away. The coins go straight into your purse.
 - When the rent ends nothing is lost: goods that nobody bought wait for you at every stall.
+- The errands of the Union come one after the other, each with the rank before it.
 
 ### Trades and workshops
 
@@ -249,6 +251,7 @@ New entries go into a file of their own in [`changes/`](changes/README.md), not 
 
 - Steering a ship no longer makes the world slow for everybody: each order at the helm used to look at the whole map.
 - After a jump across the island the ground around you is painted first, and what lies outside the screen after it.
+- Coming back to the world takes a few seconds instead of up to twenty, and it no longer flickers between the world and the loading screen.
 
 ### For authors and releases
 

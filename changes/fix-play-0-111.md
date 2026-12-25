@@ -1,5 +1,0 @@
-- Coming out of a house in another place than you went in no longer leaves you waiting twenty seconds in the dark.
-- Talks are easier to read: what you came back for stands first, long goals are shown whole, and a refusal is no longer hidden behind the window.
-- The errands of the Farmers' Union come one after the other, each with the rank before it.
-- The dye vats show each colour as it is and mark what you have chosen. The window of a cart says that it is a cart.
-- The post box at the lake stands in front of the house and no longer in the way to Fin.
