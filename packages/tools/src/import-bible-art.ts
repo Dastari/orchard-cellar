@@ -12,11 +12,11 @@ import { existsSync } from 'node:fs';
 import { copyFile, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { assetsRoot, loadPalette } from './assets/load.js';
+import { assetsRoot } from './assets/load.js';
 import { decodePng } from './assets/png.js';
 import { drawingTiming, type DrawingTiming } from './bible-art-timing.js';
 import { spritePalette } from './sprite-palette.js';
-import { reduceCell, type Cell } from './wardrobe/reduce.js';
+import { COLOUR_KEYS, halve, SHADOW, SHADOW_KEY } from './own-drawing.js';
 
 interface Drawing extends DrawingTiming {
   readonly size: readonly [number, number];
@@ -32,24 +32,11 @@ interface Drawing extends DrawingTiming {
   readonly placement?: Readonly<Record<string, unknown>>;
 }
 
-const SHADOW = '#00000064';
 const [folder, category, detail] = process.argv.slice(2);
 if (folder === undefined || category === undefined || detail === undefined) {
   throw new Error('Usage: import:bible -- <folder of drawings> <category of new sprites> <detail folder>');
 }
 const art = resolve(folder), asset = (path: string): string => fileURLToPath(new URL(path, assetsRoot));
-const characters = Object.keys((await loadPalette()).colors), shadowCharacter = characters.at(-1)!;
-
-/** One picture at half size: its own pixels, and which of the others lie in the shadow. */
-function halve(pixels: Uint32Array, stride: number, left: number, wide: number, high: number): { cell: Cell; shadow: Uint8Array } {
-  const solid: Cell = { width: wide, height: high, rgba: new Uint32Array(wide * high) }, shade = new Uint8Array(wide * high / 4);
-  for (let y = 0; y < high; y += 1) for (let x = 0; x < wide; x += 1) {
-    const colour = pixels[y * stride + left + x]!;
-    if (colour >>> 24 === 255) solid.rgba[y * wide + x] = colour;
-    else if (colour >>> 24 !== 0) shade[(y >> 1) * (wide / 2) + (x >> 1)]! += 1;
-  }
-  return { cell: reduceCell(solid), shadow: shade };
-}
 
 for (const file of (await readdir(art)).filter(name => name.endsWith('.hd2.png')).sort()) {
   const name = file.slice(0, -'.hd2.png'.length), drawing = JSON.parse(await readFile(join(art, `${name}.json`), 'utf8')) as Drawing;
@@ -59,7 +46,7 @@ for (const file of (await readdir(art)).filter(name => name.endsWith('.hd2.png')
   let index = 0;
   const cells = Object.entries(drawing.frames).map(([frame, count]) => [frame, Array.from({ length: count },
     () => halve(pixels, png.width, index++ * width * 2, width * 2, height * 2))] as const);
-  const { named, sourcePalette } = spritePalette(cells.flatMap(([, list]) => list.map(({ cell }) => cell)), characters.slice(0, -1));
+  const { named, sourcePalette } = spritePalette(cells.flatMap(([, list]) => list.map(({ cell }) => cell)), COLOUR_KEYS);
   const shaded = cells.some(([, list]) => list.some(({ cell, shadow }) => shadow.some((count, at) => count >= 2 && cell.rgba[at] === 0)));
   const old = ['trees', 'props', 'buildings', category].map(place => asset(`${place}/${name}.sprite.json`)).find(existsSync);
   const kept = old === undefined ? { name, category } : JSON.parse(await readFile(old, 'utf8')) as Record<string, unknown>;
@@ -68,7 +55,7 @@ for (const file of (await readdir(art)).filter(name => name.endsWith('.hd2.png')
   const sprite = {
     ...kept, size: drawing.size, anchor: drawing.anchor,
     frames: Object.fromEntries(cells.map(([frame, list]) => [frame, list.map(({ cell, shadow }) => Array.from({ length: height }, (_, y) =>
-      Array.from(cell.rgba.subarray(y * width, (y + 1) * width), (colour, x) => named.get(colour) ?? (shadow[y * width + x]! >= 2 ? shadowCharacter : '.')).join('')))])),
+      Array.from(cell.rgba.subarray(y * width, (y + 1) * width), (colour, x) => named.get(colour) ?? (shadow[y * width + x]! >= 2 ? SHADOW_KEY : '.')).join('')))])),
     // The joins of a fence are pictures to choose from, not a movement: what was a variant stays one.
     frameKinds: Object.fromEntries(Object.entries(drawing.frames).map(([frame, count]) => [frame, (kept.frameKinds as Record<string, string> | undefined)?.[frame] === 'variant' || drawing.variants === true ? 'variant' : count > 1 ? 'animation' : 'state'])),
     ...(drawing.fps === undefined ? {} : { fps: drawing.fps }),
@@ -76,7 +63,7 @@ for (const file of (await readdir(art)).filter(name => name.endsWith('.hd2.png')
     ...(old === undefined ? { tags: drawing.tags ?? [], placement: { layer: 'object', footprint: [1, 1], blocksMovement: false, builderAvailable: false, ...drawing.placement } } : {}),
     ...drawingTiming(name, drawing, old === undefined ? drawing.tags : kept.tags as readonly string[] | undefined),
     ...(shaded ? { bakedShadowColor: SHADOW } : {}),
-    sourcePalette: { ...sourcePalette, ...(shaded ? { [shadowCharacter]: SHADOW } : {}) },
+    sourcePalette: { ...sourcePalette, ...(shaded ? { [SHADOW_KEY]: SHADOW } : {}) },
     sourcePaletteMode: 'exact', approved: true, importedFrom: file, sourcePath: `packages/assets/detail/${detail}/${file}`,
   };
   await writeFile(old ?? asset(`${category}/${name}.sprite.json`), `${JSON.stringify(sprite, null, 2)}\n`);

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { workspaceRoot } from './load.js';
 import { decodePng, hexToRgba } from './png.js';
 import type { AssetSource } from './types.js';
+import { isOwnDrawing, ownDrawingFaults } from '../own-drawing.js';
 
 type Entry = { item: string; asset: string; source: string; crop: [number, number, number, number]; sha256: string; reviewStatus: string; resolution?: { status: string; asset: string; sourcePR: number } };
 type Delivery = { asset: string; path: string; sourcePR: number; sourceCommit: string; sha256: string; item?: string; frameCounts?: Record<string, number> };
@@ -47,8 +48,11 @@ describe('approved food/alchemy P0 intake', () => {
     for (const entry of deliveries) {
       expect(entry.sourceCommit).toBe(manifest.deliveryInventory.sourceHeads[String(entry.sourcePR)]);
       const bytes = readFileSync(new URL(entry.path, workspaceRoot));
-      expect(createHash('sha256').update(bytes).digest('hex')).toBe(entry.sha256);
       const asset = JSON.parse(bytes.toString()) as AssetSource;
+      // Drawn anew since the delivery: the exact copy of its own sheet instead of the delivered bytes.
+      const redrawn = isOwnDrawing(asset);
+      if (redrawn) expect(ownDrawingFaults(asset, decodePng(readFileSync(new URL(asset.sourcePath!, workspaceRoot)))).every(wrong => wrong === 0), entry.asset).toBe(true);
+      else expect(createHash('sha256').update(bytes).digest('hex')).toBe(entry.sha256);
       expect(asset.name).toBe(entry.asset);
       expect(asset.approved).toBe(true);
       if (entry.item !== undefined) {
@@ -56,8 +60,7 @@ describe('approved food/alchemy P0 intake', () => {
         expect(asset.size).toEqual([16, 16]);
         expect(asset.anchor).toEqual([8, 15]);
       }
-      // A piece drawn anew brings its own colours with it.
-      if (entry.sourcePR !== 90 && !asset.sourcePath?.startsWith('packages/assets/detail/')) expect(asset.sourcePalette).toBeUndefined();
+      if (entry.sourcePR !== 90 && !redrawn) expect(asset.sourcePalette).toBeUndefined();
     }
     for (const held of manifest.imports.filter(e => e.reviewStatus !== 'native_import_reviewed')) {
       const delivery = icons.find(e => e.item === held.item)!;
