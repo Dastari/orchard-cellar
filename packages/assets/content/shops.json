@@ -763,28 +763,6 @@
     }
   },
   {
-    "id": "shop:willow_harbour_guide",
-    "kind": "shop",
-    "schemaVersion": 1,
-    "offers": [
-      {
-        "item": "item:sea_chart"
-      },
-      {
-        "item": "item:fishing_rod"
-      },
-      {
-        "item": "item:lantern"
-      },
-      {
-        "item": "item:torch"
-      }
-    ],
-    "currency": {
-      "kind": "bronze"
-    }
-  },
-  {
     "id": "shop:willow_innkeeper",
     "kind": "shop",
     "schemaVersion": 1,
@@ -970,6 +948,9 @@
       },
       {
         "item": "item:arrow"
+      },
+      {
+        "item": "item:sea_chart"
       },
       {
         "item": "item:wool"

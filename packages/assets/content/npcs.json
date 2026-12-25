@@ -483,7 +483,6 @@
       "kind": "stationary"
     },
     "dialogue": "dialogue:willow_harbour_guide",
-    "shop": "shop:willow_harbour_guide",
     "questGiver": [
       "quest:hearth_willowharbour_arrival",
       "quest:hearth_meet_carpenter"
