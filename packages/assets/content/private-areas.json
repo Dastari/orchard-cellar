@@ -25,7 +25,7 @@
     "id": "private_area:alder_workshop_rooms",
     "kind": "private_area",
     "schemaVersion": 1,
-    "name": "Rowan's rooms",
+    "name": "the carpenter's rooms",
     "places": [
       {
         "space": "space:willow_carpenter",
@@ -69,7 +69,7 @@
     "id": "private_area:ember_and_iron_rooms",
     "kind": "private_area",
     "schemaVersion": 1,
-    "name": "Bram's rooms",
+    "name": "the smith's rooms",
     "places": [
       {
         "space": "space:willow_smith",
@@ -113,7 +113,7 @@
     "id": "private_area:harbour_provisions_rooms",
     "kind": "private_area",
     "schemaVersion": 1,
-    "name": "Tavi's rooms",
+    "name": "the storekeeper's rooms",
     "places": [
       {
         "space": "space:willow_general_store",
@@ -176,7 +176,7 @@
     "id": "private_area:thread_and_timber_rooms",
     "kind": "private_area",
     "schemaVersion": 1,
-    "name": "Ada's rooms",
+    "name": "the furnisher's rooms",
     "places": [
       {
         "space": "space:willow_furnisher",
@@ -220,7 +220,7 @@
     "id": "private_area:wayfarers_archive_rooms",
     "kind": "private_area",
     "schemaVersion": 1,
-    "name": "Iona's room",
+    "name": "the archivist's room",
     "places": [
       {
         "space": "space:willow_guild",
@@ -238,7 +238,7 @@
     "id": "private_area:willow_lantern_ellis",
     "kind": "private_area",
     "schemaVersion": 1,
-    "name": "Ellis's room",
+    "name": "the reader's room",
     "places": [
       {
         "space": "space:willow_inn",
@@ -275,7 +275,7 @@
     "id": "private_area:willow_lantern_mara",
     "kind": "private_area",
     "schemaVersion": 1,
-    "name": "Mara's room",
+    "name": "the innkeeper's room",
     "places": [
       {
         "space": "space:willow_inn",
@@ -293,7 +293,7 @@
     "id": "private_area:willow_lantern_nell",
     "kind": "private_area",
     "schemaVersion": 1,
-    "name": "Nell's room",
+    "name": "the cook's room",
     "places": [
       {
         "space": "space:willow_inn",
@@ -311,7 +311,7 @@
     "id": "private_area:willow_lantern_pip",
     "kind": "private_area",
     "schemaVersion": 1,
-    "name": "Pip's room",
+    "name": "the harbour guide's room",
     "places": [
       {
         "space": "space:willow_inn",
