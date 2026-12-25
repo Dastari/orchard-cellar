@@ -3133,7 +3133,8 @@ export function authoredWildlifeAnimationName(
   const direction = wildlifeDirection(facing);
   switch (presentation.animationProfile) {
     case 'waterfowl':
-      return activity === 'sleep' ? 'sleep_land' : moving ? 'swim_side' : 'idle_swim';
+      // Despite its name the row `swim_side` shows the bird asleep on the water, with its letters.
+      return activity === 'sleep' ? 'swim_side' : moving ? 'paddle_swim' : 'idle_swim';
     case 'goose':
       return activity === 'sleep' ? 'sleep_side' : moving ? 'walk_side' : 'idle_side';
     case 'frog': return moving ? 'hop_side' : 'idle_side';
