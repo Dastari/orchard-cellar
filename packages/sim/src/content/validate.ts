@@ -1567,6 +1567,7 @@ function validateNpcDialogueDefinition(
     }
     if (definition.shop !== undefined) unresolved(definition.shop, 'shop', 'shop');
     definition.questGiver.forEach((reference, index) => unresolved(reference, 'quest', `questGiver[${index}]`));
+    definition.remarks?.forEach(({ quest }, index) => { if (quest !== undefined) unresolved(quest, 'quest', `remarks[${index}].quest`); });
     definition.commerce?.recipeExchange?.recipes.forEach((reference, index) => {
       unresolved(reference, 'recipe', `commerce.recipeExchange.recipes[${index}]`);
       const recipe = byId.get(reference);

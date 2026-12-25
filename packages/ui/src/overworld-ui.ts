@@ -341,6 +341,8 @@ export interface OverworldUiModel {
   /** The land they have just walked into, on the clock of `performance.now()`. */
   readonly arrival?: UiArrivalModel | null;
   readonly dangerNotice?: HearthDangerNotice | null;
+  /** Where the danger is. Without it: Cinderwake. */
+  readonly dangerPlace?: string | undefined;
   readonly selectedSlot: number;
   /** The learned spells, each with its hotbar slot, cooldown and what is missing to cast it. */
   readonly spells?: readonly SpellBarEntry[];
@@ -1428,7 +1430,7 @@ export class OverworldUi {
     hud.update(!model.connected ? null : {
       sessionKey: model.interactionSessionKey ?? String(model.connected),
       ...(model.arrival ? { arrival: model.arrival } : {}),
-      zone: { title: model.landName ?? (model.dangerNotice ? 'Cinderwake' : model.zoneName ?? ''), onlineCount: model.playerCount,
+      zone: { title: model.landName ?? (model.dangerNotice ? model.dangerPlace ?? 'Cinderwake' : model.zoneName ?? ''), onlineCount: model.playerCount,
         ...(model.dangerNotice ? { subtitle: hearthDangerStatusLabel(model.dangerNotice), description: hearthDangerStatusDescription(model.dangerNotice) } : {}),
         ...(timeIsShown(model) ? { watch: { time: model.timeLabel, date: model.dateLabel, moon: model.moonPhase ? MOON_PHASE_LABELS[model.moonPhase] : 'Moon unknown' } } : {}),
         ...(model.forecast ? { forecast: model.forecast } : {}),

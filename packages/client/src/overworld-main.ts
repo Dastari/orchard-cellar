@@ -64,7 +64,8 @@ import { SignInAgain } from './sign-in-card.js';
 import { WorldGate } from './world-gate.js';
 import { digGroundAt, fruitTreeForSeed, type DigGround } from '@orchard/sim';
 import { farmingSkillEffects, trainedSkillCapabilities, farmingCropDefinition } from '@orchard/sim';
-import { hearthDangerNotice } from '@orchard/sim';
+import { activeHearthEncounterDefinitions } from '@orchard/sim/hearth-encounters';
+import { dangerPlaceAt, hearthDangerNotice, policyWithCamps } from '@orchard/sim';
 import { runtimeQuestDefinition } from '@orchard/sim';
 import { questRunFromRow, questSignOver } from '@orchard/sim/quest-engine';
 import { runtimeWorldPolicyBalance } from '@orchard/sim';
@@ -3068,7 +3069,8 @@ function refreshLightOcclusion(snapshot: OverworldView): void {
 function refreshChunkCollision(snapshot: OverworldView, chunks: WorldSourceCollision): void {
   const registry = snapshot.content.registry;
   const tick = snapshot.clock?.authorityTick ?? 0n;
-  resourceTargetPolicy = new CombatRegionPolicy(chunks.collision.combatRegions);
+  // With the camps of the content, as in the world: one there takes the place of a line here.
+  resourceTargetPolicy = policyWithCamps(new CombatRegionPolicy(chunks.collision.combatRegions), registry, () => activeHearthEncounterDefinitions(registry));
   const live = clientLiveRowObstacles(snapshot.resources, snapshot.chests, snapshot.placeables,
     chunks.collision.generatedSuppressions, registry);
   resourceCollisionObstacles = live.resourceObstacles;
@@ -7061,6 +7063,8 @@ function renderFrame(alpha = 1): void {
     const tileX = Math.floor(localAuthority.x / TILE_SIZE_FIXED), tileY = Math.floor(localAuthority.y / TILE_SIZE_FIXED);
     return regionWalk.step(landRegions(), tileX, tileY, () => terrainBiomeAt(terrain, tileX, tileY) === 'water', renderStarted);
   })() : null;
+  const dangerAt = snapshot.rogueRun !== null || localAuthority === undefined ? null
+    : { spaceId: localAuthority.spaceId, tileX: localAuthority.x / TILE_SIZE_FIXED, tileY: localAuthority.y / TILE_SIZE_FIXED };
   overworldUi.update({
     homesteadMenus,
     trackedQuestCount: trackedQuests.length,
@@ -7077,9 +7081,8 @@ function renderFrame(alpha = 1): void {
     onlinePlayersVisible,
     canManageHomestead: snapshot.identityHex !== null
       && snapshot.homesteads.get(activeSpaceDefinition.spaceId)?.owner.toHexString() === accountHexOf(snapshot.identityHex),
-    dangerNotice: snapshot.rogueRun !== null || localAuthority === undefined ? null : hearthDangerNotice(resourceTargetPolicy, {
-      spaceId: localAuthority.spaceId, tileX: localAuthority.x / TILE_SIZE_FIXED, tileY: localAuthority.y / TILE_SIZE_FIXED,
-    }),
+    dangerNotice: dangerAt === null ? null : hearthDangerNotice(resourceTargetPolicy, dangerAt),
+    dangerPlace: dangerAt === null ? undefined : dangerPlaceAt(resourceTargetPolicy, dangerAt),
     ...(here?.title === undefined ? {} : { landName: here.title }),
     arrival: here?.arrival ?? null,
     // Outdoors only the land has a name (`landName`); without one the flag stays away.

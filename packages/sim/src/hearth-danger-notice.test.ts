@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import { CombatRegionPolicy } from './combat-regions.js';
 import { HEARTH_COMBAT_REGIONS } from './hearth-archipelago.js';
-import { hearthDangerNotice } from './hearth-danger-notice.js';
+import { policyWithCamps } from './camp-ground.js';
+import { dangerPlaceAt, hearthDangerNotice } from './hearth-danger-notice.js';
 const policy = new CombatRegionPolicy(HEARTH_COMBAT_REGIONS);
 const at = (x: number, y: number, spaceId = 0) => hearthDangerNotice(policy, { spaceId, tileX: x, tileY: y });
 it('warns before both actual gate boundaries and changes status at the exact policy edge', () => {
@@ -33,4 +34,12 @@ it('does not call an adjoining peaceful region or unclassified space a hostile b
     minX: 669, maxX: 677, minY: 192, maxY: 224,
   }]);
   expect(hearthDangerNotice(adjacent, { spaceId: 0, tileX: 668.5, tileY: 207 })).toBe('protected');
+});
+it('warns before and on the ground of a camp on peaceful land', () => {
+  const camp = { id: 'test-camp', tileX: 300, tileY: 300, radiusTiles: 6, ground: { marginTiles: 4, recovery: { tileX: 330, tileY: 300 } } };
+  const camps = policyWithCamps(policy, {}, () => [camp]), near = (x: number) => hearthDangerNotice(camps, { spaceId: 0, tileX: x, tileY: 300 });
+  expect([near(300), near(311), near(313.9), near(315)]).toEqual(['hostile', 'boundary', 'boundary', null]);
+  expect(dangerPlaceAt(camps, { spaceId: 0, tileX: 311, tileY: 300 })).toBe('Hostile camp'); expect(dangerPlaceAt(camps, { spaceId: 0, tileX: 721, tileY: 117 })).toBeUndefined();
+  expect(hearthDangerNotice(camps, { spaceId: 4, tileX: 300, tileY: 300 })).toBeNull();
+  expect(hearthDangerNotice(policy, { spaceId: 0, tileX: 311, tileY: 300 })).toBeNull();
 });

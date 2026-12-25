@@ -36,7 +36,7 @@ describe('what people with an outfit do all day', () => {
 });
 
 describe('what they say', () => {
-  const world: RemarkWorld = { authorityTick: 0n, calendarTick: 0n, season: 'spring', sky: { raining: false, cloudShadow: 0, wind: 0 }, statistics: [{ statisticKind: 'fish_caught', subjectKind: '', value: 12n }], quests: [{ questId: 'first', state: 'active' }] };
+  const world: RemarkWorld = { authorityTick: 0n, calendarTick: 0n, season: 'spring', sky: { raining: false, cloudShadow: 0, wind: 0 }, statistics: [{ statisticKind: 'fish_caught', subjectKind: 'carp', value: 6n }, { statisticKind: 'fish_caught', subjectKind: 'pike', value: 5n }, { statisticKind: 'trees_cut_down', subjectKind: '', value: 90n }], quests: [{ questId: 'first', state: 'active' }] };
   const talker = { id: 'npc:test', remarks: [{ say: 'Fish!', statistic: { kind: 'fish_caught', atLeast: 10 } }] } as never, npc = { id: 5n, wanderDirection: 'work' };
   it('knows what the player has done and what the sky does', () => {
     expect(personRemark(talker, npc, world)).toBe('Fish!');

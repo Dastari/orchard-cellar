@@ -24,20 +24,24 @@ const [folder = '.', what = 'sheet', ...rest] = process.argv.slice(2); mkdirSync
 
 interface Person { readonly name: string; readonly outfit: NpcOutfitContentDefinition; readonly npc?: NpcContentDefinition }
 const people: Person[] = process.env.PEOPLE === undefined
-  ? [...[...registry.npcs.values()].filter(npc => npc.outfit !== undefined && (npc.rounds !== undefined || npc.work !== undefined || npc.id.includes('guard'))).map(npc => ({ name: npc.id.slice(4), outfit: npc.outfit!, npc })),
-    ...[...registry.enemies.values()].filter(enemy => enemy.outfit !== undefined).map(enemy => ({ name: enemy.id.slice(6), outfit: enemy.outfit! }))]
+  ? [...[...registry.npcs.values()].filter(npc => npc.outfit !== undefined && (npc.rounds !== undefined || npc.work !== undefined || npc.id.includes('guard'))).map(npc => ({ name: npc.displayName, outfit: npc.outfit!, npc })),
+    ...[...registry.enemies.values()].filter(enemy => enemy.outfit !== undefined).map(enemy => ({ name: enemy.displayName, outfit: enemy.outfit! }))]
   : Object.entries(JSON.parse(readFileSync(process.env.PEOPLE, 'utf8')) as Record<string, NpcOutfitContentDefinition>).map(([name, outfit]) => ({ name, outfit }));
 
 const CELL = 60, night = process.env.NIGHT !== undefined;
 type Context = CanvasRenderingContext2D;
+const drawn = new Map<string, Canvas>();
 async function figure(context: Context, look: WardrobeLook, motion: ActorMotion, footX: number, footY: number, zoom: number): Promise<void> {
-  await Promise.all(lookSheets(look, wardrobe).flatMap(sheet => [wardrobeArt.request(sheet), wardrobeArt.request(sheet, 2)]));
-  const pose = actorPose(look, motion, wardrobe), made = wardrobeFigures.figure(look, pose); if (made === null) throw new Error(`No figure for ${pose.group}`);
+  const pose = actorPose(look, motion, wardrobe), key = `${JSON.stringify(look)}${pose.group}${pose.index}`; let probe = drawn.get(key);
+  if (probe === undefined) {
+    await Promise.all(lookSheets(look, wardrobe).flatMap(sheet => [wardrobeArt.request(sheet), wardrobeArt.request(sheet, 2)]));
+    const made = wardrobeFigures.figure(look, pose); if (made === null) throw new Error(`No figure for ${pose.group}`);
+    const canvas = createCanvas(FIGURE_SIZE * 2, FIGURE_SIZE * 2), target = canvas.getContext('2d') as unknown as Context;
+    const once = () => drawArt(target, made.image, 0, 0, FIGURE_SIZE, FIGURE_SIZE, 0, 0, FIGURE_SIZE * 2, FIGURE_SIZE * 2);
+    // The 2x picture is made when it is first asked for.
+    once(); await new Promise(done => { setTimeout(done, 3); }); target.clearRect(0, 0, 128, 128); once(); drawn.set(key, probe = canvas);
+  }
   const left = facesLeft(motion.facing), x = (footX - footColumn(left)) * zoom, y = (footY - 47) * zoom, side = FIGURE_SIZE * zoom;
-  const once = (target: Context) => drawArt(target, made.image, 0, 0, FIGURE_SIZE, FIGURE_SIZE, 0, 0, FIGURE_SIZE * 2, FIGURE_SIZE * 2);
-  // The 2x picture is made when it is first asked for.
-  const probe = createCanvas(FIGURE_SIZE * 2, FIGURE_SIZE * 2); once(probe.getContext('2d') as unknown as Context); await new Promise(done => { setTimeout(done, 3); });
-  probe.getContext('2d').clearRect(0, 0, 128, 128); once(probe.getContext('2d') as unknown as Context);
   context.save(); if (left) { context.translate(2 * x + side, 0); context.scale(-1, 1); }
   context.imageSmoothingEnabled = false; context.drawImage(probe as unknown as CanvasImageSource, x, y, side, side); context.restore();
 }
@@ -67,7 +71,7 @@ if (what === 'poses') { const only = new RegExp(rest[1] ?? '.');
   for (const [index, pose] of cells.entries()) { const made = wardrobeFigures.figure(look, pose); if (made !== null) drawArt(context, made.image, 0, 0, FIGURE_SIZE, FIGURE_SIZE, (index % across * 48 - 8) * zoom, (Math.floor(index / across) * 48 - 5) * zoom, FIGURE_SIZE * zoom, FIGURE_SIZE * zoom); }
   save(`poses-${person.name}.png`, canvas);
 }
-const TOOL: Readonly<Record<PersonWork, string>> = { hammer: 'hammer_forge', chop: 'axe_felling', dig: 'pick_mattock', fork: 'pitchfork', stir: 'ladle', write: 'book_quill', carry: 'basket_fruit', feed: 'pail_wood', cast: 'rod_cane', guard: 'hunting_spear', practise: 'bow_long' };
+const TOOL: Readonly<Record<PersonWork, string>> = { hammer: 'hammer_forge', chop: 'axe_felling', dig: 'pick_mattock', fork: 'pitchfork', stir: 'camp_ladle', write: 'field_book', carry: 'basket_fruit', feed: 'pail_wood', cast: 'rod_cane', guard: 'hunting_spear', practise: 'bow_long' };
 if (what === 'strip') for (const act of rest) {
   const person = people[Number(process.env.WHO ?? 0)]!, works = act in TOOL, zoom = 2, steps = Number(process.env.STEPS ?? 24), { canvas, context } = page(steps / 1.5, 3 * 1.5, zoom, 40);
   const npc = { ...person.npc, outfit: person.outfit, work: works ? { act, tool: { piece: TOOL[act as PersonWork] } } : { act: 'guard' } } as unknown as NpcContentDefinition;
@@ -83,7 +87,7 @@ async function film(name: string, cells: readonly { readonly label: string; read
   for (let shot = 0; shot < seconds * rate; shot += 1) {
     const { canvas, context } = page(across, rows, zoom, 72);
     for (const [index, cell] of cells.entries()) { const x = index % across * 72, y = Math.floor(index / across) * 72; await cell.draw(context, shot / rate, x + 36, y + 58, zoom); label(context, cell.label, x * zoom + 6, y * zoom + 12); }
-    dusk(context, canvas.width, canvas.height); encoder.addFrame(context.getImageData(0, 0, canvas.width, canvas.height).data as unknown as Uint8Array, canvas.width, canvas.height, { delay: 1000 / rate });
+    dusk(context, canvas.width, canvas.height); encoder.addFrame(new Uint8Array(context.getImageData(0, 0, canvas.width, canvas.height).data.buffer), canvas.width, canvas.height, { delay: 1000 / rate });
   }
   const file = join(folder, name); writeFileSync(file, encoder.finish()); console.log(file);
 }

@@ -21,7 +21,11 @@ export function personRemark(definition: NpcContentDefinition | null, npc: { rea
   const scene: RemarkScene = {
     speaker: definition.id, hour: Math.floor(clockMinutesAtDayProgress(authorityDayProgress(world.calendarTick)) / 60), weather: skyOf(world.sky), season: world.season,
     act: (PERSON_ACTS as readonly string[]).includes(npc.wanderDirection) ? npc.wanderDirection as PersonAct : undefined, turn: Math.floor(Number(world.authorityTick) / REMARK_TICKS),
-    count: (kind, subject) => { let most = 0; for (const row of world.statistics) if (row.statisticKind === kind && row.subjectKind === (subject ?? '')) most = Math.max(most, Number(row.value)); return most; },
+    count: (kind, subject) => {
+      // Fish, enemies and the like are counted by kind; without a kind it is all of them.
+      let all = 0; for (const row of world.statistics) if (row.statisticKind === kind && (subject === undefined || row.subjectKind === subject)) { if (row.subjectKind === '') return Number(row.value); all += Number(row.value); }
+      return all;
+    },
     finished: quest => { for (const row of world.quests) if (`quest:${row.questId}` === quest && row.state === 'turned_in') return true; return false; },
   };
   return remarkFor(definition.remarks, scene);

@@ -19,6 +19,8 @@ export interface CampWithGround {
 /** Enemies step up to two tiles out of the square of their camp, and their feet reach a little further. */
 export const LEAST_GROUND_MARGIN_TILES = 3;
 const OVERWORLD_SPACE = 0;
+/** The regions that camps bring are named after them. */
+export const CAMP_GROUND_PREFIX = 'camp-';
 
 export function parseCampGround(value: unknown): CampGround {
   const row = StrictReader.of(value, '$.ground');
@@ -32,7 +34,7 @@ export function parseCampGround(value: unknown): CampGround {
 export function campGroundRegion(camp: CampWithGround): CombatRegion | null {
   if (camp.ground === undefined) return null;
   const reach = camp.radiusTiles + camp.ground.marginTiles;
-  return { id: `camp-${camp.id}`, spaceId: OVERWORLD_SPACE, policy: 'hostile',
+  return { id: `${CAMP_GROUND_PREFIX}${camp.id}`, spaceId: OVERWORLD_SPACE, policy: 'hostile',
     minX: camp.tileX - reach, minY: camp.tileY - reach, maxX: camp.tileX + reach, maxY: camp.tileY + reach };
 }
 const covers = ({ minX, minY, maxX, maxY }: CombatRegion, x: number, y: number): boolean => x >= minX && x <= maxX && y >= minY && y <= maxY;

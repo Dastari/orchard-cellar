@@ -12,7 +12,7 @@ export const ABILITY_FORMS = ['arc', 'cone', 'charge', 'leap', 'shot', 'volley',
 export type AbilityForm = typeof ABILITY_FORMS[number];
 export const COMBAT_STATUS_KINDS = ['burning', 'poisoned', 'chilled', 'slowed', 'rooted', 'afraid'] as const;
 export type CombatStatusKind = typeof COMBAT_STATUS_KINDS[number];
-export const PATCH_GROUNDS = ['frost', 'spores', 'water', 'rubble', 'fire'] as const;
+export const PATCH_GROUNDS = ['frost', 'spores', 'water', 'rubble', 'fire', 'smoke'] as const;
 export type PatchGround = typeof PATCH_GROUNDS[number];
 
 /** Half a second: with 150 ms of delay a player still has 350 ms to see a blow and step out of it. */
