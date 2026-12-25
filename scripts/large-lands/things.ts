@@ -6,7 +6,7 @@ import { noiseField } from './plan.js';
 
 /** Trees of a land's look, the common ones more than once. */
 const TREES: Readonly<Record<string, readonly string[]>> = {
-  green: ['tree_oak', 'tree_oak', 'tree_ashwood', 'tree_birch', 'tree', 'tree_apple'], swamp: ['tree_ashwood', 'tree'], jungle: ['tree_palm', 'tree'], desert: ['cactus', 'tree_acacia'], snow: ['tree_spruce'],
+  green: ['tree_oak', 'tree_oak', 'tree_birch', 'tree', 'tree', 'tree_apple'], swamp: ['tree', 'tree_oak'], jungle: ['tree_palm', 'tree'], desert: ['cactus', 'tree_acacia'], snow: ['tree_spruce'], volcanic: ['tree_ashwood'],
 };
 /** Tiles between two trees whose tops would lie on each other, and how far things keep from ways, water, steps and hubs. */
 const APART = 3, ROOM = 2;
