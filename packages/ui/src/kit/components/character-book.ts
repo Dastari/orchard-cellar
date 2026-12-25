@@ -119,11 +119,12 @@ export function uiObjective(label: string, progress: string, complete: boolean):
     } });
 }
 
-/** The player's book: one set of chapter tabs shared by the character, looks, quests and records hosts. */
-export type UiGameBookChapter = 'character' | 'look' | 'quests' | 'statistics';
+/** The player's book: one set of chapter tabs shared by the character, looks, skills, quests and records hosts. */
+export type UiGameBookChapter = 'character' | 'look' | 'skills' | 'quests' | 'statistics';
 export const UI_GAME_BOOK_CHAPTERS: readonly { readonly id: UiGameBookChapter; readonly label: string; readonly icon: string; readonly hotkey?: string }[] = [
   { id: 'character', label: 'Character', icon: 'chapter.character', hotkey: 'P' },
   { id: 'look', label: 'Looks', icon: 'chapter.character' },
+  { id: 'skills', label: 'Skills', icon: 'chapter.skills', hotkey: 'K' },
   { id: 'quests', label: 'Quests', icon: 'chapter.quests', hotkey: 'L' },
   { id: 'statistics', label: 'Records', icon: 'chapter.statistics' },
 ];
@@ -148,17 +149,23 @@ export function uiGuideBookPage(viewportWidth: number, viewportHeight: number): 
   const tall = viewportWidth < 480 ? 300 : 248;
   return { width, height: Math.max(96, Math.min(tall, viewportHeight - 72)) };
 }
-export interface UiGameBookOptions {
+/** What every page of the book gets from the game. */
+export interface UiGameBookNavigation {
+  readonly onKey?: (key: string, repeat: boolean) => boolean;
+  /** The player's own face, on the tab of the Looks page. */
+  readonly face?: UiBookMark;
+  /** Skill points that wait to be spent, on the tab of the Skills page. */
+  readonly points?: () => number;
+  readonly onNavigate?: (chapter: UiGameBookChapter) => void; readonly onClose?: () => void;
+}
+export interface UiGameBookOptions extends Omit<UiGameBookNavigation, 'onKey'> {
   readonly id: string; readonly active: UiGameBookChapter;
   readonly left: UiElement; readonly right: UiElement;
   readonly page: UiBookPage; readonly first?: (height: number) => number;
-  /** The player's own face, on the tab of the Looks page. */
-  readonly face?: UiBookMark;
-  readonly onNavigate?: (chapter: UiGameBookChapter) => void; readonly onClose?: () => void;
 }
 /** One open spread of the player's book. Other chapters are tabs that ask the host to navigate. */
 export function uiGameBook(options: UiGameBookOptions): UiBookWindowElement {
-  const chapters = UI_GAME_BOOK_CHAPTERS.map(chapter => ({ ...chapter, ...(chapter.id === 'look' && options.face ? { mark: options.face } : {}),
+  const chapters = UI_GAME_BOOK_CHAPTERS.map(chapter => ({ ...chapter, ...(chapter.id === 'look' && options.face ? { mark: options.face } : {}), ...(chapter.id === 'skills' && options.points ? { points: options.points } : {}),
     left: () => chapter.id === options.active ? options.left : uiFlex({}, []), right: () => chapter.id === options.active ? options.right : uiFlex({}, []) }));
   return uiBookWindow({ id: options.id, chapters, active: options.active, page: options.page, first: options.first,
     onChapter: id => { if (id !== options.active) options.onNavigate?.(id as UiGameBookChapter); }, onClose: options.onClose });

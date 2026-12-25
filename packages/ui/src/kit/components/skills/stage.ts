@@ -55,6 +55,12 @@ export class SkillStage {
   element(key: string): UiElement | undefined { return this.held.get(key)?.element; }
   stage(key: string): SkillStage | undefined { return this.held.get(key)?.inner; }
   state(key: string): SkillPartState | undefined { return this.held.get(key)?.state; }
+  /** The stages of the areas that stand on this one. */
+  inner(): readonly SkillStage[] { return [...this.held.values()].flatMap(({ inner }) => inner ? [inner] : []); }
+  /** A part of this stage or of an area in it. */
+  find(key: string): UiElement | undefined { const own = this.element(key); if (own) return own; for (const { inner } of this.held.values()) { const found = inner?.find(key); if (found) return found; } return undefined; }
+  /** The part that has the focus, in this stage or in an area of it. */
+  focused(): UiElement | undefined { for (const { state, element, inner } of this.held.values()) { if (state.current && !inner) return element; const found = inner?.focused(); if (found) return found; } return undefined; }
 
   show(parts: readonly SkillPart[]): void {
     const keys = new Set(parts.map(part => part.key));

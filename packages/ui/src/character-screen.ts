@@ -1,10 +1,10 @@
 import type { Attributes, ContentRegistry, Direction, PlayerAppearanceChoices, PlayerAppearanceSelection, ProgressionContentDefinition, SkillTrack } from '@orchard/sim';
 import { availableSkillPoints } from '@orchard/sim/skill-trees';
+import type { LoadedAsset } from './assets.js';
 import type { UiRect } from './geometry.js';
 import type { UiKitArt } from './kit/components/art.js';
 import { uiCharacter, type UiCharacterElement } from './kit/components/character.js';
-import type { UiBookMark } from './kit/components/book-window.js';
-import { uiGameBookPage, uiGameBookRect, type UiGameBookChapter } from './kit/components/character-book.js';
+import { uiGameBookPage, uiGameBookRect, type UiGameBookChapter, type UiGameBookNavigation } from './kit/components/character-book.js';
 import { uiLooks, type UiLooksElement } from './kit/components/looks.js';
 import { LooksDraft } from './kit/components/looks/draft.js';
 import { uiFixed } from './kit/layout/box.js';
@@ -35,6 +35,15 @@ export interface CharacterEquipmentItem {
   readonly lit?: boolean;
 }
 
+/** Something that works on the player for a while. */
+export interface CharacterEffect {
+  readonly kind: string;
+  readonly name: string;
+  /** How long it still lasts. */
+  readonly seconds: number;
+  readonly harmful?: boolean;
+}
+
 export interface CharacterScreenModel {
   readonly progression?: ProgressionContentDefinition;
   readonly playerId: string;
@@ -50,7 +59,7 @@ export interface CharacterScreenModel {
   readonly vigour: number;
   readonly maxVigour: number;
   readonly tracks: readonly CharacterTrackProgress[];
-  readonly effects: readonly string[];
+  readonly effects: readonly CharacterEffect[];
   readonly equipment: readonly CharacterEquipmentItem[];
 }
 
@@ -64,13 +73,14 @@ export function progressionWindowRect(width: number, height: number): UiRect {
   return { x: Math.round((width - windowWidth) / 2), y: Math.round((height - windowHeight) / 2), width: windowWidth, height: windowHeight };
 }
 
-export interface CharacterScreenNavigation {
-  readonly onKey?: (key: string, repeat: boolean) => boolean;
-  /** The player's own face, on the tab of the Looks page. */
-  readonly face?: UiBookMark;
-  readonly onNavigate?: (page: UiGameBookChapter) => void;
-  readonly onOpenSkills?: () => void;
-  readonly onClose?: () => void;
+export interface CharacterScreenNavigation extends UiGameBookNavigation {
+  /** Turns to the Skills page, to the tree of a profession. */
+  readonly onOpenSkills?: (track: SkillTrack) => void;
+}
+/** Pictures for the Character page that the host has. */
+export interface CharacterScreenArt {
+  readonly skillIcons?: () => Readonly<Record<string, LoadedAsset>> | undefined;
+  readonly renderEffect?: (context: CanvasRenderingContext2D, bounds: UiRect, effect: CharacterEffect) => void;
 }
 
 export type CharacterChapter = Extract<UiGameBookChapter, 'character' | 'look'>;
@@ -91,7 +101,7 @@ export class CharacterScreen {
     private readonly drawDoll: (context: CanvasRenderingContext2D, appearance: PlayerAppearanceSelection, facing: Direction, rect: UiRect) => void,
     private readonly drawItem: (context: CanvasRenderingContext2D, rect: UiRect, item: CharacterEquipmentItem) => void,
     private readonly navigation: CharacterScreenNavigation = {},
-    private readonly contentRegistry?: () => ContentRegistry | undefined) {
+    private readonly contentRegistry?: () => ContentRegistry | undefined, private readonly pictures: CharacterScreenArt = {}) {
     this.root = new UiRoot({ art, scale: 1, label: 'Character' });
   }
   get active(): boolean { return this.model !== null; }
@@ -128,7 +138,7 @@ export class CharacterScreen {
     const view = this.shownChapter === 'look'
       ? this.looks = uiLooks({ model, draft: this.draft!, page, renderPortrait: this.drawDoll, ...navigation })
       : this.view = uiCharacter({ model, shown: () => this.draft?.shown ?? model.appearance,
-        renderPortrait: this.drawDoll, renderEquipment: this.drawItem, contentRegistry: this.contentRegistry, page, ...navigation });
+        renderPortrait: this.drawDoll, renderEquipment: this.drawItem, contentRegistry: this.contentRegistry, page, ...this.pictures, ...navigation });
     this.root.mount(view); this.applyBounds();
   }
   private applyBounds(): void {

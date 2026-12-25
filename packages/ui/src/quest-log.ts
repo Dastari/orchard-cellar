@@ -1,7 +1,6 @@
 import type { UiRect } from './geometry.js';
 import type { UiKitArt } from './kit/components/art.js';
-import type { UiBookMark, UiBookPage } from './kit/components/book-window.js';
-import { uiGameBookPage, uiGameBookRect, type UiGameBookChapter } from './kit/components/character-book.js';
+import { uiGameBookPage, uiGameBookRect, type UiGameBookNavigation, type UiGameBookPage } from './kit/components/character-book.js';
 import { uiQuestLog, type UiQuestLogElement } from './kit/components/quest-log.js';
 import { uiFixed } from './kit/layout/box.js';
 import { UiRoot } from './kit/runtime/root.js';
@@ -12,16 +11,29 @@ export interface QuestLogObjective {
   readonly progress?: string;
 }
 
+/** Something a quest gives: coins, experience in a profession, or an item. */
+export interface QuestLogReward {
+  readonly label: string;
+  readonly coin?: 'gold' | 'silver' | 'bronze';
+  readonly track?: string;
+  readonly itemKind?: string;
+}
+
 export interface QuestLogEntry {
   readonly id: string;
   readonly title: string;
   readonly summary: string;
-  readonly state: 'active' | 'complete';
+  /** `complete`: everything is done and the giver waits; `done`: it was handed in. */
+  readonly state: 'active' | 'complete' | 'done';
   readonly pinned: boolean;
   readonly objectives: readonly QuestLogObjective[];
-  readonly rewards: readonly string[];
+  readonly rewards: readonly QuestLogReward[];
   /** Who gave the quest, shown beneath its title as "From <giver>" when known. */
   readonly giver?: string;
+  /** How long ago a finished quest was handed in. */
+  readonly when?: string;
+  /** The player carries a compass, and it knows where this quest goes on. */
+  readonly compass?: boolean;
 }
 
 export interface QuestLogCallbacks {
@@ -45,12 +57,12 @@ export function centreGameBook(frame: UiRect, size: { readonly width: number; re
 export class QuestLog {
   readonly root: UiRoot;
   private placed: UiRect | undefined;
-  private page: UiBookPage | undefined;
+  private page: UiGameBookPage | undefined;
   private readonly view: UiQuestLogElement;
 
-  constructor(art: UiKitArt, callbacks: QuestLogCallbacks, onClose?: () => void, onNavigate?: (chapter: UiGameBookChapter) => void, face?: UiBookMark) {
+  constructor(art: UiKitArt, callbacks: QuestLogCallbacks, navigation: UiGameBookNavigation = {}, renderReward?: (context: CanvasRenderingContext2D, bounds: UiRect, reward: QuestLogReward) => void) {
     this.root = new UiRoot({ art, scale: 1, label: 'Quest log' });
-    this.view = uiQuestLog({ entries: [], ...callbacks, onClose, onNavigate, face });
+    this.view = uiQuestLog({ entries: [], ...callbacks, ...navigation, ...(renderReward ? { renderReward } : {}) });
     this.root.mount(this.view);
   }
 
