@@ -175,6 +175,7 @@ export * from './equipment-loadout.js';
 export * from './combat-actions.js';
 export * from './combat-ability.js';
 export * from './encounter-arena.js';
+export * from './combat-level.js';
 export type * from './content/combat-ability-definition.js';
 export type * from './content/enemy-fight-definition.js';
 export * from './combat-skills.js';

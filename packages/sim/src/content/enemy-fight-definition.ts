@@ -9,6 +9,8 @@ export interface EnemyFightFields {
   readonly phases?: readonly EnemyPhase[];
   /** `common` when it is left out. */
   readonly rank?: EnemyRank;
+  /** Its own level, wherever it stands. Left out: that of its camp or its zone. */
+  readonly level?: number;
   readonly group?: EnemyGroup;
   /** Permille taken off a status; 1000 is immune. */
   readonly resist?: Partial<Readonly<Record<CombatStatusKind, number>>>;
@@ -90,7 +92,7 @@ export function parseEnemyFightFields(source: Record<string, unknown>): EnemyFig
   return {
     ...(abilities === undefined ? {} : { abilities: parseAbilityIds(abilities, '$.abilities') }),
     ...(phases === undefined ? {} : { phases: Object.freeze((phases as unknown[]).map(parsePhase)) }),
-    ...row.maybe('rank', key => row.one(key, ENEMY_RANKS)),
+    ...row.maybe('rank', key => row.one(key, ENEMY_RANKS)), ...row.maybe('level', key => row.whole(key, 1, 100)),
     ...row.maybe('group', key => row.part(key, group => ({
       ...group.maybe('callTiles', name => group.number(name, 0, 24)), ...group.maybe('role', name => group.one(name, GROUP_ROLES)),
       ...group.maybe('keepTiles', name => group.number(name, 0.5, 16)), ...group.maybe('fleeBelowPermille', name => group.whole(name, 1, 999)),
@@ -98,6 +100,12 @@ export function parseEnemyFightFields(source: Record<string, unknown>): EnemyFig
     ...row.maybe('resist', key => row.part(key, resist => Object.assign({}, ...COMBAT_STATUS_KINDS.map(kind => resist.maybe(kind, name => resist.whole(name, 0, 1_000)))) as Partial<Record<CombatStatusKind, number>>)),
     ...(onDeath === undefined ? {} : { onDeath: parseAbilityIds([onDeath], '$.onDeath')[0]! }),
   };
+}
+/** `[lowest, highest]` of a camp. */
+export function parseCampLevels(value: unknown): readonly [number, number] {
+  const [lowest, highest] = Array.isArray(value) && value.length === 2 ? value as unknown[] : refuse('$.levels', 'expected the lowest and the highest level');
+  return typeof lowest === 'number' && typeof highest === 'number' && Number.isInteger(lowest) && Number.isInteger(highest) && lowest >= 1 && highest <= 100 && lowest <= highest
+    ? [lowest, highest] : refuse('$.levels', 'expected whole levels from 1 to 100, the lowest first');
 }
 export function parseArena(value: unknown): EncounterArena {
   const row = StrictReader.of(value, '$.arena');

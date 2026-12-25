@@ -45,6 +45,7 @@ export interface HearthEncounterDefinition {
   readonly completionStatistics: NonNullable<EncounterContentDefinition['completionStatistics']>;
   readonly members:readonly {readonly definitionId:string;readonly kind:HearthEnemyKind;readonly tileX:number;readonly tileY:number;readonly elite?:string}[];
   readonly arena?:EncounterArena;
+  readonly levels?:readonly [lowest:number,highest:number];
   readonly reward:EncounterRewardProfile;
   readonly summons?:{
     readonly phase:number;
@@ -81,8 +82,8 @@ function activeEncountersByRuntimeId(registry:ContentRegistry):ReadonlyMap<strin
 }
 
 /** Only what is written, so that an enemy of the old kind stays as it was. */
-function fightFields({abilities,phases,rank,group,resist,onDeath}:EnemyContentDefinition):EnemyFightFields {
-  return {...(abilities===undefined?{}:{abilities}),...(phases===undefined?{}:{phases}),...(rank===undefined?{}:{rank}),
+function fightFields({abilities,phases,rank,level,group,resist,onDeath}:EnemyContentDefinition):EnemyFightFields {
+  return {...(abilities===undefined?{}:{abilities}),...(phases===undefined?{}:{phases}),...(rank===undefined?{}:{rank}),...(level===undefined?{}:{level}),
     ...(group===undefined?{}:{group}),...(resist===undefined?{}:{resist}),...(onDeath===undefined?{}:{onDeath})};
 }
 
@@ -165,7 +166,7 @@ function projectEncounter(registry:ContentRegistry,definition:EncounterContentDe
     tileX:definition.tileX,tileY:definition.tileY,radiusTiles:definition.radiusTiles,elevation:definition.elevation,
     activation:definition.activation,respawnDelayTicks:BigInt(definition.respawnDelayTicks),roles:definition.roles,
     completionStatistics:Object.freeze((definition.completionStatistics ?? []).map(statistic=>Object.freeze({...statistic}))),
-    members:Object.freeze(members),...(definition.arena===undefined?{}:{arena:definition.arena}),reward:runtimeReward(definition),...(summons===undefined?{}:{summons})});
+    members:Object.freeze(members),...(definition.arena===undefined?{}:{arena:definition.arena}),...(definition.levels===undefined?{}:{levels:definition.levels}),reward:runtimeReward(definition),...(summons===undefined?{}:{summons})});
 }
 
 export function runtimeHearthEncounterDefinition(registry:ContentRegistry,reference:string):HearthEncounterDefinition|null {
