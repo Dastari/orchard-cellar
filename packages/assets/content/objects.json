@@ -46807,6 +46807,576 @@
     }
   },
   {
+    "id": "object:north_wayside_burnt_tree",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Burnt Tree",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_wayside_burnt_tree",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          138,
+          40
+        ],
+        "radiusTiles": 3,
+        "intensityPerMille": 1900,
+        "profile": "steady",
+        "offsetY": -16
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_wayside_ice_hut",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Hut on Runners",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_wayside_ice_hut",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          110
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1900,
+        "profile": "steady",
+        "offsetY": -20
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_wayside_moon_lantern",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Moon Lantern",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_wayside_moon_lantern",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          214,
+          232,
+          255
+        ],
+        "radiusTiles": 3,
+        "intensityPerMille": 1900,
+        "profile": "steady",
+        "offsetY": -26
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_wayside_mud_house",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Mud House",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_wayside_mud_house",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          110
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1900,
+        "profile": "steady",
+        "offsetY": -16
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_wayside_rim_lantern",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Black Lantern",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_wayside_rim_lantern",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          214,
+          120
+        ],
+        "radiusTiles": 2,
+        "intensityPerMille": 1900,
+        "profile": "steady",
+        "offsetY": -26
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_wayside_tiny_forge",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Tiny Forge",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_wayside_tiny_forge",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          138,
+          40
+        ],
+        "radiusTiles": 2,
+        "intensityPerMille": 1900,
+        "profile": "steady",
+        "offsetY": -8
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_wayside_twin_lamps",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Twin Lamps",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_wayside_twin_lamps",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          214,
+          232,
+          255
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1900,
+        "profile": "steady",
+        "offsetY": -36
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_wayside_warm_bench",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Warm Bench",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_wayside_warm_bench",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          138,
+          40
+        ],
+        "radiusTiles": 2,
+        "intensityPerMille": 1900,
+        "profile": "steady",
+        "offsetY": -8
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_wayside_warm_slag",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Warm Slag",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_wayside_warm_slag",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          138,
+          40
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1900,
+        "profile": "steady",
+        "offsetY": -24
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:north_wayside_wheel_hut",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Hut on Wheels",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.north",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_north_wayside_wheel_hut",
+        "animationByState": {
+          "default": "base",
+          "lit": "on"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": false
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          196,
+          110
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1900,
+        "profile": "steady",
+        "offsetY": -32
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:north_wind_bag",
     "kind": "object",
     "schemaVersion": 1,

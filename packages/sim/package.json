@@ -51,6 +51,7 @@
     "./north-prefabs": "./src/north-prefabs.ts",
     "./north-set": "./src/north-set.ts",
     "./north-sights": "./src/north-sights.ts",
+    "./north-wayside": "./src/north-wayside.ts",
     "./north-wild": "./src/north-wild.ts",
     "./house-brush": "./src/house-brush.ts",
     "./house-plans": "./src/house-plans.ts",

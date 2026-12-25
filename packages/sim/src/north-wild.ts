@@ -3,29 +3,30 @@
 import type { NorthPiece, NorthPlace } from './north-set.js';
 
 /** How many drawings a piece has, and whether its foot stops people. None of them moves: a wide land is full of them, and one moving flag is worth more than a moving meadow (Art/Art Bible/What Moves). */
-interface WildPiece { readonly count: number; readonly solid: boolean }
+interface WildPiece { readonly count: number; readonly solid: boolean; /** It lies on the ground and is walked over. */ readonly flat?: true }
 const LANDS = ['shore', 'wood', 'moor', 'swamp', 'desert', 'jungle', 'mushroom', 'fire', 'snow', 'pale', 'dead'] as const;
 export type WildLand = (typeof LANDS)[number];
 export const WILD_LANDS: readonly WildLand[] = LANDS;
 const TREES = { redwood: 8, spruce: 6, snowpine: 6, cedar: 6, ash: 6, ethereal: 5, cypress: 5, willow: 4, acacia: 5, kapok: 4, dead: 5, frostbirch: 5, charred: 5, capflat: 5, capbell: 5, treefern: 4,
-  rowan: 5, shorepine: 5, palm: 5, baobab: 5, fig: 4, ironwood: 5, snowoak: 5, poplar: 5, bonewood: 5, copper: 5, alder: 4, capstack: 5 } as const;
+  rowan: 5, shorepine: 5, palm: 5, baobab: 5, fig: 4, ironwood: 5, snowoak: 5, poplar: 5, bonewood: 5, copper: 5, alder: 4, capstack: 5, pollard: 5 } as const;
 export const WILD_PIECES: Readonly<Record<string, WildPiece>> = {
   ...Object.fromEntries(Object.entries(TREES).map(([kind, count]) => [`prop_north_tree_${kind}`, { count, solid: true }])),
   ...Object.fromEntries(LANDS.flatMap(land => (['low', 'mid', 'tall'] as const).map(size => [`prop_north_boulder_${land}_${size}`, { count: 4, solid: true }]))),
   prop_north_thorn: { count: 4, solid: true }, prop_north_gorse: { count: 5, solid: true }, prop_north_trunk: { count: 3, solid: true }, prop_north_stump_giant: { count: 3, solid: true },
   prop_north_heather: { count: 6, solid: false }, prop_north_fern: { count: 6, solid: false }, prop_north_bracken: { count: 4, solid: false }, prop_north_thrift: { count: 4, solid: false }, prop_north_drift: { count: 4, solid: false },
   ...Object.fromEntries(['kale', 'toadstool', 'bramble', 'marshleaf', 'agave', 'saltbush', 'bigleaf', 'orchid', 'capling', 'coral', 'emberbush', 'snowbush', 'dryrose', 'poppy', 'foxglove', 'rush', 'sedge', 'bamboo', 'curlgrass', 'ashgrass', 'rime', 'moonflower', 'glassgrass', 'bonegrass'].map(name => [`prop_north_${name}`, { count: 6, solid: false }])), prop_north_cactus: { count: 6, solid: true },
+  prop_north_bloom: { count: 6, solid: false, flat: true }, prop_north_wrack: { count: 4, solid: false, flat: true }, prop_north_shell: { count: 6, solid: false, flat: true }, prop_north_puddle: { count: 3, solid: false, flat: true },
   prop_north_cotton: { count: 4, solid: false }, prop_north_dune: { count: 5, solid: false },
 };
 
-/** What a land is made of, with a weight each, and its large single pieces: one or two in a stretch of map, never a row. */
+/** What a land is made of, with a weight each, and its large single pieces: one or two in a stretch of map, never a row. Weed along the water line (`wrack`), shells and puddles are in no list: their place is no matter of chance. */
 export interface WildMix { readonly trees: readonly (readonly [asset: string, weight: number])[]; readonly rocks: readonly (readonly [asset: string, weight: number])[]; readonly plants: readonly (readonly [asset: string, weight: number])[]; readonly large: readonly string[] }
 const tree = (kind: keyof typeof TREES, weight: number) => [`prop_north_tree_${kind}`, weight] as const;
 const plant = (name: string, weight: number) => [`prop_north_${name}`, weight] as const;
 const rocks = (land: WildLand, low: number, mid: number, tall: number) => [[`prop_north_boulder_${land}_low`, low], [`prop_north_boulder_${land}_mid`, mid], [`prop_north_boulder_${land}_tall`, tall]] as const;
 const stand = (land: WildLand) => [`prop_north_tor_${land}`, `prop_north_tor_pair_${land}`, `prop_north_arch_${land}`];
 export const WILD_MIX: Readonly<Record<WildLand, WildMix>> = {
-  shore: { trees: [tree('ash', 5), tree('shorepine', 3), ['prop_north_thorn', 1]], rocks: rocks('shore', 4, 3, 2), plants: [plant('dune', 5), plant('thrift', 3), plant('gorse', 3), plant('fern', 2), plant('drift', 2), plant('kale', 3), plant('poppy', 2)], large: [...stand('shore'), 'prop_north_wreck'] },
+  shore: { trees: [tree('ash', 5), tree('shorepine', 3), ['prop_north_thorn', 1], tree('pollard', 1)], rocks: rocks('shore', 4, 3, 2), plants: [plant('dune', 5), plant('thrift', 3), plant('gorse', 3), plant('fern', 2), plant('drift', 2), plant('kale', 3), plant('poppy', 2), plant('bloom', 3)], large: [...stand('shore'), 'prop_north_wreck'] },
   wood: { trees: [tree('redwood', 6), tree('cedar', 2), tree('spruce', 1), tree('copper', 1)], rocks: rocks('wood', 3, 3, 2), plants: [plant('fern', 6), plant('bracken', 1), plant('trunk', 1), plant('stump_giant', 1), plant('toadstool', 2), plant('foxglove', 2), plant('bramble', 2)], large: ['prop_north_hollow_tree', ...stand('wood')] },
   moor: { trees: [['prop_north_thorn', 5], tree('rowan', 3), tree('ash', 1)], rocks: rocks('moor', 4, 3, 3), plants: [plant('heather', 7), plant('bracken', 3), plant('cotton', 3), plant('gorse', 2), plant('rush', 3)], large: [...stand('moor'), 'prop_north_dolmen'] },
   swamp: { trees: [tree('cypress', 5), tree('willow', 3), tree('alder', 3), tree('dead', 1)], rocks: rocks('swamp', 4, 2, 1), plants: [plant('cotton', 4), plant('fern', 2), plant('sedge', 5), plant('marshleaf', 3), plant('rush', 2)], large: stand('swamp') },
@@ -60,6 +61,6 @@ export function wildPieces(places: readonly (NorthPlace & { readonly asset: stri
     }
     const far = Math.max(...nearest), free = nearest.flatMap((distance, drawing) => distance === far ? [drawing] : []), drawing = free[Math.floor(chance(tileX, tileY, 7) * free.length)]!;
     const key = cell(asset, cellX, cellY), here = used.get(key); if (here === undefined) used.set(key, [{ tileX, tileY, drawing }]); else here.push({ tileX, tileY, drawing });
-    return { asset, visual: { kind: 'variant', name: 'base', frameIndex: drawing }, tileX, tileY, layer: 'objects', solid: piece.solid };
+    return { asset, visual: { kind: 'variant', name: 'base', frameIndex: drawing }, tileX, tileY, layer: piece.flat ? 'ground' : 'objects', solid: piece.solid };
   });
 }

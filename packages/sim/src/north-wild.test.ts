@@ -35,6 +35,9 @@ describe('what stands about in the lands of the north', () => {
     expect(new Set(row.map(({ visual }) => JSON.stringify(visual))).size).toBe(count);
   });
   it('keeps a meadow still: a plant is one picture out of a list, never a loop', () => { for (const asset of Object.keys(WILD_PIECES)) expect(wildPieces([{ asset, tileX: 2, tileY: 3 }])[0]!.visual, asset).toMatchObject({ kind: 'variant', name: 'base' }); });
+  it('lays flat things on the ground, where people walk over them, and stands up all others', () => { for (const asset of Object.keys(WILD_PIECES)) {
+    const { placement } = content(`props/${asset}.sprite.json`) as { placement?: { layer?: string } }; expect(wildPieces([{ asset, tileX: 2, tileY: 3 }])[0]!.layer, asset).toBe(placement?.layer === 'ground' ? 'ground' : 'objects');
+  } });
   it('chooses by weight and always the same for the same tile', () => {
     const list = [['a', 3], ['b', 1]] as const, all = Array.from({ length: 4000 }, (_, index) => wildChoice(list, { tileX: index % 80, tileY: Math.floor(index / 80) }));
     expect(all.filter(asset => asset === 'a').length / 4000).toBeCloseTo(.75, 1); expect(wildChoice(list, { tileX: 5, tileY: 9 })).toBe(all[9 * 80 + 5]); expect(wildChoice([], { tileX: 1, tileY: 1 })).toBeNull();
