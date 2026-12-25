@@ -106,7 +106,11 @@ export interface MachineView {
     readonly users: readonly { readonly id: number; readonly kind: string; readonly name: string; readonly need: number }[];
   } | null;
   /** Sorter: what goes straight on. Null for everything else. */
-  readonly pick: readonly string[] | null;
+  readonly pick: readonly { readonly told: string; /** A kind to show it with. */ readonly kind: string; /** The name of the group, when it was told a whole one. */ readonly group: string | null }[] | null;
+  /** What a pipe or a tank carries now. Null when it is empty, and for everything else. */
+  readonly liquid: string | null;
+  /** Everything in it comes and goes through pipes. */
+  readonly pipes: boolean;
   /** What a storm jar still holds, or how long a crank still turns. Null for everything else. */
   readonly charge: { readonly leftTicks: number; readonly totalTicks: number } | null;
   /** Null for machines that burn nothing. */

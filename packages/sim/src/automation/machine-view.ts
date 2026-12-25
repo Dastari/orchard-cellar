@@ -130,7 +130,12 @@ export function machineView(works: Works, id: number, catalogue: MachineCatalogu
       sources: lines.map(({ unit, ready, gives: most }) => ({ ...link(() => !ready || unit.m.state === 'no_water')(unit), gives: most / 1000 })),
       users: [...users].map(([unit, wants]) => ({ id: unit.m.id, kind: unit.m.kind, name: unit.spec.definition.displayName, need: wants })),
     } : null,
-    pick: engine?.type === 'belt' && engine.sorts ? machine.pick ?? [] : null,
+    pick: engine?.type === 'belt' && engine.sorts ? (machine.pick ?? []).map((told) => {
+      const kind = catalogue.sample(told);
+      return { told, kind, group: told.startsWith('tag:') ? catalogue.groupOf(kind)?.name ?? told.slice(4) : null };
+    }) : null,
+    liquid: machine.liquid ?? (store ? machine.input.find(({ kind }) => catalogue.liquid(kind))?.kind : undefined) ?? null,
+    pipes: engine?.type === 'pipe' || (store && (spec?.tank.input ?? 0) > 0 && spec?.room.input === 0),
     charge: engine?.type === 'jar' || engine?.type === 'hand_crank' ? { leftTicks: (machine.burning?.left ?? 0) / WORK_PER_TICK, totalTicks: engine.holdsTicks } : null,
     fuel: spec?.burns.length ? {
       burning: machine.burning && { kind: machine.burning.kind, leftTicks, totalTicks: burnTicks(machine.burning.kind) },

@@ -24,6 +24,7 @@ import {
 import type { UiMachineWorldPicture } from '@orchard/ui/game';
 import mappingJson from '../../assets/props/automation_mapping.json' with { type: 'json' };
 import { LEVEL_PIXELS, bucketOf, cliffAssets, cliffGoods, cliffOf, cliffPieces, runOf, seenTile } from './workshop-cliff.js';
+import { armPose, partAsset, partOf, pipeJoins, sorterFrame, sorterSide } from './workshop-parts.js';
 import { ROPE_FRAMES, ropePicture } from './workshop-rope.js';
 import { incomingSide, machineGrid, machinePorts, outputs, type WorkshopPreview } from './workshop.js';
 
@@ -55,6 +56,7 @@ export async function loadWorkshopArt(
   const names = new Set([
     ...Object.values(mapping).flatMap((rows) => Object.values(rows).flatMap((row) => [row.asset, row.icon])),
     ...[...machines.machines.values()].flatMap(({ definition: { look } }) => (look ? [look.asset, look.icon] : [])),
+    ...[...machines.machines.values()].flatMap((spec) => partAsset(spec) ?? []),
     ...[...machines.machines.values()].flatMap(({ definition: { look }, span }) => (
       look && span?.kind === 'trestle' ? [look.asset + SPAN, look.asset + PILE] : look && span?.kind === 'cliff' ? cliffAssets(look.asset, span.up) : [])),
   ]);
@@ -91,8 +93,10 @@ export function workshopFrame(p: Plan, grid: Grid, machines: MachineCatalogue, i
 
 export function cargo(m: Machine, grid: Grid, machines: MachineCatalogue) {
   const { item, progressFraction } = visual(m, machines);
-  if (!item) return null;
-  const out = outputs(m, machines);
+  const spec = machines.machines.get(m.kind);
+  // An arm holds its goods itself.
+  if (!item || !spec || spec.engine.type === 'belt' && spec.engine.grabs) return null;
+  const out = spec.engine.type === 'belt' && spec.engine.sorts ? [sorterSide(m, spec, machines, item)] : outputs(m, machines);
   const side = progressFraction < 0.5 ? incomingSide(m, grid, machines) : out[m.cursor % out.length]!;
   const end = offset(m, side);
   const distance = Math.abs(progressFraction - 0.5) * 16;
@@ -111,10 +115,11 @@ function sprite(
   x: number,
   y: number,
   scale: number,
+  held?: number,
 ) {
   if (!asset) return;
   const fps = asset.metadata.animationMeta?.[animation]?.fps ?? 8;
-  const frame = selectAtlasFrame(asset.metadata, animation, Math.floor((ms * fps) / 1000));
+  const frame = selectAtlasFrame(asset.metadata, animation, held ?? Math.floor((ms * fps) / 1000));
   if (frame)
     ctx.drawImage(
       asset.image,
@@ -139,6 +144,7 @@ const emptyJar = (catalogue: MachineCatalogue, m?: Machine): boolean => m !== un
 export function machinePose(p: Plan, asset: LoadedAsset, m?: Machine, empty = false): string {
   const made = m !== undefined && m.state !== 'off' && m.output.length > 0;
   const pose = empty ? 'unpowered' : (m && POSES[m.state]) ?? (made ? 'done' : 'idle');
+  if (m?.state === 'off' && selectAtlasFrame(asset.metadata, `open_${p.direction}`)) return `open_${p.direction}`;
   return [`${pose}_${p.direction}`, pose, `idle_${p.direction}`].find((name) => selectAtlasFrame(asset.metadata, name)) ?? 'idle';
 }
 
@@ -150,7 +156,7 @@ export function machineLook(works: Works, m: Machine, machines: MachineCatalogue
   const spec = machines.machines.get(m.kind), stands = spec && cliffPiecesOf(m, spec).at(spec.span?.up ? -1 : 0);
   if (stands) return art[stands.asset] ? { asset: art[stands.asset]!, animation: machinePose({ ...m, direction: stands.facing }, art[stands.asset]!, m) } : null;
   const asset = spec?.definition.look && art[spec.definition.look.asset];
-  if (asset) return { asset, animation: machinePose(m, asset, m, emptyJar(machines, m)) };
+  if (asset) return { asset, animation: spec.engine.type === 'pipe' ? `m${pipeJoins(m, machineGrid(works.machines, machines), machines)}` : machinePose(m, asset, m, emptyJar(machines, m)) };
   const frame = workshopFrame(m, machineGrid(works.machines, machines), machines), drawn = frame && art[frame.asset];
   if (!frame || !drawn) return null;
   const lies = m.kind === machines.belts.straight || (spec?.engine.type === 'shaft' && spec.at[m.direction].shaftOut.length === 1);
@@ -227,7 +233,13 @@ function workshopPainter({ camera, works, catalogue, art, items, ms, ghost, sele
     const spec = catalogue.machines.get(p.kind), look = spec?.definition.look && art[spec.definition.look.asset];
     if (look) {
       const { middle, bottom } = machineAnchor(p, catalogue);
-      stand(ctx, look, machinePose(p, look, m, emptyJar(catalogue, m)), middle, bottom);
+      const pose = spec.engine.type === 'pipe' ? `m${pipeJoins(p, grid, catalogue)}` : machinePose(p, look, m, emptyJar(catalogue, m)), part = partOf(p, m, spec, catalogue), over = part && art[part.asset];
+      stand(ctx, look, pose, middle, bottom, m && sorterFrame(m, spec, catalogue));
+      if (part && over) stand(ctx, over, part.animation, middle, bottom, part.frame);
+      if (m && spec.engine.type === 'belt' && spec.engine.grabs) {
+        const { holds, x: dx, y: dy } = armPose(m, catalogue);
+        if (holds) sprite(ctx, items[holds], 'base', 0, x(middle + dx - 4), y(bottom - 8 + dy - 3), scale / 2);
+      }
       return;
     }
     const row = workshopFrame(p, grid, catalogue, input);
@@ -242,8 +254,8 @@ function workshopPainter({ camera, works, catalogue, art, items, ms, ghost, sele
       scale,
     );
   };
-  const stand = (ctx: CanvasRenderingContext2D, asset: LoadedAsset, pose: string, middle: number, bottom: number) =>
-    sprite(ctx, asset, pose, ms, x(middle - asset.anchor[0]), y(bottom - 1 - asset.anchor[1]), scale);
+  const stand = (ctx: CanvasRenderingContext2D, asset: LoadedAsset, pose: string, middle: number, bottom: number, held?: number) =>
+    sprite(ctx, asset, pose, ms, x(middle - asset.anchor[0]), y(bottom - 1 - asset.anchor[1]), scale, held);
   const mark = (ctx: CanvasRenderingContext2D, t: Tile, color: string, columns = 1, rows = 1) => {
     ctx.strokeStyle = color;
     ctx.lineWidth = scale;

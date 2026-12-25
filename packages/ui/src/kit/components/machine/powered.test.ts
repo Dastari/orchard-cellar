@@ -109,3 +109,41 @@ describe('windows of what carries, keeps and is turned by hand', () => {
     expect(uiFreightCommand('take', { ...facts, near: false }, facts.cargo[0])).toBeNull(); expect(uiFreightModel(facts).controls.right.map(({ disabled }) => disabled)).toEqual([false, true]);
   });
 });
+
+describe('windows of the works', () => {
+  const said = (facts: Parameters<typeof uiPoweredMachineModel>[0]) => { const { status } = uiPoweredMachineModel(facts); return [status.state, status.title, status.action?.id]; };
+  it.each([
+    ['windmill', 'turning', 'working', 'Turning the shaft', undefined], ['horse-walk', 'hungry', 'trouble', 'The horse is hungry', 'fuel'], ['crank', 'still', 'needs', 'Nobody turns it', undefined],
+    ['gauge', 'overloaded', 'trouble', 'Too little power', undefined], ['millstone', 'no-power', 'trouble', 'No turning power', undefined], ['millstone', 'out-of-wheat', 'needs', 'Waiting for wheat', 'load'],
+    ['pump', 'working', 'working', 'Pumping water', undefined], ['pipe', 'flowing', 'working', 'Carries water', undefined], ['tank', 'full', 'full', 'Full', undefined], ['filler', 'no-water', 'needs', 'Waiting for water', undefined],
+    ['sorter', 'new', 'needs', 'Nothing is chosen', undefined], ['sorter', 'sorting', 'working', 'Sorting coal', undefined], ['sorter', 'stuck', 'full', 'The coal cannot go on', 'take'],
+  ] as const)('says how a %s stands that is %s', (machine, state, strip, title, action) => {
+    const states: Readonly<Record<string, () => Parameters<typeof uiPoweredMachineModel>[0]>> = UI_LAB_WORKS[machine];
+    expect(said(states[state]!())).toEqual([strip, title, action]);
+  });
+  it('shows the feed somebody carries, and a horse that has none', () => {
+    expect(uiPoweredMachineModel(UI_LAB_WORKS['horse-walk'].hungry()).inputs[0]).toMatchObject({ itemKind: 'carrot', words: '22 in your bag' });
+  });
+  it('turns a crank for as long as it can store more', () => {
+    const facts = UI_LAB_WORKS.crank.still(), { id, charge } = facts.view;
+    expect(uiPoweredCommand('crank', facts)).toEqual({ id, op: 'crank' });
+    expect(uiPoweredCommand('crank', { ...facts, view: { ...facts.view, charge: { ...charge!, leftTicks: charge!.totalTicks } } })).toBeNull();
+  });
+  it('tells a sorter what goes straight on, one kind or a whole group, and forgets it', () => {
+    const empty = UI_LAB_WORKS.sorter.new(), facts = UI_LAB_WORKS.sorter.sorting(), { id } = facts.view;
+    expect(uiPoweredCommand('put', empty, { itemKind: 'coal', quantity: 12 })).toEqual({ id, op: 'pick', pick: ['coal'] });
+    expect(uiPoweredCommand('put', facts, { itemKind: 'coal', quantity: 12 })).toBeNull();
+    expect(uiPoweredCommand('take', facts, { itemKind: 'coal', quantity: 1 })).toEqual({ id, op: 'pick', pick: ['iron_ore'] });
+    expect(uiPoweredCommand('group', facts)).toEqual({ id, op: 'pick', pick: ['coal', 'tag:material.ore'] });
+    expect(uiPoweredCommand('clear', facts)).toEqual({ id, op: 'pick', pick: [] });
+    expect(uiPoweredCommand('clear', empty)).toBeNull();
+    const full = { ...facts, view: { ...facts.view, pick: Array.from({ length: 8 }, (_, at) => ({ told: `kind_${at}`, kind: `kind_${at}`, group: null })) } };
+    expect(uiPoweredCommand('put', full, { itemKind: 'wood', quantity: 1 })).toBeNull();
+    expect(uiPoweredCommand('put', { ...facts, may: () => false }, { itemKind: 'wood', quantity: 1 })).toBeNull();
+  });
+  it('gives nobody a liquid in the hand', () => {
+    const tank = UI_LAB_WORKS.tank.full(), pump = UI_LAB_WORKS.pump.working();
+    for (const facts of [tank, pump]) { const { controls } = uiPoweredMachineModel(facts); expect([...controls.left, ...controls.right].map(({ id }) => id)).not.toContain('take'); expect(uiPoweredCommand('take', facts)).toBeNull(); }
+    expect(uiPoweredCommand('put', tank, { itemKind: 'fruit_juice', quantity: 1 })).toBeNull();
+  });
+});

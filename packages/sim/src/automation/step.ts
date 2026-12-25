@@ -635,12 +635,15 @@ function grab(units: readonly Unit[], catalogue: MachineCatalogue) {
 /** Whether a liquid may go along a line of pipes now. Two tanks only even out, or they would pass it back and forth. */
 const flows = (line: PipeLine, kind: string, from: Unit, to: Unit) => (line.kind === undefined || line.kind === kind)
   && (from.spec.engine.type !== 'store' || to.spec.engine.type !== 'store' || total(from.m.input) > total(to.m.input) + 1);
-/** A line whose liquid is gone from every machine beside it is free for another one. True when one was just freed. */
+/** A tank keeps what is in it: that is no trouble before it is full. */
+const rests = ({ m, spec }: Unit) => spec.engine.type === 'store' && spec.tank.input > 0 && total(m.input) < spec.tank.input;
+/** A line whose liquid is gone from every machine beside it, and that none of them is making, is free for another one.
+ * True when one was just freed. */
 function settleLines(lines: readonly PipeLine[]) {
   let freed = false;
   for (const line of lines) {
     const { kind, beside, pipes, tooLong } = line;
-    if (kind !== undefined && ![...beside].some(({ m }) => countOf(m.input, kind) + countOf(m.output, kind) > 0)) { line.kind = undefined; freed = true; }
+    if (kind !== undefined && ![...beside].some(({ m, job }) => countOf(m.input, kind) + countOf(m.output, kind) > 0 || job?.outputs.some((made) => made.kind === kind))) { line.kind = undefined; freed = true; }
     for (const { m } of pipes) {
       if (line.kind === undefined) delete m.liquid; else m.liquid = line.kind;
       m.state = tooLong ? 'overloaded' : line.kind === undefined ? 'idle' : 'working';
@@ -723,7 +726,7 @@ function transport(units: readonly Unit[], catalogue: MachineCatalogue, tick: nu
     if (moved) changed = true;
     // On a long belt the others may still go on behind one that waits at the end.
     if (isLong(m) && unit.busy) continue;
-    if (spec.engine.type !== 'process' && spec.engine.type !== 'pump' && (moved || !extra || belt)) m.state = moved ? 'working' : 'output_full';
+    if (spec.engine.type !== 'process' && spec.engine.type !== 'pump' && (moved || !extra || belt)) m.state = moved ? 'working' : rests(unit) ? 'idle' : 'output_full';
   }
   return changed;
 }

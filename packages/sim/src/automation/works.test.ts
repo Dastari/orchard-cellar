@@ -218,6 +218,19 @@ describe('liquids', () => {
     expect(held(s.at(tank), 'water')).toBe(80);
     expect(s.at(pump).state).toBe('output_full');
   });
+  it('are seen in a pipe for as long as the pump works, and rest in a tank without a warning', () => {
+    const s = shop('-1/0', '-2/1');
+    s.put('water_pump', 0, 0); s.put('waterwheel', -1, 1); s.put('power_joint', 0, 1, 'north');
+    const pipe = s.put('pipe', 1, 0), tank = s.put('liquid_tank', 2, 0), next = s.put('pipe', 4, 0), last = s.put('liquid_tank', 5, 0);
+    s.run(60);
+    // The first tank passes on all it gets, so that at most moments nothing stands beside the pipe.
+    for (let i = 0; i < 30; i++) { s.run(1); expect(s.at(pipe).liquid).toBe('water'); }
+    expect([s.at(next).liquid, s.at(last).state]).toEqual(['water', 'idle']);
+    s.run(4000);
+    expect(s.at(tank)).toMatchObject({ state: 'output_full', input: [{ kind: 'water', count: 80 }] });
+    // Two tanks even out to within one, so that they never pass the last bit back and forth.
+    expect(held(s.at(last), 'water')).toBe(79);
+  });
   it('never mix in one line', () => {
     const s = shop(), first = s.put('liquid_tank', 0, 0), second = s.put('liquid_tank', 4, 0), press = s.put('juice_press', 2, -1), pipes = [s.put('pipe', 2, 0), s.put('pipe', 3, 0)];
     s.edit(first, { input: [{ kind: 'water', count: 10 }] });

@@ -60,8 +60,19 @@ export interface MachineCatalogue {
   liquid(kind: string): boolean;
   /** Whether a kind is what a sorter was told: the kind itself, or `tag:` and one of its tags. */
   sorted(kind: string, pick: readonly string[]): boolean;
+  /** The tag of the goods a kind belongs with, such as every metal, and its name. */
+  groupOf(kind: string): { readonly tag: string; readonly name: string } | null;
+  /** A kind that stands for what a sorter was told, to show it. */
+  sample(told: string): string;
   itemName(kind: string): string;
 }
+/** The groups a sorter offers, the closest first. */
+const GROUPS: Readonly<Record<string, string>> = {
+  'goods.packed': 'packed goods', 'material.ore': 'ore', 'material.ore_piece': 'ore pieces', 'material.gem': 'gems', 'material.gem_dust': 'gem dust', 'material.bar': 'bars',
+  'material.metal': 'metal', 'material.metalwork': 'metal parts', 'material.wood': 'wood', 'material.stone': 'stone', 'material.earth': 'earth', 'material.glass': 'glass',
+  'material.crystal': 'crystals', 'material.herb': 'herbs', 'material.fiber': 'fibre', 'material.textile': 'cloth and rope', 'material.animal': 'animal goods',
+  'item.seed': 'seeds', 'item.crop': 'crops', 'item.food': 'food', 'item.tool': 'tools',
+};
 
 /** The tag of an item that only goes through pipes. */
 export const LIQUID = 'material.liquid';
@@ -136,6 +147,11 @@ function compile(registry: ContentRegistry): MachineCatalogue {
     },
     liquid: (kind) => registry.items.get(`item:${kind}`)?.tags.includes(LIQUID) === true,
     sorted: (kind, pick) => pick.some((told) => (told.startsWith('tag:') ? registry.items.get(`item:${kind}`)?.tags.includes(told.slice(4)) === true : told === kind)),
+    groupOf(kind) {
+      const tags = registry.items.get(`item:${kind}`)?.tags ?? [], tag = Object.keys(GROUPS).find((name) => tags.includes(name));
+      return tag === undefined ? null : { tag, name: GROUPS[tag]! };
+    },
+    sample: (told) => (told.startsWith('tag:') ? slug([...registry.items.values()].find(({ tags }) => tags.includes(told.slice(4)))?.id ?? told) : told),
     itemName: (kind) => registry.items.get(`item:${kind}`)?.displayName ?? kind,
   };
 }

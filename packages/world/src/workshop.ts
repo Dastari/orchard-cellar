@@ -11,6 +11,7 @@ import {
   visual,
   workshopRefusal,
   writeWorks,
+  PICKS,
   STEP_TICKS,
   type Command,
   type Ground,
@@ -98,6 +99,10 @@ function slug(value: unknown): value is string {
 function recipe(value: unknown): value is string | null {
   return value === null || (typeof value === 'string' && value.startsWith('process:') && slug(value.slice(8)));
 }
+/** What a sorter is told: a kind, or `tag:` and the tag of a group. */
+function told(value: unknown): value is string {
+  return slug(value) || (typeof value === 'string' && /^tag:[a-z][a-z0-9_.]{0,63}$/.test(value));
+}
 /** What a machine has room for is content; this only keeps the numbers sane. */
 function stack(value: unknown): value is Stack {
   return record(value) && slug(value.kind) && uint(value.count) && value.count > 0 && value.count <= 10_000;
@@ -157,6 +162,11 @@ export function parseWorkshopCommand(json: string, spaceId: number) {
       fields('id', 'recipe');
       requireValid(recipe(v.recipe), 'Invalid recipe');
       action = { op, id, recipe: v.recipe };
+    } else if (op === 'pick') {
+      fields('id', 'pick');
+      const { pick } = v;
+      requireValid(Array.isArray(pick) && pick.length <= PICKS && pick.every(told), 'Invalid sorter choice');
+      action = { op, id, pick };
     } else {
       fields('id');
       requireValid(op === 'start' || op === 'stop' || op === 'crank' || op === 'remove' || op === 'boost');
@@ -193,6 +203,7 @@ function validMachine(m: Machine, spaceId: number) {
     (m.drop === undefined || (uint(m.drop) && m.drop > 0)) &&
     slug(m.kind) && member(directions, m.direction) && uint(m.progress) && uint(m.cursor) && recipe(m.recipe) && recipe(m.making) &&
     uint(m.by ?? 0) && (m.by ?? 0) <= 255 && uint(m.steam ?? 0) && (m.places ?? []).every(uint) && uint(m.boostUntil ?? 0) &&
+    (m.pick === undefined || (m.pick.length <= PICKS && m.pick.every(told))) && (m.liquid === undefined || slug(m.liquid)) &&
     (m.burning === null || (record(m.burning) && slug(m.burning.kind) && uint(m.burning.left) && m.burning.left > 0)) &&
     stacks.every((held) => held.length <= 64 && held.every(stack))
   );

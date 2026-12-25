@@ -35,7 +35,8 @@ export function selectedMachineFacts(workshop: Workshop, art?: WorkshopArt, staf
     mayLoad: (kind, store) => roomFor(machine, kind, machines, store) !== null && mayLoad?.(machine.id, kind, store) !== false,
     ...(helps ? {} : { note: view.type === 'process' || view.type === 'boiler' ? VISITOR_NOTE : LOOK_NOTE }),
     ...(look ? { look } : {}),
-    ...(view.type === 'store' && helps && bag ? { bag: bag() } : {}),
+    groupOf: (kind) => machines.groupOf(kind),
+    ...((view.type === 'store' && !view.pipes || view.pick) && helps && bag ? { bag: bag() } : {}),
     ...(boost ? { boost } : {}),
     ...(staff?.supported ? { staff: { label: staff.buttonLabel, ...(staff.detailLine ? { line: staff.detailLine } : {}) } } : {}),
   };

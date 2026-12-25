@@ -126,7 +126,8 @@
     "engine": {
       "type": "process",
       "stationTag": "station.barrel_filler",
-      "speedPermille": 1000
+      "speedPermille": 1000,
+      "defaultProcess": "process:fill_barrel_of_water"
     },
     "power": {
       "need": 2
@@ -1973,7 +1974,8 @@
     "engine": {
       "type": "process",
       "stationTag": "station.packer",
-      "speedPermille": 1000
+      "speedPermille": 1000,
+      "defaultProcess": "process:pack_flour_sack"
     },
     "power": {
       "need": 4
