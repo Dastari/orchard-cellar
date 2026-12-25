@@ -15,7 +15,7 @@ export interface TownView {
   readonly registry: ContentRegistry; readonly spaceId: number; readonly tick: number; /** Of the game day. */ readonly hour: number; /** Real time. */ readonly micros: bigint;
   readonly purse: bigint; /** How many of a kind are in the bag. */ readonly carries: (kind: string) => number; readonly itemName: (kind: string) => string;
 }
-export interface TownPerson { readonly id: bigint; readonly spaceId: number; readonly x: number; readonly y: number; readonly displayName: string }
+export interface TownPerson { readonly id: bigint; readonly spaceId: number; readonly x: number; readonly y: number; readonly displayName: string; readonly wanderDirection?: string }
 interface Calls {
   readonly own: () => TownRecord | undefined;
   readonly ask: (good: string) => void; readonly take: (good: string) => void; readonly letGo: () => void; readonly putBack: (good: string) => void;
@@ -116,8 +116,8 @@ export class TownLawClient {
     if (record?.soughtStage === 'held') { const guard = all.find(({ id }) => id === record.guard); if (near(guard)) offer(guard, `[E] Answer ${guard.displayName}`, () => { this.shut = false; this.showGuard(view, all); }, true); return found; }
     for (const buys of buyersFor(law, record?.trust ?? 0)) {
       const buyer = this.personOf(view, buys, all), open = onWatch(view.hour, buys);
-      // Somebody with a trade by day is only that outside their hours. The one on the quay says when to come back.
-      if (!near(buyer) || (!open && buys.id !== ANYBODYS_BUYER)) continue;
+      // Somebody with a trade by day is only that outside their hours. The one on the quay says when to come back, unless they are asleep.
+      if (!near(buyer) || (!open && (buys.id !== ANYBODYS_BUYER || buyer.wanderDirection === 'sleep'))) continue;
       offer(buyer, `[E] ${buys.id === ANYBODYS_BUYER ? 'Talk to' : 'Show something to'} ${buyer.displayName}`, () => {
         if (!open) { this.host.tell(`Not now. I am here for business from ${buys.fromHour} at night until ${buys.untilHour}.`, 'info'); return; }
         this.open = 'buyer'; this.with = buys; this.host.suspend(); this.host.window.open(buyerModel(law, record, view, buyer.displayName, buys), (good, action) => { if (action === 'sell') calls.sell(good); else calls.clear(good); });

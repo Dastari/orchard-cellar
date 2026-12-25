@@ -1,4 +1,4 @@
-import { cost, type MachineCatalogue, type Stack } from '@orchard/sim/automation';
+import { cost, type MachineCatalogue, type MachineSpec, type Stack } from '@orchard/sim/automation';
 import type { GameDockModel, GameDockTile } from '@orchard/ui/game';
 import { drawWorkshopIcon, type WorkshopArt } from './workshop-render.js';
 import type { Workshop } from './workshop.js';
@@ -68,9 +68,23 @@ export interface WorkshopMenuFacts {
   /** What went wrong. */
   readonly message?: string | undefined;
 }
+/** The headings over the parts, in the order one builds a works. The kind of engine says where a part belongs, so a new row needs nothing here. */
+const PLACES = ['Machines', 'Belts and boxes', 'Turning power', 'Shafts and gears', 'Pipes and tanks'] as const;
+export function partPlace({ engine: { type }, definition }: MachineSpec): (typeof PLACES)[number] {
+  if (type === 'process') return 'Machines';
+  if (type === 'shaft') return 'Shafts and gears';
+  if (type === 'pump' || type === 'pipe' || type === 'store' && definition.stores.some(({ medium }) => medium === 'liquid')) return 'Pipes and tanks';
+  return type === 'belt' || type === 'store' ? 'Belts and boxes' : 'Turning power';
+}
+/** What somebody can build: what everybody is offered, and the machines that are made at the workbench and lie in the bag. */
+export function partsFor({ offered, machines }: MachineCatalogue, available: ((kind: string) => number) | undefined): readonly MachineSpec[] {
+  const made = [...machines.values()].filter(({ definition, cost }) => definition.hidden === true && definition.retired !== true && definition.item !== undefined && cost.every(({ kind, count }) => (available?.(kind) ?? 0) >= count));
+  return made.length ? [...offered, ...made].sort((a, b) => a.definition.order - b.definition.order || (a.kind < b.kind ? -1 : 1)) : offered;
+}
 /** The parts to build. What a machine does is in its own window. */
 export function workshopMenu(controller: Workshop, facts: WorkshopMenuFacts): GameDockModel {
   const { available, site: { machines } } = controller.read(), { part, ghost } = controller, { art } = facts;
+  const offer = partsFor(machines, available);
   const facing = label(ghost?.plan.direction ?? controller.direction), warning = ghost?.reason ?? null;
   const lacks = part && available ? missing(cost(part, machines), available) : '';
   const words = part && controller.span && controller.span.kind !== 'bridge' && (controller.halfway || !warning || ghost?.error === 'materials')
@@ -80,6 +94,15 @@ export function workshopMenu(controller: Workshop, facts: WorkshopMenuFacts): Ga
     : warning ?? (part
       ? [name(part, machines), facing, lacks].filter(Boolean).join(' · ')
       : 'Choose a part to build, or select a machine to open it.');
+  const tileOf = ({ kind, definition }: MachineSpec): GameDockTile => {
+    const tile = buildTile(WORKSHOP_MENU.part + kind, definition.displayName, cost(kind, machines), available, kind === part, art && ((context, { x, y }) => {
+      context.save();
+      context.translate(x, y);
+      drawWorkshopIcon(context, art, machines, kind);
+      context.restore();
+    }));
+    return { ...tile, words: tile.words + byLength(kind, machines) };
+  };
   return {
     title: facts.title,
     head: [
@@ -91,15 +114,9 @@ export function workshopMenu(controller: Workshop, facts: WorkshopMenuFacts): Ga
       { kind: 'text', text: words, tone: warning ? 'warn' : 'muted' },
       ...(facts.message ? [{ kind: 'text' as const, text: facts.message, tone: 'warn' as const }] : []),
     ],
-    body: [{ kind: 'tiles', tiles: machines.offered.filter(({ span }) => facts.cliffs || span?.kind !== 'cliff').map(({ kind, definition }) => {
-      const tile = buildTile(WORKSHOP_MENU.part + kind, definition.displayName,
-      cost(kind, machines), available, kind === part, art && ((context, { x, y }) => {
-        context.save();
-        context.translate(x, y);
-        drawWorkshopIcon(context, art, machines, kind);
-        context.restore();
-      }));
-      return { ...tile, words: tile.words + byLength(kind, machines) };
-    }) }],
+    body: PLACES.flatMap((place) => {
+      const parts = offer.filter((spec) => partPlace(spec) === place && (facts.cliffs || spec.span?.kind !== 'cliff'));
+      return parts.length ? [{ kind: 'heading' as const, text: place }, { kind: 'tiles' as const, tiles: parts.map(tileOf) }] : [];
+    }),
   };
 }

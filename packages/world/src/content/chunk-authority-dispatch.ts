@@ -1,3 +1,4 @@
+import { worldTimers } from '../world-timers.js';
 import {
   LIVE_ISLAND_MAP_ID, mapDocumentUsesSurvivalIslandBase, SURVIVAL_WORLD_SIZE, TOPSIDE_SPACE_ID, type MapDocumentV3,
 } from '@orchard/sim';
@@ -95,8 +96,8 @@ export interface ChunkAuthorityLogger {
 export const consoleChunkAuthorityLogger: ChunkAuthorityLogger = {
   info: event => console.info(JSON.stringify(event)),
   warn: event => console.warn(JSON.stringify(event)),
-  time: label => console.time(label),
-  timeEnd: label => console.timeEnd(label),
+  time: label => worldTimers.time(label),
+  timeEnd: label => worldTimers.timeEnd(label),
 };
 
 export interface ChunkAuthorityDispatcherOptions {

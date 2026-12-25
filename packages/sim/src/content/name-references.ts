@@ -53,12 +53,21 @@ const fill = (text: string, definitions: NamedDefinitions, asked: readonly strin
 /** The text as a player reads it. */
 export const fillNames = (text: string, definitions: NamedDefinitions): string => fill(text, definitions, []);
 
-/** Almost no definition has a brace in it, so this quick look saves the long one. */
+/** Almost no definition has a brace in it, so this quick look saves the long one. A registry freezes its definitions
+ * through and through, so the answer for a frozen value stays true. */
 export function hasBraces(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null || !Object.isFrozen(value)) return lookForBraces(value);
+  let known = BRACES.get(value);
+  if (known === undefined) BRACES.set(value, known = lookForBraces(value));
+  return known;
+}
+const BRACES = new WeakMap<object, boolean>();
+
+function lookForBraces(value: unknown): boolean {
   if (typeof value === 'string') return value.includes('{');
   if (typeof value !== 'object' || value === null) return false;
-  if (Array.isArray(value)) { for (const entry of value) if (hasBraces(entry)) return true; return false; }
-  for (const key in value) if (hasBraces((value as Record<string, unknown>)[key])) return true;
+  if (Array.isArray(value)) { for (const entry of value) if (lookForBraces(entry)) return true; return false; }
+  for (const key in value) if (lookForBraces((value as Record<string, unknown>)[key])) return true;
   return false;
 }
 
@@ -84,7 +93,7 @@ function changeTexts<T>(value: T, change: (text: string) => string): T {
 }
 
 /** Every text inside a value filled in. Whatever has no reference stays the very same object. */
-export const fillNamesIn = <T>(value: T, definitions: NamedDefinitions): T => changeTexts(value, (text) => fillNames(text, definitions));
+export const fillNamesIn = <T>(value: T, definitions: NamedDefinitions): T => hasBraces(value) ? changeTexts(value, (text) => fillNames(text, definitions)) : value;
 
 /** Every text inside a value, with the way to it. */
 export function* textsIn(value: unknown, path = ''): Generator<readonly [path: string, text: string]> {

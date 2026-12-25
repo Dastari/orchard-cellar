@@ -170,7 +170,7 @@ describe('outdoor completion and reserved item authority',()=>{
     expect(f.claims.rows.size).toBe(1);
   });
   it('moves outdoor combat metadata across regional boundaries with its NPC without redundant writes',()=>{
-    const api=production({},['updateWorldNpc']);
+    const api=production({contentRegistry:()=>sim.bootstrapContentRegistry(),keptWhole:sim.keptWhole},['updateWorldNpc']);
     let profile={npcId:1n,encounterId:'camp',generation:1n,enemyKind:'ember_slime',chunkX:2,chunkY:3,spaceId:0};
     const writes:typeof profile[]=[];
     const ctx={db:{world_npc:{id:{update:()=>{}}},

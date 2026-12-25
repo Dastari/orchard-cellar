@@ -87,7 +87,7 @@ it('runs the two staged staff alongside Willowharbour with separate pay and coll
     false,
     compiled,
   );
-  expect(owned.size).toBe(18);
+  expect(owned.size).toBe(28);
   expect(payroll).toEqual([target]);
   expect(inns).toEqual(['willowharbour']);
   Object.assign(actors.get(street.id)!, { spaceId: 0, chunkX: 10, chunkY: 2 });

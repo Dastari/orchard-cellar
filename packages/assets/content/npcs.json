@@ -1229,6 +1229,925 @@
     ]
   },
   {
+    "id": "npc:child_amye",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "runtimeId": "4294966700",
+    "actorAsset": "npc_child_amye",
+    "displayName": "Amye",
+    "familyName": "Swigg",
+    "home": {
+      "spaceId": 65496,
+      "tileX": 29,
+      "tileY": 14
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "child_amye",
+    "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65496,
+        "tileX": 28,
+        "tileY": 12
+      }
+    },
+    "rounds": [
+      {
+        "from": 15,
+        "to": 20,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 160,
+            "tileY": 394,
+            "facing": "up",
+            "act": "play"
+          },
+          {
+            "tileX": 169,
+            "tileY": 394,
+            "facing": "up",
+            "act": "sit"
+          },
+          {
+            "tileX": 173,
+            "tileY": 405,
+            "facing": "up",
+            "act": "play"
+          },
+          {
+            "tileX": 178,
+            "tileY": 404,
+            "facing": "left",
+            "act": "talk"
+          }
+        ],
+        "stayTicks": 900
+      }
+    ],
+    "remarks": [
+      {
+        "say": "I know the underside of every table in this town. Somebody has drawn a fish under one of them."
+      },
+      {
+        "say": "Do not sit on that bench. It is still wet. I painted a cat on it."
+      },
+      {
+        "say": "My little brother eats like a gull. He says a gull eats like him."
+      },
+      {
+        "say": "Rain is good. Then the mud is worth something.",
+        "weather": "rain"
+      },
+      {
+        "say": "Lessons are over. I am a horse now.",
+        "hours": {
+          "from": 15,
+          "to": 16
+        }
+      },
+      {
+        "say": "They will call us in soon. I always hear it last.",
+        "hours": {
+          "from": 19,
+          "to": 20
+        }
+      },
+      {
+        "say": "Watch this. No hands!",
+        "act": "play"
+      }
+    ]
+  },
+  {
+    "id": "npc:child_dewens",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "runtimeId": "4294966707",
+    "actorAsset": "npc_child_dewens",
+    "displayName": "Dewens",
+    "familyName": "Eriksen",
+    "home": {
+      "spaceId": 65530,
+      "tileX": 20,
+      "tileY": 14
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "child_dewens",
+    "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65530,
+        "tileX": 20,
+        "tileY": 12
+      }
+    },
+    "rounds": [
+      {
+        "from": 15,
+        "to": 20,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 186,
+            "tileY": 429,
+            "facing": "up",
+            "act": "play"
+          },
+          {
+            "tileX": 175,
+            "tileY": 390,
+            "facing": "left",
+            "act": "play"
+          },
+          {
+            "tileX": 209,
+            "tileY": 400,
+            "facing": "right",
+            "act": "play"
+          },
+          {
+            "tileX": 163,
+            "tileY": 405,
+            "facing": "down",
+            "act": "play"
+          }
+        ],
+        "stayTicks": 900
+      }
+    ],
+    "remarks": [
+      {
+        "say": "I never step on the lines. It is all right if you do."
+      },
+      {
+        "say": "One can go round half the town without touching the ground. I will not say which half."
+      },
+      {
+        "say": "My brothers are over there somewhere. One is counting and one is shouting."
+      },
+      {
+        "say": "Wet walls are for people who want to fall into the water.",
+        "weather": "rain"
+      },
+      {
+        "say": "In winter the walls grow. That is snow, but it still counts.",
+        "season": "winter"
+      },
+      {
+        "say": "They call us in at eight. From up here I hear it first.",
+        "hours": {
+          "from": 18,
+          "to": 20
+        }
+      },
+      {
+        "say": "Ha! Did you see that?",
+        "act": "play"
+      }
+    ]
+  },
+  {
+    "id": "npc:child_fransois",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "runtimeId": "4294966708",
+    "actorAsset": "npc_child_fransois",
+    "displayName": "Fransois",
+    "familyName": "Eriksen",
+    "home": {
+      "spaceId": 65530,
+      "tileX": 18,
+      "tileY": 14
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "child_fransois",
+    "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65530,
+        "tileX": 18,
+        "tileY": 12
+      }
+    },
+    "rounds": [
+      {
+        "from": 15,
+        "to": 20,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 214,
+            "tileY": 402,
+            "facing": "right",
+            "act": "sit"
+          },
+          {
+            "tileX": 214,
+            "tileY": 402,
+            "facing": "right",
+            "act": "stand"
+          },
+          {
+            "tileX": 212,
+            "tileY": 407,
+            "facing": "right",
+            "act": "stand"
+          },
+          {
+            "tileX": 212,
+            "tileY": 400,
+            "facing": "down",
+            "act": "sit"
+          }
+        ],
+        "stayTicks": 900
+      }
+    ],
+    "remarks": [
+      {
+        "say": "Shh. Nineteen. Twenty."
+      },
+      {
+        "say": "Guess how many ropes hold that boat. Wrong. Guess again."
+      },
+      {
+        "say": "I have counted all the posts here. Somebody took one last year."
+      },
+      {
+        "say": "I do not count raindrops. I tried it once.",
+        "weather": "rain"
+      },
+      {
+        "say": "In the wind the boats knock on the wood. Eleven times, then a pause.",
+        "weather": "windy"
+      },
+      {
+        "say": "One more boat before supper.",
+        "hours": {
+          "from": 18,
+          "to": 20
+        }
+      },
+      {
+        "say": "This post is mine. You can have the next one.",
+        "act": "sit"
+      }
+    ]
+  },
+  {
+    "id": "npc:child_gerhardus",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "runtimeId": "4294966701",
+    "actorAsset": "npc_child_gerhardus",
+    "displayName": "Gerhardus",
+    "familyName": "Swigg",
+    "home": {
+      "spaceId": 65496,
+      "tileX": 31,
+      "tileY": 14
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "child_gerhardus",
+    "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65496,
+        "tileX": 31,
+        "tileY": 12
+      }
+    },
+    "rounds": [
+      {
+        "from": 15,
+        "to": 20,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 207,
+            "tileY": 409,
+            "facing": "left",
+            "act": "play"
+          },
+          {
+            "tileX": 211,
+            "tileY": 395,
+            "facing": "right",
+            "act": "stand"
+          },
+          {
+            "tileX": 214,
+            "tileY": 408,
+            "facing": "right",
+            "act": "stand"
+          },
+          {
+            "tileX": 203,
+            "tileY": 400,
+            "facing": "down",
+            "act": "sit"
+          }
+        ],
+        "stayTicks": 900
+      }
+    ],
+    "remarks": [
+      {
+        "say": "That gull is my friend. The other one is not."
+      },
+      {
+        "say": "I had two rolls. Now I have one and a gull."
+      },
+      {
+        "say": "I am seven. Next year I am eight."
+      },
+      {
+        "say": "Gulls do not mind the rain. I asked them.",
+        "weather": "rain"
+      },
+      {
+        "say": "The wind takes the crumbs. That is cheating.",
+        "weather": "windy"
+      },
+      {
+        "say": "Is it eight yet? I am not tired.",
+        "hours": {
+          "from": 19,
+          "to": 20
+        }
+      },
+      {
+        "say": "I can jump higher than a gull. If it sits.",
+        "act": "play"
+      }
+    ]
+  },
+  {
+    "id": "npc:child_hilbrand",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "runtimeId": "4294966704",
+    "actorAsset": "npc_child_hilbrand",
+    "displayName": "Hilbrand",
+    "familyName": "Fleur",
+    "home": {
+      "spaceId": 65531,
+      "tileX": 5,
+      "tileY": 14
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "child_hilbrand",
+    "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65531,
+        "tileX": 3,
+        "tileY": 12
+      }
+    },
+    "rounds": [
+      {
+        "from": 15,
+        "to": 20,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 103,
+            "tileY": 425,
+            "facing": "up",
+            "act": "stand"
+          },
+          {
+            "tileX": 108,
+            "tileY": 422,
+            "facing": "up",
+            "act": "play"
+          },
+          {
+            "tileX": 113,
+            "tileY": 423,
+            "facing": "left",
+            "act": "sit"
+          },
+          {
+            "tileX": 109,
+            "tileY": 426,
+            "facing": "right",
+            "act": "stand"
+          }
+        ],
+        "stayTicks": 900
+      }
+    ],
+    "remarks": [
+      {
+        "say": "I am not following you. We only walk the same way."
+      },
+      {
+        "say": "The trees at the end are lazy. You have to talk to them."
+      },
+      {
+        "say": "Somebody has to stay ten steps behind. Otherwise nobody sees what is behind."
+      },
+      {
+        "say": "When it rains I pick the drops off the low branches.",
+        "weather": "rain"
+      },
+      {
+        "say": "In spring you must not shake them. They are busy.",
+        "season": "spring"
+      },
+      {
+        "say": "I have to go in at eight. The trees may stay out. That is not fair.",
+        "hours": {
+          "from": 18,
+          "to": 20
+        }
+      },
+      {
+        "say": "This one is good for climbing. I tried all of them.",
+        "act": "play"
+      }
+    ]
+  },
+  {
+    "id": "npc:child_pauwel",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "runtimeId": "4294966705",
+    "actorAsset": "npc_child_pauwel",
+    "displayName": "Pauwel",
+    "familyName": "Leman",
+    "home": {
+      "spaceId": 65524,
+      "tileX": 33,
+      "tileY": 24
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "child_pauwel",
+    "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65524,
+        "tileX": 32,
+        "tileY": 22
+      }
+    },
+    "rounds": [
+      {
+        "from": 15,
+        "to": 20,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 207,
+            "tileY": 411,
+            "facing": "down",
+            "act": "stand"
+          },
+          {
+            "tileX": 185,
+            "tileY": 414,
+            "facing": "up",
+            "act": "stand"
+          },
+          {
+            "tileX": 202,
+            "tileY": 420,
+            "facing": "right",
+            "act": "sit"
+          },
+          {
+            "tileX": 193,
+            "tileY": 411,
+            "facing": "right",
+            "act": "stand"
+          }
+        ],
+        "stayTicks": 900
+      }
+    ],
+    "remarks": [
+      {
+        "say": "Mind the stones there. They are slippery, and I have seen you walk."
+      },
+      {
+        "say": "I am thirteen. The others are children."
+      },
+      {
+        "say": "A horseshoe takes me an hour. At the forge they need ten minutes, but they have bigger arms."
+      },
+      {
+        "say": "When it rains the water comes up to the top stone. Then nobody plays here.",
+        "weather": "rain"
+      },
+      {
+        "say": "I bring the little ones home at eight. All of them. I count.",
+        "hours": {
+          "from": 18,
+          "to": 20
+        }
+      },
+      {
+        "say": "Sit down. It is a good place, and it costs nothing.",
+        "act": "sit"
+      }
+    ]
+  },
+  {
+    "id": "npc:child_salome",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "runtimeId": "4294966706",
+    "actorAsset": "npc_child_salome",
+    "displayName": "Salome",
+    "familyName": "Morgen",
+    "home": {
+      "spaceId": 65521,
+      "tileX": 20,
+      "tileY": 13
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "child_salome",
+    "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65521,
+        "tileX": 24,
+        "tileY": 13
+      }
+    },
+    "rounds": [
+      {
+        "from": 15,
+        "to": 20,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 198,
+            "tileY": 403,
+            "facing": "left",
+            "act": "sit"
+          },
+          {
+            "tileX": 184,
+            "tileY": 400,
+            "facing": "up",
+            "act": "talk"
+          },
+          {
+            "tileX": 198,
+            "tileY": 403,
+            "facing": "left",
+            "act": "sit"
+          },
+          {
+            "tileX": 193,
+            "tileY": 404,
+            "facing": "down",
+            "act": "stand"
+          }
+        ],
+        "stayTicks": 900
+      }
+    ],
+    "remarks": [
+      {
+        "say": "Good day. What do you want to sell? It does not have to be yours yet."
+      },
+      {
+        "say": "I write down everything. People owe me four apples and a pencil."
+      },
+      {
+        "say": "One marble is worth two shells. Three if it is blue."
+      },
+      {
+        "say": "Umbrellas are dearer today.",
+        "weather": "rain"
+      },
+      {
+        "say": "I close at eight. After that I only take orders.",
+        "hours": {
+          "from": 18,
+          "to": 20
+        }
+      },
+      {
+        "say": "This is my office. You may stand.",
+        "act": "sit"
+      }
+    ]
+  },
+  {
+    "id": "npc:child_shadrack",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "runtimeId": "4294966703",
+    "actorAsset": "npc_child_shadrack",
+    "displayName": "Shadrack",
+    "familyName": "Koens",
+    "home": {
+      "spaceId": 65495,
+      "tileX": 29,
+      "tileY": 16
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "child_shadrack",
+    "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65495,
+        "tileX": 30,
+        "tileY": 13
+      }
+    },
+    "rounds": [
+      {
+        "from": 15,
+        "to": 20,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 176,
+            "tileY": 387,
+            "facing": "up",
+            "act": "stand"
+          },
+          {
+            "tileX": 145,
+            "tileY": 405,
+            "facing": "right",
+            "act": "stand"
+          },
+          {
+            "tileX": 198,
+            "tileY": 410,
+            "facing": "up",
+            "act": "stand"
+          },
+          {
+            "tileX": 211,
+            "tileY": 382,
+            "facing": "up",
+            "act": "stand"
+          },
+          {
+            "tileX": 172,
+            "tileY": 404,
+            "facing": "up",
+            "act": "talk"
+          }
+        ],
+        "stayTicks": 900
+      }
+    ],
+    "remarks": [
+      {
+        "say": "You are taller than the pump and shorter than the door. Do not move, I am writing."
+      },
+      {
+        "say": "This town is nine hundred and four of my steps long. I have to do it again when I grow."
+      },
+      {
+        "say": "Everybody says 'about'. About is not a number."
+      },
+      {
+        "say": "Rain makes wood longer. Not much. I can prove it.",
+        "weather": "rain"
+      },
+      {
+        "say": "Wind from the side makes everything measure wrong.",
+        "weather": "windy"
+      },
+      {
+        "say": "One more wall before supper. Hold this end, please.",
+        "hours": {
+          "from": 18,
+          "to": 20
+        }
+      }
+    ]
+  },
+  {
+    "id": "npc:child_thieleman",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "runtimeId": "4294966709",
+    "actorAsset": "npc_child_thieleman",
+    "displayName": "Thieleman",
+    "familyName": "Eriksen",
+    "home": {
+      "spaceId": 65530,
+      "tileX": 22,
+      "tileY": 14
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "child_thieleman",
+    "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65530,
+        "tileX": 22,
+        "tileY": 12
+      }
+    },
+    "rounds": [
+      {
+        "from": 15,
+        "to": 20,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 127,
+            "tileY": 396,
+            "facing": "up",
+            "act": "talk"
+          },
+          {
+            "tileX": 127,
+            "tileY": 396,
+            "facing": "up",
+            "act": "play"
+          },
+          {
+            "tileX": 130,
+            "tileY": 396,
+            "facing": "right",
+            "act": "sit"
+          },
+          {
+            "tileX": 127,
+            "tileY": 396,
+            "facing": "up",
+            "act": "talk"
+          }
+        ],
+        "stayTicks": 900
+      }
+    ],
+    "remarks": [
+      {
+        "say": "There is a frog in there. I have heard it twice."
+      },
+      {
+        "say": "I have a hat for the rain. I also wear it when there is no rain. In case."
+      },
+      {
+        "say": "I am six. That is one hand and one more."
+      },
+      {
+        "say": "Rain! I told you. I told everybody.",
+        "weather": "rain"
+      },
+      {
+        "say": "It is not dark. It is only a bit less light.",
+        "hours": {
+          "from": 19,
+          "to": 20
+        }
+      },
+      {
+        "say": "Hop! Hop! You have to do it too.",
+        "act": "play"
+      }
+    ]
+  },
+  {
+    "id": "npc:child_tiberia",
+    "kind": "npc",
+    "schemaVersion": 1,
+    "runtimeId": "4294966702",
+    "actorAsset": "npc_child_tiberia",
+    "displayName": "Tiberia",
+    "familyName": "Helmers",
+    "home": {
+      "spaceId": 65525,
+      "tileX": 25,
+      "tileY": 14
+    },
+    "facing": "down",
+    "ai": {
+      "kind": "stationary"
+    },
+    "questGiver": [],
+    "health": 100,
+    "runtimeKind": "child_tiberia",
+    "child": true,
+    "day": {
+      "bed": {
+        "spaceId": 65525,
+        "tileX": 26,
+        "tileY": 13
+      }
+    },
+    "rounds": [
+      {
+        "from": 15,
+        "to": 20,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 157,
+            "tileY": 390,
+            "facing": "up",
+            "act": "stand"
+          },
+          {
+            "tileX": 156,
+            "tileY": 400,
+            "facing": "right",
+            "act": "stand"
+          },
+          {
+            "tileX": 178,
+            "tileY": 437,
+            "facing": "up",
+            "act": "stand"
+          },
+          {
+            "tileX": 183,
+            "tileY": 404,
+            "facing": "down",
+            "act": "sit"
+          }
+        ],
+        "stayTicks": 900
+      }
+    ],
+    "remarks": [
+      {
+        "say": "If you look up long enough, the tree starts to move and you stand still."
+      },
+      {
+        "say": "This one was here before the town. It does not say so, but it stands like it."
+      },
+      {
+        "say": "Pine for a cough, willow for a sore head. Never the red berries."
+      },
+      {
+        "say": "Under a big tree the rain comes ten minutes late. I have counted.",
+        "weather": "rain"
+      },
+      {
+        "say": "In autumn I collect one leaf from each. They are all different, you know.",
+        "season": "autumn"
+      },
+      {
+        "say": "It is still light. I have time for one more tree.",
+        "hours": {
+          "from": 18,
+          "to": 20
+        }
+      }
+    ]
+  },
+  {
     "id": "npc:cottage_gardener",
     "kind": "npc",
     "schemaVersion": 1,
@@ -3627,7 +4546,35 @@
           "piece": "hands_fingerless_gloves"
         }
       }
-    }
+    },
+    "rounds": [
+      {
+        "from": 22,
+        "to": 5,
+        "act": "stand",
+        "stops": [
+          {
+            "tileX": 214,
+            "tileY": 400,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      },
+      {
+        "from": 5,
+        "to": 22,
+        "act": "sleep",
+        "stops": [
+          {
+            "tileX": 218,
+            "tileY": 400,
+            "facing": "down"
+          }
+        ],
+        "stayTicks": 400
+      }
+    ]
   },
   {
     "id": "npc:school_teacher",

@@ -1,7 +1,7 @@
 import { SenderError, table, t } from 'spacetimedb/server';
 import {
   alarmedSenses, askedAnswer, AUTHORITY_HZ, authorityDayProgress, buyerGives, buyersFor, buyerTerms, calmLook, clearingCosts, clockMinutesAtDayProgress, dearerPermille, fullPrice, GOOD_NAME, honestWorth, insideTown,
-  isSettleWay, looksAtTick, nameToday, noiseReach, onWatch, paceSteps, playerWalkMilliTiles, reachesGood, realDay, roundLeg, settleBill, settledName, soughtName, takingTicks, TILE_SIZE_FIXED, townGood, townLawOf, townLock, TOPSIDE_SPACE_ID,
+  isChild, isSettleWay, looksAtTick, nameToday, noiseReach, onWatch, paceSteps, playerWalkMilliTiles, reachesGood, realDay, roundLeg, settleBill, settledName, soughtName, takingTicks, TILE_SIZE_FIXED, townGood, townLawOf, townLock, TOPSIDE_SPACE_ID,
   warnedName, wildChest, type CollisionMap, type ContentRegistry, type TownGood, type TownGuard, type TownLawDefinition, type TownLock, type TownName, type TownPlace, type TownWord,
 } from '@orchard/sim';
 import { chunkAt } from './world-rules.js';
@@ -289,8 +289,7 @@ export function tickTownLaw(ctx: Context, services: TownServices, env: TownTick)
   if (law === null) return owned;
   const guards = law.guards.flatMap(plan => { const id = npcIdOf(registry, plan.npc); return id === null ? [] : [{ plan, id }]; });
   for (const { id } of guards) owned.add(id);
-  const buyerId = npcIdOf(registry, law.buyer.npc);
-  if (buyerId !== null) owned.add(buyerId);
+  // Whoever buys at night has a day of their own (`rounds` of their row), so nobody here moves them.
   const { tick } = env, player = new Map(env.players.map(one => [one.identity.toHexString(), one])), rooms = new Set(law.goods.map(({ space }) => spaceOf(registry, space)));
   const roomId = spaceOf(registry, law.settle.room.space), about = env.players.filter(one => rooms.has(one.spaceId) || (one.spaceId === TOPSIDE_SPACE_ID && insideTown(law, one)));
 
@@ -346,6 +345,12 @@ function watchRooms(ctx: Context, services: TownServices, law: TownLawDefinition
       else if (npc.wanderDirection === 'working') facing = calmLook(npc.id, tick, ahead(registry, npc)).facing;
       if (facing !== npc.facing && !npc.moving && !guard) env.write({ ...npc, facing, authorityTick: tick });
       const found = watch.look({ ...npc, facing }, guard ? law.senses.guards : law.senses.people, false, takers);
+      // A child is no witness. They look, and that is all: no word, no warning, no guard.
+      if (isChild(registry, npc)) {
+        const stare = found.mood === 'sure' ? facingOf(npc, found.towards) : facing;
+        if (stare !== facing && !npc.moving) env.write({ ...npc, facing: stare, authorityTick: tick });
+        continue;
+      }
       if (found.mood === 'doubt' && doubt === null) say(ctx, law, npc, 'wonder', tick);
       if (found.mood !== 'sure') continue;
       const key = found.towards.identity.toHexString(), hand = hands.get(key), name = nameOf(ctx, found.towards.identity), now = nowOf(ctx);
@@ -398,7 +403,7 @@ export function hearNoise(ctx: Context, law: TownLawDefinition, registry: Conten
   for (const npc of peopleIn(ctx, registry, one.spaceId)) {
     if (deaf.has(npc.id) || Math.hypot(npc.x - one.x, npc.y - one.y) > reach || ctx.db.npc_doubt.npcId.find(npc.id) !== null) continue;
     ctx.db.npc_doubt.insert({ npcId: npc.id, seen: false, dueTick: tick + second(6), x: one.x, y: one.y });
-    say(ctx, law, npc, 'wonder', tick);
+    if (!isChild(registry, npc)) say(ctx, law, npc, 'wonder', tick);
   }
 }
 function seek(ctx: Context, one: Position, tick: bigint, dueTick: bigint): void {

@@ -17,7 +17,7 @@ const definitions = bootstrapContentDefinitions()
 describe('authored NPC authority plans', () => {
   it('preserves the exact starter and lobby NPC row and profile projections', () => {
     // The people of the roads dress by their row (`outfit`); their places are checked in the test below.
-    expect(definitions.filter(definition=>!definition.id.startsWith('npc:willow_') && definition.outfit === undefined).map((definition) => {
+    expect(definitions.filter(definition=>!definition.id.startsWith('npc:willow_') && definition.outfit === undefined && definition.child !== true).map((definition) => {
       const row = authoredNpcRowPlan(definition, 0n);
       return { id: row.id, kind: row.kind, name: row.displayName, x: row.x, y: row.y,
         activity: row.wanderDirection, profile: authoredNpcProfilePlan(definition) };

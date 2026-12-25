@@ -9,10 +9,10 @@ describe('Living World supply evidence', () => {
   const graph = supplyGraph(registry);
   it('classifies the bootstrap catalogue without dropping residents or inventing sources', () => {
     expect(graph.items).toHaveLength(1549);
-    expect(graph.methods).toHaveLength(1258);
-    expect(graph.residents).toHaveLength(47);
+    expect(graph.methods).toHaveLength(1285);
+    expect(graph.residents).toHaveLength(57);
     expect(graph.residents.find(r => r.id === 'npc:fisherman_fin')?.routine).toBe('fishing_cycle');
-    expect(graph.items.filter(i => i.disposition === 'pending-source')).toHaveLength(9);
+    expect(graph.items.filter(i => i.disposition === 'pending-source')).toHaveLength(7);
     expect(graph.items.filter(i => i.disposition === 'dormant')).toHaveLength(7);
     expect(graph.items.find(i => i.id === 'item:homestead_deed')?.disposition).toBe('restricted');
     expect(materialGaps(graph, true)).not.toContain('item:field_map');
@@ -38,6 +38,7 @@ describe('Living World supply evidence', () => {
       { id: 'recipe:rope_walk_rope' },
       { id: 'recipe:spin_string' },
       { id: 'recipe:string' },
+      { id: 'process:spin_string' },
     ]);
     expect(graph.items.find(({ id }) => id === 'item:water')?.sources).toEqual([{ kind: 'pump', id: 'machine:water_pump' }]);
     expect(fish.items[0]?.sources).toContainEqual({ kind: 'shop', id: 'shop:willow_cook' });

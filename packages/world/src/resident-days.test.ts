@@ -46,8 +46,8 @@ describe('a bed of a person\'s own', () => {
     expect(plan.home).not.toBeNull();
     expect(plan.home!.position).toEqual(site(free.spaceId, free.tileX, free.tileY + 1));
     expect(plan).toMatchObject({ role: 'tobit_inkle', start: at(8), end: at(18) });
-    // The sixteen of the village, and five in the bakery and the school.
-    expect(residentRoster(registry)).toHaveLength(21);
+    // The sixteen of the village, five in the bakery and the school, five in the two cottages.
+    expect(residentRoster(registry)).toHaveLength(26);
   });
 
   it('brings somebody home whose house became another one while they were indoors', () => {
@@ -91,7 +91,8 @@ describe('those who live where they work, on the main island', () => {
   });
 
   it.each(AT_HOME)('%s comes home from the room over the water: to their own front door, once', (id) => {
-    const rented = planOf(withPeople({ ...person(id), day: {} }), id), plan = planOf(registry, id), npc = { ...standing(plan.id, rented.home!.position), wanderDirection: 'sleep' };
+    // Families live in the two cottages now; whoever still lies where the rented bed of Bob or Fin stood goes home just the same.
+    const rented = planOf(withPeople({ ...person(id), day: {} }), id).home?.position ?? (id === 'npc:farmer_bob' ? site(65_531, 22, 14) : site(65_530, 9, 14)), plan = planOf(registry, id), npc = { ...standing(plan.id, rented), wanderDirection: 'sleep' };
     const step = residentStep(plan, npc, newRoutine(plan.id), at(16), at(16), false, lookup, collision, () => true);
     expect(present({ ...npc, ...step }, site(0, plan.home!.exit.toTileX, plan.home!.exit.toTileY))).toBe(true);
   });

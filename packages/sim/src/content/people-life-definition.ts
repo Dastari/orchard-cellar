@@ -5,12 +5,15 @@ import { SEASONS, type Season } from '../time.js';
  * The days of people who live outdoors: ferrymen, shepherds, the cook of a camp. They have no house, so their data says
  * at which hours they are where, what they do there and what they say. Whoever has a bed in a house keeps `day` instead.
  */
-export const PERSON_ACTS = ['work', 'sit', 'eat', 'talk', 'sleep', 'stand'] as const;
+export const PERSON_ACTS = ['work', 'sit', 'eat', 'talk', 'sleep', 'stand', 'play'] as const;
 export type PersonAct = typeof PERSON_ACTS[number];
 export const PERSON_WORK = ['hammer', 'chop', 'dig', 'fork', 'stir', 'write', 'carry', 'feed', 'cast', 'guard', 'practise'] as const;
 export type PersonWork = typeof PERSON_WORK[number];
 export const REMARK_WEATHER = ['rain', 'clear', 'cloudy', 'windy'] as const;
 export type RemarkWeather = typeof REMARK_WEATHER[number];
+
+/** From three until eight a child runs about. Then somebody calls them in. */
+export const CHILDREN_OUT = { from: 15, to: 20 } as const;
 
 export interface PersonStop {
   readonly tileX: number;
@@ -114,6 +117,14 @@ function remark(value: unknown, path: string): PersonRemark {
     ...(counted === undefined ? {} : { statistic: { kind: name(counted.kind, `${path}.statistic.kind`, SLUG),
       ...(counted.subject === undefined ? {} : { subject: name(counted.subject, `${path}.statistic.subject`, SLUG) }), atLeast: whole(counted.atLeast, `${path}.statistic.atLeast`, 1, 1_000_000_000) } }),
     ...(source.quest === undefined ? {} : { quest: name(source.quest, `${path}.quest`, /^quest:[a-z0-9]+(?:_[a-z0-9]+)*$/u) as `quest:${string}` }) };
+}
+
+/** A child is outside in the afternoon only, and never at work. */
+export function requireChildsDay(rounds: readonly PersonRound[] | undefined): void {
+  for (const [index, entry] of (rounds ?? []).entries()) {
+    if (hoursOf(entry).some(hour => hour < CHILDREN_OUT.from || hour >= CHILDREN_OUT.to)) throw new Error(`$.rounds[${index}]: a child is out from ${CHILDREN_OUT.from} to ${CHILDREN_OUT.to} only`);
+    if (entry.act === 'work' || entry.stops.some(({ act }) => act === 'work')) throw new Error(`$.rounds[${index}]: a child does not work`);
+  }
 }
 
 export function parsePersonLifeFields(source: Source): PersonLifeFields {

@@ -279,6 +279,12 @@ describe('Workshop world pass', () => {
     expect(seen.map((m) => workshopLights({ ...createWorks('a'), machines: [m] }, 1, machines).length)).toEqual([0, 1, 1, 1, 0]);
     expect(workshopLights({ ...createWorks('a'), machines: [jar('idle', 9)] }, 2, machines)).toEqual([]);
   });
+  it('lights the dark with a fire that works, and only with that', () => {
+    const fire = (kind: string, state: Machine['state'], burning: Machine['burning'] = { kind: 'coal', left: 9 }): Machine => ({ ...machine(kind, 2, 4, 'east'), state, burning });
+    const seen = [fire('fed_furnace', 'working'), fire('boiler', 'working'), fire('fed_furnace', 'needs_input'), fire('fed_furnace', 'no_fuel', null), fire('horse_walk', 'working', { kind: 'wheat', left: 9 }), fire('sawmill', 'working', null)];
+    expect(seen.map((m) => workshopLights({ ...createWorks('a'), machines: [m] }, 1, machines).length)).toEqual([1, 1, 0, 0, 0, 0]);
+    expect(workshopLights({ ...createWorks('a'), machines: [seen[0]!] }, 1, machines)[0]).toMatchObject({ profile: 'flame', radiusTiles: 2.4 });
+  });
   it('sorts machines that stand up with the people around them and leaves flat ones on the ground', async () => {
     const art = await loadWorkshopArt(machines, async (name) => native(name));
     const saw = machine('sawmill', 2, 4), hopper = machine('hopper', 6, 2, 'south'), belt = machine('belt_straight', 7, 2);
