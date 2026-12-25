@@ -59,7 +59,9 @@ describe('explorer skills in the world', () => {
     for (const code of [text, client]) expect(code.match(rule)).not.toBeNull();
     // Both halve that same speed for the low walk.
     for (const code of [text, client]) expect(code).toMatch(/const pacePermille = [^?\n]*(?:mayWalkLow|walksLow) \? lowWalkSpeedPermille\(movementSpeedPermille\) : movementSpeedPermille;/u);
-    expect(client).toMatch(/recordPredictedStep\([\s\S]{0,160}: pacePermille,/u);
+    // And both make of it what roots, frost and fear leave.
+    for (const code of [text, client]) expect(code).toMatch(/permille: stepPermille \} = stepWithStatus\([\s\S]{0,300}, pacePermille\);/u);
+    expect(client).toMatch(/recordPredictedStep\([\s\S]{0,160}: stepPermille,/u);
     expect(text).toMatch(/: tickLiveMapRuntime\?\.staticView\.biomeAt\(Math\.floor\(beforeX/u);
     expect(client).toMatch(/: terrainBiomeAt\(renderTerrainFor\(snapshot\), Math\.floor\(predicted\.position\.x/u);
     // The faster step covers more ground, and rank 0 is the plain step.

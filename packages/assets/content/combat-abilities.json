@@ -1,0 +1,96 @@
+[
+  {
+    "id": "combat_ability:elite_bound",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Bound",
+    "form": "leap",
+    "aim": "target",
+    "reachTiles": 5,
+    "widthTiles": 1.25,
+    "windUpTicks": 22,
+    "activeTicks": 8,
+    "recoveryTicks": 24,
+    "cooldownTicks": 160,
+    "use": {
+      "minTiles": 2
+    },
+    "hit": {
+      "damagePermille": 1100,
+      "pushTiles": 1
+    },
+    "elite": {
+      "title": "Bounding"
+    }
+  },
+  {
+    "id": "combat_ability:elite_rally",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Rally",
+    "form": "self",
+    "aim": "self",
+    "reachTiles": 6,
+    "windUpTicks": 16,
+    "activeTicks": 1,
+    "recoveryTicks": 16,
+    "cooldownTicks": 300,
+    "self": {
+      "hastePermille": 1250,
+      "hasteTicks": 100,
+      "powerPermille": 1200,
+      "powerTicks": 100,
+      "friendsTiles": 6
+    },
+    "elite": {
+      "title": "Rallying"
+    }
+  },
+  {
+    "id": "combat_ability:elite_shell",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Hard shell",
+    "form": "self",
+    "aim": "self",
+    "reachTiles": 6,
+    "windUpTicks": 14,
+    "activeTicks": 1,
+    "recoveryTicks": 10,
+    "cooldownTicks": 260,
+    "use": {
+      "healthBelowPermille": 800
+    },
+    "self": {
+      "shieldPermille": 250,
+      "shieldTicks": 120
+    },
+    "elite": {
+      "title": "Hardened"
+    }
+  },
+  {
+    "id": "combat_ability:elite_stomp",
+    "kind": "combat_ability",
+    "schemaVersion": 1,
+    "name": "Stomp",
+    "form": "ring",
+    "aim": "self",
+    "reachTiles": 2.5,
+    "windUpTicks": 24,
+    "activeTicks": 2,
+    "recoveryTicks": 24,
+    "cooldownTicks": 180,
+    "use": {
+      "maxTiles": 2.25
+    },
+    "hit": {
+      "damagePermille": 1200,
+      "pushTiles": 1.5,
+      "blockable": false
+    },
+    "elite": {
+      "title": "Heavy"
+    }
+  }
+]
