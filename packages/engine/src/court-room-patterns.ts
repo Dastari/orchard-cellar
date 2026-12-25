@@ -7,6 +7,7 @@ export const COURT_RAMPS = {
   night: ramp('0e0a1a 1b1528 2a2238 40364e 5e5470 8a80a0'),
   gild: ramp('5a3410 94601a c8902c ecc050 fbe48c fffbd0'),
   pale: ramp('3a3448 5e566c 878092 b0a9b2 d2cbc8 ebe4d8 faf5e8'),
+  rim: ramp('3a3144 5f5264 8a7c88 b5a9a6 d8cdbe f0e6d2 fcf6e4'),
   ash: ramp('1c1c2c 34364a 52566c 767c90 9ca2b0 c2c6cc e4e4e2'),
   skin: ramp('3a1a14 6a3220 94502e b87244 d89a64 f0c08c'),
   linen: ramp('4e4048 80706c b4a290 d8cab0 efe6cc fcf8e8'),
@@ -14,7 +15,7 @@ export const COURT_RAMPS = {
   madder: ramp('3a0e26 6a1a34 9c3040 c85448 e4886a f6c4a0'),
   saffron: ramp('4a2414 86481c c0782a e6a83c f6d070 fdf0b4'),
 } as const;
-const { sandstone, night, gild, pale, ash, skin, linen, indigo, madder, saffron } = COURT_RAMPS;
+const { sandstone, night, gild, pale, rim, ash, skin, linen, indigo, madder, saffron } = COURT_RAMPS;
 const ROBES = [linen, indigo, madder, linen, saffron] as const;
 const near = (a: number, b: number, far: number): boolean => Math.abs(a - b) < far;
 
@@ -77,5 +78,5 @@ const mat: LongInlay = (left, top, right, bottom) => (x, y): Colour | null => {
 };
 export const COURT_INLAYS = { court_mat: mat } as const satisfies Partial<Record<RoomLongInlay, LongInlay>>;
 
-/** Cut walls and the posts of doorways are of pale stone. */
-export const courtTrim = (look: RoomWall | RoomFloor): Ramp | undefined => (look.startsWith('court_') ? pale : undefined);
+/** Cut walls, the posts of doorways and the strip between two floors are of pale stone, a little warmer than the treads, so that a strip shows on them. */
+export const courtTrim = (look: RoomWall | RoomFloor): Ramp | undefined => (look.startsWith('court_') ? rim : undefined);
