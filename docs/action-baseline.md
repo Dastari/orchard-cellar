@@ -1125,7 +1125,7 @@ This records bootstrap content, not the published database head. Numeric paths i
 | item:union_sign | callback | place | economy.buy=60; economy.sell=5; maxStack=16; schemaVersion=1 |
 | item:valerian | inert: crafting_material | — | economy.sell=4; maxStack=99; schemaVersion=1 |
 | item:valerian_seeds | callback | place | economy.buy=12; economy.sell=3; maxStack=99; schemaVersion=1 |
-| item:valerian_tea | data graph | secondary | economy.sell=26; maxStack=24; onUse.0.effects.1.consumeSelected=1; schemaVersion=1 |
+| item:valerian_tea | data graph | secondary | economy.sell=16; maxStack=24; onUse.0.effects.1.consumeSelected=1; schemaVersion=1 |
 | item:vegetable_pie | data graph | secondary | economy.sell=900; food.restoreCenti=5000; maxStack=24; onUse.0.effects.1.consumeSelected=1; onUse.0.effects.2.restoreHunger=5000; schemaVersion=1 |
 | item:vest | inert: wardrobe_equipment_passives | — | economy.sell=59; equip.itemLevel=9; maxStack=1; modifiers.0.value=13; schemaVersion=1 |
 | item:wand_bone | callback | useWith | durability.max=236; durability.repairCost=5; economy.sell=12; equip.itemLevel=8; maxStack=1; modifiers.0.value=220; schemaVersion=1; tool.reachTiles=1; tool.swingTicks=6; tool.tier=0; vigour.costCenti=0; vigour.minimumSwingTicks=6 |

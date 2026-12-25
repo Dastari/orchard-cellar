@@ -2189,7 +2189,14 @@ export class OverworldConnection {
       .where((row) => row.chunkY.gte(bounds.minY)).where((row) => row.chunkY.lte(bounds.maxY));
     // They follow their bearers from chunk to chunk, and there are few of them.
     const spellStates = tables.spellState.where((row) => row.spaceId.eq(spaceId));
-    const horseCarts = [tables.horseCart.where((row) => row.spaceId.eq(spaceId)), tables.horseTeam.where((row) => row.spaceId.eq(spaceId))];
+    // A cart that rolls writes its row every few ticks: only whoever is near hears of it.
+    const horseCarts = [tables.horseCart
+      .where((row) => row.spaceId.eq(spaceId))
+      .where((row) => row.chunkX.gte(bounds.minX)).where((row) => row.chunkX.lte(bounds.maxX))
+      .where((row) => row.chunkY.gte(bounds.minY)).where((row) => row.chunkY.lte(bounds.maxY)), tables.horseTeam
+      .where((row) => row.spaceId.eq(spaceId))
+      .where((row) => row.chunkX.gte(bounds.minX)).where((row) => row.chunkX.lte(bounds.maxX))
+      .where((row) => row.chunkY.gte(bounds.minY)).where((row) => row.chunkY.lte(bounds.maxY))];
     const travelCasts = tables.travelCast
       .where((row) => row.spaceId.eq(spaceId))
       .where((row) => row.chunkX.gte(bounds.minX)).where((row) => row.chunkX.lte(bounds.maxX))
