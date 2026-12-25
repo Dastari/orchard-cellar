@@ -1,5 +1,5 @@
 import { fillNames, type ContentRegistry } from '@orchard/sim';
-import type { UiWorkAction, UiWorkBoardModel, UiWorkCart, UiWorkJob, UiWorkPlace, UiWorkSupper } from '@orchard/ui/game-entry';
+import type { UiWorkAction, UiWorkBoardModel, UiWorkCart, UiWorkJob, UiWorkPlace, UiWorkSupper } from '@orchard/ui/game';
 import { dishLabel, innServiceMarker, type InnDish, type InnServiceProjection } from '../../sim/src/living/inn-service.js';
 import type { Offer } from '../../sim/src/living/shortage-contracts.js';
 import { seatActionForViewer } from './inn-service.js';

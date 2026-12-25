@@ -1,5 +1,5 @@
 import { TILE_SIZE_FIXED } from '@orchard/sim';
-import type { UiWorkBoardModel, UiWorkTab } from '@orchard/ui/game-entry';
+import type { UiWorkBoardModel, UiWorkTab } from '@orchard/ui/game';
 import { decodeInnServiceNotice, type InnServiceProjection } from '../../sim/src/living/inn-service.js';
 import type { OverworldConnection } from './net/overworld-connection.js';
 import { boardAction, readWorkNotice } from './shortage-contracts.js';
