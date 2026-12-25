@@ -26,7 +26,7 @@ describe('the children of the town', () => {
   });
   it('have no bread day before the owner names one', () => { expect([0n, 55_200n, 10_000_000n].map(isBreadDay)).toEqual([false, false, false]); });
   it('sleep below the pillow of their bed, or on a bedroll at home', () => {
-    const bed = { ...amye, day: { bed: { spaceId: 77, tileX: 5, tileY: 6 } } }, { day: _bed, ...without } = amye;
+    const bed = { ...amye, day: { bed: { spaceId: 77, tileX: 5, tileY: 6 } } }, without = { ...amye, day: undefined } as unknown as typeof amye;
     expect(childRound(bed, 23).stops[0]).toMatchObject({ tileX: 5, tileY: 7 }); expect([childHome(bed, true), childHome(bed, false)]).toEqual([77, amye.home.spaceId]);
     expect(childRound(without, 23).stops[0]).toMatchObject({ tileX: amye.home.tileX, tileY: amye.home.tileY });
   });
