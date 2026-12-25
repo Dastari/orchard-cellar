@@ -1,0 +1,65 @@
+{
+  "name": "icon_wardrobe_bronze_great_axe",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "................",
+        "..........011...",
+        ".........0231...",
+        "........02230000",
+        "........34355560",
+        ".......17055560.",
+        "......171055680.",
+        ".....371.05600..",
+        "....9a3..000....",
+        "...9a9..........",
+        ".b349...........",
+        "bc39............",
+        "11b.............",
+        "................",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#241016",
+    "1": "#34191f",
+    "2": "#f56c55",
+    "3": "#420c26",
+    "4": "#7c1830",
+    "5": "#965022",
+    "6": "#e6a745",
+    "7": "#f0d093",
+    "8": "#fbe08c",
+    "9": "#2c081c",
+    "a": "#dc4a42",
+    "b": "#2c1a18",
+    "c": "#fffbcc"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_bronze_great_axe.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_bronze_great_axe.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

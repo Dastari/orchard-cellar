@@ -252,7 +252,7 @@ describe('the wood lodge', () => {
 });
 
 describe('the old drains', () => {
-  const registry = bootstrapContentRegistry(), space = registry.spaces.get('space:old_drains')!, { plan } = roomPlanForSpace(registry, 65499)!, map = roomPlanCollisionForSpace(registry, 65499)!;
+  const registry = bootstrapContentRegistry(), space = registry.spaces.get('space:old_drains')!, { plan } = roomPlanForSpace(registry, space.spaceId)!, map = roomPlanCollisionForSpace(registry, space.spaceId)!;
   const middle = ([x, y]: readonly [number, number]) => [x * 16 + 8, y * 16 + 8] as const;
   it('has a valid plan and lets a visitor walk into it and back to the door', () => {
     expect(roomPlanProblems(plan, space.sizeTiles)).toEqual([]);

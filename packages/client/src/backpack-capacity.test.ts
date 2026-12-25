@@ -60,7 +60,13 @@ describe('BUG-068: the client refuses a bow draw the server would refuse', () =>
     const main = readFileSync(new URL('./overworld-main.ts', import.meta.url), 'utf8');
     const checks = main.split('itemActionRejection(').slice(1);
     expect(checks.length).toBeGreaterThanOrEqual(3);
-    for (const check of checks) expect(check.slice(0, 220)).toContain('ammunitionInReach(latestSnapshot.content.registry');
+    const reach = 'ammunitionInReach(latestSnapshot.content.registry', blows = checks.filter(check => check.includes('a blow needs no arrows')), bows = checks.filter(check => !blows.includes(check));
+    // A blow asks only whether the weapon is whole. It is never the draw of a bow: kinds that are drawn have no blows.
+    expect(blows).toHaveLength(1); expect(blows[0]!.slice(0, 120)).toContain('() => null,'); expect(bows.length).toBeGreaterThanOrEqual(3);
+    for (const { id, blows: struck, draw } of registry.weaponKinds.values()) expect(struck !== undefined && draw !== undefined, id).toBe(false);
+    // The arrow that leaves the string has counted the arrows a line earlier, because it also needs to know which one it is.
+    const counted = main.match(/const ammunition = ammunitionInReach\(latestSnapshot\.content\.registry[^;]+;\s+const rejection = itemActionRejection\(\s+selectedItemRow\(latestSnapshot\),\s+ammunition,/gu) ?? [];
+    expect(bows.filter(check => !check.slice(0, 220).includes(reach))).toHaveLength(counted.length); expect(counted.length).toBeLessThanOrEqual(1);
   });
 });
 

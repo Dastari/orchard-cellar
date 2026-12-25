@@ -14,7 +14,8 @@ function makeSpace(overrides: Partial<SpaceContentDefinition> = {}): SpaceConten
     id: 'space:test_cottage',
     kind: 'space',
     schemaVersion: 1,
-    spaceId: 65490,
+    // No space of the game has this number, or its rooms would be looked at instead of these.
+    spaceId: 65400,
     name: 'Test Cottage',
     sizeTiles: 32,
     generator: 'room_plan',
@@ -37,6 +38,7 @@ function makeSpace(overrides: Partial<SpaceContentDefinition> = {}): SpaceConten
 
 describe('live room checks', () => {
   const registry = bootstrapContentRegistry();
+  it('looks at the plan it is given and not at a room of the game', () => { expect([...registry.spaces.values()].map(({ spaceId }) => spaceId)).not.toContain(makeSpace().spaceId); });
 
   it('passes cleanly on a reachable, well-connected house with craftable furniture', () => {
     const clean = makeSpace({

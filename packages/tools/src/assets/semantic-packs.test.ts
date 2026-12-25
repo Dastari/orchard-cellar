@@ -72,6 +72,14 @@ describe('semantic atlas packs', () => {
     expect(pack('prop_garden_bench')).toBe('props-garden');
     expect(pack('prop_old_stone_gate_open')).toBe('props-old-stone');
   });
+  it('gives each family of moves of a great foe a pack of its own', () => {
+    const pack = (name: string) => semanticAtlasPack({ category: 'props', name });
+    expect(pack('boss_rime_stag_charge_down')).toBe('props-boss-rime-stag-charge');
+    expect(pack('boss_rime_stag_charge_right_2')).toBe(pack('boss_rime_stag_charge_down'));
+    expect(pack('boss_rime_stag_body_down')).not.toBe(pack('boss_rime_stag_charge_down'));
+    expect(pack('boss_effects_elite')).toBe('props-boss-effects-elite');
+  });
+
   it('keeps every kind of sailing ship in a pack of its own', () => {
     const pack = (name: string) => semanticAtlasPack({ category: 'props', name });
     expect(pack('ship_sloop_n')).toBe('props-ship-sloop');

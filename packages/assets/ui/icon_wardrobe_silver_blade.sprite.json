@@ -1,0 +1,57 @@
+{
+  "name": "icon_wardrobe_silver_blade",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..............00",
+        "...........00010",
+        "..........01220.",
+        ".........012330.",
+        "........0224330.",
+        ".......0224330..",
+        "......0224330...",
+        ".....0224330....",
+        "....0224330.....",
+        "...0224330......",
+        "..0224330.......",
+        "..024330........",
+        "..04430.........",
+        ".04000..........",
+        "040.............",
+        ".0.............."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#1c1b36",
+    "1": "#ffffff",
+    "2": "#d8e5f0",
+    "3": "#7c8bb4",
+    "4": "#4d5482"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_silver_blade.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_silver_blade.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

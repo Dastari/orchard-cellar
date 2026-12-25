@@ -186,6 +186,219 @@
     }
   },
   {
+    "id": "object:arena_bridge_stone",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stone of the Old Bridge",
+    "components": {
+      "identity": {
+        "tags": [
+          "arena.great_foe",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_arena_bridge_stone"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:arena_crystal_pillar",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Crystal Pillar",
+    "components": {
+      "identity": {
+        "tags": [
+          "arena.great_foe",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_arena_crystal_pillar"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "light": {
+        "color": [
+          190,
+          110,
+          240
+        ],
+        "radiusTiles": 5,
+        "profile": "steady",
+        "offsetY": -34
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:arena_iron_rod",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Iron Rod",
+    "components": {
+      "identity": {
+        "tags": [
+          "arena.great_foe",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_arena_iron_rod"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:arena_old_wall",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Piece of an Old Wall",
+    "components": {
+      "identity": {
+        "tags": [
+          "arena.great_foe",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_arena_old_wall"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:arena_puffball",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Puffball",
+    "components": {
+      "identity": {
+        "tags": [
+          "arena.great_foe",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_arena_puffball"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "light": {
+        "color": [
+          110,
+          230,
+          170
+        ],
+        "radiusTiles": 3,
+        "profile": "steady",
+        "offsetY": -18
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:arena_standing_stone",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Standing Stone",
+    "components": {
+      "identity": {
+        "tags": [
+          "arena.great_foe",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_arena_standing_stone"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:ashguard_armour_stand",
     "kind": "object",
     "schemaVersion": 1,
@@ -4223,6 +4436,40 @@
         "asset": "prop_camp_stores",
         "animationByState": {
           "default": "half"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:camp_tent",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Travel Tent",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.village",
+          "scenery.only"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_cf_camp_tent",
+        "animationByState": {
+          "default": "base"
         }
       },
       "collision": {
@@ -11124,6 +11371,478 @@
     }
   },
   {
+    "id": "object:delve_mouth_caps",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Under the Great Caps",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.delve",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_mouth_caps",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          110,
+          200,
+          255
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1500,
+        "profile": "steady",
+        "offsetY": -12
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:delve_mouth_cave",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Mine Head",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.delve",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_mouth_cave",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          170,
+          80
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1500,
+        "profile": "flicker",
+        "offsetY": -12
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:delve_mouth_drowned",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Sunken Arch",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.delve",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_mouth_drowned",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          90,
+          230,
+          200
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1500,
+        "profile": "steady",
+        "offsetY": -12
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:delve_mouth_dungeon",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Barrow Door",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.delve",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_mouth_dungeon",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          170,
+          120,
+          255
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1500,
+        "profile": "steady",
+        "offsetY": -12
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:delve_mouth_ice",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Cleft in the Ice",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.delve",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_mouth_ice",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          110,
+          200,
+          255
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1500,
+        "profile": "steady",
+        "offsetY": -12
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:delve_mouth_roots",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Way Between the Roots",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.delve",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_mouth_roots",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          130,
+          240,
+          140
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1500,
+        "profile": "steady",
+        "offsetY": -12
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:delve_mouth_sands",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Stepped Tomb",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.delve",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_mouth_sands",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          190,
+          104
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1500,
+        "profile": "steady",
+        "offsetY": -12
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
+    "id": "object:delve_mouth_volcanic",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Throat of Basalt",
+    "components": {
+      "identity": {
+        "tags": [
+          "decoration.delve",
+          "scenery.only",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_mouth_volcanic",
+        "animationByState": {
+          "default": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15,
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          120,
+          50
+        ],
+        "radiusTiles": 4,
+        "intensityPerMille": 1500,
+        "profile": "flicker",
+        "offsetY": -12
+      },
+      "lighting": {
+        "receivesGlobal": true,
+        "castsShadow": "silhouette",
+        "occludesLight": false
+      }
+    }
+  },
+  {
     "id": "object:delver_memorial_planter",
     "kind": "object",
     "schemaVersion": 1,
@@ -17337,6 +18056,334 @@
       "furniture": [
         17,
         10
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_delve_amber_lamp",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Amber Lamp",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_amber_lamp",
+        "animationByState": {
+          "default": "off",
+          "lit": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_delve_amber_lamp",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "furniture": [
+        7,
+        9
+      ],
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          190,
+          96
+        ],
+        "radiusTiles": 4,
+        "profile": "steady",
+        "offsetY": -13
+      },
+      "interactions": [
+        {
+          "id": "toggle",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "toggleState": "lit"
+            }
+          ],
+          "priority": 70
+        }
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_delve_dune_lamp",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Dune Lamp",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_dune_lamp",
+        "animationByState": {
+          "default": "off",
+          "lit": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_delve_dune_lamp",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "furniture": [
+        7,
+        9
+      ],
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          255,
+          206,
+          122
+        ],
+        "radiusTiles": 4,
+        "profile": "steady",
+        "offsetY": -13
+      },
+      "interactions": [
+        {
+          "id": "toggle",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "toggleState": "lit"
+            }
+          ],
+          "priority": 70
+        }
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_delve_rime_lamp",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Rime Lamp",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_rime_lamp",
+        "animationByState": {
+          "default": "off",
+          "lit": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_delve_rime_lamp",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "furniture": [
+        7,
+        9
+      ],
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          140,
+          214,
+          255
+        ],
+        "radiusTiles": 4,
+        "profile": "steady",
+        "offsetY": -13
+      },
+      "interactions": [
+        {
+          "id": "toggle",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "toggleState": "lit"
+            }
+          ],
+          "priority": 70
+        }
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_delve_spore_lamp",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Spore Lamp",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_delve_spore_lamp",
+        "animationByState": {
+          "default": "off",
+          "lit": "base"
+        }
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_delve_spore_lamp",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "states": {
+        "lit": {
+          "type": "bool",
+          "default": true
+        }
+      },
+      "furniture": [
+        7,
+        9
+      ],
+      "light": {
+        "when": {
+          "state": "lit",
+          "equals": true
+        },
+        "color": [
+          140,
+          214,
+          255
+        ],
+        "radiusTiles": 4,
+        "profile": "steady",
+        "offsetY": -13
+      },
+      "interactions": [
+        {
+          "id": "toggle",
+          "verb": "use",
+          "conditions": [],
+          "effects": [
+            {
+              "toggleState": "lit"
+            }
+          ],
+          "priority": 70
+        }
       ]
     }
   },
@@ -40176,6 +41223,304 @@
       "furniture": [
         15,
         12
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_trophy_antlers",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Rime Antlers on a Stone",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "trophy"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trophy_antlers"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_trophy_antlers",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        16,
+        16
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_trophy_crystal_lamp",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "The Singing Crystal",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "trophy"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trophy_crystal_lamp"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_trophy_crystal_lamp",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        12,
+        14
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_trophy_gate_bell",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "The Little Gate",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "trophy"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trophy_gate_bell"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_trophy_gate_bell",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        12,
+        14
+      ]
+    }
+  },
+  {
+    "id": "object:furniture_trophy_parasol",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "Little Parasol Lamp",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "trophy",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trophy_parasol"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_trophy_parasol",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        10,
+        14
+      ],
+      "light": {
+        "color": [
+          100,
+          230,
+          170
+        ],
+        "radiusTiles": 4,
+        "profile": "steady",
+        "offsetY": -30
+      }
+    }
+  },
+  {
+    "id": "object:furniture_trophy_river_heart",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "River Heart on a Pillar",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "trophy",
+          "emits.light"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trophy_river_heart"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_trophy_river_heart",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        7,
+        13
+      ],
+      "light": {
+        "color": [
+          90,
+          190,
+          220
+        ],
+        "radiusTiles": 2,
+        "profile": "steady",
+        "offsetY": -30
+      }
+    }
+  },
+  {
+    "id": "object:furniture_trophy_storm_rod",
+    "kind": "object",
+    "schemaVersion": 1,
+    "displayName": "The Storm Rod",
+    "components": {
+      "identity": {
+        "tags": [
+          "furniture",
+          "item.placeable",
+          "trophy"
+        ]
+      },
+      "sprite": {
+        "asset": "prop_trophy_storm_rod"
+      },
+      "collision": {
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "blocksMovement": true,
+        "occludesLight": false
+      },
+      "placement": {
+        "item": "item:furniture_trophy_storm_rod",
+        "layer": "object",
+        "spaces": [
+          "residence"
+        ],
+        "facing": false,
+        "footprint": [
+          [
+            15,
+            15
+          ]
+        ],
+        "requiresRole": "builder"
+      },
+      "furniture": [
+        12,
+        14
       ]
     }
   },

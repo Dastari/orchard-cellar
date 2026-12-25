@@ -1,0 +1,65 @@
+{
+  "name": "icon_wardrobe_storm_glass_daggers",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        ".........0......",
+        "........00......",
+        ".......010......",
+        ".......020......",
+        ".......030......",
+        ".....44120..0...",
+        "....450360000000",
+        ".477758328236900",
+        "5abcba83690000..",
+        "44777bbbb4......",
+        ".....45aa4......",
+        "......7b74......",
+        "......7c7.......",
+        "......7b7.......",
+        "......4a4.......",
+        "......44........"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#140f36",
+    "1": "#9be9ff",
+    "2": "#fff2a0",
+    "3": "#3fc0ff",
+    "4": "#0d0c1a",
+    "5": "#c2cfde",
+    "6": "#1c8cf0",
+    "7": "#0b0913",
+    "8": "#1c1a52",
+    "9": "#2459d0",
+    "a": "#5b6789",
+    "b": "#15162b",
+    "c": "#5b5464"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_storm_glass_daggers.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_storm_glass_daggers.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

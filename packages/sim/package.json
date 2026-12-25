@@ -98,6 +98,9 @@
     "./sight-field": "./src/sight-field.ts",
     "./hearth-lobby": "./src/hearth-lobby.ts",
     "./roguelike": "./src/roguelike.ts",
+    "./delve-rooms": "./src/delve-rooms.ts",
+    "./delve-marks": "./src/delve-marks.ts",
+    "./delve-cliffs": "./src/delve-cliffs.ts",
     "./delve-boon-card": "./src/delve-boon-card.ts",
     "./delve-record": "./src/delve-record.ts",
     "./net-timing": "./src/net-timing.ts",
@@ -105,6 +108,7 @@
     "./station-fire": "./src/station-fire.ts",
     "./climb": "./src/climb.ts",
     "./climbing-rope": "./src/climbing-rope.ts",
+    "./town-law": "./src/town-law.ts",
     "./climbing-strength": "./src/climbing-strength.ts",
     "./movement": "./src/movement.ts",
     "./boats": "./src/boats.ts",
@@ -186,6 +190,8 @@
     "./fishing": "./src/fishing.ts",
     "./fruit-seeds": "./src/fruit-seeds.ts",
     "./spell-book": "./src/spell-book.ts",
+    "./blows": "./src/blows.ts",
+    "./weapon-kinds": "./src/weapon-kinds.ts",
     "./grimoire": "./src/grimoire.ts",
     "./grimoire-fixture": "./src/grimoire.fixture.ts",
     "./industry-skills": "./src/industry-skills.ts",
@@ -215,7 +221,8 @@
     "./wild-plants": "./src/wild-plants.ts",
     "./actions": "./src/actions.ts",
     "./orchard-harvest": "./src/orchard-harvest.ts",
-    "./hearth-encounters": "./src/hearth-encounters.ts"
+    "./hearth-encounters": "./src/hearth-encounters.ts",
+    "./combat-ability": "./src/combat-ability.ts"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

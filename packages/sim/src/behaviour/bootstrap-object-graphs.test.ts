@@ -84,13 +84,13 @@ describe('bootstrap authored object behaviour parity', () => {
       ...Object.keys(HEARTH_FURNITURE_SHAPES).map(id => `object:${id}`),
     ].sort());
     // Counted, so that a thing with a use cannot slip out of the batch above by the scenery tag. 77 before the hero places,
-    // the 4 painted rowing boats that lie on the slant, and the slate that hangs on a market stall.
+    // the 4 painted rowing boats that lie on the slant, the slate that hangs on a market stall, and the 6 things that can give cover on the ground of the great foes.
     // The 34 pieces of Willowharbour (houses, lamps, quay goods, the works), the 41 of Marlow's camp, Bob's farm and Fin's dock, the 37 of Cinderwake and the 33 of its harbour,
     // the 22 of the country house and its garden and the 13 of the old stone walls that nobody can build, the 2 wall lamps of
-    // houses from tiles, the 3 lanterns of bridges, the 26 of the mage tower and its yard, the 13 of the black shore, the 37 of the Farmers' Union, the 52 of the Ashguard hall, the 186 of the high lands, the 15 of the old drains, the 13 of the sunken court, the 10 of the wood lodge, the 50 of the camps and the 164 of the two castle sets and the 77 for the rooms of a castle have a picture, a foot and at most a light.
-    const heroes = scenery.filter(({ id }) => /^object:(?:willow|isle|cinder|garden|country|old_stone|house|bridge|star|farmers_union|ashguard|north|old_drains|sunken_court|wood_lodge|camp|fortress|palace|castle)_/u.test(id));
-    expect(heroes).toHaveLength(34 + 41 + 37 + 33 + 22 + 13 + 2 + 3 + 26 + 13 + 37 + 52 + 186 + 15 + 13 + 10 + 50 + 164 + 77);
-    expect(scenery).toHaveLength(77 + 4 + 1 + heroes.length);
+    // houses from tiles, the 3 lanterns of bridges, the 26 of the mage tower and its yard, the 13 of the black shore, the 37 of the Farmers' Union, the 52 of the Ashguard hall, the 186 of the high lands, the 15 of the old drains, the 13 of the sunken court, the 10 of the wood lodge, the 51 of the camps, the 8 ways down into the Delve, the 164 of the two castle sets and the 77 for the rooms of a castle have a picture, a foot and at most a light.
+    const heroes = scenery.filter(({ id }) => /^object:(?:willow|isle|cinder|garden|country|old_stone|house|bridge|star|farmers_union|ashguard|north|old_drains|sunken_court|wood_lodge|camp|delve_mouth|fortress|palace|castle)_/u.test(id));
+    expect(heroes).toHaveLength(34 + 41 + 37 + 33 + 22 + 13 + 2 + 3 + 26 + 13 + 37 + 52 + 186 + 15 + 13 + 10 + 51 + 8 + 164 + 77);
+    expect(scenery).toHaveLength(77 + 4 + 1 + 6 + heroes.length);
     const looks = new Set(['identity', 'sprite', 'collision', 'states', 'light', 'lighting']);
     expect(heroes.flatMap(({ id, components }) => Object.keys(components).filter(name => !looks.has(name)).map(name => `${id} ${name}`))).toEqual([]);
     const compiledIds = new Set<string>(PLACEABLE_HANDLER_REGISTRATIONS.map(({ id }) => id));

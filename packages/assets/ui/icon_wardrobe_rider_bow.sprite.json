@@ -1,0 +1,61 @@
+{
+  "name": "icon_wardrobe_rider_bow",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "..0.............",
+        ".010............",
+        ".20.............",
+        "030.............",
+        "044000000.......",
+        ".004333420......",
+        "...50000670.....",
+        "....5..07680....",
+        ".....5..0080....",
+        "......5..030....",
+        ".......5.030....",
+        "........5030....",
+        ".........530..0.",
+        "..........080210",
+        "..........08300.",
+        "...........00..."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#260a18",
+    "1": "#f99c1c",
+    "2": "#fff0a0",
+    "3": "#66202a",
+    "4": "#df7d4c",
+    "5": "#ffffff",
+    "6": "#98e8c4",
+    "7": "#16606a",
+    "8": "#bf5238"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_rider_bow.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_rider_bow.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

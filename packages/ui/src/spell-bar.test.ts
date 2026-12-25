@@ -157,7 +157,6 @@ describe('spells on the hotbar', () => {
         expect(cells).toHaveLength(all.length);
         const right = Math.max(...cells.map(({ x, width }) => x + width)), left = Math.min(...cells.map(({ x }) => x));
         expect(left, `${size.width}`).toBeGreaterThanOrEqual(0); expect(right, `${size.width}`).toBeLessThanOrEqual(size.width);
-        console.log(size.width, left, right, Math.min(...cells.map(c => c.y)), Math.max(...cells.map(c => c.y + c.height)));
       } finally { f.dispose(); }
     }
   });

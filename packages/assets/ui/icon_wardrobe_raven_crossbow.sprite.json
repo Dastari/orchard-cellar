@@ -1,0 +1,73 @@
+{
+  "name": "icon_wardrobe_raven_crossbow",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "................",
+        "....000.........",
+        "...012100.3333..",
+        "...01444566783..",
+        "...9955aabc63...",
+        "....0006dc763...",
+        "....9..6cd100...",
+        "....9.6c46ea0...",
+        "....76746.0a40..",
+        "....6ef6..05210.",
+        "...6d776990g250.",
+        "..6hdi6..99910..",
+        ".22jkd3.....0...",
+        "..3gdi3.........",
+        "...363..........",
+        "................"
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#0d0c1a",
+    "1": "#15162b",
+    "2": "#fff0a0",
+    "3": "#3a1018",
+    "4": "#5a1a1c",
+    "5": "#c2cfde",
+    "6": "#160916",
+    "7": "#3a0b2e",
+    "8": "#d9690c",
+    "9": "#ffb39a",
+    "a": "#5b6789",
+    "b": "#db3540",
+    "c": "#ff6a58",
+    "d": "#1e0d1c",
+    "e": "#8493b0",
+    "f": "#3c4366",
+    "g": "#f99c1c",
+    "h": "#995a44",
+    "i": "#ffcb3a",
+    "j": "#763f38",
+    "k": "#552a30"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_raven_crossbow.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_raven_crossbow.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}

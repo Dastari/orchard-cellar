@@ -1,0 +1,124 @@
+/** The law of a town: what a thing costs that is not one's own, and what people remember. Pure rules, all numbers from content. */
+import type { ContentRegistry } from './content/registry.js';
+import type { TownGood, TownLawDefinition, TownTrade } from './content/town-law-definition.js';
+import { AUTHORITY_HZ } from './net-timing.js';
+import { FIXED_UNITS_PER_PIXEL, SIM_TICKS_PER_SECOND, TILE_SIZE_FIXED, type Vec2Fixed } from './state.js';
+
+export const townLawOf = (registry: Pick<ContentRegistry, 'townLaws'>): TownLawDefinition | null => [...registry.townLaws.values()].find(({ retired }) => retired !== true) ?? null;
+export const townGood = (law: TownLawDefinition, id: string): TownGood | null => law.goods.find(good => good.id === id) ?? null;
+
+/** What an honest maker gets for it. */
+export const honestWorth = (registry: Pick<ContentRegistry, 'items'>, item: string): number => registry.items.get(item as `item:${string}`)?.economy.sell ?? 0;
+
+/** How near one has to stand to the foot of the furniture. */
+export const TAKING_REACH_FIXED = Math.round(1.6 * TILE_SIZE_FIXED);
+/** Where a thing stands, as somebody who reaches for it feels it. */
+export const goodPoint = (good: Pick<TownGood, 'x' | 'y'>): Vec2Fixed => ({ x: good.x * FIXED_UNITS_PER_PIXEL, y: good.y * FIXED_UNITS_PER_PIXEL });
+export const reachesGood = (from: Vec2Fixed, good: Pick<TownGood, 'x' | 'y'>): boolean => {
+  const at = goodPoint(good);
+  return (from.x - at.x) ** 2 + (from.y - at.y) ** 2 <= TAKING_REACH_FIXED ** 2;
+};
+/** After the first press one has time to think and time to read; only then the second one counts, and not for ever. */
+export const ASKED_FROM_TICKS = Math.round(.4 * AUTHORITY_HZ), ASKED_UNTIL_TICKS = 12 * AUTHORITY_HZ;
+export const askedAnswer = (asked: bigint, tick: bigint): 'early' | 'counts' | 'forgotten' =>
+  tick < asked + BigInt(ASKED_FROM_TICKS) ? 'early' : tick > asked + BigInt(ASKED_UNTIL_TICKS) ? 'forgotten' : 'counts';
+
+export const takingTicks = (law: TownLawDefinition, good: Pick<TownGood, 'size'>, worth: number): number =>
+  Math.round((law.taking.tenths[good.size] + (worth > law.taking.dearFromBronze ? law.taking.dearTenths : 0)) * AUTHORITY_HZ / 10);
+
+/** Whether an hour lies in a watch that may run past midnight. */
+export const onWatch = (hour: number, { fromHour, untilHour }: { readonly fromHour: number; readonly untilHour: number }): boolean =>
+  fromHour === untilHour || (fromHour < untilHour ? hour >= fromHour && hour < untilHour : hour >= fromHour || hour < untilHour);
+export const insideTown = (law: TownLawDefinition, at: Vec2Fixed): boolean => {
+  const x = at.x / TILE_SIZE_FIXED, y = at.y / TILE_SIZE_FIXED;
+  return x >= law.edge.left && x <= law.edge.right + 1 && y >= law.edge.top && y <= law.edge.bottom + 1;
+};
+
+/** The three ways to settle with a guard. In each of them the things go back. */
+export const SETTLE_WAYS = ['give_back', 'pay', 'sit'] as const;
+export type SettleWay = (typeof SETTLE_WAYS)[number];
+export const isSettleWay = (value: string): value is SettleWay => (SETTLE_WAYS as readonly string[]).includes(value);
+/** What it costs in bronze. Whoever has little pays little: never more than a share of what they carry. */
+export function settleBill(law: TownLawDefinition, way: SettleWay, worth: number, purse: number): number {
+  if (way === 'sit') return 0;
+  const { backPermille, payPermille, pursePermille } = law.settle;
+  return Math.min(Math.ceil(worth * (way === 'pay' ? payPermille : backPermille) / 1_000), Math.floor(purse * pursePermille / 1_000));
+}
+
+export interface TownName {
+  /** All in microseconds of real time; 0 means not at all. */
+  readonly warnedUntil: bigint; readonly settledUntil: bigint; readonly soughtUntil: bigint; readonly dearerUntil: bigint;
+  /** Whose shop remembers. */ readonly keeper: string;
+  /** The real day the counters belong to. */ readonly day: number;
+  readonly timesToday: number; readonly clearedToday: number;
+}
+export const GOOD_NAME: TownName = { warnedUntil: 0n, settledUntil: 0n, soughtUntil: 0n, dearerUntil: 0n, keeper: '', day: 0, timesToday: 0, clearedToday: 0 };
+const MINUTE = 60_000_000n, DAY = 86_400_000_000n;
+export const realDay = (micros: bigint): number => Number(micros / DAY);
+/** The counters of today. */
+export const nameToday = (name: TownName, micros: bigint): TownName => name.day === realDay(micros) ? name : { ...name, day: realDay(micros), timesToday: 0, clearedToday: 0 };
+export const warnedName = (law: TownLawDefinition, name: TownName, micros: bigint): TownName => ({ ...nameToday(name, micros), warnedUntil: micros + BigInt(law.memory.warnedMinutes) * MINUTE });
+/** Nobody got the things back, but they know the face. */
+export const soughtName = (law: TownLawDefinition, name: TownName, micros: bigint): TownName => ({ ...nameToday(name, micros), soughtUntil: micros + BigInt(law.memory.soughtMinutes) * MINUTE });
+/** Held and settled. Only who neither paid nor sat is remembered by the keeper. */
+export function settledName(law: TownLawDefinition, name: TownName, way: SettleWay, keeper: string, micros: bigint): TownName {
+  const today = nameToday(name, micros), timesToday = today.timesToday + 1;
+  return { ...today, timesToday, soughtUntil: 0n,
+    ...(way === 'give_back' ? { keeper, settledUntil: micros + BigInt(law.memory.settledMinutes) * MINUTE } : {}),
+    ...(timesToday >= law.memory.manyADay ? { dearerUntil: BigInt(realDay(micros) + 1) * DAY } : {}) };
+}
+/** What this shop asks more and pays less, in thousandths. No door is ever shut. */
+export const dearerPermille = (law: TownLawDefinition | null, name: TownName | null, npc: string, micros: bigint): number =>
+  law !== null && name !== null && (name.dearerUntil > micros || (name.settledUntil > micros && name.keeper === npc)) ? law.memory.dearerPermille : 0;
+export const askedPrice = (bronze: number, dearer: number): number => dearer === 0 ? bronze : Math.ceil(bronze * (1_000 + dearer) / 1_000);
+export const paidPrice = (bronze: number, dearer: number): number => dearer === 0 ? bronze : Math.floor(bronze * (1_000 - dearer) / 1_000);
+
+/** The prices of a shop that remembers. */
+export const townPrices = <E extends { readonly buyPriceBronze: number | null; readonly sellPriceBronze: number } | null>(economy: E, dearer: number): E =>
+  economy === null || dearer === 0 ? economy : { ...economy, buyPriceBronze: economy.buyPriceBronze === null ? null : askedPrice(economy.buyPriceBronze, dearer), sellPriceBronze: paidPrice(economy.sellPriceBronze, dearer) };
+
+/** What somebody pays who does not ask: a share of the honest price, up to so much on one real day, and after that a share of that share. */
+export interface BuyerTerms { readonly payPermille: number; readonly fullBronzeADay: number; readonly afterPermille: number }
+/** The one who buys from everybody. */
+export const ANYBODYS_BUYER = 'fence:anybody';
+export interface TownBuyer { readonly id: string; readonly npc: `npc:${string}`; readonly fromHour: number; readonly untilHour: number; /** What they know about, or null for a little of everything. */ readonly trade: TownTrade | null }
+/** Everybody who buys and is there, and who does so for somebody trusted so far. Whoever is not trusted learns nothing about the others. */
+export const buyersFor = (law: TownLawDefinition, trust: number): readonly TownBuyer[] => [{ id: ANYBODYS_BUYER, npc: law.buyer.npc, fromHour: law.buyer.fromHour, untilHour: law.buyer.untilHour, trade: null },
+  ...law.fences.flatMap(({ id, npc, fromHour, untilHour, trade, steps }) => npc === undefined || trust < steps[0]!.trust ? [] : [{ id, npc, fromHour, untilHour, trade }])];
+/** What this buyer pays for this kind of goods. Null: they do not deal with somebody trusted so little. */
+export function buyerTerms(law: TownLawDefinition, buyer: string, trade: TownTrade | undefined, trust: number): BuyerTerms | null {
+  if (buyer === ANYBODYS_BUYER) return law.buyer;
+  const fence = law.fences.find(({ id }) => id === buyer), step = fence?.steps.filter(one => one.trust <= trust).at(-1);
+  return fence === undefined || step === undefined ? null : { payPermille: fence.trade === trade ? step.kindPermille : fence.restPermille, fullBronzeADay: step.fullBronzeADay, afterPermille: fence.afterPermille };
+}
+/** The price before the limit of the day. It is what counts towards that limit. */
+export const fullPrice = ({ payPermille }: BuyerTerms, worth: number): number => Math.floor(worth * payPermille / 1_000);
+/** What they give for a thing, after what they bought from the same person today already. */
+export function buyerGives(terms: BuyerTerms, worth: number, soldToday: number): number {
+  const price = fullPrice(terms, worth), full = Math.min(price, Math.max(0, terms.fullBronzeADay - soldToday));
+  return full + Math.floor((price - full) * terms.afterPermille / 1_000);
+}
+export const clearingCosts = (law: TownLawDefinition, worth: number): number => Math.ceil(worth * law.buyer.clearPermille / 1_000);
+
+const PLAIN_WALK_MILLI_TILES = SIM_TICKS_PER_SECOND * FIXED_UNITS_PER_PIXEL * 1_000 / TILE_SIZE_FIXED;
+/** What a player walks in a second, in thousandths of a tile. It follows the row that sets the pace of everybody, if there is one. */
+export function playerWalkMilliTiles(registry: Pick<ContentRegistry, 'balances'>): number {
+  const row = registry.balances.get('balance:travel_walk_permille'), permille = row !== undefined && row.retired !== true && 'value' in row && typeof row.value === 'number' ? row.value : 1_000;
+  return Math.round(PLAIN_WALK_MILLI_TILES * permille / 1_000);
+}
+/** Whole pixels somebody walks in this tick who makes so many thousandths of a tile a second. */
+export const paceSteps = (milliTiles: number, tick: number): number => {
+  const at = (when: number): number => Math.floor(when * milliTiles * 16 / 1_000 / AUTHORITY_HZ);
+  return at(tick + 1) - at(tick);
+};
+/** The next stop on the way round to the one nearest to `goal`, or null when a straight walk will do. */
+export function roundLeg(round: readonly { readonly tileX: number; readonly tileY: number }[], from: { readonly tileX: number; readonly tileY: number }, goal: { readonly tileX: number; readonly tileY: number }, straight = 14): number | null {
+  const far = (a: { readonly tileX: number; readonly tileY: number }, b: { readonly tileX: number; readonly tileY: number }): number => Math.abs(a.tileX - b.tileX) + Math.abs(a.tileY - b.tileY);
+  if (round.length === 0 || far(from, goal) <= straight) return null;
+  const nearest = (to: { readonly tileX: number; readonly tileY: number }): number => round.reduce((best, stop, at) => far(stop, to) < far(round[best]!, to) ? at : best, 0);
+  const here = nearest(from), there = nearest(goal);
+  if (far(from, round[here]!) > 1) return far(from, goal) <= far(from, round[here]!) ? null : here;
+  if (here === there) return null;
+  const on = (there - here + round.length) % round.length;
+  return (on <= round.length - on ? here + 1 : here - 1 + round.length) % round.length;
+}

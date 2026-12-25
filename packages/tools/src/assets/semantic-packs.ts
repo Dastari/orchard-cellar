@@ -34,6 +34,9 @@ function semanticFamily(asset: { readonly category: string; readonly name: strin
     // Painted houses: the roofs by the colour of their slates and by their pitch, the walls and what hangs on them by their stone.
     const house = /^prop_house_(pale|old|later)_(?:(?:roof|slates)_([a-z]+)|(wall|gable|parapet))?/.exec(name);
     if (house !== null) return `props-house-${house[1]}-${house[2] === undefined ? house[3] === undefined ? 'parts' : 'wall' : `roof-${house[2]}`}`;
+    // A great foe is some eighty megabytes of drawings: each family of its moves comes by itself, what all share too.
+    const boss = /^boss_([a-z]+_[a-z]+|effects|portraits)_([a-z]+)/.exec(name); // `breath` and `breath3` travel together
+    if (boss !== null) return `props-boss-${boss[1]}-${boss[2]}`;
     // A sailing ship is some twenty megabytes of drawings: each kind is fetched only where one is in view.
     family = stem.split('_')[0]!;
     if (family === 'ship' || family === 'hearth' || family === 'willow') family += `-${stem.split('_')[1] ?? 'core'}`;

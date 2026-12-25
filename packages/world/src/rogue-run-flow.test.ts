@@ -15,6 +15,8 @@ function load(dependencies: Record<string, unknown>) {
   const code = ts.transpileModule(`${[...functions, ...reducers].join('\n')}\nreturn {${[...FUNCTIONS, ...REDUCERS].join(',')}};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
   return new Function(...Object.keys(dependencies), code)(...Object.values(dependencies));
 }
+/** A run of the older kind has no row of its own in delve-run.ts. */
+const OLDER_RUN = { delveState: () => null, delveExitRows: () => null, requireDelveTurn: () => undefined, shareDelveHealing: () => undefined, delveServices: {}, delveRoomWon: () => { throw new Error('older run'); }, spawnDelveWave: () => { throw new Error('older run'); } };
 interface Offer { id: string; runId: bigint; slot: number; upgradeId: string; rarity: string; magnitudePermille: number; cost: number }
 function fixture(patch: Partial<{ roomNumber: number; roomKind: string; phase: string; wave: number; maximumWaves: number; currency: number }> = {}) {
   let run = { id: 1n, seed: 9456, roomNumber: 6, roomKind: 'shop', phase: 'reward', wave: 0, maximumWaves: 0, currency: 60, updatedTick: 5n, theme: 'volcanic', ...patch };
@@ -31,7 +33,7 @@ function fixture(patch: Partial<{ roomNumber: number; roomKind: string; phase: s
     rogue_run_upgrade: { insert: (row: { id: string; magnitudePermille: number; stacks: number }) => { upgrades.set(row.id, row); },
       id: { find: (id: string) => upgrades.get(id) ?? null, update: (row: { id: string; magnitudePermille: number; stacks: number }) => { upgrades.set(row.id, row); } } },
   } };
-  const api = load({ ...sim, SenderError: Error, requireAuthorizedSender: () => undefined, accountOf: (id: unknown) => id, rogueRunForIdentity: () => run,
+  const api = load({ ...sim, SenderError: Error, requireAuthorizedSender: () => undefined, ...OLDER_RUN, accountOf: (id: unknown) => id, rogueRunForIdentity: () => run,
     contentRegistry: () => sim.bootstrapContentRegistry(), resolvedStatsForRow: () => null, ROGUE_ENDING_TICKS: 32n,
     spawnRogueWave: (_ctx: unknown, _run: unknown, wave: number) => { waves.push(wave); }, finishRogueRun: (_ctx: unknown, row: unknown) => { finished.push(row); } });
   if (run.phase === 'reward') api.insertRogueOffers(ctx, run);

@@ -26,12 +26,15 @@ import { gearCatalogueIssues } from './gear-catalogue.js';
 import { machineDefinitionIssues } from './machine-definition.js';
 import { placeDefinitionIssues } from './place-definition.js';
 import { zoneDefinitionIssues } from './zone-definition.js';
+import { campRadiusIssues } from './camp-radius.js';
 import { guildDefinitionIssues } from './guild-definition.js';
 import { spellDefinitionIssues } from './spell-definition.js';
+import { weaponKindIssues } from './weapon-kind-definition.js';
 import { spellTrailDefinitionIssues } from './spell-trail-definition.js';
 import { questContentEffects, questContentGoals, questContentRewards } from './quest-definition.js';
 import { questDefinitionIssues } from './quest-check.js';
 import { roomPlanProblems } from '../room-plan.js';
+import { townLawIssues } from './town-law-definition.js';
 import { objectsWithInteriorArt } from './interior-art.js';
 
 /** One row. The largest is `tileset:basic`, which holds the rules of every fence, hedge and wall that joins itself. */
@@ -77,6 +80,7 @@ export const CONTENT_VALIDATION_ERROR_CODES = [
   'invalid_machine_definition',
   'invalid_spell_definition',
   'invalid_spell_trail_definition',
+  'invalid_weapon_kind_definition',
   'invalid_place_definition',
   'invalid_guild_definition',
   'invalid_zone_definition',
@@ -273,6 +277,7 @@ function itemReferences(definition: SupportedContentDefinition): readonly ItemDe
     case 'balance_group': case 'progression': case 'place': case 'land_rules': case 'combat_ability': case 'zone': case 'sea': return [];
     case 'gear_set': return definition.pieces;
     case 'dye': return definition.cost.map(({ item }) => item);
+    case 'town_law': return definition.goods.map(({ item }) => item);
     case 'quest': return [
       ...questContentGoals(definition).flatMap(({ goal }) => goal.kind === 'collect' ? goal.items.map(({ item }) => item) : goal.kind === 'give' ? [goal.item] : goal.kind === 'work' ? goal.steps.flatMap(({ takes = [] }) => takes.map(({ item }) => item))
         : goal.kind === 'statistic' && goal.ownResource !== undefined ? [goal.ownResource.item] : []),
@@ -1604,6 +1609,8 @@ function validateNpcDialogueDefinition(
     }
     if (definition.shop !== undefined) unresolved(definition.shop, 'shop', 'shop');
     definition.questGiver.forEach((reference, index) => unresolved(reference, 'quest', `questGiver[${index}]`));
+    definition.things?.forEach(({ object }, index) => unresolved(object, 'object', `things[${index}].object`));
+    definition.remarks?.forEach(({ quest }, index) => { if (quest !== undefined) unresolved(quest, 'quest', `remarks[${index}].quest`); });
     definition.commerce?.recipeExchange?.recipes.forEach((reference, index) => {
       unresolved(reference, 'recipe', `commerce.recipeExchange.recipes[${index}]`);
       const recipe = byId.get(reference);
@@ -1765,6 +1772,10 @@ export function validateContentDefinitions(
       items: new Map(definitions.filter((definition) => definition.kind === 'item').map((item) => [item.id, item] as const)),
     },
   )) errors.push(issue('error', 'invalid_spell_trail_definition', message, id, path));
+  for (const { id, path, message } of weaponKindIssues(
+    definitions.filter(definition => definition.kind === 'weapon_kind'), definitions.filter(definition => definition.kind === 'item'),
+  )) errors.push(issue('error', 'invalid_weapon_kind_definition', message, id, path));
+  for (const { id, path, message } of townLawIssues(definitions)) errors.push(issue('error', 'invalid_world_definition', message, id, path));
   for (const place of definitions) {
     if (place.kind !== 'place') continue;
     const space = byId.get(place.space);
@@ -1793,6 +1804,12 @@ export function validateContentDefinitions(
   for (const zone of zones) if (byId.get(zone.space)?.kind !== 'space') errors.push(issue('error', 'unresolved_reference', `space reference does not resolve: ${zone.space}`, zone.id, 'space'));
   for (const { id, path, message } of zoneDefinitionIssues(zones, (id) => { const space = byId.get(id); return space?.kind === 'space' ? space.sizeTiles : undefined; })) {
     errors.push(issue('error', 'invalid_zone_definition', message, id, path));
+  }
+  const levelled = { zones: new Map(zones.map(zone => [zone.id, zone])), spaces: new Map(definitions.flatMap(definition => definition.kind === 'space' ? [[definition.id, definition] as const] : [])) };
+  // As every newer rule: what was published before only warns, until somebody edits the camp or what gives it levels.
+  for (const { id, because, message } of campRadiusIssues(definitions.filter(definition => definition.kind === 'encounter'), levelled, enemy => { const found = byId.get(enemy); return found?.kind === 'enemy' && found.level !== undefined; })) {
+    const authored = options.authoredIds === 'all' || [id, because].some(one => options.authoredIds !== 'all' && options.authoredIds?.has(one) === true);
+    (authored ? errors : warnings).push(issue(authored ? 'error' : 'warning', 'invalid_world_definition', message, id, 'radiusTiles'));
   }
   const skillNodeOwners = new Map<string, string>();
   for (const definition of definitions) {
@@ -2203,6 +2220,7 @@ export function validateContentDefinitions(
           }
         }
         if (definition.kind === 'encounter') {
+          definition.things?.forEach(({ object }, at) => { if (byId.get(object)?.kind !== 'object') errors.push(issue('error', 'unresolved_reference', `object reference does not resolve: ${object}`, definition.id, `things[${at}].object`)); });
           const index = String(definition.runtimeIndex), indexOwner = activeEncounterRuntimeIndexes.get(index);
           if (indexOwner !== undefined) errors.push(issue(
             'error', 'invalid_world_definition',

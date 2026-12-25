@@ -1,0 +1,63 @@
+{
+  "name": "icon_wardrobe_oak_buckler",
+  "category": "ui",
+  "size": [
+    16,
+    16
+  ],
+  "anchor": [
+    8,
+    15
+  ],
+  "frames": {
+    "base": [
+      [
+        "....00012000....",
+        "...0123323310...",
+        "..033233234440..",
+        ".03232332444240.",
+        "0132223324422440",
+        "0332222222222550",
+        "0332326678242550",
+        "1332327688252552",
+        "1332427889252552",
+        "0332428899252550",
+        "0342222222222550",
+        "0142224525522550",
+        ".04242552555240.",
+        "..0a4255255550..",
+        "...0425525550...",
+        "....00052000...."
+      ]
+    ]
+  },
+  "sourcePalette": {
+    "0": "#260f1c",
+    "1": "#5a2726",
+    "2": "#331522",
+    "3": "#f3bb6b",
+    "4": "#b06436",
+    "5": "#86412b",
+    "6": "#eef0ee",
+    "7": "#bfc4cb",
+    "8": "#62677f",
+    "9": "#44475f",
+    "a": "#d68d49"
+  },
+  "sourcePaletteMode": "exact",
+  "importedFrom": "icon_wardrobe_oak_buckler.hd2.png",
+  "sourcePath": "packages/assets/detail/icons/icon_wardrobe_oak_buckler.hd2.png",
+  "approved": true,
+  "frameKinds": {
+    "base": "state"
+  },
+  "tags": [
+    "ui.icon",
+    "item.equipment",
+    "source.orchard_original"
+  ],
+  "placement": {
+    "layer": "ui",
+    "builderAvailable": false
+  }
+}
