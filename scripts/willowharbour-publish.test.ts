@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { runtimeChunkFixture } from '../packages/sim/src/chunk-runtime.fixture.js';
 import { createLiveIslandMapDocument, bootstrapContentRegistry, HEARTH_ISLANDS, TILE_SIZE_FIXED } from '../packages/sim/src/index.js';
 import { savePublishedChunks } from './ground-pictures/published.js';
-import { leadAside, leftOut, outOfReachAgain, expectWorld, parseOptions, thingsKey, walkersOn, withoutGoneTrees } from './willowharbour-village/publish.js';
+import { leadAll, leadAside, leftOut, outOfReachAgain, restingInTheWay, expectWorld, parseOptions, thingsKey, walkersOn, withoutGoneTrees } from './willowharbour-village/publish.js';
 
 const words = ['out/dir', '--host', 'http://127.0.0.1:38461', '--database', 'orchard-test', '--token-file', '/private/token'];
 const registry = bootstrapContentRegistry(), target = { host: 'http://127.0.0.1:38461', database: 'orchard-test' };
@@ -94,6 +94,26 @@ describe('publishing the village', () => {
     expect(leadAside({ world_npc: [at(1, 'horse', 300, 300)] }, solid, () => false)).toEqual([]);
     // A pig walks out at the edge by itself, but not from the middle. A duck is at home on whatever comes.
     expect(leadAside({ world_npc: [at(3, 'pig', 301, 300), at(5, 'duck', 301, 300)] }, solid, open)).toEqual([{ id: '3', kind: 'pig', from: [301, 300], to: [303, 300] }]);
+  });
+  it('leads no animal onto a tree or a chest, and takes the next tile when the world refuses one', async () => {
+    const horse = (id: number) => ({ id, kind: 'horse', x: 300 * TILE_SIZE_FIXED + 5, y: 300 * TILE_SIZE_FIXED + 5, spaceId: 0, rider: [1, []] }), solid = { shut: new Set(['300,300']), deep: new Set<string>() }, open = (_: number, y: number) => y === 300;
+    const tables = { world_npc: [horse(1)], world_resource: [{ id: 5, tileX: 298, tileY: 300, spaceId: 0 }], world_chest: [{ id: 6, tileX: 302, tileY: 300, spaceId: 0 }, { id: 7, tileX: 297, tileY: 300, spaceId: 9 }] };
+    expect(leadAside(tables, solid, open)[0]?.to).toEqual([297, 300]);
+    const asked: string[] = [], led = new Set<string>(), whom = (barred: ReadonlySet<string>) => leadAside({ ...tables, world_npc: [horse(1), horse(2)] }, solid, open, barred);
+    // The first tile is refused, the second taken; the other horse does not go to either. Both had their turn.
+    expect(await leadAll(whom, led, animal => { asked.push(`${animal.id} ${animal.to[0]}`); return Promise.resolve(asked.length !== 1); })).toBe(2);
+    expect(asked[0]).toBe('1 297'); expect(asked[1]).toMatch(/^1 /u); expect(asked[2]).toMatch(/^2 /u); expect(new Set(asked.map(line => line.split(' ')[1])).size).toBe(3); expect([...led]).toEqual(['1', '2']);
+    // Where the world refuses everything, the release does not ask for ever.
+    let times = 0; expect(await leadAll(whom, new Set(['2']), () => { times++; return Promise.resolve(false); })).toBe(1); expect(times).toBe(12);
+  });
+  it('leads them aside on the way back too', async () => {
+    const at = (id: number, kind: string, x: number) => ({ id, kind, x: x * TILE_SIZE_FIXED + 5, y: 300 * TILE_SIZE_FIXED + 5, spaceId: 0, rider: [1, []] }), solid = { shut: new Set(['300,300', '301,300']), deep: new Set(['301,300']), land: new Set<string>() };
+    expect(restingInTheWay({ world_npc: [at(7, 'capybara', 301)] }, solid, new Set())).toBe(true);
+    expect(restingInTheWay({ world_npc: [at(7, 'capybara', 301)] }, solid, new Set(['7']))).toBe(false);
+    expect(restingInTheWay({ world_npc: [at(7, 'capybara', 300), at(8, 'farmer_bob', 301)], player_position: [at(9, '', 301)] }, solid, new Set())).toBe(false);
+    // Nobody is near at night, so nothing would ever move there: an undo that only waits never ends.
+    const source = await readFile(new URL('./willowharbour-village/publish.ts', import.meta.url), 'utf8');
+    expect(source).toMatch(/^ {6}if \(restingInTheWay\(tables, solid, led\)\) \{$/mu);
   });
 });
 
