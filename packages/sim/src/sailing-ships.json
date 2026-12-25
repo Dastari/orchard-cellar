@@ -23,7 +23,7 @@
   "fishing_smack": {
     "hull": { "length": 56, "beam": 24 },
     "hold": 12,
-    "net": { "sail": 1, "tiles": 36, "groundTiles": 15, "item": "raw_fish" },
+    "net": { "sail": 1, "tiles": 120, "groundTiles": 48, "item": "raw_fish" },
     "speed": 144,
     "neutral": 0,
     "throttle": [
